@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Items;
 using System;
 using System.Collections.Generic;
@@ -111,6 +112,10 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
 
     public void SendDefenceStatus(ulong connectionId, in DefenceSnapshot status) => this.DefenceStatuses.Add((connectionId, status));
 
+    public void SendQuestStatus(ulong connectionId, CharacterQuest quest)
+    {
+    }
+
     public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId)
     {
     }
@@ -120,6 +125,10 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
     }
 
     public void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status)
+    {
+    }
+
+    public void SendWorldBossStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.WorldBossStatusSnapshot status)
     {
     }
 
@@ -169,6 +178,10 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
     }
 
     public void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick)
+    {
+    }
+
+    public void SendSeasonStatus(ulong connectionId, SeasonKind season, long endsAtUnixSeconds)
     {
     }
 

@@ -62,6 +62,9 @@ internal sealed class WorldCodexCoordinator
         _metadata.Rebuild(monsters, economy);
     }
 
+    /// <summary>Gets or sets who hears a first kill, biome or item of a hydrated codex (ADR-108).</summary>
+    public Action<PlayerState, AchievementDeed, uint>? Discovered { get; set; }
+
     /// <summary>Rebuilds precomputed monster/drop lookup tables after config reload.</summary>
     public void RebuildMetadata(MonsterCatalog? monsters, GameEconomy? economy) =>
         _metadata.Rebuild(monsters, economy);
@@ -114,6 +117,15 @@ internal sealed class WorldCodexCoordinator
             return;
         }
 
+        if (next == 1U && killer.Codex.IsHydrated)
+        {
+            this.Discovered?.Invoke(killer, AchievementDeed.SpeciesDiscovered, archetypeId);
+            if (_metadata.IsBoss(archetypeId))
+            {
+                this.Discovered?.Invoke(killer, AchievementDeed.BossDiscovered, archetypeId);
+            }
+        }
+
         bool justUnlockedTier3 = next == BestiaryTier3Kills || (_metadata.IsBoss(archetypeId) && next == 1U);
         ushort[] unlockedDrops = justUnlockedTier3 ? (_metadata.GetPossibleDrops(archetypeId) ?? []) : [];
         _outbound.Pending.CodexProgresses.Add(new OutboundCodexProgress(
@@ -132,6 +144,11 @@ internal sealed class WorldCodexCoordinator
             return;
         }
 
+        if (player.Codex.IsHydrated)
+        {
+            this.Discovered?.Invoke(player, AchievementDeed.BiomeDiscovered, (uint)biome);
+        }
+
         _outbound.Pending.CodexProgresses.Add(new OutboundCodexProgress(
             player.Session.ConnectionId,
             CodexProgressKind.BiomeDiscovered,
@@ -146,6 +163,11 @@ internal sealed class WorldCodexCoordinator
         if (!player.Codex.TryDiscoverItem(itemId))
         {
             return;
+        }
+
+        if (player.Codex.IsHydrated)
+        {
+            this.Discovered?.Invoke(player, AchievementDeed.ItemDiscovered, itemId);
         }
 
         _outbound.Pending.CodexProgresses.Add(new OutboundCodexProgress(
@@ -355,10 +377,12 @@ internal sealed class WorldCodexCoordinator
                     player.Codex.MergeRuntimeBiomes(runtimeBiomes);
                     this.SeedInventoryItemsLocked(player);
                     player.Codex.IsDirty = hadDirty || player.Codex.DiscoveredBiomeMask != loaded.DiscoveredBiomeMask;
+                    this.ReportEntryDiscoveriesLocked(player, loaded.DiscoveredBiomeMask, loaded);
                 }
                 else
                 {
                     player.Codex.IsHydrated = true;
+                    this.ReportEntryDiscoveriesLocked(player, 0U, null);
                 }
 
                 syncSnapshot = this.BuildSnapshotLocked(player);
@@ -369,6 +393,40 @@ internal sealed class WorldCodexCoordinator
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             _logger?.LogWarning(ex, "Failed to hydrate codex for character {CharacterId}", player.SourceCharacter.Id);
+        }
+    }
+
+    // What entering found (the spawn biome, carried items) is discovered before the codex is read, so it is reported here.
+    private void ReportEntryDiscoveriesLocked(PlayerState player, uint savedBiomes, CharacterCodexRecord? saved)
+    {
+        if (this.Discovered is not { } discovered)
+        {
+            return;
+        }
+
+        uint biomes = player.Codex.DiscoveredBiomeMask & ~savedBiomes;
+        for (int bit = 0; biomes != 0U; bit++, biomes >>= 1)
+        {
+            if ((biomes & 1U) != 0U)
+            {
+                discovered(player, AchievementDeed.BiomeDiscovered, (uint)bit);
+            }
+        }
+
+        PlayerCodexState before = new();
+        if (saved is not null)
+        {
+            CodexBinaryCodec.DeserializeInto(saved, before);
+        }
+
+        ReadOnlySpan<ItemSlot> slots = player.Inventory.Slots;
+        for (int i = 0; i < slots.Length; i++)
+        {
+            uint itemId = slots[i].ItemId;
+            if (itemId is > 0U and <= ushort.MaxValue && before.TryDiscoverItem(itemId))
+            {
+                discovered(player, AchievementDeed.ItemDiscovered, itemId);
+            }
         }
     }
 

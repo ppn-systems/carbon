@@ -1,0 +1,60 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
+using Carbon.Application.World.Codex;
+using Carbon.Creatures.Definitions;
+using Carbon.Progression.Achievements;
+
+namespace Carbon.Application.Achievements;
+
+/// <summary>Counts what the codex and the challenge tower already stored (ADR-108 D2).</summary>
+public sealed class StoredAchievementHistory(ICodexStore? codex, ITowerStore? tower, MonsterCatalog? monsters) : IAchievementHistory
+{
+    private readonly CodexCatalogMetadata _metadata = Build(monsters);
+
+    /// <inheritdoc/>
+    public async Task<uint[]> ReadAsync(Guid characterId)
+    {
+        uint[] counts = new uint[AchievementCatalog.CounterCount];
+        if (codex is not null && await codex.LoadAsync(characterId).ConfigureAwait(false) is { } record)
+        {
+            PlayerCodexState state = new();
+            CodexBinaryCodec.DeserializeInto(record, state);
+            ReadOnlySpan<uint> kills = state.KillsByArchetypeSpan;
+            for (int i = 0; i < kills.Length; i++)
+            {
+                if (kills[i] == 0U)
+                {
+                    continue;
+                }
+
+                counts[(int)AchievementCounter.MonsterKills] += kills[i];
+                counts[(int)AchievementCounter.SpeciesKinds]++;
+                if (_metadata.IsBoss((ushort)i))
+                {
+                    counts[(int)AchievementCounter.BossKinds]++;
+                }
+            }
+
+            counts[(int)AchievementCounter.Biomes] = (uint)BitOperations.PopCount(state.DiscoveredBiomeMask);
+            counts[(int)AchievementCounter.ItemsSeen] = (uint)state.DiscoveredItemCount;
+        }
+
+        if (tower is not null)
+        {
+            counts[(int)AchievementCounter.TowerFloor] = (uint)Math.Max(0, (await tower.LoadAsync(characterId).ConfigureAwait(false)).HighestFloor);
+        }
+
+        return counts;
+    }
+
+    private static CodexCatalogMetadata Build(MonsterCatalog? monsters)
+    {
+        CodexCatalogMetadata metadata = new();
+        metadata.Rebuild(monsters, economy: null);
+        return metadata;
+    }
+}

@@ -220,7 +220,7 @@ public sealed partial class AuthoritativeWorld
         for (int i = 0; i < count; i++)
         {
             Entity target = _strikeScratch[i];
-            if (!_simulation.Entities.IsAlive(target) || !_simulation.Entities.HasTransform(target) ||
+            if (target == _bossEntity || !_simulation.Entities.IsAlive(target) || !_simulation.Entities.HasTransform(target) ||
                 !_simulation.Entities.HasHealth(target))
             {
                 continue;

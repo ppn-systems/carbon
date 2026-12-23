@@ -94,6 +94,8 @@ internal sealed class InteractionController(IWorldSession session)
     /// <param name="openSkillMaster">Optional callback opening the Skill Master training modal for the target NPC network ID.</param>
     /// <param name="openLuckyWheel">Optional callback opening the Fortune Teller Lucky Wheel modal for the target NPC network ID.</param>
     /// <param name="openTower">Optional callback opening the challenge tower window for the target NPC network ID.</param>
+    /// <param name="openQuests">Optional callback opening the quest book beside the target NPC network ID.</param>
+    /// <param name="openFestival">Optional callback opening the festival shop for the target NPC network ID.</param>
     /// <param name="openRift">Optional callback opening the party rift window for the target NPC network ID.</param>
     /// <returns><see langword="true"/> when a request was sent or a window opened.</returns>
     public bool TryInteract(
@@ -102,6 +104,8 @@ internal sealed class InteractionController(IWorldSession session)
         Func<ulong, bool>? openSkillMaster = null,
         Func<ulong, bool>? openLuckyWheel = null,
         Func<ulong, bool>? openTower = null,
+        Func<ulong, bool>? openQuests = null,
+        Func<ulong, bool>? openFestival = null,
         Func<ulong, bool>? openRift = null)
     {
         ArgumentNullException.ThrowIfNull(openForge);
@@ -113,6 +117,8 @@ internal sealed class InteractionController(IWorldSession session)
             InteractionKind.SkillMaster => openSkillMaster is not null && openSkillMaster(target.NetworkId),
             InteractionKind.LuckyWheel => openLuckyWheel is not null && openLuckyWheel(target.NetworkId),
             InteractionKind.Tower => openTower is not null && openTower(target.NetworkId),
+            InteractionKind.Quest => openQuests is not null && openQuests(target.NetworkId),
+            InteractionKind.Festival => openFestival is not null && openFestival(target.NetworkId),
             InteractionKind.Rift => openRift is not null && openRift(target.NetworkId),
             InteractionKind.OpenDoor or InteractionKind.CloseDoor => _session.TryToggleDoor(target.TileX, target.TileY),
             InteractionKind.Forge => openForge(),
@@ -274,8 +280,11 @@ internal sealed class InteractionController(IWorldSession session)
 
         // A trading blacksmith trades on E (its forge stays on U); a forge artisan who does not trade opens the forge.
         NpcCapabilities caps = _session.GetNpcCapabilities(e.ArchetypeId);
-        return (caps & NpcCapabilities.Auction) != 0 ? (InteractionKind.Auction, TalkRadius)
+        // A talk goal wins over the NPC's own service; a quest giver has no other.
+        return (caps & NpcCapabilities.Quest) != 0 || _session.IsQuestGoalNpc(e.ArchetypeId) ? (InteractionKind.Quest, TalkRadius)
+            : (caps & NpcCapabilities.Auction) != 0 ? (InteractionKind.Auction, TalkRadius)
             : (caps & NpcCapabilities.Tower) != 0 ? (InteractionKind.Tower, TalkRadius)
+            : (caps & NpcCapabilities.Festival) != 0 ? (InteractionKind.Festival, TalkRadius)
             : (caps & NpcCapabilities.Rift) != 0 ? (InteractionKind.Rift, TalkRadius)
             : (caps & NpcCapabilities.LuckyWheel) != 0 ? (InteractionKind.LuckyWheel, TalkRadius)
             : (caps & NpcCapabilities.SkillMaster) != 0 ? (InteractionKind.SkillMaster, TalkRadius)

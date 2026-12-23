@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Quests;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -42,7 +43,7 @@ public sealed partial class AuthoritativeWorld
     /// <summary>Grants per-hit damage experience from the monster's finite XP pool without double-awarding on kill.</summary>
     private void OnMonsterDamagedLocked(PlayerState attacker, ulong monsterNetworkId, float effectiveDamage, bool isKilled)
     {
-        if (this.IsArenaWorld)
+        if (this.IsArenaWorld || this.TryRecordWorldBossBlowLocked(attacker, monsterNetworkId, effectiveDamage))
         {
             return;
         }
@@ -90,6 +91,12 @@ public sealed partial class AuthoritativeWorld
     {
         // ADR-088 D2: a treasure guard pays nothing, so digging again cannot be farmed.
         if (this.TryTakeKilledGuardLocked(monsterNetworkId))
+        {
+            return;
+        }
+
+        // ADR-102: the event boss pays through its own path.
+        if (this.TryTakeKilledWorldBossLocked(monsterNetworkId))
         {
             return;
         }
@@ -159,6 +166,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             this.TryDropTreasureMapLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
+            this.TryDropSeasonTokenLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
 
             if (share.Count > 1)
             {
@@ -192,6 +200,8 @@ public sealed partial class AuthoritativeWorld
             int dayNumber = Math.Max(1, _environment.ComputeDayNumber(_currentTick, this.TickRate));
             _worldBounties.OnMonsterKilledLocked(attacker, meta.ArchetypeId, dayNumber);
             _codex.RecordMonsterKillLocked(attacker, meta.ArchetypeId);
+            this.OnAchievementDeedLocked(attacker, AchievementDeed.MonsterKilled, meta.ArchetypeId);
+            this.OnPlayerDeedLocked(attacker, PlayerDeed.Kill, meta.ArchetypeId);
             this.MarkCharacterDirtyLocked(attacker, inventoryChanged: false);
 
             // ADR-101 D6: the kill counts for every member near it; the diamond pity counter stays the killer's.
@@ -202,6 +212,8 @@ public sealed partial class AuthoritativeWorld
                 {
                     _worldBounties.OnMonsterKilledLocked(member, meta.ArchetypeId, dayNumber);
                     _codex.RecordMonsterKillLocked(member, meta.ArchetypeId);
+                    this.OnAchievementDeedLocked(member, AchievementDeed.MonsterKilled, meta.ArchetypeId);
+                    this.OnPlayerDeedLocked(member, PlayerDeed.Kill, meta.ArchetypeId);
                     this.MarkCharacterDirtyLocked(member, inventoryChanged: false);
                 }
             }
@@ -497,6 +509,8 @@ public sealed partial class AuthoritativeWorld
         public bool IsAboard(PlayerState state) => owner.IsAboardLocked(state);
 
         public bool IsRiding(PlayerState state) => owner.IsRidingLocked(state);
+
+        public float FireworkCooldownSeconds => owner._economy?.Festivals?.FireworkCooldownSeconds ?? 3f;
 
         public bool TryBeginEating(PlayerState state, in ItemSlot activeSlot) => owner.TryBeginEatingActiveSlotLocked(state, in activeSlot);
 

@@ -26,6 +26,7 @@ using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
 using Xunit;
 using Carbon.Abstractions.World.Commerce;
+using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
@@ -45,6 +46,8 @@ public sealed class PlayerTradeWorldTests
     public async Task Trade_HappyPath_SwapsItemsAndGold_KeepingForgeEnchantAndDurability()
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        AchievementProbe achievements = new();
+        f.World.Achievements = achievements.Ledger;
         ItemSlot sword = new(f.Sword, 1, InstanceId: 0, Durability: 37.5f, UpgradeLevel: 7, Enchantments: new ItemEnchantments(0x0302_0105UL, 2), Sockets: new ItemSockets(0x0401));
         await f.EnterAsync(ConnA, "Alice", 500, (0, sword)).ConfigureAwait(true);
         await f.EnterAsync(ConnB, "Bob", 100, (0, new ItemSlot(f.Log, 40))).ConfigureAwait(true);
@@ -63,6 +66,8 @@ public sealed class PlayerTradeWorldTests
         f.Player(ConnB).Wallet.Gold.Should().Be(220);
         f.World.PlayerTrades.SessionCount.Should().Be(0);
         f.World.PlayerTrades.IsBagFrozen(ConnA).Should().BeFalse("the bag thaws when the trade ends");
+        (await achievements.CountAsync(f.CharacterId(ConnA), AchievementCounter.Trades).ConfigureAwait(true)).Should().Be(1U);
+        (await achievements.CountAsync(f.CharacterId(ConnB), AchievementCounter.Trades).ConfigureAwait(true)).Should().Be(1U);
     }
 
     [Fact]

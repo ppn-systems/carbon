@@ -1,0 +1,402 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
+using Carbon.Application.World;
+using Carbon.Application.World.Players;
+using Carbon.Application.World.Quests;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
+using Carbon.Creatures;
+using Carbon.Economy;
+using Carbon.Economy.Currency;
+using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Structures;
+using Carbon.Progression.Actors;
+using Carbon.Progression.Quests;
+using Carbon.Testing;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Host.Tests;
+
+/// <summary>The rules of the quest chain (ADR-107): what counts, when rewards are paid and what is kept.</summary>
+[Collection(PacketRegistryTestGroup.Name)]
+public sealed class QuestRuleTests
+{
+    private const ulong Conn = QuestWorldFixture.Conn;
+    private static readonly string s_configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
+    private static readonly GameEconomy s_economy = GameEconomy.LoadFromDirectory(s_configDir);
+
+    [Theory]
+    [InlineData("first_hunt")]
+    [InlineData("first_blade")]
+    [InlineData("first_fire")]
+    [InlineData("first_night")]
+    [InlineData("first_catch")]
+    [InlineData("sharpen")]
+    [InlineData("deep_forest")]
+    [InlineData("first_boss")]
+    public void Deed_BeforeAndAfterAcceptance_CountsOncePerEventOnlyAfter(string questId)
+    {
+        QuestWorldFixture f = At(questId, accepted: false);
+        QuestDefinition quest = f.Current;
+        bool finishedStateCounts = quest.Kind is QuestGoalKind.Build or QuestGoalKind.Reach;
+
+        Deed(f, quest);
+        f.Quest.Progress.Should().Be(0L, "nothing counts before the quest is taken");
+        if (finishedStateCounts)
+        {
+            // What was built or seen before is read at acceptance; that is tested on its own.
+            return;
+        }
+
+        f.World.TryAcceptQuest(Conn).Should().Be(OpStatus.Ok);
+        f.Quest.Progress.Should().Be(0L);
+        Deed(f, quest);
+        f.Quest.Progress.Should().Be(1L, "one event, one step");
+    }
+
+    [Theory]
+    [InlineData("first_fire")]
+    [InlineData("deep_forest")]
+    [InlineData("stronger")]
+    [InlineData("iron_seam")]
+    public void Accept_AfterTheThingIsAlreadyDone_CountsAtOnce(string questId)
+    {
+        QuestWorldFixture f = At(questId, accepted: false);
+        QuestDefinition quest = f.Current;
+        switch (quest.Kind)
+        {
+            case QuestGoalKind.Build:
+                f.Give("wood_log", 4);
+                f.Build(StructureKind.Campfire, -2, 0);
+                break;
+            case QuestGoalKind.Reach:
+                f.WalkInto(BiomeKind.AncientForest);
+                break;
+            case QuestGoalKind.Realm:
+                f.Hero.Power = 200_000UL;
+                break;
+            case QuestGoalKind.Gather:
+                f.Give("iron_ore", quest.Count);
+                break;
+            case QuestGoalKind.None:
+            case QuestGoalKind.Kill:
+            case QuestGoalKind.Craft:
+            case QuestGoalKind.Sleep:
+            case QuestGoalKind.Talk:
+            case QuestGoalKind.Fish:
+            case QuestGoalKind.Enhance:
+            case QuestGoalKind.Boss:
+            default:
+                throw new InvalidOperationException($"{quest.Kind} has nothing to have done before");
+        }
+
+        f.World.TryAcceptQuest(Conn).Should().Be(OpStatus.Ok);
+
+        f.Quest.Progress.Should().Be(quest.Count);
+    }
+
+    [Fact]
+    public void Kill_OfAnotherMonster_DoesNotCount()
+    {
+        QuestWorldFixture f = At("first_hunt");
+
+        f.Kill(105);
+
+        f.Quest.Progress.Should().Be(0L);
+    }
+
+    [Fact]
+    public async Task TurnIn_RepeatedInOneTick_PaysOnce()
+    {
+        QuestWorldFixture f = Ready("first_hunt");
+        long gold = f.Hero.Wallet.Gold;
+        ulong power = f.Hero.Power;
+        QuestDefinition quest = f.Current;
+
+        ValueTask<Carbon.Abstractions.World.WorldMutationOutcome> first = f.World.SubmitQuestTurnInAsync(Conn, 0UL);
+        ValueTask<Carbon.Abstractions.World.WorldMutationOutcome> second = f.World.SubmitQuestTurnInAsync(Conn, 0UL);
+        f.Step(2);
+
+        OpStatus[] results = [(await first.ConfigureAwait(true)).Status, (await second.ConfigureAwait(true)).Status];
+        results.Should().Equal(OpStatus.Ok, OpStatus.NotFound);
+        (f.Hero.Wallet.Gold - gold).Should().Be(quest.Gold);
+        (f.Hero.Power - power).Should().Be((ulong)quest.Xp);
+        f.Hero.Inventory.CountItem(f.Id("small_health_potion")).Should().Be(2);
+    }
+
+    [Fact]
+    public void TurnIn_WithAFullBag_ChangesNothingAndSucceedsLater()
+    {
+        QuestWorldFixture f = Ready("first_hunt");
+        f.FillBag("wood_log");
+        long gold = f.Hero.Wallet.Gold;
+        ulong power = f.Hero.Power;
+        CharacterQuest before = f.Quest;
+
+        f.World.TryTurnInQuest(Conn, 0UL).Should().Be(OpStatus.InventoryFull);
+
+        f.Quest.Should().Be(before);
+        f.Hero.Wallet.Gold.Should().Be(gold);
+        f.Hero.Power.Should().Be(power);
+        f.ClearBag();
+        f.World.TryTurnInQuest(Conn, 0UL).Should().Be(OpStatus.Ok);
+    }
+
+    [Fact]
+    public void TurnIn_BeforeTheGoalIsMet_IsRefused()
+    {
+        QuestWorldFixture f = At("first_hunt");
+        f.Kill(101);
+
+        f.World.TryTurnInQuest(Conn, 0UL).Should().Be(OpStatus.Conflict);
+
+        f.Quest.Completed.Should().Be(IndexOf("first_hunt"));
+    }
+
+    [Fact]
+    public void TurnIn_OfATalkQuest_NeedsItsNpcBeside()
+    {
+        QuestWorldFixture f = At("meet_elder");
+
+        f.World.TryTurnInQuest(Conn, 0UL).Should().Be(OpStatus.OutOfRange);
+        f.World.TryTurnInQuest(Conn, f.SpawnNpc(204)).Should().Be(OpStatus.OutOfRange, "the smith is not the elder");
+        f.World.TryTurnInQuest(Conn, f.SpawnNpc(215)).Should().Be(OpStatus.Ok);
+    }
+
+    [Fact]
+    public void Elder_StandsInSkyhaven_AndHearsTheTalkQuestOut()
+    {
+        QuestWorldFixture f = new(
+            QuestWorldFixture.NewHero(s_economy, 1, -3, new CharacterQuest(IndexOf("meet_elder"), true, 0L, false)),
+            worldId: "skyhaven");
+        ulong elder = f.Sink.Spawns.First(s => s.Snapshot.Kind == EntityKind.Npc && s.Snapshot.ArchetypeId == 215).Snapshot.NetworkId;
+
+        f.World.TryTurnInQuest(Conn, elder).Should().Be(OpStatus.Ok);
+    }
+
+    [Fact]
+    public void CreativeMode_GivesNoProgressAndNoReward()
+    {
+        QuestWorldFixture f = At("first_hunt");
+        f.World.SetPlayerCreativeModeLocked(f.Hero, creative: true);
+
+        f.Kill(101);
+        f.Quest.Progress.Should().Be(0L);
+        f.World.TryTurnInQuest(Conn, 0UL).Should().Be(OpStatus.Forbidden);
+        f.Hero.Quest = f.Quest with { Accepted = false };
+        f.World.TryAcceptQuest(Conn).Should().Be(OpStatus.Forbidden);
+    }
+
+    [Fact]
+    public async Task Restart_KeepsTheChainAndNeverPaysAgain()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"carbon-quest-{Guid.NewGuid():N}.db");
+        using SqliteConnectionFactory factory = new($"Data Source={path}");
+        await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+        SqliteAccountStore accounts = new(factory);
+        SqliteCharacterStore characters = new(factory);
+        Guid account = Guid.NewGuid();
+        (await accounts.TryCreateAsync(new AccountRecord(account, "quester", "QUESTER", Nalix.Abstractions.Primitives.Bytes32.Zero, [1], DateTimeOffset.UtcNow, false)).ConfigureAwait(true)).Should().BeTrue();
+        CharacterRecord hero = QuestWorldFixture.NewHero(s_economy, 0, 0, new CharacterQuest(2, true, 0L, false)) with { AccountId = account };
+        (await characters.TryCreateAsync(hero).ConfigureAwait(true)).Should().BeTrue();
+
+        QuestWorldFixture first = new(hero, characters: characters);
+        first.Kill(101);
+        first.Kill(101);
+        first.World.TryTrackQuest(Conn, tracked: false).Should().Be(OpStatus.Ok);
+        await first.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        CharacterRecord saved = (await characters.FindByIdAsync(hero.Id).ConfigureAwait(true))!;
+        saved.Quest.Should().Be(new CharacterQuest(2, true, 2L, true));
+
+        QuestWorldFixture second = new(saved, characters: characters);
+        for (int i = 0; i < 3; i++)
+        {
+            second.Kill(101);
+        }
+
+        second.World.TryTurnInQuest(Conn, 0UL).Should().Be(OpStatus.Ok);
+        await second.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        CharacterRecord paid = (await characters.FindByIdAsync(hero.Id).ConfigureAwait(true))!;
+        paid.Quest.Should().Be(new CharacterQuest(3, false, 0L, true));
+
+        QuestWorldFixture third = new(paid, characters: characters);
+        third.World.TryTurnInQuest(Conn, 0UL).Should().Be(OpStatus.NotFound);
+        third.Hero.Wallet.Gold.Should().Be(paid.Gold);
+    }
+
+    [Fact]
+    public void Kill_ThatAdvancesAQuest_AllocatesNothing()
+    {
+        QuestCatalog endless = QuestCatalog.LoadFromJson(
+            """{"version":1,"quests":[{"id":"endless","chapter":1,"kind":"Kill","target":"wild_slime","count":1000000}]}""");
+        QuestWorldFixture f = new(quests: endless);
+        PlayerState hero = f.Hero;
+        Action<PlayerState, PlayerDeed, uint, int> deed = typeof(AuthoritativeWorld)
+            .GetMethod("OnPlayerDeedLocked", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .CreateDelegate<Action<PlayerState, PlayerDeed, uint, int>>(f.World);
+        // Both of the outbound buffer's batches grow to size before the measurement.
+        for (int round = 0; round < 2; round++)
+        {
+            for (int i = 0; i < 512; i++)
+            {
+                deed(hero, PlayerDeed.Kill, 101U, 1);
+            }
+
+            f.Step(1);
+        }
+
+        AllocationResult window = AllocationProbe.Measure(256, warmupIterations: 0, _ => deed(hero, PlayerDeed.Kill, 101U, 1));
+
+        hero.Quest.Progress.Should().BeGreaterThan(512L);
+        window.Bytes.Should().Be(0L, window.ToString());
+    }
+
+    [Fact]
+    public void Compile_ShippedChain_NamesOnlyThingsThatExist()
+    {
+        QuestCatalog chain = QuestCatalog.Embedded;
+        QuestRules rules = Compile(chain);
+
+        chain.Count.Should().Be(25);
+        Enumerable.Range(0, chain.Count).Select(i => chain[i].Chapter).Should().Equal(
+            Enumerable.Range(0, 25).Select(i => (i / 5) + 1));
+        Enumerable.Range(0, chain.Count).Should().OnlyContain(i => rules.NoticeArgs(i).Length == 1);
+        foreach (string language in new[] { "en", "vi" })
+        {
+            string text = File.ReadAllText(Path.Combine(RepositoryRoot(), "resources", "localization", $"{language}.ini")).ReplaceLineEndings("\n");
+            for (int i = 0; i < chain.Count; i++)
+            {
+                text.Should().Contain($"\n{chain[i].Id}.title = ").And.Contain($"\n{chain[i].Id}.goal = ").And.Contain($"\n{chain[i].Id}.text = ");
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("\"kind\":\"Kill\",\"target\":\"no_such_monster\"")]
+    [InlineData("\"kind\":\"Craft\",\"target\":\"no_such_item\"")]
+    [InlineData("\"kind\":\"Build\",\"target\":\"NoSuchStructure\"")]
+    [InlineData("\"kind\":\"Reach\",\"target\":\"NoSuchBiome\"")]
+    [InlineData("\"kind\":\"Talk\",\"target\":\"no_such_npc\"")]
+    [InlineData("\"kind\":\"Boss\",\"target\":\"wild_slime\"")]
+    [InlineData("\"kind\":\"Sleep\",\"items\":[{\"item\":\"no_such_item\",\"count\":1}]")]
+    public void Compile_UnknownName_IsRefused(string goal)
+    {
+        QuestCatalog chain = QuestCatalog.LoadFromJson($"{{\"version\":1,\"quests\":[{{\"id\":\"x\",\"chapter\":1,{goal}}}]}}");
+
+        Action compile = () => Compile(chain);
+
+        compile.Should().Throw<InvalidDataException>();
+    }
+
+    [Fact]
+    public void Rewards_AreWorthAboutThreeHoursOfHunting()
+    {
+        // Each chapter is worth 0.6 hours at its level (ADR-107 D5).
+        int[] chapterLevels = [2, 5, 8, 12, 16];
+        QuestCatalog chain = QuestCatalog.Embedded;
+        double budget = chapterLevels.Sum(level => 0.6d * s_economy.EstimateBandKillGoldPerHour(level, level));
+
+        double value = 0d;
+        for (int i = 0; i < chain.Count; i++)
+        {
+            value += chain[i].Gold;
+            foreach (QuestRewardItem reward in chain[i].Items)
+            {
+                value += s_economy.Prices.GetSellPrice(s_economy.ItemRules.ItemCatalog.ResolveId(reward.Item)) * reward.Count;
+            }
+        }
+
+        value.Should().BeInRange(budget * 0.85d, budget * 1.15d);
+    }
+
+    private static string RepositoryRoot()
+    {
+        DirectoryInfo? directory = new(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "AGENTS.md")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new InvalidOperationException("repository root not found");
+    }
+
+    private static QuestRules Compile(QuestCatalog chain) =>
+        QuestRules.Compile(chain, CreatureContent.LoadDefault().Catalog, s_economy.ItemRules.ItemCatalog, NpcCatalog.Embedded);
+
+    private static int IndexOf(string questId) =>
+        Enumerable.Range(0, QuestCatalog.Embedded.Count).Single(i => QuestCatalog.Embedded[i].Id == questId);
+
+    private static QuestWorldFixture At(string questId, bool accepted = true) =>
+        new(quest: new CharacterQuest(IndexOf(questId), accepted, 0L, false));
+
+    private static QuestWorldFixture Ready(string questId)
+    {
+        QuestWorldFixture f = At(questId);
+        for (int i = 0; i < f.Current.Count; i++)
+        {
+            f.Kill(101);
+        }
+
+        f.ClearBag();
+        f.Quest.Progress.Should().Be(f.Current.Count);
+        return f;
+    }
+
+    // One event of the quest's kind.
+    private static void Deed(QuestWorldFixture f, QuestDefinition quest)
+    {
+        switch (quest.Kind)
+        {
+            case QuestGoalKind.Kill:
+                f.Kill(101);
+                break;
+            case QuestGoalKind.Boss:
+                f.Kill(114);
+                break;
+            case QuestGoalKind.Craft:
+                f.Give("wood_plank", 3);
+                f.Give("plant_fiber", 2);
+                f.Craft(62).Should().Be(OpStatus.Ok);
+                break;
+            case QuestGoalKind.Build:
+                f.Give("wood_log", 4);
+                f.Build(StructureKind.Campfire, -2, 0);
+                break;
+            case QuestGoalKind.Sleep:
+                f.World.Chunks.Buildings.ForcePlaceStructure(f.X - 1, f.Y, StructureKind.WoodBed);
+                f.World.TrySetResting(Conn, rest: true).Should().Be(OpStatus.Ok);
+                f.World.TrySetResting(Conn, rest: false).Should().Be(OpStatus.Ok);
+                break;
+            case QuestGoalKind.Fish:
+                f.Fish();
+                break;
+            case QuestGoalKind.Enhance:
+                f.World.Chunks.Buildings.ForcePlaceStructure(f.X + 1, f.Y + 1, StructureKind.ForgeAnvil);
+                f.Hero.Wallet.TryCredit(CurrencyKind.Gold, 10_000L, CurrencyReason.Quest, 0UL);
+                f.Give("stone_chunk", 99);
+                f.Give("iron_ingot", 30);
+                f.Give("copper_ingot", 30);
+                f.Give("wood_plank", 30);
+                f.World.TryEnhanceInventoryItem(Conn, 0, 0, 1U).Status.Should().Be(OpStatus.Ok);
+                break;
+            case QuestGoalKind.Reach:
+                f.WalkInto(BiomeKind.AncientForest);
+                break;
+            case QuestGoalKind.None:
+            case QuestGoalKind.Gather:
+            case QuestGoalKind.Talk:
+            case QuestGoalKind.Realm:
+            default:
+                throw new InvalidOperationException($"no single event for {quest.Kind}");
+        }
+
+        f.Step(2);
+    }
+}

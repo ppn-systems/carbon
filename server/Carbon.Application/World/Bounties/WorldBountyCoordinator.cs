@@ -80,6 +80,9 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     private BountyService? _bounties;
     private bool _hasDirtySlots;
 
+    /// <summary>Gets or sets who hears a claimed bounty (ADR-108).</summary>
+    public Action<PlayerState>? Claimed { get; set; }
+
     /// <summary>Initializes a new instance of the <see cref="WorldBountyCoordinator"/> class.</summary>
     public WorldBountyCoordinator(
         Lock gate,
@@ -1082,6 +1085,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
             connectionId,
             SystemNoticeKind.BountyClaimed,
             noticeArgs);
+        this.Claimed?.Invoke(state);
         _markCharacterDirtyLocked(state, true);
     }
 

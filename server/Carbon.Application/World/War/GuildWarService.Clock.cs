@@ -279,6 +279,10 @@ internal sealed partial class GuildWarService
                 fighter.DownUntilTick = 0UL;
                 this.ClearEffects(fighter.State);
                 this.Stop(fighter.State);
+                if (side == match.Winner)
+                {
+                    this.Won?.Invoke(fighter.State);
+                }
             }
         }
 

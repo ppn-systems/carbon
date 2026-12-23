@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "itemId": 472,
+  "id": "snowman",
+  "displayName": "Snowman",
+  "tier": 1,
+  "categoryLabel": "Placeable",
+  "accentColor": "#E2E8F0",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.75,
+  "palette": {},
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -5.0,
+          4.0
+        ],
+        [
+          5.0,
+          4.0
+        ],
+        [
+          5.0,
+          9.0
+        ],
+        [
+          -5.0,
+          9.0
+        ]
+      ],
+      "color": "#9A6232",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -9.0,
+          4.0
+        ],
+        [
+          0.0,
+          -9.0
+        ],
+        [
+          9.0,
+          4.0
+        ]
+      ],
+      "color": "#E2E8F0",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -6.0,
+          2.0
+        ],
+        [
+          -0.5,
+          -7.0
+        ],
+        [
+          -1.0,
+          2.0
+        ]
+      ],
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          1.0,
+          -4.0
+        ],
+        [
+          7.0,
+          3.0
+        ],
+        [
+          2.0,
+          3.0
+        ]
+      ],
+      "color": "#A6ACB4"
+    }
+  ]
+}

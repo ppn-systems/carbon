@@ -37,4 +37,10 @@ public enum NpcCapabilities : ushort
 
     /// <summary>Rift Keeper opening party rifts (ADR-106).</summary>
     Rift = 1 << 8,
+
+    /// <summary>Quest giver of the main chain (ADR-107 D2).</summary>
+    Quest = 1 << 9,
+
+    /// <summary>Festival keeper trading event tokens for seasonal goods (ADR-109).</summary>
+    Festival = 1 << 10,
 }

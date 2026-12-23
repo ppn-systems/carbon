@@ -1,6 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Application.World.Quests;
+using Carbon.Progression.Achievements;
+using Carbon.Progression.Quests;
+using Carbon.Application.World.Players;
+using Carbon.Application.World;
+using System.Reflection;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -441,6 +447,34 @@ public sealed class RiftWorldTests
         (await f.Rift.SubmitDropInventoryItemAsync(party[0].Connection, slot, 1, (ushort)f.State(party[0]).Inventory.GetSlot(slot).ItemId).AsTask().WaitForTickAsync(f))
             .Status.Should().Be(OpStatus.Forbidden);
     }
+
+    [Fact]
+    public async Task Inside_NoQuestOrAchievementCounts()
+    {
+        using RiftWorldFixture f = new();
+        AchievementProbe probe = new();
+        f.Directory.Achievements = probe.Ledger;
+        Hero[] party = f.Party("An", "Binh");
+        await f.StartAsync(party);
+        PlayerState state = f.State(party[0]);
+        Guid id = state.SourceCharacter.Id;
+        int sleep = 0;
+        while (QuestCatalog.Embedded[sleep].Kind != QuestGoalKind.Sleep)
+        {
+            sleep++;
+        }
+
+        state.Quest = new CharacterQuest(sleep, Accepted: true, Progress: 0, Hidden: false);
+
+        Invoke(f.WorldOf(party[0]), "OnAchievementDeedLocked", state, AchievementDeed.TradeCompleted, 0U, 1U);
+        Invoke(f.WorldOf(party[0]), "OnPlayerDeedLocked", state, PlayerDeed.Sleep, 0U, 1);
+
+        state.Quest.Progress.Should().Be(0);
+        (await probe.CountAsync(id, AchievementCounter.Trades)).Should().Be(0U);
+    }
+
+    private static void Invoke(AuthoritativeWorld world, string method, params object[] args) =>
+        typeof(AuthoritativeWorld).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(world, args);
 
     [Theory]
     [InlineData(RiftModifier.Frenzied)]

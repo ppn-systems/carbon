@@ -80,6 +80,9 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<PartyVitals>(_party.OnVitals));
         tcpSubs.Add(tcp.On<ChatMessage>(_chat.OnChatMessage));
         tcpSubs.Add(tcp.On<SystemNotice>(_chat.OnSystemNotice));
+        tcpSubs.Add(tcp.On<SystemNotice>(_achievements.OnNotice));
+        tcpSubs.Add(tcp.On<AchievementStatus>(_achievements.OnStatus));
+        tcpSubs.Add(tcp.On<PlayerTitleSync>(_achievements.OnTitles));
         tcpSubs.Add(tcp.On<ChatSettings>(_chat.OnChatSettings));
         tcpSubs.Add(tcp.On<CommandTreeSync>(_chat.OnCommandTreeSync));
         tcpSubs.Add(tcp.On<CommandFeedback>(_chat.OnCommandFeedback));
@@ -100,11 +103,14 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<GuildApplicationsSync>(_social.OnGuildApplicationsSync));
         tcpSubs.Add(tcp.On<PlayerDeath>(_death.OnPlayerDeath));
         tcpSubs.Add(tcp.On<FishingStatus>(_fishing.OnStatus));
+        tcpSubs.Add(tcp.On<QuestStatus>(this.OnQuestStatus));
         tcpSubs.Add(tcp.On<TreasureStatus>(_treasure.OnStatus));
+        tcpSubs.Add(tcp.On<WorldBossStatus>(_worldBoss.OnStatus));
         tcpSubs.Add(tcp.On<TowerStatus>(this.OnTowerStatus));
         tcpSubs.Add(tcp.On<RiftStatus>(this.OnRiftStatus));
         tcpSubs.Add(tcp.On<DefenceStatus>(_defence.OnStatus));
         tcpSubs.Add(tcp.On<LightningWarning>(this.OnLightningWarning));
+        tcpSubs.Add(tcp.On<SeasonStatus>(this.OnSeasonStatus));
         tcpSubs.Add(tcp.On<PlayerOxygenSync>(_water.OnPlayerOxygenSync));
         tcpSubs.Add(tcp.On<EnhancementAnnouncement>(this.OnEnhancementAnnouncement));
         tcpSubs.Add(tcp.On<SkillCastBroadcast>(this.OnSkillCastBroadcast));
@@ -140,6 +146,8 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     {
         _fishing.Reset();
         _treasure.Reset();
+        _worldBoss.Reset();
+        this.ResetSeason();
         _tower.Reset();
         _rift.Reset();
         _defence.Reset();
@@ -385,6 +393,8 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     {
         _fishing.Reset();
         _treasure.Reset();
+        _worldBoss.Reset();
+        this.ResetSeason();
         _defence.Reset();
         _lightning.Reset();
         if (!string.Equals(transfer.WorldId, WorldGeneratorFactory.TowerKind, StringComparison.Ordinal))
@@ -724,6 +734,13 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
     private void OnSkillCastBroadcast(SkillCastBroadcast pkt)
     {
+        // A firework is seen by everyone near, its own lighter included. The aim point is 64 units above where it was lit.
+        if (AbilityInputEncoding.TryDecodeFireworkCast(pkt.AbilitySlot, out byte firework))
+        {
+            _fireworks.Add(new Vector2(pkt.AimX, pkt.AimY + 64f), firework);
+            return;
+        }
+
         lock (_world.Gate)
         {
             if (pkt.CasterNetworkId != _localNetworkId &&

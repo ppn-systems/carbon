@@ -8,8 +8,11 @@ Active design specifications, architecture decision records, balance reports, an
 - [economy.md](economy.md) — Gold & Diamond faucets/sinks, loot rolls, station crafting, 6-tier gear progression, and grind curves.
 - [challenge-tower.md](challenge-tower.md) — Thirty solo floors, weekly milestone rewards and arenas ([ADR-095](adr/ADR-095-challenge-tower.md)).
 - [rifts.md](rifts.md) — Timed party runs with random rules and a daily gold reward ([ADR-106](adr/ADR-106-party-rifts.md)).
+- [quests.md](quests.md) — The 25-quest chain: what counts, rewards and the quest book ([ADR-107](adr/ADR-107-quest-chain.md)).
 - [fishing.md](fishing.md) — Rods, fish, bite timing, cooking and the gold limit ([ADR-083](adr/ADR-083-fishing.md)).
+- [world-boss.md](world-boss.md) — The boss every two hours: schedule, scaling, who is rewarded and what the client shows ([ADR-102](adr/ADR-102-scheduled-world-boss.md)).
 - [treasure.md](treasure.md) — Treasure maps: the circle, digging, guards, drops and value ([ADR-088](adr/ADR-088-treasure-maps.md)).
+- [seasons.md](seasons.md) — Vietnamese-calendar events: tokens, the festival shop, decorations and fireworks ([ADR-109](adr/ADR-109-seasonal-events.md)).
 - [weather.md](weather.md) — Changing weather, rain effects, lightning and shelter ([ADR-091](adr/ADR-091-weather-with-gameplay-effect.md)).
 - [boats.md](boats.md) — Held boats: speed on water, what is refused on board, wear and prediction ([ADR-094](adr/ADR-094-boats.md)).
 - [mounts.md](mounts.md) — Held mounts: speeds, being thrown by a hit, where no one rides ([ADR-105](adr/ADR-105-mounts.md)).
@@ -25,6 +28,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [villages-and-traders.md](villages-and-traders.md) — Procedural faction settlements, deterministic restocking traders, and village blacksmiths.
 - [auction-house.md](auction-house.md) — Buy-now listings, fee and tax, and the claim box ([ADR-086](adr/ADR-086-auction-house.md)).
 - [mail.md](mail.md) — Letters with items and gold, postage, limits and return after 30 days ([ADR-110](adr/ADR-110-mail.md)).
+- [achievements.md](achievements.md) — Forty achievements, fifteen titles, the codex tab and how progress is counted ([ADR-108](adr/ADR-108-achievements-and-titles.md)).
 
 ## Multiplayer & Social
 

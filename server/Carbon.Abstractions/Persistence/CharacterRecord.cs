@@ -56,4 +56,5 @@ public sealed record CharacterRecord(
     float ReturnPositionX = 0f,
     float ReturnPositionY = 0f,
     bool HasReturnPosition = false,
-    long LastOnlineUtcMs = 0L);
+    long LastOnlineUtcMs = 0L,
+    CharacterQuest Quest = default);

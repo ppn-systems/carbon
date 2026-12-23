@@ -17,14 +17,15 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.Desktop.Hud.Codex;
 
 /// <summary>
-/// 3-tab <c>[J]</c> Codex shell coordinating <see cref="CodexBestiaryPage"/>,
-/// <see cref="CodexAtlasPage"/>, and <see cref="CodexCompendiumPage"/> (ADR-079, SRP).
+/// 4-tab <c>[J]</c> Codex shell coordinating <see cref="CodexBestiaryPage"/>,
+/// <see cref="CodexAtlasPage"/>, <see cref="CodexCompendiumPage"/> and <see cref="CodexAchievementsPage"/> (ADR-079, ADR-108).
 /// </summary>
 internal sealed class CodexModalWidget
 {
     private readonly CodexBestiaryPage _bestiaryPage = new();
     private readonly CodexCompendiumPage _compendiumPage = new();
     private readonly CodexAtlasPage _atlasPage = new();
+    private readonly CodexAchievementsPage _achievementsPage = new();
 
     /// <summary>Renders the full Codex modal.</summary>
     public void Render(
@@ -61,6 +62,9 @@ internal sealed class CodexModalWidget
             case CodexModalTab.Compendium:
                 _compendiumPage.Prepare(world, state);
                 break;
+            case CodexModalTab.Achievements:
+                _achievementsPage.Prepare(world, state, animTime);
+                break;
             case CodexModalTab.Biomes:
             default:
                 break;
@@ -72,7 +76,7 @@ internal sealed class CodexModalWidget
         RectangleF close = layout.CloseButton;
         UiWindowFrame.Draw(spriteBatch, skin, in window, UiButton.Resolve(in close, mouse, pointerDown), layout.Scale);
 
-        for (int t = 0; t < 3; t++)
+        for (int t = 0; t < 4; t++)
         {
             CodexModalTab tab = (CodexModalTab)t;
             RectangleF tabRect = layout.GetTabRect(tab);
@@ -92,6 +96,9 @@ internal sealed class CodexModalWidget
                 break;
             case CodexModalTab.Compendium:
                 _compendiumPage.DrawSkin(spriteBatch, skin, in layout, state, mouse, pointerDown);
+                break;
+            case CodexModalTab.Achievements:
+                _achievementsPage.DrawSkin(spriteBatch, skin, in layout, state, mouse, pointerDown);
                 break;
             default:
                 break;
@@ -113,6 +120,7 @@ internal sealed class CodexModalWidget
             case CodexModalTab.Compendium:
                 _compendiumPage.DrawGeometry(geometryBatch, in layout, state, world, codex, art, isCreative);
                 break;
+            case CodexModalTab.Achievements:
             default:
                 break;
         }
@@ -132,6 +140,9 @@ internal sealed class CodexModalWidget
                 break;
             case CodexModalTab.Compendium:
                 _compendiumPage.DrawText(spriteBatch, skin, font, in layout, state, world, codex, isCreative, mouse, pointerDown, viewportWidth, viewportHeight);
+                break;
+            case CodexModalTab.Achievements:
+                _achievementsPage.DrawText(spriteBatch, font, in layout, mouse, pointerDown);
                 break;
             default:
                 break;
@@ -157,7 +168,7 @@ internal sealed class CodexModalWidget
             return false;
         }
 
-        for (int t = 0; t < 3; t++)
+        for (int t = 0; t < 4; t++)
         {
             CodexModalTab tab = (CodexModalTab)t;
             if (layout.GetTabRect(tab).Contains(mousePos))
@@ -177,6 +188,9 @@ internal sealed class CodexModalWidget
                 break;
             case CodexModalTab.Compendium:
                 _compendiumPage.HandleClick(mousePos, in layout, state, world);
+                break;
+            case CodexModalTab.Achievements:
+                _achievementsPage.HandleClick(mousePos, in layout, state, world);
                 break;
             default:
                 break;
@@ -204,7 +218,7 @@ internal sealed class CodexModalWidget
         {
             CodexModalTab.Bestiary => _bestiaryPage.HandleScroll(step, state, world),
             CodexModalTab.Compendium => _compendiumPage.HandleScroll(step, state, world),
-            CodexModalTab.Biomes or _ => false,
+            CodexModalTab.Biomes or CodexModalTab.Achievements or _ => false,
         };
     }
 
@@ -241,7 +255,7 @@ internal sealed class CodexModalWidget
         float titleX = layout.Window.X + MathF.Round(16f * s);
         UiWindowFrame.DrawTitle(spriteBatch, font, GameText.Get("codex.title"), titleX, layout.Window.Y, sumX - titleX - UiMetrics.Space2, s);
 
-        for (int t = 0; t < 3; t++)
+        for (int t = 0; t < 4; t++)
         {
             CodexModalTab tab = (CodexModalTab)t;
             string tabKey = tab switch
@@ -249,6 +263,7 @@ internal sealed class CodexModalWidget
                 CodexModalTab.Bestiary => "codex.tab.bestiary",
                 CodexModalTab.Biomes => "codex.tab.biomes",
                 CodexModalTab.Compendium => "codex.tab.compendium",
+                CodexModalTab.Achievements => "codex.tab.achievements",
                 _ => "codex.tab.bestiary",
             };
             RectangleF rect = layout.GetTabRect(tab);

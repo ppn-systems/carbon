@@ -120,6 +120,12 @@ public interface IWorldInventoryService
     IWorldBountyService Bounties { get; }
 
     /// <summary>Digs for the treasure or gives the hunt up (ADR-088).</summary>
+    ValueTask<WorldMutationOutcome> SubmitSeasonExchangeAsync(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity);
+
+    /// <summary>Queues an administrator's event switch (ADR-109 D6); <see langword="null"/> follows the calendar again.</summary>
+    ValueTask<WorldMutationOutcome> SubmitSeasonSwitchAsync(ulong connectionId, Carbon.Contracts.Common.SeasonKind? season);
+
+    /// <summary>Queues a treasure dig or giving the hunt up (ADR-088).</summary>
     ValueTask<WorldMutationOutcome> SubmitTreasureActionAsync(ulong connectionId, Carbon.Contracts.Items.TreasureAction action);
 
     /// <summary>Queues a cast of the held rod at a water tile for the next tick (ADR-083).</summary>
@@ -127,4 +133,13 @@ public interface IWorldInventoryService
 
     /// <summary>Queues a reel of the running cast for the next tick (ADR-083).</summary>
     ValueTask<WorldMutationOutcome> SubmitFishingReelAsync(ulong connectionId);
+
+    /// <summary>Queues accepting the current quest (ADR-107).</summary>
+    ValueTask<WorldMutationOutcome> SubmitQuestAcceptAsync(ulong connectionId);
+
+    /// <summary>Queues turning the accepted quest in; <paramref name="npcNetworkId"/> is the NPC talked to, or 0.</summary>
+    ValueTask<WorldMutationOutcome> SubmitQuestTurnInAsync(ulong connectionId, ulong npcNetworkId);
+
+    /// <summary>Queues showing or hiding the quest tracker.</summary>
+    ValueTask<WorldMutationOutcome> SubmitQuestTrackAsync(ulong connectionId, bool tracked);
 }

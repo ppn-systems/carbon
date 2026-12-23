@@ -42,6 +42,8 @@ Tables in `loot.json` (keyed by `lootTableId`, themed + `generic` tags only) rol
 
 **Treasure maps** pay gold, materials and sometimes a scroll once per map, worth about 30 minutes of hunting of the same tier ([treasure.md](treasure.md), [ADR-088](adr/ADR-088-treasure-maps.md)).
 
+**The scheduled world boss** pays each qualified character once per turn, worth about 15 minutes of hunting at their level ([world-boss.md](world-boss.md), [ADR-102](adr/ADR-102-scheduled-world-boss.md)).
+
 **Party rifts** pay each member gold for a cleared run, about 20 minutes of hunting at the tier's level (20% more with five minutes left), at most five times a UTC day; monsters inside pay nothing ([rifts.md](rifts.md), [ADR-106](adr/ADR-106-party-rifts.md)).
 
 ## 4. Crafting & Smelting (`Carbon.Items.Crafting`)
@@ -62,6 +64,10 @@ Instant server-side craft on the world tick (`InventoryService.Craft` → `Craft
 | 6 | starfall ore (102) | starfall ingot (120) | 4 | mined only | 35 | 36 |
 | — | gold ore (47) | gold ingot (55) | 2 | 79 | 16 | 16 |
 | fuel | wood log (2) | charcoal (5) | 1 | 3 | 0 | 1 |
+
+The quest chain is a one-time faucet, about three hours of hunting over all 25 quests (`quests.json`, `CurrencyReason.Quest`, [quests.md](quests.md)).
+
+Seasonal event tokens are a separate, non-gold currency: they drop from same-stage kills during an event and buy only festival goods, none of which an NPC buys ([seasons.md](seasons.md)).
 
 ## 5. Gold Sinks
 

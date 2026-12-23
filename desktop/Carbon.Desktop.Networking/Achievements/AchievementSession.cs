@@ -1,0 +1,158 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Frozen;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.C2S;
+using Carbon.Contracts.Social.S2C;
+using Carbon.Desktop.Abstractions.World.Achievements;
+using Nalix.Codec.Pooling;
+using Nalix.SDK.Transport;
+
+namespace Carbon.Desktop.Networking.Achievements;
+
+/// <summary>
+/// Client side of achievements and titles (ADR-108): sends intents and keeps what the server pushed. Packets arrive on
+/// the network thread; the HUD reads an immutable view.
+/// </summary>
+/// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
+public sealed class AchievementSession(Func<TcpSession?> tcp) : IAchievementSession
+{
+    private const int MaxQueuedBanners = 8;
+
+    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly Lock _gate = new();
+    private readonly Dictionary<string, string> _titles = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Queue<string> _earned = new();
+    private AchievementView _view = AchievementView.Empty;
+
+    /// <summary>Gets the latest progress.</summary>
+    public AchievementView View => Volatile.Read(ref _view);
+
+    /// <summary>Gets the title id a player shows, or empty.</summary>
+    public string GetTitle(string playerName)
+    {
+        if (string.IsNullOrEmpty(playerName))
+        {
+            return string.Empty;
+        }
+
+        lock (_gate)
+        {
+            return _titles.TryGetValue(playerName, out string? title) ? title : string.Empty;
+        }
+    }
+
+    /// <inheritdoc/>
+    public void RefreshAchievements() => this.Send(AchievementAction.Refresh, string.Empty);
+
+    /// <inheritdoc/>
+    public void SelectTitle(string titleId) => this.Send(AchievementAction.SelectTitle, titleId ?? string.Empty);
+
+    /// <inheritdoc/>
+    public bool TryTakeEarnedAchievement(out string achievementId)
+    {
+        lock (_gate)
+        {
+            bool any = _earned.TryDequeue(out string? id);
+            achievementId = id ?? string.Empty;
+            return any;
+        }
+    }
+
+    /// <summary>Takes a pushed status (network thread).</summary>
+    public void OnStatus(AchievementStatus pkt)
+    {
+        ArgumentNullException.ThrowIfNull(pkt);
+        if (pkt.Result == AchievementResult.NotReady)
+        {
+            return;
+        }
+
+        uint[] counters = pkt.Counters is { } values ? [.. values] : [];
+        Volatile.Write(ref _view, new AchievementView(counters, (pkt.EarnedIds ?? []).ToFrozenSet(StringComparer.Ordinal), pkt.TitleId ?? string.Empty));
+    }
+
+    /// <summary>Takes pushed titles (network thread).</summary>
+    public void OnTitles(PlayerTitleSync pkt)
+    {
+        ArgumentNullException.ThrowIfNull(pkt);
+        string[] names = pkt.Names ?? [];
+        string[] titles = pkt.TitleIds ?? [];
+        lock (_gate)
+        {
+            if (pkt.Replace)
+            {
+                _titles.Clear();
+            }
+
+            for (int i = 0; i < names.Length; i++)
+            {
+                string title = i < titles.Length ? titles[i] ?? string.Empty : string.Empty;
+                if (title.Length == 0)
+                {
+                    _ = _titles.Remove(names[i] ?? string.Empty);
+                }
+                else if (!string.IsNullOrEmpty(names[i]))
+                {
+                    _titles[names[i]] = title;
+                }
+            }
+        }
+    }
+
+    /// <summary>Queues a banner for an earned notice (network thread).</summary>
+    public void OnNotice(SystemNotice pkt)
+    {
+        ArgumentNullException.ThrowIfNull(pkt);
+        if (pkt.Kind != SystemNoticeKind.AchievementEarned || pkt.Args is not { Length: > 0 } args)
+        {
+            return;
+        }
+
+        lock (_gate)
+        {
+            if (_earned.Count < MaxQueuedBanners)
+            {
+                _earned.Enqueue(args[0]);
+            }
+        }
+    }
+
+    /// <summary>Forgets the character (leaving the world).</summary>
+    public void Reset()
+    {
+        lock (_gate)
+        {
+            _titles.Clear();
+            _earned.Clear();
+            Volatile.Write(ref _view, AchievementView.Empty);
+        }
+    }
+
+    private void Send(AchievementAction action, string titleId)
+    {
+        if (_tcp() is { IsConnected: true } session)
+        {
+            _ = SendAsync(session, action, titleId);
+        }
+    }
+
+    private static async Task SendAsync(TcpSession session, AchievementAction action, string titleId)
+    {
+        try
+        {
+            using PacketScope<AchievementCommand> lease = PacketFactory<AchievementCommand>.Acquire();
+            lease.Value.Action = action;
+            lease.Value.TitleId = titleId;
+            await session.SendAsync(lease.Value, session.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // A dropped connection is reported by the session's own health check.
+        }
+    }
+}

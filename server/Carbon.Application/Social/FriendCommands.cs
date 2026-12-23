@@ -7,6 +7,7 @@ using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Social;
 using Carbon.Application.Chat;
 using Carbon.Contracts.Social;
+using Carbon.Progression.Achievements;
 
 namespace Carbon.Application.Social;
 
@@ -163,6 +164,8 @@ internal sealed class FriendCommands
 
         _sink.SendFriendList(requester.ConnectionId, requesterView);
         _sink.SendFriendList(target.ConnectionId, targetView);
+        _state.Achievements?.Reach(requesterId, AchievementCounter.Friends, (uint)requester.Friends.Count);
+        _state.Achievements?.Reach(targetId, AchievementCounter.Friends, (uint)target.Friends.Count);
         _state.Notices.Notify(requester.ConnectionId, SystemNoticeKind.FriendAdded, target.Name);
         _state.Notices.Notify(target.ConnectionId, SystemNoticeKind.FriendAdded, requester.Name);
         await _state.DrainSavesAsync().ConfigureAwait(false);

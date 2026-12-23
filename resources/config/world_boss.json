@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "periodSeconds": 7200,
+  "announceSeconds": 600,
+  "durationSeconds": 1200,
+  "minSpawnTiles": 80,
+  "maxSpawnTiles": 400,
+  "villageMarginTiles": 20,
+  "structureClearanceTiles": 30,
+  "leashTiles": 40,
+  "minLevel": 10,
+  "maxLevel": 100,
+  "maxScaledPlayers": 30,
+  "qualifyHits": 10,
+  "qualifyNearSeconds": 60,
+  "nearTiles": 30,
+  "offlineClaimSeconds": 300,
+  "resultSeconds": 30,
+  "healthMultiplier": 3,
+  "healthPerExtraPlayer": 0.6,
+  "qualifyDamageFraction": 0.01,
+  "rewardHuntingHours": 0.25,
+  "materialShare": 0.4,
+  "bossMaterialChance": 0.1,
+  "species": [
+    {
+      "monster": "gnoll_warchief",
+      "material": "warchief_banner"
+    },
+    {
+      "monster": "crimson_overlord",
+      "material": "overlord_horn"
+    },
+    {
+      "monster": "glacial_titan",
+      "material": "frost_heart"
+    },
+    {
+      "monster": "elder_rootwarden",
+      "material": "rootwarden_heart"
+    },
+    {
+      "monster": "mire_matriarch",
+      "material": "matriarch_gland"
+    },
+    {
+      "monster": "tempest_roc",
+      "material": "tempest_plume"
+    },
+    {
+      "monster": "sun_scarab_pharaoh",
+      "material": "pharaoh_ankh"
+    },
+    {
+      "monster": "tidecaller_hydra",
+      "material": "hydra_fang"
+    }
+  ],
+  "materials": [
+    {
+      "minStage": 1,
+      "items": [
+        "iron_ingot"
+      ]
+    },
+    {
+      "minStage": 20,
+      "items": [
+        "gold_ingot",
+        "mana_crystal"
+      ]
+    },
+    {
+      "minStage": 55,
+      "items": [
+        "gold_ingot",
+        "rough_gem"
+      ]
+    }
+  ]
+}

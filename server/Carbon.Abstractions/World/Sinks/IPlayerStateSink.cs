@@ -44,6 +44,9 @@ public interface IPlayerStateSink
     /// <summary>Tells a player the state of their own cast (ADR-083); <paramref name="itemId"/> is set only for a caught fish.</summary>
     void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId);
 
+    /// <summary>Tells a player their own place in the quest chain (ADR-107).</summary>
+    void SendQuestStatus(ulong connectionId, Carbon.Abstractions.Persistence.CharacterQuest quest);
+
     /// <summary>Pushes the own tower run state to a climber (ADR-095).</summary>
     void SendTowerStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.TowerStatusSnapshot status);
 
@@ -55,6 +58,9 @@ public interface IPlayerStateSink
 
     /// <summary>Warns a player that lightning is about to strike a spot they can see (ADR-091).</summary>
     void SendLightningWarning(ulong connectionId, float x, float y, ulong strikeTick);
+
+    /// <summary>Tells a player which seasonal event runs (ADR-109).</summary>
+    void SendSeasonStatus(ulong connectionId, Carbon.Contracts.Common.SeasonKind season, long endsAtUnixSeconds);
 
     /// <summary>Sends the owner its treasure hunt (ADR-088). The treasure's tile is never passed here.</summary>
     void SendTreasureStatus(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles) { }

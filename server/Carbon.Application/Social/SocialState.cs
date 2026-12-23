@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Abstractions.Achievements;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
@@ -56,6 +57,9 @@ internal sealed class SocialState : IDisposable
     public HashSet<string> GuildNames { get; } = new(StringComparer.Ordinal);
 
     public HashSet<string> GuildTags { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Counts friends and guild membership (ADR-108); <see langword="null"/> turns it off.</summary>
+    public IAchievementRecorder? Achievements { get; set; }
 
     public HashSet<Guid> Founding { get; } = [];
 

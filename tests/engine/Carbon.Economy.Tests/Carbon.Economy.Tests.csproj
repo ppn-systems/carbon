@@ -28,7 +28,10 @@
         <None Include="..\..\..\resources\config\fishing.json" Link="config\fishing.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\..\resources\config\food.json" Link="config\food.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\..\resources\config\structures.json" Link="config\structures.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\..\resources\config\seasons.json" Link="config\seasons.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\..\resources\config\festival.json" Link="config\festival.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\..\resources\config\treasure.json" Link="config\treasure.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\..\resources\config\world_boss.json" Link="config\world_boss.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\..\docs\balance\levels.csv" Link="config\levels.csv" CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\..\resources\config\weather.json" Link="config\weather.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\..\docs\balance\gold-bands.csv" Link="config\gold-bands.csv" CopyToOutputDirectory="PreserveNewest" />

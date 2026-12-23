@@ -104,6 +104,24 @@
       "level": 20,
       "radius": 8.0,
       "capabilities": ["Rift"]
+    },
+    {
+      "archetypeId": 215,
+      "code": "elder",
+      "name": "Elder",
+      "level": 20,
+      "radius": 8.0,
+      "capabilities": ["Quest"]
+    },
+    {
+      "archetypeId": 216,
+      "code": "festival_keeper",
+      "name": "Festival Keeper",
+      "level": 15,
+      "radius": 8.0,
+      "capabilities": [
+        "Festival"
+      ]
     }
   ]
 }

@@ -43,6 +43,7 @@ public sealed class PersistenceStores : IDisposable
         IAuctionStore auction,
         IGuildWarStore guildWar,
         IMailStore mail,
+        IAchievementStore achievements,
         IRiftStore rift)
     {
         _cache = cache;
@@ -66,6 +67,7 @@ public sealed class PersistenceStores : IDisposable
         this.Auction = auction;
         this.GuildWar = guildWar;
         this.Mail = mail;
+        this.Achievements = achievements;
         this.Rift = rift;
     }
 
@@ -124,6 +126,9 @@ public sealed class PersistenceStores : IDisposable
 
     /// <summary>Gets the mail store (ADR-110).</summary>
     public IMailStore Mail { get; }
+
+    /// <summary>Gets the achievement progress store (ADR-108).</summary>
+    public IAchievementStore Achievements { get; }
 
     /// <inheritdoc/>
     public void Dispose()

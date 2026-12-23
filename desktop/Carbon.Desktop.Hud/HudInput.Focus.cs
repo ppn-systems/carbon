@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Quests;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -149,7 +150,7 @@ public sealed partial class HudInput
             HudModalKind.Auction => (int)_state.AuctionView.Tab,
             HudModalKind.Mail => (int)_state.MailView.Tab,
             HudModalKind.None or HudModalKind.Trade or HudModalKind.Repair or HudModalKind.WorldMap or HudModalKind.Furnace or
-            HudModalKind.Chest or HudModalKind.BountyBoard or HudModalKind.SkillMaster or HudModalKind.PlayerTrade or HudModalKind.Tower or HudModalKind.Rift or _ => 0,
+            HudModalKind.Chest or HudModalKind.BountyBoard or HudModalKind.SkillMaster or HudModalKind.PlayerTrade or HudModalKind.Tower or HudModalKind.Festival or HudModalKind.Quests or HudModalKind.Rift or _ => 0,
         };
         return ((int)kind << 8) | page;
     }
@@ -238,6 +239,15 @@ public sealed partial class HudInput
                     break;
                 }
 
+            case HudModalKind.Quests:
+                {
+                    RectangleF panel = QuestWindowLayout.Panel(width, height);
+                    this.Add(QuestWindowLayout.Primary(in panel));
+                    this.Add(QuestWindowLayout.Track(in panel));
+                    this.Add(QuestWindowLayout.Close(in panel));
+                }
+
+                break;
             case HudModalKind.Tower:
                 this.CollectTower(world, width, height);
                 break;
@@ -246,6 +256,9 @@ public sealed partial class HudInput
                 break;
             case HudModalKind.Mail:
                 this.CollectMail(width, height);
+                break;
+            case HudModalKind.Festival:
+                this.CollectFestival(world, width, height);
                 break;
             case HudModalKind.Auction:
                 this.CollectAuction(world, width, height);
@@ -568,6 +581,19 @@ public sealed partial class HudInput
         this.Add(PlayerTradeLayout.CloseRect(ox, oy));
     }
 
+    private void CollectFestival(IWorldSession world, int width, int height)
+    {
+        RectangleF panel = Festivals.FestivalWindowLayout.Panel(width, height);
+        int offers = world.Festivals.Get(world.Season.Season)?.Offers.Length ?? 0;
+        for (int i = 0; i < offers && i < Festivals.FestivalWindowLayout.MaxRows; i++)
+        {
+            RectangleF row = Festivals.FestivalWindowLayout.Row(in panel, i);
+            this.Add(Festivals.FestivalWindowLayout.Buy(in row));
+        }
+
+        this.Add(Festivals.FestivalWindowLayout.Close(in panel));
+    }
+
     private void CollectRift(IWorldSession world, int width, int height)
     {
         RiftView view = world.Rift;
@@ -748,6 +774,7 @@ public sealed partial class HudInput
         this.Add(layout.TabBestiary);
         this.Add(layout.TabBiomes);
         this.Add(layout.TabCompendium);
+        this.Add(layout.TabAchievements);
         switch (_state.Codex.ActiveTab)
         {
             case CodexModalTab.Bestiary:
@@ -763,6 +790,19 @@ public sealed partial class HudInput
                     this.Add(layout.GetCompendiumCellRect(i));
                 }
 
+                break;
+            case CodexModalTab.Achievements:
+                for (int i = 0; i < CodexAchievementsPage.Groups; i++)
+                {
+                    this.Add(layout.GetAchievementGroupRect(i));
+                }
+
+                for (int i = 0; i < CodexAchievementsPage.VisibleRows; i++)
+                {
+                    this.Add(layout.GetUseTitleRect(i));
+                }
+
+                this.Add(layout.GetNoTitleRect());
                 break;
             case CodexModalTab.Biomes:
             default:

@@ -6,9 +6,12 @@ using System.Collections.ObjectModel;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Hud.Minimap.Pins;
+using Carbon.Desktop.Hud.Bosses;
 using Carbon.Desktop.Hud.Treasure;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
@@ -309,6 +312,15 @@ internal sealed class WorldMapModalWidget : IDisposable
             MapPinGlyphs.DrawActorMarker(batch, kind, p, scale: 1.32f);
         }
 
+        if (world.WorldBoss is { IsOnMap: true } boss)
+        {
+            Vector2 spot = view.ProjectWorld(boss.Position, tileSize);
+            if (IsInMapPlot(in layout, spot, 8f))
+            {
+                WorldBossMarker.Draw(batch, spot, 7f, 0f);
+            }
+        }
+
         if (world.LocalTreasure is { IsHunting: true } hunt)
         {
             RectangleF plot = layout.MapViewport with { Height = layout.MapViewport.Height - 26f };
@@ -357,6 +369,15 @@ internal sealed class WorldMapModalWidget : IDisposable
                 bool isRoute = pin.Id == archive.ActivePinId;
                 bool isSel = pin.Id == state.SelectedPinId;
                 MapPinGlyphs.DrawPin(batch, pp, pin.Icon, 7.2f, isRoute, isSel);
+            }
+        }
+
+        if (world is IWorldQuestView quests && quests.TryGetQuestMarker(out int questX, out int questY))
+        {
+            Vector2 goal = view.Project(questX + 0.5f, questY + 0.5f);
+            if (IsInMapPlot(in layout, goal, 8f))
+            {
+                QuestGoalGlyph.Draw(batch, goal, 8f);
             }
         }
 
@@ -512,6 +533,18 @@ internal sealed class WorldMapModalWidget : IDisposable
             {
                 Vector2 glyph = layout.GetLegendGlyphCenter(row);
                 spriteBatch.DrawOutlinedString(font, GameText.Get(s_legendKeys[row]), new Vector2(glyph.X + 14f, glyph.Y - 7f), UiPalette.TextPrimary, outline, 1, UiMetrics.CaptionScale);
+            }
+        }
+
+        if (world.WorldBoss is { IsOnMap: true } boss)
+        {
+            float tile = MathF.Max(1f, world.ChunkWorld.TileSize);
+            Vector2 under = view.Project(boss.Position.X / tile, boss.Position.Y / tile) + new Vector2(0f, 14f);
+            if (IsInMapPlot(in layout, under, 4f))
+            {
+                string label = GameText.Get(boss.NameKey);
+                float half = font.MeasureString(label, Carbon.Graphics.Fonts.Layout.TextLayoutOptions.Default, UiMetrics.BodyScale).Width / 2f;
+                spriteBatch.DrawOutlinedString(font, label, new Vector2(under.X - half, under.Y), WorldBossMarker.Color, outline, 1, UiMetrics.BodyScale);
             }
         }
 

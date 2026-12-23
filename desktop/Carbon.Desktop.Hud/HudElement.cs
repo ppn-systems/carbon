@@ -77,6 +77,9 @@ internal enum HudElement : byte
     /// <summary>Compact tracker below the right-hand column showing active daily bounties (ADR-077).</summary>
     BountyTracker,
 
+    /// <summary>The current quest of the chain (ADR-107).</summary>
+    QuestTracker,
+
     /// <summary>The running treasure hunt (ADR-088).</summary>
     TreasureTracker,
 
@@ -89,6 +92,12 @@ internal enum HudElement : byte
     /// <summary>Top-centre display of a base defence battle and its result (ADR-096).</summary>
     DefenceBanner,
 
+    /// <summary>The scheduled world boss card in the right-hand column (ADR-102).</summary>
+    WorldBoss,
+
     /// <summary>The envelope beside the clock while unopened letters wait (ADR-110).</summary>
     Mail,
+
+    /// <summary>The banner of an achievement just earned (ADR-108).</summary>
+    AchievementBanner,
 }

@@ -41,7 +41,7 @@ public sealed class HudUiState
     // Draw priority of CurrentModalKind, highest first.
     private static readonly HudModalKind[] s_drawPriority =
     [
-        HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Rift, HudModalKind.Trade, HudModalKind.Repair,
+        HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Quests, HudModalKind.Rift, HudModalKind.Trade, HudModalKind.Repair,
         HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.WorldMap,
     ];
 
@@ -430,6 +430,8 @@ public sealed class HudUiState
         or HudModalKind.SkillMaster
         or HudModalKind.LuckyWheel
         or HudModalKind.Tower
+        or HudModalKind.Quests
+        or HudModalKind.Festival
         or HudModalKind.Rift
         or HudModalKind.PlayerTrade => (_openModals & Bit(kind)) != 0,
         HudModalKind.None or _ => false,
@@ -584,6 +586,8 @@ public sealed class HudUiState
         this.ShowSkillMasterModal = false;
         this.ShowLuckyWheelModal = false;
         this.ShowTowerModal = false;
+        this.ShowQuestModal = false;
+        this.ShowFestivalModal = false;
         this.ShowRiftModal = false;
         this.WorldMap.OnClosed();
         this.Social.Close();
@@ -641,6 +645,42 @@ public sealed class HudUiState
         this.ShowTowerModal = true;
     }
 
+    /// <summary>Gets or sets the NPC the quest book was opened by talking to; 0 when opened by its key (ADR-107).</summary>
+    public ulong QuestNpcNetworkId { get; set; }
+
+    /// <summary>Gets or sets whether the quest book is open.</summary>
+    public bool ShowQuestModal
+    {
+        get => this.IsOpen(HudModalKind.Quests);
+        set => this.SetOpen(HudModalKind.Quests, value);
+    }
+
+    /// <summary>Closes every window and opens the quest book.</summary>
+    public void OpenQuests(ulong npcNetworkId)
+    {
+        this.CloseAllModals();
+        this.QuestNpcNetworkId = npcNetworkId;
+        this.ShowQuestModal = true;
+    }
+
+    /// <summary>Gets or sets the network id of the festival keeper whose shop is open (ADR-109).</summary>
+    public ulong FestivalKeeperNetworkId { get; set; }
+
+    /// <summary>Gets or sets whether the festival shop is open.</summary>
+    public bool ShowFestivalModal
+    {
+        get => this.IsOpen(HudModalKind.Festival);
+        set => this.SetOpen(HudModalKind.Festival, value);
+    }
+
+    /// <summary>Closes every window and opens the festival shop.</summary>
+    public void OpenFestival(ulong keeperNetworkId)
+    {
+        this.CloseAllModals();
+        this.FestivalKeeperNetworkId = keeperNetworkId;
+        this.ShowFestivalModal = true;
+    }
+
     /// <summary>Gets or sets the NPC network ID of the Rift Keeper the window was opened at (ADR-106).</summary>
     public ulong RiftNpcNetworkId { get; set; }
 
@@ -675,6 +715,8 @@ public sealed class HudUiState
         this.ShowSkillMasterModal = false;
         this.ShowLuckyWheelModal = false;
         this.ShowTowerModal = false;
+        this.ShowQuestModal = false;
+        this.ShowFestivalModal = false;
         this.ShowRiftModal = false;
         this.WorldMap.OnClosed();
         this.Social.Close();
