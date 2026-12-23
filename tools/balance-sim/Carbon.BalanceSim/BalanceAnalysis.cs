@@ -58,6 +58,8 @@ internal static class BalanceAnalysis
         IReadOnlyList<TowerRow> tower = TowerRewardModel.Measure(content, simulator.Combat, search, ladder, run);
         List<Violation> violations = [];
         TowerRewardModel.Check(tower, violations);
+        IReadOnlyList<WorldBossRow> worldBoss = WorldBossRewardModel.Measure(content.Economy);
+        WorldBossRewardModel.Check(worldBoss, violations);
         CheckGearTiming(run, violations);
         CheckRealms(realms, violations);
         CheckInflation(content.Economy.Config, run, violations);
@@ -66,10 +68,14 @@ internal static class BalanceAnalysis
         CheckPacing(run, violations);
         CheckMaterials(materials, violations);
         CheckUpgrades(upgrades, violations);
+        IReadOnlyList<SeasonShopRow> seasons = SeasonShopModel.Measure(content.Economy, run);
+        SeasonShopModel.Check(seasons, violations);
         violations.Sort(static (a, b) => a.Severity != b.Severity ? b.Severity.CompareTo(a.Severity) : string.CompareOrdinal(a.Kind, b.Kind));
         return new BalanceReportData(run, realms, upgrades, builds, ladderRows, combat, outliers, materials, violations, tower)
         {
             Defence = DefenceRewardModel.Measure(content.Economy, run),
+            WorldBoss = worldBoss,
+            SeasonShops = seasons,
         };
     }
 
@@ -499,6 +505,11 @@ internal sealed record BalanceReportData(
 {
     /// <summary>Gets the reward of a won base defence battle against 20 minutes of hunting (ADR-096 D6).</summary>
     public IReadOnlyList<DefenceRewardRow> Defence { get; init; } = [];
+
+    /// <summary>Gets a world boss share against 15 minutes of hunting (ADR-102 D6).</summary>
+    public IReadOnlyList<WorldBossRow> WorldBoss { get; init; } = [];
+    /// <summary>Gets the hours each event's shop takes (ADR-109 D3).</summary>
+    public IReadOnlyList<SeasonShopRow> SeasonShops { get; init; } = [];
 
     /// <summary>Gets the critical violations.</summary>
     public IEnumerable<Violation> Critical => this.Violations.Where(v => v.Severity == Severity.Critical);

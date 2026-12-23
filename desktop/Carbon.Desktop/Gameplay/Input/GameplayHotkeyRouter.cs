@@ -238,6 +238,18 @@ internal sealed class GameplayHotkeyRouter
             }
         }
 
+        if (input.ToggleQuestsPressed)
+        {
+            if (_state.ShowQuestModal)
+            {
+                _state.ShowQuestModal = false;
+            }
+            else
+            {
+                _state.OpenQuests(0UL);
+            }
+        }
+
         if (input.ToggleCodexPressed)
         {
             if (_state.ShowCodexModal)

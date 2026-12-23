@@ -12,6 +12,8 @@ using Carbon.Contracts.Items;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Mail;
+using Carbon.Desktop.Abstractions.World.Seasons;
+using Carbon.Economy.Seasons;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
@@ -72,7 +74,9 @@ public sealed class WindowKeyboardContractTests : IDisposable
         [HudModalKind.GuildVault] = null,
         [HudModalKind.Tower] = null,
         [HudModalKind.Auction] = null,
+        [HudModalKind.Quests] = "quests",
         [HudModalKind.Mail] = null,
+        [HudModalKind.Festival] = null,
     };
 
     private readonly SubstituteWorldSession _fake = new();
@@ -379,6 +383,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
             "map" => frame with { ToggleMinimapPressed = true },
             "codex" => frame with { ToggleCodexPressed = true },
             "pets" => frame with { TogglePetsPressed = true },
+            "quests" => frame with { ToggleQuestsPressed = true },
             "social" => frame with { ToggleSocialPressed = true },
             _ => throw new ArgumentOutOfRangeException(nameof(key), key, "no such window key"),
         };
@@ -445,11 +450,19 @@ public sealed class WindowKeyboardContractTests : IDisposable
             case HudModalKind.PlayerTrade:
                 _state.PlayerTrade = new PlayerTradeView(1u, PlayerTradePhase.Open, 2UL, "Partner", 0u, DateTimeOffset.UnixEpoch, false, false, false, false, 0L, 0L, [], []);
                 break;
+            case HudModalKind.Quests:
+                _state.ShowQuestModal = true;
+                break;
             case HudModalKind.Tower:
                 _state.OpenTower(1UL);
                 break;
             case HudModalKind.Mail:
                 _state.Mail = new MailContents(0, 0, [], 20L, 30L, 2, 100_000_000L);
+                break;
+            case HudModalKind.Festival:
+                _fake.Inner.Season.Returns(new SeasonView(SeasonKind.Christmas, 0L, null));
+                _fake.Inner.Festivals.Returns(FestivalCatalog.Embedded);
+                _state.OpenFestival(1UL);
                 break;
             case HudModalKind.Auction:
                 _state.Auction = new AuctionContents(new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []);

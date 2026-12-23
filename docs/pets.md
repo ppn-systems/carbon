@@ -6,7 +6,7 @@ A player tames a common wild beast, and it follows, fights and grows beside them
 ## Taming
 
 - Six species can be tamed. Elite and boss monsters cannot, and neither can a summoned monster, whoever summoned it.
-- Only a player who has damaged the beast may bait it, and not while another player has dealt it more damage.
+- Only a player who has damaged the beast may bait it, and not while a player outside their party has dealt it more damage.
 - Craft **Taming Bait** (item 426) by hand from raw meat, grilled fish or wheat, each with two berries.
 - Weaken a beast below 25 % health, hold the bait and use it within 3 tiles.
 - The chance is 35 %, and each miss adds 15 % for the next try on the same species.
@@ -38,6 +38,8 @@ A player tames a common wild beast, and it follows, fights and grows beside them
 - One bite is 4 % to 9 % of the owner's own strike, so it stays below a tenth at every stage.
 - A pet's kill counts as the owner's for Power, loot and wanted level, once.
 - Players can neither hit a pet nor be hit by one.
+- The scheduled world boss ignores pets: it cannot hurt them, be slowed or be drawn away. A bite adds to its owner's
+  damage share once and does not count as one of the owner's blows.
 
 ## Where pets are put away
 

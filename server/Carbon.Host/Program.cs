@@ -4,6 +4,8 @@ using System;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Application.Achievements;
+using Carbon.Progression.Achievements;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
 using Carbon.Application.Identity;
@@ -41,7 +43,7 @@ public static class Program
     /// Config documents the server uses but never sends to clients: drop rates, Lucky Wheel roll weights, price tunables,
     /// and spawn rules are server decisions a client has no reason to see.
     /// </summary>
-    internal static readonly string[] ServerOnlyDocuments = ["chat", "economy", "fishing", "loot", "lucky_wheel_odds", "pets", "roles", "spawning", "tower", "traders", "treasure", "weather"];
+    internal static readonly string[] ServerOnlyDocuments = ["chat", "economy", "fishing", "loot", "lucky_wheel_odds", "pets", "roles", "seasons", "spawning", "tower", "traders", "treasure", "weather", "world_boss"];
 
     /// <summary>Boots migrations, initializes the authoritative world, and runs listeners until shutdown.</summary>
     public static async Task<int> Main(string[] args)
@@ -134,6 +136,7 @@ public static class Program
             Skills = gameData.Skills,
             Npcs = gameData.Npcs,
             Weather = gameData.Weather,
+            Quests = gameData.Quests,
         });
         foreach (AuthoritativeWorld instance in world.Worlds)
         {
@@ -174,6 +177,10 @@ public static class Program
 
         await world.AttachGuildWarAsync(social, stores.GuildWar, logger).ConfigureAwait(false);
 
+        // ADR-101: parties live in memory and span every world; the directory steps them after the worlds.
+        Carbon.Application.Parties.PartyService party = new(new Carbon.Application.Parties.PartyRules(), outboundSink, chat, blocks: chat);
+        world.AttachParties(party);
+
         // ADR-086: the auction house keeps its state in the store; only its world steps run on the tick.
         Carbon.Application.Auction.AuctionService auction = new(
             stores.Auction,
@@ -181,6 +188,22 @@ public static class Program
             outboundSink,
             () => world.DefaultWorld.AuctionTerms,
             logger);
+
+        // ADR-108: one ledger of achievements and titles for every world, fed by the worlds, friends and guilds.
+        AchievementCatalog achievementCatalog = config.Catalog.TryGet(AchievementCatalog.DocumentName, out ConfigCatalogEntry? achievementsEntry)
+            ? AchievementCatalog.LoadFromJson(System.Text.Encoding.UTF8.GetString(achievementsEntry.Utf8.Span))
+            : AchievementCatalog.LoadEmbedded();
+        AchievementLedger achievements = new(
+            achievementCatalog,
+            stores.Achievements,
+            outboundSink,
+            chat,
+            world.DefaultWorld.Progression.GetEquivalentStage,
+            new StoredAchievementHistory(stores.Codex, stores.Tower, creatureContent.Catalog),
+            social,
+            logger);
+        world.Achievements = achievements;
+        social.Achievements = achievements;
 
         // ADR-110: letters live in the store; only their world steps run on the tick.
         Carbon.Application.Mail.MailService mail = new(
@@ -195,7 +218,8 @@ public static class Program
 
         world.Notices = chat;
         chat.GuildChannel = social;
-        world.Presence = new PlayerPresenceFanout(chat, social);
+        chat.Parties = party;
+        world.Presence = new PlayerPresenceFanout(chat, social, achievements, party);
         world.ApplyGameData(gameData.Economy, gameData.Needs, gameData.Food, gameData.Progression, gameData.StatusEffects, gameData.Stamina, gameData.Water, gameData.Props, gameData.Races, gameData.Harvest, gameData.Skills);
 
         HostModdingRuntime modding = HostModdingComposition.Create(config, world, chat, outboundSink, logger);
@@ -304,6 +328,7 @@ public static class Program
             commandDispatcher,
             chat,
             auction,
+            party,
             mail);
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 

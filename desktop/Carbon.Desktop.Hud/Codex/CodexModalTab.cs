@@ -13,4 +13,7 @@ public enum CodexModalTab : byte
 
     /// <summary>Consumables, food, weapons, and armor compendium.</summary>
     Compendium = 2,
+
+    /// <summary>Achievement progress by group and the title to show (ADR-108).</summary>
+    Achievements = 3,
 }

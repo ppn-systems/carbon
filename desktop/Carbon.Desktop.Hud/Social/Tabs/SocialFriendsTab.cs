@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Social;
+using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Hud.Chat;
@@ -32,7 +33,7 @@ internal sealed class SocialFriendsTab
     private readonly CachedLabel<(ulong Power, byte ClassId, int Version)>[] _rowSubs = CachedLabel<(ulong Power, byte ClassId, int Version)>.Rows(CachedRowCapacity);
     private readonly CachedLabel<(long Bucket, int Version)>[] _rowSeen = CachedLabel<(long Bucket, int Version)>.Rows(CachedRowCapacity);
     private readonly CachedLabel<(string Tag, string Name)> _selTitle = new();
-    private readonly CachedLabel<(ulong Power, byte ClassId, int Version)> _selMeta = new();
+    private readonly CachedLabel<(ulong Power, byte ClassId, string Title, int Version)> _selMeta = new();
     private readonly CachedLabel<(long Bucket, int Version)> _selSeen = new();
 
     private SocialSnapshot? _lastFilteredSnapshot;
@@ -223,6 +224,13 @@ internal sealed class SocialFriendsTab
                 return true;
             }
 
+            if (selected.Online && SocialSkinPrimitives.PartyButtonRect(detailCard, whisperRect, scale).Contains(mouse))
+            {
+                state.PendingPartyInvite = selected.Name;
+                state.BlurAllInputs();
+                return true;
+            }
+
             if (canInvite && inviteRect.Contains(mouse))
             {
                 _ = social.TryGuild(GuildAction.Invite, selected.Name);
@@ -330,6 +338,12 @@ internal sealed class SocialFriendsTab
         {
             bool canInvite = CanInviteToGuild(social, sel.Name);
             ComputeDetailActionButtons(detailCard, scale, canInvite, out RectangleF whisperRect, out RectangleF inviteRect, out RectangleF removeRect);
+            if (sel.Online)
+            {
+                RectangleF partyRect = SocialSkinPrimitives.PartyButtonRect(detailCard, whisperRect, scale);
+                SocialSkinPrimitives.DrawButton(spriteBatch, skin, partyRect, UiButtonKind.Secondary, pointer.State(partyRect));
+            }
+
             SocialSkinPrimitives.DrawButton(spriteBatch, skin, whisperRect, UiButtonKind.Primary, pointer.State(whisperRect, sel.Online));
             if (canInvite)
             {
@@ -525,7 +539,11 @@ internal sealed class SocialFriendsTab
             string displayName = _selTitle.Get((tag, selected.Name), static k => k.Tag.Length > 0 ? $"[{k.Tag}] {k.Name}" : k.Name);
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, displayName.AsSpan(), new Vector2(dx, MathF.Floor(detailCard.Y + 14f)), dw, UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
 
-            string meta = _selMeta.Get((selected.Power, selected.ClassId, localeVer), static k => SocialTimeFormatter.LevelAndClass(k.Power, k.ClassId));
+            string meta = _selMeta.Get(
+                (selected.Power, selected.ClassId, social.GetPlayerTitle(selected.Name), localeVer),
+                static k => k.Title.Length > 0
+                    ? $"{SocialTimeFormatter.LevelAndClass(k.Power, k.ClassId)} · {AchievementText.Title(k.Title)}"
+                    : SocialTimeFormatter.LevelAndClass(k.Power, k.ClassId));
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, meta.AsSpan(), new Vector2(dx, MathF.Floor(detailCard.Y + 40f)), dw, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
 
             string activity = selected.Online
@@ -536,6 +554,12 @@ internal sealed class SocialFriendsTab
             bool canInvite = CanInviteToGuild(social, selected.Name);
             ComputeDetailActionButtons(detailCard, scale, canInvite, out RectangleF whisperRect, out RectangleF inviteRect, out RectangleF removeRect);
             UiButton.DrawLabel(spriteBatch, ui, GameText.Get("social.action.whisper"), in whisperRect, pointer.State(whisperRect, selected.Online));
+            if (selected.Online)
+            {
+                RectangleF partyRect = SocialSkinPrimitives.PartyButtonRect(detailCard, whisperRect, scale);
+                UiButton.DrawLabel(spriteBatch, ui, GameText.Get("social.action.invite_party"), in partyRect, pointer.State(partyRect));
+            }
+
             if (canInvite)
             {
                 UiButton.DrawLabel(spriteBatch, ui, GameText.Get("social.action.invite_guild"), in inviteRect, pointer.State(inviteRect));

@@ -2,6 +2,7 @@
 
 using System;
 using System.Runtime.CompilerServices;
+using Carbon.Abstractions.Social;
 
 namespace Carbon.Application.World.Pets;
 
@@ -41,8 +42,10 @@ internal struct TameClaim : IEquatable<TameClaim>
         slots[weakest] = (character, damage);
     }
 
-    /// <summary>Returns whether <paramref name="character"/> has fought it and nobody else dealt more.</summary>
-    public readonly bool Allows(Guid character)
+    /// <summary>
+    /// Returns whether <paramref name="character"/> has fought it and nobody outside its <paramref name="party"/> dealt more.
+    /// </summary>
+    public readonly bool Allows(Guid character, ReadOnlySpan<PartyMemberRef> party)
     {
         float own = 0f;
         float most = 0f;
@@ -50,10 +53,23 @@ internal struct TameClaim : IEquatable<TameClaim>
         foreach ((Guid fighter, float damage) in slots)
         {
             own = fighter == character ? damage : own;
-            most = MathF.Max(most, damage);
+            most = IsMember(party, fighter) ? most : MathF.Max(most, damage);
         }
 
         return own > 0f && own >= most;
+    }
+
+    private static bool IsMember(ReadOnlySpan<PartyMemberRef> party, Guid character)
+    {
+        foreach (PartyMemberRef member in party)
+        {
+            if (member.CharacterId == character)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <inheritdoc/>

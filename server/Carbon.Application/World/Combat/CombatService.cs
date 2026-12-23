@@ -167,6 +167,11 @@ internal sealed class CombatService
 
             _simulation.Entities.SetHealth(target, new HealthComponent(remaining, hp.Max));
             _simulation.MarkDirty(target, EntityDirtyMask.Health);
+            if (_simulation.Entities.GetAttachmentStore<StatusEffectBuffer>().TryGet(target, out StatusEffectBuffer? struck) && struck is not null)
+            {
+                struck.LastBlow = dealt;
+            }
+
             enchants?.OnHit(attacker, target, targetIdentity.NetworkId, dealt, killed);
             _onMonsterDamaged?.Invoke(attacker, targetIdentity.NetworkId, effectiveDamage, killed);
 

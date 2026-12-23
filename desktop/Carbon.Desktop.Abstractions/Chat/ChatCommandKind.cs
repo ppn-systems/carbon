@@ -46,4 +46,19 @@ public enum ChatCommandKind : byte
 
     /// <summary>Challenge another guild to a war (<c>/war TAG</c>, ADR-097).</summary>
     GuildWar = 13,
+
+    /// <summary>Invite a player to the party (ADR-101).</summary>
+    PartyInvite = 14,
+
+    /// <summary>Remove a party member.</summary>
+    PartyKick = 15,
+
+    /// <summary>Hand the party to a member.</summary>
+    PartyPromote = 16,
+
+    /// <summary>Leave the party.</summary>
+    PartyLeave = 17,
+
+    /// <summary>End the party.</summary>
+    PartyDisband = 18,
 }

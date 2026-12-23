@@ -152,6 +152,17 @@ while IFS= read -r line <&3 || [[ -n "$line" ]]; do
         client_env="${client_env//CARBON_COMPANION_MAIL=$mail_mode/}"
         run_companion "$name" "CARBON_MAIL=$mail_mode CARBON_CHARACTER=${COMPANION_CHARACTER:-bartholomewvale}"
         sleep "${COMPANION_HEAD_START:-6}"
+    elif [[ "$client_env" =~ CARBON_COMPANION_PARTY=([a-z:]+) ]]; then
+        # CARBON_COMPANION_PARTY=<mode> logs in a companion that invites to or accepts a party (ADR-101) by itself.
+        party_mode="${BASH_REMATCH[1]}"
+        client_env="${client_env//CARBON_COMPANION_PARTY=$party_mode/}"
+        run_companion "$name" "CARBON_PARTY=$party_mode CARBON_CHARACTER=${COMPANION_CHARACTER:-bartholomewvale} ${COMPANION_ENV:-}"
+        sleep "${COMPANION_HEAD_START:-6}"
+    elif [[ "$client_env" =~ CARBON_COMPANION_MAIL=([a-z]+) ]]; then
+        mail_mode="${BASH_REMATCH[1]}"
+        client_env="${client_env//CARBON_COMPANION_MAIL=$mail_mode/}"
+        run_companion "$name" "CARBON_MAIL=$mail_mode CARBON_CHARACTER=${COMPANION_CHARACTER:-bartholomewvale}"
+        sleep "${COMPANION_HEAD_START:-6}"
     elif [[ "$client_env" == *CARBON_COMPANION=1* ]]; then
         client_env="${client_env//CARBON_COMPANION=1/}"
         walk="1,0"
@@ -161,6 +172,11 @@ while IFS= read -r line <&3 || [[ -n "$line" ]]; do
         fi
         companion_env="${COMPANION_ENV:-CARBON_AUTO_WALK=$walk}"
         [[ "$client_env" == *CARBON_EQUIP_ARMOR=1* ]] && companion_env+=" CARBON_EQUIP_ARMOR=1"
+        # CARBON_COMPANION_TITLE=<id> makes the companion show that title once it has earned it (ADR-108).
+        if [[ "$client_env" =~ CARBON_COMPANION_TITLE=([a-z0-9_]+) ]]; then
+            companion_env+=" CARBON_UI_PREVIEW=title:${BASH_REMATCH[1]}"
+            client_env="${client_env//CARBON_COMPANION_TITLE=${BASH_REMATCH[1]}/}"
+        fi
         run_companion "$name" "CARBON_CHARACTER=${COMPANION_CHARACTER:-bartholomewvale} $companion_env"
         sleep "${COMPANION_HEAD_START:-6}"
     fi

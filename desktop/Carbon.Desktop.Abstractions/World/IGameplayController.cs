@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Quests;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items;
@@ -12,6 +13,7 @@ using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Abstractions.World.Duels;
 using Carbon.Desktop.Abstractions.World.GuildWars;
+using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Repair;
@@ -25,7 +27,7 @@ namespace Carbon.Desktop.Abstractions.World;
 /// <summary>
 /// Role-segregated gameplay command dispatch port for movement, combat, harvesting, crafting, and construction (ISP).
 /// </summary>
-public interface IGameplayController
+public interface IGameplayController : IQuestActions
 {
     /// <summary>Advances client simulation, prediction reconciliation, chunk streaming, and interpolation for the frame.</summary>
     void Update(double dt, Vector2 moveDir, bool sprint, bool jump = false);
@@ -74,6 +76,9 @@ public interface IGameplayController
 
     /// <summary>Asks to summon, dismiss, feed or release a pet (ADR-104); false when nothing was sent.</summary>
     bool TrySendPetCommand(PetAction action, byte slot, byte bagSlot) => false;
+
+    /// <summary>Gets the party session (ADR-101).</summary>
+    IPartySession Parties { get; }
 
     /// <summary>Gets chat (ADR-058).</summary>
     IChatSession Chat { get; }
@@ -198,6 +203,10 @@ public interface IGameplayController
     /// <param name="floor">Floor to start on, or milestone floor to claim.</param>
     /// <returns><see langword="false"/> when it could not be sent.</returns>
     bool TrySendTowerCommand(TowerAction action, ulong npcNetworkId, byte floor) => false;
+
+    /// <summary>Asks the festival keeper for one of an offer (ADR-109).</summary>
+    /// <returns><see langword="false"/> when it could not be sent.</returns>
+    bool TrySeasonExchange(ulong keeperNetworkId, ushort itemId) => false;
 
     /// <summary>Assigns or clears an active skill bar slot (<c>0..4</c>) (ADR-048).</summary>
     bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => false;

@@ -54,6 +54,9 @@ internal sealed class PlayerActionService
     /// <summary>Cooldown slot of consumables.</summary>
     public const uint ConsumableAbilityId = 5U;
 
+    /// <summary>Cooldown slot of fireworks (ADR-109 D5).</summary>
+    public const uint FireworkAbilityId = 250U;
+
     /// <summary>Minimum melee reach; melee weapons may reach further (up to 96px).</summary>
     public const float MeleeStrikeRangePx = 56f;
 
@@ -196,6 +199,13 @@ internal sealed class PlayerActionService
         // ADR-084 D7: no consumables in a duel; one in hand does nothing.
         if (state.Bout is not null && (_needs.TryGetFoodCode(activeSlot.ItemId, out _) ||
             (this.Rules.Items.TryGet(activeSlot.ItemId, out ItemArchetype? held) && held.Category is ItemCategory.Consumable or ItemCategory.Placeable)))
+        {
+            return;
+        }
+
+        // A town lets nothing through but a firework (ADR-109 D5), whatever the slot holds by now.
+        if (state.PendingAttackFireworkOnly &&
+            !(this.Rules.Items.TryGet(activeSlot.ItemId, out ItemArchetype? lit) && lit.Firework > 0))
         {
             return;
         }
@@ -475,6 +485,12 @@ internal sealed class PlayerActionService
             return false;
         }
 
+        if (def.Firework > 0)
+        {
+            this.LaunchFirework(state, def);
+            return true;
+        }
+
         if (!this.IsCooldownReady(state.Entity, ConsumableAbilityId))
         {
             return true;
@@ -563,6 +579,26 @@ internal sealed class PlayerActionService
         _host.RecordItemDiscovered(state, def.Id);
         _host.MarkCharacterDirty(state, inventoryChanged: !state.IsCreative || !def.ResetsAttributes);
         return true;
+    }
+
+    // ADR-109 D5: one-use, only for the eyes; everyone who can see the player sees it.
+    private void LaunchFirework(PlayerState state, ItemArchetype def)
+    {
+        if (!this.IsCooldownReady(state.Entity, FireworkAbilityId) ||
+            !state.Inventory.TryConsumeOne(state.Session.SelectedHotbarSlot, out ItemSlot updated))
+        {
+            return;
+        }
+
+        this.StartCooldown(state.Entity, FireworkAbilityId, (uint)Math.Ceiling(_tickRate * _host.FireworkCooldownSeconds));
+        _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, state.Session.SelectedHotbarSlot, updated));
+        _host.RecordItemDiscovered(state, def.Id);
+        _host.MarkCharacterDirty(state, inventoryChanged: true);
+        _combat.QueueSkillCast(
+            _simulation.Entities.GetTransform(state.Entity).Position,
+            -Vector2.UnitY,
+            state.Session.PlayerNetworkId,
+            AbilityInputEncoding.EncodeFireworkCast(def.Firework));
     }
 
     /// <summary>Applies a consumable's HP/MP/stamina restores; returns false when nothing could be restored.</summary>

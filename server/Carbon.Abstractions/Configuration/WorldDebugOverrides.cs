@@ -100,6 +100,9 @@ public sealed record WorldDebugOverrides
     /// </summary>
     public bool UseFurnace { get; init; }
 
+    /// <summary>Gets the event forced on (<c>CARBON_DEBUG_SEASON=tet|…</c>, ADR-109), or empty to follow the calendar.</summary>
+    public string Season { get; init; } = string.Empty;
+
     /// <summary>
     /// Gets the forge level (<c>0..10</c>) every new character's worn iron armour starts at (<c>CARBON_DEBUG_ARMOR_FX=level:lines</c>),
     /// for screenshots of the armour forge sheen and enchant aura on other players (ADR-055).
@@ -112,5 +115,5 @@ public sealed record WorldDebugOverrides
     /// <summary>Gets a value indicating whether any override is set.</summary>
     public bool IsActive => this.SpawnTile.HasValue || this.SpawnBiome is not null || this.SpawnPoi is not null || this.SpawnWorld is not null || this.StartHour.HasValue ||
         this.SpawnOffset != default || this.StartLevel.HasValue || this.UseForgeKit || this.UsePetKit || this.StarterItems.Count > 0 || this.UseWornGear || this.WornGearPercents.Count > 0 || this.ArmorFxLevel > 0 || this.ArmorFxLines > 0 ||
-        this.StatusEffects.Length > 0 || this.UseTreeStages || this.UsePlantedGrove || this.UseFurnace;
+        this.StatusEffects.Length > 0 || this.UseTreeStages || this.UsePlantedGrove || this.UseFurnace || this.Season.Length > 0;
 }

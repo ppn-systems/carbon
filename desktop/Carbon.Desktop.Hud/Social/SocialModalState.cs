@@ -84,6 +84,9 @@ public sealed class SocialModalState
     /// <summary>Gets or sets the currently selected guild member character name.</summary>
     public string SelectedMemberName { get; set; } = string.Empty;
 
+    /// <summary>Gets or sets the name the window asked to invite to the party; the scene sends it and clears it.</summary>
+    public string PendingPartyInvite { get; set; } = string.Empty;
+
     /// <summary>Gets or sets the currently selected directory guild tag.</summary>
     public string SelectedDirectoryTag { get; set; } = string.Empty;
 

@@ -27,6 +27,15 @@ public sealed class StatusEffectBuffer : IReusableAttachment
     public uint Version { get; private set; }
 
     /// <summary>
+    /// Gets or sets the health a percent effect counts from instead of the owner's maximum; 0 for everyone but an actor
+    /// whose maximum grows with the crowd (ADR-102). Such a pulse never exceeds the blow that applied the effect.
+    /// </summary>
+    public float PercentHealthBase { get; set; }
+
+    /// <summary>Gets or sets the damage of the latest blow on an owner with <see cref="PercentHealthBase"/>.</summary>
+    public float LastBlow { get; set; }
+
+    /// <summary>
     /// Computes the combined <see cref="CrowdControlMask"/> across all active status effects.
     /// </summary>
     public CrowdControlMask ActiveControlMask
@@ -226,6 +235,7 @@ public sealed class StatusEffectBuffer : IReusableAttachment
                         ViewRadiusMultiplier = values.ViewRadiusMultiplier,
                         ExtinguishedByWater = values.ExtinguishedByWater,
                         IsPercentMaxHealth = values.IsPercentMaxHealth,
+                        PulseCap = values.PulseCap,
                     };
                     break;
             }
@@ -315,7 +325,8 @@ public sealed class StatusEffectBuffer : IReusableAttachment
                             effect.IsDamage,
                             effect.Lethal,
                             Level: effect.Level,
-                            IsPercentMaxHealth: effect.IsPercentMaxHealth);
+                            IsPercentMaxHealth: effect.IsPercentMaxHealth,
+                            Cap: effect.PulseCap);
                     }
 
                     pulseTimer = effect.PulseIntervalTicks;
@@ -406,6 +417,8 @@ public sealed class StatusEffectBuffer : IReusableAttachment
     {
         _count = 0;
         this.Version = 0;
+        this.PercentHealthBase = 0f;
+        this.LastBlow = 0f;
         Array.Clear(_effects);
     }
 

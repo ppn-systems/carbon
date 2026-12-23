@@ -23,6 +23,7 @@ public interface IWorldOutboundSink :
     IDuelOutboundSink,
     IPetOutboundSink,
     IGuildWarOutboundSink,
+    IWorldBossOutboundSink,
     IChatOutboundSink,
     ICommandOutboundSink,
     IWorldEnvironmentSink,

@@ -6,6 +6,10 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Progression.Quests;
+using Carbon.Progression.Achievements;
+using Carbon.Application.World.WorldBoss;
+using Carbon.Abstractions.Social;
 using Carbon.Creatures.Components;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
@@ -249,6 +253,70 @@ public sealed class PetWorldTests
     }
 
     [Fact]
+    public void Treat_OnABeastAPartyMemberFoughtHarder_IsAllowed()
+    {
+        Fixture f = new(tameChance: "1");
+        f.EnterOther();
+        f.World.Parties = new Pair(f.Hero.Session.CharacterId, f.Player(Other).Session.CharacterId);
+        Entity slime = f.SpawnMonster("wild_slime", health: 0.2f, foughtByHero: false);
+        f.Damage(Conn, slime, 10f);
+        f.Damage(Other, slime, 30f);
+
+        f.UseTreat();
+
+        f.LastStatus.Result.Should().Be(PetResult.Tamed);
+    }
+
+    [Fact]
+    public async Task Kill_ByThePet_CountsOnceForTheOwnersQuestAndAchievements()
+    {
+        Fixture f = new();
+        AchievementProbe probe = new();
+        f.World.Achievements = probe.Ledger;
+        _ = f.GivePet();
+        int quest = 0;
+        while (QuestCatalog.Embedded[quest].Kind != QuestGoalKind.Kill || QuestCatalog.Embedded[quest].Count < 2)
+        {
+            quest++;
+        }
+
+        Entity target = f.SpawnMonster(QuestCatalog.Embedded[quest].Target, health: 1f, maxHealth: 1f);
+        f.World.Simulation.Entities.SetHealth(target, new HealthComponent(0.001f, 100f));
+        f.Hero.Quest = new CharacterQuest(quest, true, 0L, false);
+        f.Hero.Companion.OwnerTarget = target;
+        f.Hero.Companion.OwnerTargetUntil = ulong.MaxValue;
+
+        f.Step(5 * TickRate);
+
+        f.World.Simulation.Entities.IsAlive(target).Should().BeFalse();
+        f.Hero.Quest.Progress.Should().Be(1L);
+        (await probe.CountAsync(f.Hero.Session.CharacterId, AchievementCounter.MonsterKills)).Should().Be(1U);
+    }
+
+    [Fact]
+    public void Pet_OnTheEventBoss_AddsItsOwnersDamageAndIsIgnoredByTheFight()
+    {
+        WorldBossFixture f = new();
+        f.Raise();
+        f.Move(1UL, f.BossPosition + new Vector2(48f, 0f));
+        PlayerState hero = f.Player(1UL);
+        hero.Pets.TryAdd(123).Should().BeTrue("the boar draws monsters away");
+        hero.Pets.TryChoose(0).Should().BeTrue();
+        f.Step(1);
+        hero.Companion.OwnerTarget = f.World.WorldBossEntity;
+        hero.Companion.OwnerTargetUntil = ulong.MaxValue;
+        float before = f.BossHealth;
+
+        f.Step(5 * 30);
+
+        BossContribution share = f.World.WorldBossShareOf(hero.SourceCharacter.Id);
+        share.Damage.Should().BeGreaterThan(0f).And.BeApproximately(before - f.BossHealth, 0.5f);
+        share.Hits.Should().Be(0, "a bite is not one of the owner's blows");
+        hero.Pets[0].Health.Should().Be(1f);
+        hero.Companion.Distracted.IsValid.Should().BeFalse();
+    }
+
+    [Fact]
     public void Pet_IsPutAwayWhileItsOwnerRides()
     {
         Fixture f = new();
@@ -446,6 +514,24 @@ public sealed class PetWorldTests
                 this.Kills++;
             }
         }
+    }
+
+    private sealed class Pair(Guid first, Guid second) : IPartyRoster
+    {
+        public int CopyMembers(Guid characterId, Span<PartyMemberRef> members)
+        {
+            members[0] = new PartyMemberRef(first, Conn);
+            members[1] = new PartyMemberRef(second, Other);
+            return 2;
+        }
+
+        public bool TryGetLeader(Guid characterId, out Guid leaderId)
+        {
+            leaderId = first;
+            return true;
+        }
+
+        public int TakeLootTurn(Guid characterId) => 0;
     }
 
     private sealed class Fixture

@@ -83,6 +83,9 @@ public static class ControlBindings
     /// <summary>The pet window binding (ADR-104).</summary>
     public static readonly ControlBinding Pets = new(Key.K, "settings.key.pets", "settings.action.pets");
 
+    /// <summary>Opens or closes the quest book (ADR-107).</summary>
+    public static readonly ControlBinding Quests = new(Key.L, "settings.key.quests", "settings.action.quests");
+
     /// <summary>The hide hud binding.</summary>
     public static readonly ControlBinding HideHud = new(Key.F1, "settings.key.hide_hud", "settings.action.hide_hud");
 
@@ -96,7 +99,7 @@ public static class ControlBindings
         [Move, Sprint, Jump, Attack, SelectSlot, LockTarget, Interact, Harvest, Door, Drop, Rest, Chat];
 
     private static readonly ControlBinding[] s_menus =
-        [Inventory, Craft, Forge, Repair, Build, Rotate, Demolish, Social, Map, Codex, Pets, HideHud, Screenshot, Menu];
+        [Inventory, Craft, Forge, Repair, Build, Rotate, Demolish, Social, Map, Codex, Quests, Pets, HideHud, Screenshot, Menu];
 
     /// <summary>Gets the left column of the Controls page: moving, fighting and acting in the world.</summary>
     public static ReadOnlySpan<ControlBinding> Gameplay => s_gameplay;

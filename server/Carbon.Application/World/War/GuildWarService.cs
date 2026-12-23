@@ -31,6 +31,9 @@ namespace Carbon.Application.World.War;
 /// </summary>
 internal sealed partial class GuildWarService
 {
+    /// <summary>Gets or sets who hears a fighter on the winning side (ADR-108).</summary>
+    public Action<PlayerState>? Won { get; set; }
+
     /// <summary>Seconds between two attempts to send a fighter home.</summary>
     private const int ReturnRetrySeconds = 5;
 

@@ -224,9 +224,13 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
 
         public void SendDefenceStatus(ulong connectionId, in DefenceSnapshot status) => this.ProbeWorldLockReleased();
 
+        public void SendQuestStatus(ulong connectionId, CharacterQuest quest) => this.ProbeWorldLockReleased();
+
         public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) => this.ProbeWorldLockReleased();
 
         public void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status) => this.ProbeWorldLockReleased();
+        public void SendWorldBossStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.WorldBossStatusSnapshot status) => this.ProbeWorldLockReleased();
+
         public void SendLightningWarning(ulong connectionId, float x, float y, ulong strikeTick) => this.ProbeWorldLockReleased();
 
         public void SendStaminaStatus(ulong connectionId, bool exhausted, uint refusalCount) => this.ProbeWorldLockReleased();
@@ -264,6 +268,8 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
 
         public void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) =>
             this.ProbeWorldLockReleased();
+
+        public void SendSeasonStatus(ulong connectionId, SeasonKind season, long endsAtUnixSeconds) => this.ProbeWorldLockReleased();
 
         public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds) => this.ProbeWorldLockReleased();
 

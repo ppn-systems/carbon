@@ -29,6 +29,7 @@ Tables in `loot.json` (keyed by `lootTableId`, themed + `generic` tags only) rol
    multiplier  = ×3 elite | ×12 boss, ×(100 + 10×distanceTier)%, ×20% if trivial
    gold        = mean × multiplier × uniform(75%..125%)      (70% chance normal; 100% elite/boss)
    ```
+   In a [party](party.md), monster gold is split at pickup among the members near the pile.
 4. **Diamonds**:
    ```
    ppm(level) = diamondBasePpm × (100 + 10 × level) / 100
@@ -40,6 +41,8 @@ Tables in `loot.json` (keyed by `lootTableId`, themed + `generic` tags only) rol
 **Fishing** is a second source of food and a small one of gold: fish come out of the water, not from a loot table, and selling them stays under half of hunting gold ([fishing.md](fishing.md), [ADR-083](adr/ADR-083-fishing.md)).
 
 **Treasure maps** pay gold, materials and sometimes a scroll once per map, worth about 30 minutes of hunting of the same tier ([treasure.md](treasure.md), [ADR-088](adr/ADR-088-treasure-maps.md)).
+
+**The scheduled world boss** pays each qualified character once per turn, worth about 15 minutes of hunting at their level ([world-boss.md](world-boss.md), [ADR-102](adr/ADR-102-scheduled-world-boss.md)).
 
 ## 4. Crafting & Smelting (`Carbon.Items.Crafting`)
 
@@ -59,6 +62,10 @@ Instant server-side craft on the world tick (`InventoryService.Craft` → `Craft
 | 6 | starfall ore (102) | starfall ingot (120) | 4 | mined only | 35 | 36 |
 | — | gold ore (47) | gold ingot (55) | 2 | 79 | 16 | 16 |
 | fuel | wood log (2) | charcoal (5) | 1 | 3 | 0 | 1 |
+
+The quest chain is a one-time faucet, about three hours of hunting over all 25 quests (`quests.json`, `CurrencyReason.Quest`, [quests.md](quests.md)).
+
+Seasonal event tokens are a separate, non-gold currency: they drop from same-stage kills during an event and buy only festival goods, none of which an NPC buys ([seasons.md](seasons.md)).
 
 ## 5. Gold Sinks
 

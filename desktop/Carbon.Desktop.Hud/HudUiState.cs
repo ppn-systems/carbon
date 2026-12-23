@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Abstractions.World.Duels;
 using Carbon.Desktop.Abstractions.World.GuildWars;
+using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
@@ -40,7 +41,7 @@ public sealed class HudUiState
     // Draw priority of CurrentModalKind, highest first.
     private static readonly HudModalKind[] s_drawPriority =
     [
-        HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Trade, HudModalKind.Repair,
+        HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Quests, HudModalKind.Trade, HudModalKind.Repair,
         HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.Pets, HudModalKind.WorldMap,
     ];
 
@@ -334,6 +335,9 @@ public sealed class HudUiState
     /// <summary>Gets or sets the guild war the local player's guild is in (ADR-097).</summary>
     public GuildWarView? GuildWar { get; set; }
 
+    /// <summary>Gets or sets the local player's party (ADR-101); null when in none.</summary>
+    public PartyView? Party { get; set; }
+
     /// <summary>Focuses <paramref name="networkId"/> in <see cref="PlayerTargets"/>, adding it (and dropping the oldest) when new.</summary>
     /// <param name="networkId">The player's network id.</param>
     public void FocusPlayerTarget(ulong networkId)
@@ -434,6 +438,8 @@ public sealed class HudUiState
         or HudModalKind.SkillMaster
         or HudModalKind.LuckyWheel
         or HudModalKind.Tower
+        or HudModalKind.Quests
+        or HudModalKind.Festival
         or HudModalKind.PlayerTrade => (_openModals & Bit(kind)) != 0,
         HudModalKind.None or _ => false,
     };
@@ -588,6 +594,8 @@ public sealed class HudUiState
         this.ShowSkillMasterModal = false;
         this.ShowLuckyWheelModal = false;
         this.ShowTowerModal = false;
+        this.ShowQuestModal = false;
+        this.ShowFestivalModal = false;
         this.WorldMap.OnClosed();
         this.Social.Close();
         this.Trader = null;
@@ -644,6 +652,42 @@ public sealed class HudUiState
         this.ShowTowerModal = true;
     }
 
+    /// <summary>Gets or sets the NPC the quest book was opened by talking to; 0 when opened by its key (ADR-107).</summary>
+    public ulong QuestNpcNetworkId { get; set; }
+
+    /// <summary>Gets or sets whether the quest book is open.</summary>
+    public bool ShowQuestModal
+    {
+        get => this.IsOpen(HudModalKind.Quests);
+        set => this.SetOpen(HudModalKind.Quests, value);
+    }
+
+    /// <summary>Closes every window and opens the quest book.</summary>
+    public void OpenQuests(ulong npcNetworkId)
+    {
+        this.CloseAllModals();
+        this.QuestNpcNetworkId = npcNetworkId;
+        this.ShowQuestModal = true;
+    }
+
+    /// <summary>Gets or sets the network id of the festival keeper whose shop is open (ADR-109).</summary>
+    public ulong FestivalKeeperNetworkId { get; set; }
+
+    /// <summary>Gets or sets whether the festival shop is open.</summary>
+    public bool ShowFestivalModal
+    {
+        get => this.IsOpen(HudModalKind.Festival);
+        set => this.SetOpen(HudModalKind.Festival, value);
+    }
+
+    /// <summary>Closes every window and opens the festival shop.</summary>
+    public void OpenFestival(ulong keeperNetworkId)
+    {
+        this.CloseAllModals();
+        this.FestivalKeeperNetworkId = keeperNetworkId;
+        this.ShowFestivalModal = true;
+    }
+
     /// <summary>Closes all active modals cleanly.</summary>
     public void CloseAllModals(bool keepSettings = false)
     {
@@ -657,6 +701,8 @@ public sealed class HudUiState
         this.ShowSkillMasterModal = false;
         this.ShowLuckyWheelModal = false;
         this.ShowTowerModal = false;
+        this.ShowQuestModal = false;
+        this.ShowFestivalModal = false;
         this.WorldMap.OnClosed();
         this.Social.Close();
         this.Trader = null;

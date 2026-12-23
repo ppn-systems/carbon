@@ -34,6 +34,9 @@ internal sealed class PlayerState(
     public ConnectedPlayerSession Session { get; set; } = session;
     public Entity Entity { get; } = entity;
     public CharacterRecord SourceCharacter { get; set; } = sourceCharacter;
+
+    /// <summary>Gets or sets the place in the quest chain (ADR-107); the persistence snapshot writes it back.</summary>
+    public CharacterQuest Quest { get; set; } = sourceCharacter.Quest;
     public InventoryContainer Inventory { get; } = inventory;
     public Vector2 PendingDirection { get; set; }
     public Vector2 LastSavedPosition { get; set; }
@@ -68,6 +71,9 @@ internal sealed class PlayerState(
     public float BlindnessWard { get; set; }
     public ulong Power { get; set; } = 100UL;
     public ulong Potential { get; set; }
+
+    /// <summary>Gets or sets the fraction of a party reward point not paid yet (ADR-101 D4).</summary>
+    public double PartyRewardCarry { get; set; }
     public CharacterProgressionState Progression { get; } = new();
 
     /// <summary>Gets or sets the stat changes of this character's race from <c>races.json</c> (ADR-042).</summary>
@@ -137,6 +143,12 @@ internal sealed class PlayerState(
     public int StatusSyncedDerived { get; set; } = -1;
     public bool IsInventoryDirty { get; set; }
     public int EatingSlot { get; set; } = -1;
+
+    /// <summary>The season this player was last told in this world (ADR-109); -1 before the first update.</summary>
+    public int ToldSeason { get; set; } = -1;
+
+    /// <summary>Gets or sets whether the pending attack input may only light a firework (a safe zone).</summary>
+    public bool PendingAttackFireworkOnly { get; set; }
     public uint EatingItemId { get; set; }
     public RestMode RestMode { get; set; }
     public int RestBedTileX { get; set; }

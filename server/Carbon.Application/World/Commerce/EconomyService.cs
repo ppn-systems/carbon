@@ -4,6 +4,7 @@ using System.Numerics;
 using System;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Loot;
+using Carbon.Application.World.Parties;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
@@ -83,7 +84,7 @@ internal sealed class EconomyService
     /// </summary>
     /// <remarks><paramref name="tableId"/> is the monster definition's <c>lootTableId</c> (falls back to <see cref="ResolveLootTableId"/>).</remarks>
     /// <returns><see langword="false"/> when no economy or table applies (caller falls back to legacy drops).</returns>
-    public bool TryRollLoot(PlayerState killer, string? tableId, ushort monsterLevel, ulong victimNetworkId, Vector2 position, int killerStage = 1)
+    public bool TryRollLoot(PlayerState killer, string? tableId, ushort monsterLevel, ulong victimNetworkId, Vector2 position, int killerStage = 1, PartyShare? share = null)
     {
         ArgumentNullException.ThrowIfNull(killer);
         GameEconomy? economy = _economy();
@@ -109,7 +110,11 @@ internal sealed class EconomyService
             float durability = economy.Items.TryGet(drop.ItemId, out ItemCatalogEntry? item) ? item.MaxDurability : 0f;
             ItemSlot stack = new(drop.ItemId, drop.Quantity, Durability: durability);
             Vector2 offset = new(((i % 4) - 1.5f) * 10f, i / 4 * 8f);
-            _groundLoot.SpawnClaimed(position + offset, in stack, in claim);
+            // ADR-101 D5: a party's item drops go to the members near the kill in turn; the piles stay the killer's.
+            LootClaim owned = share is { Count: > 1 }
+                ? this.CreateKillClaim(economy.Config.GroundLoot, share.NextLootOwner(killer).Session, tick)
+                : claim;
+            _groundLoot.SpawnClaimed(position + offset, in stack, in owned);
         }
 
         _groundLoot.SpawnCurrency(position + new Vector2(-6f, -10f), CurrencyKind.Gold, result.Gold, in claim);
@@ -146,6 +151,14 @@ internal sealed class EconomyService
         }
 
         _groundLoot.SpawnCurrency(position + new Vector2(0f, -14f), CurrencyKind.Gold, result.Gold, in claim, CurrencyReason.Defence);
+    }
+
+    /// <summary>Drops one item reserved for <paramref name="owner"/> like kill loot.</summary>
+    public void SpawnOwnedDrop(PlayerState owner, Vector2 position, in ItemSlot item)
+    {
+        ArgumentNullException.ThrowIfNull(owner);
+        LootClaim claim = this.CreateKillClaim((_economy()?.Config.GroundLoot) ?? new GroundLootConfig(), owner.Session, _currentTick());
+        _groundLoot.SpawnClaimed(position, in item, in claim);
     }
 
     /// <summary>

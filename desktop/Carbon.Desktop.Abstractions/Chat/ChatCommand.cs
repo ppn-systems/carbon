@@ -56,7 +56,7 @@ public readonly record struct ChatCommand(ChatCommandKind Kind, ChatChannel Chan
             return SwitchOrSend(spec.Channel, rest);
         }
 
-        if (spec.Kind is ChatCommandKind.Block or ChatCommandKind.Unblock or ChatCommandKind.Friend or ChatCommandKind.Unfriend or ChatCommandKind.GuildInvite or ChatCommandKind.Duel or ChatCommandKind.GuildWar)
+        if (spec.Kind is ChatCommandKind.Block or ChatCommandKind.Unblock or ChatCommandKind.Friend or ChatCommandKind.Unfriend or ChatCommandKind.GuildInvite or ChatCommandKind.Duel or ChatCommandKind.GuildWar or ChatCommandKind.PartyInvite or ChatCommandKind.PartyKick or ChatCommandKind.PartyPromote)
         {
             return ParseSingleTarget(spec.Kind, channel, rest);
         }
@@ -67,6 +67,11 @@ public readonly record struct ChatCommand(ChatCommandKind Kind, ChatChannel Chan
             return tagStart <= 0
                 ? new ChatCommand(ChatCommandKind.Invalid, channel, string.Empty, string.Empty)
                 : new ChatCommand(ChatCommandKind.GuildCreate, channel, rest[..tagStart].Trim(), rest[(tagStart + 1)..]);
+        }
+
+        if (spec.Kind is ChatCommandKind.PartyLeave or ChatCommandKind.PartyDisband)
+        {
+            return new ChatCommand(spec.Kind, channel, string.Empty, string.Empty);
         }
 
         if (spec.Kind == ChatCommandKind.GuildLeave)

@@ -108,6 +108,10 @@ internal sealed class ConstructionService
         return false;
     }
 
+    /// <summary>Gets whether the finished structure at the tile was built by <paramref name="ownerId"/>.</summary>
+    public bool IsOwnedBy(int tileX, int tileY, ulong ownerId) =>
+        _building.Ledger.TryGetRecord(tileX, tileY, out StructureRecord record) && record.OwnerId == ownerId;
+
     /// <summary>
     /// Builds the <see cref="BuildActor"/> for a player: its owner id (from <paramref name="characterId"/>), its tile and
     /// the best tool tier it carries. Fails when the player entity is gone.

@@ -57,6 +57,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     private readonly WorldFastTravelRouter _fastTravelRouter;
     private readonly BountyService? _sharedBounties;
     private readonly CodexTransferCache _sharedCodexCache = new();
+    private readonly Seasons.SeasonSwitch _sharedSeasonSwitch = new();
     private readonly Persistence.CharacterWriteLedger _characterWrites = new();
     private readonly Carbon.Creatures.Definitions.MonsterCatalog? _sharedCreatureCatalog;
     private readonly string _defaultWorldId;
@@ -88,6 +89,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
                 TileSize = template.TileSize,
                 Frequency = template.Frequency,
                 CharacterWrites = _characterWrites,
+                SharedSeasonSwitch = _sharedSeasonSwitch,
             };
             allDeps[i] = deps;
             firstDeps ??= deps;
@@ -164,6 +166,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         for (int i = 0; i < _worldList.Count; i++)
         {
             _worldList[i].SetHomeRecallCallback(_fastTravelRouter.ExecuteHomeRecallAsync);
+            _worldList[i].WorldBossNotices = this.NotifyEveryWorld;
         }
         string[] ids = new string[_worldList.Count];
         for (int i = 0; i < _worldList.Count; i++)
@@ -790,6 +793,26 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         this.ResolveForConnection(connectionId).SubmitFishingReelAsync(connectionId);
 
     /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitQuestAcceptAsync(ulong connectionId) =>
+        this.ResolveForConnection(connectionId).SubmitQuestAcceptAsync(connectionId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitQuestTurnInAsync(ulong connectionId, ulong npcNetworkId) =>
+        this.ResolveForConnection(connectionId).SubmitQuestTurnInAsync(connectionId, npcNetworkId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitQuestTrackAsync(ulong connectionId, bool tracked) =>
+        this.ResolveForConnection(connectionId).SubmitQuestTrackAsync(connectionId, tracked);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSeasonExchangeAsync(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
+        this.ResolveForConnection(connectionId).SubmitSeasonExchangeAsync(connectionId, keeperNetworkId, itemId, quantity);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSeasonSwitchAsync(ulong connectionId, Carbon.Contracts.Common.SeasonKind? season) =>
+        this.ResolveForConnection(connectionId).SubmitSeasonSwitchAsync(connectionId, season);
+
+    /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitTreasureActionAsync(ulong connectionId, TreasureAction action) =>
         this.ResolveForConnection(connectionId).SubmitTreasureActionAsync(connectionId, action);
 
@@ -900,6 +923,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         {
             _worldList[i].StepFixedTick();
         }
+
+        this.StepParties();
     }
 
     /// <inheritdoc/>
@@ -908,6 +933,11 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         for (int i = 0; i < _worldList.Count; i++)
         {
             await _worldList[i].FlushDirtyPersistenceAsync(ct).ConfigureAwait(false);
+        }
+
+        if (_achievements is { } achievements)
+        {
+            await achievements.FlushAsync(ct).ConfigureAwait(false);
         }
     }
 

@@ -214,6 +214,7 @@ internal sealed class CharacterPersistenceService
             NeedsRest = needs.Rest,
             StatusEffects = _statusEffects.Serialize(state.Entity),
             LastOnlineUtcMs = now.ToUnixTimeMilliseconds(),
+            Quest = state.Quest,
             Pets = state.Pets.Serialize(),
         };
 

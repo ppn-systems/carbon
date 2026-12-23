@@ -92,6 +92,9 @@ public static class WorldActorCatalog
     /// <summary>Challenge tower keeper NPC archetype identifier (ADR-095).</summary>
     public const ushort TowerKeeper = 213;
 
+    /// <summary>Festival keeper of the seasonal events (ADR-109).</summary>
+    public const ushort FestivalKeeper = 216;
+
     private static readonly MonsterArchetypeSpec[] s_monsters =
     [
         new(WildSlime, "Wild Slime", BaseLevel: 1, BaseMaxHealth: 75f, MoveSpeed: 130f, Radius: 8f, BaseAttackDamage: 9f, WindupTicks: 8U),

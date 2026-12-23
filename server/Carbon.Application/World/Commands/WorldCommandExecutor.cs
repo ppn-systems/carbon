@@ -39,7 +39,7 @@ internal sealed class WorldCommandExecutor
     public WorldMutationOutcome Execute(WorldCommand command) =>
         (command.Kind != WorldCommandKind.Respawn && _handlers.IsPlayerDead(command.ConnectionId)) ||
         (IsBagCommand(command.Kind) && _handlers.IsBagFrozen(command.ConnectionId)) ||
-        ((LeavesCharacter(command.Kind) || command.Kind == WorldCommandKind.SocketItem) && _handlers.IsBagLocked(command.ConnectionId)) ||
+        ((LeavesCharacter(command.Kind) || command.Kind is WorldCommandKind.SocketItem or WorldCommandKind.QuestTurnIn) && _handlers.IsBagLocked(command.ConnectionId)) ||
         (command.Kind is WorldCommandKind.HarvestProp or WorldCommandKind.CharacterRespec && _handlers.IsDueling(command.ConnectionId))
             ? new WorldMutationOutcome(OpStatus.Forbidden, 0)
             : this.Run(command);
@@ -49,8 +49,8 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.CraftRecipe or WorldCommandKind.MoveInventorySlot or WorldCommandKind.UpgradeInventoryItem or
         WorldCommandKind.DropInventoryItem or WorldCommandKind.SplitInventorySlot or WorldCommandKind.SortInventory or
         WorldCommandKind.DestroyInventoryItem or WorldCommandKind.RepairItem or WorldCommandKind.EnchantItem or
-        WorldCommandKind.SocketItem or WorldCommandKind.CreativeSpawnItem or WorldCommandKind.CharacterRespec or
-        WorldCommandKind.FishingCast or WorldCommandKind.FishingReel;
+        WorldCommandKind.SocketItem or WorldCommandKind.SeasonExchange or WorldCommandKind.CreativeSpawnItem or WorldCommandKind.CharacterRespec or
+        WorldCommandKind.FishingCast or WorldCommandKind.FishingReel or WorldCommandKind.QuestTurnIn;
 
     // Commands that move an item between the character and the ground or a structure, which are saved apart from it.
     private static bool LeavesCharacter(WorldCommandKind kind) => kind is
@@ -108,6 +108,17 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.FishingCast => new(_handlers.TryFishingCast(command.ConnectionId, command.TileX, command.TileY), 0),
         WorldCommandKind.FishingReel => new(_handlers.TryFishingReel(command.ConnectionId), 0),
         WorldCommandKind.PetCommand => new(_handlers.TryPetCommand(command.ConnectionId, (PetAction)command.Arg0, (byte)command.Arg1, (byte)command.Arg2), 0),
+        WorldCommandKind.QuestAccept => new(_handlers.TryAcceptQuest(command.ConnectionId), 0),
+        WorldCommandKind.QuestTurnIn => new(_handlers.TryTurnInQuest(command.ConnectionId, ((ulong)(uint)command.TileY << 32) | (uint)command.TileX), 0),
+        WorldCommandKind.QuestTrack => new(_handlers.TryTrackQuest(command.ConnectionId, command.Arg0 != 0), 0),
+        WorldCommandKind.SeasonExchange => new(
+            _handlers.TrySeasonExchange(
+                command.ConnectionId,
+                ((ulong)(uint)command.TileY << 32) | (uint)command.TileX,
+                command.Arg0,
+                command.Arg1),
+            0),
+        WorldCommandKind.SeasonSwitch => new(_handlers.TrySeasonSwitch(command.Arg0), 0),
         WorldCommandKind.TreasureDig => new(_handlers.TryTreasureAction(command.ConnectionId, (TreasureAction)command.Arg0), 0),
         // Trading runs on TradeService's own queue (drained on the same tick, under the same lock).
         WorldCommandKind.TraderOpen or WorldCommandKind.TraderSellBatch or WorldCommandKind.TraderBuyBatch => new WorldMutationOutcome(OpStatus.Invalid, 0),

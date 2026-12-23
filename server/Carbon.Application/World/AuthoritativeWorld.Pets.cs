@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.AI.Components;
@@ -25,6 +26,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Maps.Props;
 using Carbon.Primitives.Random;
+using Carbon.Progression.Rewards;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
@@ -222,6 +224,8 @@ public sealed partial class AuthoritativeWorld
         networkId = 0UL;
         Vector2 origin = _simulation.Entities.GetTransform(state.Entity).Position;
         _simulation.OverlapCircle(origin, rules.Settings.TameReachTiles * this.TileSize, _petScratch, out int count, MonsterLayer);
+        Span<PartyMemberRef> party = stackalloc PartyMemberRef[PartyRewardSplit.MaxMembers];
+        party = party[..(_partyShare.Roster?.CopyMembers(state.Session.CharacterId, party) ?? 0)];
         Entity best = Entity.Null;
         float bestSq = float.MaxValue;
         for (int i = 0; i < count; i++)
@@ -250,7 +254,7 @@ public sealed partial class AuthoritativeWorld
                 continue;
             }
 
-            if (!meta.Tame.Allows(state.Session.CharacterId))
+            if (!meta.Tame.Allows(state.Session.CharacterId, party))
             {
                 notYours = true;
                 continue;
@@ -265,6 +269,8 @@ public sealed partial class AuthoritativeWorld
 
         return best;
     }
+
+    private bool IsEventBoss(Entity monster) => _bossEntity.IsValid && monster == _bossEntity;
 
     private bool IsLivingMonster(Entity entity) =>
         entity.IsValid && _simulation.Entities.IsAlive(entity) && _simulation.Entities.HasTransform(entity) &&
@@ -509,7 +515,8 @@ public sealed partial class AuthoritativeWorld
     private void FightPetLocked(PlayerState state, PetRules rules, PetRecord pet, Entity target, Vector2 ownerPos)
     {
         PetCompanion companion = state.Companion;
-        if (_currentTick >= companion.NextHurtTick && _simulation.Entities.TryGetComponent(target, out MonsterComponent monster))
+        if (_currentTick >= companion.NextHurtTick && !this.IsEventBoss(target) &&
+            _simulation.Entities.TryGetComponent(target, out MonsterComponent monster))
         {
             companion.NextHurtTick = _currentTick + (ulong)(rules.Settings.BiteSeconds * this.TickRate);
             float taken = monster.Damage * rules.Settings.DamageTakenFraction / rules.MaxHealth(pet.Level);
@@ -542,7 +549,7 @@ public sealed partial class AuthoritativeWorld
             strikerNetworkId: companion.NetworkId);
         companion.IsBiting = false;
 
-        if (rules.TryGetTrait(pet.Species, out PetTrait trait) && trait == PetTrait.Slow && this.IsLivingMonster(target) &&
+        if (rules.TryGetTrait(pet.Species, out PetTrait trait) && trait == PetTrait.Slow && this.IsLivingMonster(target) && !this.IsEventBoss(target) &&
             _statusEffects.Catalog.TryGetByKey("slowed", out StatusEffectDefinition slow))
         {
             _ = _statusEffects.Attach(target);
@@ -611,7 +618,8 @@ public sealed partial class AuthoritativeWorld
             case PetTrait.Prospect when (_currentTick % (this.TickRate * 3UL)) == 0UL:
                 this.SetPetHintLocked(companion, this.FindNearestOreLocked(ownerPos));
                 break;
-            case PetTrait.Distract when companion.Engaged.IsValid && _currentTick >= companion.NextDistractTick && this.IsLivingMonster(companion.Engaged):
+            case PetTrait.Distract when companion.Engaged.IsValid && _currentTick >= companion.NextDistractTick && this.IsLivingMonster(companion.Engaged) &&
+                !this.IsEventBoss(companion.Engaged):
                 companion.NextDistractTick = _currentTick + (this.TickRate * 15UL);
                 companion.DistractedUntil = _currentTick + (this.TickRate * 2UL);
                 companion.Distracted = companion.Engaged;

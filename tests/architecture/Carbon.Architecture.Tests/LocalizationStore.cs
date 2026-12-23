@@ -102,6 +102,19 @@ internal static partial class LocalizationStore
             }
         }
 
+        // quests.json (ADR-107): every quest has a title, a goal line and its dialogue, and every chapter a name.
+        using (JsonDocument quests = JsonDocument.Parse(File.ReadAllText(Path.Combine(config, "quests.json"))))
+        {
+            foreach (JsonElement quest in quests.RootElement.GetProperty("quests").EnumerateArray())
+            {
+                string id = quest.GetProperty("id").GetString()!;
+                keys.Add($"quest.{id}.title");
+                keys.Add($"quest.{id}.goal");
+                keys.Add($"quest.{id}.text");
+                keys.Add($"quest.chapter.{quest.GetProperty("chapter").GetInt32()}");
+            }
+        }
+
         using (JsonDocument statusEffects = JsonDocument.Parse(File.ReadAllText(Path.Combine(config, "status_effects.json"))))
         {
             foreach (JsonElement effect in statusEffects.RootElement.GetProperty("effects").EnumerateArray())
@@ -109,6 +122,21 @@ internal static partial class LocalizationStore
                 string key = effect.GetProperty("key").GetString()!;
                 keys.Add($"status_effects.{key}.name");
                 keys.Add($"status_effects.{key}.desc");
+            }
+        }
+
+        // achievements.json (ADR-108): every achievement, the title it grants and what it counts.
+        using (JsonDocument achievements = JsonDocument.Parse(File.ReadAllText(Path.Combine(config, "achievements.json"))))
+        {
+            foreach (JsonElement achievement in achievements.RootElement.GetProperty("achievements").EnumerateArray())
+            {
+                keys.Add($"achievement.{achievement.GetProperty("id").GetString()}");
+                string counter = achievement.GetProperty("counter").GetString()!;
+                keys.Add("achievement.counter." + string.Concat(counter.Select(static (c, i) => char.IsUpper(c) && i > 0 ? "_" + char.ToLowerInvariant(c) : char.ToLowerInvariant(c).ToString())));
+                if (achievement.TryGetProperty("title", out JsonElement title))
+                {
+                    keys.Add($"title.{title.GetString()}");
+                }
             }
         }
 
