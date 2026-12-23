@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
+using Carbon.Application.World.Defence;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.War;
 using Carbon.Combat.War;
@@ -79,7 +80,23 @@ public sealed partial class AuthoritativeWorld
         !state.IsDead && state.Bout is null &&
         !_playerTrade.TryGetSession(state.Session.ConnectionId, out _) &&
         !_guildVault.IsBusy(state.Session.ConnectionId) &&
-        !_persistence.IsHeld(state.SourceCharacter.Id);
+        !_persistence.IsHeld(state.SourceCharacter.Id) &&
+        !this.IsDefendingLocked(state);
+
+    // ADR-096: whoever is holding a base against a running battle stays there.
+    private bool IsDefendingLocked(PlayerState state)
+    {
+        for (int i = 0; i < _defence.Battles.Count; i++)
+        {
+            DefenceBattle battle = _defence.Battles[i];
+            if (this.IsDefenderNearLocked(state, battle.OwnerId, battle.PostX, battle.PostY))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private void AttachWarFighterLocked(PlayerState state)
     {
