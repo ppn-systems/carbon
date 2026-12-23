@@ -8,6 +8,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [economy.md](economy.md) — Gold & Diamond faucets/sinks, loot rolls, station crafting, 6-tier gear progression, and grind curves.
 - [fishing.md](fishing.md) — Rods, fish, bite timing, cooking and the gold limit ([ADR-083](adr/ADR-083-fishing.md)).
 - [weather.md](weather.md) — Changing weather, rain effects, lightning and shelter ([ADR-091](adr/ADR-091-weather-with-gameplay-effect.md)).
+- [boats.md](boats.md) — Held boats: speed on water, what is refused on board, wear and prediction ([ADR-094](adr/ADR-094-boats.md)).
 - [smelting.md](smelting.md) — Time-based furnace smelting, fuel units, and the 6-tier ore-to-ingot ladder ([ADR-053](adr/ADR-053-smelting-furnace.md)).
 - [enhancement.md](enhancement.md) — `+0..+10` forge enhancement odds, catalysts, protection scrolls, and sheen visuals ([ADR-024](adr/ADR-024-forge-enhancement-outcomes.md)).
 - [enchanting.md](enchanting.md) — 29-line enchantment pool, category budgets, scrolls, and exponential gold sink ([ADR-052](adr/ADR-052-enchanting.md)).

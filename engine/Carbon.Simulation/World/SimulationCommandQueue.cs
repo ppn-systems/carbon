@@ -80,9 +80,10 @@ internal sealed class SimulationCommandQueue
         Vector2 position = hasTransform ? _entities.GetTransform(cmd.Entity).Position : default;
         IWorldPhysics2D? movePhysics = hasTransform && !isNoClip ? physics : null;
         Vector2 linear = vel.Linear;
-        if (MovementSystem.ApplyMoveInput(cmd.Vector, cmd.BaseSpeed, position, vel.Drag, movePhysics, ref linear))
+        if (MovementSystem.ApplyMoveInput(cmd.Vector, cmd.BaseSpeed, position, vel.Drag, movePhysics, ref linear, cmd.HullSpeed))
         {
             vel.Linear = linear;
+            vel.Afloat = MovementSystem.IsAfloat(cmd.HullSpeed, position, movePhysics);
             _markDirty(cmd.Entity, EntityDirtyMask.Velocity);
         }
     }
