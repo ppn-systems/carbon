@@ -1,7 +1,7 @@
 # ADR-086: Nhà đấu giá mua ngay, bán được khi offline
 
 - **Date**: 2026-12-23
-- **Status**: Proposed
+- **Status**: Accepted
 - **Builds on**: [ADR-012](ADR-012-server-authoritative-wallet-persistence-and-sync.md), [ADR-059](ADR-059-p2p-trade.md), [ADR-085](ADR-085-guild-vault-and-levels.md) D5
 - **Scope**: `contracts/Carbon.Contracts.Items/`, `engine/Carbon.Economy/`, `server/`, `desktop/`, `resources/config/`, `resources/localization/`
 

@@ -1,7 +1,7 @@
 # ADR-085: Kho chung và cấp bang hội
 
 - **Date**: 2026-12-23
-- **Status**: Proposed
+- **Status**: Accepted
 - **Amends**: [ADR-060](ADR-060-friends-guilds.md), [ADR-066](ADR-066-social-hub-guild-directory-and-presence-metadata.md)
 - **Scope**: `contracts/Carbon.Contracts.Social/`, `engine/Carbon.Economy/`, `server/`, `desktop/`, `resources/config/economy.json`, `resources/localization/`
 

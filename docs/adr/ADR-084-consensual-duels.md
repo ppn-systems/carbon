@@ -1,7 +1,7 @@
 # ADR-084: Đấu tay đôi có đồng ý, không mất gì khi thua
 
 - **Date**: 2026-12-23
-- **Status**: Proposed
+- **Status**: Accepted
 - **Amends**: [ADR-031](ADR-031-player-death-state-respawn-and-gold-drop.md) D8 (chỉ riêng đấu tay đôi: không rơi vàng)
 - **Scope**: `contracts/Carbon.Contracts.Entities/`, `server/`, `desktop/`, `resources/localization/`
 
