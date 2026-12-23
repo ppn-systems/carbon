@@ -74,6 +74,9 @@ public interface IGameplayController : IQuestActions
     /// <summary>Gets the scheduled guild wars (ADR-097).</summary>
     IGuildWarSession GuildWars { get; }
 
+    /// <summary>Asks to summon, dismiss, feed or release a pet (ADR-104); false when nothing was sent.</summary>
+    bool TrySendPetCommand(PetAction action, byte slot, byte bagSlot) => false;
+
     /// <summary>Gets the party session (ADR-101).</summary>
     IPartySession Parties { get; }
 

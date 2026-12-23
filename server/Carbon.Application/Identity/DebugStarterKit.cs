@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Configuration;
+using Carbon.Creatures.Pets;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -49,6 +50,32 @@ public sealed class DebugStarterKit
 
     /// <summary>Gets the defense enchant lines on each worn armour piece (see <see cref="ArmorFxLevel"/>).</summary>
     public byte ArmorFxLines { get; init; }
+
+    /// <summary>Gets whether new characters start with pets (<c>CARBON_DEBUG_PETS</c>), for review of ADR-104.</summary>
+    public bool PetKit { get; init; }
+
+    /// <summary>Gets the saved stable a new character starts with: three grown pets, the first one out.</summary>
+    public byte[]? StartingPets
+    {
+        get
+        {
+            if (!this.PetKit)
+            {
+                return null;
+            }
+
+            PetRoster roster = new();
+            foreach ((ushort species, byte level) in (ReadOnlySpan<(ushort, byte)>)[(131, 22), (101, 3), (123, 12)])
+            {
+                _ = roster.TryAdd(species);
+                roster[^1].Level = level;
+                roster[^1].Fullness = 90f - (roster.Count * 12f);
+            }
+
+            _ = roster.TryChoose(0);
+            return roster.Serialize();
+        }
+    }
 
     /// <summary>Gets the gold a new character starts with.</summary>
     public long StartingGold => this.ForgeKit ? ForgeKitGold : 0L;

@@ -92,6 +92,9 @@ public sealed partial class AuthoritativeWorld
 
     internal Entity WorldBossEntity => _bossEntity;
 
+    /// <summary>Gets what one character has dealt the running event boss (tests).</summary>
+    internal BossContribution WorldBossShareOf(Guid characterId) => _bossFighters.GetValueOrDefault(characterId);
+
     internal Vector2 WorldBossSpot => _bossSpot;
 
     internal ushort WorldBossArchetype => _bossArchetype;
@@ -617,7 +620,9 @@ public sealed partial class AuthoritativeWorld
 
         ref BossContribution fighter = ref CollectionsMarshal.GetValueRefOrAddDefault(_bossFighters, attacker.SourceCharacter.Id, out _);
         fighter.Damage += damage;
-        fighter.Hits++;
+
+        // A pet's bite is its owner's damage, but no blow of the owner's own (ADR-104 D3).
+        fighter.Hits += attacker.Companion.IsBiting ? 0 : 1;
         return true;
     }
 

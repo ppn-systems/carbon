@@ -2459,6 +2459,14 @@
       "file": "items/war_horn.cvg.json"
     },
     {
+      "itemId": 426,
+      "id": "taming_bait",
+      "displayName": "Taming Bait",
+      "tier": 1,
+      "accentColor": "#D97706",
+      "file": "items/taming_bait.cvg.json"
+    },
+    {
       "itemId": 460,
       "id": "token_tet",
       "displayName": "Lucky Envelope",

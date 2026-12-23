@@ -255,6 +255,10 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
 
         public void SendPlayerTradeInvite(ulong connectionId, in PlayerTradeInviteSnapshot invite) => this.ProbeWorldLockReleased();
 
+        public void SendPetStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.PetStatusSnapshot status)
+        {
+        }
+
         public void SendDuelStatus(ulong connectionId, in DuelStatusSnapshot status) => this.ProbeWorldLockReleased();
 
         public void SendPlayerTradeStatus(ulong connectionId, in PlayerTradeStatusSnapshot status) => this.ProbeWorldLockReleased();

@@ -15,4 +15,7 @@ public enum MonsterTraits : byte
 
     /// <summary>This monster carries its species' rare status proc trait from <c>monsters.json</c>.</summary>
     RareProc = 1 << 0,
+
+    /// <summary>Called up by another monster or by a command; it cannot be tamed (ADR-104).</summary>
+    Summoned = 1 << 1,
 }

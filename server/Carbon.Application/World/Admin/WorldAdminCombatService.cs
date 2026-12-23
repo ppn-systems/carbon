@@ -12,6 +12,7 @@ using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
@@ -103,7 +104,8 @@ internal sealed class WorldAdminCombatService
                 _world.MonsterLayer,
                 _world.PlayerLayer,
                 cell,
-                rank);
+                rank,
+                traits: MonsterTraits.Summoned);
         }
 
         return new WorldAdminOutcome(

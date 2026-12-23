@@ -3,6 +3,7 @@
 using System;
 using System.IO;
 using Carbon.Creatures.Definitions;
+using Carbon.Creatures.Pets;
 using Carbon.Creatures.Spawning.Config;
 
 namespace Carbon.Creatures;
@@ -21,6 +22,9 @@ public sealed record CreatureContent(MonsterCatalog Catalog, SpawningConfig Spaw
     /// <summary>Spawning configuration document file name.</summary>
     public const string SpawningFileName = "spawning.json";
 
+    /// <summary>Gets the pet rules (ADR-104); without them nothing can be tamed.</summary>
+    public PetRules? Pets { get; init; }
+
     /// <summary>
     /// Parses both documents from JSON text.
     /// </summary>
@@ -38,9 +42,11 @@ public sealed record CreatureContent(MonsterCatalog Catalog, SpawningConfig Spaw
     public static CreatureContent LoadFromDirectory(string configDirectory)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(configDirectory);
-        return FromJson(
+        CreatureContent content = FromJson(
             File.ReadAllText(Path.Combine(configDirectory, MonstersFileName)),
             File.ReadAllText(Path.Combine(configDirectory, SpawningFileName)));
+        string pets = Path.Combine(configDirectory, PetRules.FileName);
+        return File.Exists(pets) ? content with { Pets = PetRules.LoadFromJson(File.ReadAllText(pets), content.Catalog) } : content;
     }
 
     /// <summary>

@@ -467,6 +467,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
                 ? lv
                 : null,
             UseForgeKit = string.Equals(readEnv("CARBON_DEBUG_FORGE_KIT"), "1", StringComparison.Ordinal),
+            UsePetKit = string.Equals(readEnv("CARBON_DEBUG_PETS"), "1", StringComparison.Ordinal),
             StarterItems = ParseStarterItems(readEnv("CARBON_DEBUG_STARTER_ITEMS")),
             UseWornGear = string.Equals(readEnv("CARBON_DEBUG_WORN_GEAR"), "1", StringComparison.Ordinal),
             WornGearPercents = ParseWornGearPercents(readEnv("CARBON_DEBUG_WORN_GEAR")),

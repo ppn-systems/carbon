@@ -108,7 +108,7 @@ internal sealed class ConstructionSession
         for (int i = 0; i < _previewRemotes.Count; i++)
         {
             RemoteEntityView remote = _previewRemotes[i];
-            if (remote.Kind is EntityKind.LootDrop or EntityKind.Projectile)
+            if (remote.Kind is EntityKind.LootDrop or EntityKind.Projectile or EntityKind.Pet)
             {
                 continue;
             }

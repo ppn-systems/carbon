@@ -7,6 +7,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Creatures.Pets;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
@@ -266,6 +267,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
         _creatureCatalog = creatureContent.Catalog;
         _monsterIdByArchetype = BuildMonsterIdByArchetype(_creatureCatalog);
+        _petRules = creatureContent.Pets;
         _creatures = RegisterCreatureSystems(_simulation, creatureContent, _chunkWorld, _entropy, this.TileSize, new ServerAttackEffects(this), () => _statusEffects!.Catalog);
         _simulation.RegisterSystem(new LootExpirationSystem());
         _groundLoot = new GroundLootService(
@@ -517,7 +519,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             _settlements.SpawnSkyhavenHub();
         }
-        _replication = new AoiReplicator(_simulation, _outbound, this.TileSize * 24f, DefaultEntityRadius, new SpawnIdentityLookup(_players, _actorsByNetworkId, _groundLoot, _projectiles, () => _itemRules, this.TickRate).Resolve);
+        _replication = new AoiReplicator(_simulation, _outbound, this.TileSize * 24f, DefaultEntityRadius, new SpawnIdentityLookup(_players, _actorsByNetworkId, _groundLoot, _projectiles, () => _itemRules, this.TickRate, this.TryResolvePetIdentity).Resolve);
 
         this.PrepareWorldBossSites();
     }
@@ -1051,6 +1053,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             playerState.LastCodexTileY = spawnTileY;
             BiomeKind spawnBiome = _chunkWorld.GetTileAtWorld(spawnTileX, spawnTileY).Biome;
 
+            playerState.Pets = PetRoster.Deserialize(character.Pets);
+            playerState.Companion.IsDirty = !playerState.Pets.IsEmpty;
             _players.Add(playerState);
             this.Achievements?.SetCreative(character.Id, playerState.IsCreative);
             this.AttachWarFighterLocked(playerState);
@@ -1527,6 +1531,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         this.LeaveTreasureLocked(state.SourceCharacter.Id);
         _worldBounties.OnPlayerRemovedLocked(state.SourceCharacter.Id);
         _codex.OnPlayerRemovedLocked(state);
+        this.RemovePetLocked(state);
         _furnaces.RemoveViewerLocked(connectionId);
         _chests.RemoveViewerLocked(connectionId);
         _replication.Untrack(connectionId);

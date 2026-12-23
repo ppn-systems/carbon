@@ -484,6 +484,10 @@ public sealed class WorldGameplayScene : GameScene
                 _ = _hudRenderer?.Input.HandleTowerClick(_session, _session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
             }
         }
+        else if (_hudState.ShowPetModal)
+        {
+            _ = _hudRenderer?.Input.HandlePetClick(_session, _session, input.MouseScreenPosition, input.LeftClickPressed, context.WindowWidth, context.WindowHeight);
+        }
         else if (_hudState.ShowQuestModal)
         {
             if (input.LeftClickPressed)

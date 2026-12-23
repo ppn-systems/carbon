@@ -1,0 +1,16 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Contracts.Entities;
+
+namespace Carbon.Abstractions.World.Snapshots;
+
+/// <summary>One pet of a <see cref="PetStatusSnapshot"/>.</summary>
+public readonly record struct PetSlotSnapshot(
+    ushort Species,
+    PetTrait Trait,
+    byte Level,
+    uint Experience,
+    uint ExperienceToNext,
+    byte Fullness,
+    byte Health,
+    uint KnockedOutMs);

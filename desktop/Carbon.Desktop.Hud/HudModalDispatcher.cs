@@ -18,6 +18,7 @@ using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.LuckyWheel;
+using Carbon.Desktop.Hud.Pets;
 using Carbon.Desktop.Hud.Tower;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.PlayerTrade;
@@ -62,14 +63,14 @@ internal sealed class HudModalDispatcher(
     // Close-button priority, highest first. Settings and the player window close through their own chrome.
     private static readonly HudModalKind[] s_closePriority =
     [
-        HudModalKind.Forge, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Quests, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap, HudModalKind.Player,
+        HudModalKind.Forge, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Quests, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.Pets, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap, HudModalKind.Player,
     ];
 
     // Contains-point priority, highest first.
     private static readonly HudModalKind[] s_containsPriority =
     [
         HudModalKind.WorldMap, HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Quests, HudModalKind.Forge,
-        HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social,
+        HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.Pets, HudModalKind.PlayerTrade, HudModalKind.Social,
     ];
 
     private readonly PlayerTradeModalWidget _playerTradeWidget = new();
@@ -79,11 +80,14 @@ internal sealed class HudModalDispatcher(
     private readonly CodexModalWidget _codexModal = new();
     private readonly SkillMasterModalWidget _skillMasterModal = new();
     private readonly LuckyWheelModalWidget _luckyWheelModal = new();
+    private readonly PetWindowWidget _petWindow = new();
     private readonly TowerModalWidget _towerModal = new();
     private readonly QuestModalWidget _questModal = new();
     private readonly Festivals.FestivalShopWidget _festivalShop = new();
 
     internal CodexModalWidget CodexModal => _codexModal;
+
+    internal PetWindowWidget PetWindow => _petWindow;
 
     internal SkillMasterModalWidget SkillMasterModal => _skillMasterModal;
 
@@ -151,6 +155,8 @@ internal sealed class HudModalDispatcher(
                 }
             case HudModalKind.Codex:
                 return CodexModalLayout.HitClose(mousePos, viewportWidth, viewportHeight);
+            case HudModalKind.Pets:
+                return PetWindowLayout.Close(viewportWidth, viewportHeight).Contains(mousePos);
             case HudModalKind.SkillMaster:
                 return SkillMasterModalWidget.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight);
             case HudModalKind.LuckyWheel:
@@ -211,6 +217,7 @@ internal sealed class HudModalDispatcher(
             HudModalKind.Social => SocialModalLayout.ContainsPoint(mousePos, viewportWidth, viewportHeight),
             HudModalKind.BountyBoard => BountyBoardLayout.Contains(mousePos, viewportWidth, viewportHeight),
             HudModalKind.Codex => CodexModalLayout.Contains(mousePos, viewportWidth, viewportHeight),
+            HudModalKind.Pets => PetWindowLayout.Contains(mousePos, viewportWidth, viewportHeight),
             HudModalKind.SkillMaster => SkillMasterModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight),
             HudModalKind.LuckyWheel => LuckyWheelModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight),
             HudModalKind.Tower => TowerWindowLayout.Contains(mousePos, viewportWidth, viewportHeight),
@@ -355,6 +362,11 @@ internal sealed class HudModalDispatcher(
             case HudModalKind.Codex:
                 DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
                 _codexModal.Render(spriteBatch, geometryBatch, uiSkin, hudFont, screenProj, world, art, state.Codex, viewportWidth, viewportHeight, mouseScreenPos, animTime, state.PointerDown);
+                break;
+
+            case HudModalKind.Pets:
+                DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
+                _petWindow.Render(spriteBatch, geometryBatch, uiSkin, hudFont, screenProj, world, art, viewportWidth, viewportHeight, mouseScreenPos, animTime, state.PointerDown);
                 break;
 
             case HudModalKind.SkillMaster:

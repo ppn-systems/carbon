@@ -165,6 +165,13 @@ public sealed partial class WorldSceneRenderer
     // Elite and boss monsters glow in the dark: a violet (elite) or pulsing crimson (boss) point light, so they read as threats at a distance.
     private void AddMonsterRankAura(in RemoteEntityView remote)
     {
+        // ADR-104 D4: a glowing pet lights the dark around it. A pet's trait travels as its weapon upgrade level.
+        if (remote.Kind == EntityKind.Pet && remote.WeaponUpgradeLevel == (byte)PetTrait.Glow)
+        {
+            _lights.Add(new PointLight(remote.Position + new Vector2(0f, -remote.Radius), 130f, new ColorRgba(255, 214, 140), 0.6f));
+            return;
+        }
+
         if (remote.Kind != EntityKind.Monster || remote.Rank == MonsterRank.Normal)
         {
             return;

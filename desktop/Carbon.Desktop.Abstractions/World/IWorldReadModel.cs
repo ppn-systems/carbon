@@ -6,6 +6,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Achievements;
 using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Abstractions.World.Codex;
+using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Progression.Actors;
 
@@ -29,6 +30,7 @@ public interface IWorldReadModel :
     IWorldDyingMonsterView,
     IWorldBountyView,
     IWorldCodexView,
+    IWorldPetView,
     IWorldQuestView,
     IWorldAchievementView
 {

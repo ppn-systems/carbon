@@ -123,6 +123,10 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     {
     }
 
+    public void SendPetStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.PetStatusSnapshot status)
+    {
+    }
+
     public void SendDuelStatus(ulong connectionId, in DuelStatusSnapshot status)
     {
     }

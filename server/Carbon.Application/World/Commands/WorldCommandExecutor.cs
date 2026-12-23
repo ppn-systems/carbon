@@ -107,6 +107,7 @@ internal sealed class WorldCommandExecutor
         WorldCommandKind.CharacterRespec => new(_handlers.TryCharacterRespec(command.ConnectionId), 0),
         WorldCommandKind.FishingCast => new(_handlers.TryFishingCast(command.ConnectionId, command.TileX, command.TileY), 0),
         WorldCommandKind.FishingReel => new(_handlers.TryFishingReel(command.ConnectionId), 0),
+        WorldCommandKind.PetCommand => new(_handlers.TryPetCommand(command.ConnectionId, (PetAction)command.Arg0, (byte)command.Arg1, (byte)command.Arg2), 0),
         WorldCommandKind.QuestAccept => new(_handlers.TryAcceptQuest(command.ConnectionId), 0),
         WorldCommandKind.QuestTurnIn => new(_handlers.TryTurnInQuest(command.ConnectionId, ((ulong)(uint)command.TileY << 32) | (uint)command.TileX), 0),
         WorldCommandKind.QuestTrack => new(_handlers.TryTrackQuest(command.ConnectionId, command.Arg0 != 0), 0),
