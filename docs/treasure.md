@@ -37,6 +37,10 @@ Guards give no gold, items, experience, Power, bounty or codex progress.
 | Crypt chest | `cryptChestMapChance` | stage of the ground |
 | Fish caught | `fishingMapChance` | stage of the ground |
 
-Kills far below the player's stage drop no map, by the same rule as other fallback loot. Maps can be traded; the merchant buys them.
+Kills far below the player's stage drop no map, by the same rule as other fallback loot. Maps can be traded; the merchant buys them. The wandering trader ([ADR-089](adr/ADR-089-wandering-trader.md)) sometimes offers one old map, at 2–3 times its list price.
 
 A treasure holds gold, materials, sometimes an enchant scroll and sometimes the next tier's map. Its average is about what 30 minutes of hunting that tier earns, and each of hunting and fishing gives about one map in two hours. `TreasureTableTests` checks both from the shipped config and `docs/balance/`.
+
+## Known gap
+
+The save made when a player moves between worlds writes the character directly and does not wait for an unsaved hunt. If the hunt store is failing at that moment and the server stops before the next flush, the used map is lost and no hunt is left.
