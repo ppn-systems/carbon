@@ -11,6 +11,7 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
+using Carbon.Items.Sockets;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;
@@ -211,7 +212,8 @@ public sealed class PlayerTradeSession(Func<TcpSession?> tcp, TimeProvider? cloc
                 pkt.Quantities![i],
                 Durability: At(pkt.Durabilities, i),
                 UpgradeLevel: At(pkt.UpgradeLevels, i),
-                Enchantments: new ItemEnchantments(At(pkt.EnchantLines, i), At(pkt.EnchantCounts, i)));
+                Enchantments: new ItemEnchantments(At(pkt.EnchantLines, i), At(pkt.EnchantCounts, i)),
+                Sockets: new ItemSockets(At(pkt.Sockets, i)));
             PlayerTradeLineView line = new(pkt.BagSlots![i], item);
             if (i < mine)
             {

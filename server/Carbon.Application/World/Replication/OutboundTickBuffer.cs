@@ -95,7 +95,8 @@ internal sealed class OutboundTickBuffer
                 ItemEnhancementPolicy.GetUpgradeLevel(in slotCopy),
                 slotCopy.FreshnessSeconds,
                 slotCopy.Enchantments.PackedLines,
-                slotCopy.Enchantments.AppliedCount);
+                slotCopy.Enchantments.AppliedCount,
+                slotCopy.Sockets.Packed);
         }
 
         // After the slot changes, so the client already holds the emptied slot when it shows the break (ADR-035).

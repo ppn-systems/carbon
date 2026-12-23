@@ -10,6 +10,7 @@ using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
+using Carbon.Items.Sockets;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;
@@ -126,7 +127,8 @@ public sealed class GuildVaultSession(Func<TcpSession?> tcp) : IGuildVaultSessio
                     UpgradeLevel: i < pkt.UpgradeLevels.Length ? pkt.UpgradeLevels[i] : (byte)0,
                     FreshnessSeconds: i < pkt.FreshnessSeconds.Length ? pkt.FreshnessSeconds[i] : 0f,
                     Enchantments: new ItemEnchantments(
-                        i < pkt.EnchantLines.Length ? pkt.EnchantLines[i] : 0UL, i < pkt.EnchantCounts.Length ? pkt.EnchantCounts[i] : (byte)0));
+                        i < pkt.EnchantLines.Length ? pkt.EnchantLines[i] : 0UL, i < pkt.EnchantCounts.Length ? pkt.EnchantCounts[i] : (byte)0),
+                    Sockets: new ItemSockets(i < pkt.Sockets.Length ? pkt.Sockets[i] : (ushort)0));
             }
 
             Volatile.Write(ref _active, new GuildVaultContents(

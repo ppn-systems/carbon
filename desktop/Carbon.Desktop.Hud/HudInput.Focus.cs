@@ -29,6 +29,7 @@ using Carbon.Desktop.Hud.Trade;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
+using Carbon.Items.Sockets;
 using Carbon.Items.Tower;
 
 namespace Carbon.Desktop.Hud;
@@ -140,7 +141,7 @@ public sealed partial class HudInput
                                    (_bagModal.Dialog.IsOpen ? 4 : 0),
             HudModalKind.Codex => (int)_state.Codex.ActiveTab,
             HudModalKind.Social => ((int)_state.Social.ActiveTab << 1) | (_state.Social.HasConfirmDialog ? 1 : 0),
-            HudModalKind.Forge => _forgeModal.EnchantMode ? 1 : 0,
+            HudModalKind.Forge => _forgeModal.EnchantMode ? 1 : _forgeModal.SocketMode ? 2 : 0,
             HudModalKind.LuckyWheel => _modalDispatch.LuckyWheelModal.IsShowcaseOpen ? 1 : 0,
             HudModalKind.GuildVault => _state.GuildVaultView.ShowLog ? 1 : 0,
             HudModalKind.Auction => (int)_state.AuctionView.Tab,
@@ -488,8 +489,11 @@ public sealed partial class HudInput
     private void CollectForge(IWorldSession world, int width, int height)
     {
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(width, height);
-        this.Add(ForgeAnvilLayout.GetTabRect(ox, oy, 0));
-        this.Add(ForgeAnvilLayout.GetTabRect(ox, oy, 1));
+        for (int tab = 0; tab < ForgeAnvilLayout.TabCount; tab++)
+        {
+            this.Add(ForgeAnvilLayout.GetTabRect(ox, oy, tab));
+        }
+
         for (int i = 0; i < ForgeAnvilLayout.MaxVisibleGearRows; i++)
         {
             this.Add(ForgeAnvilLayout.GetGearRowRect(ox, oy, i));
@@ -501,6 +505,21 @@ public sealed partial class HudInput
             {
                 this.Add(EnchantingLayout.ChoiceRect(ox, oy, i));
             }
+        }
+        else if (_forgeModal.SocketMode)
+        {
+            int sockets = _forgeModal.Sockets.SocketCount;
+            for (int i = 0; i < sockets; i++)
+            {
+                this.Add(SocketLayout.SocketRect(ox, oy, i));
+            }
+
+            for (byte code = 1; sockets > 0 && code <= Gem.MaxCode; code++)
+            {
+                this.Add(SocketLayout.GemRect(ox, oy, new Gem(code)));
+            }
+
+            this.Add(ForgeAnvilLayout.GetForgeButtonRect(ox, oy));
         }
         else
         {

@@ -187,6 +187,12 @@ public sealed class ItemReachabilityTests
             }
         }
 
+        // The forge cuts a rough gem into these and combines them upwards (ADR-093 D3).
+        foreach (string gem in GemCodes())
+        {
+            Add(gem, "gem_workshop");
+        }
+
         return sources;
     }
 
@@ -212,9 +218,19 @@ public sealed class ItemReachabilityTests
             CollectStrings(json.RootElement, sinks);
         }
 
+        // A gem is set into gear or combined (ADR-093).
+        sinks.UnionWith(GemCodes());
+
         // Saplings are planted (ADR-040).
         _ = sinks.Add("sapling");
         return sinks;
+    }
+
+    private static IEnumerable<string> GemCodes()
+    {
+        using JsonDocument gems = JsonDocument.Parse(ShippedConfig.Read("gems.json"));
+        string[] kinds = [.. gems.RootElement.GetProperty("gems").EnumerateArray().Select(g => g.GetProperty("kind").GetString()!)];
+        return kinds.SelectMany(kind => Enumerable.Range(1, 3).Select(level => $"{kind.ToLowerInvariant()}_{level}"));
     }
 
     private static void CollectStrings(JsonElement element, HashSet<string> into)

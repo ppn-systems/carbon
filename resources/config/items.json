@@ -4058,6 +4058,246 @@
       "actionHint": "Fast Boat | Hold in water to sail"
     },
     {
+      "id": 388,
+      "code": "ruby_1",
+      "name": "Ruby I",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 3,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 389,
+      "code": "ruby_2",
+      "name": "Ruby II",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 390,
+      "code": "ruby_3",
+      "name": "Ruby III",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 391,
+      "code": "sapphire_1",
+      "name": "Sapphire I",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 3,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 392,
+      "code": "sapphire_2",
+      "name": "Sapphire II",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 393,
+      "code": "sapphire_3",
+      "name": "Sapphire III",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 394,
+      "code": "emerald_1",
+      "name": "Emerald I",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 3,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 395,
+      "code": "emerald_2",
+      "name": "Emerald II",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 396,
+      "code": "emerald_3",
+      "name": "Emerald III",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 397,
+      "code": "topaz_1",
+      "name": "Topaz I",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 3,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 398,
+      "code": "topaz_2",
+      "name": "Topaz II",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 399,
+      "code": "topaz_3",
+      "name": "Topaz III",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 400,
+      "code": "amethyst_1",
+      "name": "Amethyst I",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 3,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 401,
+      "code": "amethyst_2",
+      "name": "Amethyst II",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
+      "id": 402,
+      "code": "amethyst_3",
+      "name": "Amethyst III",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 50,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "gem"
+      ],
+      "actionHint": "Gem | Set it into a socket at a forge"
+    },
+    {
       "id": 405,
       "code": "war_horn",
       "name": "War Horn",

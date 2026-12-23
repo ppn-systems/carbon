@@ -11,12 +11,13 @@ using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
+using Carbon.Items.Sockets;
 
 namespace Carbon.Infrastructure.Persistence;
 
 /// <summary>
 /// Guild vaults over plain ADO.NET (ADR-085; columns of <c>guilds</c>, tables <c>guild_vault_slots</c> and
-/// <c>guild_vault_log</c>, migration <c>0034_guild_vault</c>). One commit writes the character row, the slots, the level and
+/// <c>guild_vault_log</c>, migrations <c>0034_guild_vault</c> and <c>0039_gem_sockets</c>). One commit writes the character row, the slots, the level and
 /// the log line in one transaction.
 /// </summary>
 public abstract class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
@@ -24,7 +25,7 @@ public abstract class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
     private const string GuildLoadSql = "SELECT vault_level, donated_gold FROM guilds WHERE guild_id = @guild;";
 
     private const string SlotsLoadSql = """
-        SELECT slot, item_id, quantity, instance_id, durability, upgrade_level, freshness_seconds, enchant_lines, enchant_count
+        SELECT slot, item_id, quantity, instance_id, durability, upgrade_level, freshness_seconds, enchant_lines, enchant_count, sockets
         FROM guild_vault_slots
         WHERE guild_id = @guild
         ORDER BY slot;
@@ -33,8 +34,8 @@ public abstract class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
     private const string SlotDeleteSql = "DELETE FROM guild_vault_slots WHERE guild_id = @guild AND slot = @slot;";
 
     private const string SlotInsertSql = """
-        INSERT INTO guild_vault_slots (guild_id, slot, item_id, quantity, instance_id, durability, upgrade_level, freshness_seconds, enchant_lines, enchant_count)
-        VALUES (@guild, @slot, @item, @quantity, @instance, @durability, @upgrade, @freshness, @lines, @count);
+        INSERT INTO guild_vault_slots (guild_id, slot, item_id, quantity, instance_id, durability, upgrade_level, freshness_seconds, enchant_lines, enchant_count, sockets)
+        VALUES (@guild, @slot, @item, @quantity, @instance, @durability, @upgrade, @freshness, @lines, @count, @sockets);
         """;
 
     private const string GuildUpdateSql = "UPDATE guilds SET vault_level = @level, donated_gold = @donated WHERE guild_id = @guild;";
@@ -97,7 +98,8 @@ public abstract class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
                 Convert.ToSingle(slotReader.GetValue(4), CultureInfo.InvariantCulture),
                 (byte)Number(slotReader, 5),
                 Convert.ToSingle(slotReader.GetValue(6), CultureInfo.InvariantCulture),
-                new ItemEnchantments(unchecked((ulong)Number(slotReader, 7)), (byte)Number(slotReader, 8)));
+                new ItemEnchantments(unchecked((ulong)Number(slotReader, 7)), (byte)Number(slotReader, 8)),
+                new ItemSockets((ushort)Number(slotReader, 9)));
             slots.Add(new GuildVaultSlotRecord((byte)Number(slotReader, 0), item));
         }
 
@@ -179,7 +181,8 @@ public abstract class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
                     ("@upgrade", (int)item.UpgradeLevel),
                     ("@freshness", item.FreshnessSeconds),
                     ("@lines", unchecked((long)item.Enchantments.PackedLines)),
-                    ("@count", (int)item.Enchantments.AppliedCount)).ConfigureAwait(false);
+                    ("@count", (int)item.Enchantments.AppliedCount),
+                    ("@sockets", (int)item.Sockets.Packed)).ConfigureAwait(false);
             }
         }
 

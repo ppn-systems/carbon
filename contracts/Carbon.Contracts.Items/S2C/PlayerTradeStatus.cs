@@ -103,4 +103,8 @@ public sealed partial class PlayerTradeStatus : PacketBase<PlayerTradeStatus>, I
     /// <summary>Enchant counter of each line (as <see cref="InventorySlotItem.EnchantCount"/>).</summary>
     [SerializeOrder(17)]
     public byte[] EnchantCounts { get; set; } = [];
+
+    /// <summary>Socketed gems per line (ADR-093).</summary>
+    [SerializeOrder(18)]
+    public ushort[] Sockets { get; set; } = [];
 }

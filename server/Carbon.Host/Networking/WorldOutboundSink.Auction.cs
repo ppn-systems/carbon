@@ -75,6 +75,7 @@ internal sealed partial class WorldOutboundSink : IAuctionOutboundSink
         Columns columns = Columns.Of(items);
         (pkt.ItemIds, pkt.Quantities, pkt.Durabilities) = (columns.ItemIds, columns.Quantities, columns.Durabilities);
         (pkt.UpgradeLevels, pkt.EnchantLines, pkt.EnchantCounts) = (columns.UpgradeLevels, columns.EnchantLines, columns.EnchantCounts);
+        pkt.Sockets = columns.Sockets;
     }
 
     internal static void PopulateAuctionOwnStatus(AuctionOwnStatus pkt, AuctionOwnView view)
@@ -113,6 +114,7 @@ internal sealed partial class WorldOutboundSink : IAuctionOutboundSink
         Columns columns = Columns.Of(items);
         (pkt.ItemIds, pkt.Quantities, pkt.Durabilities) = (columns.ItemIds, columns.Quantities, columns.Durabilities);
         (pkt.UpgradeLevels, pkt.EnchantLines, pkt.EnchantCounts) = (columns.UpgradeLevels, columns.EnchantLines, columns.EnchantCounts);
+        pkt.Sockets = columns.Sockets;
     }
 
     private static int SecondsLeft(long expiresAtUnixMs, long nowUnixMs) =>
@@ -166,12 +168,12 @@ internal sealed partial class WorldOutboundSink : IAuctionOutboundSink
     }
 
     private readonly record struct Columns(
-        ushort[] ItemIds, int[] Quantities, float[] Durabilities, byte[] UpgradeLevels, ulong[] EnchantLines, byte[] EnchantCounts)
+        ushort[] ItemIds, int[] Quantities, float[] Durabilities, byte[] UpgradeLevels, ulong[] EnchantLines, byte[] EnchantCounts, ushort[] Sockets)
     {
         public static Columns Of(IReadOnlyList<ItemSlot> items)
         {
             int count = items.Count;
-            Columns columns = new(new ushort[count], new int[count], new float[count], new byte[count], new ulong[count], new byte[count]);
+            Columns columns = new(new ushort[count], new int[count], new float[count], new byte[count], new ulong[count], new byte[count], new ushort[count]);
             for (int i = 0; i < count; i++)
             {
                 ItemSlot item = items[i];
@@ -181,6 +183,7 @@ internal sealed partial class WorldOutboundSink : IAuctionOutboundSink
                 columns.UpgradeLevels[i] = item.UpgradeLevel;
                 columns.EnchantLines[i] = item.Enchantments.PackedLines;
                 columns.EnchantCounts[i] = item.Enchantments.AppliedCount;
+                columns.Sockets[i] = item.Sockets.Packed;
             }
 
             return columns;

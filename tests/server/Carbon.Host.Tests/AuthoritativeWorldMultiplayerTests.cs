@@ -2254,7 +2254,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         public void SendTreasureStatus(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles) =>
             this.TreasureStatuses.Add((connectionId, treasureEvent, tier, centreX, centreY, radiusTiles));
 
-        public void SendInventorySlotChanged(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0)
+        public void SendInventorySlotChanged(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0, ushort sockets = 0)
         {
             this.SlotChanges.Add((connectionId, slotIndex, itemId, quantity));
             this.SlotFreshness.Add((connectionId, slotIndex, itemId, freshnessSeconds));

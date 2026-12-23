@@ -10,6 +10,7 @@ using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Config;
 using Carbon.Economy.Enchanting;
+using Carbon.Economy.Gems;
 using Carbon.Economy.Enhancement;
 using Carbon.Economy.Repair;
 using Carbon.Economy;
@@ -48,6 +49,7 @@ internal sealed class InventoryService
     private readonly Action<PlayerState> _markInventoryDirty;
     private ulong _enhancementAttempts;
     private ulong _enchantAttempts;
+    private ulong _gemCuts;
 
     /// <summary>Initializes a new instance of the <see cref="InventoryService"/> class.</summary>
     public InventoryService(
@@ -314,6 +316,43 @@ internal sealed class InventoryService
         DeterministicRandom random = Enchanter.CreateRandom(_entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, ++_enchantAttempts);
         EnchantAttempt attempt = Enchanter.TryApply(
             _itemRules(), state.Wallet, state.Inventory, slotIndex, expectedItemId, action, scrollItemId, lineIndex, ref random, tick);
+        if (attempt.IsOk)
+        {
+            InventorySlotRules.CollectModifiedSlots(beforeSnap, state.Inventory.Slots, modified);
+        }
+
+        return attempt;
+    }
+
+    /// <summary>
+    /// Runs one socket action (ADR-093, ADR-099): requires a forge in reach, then <see cref="GemWorkshop"/> checks and
+    /// applies it. Only a cut rolls, on the server's deterministic stream (ADR-026). A refusal spends nothing.
+    /// </summary>
+    public SocketAttempt Socket(
+        PlayerState state,
+        SocketAction action,
+        ushort slotIndex,
+        byte socketIndex,
+        ushort gemSlotIndex,
+        Vector2 playerPos,
+        List<(ushort SlotIndex, ItemSlot Slot)> modified)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(modified);
+        if (!this.Venues.IsNearForgeStation(playerPos))
+        {
+            return new SocketAttempt(SocketError.OutOfRange);
+        }
+
+        modified.Clear();
+        ReadOnlySpan<ItemSlot> before = state.Inventory.Slots;
+        Span<ItemSlot> beforeSnap = stackalloc ItemSlot[before.Length];
+        before.CopyTo(beforeSnap);
+
+        ulong tick = _currentTick();
+        DeterministicRandom random = GemWorkshop.CreateRandom(_entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, ++_gemCuts);
+        SocketAttempt attempt = GemWorkshop.TryApply(
+            _itemRules(), state.Wallet, state.Inventory, action, slotIndex, socketIndex, gemSlotIndex, ref random, tick);
         if (attempt.IsOk)
         {
             InventorySlotRules.CollectModifiedSlots(beforeSnap, state.Inventory.Slots, modified);

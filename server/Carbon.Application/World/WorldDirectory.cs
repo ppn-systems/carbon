@@ -820,6 +820,10 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         this.ResolveForConnection(connectionId).SubmitEnchantItemAsync(connectionId, slotIndex, expectedItemId, action, scrollItemId, lineIndex);
 
     /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSocketItemAsync(ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) =>
+        this.ResolveForConnection(connectionId).SubmitSocketItemAsync(connectionId, action, slotIndex, socketIndex, gemSlotIndex);
+
+    /// <inheritdoc/>
     public ValueTask<LuckyWheelSpinReceipt> SubmitLuckyWheelSpinAsync(ulong connectionId, ulong npcNetworkId, byte spinCount) =>
         this.ResolveForConnection(connectionId).SubmitLuckyWheelSpinAsync(connectionId, npcNetworkId, spinCount);
 

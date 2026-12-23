@@ -172,4 +172,11 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFee
 
         public TaskCompletionSource<bool> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
+
+    private void QueueSystemNoticeLocked(ulong connectionId, SystemNoticeKind kind, string[] args)
+    {
+        int offset = _outbound.Pending.Recipients.Count;
+        _outbound.Pending.Recipients.Add(connectionId);
+        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, 1, kind, args, _currentTick));
+    }
 }

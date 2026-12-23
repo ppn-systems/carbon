@@ -22,6 +22,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
+using Carbon.Items.Sockets;
 using Carbon.Items.Enhancement;
 using Carbon.Progression.Races;
 
@@ -686,7 +687,8 @@ public sealed partial class MultiplayerSession
                     0UL,
                     item.Durability,
                     FreshnessSeconds: item.FreshnessSeconds,
-                    Enchantments: new ItemEnchantments(item.EnchantLines, item.EnchantCount));
+                    Enchantments: new ItemEnchantments(item.EnchantLines, item.EnchantCount),
+                    Sockets: new ItemSockets(item.Sockets));
                 ItemSlot hydrated = ItemEnhancementPolicy.WithUpgradeLevel(in rawSlot, item.UpgradeLevel);
                 lock (_world.Gate)
                 {

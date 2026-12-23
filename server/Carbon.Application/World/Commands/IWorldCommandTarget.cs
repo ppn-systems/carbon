@@ -51,6 +51,9 @@ internal interface IWorldCommandTarget
     /// <summary>Runs one Enchanting panel action (ADR-052).</summary>
     WorldMutationOutcome TryEnchantItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex);
 
+    /// <summary>Runs one socket action at a forge (ADR-093, ADR-099).</summary>
+    WorldMutationOutcome TrySocketItem(ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex);
+
     OpStatus TryAllocateCharacterPoint(ulong connectionId, PointAllocationKind kind, ushort targetId, ushort amount);
 
     OpStatus TrySkillTraining(ulong connectionId, ulong npcNetworkId, ushort skillId, Carbon.Contracts.Entities.SkillTrainingOp operation);

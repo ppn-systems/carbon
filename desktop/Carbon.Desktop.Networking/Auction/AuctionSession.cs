@@ -11,6 +11,7 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
+using Carbon.Items.Sockets;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;
@@ -135,7 +136,7 @@ public sealed class AuctionSession(Func<TcpSession?> tcp) : IAuctionSession
             AuctionEntry[] found = new AuctionEntry[count];
             for (int i = 0; i < count; i++)
             {
-                ItemSlot item = Item(i, pkt.ItemIds, pkt.Quantities, pkt.Durabilities, pkt.UpgradeLevels, pkt.EnchantLines, pkt.EnchantCounts);
+                ItemSlot item = Item(i, pkt.ItemIds, pkt.Quantities, pkt.Durabilities, pkt.UpgradeLevels, pkt.EnchantLines, pkt.EnchantCounts, pkt.Sockets);
                 found[i] = new AuctionEntry(pkt.ListingIds[i], pkt.Prices[i], pkt.SecondsLeft[i], sellers[i] ?? string.Empty, own[i] != 0, item);
             }
 
@@ -167,7 +168,7 @@ public sealed class AuctionSession(Func<TcpSession?> tcp) : IAuctionSession
             List<AuctionEntry> claims = new(count - listings);
             for (int i = 0; i < count; i++)
             {
-                ItemSlot item = Item(i, pkt.ItemIds, pkt.Quantities, pkt.Durabilities, pkt.UpgradeLevels, pkt.EnchantLines, pkt.EnchantCounts);
+                ItemSlot item = Item(i, pkt.ItemIds, pkt.Quantities, pkt.Durabilities, pkt.UpgradeLevels, pkt.EnchantLines, pkt.EnchantCounts, pkt.Sockets);
                 (i < listings ? mine : claims).Add(new AuctionEntry(pkt.Ids[i], pkt.Gold[i], pkt.SecondsLeft[i], string.Empty, i < listings, item));
             }
 
@@ -215,7 +216,7 @@ public sealed class AuctionSession(Func<TcpSession?> tcp) : IAuctionSession
             : Math.Min(ids.Length, Math.Min(gold.Length, Math.Min(seconds.Length, Math.Min(items.Length, quantities.Length))));
 
     private static ItemSlot Item(
-        int i, ushort[] ids, int[] quantities, float[]? durabilities, byte[]? upgrades, ulong[]? lines, byte[]? counts) =>
+        int i, ushort[] ids, int[] quantities, float[]? durabilities, byte[]? upgrades, ulong[]? lines, byte[]? counts, ushort[]? sockets) =>
         ids[i] == 0 || quantities[i] <= 0
             ? ItemSlot.Empty
             : new ItemSlot(
@@ -225,7 +226,8 @@ public sealed class AuctionSession(Func<TcpSession?> tcp) : IAuctionSession
                 Durability: i < durabilities?.Length ? durabilities[i] : 0f,
                 UpgradeLevel: i < upgrades?.Length ? upgrades[i] : (byte)0,
                 FreshnessSeconds: 0f,
-                Enchantments: new ItemEnchantments(i < lines?.Length ? lines[i] : 0UL, i < counts?.Length ? counts[i] : (byte)0));
+                Enchantments: new ItemEnchantments(i < lines?.Length ? lines[i] : 0UL, i < counts?.Length ? counts[i] : (byte)0),
+                Sockets: new ItemSockets(i < sockets?.Length ? sockets[i] : (ushort)0));
 
     private static async Task SendAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TcpSession session, Action<TPacket> populate)
         where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()

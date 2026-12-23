@@ -84,6 +84,9 @@ internal static class ForgeAnvilLayout
 
     internal static RectangleF GetForgeButtonRect(float ox, float oy) => new(ox + ColumnX, oy + 404f, ColumnW, 40f);
 
-    /// <summary>Header tab <paramref name="index"/> (<c>0</c> = Enhance, <c>1</c> = Enchant, ADR-052).</summary>
-    internal static RectangleF GetTabRect(float ox, float oy, int index) => new(ox + 236f + (index * 104f), oy + 10f, 98f, 24f);
+    /// <summary>Number of header tabs.</summary>
+    internal const int TabCount = 3;
+
+    /// <summary>Header tab <paramref name="index"/> (<c>0</c> = Enhance, <c>1</c> = Enchant, ADR-052; <c>2</c> = Sockets, ADR-093).</summary>
+    internal static RectangleF GetTabRect(float ox, float oy, int index) => new(ox + 236f + (index * 92f), oy + 10f, 88f, 24f);
 }

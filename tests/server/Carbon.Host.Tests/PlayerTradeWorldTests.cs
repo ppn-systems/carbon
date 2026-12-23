@@ -18,6 +18,7 @@ using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
+using Carbon.Items.Sockets;
 using Carbon.Items.Serialization;
 using Carbon.Simulation.ECS.Components;
 using FluentAssertions;
@@ -44,7 +45,7 @@ public sealed class PlayerTradeWorldTests
     public async Task Trade_HappyPath_SwapsItemsAndGold_KeepingForgeEnchantAndDurability()
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
-        ItemSlot sword = new(f.Sword, 1, InstanceId: 0, Durability: 37.5f, UpgradeLevel: 7, Enchantments: new ItemEnchantments(0x0302_0105UL, 2));
+        ItemSlot sword = new(f.Sword, 1, InstanceId: 0, Durability: 37.5f, UpgradeLevel: 7, Enchantments: new ItemEnchantments(0x0302_0105UL, 2), Sockets: new ItemSockets(0x0401));
         await f.EnterAsync(ConnA, "Alice", 500, (0, sword)).ConfigureAwait(true);
         await f.EnterAsync(ConnB, "Bob", 100, (0, new ItemSlot(f.Log, 40))).ConfigureAwait(true);
 

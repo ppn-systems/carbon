@@ -11,6 +11,7 @@ using Carbon.Contracts.Items;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
+using Carbon.Items.Sockets;
 using FluentAssertions;
 using Xunit;
 using Xunit.Abstractions;
@@ -414,7 +415,8 @@ public sealed class AuctionTests
         await f.ExecuteSqlAsync("""
             DROP TABLE auction_listings;
             DROP TABLE auction_claims;
-            DELETE FROM schema_migrations WHERE id = '0035_auction_house';
+            ALTER TABLE guild_vault_slots DROP COLUMN sockets;
+            DELETE FROM schema_migrations WHERE id IN ('0035_auction_house', '0039_gem_sockets');
             """).ConfigureAwait(true);
 
         await f.Stores.Migrator.MigrateAsync().ConfigureAwait(true);
@@ -456,7 +458,7 @@ public sealed class AuctionTests
         f.Store.CallsUnderTheWorldLock.Should().Be(0);
     }
 
-    private static ItemSlot Fancy(AuctionFixture f) => new(f.Sword, 1, 4242UL, 7.5f, 3, 0f, new ItemEnchantments(0x0102030405UL, 2));
+    private static ItemSlot Fancy(AuctionFixture f) => new(f.Sword, 1, 4242UL, 7.5f, 3, 0f, new ItemEnchantments(0x0102030405UL, 2), new ItemSockets(0x0401));
 
     private static async Task<long> ListedSwordAsync(AuctionFixture f)
     {

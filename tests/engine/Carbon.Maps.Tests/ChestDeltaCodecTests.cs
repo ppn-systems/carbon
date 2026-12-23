@@ -56,6 +56,40 @@ public sealed class ChestDeltaCodecTests
     }
 
     [Fact]
+    public void ChunkDelta_KeepsChestGems()
+    {
+        ChunkDelta delta = new(0, 0);
+        ChestState chest = new();
+        chest.SetSlot(3, new StoredItemSlot(ItemId: 405, Quantity: 1, Sockets: 0x0501));
+        delta.SetChest(4, 9, chest);
+
+        ChunkDelta decoded = ChunkDeltaCodec.Deserialize(ChunkDeltaCodec.Serialize(delta, currentTick: 1UL), currentTick: 1UL);
+
+        decoded.TryGetChest(4, 9, out ChestState? loaded).Should().BeTrue();
+        loaded!.GetSlot(3).Sockets.Should().Be(0x0501);
+    }
+
+    [Fact]
+    public void ChunkDelta_WrittenByFormatVersion1_LoadsUnchanged()
+    {
+        StoredItemSlot gear = new(ItemId: 405, Quantity: 1, InstanceId: 77UL, Durability: 12.5f, UpgradeLevel: 4, EnchantLines: 0x0503_0201UL, EnchantCount: 4);
+        // Written by the version 1 writer before sockets existed: chunk (2, 5) with one chest at (4, 9). Never regenerate it.
+        byte[] v1 =
+        [
+            0x01, 0x01, 0x00, 0x02, 0x00, 0x00, 0x00, 0x05, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01,
+            0x00, 0x24, 0x01, 0x01, 0x07, 0x95, 0x01, 0x01, 0x00, 0x00, 0x00, 0x4D, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x48, 0x41, 0x04, 0x00, 0x00, 0x00, 0x00, 0x01, 0x02, 0x03, 0x05,
+            0x00, 0x00, 0x00, 0x00, 0x04,
+        ];
+
+        ChunkDelta decoded = ChunkDeltaCodec.Deserialize(v1, currentTick: 1UL);
+
+        decoded.TryGetChest(4, 9, out ChestState? loaded).Should().BeTrue();
+        loaded!.GetSlot(7).Should().Be(gear);
+    }
+
+    [Fact]
     public void MigrateTo_KeepsPlayerChest_DropsVillageChest()
     {
         s_structures.TryGet(StructureKind.WoodChest, out StructureDefinition def).Should().BeTrue();
@@ -88,7 +122,7 @@ public sealed class ChestDeltaCodecTests
 
     [Theory]
     [InlineData((byte)0)]
-    [InlineData((byte)2)]
+    [InlineData((byte)3)]
     [InlineData((byte)8)]
     [InlineData((byte)9)]
     public void Deserialize_UnsupportedFormatVersion_ThrowsFormatException(byte version)
