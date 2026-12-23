@@ -48,7 +48,7 @@ public sealed partial class MultiplayerSession
     public bool TryTriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk)
     {
         invalidatedChunk = default;
-        if (!this.IsReady || _connection.Tcp is not { IsConnected: true })
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || this.IsAboardNow())
         {
             return false;
         }
@@ -259,6 +259,7 @@ public sealed partial class MultiplayerSession
     {
         if (!this.IsReady ||
             _connection.Tcp is not { IsConnected: true } ||
+            this.IsAboardNow() ||
             !_skills.Current.TryGet(skillId, out SkillDefinition? skillDef) ||
             skillDef is null)
         {

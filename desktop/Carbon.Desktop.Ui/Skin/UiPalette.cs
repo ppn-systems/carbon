@@ -118,17 +118,11 @@ public static class UiPalette
     /// <summary>Cool glow on the rest meter while sitting or sleeping.</summary>
     public static readonly ColorRgba RestModeGlow = new(200, 220, 255, 170);
 
-    /// <summary>Tick marks dividing the XP bar into tenths.</summary>
-    public static readonly ColorRgba XpTick = new(120, 132, 150, 90);
-
     /// <summary>Warm wash over the upper half of the selected hotbar slot.</summary>
     public static readonly ColorRgba SelectedSlotWash = new(212, 186, 130, 22);
 
     /// <summary>Faint lower bevel line of an empty socket.</summary>
     public static readonly ColorRgba SocketBevelLight = new(150, 164, 186, 40);
-
-    /// <summary>Border of an empty bag socket: quieter than a filled one so the grid does not read as a heavy mesh.</summary>
-    public static readonly ColorRgba SocketEmptyBorder = new(50, 58, 72, 180);
 
     /// <summary>Silhouette of an empty equipment socket (helmet, chest, legs, boots).</summary>
     public static readonly ColorRgba SocketSilhouette = new(100, 112, 132, 150);
@@ -195,6 +189,56 @@ public static class UiPalette
 
     /// <summary>Dim over a skill slot that cannot be cast (cast lock, mana or stamina).</summary>
     public static readonly ColorRgba UnreadyDim = new(10, 12, 22, 128);
+
+    // Direction B, "Kính đêm" (docs/art/hud-ui.md): flat night glass, one ember accent.
+
+    /// <summary>Dim over the world behind a window.</summary>
+    public static readonly ColorRgba Scrim = new(4, 6, 12, 138);
+
+    /// <summary>Flat night-glass fill of a window or dialog.</summary>
+    public static readonly ColorRgba GlassWindow = new(11, 15, 24, 244);
+
+    /// <summary>Faint fill of a card; cards have no outline.</summary>
+    public static readonly ColorRgba GlassCard = new(255, 255, 255, 8);
+
+    /// <summary>Fill of a slot or list row.</summary>
+    public static readonly ColorRgba GlassCell = new(255, 255, 255, 18);
+
+    /// <summary>Fill of a hovered slot or list row.</summary>
+    public static readonly ColorRgba GlassCellHover = new(52, 62, 84, 255);
+
+    /// <summary>One-unit divider and window edge.</summary>
+    public static readonly ColorRgba Hairline = new(255, 255, 255, 30);
+
+    /// <summary>Faint outline of an empty slot, so that empty slots can be counted.</summary>
+    public static readonly ColorRgba SlotOutline = new(255, 255, 255, 40);
+
+    /// <summary>Ember accent: the line on top of a window and the selection bar.</summary>
+    public static readonly ColorRgba Ember = new(214, 122, 62, 255);
+
+    /// <summary>Secondary button.</summary>
+    public static readonly ColorRgba ButtonFill = new(255, 255, 255, 26);
+
+    /// <summary>Hovered secondary button.</summary>
+    public static readonly ColorRgba ButtonHoverFill = new(52, 62, 84, 255);
+
+    /// <summary>Held secondary button.</summary>
+    public static readonly ColorRgba ButtonPressedFill = new(28, 34, 48, 255);
+
+    /// <summary>Flat grey of a button that cannot be used.</summary>
+    public static readonly ColorRgba ButtonDisabledFill = new(128, 128, 128, 28);
+
+    /// <summary>Primary button.</summary>
+    public static readonly ColorRgba PrimaryFill = new(168, 86, 38, 255);
+
+    /// <summary>Hovered primary button.</summary>
+    public static readonly ColorRgba PrimaryHoverFill = new(196, 108, 52, 255);
+
+    /// <summary>Held primary button.</summary>
+    public static readonly ColorRgba PrimaryPressedFill = new(130, 66, 30, 255);
+
+    /// <summary>Held danger button.</summary>
+    public static readonly ColorRgba DangerPressedFill = new(96, 26, 32, 255);
 
     /// <summary>Gets the nameplate/frame tint and localization badge key for a monster rank (ADR-048).</summary>
     public static (ColorRgba Accent, string TitleKey) ResolveMonsterRankAppearance(MonsterRank rank) => rank switch

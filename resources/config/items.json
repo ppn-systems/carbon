@@ -3972,6 +3972,44 @@
       "actionHint": "Hearty Food | Use: +40 HP & +45 Stamina"
     },
     {
+      "id": 403,
+      "code": "wood_boat",
+      "name": "Wooden Boat",
+      "category": "tool",
+      "rarity": "uncommon",
+      "tier": 1,
+      "requiredLevel": 1,
+      "maxStack": 1,
+      "basePrice": 72,
+      "maxDurability": 120,
+      "vendorBuyable": false,
+      "tags": [
+        "boat"
+      ],
+      "equipSlot": "Tool",
+      "boatSpeed": 1.2,
+      "actionHint": "Boat | Hold in water to sail"
+    },
+    {
+      "id": 404,
+      "code": "sail_boat",
+      "name": "Sailing Boat",
+      "category": "tool",
+      "rarity": "rare",
+      "tier": 3,
+      "requiredLevel": 20,
+      "maxStack": 1,
+      "basePrice": 300,
+      "maxDurability": 300,
+      "vendorBuyable": false,
+      "tags": [
+        "boat"
+      ],
+      "equipSlot": "Tool",
+      "boatSpeed": 1.6,
+      "actionHint": "Fast Boat | Hold in water to sail"
+    },
+    {
       "id": 405,
       "code": "war_horn",
       "name": "War Horn",

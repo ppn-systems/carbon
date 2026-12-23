@@ -138,4 +138,7 @@ internal enum WorldCommandKind : byte
 
     /// <summary>Reel in the running cast (ADR-083).</summary>
     FishingReel = 71,
+
+    /// <summary>Invite, accept, decline or forfeit a duel: TileX/TileY the target's network id, Arg0 the action (ADR-084; DuelService queue).</summary>
+    DuelCommand = 72,
 }

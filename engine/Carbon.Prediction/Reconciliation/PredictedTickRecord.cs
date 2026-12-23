@@ -17,6 +17,7 @@ namespace Carbon.Prediction.Reconciliation;
 /// <param name="HasPreJumpSnapshot">Whether <paramref name="PreJumpState"/> and <paramref name="PreColliderMask"/> hold a valid pre-tick snapshot.</param>
 /// <param name="PreJumpState">Jump component state captured immediately before stepping this tick.</param>
 /// <param name="PreColliderMask">Collider terrain mask captured immediately before stepping this tick.</param>
+/// <param name="HullSpeed">Speed multiplier of the boat held on this tick (ADR-094), replayed with it.</param>
 public readonly record struct PredictedTickRecord(
     uint Tick,
     Vector2 MoveDirection,
@@ -26,4 +27,5 @@ public readonly record struct PredictedTickRecord(
     bool Jump = false,
     bool HasPreJumpSnapshot = false,
     JumpComponent PreJumpState = default,
-    uint PreColliderMask = uint.MaxValue);
+    uint PreColliderMask = uint.MaxValue,
+    float HullSpeed = 0f);

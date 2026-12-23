@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Carbon.Items.Sets;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 
@@ -23,7 +24,7 @@ internal sealed class GearLadder
     private readonly ItemCatalogEntry?[,] _kit;
     private readonly ItemCatalogEntry[][] _options;
 
-    public GearLadder(ItemCatalog items, int targetLevel)
+    public GearLadder(ItemCatalog items, int targetLevel, ItemSetCatalog? sets = null)
     {
         ArgumentNullException.ThrowIfNull(items);
         ItemCatalogEntry[] all = items.All.ToArray();
@@ -38,7 +39,9 @@ internal sealed class GearLadder
                 EquipmentSlotKind slot = Slots[s];
                 ItemCatalogEntry[] options = slot == EquipmentSlotKind.MainHand
                     ? [.. all.Where(i => i.Category == ItemCategory.Weapon && i.Tier == tier).OrderByDescending(i => i.BaseDamage).ThenByDescending(i => i.BasePrice)]
-                    : [.. all.Where(i => i.Category == ItemCategory.Armor && i.Tier == tier && i.EquipSlot == slot).OrderByDescending(StatBudget).ThenByDescending(i => i.BasePrice)];
+                    : [.. all.Where(i => i.Category == ItemCategory.Armor && i.Tier == tier && i.EquipSlot == slot)
+                        // A set piece first (ADR-087): the simulated player wears the whole set.
+                        .OrderByDescending(i => sets?.TryGetByItem(i.Id, out _) == true).ThenByDescending(StatBudget).ThenByDescending(i => i.BasePrice)];
                 _options[(tier * Slots.Length) + s] = options;
                 _kit[tier, s] = options.Length > 0 ? options[0] : null;
                 this.RequiredLevel[tier] = Math.Max(this.RequiredLevel[tier], _kit[tier, s]?.RequiredLevel ?? 0);

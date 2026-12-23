@@ -2235,6 +2235,22 @@
       "file": "items/fish_stew.cvg.json"
     },
     {
+      "itemId": 403,
+      "id": "wood_boat",
+      "displayName": "Wooden Boat",
+      "tier": 1,
+      "accentColor": "#B7793E",
+      "file": "items/wood_boat.cvg.json"
+    },
+    {
+      "itemId": 404,
+      "id": "sail_boat",
+      "displayName": "Sailing Boat",
+      "tier": 3,
+      "accentColor": "#E2E8F0",
+      "file": "items/sail_boat.cvg.json"
+    },
+    {
       "itemId": 405,
       "id": "war_horn",
       "displayName": "War Horn",
@@ -2829,12 +2845,6 @@
       "id": "fish_tank",
       "displayName": "Fish Tank",
       "file": "structures/fish_tank.cvg.json"
-    },
-    {
-      "structureType": 48,
-      "id": "guard_post",
-      "displayName": "Guard Post",
-      "file": "structures/guard_post.cvg.json"
     }
   ],
   "uiIcons": [

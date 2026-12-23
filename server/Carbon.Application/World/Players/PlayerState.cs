@@ -47,6 +47,9 @@ internal sealed class PlayerState(
     /// <summary>Gets or sets the last tick this player took or dealt combat damage (gates out-of-combat regeneration).</summary>
     public ulong LastCombatDamageTick { get; set; }
 
+    /// <summary>Gets or sets this player's side of a duel in countdown or fight; <see langword="null"/> otherwise (ADR-084).</summary>
+    public Duels.DuelFighter? Duel { get; set; }
+
     /// <summary>Gets or sets the earliest tick at which a subterranean floor trap may next trigger on this player (ADR-077).</summary>
     public long NextTrapTriggerTick { get; set; }
 
@@ -158,6 +161,9 @@ internal sealed class PlayerState(
 
     /// <summary>Gets or sets how the player moves through the water under them, as of the last tick.</summary>
     public SwimState SwimState { get; set; }
+
+    /// <summary>Gets or sets the seconds sailed since the last wear of a boat (ADR-094 D4).</summary>
+    public float BoatMovingSeconds { get; set; }
 
     /// <summary>Gets or sets the depth tier under the player, as of the last tick.</summary>
     public WaterDepthTier WaterTier { get; set; }

@@ -55,7 +55,7 @@ internal sealed class HudModalDispatcher(
     // Close-button priority, highest first. Settings and the player window close through their own chrome.
     private static readonly HudModalKind[] s_closePriority =
     [
-        HudModalKind.Forge, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap,
+        HudModalKind.Forge, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap, HudModalKind.Player,
     ];
 
     // Contains-point priority, highest first.
@@ -125,9 +125,10 @@ internal sealed class HudModalDispatcher(
                 return SkillMasterModalWidget.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight);
             case HudModalKind.LuckyWheel:
                 return LuckyWheelModalWidget.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight);
+            case HudModalKind.Player:
+                return state.ActivePlayerTab == PlayerModalTab.Inventory && bagModal.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight);
             case HudModalKind.None:
             case HudModalKind.Settings:
-            case HudModalKind.Player:
             default:
                 return false;
         }
@@ -238,7 +239,7 @@ internal sealed class HudModalDispatcher(
             case HudModalKind.Trade:
                 if (state.DisplayedTrader is TraderView trader)
                 {
-                    TradeModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, world, trader, state.TradeBasket, state.TradeDragSlot, viewportWidth, viewportHeight, mouseScreenPos, state.TradeStockScrollOffset, state.ModalTransition.Alpha);
+                    TradeModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, world, trader, state.TradeBasket, state.TradeDragSlot, viewportWidth, viewportHeight, mouseScreenPos, state.TradeStockScrollOffset, state.ModalTransition.Alpha, state.PointerDown);
                 }
 
                 break;
@@ -344,7 +345,7 @@ internal sealed class HudModalDispatcher(
                     if (state.Social.HasConfirmDialog)
                     {
                         geometryBatch.Begin(screenProj);
-                        socialModal.DrawTopOverlayGeometry(geometryBatch, viewportWidth, viewportHeight, mouseScreenPos);
+                        socialModal.DrawTopOverlayGeometry(geometryBatch, viewportWidth, viewportHeight, mouseScreenPos, state.PointerDown);
                         geometryBatch.End();
 
                         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);

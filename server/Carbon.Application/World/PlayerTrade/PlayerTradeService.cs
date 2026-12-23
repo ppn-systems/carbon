@@ -687,7 +687,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     /// <summary>Both players alive, out of combat and within <see cref="ReachTiles"/> of each other.</summary>
     private PlayerTradeResult CheckPair(PlayerState a, PlayerState b, ulong now)
     {
-        if (a.IsDead || b.IsDead || !_simulation.Entities.HasTransform(a.Entity) || !_simulation.Entities.HasTransform(b.Entity))
+        if (a.IsDead || b.IsDead || a.Duel is not null || b.Duel is not null || !_simulation.Entities.HasTransform(a.Entity) || !_simulation.Entities.HasTransform(b.Entity))
         {
             return PlayerTradeResult.Busy;
         }

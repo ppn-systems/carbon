@@ -226,6 +226,32 @@ public sealed class PlayerActionServiceTests
     }
 
     [Fact]
+    public void Attack_MeleeWithTwoStormscalePieces_HitsTwoPercentHarder()
+    {
+        float plain = MeleeDamage();
+        float stormscale = MeleeDamage("stormscale_circlet", "stormscale_mantle");
+
+        stormscale.Should().BeApproximately(plain * 1.02f, 1e-2f);
+
+        static float MeleeDamage(params string[] armor)
+        {
+            Harness h = new();
+            h.Hold(new ItemSlot(h.Rules.ItemCatalog.ResolveId("iron_sword"), 1, Durability: 200f));
+            for (int i = 0; i < armor.Length; i++)
+            {
+                h.Player.Inventory.SetSlot(PlayerInventoryLayout.HeadSlot + i, new ItemSlot(h.Rules.ItemCatalog.ResolveId(armor[i]), 1, Durability: 100f));
+            }
+
+            h.Host.RecomputeDerivedStats(h.Player);
+            Entity mob = h.SpawnMonster(100_000f);
+
+            h.Actions.Attack(h.Player);
+
+            return 100_000f - h.Simulation.Entities.GetHealth(mob).Current;
+        }
+    }
+
+    [Fact]
     public void Attack_WhileTheAttackCooldownRuns_WakesButDoesNotStrike()
     {
         Harness h = new();
@@ -595,7 +621,7 @@ public sealed class PlayerActionServiceTests
                 },
                 (_, _) => { });
             this.Stamina = new StaminaService(this.Simulation, StaminaTestConfig.Create(), this.Outbound);
-            this.Actions = new PlayerActionService(this.Simulation, 30, MonsterLayer, () => this.Rules, () => this.Tick, this.Outbound, combat, this.Projectiles, props, inventory, needs, this.Stamina, this.Host, TestGameplayEntropy.Create(1UL));
+            this.Actions = new PlayerActionService(this.Simulation, 30, MonsterLayer, 1U, () => this.Rules, () => this.Tick, this.Outbound, combat, this.Projectiles, props, inventory, needs, this.Stamina, this.Host, TestGameplayEntropy.Create(1UL));
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(
@@ -683,6 +709,8 @@ public sealed class PlayerActionServiceTests
 
         public void Wake(PlayerState state) => this.Wakes++;
 
+        public bool IsAboard(PlayerState state) => false;
+
         public bool TryBeginEating(PlayerState state, in ItemSlot activeSlot) => false;
 
         public void UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype)
@@ -700,6 +728,8 @@ public sealed class PlayerActionServiceTests
         }
 
         public void BroadcastEquipment(PlayerState state) => this.EquipmentBroadcasts++;
+
+        public bool StrikeOpponent(PlayerState state, Vector2 origin, Vector2 aimDir, float damage, bool isCritical, float knockbackSpeed, bool weaponStrike, DamageKind kind) => false;
 
         public void ApplySkillSelfStatus(PlayerState state, SkillDefinition skill, in SkillSpec spec)
         {
@@ -720,6 +750,12 @@ public sealed class PlayerActionServiceTests
     {
         public void OnMonsterHit(in ProjectileState projectile, Entity monster, Vector2 segmentStart, Vector2 shotDirection)
         {
+        }
+
+        public bool TryHitOpponent(in ProjectileState projectile, Vector2 segmentStart, Vector2 segmentEnd, out bool duelist)
+        {
+            duelist = false;
+            return false;
         }
 
         public bool TryHitPlayer(in ProjectileState projectile, Vector2 segmentStart, Vector2 segmentEnd) => false;

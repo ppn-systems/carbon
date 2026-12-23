@@ -5352,6 +5352,62 @@
       ]
     },
     {
+      "id": 204,
+      "code": "wood_boat",
+      "station": "workbench",
+      "unlockLevel": 5,
+      "skill": "none",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "wood_log",
+          "qty": 20
+        },
+        {
+          "item": "rope",
+          "qty": 6
+        }
+      ],
+      "outputs": [
+        {
+          "item": "wood_boat",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 205,
+      "code": "sail_boat",
+      "station": "workbench",
+      "unlockLevel": 20,
+      "skill": "none",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "wood_plank",
+          "qty": 30
+        },
+        {
+          "item": "rope",
+          "qty": 10
+        },
+        {
+          "item": "cloth",
+          "qty": 8
+        },
+        {
+          "item": "steel_ingot",
+          "qty": 4
+        }
+      ],
+      "outputs": [
+        {
+          "item": "sail_boat",
+          "qty": 1
+        }
+      ]
+    },
+    {
       "id": 206,
       "code": "war_horn",
       "station": "forge",

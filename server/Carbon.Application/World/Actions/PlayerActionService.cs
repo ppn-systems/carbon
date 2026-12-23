@@ -59,6 +59,7 @@ internal sealed class PlayerActionService
     private readonly WorldSimulation _simulation;
     private readonly int _tickRate;
     private readonly uint _monsterLayer;
+    private readonly uint _playerLayer;
     private readonly Func<ItemRules> _itemRules;
     private readonly Func<ulong> _currentTick;
     private readonly OutboundTickBuffer _outbound;
@@ -82,6 +83,7 @@ internal sealed class PlayerActionService
         WorldSimulation simulation,
         int tickRate,
         uint monsterLayer,
+        uint playerLayer,
         Func<ItemRules> itemRules,
         Func<ulong> currentTick,
         OutboundTickBuffer outbound,
@@ -100,6 +102,7 @@ internal sealed class PlayerActionService
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _tickRate = tickRate;
         _monsterLayer = monsterLayer;
+        _playerLayer = playerLayer;
         _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
         _currentTick = currentTick ?? throw new ArgumentNullException(nameof(currentTick));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
@@ -147,7 +150,17 @@ internal sealed class PlayerActionService
 
         if (AbilityInputEncoding.TryDecodeSkill(state.PendingAttackAbility, out ushort skillSlot))
         {
-            this.UseSkill(state, skillSlot);
+            if (!_host.IsAboard(state))
+            {
+                this.UseSkill(state, skillSlot);
+            }
+
+            return;
+        }
+
+        // ADR-084: nothing acts before the countdown ends.
+        if (state.Duel is { } countdown && countdown.Duel.Phase != DuelPhase.Fighting)
+        {
             return;
         }
 
@@ -172,6 +185,19 @@ internal sealed class PlayerActionService
                 ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
                 : ItemSlot.Empty,
             ushort.MaxValue);
+
+        // Checked after the slot switch above: attacking with another item leaves the boat first.
+        if (_host.IsAboard(state))
+        {
+            return;
+        }
+
+        // ADR-084 D7: no consumables in a duel; one in hand does nothing.
+        if (state.Duel is not null && (_needs.TryGetFoodCode(activeSlot.ItemId, out _) ||
+            (this.Rules.Items.TryGet(activeSlot.ItemId, out ItemArchetype? held) && held.Category is ItemCategory.Consumable or ItemCategory.Placeable)))
+        {
+            return;
+        }
 
         if (this.TryUseConsumable(state, in activeSlot))
         {
@@ -214,7 +240,7 @@ internal sealed class PlayerActionService
         // ADR-033 amendment: a melee, tool or bare-hand swing pays only when it reaches a target (a monster, or a prop or
         // structure in reach). A whiff is free but still starts the cooldown. A shot pays on release: the shot is spent.
         // A paid swing the player cannot afford is refused: no cooldown, no damage, no wear.
-        bool connects = rangedDef is not null || hitCount > 0 || _props.HasStrikeTarget(state, attackerPos, aimDir);
+        bool connects = rangedDef is not null || hitCount > 0 || (state.Duel is null && _props.HasStrikeTarget(state, attackerPos, aimDir));
         if (connects && !_stamina.TrySpend(state, _stamina.GetSwingCost(state, this.Rules, in activeSlot)))
         {
             return;
@@ -231,7 +257,7 @@ internal sealed class PlayerActionService
                 return;
             }
 
-            CombatStrikeEvaluation rangedEval = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot);
+            CombatStrikeEvaluation rangedEval = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot, state.Stats.DamageBonus);
             bool rangedCrit = this.RollCritical(state);
 
             // Staffs (MagicFocus) scale with spell power + Arcane Focus; bows with physical attack + Bow Mastery (ADR-021 D4).
@@ -244,7 +270,7 @@ internal sealed class PlayerActionService
             // ADR-052 long reach: a faster shot over the same flight time also carries further.
             float projSpeed = baseProjSpeed * (1f + state.Enchants.Fraction(EnchantEffect.ProjectileSpeedPercent));
 
-            if (rangedEval.DurabilityLoss > 0f && this.WearActiveTool(state, in activeSlot, rangedEval.DurabilityLoss, out ItemSlot degradedRanged))
+            if (state.Duel is null && rangedEval.DurabilityLoss > 0f && this.WearActiveTool(state, in activeSlot, rangedEval.DurabilityLoss, out ItemSlot degradedRanged))
             {
                 _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(
                     state.Session.ConnectionId,
@@ -265,21 +291,35 @@ internal sealed class PlayerActionService
                 finalRangedDmg,
                 rangedCrit,
                 lifeTicks,
-                isWeaponShot: true);
+                isWeaponShot: true,
+                duelId: state.Duel?.Duel.Id ?? 0U,
+                damageKind: rangedMastery.UsesSpellPower ? DamageKind.Magical : DamageKind.Physical);
             return;
         }
 
         if (hitCount == 0)
         {
+            if (state.Duel is not null)
+            {
+                return;
+            }
+
             _props.SwingAtWorld(state, attackerPos, aimDir, in activeSlot);
             return;
         }
 
-        CombatStrikeEvaluation combatEval = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot);
+        CombatStrikeEvaluation combatEval = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot, state.Stats.DamageBonus);
         MeleeMasteryBonus meleeMastery = SkillMasteryPolicy.EvaluateMelee(this.Rules, in activeSlot, state.Progression);
         bool isCrit = combatEval.Outcome == ToolStrikeOutcome.Optimal &&
             (this.RollCritical(state) || (meleeMastery.BonusCritChance > 0f && this.RollBonusCritical(state, meleeMastery.BonusCritChance)));
         float finalDamage = CombatRoll.ApplyCritical(combatEval.Damage * state.Stats.AttackMultiplier * meleeMastery.DamageMultiplier, isCrit, state.Stats.CritDamage);
+
+        if (state.Duel is not null)
+        {
+            // No wear in a duel.
+            _ = _host.StrikeOpponent(state, attackerPos, aimDir, finalDamage, isCrit, 135f, weaponStrike: true, DamageKind.Physical);
+            return;
+        }
 
         bool anyDamaged = _combat.ApplyMonsterHits(state, attackerPos, aimDir, _hitScratch.AsSpan(0, hitCount), finalDamage, isCrit, knockbackSpeed: 135f, weaponStrike: true);
 
@@ -306,6 +346,11 @@ internal sealed class PlayerActionService
             meleeRange = Math.Clamp(meleeDef.AttackRange, MeleeStrikeRangePx, 96f);
         }
 
+        if (state.Duel is { } duel)
+        {
+            return this.IsOpponentInArc(state, duel.Opponent.Entity, attackerPos, aimDir, meleeRange, 1.05f) ? 1 : 0;
+        }
+
         HitboxQuery.QueryArc(
             _simulation,
             attackerPos,
@@ -329,6 +374,25 @@ internal sealed class PlayerActionService
         }
 
         return hitCount;
+    }
+
+    // The arc test of a swing against the only target a fighter has; the explicit click counts in reach, as on monsters.
+    private bool IsOpponentInArc(PlayerState state, Entity opponent, Vector2 origin, Vector2 aimDir, float radius, float halfAngle)
+    {
+        HitboxQuery.QueryArc(_simulation, origin, aimDir, radius, halfAngle, _hitScratch, out int count, _playerLayer, state.Entity);
+        for (int i = 0; i < count; i++)
+        {
+            if (_hitScratch[i] == opponent)
+            {
+                _hitScratch[0] = opponent;
+                return true;
+            }
+        }
+
+        return state.PendingAttackTargetId != 0UL &&
+            _simulation.TryGetEntityByNetworkId(state.PendingAttackTargetId, out Entity clicked) && clicked == opponent &&
+            _simulation.Entities.HasTransform(opponent) &&
+            Vector2.DistanceSquared(origin, _simulation.Entities.GetTransform(opponent).Position) <= radius * radius;
     }
 
     /// <summary>
@@ -597,6 +661,11 @@ internal sealed class PlayerActionService
 
     private void UseSkill(PlayerState state, ushort skillId)
     {
+        if (state.Duel is { } countdown && countdown.Duel.Phase != DuelPhase.Fighting)
+        {
+            return;
+        }
+
         byte rank = state.Progression.GetSkillRank(skillId);
         if (rank == 0 || !IsSkillEquipped(state.Progression, skillId) || !_skills().TryGet(skillId, out SkillDefinition? skillDef))
         {
@@ -685,9 +754,9 @@ internal sealed class PlayerActionService
                 ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
                 : ItemSlot.Empty,
             ushort.MaxValue);
-        float weaponBase = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot).Damage;
+        float weaponBase = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot, state.Stats.DamageBonus).Damage;
         float basePower = skillDef.ScalingMode == SkillScalingMode.ArcaneSpell
-            ? MathF.Max(weaponBase, 20f + (state.Stats.MaxMana * 0.22f)) * state.Stats.SpellPowerMultiplier
+            ? MathF.Max(weaponBase, (20f + (state.Stats.MaxMana * 0.22f)) * (1f + state.Stats.DamageBonus)) * state.Stats.SpellPowerMultiplier
             : weaponBase * state.Stats.AttackMultiplier;
         float skillDamage = basePower * spec.DamageMultiplier;
         float skillBonusCrit = spec.VisualTier >= 3 ? 0.20f : (spec.VisualTier == 2 ? 0.10f : 0f);
@@ -722,7 +791,9 @@ internal sealed class PlayerActionService
                     lifeTicks,
                     skillDef.ProcEffectKey,
                     volleyProcChance,
-                    spec.ProcLevel);
+                    spec.ProcLevel,
+                    duelId: state.Duel?.Duel.Id ?? 0U,
+                    damageKind: skillDef.ScalingMode == SkillScalingMode.ArcaneSpell ? DamageKind.Magical : DamageKind.Physical);
             }
 
             _host.MarkCharacterDirty(state, inventoryChanged: false);
@@ -732,6 +803,25 @@ internal sealed class PlayerActionService
         float hitAngle = skillDef.EffectKind is SkillEffectKind.GroundNova or SkillEffectKind.DashStrike
             ? MathF.PI
             : spec.HalfAngleRad;
+        if (state.Duel is { } duel)
+        {
+            Entity opponent = duel.Opponent.Entity;
+            if (this.IsOpponentInArc(state, opponent, castCenter, aimDir, spec.Radius, hitAngle))
+            {
+                bool duelCrit = this.RollCritical(state, skillBonusCrit);
+                DamageKind kind = skillDef.ScalingMode == SkillScalingMode.ArcaneSpell ? DamageKind.Magical : DamageKind.Physical;
+                if (_host.StrikeOpponent(state, castCenter, aimDir, CombatRoll.ApplyCritical(skillDamage, duelCrit, state.Stats.CritDamage), duelCrit, skillDef.KnockbackSpeed, weaponStrike: false, kind) &&
+                    state.Duel is not null)
+                {
+                    _hitScratch[0] = opponent;
+                    _host.ApplySkillProcToMonsters(state, skillDef, in spec, _hitScratch.AsSpan(0, 1));
+                }
+            }
+
+            _host.MarkCharacterDirty(state, inventoryChanged: false);
+            return;
+        }
+
         HitboxQuery.QueryArc(_simulation, castCenter, aimDir, spec.Radius, hitAngle, _hitScratch, out int hitCount, _monsterLayer, state.Entity);
         if (hitCount > 0)
         {

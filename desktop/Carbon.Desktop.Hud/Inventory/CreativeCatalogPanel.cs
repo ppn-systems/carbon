@@ -131,12 +131,7 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
             }
 
             RectangleF tabRect = CreativeCatalogLayout.GetTabRect(in layout, t, active: false);
-            bool hover = mouseScreenPos.HasValue && tabRect.Contains(mouseScreenPos.Value);
-            skin.DrawButton(
-                spriteBatch,
-                in tabRect,
-                hover ? UiPalette.SlotHoverFill : UiPalette.CardFill,
-                hover ? UiPalette.BorderOuter : UiPalette.BorderSubtle);
+            UiButton.Draw(spriteBatch, skin, in tabRect, UiButtonKind.Secondary, UiButton.Resolve(in tabRect, mouseScreenPos, state.PointerDown));
         }
     }
 
@@ -149,7 +144,7 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
     {
         int active = (int)state.CreativeCatalog.ActiveCategory;
         RectangleF activeTab = CreativeCatalogLayout.GetTabRect(in layout, active, active: true);
-        skin.DrawButton(spriteBatch, in activeTab, UiPalette.SlotSelectedFill, UiPalette.BorderActive);
+        UiButton.Draw(spriteBatch, skin, in activeTab, UiButtonKind.Primary, UiButtonState.Normal);
 
         // Always draw the red Destroy-Item slot in the bottom-right gutter across all 8 tabs.
         RectangleF trash = CreativeCatalogLayout.GetDestroySlotRect(in layout);
@@ -178,15 +173,12 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
             bool hasItem = idx < items.Count;
             bool hovered = hasItem && mouseScreenPos.HasValue && slotRect.Contains(mouseScreenPos.Value);
             ItemRarity rarity = hasItem ? ItemRarityColors.GetRarity(world.Items.Rules, items[idx].Id) : ItemRarity.Common;
-            ColorRgba fill = hovered ? UiPalette.SlotHoverFill : UiPalette.SlotFill;
-            ColorRgba border = rarity != ItemRarity.Common
-                ? ItemRarityColors.GetBorder(rarity)
-                : (hovered ? UiPalette.BorderOuter : (hasItem ? UiPalette.BorderSubtle : UiPalette.SocketEmptyBorder));
-            skin.DrawSlot(spriteBatch, in slotRect, fill, border);
+            ColorRgba accent = rarity != ItemRarity.Common ? ItemRarityColors.GetBorder(rarity) : default;
+            UiSurface.DrawSlot(spriteBatch, skin, in slotRect, !hasItem, hovered, accent);
         }
 
         RectangleF track = CreativeCatalogLayout.GetScrollbarTrackRect(in layout);
-        skin.DrawInset(spriteBatch, in track, UiPalette.SlotFill, UiPalette.BorderSubtle);
+        UiSurface.DrawCard(spriteBatch, skin, in track);
 
         int maxScroll = state.CreativeCatalog.MaxScrollRow;
         if (maxScroll > 0)
@@ -196,12 +188,10 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
                 state.CreativeCatalog.ScrollRow,
                 state.CreativeCatalog.TotalRows,
                 maxScroll);
-            bool hoverThumb = mouseScreenPos.HasValue && (thumb.Contains(mouseScreenPos.Value) || state.CreativeCatalog.IsDraggingScrollbar);
-            skin.DrawButton(
-                spriteBatch,
-                in thumb,
-                hoverThumb ? UiPalette.SlotHoverFill : UiPalette.CardFill,
-                hoverThumb ? UiPalette.BorderActive : UiPalette.BorderOuter);
+            UiButtonState thumbState = state.CreativeCatalog.IsDraggingScrollbar
+                ? UiButtonState.Pressed
+                : UiButton.Resolve(in thumb, mouseScreenPos, state.PointerDown);
+            UiButton.Draw(spriteBatch, skin, in thumb, UiButtonKind.Secondary, thumbState);
         }
     }
 
@@ -423,7 +413,9 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
             entry is not null)
         {
             ItemSlot previewSlot = new(entry.Id, 1);
-            _ = _tooltip.Update(world.Items, (int)entry.Id, in previewSlot, ushort.MaxValue, world.Foods);
+            Span<ItemSlot> carried = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+            world.CopyInventorySlots(carried);
+            _ = _tooltip.Update(world.Items, (int)entry.Id, in previewSlot, ushort.MaxValue, world.Foods, carried);
             RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_tooltip.Lines, fonts, in layout, mp, viewportWidth, viewportHeight);
             ItemRarity rarity = ItemRarityColors.GetRarity(world.Items.Rules, entry.Id);
             ColorRgba frame = rarity == ItemRarity.Common ? UiPalette.BorderOuter : ItemRarityColors.GetBorder(rarity);
@@ -486,7 +478,9 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
             entry is not null)
         {
             ItemSlot previewSlot = new(entry.Id, 1);
-            _ = _tooltip.Update(world.Items, (int)entry.Id, in previewSlot, ushort.MaxValue, world.Foods);
+            Span<ItemSlot> carried = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+            world.CopyInventorySlots(carried);
+            _ = _tooltip.Update(world.Items, (int)entry.Id, in previewSlot, ushort.MaxValue, world.Foods, carried);
             RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_tooltip.Lines, fonts, in layout, mp, viewportWidth, viewportHeight);
             TooltipRenderer.DrawLines(spriteBatch, fonts, _tooltip.Lines, in tip, layout.Scale, layout.TextScale);
         }

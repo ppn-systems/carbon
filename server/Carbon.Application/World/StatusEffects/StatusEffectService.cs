@@ -473,15 +473,20 @@ internal sealed class StatusEffectService
     /// Serializes the effects marked <c>persist</c> as format <c>v1</c> (ADR-073): a leading <c>v1</c> token, then
     /// <c>key:remainingMs:stacks:level</c> entries, all joined by <c>;</c>. Cold path (saves).
     /// </summary>
-    public string Serialize(Entity entity)
+    public string Serialize(Entity entity) =>
+        this.TryGetBuffer(entity, out StatusEffectBuffer buffer) ? this.Serialize(buffer.ActiveEffects) : string.Empty;
+
+    /// <summary>Serializes <paramref name="active"/> like <see cref="Serialize(Entity)"/>.</summary>
+    /// <param name="active">Effects held outside a buffer.</param>
+    /// <returns>The persisted text.</returns>
+    public string Serialize(ReadOnlySpan<ActiveStatusEffect> active)
     {
-        if (!this.TryGetBuffer(entity, out StatusEffectBuffer buffer) || buffer.Count == 0)
+        if (active.IsEmpty)
         {
             return string.Empty;
         }
 
         StringBuilder text = new();
-        ReadOnlySpan<ActiveStatusEffect> active = buffer.ActiveEffects;
         for (int i = 0; i < active.Length; i++)
         {
             if (!this.Catalog.TryGet(active[i].EffectId, out StatusEffectDefinition def) || !def.Persist)

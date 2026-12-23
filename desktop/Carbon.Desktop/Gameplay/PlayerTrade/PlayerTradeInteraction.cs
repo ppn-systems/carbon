@@ -185,6 +185,10 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
                 {
                     _ = _session.Social.TryGuild(GuildAction.Invite, name);
                 }
+                else if (glyph == PlayerTradeGlyph.Duel && _session.Duels.TrySend(DuelAction.Invite, _targets[0].NetworkId))
+                {
+                    _hud.PushNotification(GameText.Get("duel.invite_sent"));
+                }
             }
 
             return true;
