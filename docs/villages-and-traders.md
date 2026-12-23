@@ -23,6 +23,28 @@ Generated tile-built settlements, deterministic restocking traders, and village 
 - **Blacksmith Repair & Forge**: Repairs use `RepairItemRequest` (`0x4050`, [ADR-028](adr/ADR-028-material-repair-per-item.md)); **Enhance…** opens the forge window (`U`, [ADR-024](adr/ADR-024-forge-enhancement-outcomes.md)).
 - **Desktop**: `TradeModalWidget` + `TradeBasket` + `TraderSession`.
 
-## 3. Verification
+## 3. Wandering Trader ([ADR-089](adr/ADR-089-wandering-trader.md))
 
-Tested by `VillageGenerationTests`, `LandmarkCollisionTests`, `VillageStructureKitTests`, `VillageStreetTests`, `SettlementNpcSpawnerTests`, `RoofRendererTests`, `TraderTests`, and `TraderWorldTests`.
+- **Schedule (`WanderingSchedule`)**: every 2 hours of wall-clock time each village has a 15 % chance of a 30-minute visit, rolled from a secret server key and the village key, so it survives restarts. Skyhaven and the other worlds are never visited.
+- **Server (`WanderingTraderService`)**: once a second, tells each player within 400 tiles that the trader has arrived, and again at 5 minutes before departure (`SystemNoticeKind` 51, 52), and adds NPC `212` beside the well of a loaded village. A purchase after departure is refused.
+- **Wares (`traders.json → wanderer`)**: 5 slots of 1–3 units, gold only, 2–3 times the list price (`priceMarkupPercent` 150, variance 50), no buyback. The stock restocks once per 2-hour window, so one visit has one stock, shared by every player and kept in `trader_stock`.
+- **Desktop**: the arrival and leaving lines, a minimap icon of its own, and a trade window without a sell side.
+
+| Ware | List price | Wandering price |
+| :--- | ---: | :--- |
+| `enchant_scroll_minor` | 80 | 160–240 |
+| `cleansing_scroll` | 120 | 240–360 |
+| `steel_ingot` | 28 | 56–84 |
+| `silverthorn_ingot` | 32 | 64–96 |
+| `gold_ingot` | 55 | 110–165 |
+| `emberite_ingot` | 66 | 132–198 |
+| `starfall_ingot` | 120 | 240–360 |
+| `slime_core` | 60 | 120–180 |
+| `stone_core` | 55 | 110–165 |
+| `ash_essence` | 70 | 140–210 |
+| `rough_gem` | 150 | 300–450 |
+| `sapling` | 1 | 2–3 |
+
+## 4. Verification
+
+Tested by `VillageGenerationTests`, `LandmarkCollisionTests`, `VillageStructureKitTests`, `VillageStreetTests`, `SettlementNpcSpawnerTests`, `RoofRendererTests`, `TraderTests`, `WanderingTraderTests`, `WanderingTraderClientTests`, and `TraderWorldTests`.

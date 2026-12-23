@@ -46,7 +46,7 @@ public static class TradeModalWidget
     private const float Caption = UiMetrics.CaptionScale;
 
     private static readonly CachedText s_restockText = new();
-    private static readonly CachedLabel<(int Seconds, int Version)> s_restockLabel = new();
+    private static readonly CachedLabel<(int Seconds, int Version, bool Departs)> s_restockLabel = new();
     private static readonly CachedText s_buyTotalText = new();
     private static readonly CachedText s_sellTotalText = new();
     private static readonly CachedLabel<(long Total, int Version)> s_buyTotalLabel = new();
@@ -96,7 +96,7 @@ public static class TradeModalWidget
             return cartHit;
         }
 
-        if (TryHitTestCard(mouse, layout.SellCard, basket.SellLines, TradeWindowTarget.SellButton, TradeWindowTarget.ClearSell, TradeWindowTarget.SellMinus, TradeWindowTarget.SellPlus, out TradeWindowHit sellHit))
+        if (BuysFromPlayers(trader) && TryHitTestCard(mouse, layout.SellCard, basket.SellLines, TradeWindowTarget.SellButton, TradeWindowTarget.ClearSell, TradeWindowTarget.SellMinus, TradeWindowTarget.SellPlus, out TradeWindowHit sellHit))
         {
             return sellHit;
         }
@@ -113,7 +113,7 @@ public static class TradeModalWidget
             return bagHit;
         }
 
-        return layout.SellCard.Contains(mouse) ? new TradeWindowHit(TradeWindowTarget.SellArea)
+        return BuysFromPlayers(trader) && layout.SellCard.Contains(mouse) ? new TradeWindowHit(TradeWindowTarget.SellArea)
             : layout.CartCard.Contains(mouse) ? new TradeWindowHit(TradeWindowTarget.BuyArea)
             : TradeWindowHit.None;
     }
@@ -333,7 +333,10 @@ public static class TradeModalWidget
         }
 
         DrawCardSkin(spriteBatch, skin, layout.CartCard, basket.BuyLines.Count, basket.IsBuyPending, isBuy: true, basket.BuyTotal, balance, mouse, pointerDown);
-        DrawCardSkin(spriteBatch, skin, layout.SellCard, basket.SellLines.Count, basket.IsSellPending, isBuy: false, basket.SellTotal, balance, mouse, pointerDown);
+        if (BuysFromPlayers(trader))
+        {
+            DrawCardSkin(spriteBatch, skin, layout.SellCard, basket.SellLines.Count, basket.IsSellPending, isBuy: false, basket.SellTotal, balance, mouse, pointerDown);
+        }
 
         if (trader.CanRepair || trader.Kind == TraderKind.ScrollMerchant)
         {
@@ -478,7 +481,10 @@ public static class TradeModalWidget
         BasketCardSpec sellSpec = new(layout.SellCard, GameText.Get("trade_basket.to_sell"), basket.SellLines, basket.SellTotal, false, basket.SellPricesChanged, basket.IsSellPending, basket.SellNeedsEnhancedConfirm);
         ColorRgba currencyColor = trader.UsesDiamonds ? UiPalette.DiamondText : UiPalette.GoldText;
         DrawCardText(spriteBatch, font, inventory, in buySpec, balance, currencyColor, mouse, pointerDown);
-        DrawCardText(spriteBatch, font, inventory, in sellSpec, balance, currencyColor, mouse, pointerDown);
+        if (BuysFromPlayers(trader))
+        {
+            DrawCardText(spriteBatch, font, inventory, in sellSpec, balance, currencyColor, mouse, pointerDown);
+        }
 
         DrawFooterText(spriteBatch, font, in layout, trader, mouse, pointerDown);
 
@@ -492,8 +498,8 @@ public static class TradeModalWidget
         UiWindowFrame.DrawTitle(spriteBatch, font, Title(trader.Kind), layout.Ox + 18f, layout.Oy, PanelW * 0.55f);
         int seconds = trader.SecondsUntilRestock(DateTimeOffset.UtcNow);
         string restock = s_restockLabel.Get(
-            (seconds, GameText.Current.Version),
-            k => s_restockText.Format("trade.restock_in", new TextArg("time", DurationTextFormatter.FormatClock(k.Seconds))));
+            (seconds, GameText.Current.Version, !BuysFromPlayers(trader)),
+            k => s_restockText.Format(k.Departs ? "trade.leaves_in" : "trade.restock_in", new TextArg("time", DurationTextFormatter.FormatClock(k.Seconds))));
         PutRight(spriteBatch, font, restock, layout.Ox + PanelW - 48f, layout.Oy + 13f, PanelW * 0.35f, UiPalette.TextMuted);
     }
 
@@ -696,6 +702,9 @@ public static class TradeModalWidget
     private static bool IsBagSlotActive(TraderView trader, TradeBasket basket, in ItemSlot slot, int bagSlot) =>
         !slot.IsEmpty && trader.SellPriceOf(slot.ItemId) > 0 && slot.Quantity > basket.ReservedAt(bagSlot);
 
+    /// <summary>Gets whether the window has a sell side.</summary>
+    internal static bool BuysFromPlayers(TraderView trader) => trader.Kind != TraderKind.None;
+
     /// <summary>Gets the window title of a trader kind.</summary>
     public static string Title(TraderKind kind) => kind switch
     {
@@ -704,7 +713,9 @@ public static class TradeModalWidget
         TraderKind.OreBroker => GameText.Get("trade.title_ore_broker"),
         TraderKind.Provisioner => GameText.Get("trade.title_provisioner"),
         TraderKind.ScrollMerchant => GameText.Get("trade.title_scroll_merchant"),
-        TraderKind.General or TraderKind.None or _ => GameText.Get("trade.title_general"),
+        // Only the wandering trader has no kind of its own (ADR-089 D5: it sells and never buys).
+        TraderKind.None => GameText.Get("trade.title_wanderer"),
+        TraderKind.General or _ => GameText.Get("trade.title_general"),
     };
 
     private static bool Hover(Vector2? mouse, RectangleF rect) => mouse.HasValue && rect.Contains(mouse.Value);
