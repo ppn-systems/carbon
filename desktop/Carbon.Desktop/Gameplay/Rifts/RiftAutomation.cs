@@ -89,7 +89,7 @@ internal sealed class RiftAutomation(IWorldSession session, HudOverlayRenderer h
         IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
         {
-            if (remotes[i].Kind == EntityKind.Npc && remotes[i].ArchetypeId == WorldActorCatalog.RiftKeeper)
+            if (remotes[i].Kind == EntityKind.Npc && (_session.GetNpcCapabilities(remotes[i].ArchetypeId) & NpcCapabilities.Rift) != 0)
             {
                 return remotes[i].NetworkId;
             }

@@ -77,7 +77,7 @@ public sealed class SkillAndNpcCatalogTests
     public void NpcCatalog_Embedded_LoadsAllShippedNpcsAndSupportsModCustomNpcs()
     {
         NpcCatalog embedded = NpcCatalog.Embedded;
-        embedded.All.Length.Should().Be(14);
+        embedded.All.Length.Should().Be(15);
 
         NpcArchetypeSpec blacksmith = WorldActorCatalog.GetNpcSpec(WorldActorCatalog.MasterBlacksmith);
         blacksmith.Capabilities.HasFlag(NpcCapabilities.ForgeArtisan).Should().BeTrue();
