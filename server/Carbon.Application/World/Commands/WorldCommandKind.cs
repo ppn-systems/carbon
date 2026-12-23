@@ -189,6 +189,11 @@ internal enum WorldCommandKind : byte
 
     /// <summary>Show (<c>Arg0</c> = 1) or hide the quest tracker line.</summary>
     QuestTrack = 118,
+    /// <summary>Trade event tokens at the festival keeper (ADR-109).</summary>
+    SeasonExchange = 121,
+
+    /// <summary>An administrator switches the seasonal event (ADR-109 D6).</summary>
+    SeasonSwitch = 122,
 
     /// <summary>Identify a mail reader (ADR-110); mail commands run on the mail's own queue.</summary>
     MailOpen = 123,

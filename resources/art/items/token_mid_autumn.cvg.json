@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "itemId": 462,
+  "id": "token_mid_autumn",
+  "displayName": "Moon Coin",
+  "tier": 1,
+  "categoryLabel": "Resource",
+  "accentColor": "#FBBF24",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.75,
+  "palette": {},
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -4.0,
+          -9.0
+        ],
+        [
+          4.0,
+          -9.0
+        ],
+        [
+          9.0,
+          -4.0
+        ],
+        [
+          9.0,
+          4.0
+        ],
+        [
+          4.0,
+          9.0
+        ],
+        [
+          -4.0,
+          9.0
+        ],
+        [
+          -9.0,
+          4.0
+        ],
+        [
+          -9.0,
+          -4.0
+        ]
+      ],
+      "color": "#FBBF24",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3.5,
+          -8.0
+        ],
+        [
+          2.0,
+          -8.0
+        ],
+        [
+          -8.0,
+          2.0
+        ],
+        [
+          -8.0,
+          -3.5
+        ]
+      ],
+      "color": "#FFFB60"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          8.0,
+          -2.0
+        ],
+        [
+          8.0,
+          3.5
+        ],
+        [
+          3.5,
+          8.0
+        ],
+        [
+          -2.0,
+          8.0
+        ]
+      ],
+      "color": "#BF8300"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.0,
+          -4.0
+        ],
+        [
+          4.0,
+          0.0
+        ],
+        [
+          0.0,
+          4.0
+        ],
+        [
+          -4.0,
+          0.0
+        ]
+      ],
+      "color": "#FDE68A"
+    }
+  ]
+}

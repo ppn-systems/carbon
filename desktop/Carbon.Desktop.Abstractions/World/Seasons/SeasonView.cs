@@ -1,0 +1,11 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Contracts.Common;
+
+namespace Carbon.Desktop.Abstractions.World.Seasons;
+
+/// <summary>The seasonal event as the server last told it (ADR-109). The client never derives it from its own clock.</summary>
+/// <param name="Season">The running event.</param>
+/// <param name="EndsAtUnixSeconds">When it ends; 0 when unknown.</param>
+/// <param name="MessageKey">Locale key of the last exchange's answer, or <see langword="null"/>.</param>
+public readonly record struct SeasonView(SeasonKind Season, long EndsAtUnixSeconds, string? MessageKey);

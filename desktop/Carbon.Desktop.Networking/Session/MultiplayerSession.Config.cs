@@ -95,6 +95,7 @@ public sealed partial class MultiplayerSession
         _ = _skills.Apply(catalog);
         _ = _npcs.Apply(catalog);
         _ = _questCatalog.Apply(catalog);
+        this.ApplyFestivals(catalog);
         _ = _structures.Apply(catalog);
         if (_waterRules.Apply(catalog) && _world.ChunkWorld is not null)
         {

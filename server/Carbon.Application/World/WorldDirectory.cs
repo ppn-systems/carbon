@@ -57,6 +57,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     private readonly WorldFastTravelRouter _fastTravelRouter;
     private readonly BountyService? _sharedBounties;
     private readonly CodexTransferCache _sharedCodexCache = new();
+    private readonly Seasons.SeasonSwitch _sharedSeasonSwitch = new();
     private readonly Persistence.CharacterWriteLedger _characterWrites = new();
     private readonly Carbon.Creatures.Definitions.MonsterCatalog? _sharedCreatureCatalog;
     private readonly string _defaultWorldId;
@@ -88,6 +89,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
                 TileSize = template.TileSize,
                 Frequency = template.Frequency,
                 CharacterWrites = _characterWrites,
+                SharedSeasonSwitch = _sharedSeasonSwitch,
             };
             allDeps[i] = deps;
             firstDeps ??= deps;
@@ -796,6 +798,14 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitQuestTrackAsync(ulong connectionId, bool tracked) =>
         this.ResolveForConnection(connectionId).SubmitQuestTrackAsync(connectionId, tracked);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSeasonExchangeAsync(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
+        this.ResolveForConnection(connectionId).SubmitSeasonExchangeAsync(connectionId, keeperNetworkId, itemId, quantity);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSeasonSwitchAsync(ulong connectionId, Carbon.Contracts.Common.SeasonKind? season) =>
+        this.ResolveForConnection(connectionId).SubmitSeasonSwitchAsync(connectionId, season);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitTreasureActionAsync(ulong connectionId, TreasureAction action) =>

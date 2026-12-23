@@ -130,6 +130,15 @@ internal sealed partial class WorldOutboundSink
     }
 
     /// <inheritdoc/>
+    public void SendSeasonStatus(ulong connectionId, SeasonKind season, long endsAtUnixSeconds)
+    {
+        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchSeasonStatusAsync(conn, season, endsAtUnixSeconds, _logger);
+        }
+    }
+
+    /// <inheritdoc/>
     public void SendStaminaStatus(ulong connectionId, bool exhausted, uint refusalCount)
     {
         if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
@@ -384,6 +393,23 @@ internal sealed partial class WorldOutboundSink
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             LogSendFailure(logger, nameof(LightningWarning), ex);
+        }
+    }
+
+    private static async Task DispatchSeasonStatusAsync(IConnection connection, SeasonKind season, long endsAtUnixSeconds, ILogger logger)
+    {
+        try
+        {
+            using PacketScope<SeasonStatus> lease = PacketFactory<SeasonStatus>.Acquire();
+            SeasonStatus pkt = lease.Value;
+            pkt.Season = season;
+            pkt.EndsAtUnixSeconds = endsAtUnixSeconds;
+
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(SeasonStatus), ex);
         }
     }
 

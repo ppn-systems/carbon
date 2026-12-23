@@ -688,6 +688,8 @@ public sealed class PlayerActionServiceTests
 
     private sealed class RecordingHost : IPlayerActionContext
     {
+        public float FireworkCooldownSeconds => 3f;
+
         private static readonly ItemRules s_rules = ItemRules.LoadShippedDefaults();
         private static readonly ProgressionConfig s_progression = ProgressionConfig.LoadShippedDefaults();
 

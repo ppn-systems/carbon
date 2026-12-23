@@ -84,6 +84,7 @@ public sealed partial class AuthoritativeWorld
             if ((_currentTick % this.TickRate) == 0UL)
             {
                 _wanderer.UpdateLocked(_currentTick);
+                _seasons.UpdateLocked(_currentTick);
             }
 
             this.DrainLuckyWheelSpinsLocked();

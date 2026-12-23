@@ -135,6 +135,12 @@ internal sealed class PlayerState(
     public int StatusSyncedDerived { get; set; } = -1;
     public bool IsInventoryDirty { get; set; }
     public int EatingSlot { get; set; } = -1;
+
+    /// <summary>The season this player was last told in this world (ADR-109); -1 before the first update.</summary>
+    public int ToldSeason { get; set; } = -1;
+
+    /// <summary>Gets or sets whether the pending attack input may only light a firework (a safe zone).</summary>
+    public bool PendingAttackFireworkOnly { get; set; }
     public uint EatingItemId { get; set; }
     public RestMode RestMode { get; set; }
     public int RestBedTileX { get; set; }

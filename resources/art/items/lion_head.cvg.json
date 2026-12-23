@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "itemId": 469,
+  "id": "lion_head",
+  "displayName": "Lion Head",
+  "tier": 1,
+  "categoryLabel": "Placeable",
+  "accentColor": "#F97316",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.75,
+  "palette": {},
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -5.0,
+          4.0
+        ],
+        [
+          5.0,
+          4.0
+        ],
+        [
+          5.0,
+          9.0
+        ],
+        [
+          -5.0,
+          9.0
+        ]
+      ],
+      "color": "#9A6232",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -9.0,
+          4.0
+        ],
+        [
+          0.0,
+          -9.0
+        ],
+        [
+          9.0,
+          4.0
+        ]
+      ],
+      "color": "#F97316",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -6.0,
+          2.0
+        ],
+        [
+          -0.5,
+          -7.0
+        ],
+        [
+          -1.0,
+          2.0
+        ]
+      ],
+      "color": "#FFAF52"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          1.0,
+          -4.0
+        ],
+        [
+          7.0,
+          3.0
+        ],
+        [
+          2.0,
+          3.0
+        ]
+      ],
+      "color": "#BD3700"
+    }
+  ]
+}

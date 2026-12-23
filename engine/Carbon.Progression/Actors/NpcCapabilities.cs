@@ -37,4 +37,7 @@ public enum NpcCapabilities : ushort
 
     /// <summary>Quest giver of the main chain (ADR-107 D2).</summary>
     Quest = 1 << 9,
+
+    /// <summary>Festival keeper trading event tokens for seasonal goods (ADR-109).</summary>
+    Festival = 1 << 10,
 }

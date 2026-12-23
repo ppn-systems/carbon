@@ -62,13 +62,13 @@ internal sealed class HudModalDispatcher(
     // Close-button priority, highest first. Settings and the player window close through their own chrome.
     private static readonly HudModalKind[] s_closePriority =
     [
-        HudModalKind.Forge, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Quests, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap, HudModalKind.Player,
+        HudModalKind.Forge, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Quests, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap, HudModalKind.Player,
     ];
 
     // Contains-point priority, highest first.
     private static readonly HudModalKind[] s_containsPriority =
     [
-        HudModalKind.WorldMap, HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Quests, HudModalKind.Forge,
+        HudModalKind.WorldMap, HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Quests, HudModalKind.Forge,
         HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.PlayerTrade, HudModalKind.Social,
     ];
 
@@ -81,6 +81,7 @@ internal sealed class HudModalDispatcher(
     private readonly LuckyWheelModalWidget _luckyWheelModal = new();
     private readonly TowerModalWidget _towerModal = new();
     private readonly QuestModalWidget _questModal = new();
+    private readonly Festivals.FestivalShopWidget _festivalShop = new();
 
     internal CodexModalWidget CodexModal => _codexModal;
 
@@ -164,6 +165,11 @@ internal sealed class HudModalDispatcher(
                     Graphics.Batching.Common.RectangleF panel = QuestWindowLayout.Panel(viewportWidth, viewportHeight);
                     return QuestWindowLayout.Close(in panel).Contains(mousePos);
                 }
+            case HudModalKind.Festival:
+                {
+                    Graphics.Batching.Common.RectangleF panel = Festivals.FestivalWindowLayout.Panel(viewportWidth, viewportHeight);
+                    return Festivals.FestivalWindowLayout.Close(in panel).Contains(mousePos);
+                }
             case HudModalKind.Player:
                 return state.ActivePlayerTab switch
                 {
@@ -209,6 +215,7 @@ internal sealed class HudModalDispatcher(
             HudModalKind.LuckyWheel => LuckyWheelModalWidget.ContainsPoint(mousePos, viewportWidth, viewportHeight),
             HudModalKind.Tower => TowerWindowLayout.Contains(mousePos, viewportWidth, viewportHeight),
             HudModalKind.Quests => QuestWindowLayout.Contains(mousePos, viewportWidth, viewportHeight),
+            HudModalKind.Festival => Festivals.FestivalWindowLayout.Contains(mousePos, viewportWidth, viewportHeight),
             HudModalKind.None or _ => false,
         };
 
@@ -368,6 +375,11 @@ internal sealed class HudModalDispatcher(
             case HudModalKind.Quests:
                 DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
                 _questModal.Render(spriteBatch, geometryBatch, uiSkin, hudFont, screenProj, world, state.QuestNpcNetworkId, viewportWidth, viewportHeight, mouseScreenPos, state.PointerDown);
+                break;
+
+            case HudModalKind.Festival:
+                DrawScrim(geometryBatch, in backdropProj, viewportWidth, viewportHeight, Dim(138, state));
+                _festivalShop.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, viewportWidth, viewportHeight, mouseScreenPos, state.PointerDown);
                 break;
 
             case HudModalKind.PlayerTrade:

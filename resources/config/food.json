@@ -22,5 +22,10 @@
   {"itemId": "deep_grouper", "nutrition": 18, "quality": "raw", "poisonChance": 0.12, "moodOffset": -5, "moodDurationSeconds": 600, "eatSeconds": 3, "spoilSeconds": 1200, "spoilsInto": "rotten_food"},
   {"itemId": "abyss_angler", "nutrition": 18, "quality": "raw", "poisonChance": 0.12, "moodOffset": -5, "moodDurationSeconds": 600, "eatSeconds": 3, "spoilSeconds": 1200, "spoilsInto": "rotten_food"},
   {"itemId": "grilled_fish", "nutrition": 40, "quality": "simple", "poisonChance": 0.01, "moodOffset": 2, "moodDurationSeconds": 600, "eatSeconds": 4, "spoilSeconds": 0, "spoilsInto": ""},
-  {"itemId": "fish_stew", "nutrition": 60, "quality": "fine", "poisonChance": 0.01, "moodOffset": 5, "moodDurationSeconds": 900, "eatSeconds": 6, "spoilSeconds": 0, "spoilsInto": ""}
+  {"itemId": "fish_stew", "nutrition": 60, "quality": "fine", "poisonChance": 0.01, "moodOffset": 5, "moodDurationSeconds": 900, "eatSeconds": 6, "spoilSeconds": 0, "spoilsInto": ""},
+  {"itemId": "banh_chung", "nutrition": 40, "quality": "simple", "poisonChance": 0.0, "moodOffset": 3, "moodDurationSeconds": 600, "eatSeconds": 4, "spoilSeconds": 0, "spoilsInto": ""},
+  {"itemId": "banh_day", "nutrition": 40, "quality": "simple", "poisonChance": 0.0, "moodOffset": 3, "moodDurationSeconds": 600, "eatSeconds": 4, "spoilSeconds": 0, "spoilsInto": ""},
+  {"itemId": "mooncake", "nutrition": 40, "quality": "simple", "poisonChance": 0.0, "moodOffset": 3, "moodDurationSeconds": 600, "eatSeconds": 4, "spoilSeconds": 0, "spoilsInto": ""},
+  {"itemId": "pumpkin_cake", "nutrition": 40, "quality": "simple", "poisonChance": 0.0, "moodOffset": 3, "moodDurationSeconds": 600, "eatSeconds": 4, "spoilSeconds": 0, "spoilsInto": ""},
+  {"itemId": "yule_log", "nutrition": 40, "quality": "simple", "poisonChance": 0.0, "moodOffset": 3, "moodDurationSeconds": 600, "eatSeconds": 4, "spoilSeconds": 0, "spoilsInto": ""}
 ]

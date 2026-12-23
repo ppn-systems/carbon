@@ -214,4 +214,10 @@ public enum SystemNoticeKind : byte
 
     /// <summary>The goal of the accepted quest is met. Args: the quest id.</summary>
     QuestReady = 99,
+
+    /// <summary>A seasonal event is running (ADR-109 D4). Args: the season's code (for example <c>christmas</c>).</summary>
+    SeasonRunning = 102,
+
+    /// <summary>The seasonal event ended (ADR-109). Args: the season's code.</summary>
+    SeasonEnded = 103,
 }

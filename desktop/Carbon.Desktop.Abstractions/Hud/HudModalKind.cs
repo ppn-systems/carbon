@@ -64,4 +64,7 @@ public enum HudModalKind
 
     /// <summary>The mail window (ADR-110).</summary>
     Mail,
+
+    /// <summary>The festival keeper's shop (ADR-109).</summary>
+    Festival,
 }

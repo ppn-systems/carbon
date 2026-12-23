@@ -1335,6 +1335,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _death.Reset();
         _fishing.Reset();
         _treasure.Reset();
+        this.ResetSeason();
         _tower.Reset();
         this.ResetQuest();
         _defence.Reset();

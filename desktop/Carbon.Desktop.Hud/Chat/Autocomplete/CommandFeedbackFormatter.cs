@@ -3,6 +3,7 @@
 using System;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Hud.Festivals;
 
 namespace Carbon.Desktop.Hud.Chat.Autocomplete;
 
@@ -106,6 +107,7 @@ internal static class CommandFeedbackFormatter
             CommandFeedbackCode.ModScriptMessage => a0,
             CommandFeedbackCode.BountySummary => GameText.Get("cmd.bounty_summary"),
             CommandFeedbackCode.GameModeUpdated => GameText.Format("cmd.gamemode_updated", new TextArg("player", a0), new TextArg("mode", LocalizeGameMode(a1))),
+            CommandFeedbackCode.SeasonSet => GameText.Format("cmd.season.set", new TextArg("season", SeasonNames.Of(a0))),
             CommandFeedbackCode.None => string.Empty,
             _ => string.Empty,
         };

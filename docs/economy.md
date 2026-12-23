@@ -63,6 +63,8 @@ Instant server-side craft on the world tick (`InventoryService.Craft` → `Craft
 
 The quest chain is a one-time faucet, about three hours of hunting over all 25 quests (`quests.json`, `CurrencyReason.Quest`, [quests.md](quests.md)).
 
+Seasonal event tokens are a separate, non-gold currency: they drop from same-stage kills during an event and buy only festival goods, none of which an NPC buys ([seasons.md](seasons.md)).
+
 ## 5. Gold Sinks
 
 | Sink | Formula / Rule (`economy.json`, `repair.json`) |
