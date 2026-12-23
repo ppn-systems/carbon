@@ -338,7 +338,7 @@ internal sealed class LuckyWheelModalWidget
             IReadOnlyList<ItemTooltipLine>? tipLines = this.ResolveHoverTooltip(world, hovered, out ColorRgba frameColor);
             if (tipLines is { Count: > 0 })
             {
-                RectangleF tipRect = TooltipRenderer.Place(tipLines, hudFonts, tipMouse, viewportWidth, viewportHeight);
+                RectangleF tipRect = TooltipRenderer.Place(tipLines, hudFonts, new RectangleF(tipMouse.X - 12f, tipMouse.Y - 12f, 24f, 24f), default, viewportWidth, viewportHeight);
 
                 geometryBatch.Begin(screenProj);
                 TooltipRenderer.DrawPanel(geometryBatch, in tipRect, frameColor);

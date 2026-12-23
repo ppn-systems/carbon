@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Hud.Character;
@@ -18,7 +17,7 @@ using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>Item tooltip size and placement, pinned to the inventory's values before the shared tooltip renderer.</summary>
+/// <summary>Item tooltip size and placement beside the hovered slot, outside the window when there is room.</summary>
 public sealed class ItemTooltipGeometryTests : IDisposable
 {
     private static readonly List<ItemTooltipLine> s_lines =
@@ -33,14 +32,14 @@ public sealed class ItemTooltipGeometryTests : IDisposable
     public void Dispose() => _fonts.Dispose();
 
     [Theory]
-    [InlineData(1280, 720, 400f, 400f, "416,282,420,110")]
-    [InlineData(1280, 720, 1270f, 10f, "848,12,420,110")]
-    [InlineData(1920, 1080, 600f, 500f, "616,382,420,110")]
-    public void ComputeTooltipRect_SampleLines_MatchesThePinnedGeometry(int width, int height, float mouseX, float mouseY, string expected)
+    [InlineData(1280, 720, 400f, 400f, "456,400,420,110")]
+    [InlineData(1280, 720, 1270f, 10f, "842,12,420,110")]
+    [InlineData(1920, 1080, 600f, 500f, "1258,500,420,110")]
+    public void ComputeTooltipRect_SampleLines_MatchesThePinnedGeometry(int width, int height, float slotX, float slotY, string expected)
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(width, height);
 
-        RectangleF tip = InventoryModalWidget.ComputeTooltipRect(s_lines, _fonts, in layout, new Vector2(mouseX, mouseY), width, height);
+        RectangleF tip = InventoryModalWidget.ComputeTooltipRect(s_lines, _fonts, in layout, new RectangleF(slotX, slotY, 48f, 48f), width, height);
 
         $"{tip.X:0.##},{tip.Y:0.##},{tip.Width:0.##},{tip.Height:0.##}".Should().Be(expected);
     }
