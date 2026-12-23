@@ -8,7 +8,7 @@ Hold a mount on the hotbar and stand on dry land: you are riding. Decided by [AD
 | :--- | :--- | :--- | :--- |
 | Brown Horse (440) | 1.85 | 300 | 5,000 gold, always in the General Trader's stock |
 | Grey Wolf (441) | 2.0 | 500 | workbench recipe 215, level 20: 300 wolf pelts, 170 steel ingots, 120 leather, 40 rope |
-| Forest Stag (442) | 2.15 | 800 | workbench recipe 216, level 35: 6 rootwarden hearts, 90 heartwood, 80 steel ingots, 30 rope |
+| Forest Stag (442) | 2.15 | 800 | workbench recipe 216, level 35: 6 rootwarden hearts, 90 heartwood, 80 silverthorn ingots, 30 rope |
 
 Sprinting is 1.67. Speeds are `mountSpeed` in `resources/config/items.json`. Slow ground (swamp, desert, snow) slows a mount and a road speeds it up, as for walking. Walking bonuses and slows apply too.
 

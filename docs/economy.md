@@ -76,7 +76,7 @@ Instant server-side craft on the world tick (`InventoryService.Craft` → `Craft
 | **Auction house** | Listing fee `auction.feePercent` (2%, at least `minFee`), never refunded, and `taxPercent` (5%) of every sale, both destroyed. Gold paid by a buyer otherwise moves to the seller through the claim box ([auction house](auction-house.md), [ADR-086](adr/ADR-086-auction-house.md)). |
 | **Death drop** | `clamp(10% carried gold, 2×level, 30×level)` in 1–5 piles (`120s` owner lock, `300s` despawn); Diamonds never drop ([ADR-031](adr/ADR-031-player-death-state-respawn-and-gold-drop.md)). |
 
-**Mounts** ([mounts.md](mounts.md)): the horse is a 5,000 gold sink at the General Trader (sells back for 1,250); the wolf and stag recipes consume wolf pelts, steel, leather, rope, heartwood and rootwarden hearts.
+**Mounts** ([mounts.md](mounts.md)): the horse is a 5,000 gold sink at the General Trader (sells back for 1,250); the wolf and stag recipes consume wolf pelts, steel and silverthorn ingots, leather, rope, heartwood and rootwarden hearts.
 
 ## 6. Gear Tiers, Stat Curve & Grind Targets
 
