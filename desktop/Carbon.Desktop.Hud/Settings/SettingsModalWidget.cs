@@ -126,12 +126,14 @@ internal sealed class SettingsModalWidget
 
         (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight, context.IsSingleplayer);
 
+        bool close = context.InWorld && this.CloseRect(viewportWidth, viewportHeight, context.IsSingleplayer).Contains(mousePos);
         if (_page == SettingsPage.Menu)
         {
-            return this.HandleMenuClick(mousePos, settings, ox, oy);
+            return close ? SettingsModalAction.Resume : this.HandleMenuClick(mousePos, settings, ox, oy);
         }
 
-        if (GetDoneButtonRect(ox, oy, w, _page, context.IsSingleplayer).Contains(mousePos))
+        // The cross of a page does what Done does.
+        if (close || GetDoneButtonRect(ox, oy, w, _page, context.IsSingleplayer).Contains(mousePos))
         {
             bool modsDirty = _page == SettingsPage.Mods && this.ModState.IsDirty;
             _page = SettingsPage.Menu;
@@ -195,11 +197,20 @@ internal sealed class SettingsModalWidget
             return;
         }
 
-        (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight, context.IsSingleplayer);
+        (float ox, float oy, float w, float h) = this.ComputeFrame(viewportWidth, viewportHeight, context.IsSingleplayer);
+        if (context.InWorld)
+        {
+            RectangleF window = new(ox, oy, w, h);
+            RectangleF closeRect = UiWindowFrame.CloseRect(in window);
+            UiWindowFrame.Draw(spriteBatch, skin, in window, UiButton.Resolve(in closeRect, mouseScreenPos, pointerDown: false));
+            UiWindowFrame.DrawCloseCross(spriteBatch, skin, in window);
+            skin.Flat = true;
+        }
 
         if (_page == SettingsPage.Menu)
         {
             DrawMenuSkin(spriteBatch, skin, ox, oy, mouseScreenPos);
+            skin.Flat = false;
             return;
         }
 
@@ -227,6 +238,13 @@ internal sealed class SettingsModalWidget
             in doneRect,
             hoverDone ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill,
             UiPalette.ConfirmBorder);
+        skin.Flat = false;
+    }
+
+    internal RectangleF CloseRect(int viewportWidth, int viewportHeight, bool isSingleplayer)
+    {
+        (float ox, float oy, float w, float h) = this.ComputeFrame(viewportWidth, viewportHeight, isSingleplayer);
+        return UiWindowFrame.CloseRect(new RectangleF(ox, oy, w, h));
     }
 
     /// <summary>Draws procedural vector geometry overlays (mod pack emblems and badges) when needed.</summary>
@@ -295,9 +313,16 @@ internal sealed class SettingsModalWidget
                 SettingsPage.Mods => "settings.mods_title",
                 SettingsPage.Menu or _ => "settings.game_menu",
             };
-            RectangleF titleBand = new(ox + 10f, oy + 6f, w - 20f, 32f);
-            float titleScale = _page == SettingsPage.Menu ? 1.25f : 1.15f;
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(headingKey), in titleBand, UiPalette.TextWarm, black, titleScale);
+            if (context.InWorld)
+            {
+                UiWindowFrame.DrawTitle(spriteBatch, font, GameText.Get(headingKey), ox + 16f, oy, w - 64f);
+            }
+            else
+            {
+                RectangleF titleBand = new(ox + 10f, oy + 6f, w - 20f, 32f);
+                float titleScale = _page == SettingsPage.Menu ? 1.25f : 1.15f;
+                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(headingKey), in titleBand, UiPalette.TextWarm, black, titleScale);
+            }
         }
 
         if (_page == SettingsPage.Menu)

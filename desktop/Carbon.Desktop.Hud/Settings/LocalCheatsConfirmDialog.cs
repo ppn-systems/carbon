@@ -44,26 +44,14 @@ internal sealed class LocalCheatsConfirmDialog
         Vector2? mouseScreenPos)
     {
         RectangleF dialog = GetCheatsConfirmDialogRect(viewportWidth, viewportHeight);
-        skin.DrawCard(spriteBatch, in dialog, UiPalette.BorderActive);
+        UiWindowFrame.DrawDialog(spriteBatch, skin, in dialog);
 
         RectangleF acceptBtn = GetCheatsConfirmAcceptRect(in dialog);
-        bool acceptHover = mouseScreenPos.HasValue && acceptBtn.Contains(mouseScreenPos.Value);
-        skin.DrawButton(
-            spriteBatch,
-            in acceptBtn,
-            acceptHover ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill,
-            UiPalette.ConfirmBorder);
-
+        UiButton.Draw(spriteBatch, skin, in acceptBtn, UiButtonKind.Primary, UiButton.Resolve(in acceptBtn, mouseScreenPos, pointerDown: false));
         RectangleF cancelBtn = GetCheatsConfirmCancelRect(in dialog);
-        bool cancelHover = mouseScreenPos.HasValue && cancelBtn.Contains(mouseScreenPos.Value);
-        skin.DrawButton(
-            spriteBatch,
-            in cancelBtn,
-            cancelHover ? UiPalette.SlotHoverFill : UiPalette.CardFill,
-            cancelHover ? UiPalette.BorderActive : UiPalette.BorderOuter);
+        UiButton.Draw(spriteBatch, skin, in cancelBtn, UiButtonKind.Secondary, UiButton.Resolve(in cancelBtn, mouseScreenPos, pointerDown: false));
     }
 
-    /// <summary>Draws the localized title, warning body, and Accept/Cancel labels.</summary>
     internal static void DrawText(
         SpriteBatch spriteBatch,
         BitmapFont font,

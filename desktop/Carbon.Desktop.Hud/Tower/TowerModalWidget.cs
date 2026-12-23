@@ -97,7 +97,7 @@ internal sealed class TowerModalWidget
         spriteBatch.End();
     }
 
-    private static bool CanClaim(in TowerView view, int index) =>
+    internal static bool CanClaim(in TowerView view, int index) =>
         view.HighestFloor >= (index + 1) * TowerRules.MilestoneFloors && (view.ClaimedMask & (1 << index)) == 0;
 
     private static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in TowerView view, in RectangleF panel, Vector2? mouse, bool pointerDown)

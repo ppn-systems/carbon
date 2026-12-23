@@ -247,7 +247,8 @@ internal sealed class HudModalDispatcher(
                     state.IsSingleplayer,
                     state.LocalCheatsEnabled,
                     state.LocalCheatsUsed,
-                    world.IsLocalPlayerCreative ? Contracts.Common.GameMode.Creative : Contracts.Common.GameMode.Survival);
+                    world.IsLocalPlayerCreative ? Contracts.Common.GameMode.Creative : Contracts.Common.GameMode.Survival,
+                    InWorld: true);
                 spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
                 settingsModal.DrawSkin(spriteBatch, uiSkin, settings, viewportWidth, viewportHeight, mouseScreenPos, modalCtx, modIconCache, device);
                 spriteBatch.End();

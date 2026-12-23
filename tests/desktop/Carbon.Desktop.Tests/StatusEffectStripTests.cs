@@ -24,9 +24,9 @@ public sealed class StatusEffectStripTests
     ];
 
     [Theory]
-    [InlineData(1280, true, 278f)]
-    [InlineData(1920, true, 278f)]
-    [InlineData(1920, false, 64f)]
+    [InlineData(1280, true, 290f)]
+    [InlineData(1920, true, 290f)]
+    [InlineData(1920, false, 76f)]
     [InlineData(1280, false, 96f)]
     public void Panel_OpensLeftOfTheStripClearOfTheMinimapClockIconsAndTargetCard(int width, bool showMinimap, float expectedTop)
     {

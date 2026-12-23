@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
@@ -339,6 +340,79 @@ public sealed class ConstructionEngine
     /// <returns><see langword="true"/> when players may not modify or build on the tile.</returns>
     public bool IsFactionProtected(int worldTileX, int worldTileY) =>
         _validator.IsFactionProtected(worldTileX, worldTileY);
+
+    /// <summary>
+    /// Describes the completed structure covering a tile, so it can be built again after a base defence battle
+    /// (ADR-096 D4). Furnace contents are left empty for the caller to fill.
+    /// </summary>
+    /// <param name="worldTileX">Any footprint tile X.</param>
+    /// <param name="worldTileY">Any footprint tile Y.</param>
+    /// <param name="anchorX">Anchor tile X.</param>
+    /// <param name="anchorY">Anchor tile Y.</param>
+    /// <param name="ruin">The description.</param>
+    /// <returns><see langword="true"/> when a defined structure covers the tile.</returns>
+    public bool TryCaptureRuin(int worldTileX, int worldTileY, out int anchorX, out int anchorY, out DefenceRuin? ruin)
+    {
+        ruin = null;
+        anchorX = worldTileX;
+        anchorY = worldTileY;
+        if (!_validator.TryResolveStructure(worldTileX, worldTileY, out ResolvedStructure resolved) || resolved.Definition is null)
+        {
+            return false;
+        }
+
+        anchorX = resolved.AnchorX;
+        anchorY = resolved.AnchorY;
+        StructureKind[] floors = new StructureKind[resolved.Width * resolved.Height];
+        for (int i = 0; i < floors.Length; i++)
+        {
+            floors[i] = _ledger.TryGetRecord(anchorX + (i % resolved.Width), anchorY + (i / resolved.Width), out StructureRecord below)
+                ? below.FloorBeneath
+                : StructureKind.None;
+        }
+
+        ruin = new DefenceRuin(resolved.Definition.Type, resolved.Record.Rotation, resolved.Record.OwnerId, resolved.Width, resolved.Height, floors, default);
+        return true;
+    }
+
+    /// <summary>
+    /// Builds a broken structure again at a share of its durability, with its owner, rotation and floor beneath. Refused
+    /// while anything but a floor stands on its footprint.
+    /// </summary>
+    /// <param name="anchorX">Anchor tile X.</param>
+    /// <param name="anchorY">Anchor tile Y.</param>
+    /// <param name="ruin">The broken structure.</param>
+    /// <param name="durabilityFraction">Share of maximum durability, in (0, 1].</param>
+    /// <returns><see langword="true"/> when it stands again.</returns>
+    public bool TryRestoreRuin(int anchorX, int anchorY, DefenceRuin ruin, float durabilityFraction)
+    {
+        ArgumentNullException.ThrowIfNull(ruin);
+        if (!_catalog.TryGet(ruin.Type, out StructureDefinition definition))
+        {
+            return false;
+        }
+
+        for (int i = 0; i < ruin.Width * ruin.Height; i++)
+        {
+            if (_grid.TryGetStructure(anchorX + (i % ruin.Width), anchorY + (i / ruin.Width), out StructureTile standing) &&
+                standing.IsOccupied && standing.Category != StructureCategory.Floor)
+            {
+                return false;
+            }
+        }
+
+        StructureTile tile = definition.CreateTile();
+        tile = tile.ApplyDamage(tile.MaxDurability * (1f - durabilityFraction));
+        for (int i = 0; i < ruin.Width * ruin.Height; i++)
+        {
+            int dx = i % ruin.Width;
+            int dy = i / ruin.Width;
+            _grid.PlaceStructure(anchorX + dx, anchorY + dy, in tile);
+            _ledger.SetRecord(anchorX + dx, anchorY + dy, new StructureRecord(ruin.OwnerId, (byte)dx, (byte)dy, ruin.Rotation, ruin.Floors[i]));
+        }
+
+        return true;
+    }
 
     private void CompleteSite(int ax, int ay, ConstructionSite site, StructureDefinition definition, IMaterialSink? replaceRefundSink)
     {

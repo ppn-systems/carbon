@@ -247,5 +247,10 @@ public enum StructureKind : byte
     /// <summary>
     /// Decorative fish tank that adds cosiness to a closed room (ADR-092).
     /// </summary>
-    FishTank = 47
+    FishTank = 47,
+
+    /// <summary>
+    /// Guard post a war horn starts a base defence battle beside (ADR-096).
+    /// </summary>
+    GuardPost = 48
 }

@@ -82,4 +82,7 @@ public enum CurrencyReason : byte
 
     /// <summary>Faucet: weekly challenge tower milestone reward (ADR-095).</summary>
     Tower = 25,
+
+    /// <summary>Gold from the guard post of a won base defence battle (ADR-096).</summary>
+    Defence = 26,
 }

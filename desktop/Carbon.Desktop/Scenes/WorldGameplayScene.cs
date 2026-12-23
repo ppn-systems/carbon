@@ -78,6 +78,7 @@ public sealed class WorldGameplayScene : GameScene
     private CameraRig2D? _cameraRig;
     private WorldSceneRenderer? _worldRenderer;
     private HudOverlayRenderer? _hudRenderer;
+    private readonly WindowKeyboard _windowKeyboard = new();
     private HudUiState _hudState = new(); // the HUD's window state; the renderer only reads it (audit OOP-3)
     private TradeInteraction? _trade;
     private FurnaceInteraction? _furnace;
@@ -129,6 +130,8 @@ public sealed class WorldGameplayScene : GameScene
 
     /// <summary>Gets the HUD's window state (tests).</summary>
     internal HudUiState HudState => _hudState;
+
+    internal HudOverlayRenderer? HudRenderer => _hudRenderer;
 
     /// <summary>Gets the HUD's UI settings (tests).</summary>
     internal UiSettings Settings => _hudRenderer!.Settings;
@@ -272,8 +275,9 @@ public sealed class WorldGameplayScene : GameScene
         }
         _mouseWorldPosition = _camera.ScreenToWorld(in _mouseScreenPosition);
         _worldRenderer.PreviewDowned = _hudState.DeathPreview is not null;
+        input = _windowKeyboard.Apply(in input, _session, _hudRenderer, _hudState, context.WindowWidth, context.WindowHeight);
 
-        if (DeathScreenInput.Handle(_session, _hudRenderer, input.ConfirmPressed, input.LeftClickPressed, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight))
+        if (DeathScreenInput.Handle(_session, _hudRenderer, input.ConfirmPressed && !_hudState.IsCapturingText, input.LeftClickPressed, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight))
         {
             if (_hudState.HasActiveModal)
             {
@@ -323,6 +327,9 @@ public sealed class WorldGameplayScene : GameScene
         {
             _ = _hudRenderer.Input.HandleSettingsScroll(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
             _modalRouter!.HandleSettingsModalClick(in input, context.WindowWidth, context.WindowHeight);
+
+            // Another window's key switches to it from the pause menu too; the HUD stays as it is under a menu.
+            _hotkeys!.RouteToggles(input with { ToggleHudPressed = false });
             _flow.Audio?.Apply(_hudRenderer.Settings);
             _session.Update(dt, Vector2.Zero, sprint: false);
             return;

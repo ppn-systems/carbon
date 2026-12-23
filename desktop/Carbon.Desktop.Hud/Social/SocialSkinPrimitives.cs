@@ -28,6 +28,11 @@ internal static class SocialSkinPrimitives
         UiButtonState state,
         bool selected = false)
     {
+        if (state != UiButtonState.Disabled)
+        {
+            skin.ControlSink?.Add(bounds);
+        }
+
         UiButton.Draw(spriteBatch, skin, in bounds, kind, state);
         if (selected)
         {
@@ -35,8 +40,11 @@ internal static class SocialSkinPrimitives
         }
     }
 
-    public static void DrawRowSlot(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF bounds, bool hovered, bool selected) =>
+    public static void DrawRowSlot(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF bounds, bool hovered, bool selected)
+    {
+        skin.ControlSink?.Add(bounds);
         UiSurface.DrawSlot(spriteBatch, skin, in bounds, empty: false, hover: hovered, accent: selected ? UiPalette.Ember : default);
+    }
 
     public static void DrawCenteredText(
         SpriteBatch spriteBatch,

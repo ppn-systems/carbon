@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "itemId": 405,
+  "id": "war_horn",
+  "displayName": "War Horn",
+  "tier": 2,
+  "categoryLabel": "Consumable",
+  "accentColor": "#D97706",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -9.0,
+          -6.0
+        ],
+        [
+          -6.0,
+          -8.0
+        ],
+        [
+          0.0,
+          -4.0
+        ],
+        [
+          -4.0,
+          0.0
+        ],
+        [
+          -8.0,
+          -2.0
+        ]
+      ],
+      "color": "#D6B98C",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -4.0,
+          0.0
+        ],
+        [
+          0.0,
+          -4.0
+        ],
+        [
+          5.0,
+          1.0
+        ],
+        [
+          1.0,
+          4.0
+        ]
+      ],
+      "color": "#C9A877",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          1.0,
+          4.0
+        ],
+        [
+          5.0,
+          1.0
+        ],
+        [
+          8.5,
+          7.0
+        ],
+        [
+          5.0,
+          8.5
+        ]
+      ],
+      "color": "#B8935F",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -10.0,
+          -7.0
+        ],
+        [
+          -7.5,
+          -9.0
+        ],
+        [
+          -5.5,
+          -8.0
+        ],
+        [
+          -8.5,
+          -3.0
+        ],
+        [
+          -10.0,
+          -4.0
+        ]
+      ],
+      "color": "#92400E",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -2.0,
+          -5.3
+        ],
+        [
+          0.5,
+          -3.3
+        ],
+        [
+          -3.5,
+          0.7
+        ],
+        [
+          -5.5,
+          -1.8
+        ]
+      ],
+      "color": "#92400E",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    }
+  ]
+}

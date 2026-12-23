@@ -95,6 +95,17 @@ Rewards add up to the milestone, each paid once a week. Items count at vendor se
 | 25 | 84 | 4,400 | 1,375 | 5,775 | 5,718 | 101 % | 164 | 180 |
 | 30 | 100 | 4,700 | 2,060 | 6,760 | 6,375 | 106 % | 174 | 180 |
 
+## Base defence: a won battle vs 20 minutes of hunting (ADR-096 D6)
+
+| Stages | Reward gold | Reward materials (sale value) | 20 min of hunting | Reward / hunting |
+| --- | ---: | ---: | ---: | ---: |
+| 1–7 | 144 | 29 | 122 | 1.42 |
+| 8–19 | 294 | 29 | 266 | 1.21 |
+| 20–34 | 456 | 29 | 341 | 1.42 |
+| 35–54 | 609 | 29 | 659 | 0.97 |
+| 55–74 | 765 | 29 | 879 | 0.90 |
+| 75–155 | 999 | 29 | 1,662 | 0.62 |
+
 ## Gear tiers: sequential completion (no player level lock, ADR-080)
 
 | Tier | Ref stages | First piece stage | Kit complete stage | Hours at completion | Skipped slots | Weapon +10 stage | Weapon fully enchanted stage |

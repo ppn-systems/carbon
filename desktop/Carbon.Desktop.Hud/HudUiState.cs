@@ -329,6 +329,12 @@ public sealed class HudUiState
     public BuildPaletteState BuildPalette { get; } = new();
 
     /// <summary>
+    /// Gets whether the build palette is on screen: it gives way to a window, and to the chat line while the player types,
+    /// so that it is never drawn under the chat.
+    /// </summary>
+    public bool IsBuildPaletteShown => this.BuildPalette.IsOpen && !this.HasActiveModal && !this.Chat.IsTyping;
+
+    /// <summary>
     /// Gets or sets a death shown instead of the session's (screenshot preview only, <c>CARBON_UI_PREVIEW=death</c>).
     /// Visual only: nothing is sent to the server.
     /// </summary>

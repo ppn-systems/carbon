@@ -2297,6 +2297,14 @@
       "tier": 3,
       "accentColor": "#E2E8F0",
       "file": "items/sail_boat.cvg.json"
+    },
+    {
+      "itemId": 405,
+      "id": "war_horn",
+      "displayName": "War Horn",
+      "tier": 2,
+      "accentColor": "#D97706",
+      "file": "items/war_horn.cvg.json"
     }
   ],
   "props": [
@@ -2885,6 +2893,12 @@
       "id": "fish_tank",
       "displayName": "Fish Tank",
       "file": "structures/fish_tank.cvg.json"
+    },
+    {
+      "structureType": 48,
+      "id": "guard_post",
+      "displayName": "Guard Post",
+      "file": "structures/guard_post.cvg.json"
     }
   ],
   "uiIcons": [

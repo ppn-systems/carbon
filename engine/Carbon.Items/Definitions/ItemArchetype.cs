@@ -89,6 +89,9 @@ public sealed record ItemArchetype(
     /// <summary>Gets a value indicating whether consuming this item triggers a recall to the player's bound Home Bed or Waystone.</summary>
     public bool TriggersHomeRecall { get; init; }
 
+    /// <summary>Gets whether using the item starts a base defence battle beside a guard post (ADR-096).</summary>
+    public bool StartsDefence { get; init; }
+
     /// <summary>Gets a value indicating whether consuming this item resets all allocated primary attributes and refunds 100% of spent Potential (ADR-081).</summary>
     public bool ResetsAttributes { get; init; }
 

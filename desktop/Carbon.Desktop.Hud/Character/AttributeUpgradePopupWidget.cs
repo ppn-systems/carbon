@@ -23,7 +23,7 @@ namespace Carbon.Desktop.Hud.Character;
 /// </summary>
 internal sealed class AttributeUpgradePopupWidget
 {
-    private const int MaxChoices = 3;
+    internal const int MaxChoices = 3;
     private static readonly ColorRgba s_scrimColor = new(6, 8, 14, 178);
 
     private readonly CachedLabel<(PrimaryAttributeId Attr, uint Steps, ulong Cost, bool Affordable, int Version)>[] _labels =
