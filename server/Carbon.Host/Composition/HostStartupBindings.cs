@@ -46,7 +46,8 @@ internal static class HostStartupBindings
         ICommandDispatcher? commandDispatcher,
         IOnlinePlayerRoster? commandRoster,
         IAuctionService? auction,
-        IMailService? mail)
+        IMailService? mail,
+        IPartyService? party = null)
     {
         builder = builder
             .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: options.Singleplayer, roleTracker: roleTracker, commandDispatcher: commandDispatcher, visibility: world))
@@ -76,6 +77,11 @@ internal static class HostStartupBindings
         if (mail is not null)
         {
             builder = builder.MapHandlers(() => new MailHandlers(mail, transportRegistry));
+        }
+
+        if (party is not null)
+        {
+            builder = builder.MapHandlers(() => new PartyHandlers(party, transportRegistry));
         }
 
         if (auction is not null)

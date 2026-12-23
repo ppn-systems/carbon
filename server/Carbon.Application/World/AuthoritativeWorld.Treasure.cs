@@ -618,7 +618,7 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
-        this.DropTreasureMapLocked(attacker, table.MapForLevel(meta.Level).ItemId, position);
+        this.DropTreasureMapLocked(_partyShare.NextLootOwner(attacker), table.MapForLevel(meta.Level).ItemId, position);
     }
 
     private void TryFishUpTreasureMapLocked(PlayerState state, Vector2 position)

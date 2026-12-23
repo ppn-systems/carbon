@@ -34,4 +34,7 @@ public enum PlayerTradeGlyph : byte
 
     /// <summary>Two crossed swords: duel (ADR-084).</summary>
     Duel = 9,
+
+    /// <summary>Two people: party invite (ADR-101).</summary>
+    Party = 10,
 }

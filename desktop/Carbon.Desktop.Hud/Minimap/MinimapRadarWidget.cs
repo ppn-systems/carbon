@@ -7,6 +7,8 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Abstractions.World.Parties;
+using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Hud.Clock;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Hud.Quests;
@@ -64,6 +66,10 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     private ChunkWorld2D? _boundWorld;
     private IVectorArtLibrary? _boundArt;
     private MinimapView _view;
+
+    /// <summary>Gets or sets the party whose members are marked (ADR-101).</summary>
+    public PartyView? Party { get; set; }
+
     private int _iconCount;
     private int _zoomLevel = MinimapView.DefaultZoomLevel;
     private bool _disposed;
@@ -289,6 +295,15 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
             if (icon.IsLockedTarget)
             {
                 batch.DrawCircle(icon.Position, 5f, s_target, 12, 1.2f);
+            }
+        }
+
+        for (int i = 0; this.Party is { } party && i < party.Members.Count; i++)
+        {
+            if (PartyMapMarkers.IsOnMap(party, i))
+            {
+                Vector2 at = _view.ProjectWorld(new Vector2(party.Members[i].X, party.Members[i].Y), world.ChunkWorld.TileSize);
+                PartyMapMarkers.Draw(batch, MinimapIconCollector.ClampToRim(in _view, at), 4f);
             }
         }
 

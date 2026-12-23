@@ -182,6 +182,30 @@ public enum SystemNoticeKind : byte
     /// <summary>A rough gem was cut into a gem (ADR-099). Args: the gem item id.</summary>
     GemCut = 76,
 
+    /// <summary>An offer to join a party (ADR-101). Args: inviter name.</summary>
+    PartyInvite = 77,
+
+    /// <summary>A member joined the party. Args: name.</summary>
+    PartyJoined = 78,
+
+    /// <summary>A member left the party or lost the held seat. Args: name.</summary>
+    PartyLeft = 79,
+
+    /// <summary>A member was removed by the leader. Args: name.</summary>
+    PartyKicked = 80,
+
+    /// <summary>The party ended. Args: none.</summary>
+    PartyDisbanded = 81,
+
+    /// <summary>The party has a new leader. Args: name.</summary>
+    PartyLeaderChanged = 82,
+
+    /// <summary>The invited player declined. Args: name.</summary>
+    PartyDeclined = 83,
+
+    /// <summary>A party request was refused (not leader, full, already in a party, blocked). Args: name, may be empty.</summary>
+    PartyRefused = 84,
+
     /// <summary>A quest of the chain was turned in (ADR-107). Args: the quest id.</summary>
     QuestCompleted = 98,
 

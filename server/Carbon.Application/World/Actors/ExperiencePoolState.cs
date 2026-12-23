@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Progression.Config;
 
 namespace Carbon.Application.World.Actors;
@@ -50,6 +51,29 @@ internal readonly record struct ExperiencePoolState(
             ref granted,
             ref pending);
         return new ExperiencePoolState(this.TotalReward, granted, pending);
+    }
+
+    /// <summary>
+    /// Takes the unscaled reward one hit earns from the pool, for a party to split (ADR-101 D4): proportional to the
+    /// damage, and all that is left on the lethal blow.
+    /// </summary>
+    internal ExperiencePoolState AccrueBase(float monsterMaxHealth, float effectiveDamage, bool isKilled, out ulong basePoints)
+    {
+        if (isKilled)
+        {
+            basePoints = this.RemainingBase;
+            return new ExperiencePoolState(this.TotalReward, this.TotalReward, 0f);
+        }
+
+        basePoints = 0UL;
+        if (!this.HasRemaining || effectiveDamage <= 0f || monsterMaxHealth <= 0f)
+        {
+            return this;
+        }
+
+        double accrued = (this.TotalReward * Math.Clamp(effectiveDamage / (double)monsterMaxHealth, 0.0, 1.0)) + this.PendingFraction;
+        basePoints = Math.Min((ulong)Math.Floor(accrued), this.RemainingBase);
+        return new ExperiencePoolState(this.TotalReward, this.GrantedBase + basePoints, (float)(accrued - basePoints));
     }
 
     /// <summary>

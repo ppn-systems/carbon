@@ -95,6 +95,9 @@ public enum CurrencyReason : byte
     /// <summary>Sink: postage of a letter (ADR-110 D3).</summary>
     MailPostage = 30,
 
+    /// <summary>Neutral: a member's part of a monster gold pile another member picked up (ADR-101 D5).</summary>
+    PartyShare = 31,
+
     /// <summary>Gold attached to a letter: the sender's debit and the recipient's credit (ADR-110 D3).</summary>
     Mail = 32,
 }
