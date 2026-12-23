@@ -83,4 +83,7 @@ public static class MapOpCode
 
     /// <summary>Server replicates authoritative time-of-day offset, freeze state, and weather to connected clients (ADR-065).</summary>
     public const ushort WorldEnvironmentSync = 0x1135;
+
+    /// <summary>Server warns that lightning is about to strike a spot (AoI push, ADR-091).</summary>
+    public const ushort LightningWarning = 0x1136;
 }

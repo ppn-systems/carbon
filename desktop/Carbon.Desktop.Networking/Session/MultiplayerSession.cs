@@ -98,6 +98,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly TraderSession _trading;
     private readonly DeathSession _death;
     private readonly FishingSession _fishing;
+    private readonly LightningSession _lightning = new(TimeProvider.System);
     private readonly RepairSession _repair;
     private readonly FurnaceSession _furnace;
     private readonly ChestSession _chest;
@@ -1077,7 +1078,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             float statusMoveScale = this.GetLocalStatusMoveScale();
             bool movementLocked = statusMoveScale <= 0f;
             bool isMoving = !movementLocked && moveDir.LengthSquared() > 0.001f;
-            bool canSprint = this.PredictStaminaTick(fdt, sprint && isMoving, isMoving);
+            float hullSpeed = this.LocalHullSpeed();
+            bool aboard = this.IsLocalAboard();
+            bool canSprint = this.PredictStaminaTick(fdt, sprint && isMoving && !aboard, isMoving);
             this.ComputePredictedMovementAndMana(out float moveSpeedMultiplier, out float manaRegenPerSecond);
             bool isCreativeFlying = ((_local.Traits & CharacterTraits.CreativeMode) != 0) &&
                                     ((_local.Traits & CharacterTraits.CreativeFlying) != 0);
@@ -1095,7 +1098,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             int plannedTicks = _world.Simulation!.Clock.PeekStepCount(dt);
             if (plannedTicks > 0)
             {
-                bool jumpThisTick = !movementLocked && _pendingJumpThisTick;
+                bool jumpThisTick = !movementLocked && !aboard && _pendingJumpThisTick;
                 _pendingJumpThisTick = false;
 
                 JumpComponent preJump = _world.Simulation.Entities.TryGetComponent(_localPlayer, out JumpComponent existingJump)
@@ -1112,7 +1115,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 
                 if (isMoving || jumpThisTick)
                 {
-                    _world.Simulation.EnqueueCommand(SimulationCommand.MoveInput(_localPlayer, moveDir, speed, _clientTick, jumpThisTick));
+                    _world.Simulation.EnqueueCommand(SimulationCommand.MoveInput(_localPlayer, moveDir, speed, _clientTick, jumpThisTick, hullSpeed));
                 }
 
                 int ticks = _world.Simulation.Update(dt);
@@ -1135,7 +1138,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
                             Jump: t == 0 && jumpThisTick,
                             HasPreJumpSnapshot: t == 0,
                             PreJumpState: preJump,
-                            PreColliderMask: preMask));
+                            PreColliderMask: preMask,
+                            HullSpeed: hullSpeed));
                     }
 
                     bool shouldTransmit = isMoving || jumpThisTick || _wasMovingLastTick || _idleKeepAliveTimer >= IdleKeepAliveSeconds;
@@ -1290,6 +1294,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _modAssets.ClearSessionAssets();
         _death.Reset();
         _fishing.Reset();
+        _lightning.Reset();
         lock (_world.Gate)
         {
             _world.DiscardPending();

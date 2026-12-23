@@ -51,6 +51,7 @@ public sealed class GameplayEntropy : IGameplayEntropy
         _bootSalt = bootSalt;
         _epochTicks = tickRate * (ulong)epochSeconds;
         this.TraderStockKey = secret.Derive(GameplayDomain.TraderStock, 0UL);
+        this.WeatherKey = secret.Derive(GameplayDomain.Weather, 0UL);
         this.WanderingTraderKey = secret.Derive(GameplayDomain.WanderingTrader, 0UL);
     }
 
@@ -62,6 +63,12 @@ public sealed class GameplayEntropy : IGameplayEntropy
     /// rotates per restock epoch and must not reshuffle when the server restarts.
     /// </summary>
     public GameplayKey TraderStockKey { get; }
+
+    /// <summary>
+    /// Gets the weather schedule key: derived from the secret only, so a period keeps its weather across a restart
+    /// (ADR-091 D7).
+    /// </summary>
+    public GameplayKey WeatherKey { get; }
 
     /// <summary>Gets the wandering trader schedule key: derived from the secret only, so visits survive restarts (ADR-089 D2).</summary>
     public GameplayKey WanderingTraderKey { get; }

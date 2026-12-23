@@ -21,6 +21,7 @@ namespace Carbon.Desktop.Tests;
 /// Layered client resource-pack tests for localization overlays, vector art blueprints,
 /// audio cue/OGG resolution, and mod feedback formatting (ADR-069).
 /// </summary>
+[Collection("GameText")]
 public sealed class ModResourcePackTests : IDisposable
 {
     private readonly string _tempRoot = Path.Combine(Path.GetTempPath(), "carbon-mod-assets-" + Guid.NewGuid().ToString("N"));

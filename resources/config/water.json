@@ -6,5 +6,9 @@
     "drainPerSecond": { "deep": 1.0, "abyss": 1.5 },
     "refillPerSecond": 10,
     "drowningEffect": "drowning"
+  },
+  "boatWear": {
+    "perHit": 5,
+    "perMovingMinute": 1
   }
 }

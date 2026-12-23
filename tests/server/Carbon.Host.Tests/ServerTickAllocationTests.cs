@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using Carbon.Contracts.Maps;
+using Carbon.Maps.Weather;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -40,5 +43,44 @@ public sealed class ServerTickAllocationTests(ITestOutputHelper output)
         window.BytesPerIteration.Should().BeLessThanOrEqualTo(
             MaxBytesPerTick,
             $"the fixed tick is a hot path (AGENTS.md rule 4): no LINQ, closures, boxing or per-tick arrays ({window})");
+    }
+
+    [Fact]
+    public void StepFixedTick_InAThunderstorm_StaysWithinAllocationBudget()
+    {
+        WeatherRules rules = WeatherRules.LoadFromJson("""
+            {
+              "version": 1, "periodSeconds": 86400, "clearPercent": 42, "rainPercent": 25, "thunderPercent": 33,
+              "rainFishingWaitMultiplier": 0.8, "rainMonsterDetectionMultiplier": 0.85,
+              "lightningMeanSeconds": 2, "lightningDamageFraction": 0.01, "lightningSpreadTiles": 1
+            }
+            """);
+
+        // A storm period of this world's key, and a clock that stays in it.
+        long period = 0;
+        while (rules.Resolve(TestGameplayEntropy.Create(1337UL).WeatherKey, period) != WeatherKind.Thunder)
+        {
+            period++;
+        }
+
+        using TickAllocationHarness harness = TickAllocationHarness.Create(
+            players: 8,
+            weather: rules,
+            time: new FixedTime(DateTimeOffset.UnixEpoch.AddSeconds(period * 86400)));
+        for (int i = 0; i < WarmupTicks; i++)
+        {
+            harness.Step();
+        }
+
+        harness.World.CurrentWeather.Should().Be(WeatherKind.Thunder);
+        AllocationResult window = harness.Measure(MeasuredTicks);
+        output.WriteLine($"storm: {window.BytesPerIteration:F1} B/tick ({window})");
+
+        window.BytesPerIteration.Should().BeLessThanOrEqualTo(MaxBytesPerTick, $"a storm is part of the hot path ({window})");
+    }
+
+    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 }
