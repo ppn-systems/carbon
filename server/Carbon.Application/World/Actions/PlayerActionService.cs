@@ -150,7 +150,11 @@ internal sealed class PlayerActionService
 
         if (AbilityInputEncoding.TryDecodeSkill(state.PendingAttackAbility, out ushort skillSlot))
         {
-            this.UseSkill(state, skillSlot);
+            if (!_host.IsAboard(state))
+            {
+                this.UseSkill(state, skillSlot);
+            }
+
             return;
         }
 
@@ -181,6 +185,12 @@ internal sealed class PlayerActionService
                 ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
                 : ItemSlot.Empty,
             ushort.MaxValue);
+
+        // Checked after the slot switch above: attacking with another item leaves the boat first.
+        if (_host.IsAboard(state))
+        {
+            return;
+        }
 
         // ADR-084 D7: no consumables in a duel; one in hand does nothing.
         if (state.Duel is not null && (_needs.TryGetFoodCode(activeSlot.ItemId, out _) ||
@@ -247,7 +257,7 @@ internal sealed class PlayerActionService
                 return;
             }
 
-            CombatStrikeEvaluation rangedEval = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot);
+            CombatStrikeEvaluation rangedEval = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot, state.Stats.DamageBonus);
             bool rangedCrit = this.RollCritical(state);
 
             // Staffs (MagicFocus) scale with spell power + Arcane Focus; bows with physical attack + Bow Mastery (ADR-021 D4).
@@ -298,7 +308,7 @@ internal sealed class PlayerActionService
             return;
         }
 
-        CombatStrikeEvaluation combatEval = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot);
+        CombatStrikeEvaluation combatEval = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot, state.Stats.DamageBonus);
         MeleeMasteryBonus meleeMastery = SkillMasteryPolicy.EvaluateMelee(this.Rules, in activeSlot, state.Progression);
         bool isCrit = combatEval.Outcome == ToolStrikeOutcome.Optimal &&
             (this.RollCritical(state) || (meleeMastery.BonusCritChance > 0f && this.RollBonusCritical(state, meleeMastery.BonusCritChance)));
@@ -737,9 +747,9 @@ internal sealed class PlayerActionService
                 ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
                 : ItemSlot.Empty,
             ushort.MaxValue);
-        float weaponBase = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot).Damage;
+        float weaponBase = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot, state.Stats.DamageBonus).Damage;
         float basePower = skillDef.ScalingMode == SkillScalingMode.ArcaneSpell
-            ? MathF.Max(weaponBase, 20f + (state.Stats.MaxMana * 0.22f)) * state.Stats.SpellPowerMultiplier
+            ? MathF.Max(weaponBase, (20f + (state.Stats.MaxMana * 0.22f)) * (1f + state.Stats.DamageBonus)) * state.Stats.SpellPowerMultiplier
             : weaponBase * state.Stats.AttackMultiplier;
         float skillDamage = basePower * spec.DamageMultiplier;
         float skillBonusCrit = spec.VisualTier >= 3 ? 0.20f : (spec.VisualTier == 2 ? 0.10f : 0f);

@@ -109,11 +109,17 @@ public sealed record AuthoritativeWorldDependencies
     /// <summary>Gets the optional shared cross-world Codex cache so zone transfers preserve state immediately (ADR-079).</summary>
     public CodexTransferCache? SharedCodexCache { get; init; }
 
+    /// <summary>Gets the count of character saves in flight, shared across worlds (the guild vault waits on it, ADR-085).</summary>
+    internal Persistence.CharacterWriteLedger? CharacterWrites { get; init; }
+
     /// <summary>Gets the optional skill registry loaded from <c>skills.json</c> (defaults to embedded).</summary>
     public DefinitionRegistry<ushort, SkillDefinition>? Skills { get; init; }
 
     /// <summary>Gets the optional friendly NPC catalog loaded from <c>npcs.json</c> (defaults to embedded).</summary>
     public NpcCatalog? Npcs { get; init; }
+
+    /// <summary>Gets the weather rules of <c>weather.json</c> (ADR-091); without them the weather only changes on command.</summary>
+    public Carbon.Maps.Weather.WeatherRules? Weather { get; init; }
 
     /// <summary>Gets optional domain lifecycle observer invoked outside the world lock (ADR-069).</summary>
     public IWorldLifecycleObserver? LifecycleObserver { get; init; }

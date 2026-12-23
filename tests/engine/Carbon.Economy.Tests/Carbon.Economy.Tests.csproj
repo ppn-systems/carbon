@@ -27,6 +27,7 @@
         <None Include="..\..\..\resources\config\fishing.json" Link="config\fishing.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\..\resources\config\food.json" Link="config\food.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\..\resources\config\structures.json" Link="config\structures.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="..\..\..\resources\config\weather.json" Link="config\weather.json" CopyToOutputDirectory="PreserveNewest" />
         <None Include="..\..\..\docs\balance\gold-bands.csv" Link="config\gold-bands.csv" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 </Project>

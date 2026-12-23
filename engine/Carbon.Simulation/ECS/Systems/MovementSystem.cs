@@ -80,7 +80,8 @@ public static class MovementSystem
                 in collider,
                 hasCollider,
                 dt,
-                worldPhysics);
+                worldPhysics,
+                velocity.Afloat);
 
             velocity.Linear = linear;
             if (moved)
@@ -101,6 +102,7 @@ public static class MovementSystem
     /// <param name="drag">Linear damping coefficient; when positive, zero input decays smoothly via drag.</param>
     /// <param name="worldPhysics">Optional world physics provider.</param>
     /// <param name="linearVelocity">Velocity updated in place.</param>
+    /// <param name="hullSpeed">The held boat's speed multiplier, which replaces the terrain's while afloat (ADR-094 D2).</param>
     /// <returns><see langword="true"/> when <paramref name="linearVelocity"/> was updated; otherwise, <see langword="false"/>.</returns>
     public static bool ApplyMoveInput(
         Vector2 moveDirection,
@@ -108,12 +110,15 @@ public static class MovementSystem
         Vector2 position,
         float drag,
         IWorldPhysics2D? worldPhysics,
-        ref Vector2 linearVelocity)
+        ref Vector2 linearVelocity,
+        float hullSpeed = 0f)
     {
         if (moveDirection.LengthSquared() > 0.000001f && baseSpeed > 0f)
         {
             Vector2 dir = Vector2.Normalize(moveDirection);
-            float multiplier = worldPhysics is not null ? worldPhysics.GetMoveSpeedMultiplier(position) : 1f;
+            float multiplier = IsAfloat(hullSpeed, position, worldPhysics)
+                ? hullSpeed
+                : worldPhysics?.GetMoveSpeedMultiplier(position) ?? 1f;
             linearVelocity = dir * (baseSpeed * multiplier);
             return true;
         }
@@ -127,6 +132,13 @@ public static class MovementSystem
         return false;
     }
 
+    /// <summary>Gets whether a mover holding a boat of <paramref name="hullSpeed"/> is on board at a position (ADR-094 D1).</summary>
+    /// <param name="hullSpeed">The held boat's speed multiplier; <c>0</c> without one.</param>
+    /// <param name="position">World position.</param>
+    /// <param name="worldPhysics">World physics; without it nothing floats.</param>
+    public static bool IsAfloat(float hullSpeed, Vector2 position, IWorldPhysics2D? worldPhysics) =>
+        hullSpeed > 0f && worldPhysics is not null && worldPhysics.FloatsHull(position);
+
     /// <summary>
     /// Steps a single entity position and linear velocity over <paramref name="dt"/> using continuous collision
     /// detection (CCD) sub-stepping against <paramref name="worldPhysics"/>.
@@ -139,8 +151,28 @@ public static class MovementSystem
     /// <param name="hasCollider">Whether <paramref name="collider"/> is active on the entity.</param>
     /// <param name="dt">Fixed timestep duration in seconds.</param>
     /// <param name="worldPhysics">Optional static world collision provider.</param>
+    /// <param name="afloat">Whether the velocity is a boat's: it is dropped when the step ends where no hull floats.</param>
     /// <returns><see langword="true"/> if <paramref name="position"/> changed; otherwise, <see langword="false"/>.</returns>
     public static bool StepSingle(
+        ref Vector2 position,
+        ref Vector2 linearVelocity,
+        float drag,
+        in Collider2D collider,
+        bool hasCollider,
+        float dt,
+        IWorldPhysics2D? worldPhysics,
+        bool afloat = false)
+    {
+        bool moved = Integrate(ref position, ref linearVelocity, drag, in collider, hasCollider, dt, worldPhysics);
+        if (afloat && worldPhysics is not null && !worldPhysics.FloatsHull(position))
+        {
+            linearVelocity = Vector2.Zero; // beached: a coasting boat carries no speed onto the shore
+        }
+
+        return moved;
+    }
+
+    private static bool Integrate(
         ref Vector2 position,
         ref Vector2 linearVelocity,
         float drag,

@@ -516,6 +516,9 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     public float GetMoveSpeedMultiplier(Vector2 worldPosition) =>
         _waterQueries.GetMoveSpeedMultiplier(worldPosition);
 
+    /// <inheritdoc/>
+    public bool FloatsHull(Vector2 worldPosition) => this.GetWaterTierAt(worldPosition) >= WaterDepthTier.Shallow;
+
     /// <summary>
     /// Gets the water depth (<see cref="WaterDepth"/>) at a position, blended bilinearly between the four nearest tile
     /// centres so it changes smoothly inside a tile. Dry land, bridges and piers report 0. Allocation-free.

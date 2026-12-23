@@ -51,6 +51,7 @@ public sealed class GameplayEntropy : IGameplayEntropy
         _bootSalt = bootSalt;
         _epochTicks = tickRate * (ulong)epochSeconds;
         this.TraderStockKey = secret.Derive(GameplayDomain.TraderStock, 0UL);
+        this.WeatherKey = secret.Derive(GameplayDomain.Weather, 0UL);
     }
 
     /// <summary>Gets the rotation period in ticks.</summary>
@@ -61,6 +62,12 @@ public sealed class GameplayEntropy : IGameplayEntropy
     /// rotates per restock epoch and must not reshuffle when the server restarts.
     /// </summary>
     public GameplayKey TraderStockKey { get; }
+
+    /// <summary>
+    /// Gets the weather schedule key: derived from the secret only, so a period keeps its weather across a restart
+    /// (ADR-091 D7).
+    /// </summary>
+    public GameplayKey WeatherKey { get; }
 
     /// <summary>Creates a fresh, random 128-bit secret from the CSPRNG.</summary>
     /// <returns>The secret.</returns>

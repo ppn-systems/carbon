@@ -226,6 +226,32 @@ public sealed class PlayerActionServiceTests
     }
 
     [Fact]
+    public void Attack_MeleeWithTwoStormscalePieces_HitsTwoPercentHarder()
+    {
+        float plain = MeleeDamage();
+        float stormscale = MeleeDamage("stormscale_circlet", "stormscale_mantle");
+
+        stormscale.Should().BeApproximately(plain * 1.02f, 1e-2f);
+
+        static float MeleeDamage(params string[] armor)
+        {
+            Harness h = new();
+            h.Hold(new ItemSlot(h.Rules.ItemCatalog.ResolveId("iron_sword"), 1, Durability: 200f));
+            for (int i = 0; i < armor.Length; i++)
+            {
+                h.Player.Inventory.SetSlot(PlayerInventoryLayout.HeadSlot + i, new ItemSlot(h.Rules.ItemCatalog.ResolveId(armor[i]), 1, Durability: 100f));
+            }
+
+            h.Host.RecomputeDerivedStats(h.Player);
+            Entity mob = h.SpawnMonster(100_000f);
+
+            h.Actions.Attack(h.Player);
+
+            return 100_000f - h.Simulation.Entities.GetHealth(mob).Current;
+        }
+    }
+
+    [Fact]
     public void Attack_WhileTheAttackCooldownRuns_WakesButDoesNotStrike()
     {
         Harness h = new();
@@ -682,6 +708,8 @@ public sealed class PlayerActionServiceTests
         }
 
         public void Wake(PlayerState state) => this.Wakes++;
+
+        public bool IsAboard(PlayerState state) => false;
 
         public bool TryBeginEating(PlayerState state, in ItemSlot activeSlot) => false;
 

@@ -41,7 +41,7 @@ public static class Program
     /// Config documents the server uses but never sends to clients: drop rates, Lucky Wheel roll weights, price tunables,
     /// and spawn rules are server decisions a client has no reason to see.
     /// </summary>
-    internal static readonly string[] ServerOnlyDocuments = ["chat", "economy", "fishing", "loot", "lucky_wheel_odds", "roles", "spawning", "traders"];
+    internal static readonly string[] ServerOnlyDocuments = ["chat", "economy", "fishing", "loot", "lucky_wheel_odds", "roles", "spawning", "traders", "weather"];
 
     /// <summary>Boots migrations, initializes the authoritative world, and runs listeners until shutdown.</summary>
     public static async Task<int> Main(string[] args)
@@ -131,6 +131,7 @@ public static class Program
             CodexStore = stores.Codex,
             Skills = gameData.Skills,
             Npcs = gameData.Npcs,
+            Weather = gameData.Weather,
         });
         foreach (AuthoritativeWorld instance in world.Worlds)
         {
@@ -161,7 +162,10 @@ public static class Program
             () => world.DefaultWorld.GuildCreateGold,
             blocks: chat,
             gold: world,
-            logger: logger);
+            logger: logger,
+            vault: stores.GuildVault,
+            vaultWorld: world,
+            vaultConfig: () => world.DefaultWorld.GuildConfig);
 
         social.LoadGuilds(await stores.Social.LoadGuildsAsync().ConfigureAwait(false));
         social.LoadGuildApplications(await stores.Social.LoadGuildApplicationsAsync().ConfigureAwait(false));

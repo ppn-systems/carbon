@@ -265,6 +265,12 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             _audio.PlayAt(AudioCueIds.Splash, frame.FloatPosition);
         }
 
+        // ADR-091: a warned strike landed.
+        if (frame.LandedStrikes != _previous.LandedStrikes)
+        {
+            _audio.PlayAt(AudioCueIds.ProjectileImpact, frame.StrikePosition);
+        }
+
         if (frame.Dead && !_previous.Dead)
         {
             _audio.Play(AudioCueIds.PlayerDeath);

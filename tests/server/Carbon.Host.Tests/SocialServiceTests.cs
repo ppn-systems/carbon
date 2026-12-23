@@ -562,6 +562,14 @@ public sealed class SocialServiceTests
         public void SendGuildDirectory(ulong connectionId, GuildDirectoryView view) =>
             this.Directories.Add((connectionId, view));
 
+        public void SendGuildVaultStatus(ulong connectionId, GuildVaultView view)
+        {
+        }
+
+        public void SendGuildVaultLog(ulong connectionId, IReadOnlyList<GuildVaultLogEntry> lines)
+        {
+        }
+
         public void SendGuildApplications(ReadOnlySpan<ulong> recipientConnectionIds, GuildApplicationsView view)
         {
             foreach (ulong cid in recipientConnectionIds)

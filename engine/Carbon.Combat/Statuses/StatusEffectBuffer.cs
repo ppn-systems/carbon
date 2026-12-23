@@ -341,6 +341,23 @@ public sealed class StatusEffectBuffer : IReusableAttachment
         }
     }
 
+    /// <summary>Gets whether any active effect is one that water puts out.</summary>
+    public bool HasExtinguishedByWater
+    {
+        get
+        {
+            for (int i = 0; i < _count; i++)
+            {
+                if (_effects[i].ExtinguishedByWater)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
     /// <summary>Removes every effect that water puts out (burning, ADR-036 D9).</summary>
     /// <returns><see langword="true"/> when an effect was removed.</returns>
     public bool RemoveExtinguishedByWater()

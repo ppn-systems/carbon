@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "periodSeconds": 600,
+  "clearPercent": 65,
+  "rainPercent": 25,
+  "thunderPercent": 10,
+  "rainFishingWaitMultiplier": 0.8,
+  "rainMonsterDetectionMultiplier": 0.85,
+  "lightningMeanSeconds": 45,
+  "lightningDamageFraction": 0.15,
+  "lightningSpreadTiles": 3
+}

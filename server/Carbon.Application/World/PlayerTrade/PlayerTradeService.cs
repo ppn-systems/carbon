@@ -65,6 +65,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     private readonly OutboundTickBuffer _outbound;
     private readonly Action<PlayerState> _onTraded;
     private readonly ILogger _logger;
+    private readonly Func<PlayerState, bool> _isHeld;
     private readonly System.Collections.Concurrent.ConcurrentQueue<ChatOffer> _chatOffers = new();
     private readonly Dictionary<ulong, ActivePlayerTrade> _byConnection = new(8);
     private readonly Dictionary<ulong, ActivePlayerTrade> _pendingByTarget = new(8);
@@ -89,6 +90,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     /// <param name="outbound">Outbound tick buffer.</param>
     /// <param name="onTraded">Called for each player after a swap changed their bag and wallet (stats, saving, broadcast).</param>
     /// <param name="logger">Audit log.</param>
+    /// <param name="isHeld">Whether a vault commit holds the player's saves (ADR-085).</param>
     public PlayerTradeService(
         PlayerRegistry players,
         WorldSimulation simulation,
@@ -98,7 +100,8 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         Func<ItemRules> itemRules,
         OutboundTickBuffer outbound,
         Action<PlayerState> onTraded,
-        ILogger logger)
+        ILogger logger,
+        Func<PlayerState, bool> isHeld)
     {
         _players = players ?? throw new ArgumentNullException(nameof(players));
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
@@ -109,6 +112,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _onTraded = onTraded ?? throw new ArgumentNullException(nameof(onTraded));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _isHeld = isHeld ?? throw new ArgumentNullException(nameof(isHeld));
         _execute = this.Execute;
     }
 
@@ -687,7 +691,8 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     /// <summary>Both players alive, out of combat and within <see cref="ReachTiles"/> of each other.</summary>
     private PlayerTradeResult CheckPair(PlayerState a, PlayerState b, ulong now)
     {
-        if (a.IsDead || b.IsDead || a.Duel is not null || b.Duel is not null || !_simulation.Entities.HasTransform(a.Entity) || !_simulation.Entities.HasTransform(b.Entity))
+        // A held character (ADR-085) is not saved with its partner, which ADR-059 D4 needs.
+        if (a.IsDead || b.IsDead || a.Duel is not null || b.Duel is not null || _isHeld(a) || _isHeld(b) || !_simulation.Entities.HasTransform(a.Entity) || !_simulation.Entities.HasTransform(b.Entity))
         {
             return PlayerTradeResult.Busy;
         }

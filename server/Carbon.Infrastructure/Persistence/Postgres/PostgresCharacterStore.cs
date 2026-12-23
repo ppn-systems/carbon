@@ -117,6 +117,18 @@ public sealed class PostgresCharacterStore : ICharacterStore
         NpgsqlTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
 
+        await WriteBatchAsync(conn, tx, characters, requireRows: false, ct).ConfigureAwait(false);
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Updates the rows inside an open transaction (also the guild vault commit, ADR-085).</summary>
+    internal static async Task WriteBatchAsync(
+        NpgsqlConnection conn,
+        NpgsqlTransaction tx,
+        IReadOnlyList<CharacterRecord> characters,
+        bool requireRows,
+        CancellationToken ct)
+    {
         NpgsqlBatch batch = new(conn, tx);
         await using ConfiguredAsyncDisposable batchScope = batch.ConfigureAwait(false);
 
@@ -129,7 +141,9 @@ public sealed class PostgresCharacterStore : ICharacterStore
             batch.BatchCommands.Add(item);
         }
 
-        _ = await batch.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-        await tx.CommitAsync(ct).ConfigureAwait(false);
+        if (await batch.ExecuteNonQueryAsync(ct).ConfigureAwait(false) < characters.Count && requireRows)
+        {
+            throw new InvalidOperationException("A character of the commit is not saved.");
+        }
     }
 }

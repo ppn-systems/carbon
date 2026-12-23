@@ -61,6 +61,12 @@ public interface IWorldTerrainView
     /// <summary>Gets the local player's line in the water (ADR-083); none when offline.</summary>
     FishingView LocalFishing => default;
 
+    /// <summary>Copies the lightning strikes on screen (ADR-091) and returns how many; none when offline.</summary>
+    int CopyLightning(System.Span<LightningView> destination) => 0;
+
+    /// <summary>Gets how many strikes have landed and where the latest did, for the sound of it.</summary>
+    (uint Count, Vector2 Position) LandedStrikes => default;
+
     /// <summary>
     /// Gets whether the authoritative world time is in the night window (monsters empowered), or <see langword="null"/>
     /// when running offline.
