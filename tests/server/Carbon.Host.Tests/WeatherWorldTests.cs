@@ -205,14 +205,56 @@ public sealed class WeatherWorldTests
     }
 
     [Fact]
+    public void Storm_RaisesNoStrikeForDuelists_AndTakesNothingFromThem()
+    {
+        Fixture f = new(start: WeatherKind.Thunder, meanStrikeSeconds: 1);
+        f.StartDuel();
+        float full = f.Health;
+        float opponent = f.HealthOf(92UL);
+
+        f.Step(8 * TickRate);
+
+        f.Hero.Duel.Should().NotBeNull("the duel is still running");
+        f.Sink.LightningWarnings.Should().BeEmpty();
+        f.Health.Should().Be(full);
+        f.HealthOf(92UL).Should().Be(opponent);
+    }
+
+    [Fact]
+    public void Strike_MissesWhoStepsUnderARoofAfterTheWarning()
+    {
+        Fixture f = new(start: WeatherKind.Thunder, meanStrikeSeconds: 1);
+        _ = f.StepToWarning();
+        float full = f.Health;
+
+        f.Roof(f.HeroTileX, f.HeroTileY);
+        f.Step(45);
+
+        f.Health.Should().Be(full);
+    }
+
+    [Fact]
+    public void Strike_OnASailor_WearsTheBoatLikeAnyHit()
+    {
+        Fixture f = new(start: WeatherKind.Thunder, meanStrikeSeconds: 1);
+        int slot = f.Hero.Session.SelectedHotbarSlot;
+        f.Hero.Inventory.SetSlot(slot, new ItemSlot((ushort)s_economy.ItemRules.ItemCatalog.ResolveId("wood_boat"), 1, InstanceId: 2, Durability: 120f));
+        f.MoveHero(new Vector2((f.HeroTileX + 4.5f) * 32f, (f.HeroTileY + 0.5f) * 32f));
+        _ = f.StepToWarning();
+        float full = f.Health;
+
+        f.Step(45);
+
+        f.Health.Should().BeLessThan(full);
+        f.Hero.Inventory.GetSlot(slot).Durability.Should().Be(115f);
+    }
+
+    [Fact]
     public void Strike_LeavesAFighterInADuelAlone()
     {
         Fixture f = new(start: WeatherKind.Thunder, meanStrikeSeconds: 1);
         _ = f.StepToWarning();
-        f.EnterFar(92UL, new Vector2(2f * 32f, 0f));
-        f.World.DuelRules.ApplyLocked(Conn, DuelAction.Invite, f.NetworkId(92UL)).Should().Be(DuelResult.None);
-        f.World.DuelRules.ApplyLocked(92UL, DuelAction.Accept, f.NetworkId(Conn)).Should().Be(DuelResult.None);
-        f.Hero.Duel.Should().NotBeNull();
+        f.StartDuel();
         float full = f.Health;
 
         f.Step(45);
@@ -489,6 +531,20 @@ public sealed class WeatherWorldTests
             }
 
             throw new InvalidOperationException("no village found");
+        }
+
+        public void StartDuel()
+        {
+            this.EnterFar(92UL, new Vector2(2f * 32f, 0f));
+            this.World.DuelRules.ApplyLocked(Conn, DuelAction.Invite, this.NetworkId(92UL)).Should().Be(DuelResult.None);
+            this.World.DuelRules.ApplyLocked(92UL, DuelAction.Accept, this.NetworkId(Conn)).Should().Be(DuelResult.None);
+            this.Hero.Duel.Should().NotBeNull();
+        }
+
+        public float HealthOf(ulong connection)
+        {
+            this.World.Players.TryGetByConnection(connection, out PlayerState? state).Should().BeTrue();
+            return this.World.Simulation.Entities.GetHealth(state!.Entity).Current;
         }
 
         public ulong NetworkId(ulong connection)

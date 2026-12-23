@@ -173,7 +173,7 @@ public sealed partial class AuthoritativeWorld
 
     private void WarnStrikeNearLocked(PlayerState state, ref DeterministicRandom random)
     {
-        if (state.IsDead || state.IsCreative || !_simulation.Entities.HasTransform(state.Entity))
+        if (state.IsDead || state.IsCreative || state.Duel is not null || !_simulation.Entities.HasTransform(state.Entity))
         {
             return;
         }
@@ -267,6 +267,11 @@ public sealed partial class AuthoritativeWorld
         state.LastCombatDamageTick = _currentTick;
         state.IsStatsDirty = true;
         state.IsPersistenceDirty = true;
+        if (this.IsAboardLocked(state))
+        {
+            this.WearBoatLocked(state, _chunkWorld.WaterRules.BoatWearPerHit);
+        }
+
         this.WakeLocked(state);
         this.InterruptMealOnDamageLocked(state);
         this.QueueCombatHitLocked(at, 0UL, state.Session.PlayerNetworkId, hp.Current - left, left, false, false);
