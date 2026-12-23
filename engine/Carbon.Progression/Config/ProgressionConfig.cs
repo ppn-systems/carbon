@@ -567,6 +567,8 @@ public sealed class ProgressionConfig
         acc.CritChance += gear.CritChance;
         acc.AttackSpeed += gear.AttackSpeed;
         acc.MoveSpeed += gear.MoveSpeed;
+        acc.MaxHealth *= 1f + gear.MaxHealthBonus;
+        acc.MaxMana *= 1f + gear.MaxManaBonus;
 
         return new DerivedCharacterStats(
             acc.MaxHealth,
@@ -582,7 +584,8 @@ public sealed class ProgressionConfig
             MathF.Min(this.Caps.AttackSpeed, acc.AttackSpeed),
             acc.Evasion,
             acc.HealthRegen + (acc.MaxHealth * this.HealthRegenMaxHealthFraction),
-            acc.ManaRegen);
+            acc.ManaRegen,
+            gear.DamageBonus);
     }
 
     /// <summary>

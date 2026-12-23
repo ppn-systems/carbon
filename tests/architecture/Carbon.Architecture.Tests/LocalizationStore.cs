@@ -27,7 +27,7 @@ internal static partial class LocalizationStore
     /// <summary>Key namespaces reserved for client text even before a key exists in <c>en.ini</c>.</summary>
     private static readonly string[] s_reservedNamespaces =
     [
-        "biome", "building", "character", "crafting", "error", "forge", "hud", "inventory", "item", "login",
+        "biome", "building", "character", "crafting", "error", "forge", "hud", "inventory", "item", "item_set", "login",
         "menu", "monster", "notice", "npc", "settings", "skill", "stat", "structure", "toast", "tooltip", "ui", "vendor",
     ];
 
@@ -109,6 +109,15 @@ internal static partial class LocalizationStore
                 string key = effect.GetProperty("key").GetString()!;
                 keys.Add($"status_effects.{key}.name");
                 keys.Add($"status_effects.{key}.desc");
+            }
+        }
+
+        // item_sets.json (ADR-087): every set has a name.
+        using (JsonDocument itemSets = JsonDocument.Parse(File.ReadAllText(Path.Combine(config, "item_sets.json"))))
+        {
+            foreach (JsonElement set in itemSets.RootElement.GetProperty("sets").EnumerateArray())
+            {
+                keys.Add($"item_set.{set.GetProperty("id").GetString()}");
             }
         }
 

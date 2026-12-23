@@ -358,7 +358,9 @@ internal sealed class LuckyWheelModalWidget
         {
             float maxDur = rules.Items.TryGet(wedge.ItemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
             ItemSlot previewSlot = new(wedge.ItemId, Math.Max(1, wedge.Amount), Durability: maxDur);
-            _ = _tooltip.Update(world.Items, slotIndex: -1, in previewSlot, ushort.MaxValue, world.Foods);
+            Span<ItemSlot> carried = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+            world.CopyInventorySlots(carried);
+            _ = _tooltip.Update(world.Items, slotIndex: -1, in previewSlot, ushort.MaxValue, world.Foods, carried);
             frameColor = ItemRarityColors.GetBorder(ItemRarityColors.GetRarity(rules, wedge.ItemId));
             return _tooltip.Lines;
         }

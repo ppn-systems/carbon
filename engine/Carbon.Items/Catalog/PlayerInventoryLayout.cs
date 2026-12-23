@@ -37,6 +37,9 @@ public static class PlayerInventoryLayout
     /// <summary>Dedicated Feet armor slot index.</summary>
     public const int FeetSlot = 39;
 
+    /// <summary>The number of armor slots, <see cref="HeadSlot"/> through <see cref="FeetSlot"/>.</summary>
+    public const int ArmorSlotCount = FeetSlot - HeadSlot + 1;
+
     /// <summary>First accessory (ring/amulet) slot index (ADR-020).</summary>
     public const int Accessory1Slot = 40;
 

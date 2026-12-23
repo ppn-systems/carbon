@@ -7,6 +7,7 @@ using Carbon.Items.Enhancement;
 using Carbon.Items.LuckyWheel;
 using Carbon.Items.Repair;
 using Carbon.Items.Enchanting.Config;
+using Carbon.Items.Sets.Config;
 
 namespace Carbon.Items.Serialization;
 
@@ -24,4 +25,5 @@ namespace Carbon.Items.Serialization;
 [JsonSerializable(typeof(EnchantmentDocument))]
 [JsonSerializable(typeof(RepairDocument))]
 [JsonSerializable(typeof(LuckyWheelDocument))]
+[JsonSerializable(typeof(ItemSetDocument))]
 public sealed partial class ItemsJsonContext : JsonSerializerContext;

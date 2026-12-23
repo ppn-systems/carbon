@@ -159,7 +159,7 @@ internal sealed class ProgressionSimulator
         _progression = content.Progression;
         _combat = new CombatModel(content, profile);
         _planner = new CraftPlanner(_economy);
-        _ladder = new GearLadder(_economy.Items, profile.TargetLevel);
+        _ladder = new GearLadder(_economy.Items, profile.TargetLevel, _economy.ItemRules.ItemSets);
         _accessoriesByTier = BuildAccessoriesByTier(_economy.Items, _ladder.TierCount);
         _key = RunKey(profile.RunKey);
         _random = new DeterministicRandom(profile.RunKey ^ 0x9E3779B97F4A7C15UL);

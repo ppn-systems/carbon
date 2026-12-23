@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "sets": [
+    {
+      "id": "leather",
+      "name": "Leather",
+      "members": ["leather_cap", "leather_tunic", "leather_greaves", "leather_boots"],
+      "bonuses": [
+        {"pieces": 2, "stat": "staminaRegenPercent", "value": 5},
+        {"pieces": 4, "stat": "moveSpeedPercent", "value": 3}
+      ]
+    },
+    {
+      "id": "iron",
+      "name": "Iron",
+      "members": ["iron_helmet", "iron_chestplate", "iron_leggings", "iron_boots"],
+      "bonuses": [
+        {"pieces": 2, "stat": "armorPercent", "value": 4},
+        {"pieces": 4, "stat": "maxHealthPercent", "value": 3.5}
+      ]
+    },
+    {
+      "id": "crystal",
+      "name": "Crystal",
+      "members": ["crystal_crown", "crystal_robe", "crystal_leggings", "crystal_treads"],
+      "bonuses": [
+        {"pieces": 2, "stat": "maxManaPercent", "value": 6},
+        {"pieces": 4, "stat": "critChancePercent", "value": 2}
+      ]
+    },
+    {
+      "id": "wildhide",
+      "name": "Wildhide",
+      "members": ["wildhide_hood", "wildhide_jerkin", "wildhide_leggings", "wildhide_boots"],
+      "bonuses": [
+        {"pieces": 2, "stat": "critChancePercent", "value": 1.5},
+        {"pieces": 4, "stat": "moveSpeedPercent", "value": 5}
+      ]
+    },
+    {
+      "id": "chitin",
+      "name": "Chitin",
+      "members": ["chitin_warhelm", "chitin_cuirass", "chitin_greaves", "chitin_sabatons"],
+      "bonuses": [
+        {"pieces": 2, "stat": "armorPercent", "value": 3},
+        {"pieces": 4, "stat": "thornsPercent", "value": 4}
+      ]
+    },
+    {
+      "id": "stormscale",
+      "name": "Stormscale",
+      "members": ["stormscale_circlet", "stormscale_mantle", "stormscale_legguards", "stormscale_striders"],
+      "bonuses": [
+        {"pieces": 2, "stat": "damagePercent", "value": 2},
+        {"pieces": 4, "stat": "attackSpeedPercent", "value": 2.5}
+      ]
+    }
+  ]
+}

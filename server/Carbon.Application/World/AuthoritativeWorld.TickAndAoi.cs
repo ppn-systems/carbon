@@ -316,7 +316,7 @@ public sealed partial class AuthoritativeWorld
 
         bool isMoving = !movementLocked && (inputMoving || this.IsPlayerMovingLocked(state));
         float staminaRegenMult = _statusEffects.GetStaminaRegenMultiplier(state.Entity)
-            * (1f + MathF.Min(MaxEnchantStaminaRegen, state.Enchants.Fraction(EnchantEffect.StaminaRegenPercent)));
+            * state.Enchants.StaminaRegenScale;
         if (state.RestMode == RestMode.SleepingComfortable && this.IsBedroomCachedLocked(state))
         {
             staminaRegenMult *= 1.25f;
