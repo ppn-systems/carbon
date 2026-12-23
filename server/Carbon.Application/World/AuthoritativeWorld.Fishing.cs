@@ -45,7 +45,7 @@ public sealed partial class AuthoritativeWorld
         lock (_gate)
         {
             FishingTable? table = _economy?.Fishing;
-            if (table is null || this.IsSafeZoneWorld ||
+            if (table is null ||
                 !_players.TryGetByConnection(connectionId, out PlayerState? state) ||
                 state.IsDead || _playerTrade.IsBagFrozen(connectionId) ||
                 !_simulation.Entities.HasTransform(state.Entity) || !_simulation.Entities.HasHealth(state.Entity))

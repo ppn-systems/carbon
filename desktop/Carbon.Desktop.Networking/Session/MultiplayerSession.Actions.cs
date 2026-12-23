@@ -98,6 +98,14 @@ public sealed partial class MultiplayerSession
         }
 
         _ = skillRank;
+
+        // ADR-083: a rod pointed at water casts, and the same action reels the line in; on land it swings like any tool.
+        if (hasArchetype && archetype is not null && (archetype.Capabilities & ToolCapabilities.Fishing) != 0 &&
+            _world.ChunkWorld is { } water && _fishing.TryAct(aimWorldPosition, water))
+        {
+            return false;
+        }
+
         if (hasArchetype && archetype is { Category: ItemCategory.Consumable })
         {
             if (archetype.ResetsAttributes)
