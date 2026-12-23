@@ -111,6 +111,12 @@ internal sealed class OutboundTickBuffer
             sink.SendTowerStatus(connectionId, in status);
         }
 
+        for (int i = 0; i < batch.LightningWarnings.Count; i++)
+        {
+            OutboundLightningWarning warning = batch.LightningWarnings[i];
+            sink.SendLightningWarning(warning.ConnectionId, warning.X, warning.Y, warning.StrikeTick);
+        }
+
         for (int i = 0; i < batch.DurabilityAlerts.Count; i++)
         {
             OutboundDurabilityAlert alert = batch.DurabilityAlerts[i];

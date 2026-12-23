@@ -110,6 +110,10 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
     {
     }
 
+    public void SendLightningWarning(ulong connectionId, float x, float y, ulong strikeTick)
+    {
+    }
+
     public void SendStaminaStatus(ulong connectionId, bool exhausted, uint refusalCount)
     {
     }

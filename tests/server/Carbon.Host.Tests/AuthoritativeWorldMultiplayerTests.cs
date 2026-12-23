@@ -2238,6 +2238,11 @@ public sealed class AuthoritativeWorldMultiplayerTests
         public void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status) =>
             this.TowerStatuses.Add((connectionId, status));
 
+        public List<(ulong ConnectionId, float X, float Y, ulong StrikeTick)> LightningWarnings { get; } = [];
+
+        public void SendLightningWarning(ulong connectionId, float x, float y, ulong strikeTick) =>
+            this.LightningWarnings.Add((connectionId, x, y, strikeTick));
+
         public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) =>
             this.FishingStatuses.Add((connectionId, phase, tileX, tileY, itemId));
 

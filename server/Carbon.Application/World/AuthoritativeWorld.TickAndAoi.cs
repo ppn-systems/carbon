@@ -115,6 +115,8 @@ public sealed partial class AuthoritativeWorld
                 }
             }
 
+            this.StepWeatherLocked();
+
             bool isBloodMoonActive = _environment.ActiveNightEvent == NightEventKind.BloodMoon
                 && _environment.NightEventPhase == NightEventPhase.Active;
             _creatures.Spawner.TimeOfDayHours = _environment.ComputeTimeOfDayHours(_currentTick, this.TickRate);
@@ -125,6 +127,7 @@ public sealed partial class AuthoritativeWorld
                 : 1f;
             bool isNightNow = _creatures.Spawner.IsNight;
             _lifecycleEvents.RecordTimeTransitions(this.WorldId, isNightNow, isBloodMoonActive, this.LifecycleObserver is not null);
+            this.ExtinguishInRainLocked();
             _simulation.Tick(new FixedTickArgs(_currentTick, dt, _currentTick * dt));
             this.ProcessStatusPulsesLocked();
             this.ProcessSurvivalEventsLocked();
@@ -157,6 +160,7 @@ public sealed partial class AuthoritativeWorld
             this.ProcessBuildJobsLocked(dt);
             _doors.StepAutoDoorsLocked();
             this.ProcessMonsterStructureInteractionsLocked();
+            this.StepLightningLocked();
             this.ProcessDespawnedEntitiesLocked();
             this.StepFishingLocked();
             this.StepTowerLocked();

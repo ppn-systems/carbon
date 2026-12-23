@@ -45,4 +45,7 @@ public interface IPlayerStateSink
 
     /// <summary>Pushes the own tower run state to a climber (ADR-095).</summary>
     void SendTowerStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.TowerStatusSnapshot status);
+
+    /// <summary>Warns a player that lightning is about to strike a spot they can see (ADR-091).</summary>
+    void SendLightningWarning(ulong connectionId, float x, float y, ulong strikeTick);
 }

@@ -90,6 +90,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<PlayerDeath>(_death.OnPlayerDeath));
         tcpSubs.Add(tcp.On<FishingStatus>(_fishing.OnStatus));
         tcpSubs.Add(tcp.On<TowerStatus>(_tower.OnStatus));
+        tcpSubs.Add(tcp.On<LightningWarning>(this.OnLightningWarning));
         tcpSubs.Add(tcp.On<PlayerOxygenSync>(_water.OnPlayerOxygenSync));
         tcpSubs.Add(tcp.On<EnhancementAnnouncement>(this.OnEnhancementAnnouncement));
         tcpSubs.Add(tcp.On<SkillCastBroadcast>(this.OnSkillCastBroadcast));
@@ -125,6 +126,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     {
         _fishing.Reset();
         _tower.Reset();
+        _lightning.Reset();
         lock (_world.Gate)
         {
             _world.ClearEntities();
@@ -365,6 +367,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     internal void OnWorldZoneTransfer(WorldZoneTransfer transfer)
     {
         _fishing.Reset();
+        _lightning.Reset();
         int generation;
         lock (_world.Gate)
         {
