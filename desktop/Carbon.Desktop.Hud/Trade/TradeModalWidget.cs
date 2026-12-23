@@ -336,8 +336,9 @@ public static class TradeModalWidget
         for (int s = 0; s < PlayerInventoryLayout.BagLimit; s++)
         {
             RectangleF cell = layout.BagCell(s);
-            bool hover = IsBagSlotActive(trader, basket, in slots[s], s) && Hover(mouse, cell);
-            UiSurface.DrawSlot(spriteBatch, skin, in cell, slots[s].IsEmpty, hover, basket.ReservedAt(s) > 0 ? s_reserved : default);
+            bool active = IsBagSlotActive(trader, basket, in slots[s], s);
+            // A dimmed item hides the cell's fill, so it keeps the outline of an empty one.
+            UiSurface.DrawSlot(spriteBatch, skin, in cell, empty: !active, hover: active && Hover(mouse, cell), basket.ReservedAt(s) > 0 ? s_reserved : default);
         }
 
         DrawCardSkin(spriteBatch, skin, layout.CartCard, basket.BuyLines.Count, basket.IsBuyPending, isBuy: true, basket.BuyTotal, balance, mouse, pointerDown);
