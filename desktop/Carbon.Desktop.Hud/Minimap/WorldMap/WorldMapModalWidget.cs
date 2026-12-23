@@ -6,6 +6,8 @@ using System.Collections.ObjectModel;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Minimap.Pins;
+using Carbon.Desktop.Hud.Treasure;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -19,7 +21,6 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
-using Carbon.Desktop.Hud.Minimap.Pins;
 
 namespace Carbon.Desktop.Hud.Minimap.WorldMap;
 
@@ -307,6 +308,12 @@ internal sealed class WorldMapModalWidget : IDisposable
             MapPinGlyphs.DrawActorMarker(batch, kind, p, scale: 1.32f);
         }
 
+        if (world.LocalTreasure is { IsHunting: true } hunt)
+        {
+            RectangleF plot = layout.MapViewport with { Height = layout.MapViewport.Height - 26f };
+            TreasureCircle.Draw(batch, view.Project(hunt.CentreX + 0.5f, hunt.CentreY + 0.5f), hunt.RadiusTiles * view.PixelsPerTile, in plot);
+        }
+
         // Death marker & Player pins
         if (state.ShowPins)
         {
@@ -499,6 +506,17 @@ internal sealed class WorldMapModalWidget : IDisposable
             {
                 Vector2 glyph = layout.GetLegendGlyphCenter(row);
                 spriteBatch.DrawOutlinedString(font, GameText.Get(s_legendKeys[row]), new Vector2(glyph.X + 14f, glyph.Y - 7f), UiPalette.TextPrimary, outline, 1, 0.7f);
+            }
+        }
+
+        if (world.LocalTreasure is { IsHunting: true } hunt)
+        {
+            Vector2 top = view.Project(hunt.CentreX + 0.5f, hunt.CentreY + 0.5f - hunt.RadiusTiles) - new Vector2(0f, 18f);
+            if (IsInMapPlot(in layout, top, 4f))
+            {
+                string label = GameText.Get("treasure.map_label");
+                float half = font.MeasureString(label, Carbon.Graphics.Fonts.Layout.TextLayoutOptions.Default, 0.85f).Width / 2f;
+                spriteBatch.DrawOutlinedString(font, label, new Vector2(top.X - half, top.Y), TreasureCircle.Color, outline, 1, 0.85f);
             }
         }
 

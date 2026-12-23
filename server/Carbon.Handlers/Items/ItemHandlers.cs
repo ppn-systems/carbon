@@ -94,6 +94,15 @@ public sealed partial class ItemHandlers
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SelectHotbarSlot, (connId, req) =>
             _world.SubmitSelectHotbarSlotAsync(connId, req.SlotIndex));
 
+    /// <summary>Opcode <c>0x4070</c>. Digs for the treasure or gives the hunt up (ADR-088).</summary>
+    [PacketOpcode(ItemOpCode.TreasureDig)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5)]
+    [PacketTimeout(5_000)]
+    public ValueTask HandleTreasureDigAsync(IPacketContext<TreasureDig> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.TreasureDig, (connId, req) =>
+            _world.SubmitTreasureActionAsync(connId, req.Action));
+
     /// <summary>Opcode <c>0x40F8</c>. Casts the held rod at a water tile (ADR-083).</summary>
     [PacketOpcode(ItemOpCode.FishingCast)]
     [PacketPermission(PermissionLevel.USER)]
