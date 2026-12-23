@@ -16,7 +16,6 @@ using Carbon.Graphics.Batching.Camera;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Economy.Auction;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props;
@@ -178,7 +177,8 @@ internal sealed class WorldInteractionInput
                     RemoteEntityView entity = remotes[i];
                     if (entity.Kind == EntityKind.Npc)
                     {
-                        if (entity.ArchetypeId == AuctionSite.AuctioneerArchetypeId &&
+                        NpcCapabilities npcCaps = _session.GetNpcCapabilities(entity.ArchetypeId);
+                        if ((npcCaps & NpcCapabilities.Auction) != 0 &&
                             Vector2.DistanceSquared(aimWorld, entity.Position) <= (24f * 24f) &&
                             Vector2.DistanceSquared(_session.LocalPlayerInterpolatedPosition, entity.Position) <= (StationReach.NpcPx * StationReach.NpcPx))
                         {
@@ -186,7 +186,6 @@ internal sealed class WorldInteractionInput
                             break;
                         }
 
-                        NpcCapabilities npcCaps = _session.GetNpcCapabilities(entity.ArchetypeId);
                         if ((npcCaps & NpcCapabilities.LuckyWheel) != 0 &&
                             Vector2.DistanceSquared(aimWorld, entity.Position) <= (24f * 24f) &&
                             Vector2.DistanceSquared(_session.LocalPlayerInterpolatedPosition, entity.Position) <= (StationReach.NpcPx * StationReach.NpcPx))

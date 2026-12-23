@@ -79,7 +79,15 @@
       "name": "Auctioneer",
       "level": 20,
       "radius": 8.0,
-      "capabilities": []
+      "capabilities": ["Auction"]
+    },
+    {
+      "archetypeId": 212,
+      "code": "wandering_trader",
+      "name": "Wandering Trader",
+      "level": 12,
+      "radius": 8.0,
+      "capabilities": ["Trader"]
     }
   ]
 }

@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Crafting;
@@ -46,7 +47,7 @@ internal static class ForgeAnvilLayout
     internal static (float Ox, float Oy) ComputeOrigin(int viewportWidth, int viewportHeight) =>
         (MathF.Floor((viewportWidth - PanelW) * 0.5f), MathF.Floor((viewportHeight - PanelH) * 0.5f));
 
-    internal static RectangleF GetCloseButtonRect(float ox, float oy) => new(ox + PanelW - 34f, oy + 10f, 24f, 24f);
+    internal static RectangleF GetCloseButtonRect(float ox, float oy) => UiWindowFrame.CloseRect(new RectangleF(ox, oy, PanelW, PanelH));
 
     internal static RectangleF GetScrollUpRect(float ox, float oy) => new(ox + 232f, oy + 50f, 18f, 18f);
 

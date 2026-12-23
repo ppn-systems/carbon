@@ -28,4 +28,7 @@ public enum NpcCapabilities : byte
 
     /// <summary>Celestial Fortune Teller operating the Lucky Wheel prize spinner (ADR-082).</summary>
     LuckyWheel = 1 << 6,
+
+    /// <summary>Auctioneer of the auction house (ADR-086).</summary>
+    Auction = 1 << 7,
 }

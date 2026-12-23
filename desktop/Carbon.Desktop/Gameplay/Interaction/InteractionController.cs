@@ -8,7 +8,6 @@ using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Interaction;
-using Carbon.Economy.Auction;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Progression.Actors;
@@ -262,14 +261,10 @@ internal sealed class InteractionController(IWorldSession session)
             return (InteractionKind.None, 0f);
         }
 
-        if (e.ArchetypeId == AuctionSite.AuctioneerArchetypeId)
-        {
-            return (InteractionKind.Auction, TalkRadius);
-        }
-
         // A trading blacksmith trades on E (its forge stays on U); a forge artisan who does not trade opens the forge.
         NpcCapabilities caps = _session.GetNpcCapabilities(e.ArchetypeId);
-        return (caps & NpcCapabilities.LuckyWheel) != 0 ? (InteractionKind.LuckyWheel, TalkRadius)
+        return (caps & NpcCapabilities.Auction) != 0 ? (InteractionKind.Auction, TalkRadius)
+            : (caps & NpcCapabilities.LuckyWheel) != 0 ? (InteractionKind.LuckyWheel, TalkRadius)
             : (caps & NpcCapabilities.SkillMaster) != 0 ? (InteractionKind.SkillMaster, TalkRadius)
             : (caps & NpcCapabilities.Trader) != 0 ? (InteractionKind.Trade, TalkRadius)
             : (caps & NpcCapabilities.ForgeArtisan) != 0 ? (InteractionKind.Forge, ForgeRadius)

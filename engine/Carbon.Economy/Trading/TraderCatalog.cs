@@ -97,6 +97,7 @@ public sealed class TraderCatalog
 
         int slots = p.GetProperty("slots").GetInt32();
         int variance = p.GetProperty("priceVariancePercent").GetInt32();
+        int markup = p.TryGetProperty("priceMarkupPercent", out JsonElement pm) ? pm.GetInt32() : 0;
         int restockMinutes = p.GetProperty("restockMinutes").GetInt32();
         int jitterMinutes = p.TryGetProperty("restockJitterMinutes", out JsonElement j) ? j.GetInt32() : 0;
         int buyRatioPercent = p.TryGetProperty("buyRatioPercent", out JsonElement br)
@@ -124,10 +125,15 @@ public sealed class TraderCatalog
             throw Fail($"profile '{id}' priceVariancePercent must be 0..{maxVariance}.");
         }
 
-        int minBuyRatio = currency == CurrencyKind.Diamond ? 0 : 1;
-        if (buyRatioPercent < minBuyRatio || buyRatioPercent >= config.Vendor.BuyMarkupPercent)
+        if (buyRatioPercent < 0 || buyRatioPercent >= config.Vendor.BuyMarkupPercent)
         {
-            throw Fail($"profile '{id}' buyRatioPercent must be within {minBuyRatio}..{config.Vendor.BuyMarkupPercent - 1}.");
+            throw Fail($"profile '{id}' buyRatioPercent must be within 0..{config.Vendor.BuyMarkupPercent - 1}.");
+        }
+
+        // A markup only raises prices, so it can never open a buy-sell loop.
+        if (markup is < 0 or > 1000)
+        {
+            throw Fail($"profile '{id}' priceMarkupPercent must be 0..1000.");
         }
 
         if (restockMinutes is < 1 or > 7 * 24 * 60 || jitterMinutes < 0 || jitterMinutes >= restockMinutes)
@@ -203,6 +209,7 @@ public sealed class TraderCatalog
             Id = id,
             Slots = slots,
             PriceVariancePercent = variance,
+            PriceMarkupPercent = markup,
             RestockSeconds = restockMinutes * 60,
             RestockJitterSeconds = jitterMinutes * 60,
             Entries = entries.AsReadOnly(),

@@ -5,7 +5,7 @@ trading see [trade.md](trade.md).
 
 ## Where
 
-The auctioneer (`npcs.json` archetype `211`) stands on Skyhaven's plaza (`AuctionSite`). Press **F** next to them, or
+The auctioneer (`npcs.json` archetype `211`, capability `Auction`) stands on Skyhaven's plaza (`AuctionSite`). Press **F** next to them, or
 click them. Searching, listing, buying, cancelling and claiming all need the character to stand next to them; walking
 away closes the window.
 

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Runtime;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -68,6 +69,11 @@ public sealed class AllocationProbeTests
         result.RepeatBytes.Should().BeNull("a one-shot window has no repeat");
         (before.Length + inside.Length).Should().Be(384);
     }
+
+    [Fact]
+    public void TestHost_RunsWithoutBackgroundGc_SoTheThreadCounterIsExact() =>
+        GCSettings.LatencyMode.Should().Be(GCLatencyMode.Batch,
+            "a background GC charges a thread bytes it never allocated; see ConcurrentGarbageCollection in tests/Directory.Build.props");
 
     [Fact]
     public void ToString_CarriesTheEvidence()

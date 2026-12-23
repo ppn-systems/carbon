@@ -27,6 +27,7 @@ internal static class MapPinGlyphs
     private static readonly ColorRgba s_otherPlayerColor = new(56, 189, 248, 255);
     private static readonly ColorRgba s_monsterColor = new(239, 68, 68, 255);
     private static readonly ColorRgba s_npcColor = new(250, 204, 21, 255);
+    private static readonly ColorRgba s_wandererColor = new(232, 121, 249, 255);
     private static readonly ColorRgba s_traderColor = new(252, 211, 77, 255);
     private static readonly ColorRgba s_smithColor = new(148, 163, 184, 255);
     private static readonly ColorRgba s_temperateVillage = new(234, 179, 8, 255);
@@ -225,6 +226,11 @@ internal static class MapPinGlyphs
                 break;
             case MinimapIconKind.Trader:
                 DrawTraderMarker(batch, position, 2.6f * scale);
+                break;
+            case MinimapIconKind.WanderingTrader:
+                batch.FillCircle(position, 4.4f * scale, s_outline, 12);
+                batch.FillCircle(position, 3.4f * scale, s_wandererColor, 12);
+                DrawTraderMarker(batch, position, 1.8f * scale);
                 break;
             case MinimapIconKind.Blacksmith:
                 DrawSmithMarker(batch, position, 2.8f * scale);

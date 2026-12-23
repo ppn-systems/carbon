@@ -63,7 +63,7 @@ public static class TraderStockRoller
                     used[i] = true;
                     total -= entry.Weight;
                     int quantity = random.NextInt(entry.MinQuantity, entry.MaxQuantity + 1);
-                    int offset = random.NextInt(-profile.PriceVariancePercent, profile.PriceVariancePercent + 1);
+                    int offset = profile.PriceMarkupPercent + random.NextInt(-profile.PriceVariancePercent, profile.PriceVariancePercent + 1);
                     destination[count++] = new TraderStockSlot(entry.ItemId, quantity, offset, entry.DiamondPrice);
                     break;
                 }

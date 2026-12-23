@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
+using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Hud;
@@ -18,6 +19,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Gameplay.Auction;
 
@@ -323,13 +325,14 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
     {
         Vector2 me = _session.LocalPlayerInterpolatedPosition;
         IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
+        float reach = StationReach.NpcPx + CloseSlackPx;
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView entity = remotes[i];
-            if (entity.Kind == Contracts.Entities.EntityKind.Npc && entity.ArchetypeId == AuctionSite.AuctioneerArchetypeId)
+            if (entity.Kind == EntityKind.Npc && (_session.GetNpcCapabilities(entity.ArchetypeId) & NpcCapabilities.Auction) != 0 &&
+                Vector2.DistanceSquared(me, entity.Position) <= reach * reach)
             {
-                float reach = StationReach.NpcPx + CloseSlackPx;
-                return Vector2.DistanceSquared(me, entity.Position) <= reach * reach;
+                return true;
             }
         }
 

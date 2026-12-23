@@ -74,10 +74,10 @@ public sealed class SkillAndNpcCatalogTests
     }
 
     [Fact]
-    public void NpcCatalog_Embedded_LoadsAll10ShippedNpcsAndSupportsModCustomNpcs()
+    public void NpcCatalog_Embedded_LoadsAllShippedNpcsAndSupportsModCustomNpcs()
     {
         NpcCatalog embedded = NpcCatalog.Embedded;
-        embedded.All.Length.Should().Be(10);
+        embedded.All.Length.Should().Be(11);
 
         NpcArchetypeSpec blacksmith = WorldActorCatalog.GetNpcSpec(WorldActorCatalog.MasterBlacksmith);
         blacksmith.Capabilities.HasFlag(NpcCapabilities.ForgeArtisan).Should().BeTrue();
@@ -85,6 +85,9 @@ public sealed class SkillAndNpcCatalogTests
 
         NpcArchetypeSpec fortuneTeller = WorldActorCatalog.GetNpcSpec(WorldActorCatalog.FortuneTeller);
         fortuneTeller.Capabilities.HasFlag(NpcCapabilities.LuckyWheel).Should().BeTrue();
+
+        NpcArchetypeSpec auctioneer = WorldActorCatalog.GetNpcSpec(WorldActorCatalog.Auctioneer);
+        auctioneer.Capabilities.HasFlag(NpcCapabilities.Auction).Should().BeTrue();
 
         NpcCatalog modded = NpcCatalog.LoadFromJson("""
             {

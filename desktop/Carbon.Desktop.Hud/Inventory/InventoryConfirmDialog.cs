@@ -102,7 +102,7 @@ internal sealed class InventoryConfirmDialog
     private static void DrawButton(GeometryBatch batch, RectangleF rect, UiButtonKind kind, Vector2? mouse, bool pointerDown) =>
         UiButton.Draw(batch, in rect, kind, UiButton.Resolve(in rect, mouse, pointerDown));
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView world, in PlayerModalLayout layout)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView world, in PlayerModalLayout layout, Vector2? mouse = null, bool pointerDown = false)
     {
         float s = layout.Scale;
         RectangleF box = GetDialogRect(in layout);
@@ -134,12 +134,12 @@ internal sealed class InventoryConfirmDialog
 
         if (this.State.Kind == InventoryDialogKind.Split)
         {
-            DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Minus), "-", UiPalette.TextPrimary, UiMetrics.TitleScale);
-            DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Plus), "+", UiPalette.TextPrimary, UiMetrics.TitleScale);
+            DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Minus), "-", UiMetrics.TitleScale, mouse, pointerDown);
+            DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Plus), "+", UiMetrics.TitleScale, mouse, pointerDown);
         }
 
-        DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Confirm), confirm, UiPalette.TextPrimary, UiMetrics.BodyScale);
-        DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Cancel), GameText.Get("inventory.cancel"), UiPalette.TextPrimary, UiMetrics.BodyScale);
+        DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Confirm), confirm, UiMetrics.BodyScale, mouse, pointerDown);
+        DrawCentered(spriteBatch, font, GetButtonRect(in layout, InventoryDialogButton.Cancel), GameText.Get("inventory.cancel"), UiMetrics.BodyScale, mouse, pointerDown);
     }
 
     /// <summary>
@@ -183,8 +183,8 @@ internal sealed class InventoryConfirmDialog
         return _dialogText;
     }
 
-    private static void DrawCentered(SpriteBatch spriteBatch, BitmapFont font, RectangleF rect, string text, ColorRgba color, float scale) =>
-        NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, text, in rect, rect.Width - 8f, color, UiPalette.TextOutline, scale);
+    private static void DrawCentered(SpriteBatch spriteBatch, BitmapFont font, RectangleF rect, string text, float scale, Vector2? mouse, bool pointerDown) =>
+        UiButton.DrawLabel(spriteBatch, font, text, in rect, UiButton.Resolve(in rect, mouse, pointerDown), scale);
 
     private static RectangleF GetDialogRect(in PlayerModalLayout layout)
     {

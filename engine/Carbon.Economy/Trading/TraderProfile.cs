@@ -21,6 +21,9 @@ public sealed class TraderProfile
     /// <summary>Gets the ± percent a stocked item's price may differ from its list price.</summary>
     public required int PriceVariancePercent { get; init; }
 
+    /// <summary>Gets the percent added to the list price before the variance (0 for village traders; ADR-089 D4).</summary>
+    public int PriceMarkupPercent { get; init; }
+
     /// <summary>Gets the restock period in seconds.</summary>
     public required int RestockSeconds { get; init; }
 

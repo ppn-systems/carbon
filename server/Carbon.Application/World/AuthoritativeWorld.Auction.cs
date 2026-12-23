@@ -8,9 +8,9 @@ using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Actors;
 using Carbon.Contracts.Entities;
-using Carbon.Economy.Auction;
 using Carbon.Economy.Config;
 using Carbon.Maps.Building;
+using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
 
 namespace Carbon.Application.World;
@@ -36,7 +36,7 @@ public sealed partial class AuthoritativeWorld : IAuctionWorld
     {
         foreach (KeyValuePair<ulong, NpcActorProfile> actor in _actorsByNetworkId)
         {
-            if (actor.Value.Kind == EntityKind.Npc && actor.Value.ArchetypeId == AuctionSite.AuctioneerArchetypeId &&
+            if (actor.Value.Kind == EntityKind.Npc && (_npcs.GetSpec(actor.Value.ArchetypeId).Capabilities & NpcCapabilities.Auction) != 0 &&
                 _simulation.TryGetEntityByNetworkId(actor.Key, out Entity npc) && _simulation.Entities.HasTransform(npc) &&
                 Vector2.DistanceSquared(position, _simulation.Entities.GetTransform(npc).Position) <= StationReach.NpcPx * StationReach.NpcPx)
             {

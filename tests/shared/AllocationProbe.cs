@@ -19,6 +19,10 @@ namespace Carbon.Testing;
 /// property calls <c>RuntimeHelpers.CreateSpan</c> and allocates a field stub in Debug, while the JIT folds it away in
 /// Release. A Debug build's result says so in its <see cref="AllocationResult.ToString"/>; run guards with <c>-c Release</c>.
 /// </para>
+/// <para>
+/// The counter is only exact without background GC: see <c>ConcurrentGarbageCollection</c> in
+/// <c>tests/Directory.Build.props</c>.
+/// </para>
 /// </summary>
 internal static class AllocationProbe
 {

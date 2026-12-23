@@ -240,6 +240,18 @@ public static class UiPalette
     /// <summary>Held danger button.</summary>
     public static readonly ColorRgba DangerPressedFill = new(96, 26, 32, 255);
 
+    /// <summary>Empty track behind a gauge or scrollbar in a window.</summary>
+    public static readonly ColorRgba GaugeTrack = new(255, 255, 255, 24);
+
+    /// <summary>Stock left in a trader's row.</summary>
+    public static readonly ColorRgba GaugeFill = new(74, 160, 112, 235);
+
+    /// <summary>Something staged in a basket or an offer.</summary>
+    public static readonly ColorRgba ReservedMark = new(96, 190, 250, 255);
+
+    /// <summary>Veil over a bag cell that cannot be used here.</summary>
+    public static readonly ColorRgba CellVeil = new(6, 8, 14, 150);
+
     /// <summary>Gets the nameplate/frame tint and localization badge key for a monster rank (ADR-048).</summary>
     public static (ColorRgba Accent, string TitleKey) ResolveMonsterRankAppearance(MonsterRank rank) => rank switch
     {
