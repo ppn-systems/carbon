@@ -1,0 +1,59 @@
+# Fishing
+
+Cast a rod at water, wait for the bite, reel in. Decided by [ADR-083](adr/ADR-083-fishing.md). Numbers live in `resources/config/fishing.json`, which the server never sends to clients.
+
+## Flow
+
+1. Hold a rod and use the primary action on a water tile. The tile must be within `castRangeTiles` and in line of sight.
+2. The server rolls the wait for the rod and pushes `FishingStatus` (`Waiting`). The client shows the line and the float.
+3. When a fish bites, the server pushes `Bite`: the float goes under, a mark appears and a splash plays.
+4. The same action reels in. Within `reelWindowSeconds` of the bite, counted in server ticks, the fish is caught. Earlier or later loses the turn.
+
+Moving, changing the hotbar slot or the held item, taking a hit, dying, opening a trade or leaving the world cancels the cast. A second cast while one runs is refused. Cast state is not saved.
+
+A catch goes to the bag. With a full bag it drops at the fisher's feet, claimed by them like monster loot. Each catch wears the rod by one; rods are repaired like other tools.
+
+## Server authority
+
+- Waits and species are rolled on the tick with the secret gameplay key (domain `Fishing`, [ADR-026](adr/ADR-026-server-secret-gameplay-entropy.md)).
+- No packet names the species or the wait before the catch.
+- Line of sight uses the combat rule up to the water's edge. Past the edge only buildings and solid land block, so a cast crosses deep water.
+
+## Rods
+
+| Rod | Wait (s) | Craft |
+| :--- | :--- | :--- |
+| Wood | 6–12 | hand: 3 wood logs, 1 rope |
+| Iron | 5–10 | forge: 2 iron ingots, 2 wood planks, 2 rope |
+| Crystal | 4–8 | forge: 3 mana crystals, 2 steel ingots, 2 silk thread |
+
+A better rod also lands every fish a worse rod lands.
+
+## Fish
+
+The water depth tier is that of the tile under the float; the biome is the one under the fisher. Sale is what a trader paying 35% gives.
+
+| Fish | Water tiers | Hours | Rod | Base price | Sale | Recipes |
+| :--- | :--- | :--- | :--- | ---: | ---: | :--- |
+| Minnow | all | all day | wood | 2 | 0 | grilled fish, fish stew |
+| River perch | shore to medium | 06–18 | wood | 3 | 1 | grilled fish, fish stew |
+| Mud carp | shallow to deep | 18–06 | wood | 2 | 0 | grilled fish, fish stew |
+| Silver herring | medium to abyss | all day | wood | 3 | 1 | grilled fish, fish stew |
+| Moon eel | shallow to deep | 19–05 | iron | 6 | 2 | grilled fish, fish stew |
+| Sun bass (warm biomes) | shore to medium | 09–17 | iron | 6 | 2 | two grilled fish |
+| Deep grouper | deep, abyss | all day | crystal | 9 | 3 | fish stew (two) |
+| Abyss angler | abyss | 20–04 | crystal | 15 | 5 | grilled fish, fish stew |
+
+Raw fish are food that can poison and spoils into rotten food. Grilled fish and fish stew are cooked dishes (recipes 193–200).
+
+## Gold
+
+Selling fish must stay at or below half of monster hunting gold (ADR-083 D6). Items have no level lock ([ADR-080](adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md)), so every rod is checked against every band of [`balance/gold-bands.csv`](balance/gold-bands.csv), in its richest water, hour and biome, reeling the moment a fish bites. The strictest limit is half of the first band, about 142 gold per hour.
+
+| Rod | Best gold per hour from raw fish |
+| :--- | ---: |
+| Wood | 55 |
+| Iron | 86 |
+| Crystal | 121 |
+
+`FishingTableTests` fails a config change that breaks the limit. Dishes are not part of this limit.

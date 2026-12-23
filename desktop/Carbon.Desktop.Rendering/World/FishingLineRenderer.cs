@@ -34,7 +34,7 @@ internal static class FishingLineRenderer
         Vector2 water = new((line.TileX + 0.5f) * tileSize, (line.TileY + 0.5f) * tileSize);
         Vector2 toward = water - playerPos;
         toward = toward.LengthSquared() > 1e-4f ? Vector2.Normalize(toward) : Vector2.UnitX;
-        Vector2 tip = playerPos + new Vector2(toward.X * 18f, (toward.Y * 6f) - 30f);
+        Vector2 tip = playerPos + new Vector2(toward.X * 14f, (toward.Y * 6f) - 16f);
         float bob = bite ? 3f + (MathF.Sin(time * 26f) * 1.5f) : MathF.Sin(time * 2.4f) * 1.2f;
         Vector2 buoy = water + new Vector2(0f, bob);
 
