@@ -5,12 +5,17 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
+using Carbon.Abstractions.Configuration;
+using Carbon.Contracts.Config.C2S;
+using Carbon.Contracts.Config.S2C;
+using Carbon.Infrastructure.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
@@ -276,6 +281,20 @@ public sealed class FishingWorldTests
             angler!.Fishing.Phase.Should().Be(FishingPhase.Waiting, "every cast is still waiting");
         }
         window.BytesPerIteration.Should().BeLessThanOrEqualTo(ServerTickAllocationTests.MaxBytesPerTick, $"idle fishers must not allocate per tick ({window})");
+    }
+
+    [Fact]
+    public async Task ConfigSync_NeverAdvertisesOrServesTheFishingTable()
+    {
+        GameConfigStore store = GameConfigStore.Load(s_configDir, Program.ServerOnlyDocuments);
+
+        using ConfigManifest manifest = store.CreateManifest();
+        manifest.Names.Should().Contain("food").And.NotContain("fishing", "bite weights and timings never reach a client (ADR-083 D3)");
+
+        using ConfigRequest request = new() { ManifestVersion = manifest.ManifestVersion, Names = ["fishing"] };
+        ConfigRequestStatus status = await store.HandleRequestAsync(request, (_, _) => ValueTask.CompletedTask, CancellationToken.None).ConfigureAwait(true);
+
+        status.Should().Be(ConfigRequestStatus.UnknownName);
     }
 
     private sealed class Fixture
