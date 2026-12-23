@@ -29,7 +29,7 @@ In a thunderstorm each player outdoors has on average one strike near them every
 1. A ring shows on the ground for 1.5 seconds. Only players who can see the spot are told.
 2. The strike takes 15 % of maximum health from every player and monster in the ring (radius 1.5 tiles) and outdoors.
 
-Lightning leaves a player at 1 HP at least, never damages a structure, never strikes a village, and a monster it kills gives no reward.
+Lightning leaves a player at 1 HP at least, never damages a structure, never hurts a player in a [duel](duels.md), never strikes a village, and a monster it kills gives no reward.
 
 ## Network
 

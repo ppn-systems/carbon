@@ -11,6 +11,7 @@ using Carbon.Abstractions.World.Admin;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps;
 using Carbon.Economy;
@@ -201,6 +202,22 @@ public sealed class WeatherWorldTests
         f.Hero.IsDead.Should().BeFalse();
         f.World.Chunks.Buildings.TryGetStructure(f.HeroTileX + 1, f.HeroTileY, out StructureTile after).Should().BeTrue();
         after.Should().Be(before);
+    }
+
+    [Fact]
+    public void Strike_LeavesAFighterInADuelAlone()
+    {
+        Fixture f = new(start: WeatherKind.Thunder, meanStrikeSeconds: 1);
+        _ = f.StepToWarning();
+        f.EnterFar(92UL, new Vector2(2f * 32f, 0f));
+        f.World.DuelRules.ApplyLocked(Conn, DuelAction.Invite, f.NetworkId(92UL)).Should().Be(DuelResult.None);
+        f.World.DuelRules.ApplyLocked(92UL, DuelAction.Accept, f.NetworkId(Conn)).Should().Be(DuelResult.None);
+        f.Hero.Duel.Should().NotBeNull();
+        float full = f.Health;
+
+        f.Step(45);
+
+        f.Health.Should().Be(full);
     }
 
     [Fact]
@@ -472,6 +489,12 @@ public sealed class WeatherWorldTests
             }
 
             throw new InvalidOperationException("no village found");
+        }
+
+        public ulong NetworkId(ulong connection)
+        {
+            this.World.Players.TryGetByConnection(connection, out PlayerState? state).Should().BeTrue();
+            return state!.Session.PlayerNetworkId;
         }
 
         public void EnterFar(ulong connection, Vector2 offset) => this.Enter(connection, this.HeroPosition + offset);

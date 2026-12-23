@@ -255,7 +255,8 @@ public sealed partial class AuthoritativeWorld
 
     private void StrikePlayerLocked(PlayerState state, Vector2 at, HealthComponent hp, float damage)
     {
-        if (state.IsDead || state.IsGodMode || state.IsCreative || hp.Current <= 1f || damage <= 0f)
+        // ADR-084: nothing but the opponent affects a fighter, the sky included.
+        if (state.Duel is not null || state.IsDead || state.IsGodMode || state.IsCreative || hp.Current <= 1f || damage <= 0f)
         {
             return;
         }
