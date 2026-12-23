@@ -357,6 +357,57 @@ public sealed class SqliteSchemaMigrator : ISchemaMigrator
             """,
             ct).ConfigureAwait(false);
 
+        await ApplyDdlMigrationAsync(
+            conn,
+            tx,
+            "0035_auction_house",
+            """
+            CREATE TABLE IF NOT EXISTS auction_listings (
+                listing_id        INTEGER NOT NULL PRIMARY KEY,
+                created_op        TEXT NOT NULL,
+                closed_op         TEXT,
+                state             INTEGER NOT NULL,
+                seller_id         TEXT NOT NULL,
+                seller_account    TEXT NOT NULL,
+                seller_name       TEXT NOT NULL,
+                category          INTEGER NOT NULL,
+                tier              INTEGER NOT NULL,
+                price             INTEGER NOT NULL,
+                expires_at_ms     INTEGER NOT NULL,
+                item_id           INTEGER NOT NULL,
+                quantity          INTEGER NOT NULL,
+                instance_id       INTEGER NOT NULL,
+                durability        REAL NOT NULL,
+                upgrade_level     INTEGER NOT NULL,
+                freshness_seconds REAL NOT NULL,
+                enchant_lines     INTEGER NOT NULL,
+                enchant_count     INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_auction_listings_expiry ON auction_listings (state, expires_at_ms, listing_id);
+            CREATE INDEX IF NOT EXISTS ix_auction_listings_price ON auction_listings (state, price, listing_id);
+            CREATE INDEX IF NOT EXISTS ix_auction_listings_seller ON auction_listings (seller_id, state);
+            CREATE INDEX IF NOT EXISTS ix_auction_listings_created ON auction_listings (created_op);
+            CREATE INDEX IF NOT EXISTS ix_auction_listings_closed ON auction_listings (closed_op);
+            CREATE TABLE IF NOT EXISTS auction_claims (
+                listing_id        INTEGER NOT NULL PRIMARY KEY,
+                character_id      TEXT NOT NULL,
+                gold              INTEGER NOT NULL,
+                created_at_ms     INTEGER NOT NULL,
+                claimed_op        TEXT,
+                item_id           INTEGER NOT NULL,
+                quantity          INTEGER NOT NULL,
+                instance_id       INTEGER NOT NULL,
+                durability        REAL NOT NULL,
+                upgrade_level     INTEGER NOT NULL,
+                freshness_seconds REAL NOT NULL,
+                enchant_lines     INTEGER NOT NULL,
+                enchant_count     INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_auction_claims_owner ON auction_claims (character_id, claimed_op, created_at_ms);
+            CREATE INDEX IF NOT EXISTS ix_auction_claims_op ON auction_claims (claimed_op);
+            """,
+            ct).ConfigureAwait(false);
+
         // ADR-088: One running treasure hunt per character.
         await ApplyDdlMigrationAsync(
             conn,

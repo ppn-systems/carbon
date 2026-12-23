@@ -505,6 +505,14 @@
       "file": "npcs/fortune_teller.cvg.json"
     },
     {
+      "archetypeId": 211,
+      "id": "auctioneer",
+      "title": "Auctioneer",
+      "subtitle": "AUCTION HOUSE",
+      "accentColor": "#A78BFA",
+      "file": "npcs/auctioneer.cvg.json"
+    },
+    {
       "archetypeId": 212,
       "id": "wandering_trader",
       "title": "Wandering Trader",

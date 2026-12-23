@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
+using Carbon.Application.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Social;
 using Carbon.Economy.Config;
@@ -222,20 +223,8 @@ internal sealed partial class GuildVaultCommands
             LogFailure(_state.Logger, commit.GuildId, ex);
         }
 
-        TimeSpan delay = TimeSpan.FromMilliseconds(100);
-        while (true)
-        {
-            try
-            {
-                return await _store.IsCommittedAsync(commit.OperationId).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                LogFailure(_state.Logger, commit.GuildId, ex);
-                await Task.Delay(delay, _time).ConfigureAwait(false);
-                delay = TimeSpan.FromTicks(Math.Min(delay.Ticks * 2, TimeSpan.TicksPerSecond * 5));
-            }
-        }
+        return await LostAnswerCommit.ResolveAsync(
+            () => _store.IsCommittedAsync(commit.OperationId), ex => LogFailure(_state.Logger, commit.GuildId, ex), _time).ConfigureAwait(false);
     }
 
     private async Task PublishAsync(

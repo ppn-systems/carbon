@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
@@ -38,6 +39,7 @@ public sealed class PersistenceStores : IDisposable
         ITreasureHuntStore treasure,
         IGuildVaultStore guildVault,
         ITowerStore tower,
+        IAuctionStore auction,
         IGuildWarStore guildWar)
     {
         _cache = cache;
@@ -58,6 +60,7 @@ public sealed class PersistenceStores : IDisposable
         this.TreasureHunts = treasure;
         this.GuildVault = guildVault;
         this.Tower = tower;
+        this.Auction = auction;
         this.GuildWar = guildWar;
     }
 
@@ -104,6 +107,9 @@ public sealed class PersistenceStores : IDisposable
 
     /// <summary>Gets the challenge tower progress store (ADR-095).</summary>
     public ITowerStore Tower { get; }
+
+    /// <summary>Gets the auction house store (ADR-086).</summary>
+    public IAuctionStore Auction { get; }
 
     /// <summary>Gets the guild war result store (ADR-097).</summary>
     public IGuildWarStore GuildWar { get; }

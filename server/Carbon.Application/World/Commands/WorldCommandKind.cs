@@ -157,6 +157,21 @@ internal enum WorldCommandKind : byte
     /// <summary>Dig for the treasure or give the hunt up; Arg0 is the <c>TreasureAction</c> (ADR-088).</summary>
     TreasureDig = 77,
 
+    /// <summary>Identify an auction house reader (ADR-086); auction commands run on the auction's own queue.</summary>
+    AuctionOpen = 80,
+
+    /// <summary>Put a bag stack up for sale.</summary>
+    AuctionCreate = 81,
+
+    /// <summary>Buy a listing.</summary>
+    AuctionBuy = 82,
+
+    /// <summary>Cancel an own listing.</summary>
+    AuctionCancel = 83,
+
+    /// <summary>Collect a claim.</summary>
+    AuctionClaim = 84,
+
     /// <summary>A guild war request (ADR-097); runs on the war's own queue.</summary>
     GuildWarCommand = 85,
 }

@@ -71,6 +71,9 @@ public sealed class ServerTextNeutralityTests
         "GuildWarStatus.OpponentName",
         "GuildWarStatus.OpponentTag",
 
+        // Auction sellers (ADR-086 D8): character names players chose.
+        "AuctionPage.SellerNames",
+
         // Slash commands (ADR-065): non-prose command tree syntax descriptors and numeric/identifier arguments
         // formatted from CommandFeedbackCode on the client.
         "CommandTreeSync.Entries",

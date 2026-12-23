@@ -7,7 +7,6 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social;
 using Carbon.Items.Containers;
@@ -20,7 +19,7 @@ namespace Carbon.Infrastructure.Persistence;
 /// <c>guild_vault_log</c>, migration <c>0034_guild_vault</c>). One commit writes the character row, the slots, the level and
 /// the log line in one transaction.
 /// </summary>
-public abstract class SqlGuildVaultStore : IGuildVaultStore
+public abstract class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
 {
     private const string GuildLoadSql = "SELECT vault_level, donated_gold FROM guilds WHERE guild_id = @guild;";
 
@@ -72,7 +71,7 @@ public abstract class SqlGuildVaultStore : IGuildVaultStore
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         byte level = 1;
         long donated = 0L;
-        DbCommand guild = this.Command(conn, null, GuildLoadSql, ("@guild", this.IdValue(guildId)));
+        DbCommand guild = Command(conn, null, GuildLoadSql, ("@guild", this.IdValue(guildId)));
         await using (ConfiguredAsyncDisposable guildScope = guild.ConfigureAwait(false))
         {
             DbDataReader reader = await guild.ExecuteReaderAsync(ct).ConfigureAwait(false);
@@ -85,7 +84,7 @@ public abstract class SqlGuildVaultStore : IGuildVaultStore
         }
 
         List<GuildVaultSlotRecord> slots = [];
-        DbCommand cmd = this.Command(conn, null, SlotsLoadSql, ("@guild", this.IdValue(guildId)));
+        DbCommand cmd = Command(conn, null, SlotsLoadSql, ("@guild", this.IdValue(guildId)));
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         DbDataReader slotReader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable slotScope = slotReader.ConfigureAwait(false);
@@ -110,7 +109,7 @@ public abstract class SqlGuildVaultStore : IGuildVaultStore
     {
         DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = this.Command(conn, null, LogLoadSql, ("@guild", this.IdValue(guildId)), ("@limit", limit));
+        DbCommand cmd = Command(conn, null, LogLoadSql, ("@guild", this.IdValue(guildId)), ("@limit", limit));
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
@@ -162,10 +161,10 @@ public abstract class SqlGuildVaultStore : IGuildVaultStore
         for (int i = 0; i < commit.Slots.Count; i++)
         {
             (byte slot, ItemSlot item) = commit.Slots[i];
-            _ = await this.ExecuteAsync(conn, tx, SlotDeleteSql, ct, ("@guild", guild), ("@slot", (int)slot)).ConfigureAwait(false);
+            _ = await ExecuteAsync(conn, tx, SlotDeleteSql, ct, ("@guild", guild), ("@slot", (int)slot)).ConfigureAwait(false);
             if (!item.IsEmpty)
             {
-                _ = await this.ExecuteAsync(
+                _ = await ExecuteAsync(
                     conn,
                     tx,
                     SlotInsertSql,
@@ -183,7 +182,7 @@ public abstract class SqlGuildVaultStore : IGuildVaultStore
             }
         }
 
-        int updated = await this.ExecuteAsync(conn, tx, GuildUpdateSql, ct, ("@level", (int)commit.Level), ("@donated", commit.Donated), ("@guild", guild))
+        int updated = await ExecuteAsync(conn, tx, GuildUpdateSql, ct, ("@level", (int)commit.Level), ("@donated", commit.Donated), ("@guild", guild))
             .ConfigureAwait(false);
         if (updated != 1)
         {
@@ -191,14 +190,14 @@ public abstract class SqlGuildVaultStore : IGuildVaultStore
         }
 
         long seq;
-        DbCommand next = this.Command(conn, tx, NextSeqSql, ("@guild", guild));
+        DbCommand next = Command(conn, tx, NextSeqSql, ("@guild", guild));
         await using (ConfiguredAsyncDisposable nextScope = next.ConfigureAwait(false))
         {
             seq = Convert.ToInt64(await next.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture);
         }
 
         GuildVaultLogEntry entry = commit.Entry;
-        _ = await this.ExecuteAsync(
+        _ = await ExecuteAsync(
             conn,
             tx,
             LogInsertSql,
@@ -212,7 +211,7 @@ public abstract class SqlGuildVaultStore : IGuildVaultStore
             ("@item", (int)entry.ItemId),
             ("@amount", entry.Amount),
             ("@at", entry.AtUnixMs)).ConfigureAwait(false);
-        _ = await this.ExecuteAsync(
+        _ = await ExecuteAsync(
             conn,
             tx,
             LogTrimSql,
@@ -222,59 +221,5 @@ public abstract class SqlGuildVaultStore : IGuildVaultStore
             ("@kind", (int)GuildVaultLogKind.Withdraw),
             ("@day", commit.DayStartUnixMs)).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
-    }
-
-    /// <summary>Opens a connection.</summary>
-    /// <param name="ct">Cancellation token.</param>
-    /// <returns>An open connection the caller disposes.</returns>
-    protected abstract Task<DbConnection> OpenAsync(CancellationToken ct);
-
-    /// <summary>Converts an id to the value the provider stores.</summary>
-    /// <param name="id">The id.</param>
-    /// <returns>The parameter value.</returns>
-    protected abstract object IdValue(Guid id);
-
-    /// <summary>Updates the character row inside <paramref name="tx"/>.</summary>
-    /// <param name="conn">Open connection.</param>
-    /// <param name="tx">The commit's transaction.</param>
-    /// <param name="character">The record.</param>
-    /// <param name="ct">Cancellation token.</param>
-    /// <returns>A task that completes when the row is written.</returns>
-    protected abstract Task WriteCharacterAsync(DbConnection conn, DbTransaction tx, CharacterRecord character, CancellationToken ct);
-
-    private static long Number(DbDataReader reader, int ordinal) => Convert.ToInt64(reader.GetValue(ordinal), CultureInfo.InvariantCulture);
-
-    private DbCommand Command(DbConnection conn, DbTransaction? tx, string sql, params (string Name, object Value)[] parameters)
-    {
-        DbCommand cmd = conn.CreateCommand();
-#pragma warning disable CA2100 // SQL is a compile-time constant; values are parameters.
-        cmd.CommandText = sql;
-#pragma warning restore CA2100
-        cmd.Transaction = tx;
-        for (int i = 0; i < parameters.Length; i++)
-        {
-            DbParameter p = cmd.CreateParameter();
-            p.ParameterName = parameters[i].Name;
-            p.Value = parameters[i].Value;
-            _ = cmd.Parameters.Add(p);
-        }
-
-        return cmd;
-    }
-
-    private async Task<int> ExecuteAsync(DbConnection conn, DbTransaction tx, string sql, CancellationToken ct, params (string Name, object Value)[] parameters)
-    {
-        DbCommand cmd = this.Command(conn, tx, sql, parameters);
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-    }
-
-    private async Task<long> ScalarAsync(string sql, CancellationToken ct, params (string Name, object Value)[] parameters)
-    {
-        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = this.Command(conn, null, sql, parameters);
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        return Convert.ToInt64(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture);
     }
 }

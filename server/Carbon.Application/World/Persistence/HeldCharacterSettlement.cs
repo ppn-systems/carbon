@@ -1,0 +1,168 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Abstractions.Persistence;
+using Carbon.Application.World.Loot;
+using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication;
+using Carbon.Application.World.Replication.Messages;
+using Carbon.Economy.Currency;
+using Carbon.Economy.Vault;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Serialization;
+using Carbon.Simulation.World;
+
+namespace Carbon.Application.World.Persistence;
+
+/// <summary>
+/// The held-character steps shared by the guild vault and the auction house (ADR-085 D5, ADR-086 D7). What leaves a player
+/// is applied on the tick before the commit; what they receive is in the committed record only, and reaches the live bag and
+/// wallet here once the outcome is known. Called only under the world lock.
+/// </summary>
+internal sealed class HeldCharacterSettlement
+{
+    private readonly PlayerRegistry _players;
+    private readonly WorldSimulation _simulation;
+    private readonly CharacterPersistenceService _persistence;
+    private readonly CharacterWriteLedger _writes;
+    private readonly OutboundTickBuffer _outbound;
+    private readonly GroundLootService _groundLoot;
+    private readonly Func<ItemRules> _itemRules;
+    private readonly Action<PlayerState> _markInventoryDirty;
+    private readonly Func<ulong> _currentTick;
+
+    public HeldCharacterSettlement(
+        PlayerRegistry players,
+        WorldSimulation simulation,
+        CharacterPersistenceService persistence,
+        CharacterWriteLedger writes,
+        OutboundTickBuffer outbound,
+        GroundLootService groundLoot,
+        Func<ItemRules> itemRules,
+        Action<PlayerState> markInventoryDirty,
+        Func<ulong> currentTick)
+    {
+        _players = players;
+        _simulation = simulation;
+        _persistence = persistence;
+        _writes = writes;
+        _outbound = outbound;
+        _groundLoot = groundLoot;
+        _itemRules = itemRules;
+        _markInventoryDirty = markInventoryDirty;
+        _currentTick = currentTick;
+    }
+
+    /// <summary>Holds the character's saves and gets the older saves the commit must wait for.</summary>
+    public System.Threading.Tasks.Task HoldAsync(Guid characterId)
+    {
+        _persistence.Hold(characterId);
+        return _writes.WhenIdleAsync(characterId);
+    }
+
+    /// <summary>Builds the record as it will be once <paramref name="stack"/> and <paramref name="gold"/> are received.</summary>
+    public CharacterRecord BuildRecord(PlayerState state, ItemSlot stack, int bagSlot, long gold)
+    {
+        InventoryContainer bag = state.Inventory;
+        ItemSlot[]? before = null;
+        if (!stack.IsEmpty)
+        {
+            before = bag.Slots.ToArray();
+            _ = GuildVaultRules.PutInBag(bag, in stack, bagSlot, _itemRules().GetMaxStackSize((ushort)stack.ItemId));
+        }
+
+        CharacterRecord record = _persistence.BuildRecord(state, serializeInventory: true);
+        if (before is not null)
+        {
+            for (int i = 0; i < before.Length; i++)
+            {
+                bag.SetSlot(i, before[i]);
+            }
+        }
+
+        return gold == 0L ? record : record with { Gold = record.Gold + gold };
+    }
+
+    /// <summary>Releases the hold and gives the character a stack and gold, live or in the record waiting to be saved.</summary>
+    public void Settle(Guid characterId, ItemSlot stack, int bagSlot, long gold, CurrencyReason reason)
+    {
+        _persistence.Unhold(characterId);
+
+        PlayerState? state = null;
+        foreach (PlayerState candidate in _players.Values)
+        {
+            if (candidate.SourceCharacter.Id == characterId)
+            {
+                state = candidate;
+                break;
+            }
+        }
+
+        if (state is not null)
+        {
+            if (gold > 0L && state.Wallet.TryCredit(CurrencyKind.Gold, gold, reason, _currentTick()).IsOk)
+            {
+                this.QueueWallet(state);
+            }
+
+            if (!stack.IsEmpty)
+            {
+                ItemSlot[] before = state.Inventory.Slots.ToArray();
+                Vector2 position = _simulation.Entities.HasTransform(state.Entity)
+                    ? _simulation.Entities.GetTransform(state.Entity).Position
+                    : new Vector2(state.SourceCharacter.PositionX, state.SourceCharacter.PositionY);
+                this.Give(state.Inventory, stack, bagSlot, position);
+                this.QueueBagChanges(state.Session.ConnectionId, before, state.Inventory);
+            }
+
+            _markInventoryDirty(state);
+            return;
+        }
+
+        if (!stack.IsEmpty || gold > 0L)
+        {
+            _ = _persistence.TryPatchPending(characterId, record => this.Patch(record, stack, bagSlot, gold));
+        }
+    }
+
+    public void QueueWallet(PlayerState state) =>
+        _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(state.Session.ConnectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
+
+    public void QueueBagChanges(ulong connectionId, ItemSlot[] before, InventoryContainer bag)
+    {
+        ReadOnlySpan<ItemSlot> after = bag.Slots;
+        for (int i = 0; i < before.Length; i++)
+        {
+            if (before[i] != after[i])
+            {
+                _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(connectionId, (ushort)i, after[i]));
+            }
+        }
+    }
+
+    private CharacterRecord Patch(CharacterRecord record, ItemSlot stack, int bagSlot, long gold)
+    {
+        record = record with { Gold = record.Gold + gold };
+        InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
+        if (!stack.IsEmpty && InventoryBinaryCodec.TryDeserializeInto(record.InventoryBlob, bag))
+        {
+            this.Give(bag, stack, bagSlot, new Vector2(record.PositionX, record.PositionY));
+            record = record with { InventoryBlob = InventoryBinaryCodec.Serialize(bag) };
+        }
+
+        return record;
+    }
+
+    /// <summary>Puts the stack in the bag; what no longer fits drops at the owner's feet.</summary>
+    private void Give(InventoryContainer bag, ItemSlot stack, int bagSlot, Vector2 position)
+    {
+        int left = GuildVaultRules.PutInBag(bag, in stack, bagSlot, _itemRules().GetMaxStackSize((ushort)stack.ItemId));
+        if (left > 0)
+        {
+            ItemSlot rest = stack with { Quantity = left };
+            _groundLoot.Spawn(position, in rest);
+        }
+    }
+}

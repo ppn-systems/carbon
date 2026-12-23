@@ -50,6 +50,7 @@ public static class PersistenceStoreFactory
                     new PostgresTreasureHuntStore(postgresSource),
                     new CachedGuildVaultStore(new PostgresGuildVaultStore(postgresSource), characters),
                     new PostgresTowerStore(postgresSource),
+                    new CachedAuctionStore(new PostgresAuctionStore(postgresSource), characters),
                     new PostgresGuildWarStore(postgresSource));
             }
 
@@ -76,6 +77,7 @@ public static class PersistenceStoreFactory
                     new SqliteTreasureHuntStore(sqliteFactory),
                     new CachedGuildVaultStore(new SqliteGuildVaultStore(sqliteFactory), characters),
                     new SqliteTowerStore(sqliteFactory),
+                    new CachedAuctionStore(new SqliteAuctionStore(sqliteFactory), characters),
                     new SqliteGuildWarStore(sqliteFactory));
             }
 

@@ -1,0 +1,40 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Abstractions.Serialization;
+using Nalix.Codec.DataFrames;
+
+namespace Carbon.Contracts.Items.C2S;
+
+/// <summary>
+/// Asks for one page of listings (ADR-086 D8). Answered by <see cref="S2C.AuctionPage"/> and an
+/// <see cref="S2C.AuctionOwnStatus"/>.
+/// </summary>
+[Packet]
+[GenerateFormatter]
+[SerializePackable(SerializeLayout.Explicit)]
+public sealed partial class AuctionQuery : PacketBase<AuctionQuery>, IPacketStaticOpcode
+{
+    /// <inheritdoc/>
+    public static ushort StaticOpCode => ItemOpCode.AuctionQuery;
+
+    /// <summary>Zero-based page.</summary>
+    [SerializeOrder(0)]
+    public ushort Page { get; set; }
+
+    /// <summary>Item category, or <see cref="AuctionLimits.Any"/>.</summary>
+    [SerializeOrder(1)]
+    public byte Category { get; set; }
+
+    /// <summary>Item tier (<c>items.json</c>), or <see cref="AuctionLimits.Any"/>.</summary>
+    [SerializeOrder(2)]
+    public byte Tier { get; set; }
+
+    /// <summary>Order.</summary>
+    [SerializeOrder(3)]
+    public AuctionSort Sort { get; set; }
+
+    /// <summary>Items the name search matched; empty means no name search.</summary>
+    [SerializeOrder(4)]
+    public ushort[] ItemIds { get; set; } = [];
+}
