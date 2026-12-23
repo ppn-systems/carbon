@@ -57,6 +57,28 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 | Ambience | `amb_plains_day/night`, `amb_forest_day/night`, `amb_jungle`, `amb_swamp`, `amb_desert`, `amb_beach`, `amb_snow`, `amb_volcanic`, `amb_sky` | Biome under the hero plus day/night; crossfades over 3 s. |
 | Music | `music_menu`, `music_town`, `music_temperate/arid/cold_day/night`, `music_volcanic`, `music_calm_night` (dungeon), `music_combat`, `music_boss` | Menus; Skyhaven; overworld biome group by day/night; 8 s after the last local strike or hit; a boss engaged. |
 
+## Music
+
+Each music cue has its own track. All are CC0 1.0 as stated by the author on the track's OpenGameArt page; `ATTRIBUTION.txt` holds the page and file of each.
+
+| Cue | Track | Author | Length |
+| :--- | :--- | :--- | :--- |
+| `music_menu` | Medieval: Exploration | RandomMind | 3:36 |
+| `music_town` | Medieval: The Bard's Tale | RandomMind | 0:58 |
+| `music_temperate_day` | Medieval: Harvest Season | RandomMind | 3:16 |
+| `music_temperate_night` | Forest Whisper Theme | CleytonKauffman | 1:22 |
+| `music_arid_day` | Desert Overworld | KarateStudios | 0:52 |
+| `music_arid_night` | Desert Theme | yd | 1:13 |
+| `music_cold_day` | Beyond the Frozen Veil | Synth-thetic | 2:22 |
+| `music_cold_night` | Fantasy: Rising Moon | RandomMind | 3:32 |
+| `music_volcanic` | Ambience of a Fallen Age: entering the volcano | Umplix | 2:00 |
+| `music_calm_night` | Dungeon Ambience | yd | 3:08 |
+| `music_combat` | Medieval: Battle | RandomMind | 1:01 |
+| `music_boss` | The Fire Dragon (loop v2) | Umplix | 1:50 |
+| `music_death_sting` | Game Over Theme II (v1) | CleytonKauffman | 0:09 |
+
+Music is stereo Ogg Vorbis at 112 kbps and all of it together stays under 25 MB. The death sting is the exception: it is not streamed, so it is mono like every other loaded clip.
+
 ## Adding a sound
 
 1. Get a file whose license allows free commercial use and bundling. CC0 is preferred; never use "non-commercial" or "no redistribution" licenses.
@@ -66,7 +88,7 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 5. Play it with `GameAudio.Play("cue_id")` (non-positional) or `PlayAt("cue_id", worldPosition)`.
 6. Run `Carbon.Graphics.Audio.Tests`. It checks that every file exists, decodes, is mono where required, and has a CC0 attribution entry. Run `AudioSettingsAndDirectorTests` too: it checks that every id the client can request is in the catalog.
 
-To regenerate the shipped set from the original packs, run `tools/audio/build_audio_assets.py` (its header has the download links), then run the mastering pass below.
+To regenerate the shipped set from the sources, run `tools/audio/build_audio_assets.py`, then run the mastering pass below. It needs the sound effect pack named in the script and, in one folder, the file of every `MUSIC` entry (each entry names its page). The script also holds each track's loop points.
 
 ## Mastering
 
@@ -74,7 +96,7 @@ To regenerate the shipped set from the original packs, run `tools/audio/build_au
 
 | Kind | Processing | Target |
 | :--- | :--- | :--- |
-| Music loops | 20 Hz high-pass, trailing silence trimmed, 150 ms equal-power seam crossfade, gain and a look-ahead limiter | −18 LUFS (combat and boss −17), true peak ≤ −1.5 dBTP |
+| Music loops | 20 Hz high-pass, gain and a look-ahead limiter, the sample step at the wrap smoothed over 5 ms. A file outside `LOOP_READY` also gets trailing silence trimmed and a 150 ms equal-power seam crossfade; the shipped tracks are already cut into loops by the build script | −18 LUFS (combat and boss −17), true peak ≤ −1.5 dBTP |
 | Ambience and SFX loops | DC removal, EQ applied circularly so the seam stays continuous | −21 LUFS for beds and rain, −22 for the furnace, −24 for the campfire; peak ≤ −3 dBTP |
 | One-shot SFX | DC removal, category EQ (low-pass on noisy steps, swings, eating and projectiles; a 3.5 kHz dip on shrill chimes), 1 ms fade-in, 8 ms fade-out | Loudest 100 ms window per category (−11 to −15 dBFS, at most +6 dB boost), true peak ≤ −3 dBTP |
 
@@ -94,4 +116,4 @@ If you distribute the client, keep these notices with it and do not statically l
 
 ## Licensing
 
-All shipped audio is CC0. Juhani Junkala's OpenGameArt packs are CC0, and the procedural sounds are original Carbon work (labelled "original, Carbon" in ATTRIBUTION) released as CC0. Do not add a file with an attribution-required license unless `ATTRIBUTION.txt` records it **and** the license allows commercial bundling. The tests currently accept CC0 only; widen that check deliberately if you need to.
+All shipped audio is CC0. The music tracks above and Juhani Junkala's sound effect pack are CC0, and the procedural sounds are original Carbon work (labelled "original, Carbon" in ATTRIBUTION) released as CC0. Do not add a file with an attribution-required license unless `ATTRIBUTION.txt` records it **and** the license allows commercial bundling. The tests currently accept CC0 only; widen that check deliberately if you need to.

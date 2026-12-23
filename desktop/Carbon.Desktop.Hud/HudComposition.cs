@@ -35,6 +35,8 @@ internal static class HudComposition
 
     private static readonly HudElement[] s_deathScreen = [HudElement.DeathScreen];
 
+    private static readonly HudElement[] s_coveredNotices = [HudElement.Toasts];
+
     private static readonly HudElement[] s_connectionBanner = [HudElement.ConnectionBanner];
 
     private static readonly HudElement[] s_modAssetSyncBanner = [HudElement.ModAssetSyncBanner];
@@ -47,6 +49,12 @@ internal static class HudComposition
 
     /// <summary>Gets the death screen drawn on top of the veil while the player is dead (ADR-031).</summary>
     internal static ReadOnlySpan<HudElement> DeathScreen => s_deathScreen;
+
+    /// <summary>
+    /// Gets the notices drawn again over an open window or the death screen, which hide <see cref="MainHud"/>: a refusal
+    /// must be readable while the player is still at the control that caused it.
+    /// </summary>
+    internal static ReadOnlySpan<HudElement> CoveredNotices => s_coveredNotices;
 
     /// <summary>Gets the server link banner, drawn last so neither a modal nor the death screen hides it.</summary>
     internal static ReadOnlySpan<HudElement> ConnectionBanner => s_connectionBanner;

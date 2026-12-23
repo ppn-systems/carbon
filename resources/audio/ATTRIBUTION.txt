@@ -3,8 +3,19 @@ Every file below allows free commercial use and bundling. Regenerate with tools/
 
 Sources
   Juhani Junkala - The Essential Retro Video Game Sound Effects Collection [512 sounds] - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) - https://opengameart.org/content/512-sound-effects-8-bit-style
-  Juhani Junkala - 5 Chiptunes (Action) - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) - https://opengameart.org/content/5-chiptunes-action
-  Juhani Junkala - 4 Chiptunes (Adventure) - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) - https://opengameart.org/content/4-chiptunes-adventure
+  CleytonKauffman - Forest Whisper Theme - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) - https://opengameart.org/content/forest-whisper-theme
+  CleytonKauffman - Game Over Theme II (v1) - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) - https://opengameart.org/content/game-over-theme-ii
+  KarateStudios - Desert Overworld - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) - https://opengameart.org/content/desert-overworld
+  RandomMind - Fantasy: Rising Moon - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) - https://opengameart.org/content/fantasy-rising-moon
+  RandomMind - Medieval: Battle - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) - https://opengameart.org/content/medieval-battle
+  RandomMind - Medieval: Exploration - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) - https://opengameart.org/content/medieval-exploration
+  RandomMind - Medieval: Harvest Season - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) - https://opengameart.org/content/medieval-harvest-season
+  RandomMind - Medieval: The Bard's Tale - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) - https://opengameart.org/content/medieval-the-bards-tale
+  Synth-thetic - Beyond the Frozen Veil - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) - https://opengameart.org/content/beyond-the-frozen-veil
+  Umplix - Ambience of a Fallen Age: entering the volcano - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) - https://opengameart.org/content/ambience-of-a-fallen-age
+  Umplix - The Fire Dragon (loop v2) - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) - https://opengameart.org/content/the-fire-dragon
+  yd - Desert Theme - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) - https://opengameart.org/content/desert-theme
+  yd - Dungeon Ambience - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) - https://opengameart.org/content/dungeon-ambience
   Carbon - procedural sounds synthesized by tools/audio/build_audio_assets.py - CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
 
 Runtime libraries (not audio assets): OpenAL Soft (LGPL-2.0-or-later, dynamically loaded, replaceable), NVorbis (MIT), Silk.NET OpenAL bindings (MIT). See docs/audio.md.
@@ -21,19 +32,19 @@ ambience/sky.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.
 ambience/snow.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
 ambience/swamp.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
 ambience/volcanic.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
-music/arid_day.ogg | Juhani Junkala | https://opengameart.org/content/4-chiptunes-adventure | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | 4 Chiptunes (Adventure): Juhani Junkala [Chiptune Adventures] 1. Stage 1.ogg
-music/arid_night.ogg | Juhani Junkala | https://opengameart.org/content/4-chiptunes-adventure | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | 4 Chiptunes (Adventure): Juhani Junkala [Chiptune Adventures] 1. Stage 1.ogg (slowed, low-passed night derivative by Carbon)
-music/boss.ogg | Juhani Junkala | https://opengameart.org/content/4-chiptunes-adventure | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | 4 Chiptunes (Adventure): Juhani Junkala [Chiptune Adventures] 3. Boss Fight.ogg
-music/calm_night.ogg | Juhani Junkala | https://opengameart.org/content/5-chiptunes-action | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | 5 Chiptunes (Action): Juhani Junkala [Retro Game Music Pack] Ending.wav (slowed, low-passed night derivative by Carbon)
-music/cold_day.ogg | Juhani Junkala | https://opengameart.org/content/4-chiptunes-adventure | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | 4 Chiptunes (Adventure): Juhani Junkala [Chiptune Adventures] 2. Stage 2.ogg
-music/cold_night.ogg | Juhani Junkala | https://opengameart.org/content/4-chiptunes-adventure | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | 4 Chiptunes (Adventure): Juhani Junkala [Chiptune Adventures] 2. Stage 2.ogg (slowed, low-passed night derivative by Carbon)
-music/combat.ogg | Juhani Junkala | https://opengameart.org/content/5-chiptunes-action | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | 5 Chiptunes (Action): Juhani Junkala [Retro Game Music Pack] Level 3.wav
-music/death_sting.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_sounds_negative2.wav
-music/menu.ogg | Juhani Junkala | https://opengameart.org/content/5-chiptunes-action | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | 5 Chiptunes (Action): Juhani Junkala [Retro Game Music Pack] Title Screen.wav
-music/temperate_day.ogg | Juhani Junkala | https://opengameart.org/content/5-chiptunes-action | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | 5 Chiptunes (Action): Juhani Junkala [Retro Game Music Pack] Level 1.wav
-music/temperate_night.ogg | Juhani Junkala | https://opengameart.org/content/5-chiptunes-action | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | 5 Chiptunes (Action): Juhani Junkala [Retro Game Music Pack] Level 1.wav (slowed, low-passed night derivative by Carbon)
-music/town.ogg | Juhani Junkala | https://opengameart.org/content/4-chiptunes-adventure | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | 4 Chiptunes (Adventure): Juhani Junkala [Chiptune Adventures] 4. Stage Select.ogg
-music/volcanic.ogg | Juhani Junkala | https://opengameart.org/content/5-chiptunes-action | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | 5 Chiptunes (Action): Juhani Junkala [Retro Game Music Pack] Level 2.wav
+music/arid_day.ogg | KarateStudios | https://opengameart.org/content/desert-overworld | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | Desert Overworld: Desert Overworld.flac (trimmed to a seamless loop by Carbon)
+music/arid_night.ogg | yd | https://opengameart.org/content/desert-theme | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | Desert Theme: caravan.ogg.ogg (trimmed to a seamless loop by Carbon)
+music/boss.ogg | Umplix | https://opengameart.org/content/the-fire-dragon | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Fire Dragon (loop v2): the_fire_dragon_loopv2.wav (trimmed to a seamless loop by Carbon)
+music/calm_night.ogg | yd | https://opengameart.org/content/dungeon-ambience | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | Dungeon Ambience: dungeon002_0.ogg (trimmed to a seamless loop by Carbon)
+music/cold_day.ogg | Synth-thetic | https://opengameart.org/content/beyond-the-frozen-veil | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | Beyond the Frozen Veil: Beyond the Frozen Veil (Loop).flac
+music/cold_night.ogg | RandomMind | https://opengameart.org/content/fantasy-rising-moon | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | Fantasy: Rising Moon: Rising_Moon_0.mp3 (trimmed to a seamless loop by Carbon)
+music/combat.ogg | RandomMind | https://opengameart.org/content/medieval-battle | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | Medieval: Battle: battle_1.wav (trimmed to a seamless loop by Carbon)
+music/death_sting.ogg | CleytonKauffman | https://opengameart.org/content/game-over-theme-ii | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | Game Over Theme II (v1): Game Over II ~ v1.wav
+music/menu.ogg | RandomMind | https://opengameart.org/content/medieval-exploration | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | Medieval: Exploration: Exploration_0.mp3 (trimmed to a seamless loop by Carbon)
+music/temperate_day.ogg | RandomMind | https://opengameart.org/content/medieval-harvest-season | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | Medieval: Harvest Season: harvestseason.wav (trimmed to a seamless loop by Carbon)
+music/temperate_night.ogg | CleytonKauffman | https://opengameart.org/content/forest-whisper-theme | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | Forest Whisper Theme: Forest Whisper.wav
+music/town.ogg | RandomMind | https://opengameart.org/content/medieval-the-bards-tale | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | Medieval: The Bard's Tale: Loop_The_Bards_Tale.wav
+music/volcanic.ogg | Umplix | https://opengameart.org/content/ambience-of-a-fallen-age | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | Ambience of a Fallen Age: entering the volcano: entering_the_volcano.wav (trimmed to a seamless loop by Carbon)
 sfx/combat/boss_death.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_exp_long1.wav
 sfx/combat/boss_enrage.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_exp_double1.wav
 sfx/combat/boss_roar.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_deathscream_robot1.wav

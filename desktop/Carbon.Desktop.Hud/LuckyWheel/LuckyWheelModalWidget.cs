@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -110,6 +111,7 @@ internal sealed class LuckyWheelModalWidget
     private float _flapperKick;
     private float _errorFlashTimer;
     private LuckyWheelError _activeError;
+    private bool _tooFast;
     private int _errorContextValue;
     private int _lastPegIndex = -1;
 
@@ -401,6 +403,7 @@ internal sealed class LuckyWheelModalWidget
             _isSpinning = false;
             _showShowcase = false;
             _activeError = outcome.Error == LuckyWheelError.None ? LuckyWheelError.InvalidRequest : outcome.Error;
+            _tooFast = outcome.Status == OpStatus.RateLimited;
             _errorContextValue = outcome.Error == LuckyWheelError.InsufficientTickets ? table.SingleSpinCost : 1;
             _errorFlashTimer = 2.4f;
             _audioSpinRefused = true;
@@ -526,6 +529,7 @@ internal sealed class LuckyWheelModalWidget
 
     private void SetLocalRefusal(LuckyWheelError error, int contextValue)
     {
+        _tooFast = false;
         _activeError = error;
         _errorContextValue = contextValue;
         _errorFlashTimer = 2.4f;
@@ -1004,6 +1008,7 @@ internal sealed class LuckyWheelModalWidget
         {
             string err = _activeError switch
             {
+                _ when _tooFast => GameText.Get("net.rate_limited"),
                 LuckyWheelError.InsufficientTickets => _statusText.Format("lucky_wheel.err_insufficient_tickets", new TextArg("cost", Math.Max(1, _errorContextValue))),
                 LuckyWheelError.InventoryFull => _statusText.Format("lucky_wheel.err_inventory_full", new TextArg("slots", Math.Max(1, _errorContextValue))),
                 LuckyWheelError.BagFrozen => GameText.Get("lucky_wheel.err_bag_frozen"),

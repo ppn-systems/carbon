@@ -3,6 +3,7 @@
 using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Events;
+using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Items.Catalog;
@@ -53,10 +54,17 @@ public sealed partial class MultiplayerSession
     }
 
     /// <summary>
-    /// Shows a server Enchanting panel result: a new line floats its name over the player. No HUD sentences (owner UI rule).
+    /// Shows a server Enchanting panel result: a new line floats its name over the player. No HUD sentences (owner UI rule),
+    /// except that a request refused for coming too fast must be told apart from a game refusal.
     /// </summary>
-    private void OnEnchantResultLocked(EnchantOutcomeView result)
+    private void OnEnchantResultLocked(EnchantOutcomeView result, OpStatus status)
     {
+        if (status == OpStatus.RateLimited)
+        {
+            _hudNotifications.Add(HudNotice.Warning(GameText.Get(RequestRejections.TooFastKey)));
+            return;
+        }
+
         if (!result.Succeeded || result.Action == EnchantAction.Cleanse ||
             !_items.Rules.Enchantments.TryGet(result.EnchantId, out EnchantDefinition def))
         {

@@ -7,6 +7,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Session;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
@@ -26,7 +27,7 @@ internal sealed class ForgeSession
     private readonly Func<TcpSession?> _tcp;
     private readonly Lock _worldGate;
     private readonly Action<OpStatus, EnhancementOutcome, ushort, byte, bool> _onForgeLocked;
-    private readonly Action<EnchantOutcomeView> _onEnchantLocked;
+    private readonly Action<EnchantOutcomeView, OpStatus> _onEnchantLocked;
     private uint _forgeResultSerial;
     private uint _enchantResultSerial;
     private EnchantOutcomeView _lastEnchantResult;
@@ -34,12 +35,12 @@ internal sealed class ForgeSession
     /// <param name="tcp">Gets the current TCP session, or <see langword="null"/>.</param>
     /// <param name="worldGate">The session's world lock; results are recorded under it.</param>
     /// <param name="onForgeLocked">Runs under <paramref name="worldGate"/> for every forge reply (status, outcome, item, new level, protection consumed).</param>
-    /// <param name="onEnchantLocked">Runs under <paramref name="worldGate"/> for every enchant reply.</param>
+    /// <param name="onEnchantLocked">Runs under <paramref name="worldGate"/> for every enchant reply, with its status.</param>
     public ForgeSession(
         Func<TcpSession?> tcp,
         Lock worldGate,
         Action<OpStatus, EnhancementOutcome, ushort, byte, bool> onForgeLocked,
-        Action<EnchantOutcomeView> onEnchantLocked)
+        Action<EnchantOutcomeView, OpStatus> onEnchantLocked)
     {
         _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
         _worldGate = worldGate ?? throw new ArgumentNullException(nameof(worldGate));
@@ -109,13 +110,13 @@ internal sealed class ForgeSession
         }
     }
 
-    internal void ApplyEnchantReply(EnchantOutcomeView result)
+    internal void ApplyEnchantReply(EnchantOutcomeView result, OpStatus status)
     {
         lock (_worldGate)
         {
             _lastEnchantResult = result;
             _ = Interlocked.Increment(ref _enchantResultSerial);
-            _onEnchantLocked(result);
+            _onEnchantLocked(result, status);
         }
     }
 
@@ -129,7 +130,7 @@ internal sealed class ForgeSession
 
         try
         {
-            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(4000).WithEncrypt(tcp.State.EncryptionEnabled);
+            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(4000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
             using PacketScope<UpgradeInventoryItem> lease = PacketFactory<UpgradeInventoryItem>.Acquire();
             lease.Value.SlotIndex = slotIndex;
             lease.Value.ProtectionItemId = protectionItemId;
@@ -141,6 +142,10 @@ internal sealed class ForgeSession
                 predicate: null,
                 CancellationToken.None).ConfigureAwait(false);
             this.ApplyForgeReply(reply.Status, reply.Outcome, reply.ItemId, reply.NewLevel, reply.ProtectionConsumed);
+        }
+        catch (RequestRejectedException ex)
+        {
+            this.ApplyForgeReply(RequestRejections.StatusOf(ex, OpStatus.Invalid), EnhancementOutcome.None, 0, 0, protectionConsumed: false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -158,7 +163,7 @@ internal sealed class ForgeSession
 
         try
         {
-            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(4000).WithEncrypt(tcp.State.EncryptionEnabled);
+            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(4000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
             using PacketScope<EnchantItemRequest> lease = PacketFactory<EnchantItemRequest>.Acquire();
             EnchantItemRequest request = lease.Value;
             request.SlotIndex = slotIndex;
@@ -179,7 +184,13 @@ internal sealed class ForgeSession
                 reply.SlotIndex,
                 reply.LineIndex,
                 reply.EnchantId,
-                reply.Rank));
+                reply.Rank), reply.Status);
+        }
+        catch (RequestRejectedException ex)
+        {
+            this.ApplyEnchantReply(
+                new EnchantOutcomeView(EnchantError.InvalidRequest, action, slotIndex, lineIndex, 0, 0),
+                RequestRejections.StatusOf(ex, OpStatus.Invalid));
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

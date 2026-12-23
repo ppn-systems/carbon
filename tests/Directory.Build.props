@@ -8,6 +8,8 @@
         <IsTrimmable>false</IsTrimmable>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <NoWarn>$(NoWarn);IDE0058;CS1591</NoWarn>
+        <!-- FluentAssertions otherwise writes an agent skill into .agents/ at the repository root on every local build. -->
+        <FluentAssertionsSkill>false</FluentAssertionsSkill>
     </PropertyGroup>
 
     <ItemGroup>

@@ -29,6 +29,7 @@ public sealed class HudCompositionTests
     {
         HudComposition.DeathVeil.ToArray().Should().Equal([HudElement.DeathVeil], "the veil is drawn first, under the panel (ADR-031)");
         HudComposition.DeathScreen.ToArray().Should().Equal([HudElement.DeathScreen]);
+        HudComposition.CoveredNotices.ToArray().Should().Equal([HudElement.Toasts], "a refusal stays readable over a window or the death screen");
         HudComposition.MainHud.ToArray().Should().NotContain([HudElement.DeathVeil, HudElement.DeathScreen], "the death screen shows only while dead");
     }
 
