@@ -278,8 +278,20 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
         await f.EnterPairAsync().ConfigureAwait(true);
-        f.Player(ConnA).Fishing = new FishingLine { Phase = FishingPhase.Waiting, BiteTick = ulong.MaxValue };
-        f.Player(ConnA).Fishing.IsActive.Should().BeTrue();
+        // A line that only the duel can break: held slot, rod, health and spot all match the fisher's.
+        PlayerState alice = f.Player(ConnA);
+        byte slot = alice.Session.SelectedHotbarSlot;
+        alice.Fishing = new FishingLine
+        {
+            Phase = FishingPhase.Waiting,
+            BiteTick = ulong.MaxValue,
+            Slot = slot,
+            RodItemId = alice.Inventory.GetSlot(slot).ItemId,
+            Health = f.VitalsOf(ConnA).Health,
+            Origin = f.Position(ConnA),
+        };
+        f.Step(2);
+        alice.Fishing.IsActive.Should().BeTrue("the control: nothing else breaks this line");
 
         (await f.CommandAsync(ConnA, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.None);
         (await f.CommandAsync(ConnB, DuelAction.Accept, ConnA).ConfigureAwait(true)).Should().Be(DuelResult.None);

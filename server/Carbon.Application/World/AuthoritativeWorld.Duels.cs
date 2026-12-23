@@ -7,7 +7,6 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Statuses;
-using Carbon.Contracts.Items;
 using Carbon.Contracts.Social;
 using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS;
@@ -151,12 +150,11 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
-    /// <summary>A fighter stands up and drops any meal and pickup: a duel allows neither consumables nor loot.</summary>
+    /// <summary>A fighter stands up and drops any meal, cast and pickup: a duel allows neither consumables, fishing nor loot.</summary>
     private void OnDuelStartedLocked(PlayerState state)
     {
         this.InterruptMealOnDamageLocked(state);
         state.PendingPickupLootId = 0UL;
-        this.EndFishingLocked(state, FishingPhase.Cancelled);
         state.HasPendingAttack = false;
     }
 
