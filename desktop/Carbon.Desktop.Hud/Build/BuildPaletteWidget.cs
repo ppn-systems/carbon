@@ -375,11 +375,16 @@ internal sealed class BuildPaletteWidget
                 byte alpha = hasHammer ? (byte)255 : (byte)110;
                 if (art is not null && art.TryGetStructure((byte)def.Type, out CompiledStructureArt? structArt) && structArt.Shapes.Length > 0)
                 {
-                    Vector2 origin = new(card.X + ((card.Width - iconSize) * 0.5f), card.Y + 6f + ((48f - iconSize) * 0.5f));
+                    // A multi-tile piece is drawn smaller so it stays inside the card, above the name.
+                    float scale = MathF.Min(ItemIconScale, MathF.Min(
+                        (card.Width - 12f) / (32f * structArt.FootprintWidth), iconSize / (32f * structArt.FootprintHeight)));
+                    Vector2 origin = new(
+                        card.X + ((card.Width - (32f * structArt.FootprintWidth * scale)) * 0.5f),
+                        card.Y + 6f + ((48f - (32f * structArt.FootprintHeight * scale)) * 0.5f));
                     CompiledVectorShape[] shapes = structArt.Shapes;
                     for (int s = 0; s < shapes.Length; s++)
                     {
-                        VectorRigRenderer.DrawShapeAt(batch, in shapes[s], in pose, origin, ItemIconScale, ItemIconScale, hitFlash: 0f, alpha: alpha);
+                        VectorRigRenderer.DrawShapeAt(batch, in shapes[s], in pose, origin, scale, scale, hitFlash: 0f, alpha: alpha);
                     }
                 }
 
