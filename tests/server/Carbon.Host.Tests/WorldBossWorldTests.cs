@@ -159,6 +159,10 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         Paid(f, 4UL).Should().BeFalse("9 blows are not enough");
         Paid(f, 5UL).Should().BeFalse("less than 60 s near is not enough");
         f.LastStatus(1UL).Gold.Should().Be(f.Player(1UL).Wallet.Gold);
+        f.LastStatus(1UL).DamagePermille.Should().BeGreaterThan(900, "the result still states the player's share");
+        f.LastStatus(2UL).DamagePermille.Should().BeInRange(1, 10);
+        f.LastStatus(3UL).Qualified.Should().BeTrue();
+        f.LastStatus(4UL).Qualified.Should().BeFalse();
     }
 
     [Fact]

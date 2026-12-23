@@ -55,6 +55,9 @@ public sealed partial class AuthoritativeWorld
     private ulong _bossPhaseEndTick;
     private int _bossSpecies;
     private ushort _bossArchetype;
+
+    // The full health of the fight that just ended: the result still states each player's share of it.
+    private float _bossEndHealth;
     private Vector2 _bossSpot;
     private Entity _bossEntity;
     private ulong _bossNetworkId;
@@ -421,11 +424,12 @@ public sealed partial class AuthoritativeWorld
     private void EndWorldBossLocked(WorldBossTable table, WorldBossPhase outcome)
     {
         WorldBossDocument settings = table.Settings;
+        float max = _simulation.Entities.IsAlive(_bossEntity)
+            ? _simulation.Entities.GetHealth(_bossEntity).Max
+            : WorldBossRules.MaxHealth(settings, _bossLairHealth, _bossFighters.Count);
+        _bossEndHealth = max;
         if (outcome == WorldBossPhase.Defeated)
         {
-            float max = _simulation.Entities.IsAlive(_bossEntity)
-                ? _simulation.Entities.GetHealth(_bossEntity).Max
-                : WorldBossRules.MaxHealth(settings, _bossLairHealth, _bossFighters.Count);
             long expires = _time.GetUtcNow().ToUnixTimeSeconds() + settings.OfflineClaimSeconds;
             foreach (KeyValuePair<Guid, BossContribution> fighter in _bossFighters)
             {
@@ -563,7 +567,7 @@ public sealed partial class AuthoritativeWorld
 
         uint left = 0U;
         ushort healthPermille = 0;
-        float max = 0f;
+        float max = _bossPhase is WorldBossPhase.Defeated or WorldBossPhase.Escaped ? _bossEndHealth : 0f;
         if (_bossPhase == WorldBossPhase.Announced)
         {
             left = (uint)Math.Max(0L, (_bossAppearUnix * 1000L) - _time.GetUtcNow().ToUnixTimeMilliseconds());
