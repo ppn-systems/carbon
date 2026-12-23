@@ -423,7 +423,9 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
             entry is not null)
         {
             ItemSlot previewSlot = new(entry.Id, 1);
-            _ = _tooltip.Update(world.Items, (int)entry.Id, in previewSlot, ushort.MaxValue, world.Foods);
+            Span<ItemSlot> carried = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+            world.CopyInventorySlots(carried);
+            _ = _tooltip.Update(world.Items, (int)entry.Id, in previewSlot, ushort.MaxValue, world.Foods, carried);
             RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_tooltip.Lines, fonts, in layout, mp, viewportWidth, viewportHeight);
             ItemRarity rarity = ItemRarityColors.GetRarity(world.Items.Rules, entry.Id);
             ColorRgba frame = rarity == ItemRarity.Common ? UiPalette.BorderOuter : ItemRarityColors.GetBorder(rarity);
@@ -486,7 +488,9 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
             entry is not null)
         {
             ItemSlot previewSlot = new(entry.Id, 1);
-            _ = _tooltip.Update(world.Items, (int)entry.Id, in previewSlot, ushort.MaxValue, world.Foods);
+            Span<ItemSlot> carried = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+            world.CopyInventorySlots(carried);
+            _ = _tooltip.Update(world.Items, (int)entry.Id, in previewSlot, ushort.MaxValue, world.Foods, carried);
             RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_tooltip.Lines, fonts, in layout, mp, viewportWidth, viewportHeight);
             TooltipRenderer.DrawLines(spriteBatch, fonts, _tooltip.Lines, in tip, layout.Scale, layout.TextScale);
         }

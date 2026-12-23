@@ -94,7 +94,7 @@ internal sealed class CombatModel
     {
         ItemRules rules = _content.Economy.ItemRules;
         ItemSlot weapon = ToolUsagePolicy.GetWieldable(rules, loadout.Weapon, ushort.MaxValue);
-        float strike = ToolUsagePolicy.EvaluateCombatStrike(rules, in weapon).Damage;
+        float strike = ToolUsagePolicy.EvaluateCombatStrike(rules, in weapon, stats.DamageBonus).Damage;
         bool hasDef = !weapon.IsEmpty && rules.Items.TryGet(weapon.ItemId, out ItemArchetype? foundDef) && foundDef is not null;
         ItemArchetype? def = hasDef ? rules.Items.TryGet(weapon.ItemId, out ItemArchetype? resolved) ? resolved : null : null;
         bool magic = def is not null && (def.Capabilities & ToolCapabilities.MagicFocus) != 0;
@@ -130,7 +130,11 @@ internal sealed class CombatModel
     public double TimeToKill(CharacterLoadout loadout, in DerivedCharacterStats stats, MonsterDefinition def, in ScaledMonsterStats monster)
     {
         ArgumentNullException.ThrowIfNull(def);
-        double plain = monster.MaxHealth / Math.Max(1e-3, this.DamagePerSecond(loadout, in stats, monster.Armor));
+        // Set thorns (ADR-087) reflect a share of the damage taken. Counted on every attack and before the monster's
+        // armor, so it is an upper bound.
+        double thorns = _content.Economy.ItemRules.ItemSets.Sum(loadout.Equipment).ThornsPercent * 0.01d;
+        double reflected = thorns <= 0d ? 0d : thorns * this.IncomingDamagePerSecond(def, in monster, MonsterRank.Normal, in stats);
+        double plain = monster.MaxHealth / Math.Max(1e-3, this.DamagePerSecond(loadout, in stats, monster.Armor) + reflected);
 
         // Bane and executioner lines as the server's EnchantStrikeHooks.ScaleDamage applies them (server code the tool
         // may not reference): the weapon's bane percent against monsters of that enchantments.json family, plus the
