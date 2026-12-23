@@ -12,6 +12,7 @@ using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -160,7 +161,8 @@ internal sealed class RespecConfirmPopupWidget
         in Matrix4x4 screenProj,
         in PlayerModalLayout layout,
         IWorldReadModel world,
-        Vector2? mouseScreenPos)
+        Vector2? mouseScreenPos,
+        bool pointerDown = false)
     {
         if (!this.IsOpen)
         {
@@ -174,7 +176,7 @@ internal sealed class RespecConfirmPopupWidget
         }
 
         float s = layout.Scale;
-        float ts = layout.TextScale;
+        float ts = UiMetrics.BodyScale;
         ColorRgba black = UiPalette.TextOutline;
         RectangleF popupRect = GetPopupRect(in layout);
         RectangleF refundBox = GetRefundBoxRect(in popupRect, s);
@@ -184,28 +186,18 @@ internal sealed class RespecConfirmPopupWidget
         int elixirCount = CountBackpackElixirs(world);
         bool isCreative = world.IsLocalPlayerCreative;
         bool canConfirm = isCreative || elixirCount > 0;
-        bool hoverConfirm = canConfirm && mouseScreenPos.HasValue && confirmBtn.Contains(mouseScreenPos.Value);
-        bool hoverCancel = mouseScreenPos.HasValue && cancelBtn.Contains(mouseScreenPos.Value);
 
         // Pass 1 (Geometry): dim the underlying sheet.
         geometryBatch.Begin(screenProj);
         geometryBatch.FillRectangle(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), s_scrimColor);
+        UiWindowFrame.DrawDialog(geometryBatch, in popupRect);
         geometryBatch.End();
 
-        // Pass 2 (Skin): popup card, refund inset, and Confirm / Cancel buttons.
+        // Pass 2 (Skin): refund card and Confirm / Cancel buttons.
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        skin.DrawCard(spriteBatch, in popupRect, UiPalette.BorderActive, bodyAlpha: 255);
-        skin.DrawInset(spriteBatch, in refundBox, UiPalette.SlotFill, UiPalette.ConfirmBorder);
-        skin.DrawButton(
-            spriteBatch,
-            in confirmBtn,
-            canConfirm ? (hoverConfirm ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill) : UiPalette.SlotFill,
-            canConfirm ? UiPalette.ConfirmBorder : UiPalette.BorderSubtle);
-        skin.DrawButton(
-            spriteBatch,
-            in cancelBtn,
-            hoverCancel ? UiPalette.SlotHoverFill : UiPalette.CardFill,
-            hoverCancel ? UiPalette.DangerBorder : UiPalette.BorderOuter);
+        UiSurface.DrawCard(spriteBatch, skin, in refundBox);
+        UiButton.Draw(spriteBatch, skin, in confirmBtn, UiButtonKind.Primary, UiButton.Resolve(in confirmBtn, mouseScreenPos, pointerDown, canConfirm));
+        UiButton.Draw(spriteBatch, skin, in cancelBtn, UiButtonKind.Secondary, UiButton.Resolve(in cancelBtn, mouseScreenPos, pointerDown));
         spriteBatch.End();
 
         // Pass 3 (Text): title, exact +TN refund, cost & owned count, preservation note, source hint, and button labels.
@@ -224,7 +216,7 @@ internal sealed class RespecConfirmPopupWidget
             UiPalette.TextWarm,
             black,
             1,
-            layout.TitleScale);
+            UiMetrics.TitleScale);
 
         string refundStr = _refundLabel.Get(
             (refundTn, GameText.Current.Version),
@@ -254,26 +246,33 @@ internal sealed class RespecConfirmPopupWidget
             black,
             ts);
 
-        float captionScale = MathF.Max(1f, ts);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+        // Wrapped, not cut: the two explanations are longer than the popup is wide in Vietnamese.
+        TextLayoutOptions wrap = new(innerW, wordWrap: true);
+        float noteY = popupRect.Y + MathF.Round(108f * s);
+        float sourcesY = SkillTooltipBuilder.DrawWrappedLine(
             spriteBatch,
             captionFont,
-            GameText.Get("character.respec_note").AsSpan(),
-            new Vector2(popupRect.X + padX, popupRect.Y + MathF.Round(108f * s)),
+            GameText.Get("character.respec_note"),
+            popupRect.X + padX,
+            noteY,
             innerW,
+            in wrap,
+            1f,
             UiPalette.TextMuted,
             black,
-            captionScale);
-
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
+            MathF.Round(4f * s));
+        _ = SkillTooltipBuilder.DrawWrappedLine(
             spriteBatch,
             captionFont,
-            GameText.Get("character.respec_sources").AsSpan(),
-            new Vector2(popupRect.X + padX, popupRect.Y + MathF.Round(126f * s)),
+            GameText.Get("character.respec_sources"),
+            popupRect.X + padX,
+            sourcesY,
             innerW,
+            in wrap,
+            1f,
             !canConfirm ? UiPalette.TextWarm : UiPalette.TextMuted,
             black,
-            captionScale);
+            0f);
 
         NineSliceUiSkin.DrawCenteredTruncatedText(
             spriteBatch,
@@ -300,7 +299,7 @@ internal sealed class RespecConfirmPopupWidget
     {
         float s = layout.Scale;
         float w = MathF.Min(layout.ContentW - MathF.Round(24f * s), MathF.Round(356f * s));
-        float h = MathF.Round(192f * s);
+        float h = MathF.Round(232f * s);
         float x = layout.Ox + MathF.Round((layout.PanelW - w) * 0.5f);
         float y = layout.Oy + MathF.Round((layout.PanelH - h) * 0.5f);
         return new RectangleF(x, y, w, h);

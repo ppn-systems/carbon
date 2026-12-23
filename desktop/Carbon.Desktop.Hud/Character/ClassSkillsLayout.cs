@@ -33,8 +33,8 @@ internal static class ClassSkillsLayout
         float pad = MathF.Round(10f * s);
         float gap = MathF.Round(8f * s);
         float cardW = (layout.ContentW - (pad * 2f) - gap) * 0.5f;
-        float cardH = MathF.Round(61f * s);
-        float rowGap = MathF.Round(5f * s);
+        float cardH = MathF.Round(66f * s);
+        float rowGap = MathF.Round(4f * s);
         float topOffset = MathF.Round(34f * s);
         int col = index % Columns;
         int row = index / Columns;
@@ -49,9 +49,19 @@ internal static class ClassSkillsLayout
     {
         float s = layout.Scale;
         RectangleF card = GetCardRect(in layout, index);
-        float btnW = MathF.Round(66f * s);
+        float btnW = MathF.Round(78f * s);
         float btnH = MathF.Round(26f * s);
         return new RectangleF(card.Right - btnW - MathF.Round(8f * s), card.Y + MathF.Round(30f * s), btnW, btnH);
+    }
+
+    /// <summary>The Skill Master's train button: on the card's last row, under the full-width name and summary.</summary>
+    public static RectangleF GetTrainButtonRect(in PlayerModalLayout layout, int index)
+    {
+        float s = layout.Scale;
+        RectangleF card = GetCardRect(in layout, index);
+        float btnW = MathF.Round(70f * s);
+        float btnH = MathF.Round(22f * s);
+        return new RectangleF(card.Right - btnW - MathF.Round(6f * s), card.Bottom - btnH - MathF.Round(4f * s), btnW, btnH);
     }
 
     public static RectangleF GetBarStripRect(in PlayerModalLayout layout)

@@ -75,7 +75,9 @@ internal static class SocialConfirmDialog
         GameFontSet fonts,
         SocialModalState state,
         int viewportWidth,
-        int viewportHeight)
+        int viewportHeight,
+        Vector2? mousePos = null,
+        bool pointerDown = false)
     {
         if (!state.HasConfirmDialog)
         {
@@ -108,8 +110,8 @@ internal static class SocialConfirmDialog
             1,
             UiMetrics.BodyScale);
 
-        NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, uiFont, confirmLabel, in confirmRect, confirmRect.Width - 8f, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
-        NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, uiFont, GameText.Get("social.confirm.cancel"), in cancelRect, cancelRect.Width - 8f, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
+        UiButton.DrawLabel(spriteBatch, uiFont, confirmLabel, in confirmRect, UiButton.Resolve(in confirmRect, mousePos, pointerDown));
+        UiButton.DrawLabel(spriteBatch, uiFont, GameText.Get("social.confirm.cancel"), in cancelRect, UiButton.Resolve(in cancelRect, mousePos, pointerDown));
     }
 
     private static readonly CachedText s_bodyText = new();

@@ -1,6 +1,6 @@
 # HUD and window style: night glass ("Kính đêm")
 
-The rules for in-world windows and dialogs. Menus follow [menu-ui.md](menu-ui.md). The choice and the problems it answers are in [ui-audit.md](ui-audit.md). The inventory, the trade window and their confirm dialogs, and the social confirm dialog, follow these rules; other windows move to them as they are changed.
+The rules for in-world windows and dialogs. Menus follow [menu-ui.md](menu-ui.md). The choice and the problems it answers are in [ui-audit.md](ui-audit.md). These windows follow them: the inventory, the trade window, the character sheet and its popups, class skills, the skill master, the codex, the bounty board, the lucky wheel, social, the guild vault, the world map, and their confirm dialogs. Other windows move to them as they are changed.
 
 The shared parts are in `desktop/Carbon.Desktop.Ui/Skin`. Use them instead of drawing chrome in a window.
 
@@ -14,7 +14,9 @@ The shared parts are in `desktop/Carbon.Desktop.Ui/Skin`. Use them instead of dr
 6. **Slots and rows** (`UiSurface.DrawSlot`): a faint fill. An empty slot keeps a faint outline so that slots can be counted. Rarity and selection are a bar under the cell, not a border.
 7. **Text**: the three scales in `UiMetrics` only, always with a width. Check Vietnamese and 1280x720.
 8. **Colour**: only `UiPalette`. No per-window copies of a palette colour.
-9. **Cost**: flat fills from the skin atlas, so a window adds no texture and no draw call.
+9. **No instructions**: a window carries no sentence telling the player what to click. Use a key glyph (`[E]`), an empty-slot outline or the control itself.
+10. **Unmet requirements**: the shortfall in text, or a glyph, beside the colour.
+11. **Cost**: flat fills from the skin atlas, so a window adds no texture and no draw call.
 
 ## Captures
 

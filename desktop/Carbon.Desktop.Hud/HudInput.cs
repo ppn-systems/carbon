@@ -486,6 +486,15 @@ public sealed class HudInput
     public bool TryHitTestCharacterBackToInventoryButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        if (_state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Character && CharacterSheetModalWidget.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight))
+        {
+            _characterModal.CloseRespecPopup();
+            _characterModal.CloseUpgradePopup();
+            _state.ReturnToInventoryOnClose = false;
+            _state.ShowPlayerModal = false;
+            return false;
+        }
+
         return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Character && viewportWidth > 0 && viewportHeight > 0 &&
             _characterModal.TryHitTestBackToInventoryButton(mousePos, viewportWidth, viewportHeight);
     }
@@ -494,6 +503,13 @@ public sealed class HudInput
     public bool TryHitTestSkillsBackToInventoryButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         (mousePos, viewportWidth, viewportHeight) = this.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        if (_state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Skills && ClassSkillsModalWidget.TryHitTestCloseButton(mousePos, viewportWidth, viewportHeight))
+        {
+            _state.ReturnToInventoryOnClose = false;
+            _state.ShowPlayerModal = false;
+            return false;
+        }
+
         return _state.IsVisible && _state.ShowPlayerModal && _state.ActivePlayerTab == PlayerModalTab.Skills && viewportWidth > 0 && viewportHeight > 0 &&
             _skillsModal.TryHitTestBackToInventoryButton(mousePos, viewportWidth, viewportHeight);
     }

@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Social;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 
@@ -43,7 +44,7 @@ public static class GuildVaultLayout
     public static RectangleF TitleRect(float ox, float oy) => new(ox + 20f, oy + 9f, 420f, 22f);
 
     /// <summary>Gets the close button.</summary>
-    public static RectangleF CloseRect(float ox, float oy) => new(ox + PanelW - 34f, oy + 10f, 24f, 24f);
+    public static RectangleF CloseRect(float ox, float oy) => UiWindowFrame.CloseRect(new RectangleF(ox, oy, PanelW, PanelH));
 
     /// <summary>Gets the level card.</summary>
     public static RectangleF LevelCard(float ox, float oy) => new(ox + 16f, oy + 40f, PanelW - 32f, 88f);

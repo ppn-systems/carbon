@@ -21,6 +21,7 @@ public sealed class GuildVaultLabels
     private int _confirm;
     private int _version;
     private string[] _log = [];
+    private string[] _fullLog = [];
 
     /// <summary>Gets the title.</summary>
     public string Title { get; private set; } = string.Empty;
@@ -36,6 +37,9 @@ public sealed class GuildVaultLabels
 
     /// <summary>Gets the log lines, newest first.</summary>
     public ReadOnlySpan<string> Log => _log;
+
+    /// <summary>Gets the log lines uncut, for the tooltip of a line that did not fit.</summary>
+    public ReadOnlySpan<string> FullLog => _fullLog;
 
     /// <summary>Rebuilds the strings when something they show has changed.</summary>
     /// <param name="vault">The vault shown.</param>
@@ -65,12 +69,14 @@ public sealed class GuildVaultLabels
         }
 
         _log = new string[vault.Log.Count];
+        _fullLog = new string[vault.Log.Count];
         for (int i = 0; i < _log.Length; i++)
         {
             GuildVaultLine line = vault.Log[i];
             string item = line.ItemId == 0u ? string.Empty : inventory.Items.GetDisplayName(line.ItemId);
             string text = GuildVaultText.LogLine(in line, item);
-            _log[i] = font is null ? text : NineSliceUiSkin.TruncateToWidth(font, text, logWidth, 1f);
+            _fullLog[i] = text;
+            _log[i] = font is null ? text : NineSliceUiSkin.TruncateToWidth(font, text, logWidth, UiMetrics.BodyScale);
         }
     }
 }
