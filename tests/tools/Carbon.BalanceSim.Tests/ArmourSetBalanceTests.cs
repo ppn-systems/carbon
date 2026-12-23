@@ -17,7 +17,7 @@ using Xunit.Abstractions;
 
 namespace Carbon.BalanceSim.Tests;
 
-/// <summary>ADR-087 D4: in the simulation a set bonus raises no tier's kill speed or survivability by more than 5 % (two exceptions, carbon#340).</summary>
+/// <summary>ADR-087 D4: in the simulation a set bonus raises no tier's kill speed or survivability by more than 5 % (values of ADR-098).</summary>
 public sealed class ArmourSetBalanceTests(ITestOutputHelper output)
 {
     [Fact]
@@ -48,18 +48,14 @@ public sealed class ArmourSetBalanceTests(ITestOutputHelper output)
                     double life = (lifeWith / lifeWithout) - 1d;
                     string row = string.Create(CultureInfo.InvariantCulture, $"tier {tier} +{forge}: kill time {killWithout:0.00}s -> {killWith:0.00}s ({kill:+0.0%;-0.0%}), survival {lifeWithout:0.0}s -> {lifeWith:0.0}s ({life:+0.0%;-0.0%})");
                     output.WriteLine(row);
-                    // Iron's survival and Stormscale's kill speed exceed D4 with D2's own values: an owner decision
-                    // (carbon#340). Remove the exception with it; every other number is held to D4.
-                    double killCeiling = tier == 6 ? 0.07d : 0.05d;
-                    double lifeCeiling = tier == 2 ? 0.07d : 0.05d;
-                    if (kill > killCeiling || life > lifeCeiling)
+                    if (kill > 0.05d || life > 0.05d)
                     {
                         over.Add(row);
                     }
                 }
             }
 
-            over.Should().BeEmpty("ADR-087 D4");
+            over.Should().BeEmpty("ADR-087 D4, ADR-098 D3");
         }
         finally
         {

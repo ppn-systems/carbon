@@ -40,7 +40,7 @@ public sealed class ItemSetStatTests
         two.Defense.Should().BeApproximately(twoBare.Defense + (ArmorOf("iron", 2) * 0.04f), 1e-3f);
         two.MaxHealth.Should().Be(twoBare.MaxHealth);
         four.Defense.Should().BeApproximately(fourBare.Defense + (ArmorOf("iron", 4) * 0.04f), 1e-3f);
-        four.MaxHealth.Should().BeApproximately(fourBare.MaxHealth * 1.05f, 1e-3f);
+        four.MaxHealth.Should().BeApproximately(fourBare.MaxHealth * 1.035f, 1e-3f);
     }
 
     [Fact]
@@ -79,9 +79,9 @@ public sealed class ItemSetStatTests
         (DerivedCharacterStats two, DerivedCharacterStats twoBare) = Both(Wear("stormscale", 2));
         (DerivedCharacterStats four, DerivedCharacterStats fourBare) = Both(Wear("stormscale", 4));
 
-        two.DamageBonus.Should().BeApproximately(0.03f, 1e-6f);
+        two.DamageBonus.Should().BeApproximately(0.02f, 1e-6f);
         two.AttackSpeedMultiplier.Should().Be(twoBare.AttackSpeedMultiplier);
-        four.AttackSpeedMultiplier.Should().BeApproximately(fourBare.AttackSpeedMultiplier + 0.04f, 1e-5f);
+        four.AttackSpeedMultiplier.Should().BeApproximately(fourBare.AttackSpeedMultiplier + 0.025f, 1e-5f);
     }
 
     [Fact]
@@ -123,7 +123,7 @@ public sealed class ItemSetStatTests
 
         (DerivedCharacterStats with, DerivedCharacterStats without) = Both(inventory);
 
-        with.MaxHealth.Should().BeApproximately(without.MaxHealth * 1.05f, 1e-2f);
+        with.MaxHealth.Should().BeApproximately(without.MaxHealth * 1.035f, 1e-2f);
         (with.Defense / without.Defense).Should().BeGreaterThan(1f);
         float armor = without.Defense - CharacterStatCalculator.Compute(s_bare, s_config, 1, new InventoryContainer(PlayerInventoryLayout.TotalCapacity), byte.MaxValue, null).Defense;
         (with.Defense - without.Defense).Should().BeApproximately(armor * 0.04f, 1e-2f);

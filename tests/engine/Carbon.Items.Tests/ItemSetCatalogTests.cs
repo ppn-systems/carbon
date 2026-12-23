@@ -12,7 +12,7 @@ using Xunit;
 
 namespace Carbon.Items.Tests;
 
-/// <summary>ADR-087 D1, D2 and D5: <c>item_sets.json</c> loads the six sets and rejects bad documents.</summary>
+/// <summary>ADR-087 D1, D2 (as amended by ADR-098) and D5: <c>item_sets.json</c> loads the six sets and rejects bad documents.</summary>
 public sealed class ItemSetCatalogTests
 {
     private static readonly ItemRules s_rules = ItemRules.LoadShippedDefaults();
@@ -26,11 +26,11 @@ public sealed class ItemSetCatalogTests
         sets.Should().OnlyContain(s => s.ItemIds.Length == 4);
         sets.SelectMany(s => s.Thresholds).Select(t => (t.Pieces, t.Stat, t.Value)).Should().Equal(
             (2, ItemSetStat.StaminaRegenPercent, 5f), (4, ItemSetStat.MoveSpeedPercent, 3f),
-            (2, ItemSetStat.ArmorPercent, 4f), (4, ItemSetStat.MaxHealthPercent, 5f),
+            (2, ItemSetStat.ArmorPercent, 4f), (4, ItemSetStat.MaxHealthPercent, 3.5f),
             (2, ItemSetStat.MaxManaPercent, 6f), (4, ItemSetStat.CritChancePercent, 2f),
             (2, ItemSetStat.CritChancePercent, 1.5f), (4, ItemSetStat.MoveSpeedPercent, 5f),
             (2, ItemSetStat.ArmorPercent, 3f), (4, ItemSetStat.ThornsPercent, 4f),
-            (2, ItemSetStat.DamagePercent, 3f), (4, ItemSetStat.AttackSpeedPercent, 4f));
+            (2, ItemSetStat.DamagePercent, 2f), (4, ItemSetStat.AttackSpeedPercent, 2.5f));
     }
 
     [Theory]

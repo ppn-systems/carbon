@@ -226,12 +226,12 @@ public sealed class PlayerActionServiceTests
     }
 
     [Fact]
-    public void Attack_MeleeWithTwoStormscalePieces_HitsThreePercentHarder()
+    public void Attack_MeleeWithTwoStormscalePieces_HitsTwoPercentHarder()
     {
         float plain = MeleeDamage();
         float stormscale = MeleeDamage("stormscale_circlet", "stormscale_mantle");
 
-        stormscale.Should().BeApproximately(plain * 1.03f, 1e-2f);
+        stormscale.Should().BeApproximately(plain * 1.02f, 1e-2f);
 
         static float MeleeDamage(params string[] armor)
         {
