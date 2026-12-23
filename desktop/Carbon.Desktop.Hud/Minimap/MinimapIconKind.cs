@@ -37,4 +37,7 @@ internal enum MinimapIconKind : byte
 
     /// <summary>A subterranean cavern exit ladder leading back up to the Overworld.</summary>
     CaveExit,
+
+    /// <summary>The wandering trader inside the area of interest (ADR-089).</summary>
+    WanderingTrader,
 }
