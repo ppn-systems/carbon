@@ -142,8 +142,8 @@ public static class GuildVaultModalWidget
         UiGlyphs.DrawClose(batch, GuildVaultLayout.CloseRect(ox, oy), UiPalette.TextPrimary);
 
         RectangleF bar = GuildVaultLayout.ProgressRect(ox, oy);
-        float span = vault.NextLevelGold - vault.LevelGold;
-        float fraction = vault.NextLevelGold == 0L || span <= 0f ? 1f : Math.Clamp((vault.Donated - vault.LevelGold) / span, 0f, 1f);
+        // The bar reads like the numbers above it: all the gold given, out of the next level's total.
+        float fraction = vault.NextLevelGold == 0L ? 1f : Math.Clamp((float)vault.Donated / vault.NextLevelGold, 0f, 1f);
         batch.FillRectangle(bar, UiPalette.SlotFill);
         batch.FillRectangle(new RectangleF(bar.X, bar.Y, MathF.Floor(bar.Width * fraction), bar.Height), UiPalette.ConfirmBorder);
 
