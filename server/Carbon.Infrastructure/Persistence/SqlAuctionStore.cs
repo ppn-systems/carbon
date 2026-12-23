@@ -12,6 +12,7 @@ using Carbon.Abstractions.Auction;
 using Carbon.Contracts.Items;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
+using Carbon.Items.Sockets;
 
 namespace Carbon.Infrastructure.Persistence;
 
@@ -22,7 +23,7 @@ namespace Carbon.Infrastructure.Persistence;
 /// </summary>
 public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
 {
-    private const string ItemColumns = "item_id, quantity, instance_id, durability, upgrade_level, freshness_seconds, enchant_lines, enchant_count";
+    private const string ItemColumns = "item_id, quantity, instance_id, durability, upgrade_level, freshness_seconds, enchant_lines, enchant_count, sockets";
 
     private const string ListingColumns =
         "listing_id, seller_id, seller_account, seller_name, category, tier, price, expires_at_ms, " + ItemColumns;
@@ -51,7 +52,7 @@ public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
 
     private const string InsertSql =
         "INSERT INTO auction_listings (created_op, state, " + ListingColumns + ") VALUES (@op, 0, @id, @seller, @account, @name, " +
-        "@category, @tier, @price, @expires, @item, @quantity, @instance, @durability, @upgrade, @freshness, @lines, @count);";
+        "@category, @tier, @price, @expires, @item, @quantity, @instance, @durability, @upgrade, @freshness, @lines, @count, @sockets);";
 
     private const string ActiveCountSql = "SELECT COUNT(*) FROM auction_listings WHERE seller_id = @seller AND state = 0;";
 
@@ -61,7 +62,7 @@ public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
 
     private const string SaleGoldSql =
         "INSERT INTO auction_claims (listing_id, character_id, gold, created_at_ms, " + ItemColumns + ") " +
-        "SELECT listing_id, seller_id, @gold, @now, 0, 0, 0, 0, 0, 0, 0, 0 FROM auction_listings WHERE listing_id = @id;";
+        "SELECT listing_id, seller_id, @gold, @now, 0, 0, 0, 0, 0, 0, 0, 0, 0 FROM auction_listings WHERE listing_id = @id;";
 
     private const string CancelSql =
         "UPDATE auction_listings SET state = 3, closed_op = @op " +
@@ -256,7 +257,8 @@ public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
         Convert.ToSingle(reader.GetValue(first + 3), CultureInfo.InvariantCulture),
         (byte)Number(reader, first + 4),
         Convert.ToSingle(reader.GetValue(first + 5), CultureInfo.InvariantCulture),
-        new ItemEnchantments(unchecked((ulong)Number(reader, first + 6)), (byte)Number(reader, first + 7)));
+        new ItemEnchantments(unchecked((ulong)Number(reader, first + 6)), (byte)Number(reader, first + 7)),
+        new ItemSockets((ushort)Number(reader, first + 8)));
 
     private static Guid ReadId(DbDataReader reader, int ordinal)
     {
@@ -288,7 +290,8 @@ public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
             ("@upgrade", (int)item.UpgradeLevel),
             ("@freshness", item.FreshnessSeconds),
             ("@lines", unchecked((long)item.Enchantments.PackedLines)),
-            ("@count", (int)item.Enchantments.AppliedCount)).ConfigureAwait(false);
+            ("@count", (int)item.Enchantments.AppliedCount),
+            ("@sockets", (int)item.Sockets.Packed)).ConfigureAwait(false);
     }
 
     private async Task<IReadOnlyList<AuctionListingRecord>> ListingsAsync(

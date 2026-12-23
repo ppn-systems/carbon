@@ -611,6 +611,8 @@ public sealed class GuildVaultTests
             ALTER TABLE guild_members DROP COLUMN joined_at_utc;
             DROP TABLE guild_vault_slots;
             DROP TABLE guild_vault_log;
+            ALTER TABLE auction_listings DROP COLUMN sockets;
+            ALTER TABLE auction_claims DROP COLUMN sockets;
             DELETE FROM schema_migrations WHERE id IN ('0034_guild_vault', '0039_gem_sockets');
             INSERT INTO guilds (guild_id, name, name_key, tag, created_at_utc) VALUES ('aaaaaaaa-0000-0000-0000-000000000001', 'Old', 'old', 'OLD', 0);
             INSERT INTO guild_members (character_id, guild_id, character_name, rank)

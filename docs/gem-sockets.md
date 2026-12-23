@@ -35,5 +35,6 @@ under 25 % health); no gem gives lifesteal. A full set of level III gems raises 
 
 ## Where gems are kept
 
-Sockets travel with the item through the bag, chests, ground loot, trade and the guild vault. Inventory and chunk data
+Sockets travel with the item through the bag, chests, ground loot, trade, the guild vault and the auction house, whose
+window shows the item card of the row under the cursor. Inventory and chunk data
 written before sockets load unchanged, without gems.

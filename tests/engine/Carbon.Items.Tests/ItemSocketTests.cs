@@ -32,12 +32,13 @@ public sealed class ItemSocketTests
     [Fact]
     public void InventoryCodec_ReadsFormatVersion1Unchanged()
     {
-        InventoryContainer saved = new(PlayerInventoryLayout.TotalCapacity);
-        saved.SetSlot(5, in s_gear);
-
-        // A version 1 entry is the version 2 one without its two trailing socket bytes.
-        byte[] v1 = InventoryBinaryCodec.Serialize(saved)[..^2];
-        v1[0] = 1;
+        // Written by the version 1 writer before sockets existed: one item in slot 5. Never regenerate it.
+        byte[] v1 =
+        [
+            0x01, 0x2A, 0x00, 0x01, 0x00, 0x05, 0x00, 0x95, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x4D,
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x48, 0x41, 0x04, 0x00, 0x00, 0x00, 0x00,
+            0x01, 0x02, 0x03, 0x05, 0x00, 0x00, 0x00, 0x00, 0x04,
+        ];
         InventoryContainer loaded = new(PlayerInventoryLayout.TotalCapacity);
 
         InventoryBinaryCodec.TryDeserializeInto(v1, loaded).Should().BeTrue();

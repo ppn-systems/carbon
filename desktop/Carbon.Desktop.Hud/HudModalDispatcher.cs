@@ -70,6 +70,7 @@ internal sealed class HudModalDispatcher(
     ];
 
     private readonly PlayerTradeModalWidget _playerTradeWidget = new();
+    private readonly AuctionTooltip _auctionTooltip = new();
     private readonly BountyBoardModalWidget _bountyModal = new();
     private readonly CodexModalWidget _codexModal = new();
     private readonly SkillMasterModalWidget _skillMasterModal = new();
@@ -306,6 +307,7 @@ internal sealed class HudModalDispatcher(
                 if (state.DisplayedAuction is AuctionContents auction)
                 {
                     AuctionModalWidget.Render(spriteBatch, geometryBatch, uiSkin, hudFont, art, screenProj, world, auction, state.AuctionView, viewportWidth, viewportHeight, mouseScreenPos, state.PointerDown);
+                    _auctionTooltip.Render(spriteBatch, geometryBatch, hudFonts, screenProj, world, auction, state.AuctionView.Tab, viewportWidth, viewportHeight, mouseScreenPos);
                 }
 
                 break;

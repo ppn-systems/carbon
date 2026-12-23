@@ -81,4 +81,8 @@ public sealed partial class AuctionOwnStatus : PacketBase<AuctionOwnStatus>, IPa
     /// <summary>Enchantment count per entry.</summary>
     [SerializeOrder(15)]
     public byte[] EnchantCounts { get; set; } = [];
+
+    /// <summary>Socketed gems per entry (ADR-093).</summary>
+    [SerializeOrder(16)]
+    public ushort[] Sockets { get; set; } = [];
 }

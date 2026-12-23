@@ -73,14 +73,15 @@ public sealed class ChestDeltaCodecTests
     public void ChunkDelta_WrittenByFormatVersion1_LoadsUnchanged()
     {
         StoredItemSlot gear = new(ItemId: 405, Quantity: 1, InstanceId: 77UL, Durability: 12.5f, UpgradeLevel: 4, EnchantLines: 0x0503_0201UL, EnchantCount: 4);
-        ChunkDelta delta = new(2, 5);
-        ChestState chest = new();
-        chest.SetSlot(7, in gear);
-        delta.SetChest(4, 9, chest);
-
-        // A version 1 chest entry is the version 2 one without its two trailing socket bytes; chests are written last.
-        byte[] v1 = ChunkDeltaCodec.Serialize(delta, currentTick: 1UL)[..^2];
-        v1[0] = 1;
+        // Written by the version 1 writer before sockets existed: chunk (2, 5) with one chest at (4, 9). Never regenerate it.
+        byte[] v1 =
+        [
+            0x01, 0x01, 0x00, 0x02, 0x00, 0x00, 0x00, 0x05, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01,
+            0x00, 0x24, 0x01, 0x01, 0x07, 0x95, 0x01, 0x01, 0x00, 0x00, 0x00, 0x4D, 0x00, 0x00, 0x00, 0x00,
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x48, 0x41, 0x04, 0x00, 0x00, 0x00, 0x00, 0x01, 0x02, 0x03, 0x05,
+            0x00, 0x00, 0x00, 0x00, 0x04,
+        ];
 
         ChunkDelta decoded = ChunkDeltaCodec.Deserialize(v1, currentTick: 1UL);
 

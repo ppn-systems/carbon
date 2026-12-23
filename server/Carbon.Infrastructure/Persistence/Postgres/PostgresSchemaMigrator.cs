@@ -460,7 +460,11 @@ public sealed class PostgresSchemaMigrator : ISchemaMigrator
             conn,
             tx,
             "0039_gem_sockets",
-            "ALTER TABLE guild_vault_slots ADD COLUMN sockets INTEGER NOT NULL DEFAULT 0;",
+            """
+            ALTER TABLE guild_vault_slots ADD COLUMN sockets INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE auction_listings ADD COLUMN sockets INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE auction_claims ADD COLUMN sockets INTEGER NOT NULL DEFAULT 0;
+            """,
             ct).ConfigureAwait(false);
 
         await tx.CommitAsync(ct).ConfigureAwait(false);
