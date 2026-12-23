@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -21,6 +22,7 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Items.Catalog;
 
 namespace Carbon.Desktop.Tests;
 
@@ -129,6 +131,43 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
                 tip.Top.Should().BeGreaterThanOrEqualTo(0f);
                 tip.Right.Should().BeLessThanOrEqualTo(Width);
                 tip.Bottom.Should().BeLessThanOrEqualTo(Height);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(1280, 720)]
+    [InlineData(1024, 600)]
+    public void PlayerTradeTooltip_NeverCoversThePartnersOfferOrItsAnchor(int width, int height)
+    {
+        (float ox, float oy) = PlayerTradeLayout.Origin(width, height);
+        RectangleF window = new(ox, oy, PlayerTradeLayout.PanelW, PlayerTradeLayout.PanelH);
+        RectangleF partner = PlayerTradeLayout.OfferCard(ox, oy, mine: false);
+        List<RectangleF> anchors = [];
+        for (int i = 0; i < 9; i++)
+        {
+            anchors.Add(PlayerTradeLayout.OfferRect(ox, oy, mine: true, i));
+            anchors.Add(PlayerTradeLayout.OfferRect(ox, oy, mine: false, i));
+        }
+
+        for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
+        {
+            anchors.Add(PlayerTradeLayout.BagRect(ox, oy, i));
+        }
+
+        foreach (RectangleF anchor in anchors)
+        {
+            foreach (float w in (float[])[300f, 420f])
+            {
+                foreach (float h in (float[])[110f, 220f, 300f])
+                {
+                    RectangleF tip = TooltipPlacement.Place(new Vector2(w, h), in anchor, in window, width, height, in partner);
+
+                    string at = $"anchor {anchor.X},{anchor.Y} size {w}x{h}";
+                    Overlap(tip, partner).Should().BeFalse(at);
+                    Overlap(tip, anchor).Should().BeFalse(at);
+                    (tip.Left >= 0f && tip.Top >= 0f && tip.Right <= width && tip.Bottom <= height).Should().BeTrue(at);
+                }
             }
         }
     }

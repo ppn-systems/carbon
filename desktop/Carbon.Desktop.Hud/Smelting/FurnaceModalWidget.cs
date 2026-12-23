@@ -345,6 +345,8 @@ public static class FurnaceModalWidget
     private static void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView inventory, FurnaceView furnace, ReadOnlySpan<ItemSlot> bag, int dragSlot, float ox, float oy, Vector2? mouse, DateTimeOffset now, int viewportWidth, int viewportHeight)
     {
         ColorRgba black = UiPalette.TextOutline;
+        float titleX = FurnaceLayout.HeaderIconRect(ox, oy).Right + UiMetrics.Space2;
+        UiWindowFrame.DrawTitle(spriteBatch, font, GameText.Get("structure.furnace"), titleX, oy, FurnaceLayout.CloseRect(ox, oy).X - titleX);
 
         DrawCount(spriteBatch, font, furnace.InputCount, FurnaceLayout.InputRect(ox, oy), black);
         DrawCount(spriteBatch, font, furnace.FuelCount, FurnaceLayout.FuelRect(ox, oy), black);
@@ -358,7 +360,7 @@ public static class FurnaceModalWidget
             }
         }
 
-        // The only words in the window: the name of the item (or, over the header icon, the furnace) under the cursor.
+        // The name of the item (or, over the header icon, the furnace) under the cursor.
         if (TryGetHoveredName(inventory, furnace, bag, dragSlot, ox, oy, mouse, out string? name, out RectangleF card, font, viewportWidth, viewportHeight))
         {
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, name, new Vector2(card.X + 8f, card.Y + 5f), card.Width - 15f, UiPalette.TextWarm, black, UiMetrics.BodyScale);

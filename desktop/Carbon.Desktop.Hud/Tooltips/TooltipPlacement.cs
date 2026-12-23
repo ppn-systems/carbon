@@ -36,7 +36,13 @@ internal static class TooltipPlacement
         float right = preferRight ? window.Right + Gap : window.X - Gap - w;
         float left = preferRight ? window.X - Gap - w : window.Right + Gap;
 
-        // In order of preference: outside the window (the nearer side first), beside the anchor, above it, below it.
+        // NaN makes every candidate built from an absent keepClear fail the screen test.
+        RectangleF clear = keepClear.Width > 0f && keepClear.Height > 0f ? keepClear : new RectangleF(float.NaN, float.NaN, 0f, 0f);
+        bool leftOfClear = anchor.X + (anchor.Width * 0.5f) < clear.X + (clear.Width * 0.5f);
+        float offClearX = leftOfClear ? MathF.Min(stackedX, clear.X - Gap - w) : MathF.Max(stackedX, clear.Right + Gap);
+
+        // In order of preference: outside the window (the nearer side first), beside the anchor, above it, below it; then
+        // the same around keepClear: under or over the anchor but clear of it, under or over it, beside it.
         ReadOnlySpan<Vector2> candidates =
         [
             new(window.Width > 0f ? right : -w, besideY),
@@ -45,6 +51,12 @@ internal static class TooltipPlacement
             new(anchor.X - Gap - w, besideY),
             new(stackedX, anchor.Y - Gap - h),
             new(stackedX, anchor.Bottom + Gap),
+            new(offClearX, anchor.Bottom + Gap),
+            new(offClearX, anchor.Y - Gap - h),
+            new(stackedX, clear.Bottom + Gap),
+            new(stackedX, clear.Y - Gap - h),
+            new(clear.X - Gap - w, besideY),
+            new(clear.Right + Gap, besideY),
         ];
         foreach (Vector2 at in candidates)
         {
@@ -56,9 +68,11 @@ internal static class TooltipPlacement
             }
         }
 
-        // Nothing is free: the roomier side of the anchor, which still leaves the anchor itself uncovered.
-        float x = viewportWidth - anchor.Right >= anchor.X ? maxX : Margin;
-        return new RectangleF(x, besideY, w, h);
+        // Nothing is free: the roomier side of the anchor. keepClear still wins over staying on screen.
+        RectangleF fallback = new(viewportWidth - anchor.Right >= anchor.X ? maxX : Margin, besideY, w, h);
+        return !Overlaps(in fallback, in keepClear)
+            ? fallback
+            : new RectangleF(keepClear.X >= viewportWidth - keepClear.Right ? keepClear.X - Gap - w : keepClear.Right + Gap, besideY, w, h);
     }
 
     private static bool Overlaps(in RectangleF a, in RectangleF b) =>
