@@ -3,6 +3,7 @@
 using System;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Chat;
+using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Infrastructure.Persistence.Caching;
@@ -40,7 +41,8 @@ public sealed class PersistenceStores : IDisposable
         IGuildVaultStore guildVault,
         ITowerStore tower,
         IAuctionStore auction,
-        IGuildWarStore guildWar)
+        IGuildWarStore guildWar,
+        IMailStore mail)
     {
         _cache = cache;
         _postgresSource = postgresSource;
@@ -62,6 +64,7 @@ public sealed class PersistenceStores : IDisposable
         this.Tower = tower;
         this.Auction = auction;
         this.GuildWar = guildWar;
+        this.Mail = mail;
     }
 
     /// <summary>Gets the schema migrator.</summary>
@@ -113,6 +116,9 @@ public sealed class PersistenceStores : IDisposable
 
     /// <summary>Gets the guild war result store (ADR-097).</summary>
     public IGuildWarStore GuildWar { get; }
+
+    /// <summary>Gets the mail store (ADR-110).</summary>
+    public IMailStore Mail { get; }
 
     /// <inheritdoc/>
     public void Dispose()

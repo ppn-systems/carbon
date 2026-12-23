@@ -1,0 +1,55 @@
+# Mail
+
+How players send each other letters, items and gold without being online at the same time
+([ADR-110](adr/ADR-110-mail.md)). For face-to-face trading see [trade.md](trade.md).
+
+## Where
+
+A mailbox (`StructureKind.Mailbox`) stands in Skyhaven; players cannot build one. Press **F** next to it. Reading,
+sending, claiming and deleting need the character to stand within 3 tiles; walking away closes the window. The envelope
+beside the clock shows unread letters anywhere. The client asks for the count every minute, and a new letter is pushed to
+a recipient who is online.
+
+## Rules
+
+- **A letter** carries a recipient's character name, up to 200 characters of text, up to 4 bag stacks and gold. It
+  arrives at once. Text goes through the chat filter.
+- **Postage.** `20 + 30 × stacks + 2% of the attached gold`, destroyed and never refunded. Tunables are in
+  `economy.json → mail`.
+- **Limits.** 20 letters sent per UTC day; 50 letters in the recipient's mailbox.
+- **Refused:** your own name, an unknown name, a recipient who blocked you, and a muted sender's letter *with text*
+  (a mute stops words, not parcels). Food that can spoil cannot be mailed, as at the auction house. Equipped items
+  cannot be sent.
+- **Claim.** All attachments or none: a full bag or wallet leaves the letter as it was. Items keep their forge level,
+  durability, enchantments and gems.
+- **Expiry.** A letter with attachments not claimed within 30 days goes back to the sender, who has another 30 days;
+  after that it is lost. A returned letter ignores the mailbox limit. A letter without attachments is deleted after
+  30 days.
+- **Delete** only after everything has been claimed.
+- Letters are addressed by character id, so a rename or an offline recipient loses nothing. A letter to a deleted
+  character returns to its sender.
+
+## Window
+
+- **Inbox:** 8 letters a page, newest first, with sender, time left and whether something is attached. Opening a letter
+  marks it read; **Claim** takes everything, then **Delete** removes it.
+- **Write:** recipient, message, gold, and a click on bag items to attach them. The window shows the postage and the
+  total before the second click sends.
+
+![Inbox](screenshots/mail-inbox.png)
+![Writing a letter](screenshots/mail-write.png)
+![After claiming](screenshots/mail-claim.png)
+
+## Server
+
+Opcodes `0x4094–0x4096` (client) and `0x4098–0x4099` (server). Send and claim hold the character, wait for older saves,
+and commit the letter, bag and wallet in one database transaction (migration `0045_mail`) on the same path as the guild
+vault. A claim is one conditional update, so two claims cannot both succeed. When the answer to a commit is lost, the
+operation id is looked up before anything is given back. Database work runs outside the world lock. Each completed send
+or claim writes one log line with ids and amounts, never text or names. Expiry is settled from the stored time when mail
+is next used, so a letter that runs out while the server is off returns all the same.
+
+Money is ledgered as `CurrencyReason.MailPostage` (30) and `Mail` (32).
+
+The store tests also run on PostgreSQL when `CARBON_TEST_POSTGRES` holds the connection string of a server whose user
+may create databases.
