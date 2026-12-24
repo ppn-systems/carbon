@@ -86,10 +86,23 @@ internal static class CvgBlueprintCompiler
             DeathStyle = MonsterDeathPose.TryParseStyle(dto.DeathStyle, out MonsterDeathStyle deathStyle)
                 ? deathStyle
                 : throw new InvalidDataException($"Rig '{dto.Id}' deathStyle '{dto.DeathStyle}' must be collapse, splat, dissolve or topple in {filePath}"),
+            ImpactMaterial = ParseImpactMaterial(dto, filePath),
             TorsoWidthScale = dto.TorsoWidthScale is > 0.5f and <= 1.5f
                 ? dto.TorsoWidthScale
                 : throw new InvalidDataException($"Rig '{dto.Id}' torsoWidthScale must be in (0.5, 1.5] in {filePath}"),
         };
+    }
+
+    private static ImpactMaterial ParseImpactMaterial(CvgEntityRigDto dto, string filePath)
+    {
+        if (dto.ImpactMaterial is null)
+        {
+            return ImpactMaterial.Flesh;
+        }
+
+        return Enum.TryParse(dto.ImpactMaterial, ignoreCase: true, out ImpactMaterial material) && Enum.IsDefined(material)
+            ? material
+            : throw new InvalidDataException($"Rig '{dto.Id}' impactMaterial '{dto.ImpactMaterial}' names no material in {filePath}");
     }
 
     private static Dictionary<ActionAnimationKind, string> CompileSkillClips(CvgEntityRigDto dto, Dictionary<string, CompiledVectorAnimation> anims, string filePath)

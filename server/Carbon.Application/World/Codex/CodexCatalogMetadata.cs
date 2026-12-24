@@ -72,6 +72,12 @@ internal sealed class CodexCatalogMetadata
                     }
                 }
 
+                // The signature piece is listed like any other drop; its chance stays on the server.
+                if (table.SignatureItemId is > 0U and <= ushort.MaxValue)
+                {
+                    _ = distinctDrops.Add((ushort)table.SignatureItemId);
+                }
+
                 if (distinctDrops.Count > 0)
                 {
                     ushort[] sorted = [.. distinctDrops];
