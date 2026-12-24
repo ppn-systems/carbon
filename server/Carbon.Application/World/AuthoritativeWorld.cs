@@ -1919,6 +1919,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _playerTrade.FailPendingCommands();
         _duels.FailPendingCommands();
+        this.War?.FailPendingCommands();
         lock (_gate)
         {
             // No more ticks: end duels so the final flush saves restored players.
