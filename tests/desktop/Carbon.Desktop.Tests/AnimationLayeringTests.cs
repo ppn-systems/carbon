@@ -40,7 +40,7 @@ public sealed class AnimationLayeringTests
             map[name] = clip;
         }
 
-        return new CompiledVectorRig("test", "Test", string.Empty, 1, new ColorRgba(255, 255, 255, 255), 34f, 34f, 30f,
+        return new CompiledVectorRig("test", "Test", 1, new ColorRgba(255, 255, 255, 255), 34f, 34f, 30f,
             Vector2.Zero, Vector2.Zero, Vector2.Zero, new Vector2[Bones], [], map);
     }
 
@@ -288,7 +288,7 @@ public sealed class AnimationLayeringTests
     [Fact]
     public void StepSecondary_FirstSample_StartsAtRestOnTheTarget()
     {
-        CompiledVectorRig rig = new("test", "Test", string.Empty, 1, new ColorRgba(255, 255, 255, 255), 34f, 34f, 30f,
+        CompiledVectorRig rig = new("test", "Test", 1, new ColorRgba(255, 255, 255, 255), 34f, 34f, 30f,
             Vector2.Zero, Vector2.Zero, Vector2.Zero, new Vector2[Bones], [], new Dictionary<string, CompiledVectorAnimation>())
         {
             CapeSpring = s_spring,
