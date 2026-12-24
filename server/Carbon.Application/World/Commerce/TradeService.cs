@@ -47,6 +47,7 @@ internal sealed class TradeService : IWorldTradeService
     private readonly Func<ulong> _tick;
     private readonly Action<PlayerState> _markDirty;
     private readonly ITraderStockStore _store;
+    private readonly Func<ulong, int> _stageOf;
 
     // Cached once: a method-group conversion per tick would allocate a delegate on the hot path.
     private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
@@ -64,6 +65,7 @@ internal sealed class TradeService : IWorldTradeService
         Func<ulong> tick,
         Action<PlayerState> markDirty,
         ITraderStockStore? store,
+        Func<ulong, int> stageOf,
         Func<ulong, bool>? isBagFrozen = null)
     {
         _book = new TraderBook(stockKey);
@@ -76,6 +78,7 @@ internal sealed class TradeService : IWorldTradeService
         _tick = tick ?? throw new ArgumentNullException(nameof(tick));
         _markDirty = markDirty ?? throw new ArgumentNullException(nameof(markDirty));
         _store = store ?? NullTraderStockStore.Instance;
+        _stageOf = stageOf ?? throw new ArgumentNullException(nameof(stageOf));
         _isBagFrozen = isBagFrozen ?? (static _ => false);
         _execute = this.Execute;
     }
@@ -191,7 +194,7 @@ internal sealed class TradeService : IWorldTradeService
             lines,
             epoch,
             expectedGold,
-            ushort.MaxValue,
+            this.PriceStage(state, economy),
             Math.Min(PlayerInventoryLayout.BagLimit, bag.Capacity),
             _tick());
         return this.Finish(bought, state, before, traderNetworkId, trader, economy);
@@ -257,6 +260,10 @@ internal sealed class TradeService : IWorldTradeService
             _book.MarkDirty(record.TraderKey);
         }
     }
+
+    // The stage the price bands read, the same for the quote and the purchase.
+    private ushort PriceStage(PlayerState state, GameEconomy economy) =>
+        (ushort)Math.Clamp(_stageOf(state.Power), 1, economy.Config.MaxLevel);
 
     private static bool IsWellFormed(int slots, int items, int quantities, int maxLines) =>
         slots > 0 && slots <= maxLines && items == slots && quantities == slots;
@@ -418,7 +425,7 @@ internal sealed class TradeService : IWorldTradeService
             economy.Prices,
             trader,
             _time.GetUtcNow().ToUnixTimeSeconds(),
-            ushort.MaxValue,
+            this.PriceStage(state, economy),
             offers,
             out long epoch,
             out int secondsToRestock);
