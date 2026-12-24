@@ -10,6 +10,7 @@ using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Desktop.VectorArt.Items;
 
 namespace Carbon.Desktop.Hud.Windows;
 
@@ -34,7 +35,7 @@ public sealed class InventoryTab : HudPlayerTab
         f.SpriteBatch.End();
 
         f.Geometry.Begin(f.ScreenProj);
-        int hoveredSlot = _widget.DrawGeometry(f.Geometry, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.Mouse, f.AnimTime, _surface.Settings.EffectiveGraphicsQuality, f.Font);
+        int hoveredSlot = _widget.DrawGeometry(f.Geometry, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.Mouse, f.AnimTime, ForgeSheen.QualityFor(_surface.Settings), f.Font);
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);

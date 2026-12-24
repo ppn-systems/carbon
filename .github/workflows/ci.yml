@@ -49,6 +49,7 @@ jobs:
       architecture: ${{ steps.scope.outputs.architecture }}
       any_code: ${{ steps.scope.outputs.any_code }}
       lint_workflows: ${{ steps.scope.outputs.lint_workflows }}
+      image: ${{ steps.scope.outputs.image }}
       smoke: ${{ steps.scope.outputs.smoke }}
       engine_shards: ${{ steps.shards.outputs.engine_shards }}
       host_shards: ${{ steps.shards.outputs.host_shards }}
@@ -114,6 +115,7 @@ jobs:
           benchmarks=false
           architecture=false
           lint_workflows=false
+          image=false
           smoke=false
 
           if [ "$DEDUP_HIT" = "true" ]; then
@@ -127,13 +129,14 @@ jobs:
             benchmarks=true
             architecture=true
             lint_workflows=true
+            image=true
             smoke=true
           else
             changed_file="$RUNNER_TEMP/changed_files.txt"
             if [ -n "$BASE_SHA" ] && git diff --name-only "$BASE_SHA" HEAD > "$changed_file" 2>/dev/null; then
               if [ ! -s "$changed_file" ]; then
                 echo "Empty PR diff — failing open to full CI."
-                contracts=true; engine=true; graphics=true; server=true; desktop=true; benchmarks=true; architecture=true; lint_workflows=true; smoke=true
+                contracts=true; engine=true; graphics=true; server=true; desktop=true; benchmarks=true; architecture=true; lint_workflows=true; image=true; smoke=true
               else
                 echo "Changed files:"
                 cat "$changed_file"
@@ -141,6 +144,11 @@ jobs:
                 run_all=false
                 while IFS= read -r path; do
                   [ -n "$path" ] || continue
+                  # The server image is built from these alone.
+                  case "$path" in
+                    *.md) ;;
+                    deploy/*|.dockerignore|server/*|engine/*|contracts/*|resources/*) image=true ;;
+                  esac
                   case "$path" in
                     docs/*|*.md|.github/ISSUE_TEMPLATE/*|LICENSE|.gitignore|.gitattributes)
                       ;;
@@ -156,6 +164,9 @@ jobs:
                       ;;
                     engine/*)
                       engine=true; graphics=true; server=true; desktop=true; benchmarks=true; architecture=true
+                      ;;
+                    deploy/*|.dockerignore)
+                      architecture=true
                       ;;
                     graphics/*)
                       graphics=true; desktop=true; architecture=true; smoke=true
@@ -213,7 +224,7 @@ jobs:
               fi
             else
               echo "Could not compute PR diff against '$BASE_SHA' — failing open to full CI."
-              contracts=true; engine=true; graphics=true; server=true; desktop=true; benchmarks=true; architecture=true; lint_workflows=true; smoke=true
+              contracts=true; engine=true; graphics=true; server=true; desktop=true; benchmarks=true; architecture=true; lint_workflows=true; image=true; smoke=true
             fi
           fi
 
@@ -234,10 +245,11 @@ jobs:
             echo "architecture=$architecture"
             echo "any_code=$any_code"
             echo "lint_workflows=$lint_workflows"
+            echo "image=$image"
             echo "smoke=$smoke"
           } >> "$GITHUB_OUTPUT"
 
-          echo "Scope => contracts=$contracts engine=$engine graphics=$graphics server=$server desktop=$desktop benchmarks=$benchmarks architecture=$architecture any_code=$any_code lint_workflows=$lint_workflows smoke=$smoke"
+          echo "Scope => contracts=$contracts engine=$engine graphics=$graphics server=$server desktop=$desktop benchmarks=$benchmarks architecture=$architecture any_code=$any_code lint_workflows=$lint_workflows image=$image smoke=$smoke"
 
       # Single source of truth for test-engine and test-host shard matrices and their coverage guards.
       # Every shard uses pure OR (|) or pure AND (&) with complementary coverage so zero tests can fall through.
@@ -289,6 +301,20 @@ jobs:
             echo "Checking $f"
             python3 -c "import sys, yaml; yaml.safe_load(open(sys.argv[1], encoding='utf-8'))" "$f"
           done
+
+  # The image compiles the server itself (Native AOT), so this job does not wait for build-all.
+  docker-image:
+    name: Build the server image
+    needs: [changes]
+    if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.image == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the image
+        run: docker build -f deploy/Dockerfile.host -t carbon-host:ci .
+      - name: Start it with --verify-boot
+        run: docker run --rm carbon-host:ci --verify-boot
 
   # Compile once into shared artifacts/bin + artifacts/obj so every downstream test job runs with --no-build.
   # NOTE: CiCoverageTests requires a single-line `run: dotnet build <layer>.slnx ...` per layer solution.
@@ -1057,7 +1083,7 @@ jobs:
   # Janitorial only — deletes build-output immediately once consumers finish, and deletes test-results-* on green runs.
   cleanup-artifacts:
     name: Delete consumed artifacts
-    needs: [build-all, test-contracts, test-graphics, test-server-config, test-desktop, test-architecture, test-engine, test-host, engine-coverage-guard, host-coverage-guard, test-postgres, smoke]
+    needs: [docker-image, build-all, test-contracts, test-graphics, test-server-config, test-desktop, test-architecture, test-engine, test-host, engine-coverage-guard, host-coverage-guard, test-postgres, smoke]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1091,7 +1117,7 @@ jobs:
 
   ci-ok:
     name: CI OK
-    needs: [changes, lint-workflows, build-all, test-contracts, test-graphics, test-server-config, test-desktop, test-architecture, test-engine, test-host, engine-coverage-guard, host-coverage-guard, test-postgres, smoke]
+    needs: [changes, lint-workflows, docker-image, build-all, test-contracts, test-graphics, test-server-config, test-desktop, test-architecture, test-engine, test-host, engine-coverage-guard, host-coverage-guard, test-postgres, smoke]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1102,6 +1128,7 @@ jobs:
           for r in \
             "${{ needs.changes.result }}" \
             "${{ needs.lint-workflows.result }}" \
+            "${{ needs.docker-image.result }}" \
             "${{ needs.build-all.result }}" \
             "${{ needs.test-contracts.result }}" \
             "${{ needs.test-graphics.result }}" \

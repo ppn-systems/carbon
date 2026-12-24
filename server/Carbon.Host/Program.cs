@@ -99,6 +99,19 @@ public static class Program
             return Carbon.Abstractions.Persistence.SchemaVersionException.ExitCode;
         }
 
+        // ADR-128: the stored chunks fit only the terrain they were made on. Checked before anything reads or writes the world.
+        Carbon.Abstractions.Persistence.WorldSettingsRecord terrain = new(options.WorldSeed, options.Frequency, options.TileSize);
+        try
+        {
+            Carbon.Abstractions.Persistence.WorldSettingsMismatchException.ThrowIfDifferent(
+                await stores.WorldSettings.GetOrCreateAsync(terrain).ConfigureAwait(false), terrain);
+        }
+        catch (Carbon.Abstractions.Persistence.WorldSettingsMismatchException refused)
+        {
+            await Console.Error.WriteLineAsync(refused.Message).ConfigureAwait(false);
+            return Carbon.Abstractions.Persistence.WorldSettingsMismatchException.ExitCode;
+        }
+
         // ADR-026: gameplay rolls use a server-only secret (persisted per world, or injected for tests and replays),
         // never the public world seed. The secret is never logged.
         GameplayEntropy entropy = await GameplayEntropy.LoadAsync(

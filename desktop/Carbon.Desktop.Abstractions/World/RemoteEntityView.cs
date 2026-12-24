@@ -44,6 +44,7 @@ namespace Carbon.Desktop.Abstractions.World;
 /// <param name="WeaponEnchantLines">Packed <c>EnchantGlow</c> (line count and dominant category) of the equipped weapon or loot drop, for its enchant aura.</param>
 /// <param name="VisualEffects">Replicated status effects and rare spawn traits (ADR-067).</param>
 /// <param name="Power">Replicated player Power (SM, ADR-080).</param>
+/// <param name="ImpactDistance">How far along the facing the running ground skill lands; 0 for any other swing.</param>
 public readonly record struct RemoteEntityView(
     ulong NetworkId,
     EntityKind Kind,
@@ -78,4 +79,5 @@ public readonly record struct RemoteEntityView(
     byte WeaponEnchantLines = 0,
     ArmorVfx ArmorFx = default,
     ActorVisualEffectMask VisualEffects = ActorVisualEffectMask.None,
-    ulong Power = 100UL);
+    ulong Power = 100UL,
+    float ImpactDistance = 0f);
