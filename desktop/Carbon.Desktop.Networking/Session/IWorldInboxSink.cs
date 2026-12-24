@@ -15,6 +15,9 @@ internal interface IWorldInboxSink
     /// <summary>Reacts to a chunk delta just imported into the chunk world.</summary>
     void OnChunkDeltaImportedLocked(ChunkDelta delta);
 
+    /// <summary>Imports the answer to a structure push and queues only the pictures its changes alter.</summary>
+    void ImportRefreshedChunkLocked(ChunkDelta delta);
+
     /// <summary>Applies a prop change.</summary>
     void ApplyMapPropChanged(int tileX, int tileY, float durability, bool isDestroyed, TreeGrowthStage stage);
 

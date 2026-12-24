@@ -403,7 +403,13 @@ internal sealed class BuildingSession
     {
         lock (_world.Gate)
         {
-            _construction.ApplyMarkerLocked(in marker, _world.ChunkWorld, _structures.Current);
+            ChunkWorld2D? world = _world.ChunkWorld;
+            bool had = world is not null && MapMutationApplier.HasWallLikeSiteAt(world, marker.AnchorX, marker.AnchorY);
+            _construction.ApplyMarkerLocked(in marker, world, _structures.Current);
+            if (world is not null && had != MapMutationApplier.HasWallLikeSiteAt(world, marker.AnchorX, marker.AnchorY))
+            {
+                MapMutationApplier.QueueChunksAround(_world.ChangedMeshChunks, marker.AnchorX, marker.AnchorY, 1);
+            }
         }
     }
 

@@ -236,6 +236,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
         DefenceBattle battle = new(postX, postY, ownerId, state.SourceCharacter.Id, level);
         _defence.Battles.Add(battle);
         this.SetDefenceMarkLocked(postX, postY, new DefenceMark(ownerId, state.SourceCharacter.Id, IsActive: true, IsHornOwed: false, 0UL));
+        _changes.MarkExchanged(state); // the horn leaves the bag for the mark, so both are saved together
         this.SpawnWaveLocked(battle, 0);
         this.PushDefenceStatusLocked(battle, DefencePhase.Active);
         return true;
@@ -722,6 +723,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
                 }
 
                 _changes.MarkDirty(state, inventoryChanged: true);
+                _changes.MarkExchanged(state);
                 this.SetDefenceMarkLocked(x, y, mark with { IsHornOwed = false });
                 _owedHorns.RemoveAt(i);
                 _outbound.Pending.DefenceStatuses.Add(new(

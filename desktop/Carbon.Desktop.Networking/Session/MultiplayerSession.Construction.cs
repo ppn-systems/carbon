@@ -67,6 +67,12 @@ public sealed partial class MultiplayerSession
 
     void IWorldInboxSink.OnChunkDeltaImportedLocked(Carbon.Maps.Streaming.ChunkDelta delta) => _building.OnChunkDeltaImportedLocked(delta);
 
+    void IWorldInboxSink.ImportRefreshedChunkLocked(Carbon.Maps.Streaming.ChunkDelta delta)
+    {
+        _zone.ImportRefreshedChunk(delta);
+        _building.OnChunkDeltaImportedLocked(delta);
+    }
+
     void IWorldInboxSink.ApplyMapPropChanged(int tileX, int tileY, float durability, bool isDestroyed, Carbon.Maps.Props.Growth.TreeGrowthStage stage) =>
         _zone.ApplyMapPropChanged(tileX, tileY, durability, isDestroyed, stage);
 

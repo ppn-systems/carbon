@@ -2,6 +2,8 @@
 
 using System;
 using System.IO;
+using System.Linq;
+using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
@@ -15,6 +17,8 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
 using Carbon.Items.Serialization;
 using FluentAssertions;
 using Xunit;
@@ -157,6 +161,200 @@ public sealed class SaveAtomicityTests
 
         int chest = await f.SavedChestLogsAsync().ConfigureAwait(true);
         (chest + await f.SavedCountAsync(alda.Id, f.Log).ConfigureAwait(true)).Should().Be(15);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task ZoneChangeAfterBlowingAHorn_StoppedAfterAnyWrite_LeavesExactlyOneHorn(int writes)
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        CharacterRecord alda = await JoinAtAGuardPostAsync(f).ConfigureAwait(true);
+        BlowHorn(f);
+        f.Count(ConnA, Horn(f)).Should().Be(0, "a battle started");
+
+        f.Power.WritesLeft = writes;
+        await TransferHomeAsync(f).ConfigureAwait(true);
+
+        (await f.SavedCountAsync(alda.Id, Horn(f)).ConfigureAwait(true) + await f.SavedHornsInMarksAsync().ConfigureAwait(true))
+            .Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task ZoneChangeAfterAHornCameBack_StoppedAfterAnyWrite_LeavesExactlyOneHorn(int writes)
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        CharacterRecord alda = await JoinAtAGuardPostAsync(f).ConfigureAwait(true);
+        BlowHorn(f);
+        await f.TryFlushAsync().ConfigureAwait(true);
+        await f.RestartAsync().ConfigureAwait(true);
+        f.Enter(ConnA, await f.SavedRecordAsync(alda.Id).ConfigureAwait(true));
+        f.Step(2 * 30);
+        f.Count(ConnA, Horn(f)).Should().Be(1, "the restart cancelled the battle");
+
+        f.Power.WritesLeft = writes;
+        await TransferHomeAsync(f).ConfigureAwait(true);
+
+        (await f.SavedCountAsync(alda.Id, Horn(f)).ConfigureAwait(true) + await f.SavedHornsInMarksAsync().ConfigureAwait(true))
+            .Should().Be(1);
+    }
+
+    // The one row a zone change writes is slow, while the world the player moved into saves what they did there.
+    [Fact]
+    public async Task ZoneChangeSave_LandingAfterAFlushOfTheNewWorld_DoesNotReplaceTheNewerState()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        CharacterRecord alda = await f.JoinAsync(ConnA, "Alda", (0, f.Log, 15)).ConfigureAwait(true);
+        _ = await f.World.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true);
+        await f.TryFlushAsync().ConfigureAwait(true);
+        f.PlaceChest();
+
+        TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        f.Power.Gate = gate;
+        Task transfer = f.World.SubmitAdminWorldTransferAsync(ConnA, F.Town).AsTask();
+        await f.Power.Waiting.Task.ConfigureAwait(true);
+        f.Step(4);
+        await f.MoveChestAsync(ConnA, take: false, bagSlot: 0, quantity: 4).ConfigureAwait(true);
+        Task flush = f.TryFlushAsync();
+        _ = await Task.WhenAny(flush, Task.Delay(500)).ConfigureAwait(true);
+        gate.SetResult();
+        await transfer.ConfigureAwait(true);
+        await flush.ConfigureAwait(true);
+
+        (await f.SavedCountAsync(alda.Id, f.Log).ConfigureAwait(true)).Should().Be(11);
+        (await f.SavedChestLogsAsync().ConfigureAwait(true)).Should().Be(4);
+    }
+
+    // The save still running in the world the player left is slow, while the new world saves them.
+    [Fact]
+    public async Task SaveOfTheWorldLeft_StillRunning_DoesNotReplaceTheStateTheNewWorldSaved()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        CharacterRecord alda = await f.JoinAsync(ConnA, "Alda", (0, f.Log, 15)).ConfigureAwait(true);
+        _ = await f.World.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true);
+        await f.TryFlushAsync().ConfigureAwait(true);
+        f.PlaceChest();
+        AuthoritativeWorld left = f.WorldNamed("overworld");
+        left.MarkPlayerDirtyForTransfer(ConnA);
+
+        TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        f.Power.Gate = gate;
+        Task old = left.FlushDirtyPersistenceAsync();
+        await f.Power.Waiting.Task.ConfigureAwait(true);
+        Task transfer = f.World.SubmitAdminWorldTransferAsync(ConnA, F.Town).AsTask();
+        f.Step(4);
+        await f.MoveChestAsync(ConnA, take: false, bagSlot: 0, quantity: 4).ConfigureAwait(true);
+        Task newer = f.TownWorld.FlushDirtyPersistenceAsync();
+        _ = await Task.WhenAny(newer, Task.Delay(500)).ConfigureAwait(true);
+        gate.SetResult();
+        await old.ConfigureAwait(true);
+        await newer.ConfigureAwait(true);
+        await transfer.ConfigureAwait(true);
+
+        (await f.SavedCountAsync(alda.Id, f.Log).ConfigureAwait(true)).Should().Be(11);
+        (await f.SavedRecordAsync(alda.Id).ConfigureAwait(true)).WorldId.Should().Be(F.Town);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task ZoneChangeAfterPickingUpAnothersHarvest_StoppedAfterAnyWrite_NeverKeepsBothDropAndProp(int writes)
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        _ = await f.JoinAsync(ConnA, "Alda").ConfigureAwait(true);
+        CharacterRecord bren = await f.JoinAsync(ConnB, "Bren").ConfigureAwait(true);
+        _ = await f.World.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true);
+        AuthoritativeWorld land = f.WorldNamed("overworld");
+        (int x, int y) = FindBushBeside(land, ConnA);
+        Vector2 tile = new((x + 0.5f) * land.TileSize, (y + 0.5f) * land.TileSize);
+        _ = await f.World.SubmitAdminWorldTransferAsync(ConnA, "overworld", tile + new Vector2(45f, 0f)).ConfigureAwait(true);
+        for (int tick = 0; tick < 900 && land.Chunks.TryPeekPropAt(x, y, out _); tick++)
+        {
+            _ = land.TryHarvestProp(ConnA, x, y);
+            f.Step(1);
+        }
+
+        land.Chunks.TryPeekPropAt(x, y, out _).Should().BeFalse("Alda felled the bush");
+        _ = await f.World.SubmitAdminWorldTransferAsync(ConnB, "overworld", tile).ConfigureAwait(true);
+        f.Step(2 * 30);
+        f.Bag(ConnB).Should().NotBeEmpty("Bren walked onto what Alda's bush dropped");
+        uint drop = f.Bag(ConnB).Values.First().ItemId;
+
+        f.Power.WritesLeft = writes;
+        try
+        {
+            _ = await f.World.SubmitAdminWorldTransferAsync(ConnB, F.Town).ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is IOException or AggregateException)
+        {
+        }
+
+        if (await f.SavedCountAsync(bren.Id, drop).ConfigureAwait(true) > 0)
+        {
+            (await f.SavedPropGoneAsync(x, y).ConfigureAwait(true)).Should().BeTrue("a saved drop with the bush still standing is a copy");
+        }
+    }
+
+    private static (int X, int Y) FindBushBeside(AuthoritativeWorld land, ulong connection)
+    {
+        land.Players.TryGetByConnection(connection, out PlayerState? player).Should().BeTrue();
+        Vector2 at = land.Simulation.Entities.GetTransform(player!.Entity).Position;
+        int cx = (int)MathF.Floor(at.X / land.TileSize);
+        int cy = (int)MathF.Floor(at.Y / land.TileSize);
+        for (int r = 0; r < 60; r++)
+        {
+            for (int y = cy - r; y <= cy + r; y++)
+            {
+                for (int x = cx - r; x <= cx + r; x++)
+                {
+                    if (land.Chunks.TryPeekPropAt(x, y, out MapProp prop) && prop.Type == MapPropKind.Bush)
+                    {
+                        return (x, y);
+                    }
+                }
+            }
+        }
+
+        throw new InvalidOperationException("no bush near the arrival");
+    }
+
+    private static uint Horn(F f) => f.Economy.Items.ResolveId("war_horn");
+
+    /// <summary>A saved character with one war horn in the hotbar, beside their guard post on the overworld.</summary>
+    private static async Task<CharacterRecord> JoinAtAGuardPostAsync(F f)
+    {
+        CharacterRecord alda = await f.JoinAsync(ConnA, "Alda", (0, Horn(f), 1)).ConfigureAwait(true);
+        _ = await f.World.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true);
+        AuthoritativeWorld land = f.WorldNamed("overworld");
+        land.Players.TryGetByConnection(ConnA, out PlayerState? player).Should().BeTrue();
+        Vector2 at = land.Simulation.Entities.GetTransform(player!.Entity).Position;
+        land.PlaceOwnedStructure(alda.Id, (int)MathF.Floor(at.X / land.TileSize) + 2, (int)MathF.Floor(at.Y / land.TileSize), StructureKind.GuardPost, StructureRotation.North)
+            .Should().Be(BuildOutcomeCode.Ok);
+        await f.TryFlushAsync().ConfigureAwait(true);
+        return alda;
+    }
+
+    private static void BlowHorn(F f)
+    {
+        f.Step(30); // The action lock of the arrival has run out.
+        _ = f.WorldNamed("overworld").EnqueueAttackInput(ConnA, 0UL, f.TownWorld.DefaultSpawnWorldPosition, 0);
+        f.Step(1);
+    }
+
+    private static async Task TransferHomeAsync(F f)
+    {
+        try
+        {
+            _ = await f.World.SubmitAdminWorldTransferAsync(ConnA, F.Town).ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is IOException or AggregateException)
+        {
+        }
     }
 
     [Theory]

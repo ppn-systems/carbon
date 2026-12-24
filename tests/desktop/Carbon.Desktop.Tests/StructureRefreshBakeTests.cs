@@ -1,0 +1,157 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Numerics;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Application.Identity;
+using Carbon.Application.World;
+using Carbon.Contracts.Identity;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Networking.Session;
+using Carbon.Host;
+using Carbon.Host.Networking;
+using Carbon.Infrastructure.Config;
+using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Infrastructure.Security;
+using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
+using FluentAssertions;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Logging.Abstractions;
+using Nalix.Hosting;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>A structure push, the chunk request it causes and the answer, over a real server.</summary>
+[Collection(LiveHostGroup.Name)]
+public sealed class StructureRefreshBakeTests
+{
+    [Fact]
+    public async Task StructurePush_ThenItsAnswer_BakesOnlyTheChunksTheChangedTilesReach()
+    {
+        string root = Path.Combine(Path.GetTempPath(), $"carbon-refresh-{Guid.NewGuid():N}");
+        _ = Directory.CreateDirectory(root);
+        try
+        {
+            using SqliteConnectionFactory database = new($"Data Source={Path.Combine(root, "world.db")}");
+            await new SqliteSchema(database).EnsureAsync().ConfigureAwait(true);
+            SqliteCharacterStore characters = new(database);
+            using AuthService auth = new(new SqliteAccountStore(database), characters, new Pbkdf2PasswordHasher());
+            SessionTransportRegistry registry = new();
+            WorldOutboundSink sink = new(registry, NullLogger<WorldOutboundSink>.Instance);
+            ushort tcpPort = FreeTcpPort();
+            HostRuntimeOptions options = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = FreeUdpPort() };
+            AuthoritativeWorld world = new(
+                options.WorldSeed, options.TileSize, options.Frequency, options.TickRate, new SqliteChunkDeltaStore(database), characters, sink);
+            await world.InitializeFromStoreAsync().ConfigureAwait(true);
+            NetworkApplication app = Startup.Build(
+                options, auth, world, registry, NullLogger.Instance,
+                GameConfigStore.Load(Carbon.Economy.GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!));
+            await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
+            MultiplayerSession client = new(new DesktopOptions
+            {
+                ServerHost = "127.0.0.1",
+                ServerTcpPort = tcpPort,
+                ConfigCacheDirectory = Path.Combine(root, "cache"),
+            });
+            try
+            {
+                (await client.RegisterAsync("127.0.0.1", tcpPort, "baker", "password123").ConfigureAwait(true)).Succeeded.Should().BeTrue();
+                (await client.CreateCharacterAsync("baker", new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(true)).Succeeded.Should().BeTrue();
+                Guid hero = (await client.ListCharactersAsync().ConfigureAwait(true))[0].CharacterId;
+                (await client.EnterWorldAsync(hero).ConfigureAwait(true)).Succeeded.Should().BeTrue();
+
+                List<(int, int)> maps = [];
+                List<(int, int)> meshes = [];
+                List<(int, int)> whole = [];
+                async Task FrameAsync()
+                {
+                    client.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
+                    world.StepFixedTick();
+                    client.DrainChangedChunks(maps, meshes);
+                    client.DrainDirtyChunks(whole);
+                    await Task.Delay(10).ConfigureAwait(true);
+                }
+
+                // Lets the chunks around the hero arrive: ten frames in a row without a new one.
+                for (int quiet = 0, frame = 0; quiet < 40 && frame < 1500; frame++)
+                {
+                    int before = whole.Count;
+                    await FrameAsync().ConfigureAwait(true);
+                    quiet = whole.Count == before && before > 0 ? quiet + 1 : 0;
+                }
+
+                Vector2 hereAt = client.LocalPlayerInterpolatedPosition;
+                int cx = Chunk2D.ToChunkCoord((int)MathF.Floor(hereAt.X / options.TileSize));
+                int cy = Chunk2D.ToChunkCoord((int)MathF.Floor(hereAt.Y / options.TileSize));
+                int toldX = (cx * Chunk2D.Size) + 16;
+                int toldY = (cy * Chunk2D.Size) + 16;
+                int silentX = (cx * Chunk2D.Size) + Chunk2D.Size - 1;
+                world.Chunks.Buildings.TryGetStructure(toldX, toldY, out _).Should().BeFalse();
+                world.Chunks.Buildings.TryGetStructure(silentX, toldY, out _).Should().BeFalse();
+                meshes.Clear();
+                whole.Clear();
+
+                world.Chunks.Buildings.ForcePlaceStructure(toldX, toldY, StructureKind.WoodWall);
+                world.Chunks.Buildings.ForcePlaceStructure(silentX, toldY, StructureKind.WoodWall); // on the border, never pushed
+                client.ReplicatedWorld.Post(WorldInboxEvent.ForStructureChanged(toldX, toldY, (byte)StructureKind.WoodWall, 0));
+
+                await FrameAsync().ConfigureAwait(true); // applies the push and asks
+                meshes.Should().Equal((cx, cy));
+                meshes.Clear();
+
+                for (int frame = 0; frame < 500 && !client.ChunkWorld!.Buildings.TryGetStructure(silentX, toldY, out _); frame++)
+                {
+                    await FrameAsync().ConfigureAwait(true);
+                }
+
+                client.ChunkWorld!.Buildings.TryGetStructure(silentX, toldY, out _).Should().BeTrue("the answer arrived");
+                meshes.Should().BeEquivalentTo([(cx, cy), (cx + 1, cy)]);
+                whole.Should().BeEmpty("no chunk is baked together with all its neighbours");
+
+                // A wall site on the border, seen and then cancelled: a door across the border turns with it.
+                foreach (ConstructionStage stage in new[] { ConstructionStage.Blueprint, ConstructionStage.Complete })
+                {
+                    meshes.Clear();
+                    client.ReplicatedWorld.Post(WorldInboxEvent.ForConstructionMarker(new ConstructionMarker(
+                        silentX, toldY + 4, 1, 1, StructureKind.WoodWall, StructureRotation.North, stage, 0f, false)));
+                    await FrameAsync().ConfigureAwait(true);
+                    meshes.Should().BeEquivalentTo([(cx, cy), (cx + 1, cy)]);
+                }
+            }
+            finally
+            {
+                await client.DisposeAsync().ConfigureAwait(true);
+                await app.DeactivateAsync(CancellationToken.None).ConfigureAwait(true);
+                await app.DisposeAsync().ConfigureAwait(true);
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private static ushort FreeTcpPort()
+    {
+        using TcpListener listener = new(IPAddress.Loopback, 0);
+        listener.Start();
+        return (ushort)((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+
+    private static ushort FreeUdpPort()
+    {
+        using UdpClient udp = new(new IPEndPoint(IPAddress.Loopback, 0));
+        return (ushort)((IPEndPoint)udp.Client.LocalEndPoint!).Port;
+    }
+}
