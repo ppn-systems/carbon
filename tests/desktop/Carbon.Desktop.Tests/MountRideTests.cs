@@ -14,6 +14,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Host.Tests;
@@ -76,8 +77,8 @@ public sealed class MountRideTests
         world.ChunkWorld = map;
         world.Kind = WorldKind.Overworld;
         world.GeneratorKind = "procedural";
-        Field("_localPlayer").SetValue(client, player);
-        Field("_statusEffectDefinitions").SetValue(client, StatusEffectCatalog.LoadShippedDefaults());
+        ((LocalAvatar)Field("_avatar").GetValue(client)!).Entity = player;
+        ((StatusEffectState)Field("_statusEffects").GetValue(client)!).Definitions = StatusEffectCatalog.LoadShippedDefaults();
         client.Inventory.SetSlot(0, bag.GetSlot(0));
         client.Inventory.SetSlot(1, bag.GetSlot(1));
         client.SelectHotbarSlot(0);
@@ -144,13 +145,11 @@ public sealed class MountRideTests
         int corrections = 0;
         for (uint ack = hitAt + 1U; ack < hitAt + 30U; ack++)
         {
-            Field("_pendingServerAckTick").SetValue(client, ack);
-            Field("_pendingServerReconcile").SetValue(client, sent[(int)ack - 1].Position);
-            Field("_pendingServerVelocity").SetValue(client, sent[(int)ack - 1].Velocity);
-            Field("_hasServerReconcile").SetValue(client, true);
-            Vector2 before = (Vector2)Field("_visualOffset").GetValue(client)!;
+            ((PendingCorrection)Field("_correction").GetValue(client)!).Set(ack, sent[(int)ack - 1].Position, sent[(int)ack - 1].Velocity);
+            LocalAvatar avatar = (LocalAvatar)Field("_avatar").GetValue(client)!;
+            Vector2 before = avatar.VisualOffset;
             Step();
-            if (((Vector2)Field("_visualOffset").GetValue(client)!).Length() > before.Length() + 0.5f)
+            if (avatar.VisualOffset.Length() > before.Length() + 0.5f)
             {
                 corrections++;
             }

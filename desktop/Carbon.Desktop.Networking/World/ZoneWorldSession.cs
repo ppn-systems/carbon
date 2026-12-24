@@ -1,0 +1,402 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps.C2S;
+using Carbon.Contracts.Maps.S2C;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Replication;
+using Carbon.Desktop.Networking.Session;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Networking;
+using Carbon.Maps.Props.Growth;
+using Carbon.Maps.Streaming;
+using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.World;
+using Nalix.Codec.Pooling;
+using Nalix.SDK.Options;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Numerics;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Carbon.Desktop.Networking.World;
+
+/// <summary>
+/// The streamed map of the zone the player is in: the local generator, building the world on entry, keeping the chunks
+/// around the player loaded and in step with the server's deltas, and applying its prop and structure changes.
+/// </summary>
+internal sealed class ZoneWorldSession : IDisposable
+{
+    private const int MaxConcurrentChunkSyncs = 4;
+
+    private readonly MapMutationApplier _mapMutations;
+    private readonly SemaphoreSlim _chunkSyncGate = new(MaxConcurrentChunkSyncs, MaxConcurrentChunkSyncs);
+    private readonly HashSet<long> _touchedCaveChunksScratch = new(4);
+    private ChunkWorld2D? _lastStreamedChunkWorld;
+    private int _lastStreamedChunkX;
+    private int _lastStreamedChunkY;
+    private Carbon.Maps.Caverns.CavePortalStreamer? _cavePortals;
+
+    // ADR-045 D7: a generator caches its own world's river regions, so the session keeps one per seed and catalog. The
+    // menu backdrop and the world it enters share it, and so do re-entries into the same world: none rebuilds regions
+    // the other already built.
+    private readonly Lock _generatorGate = new();
+    private ProceduralWorldGenerator? _generator;
+    private ulong _generatorSeed;
+    private StructureCatalog? _generatorStructures;
+
+    private readonly ReplicatedWorld _world;
+    private readonly LocalAvatar _avatar;
+    private readonly ServerClock _clock;
+    private readonly SyncedStructureCatalog _structures;
+    private readonly SyncedItemCatalog _items;
+    private readonly InventorySession _inventory;
+    private readonly LocomotionSession _locomotion;
+    private readonly ConstructionSession _construction;
+    private readonly SessionTransport _connection;
+    private readonly SessionFeedback _feedback;
+    private readonly CancellationToken _disposed;
+
+    /// <summary>Initializes the session.</summary>
+    public ZoneWorldSession(
+        ReplicatedWorld world,
+        LocalAvatar avatar,
+        ServerClock clock,
+        SyncedStructureCatalog structures,
+        SyncedItemCatalog items,
+        InventorySession inventory,
+        LocomotionSession locomotion,
+        ConstructionSession construction,
+        SessionTransport connection,
+        SessionFeedback feedback,
+        CancellationToken disposed)
+    {
+        _world = world ?? throw new ArgumentNullException(nameof(world));
+        _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        _structures = structures ?? throw new ArgumentNullException(nameof(structures));
+        _items = items ?? throw new ArgumentNullException(nameof(items));
+        _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
+        _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
+        _construction = construction ?? throw new ArgumentNullException(nameof(construction));
+        _connection = connection ?? throw new ArgumentNullException(nameof(connection));
+        _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
+        _disposed = disposed;
+        _mapMutations = new MapMutationApplier(world.DirtyChunks, feedback.PropImpacts, feedback.Combat, feedback.Notices);
+    }
+
+    /// <summary>Gets which chunk deltas are asked for.</summary>
+    public ChunkDeltaRequests ChunkRequests { get; } = new();
+
+    /// <summary>
+    /// Gets the local world generator for <paramref name="seed"/>, creating it the first time. Villages are planned from
+    /// <c>structures.json</c> footprints, so the generator takes the server's synced catalog; entering the world waits for
+    /// the config sync. The same seed and catalog return the same generator (the backdrop's, for the world it shows).
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Thrown before the first config sync.</exception>
+    public ProceduralWorldGenerator CreateWorldGenerator(ulong seed)
+    {
+        StructureCatalog structures = _structures.Current ?? throw new InvalidOperationException("structures.json has not been synced from the server yet.");
+        lock (_generatorGate)
+        {
+            if (_generator is null || _generatorSeed != seed || !ReferenceEquals(_generatorStructures, structures))
+            {
+                _generator = new(seed, structures: structures);
+                _generatorSeed = seed;
+                _generatorStructures = structures;
+            }
+
+            return _generator;
+        }
+    }
+
+    /// <summary>Gets the generator, or <see langword="null"/> before the first config sync.</summary>
+    public ProceduralWorldGenerator? TryCreateWorldGenerator(ulong seed) =>
+        _structures.Current is null ? null : this.CreateWorldGenerator(seed);
+
+    public Carbon.Maps.Generators.IWorldGenerator CreateZoneGenerator(string generatorKind, ulong seed, float frequency, float tileSize)
+    {
+        StructureCatalog structures = _structures.Current ?? throw new InvalidOperationException("structures.json has not been synced from the server yet.");
+        bool isProcedural =
+            !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.SkyhavenKind, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.CavernKind, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.TowerKind, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.RiftKind, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.WarfieldKind, StringComparison.OrdinalIgnoreCase);
+
+        if (isProcedural &&
+            MathF.Abs(frequency - Carbon.Maps.Generators.ProceduralWorldGenerator.DefaultFrequency) < 1e-7f &&
+            MathF.Abs(tileSize - Carbon.Maps.Generators.WorldGenerationConfig.DefaultTileSize) < 1e-4f)
+        {
+            return this.CreateWorldGenerator(seed);
+        }
+
+        return Carbon.Maps.Generators.WorldGeneratorFactory.Create(generatorKind, seed, frequency, tileSize, structures);
+    }
+
+    public void InitializeZoneWorldLocked(
+        string worldId,
+        WorldKind worldKind,
+        string generatorKind,
+        ulong worldSeed,
+        float frequency,
+        Vector2 initialPos)
+    {
+        _world.Id = string.IsNullOrWhiteSpace(worldId) ? "skyhaven" : worldId;
+        _world.Kind = worldKind;
+        _world.GeneratorKind = string.IsNullOrWhiteSpace(generatorKind) ? "skyhaven" : generatorKind;
+        _world.Seed = worldSeed;
+
+        Carbon.Maps.Generators.IWorldGenerator generator = this.CreateZoneGenerator(_world.GeneratorKind, worldSeed, frequency, _avatar.TileSize);
+        _world.ChunkWorld = new ChunkWorld2D(generator, _avatar.TileSize, frequency) { WaterRules = _locomotion.WaterRules };
+        if (string.Equals(_world.GeneratorKind, "skyhaven", StringComparison.OrdinalIgnoreCase))
+        {
+            Carbon.Maps.Worlds.SkyhavenLayout.MaterializeSkyhaven(_world.ChunkWorld, generator.Structures);
+        }
+        else if (worldKind == WorldKind.Overworld)
+        {
+            Carbon.Maps.Worlds.SkyhavenLayout.MaterializeOverworldSpawnBalloon(_world.ChunkWorld, generator.Structures, _world.ChunkWorld.SpawnTile);
+        }
+
+        _construction.ClearLocked();
+        _cavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(_world.ChunkWorld);
+        this.StreamAndMaterializeAroundLocked(_world.ChunkWorld, initialPos, chunkRadius: 4, evictionRadius: 8);
+        _world.Simulation = new WorldSimulation(_clock.TickRate, _avatar.TileSize)
+        {
+            WorldPhysics = _world.ChunkWorld,
+        };
+        _avatar.Entity = _world.Simulation.SpawnNetworkEntity(_avatar.NetworkId, initialPos, radius: 7f);
+        _locomotion.SyncCreativePhysicsLocked();
+        _world.Simulation.Entities.SetVelocity(_avatar.Entity, new Velocity2D(0f, 0f, 5f));
+        _avatar.RefreshReadyLocked();
+    }
+
+    /// <summary>Streams the chunks around <paramref name="pos"/> when the player entered another one, and asks for their changes.</summary>
+    public void FollowLocked(Vector2 pos)
+    {
+        ChunkWorld2D chunkWorld = _world.ChunkWorld!;
+        int chunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.X / _avatar.TileSize));
+        int chunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.Y / _avatar.TileSize));
+        if (!ReferenceEquals(_lastStreamedChunkWorld, chunkWorld) || _lastStreamedChunkX != chunkX || _lastStreamedChunkY != chunkY)
+        {
+            this.StreamAndMaterializeAroundLocked(chunkWorld, pos, chunkRadius: 4, evictionRadius: 7);
+        }
+
+        this.RequestMissingChunkDeltasAround(pos);
+    }
+
+    /// <summary>Moves a loaded world to where the player rejoined it.</summary>
+    public void RecentreLocked(Vector2 pos) => this.StreamAndMaterializeAroundLocked(_world.ChunkWorld!, pos, chunkRadius: 4, evictionRadius: 8);
+
+    /// <summary>Forgets the chunk requests: the world they were for is being left.</summary>
+    public void ResetRequests() => this.ChunkRequests.Reset();
+
+    /// <summary>Forgets the streamed world.</summary>
+    public void ResetLocked()
+    {
+        this.ChunkRequests.Reset();
+        _cavePortals = null;
+        _lastStreamedChunkWorld = null;
+    }
+
+    /// <inheritdoc/>
+    public void Dispose() => _chunkSyncGate.Dispose();
+
+    private void StreamAndMaterializeAroundLocked(ChunkWorld2D chunkWorld, Vector2 centerWorldPos, int chunkRadius, int evictionRadius)
+    {
+        chunkWorld.UpdateAroundPosition(centerWorldPos, chunkRadius, evictionRadius);
+
+        int centerChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(centerWorldPos.X / _avatar.TileSize));
+        int centerChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(centerWorldPos.Y / _avatar.TileSize));
+        _lastStreamedChunkWorld = chunkWorld;
+        _lastStreamedChunkX = centerChunkX;
+        _lastStreamedChunkY = centerChunkY;
+
+        _touchedCaveChunksScratch.Clear();
+        int placed = _cavePortals?.EnsureAroundChunkRadius(centerChunkX, centerChunkY, chunkRadius, _touchedCaveChunksScratch) ?? 0;
+        if (placed <= 0)
+        {
+            return;
+        }
+
+        foreach (long packedKey in _touchedCaveChunksScratch)
+        {
+            (int dirtyCx, int dirtyCy) = Chunk2D.UnpackKey(packedKey);
+            _world.DirtyChunks.Add((dirtyCx, dirtyCy));
+        }
+    }
+
+    public void RequestMissingChunkDeltasAround(Vector2 pos)
+    {
+        if (_connection.Tcp is not { IsConnected: true } || _world.ChunkWorld is null)
+        {
+            return;
+        }
+
+        int cx0 = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.X / _avatar.TileSize));
+        int cy0 = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.Y / _avatar.TileSize));
+        Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
+        int count = this.ChunkRequests.Collect(cx0, cy0, NowSeconds(), keys);
+        for (int i = 0; i < count; i++)
+        {
+            (int cx, int cy) = Chunk2D.UnpackKey(keys[i]);
+            _ = this.SyncChunkDeltaAsync(cx, cy);
+        }
+    }
+
+    private static double NowSeconds() => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
+
+    private async Task SyncChunkDeltaAsync(int cx, int cy)
+    {
+        long key = Chunk2D.PackKey(cx, cy);
+        int generation = _world.Generation;
+        bool gateAcquired = false;
+        try
+        {
+            await _chunkSyncGate.WaitAsync(_disposed).ConfigureAwait(false);
+            gateAcquired = true;
+            if (_world.Generation != generation)
+            {
+                return;
+            }
+
+            if (ReferenceEquals(_lastStreamedChunkWorld, _world.ChunkWorld))
+            {
+                int curCx = Volatile.Read(ref _lastStreamedChunkX);
+                int curCy = Volatile.Read(ref _lastStreamedChunkY);
+                if (Math.Abs(cx - curCx) > ChunkDeltaRequests.Radius || Math.Abs(cy - curCy) > ChunkDeltaRequests.Radius)
+                {
+                    this.ChunkRequests.Completed(key, ChunkRequestOutcome.NoDelta, NowSeconds());
+                    return;
+                }
+            }
+
+            TcpSession? tcp = _connection.Tcp;
+            if (tcp is null || !tcp.IsConnected)
+            {
+                if (_world.Generation == generation)
+                {
+                    this.ChunkRequests.Completed(key, ChunkRequestOutcome.Failed, NowSeconds());
+                }
+
+                return;
+            }
+
+            bool receivedDelta = false;
+            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(1500).WithEncrypt(tcp.State.EncryptionEnabled);
+            using PacketScope<MapChunkRequest> reqLease = PacketFactory<MapChunkRequest>.Acquire();
+            reqLease.Value.ChunkX = cx;
+            reqLease.Value.ChunkY = cy;
+            reqLease.Value.KnownRevision = 0U;
+
+            await foreach (MapChunkDelta packet in tcp.StreamAsync<MapChunkDelta>(
+                reqLease.Value,
+                reqOpts,
+                _disposed).ConfigureAwait(false))
+            {
+                if (packet.IsTerminator)
+                {
+                    continue;
+                }
+
+                if (_world.Generation != generation)
+                {
+                    return;
+                }
+
+                ChunkDelta domainDelta = ChunkDeltaPacketMapper.FromPacket(packet);
+                receivedDelta = true;
+
+                // Imported on the main thread so the renderer never reads a chunk mid-import (audit TS-2).
+                _world.Post(WorldInboxEvent.ForChunkDelta(cx, cy, domainDelta, generation));
+            }
+
+            if (_world.Generation == generation)
+            {
+                this.ChunkRequests.Completed(key, receivedDelta ? ChunkRequestOutcome.Delta : ChunkRequestOutcome.NoDelta, NowSeconds());
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            if (_world.Generation == generation)
+            {
+                this.ChunkRequests.Completed(key, ChunkRequestOutcome.Failed, NowSeconds());
+            }
+        }
+        finally
+        {
+            if (gateAcquired)
+            {
+                try
+                {
+                    _ = _chunkSyncGate.Release();
+                }
+                catch (ObjectDisposedException)
+                {
+                }
+            }
+        }
+    }
+
+    public void OnMapPropChanged(MapPropChanged pkt)
+    {
+        // Copy out of the (possibly pooled) packet; the mutation runs later on the main thread (audit TS-2).
+        int tileX = pkt.TileX;
+        int tileY = pkt.TileY;
+        float durability = pkt.Durability;
+        bool isDestroyed = pkt.IsDestroyed;
+        TreeGrowthStage stage = pkt.GrowthStage <= (byte)TreeGrowthStage.Young ? (TreeGrowthStage)pkt.GrowthStage : TreeGrowthStage.Mature;
+        _world.Post(WorldInboxEvent.ForPropChanged(tileX, tileY, durability, isDestroyed, stage));
+    }
+
+    public void ApplyMapPropChanged(int tileX, int tileY, float durability, bool isDestroyed, TreeGrowthStage stage)
+    {
+        lock (_world.Gate)
+        {
+            if (_world.ChunkWorld is null)
+            {
+                return;
+            }
+
+            if (!_world.ChunkWorld.TryGetPropAt(tileX, tileY, out _))
+            {
+                // A prop the client does not have yet: a tree a player just planted (ADR-040). Its chunk delta carries it.
+                _ = this.SyncChunkDeltaAsync(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY));
+                return;
+            }
+
+            _mapMutations.ApplyPropChanged(_world.ChunkWorld, tileX, tileY, durability, isDestroyed, stage, _inventory.Container, _inventory.SelectedSlot, _items);
+        }
+    }
+
+    public void OnMapStructureChanged(MapStructureChanged pkt)
+    {
+        // Copy out of the (possibly pooled) packet; the mutation runs later on the main thread (audit TS-2).
+        int tileX = pkt.TileX;
+        int tileY = pkt.TileY;
+        byte structureType = pkt.StructureType;
+        byte doorState = pkt.DoorState;
+        bool isDamaged = pkt.IsDamaged;
+        _world.Post(WorldInboxEvent.ForStructureChanged(tileX, tileY, structureType, doorState, isDamaged));
+    }
+
+    public void ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged)
+    {
+        lock (_world.Gate)
+        {
+            if (_world.ChunkWorld is null)
+            {
+                return;
+            }
+
+            _mapMutations.ApplyStructureChanged(_world.ChunkWorld, tileX, tileY, structureType, doorState, isDamaged);
+        }
+    }
+}

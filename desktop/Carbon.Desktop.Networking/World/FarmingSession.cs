@@ -4,6 +4,7 @@ using System;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.C2S;
@@ -12,37 +13,57 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Desktop.Networking.Session;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.World;
 
 /// <summary>Farm plots (ADR-103): what the server pushed, and the four requests.</summary>
-public sealed partial class MultiplayerSession
+/// <param name="tcp">The reliable session once in a world, else <see langword="null"/>.</param>
+/// <param name="feedback">Where a refusal is told.</param>
+internal sealed class FarmingSession(Func<TcpSession?> tcp, SessionFeedback feedback)
 {
-    private readonly SyncedFarmingRules _farmingRules = new();
-    private readonly FarmPlotStore _farmPlots = new();
+    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly SessionFeedback _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
+    private readonly SyncedFarmingRules _rules = new();
 
-    /// <inheritdoc/>
-    public FarmPlotStore? FarmPlots => _farmPlots;
+    /// <summary>Gets the plots the server pushed.</summary>
+    public FarmPlotStore Plots { get; } = new();
 
-    /// <inheritdoc/>
+    /// <summary>Takes the farming rules of a new catalog.</summary>
+    public void ApplyConfig(ConfigCatalog catalog)
+    {
+        if (_rules.Apply(catalog))
+        {
+            this.Plots.Rules = _rules.Current;
+        }
+    }
+
+    /// <summary>Follows one plot push.</summary>
+    public void OnPlotSync(FarmPlotSync packet) => this.Plots.Apply(packet, Stopwatch.GetElapsedTime(0).TotalSeconds);
+
+    /// <summary>Follows the weather, which waters the plots.</summary>
+    public void OnWeather(WeatherKind weather) => this.Plots.SetRaining(weather != WeatherKind.Clear, Stopwatch.GetElapsedTime(0).TotalSeconds);
+
+    /// <summary>Forgets every plot: the world is gone.</summary>
+    public void Reset() => this.Plots.Reset();
+
+    /// <summary>Sends a farm action; the plot push shows what happened.</summary>
     public bool TryFarm(FarmActionKind action, int tileX, int tileY)
     {
-        if (!this.IsReady || _connection.Tcp is not TcpSession tcp)
+        if (_tcp() is not TcpSession tcp)
         {
             return false;
         }
 
-        _ = this.SendFarmActionAsync(tcp, action, tileX, tileY);
+        _ = this.SendAsync(tcp, action, tileX, tileY);
         return true;
     }
 
-    private void OnFarmPlotSync(FarmPlotSync packet) => _farmPlots.Apply(packet, Stopwatch.GetElapsedTime(0).TotalSeconds);
-
-    private async Task SendFarmActionAsync(TcpSession tcp, FarmActionKind action, int tileX, int tileY)
+    private async Task SendAsync(TcpSession tcp, FarmActionKind action, int tileX, int tileY)
     {
         using PacketScope<FarmAction> lease = PacketFactory<FarmAction>.Acquire();
         lease.Value.Action = action;
@@ -75,10 +96,7 @@ public sealed partial class MultiplayerSession
         };
         if (key is not null)
         {
-            lock (_world.Gate)
-            {
-                _hudNotifications.Add(HudNotice.Warning(GameText.Get(key)));
-            }
+            _feedback.Notify(HudNotice.Warning(GameText.Get(key)));
         }
     }
 }
