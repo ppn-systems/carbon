@@ -4,7 +4,7 @@ namespace Carbon.Economy.Currency;
 
 /// <summary>
 /// Audit reason attached to every currency mutation; classifies faucets (credits) and sinks (debits).
-/// Values are stable (append, never renumber).
+/// Values are stable (append, never renumber; 12 is retired and not reused).
 /// </summary>
 public enum CurrencyReason : byte
 {
@@ -43,9 +43,6 @@ public enum CurrencyReason : byte
 
     /// <summary>Gold fee for a forge enhancement attempt (ADR-024).</summary>
     Enhancement = 11,
-
-    /// <summary>Sink: attribute point reset (ADR-021).</summary>
-    AttributeReset = 12,
 
     /// <summary>Neutral: gold a dying player dropped (debited at death, credited to whoever picks the pile up; ADR-031).</summary>
     DeathDrop = 13,

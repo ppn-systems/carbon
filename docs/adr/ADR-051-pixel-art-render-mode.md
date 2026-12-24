@@ -3,7 +3,7 @@
 - **Date**: 2026-12-01
 - **Status**: Accepted
 - **Amends**: [ADR-041](ADR-041-world-light-map-and-single-post-pass.md) (composite pass now reads a low-resolution scene target when pixel art is on)
-- **Scope**: `desktop/Carbon.Desktop.Rendering/PostProcessing/`, `desktop/Carbon.Desktop.Rendering/Camera/`, `desktop/Carbon.Desktop.Rendering/Hud/` (settings), `graphics/Carbon.Graphics.OpenGL/Textures/RenderTarget2D.cs`, `graphics/Carbon.Graphics.Batching/Geometry/GeometryBatch.cs`, `tests/desktop/`
+- **Scope**: `desktop/Carbon.Desktop.Rendering/PostProcessing/`, `desktop/Carbon.Desktop.Rendering/Camera/`, `desktop/Carbon.Desktop.Hud/` (settings), `graphics/Carbon.Graphics.OpenGL/Textures/RenderTarget2D.cs`, `graphics/Carbon.Graphics.Batching/Geometry/GeometryBatch.cs`, `tests/desktop/`
 
 ## Context
 

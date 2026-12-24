@@ -357,6 +357,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     /// <inheritdoc/>
     public bool CycleNearestHostileTarget(float maxRange = 340f) => _remotes.CycleNearestHostileTarget(maxRange);
 
+    internal void OnPlayerStatsSync(Contracts.Entities.S2C.PlayerStatsSync pkt) => _stats.OnPlayerStatsSync(pkt);
+
     internal void OnEntitySpawn(Contracts.Entities.S2C.EntitySpawn pkt) => _remotes.OnEntitySpawn(pkt);
 
     internal void OnEntityDespawn(Contracts.Entities.S2C.EntityDespawn pkt) => _remotes.OnEntityDespawn(pkt);
