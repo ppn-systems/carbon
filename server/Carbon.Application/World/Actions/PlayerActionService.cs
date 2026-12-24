@@ -872,7 +872,7 @@ internal sealed class PlayerActionService
             uint lifeTicks = (uint)Math.Max(12, MathF.Ceiling(range / speed * _tickRate));
             ushort visual = skillDef.ProjectileVisual > 0 ? skillDef.ProjectileVisual : (ushort)3;
 
-            float volleyProcChance = skillDef.ProcChance > 0f ? Math.Clamp(skillDef.ProcChance + ((spec.VisualTier - 1) * 0.15f), 0f, 1f) : 0f;
+            float volleyProcChance = skillDef.ProcChanceAt(in spec);
             for (int p = 0; p < count; p++)
             {
                 float t = count == 1 ? 0f : ((p / (float)(count - 1)) - 0.5f);
