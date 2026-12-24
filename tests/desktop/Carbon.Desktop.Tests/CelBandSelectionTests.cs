@@ -111,7 +111,7 @@ public sealed class CelBandSelectionTests
         foreach (string file in files)
         {
             // Act
-            CompiledVectorRig rig = CvgBlueprintCompiler.CompileRig(file, "t", "s", 1, "#FFFFFF");
+            CompiledVectorRig rig = CvgBlueprintCompiler.CompileRig(file, "t", 1, "#FFFFFF");
             (int flat, int banded) = EstimateSouthFacingVertices(rig.Shapes);
 
             // Assert
@@ -179,5 +179,5 @@ public sealed class CelBandSelectionTests
     }
 
     private static CompiledVectorRig CompileRig(string relativePath) =>
-        CvgBlueprintCompiler.CompileRig(Path.Combine(s_artRoot.Value, relativePath), "t", "s", 1, "#FFFFFF");
+        CvgBlueprintCompiler.CompileRig(Path.Combine(s_artRoot.Value, relativePath), "t", 1, "#FFFFFF");
 }

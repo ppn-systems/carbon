@@ -236,8 +236,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         this.TickRate = dependencies.TickRate > 0 ? dependencies.TickRate : (ushort)30;
         _entropy = dependencies.Entropy ?? GameplayEntropy.CreateEphemeral(this.TickRate);
 
-        _towerStore = dependencies.TowerStore;
-        _riftStore = dependencies.RiftStore;
         _chunkDeltaStore = dependencies.ChunkDeltaStore;
         _outboundSink = dependencies.OutboundSink;
         _time = dependencies.Time ?? TimeProvider.System;
@@ -489,7 +487,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.Default, _construction.Catalog);
         _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, PlayerLayer, MonsterLayer, NpcLayer, villages, _flusher.DirtyChunks, _npcs, (tx, ty, role, sx, sy, seeded) => _chests.SeedVillageChestLocked(tx, ty, role, sx, sy, seeded));
         _wanderer = new WanderingTraderService(_entropy.WanderingTraderKey, _players, _simulation, _settlements, _actorsByNetworkId, this.WorldKind == WorldKind.Overworld ? _generator.Landmarks : null, () => _economy, _outbound, _time, this.TileSize);
-        _seasons = new Seasons.SeasonService(_players, _simulation, _settlements, _actorsByNetworkId, this.WorldKind == WorldKind.TownHub && !this.IsWarWorld, () => _economy, _outbound, _time, dependencies.SharedSeasonSwitch ?? new Seasons.SeasonSwitch());
+        _seasons = new Seasons.SeasonService(_players, _simulation, _settlements, _actorsByNetworkId, this.WorldKind == WorldKind.TownHub && !this.IsWarWorld, () => _economy, _outbound, _time, dependencies.SharedSeasonSwitch ?? new Seasons.SeasonSwitch(),
+            _gate, _entropy, _groundLoot, _codex, () => _itemRules, this.TickRate, this, this);
         _cavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(_chunkWorld, _crypts.SeedCavernChestLocked);
         AppBounties.BountyService? defaultBounties = dependencies.SharedBountyService
             ?? (dependencies.BountyStore is not null
@@ -523,6 +522,31 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _settlements.SpawnSkyhavenHub();
         }
         _replication = new AoiReplicator(_simulation, _outbound, this.TileSize * 24f, DefaultEntityRadius, new SpawnIdentityLookup(_players, _actorsByNetworkId, _groundLoot, _projectiles, () => _itemRules, this.TickRate, this.TryResolvePetIdentity).Resolve);
+
+        // ADR-111: the features that are classes of their own.
+        _fastTravel = new FastTravel.FastTravelService(_gate, _players, _simulation, _chunkWorld, this.TileSize, _logger);
+        _luckyWheel = new LuckyWheel.LuckyWheelService(
+            _gate, _players, _simulation, _actorsByNetworkId, _npcs, () => _itemRules, () => _economy, _entropy, _outbound, _outboundSink,
+            this, this, this, this);
+        _weather = new Weather.WeatherService(
+            _weatherRules, _players, _simulation, _chunkWorld, _environment, _statusEffects, _combat, _actorsByNetworkId, _entropy,
+            _outbound, _time, this.WorldKind, this.TileSize, this.TickRate, PlayerLayer | MonsterLayer, this, this, this, this);
+        _arenas = new Arenas.ArenaGrounds(
+            _actorsByNetworkId, _simulation, _creatures, _creatureCatalog, this.TileSize, MonsterLayer, PlayerLayer, this);
+        _tower = new Tower.TowerService(
+            _gate, _players, _simulation, _actorsByNetworkId, _npcs, _statusEffects, () => _itemRules, () => _economy, _entropy, _outbound,
+            _time, _logger, dependencies.TowerStore, this.IsTowerWorld, this.TileSize, this.TickRate, _arenas, this, this, this, this);
+        _rift = new Rift.RiftService(
+            _gate, _players, _simulation, _actorsByNetworkId, _npcs, _statusEffects, () => _economy, _entropy, _outbound, _time, _logger,
+            dependencies.RiftStore, _partyShare, this.IsRiftWorld, this.TileSize, this.TickRate, _arenas, this, this, this, this, this);
+        _treasure = new Treasure.TreasureService(
+            _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, () => _economy, _entropy, _outbound,
+            _groundLoot, _commerce, _partyShare, _treasureLedger, _logger, this.WorldId, this.WorldKind, this.TileSize, this.TickRate,
+            this.Frequency, MonsterLayer, PlayerLayer, this, this, this, this);
+        _fishing = new Fishing.FishingService(
+            _gate, _players, _simulation, _chunkWorld, _environment, () => _economy, () => _itemRules, _entropy, _outbound, _groundLoot,
+            _codex, _combat, this.TileSize, this.TickRate, _weatherRules?.RainFishingWaitMultiplier ?? 1f, _weather, this, this, this, this,
+            this, _treasure);
 
         this.PrepareWorldBossSites();
     }
@@ -993,7 +1017,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 _ = this.RemovePlayerLocked(connectionId);
             }
 
-            _ = _towerReturning.Remove(connectionId);
+            _arenas.Forget(connectionId);
 
             // Anti-duplication guard: evict any duplicate active session for the same character ID.
             ulong duplicateConnectionId = 0UL;
@@ -1586,14 +1610,14 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             // ADR-095: moving out of the tower ends the run; only a disconnect keeps it for a while.
             if (this.IsTowerWorld)
             {
-                _ = _towerReturning.Remove(connectionId);
+                _arenas.Forget(connectionId);
                 this.AbandonTowerRunLocked(charId);
             }
 
             // ADR-106 D7: likewise out of a rift, which is leaving the run.
             if (this.IsRiftWorld)
             {
-                _ = _towerReturning.Remove(connectionId);
+                _arenas.Forget(connectionId);
                 this.AbandonRiftLocked(charId);
             }
 

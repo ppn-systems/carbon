@@ -26,7 +26,6 @@ internal static class CvgBlueprintCompiler
     public static CompiledVectorRig CompileRig(
         string filePath,
         string title,
-        string subtitle,
         byte level,
         string fallbackAccentHex,
         bool isElite = false)
@@ -62,7 +61,6 @@ internal static class CvgBlueprintCompiler
         return new CompiledVectorRig(
             dto.Id,
             title,
-            subtitle,
             level,
             accent,
             dto.DesignHeight,

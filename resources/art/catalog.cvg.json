@@ -19,7 +19,6 @@
       "archetypeId": 101,
       "id": "wild_slime",
       "title": "Wild Slime",
-      "subtitle": "OOZE BEAST",
       "level": 1,
       "accentColor": "#22C55E",
       "file": "monsters/wild_slime.cvg.json"
@@ -28,7 +27,6 @@
       "archetypeId": 102,
       "id": "rock_golem",
       "title": "Rock Golem",
-      "subtitle": "STONE CONSTRUCT",
       "level": 3,
       "accentColor": "#F97316",
       "file": "monsters/rock_golem.cvg.json"
@@ -37,7 +35,6 @@
       "archetypeId": 103,
       "id": "frost_wolf",
       "title": "Frost Wolf",
-      "subtitle": "FROST BEAST",
       "level": 2,
       "accentColor": "#38BDF8",
       "file": "monsters/frost_wolf.cvg.json"
@@ -46,7 +43,6 @@
       "archetypeId": 104,
       "id": "ash_wraith",
       "title": "Ash Wraith",
-      "subtitle": "SPECTRAL FIEND",
       "level": 2,
       "accentColor": "#A855F7",
       "file": "monsters/ash_wraith.cvg.json"
@@ -55,7 +51,6 @@
       "archetypeId": 105,
       "id": "skeleton_archer",
       "title": "Skeleton Archer",
-      "subtitle": "RANGED BOWMAN",
       "level": 2,
       "accentColor": "#CBD5E1",
       "file": "monsters/skeleton_archer.cvg.json"
@@ -64,7 +59,6 @@
       "archetypeId": 106,
       "id": "orc_shaman",
       "title": "Orc Shaman",
-      "subtitle": "HEX CASTER",
       "level": 5,
       "accentColor": "#A855F7",
       "file": "monsters/orc_shaman.cvg.json"
@@ -73,7 +67,6 @@
       "archetypeId": 107,
       "id": "crimson_demon",
       "title": "Crimson Demon",
-      "subtitle": "ABYSSAL FIEND",
       "level": 8,
       "accentColor": "#EF4444",
       "file": "monsters/crimson_demon.cvg.json"
@@ -82,7 +75,6 @@
       "archetypeId": 108,
       "id": "orc_warlord",
       "title": "Orc Warlord",
-      "subtitle": "ELITE WARCHIEF",
       "level": 20,
       "accentColor": "#DC2626",
       "file": "monsters/orc_warlord.cvg.json",
@@ -92,7 +84,6 @@
       "archetypeId": 109,
       "id": "slime_king",
       "title": "Slime King",
-      "subtitle": "ELITE OOZE MONARCH",
       "level": 5,
       "accentColor": "#EAB308",
       "file": "monsters/slime_king.cvg.json",
@@ -102,7 +93,6 @@
       "archetypeId": 110,
       "id": "shore_crab",
       "title": "Shore Crab",
-      "subtitle": "TIDE PINCHER",
       "level": 1,
       "accentColor": "#F97316",
       "file": "monsters/shore_crab.cvg.json"
@@ -111,7 +101,6 @@
       "archetypeId": 111,
       "id": "piranha_slime",
       "title": "Piranha Slime",
-      "subtitle": "SHOAL BITER",
       "level": 1,
       "accentColor": "#14B8A6",
       "file": "monsters/piranha_slime.cvg.json"
@@ -120,7 +109,6 @@
       "archetypeId": 112,
       "id": "drift_jelly",
       "title": "Drift Jelly",
-      "subtitle": "STINGING BELL",
       "level": 1,
       "accentColor": "#E879F9",
       "file": "monsters/drift_jelly.cvg.json"
@@ -129,7 +117,6 @@
       "archetypeId": 113,
       "id": "abyss_eel",
       "title": "Abyss Eel",
-      "subtitle": "DEEP LURKER",
       "level": 1,
       "accentColor": "#22D3EE",
       "file": "monsters/abyss_eel.cvg.json"
@@ -138,7 +125,6 @@
       "archetypeId": 114,
       "id": "abyss_leviathan",
       "title": "Abyss Leviathan",
-      "subtitle": "BOSS OF THE ABYSS",
       "level": 50,
       "accentColor": "#0EA5E9",
       "file": "monsters/abyss_leviathan.cvg.json"
@@ -147,7 +133,6 @@
       "archetypeId": 115,
       "id": "crimson_overlord",
       "title": "Crimson Overlord",
-      "subtitle": "VOLCANIC WARLORD BOSS",
       "level": 60,
       "accentColor": "#F97316",
       "file": "monsters/crimson_overlord.cvg.json"
@@ -156,7 +141,6 @@
       "archetypeId": 116,
       "id": "glacial_titan",
       "title": "Glacial Titan",
-      "subtitle": "FROST CITADEL BOSS",
       "level": 60,
       "accentColor": "#38BDF8",
       "file": "monsters/glacial_titan.cvg.json"
@@ -165,7 +149,6 @@
       "archetypeId": 117,
       "id": "death_knight",
       "title": "Death Knight",
-      "subtitle": "UNDEAD VANGUARD",
       "level": 5,
       "accentColor": "#A855F7",
       "file": "monsters/death_knight.cvg.json"
@@ -174,7 +157,6 @@
       "archetypeId": 118,
       "id": "thornback_boar",
       "title": "Thornback Boar",
-      "subtitle": "BRAMBLE CHARGER",
       "level": 3,
       "accentColor": "#84CC16",
       "file": "monsters/thornback_boar.cvg.json"
@@ -183,7 +165,6 @@
       "archetypeId": 119,
       "id": "moss_warden",
       "title": "Moss Warden",
-      "subtitle": "GROVE WARDEN",
       "level": 14,
       "accentColor": "#65A30D",
       "file": "monsters/moss_warden.cvg.json"
@@ -192,7 +173,6 @@
       "archetypeId": 120,
       "id": "bog_lurker",
       "title": "Bog Lurker",
-      "subtitle": "SWAMP AMBUSHER",
       "level": 16,
       "accentColor": "#A3E635",
       "file": "monsters/bog_lurker.cvg.json"
@@ -201,7 +181,6 @@
       "archetypeId": 121,
       "id": "dune_scorpion",
       "title": "Dune Scorpion",
-      "subtitle": "VENOM SPITTER",
       "level": 12,
       "accentColor": "#F59E0B",
       "file": "monsters/dune_scorpion.cvg.json"
@@ -210,7 +189,6 @@
       "archetypeId": 122,
       "id": "shade_panther",
       "title": "Shade Panther",
-      "subtitle": "JUNGLE STALKER",
       "level": 22,
       "accentColor": "#A78BFA",
       "file": "monsters/shade_panther.cvg.json"
@@ -219,7 +197,6 @@
       "archetypeId": 123,
       "id": "bloom_moth",
       "title": "Bloom Moth",
-      "subtitle": "SPORE DANCER",
       "level": 8,
       "accentColor": "#F472B6",
       "file": "monsters/bloom_moth.cvg.json"
@@ -228,7 +205,6 @@
       "archetypeId": 124,
       "id": "cinder_salamander",
       "title": "Cinder Salamander",
-      "subtitle": "MAGMA CRAWLER",
       "level": 42,
       "accentColor": "#F97316",
       "file": "monsters/cinder_salamander.cvg.json"
@@ -237,7 +213,6 @@
       "archetypeId": 125,
       "id": "storm_harpy",
       "title": "Storm Harpy",
-      "subtitle": "TEMPEST RAPTOR",
       "level": 36,
       "accentColor": "#38BDF8",
       "file": "monsters/storm_harpy.cvg.json"
@@ -246,7 +221,6 @@
       "archetypeId": 126,
       "id": "elder_rootwarden",
       "title": "Elder Rootwarden",
-      "subtitle": "ANCIENT GROVE BOSS",
       "level": 60,
       "accentColor": "#84CC16",
       "file": "monsters/elder_rootwarden.cvg.json"
@@ -255,7 +229,6 @@
       "archetypeId": 127,
       "id": "mire_matriarch",
       "title": "Mire Matriarch",
-      "subtitle": "SUNKEN BOG BOSS",
       "level": 60,
       "accentColor": "#A3E635",
       "file": "monsters/mire_matriarch.cvg.json"
@@ -264,7 +237,6 @@
       "archetypeId": 128,
       "id": "tempest_roc",
       "title": "Tempest Roc",
-      "subtitle": "STORMCREST BOSS",
       "level": 60,
       "accentColor": "#FACC15",
       "file": "monsters/tempest_roc.cvg.json"
@@ -273,7 +245,6 @@
       "archetypeId": 129,
       "id": "tide_reaver",
       "title": "Tide Reaver",
-      "subtitle": "TIDE MARAUDER",
       "level": 24,
       "accentColor": "#14B8A6",
       "file": "monsters/tide_reaver.cvg.json"
@@ -282,7 +253,6 @@
       "archetypeId": 130,
       "id": "sand_crawler_hatchling",
       "title": "Sand Crawler Hatchling",
-      "subtitle": "SWARMING BROOD",
       "level": 14,
       "accentColor": "#EAB308",
       "file": "monsters/sand_crawler_hatchling.cvg.json"
@@ -291,7 +261,6 @@
       "archetypeId": 131,
       "id": "plains_stalker_hound",
       "title": "Plains Stalker Hound",
-      "subtitle": "PLAINS PACK HUNTER",
       "level": 20,
       "accentColor": "#D97706",
       "file": "monsters/plains_stalker_hound.cvg.json"
@@ -300,7 +269,6 @@
       "archetypeId": 132,
       "id": "gnoll_raider",
       "title": "Gnoll Raider",
-      "subtitle": "SAVANNA WARBAND",
       "level": 40,
       "accentColor": "#B45309",
       "file": "monsters/gnoll_raider.cvg.json"
@@ -309,7 +277,6 @@
       "archetypeId": 133,
       "id": "gnoll_trapper",
       "title": "Gnoll Trapper",
-      "subtitle": "SAVANNA SNARER",
       "level": 42,
       "accentColor": "#A16207",
       "file": "monsters/gnoll_trapper.cvg.json"
@@ -318,7 +285,6 @@
       "archetypeId": 134,
       "id": "dust_djinn",
       "title": "Dust Djinn",
-      "subtitle": "DESERT TEMPEST",
       "level": 70,
       "accentColor": "#F59E0B",
       "file": "monsters/dust_djinn.cvg.json"
@@ -327,7 +293,6 @@
       "archetypeId": 135,
       "id": "sand_wyrm",
       "title": "Sand Wyrm",
-      "subtitle": "DUNE AMBUSHER",
       "level": 75,
       "accentColor": "#CA8A04",
       "file": "monsters/sand_wyrm.cvg.json"
@@ -336,7 +301,6 @@
       "archetypeId": 136,
       "id": "tundra_yeti",
       "title": "Tundra Yeti",
-      "subtitle": "FROST BRUTE",
       "level": 60,
       "accentColor": "#E0F2FE",
       "file": "monsters/tundra_yeti.cvg.json"
@@ -345,7 +309,6 @@
       "archetypeId": 137,
       "id": "reef_siren",
       "title": "Reef Siren",
-      "subtitle": "REEF ENCHANTRESS",
       "level": 100,
       "accentColor": "#22D3EE",
       "file": "monsters/reef_siren.cvg.json"
@@ -354,7 +317,6 @@
       "archetypeId": 138,
       "id": "sun_scarab_pharaoh",
       "title": "Sun Scarab Pharaoh",
-      "subtitle": "DESERT TOMB BOSS",
       "level": 60,
       "accentColor": "#FBBF24",
       "file": "monsters/sun_scarab_pharaoh.cvg.json"
@@ -363,7 +325,6 @@
       "archetypeId": 139,
       "id": "tidecaller_hydra",
       "title": "Tidecaller Hydra",
-      "subtitle": "COASTAL SERPENT BOSS",
       "level": 60,
       "accentColor": "#2DD4BF",
       "file": "monsters/tidecaller_hydra.cvg.json"
@@ -372,7 +333,6 @@
       "archetypeId": 140,
       "id": "gnoll_warchief",
       "title": "Gnoll Warchief",
-      "subtitle": "SAVANNA WARBAND BOSS",
       "level": 60,
       "accentColor": "#EA580C",
       "file": "monsters/gnoll_warchief.cvg.json"
@@ -381,7 +341,6 @@
       "archetypeId": 141,
       "id": "blood_bat",
       "title": "Bloodfang Bat",
-      "subtitle": "CAVERN BLOODSUCKER",
       "level": 24,
       "accentColor": "#EF4444",
       "file": "monsters/blood_bat.cvg.json"
@@ -390,7 +349,6 @@
       "archetypeId": 142,
       "id": "crypt_spider",
       "title": "Cryptweaver Spider",
-      "subtitle": "VENOMOUS ARACHNID",
       "level": 42,
       "accentColor": "#A3E635",
       "file": "monsters/crypt_spider.cvg.json"
@@ -399,7 +357,6 @@
       "archetypeId": 143,
       "id": "bone_stalker",
       "title": "Bone Stalker",
-      "subtitle": "OSSUARY PREDATOR",
       "level": 58,
       "accentColor": "#34D399",
       "file": "monsters/bone_stalker.cvg.json"
@@ -408,7 +365,6 @@
       "archetypeId": 144,
       "id": "abyss_gazer",
       "title": "Abyss Gazer",
-      "subtitle": "VOID OCULUS",
       "level": 85,
       "accentColor": "#A855F7",
       "file": "monsters/abyss_gazer.cvg.json"
@@ -417,7 +373,6 @@
       "archetypeId": 145,
       "id": "crypt_warden",
       "title": "Crypt Warden",
-      "subtitle": "CAVERN BOSS",
       "level": 20,
       "accentColor": "#2DD4BF",
       "file": "monsters/crypt_warden.cvg.json"
@@ -428,7 +383,6 @@
       "archetypeId": 201,
       "id": "village_guard",
       "title": "Village Guard",
-      "subtitle": "TOWN PATROL",
       "accentColor": "#FACC15",
       "file": "npcs/village_guard.cvg.json"
     },
@@ -436,7 +390,6 @@
       "archetypeId": 202,
       "id": "harbour_master",
       "title": "Harbour Master",
-      "subtitle": "HARBOUR NPC",
       "accentColor": "#38BDF8",
       "file": "npcs/harbour_master.cvg.json"
     },
@@ -444,7 +397,6 @@
       "archetypeId": 203,
       "id": "shrine_keeper",
       "title": "Shrine Keeper",
-      "subtitle": "SHRINE ORACLE",
       "accentColor": "#34D399",
       "file": "npcs/shrine_keeper.cvg.json"
     },
@@ -452,7 +404,6 @@
       "archetypeId": 204,
       "id": "master_blacksmith",
       "title": "Master Blacksmith",
-      "subtitle": "FORGE ARTISAN",
       "accentColor": "#F97316",
       "file": "npcs/master_blacksmith.cvg.json"
     },
@@ -460,7 +411,6 @@
       "archetypeId": 205,
       "id": "village_merchant",
       "title": "Village Merchant",
-      "subtitle": "MARKET STALL",
       "accentColor": "#F59E0B",
       "file": "npcs/village_merchant.cvg.json"
     },
@@ -468,7 +418,6 @@
       "archetypeId": 206,
       "id": "general_trader",
       "title": "General Trader",
-      "subtitle": "GENERAL GOODS",
       "accentColor": "#2DD4BF",
       "file": "npcs/general_trader.cvg.json"
     },
@@ -476,7 +425,6 @@
       "archetypeId": 207,
       "id": "ore_broker",
       "title": "Ore Broker",
-      "subtitle": "MINING ASSAY",
       "accentColor": "#EAB308",
       "file": "npcs/ore_broker.cvg.json"
     },
@@ -484,7 +432,6 @@
       "archetypeId": 208,
       "id": "provisioner",
       "title": "Food Provisioner",
-      "subtitle": "PROVISIONS",
       "accentColor": "#84CC16",
       "file": "npcs/provisioner.cvg.json"
     },
@@ -492,7 +439,6 @@
       "archetypeId": 209,
       "id": "scroll_merchant",
       "title": "Scroll Merchant",
-      "subtitle": "SKILL TOMES",
       "accentColor": "#A855F7",
       "file": "npcs/scroll_merchant.cvg.json"
     },
@@ -500,7 +446,6 @@
       "archetypeId": 210,
       "id": "fortune_teller",
       "title": "Fortune Teller",
-      "subtitle": "LUCKY WHEEL",
       "accentColor": "#FACC15",
       "file": "npcs/fortune_teller.cvg.json"
     },
@@ -508,7 +453,6 @@
       "archetypeId": 211,
       "id": "auctioneer",
       "title": "Auctioneer",
-      "subtitle": "AUCTION HOUSE",
       "accentColor": "#A78BFA",
       "file": "npcs/auctioneer.cvg.json"
     },
@@ -516,7 +460,6 @@
       "archetypeId": 212,
       "id": "wandering_trader",
       "title": "Wandering Trader",
-      "subtitle": "RARE WARES",
       "accentColor": "#E879F9",
       "file": "npcs/wandering_trader.cvg.json"
     },
@@ -524,7 +467,6 @@
       "archetypeId": 213,
       "id": "tower_keeper",
       "title": "Tower Keeper",
-      "subtitle": "CHALLENGE TOWER",
       "accentColor": "#F97316",
       "file": "npcs/tower_keeper.cvg.json"
     },
@@ -532,7 +474,6 @@
       "archetypeId": 214,
       "id": "rift_keeper",
       "title": "Rift Keeper",
-      "subtitle": "PARTY RIFTS",
       "accentColor": "#8B5CF6",
       "file": "npcs/rift_keeper.cvg.json"
     },
@@ -540,7 +481,6 @@
       "archetypeId": 215,
       "id": "elder",
       "title": "Elder",
-      "subtitle": "QUESTS",
       "accentColor": "#FBBF24",
       "file": "npcs/elder.cvg.json"
     }

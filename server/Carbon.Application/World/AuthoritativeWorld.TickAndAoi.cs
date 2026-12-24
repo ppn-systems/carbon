@@ -330,12 +330,9 @@ public sealed partial class AuthoritativeWorld
         _outbound.Swap();
         (_dispatchLevelChanges, _pendingLevelChanges) = (_pendingLevelChanges, _dispatchLevelChanges);
         _pendingLevelChanges.Clear();
-        (_dispatchHomeRecalls, _pendingHomeRecalls) = (_pendingHomeRecalls, _dispatchHomeRecalls);
-        _pendingHomeRecalls.Clear();
+        _fastTravel.SwapLocked();
         _lifecycleEvents.SwapBuffers();
-        (_dispatchTowerReturns, _pendingTowerReturns) = (_pendingTowerReturns, _dispatchTowerReturns);
-        _pendingTowerReturns.Clear();
-        (_dispatchTowerSave, _pendingTowerSave) = (_pendingTowerSave, false);
+        _arenas.SwapLocked();
     }
 
     /// <summary>

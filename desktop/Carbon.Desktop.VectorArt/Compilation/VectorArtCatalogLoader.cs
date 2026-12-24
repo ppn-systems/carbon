@@ -80,7 +80,7 @@ internal static class VectorArtCatalogLoader
             string fullPath = Path.GetFullPath(Path.Combine(artDirectory, entry.File));
             if (!compiledCache.TryGetValue(fullPath, out CompiledVectorRig? compiled))
             {
-                compiled = CvgBlueprintCompiler.CompileRig(fullPath, entry.Title, VectorArtLibrary.DefaultCharacterSubtitle, 1, entry.AccentColor);
+                compiled = CvgBlueprintCompiler.CompileRig(fullPath, entry.Title, 1, entry.AccentColor);
                 compiledCache[fullPath] = compiled;
             }
 
@@ -93,7 +93,6 @@ internal static class VectorArtCatalogLoader
             CompiledVectorRig compiled = CvgBlueprintCompiler.CompileRig(
                 Path.Combine(artDirectory, entry.File),
                 entry.Title,
-                entry.Subtitle,
                 entry.Level,
                 entry.AccentColor,
                 entry.Elite);
@@ -106,7 +105,6 @@ internal static class VectorArtCatalogLoader
             CompiledVectorRig compiled = CvgBlueprintCompiler.CompileRig(
                 Path.Combine(artDirectory, entry.File),
                 entry.Title,
-                entry.Subtitle,
                 1,
                 entry.AccentColor);
             target.SetNpcRig(entry.ArchetypeId, compiled);

@@ -33,8 +33,15 @@ internal sealed class MonsterTargetWidget
     private const float CardH = 74f;
     private const float BarW = CardW - 84f;
 
+    /// <summary>Widest kind line shown whole beside the name.</summary>
+    internal const float KindWidth = 104f;
+
+    /// <summary>Text scale of the kind line.</summary>
+    internal const float KindScale = 0.82f;
+
     private readonly CachedText _title = new();
     private readonly BossHealthBarWidget _bossBar = new();
+    private readonly TargetKindText _kinds = new();
     private RemoteEntityView _activeTarget;
     private RaceCatalog? _races;
     private CharacterPalette _palette = CharacterPalette.Default;
@@ -179,25 +186,22 @@ internal sealed class MonsterTargetWidget
             ? GameText.Get("hud.target.locked")
             : (!string.IsNullOrEmpty(rankKey) && GameText.Current.TryGet(rankKey, out string rankLabel)
                 ? rankLabel
-                : (rig is not null && !string.IsNullOrWhiteSpace(rig.Subtitle)
-                    ? rig.Subtitle
-                    : GameText.Get(_activeTarget.Kind == EntityKind.Npc ? "hud.target.npc" : "hud.target.hostile")));
+                : _kinds.Resolve(_activeTarget.Kind, _activeTarget.ArchetypeId, rig?.Id));
 
         ColorRgba nameColor = _activeTarget.Kind == EntityKind.Npc
             ? UiPalette.TextWarm
             : (_activeTarget.Rank != MonsterRank.Normal ? rankAccent : UiPalette.TextPrimary);
 
-        const float subScale = 0.82f;
         const float titleScale = 0.92f;
         Span<char> subScratch = stackalloc char[128];
-        ReadOnlySpan<char> safeSub = NineSliceUiSkin.TruncateToWidth(uiFont, subtitle, 104f, subScratch, out TextMeasureOutcome subSize, subScale);
+        ReadOnlySpan<char> safeSub = NineSliceUiSkin.TruncateToWidth(uiFont, subtitle, KindWidth, subScratch, out TextMeasureOutcome subSize, KindScale);
         float maxNameWidth = MathF.Max(90f, CardW - 72f - subSize.Width - 20f);
         string titleRaw = displayLv > 0
             ? _title.Format("hud.target.title_level", new TextArg("level", displayLv), new TextArg("name", _activeTarget.Name))
             : _activeTarget.Name;
 
         NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, titleFont, titleRaw, new Vector2(x + 70f, y + 13f), maxNameWidth, nameColor, black, titleScale);
-        spriteBatch.DrawOutlinedString(uiFont, safeSub, new Vector2(x + CardW - subSize.Width - 14f, y + 15f), UiPalette.TextMuted, black, 1, subScale);
+        spriteBatch.DrawOutlinedString(uiFont, safeSub, new Vector2(x + CardW - subSize.Width - 14f, y + 15f), UiPalette.TextMuted, black, 1, KindScale);
 
         int curHp = (int)MathF.Ceiling(_activeTarget.CurrentHealth);
         int maxHp = (int)MathF.Ceiling(MathF.Max(1f, _activeTarget.MaxHealth));

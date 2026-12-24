@@ -1,22 +1,28 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Entropy;
+using Carbon.Application.World.Parties;
+using Carbon.Application.World.Replication;
+using Carbon.Application.World.StatusEffects;
+using Carbon.Economy;
 using System;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Arenas;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Application.World.Rift;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Rift;
 using Carbon.Items.Rift;
-using Carbon.Maps.Generators;
 using Carbon.Maps.Rift;
 using Carbon.Simulation.World;
 using Carbon.Primitives.Random;
@@ -26,49 +32,112 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Application.World;
+namespace Carbon.Application.World.Rift;
 
 /// <summary>
 /// Party rifts (ADR-106). The rift world runs the zones: rooms, the clock, the fallen, the two rules of each run and the
-/// reward. Offers are made and answered in <see cref="WorldDirectory"/>. A run's members are fixed when it starts.
+/// reward. Offers are made and answered in the world directory. A run's members are fixed when it starts.
 /// </summary>
-public sealed partial class AuthoritativeWorld
+internal sealed class RiftService
 {
     private const int RiftBreakSeconds = 3;
 
     private readonly RiftRun?[] _riftRuns = new RiftRun?[RiftArenaLayout.ZoneCount];
-    private readonly IRiftStore? _riftStore;
     private RiftLedger? _riftLedger;
     private ulong _riftRollOrdinal;
     private ulong _riftWaveOrdinal;
+    private readonly Lock _gate;
+    private readonly PlayerRegistry _players;
+    private readonly WorldSimulation _simulation;
+    private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
+    private readonly NpcCatalog _npcs;
+    private readonly StatusEffectService _statusEffects;
+    private readonly Func<GameEconomy?> _economy;
+    private readonly GameplayEntropy _entropy;
+    private readonly OutboundTickBuffer _outbound;
+    private readonly TimeProvider _time;
+    private readonly ILogger _logger;
+    private readonly IRiftStore? _riftStore;
+    private readonly PartyShare _partyShare;
+    private readonly bool _isRiftWorld;
+    private readonly float _tileSize;
+    private readonly ushort _tickRate;
+    private readonly ArenaGrounds _grounds;
+    private readonly IWorldClock _clock;
+    private readonly ICharacterChanges _characters;
+    private readonly IBagLocks _bags;
+    private readonly IPlayerFates _fates;
+    private readonly ISystemNotices _notices;
 
-    /// <summary>Gets whether this world holds the party rifts.</summary>
-    public bool IsRiftWorld => string.Equals(this.GeneratorKind, WorldGeneratorFactory.RiftKind, StringComparison.OrdinalIgnoreCase);
+    public RiftService(
+        Lock gate,
+        PlayerRegistry players,
+        WorldSimulation simulation,
+        Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
+        NpcCatalog npcs,
+        StatusEffectService statusEffects,
+        Func<GameEconomy?> economy,
+        GameplayEntropy entropy,
+        OutboundTickBuffer outbound,
+        TimeProvider time,
+        ILogger logger,
+        IRiftStore? riftStore,
+        PartyShare partyShare,
+        bool isRiftWorld,
+        float tileSize,
+        ushort tickRate,
+        ArenaGrounds grounds,
+        IWorldClock clock,
+        ICharacterChanges characters,
+        IBagLocks bags,
+        IPlayerFates fates,
+        ISystemNotices notices)
+    {
+        _gate = gate;
+        _players = players;
+        _simulation = simulation;
+        _actorsByNetworkId = actorsByNetworkId;
+        _npcs = npcs;
+        _statusEffects = statusEffects;
+        _economy = economy;
+        _entropy = entropy;
+        _outbound = outbound;
+        _time = time;
+        _logger = logger;
+        _riftStore = riftStore;
+        _partyShare = partyShare;
+        _isRiftWorld = isRiftWorld;
+        _tileSize = tileSize;
+        _tickRate = tickRate;
+        _grounds = grounds;
+        _clock = clock;
+        _characters = characters;
+        _bags = bags;
+        _fates = fates;
+        _notices = notices;
+    }
 
-    /// <summary>A world of closed arenas: nothing there pays, drops or is built (ADR-095, ADR-106).</summary>
-    private bool IsArenaWorld => this.IsTowerWorld || this.IsRiftWorld;
+    public RiftLedger? RiftLedger => _riftStore is null ? null : _riftLedger ??= new RiftLedger(_riftStore);
 
-    internal RiftLedger? RiftLedger => _riftStore is null ? null : _riftLedger ??= new RiftLedger(_riftStore);
-
-    internal RiftTable? RiftTable
+    public RiftTable? RiftTable
     {
         get
         {
             lock (_gate)
             {
-                return _economy?.Rift;
+                return _economy()?.Rift;
             }
         }
     }
 
-    internal DateTimeOffset RiftNow => _time.GetUtcNow();
+    public DateTimeOffset RiftNow => _time.GetUtcNow();
 
     /// <summary>Two different rules from the server's secret key (ADR-106 D5).</summary>
-    internal (RiftModifier First, RiftModifier Second) RollRiftModifiers()
+    public (RiftModifier First, RiftModifier Second) RollRiftModifiers()
     {
         lock (_gate)
         {
-            DeterministicRandom random = _entropy.KeyAt(_currentTick).CreateRandom(GameplayDomain.Rift, _currentTick, ++_riftRollOrdinal);
+            DeterministicRandom random = _entropy.KeyAt(_clock.CurrentTick).CreateRandom(GameplayDomain.Rift, _clock.CurrentTick, ++_riftRollOrdinal);
             const int Count = (int)RiftModifier.Swarming;
             int first = random.NextInt(0, Count);
             int second = (first + 1 + random.NextInt(0, Count - 1)) % Count;
@@ -77,7 +146,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     /// <summary>Checks that the player is alive and next to the Rift Keeper of this world.</summary>
-    internal RiftError ValidateRiftKeeper(ulong connectionId, ulong npcNetworkId)
+    public RiftError ValidateRiftKeeper(ulong connectionId, ulong npcNetworkId)
     {
         lock (_gate)
         {
@@ -99,7 +168,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     /// <summary>Who plays on a connection here, and whether they may be moved now.</summary>
-    internal bool TryReadRiftPlayer(ulong connectionId, out Guid characterId, out string name, out bool ready)
+    public bool TryReadRiftPlayer(ulong connectionId, out Guid characterId, out string name, out bool ready)
     {
         lock (_gate)
         {
@@ -111,14 +180,14 @@ public sealed partial class AuthoritativeWorld
 
             characterId = state.SourceCharacter.Id;
             name = state.SourceCharacter.Name;
-            ready = !state.IsDead && state.Bout is null && !this.IsBagLocked(connectionId);
+            ready = !state.IsDead && state.Bout is null && !_bags.IsBagLocked(connectionId);
             return true;
         }
     }
 
     /// <summary>Takes a free zone for a run whose members are still on the way.</summary>
     /// <returns>The zone, or -1 when all are in use.</returns>
-    internal int TryReserveRift(long partyId, int tier, RiftModifier first, RiftModifier second, IReadOnlyList<(Guid Id, string Name)> members)
+    public int TryReserveRift(long partyId, int tier, RiftModifier first, RiftModifier second, IReadOnlyList<(Guid Id, string Name)> members)
     {
         lock (_gate)
         {
@@ -142,7 +211,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     /// <summary>Starts the clock once the members have been brought in; fewer than two call the run off.</summary>
-    internal void BeginRift(int zone, long partyId, IReadOnlyList<Guid> arrived)
+    public void BeginRift(int zone, long partyId, IReadOnlyList<Guid> arrived)
     {
         lock (_gate)
         {
@@ -163,7 +232,7 @@ public sealed partial class AuthoritativeWorld
                 member.IsGone |= !here;
             }
 
-            if (run.ActiveCount < RiftRules.MinMembers || _economy?.Rift is not { } table)
+            if (run.ActiveCount < RiftRules.MinMembers || _economy()?.Rift is not { } table)
             {
                 this.ReadRiftConnectionsLocked(run);
                 this.EndRiftLocked(run, RiftEndReason.Cancelled);
@@ -171,8 +240,8 @@ public sealed partial class AuthoritativeWorld
             }
 
             run.IsStarted = true;
-            run.DeadlineTick = _currentTick + ((ulong)table.RunSeconds * this.TickRate);
-            run.NextRoomTick = _currentTick;
+            run.DeadlineTick = _clock.CurrentTick + ((ulong)table.RunSeconds * _tickRate);
+            run.NextRoomTick = _clock.CurrentTick;
         }
     }
 
@@ -201,7 +270,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     /// <summary>Whether the character has a place in a run, connected or not.</summary>
-    internal bool HasRiftMember(Guid characterId)
+    public bool HasRiftMember(Guid characterId)
     {
         lock (_gate)
         {
@@ -210,7 +279,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     /// <summary>Gives up the player's place; the rift step removes them on the next tick.</summary>
-    internal bool TryLeaveRift(ulong connectionId)
+    public bool TryLeaveRift(ulong connectionId)
     {
         lock (_gate)
         {
@@ -226,7 +295,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     // Moved out by another route (home recall, an admin move): the place is given up and the client told.
-    private void AbandonRiftLocked(Guid characterId)
+    public void AbandonRiftLocked(Guid characterId)
     {
         if (this.FindRiftMemberLocked(characterId, out RiftRun? run) is not { } member)
         {
@@ -243,10 +312,10 @@ public sealed partial class AuthoritativeWorld
     }
 
     // ADR-106 D3: a fallen member loses nothing but time, and stands up where the party fights.
-    private void DieInRiftLocked(PlayerState victim)
+    public void DieInRiftLocked(PlayerState victim)
     {
         RiftMember? member = this.FindRiftMemberLocked(victim.SourceCharacter.Id, out RiftRun? run);
-        if (member is null || !run!.IsStarted || member.IsLeaving || _economy?.Rift is not { } table)
+        if (member is null || !run!.IsStarted || member.IsLeaving || _economy()?.Rift is not { } table)
         {
             HealthComponent hp = _simulation.Entities.GetHealth(victim.Entity);
             _simulation.Entities.SetHealth(victim.Entity, new HealthComponent(hp.Max, hp.Max));
@@ -255,9 +324,9 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
-        member.RespawnTick = _currentTick + ((ulong)table.RespawnSeconds * this.TickRate);
-        ulong penalty = (ulong)table.DeathPenaltySeconds * this.TickRate;
-        run.DeadlineTick = run.DeadlineTick > _currentTick + penalty ? run.DeadlineTick - penalty : _currentTick;
+        member.RespawnTick = _clock.CurrentTick + ((ulong)table.RespawnSeconds * _tickRate);
+        ulong penalty = (ulong)table.DeathPenaltySeconds * _tickRate;
+        run.DeadlineTick = run.DeadlineTick > _clock.CurrentTick + penalty ? run.DeadlineTick - penalty : _clock.CurrentTick;
         this.LayDownLocked(victim);
     }
 
@@ -282,7 +351,7 @@ public sealed partial class AuthoritativeWorld
         victim.IsPendingJump = false;
         victim.HasPendingAttack = false;
         victim.PendingPickupLootId = 0UL;
-        this.ClearAggroAgainstTargetLocked(victim.Entity, _simulation.Entities.GetTransform(victim.Entity).Position);
+        _fates.DropAggro(victim.Entity, _simulation.Entities.GetTransform(victim.Entity).Position);
         _statusEffects.Clear(victim.Entity);
         victim.IsStatsDirty = true;
     }
@@ -292,7 +361,7 @@ public sealed partial class AuthoritativeWorld
     {
         if (state.IsDead)
         {
-            this.RespawnLocked(state, teleportToSanctuary: false);
+            _fates.Respawn(state, teleportToSanctuary: false);
         }
 
         HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);
@@ -302,9 +371,9 @@ public sealed partial class AuthoritativeWorld
         state.IsStatsDirty = true;
     }
 
-    private void StepRiftLocked()
+    public void StepRiftLocked()
     {
-        if (!this.IsRiftWorld)
+        if (!_isRiftWorld)
         {
             return;
         }
@@ -312,10 +381,9 @@ public sealed partial class AuthoritativeWorld
         // Whoever stands here without a place (restart, admin move, ended run) goes back to Skyhaven.
         foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
         {
-            if (this.FindRiftMemberLocked(kvp.Value.SourceCharacter.Id, out _) is null && _towerReturning.Add(kvp.Key))
+            if (this.FindRiftMemberLocked(kvp.Value.SourceCharacter.Id, out _) is null && _grounds.SendOut(kvp.Key))
             {
                 this.RestoreFromRiftLocked(kvp.Value);
-                _pendingTowerReturns.Add(kvp.Key);
             }
         }
 
@@ -334,7 +402,7 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
-        bool second = (_currentTick % this.TickRate) == 0UL;
+        bool second = (_clock.CurrentTick % _tickRate) == 0UL;
         foreach (KeyValuePair<ulong, NpcActorProfile> kvp in _actorsByNetworkId)
         {
             if (kvp.Value.Kind == EntityKind.Monster &&
@@ -395,7 +463,7 @@ public sealed partial class AuthoritativeWorld
     private byte _debugRiftClearRooms;
 
     /// <summary>Gets or sets how many rooms of a run empty themselves (<c>CARBON_DEBUG_RIFT_CLEAR</c>, screenshot tool).</summary>
-    internal byte DebugRiftClearRooms
+    public byte DebugRiftClearRooms
     {
         get => _debugRiftClearRooms;
         set
@@ -422,7 +490,7 @@ public sealed partial class AuthoritativeWorld
 
     private void StepRiftRunLocked(RiftRun run, bool second)
     {
-        if (_economy?.Rift is not { } table)
+        if (_economy()?.Rift is not { } table)
         {
             return;
         }
@@ -441,7 +509,7 @@ public sealed partial class AuthoritativeWorld
             }
             else if (member.AbsentSinceTick == 0UL)
             {
-                member.AbsentSinceTick = _currentTick;
+                member.AbsentSinceTick = _clock.CurrentTick;
                 member.LastSent = default;
                 member.LastHealth = -1f;
             }
@@ -450,13 +518,13 @@ public sealed partial class AuthoritativeWorld
             {
                 this.RemoveRiftMemberLocked(run, member, RiftEndReason.Left);
             }
-            else if (member.ConnectionId == 0UL && _currentTick - member.AbsentSinceTick > (ulong)table.ReconnectSeconds * this.TickRate)
+            else if (member.ConnectionId == 0UL && _clock.CurrentTick - member.AbsentSinceTick > (ulong)table.ReconnectSeconds * _tickRate)
             {
                 this.RemoveRiftMemberLocked(run, member, RiftEndReason.Disconnected);
             }
         }
 
-        if (!run.OutlivedParty && this.Parties is { } roster && !roster.Exists(run.PartyId))
+        if (!run.OutlivedParty && _partyShare.Roster is { } roster && !roster.Exists(run.PartyId))
         {
             if (!roster.TryGetLapse(run.PartyId, out Guid lapsed) || !WasDisconnectedOut(run, lapsed))
             {
@@ -473,7 +541,7 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
-        if (_currentTick >= run.DeadlineTick)
+        if (_clock.CurrentTick >= run.DeadlineTick)
         {
             this.EndRiftLocked(run, RiftEndReason.TimedOut);
             return;
@@ -492,14 +560,14 @@ public sealed partial class AuthoritativeWorld
         run.BlastCount = 0;
 
         // CARBON_DEBUG_RIFT_CLEAR (screenshot tool): the room empties itself after a few seconds.
-        if (run.Room < _debugRiftClearRooms && run.MonstersLeft > 0 && _currentTick % (ulong)(this.TickRate * 3) == 0UL)
+        if (run.Room < _debugRiftClearRooms && run.MonstersLeft > 0 && _clock.CurrentTick % (ulong)(_tickRate * 3) == 0UL)
         {
             this.ClearRiftZoneLocked(run.Zone);
         }
 
         if (run.NextRoomTick != 0UL)
         {
-            if (_currentTick >= run.NextRoomTick && anyPresent)
+            if (_clock.CurrentTick >= run.NextRoomTick && anyPresent)
             {
                 this.StartRiftRoomLocked(run, table);
             }
@@ -513,7 +581,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             run.Room++;
-            run.NextRoomTick = _currentTick + ((ulong)RiftBreakSeconds * this.TickRate);
+            run.NextRoomTick = _clock.CurrentTick + ((ulong)RiftBreakSeconds * _tickRate);
         }
 
         this.PushRiftStatusLocked(run);
@@ -523,13 +591,13 @@ public sealed partial class AuthoritativeWorld
     {
         if (member.RespawnTick != 0UL)
         {
-            if (_currentTick >= member.RespawnTick)
+            if (_clock.CurrentTick >= member.RespawnTick)
             {
                 member.RespawnTick = 0UL;
                 member.LastHealth = -1f;
                 if (state.IsDead)
                 {
-                    this.RespawnLocked(state, teleportToSanctuary: false);
+                    _fates.Respawn(state, teleportToSanctuary: false);
                 }
             }
             else if (!state.IsDead)
@@ -542,7 +610,7 @@ public sealed partial class AuthoritativeWorld
         if (!this.TryGetRiftRoomAt(position, out int zone, out int room) || zone != run.Zone || room != run.Room)
         {
             (int x, int y) = RiftArenaLayout.GetEntryTile(run.Zone, run.Room, Array.IndexOf(run.Members, member));
-            _simulation.EnqueueCommand(SimulationCommand.Teleport(state.Entity, new Vector2((x + 0.5f) * this.TileSize, (y + 0.5f) * this.TileSize)));
+            _simulation.EnqueueCommand(SimulationCommand.Teleport(state.Entity, new Vector2((x + 0.5f) * _tileSize, (y + 0.5f) * _tileSize)));
             return;
         }
 
@@ -565,7 +633,7 @@ public sealed partial class AuthoritativeWorld
 
         for (int i = 0; i < run.BlastCount && !state.IsDead; i++)
         {
-            float reach = RiftRules.ExplosionTiles * this.TileSize;
+            float reach = RiftRules.ExplosionTiles * _tileSize;
             if (Vector2.DistanceSquared(position, run.Blasts[i]) <= reach * reach)
             {
                 this.HurtInRiftLocked(state, RiftRules.ExplosionShare, position);
@@ -583,11 +651,11 @@ public sealed partial class AuthoritativeWorld
     private bool IsInRiftPool(RiftRun run, Vector2 position)
     {
         (int originX, int originY) = RiftArenaLayout.GetOrigin(run.Zone, run.Room);
-        float reach = RiftArenaLayout.PoolRadiusTiles * this.TileSize;
+        float reach = RiftArenaLayout.PoolRadiusTiles * _tileSize;
         for (int i = 0; i < RiftArenaLayout.PoolCount; i++)
         {
             (float x, float y) = RiftArenaLayout.GetPoolOffset(i);
-            if (Vector2.DistanceSquared(position, new Vector2((originX + x) * this.TileSize, (originY + y) * this.TileSize)) <= reach * reach)
+            if (Vector2.DistanceSquared(position, new Vector2((originX + x) * _tileSize, (originY + y) * _tileSize)) <= reach * reach)
             {
                 return true;
             }
@@ -604,12 +672,12 @@ public sealed partial class AuthoritativeWorld
         }
 
         // A blow like any other: without this the out-of-combat regeneration would undo a pool as it hurts.
-        victim.LastCombatDamageTick = _currentTick;
+        victim.LastCombatDamageTick = _clock.CurrentTick;
         HealthComponent hp = _simulation.Entities.GetHealth(victim.Entity);
         float left = hp.Current - (hp.Max * share);
         if (left <= 0f)
         {
-            this.KillPlayerLocked(victim, 0UL, position, DeathCause.Unknown);
+            _fates.Kill(victim, 0UL, position, DeathCause.Unknown);
             return;
         }
 
@@ -618,7 +686,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     // ADR-106 D5 volatile: noted here, applied by the step, never in the middle of the attack that killed it.
-    private void OnRiftMonsterKilledLocked(Vector2 position)
+    public void OnRiftMonsterKilledLocked(Vector2 position)
     {
         if (this.TryGetRiftRoomAt(position, out int zone, out _) &&
             _riftRuns[zone] is { } run &&
@@ -630,9 +698,9 @@ public sealed partial class AuthoritativeWorld
     }
 
     // ADR-106 D5 vampiric.
-    private void OnRiftMonsterHit(Entity attacker, float dealt)
+    public void OnRiftMonsterHit(Entity attacker, float dealt)
     {
-        if (!this.IsRiftWorld || dealt <= 0f ||
+        if (!_isRiftWorld || dealt <= 0f ||
             !_simulation.Entities.IsAlive(attacker) ||
             !_simulation.Entities.HasTransform(attacker) ||
             !_simulation.Entities.HasHealth(attacker) ||
@@ -652,14 +720,14 @@ public sealed partial class AuthoritativeWorld
     }
 
     private bool TryGetRiftRoomAt(Vector2 position, out int zone, out int room) =>
-        RiftArenaLayout.TryGetRoom((int)MathF.Floor(position.X / this.TileSize), (int)MathF.Floor(position.Y / this.TileSize), out zone, out room);
+        RiftArenaLayout.TryGetRoom((int)MathF.Floor(position.X / _tileSize), (int)MathF.Floor(position.Y / _tileSize), out zone, out room);
 
     private void ClearRiftZoneLocked(int zone)
     {
         for (int room = 0; room < RiftArenaLayout.RoomsPerZone; room++)
         {
             (int x, int y) = RiftArenaLayout.GetOrigin(zone, room);
-            this.ClearSquareLocked(x, y, RiftArenaLayout.RoomSize);
+            _grounds.ClearSquare(x, y, RiftArenaLayout.RoomSize);
         }
     }
 
@@ -670,7 +738,7 @@ public sealed partial class AuthoritativeWorld
         RiftBandEntry band = table.GetBand(run.Tier);
         int level = RiftRules.LevelOf(run.Tier);
         bool boss = run.Room + 1 >= RiftRules.Rooms;
-        DeterministicRandom random = _entropy.KeyAt(_currentTick).CreateRandom(GameplayDomain.Rift, _currentTick, ++_riftWaveOrdinal);
+        DeterministicRandom random = _entropy.KeyAt(_clock.CurrentTick).CreateRandom(GameplayDomain.Rift, _clock.CurrentTick, ++_riftWaveOrdinal);
         int members = run.ActiveCount;
 
         int ordinal = 0;
@@ -694,18 +762,18 @@ public sealed partial class AuthoritativeWorld
             this.SpawnRiftMonsterLocked(run, ordinal++, band.Monsters[random.NextInt(0, band.Monsters.Count)], level, MonsterRank.Normal, members);
         }
 
-        this.BindSpawnedMonstersLocked();
+        _grounds.BindSpawned();
         run.MonstersLeft = ordinal;
     }
 
     private void SpawnRiftMonsterLocked(RiftRun run, int ordinal, string monsterId, int level, MonsterRank rank, int members)
     {
         (int x, int y) = RiftArenaLayout.GetSpawnTile(run.Zone, run.Room, ordinal);
-        this.SpawnArenaMonsterLocked(
+        _grounds.SpawnMonster(
             monsterId,
             level,
             rank,
-            new Vector2((x + 0.5f) * this.TileSize, (y + 0.5f) * this.TileSize),
+            new Vector2((x + 0.5f) * _tileSize, (y + 0.5f) * _tileSize),
             healthScale: RiftRules.HealthFor(members) * (run.Has(RiftModifier.Fortified) ? RiftRules.FortifiedHealth : 1f),
             damageScale: run.Has(RiftModifier.Frenzied) ? RiftRules.FrenziedDamage : 1f,
             speedScale: run.Has(RiftModifier.Swift) ? RiftRules.SwiftSpeed : 1f);
@@ -714,7 +782,7 @@ public sealed partial class AuthoritativeWorld
     // ADR-106 D6: each member present when the boss falls is paid, at most the day's limit.
     private void CompleteRiftLocked(RiftRun run, RiftTable table)
     {
-        int secondsLeft = (int)((run.DeadlineTick - _currentTick) / this.TickRate);
+        int secondsLeft = (int)((run.DeadlineTick - _clock.CurrentTick) / _tickRate);
         long gold = table.GetGold(run.Tier, secondsLeft);
         int day = RiftRules.DayOf(_time.GetUtcNow());
         foreach (RiftMember member in run.Members)
@@ -727,22 +795,22 @@ public sealed partial class AuthoritativeWorld
             }
 
             ledger.Release(member.CharacterId);
-            _pendingTowerSave = true;
+            _grounds.RequestProgressSave();
             long paid = 0L;
             if (!state.Wallet.CanReceive(CurrencyKind.Gold, gold))
             {
                 _ = ledger.RecordClear(member.CharacterId, run.Tier, day, dailyLimit: 0);
             }
             else if (ledger.RecordClear(member.CharacterId, run.Tier, day, table.DailyRewards) &&
-                     state.Wallet.TryCredit(CurrencyKind.Gold, gold, CurrencyReason.Rift, _currentTick).IsOk)
+                     state.Wallet.TryCredit(CurrencyKind.Gold, gold, CurrencyReason.Rift, _clock.CurrentTick).IsOk)
             {
                 paid = gold;
-                this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
+                _characters.MarkDirty(state, inventoryChanged: true);
                 _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(member.ConnectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
             }
             else
             {
-                this.QueueSystemNoticeLocked(member.ConnectionId, Carbon.Contracts.Social.SystemNoticeKind.RiftRewardSpent, []);
+                _notices.Queue(member.ConnectionId, Carbon.Contracts.Social.SystemNoticeKind.RiftRewardSpent, []);
             }
 
             this.RemoveRiftMemberLocked(run, member, RiftEndReason.Completed, (int)Math.Min(paid, int.MaxValue));
@@ -759,10 +827,7 @@ public sealed partial class AuthoritativeWorld
         if (member.ConnectionId != 0UL && _players.TryGetByConnection(member.ConnectionId, out PlayerState? state))
         {
             this.RestoreFromRiftLocked(state);
-            if (_towerReturning.Add(member.ConnectionId))
-            {
-                _pendingTowerReturns.Add(member.ConnectionId);
-            }
+            _ = _grounds.SendOut(member.ConnectionId);
         }
     }
 
@@ -790,7 +855,7 @@ public sealed partial class AuthoritativeWorld
 
     private RiftStatusSnapshot RiftRunStatusLocked(RiftRun run, int self)
     {
-        ulong left = run.DeadlineTick > _currentTick ? run.DeadlineTick - _currentTick : 0UL;
+        ulong left = run.DeadlineTick > _clock.CurrentTick ? run.DeadlineTick - _clock.CurrentTick : 0UL;
         int down = 0;
         int away = 0;
         for (int i = 0; i < run.Members.Length; i++)
@@ -810,12 +875,12 @@ public sealed partial class AuthoritativeWorld
             SecondModifier = run.Second,
             Room = (byte)(run.Room + 1),
             MonstersLeft = (byte)Math.Min(run.MonstersLeft, byte.MaxValue),
-            SecondsLeft = (ushort)Math.Min((left + this.TickRate - 1UL) / this.TickRate, ushort.MaxValue),
+            SecondsLeft = (ushort)Math.Min((left + _tickRate - 1UL) / _tickRate, ushort.MaxValue),
             SelfIndex = (byte)self,
             MemberCount = (byte)run.Members.Length,
             DownMask = (byte)down,
             AwayMask = (byte)away,
-            RespawnSeconds = respawn > _currentTick ? (byte)Math.Min((respawn - _currentTick + this.TickRate - 1UL) / this.TickRate, byte.MaxValue) : (byte)0,
+            RespawnSeconds = respawn > _clock.CurrentTick ? (byte)Math.Min((respawn - _clock.CurrentTick + _tickRate - 1UL) / _tickRate, byte.MaxValue) : (byte)0,
             Member0 = run.Members[0].Name,
             Member1 = run.Members.Length > 1 ? run.Members[1].Name : null,
             Member2 = run.Members.Length > 2 ? run.Members[2].Name : null,
@@ -856,14 +921,14 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
-    private void SaveRiftProgress() => _ = this.SaveRiftProgressAsync(System.Threading.CancellationToken.None);
+    public void SaveRiftProgress() => _ = this.SaveRiftProgressAsync(System.Threading.CancellationToken.None);
 
     // The day's count is stored before the wallet it paid into (the flush and the move home both await this first): a
     // crash between the two loses that one reward, never pays a sixth.
-    private Task SaveRiftProgressAsync(System.Threading.CancellationToken ct) =>
+    public Task SaveRiftProgressAsync(System.Threading.CancellationToken ct) =>
         _riftLedger is { HasUnsaved: true } ledger ? ledger.SaveAsync(this.LogRiftStoreFailure, ct) : Task.CompletedTask;
 
-    internal void LogRiftStoreFailure(Exception ex)
+    public void LogRiftStoreFailure(Exception ex)
     {
         if (_logger.IsEnabled(LogLevel.Warning))
         {

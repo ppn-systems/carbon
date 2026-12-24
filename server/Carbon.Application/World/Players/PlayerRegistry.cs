@@ -32,6 +32,20 @@ internal sealed class PlayerRegistry
     /// <summary>Gets whether <paramref name="connectionId"/> currently has a registered player.</summary>
     public bool ContainsConnection(ulong connectionId) => _byConnection.ContainsKey(connectionId);
 
+    /// <summary>Gets the player in this world whose character is <paramref name="characterId"/>, or <c>null</c>.</summary>
+    public PlayerState? FindByCharacter(Guid characterId)
+    {
+        foreach (KeyValuePair<ulong, PlayerState> pair in this)
+        {
+            if (pair.Value.SourceCharacter.Id == characterId)
+            {
+                return pair.Value;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>Gets the player registered on <paramref name="connectionId"/>.</summary>
     public bool TryGetByConnection(ulong connectionId, [NotNullWhen(true)] out PlayerState? state) =>
         _byConnection.TryGetValue(connectionId, out state);
