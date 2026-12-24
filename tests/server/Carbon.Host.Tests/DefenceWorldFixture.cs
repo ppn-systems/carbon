@@ -333,6 +333,7 @@ internal sealed class DefenceWorldFixture : IDisposable
         Economy = this.Economy,
         Entropy = TestGameplayEntropy.Create(Seed),
         Time = this.Clock,
+        Creatures = TestCreatures.WithoutWanderers(),
         FarmPlots = _stores.FarmPlots,
         Farming = FarmingRules.LoadFromJson(File.ReadAllText(Path.Combine(s_configDir, "farming.json"))),
         FarmingOdds = FarmingRules.LoadOdds(File.ReadAllText(Path.Combine(s_configDir, "farming_odds.json"))),

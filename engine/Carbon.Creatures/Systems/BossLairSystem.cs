@@ -35,8 +35,6 @@ namespace Carbon.Creatures.Systems;
 /// </summary>
 public sealed class BossLairSystem : ISimulationSystem
 {
-    private const int MaxAnchors = 64;
-
     private readonly MonsterCatalog _catalog;
     private readonly SpawningConfig _config;
     private readonly BossLairConfig _lairConfig;
@@ -45,6 +43,7 @@ public sealed class BossLairSystem : ISimulationSystem
     private readonly Vector2 _worldOrigin;
     private readonly ushort _bossIndex;
     private readonly Dictionary<(int X, int Y), Lair> _cells = new(16);
+    private Vector2[] _anchors = new Vector2[64];
 
     /// <summary>Initializes a new instance of the <see cref="BossLairSystem"/> class.</summary>
     /// <param name="catalog">Monster catalog.</param>
@@ -114,8 +113,8 @@ public sealed class BossLairSystem : ISimulationSystem
         }
 
         EntityRegistry entities = world.Entities;
-        Span<Vector2> anchors = stackalloc Vector2[MaxAnchors];
-        int anchorCount = CollectAnchors(entities, anchors);
+        int anchorCount = this.CollectAnchors(entities);
+        ReadOnlySpan<Vector2> anchors = _anchors.AsSpan(0, anchorCount);
         ulong now = tick.TickIndex;
         float radius = _lairConfig.ActivationRadius;
         float radiusSq = radius * radius;
@@ -148,7 +147,7 @@ public sealed class BossLairSystem : ISimulationSystem
             ref Lair lair = ref CollectionsMarshal.GetValueRefOrNullRef(_cells, pair.Key);
             if (lair.Exists)
             {
-                this.StepLair(world, ref lair, anchors[..anchorCount], now);
+                this.StepLair(world, ref lair, anchors, now);
             }
 
             // Out of every scan, with no boss and no timer, the cell equals a fresh lookup: drop it. Removing the current
@@ -160,17 +159,22 @@ public sealed class BossLairSystem : ISimulationSystem
         }
     }
 
-    private static int CollectAnchors(EntityRegistry entities, Span<Vector2> anchors)
+    private int CollectAnchors(EntityRegistry entities)
     {
         ComponentPool<SpawnAnchorComponent> pool = entities.GetPool<SpawnAnchorComponent>();
         ReadOnlySpan<int> slots = pool.EntitySlots;
+        if (_anchors.Length < slots.Length)
+        {
+            _anchors = new Vector2[slots.Length * 2];
+        }
+
         int count = 0;
-        for (int i = 0; i < slots.Length && count < anchors.Length; i++)
+        for (int i = 0; i < slots.Length; i++)
         {
             Entity anchor = entities.GetEntity(slots[i]);
             if (anchor.IsValid && entities.HasTransform(anchor))
             {
-                anchors[count++] = entities.GetTransform(anchor).Position;
+                _anchors[count++] = entities.GetTransform(anchor).Position;
             }
         }
 
