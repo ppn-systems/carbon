@@ -152,6 +152,24 @@ internal sealed class StatusEffectService
         return removed;
     }
 
+    /// <summary>Removes what <paramref name="caster"/> put on <paramref name="entity"/>.</summary>
+    public bool RemoveByCaster(Entity entity, Entity caster)
+    {
+        if (!this.TryGetBuffer(entity, out StatusEffectBuffer buffer))
+        {
+            return false;
+        }
+
+        ActorVisualEffectMask beforeVisual = buffer.ActiveVisualMask;
+        bool removed = buffer.RemoveByCaster(caster);
+        if (removed && buffer.ActiveVisualMask != beforeVisual)
+        {
+            _simulation.MarkDirty(entity, EntityDirtyMask.Custom);
+        }
+
+        return removed;
+    }
+
     /// <summary>Removes every effect (death).</summary>
     public void Clear(Entity entity)
     {

@@ -294,6 +294,23 @@ public sealed class StatusEffectBuffer : IReusableAttachment
         return false;
     }
 
+    /// <summary>Removes every effect <paramref name="caster"/> put on the owner.</summary>
+    /// <returns><see langword="true"/> when an effect was removed.</returns>
+    public bool RemoveByCaster(Entity caster)
+    {
+        bool removed = false;
+        for (int i = _count - 1; i >= 0; i--)
+        {
+            if (_effects[i].Caster == caster)
+            {
+                this.RemoveAt(i);
+                removed = true;
+            }
+        }
+
+        return removed;
+    }
+
     /// <summary>
     /// Advances all active status effects by one fixed simulation tick, emitting periodic pulses into
     /// <paramref name="pulseBuffer"/> and expiring completed effects.
