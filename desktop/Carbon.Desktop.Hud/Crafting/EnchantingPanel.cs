@@ -38,6 +38,7 @@ internal sealed class EnchantingPanel
 
     private int _choice;
     private int _selectedLine = -1;
+    private int _shownSlot = -1;
     private uint _seenSerial;
     private bool _serialSeeded;
     private float _pendingTimer;
@@ -59,8 +60,17 @@ internal sealed class EnchantingPanel
     /// <summary>Gets the line picked for a cleanse or reroll (<c>-1</c> = none).</summary>
     public int SelectedLine => _selectedLine;
 
-    /// <summary>Forgets the picked line: it belonged to an item that is no longer the one shown.</summary>
-    public void ClearLine() => _selectedLine = -1;
+    /// <summary>
+    /// Shows another item, or none (<c>-1</c>): the picked line and the running result effects belonged to the one before.
+    /// </summary>
+    /// <param name="slot">Bag slot of the item now shown.</param>
+    public void Show(int slot)
+    {
+        _shownSlot = slot;
+        _selectedLine = -1;
+        _resultTimer = 0f;
+        _shakeTimer = 0f;
+    }
 
     /// <summary>Gets the action the picked scroll performs.</summary>
     public EnchantAction Action => _choice switch
@@ -87,19 +97,30 @@ internal sealed class EnchantingPanel
         if (serial != _seenSerial)
         {
             _seenSerial = serial;
-            _result = economy.LastEnchantResult;
-            _resultTimer = ResultSeconds;
-            _shakeTimer = _result.Succeeded ? 0f : ShakeSeconds;
             _pendingTimer = 0f;
-            if (_result.Succeeded && _result.Action == EnchantAction.Cleanse)
-            {
-                _selectedLine = -1;
-            }
+            this.Play(economy.LastEnchantResult);
         }
 
         _pendingTimer = MathF.Max(0f, _pendingTimer - dt);
         _resultTimer = MathF.Max(0f, _resultTimer - dt);
         _shakeTimer = MathF.Max(0f, _shakeTimer - dt);
+    }
+
+    // An answer about an item that is no longer shown plays nothing on the one that is.
+    private void Play(EnchantOutcomeView result)
+    {
+        if (result.SlotIndex != _shownSlot)
+        {
+            return;
+        }
+
+        _result = result;
+        _resultTimer = ResultSeconds;
+        _shakeTimer = result.Succeeded ? 0f : ShakeSeconds;
+        if (result.Succeeded && result.Action == EnchantAction.Cleanse)
+        {
+            _selectedLine = -1;
+        }
     }
 
     /// <summary>Marks a request as sent (the rune circle spins until the result arrives).</summary>

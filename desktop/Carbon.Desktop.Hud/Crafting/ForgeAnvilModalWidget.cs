@@ -289,7 +289,7 @@ internal sealed class ForgeAnvilModalWidget
         _selectedSlot = -1;
         _picked = false;
         _maySuggest = true;
-        this.Enchanting.ClearLine();
+        this.Enchanting.Show(-1);
     }
 
     /// <summary>
@@ -305,7 +305,7 @@ internal sealed class ForgeAnvilModalWidget
         if (_selectedSlot >= 0 && !this.IsStillThere(slots))
         {
             _selectedSlot = -1;
-            this.Enchanting.ClearLine();
+            this.Enchanting.Show(-1);
         }
 
         if (_selectedSlot < 0 && _maySuggest && _eligibleScratch.Count > 0)
@@ -335,7 +335,7 @@ internal sealed class ForgeAnvilModalWidget
         ItemIdentity item = ItemIdentity.Of(in slots[slot]);
         if (slot != _selectedSlot || item != _selectedItem)
         {
-            this.Enchanting.ClearLine();
+            this.Enchanting.Show(slot);
         }
 
         _selectedSlot = slot;
