@@ -61,7 +61,7 @@ public sealed class GuildWarClientTests
     }
 
     [Theory]
-    [InlineData(GuildWarPhase.Challenged, false, GuildWarAction.None)] // Outgoing: nothing to answer.
+    [InlineData(GuildWarPhase.Challenged, false, GuildWarAction.Decline)] // Outgoing: may be withdrawn.
     [InlineData(GuildWarPhase.SignUp, false, GuildWarAction.SignUp)]
     [InlineData(GuildWarPhase.SignUp, true, GuildWarAction.Leave)]
     [InlineData(GuildWarPhase.Fighting, true, GuildWarAction.Leave)]
@@ -73,6 +73,18 @@ public sealed class GuildWarClientTests
         session.OnStatus(status);
 
         GuildWarWidget.ButtonAction(session.Current!).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(false, "guild_war.withdraw")]
+    [InlineData(true, "chat.offer.decline")]
+    public void Decline_ReadsAsWithdraw_ToTheChallengers(bool incoming, string expected)
+    {
+        GuildWarSession session = new(static () => null);
+        using GuildWarStatus status = new() { Phase = GuildWarPhase.Challenged, Incoming = incoming };
+        session.OnStatus(status);
+
+        GuildWarWidget.ButtonKey(GuildWarAction.Decline, session.Current!).Should().Be(expected);
     }
 
     [Fact]

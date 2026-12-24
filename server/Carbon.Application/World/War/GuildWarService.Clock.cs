@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
@@ -47,13 +49,14 @@ internal sealed partial class GuildWarService
                     if (now >= match.PhaseEndTick)
                     {
                         this.End(match, GuildWarResult.Expired);
+                        this.CoolDown(match);
                     }
 
                     break;
                 case GuildWarPhase.SignUp:
-                    if (now >= match.PhaseEndTick)
+                    if (now >= match.PhaseEndTick && !match.Mustering)
                     {
-                        this.Deploy(match, now);
+                        this.Muster(match);
                     }
 
                     break;
@@ -83,11 +86,82 @@ internal sealed partial class GuildWarService
         }
     }
 
-    private void Deploy(GuildWarMatch match, ulong now)
+    /// <summary>Takes the next list to check for who is free (same thread as the tick).</summary>
+    public bool TryTakeRollCall([NotNullWhen(true)] out RollCall? call) => _rollCalls.TryDequeue(out call);
+
+    /// <summary>
+    /// Marks who on the list is not free for war. Call outside the world lock: it locks the worlds the players stand in.
+    /// </summary>
+    public void Check(RollCall call)
     {
-        int first = this.CountPresent(match.Sides[0]);
-        int second = this.CountPresent(match.Sides[1]);
-        (int a, int b) = GuildWarRules.FieldedSizes(first, second);
+        for (int i = 0; i < call.Members.Count; i++)
+        {
+            if (this.IsReady?.Invoke(call.Members[i].ConnectionId) == false)
+            {
+                _ = call.Busy.Add(call.Members[i].CharacterId);
+            }
+        }
+    }
+
+    /// <summary>Acts on a checked list: deploys a war whose sign-up closed, or takes dropped fighters back. Call under the world lock.</summary>
+    public void AnswerLocked(RollCall call)
+    {
+        GuildWarMatch match = call.Match;
+        if (match.Phase == GuildWarPhase.SignUp)
+        {
+            this.Deploy(match, call.Busy);
+            return;
+        }
+
+        for (int i = 0; match.Phase == GuildWarPhase.Fighting && i < call.Members.Count; i++)
+        {
+            GuildWarMember member = call.Members[i];
+            if (!call.Busy.Contains(member.CharacterId) &&
+                match.Dropped.TryGetValue(member.CharacterId, out (int Side, ulong DownUntilTick) dropped) &&
+                match.Arriving.TryAdd(member.CharacterId, dropped.Side))
+            {
+                _moves.Add(new GuildWarMove(match.Id, member.CharacterId, member.ConnectionId, match.Arena, dropped.Side, Home: null));
+            }
+        }
+    }
+
+    private void Muster(GuildWarMatch match)
+    {
+        match.Mustering = true;
+        RollCall call = new(match, [], []);
+        for (int side = 0; side < 2; side++)
+        {
+            _ = this.CountPresent(match.Sides[side]);
+            foreach (Guid characterId in match.Sides[side].SignedUp)
+            {
+                if (_roster.TryGetMemberByCharacter(characterId, out GuildWarMember member))
+                {
+                    call.Members.Add(member);
+                }
+            }
+        }
+
+        _rollCalls.Enqueue(call);
+    }
+
+    private void Deploy(GuildWarMatch match, HashSet<Guid> busy)
+    {
+        _online.Clear(); // Those who are not free, told once the war is on.
+        for (int side = 0; side < 2; side++)
+        {
+            List<Guid> signedUp = match.Sides[side].SignedUp;
+            _ = this.CountPresent(match.Sides[side]);
+            for (int i = signedUp.Count - 1; i >= 0; i--)
+            {
+                if (busy.Contains(signedUp[i]) && _roster.TryGetMemberByCharacter(signedUp[i], out GuildWarMember left))
+                {
+                    _online.Add(left);
+                    signedUp.RemoveAt(i);
+                }
+            }
+        }
+
+        (int a, int b) = GuildWarRules.FieldedSizes(match.Sides[0].SignedUp.Count, match.Sides[1].SignedUp.Count);
         if (a == 0)
         {
             this.End(match, GuildWarResult.NotEnough);
@@ -95,20 +169,35 @@ internal sealed partial class GuildWarService
         }
 
         match.Phase = GuildWarPhase.Deploying;
-        match.PhaseEndTick = now + ((ulong)GuildWarRules.DeploySeconds * _tickRate);
+        match.PhaseEndTick = _tick() + ((ulong)GuildWarRules.DeploySeconds * _tickRate);
+        for (int i = 0; i < _online.Count; i++)
+        {
+            _ = this.Refuse(_online[i].ConnectionId, GuildWarResult.Busy);
+        }
+
         for (int side = 0; side < 2; side++)
         {
-            int left = side == 0 ? a : b;
-            for (int i = 0; i < match.Sides[side].SignedUp.Count && left > 0; i++)
+            List<Guid> signedUp = match.Sides[side].SignedUp;
+            int keep = side == 0 ? a : b;
+            for (int i = 0; i < signedUp.Count; i++)
             {
-                Guid characterId = match.Sides[side].SignedUp[i];
-                if (_roster.TryGetMemberByCharacter(characterId, out GuildWarMember member) && member.GuildId == match.Sides[side].Guild.GuildId)
+                if (!_roster.TryGetMemberByCharacter(signedUp[i], out GuildWarMember member))
                 {
-                    match.Arriving[characterId] = side;
-                    _moves.Add(new GuildWarMove(match.Id, characterId, member.ConnectionId, match.Arena, side, Home: null));
-                    left--;
+                    continue;
+                }
+
+                if (i < keep)
+                {
+                    match.Arriving[signedUp[i]] = side;
+                    _moves.Add(new GuildWarMove(match.Id, signedUp[i], member.ConnectionId, match.Arena, side, Home: null));
+                }
+                else
+                {
+                    _ = this.Refuse(member.ConnectionId, GuildWarResult.TeamFull);
                 }
             }
+
+            signedUp.RemoveRange(keep, signedUp.Count - keep);
         }
 
         this.Send(match);
@@ -150,9 +239,10 @@ internal sealed partial class GuildWarService
                 {
                     this.Stand(fighter);
                 }
-                else
+                else if (!fighter.Leaving)
                 {
                     this.LeaveLocked(fighter);
+                    _ = this.Refuse(fighter.State.Session.ConnectionId, GuildWarResult.TeamFull);
                 }
             }
         }
@@ -162,10 +252,32 @@ internal sealed partial class GuildWarService
 
     private void Fight(GuildWarMatch match, ulong now)
     {
-        if (match.Sides[0].Count == 0 && match.Sides[1].Count == 0)
+        int firstThere = Present(match.Sides[0]);
+        int secondThere = Present(match.Sides[1]);
+        if (firstThere == 0 && secondThere == 0)
         {
             this.End(match, GuildWarResult.Cancelled);
             return;
+        }
+
+        int forfeitWinner = firstThere == 0 ? 1 : secondThere == 0 ? 0 : -1;
+        if (forfeitWinner < 0)
+        {
+            match.ForfeitTick = 0UL;
+        }
+        else if (match.ForfeitTick == 0UL)
+        {
+            match.ForfeitTick = now + ((ulong)GuildWarRules.ForfeitSeconds * _tickRate);
+        }
+        else if (now >= match.ForfeitTick)
+        {
+            this.Finish(match, forfeitWinner);
+            return;
+        }
+
+        if (forfeitWinner >= 0 && now % _tickRate == 0UL)
+        {
+            this.CallBack(match, 1 - forfeitWinner);
         }
 
         for (int side = 0; side < 2; side++)
@@ -195,7 +307,40 @@ internal sealed partial class GuildWarService
         match.Board.StepPoints(_tickRate);
         if (match.Board.IsDecided || now >= match.PhaseEndTick)
         {
-            this.Finish(match);
+            // A side that is not there wins neither by score nor by the clock.
+            this.Finish(match, forfeitWinner);
+        }
+    }
+
+    // Fighters on the field who are not on the way out.
+    private static int Present(GuildWarSide side)
+    {
+        int count = 0;
+        for (int i = 0; i < side.Count; i++)
+        {
+            count += side.Fighters[i]!.Leaving ? 0 : 1;
+        }
+
+        return count;
+    }
+
+    // Whoever of the empty side lost their connection and is back online is taken to the field again.
+    private void CallBack(GuildWarMatch match, int side)
+    {
+        RollCall? call = null;
+        foreach ((Guid characterId, (int Side, ulong DownUntilTick) dropped) in match.Dropped)
+        {
+            if (dropped.Side == side && !match.Arriving.ContainsKey(characterId) &&
+                _roster.TryGetMemberByCharacter(characterId, out GuildWarMember member) && member.GuildId == match.Sides[side].Guild.GuildId)
+            {
+                call ??= new(match, [], []);
+                call.Members.Add(member);
+            }
+        }
+
+        if (call is not null)
+        {
+            _rollCalls.Enqueue(call);
         }
     }
 
@@ -214,7 +359,8 @@ internal sealed partial class GuildWarService
         return count;
     }
 
-    private void Finish(GuildWarMatch match)
+    // forfeitWinner: the only side still there, or -1 to let the score decide.
+    private void Finish(GuildWarMatch match, int forfeitWinner)
     {
         int first = match.Board.Score(0);
         int second = match.Board.Score(1);
@@ -234,14 +380,16 @@ internal sealed partial class GuildWarService
             scoredB += (r.FirstGuildId == b && r.FirstRenown > 0) || (r.SecondGuildId == b && r.SecondRenown > 0) ? 1 : 0;
         }
 
-        match.Renown[0] = GuildWarRules.Renown(first, second, scoredA, met);
-        match.Renown[1] = GuildWarRules.Renown(second, first, scoredB, met);
+        int winner = forfeitWinner >= 0 ? forfeitWinner : first > second ? 0 : second > first ? 1 : -1;
+        int lead = winner == 0 ? 1 : winner == 1 ? -1 : 0;
+        match.Renown[0] = GuildWarRules.Renown(lead, -lead, scoredA, met);
+        match.Renown[1] = GuildWarRules.Renown(-lead, lead, scoredB, met);
         GuildWarResultRecord result = new(Guid.NewGuid(), a, b, nowMs, first, second, match.Renown[0], match.Renown[1]);
         _results.Add(result);
         _roster.AddRenown(a, match.Renown[0]);
         _roster.AddRenown(b, match.Renown[1]);
         this.Save(result);
-        match.Winner = first > second ? 0 : second > first ? 1 : -1;
+        match.Winner = winner;
         this.End(match, GuildWarResult.Draw);
     }
 

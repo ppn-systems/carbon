@@ -41,6 +41,17 @@ internal sealed class GuildWarMatch(uint id, GuildWarGuild challenger, GuildWarG
     /// <summary>Gets the characters on their way to the field, with their side.</summary>
     public Dictionary<Guid, int> Arriving { get; } = new(GuildWarRules.MaxPerSide * 2);
 
+    /// <summary>Gets or sets whether the sign-up list is out for the check of who is free.</summary>
+    public bool Mustering { get; set; }
+
+    /// <summary>Gets or sets the tick an empty side loses the war; 0 while both sides are there.</summary>
+    public ulong ForfeitTick { get; set; }
+
+    /// <summary>
+    /// Gets the fighters whose connection dropped in the fight, with their side and the tick they would have stood up.
+    /// </summary>
+    public Dictionary<Guid, (int Side, ulong DownUntilTick)> Dropped { get; } = [];
+
     /// <summary>Gets the side of a guild, or -1.</summary>
     public int SideOf(Guid guildId) =>
         this.Sides[0].Guild.GuildId == guildId ? 0 : this.Sides[1].Guild.GuildId == guildId ? 1 : -1;

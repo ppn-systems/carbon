@@ -167,6 +167,15 @@ internal sealed class WarfieldService
             this.RaiseWarOffer(war, offer);
         }
 
+        while (war.TryTakeRollCall(out GuildWarService.RollCall? call))
+        {
+            war.Check(call);
+            lock (_gate)
+            {
+                war.AnswerLocked(call);
+            }
+        }
+
         lock (_gate)
         {
             war.TakeMovesLocked(_warMoves);
