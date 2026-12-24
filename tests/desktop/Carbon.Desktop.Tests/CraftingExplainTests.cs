@@ -94,18 +94,27 @@ public sealed class CraftingExplainTests
     [Fact]
     public void Matches_QueryWithAndWithoutAccents_FindsTheSameRecipes()
     {
-        SyncedItemCatalog items = new();
-        int count = items.Rules.Recipes.All.Length;
-        string name = items.GetDisplayName(items.Rules.Recipes.All[0].Output.ItemId);
-        RecipeSearch search = new();
+        _ = GameText.Initialize("vi");
+        try
+        {
+            SyncedItemCatalog items = new();
+            items.Apply(Catalog("items", "recipes", "enhancement", "repair", "crafting_fees")).Should().BeTrue();
+            int count = items.Rules.Recipes.All.Length;
+            RecipeSearch search = new();
 
-        search.SetQuery(name.ToUpperInvariant()).Should().BeTrue();
-        int[] exact = [.. Enumerable.Range(0, count).Where(i => search.Matches(items, i))];
-        search.SetQuery(SearchFold.Fold(name)).Should().BeTrue();
+            search.SetQuery("Giáp Ngực Sắt").Should().BeTrue();
+            int[] accented = [.. Enumerable.Range(0, count).Where(i => search.Matches(items, i))];
+            search.SetQuery("giap nguc sat").Should().BeTrue();
 
-        Enumerable.Range(0, count).Where(i => search.Matches(items, i)).Should().Equal(exact).And.Contain(0);
-        search.SetQuery("no such thing");
-        Enumerable.Range(0, count).Should().NotContain(i => search.Matches(items, i));
+            accented.Should().NotBeEmpty();
+            Enumerable.Range(0, count).Where(i => search.Matches(items, i)).Should().Equal(accented);
+            search.SetQuery("no such thing");
+            Enumerable.Range(0, count).Should().NotContain(i => search.Matches(items, i));
+        }
+        finally
+        {
+            _ = GameText.Initialize("en");
+        }
     }
 
     [Fact]
