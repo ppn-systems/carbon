@@ -238,7 +238,7 @@ public sealed partial class AuthoritativeWorld
                 if (slotBuffer.Count > 0)
                 {
                     ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots = slotBuffer.Items;
-                    SendSlotsOutbound(_outboundSink, connectionId, slots);
+                    _updates.SendSlots(connectionId, slots);
                 }
             }
 
@@ -682,19 +682,6 @@ public sealed partial class AuthoritativeWorld
         {
             _outbound.Pending.StructureChanges.Add(new OutboundStructureChange(offset, count, tileX, tileY, (byte)updated.Type, (byte)updated.DoorState));
         }
-    }
-
-    private (int Offset, int Count) AppendTileRecipientsLocked(int tileX, int tileY)
-    {
-        this.CollectNearbyConnectionsLocked(tileX, tileY, _aoiRecipientsScratch);
-        int offset = _outbound.Pending.Recipients.Count;
-        int count = _aoiRecipientsScratch.Count;
-        for (int i = 0; i < count; i++)
-        {
-            _outbound.Pending.Recipients.Add(_aoiRecipientsScratch[i]);
-        }
-
-        return (offset, count);
     }
 
     // The line of sight a melee hit needs (CombatService.HasLineOfSight, one definition), to the nearest point of the

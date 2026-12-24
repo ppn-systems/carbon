@@ -16,7 +16,6 @@ using Carbon.Economy.Enhancement;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
-using Carbon.Items.Enhancement;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Commerce;
@@ -240,7 +239,7 @@ public sealed partial class AuthoritativeWorld
             if (dispatchImmediate)
             {
                 ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots = slotBuffer.Items;
-                SendSlotsOutbound(_outboundSink, connectionId, slots);
+                _updates.SendSlots(connectionId, slots);
 
                 ReadOnlySpan<CooldownEntry> cooldowns = cooldownBuffer.Items;
                 IPlayerStateSink playerSink = _outboundSink;
@@ -395,7 +394,7 @@ public sealed partial class AuthoritativeWorld
             if (dispatchImmediate)
             {
                 ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots = slotBuffer.Items;
-                SendSlotsOutbound(_outboundSink, connectionId, slots);
+                _updates.SendSlots(connectionId, slots);
 
                 ReadOnlySpan<CooldownEntry> cooldowns = cooldownBuffer.Items;
                 IPlayerStateSink playerSink = _outboundSink;
@@ -532,7 +531,7 @@ public sealed partial class AuthoritativeWorld
             if (dispatchImmediate)
             {
                 ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots = slotBuffer.Items;
-                SendSlotsOutbound(_outboundSink, connectionId, slots);
+                _updates.SendSlots(connectionId, slots);
 
                 if (hasStats)
                 {
@@ -573,34 +572,6 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
-    private void StageMutationSlotsLocked(ulong connectionId)
-    {
-        for (int i = 0; i < _mutationSlotScratch.Count; i++)
-        {
-            (ushort idx, ItemSlot slot) = _mutationSlotScratch[i];
-            _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(connectionId, idx, slot));
-        }
-    }
-
-    private static void SendSlotsOutbound(IPlayerStateSink sink, ulong connectionId, ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots)
-    {
-        for (int i = 0; i < slots.Length; i++)
-        {
-            (ushort idx, ItemSlot slot) = slots[i];
-            sink.SendInventorySlotChanged(
-                connectionId,
-                idx,
-                slot.ItemId,
-                slot.Quantity,
-                slot.Durability,
-                ItemEnhancementPolicy.GetUpgradeLevel(in slot),
-                slot.FreshnessSeconds,
-                slot.Enchantments.PackedLines,
-                slot.Enchantments.AppliedCount,
-                slot.Sockets.Packed);
-        }
-    }
-
     private void SpawnGroundLootLocked(Vector2 worldPos, in ItemSlot item) => _groundLoot.Spawn(worldPos, in item);
 
     private void QueueLootVisualRefreshLocked(ulong lootNetId, Vector2 pos)
@@ -617,29 +588,5 @@ public sealed partial class AuthoritativeWorld
             _outbound.Pending.Despawns.Add(new OutboundDespawn(recipient, lootNetId));
             _outbound.Pending.Spawns.Add(new OutboundSpawn(recipient, updatedSnap));
         }
-    }
-
-    /// <summary>Copies the connections near the player into a stack or pooled buffer (zero steady-state allocation).</summary>
-    private void SnapshotNearbyRecipientsLocked(PlayerState state, ref PostLockBuffer<ulong> buffer)
-    {
-        if (!_simulation.Entities.HasTransform(state.Entity))
-        {
-            buffer.Dispose();
-            return;
-        }
-
-        this.CollectNearbyConnectionsAroundWorldLocked(_simulation.Entities.GetTransform(state.Entity).Position, _aoiRecipientsScratch);
-        buffer.CopyFrom(_aoiRecipientsScratch);
-    }
-
-    private void SnapshotAllConnectionsLocked(ref PostLockBuffer<ulong> buffer)
-    {
-        _aoiRecipientsScratch.Clear();
-        foreach (ulong connection in _players.ConnectionIds)
-        {
-            _aoiRecipientsScratch.Add(connection);
-        }
-
-        buffer.CopyFrom(_aoiRecipientsScratch);
     }
 }

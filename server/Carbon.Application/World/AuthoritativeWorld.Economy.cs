@@ -123,7 +123,7 @@ public sealed partial class AuthoritativeWorld
             if (dispatchImmediate)
             {
                 ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots = slotBuffer.Items;
-                SendSlotsOutbound(_outboundSink, connectionId, slots);
+                _updates.SendSlots(connectionId, slots);
 
                 ReadOnlySpan<CooldownEntry> cooldowns = cooldownBuffer.Items;
                 IPlayerStateSink playerSink = _outboundSink;

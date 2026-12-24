@@ -69,8 +69,7 @@ public sealed partial class AuthoritativeWorld :
 
     void ICharacterChanges.MarkDirty(PlayerState state, bool inventoryChanged) => this.MarkCharacterDirtyLocked(state, inventoryChanged);
 
-    void ISlotSender.SendSlots(ulong connectionId, ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots) =>
-        SendSlotsOutbound(_outboundSink, connectionId, slots);
+    void ISlotSender.SendSlots(ulong connectionId, ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots) => _updates.SendSlots(connectionId, slots);
 
     void INearbyViewers.CollectViewers(Vector2 target, List<ulong> output) => this.CollectNearbyConnectionsAroundWorldLocked(target, output);
 
@@ -398,4 +397,38 @@ public sealed partial class AuthoritativeWorld :
     private bool QueueHomeRecallLocked(PlayerState state) => _fastTravel.QueueHomeRecallLocked(state);
 
     private void DispatchHomeRecalls() => _fastTravel.Dispatch();
+
+    // Replication: forwards for the partials that still call the world.
+
+    private void CollectNearbyConnectionsLocked(int tileX, int tileY, List<ulong> output) => _area.CollectTileViewers(tileX, tileY, output);
+
+    private void CollectNearbyConnectionsAroundWorldLocked(Vector2 target, List<ulong> output) => _area.CollectViewers(target, output);
+
+    private (int Offset, int Count) AppendTileRecipientsLocked(int tileX, int tileY) => _area.AppendTileRecipients(tileX, tileY);
+
+    private void SnapshotNearbyRecipientsLocked(PlayerState state, ref PostLockBuffer<ulong> buffer) => _area.SnapshotNearby(state, ref buffer);
+
+    private void SnapshotAllConnectionsLocked(ref PostLockBuffer<ulong> buffer) => _area.SnapshotEveryone(ref buffer);
+
+    private void StageMutationSlotsLocked(ulong connectionId) => _updates.StageSlots(connectionId, _mutationSlotScratch);
+
+    private void EnqueueStatsSyncLocked(PlayerState state, bool leveledUp) => _updates.StageStats(state, leveledUp);
+
+    private void EnqueueEquipmentBroadcastLocked(PlayerState state, Vector2 worldPos) => _updates.StageEquipment(state, worldPos);
+
+    private void SnapshotCooldownsLocked(PlayerState state, ref PostLockBuffer<CooldownEntry> buffer) => _updates.SnapshotCooldowns(state, ref buffer);
+
+    private void QueueStatsSyncLocked(
+        PlayerState state,
+        ref PlayerStatsSnapshot immediateSync,
+        ref PostLockBuffer<CooldownEntry> cooldowns,
+        ref bool dispatchImmediate) =>
+        _updates.PrepareStats(state, ref immediateSync, ref cooldowns, ref dispatchImmediate);
+
+    private void DispatchImmediateStatsSync(
+        ulong connectionId,
+        bool dispatchImmediate,
+        in PlayerStatsSnapshot immediateSync,
+        ReadOnlySpan<CooldownEntry> cooldowns) =>
+        _updates.DispatchStats(connectionId, dispatchImmediate, in immediateSync, cooldowns);
 }

@@ -414,7 +414,7 @@ public sealed partial class AuthoritativeWorld
 
             if (dispatchImmediate)
             {
-                SendSlotsOutbound(_outboundSink, connectionId, slotBuffer.Items);
+                _updates.SendSlots(connectionId, slotBuffer.Items);
                 IPlayerStateSink playerSink = _outboundSink;
                 playerSink.SendPlayerStatsSync(connectionId, in statsSnap, cooldownBuffer.Items);
                 if (broadcastEquip && recipientBuffer.Count > 0)

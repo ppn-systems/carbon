@@ -121,15 +121,6 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFee
         }
     }
 
-    /// <summary>Stages a Dark Fantasy realm breakthrough notice for a player. Under the world lock.</summary>
-    private void QueueLevelUpNoticeLocked(PlayerState state)
-    {
-        int offset = _outbound.Pending.Recipients.Count;
-        _outbound.Pending.Recipients.Add(state.Session.ConnectionId);
-        string[] args = _progressionService.Config.PowerRealms.Resolve(state.Power).NoticeArgs;
-        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, 1, SystemNoticeKind.LevelUp, args, _currentTick));
-    }
-
     /// <summary>Stages a <see cref="SystemNoticeKind.BossSpawned"/> line for the players near a boss. Under the world lock.</summary>
     private void QueueBossSpawnNoticeLocked(Vector2 position, string monsterId)
     {

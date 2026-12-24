@@ -173,10 +173,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     // Reusable scratch buffers (zero per-tick heap allocations under steady state).
     // Outbound replication, staged under _gate during the tick and dispatched after it (OutboundTickBuffer).
     private readonly OutboundTickBuffer _outbound = new();
+    private readonly AreaOfInterest _area;
+    private readonly PlayerUpdateReplicator _updates;
     private readonly List<ulong> _aoiRecipientsScratch = new(64);
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _mutationSlotScratch = new(8);
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _spoiledSlotsScratch = new(8);
-    private readonly List<CooldownEntry> _immediateCooldownScratch = new(16);
     private readonly List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)> _respawnedPropsScratch = new(16);
     private readonly List<ulong> _killedByTrapScratch = new(4);
     private readonly Func<int, int, bool> _isPropTileBlocked;
@@ -251,6 +252,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             WorldPhysics = _chunkWorld,
         };
+        _area = new AreaOfInterest(_players, _simulation, _outbound, this.TileSize * 24f, this.TileSize);
         CreatureContent creatureContent = dependencies.Creatures ?? CreatureContent.LoadDefault();
         if (this.WorldKind == WorldKind.TownHub)
         {
@@ -406,6 +408,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, () => _currentTick, this.TickRate, () => _skills);
         CharacterWriteLedger characterWrites = dependencies.CharacterWrites ?? new CharacterWriteLedger();
         _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, _time, characterWrites);
+        _updates = new PlayerUpdateReplicator(_outbound, _area, _statsSnapshots, _progressionService, _outboundSink, () => _itemRules, this);
         _commandExecutor = new WorldCommandExecutor(this);
         _treasureLedger = new TreasureHuntLedger(_gate, dependencies.TreasureStore);
         _playerTrade = new PlayerTradeService(_players, _simulation, this.TileSize, this.TickRate, () => _currentTick, () => _itemRules, _outbound, this.OnPlayerTradedLocked, _logger,
@@ -1415,7 +1418,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             if (hasSlotChange)
             {
                 Span<(ushort, ItemSlot)> singleSlot = [consumedSlotChange];
-                SendSlotsOutbound(_outboundSink, connectionId, singleSlot);
+                _updates.SendSlots(connectionId, singleSlot);
             }
 
             this.DispatchImmediateStatsSync(connectionId, dispatchImmediate, in immediateSync, cooldownBuffer.Items);
@@ -1780,58 +1783,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _playerTrade.IsBagFrozen(connectionId) ||
         (_players.TryGetByConnection(connectionId, out PlayerState? state) && (state.Bout is not null || _persistence.IsHeld(state.SourceCharacter.Id)));
 
-    private void EnqueueEquipmentBroadcastLocked(PlayerState state, Vector2 worldPos)
-    {
-        this.CollectNearbyConnectionsAroundWorldLocked(worldPos, _aoiRecipientsScratch);
-        if (_aoiRecipientsScratch.Count == 0)
-        {
-            return;
-        }
-
-        int offset = _outbound.Pending.Recipients.Count;
-        for (int i = 0; i < _aoiRecipientsScratch.Count; i++)
-        {
-            _outbound.Pending.Recipients.Add(_aoiRecipientsScratch[i]);
-        }
-
-        EquipmentLook look = EquipmentLook.Of(state, _itemRules.Enchantments);
-        _outbound.Pending.EquipmentChanges.Add(new OutboundEquipmentChange(
-            offset,
-            _aoiRecipientsScratch.Count,
-            look.NetworkId,
-            look.HeadId,
-            look.ChestId,
-            look.LegsId,
-            look.FeetId,
-            look.WeaponId,
-            look.WeaponUpgrade,
-            look.Power,
-            look.MaxHealth,
-            look.WeaponEnchantLines,
-            look.ArmorFx));
-    }
-
-    private void SnapshotCooldownsLocked(PlayerState state, ref PostLockBuffer<CooldownEntry> buffer)
-    {
-        _immediateCooldownScratch.Clear();
-        _statsSnapshots.CollectCooldowns(state, _immediateCooldownScratch);
-        buffer.CopyFrom(_immediateCooldownScratch);
-    }
-
-    private void EnqueueStatsSyncLocked(PlayerState state, bool leveledUp)
-    {
-        PlayerStatsSnapshot snap = _statsSnapshots.Build(state, clearLevelUpPending: leveledUp);
-        if (leveledUp)
-        {
-            this.QueueLevelUpNoticeLocked(state);
-        }
-
-        int cooldownOffset = _outbound.Pending.CooldownEntries.Count;
-        _statsSnapshots.CollectCooldowns(state, _outbound.Pending.CooldownEntries);
-        int cooldownCount = _outbound.Pending.CooldownEntries.Count - cooldownOffset;
-        _outbound.Pending.StatsSyncs.Add(new OutboundStatsSync(state.Session.ConnectionId, snap, cooldownOffset, cooldownCount));
-    }
-
     internal void StageLevelChangeLocked(PlayerState state) =>
         _pendingLevelChanges.Add((state.Session.ConnectionId, state.SourceCharacter.Id, state.Power));
 
@@ -1987,38 +1938,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         return (generator, chunkWorld);
-    }
-
-    private void QueueStatsSyncLocked(
-        PlayerState state,
-        ref PlayerStatsSnapshot immediateSync,
-        ref PostLockBuffer<CooldownEntry> cooldowns,
-        ref bool dispatchImmediate)
-    {
-        if (_isTickDraining)
-        {
-            this.EnqueueStatsSyncLocked(state, leveledUp: false);
-            return;
-        }
-
-        immediateSync = _statsSnapshots.Build(state, clearLevelUpPending: false);
-        this.SnapshotCooldownsLocked(state, ref cooldowns);
-        dispatchImmediate = true;
-    }
-
-    private void DispatchImmediateStatsSync(
-        ulong connectionId,
-        bool dispatchImmediate,
-        in PlayerStatsSnapshot immediateSync,
-        ReadOnlySpan<CooldownEntry> cooldowns)
-    {
-        if (!dispatchImmediate)
-        {
-            return;
-        }
-
-        IPlayerStateSink playerSink = _outboundSink;
-        playerSink.SendPlayerStatsSync(connectionId, in immediateSync, cooldowns);
     }
 
     private static FrozenDictionary<ushort, string> BuildMonsterIdByArchetype(MonsterCatalog catalog)

@@ -1078,29 +1078,4 @@ public sealed partial class AuthoritativeWorld
         _simulation.ClearEvents<EntityDespawnedEvent>();
         _groundLoot.ForgetDeadStacks();
     }
-
-    private void CollectNearbyConnectionsLocked(int tileX, int tileY, List<ulong> output)
-    {
-        Vector2 target = new((tileX + 0.5f) * this.TileSize, (tileY + 0.5f) * this.TileSize);
-        this.CollectNearbyConnectionsAroundWorldLocked(target, output);
-    }
-
-    private void CollectNearbyConnectionsAroundWorldLocked(Vector2 target, List<ulong> output)
-    {
-        output.Clear();
-        float radiusSq = (_replication.ViewRadius + (this.TileSize * 2f)) * (_replication.ViewRadius + (this.TileSize * 2f));
-        foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
-        {
-            PlayerState state = kvp.Value;
-            if (!_simulation.Entities.HasTransform(state.Entity))
-            {
-                continue;
-            }
-
-            if (Vector2.DistanceSquared(_simulation.Entities.GetTransform(state.Entity).Position, target) <= radiusSq)
-            {
-                output.Add(kvp.Key);
-            }
-        }
-    }
 }
