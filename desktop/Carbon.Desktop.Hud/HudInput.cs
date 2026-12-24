@@ -200,6 +200,7 @@ public sealed class HudInput
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(controller);
+        ArgumentNullException.ThrowIfNull(trading);
         HudModalKind kind = _surface.State.FirstOpen(HudComposition.WindowClickPriority);
         if (kind == HudModalKind.None)
         {
