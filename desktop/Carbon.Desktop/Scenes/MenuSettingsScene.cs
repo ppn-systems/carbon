@@ -39,7 +39,7 @@ internal sealed class MenuSettingsScene : MenuScene, IKeyCaptureHost
     private readonly SettingsModalWidget _widget = new();
     private readonly UiSettings _settings;
     private readonly MenuButton[] _hubButtons;
-    private readonly MenuButton _doneButton = new(GameText.Get("settings.done"), MenuButtonStyle.SecondaryEmerald);
+    private readonly MenuButton _doneButton = new(GameText.Get("settings.done"), MenuButtonStyle.Primary);
 
     private SettingsHubPage _view = SettingsHubPage.Hub;
     private int _hubFocus = -1;
@@ -58,15 +58,15 @@ internal sealed class MenuSettingsScene : MenuScene, IKeyCaptureHost
         _activeLanguage = GameText.Current.Language;
         _hubButtons =
         [
-            new(string.Empty, MenuButtonStyle.NeutralSlate),
-            new(string.Empty, MenuButtonStyle.NeutralSlate),
-            new(GameText.Get("options.display_interface"), MenuButtonStyle.NeutralSlate),
-            new(GameText.Get("options.music_sounds"), MenuButtonStyle.NeutralSlate),
-            new(GameText.Get("options.controls"), MenuButtonStyle.NeutralSlate),
-            new(GameText.Get("options.language"), MenuButtonStyle.PrimaryGold),
-            new(string.Empty, MenuButtonStyle.NeutralSlate),
-            new(string.Empty, MenuButtonStyle.NeutralSlate),
-            new(GameText.Get("options.mods"), MenuButtonStyle.NeutralSlate),
+            new(string.Empty, MenuButtonStyle.Secondary),
+            new(string.Empty, MenuButtonStyle.Secondary),
+            new(GameText.Get("options.display_interface"), MenuButtonStyle.Secondary),
+            new(GameText.Get("options.music_sounds"), MenuButtonStyle.Secondary),
+            new(GameText.Get("options.controls"), MenuButtonStyle.Secondary),
+            new(GameText.Get("options.language"), MenuButtonStyle.Secondary),
+            new(string.Empty, MenuButtonStyle.Secondary),
+            new(string.Empty, MenuButtonStyle.Secondary),
+            new(GameText.Get("options.mods"), MenuButtonStyle.Secondary),
         ];
 
         if (flow.Audio is { } audio)

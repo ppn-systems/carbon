@@ -20,7 +20,7 @@ internal sealed class QuestTrackerWidget
 {
     public const float Height = 70f;
 
-    private const float Width = HudLayout.CardColumnWidth;
+    private const float Width = HudColumnLayout.CardColumnWidth;
     private const float MarginRight = 14f;
     private const float TextScale = 0.82f;
 

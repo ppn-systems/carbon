@@ -242,14 +242,28 @@ internal static class CvgBlueprintCompiler
 
         int variantCount = Math.Max(1, dto.PaletteVariants.Count);
         CompiledVectorShape[][] groundVariants = new CompiledVectorShape[variantCount][];
-        CompiledVectorShape[][] canopyVariants = new CompiledVectorShape[variantCount][];
+        CompiledVectorShape[][][] canopyCrowns = dto.CanopyShapes.Count > 0 ? new CompiledVectorShape[1 + dto.CanopyVariants.Count][][] : [];
+        for (int c = 0; c < canopyCrowns.Length; c++)
+        {
+            List<CvgShapeDto> crown = c == 0 ? dto.CanopyShapes : dto.CanopyVariants[c - 1];
+            if (crown.Count == 0)
+            {
+                throw new InvalidDataException($"Prop '{dto.Id}' has an empty canopy variant in {filePath}");
+            }
+
+            canopyCrowns[c] = new CompiledVectorShape[variantCount][];
+        }
         CompiledVectorShape[][] remnantVariants = new CompiledVectorShape[variantCount][];
 
         for (int v = 0; v < variantCount; v++)
         {
             Dictionary<string, string>? palette = dto.PaletteVariants.Count > 0 ? dto.PaletteVariants[v] : null;
             groundVariants[v] = CvgGeometryParser.CompileShapes(dto.GroundShapes, palette, filePath);
-            canopyVariants[v] = dto.CanopyShapes.Count > 0 ? CvgGeometryParser.CompileShapes(dto.CanopyShapes, palette, filePath) : [];
+            for (int c = 0; c < canopyCrowns.Length; c++)
+            {
+                canopyCrowns[c][v] = CvgGeometryParser.CompileShapes(c == 0 ? dto.CanopyShapes : dto.CanopyVariants[c - 1], palette, filePath);
+            }
+
             remnantVariants[v] = dto.RemnantShapes.Count > 0 ? CvgGeometryParser.CompileShapes(dto.RemnantShapes, palette, filePath) : [];
         }
 
@@ -274,8 +288,9 @@ internal static class CvgBlueprintCompiler
             dto.RareLastVariantChance,
             light,
             groundVariants,
-            canopyVariants,
-            remnantVariants);
+            canopyCrowns,
+            remnantVariants,
+            new Vector2(dto.CrownAnchor.X, dto.CrownAnchor.Y));
     }
 
     public static CompiledBiomeArt CompileBiome(string filePath)

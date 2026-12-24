@@ -55,7 +55,7 @@ public sealed class SocialWindow : HudWindow
             if (state.Social.HasConfirmDialog)
             {
                 f.Geometry.Begin(f.ScreenProj);
-                _widget.DrawTopOverlayGeometry(f.Geometry, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.PointerDown);
+                _widget.DrawTopOverlayGeometry(f.Geometry, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.PointerDown, f.Skin.SoftShadows);
                 f.Geometry.End();
 
                 f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);

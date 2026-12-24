@@ -13,16 +13,13 @@ internal sealed class UnderwaterVeilElement(HudSurface surface) : HudElementView
 {
     internal override HudElement Element => HudElement.UnderwaterVeil;
 
-    // The setting comes with the art-direction round; until then motion is not reduced.
-    private static bool ReduceMotion => false;
-
     internal override void DrawGeometry(in HudFrame f)
     {
         WaterView water = f.World.LocalWater;
         UnderwaterLook look = UnderwaterLook.For(in water, f.NightDepth);
         UiSettings settings = surface.Settings;
         int artPixel = Math.Max(2, PixelArtPolicy.Resolve(settings.PixelArtMode, settings.PixelScaleChoice, f.ViewportHeight));
-        VeilMotion motion = new(f.AnimTime, artPixel, settings.EffectiveGraphicsQuality != GraphicsQuality.Low, ReduceMotion);
+        VeilMotion motion = new(f.AnimTime, artPixel, settings.EffectiveGraphicsQuality != GraphicsQuality.Low, settings.ReduceMotion);
         UnderwaterFilterWidget.DrawGeometry(f.Geometry, in look, f.ViewportWidth, f.ViewportHeight, in motion);
     }
 }

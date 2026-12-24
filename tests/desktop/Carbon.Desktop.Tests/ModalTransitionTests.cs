@@ -10,15 +10,16 @@ namespace Carbon.Desktop.Tests;
 public sealed class ModalTransitionTests
 {
     [Fact]
-    public void Step_OpenFor160ms_ReachesFullProgress()
+    public void Step_OpenFor180ms_ReachesFullProgress()
     {
         ModalTransition transition = new();
 
-        transition.Step(wantOpen: true, frameDt: 0.16f);
+        transition.Step(wantOpen: true, frameDt: 0.18f);
 
         transition.Progress.Should().Be(1f);
         transition.Alpha.Should().Be(1f);
-        transition.Scale.Should().Be(1f);
+        transition.Offset.Should().BeApproximately(0f, 1e-4f);
+        transition.Veil.Should().Be(0f);
     }
 
     [Fact]
@@ -33,12 +34,12 @@ public sealed class ModalTransitionTests
     }
 
     [Fact]
-    public void Step_CloseFor120msFromOpen_BecomesInvisible()
+    public void Step_CloseFor110msFromOpen_BecomesInvisible()
     {
         ModalTransition transition = new();
-        transition.Step(wantOpen: true, frameDt: 0.16f);
+        transition.Step(wantOpen: true, frameDt: 0.18f);
 
-        transition.Step(wantOpen: false, frameDt: 0.12f);
+        transition.Step(wantOpen: false, frameDt: 0.11f);
 
         transition.IsVisible.Should().BeFalse();
         transition.Progress.Should().Be(0f);
@@ -101,10 +102,52 @@ public sealed class ModalTransitionTests
     }
 
     [Fact]
-    public void Scale_AtZeroProgress_Is092()
+    public void Offset_Opening_RisesFromBelowAndPassesItsPlace()
+    {
+        ModalTransition transition = new();
+        transition.Step(wantOpen: true, frameDt: 0f);
+        transition.Offset.Should().BeApproximately(16f, 1e-4f);
+        transition.Veil.Should().Be(1f);
+
+        transition.Step(wantOpen: true, frameDt: 0.12f);
+
+        transition.Offset.Should().BeLessThan(0f, "ease-out-back passes the target before it settles");
+    }
+
+    [Fact]
+    public void Offset_Closing_DropsTowardsTen()
+    {
+        ModalTransition transition = new();
+        transition.Step(wantOpen: true, frameDt: 0.18f);
+
+        transition.Step(wantOpen: false, frameDt: 0.1f);
+
+        transition.Offset.Should().BeGreaterThan(6f).And.BeLessThan(10f);
+        transition.Veil.Should().BeGreaterThan(0.8f);
+    }
+
+    [Fact]
+    public void Veil_Opening_IsGoneAfter140ms()
     {
         ModalTransition transition = new();
 
-        transition.Scale.Should().BeApproximately(0.92f, 0.0001f);
+        transition.Step(wantOpen: true, frameDt: 0.07f);
+        transition.Veil.Should().BeApproximately(0.5f, 0.01f);
+        transition.Step(wantOpen: true, frameDt: 0.07f);
+
+        transition.Veil.Should().BeApproximately(0f, 0.001f);
+    }
+
+    [Fact]
+    public void Offset_ReduceMotion_IsOnTheTargetFromTheFirstStep()
+    {
+        ModalTransition transition = new() { ReduceMotion = true };
+
+        transition.Step(wantOpen: true, frameDt: 0.001f);
+
+        transition.Offset.Should().Be(0f);
+        transition.Veil.Should().BeGreaterThan(0.9f, "the veil still fades");
+        transition.Step(wantOpen: false, frameDt: 0.05f);
+        transition.Offset.Should().Be(0f);
     }
 }
