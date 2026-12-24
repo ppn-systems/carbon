@@ -138,8 +138,11 @@ public sealed class CraftingExplainTests
         tooltip.Update(items, 0, in slots[0], 1, inventory: slots);
         tooltip.Lines.Select(l => l.Text).Should().Contain(expected);
 
-        slots[PlayerInventoryLayout.ChestSlot] = slots[0];
+        slots[PlayerInventoryLayout.ChestSlot] = slots[PlayerInventoryLayout.ChestSlot] with { UpgradeLevel = 3 };
         tooltip.Update(items, 0, in slots[0], 1, inventory: slots).Should().BeTrue("the compared piece is part of the cache key");
+
+        slots[PlayerInventoryLayout.ChestSlot] = slots[0];
+        tooltip.Update(items, 0, in slots[0], 1, inventory: slots);
         tooltip.Lines.Select(l => l.Text).Should().Contain(GameText.Get("tooltip.compare.same"));
 
         tooltip.Update(items, PlayerInventoryLayout.ChestSlot, in slots[PlayerInventoryLayout.ChestSlot], 1, inventory: slots);
