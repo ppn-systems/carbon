@@ -352,7 +352,7 @@ internal sealed class TradeService : IWorldTradeService
             WorldCommandKind.SkillTraining or WorldCommandKind.CharacterRespec or
             WorldCommandKind.CreativeSpawnItem or WorldCommandKind.CreativeFlight or
             WorldCommandKind.Respawn or WorldCommandKind.FurnaceOpen or WorldCommandKind.FurnaceTransfer or
-            WorldCommandKind.ChestOpen or WorldCommandKind.ChestTransfer or
+            WorldCommandKind.ChestOpen or WorldCommandKind.ChestTransfer or WorldCommandKind.QuickStack or WorldCommandKind.StorageWatch or
             WorldCommandKind.FishingCast or WorldCommandKind.FishingReel or WorldCommandKind.TreasureDig or WorldCommandKind.SeasonExchange or WorldCommandKind.SeasonSwitch or
             WorldCommandKind.QuestAccept or WorldCommandKind.QuestTurnIn or WorldCommandKind.QuestTrack or
             WorldCommandKind.AuctionOpen or WorldCommandKind.AuctionCreate or WorldCommandKind.AuctionBuy or

@@ -496,6 +496,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _chunkWorld,
             _construction.Permissions,
             this.TileSize,
+            this.TickRate,
             () => _itemRules,
             _outbound,
             _groundLoot,
@@ -698,7 +699,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _inventory, _updates, _outbound, _outboundSink, _progressionService, this, this);
         _bag = new Inventory.InventoryCommandService(
             _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, () => _itemRules, _progressionService, this, this,
-            _chunkWorld, _codex, _power, this, _fishing, this.TileSize, this.IsArenaWorld);
+            _chunkWorld, _codex, _power, this, _fishing, this.TileSize, this.IsArenaWorld, _chests);
         _enhancement = new Inventory.ForgeEnhancementService(
             _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, () => _itemRules, _progressionService, this, this,
             _power, this);
@@ -712,7 +713,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _building = new Construction.BuildingService(
             _gate, _players, _simulation, _construction, _permissions, _doors, _reach, _area, _outbound, _outboundSink,
             () => _itemRules, _stamina, this, _flusher, this, this,
-            new Construction.PlayerMaterialSource(_construction, _simulation, _groundLoot, _outbound, this), this.TileSize, this.TickRate,
+            new Construction.PlayerMaterialSource(_construction, _simulation, _groundLoot, _outbound, this, _chests, this), this.TileSize, this.TickRate,
             this.IsBuildingForbidden);
         _harvest = new Props.PropHarvestCommandService(
             _gate, _chunkWorld, _props, _reach, _cooldowns, _stamina, _needs, _area, _updates, _outbound, _outboundSink,
@@ -982,6 +983,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     /// <inheritdoc/>
     public IWorldStorageService Storage => _chests;
+
+    /// <summary>Gets the chest service itself, for tests that seed and inspect chests.</summary>
+    internal ChestService Chests => _chests;
 
     /// <inheritdoc/>
     public IWorldPlayerTradeService PlayerTrade => _playerTrade;
