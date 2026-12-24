@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
@@ -10,6 +11,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Menu;
@@ -78,13 +80,16 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         window.Input.Returns(_input);
         _context = new SceneContext(window, new Camera2D(1280f, 720f), _scenes);
 
-        _flow = new(_fake, new DesktopOptions(), _camera, Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777));
+        _flow = new(_fake, new DesktopOptions { ModsDirectory = _modsDirectory }, _camera, Substitute.For<IRememberedAccountStore>(), ServerDirectory.FromIni(null, "127.0.0.1", 7777), worlds: _worlds, localWorld: _localWorld);
         _scene = new WorldGameplayScene(_flow);
         _scene.Load(_context);
         _scene.Enter(_context);
     }
 
     private readonly MenuFlow _flow;
+    private readonly string _modsDirectory = Path.Combine(Path.GetTempPath(), $"carbon-input-mods-{Guid.NewGuid():N}");
+    private readonly ILocalWorldStore _worlds = Substitute.For<ILocalWorldStore>();
+    private readonly ILocalWorld _localWorld = Substitute.For<ILocalWorld>();
 
     private HudUiState Hud => _scene.HudState;
 
@@ -94,6 +99,11 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         _flow.Dispose();
         _scenes.Dispose();
         ((IAsyncDisposable)_fake).DisposeAsync().AsTask().GetAwaiter().GetResult();
+        _localWorld.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        if (Directory.Exists(_modsDirectory))
+        {
+            Directory.Delete(_modsDirectory, recursive: true);
+        }
     }
 
     [Fact]

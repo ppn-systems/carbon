@@ -16,7 +16,4 @@ public interface ICommandAuthorization
 
     /// <summary>Resolves a compiled role for an account role identifier.</summary>
     CompiledRole ResolveRole(string? roleId);
-
-    /// <summary>Atomically swaps the active role catalog after validation.</summary>
-    void UpdateCatalog(IRoleCatalog catalog);
 }

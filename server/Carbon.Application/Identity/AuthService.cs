@@ -203,12 +203,6 @@ public sealed class AuthService : IAuthService, IDisposable
             : new AuthOutcome(AuthStatus.AccountExists, Guid.Empty);
     }
 
-    /// <summary>
-    /// Authenticates an existing account by username and password without client-address throttling.
-    /// </summary>
-    public Task<AuthOutcome> LoginAsync(string username, string password, ushort protocolVersion, CancellationToken ct = default) =>
-        this.LoginAsync(username, password, protocolVersion, clientAddress: null, ct);
-
     /// <inheritdoc/>
     public async Task<AuthOutcome> LoginAsync(string username, string password, ushort protocolVersion, string? clientAddress, CancellationToken ct = default)
     {
@@ -410,7 +404,7 @@ public sealed class AuthService : IAuthService, IDisposable
         }
     }
 
-    /// <summary>Gets whether an account username is 3-24 ASCII letters, digits or underscores within the bounds (character names use <see cref="CharacterNameRules"/>).</summary>
+    /// <summary>Gets whether an account username is ASCII letters, digits or underscores within the bounds (2 to 24 at registration; character names use <see cref="CharacterNameRules"/>).</summary>
     internal static bool IsValidIdentifier(string? value, int minLen, int maxLen)
     {
         if (string.IsNullOrWhiteSpace(value))

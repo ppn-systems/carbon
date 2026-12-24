@@ -11,7 +11,10 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Items.Containers;
+using Nalix.Abstractions.Networking.Protocols;
+using Nalix.Codec.ProtocolFrames;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -32,6 +35,8 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
 
     /// <summary>World pixels within which the server collects a drop by itself.</summary>
     private const float AutoPickupRadius = 32f;
+
+    private const string BagFull = "bag_full";
 
     private readonly Action<HudNotice> _notify = notify ?? throw new ArgumentNullException(nameof(notify));
     private readonly Func<long> _milliseconds = milliseconds ?? throw new ArgumentNullException(nameof(milliseconds));
@@ -79,6 +84,37 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
         if (KeyFor(result.RequestOpCode, result.Status) is string key)
         {
             this.Show(key);
+        }
+    }
+
+    /// <summary>
+    /// Takes a fishing line's ending (network thread). A catch that did not fit and the drop it leaves at the fisher's
+    /// feet are one event, so either bag-full line holds the other back.
+    /// </summary>
+    public void OnFishing(string key)
+    {
+        if (key == FishingSession.BagFullKey)
+        {
+            _autoWarned = _milliseconds();
+            this.Show(key, BagFull);
+        }
+        else
+        {
+            _notify(HudNotice.Warning(GameText.Get(key)));
+        }
+    }
+
+    /// <summary>
+    /// Takes a directive (network thread): a request sent without waiting for a reply and refused by the rate limit has no
+    /// other answer. A request that waits for its reply says it itself.
+    /// </summary>
+    public void OnDirective(Directive directive)
+    {
+        ArgumentNullException.ThrowIfNull(directive);
+        if (directive.Reason is ProtocolReason.RATE_LIMITED or ProtocolReason.THROTTLED &&
+            OneWayRequests.Includes((ushort)directive.Arg0))
+        {
+            this.Show(RequestRejections.TooFastKey);
         }
     }
 
@@ -137,17 +173,20 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
         _ => null,
     };
 
-    private void Show(string key)
+    private void Show(string key) => this.Show(key, key == "refusal.bag_full" ? BagFull : key);
+
+    // Lines of one group are one message to the player.
+    private void Show(string key, string group)
     {
         long now = _milliseconds();
         lock (_shown)
         {
-            if (_shown.TryGetValue(key, out long last) && now - last < RepeatMilliseconds)
+            if (_shown.TryGetValue(group, out long last) && now - last < RepeatMilliseconds)
             {
                 return;
             }
 
-            _shown[key] = now;
+            _shown[group] = now;
         }
 
         _notify(HudNotice.Warning(GameText.Get(key)));

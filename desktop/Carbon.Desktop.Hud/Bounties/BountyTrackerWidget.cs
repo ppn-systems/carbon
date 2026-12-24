@@ -40,6 +40,10 @@ internal sealed class BountyTrackerWidget
     private readonly string[] _rowTargetsText = [string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty];
     private readonly string[] _rowCountsText = [string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty];
 
+    /// <summary>Gets the card of the accepted contract in <paramref name="row"/>.</summary>
+    public static RectangleF Rect(int viewportWidth, float top, int row) =>
+        new(viewportWidth - Width - MarginRight, top + (row * (CardH + CardGap)), Width, CardH);
+
     /// <summary>Draws the tracker card background in the skin pass.</summary>
     public void DrawSkin(
         SpriteBatch spriteBatch,
@@ -53,7 +57,6 @@ internal sealed class BountyTrackerWidget
         ArgumentNullException.ThrowIfNull(world);
 
         IReadOnlyList<BountyContractView> contracts = world.BountyBoard.Contracts;
-        float x = viewportWidth - Width - MarginRight;
         int row = 0;
         for (int i = 0; i < contracts.Count && row < BountyBoardLayout.MaxSlots; i++)
         {
@@ -63,9 +66,8 @@ internal sealed class BountyTrackerWidget
                 continue;
             }
 
-            float ry = topY + (row * (CardH + CardGap));
             ColorRgba border = c.IsReadyToClaim ? UiPalette.ConfirmBorder : BountyTierPalette.For(c.Tier).Rim;
-            skin.DrawCard(spriteBatch, new RectangleF(x, ry, Width, CardH), border, bodyAlpha: 218);
+            skin.DrawCard(spriteBatch, Rect(viewportWidth, topY, row), border, bodyAlpha: 218);
             row++;
         }
     }

@@ -48,7 +48,19 @@ internal sealed class SharedVectorArt
     public Task WarmAsync()
     {
         Lazy<IVectorArtLibrary?> art = Volatile.Read(ref _current);
-        return Task.Run(() => art.Value);
+        return Task.Run(() =>
+        {
+            try
+            {
+                return art.Value;
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                // The callers that only warm drop the task, so the failure is logged here.
+                Console.Error.WriteLine($"[VectorArt] Compiling the art failed: {ex}");
+                throw;
+            }
+        });
     }
 
     private Lazy<IVectorArtLibrary?> Create(IReadOnlyList<string>? overlayDirectories) =>

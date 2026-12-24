@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
@@ -29,7 +30,9 @@ public sealed class TradeBasket
     private readonly List<TradeBasketLine> _sell = new(MaxSellLines);
     private readonly List<TradeBasketLine> _buy = new(MaxBuyLines);
     private TraderView? _pricedBy;
-    private bool _enhancedConfirmed;
+    private readonly AskFirst<(long Total, int Lines)> _sellAsk = new();
+    private readonly AskFirst<long> _buyAsk = new();
+    private (long Total, int Lines)? _enhancedSubject;
 
     /// <summary>Gets the sell basket lines.</summary>
     public IReadOnlyList<TradeBasketLine> SellLines => _sell;
@@ -56,7 +59,7 @@ public sealed class TradeBasket
     public bool BuyPricesChanged { get; private set; }
 
     /// <summary>Gets whether the basket holds an enhanced item whose sale the player has not confirmed yet.</summary>
-    public bool SellNeedsEnhancedConfirm => !_enhancedConfirmed && HasEnhanced(_sell);
+    public bool SellNeedsEnhancedConfirm => HasEnhanced(_sell) && _enhancedSubject != this.SellSubject();
 
     /// <summary>Gets whether a committed basket is waiting for the server's answer.</summary>
     public bool IsSellPending { get; private set; }
@@ -115,7 +118,7 @@ public sealed class TradeBasket
 
         if (line.IsEnhanced)
         {
-            _enhancedConfirmed = false;
+            _enhancedSubject = null;
         }
 
         return true;
@@ -257,7 +260,8 @@ public sealed class TradeBasket
         {
             _sell.Clear();
             this.SellScroll = 0;
-            _enhancedConfirmed = false;
+            _enhancedSubject = null;
+            _sellAsk.Reset();
             this.SellPricesChanged = false;
         }
     }
@@ -269,6 +273,7 @@ public sealed class TradeBasket
         {
             _buy.Clear();
             this.BuyScroll = 0;
+            _buyAsk.Reset();
             this.BuyPricesChanged = false;
         }
     }
@@ -281,7 +286,9 @@ public sealed class TradeBasket
         _pricedBy = null;
         this.SellScroll = 0;
         this.BuyScroll = 0;
-        _enhancedConfirmed = false;
+        _enhancedSubject = null;
+        _sellAsk.Reset();
+        _buyAsk.Reset();
         this.SellPricesChanged = false;
         this.BuyPricesChanged = false;
         this.IsSellPending = false;
@@ -321,7 +328,7 @@ public sealed class TradeBasket
                 // Another piece of the same item moved into the slot, or this one was enhanced while staged.
                 if (current.IsEnhanced && (current.UpgradeLevel != line.UpgradeLevel || current.HasExtras != line.HasExtras))
                 {
-                    _enhancedConfirmed = false;
+                    _enhancedSubject = null;
                 }
 
                 _sell[i] = current;
@@ -333,7 +340,10 @@ public sealed class TradeBasket
     /// Commits the basket: re-confirms changed prices or an enhanced item first, then sends every line and the total the
     /// player saw as one batch.
     /// </summary>
-    public TradeBasketStep PressSell(ITraderSession session, ulong traderNetworkId)
+    /// <param name="session">Trader session.</param>
+    /// <param name="traderNetworkId">The trader.</param>
+    /// <param name="now">Monotonic seconds; a double click on a question does not answer it (<see cref="AskFirst{T}"/>).</param>
+    public TradeBasketStep PressSell(ITraderSession session, ulong traderNetworkId, double now)
     {
         ArgumentNullException.ThrowIfNull(session);
         if (_sell.Count == 0)
@@ -349,12 +359,19 @@ public sealed class TradeBasket
         if (this.SellPricesChanged)
         {
             this.SellPricesChanged = false;
+            _sellAsk.Ask(this.SellSubject(), now);
             return TradeBasketStep.ConfirmPrices;
+        }
+
+        if (_sellAsk.IsDoubleClick(now))
+        {
+            return TradeBasketStep.Nothing;
         }
 
         if (this.SellNeedsEnhancedConfirm)
         {
-            _enhancedConfirmed = true;
+            _enhancedSubject = this.SellSubject();
+            _sellAsk.Ask(this.SellSubject(), now);
             return TradeBasketStep.ConfirmEnhanced;
         }
 
@@ -368,7 +385,7 @@ public sealed class TradeBasket
     }
 
     /// <summary>Commits the cart: re-confirms changed prices first, refuses a total above <paramref name="gold"/>, then sends it.</summary>
-    public TradeBasketStep PressBuy(ITraderSession session, TraderView trader, long gold)
+    public TradeBasketStep PressBuy(ITraderSession session, TraderView trader, long gold, double now)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(trader);
@@ -385,7 +402,13 @@ public sealed class TradeBasket
         if (this.BuyPricesChanged)
         {
             this.BuyPricesChanged = false;
+            _buyAsk.Ask(this.BuyTotal, now);
             return TradeBasketStep.ConfirmPrices;
+        }
+
+        if (_buyAsk.IsDoubleClick(now))
+        {
+            return TradeBasketStep.Nothing;
         }
 
         if (this.BuyTotal > gold)
@@ -425,7 +448,7 @@ public sealed class TradeBasket
             (sell ? _sell : _buy).Clear();
             if (sell)
             {
-                _enhancedConfirmed = false;
+                _enhancedSubject = null;
                 this.SellPricesChanged = false;
             }
             else
@@ -552,5 +575,17 @@ public sealed class TradeBasket
         }
 
         return -1;
+    }
+
+    // What an answer about the sell basket is given to: every staged piece and the total.
+    private (long Total, int Lines) SellSubject()
+    {
+        HashCode lines = default;
+        for (int i = 0; i < _sell.Count; i++)
+        {
+            lines.Add(_sell[i]);
+        }
+
+        return (this.SellTotal, lines.ToHashCode());
     }
 }

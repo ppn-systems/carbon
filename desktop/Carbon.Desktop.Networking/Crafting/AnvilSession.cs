@@ -206,6 +206,11 @@ internal sealed class AnvilSession
             return;
         }
 
+        if (outcome is EnhancementOutcome.Success or EnhancementOutcome.Downgrade)
+        {
+            _inventory.NoteForgeLocked(itemId, newLevel, rose: outcome == EnhancementOutcome.Success);
+        }
+
         string name = _items.GetDisplayName(itemId);
         (string note, string label) = outcome switch
         {

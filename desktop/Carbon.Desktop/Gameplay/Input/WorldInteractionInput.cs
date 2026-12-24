@@ -112,30 +112,32 @@ internal sealed class WorldInteractionInput
             palette.CancelDrag();
         }
 
+        // What is not drawn takes no click: it reaches the world under it.
+        bool hudShown = _hud.State.IsVisible;
         if (input.LeftClickPressed)
         {
             Vector2 mouseScreen = input.MouseScreenPosition;
-            if (_hud.MinimapPanel.TryHandleMinimapNavigationBannerClick(_session, mouseScreen, width))
+            if (hudShown && _hud.MinimapPanel.TryHandleMinimapNavigationBannerClick(_session, mouseScreen, width))
             {
                 // Navigation banner consumed the click.
             }
-            else if (_hud.MinimapPanel.TryHitTestMinimap(mouseScreen, width))
+            else if (hudShown && _hud.MinimapPanel.TryHitTestMinimap(mouseScreen, width))
             {
                 _hud.Input.OpenWorldMapModal(_session);
             }
-            else if (_hud.BuildPalette.TryHandleBuildPaletteClick(_session, mouseScreen, width, height))
+            else if (hudShown && _hud.BuildPalette.TryHandleBuildPaletteClick(_session, mouseScreen, width, height))
             {
                 // Architect palette consumed the click.
             }
-            else if (_hud.StatusStrip.TryHandleStatusStripClick(_session, mouseScreen, width))
+            else if (hudShown && _hud.StatusStrip.TryHandleStatusStripClick(_session, mouseScreen, width))
             {
                 // An icon opened its details, or a click outside closed them.
             }
-            else if (_hud.Hotbar.TryHitTestHotbar(mouseScreen, width, height, out byte hotbarSlot))
+            else if (hudShown && _hud.Hotbar.TryHitTestHotbar(mouseScreen, width, height, out byte hotbarSlot))
             {
                 _session.SelectHotbarSlot(hotbarSlot);
             }
-            else if (_hud.SkillBar.TryHitTestSkill(_session, mouseScreen, width, height, out ushort skillFromClick))
+            else if (hudShown && _hud.SkillBar.TryHitTestSkill(_session, mouseScreen, width, height, out ushort skillFromClick))
             {
                 _ = _session.TryCastSkill(skillFromClick, this.ResolveSmartSkillAim());
             }
@@ -290,10 +292,11 @@ internal sealed class WorldInteractionInput
         else if (input.LeftMouseDown && !_session.CurrentAction.IsActive && !palette.HasActiveTool)
         {
             Vector2 mouseScreen = input.MouseScreenPosition;
-            if (!_hud.BuildPalette.IsOverBuildPalette(mouseScreen, width, height) &&
+            if (!hudShown ||
+                (!_hud.BuildPalette.IsOverBuildPalette(mouseScreen, width, height) &&
                 !_hud.StatusStrip.IsOverStatusStrip(_session, mouseScreen, width) &&
                 !_hud.Hotbar.TryHitTestHotbar(mouseScreen, width, height, out _) &&
-                !_hud.SkillBar.TryHitTestSkill(_session, mouseScreen, width, height, out _))
+                !_hud.SkillBar.TryHitTestSkill(_session, mouseScreen, width, height, out _)))
             {
                 Span<ItemSlot> curSlots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
                 _session.CopyInventorySlots(curSlots);
@@ -309,7 +312,7 @@ internal sealed class WorldInteractionInput
                 }
             }
         }
-        else if (input.RightClickPressed &&
+        else if (input.RightClickPressed && hudShown &&
                  _hud.Hotbar.TryHitTestHotbar(input.MouseScreenPosition, width, height, out byte quickSlot))
         {
             _ = _session.TryQuickMoveInventorySlot(quickSlot);
@@ -377,7 +380,7 @@ internal sealed class WorldInteractionInput
 
         if (input.DemolishStructurePressed ||
             (input.RightClickPressed &&
-             !_hud.Hotbar.TryHitTestHotbar(input.MouseScreenPosition, width, height, out _)))
+             !(hudShown && _hud.Hotbar.TryHitTestHotbar(input.MouseScreenPosition, width, height, out _))))
         {
             if (palette.HasActiveTool && input.RightClickPressed)
             {

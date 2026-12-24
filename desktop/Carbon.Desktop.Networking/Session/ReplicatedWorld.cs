@@ -93,7 +93,7 @@ internal sealed class ReplicatedWorld
                 switch (evt.Kind)
                 {
                     case WorldInboxEventKind.RebuildForRejoin:
-                        handler.RebuildWorldForRejoin(evt.RejoinPosition, evt.WorldSeed, evt.Frequency);
+                        handler.RebuildWorldForRejoin(in evt);
                         break;
                     case WorldInboxEventKind.ImportChunkDelta:
                         if (evt.WorldGeneration != 0 && evt.WorldGeneration != this.Generation)

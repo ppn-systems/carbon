@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.Persistence;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.Replication;
@@ -943,11 +944,5 @@ internal sealed class RiftService
     public Task SaveRiftProgressAsync(System.Threading.CancellationToken ct) =>
         _riftLedger is { HasUnsaved: true } ledger ? ledger.SaveAsync(this.LogRiftStoreFailure, ct) : Task.CompletedTask;
 
-    public void LogRiftStoreFailure(Exception ex)
-    {
-        if (_logger.IsEnabled(LogLevel.Warning))
-        {
-            _logger.LogWarning(ex, "Rift progress store failed.");
-        }
-    }
+    public void LogRiftStoreFailure(Exception ex) => _logger.StoreFailed(ex, "Rift progress");
 }

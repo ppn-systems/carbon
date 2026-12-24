@@ -15,4 +15,7 @@ public interface IUserServerStore
     /// <summary>Replaces the saved user-added server list.</summary>
     /// <param name="servers">User-added servers to persist.</param>
     void Save(IReadOnlyList<GameServer> servers);
+
+    /// <summary>Gets whether the last <see cref="Load"/> found a list it could not read.</summary>
+    bool LoadFailed => false;
 }

@@ -38,6 +38,19 @@ public sealed class SkillMasterWindow : HudWindow
         _confirm.DrawOverlay(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.ScreenProj, in layout, f.World, f.Mouse, _surface.State.PointerDown);
     }
 
+    /// <summary>Drops the open question on Escape, leaving the window.</summary>
+    /// <returns>Whether a question was open.</returns>
+    public bool HandleSkillMasterEscape()
+    {
+        if (!_confirm.IsOpen)
+        {
+            return false;
+        }
+
+        _confirm.Close();
+        return true;
+    }
+
     internal override int FocusPage => _confirm.IsOpen ? 1 : 0;
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height) => SkillMasterModalWidget.TryHitTestCloseButton(mouse, width, height);
