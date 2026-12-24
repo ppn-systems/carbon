@@ -115,6 +115,49 @@ public sealed class FarmingDefenceTests
         f.World.TryPlaceStructure(Conn, nx, ny, StructureKind.FarmPlot).Status.Should().NotBe(OpStatus.Ok);
     }
 
+    [Theory]
+    [InlineData("none", Grown)]
+    [InlineData("own", 3 * Grown)]
+    [InlineData("trusted", 3 * Grown)]
+    [InlineData("stranger", Grown)]
+    public async Task ASprinklerRebuiltAtBoot_LosesOnlyTheTimeNoOtherServedThePlot(string second, int grown)
+    {
+        using DefenceWorldFixture f = await CreateAsync().ConfigureAwait(true);
+        Guid owner = await f.EnterWithPostAsync().ConfigureAwait(true);
+        (int x, int y) = (f.SpawnX, f.SpawnY + 2);
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            f.World.Chunks.SetTileAtWorld(x + dx, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+        }
+
+        f.Place(owner, x, y, StructureKind.FarmPlot);
+        f.World.Players.TryGetByConnection(Conn, out PlayerState? state).Should().BeTrue();
+        InventoryContainer bag = state!.Inventory;
+        bag.SetSlot(1, new ItemSlot(f.Economy.Items.ResolveId("wheat_seed"), 1));
+        _ = f.World.TrySelectHotbarSlot(Conn, 1);
+        f.World.TryFarmAction(Conn, FarmActionKind.Plant, x, y).Should().Be(OpStatus.Ok);
+        _ = f.World.TrySelectHotbarSlot(Conn, 0);
+        f.Place(owner, x - 1, y, StructureKind.Sprinkler);
+        Guid other = second == "own" ? owner : Guid.NewGuid();
+        if (second != "none")
+        {
+            f.Place(other, x + 1, y, StructureKind.Sprinkler);
+        }
+
+        (ulong, ulong)[] grants = second == "trusted" ? [(StructureOwners.OwnerIdOf(other), StructureOwners.OwnerIdOf(owner))] : [];
+        f.World.LoadBuildPermissions(grants);
+        f.Clock.Now = f.Clock.Now.AddSeconds(Grown);
+        f.Blow();
+        f.Break(x - 1, y);
+        f.Clock.Now = f.Clock.Now.AddSeconds(2 * Grown);
+
+        await f.RestartAsync().ConfigureAwait(true);
+        f.World.LoadBuildPermissions(grants);
+        f.Reenter(Conn, bag);
+
+        Sync(f, x, y).Grown.Should().Be(grown);
+    }
+
     // A wheat plot in the post's plot, watered and five minutes grown.
     private static async Task<(Guid Owner, int X, int Y)> PlantedAsync(DefenceWorldFixture f)
     {

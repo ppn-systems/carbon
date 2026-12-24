@@ -266,7 +266,7 @@ public sealed class MonsterRankAndBossTests
     {
         public int ProjectilesLaunched { get; private set; }
 
-        public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, float damage) => true;
+        public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, System.Numerics.Vector2 origin, float damage) => true;
 
         public Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request)
         {

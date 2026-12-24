@@ -70,12 +70,12 @@ public sealed class GearEffectsTests
         EnhancementTierStyle style = EnhancementTierStyles.Get(level);
 
         style.Tier.Should().Be(band);
-        (style.SheenAmount > 0f).Should().Be(sheen, "+1..+3 only light the edges; from +4 the metal itself changes colour");
+        (style.Sheen.A > 0).Should().Be(sheen, "+1..+3 only brighten the light parts; from +4 the metal itself changes colour");
         style.HasSweep.Should().Be(sweep, "a light sweep crosses the item from +7");
         style.Sparkles.Should().Be(sparkles, "only +10 sparkles");
         if (level > 0)
         {
-            style.EdgeAmount.Should().BeGreaterThan(0f, "every forged item gets a brighter edge");
+            style.EdgeAmount.Should().Be(0f, "the authored dark outline stays");
             style.Tint.IsNone.Should().BeFalse("forge changes the item itself");
         }
     }
