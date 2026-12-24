@@ -77,6 +77,8 @@ public sealed class AudioEngine : IDisposable
     private float _duck = 1f;
     private float _duckFloor = 1f;
     private double _duckUntil;
+    private float _holdFloor = 1f;
+    private double _holdUntil;
 
     /// <summary>Initializes a new instance of the <see cref="AudioEngine"/> class.</summary>
     /// <param name="backend">Output backend (owned: disposed with the engine).</param>
@@ -239,6 +241,18 @@ public sealed class AudioEngine : IDisposable
     /// <param name="cueId">Ambience cue id.</param>
     /// <param name="fadeSeconds">Crossfade seconds.</param>
     public void PlayAmbience(string? cueId, float fadeSeconds = 3f) => _ambience.Play(this.Find(cueId), fadeSeconds, _random);
+
+    /// <summary>
+    /// Keeps music and ambience at least <paramref name="decibels"/> lower for <paramref name="seconds"/>. A caller that
+    /// wants a lasting dip calls it every frame, so the dip ends by itself once the caller stops.
+    /// </summary>
+    /// <param name="decibels">Level change, negative.</param>
+    /// <param name="seconds">How long the dip holds.</param>
+    public void HoldBedDuck(float decibels, float seconds)
+    {
+        _holdFloor = VolumeMath.DecibelsToLinear(MathF.Min(0f, decibels));
+        _holdUntil = _clock + seconds;
+    }
 
     /// <summary>Per-frame update: retires finished voices, re-pans positional voices, refills and fades streams.</summary>
     /// <param name="dt">Seconds since the previous update.</param>
@@ -513,9 +527,10 @@ public sealed class AudioEngine : IDisposable
             _duckFloor = 1f;
         }
 
-        _duck = _duckFloor < _duck
-            ? MathF.Max(_duckFloor, _duck - (step / DuckAttackSeconds))
-            : MathF.Min(_duckFloor, _duck + (step / DuckReleaseSeconds));
+        float floor = _clock < _holdUntil ? MathF.Min(_duckFloor, _holdFloor) : _duckFloor;
+        _duck = floor < _duck
+            ? MathF.Max(floor, _duck - (step / DuckAttackSeconds))
+            : MathF.Min(floor, _duck + (step / DuckReleaseSeconds));
     }
 
     private float BusGain(AudioBus bus) => bus == AudioBus.Sfx ? this.Mix.GetGain(bus) * _sfxScale : this.Mix.GetGain(bus);
