@@ -439,6 +439,82 @@ public sealed class TradeBasketTests
     private static void Frame(TradeWindowController window, TradeWindowHit hit, bool pressed, bool down, bool shift, Vector2 mouse, ItemSlot[] bag, RecordingTraderSession session) =>
         _ = window.Handle(hit, pressed, down, shift, mouse, bag, View(), 1_000L, session);
 
+    [Fact]
+    public void AddRawMaterials_LeavesFavouritesInTheBagButTheyStillStageByHand()
+    {
+        const uint Wood = 4U;
+        SyncedItemCatalog items = new();
+        ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        bag[PlayerInventoryLayout.HotbarCount] = new ItemSlot(Wood, 7);
+        TraderView trader = View() with { SellItemIds = [(ushort)Wood], SellPrices = [2] };
+
+        new TradeBasket().AddRawMaterials(bag, trader, items.Rules).Should().Be(1, "wood is a raw material");
+        TradeBasket basket = new(static id => id == Wood);
+        basket.AddRawMaterials(bag, trader, items.Rules).Should().Be(0);
+        basket.SellLines.Should().BeEmpty();
+
+        basket.AddFromBag(PlayerInventoryLayout.HotbarCount, bag[PlayerInventoryLayout.HotbarCount], trader, wholeStack: true).Should().BeTrue();
+    }
+
+    [Fact]
+    public void PressSell_Favourite_AsksOnceAndThenSends()
+    {
+        RecordingTraderSession session = new();
+        TradeBasket basket = new(static id => id == Crystal);
+        ItemSlot[] bag = Bag();
+        basket.AddFromBag(0, bag[0], View(), wholeStack: true).Should().BeTrue();
+
+        basket.SellNeedsFavoriteConfirm.Should().BeTrue();
+        basket.PressSell(session, Trader, now: this.Later()).Should().Be(TradeBasketStep.ConfirmFavorite);
+        session.Sent.Should().BeEmpty();
+        basket.PressSell(session, Trader, now: this.Later()).Should().Be(TradeBasketStep.Sent);
+        session.Sent.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void PressSell_SameFavouriteBasketStagedAgain_AsksAgain()
+    {
+        RecordingTraderSession session = new();
+        TradeBasket basket = new(static id => id == Crystal);
+        ItemSlot[] bag = Bag();
+        basket.AddFromBag(0, bag[0], View(), wholeStack: true).Should().BeTrue();
+        basket.PressSell(session, Trader, now: this.Later()).Should().Be(TradeBasketStep.ConfirmFavorite);
+        basket.PressSell(session, Trader, now: this.Later()).Should().Be(TradeBasketStep.Sent);
+        basket.Apply(new TradeBatchReply(Trader, TradeBatchKind.Sell, OpStatus.Ok, TradeBatchError.None, TraderBatchResult.NoLine));
+
+        basket.AddFromBag(0, bag[0], View(), wholeStack: true).Should().BeTrue();
+
+        basket.PressSell(session, Trader, now: this.Later()).Should().Be(TradeBasketStep.ConfirmFavorite);
+        session.Sent.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void PressSell_MarkedAfterAnUnrelatedConfirmation_StillAsks()
+    {
+        RecordingTraderSession session = new();
+        bool marked = false;
+        TradeBasket basket = new(id => marked && id == Sword);
+        ItemSlot[] bag = Bag();
+        basket.AddFromBag(2, bag[2], View(), wholeStack: true).Should().BeTrue();
+        basket.PressSell(session, Trader, now: this.Later()).Should().Be(TradeBasketStep.ConfirmEnhanced);
+
+        marked = true;
+
+        basket.PressSell(session, Trader, now: this.Later()).Should().Be(TradeBasketStep.ConfirmFavorite);
+    }
+
+    [Fact]
+    public void PressSell_EnhancedFavourite_IsOneQuestion()
+    {
+        RecordingTraderSession session = new();
+        TradeBasket basket = new(static id => id == Sword);
+        ItemSlot[] bag = Bag();
+        basket.AddFromBag(2, bag[2], View(), wholeStack: true).Should().BeTrue();
+
+        basket.PressSell(session, Trader, now: this.Later()).Should().Be(TradeBasketStep.ConfirmFavorite);
+        basket.PressSell(session, Trader, now: this.Later()).Should().Be(TradeBasketStep.Sent);
+    }
+
     // Bag: 10 crystals (5 gold each), 20 pelts (2 each), a +4 sword (30) and a stone the trader does not buy.
     private static ItemSlot[] Bag()
     {

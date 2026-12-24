@@ -215,8 +215,9 @@ internal sealed class PlayerActionService
             return;
         }
 
-        // Attacking, harvesting or building stands a resting player up (eating does not).
+        // Attacking, harvesting or building stands a resting player up (eating does not), and gives up protection (ADR-124 D3).
         _host.Wake(state);
+        _host.EndProtection(state);
 
         if (!this.IsCooldownReady(state.Entity, AttackAbilityId))
         {
@@ -811,6 +812,7 @@ internal sealed class PlayerActionService
 
         _ = state.TrySpendMana(manaCost);
         state.IsStatsDirty = true;
+        _host.EndProtection(state); // A press that casts nothing keeps it (ADR-124 D3).
         this.StartCooldown(state.Entity, abilityId, (uint)Math.Max(1, MathF.Ceiling(spec.CooldownSeconds * _tickRate)));
         uint castLockTicks = (uint)Math.Max(1, MathF.Ceiling(spec.CastLockSeconds * _tickRate));
         this.StartCooldown(state.Entity, ActionLockAbilityId, castLockTicks);

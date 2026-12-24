@@ -114,6 +114,9 @@ public sealed class KillLootWorldTests
             ulong pickupConn = slayerConn;
             if (reconnect)
             {
+                // Out of the fight, so the leave is immediate (ADR-124 D5) and the reconnect makes a new entity.
+                world.Players.TryGetByConnection(slayerConn, out Carbon.Application.World.Players.PlayerState? quitting).Should().BeTrue();
+                quitting!.LastCombatDamageTick = 0UL;
                 world.LeaveWorld(slayerConn).Should().BeTrue();
                 pickupConn = 801UL;
                 int beforeReentry = sink.Spawns.Count;

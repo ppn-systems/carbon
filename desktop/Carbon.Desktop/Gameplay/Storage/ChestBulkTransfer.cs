@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -50,7 +51,7 @@ internal sealed class ChestBulkTransfer(TimeProvider time)
     /// Once a frame: sends the next stack when it is due. Returns the locale key of the reason when the run ends early,
     /// else <see langword="null"/>.
     /// </summary>
-    public string? Step(ChestView chest, ReadOnlySpan<ItemSlot> bag, IChestSession session, ItemRules rules)
+    public string? Step(ChestView chest, ReadOnlySpan<ItemSlot> bag, IChestSession session, ItemRules rules, IReadOnlySet<uint>? favorites = null)
     {
         ArgumentNullException.ThrowIfNull(chest);
         ArgumentNullException.ThrowIfNull(session);
@@ -91,7 +92,7 @@ internal sealed class ChestBulkTransfer(TimeProvider time)
             return null;
         }
 
-        int slot = take ? NextInChest(chest) : NextToStore(chest, bag);
+        int slot = take ? NextInChest(chest) : NextToStore(chest, bag, favorites);
         if (slot < 0)
         {
             this.Stop();
@@ -151,11 +152,16 @@ internal sealed class ChestBulkTransfer(TimeProvider time)
         return -1;
     }
 
-    // Only the backpack: what sits in the hotbar is in use.
-    private static int NextToStore(ChestView chest, ReadOnlySpan<ItemSlot> bag)
+    // Only the backpack: what sits in the hotbar is in use. Favourites stay with the player.
+    private static int NextToStore(ChestView chest, ReadOnlySpan<ItemSlot> bag, IReadOnlySet<uint>? favorites)
     {
         for (int i = PlayerInventoryLayout.HotbarCount; i < PlayerInventoryLayout.BagLimit; i++)
         {
+            if (favorites?.Contains(bag[i].ItemId) == true)
+            {
+                continue;
+            }
+
             for (int c = 0; !bag[i].IsEmpty && c < chest.Slots.Length; c++)
             {
                 if (chest.Slots[c].ItemId == bag[i].ItemId && !chest.Slots[c].IsEmpty)
