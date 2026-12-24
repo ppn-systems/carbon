@@ -2,7 +2,9 @@
 
 using System;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
@@ -83,6 +85,56 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
 
         flow.TryClearRemembered(new RememberedAccount("kestrel", "127.0.0.1", 57207, default, DateTimeOffset.UtcNow)).Should().BeFalse();
         flow.TakeNotice().Should().Be(GameText.Get("login.status.account_not_removed"));
+    }
+
+    [Fact]
+    public void ServerList_ThatCouldNotBeRead_IsKeptAsideBeforeItIsWrittenOver()
+    {
+        string file = Path.Combine(_dir, "broken_servers.ini");
+        string backup = file + ".bak";
+        _ = Directory.CreateDirectory(_dir);
+        File.WriteAllText(file, "[unclosed");
+        FileUserServerStore store = new(file);
+        _ = store.Load();
+        store.LoadFailed.Should().BeTrue();
+        _ = Directory.CreateDirectory(backup);
+        GameServer[] servers = [new GameServer("friends", "Friends", "friends.carbon.gg", 57222, IsUserAdded: true)];
+
+        FluentActions.Invoking(() => store.Save(servers)).Should().Throw<Exception>().Which
+            .Should().Match(ex => ex is IOException || ex is UnauthorizedAccessException, "the screen reports these");
+        File.ReadAllText(file).Should().Be("[unclosed");
+        Directory.Delete(backup);
+        store.Save(servers);
+        store.Save(servers);
+
+        File.ReadAllText(backup).Should().Be("[unclosed");
+        store.Load().Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task LocalWorld_ThatCannotStartBesideABadPack_NamesThePack()
+    {
+        string mods = Path.Combine(_dir, "mods");
+        _ = Directory.CreateDirectory(mods);
+        await File.WriteAllTextAsync(Path.Combine(mods, "junk.zip"), "not a zip").ConfigureAwait(true);
+        _localWorld.StartAsync(Arg.Any<LocalWorldEntry>(), Arg.Any<CancellationToken>())
+            .Returns<LocalWorldEndpoint>(_ => throw new InvalidOperationException("the host stopped"));
+        using MenuFlow flow = new(
+            _session,
+            new Abstractions.Configuration.DesktopOptions { ModsDirectory = mods },
+            _context.Camera,
+            Substitute.For<IRememberedAccountStore>(),
+            _servers,
+            _probe,
+            worlds: _worlds,
+            localWorld: _localWorld);
+        using WorldLoadingScene loading = new(flow, _worlds.Create("Realm", 7UL));
+
+        loading.Enter(_context);
+        await loading.LaunchTask.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
+        loading.Update(_context, 0.016);
+
+        loading.ErrorMessage.Should().Be(GameText.Format("settings.mods_left_out_broken", new TextArg("pack", "junk.zip")));
     }
 
     private sealed class DesktopOptionsForWorlds(string dir)

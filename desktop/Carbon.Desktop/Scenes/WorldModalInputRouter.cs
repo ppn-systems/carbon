@@ -195,7 +195,7 @@ internal sealed class WorldModalInputRouter(
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
                     Console.Error.WriteLine($"[Mods] Could not write the pack choices: {ex.Message}");
-                    flow.Tell(GameText.Get("settings.mods_save_failed"));
+                    hud.PushNotification(GameText.Get("settings.mods_save_failed"), NoticeTone.Warning);
                     hud.ModSettings.Load(modsDir, session.ServerModAssets?.ServerMods ?? [], session.IsConnected);
                     return;
                 }
@@ -246,7 +246,7 @@ internal sealed class WorldModalInputRouter(
             {
                 // The running world has the change already; only the file is behind.
                 Console.Error.WriteLine($"[Worlds] Could not write the world: {ex.Message}");
-                flow.Tell(GameText.Get("singleplayer.status.save_failed"));
+                hud.PushNotification(GameText.Get("singleplayer.status.save_failed"), NoticeTone.Warning);
                 hudState.LocalCheatsEnabled = nextCheats;
                 hudState.LocalCheatsUsed |= nextCheats;
             }

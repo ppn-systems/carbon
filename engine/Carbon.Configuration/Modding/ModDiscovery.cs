@@ -72,15 +72,17 @@ public static class ModDiscovery
 
     /// <summary>
     /// <see cref="Discover"/> for a client, which has to start whatever is in <c>mods/</c>: a pack that cannot be used
-    /// is left out with the packs that need it, and named in <paramref name="leftOut"/>. A server uses
+    /// is left out with the packs that need it, and named in <paramref name="leftOut"/>. <paramref name="check"/> throws
+    /// <see cref="InvalidDataException"/> for a pack whose contents the client cannot read. A server uses
     /// <see cref="Discover"/>, which refuses instead.
     /// </summary>
     public static IReadOnlyList<ModPack> DiscoverAvailable(
         string? modsDirectory,
         ICollection<ModLeftOut>? leftOut = null,
-        string? archiveCacheRoot = null)
+        string? archiveCacheRoot = null,
+        Action<ModPack>? check = null)
     {
-        _ = DiscoverAll(modsDirectory, archiveCacheRoot, leftOut, out ModPack[] loadable);
+        _ = DiscoverAll(modsDirectory, archiveCacheRoot, leftOut, check, out ModPack[] loadable);
         return loadable;
     }
 
@@ -91,13 +93,15 @@ public static class ModDiscovery
     public static DiscoveredModEntry[] DiscoverAll(
         string? modsDirectory,
         string? archiveCacheRoot = null,
-        ICollection<ModLeftOut>? leftOut = null) =>
-        DiscoverAll(modsDirectory, archiveCacheRoot, leftOut, out _);
+        ICollection<ModLeftOut>? leftOut = null,
+        Action<ModPack>? check = null) =>
+        DiscoverAll(modsDirectory, archiveCacheRoot, leftOut, check, out _);
 
     private static DiscoveredModEntry[] DiscoverAll(
         string? modsDirectory,
         string? archiveCacheRoot,
         ICollection<ModLeftOut>? leftOut,
+        Action<ModPack>? check,
         out ModPack[] loadable)
     {
         loadable = [];
@@ -145,7 +149,7 @@ public static class ModDiscovery
         }
 
         // What loads is sorted; the Settings list still shows every enabled pack, so the player can act on it.
-        loadable = ModDependencySorter.Sort(CollectionsMarshal.AsSpan(KeepSatisfied(enabled, leftOut)), priorityOverrides);
+        loadable = ModDependencySorter.Sort(CollectionsMarshal.AsSpan(KeepSatisfied(PassingCheck(enabled, check, leftOut), leftOut)), priorityOverrides);
         ModPack[] orderedEnabled;
         if (loadable.Length == enabled.Count)
         {
@@ -171,6 +175,31 @@ public static class ModDiscovery
         }
 
         return [.. entries];
+    }
+
+    // The packs of `enabled` that `check` accepts; the rest stay listed but do not load.
+    private static List<ModPack> PassingCheck(List<ModPack> enabled, Action<ModPack>? check, ICollection<ModLeftOut> leftOut)
+    {
+        if (check is null)
+        {
+            return enabled;
+        }
+
+        List<ModPack> passing = new(enabled.Count);
+        for (int i = 0; i < enabled.Count; i++)
+        {
+            try
+            {
+                check(enabled[i]);
+                passing.Add(enabled[i]);
+            }
+            catch (Exception ex) when (IsPackFailure(ex))
+            {
+                leftOut.Add(new ModLeftOut(enabled[i].Manifest.Id, ModLeftOutReason.Broken));
+            }
+        }
+
+        return passing;
     }
 
     // The packs of `enabled` whose dependencies can all load before them.

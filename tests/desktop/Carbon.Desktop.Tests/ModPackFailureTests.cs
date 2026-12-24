@@ -14,6 +14,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Scenes.Abstractions;
@@ -45,11 +46,13 @@ public sealed class ModPackFailureTests : IDisposable
     [InlineData("archive_without_manifest", ModLeftOutReason.NoManifest)]
     [InlineData("same_id_twice", ModLeftOutReason.DuplicateId)]
     [InlineData("cycle", ModLeftOutReason.DependencyCycle)]
+    [InlineData("bad_localization", ModLeftOutReason.Broken)]
+    [InlineData("bad_art", ModLeftOutReason.Broken)]
     public void Discover_WithABadPackBesideASoundOne_LoadsTheSoundOne(string fault, ModLeftOutReason reason)
     {
         this.Break(fault);
 
-        ModAssetRoots roots = ModAssetRoots.Discover(_mods);
+        ModAssetRoots roots = ClientModPacks.Discover(_mods);
         SettingsModState state = new();
         state.Load(_mods, [], isConnected: false);
 
@@ -195,9 +198,23 @@ public sealed class ModPackFailureTests : IDisposable
                 this.Pack("left", "\"right\"");
                 this.Pack("right", "\"left\"");
                 break;
+            case "bad_localization":
+                this.Asset("junk", "localization/en.ini", "[unclosed");
+                break;
+            case "bad_art":
+                this.Asset("junk", "art/catalog.cvg.json", "{ nonsense");
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(fault), fault, null);
         }
+    }
+
+    private void Asset(string id, string file, string content)
+    {
+        this.Pack(id);
+        string path = Path.Combine(_mods, id, "assets", file);
+        _ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, content);
     }
 
     private void Pack(string id, string dependencies = "", string? folder = null)

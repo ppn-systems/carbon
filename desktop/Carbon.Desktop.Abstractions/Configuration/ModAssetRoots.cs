@@ -116,8 +116,8 @@ public sealed class ModAssetRoots
     }
 
     /// <summary>Discovers active mods under <paramref name="modsDirectory"/> and collects existing asset overlay subdirectories.</summary>
-    public static ModAssetRoots Discover(string? modsDirectory) =>
-        FromMods(ModDiscovery.DiscoverAvailable(modsDirectory));
+    public static ModAssetRoots Discover(string? modsDirectory, Action<ModPack>? check = null) =>
+        FromMods(ModDiscovery.DiscoverAvailable(modsDirectory, check: check));
 
     private static string[] Combine(IReadOnlyList<string> first, IReadOnlyList<string> second)
     {

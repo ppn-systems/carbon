@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Assets;
+using Carbon.Desktop.VectorArt;
 
 namespace Carbon.Desktop.Hud.Settings;
 
@@ -89,7 +90,7 @@ public sealed class SettingsModState
 
         if (!string.IsNullOrWhiteSpace(modsDirectory))
         {
-            DiscoveredModEntry[] discovered = ModDiscovery.DiscoverAll(modsDirectory, leftOut: _leftOut);
+            DiscoveredModEntry[] discovered = ModDiscovery.DiscoverAll(modsDirectory, leftOut: _leftOut, check: ClientModPacks.Check);
             int enabledCount = 0;
             for (int i = 0; i < discovered.Length; i++)
             {

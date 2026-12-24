@@ -812,7 +812,6 @@ internal sealed class ModsScene : MenuScene
         this.ShowLeftOut();
     }
 
-    // Names the first pack that is left out, and how many more there are.
     private void ShowLeftOut()
     {
         IReadOnlyList<ModLeftOut> leftOut = _modState.LeftOut;
@@ -822,6 +821,12 @@ internal sealed class ModsScene : MenuScene
             return;
         }
 
+        this.SetStatus(Describe(leftOut), true);
+    }
+
+    /// <summary>Names the first pack of <paramref name="leftOut"/> and why, and how many more there are.</summary>
+    internal static string Describe(IReadOnlyList<ModLeftOut> leftOut)
+    {
         string key = leftOut[0].Reason switch
         {
             ModLeftOutReason.NoManifest => "settings.mods_left_out_manifest",
@@ -837,7 +842,7 @@ internal sealed class ModsScene : MenuScene
             line = GameText.Format("settings.mods_left_out_more", new TextArg("line", line), new TextArg("count", leftOut.Count - 1));
         }
 
-        this.SetStatus(line, true);
+        return line;
     }
 
     private void ReloadMods()

@@ -26,6 +26,9 @@ public sealed class FileUserServerStore : IUserServerStore
         _path = path;
     }
 
+    // The file on disk could not be read, so it is copied aside before it is first written over.
+    private bool _keepOld;
+
     /// <inheritdoc/>
     public bool LoadFailed { get; private set; }
 
@@ -68,6 +71,7 @@ public sealed class FileUserServerStore : IUserServerStore
         {
             Console.Error.WriteLine($"[Servers] Ignoring unreadable user server list: {ex.Message}");
             this.LoadFailed = true;
+            _keepOld = true;
             return [];
         }
     }
@@ -93,6 +97,13 @@ public sealed class FileUserServerStore : IUserServerStore
             _ = sb.AppendLine(CultureInfo.InvariantCulture, $"name = {IniDocument.Escape(server.Name)}");
             _ = sb.AppendLine(CultureInfo.InvariantCulture, $"host = {IniDocument.Escape(server.Host)}");
             _ = sb.AppendLine(CultureInfo.InvariantCulture, $"port = {server.Port.ToString(CultureInfo.InvariantCulture)}");
+        }
+
+        if (_keepOld && File.Exists(_path))
+        {
+            // A copy that fails stops the save: the old list is all there is of those servers.
+            File.Copy(_path, _path + ".bak", overwrite: true);
+            _keepOld = false;
         }
 
         string temp = _path + ".tmp";

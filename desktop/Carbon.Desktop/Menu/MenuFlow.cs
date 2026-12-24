@@ -406,7 +406,7 @@ internal sealed class MenuFlow : IDisposable
     /// <summary>Re-discovers local client mod packs and hot-reloads client assets on the main thread (ADR-071).</summary>
     public void ReloadLocalModAssets()
     {
-        _localModAssets = ModAssetRoots.Discover(this.Options.ResolveEffectiveModsDirectory());
+        _localModAssets = ClientModPacks.Discover(this.Options.ResolveEffectiveModsDirectory());
         this.ApplyEffectiveModAssets(keepArtWithoutOverlays: false);
     }
 

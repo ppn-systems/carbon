@@ -115,7 +115,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _device = device ?? throw new ArgumentNullException(nameof(device));
         ArgumentNullException.ThrowIfNull(options);
 
-        ModAssetRoots resolvedMods = modAssets ?? ModAssetRoots.Discover(options.ResolveEffectiveModsDirectory());
+        ModAssetRoots resolvedMods = modAssets ?? ClientModPacks.Discover(options.ResolveEffectiveModsDirectory());
         _modVfxDirectories = [.. resolvedMods.Vfx];
         _art = artRepository ?? VectorArtLibrary.LoadOrDefault(overlayDirectories: resolvedMods.Art);
         _actors = new WorldActorRenderer(_art);

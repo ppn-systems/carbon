@@ -1,10 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Configuration.Modding;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
@@ -417,8 +419,16 @@ internal sealed class WorldLoadingScene : MenuScene
         {
             await Console.Error.WriteLineAsync($"[Singleplayer] Failed to launch local world: {ex.Message}").ConfigureAwait(false);
             await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
-            return new LaunchOutcome(false, null, default, GameText.Get("singleplayer.error.start_failed"), false);
+            return new LaunchOutcome(false, null, default, this.DescribeStartFailure(), false);
         }
+    }
+
+    // The local server refuses a bad pack and only stops, so the pack is looked for here to name it.
+    private string DescribeStartFailure()
+    {
+        List<ModLeftOut> leftOut = [];
+        _ = ModDiscovery.DiscoverAvailable(this.Flow.Options.ResolveEffectiveModsDirectory(), leftOut);
+        return leftOut.Count > 0 ? ModsScene.Describe(leftOut) : GameText.Get("singleplayer.error.start_failed");
     }
 
     // Only the order of the list depends on it: a world that cannot be written still opens.
