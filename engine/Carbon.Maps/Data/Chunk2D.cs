@@ -35,6 +35,9 @@ public sealed class Chunk2D
     private int _chunkX;
     private int _chunkY;
     private readonly MapTile[] _tiles = new MapTile[Size * Size];
+
+    /// <summary>The stream the streamer last found keeping this chunk; only a shortcut, always checked (0 = none).</summary>
+    internal ulong KeeperHint;
     private readonly List<MapProp> _props = new();
     private readonly ReadOnlyCollection<MapProp> _propsView;
     private readonly List<MapProp> _solidProps = new();
