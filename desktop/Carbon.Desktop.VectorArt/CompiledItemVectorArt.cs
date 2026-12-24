@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.VectorArt;
@@ -57,6 +58,12 @@ public sealed class CompiledItemVectorArt
 
     /// <summary>Trim/highlight accent color applied to worn armor overlay composites.</summary>
     public ColorRgba ArmorTrimColor { get; }
+
+    /// <summary>Cut of the worn piece (when item is equipment).</summary>
+    internal ArmourStyle ArmorStyle { get; init; }
+
+    /// <summary>Cape colour of a worn chest piece; transparent for the plain cape.</summary>
+    public ColorRgba ArmorCapeColor { get; init; }
 
     /// <summary>Domain item ID (<c>1..12</c>).</summary>
     public uint ItemId { get; }

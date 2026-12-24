@@ -62,15 +62,32 @@ internal static class EquippedItemPose
             : default;
         float wristDeg = HeroAttackPose.WristDegrees(style, wristKeys, action.Progress, out float swingWeight);
 
+        // What the item returns to and leaves from: its kind's rest pose, or for the rest its own angle in the hand.
+        HeldRestStyle rest = HeldRest.Of(item.CategoryLabel);
+        RigView view = dir8 == Direction8.North ? RigView.Back : (dir8 == Direction8.South ? RigView.Front : RigView.Side);
+        float restOffset = item.RestAngleRad + armFollowRot;
+        if (rest != HeldRestStyle.Free)
+        {
+            // A sword follows the walking arm; the other kinds are braced and keep their angle.
+            float follow = rest == HeldRestStyle.Sword && view != RigView.Back ? armFollowRot : 0f;
+            restOffset = WrapAngle(HeldRest.Rotation(rest, view, mirrorX) + follow - baseItemRot);
+        }
+
+        float restWeight = HeldRest.Weight(in action);
+        if (rest == HeldRestStyle.Sword && view == RigView.Back && swingTimer <= 0f)
+        {
+            Vector2 back = footPos + new Vector2(HeldRest.BackGrip.X * uniformScale * stretchX, HeldRest.BackGrip.Y * uniformScale * stretchY);
+            handWorld = Vector2.Lerp(handWorld, back, restWeight);
+        }
+
         if (wristKeys.Length == HeroAttackPose.WristKeyCount)
         {
             // The item is locked to the hand: its tip points along the arm turned by the wrist curve (rig space, mirrored
             // with the rig), blended from the rest pose around the swing (docs/art/combat-animation.md §3.3).
             float tipRig = (MathF.PI * 0.5f) + frontArmPose.RotRad + (wristDeg * (MathF.PI / 180f));
             float tipWorld = mirrorX ? MathF.PI - tipRig : tipRig;
-            float restRot = item.RestAngleRad + armFollowRot;
             float swingRot = tipWorld + (MathF.PI * 0.25f) - baseItemRot;
-            swingOffset = restRot + (WrapAngle(swingRot - restRot) * swingWeight);
+            swingOffset = restOffset + (WrapAngle(swingRot - restOffset) * swingWeight);
         }
         else if (action.IsActive && style == HeroAttackStyle.BowShot)
         {
@@ -79,6 +96,7 @@ internal static class EquippedItemPose
             float sinceRelease = action.Progress - bow.ContactFraction;
             float kick = sinceRelease >= 0f ? MathF.Exp(-sinceRelease * 18f) * 0.22f : 0f;
             swingOffset = -0.35f - kick;
+            swingOffset += WrapAngle(restOffset - swingOffset) * restWeight;
         }
         else if (action.IsActive)
         {
@@ -102,7 +120,7 @@ internal static class EquippedItemPose
         }
         else
         {
-            swingOffset = item.RestAngleRad + armFollowRot;
+            swingOffset = restOffset;
         }
 
         handWorld += dirVec * (thrustFactor * 4.5f * uniformScale);

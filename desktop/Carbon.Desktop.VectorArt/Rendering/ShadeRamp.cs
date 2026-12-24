@@ -6,15 +6,28 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.Desktop.VectorArt.Rendering;
 
 /// <summary>
-/// Derives the light and dark cel-shading bands for a fill colour. Lighten and darken amounts scale with strength;
-/// near-black and near-white colours use half strength so outlines and eyes stay crisp.
+/// Derives the light and dark cel-shading bands for a fill colour by hue: light turns toward warm yellow, shade toward
+/// blue-violet. Greys have no hue to turn, so they mix with a cool shade and a warm light. Near-black and near-white
+/// colours use half strength so outlines and eyes stay crisp.
 /// </summary>
 internal static class ShadeRamp
 {
-    private const float LightenAmount = 0.14f;
-    private const float DarkenAmount = 0.20f;
+    private const float WarmHue = 50f;
+    private const float WarmTurn = 12f;
+    private const float LightSaturation = 0.9f;
+    private const float LightValueLift = 0.14f;
+    private const float CoolHue = 250f;
+    private const float CoolTurn = 16f;
+    private const float DarkSaturation = 1.12f;
+    private const float DarkValue = 0.76f;
+    private const float GreySaturation = 0.10f;
+    private const float GreyDarkMix = 0.18f;
+    private const float GreyLightMix = 0.10f;
     private const float NearBlackLuminance = 0.08f;
     private const float NearWhiteLuminance = 0.92f;
+
+    private static readonly ColorRgba s_greyShade = new(0x2B, 0x2F, 0x5A, 255);
+    private static readonly ColorRgba s_greyLight = new(0xFF, 0xF1, 0xD0, 255);
 
     /// <summary>Returns the top (light) and bottom (dark) band colours for <paramref name="baseColor"/>. Alpha is preserved.</summary>
     /// <param name="baseColor">Fill colour used for the middle band.</param>
@@ -33,31 +46,67 @@ internal static class ShadeRamp
             effective *= 0.5f;
         }
 
-        ColorRgba top = Lighten(baseColor, LightenAmount * effective);
-        ColorRgba bottom = Darken(baseColor, DarkenAmount * effective);
+        (float hue, float saturation, float value) = ToHsv(baseColor);
+        if (saturation < GreySaturation)
+        {
+            return (Mix(baseColor, s_greyLight, GreyLightMix * effective), Mix(baseColor, s_greyShade, GreyDarkMix * effective));
+        }
+
+        ColorRgba top = FromHsv(
+            Turn(hue, WarmHue, WarmTurn * effective),
+            saturation * (1f - ((1f - LightSaturation) * effective)),
+            value + (LightValueLift * effective * (1f - value)),
+            baseColor.A);
+        ColorRgba bottom = FromHsv(
+            Turn(hue, CoolHue, CoolTurn * effective),
+            saturation * (1f + ((DarkSaturation - 1f) * effective)),
+            value * (1f - ((1f - DarkValue) * effective)),
+            baseColor.A);
         return (top, bottom);
+    }
+
+    // Moves a hue toward a target by at most step degrees, the short way round the wheel.
+    private static float Turn(float hue, float target, float step)
+    {
+        float delta = ((target - hue + 540f) % 360f) - 180f;
+        return (hue + Math.Clamp(delta, -step, step) + 360f) % 360f;
     }
 
     private static float Luminance(ColorRgba c) =>
         ((0.2126f * c.R) + (0.7152f * c.G) + (0.0722f * c.B)) / 255f;
 
-    private static ColorRgba Lighten(ColorRgba c, float amount) =>
-        new(
-            Lift(c.R, amount),
-            Lift(c.G, amount),
-            Lift(c.B, amount),
-            c.A);
+    private static (float Hue, float Saturation, float Value) ToHsv(ColorRgba c)
+    {
+        float r = c.R / 255f;
+        float g = c.G / 255f;
+        float b = c.B / 255f;
+        float max = MathF.Max(r, MathF.Max(g, b));
+        float delta = max - MathF.Min(r, MathF.Min(g, b));
+        if (delta <= 0f)
+        {
+            return (0f, 0f, max);
+        }
 
-    private static ColorRgba Darken(ColorRgba c, float amount) =>
-        new(
-            Drop(c.R, amount),
-            Drop(c.G, amount),
-            Drop(c.B, amount),
-            c.A);
+        float sector = max == r ? (g - b) / delta : (max == g ? ((b - r) / delta) + 2f : ((r - g) / delta) + 4f);
+        return (((sector * 60f) + 360f) % 360f, delta / max, max);
+    }
 
-    private static byte Lift(byte channel, float amount) =>
-        (byte)MathF.Round(channel + ((255f - channel) * amount));
+    private static ColorRgba FromHsv(float hue, float saturation, float value, byte alpha)
+    {
+        float s = Math.Clamp(saturation, 0f, 1f);
+        float v = Math.Clamp(value, 0f, 1f);
+        return new ColorRgba(Channel(5f), Channel(3f), Channel(1f), alpha);
 
-    private static byte Drop(byte channel, float amount) =>
-        (byte)MathF.Round(channel * (1f - amount));
+        byte Channel(float n)
+        {
+            float k = (n + (hue / 60f)) % 6f;
+            return (byte)MathF.Round(255f * (v - (v * s * Math.Clamp(MathF.Min(k, 4f - k), 0f, 1f))));
+        }
+    }
+
+    private static ColorRgba Mix(ColorRgba a, ColorRgba b, float t) => new(
+        (byte)MathF.Round(a.R + ((b.R - a.R) * t)),
+        (byte)MathF.Round(a.G + ((b.G - a.G) * t)),
+        (byte)MathF.Round(a.B + ((b.B - a.B) * t)),
+        a.A);
 }

@@ -510,8 +510,9 @@
   ],
   "heldVisible": false,
   "armorVisual": {
-    "primaryColor": "#CBD5E1",
+    "primaryColor": "#94A3B8",
     "secondaryColor": "#94A3B8",
-    "trimColor": "#DC2626"
+    "trimColor": "#DC2626",
+    "style": "greathelm"
   }
 }

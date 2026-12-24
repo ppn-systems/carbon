@@ -16,7 +16,15 @@ namespace Carbon.Desktop.VectorArt.Rendering;
 internal static class RigShapePainter
 {
     private const int EllipsePts = 12;
+    private const float FarSideMix = 0.25f;
     private static readonly Vector2[] s_unitCircle = BuildUnitCircle(EllipsePts);
+
+    /// <summary>A colour on the far side of a profile: a quarter of the way to the ink.</summary>
+    internal static ColorRgba FarSide(ColorRgba c) => new(
+        (byte)(c.R + ((RigSpace.Outline.R - c.R) * FarSideMix)),
+        (byte)(c.G + ((RigSpace.Outline.G - c.G) * FarSideMix)),
+        (byte)(c.B + ((RigSpace.Outline.B - c.B) * FarSideMix)),
+        c.A);
 
     /// <summary>Draws one shape of a prop or structure whose bone pivot is the origin.</summary>
     internal static void DrawShapeAt(
@@ -147,7 +155,8 @@ internal static class RigShapePainter
 
             BonePose bonePose = bones[(int)shape.Bone];
             Vector2 bonePivot = rig.GetBonePivot(shape.Bone);
-            DrawSingleShape(batch, in shape, bonePivot, in bonePose, origin, sx, sy, hitFlash, palette, supportsModularHuman, alpha);
+            bool far = isSide && supportsModularHuman && shape.Bone is VectorBoneId.ArmBack or VectorBoneId.LegLeft;
+            DrawSingleShape(batch, in shape, bonePivot, in bonePose, origin, sx, sy, hitFlash, palette, supportsModularHuman, alpha, farSide: far);
         }
     }
 
@@ -163,9 +172,15 @@ internal static class RigShapePainter
         CharacterPalette palette = default,
         bool supportsModularHuman = false,
         byte alpha = 255,
-        in ItemArtTint tint = default)
+        in ItemArtTint tint = default,
+        bool farSide = false)
     {
         ColorRgba baseCol = palette.ColorOf(in s, supportsModularHuman);
+        if (farSide)
+        {
+            baseCol = FarSide(baseCol);
+        }
+
         ColorRgba fill = HitFlash.Apply(baseCol, hitFlash);
         if (!tint.IsNone)
         {
@@ -291,7 +306,8 @@ internal static class RigShapePainter
             return;
         }
 
-        (ColorRgba top, ColorRgba bottom) = ShadeRamp.For(fill, s.Shade);
+        // Only a tinted, flashing or recoloured fill needs its bands derived again.
+        (ColorRgba top, ColorRgba bottom) = fill == s.Color ? (s.LightBand, s.DarkBand) : ShadeRamp.For(fill, s.Shade);
         batch.FillConvexPolygonBanded(pts, top, fill, bottom);
     }
 
