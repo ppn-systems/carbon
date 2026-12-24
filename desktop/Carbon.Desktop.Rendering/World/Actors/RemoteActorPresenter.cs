@@ -329,7 +329,4 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
             lights.Add(new PointLight(remote.Position + new Vector2(0f, -height * 0.25f), height * 1.6f * look.Pose.Beam, glow, 0.35f));
         }
     }
-
-    // Speed along the screen-horizontal facing: the rigs draw side views mirrored, so the spring lag follows the facing
-    // side, and backing off (kiting) swings the cape the other way.
 }
