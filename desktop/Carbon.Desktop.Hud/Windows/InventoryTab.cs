@@ -71,6 +71,14 @@ public sealed class InventoryTab : HudPlayerTab
             _widget.TryHitTestCharacterDetailsButton(mousePos, viewportWidth, viewportHeight);
     }
 
+    /// <summary>Hit-tests the inventory's sort button.</summary>
+    public bool TryHitTestInventorySortButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Inventory &&
+            _widget.TryHitTestSortButton(mousePos, viewportWidth, viewportHeight);
+    }
+
     /// <summary>Hit-tests the inventory's Skills popup button.</summary>
     public bool TryHitTestInventorySkillsButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
@@ -272,6 +280,7 @@ public sealed class InventoryTab : HudPlayerTab
         // the stack, and Enter must never do that by itself.
         targets.Add(InventoryModalLayout.GetCharacterDetailsButtonRect(in layout));
         targets.Add(InventoryModalLayout.GetSkillsButtonRect(in layout));
+        targets.Add(InventoryModalLayout.GetSortButtonRect(in layout));
         targets.Add(UiWindowFrame.CloseRect(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH)));
     }
 }

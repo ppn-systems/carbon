@@ -154,6 +154,19 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     }
 
     [Fact]
+    public void Inventory_SortButton_AsksTheServerToSort()
+    {
+        this.Press(Key.E);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
+        RectangleF sort = InventoryModalLayout.GetSortButtonRect(in layout);
+
+        this.Click(MouseButton.Left, new Vector2(sort.X + (sort.Width * 0.5f), sort.Y + (sort.Height * 0.5f)));
+
+        _session.Received(1).TrySortInventory();
+        this.Hud.ShowPlayerModal.Should().BeTrue();
+    }
+
+    [Fact]
     public void ForgeKey_NoForgeInReach_OpensNothing()
     {
         this.Press(Key.U);
