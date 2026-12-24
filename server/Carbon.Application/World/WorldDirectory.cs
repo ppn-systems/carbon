@@ -61,6 +61,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     private readonly Seasons.SeasonSwitch _sharedSeasonSwitch = new();
     private readonly Persistence.FlushTurns _flushes = new();
     private readonly Persistence.CharacterWriteLedger _characterWrites = new();
+    private readonly Construction.BuildRights _buildRights = new();
+    private readonly Rift.RiftPayouts _riftPayouts = new();
     private readonly Carbon.Creatures.Definitions.MonsterCatalog? _sharedCreatureCatalog;
     private readonly string _defaultWorldId;
     private readonly IReadOnlyList<string> _worldIds;
@@ -92,6 +94,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
                 Frequency = template.Frequency,
                 CharacterWrites = _characterWrites,
                 SharedSeasonSwitch = _sharedSeasonSwitch,
+                SharedBuildRights = _buildRights,
+                SharedRiftPayouts = _riftPayouts,
             };
             allDeps[i] = deps;
             firstDeps ??= deps;
@@ -371,6 +375,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         // ADR-097: nobody logs in onto the battlefield.
         character = this.LeaveEndedTowerRun(character);
         character = this.LeaveEndedRift(character);
+        character = this.LeaveCavernsIfDead(character);
         string targetId = _debugEntryWorldId ?? (!string.IsNullOrWhiteSpace(character.WorldId) && _worlds.TryGetValue(character.WorldId, out AuthoritativeWorld? saved) && !saved.IsWarWorld
             ? character.WorldId
             : _defaultWorldId);
@@ -392,6 +397,15 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
 
         return outcome;
     }
+
+    // ADR-031 D6, ADR-076 D5: who logged out dead in the caverns rises at the sanctuary, not at a cave down there.
+    private CharacterRecord LeaveCavernsIfDead(CharacterRecord character) =>
+        character.CurrentHealth <= 0f
+        && !string.IsNullOrWhiteSpace(character.WorldId)
+        && _worlds.TryGetValue(character.WorldId, out AuthoritativeWorld? saved)
+        && string.Equals(saved.GeneratorKind, WorldGeneratorFactory.CavernKind, StringComparison.OrdinalIgnoreCase)
+            ? character with { WorldId = _defaultWorldId, HasReturnPosition = false }
+            : character;
 
     /// <inheritdoc/>
     public byte GetZoneTier(float positionX, float positionY) => this.DefaultWorld.GetZoneTier(positionX, positionY);
@@ -582,7 +596,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
             requirePortalTile: null,
             destinationWorldPosition,
             notifyOutbound: true,
-            ct).ConfigureAwait(false);
+            ct,
+            byOperator: true).ConfigureAwait(false);
         return outcome;
     }
 
@@ -617,7 +632,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         bool war = false,
         uint warMatchId = 0U,
         bool intoTower = false,
-        bool intoRift = false)
+        bool intoRift = false,
+        bool byOperator = false)
     {
         if (string.IsNullOrWhiteSpace(targetWorldId) || !_worlds.TryGetValue(targetWorldId.Trim(), out AuthoritativeWorld? target))
         {
@@ -661,7 +677,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
             return WorldTransferOutcome.Failed(OpStatus.NotFound);
         }
 
-        if (!source.TrySnapshotAndLeaveForTransfer(connectionId, out CharacterRecord? snapshot, out float leaveX, out float leaveY)
+        if (!source.TrySnapshotAndLeaveForTransfer(connectionId, out CharacterRecord? snapshot, out float leaveX, out float leaveY, byOperator)
             || snapshot is null)
         {
             return WorldTransferOutcome.Failed(OpStatus.NotFound);
@@ -942,8 +958,28 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         this.ResolveForConnection(connectionId).SubmitToggleNoRoofAsync(connectionId, tileX, tileY, noRoof);
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitBuildPermissionUpdateAsync(ulong connectionId, string targetCharacterName, bool allow) =>
-        this.ResolveForConnection(connectionId).SubmitBuildPermissionUpdateAsync(connectionId, targetCharacterName, allow);
+    public async ValueTask<WorldMutationOutcome> SubmitBuildPermissionUpdateAsync(ulong connectionId, string targetCharacterName, bool allow)
+    {
+        AuthoritativeWorld current = this.ResolveForConnection(connectionId);
+        WorldMutationOutcome outcome = await current.SubmitBuildPermissionUpdateAsync(connectionId, targetCharacterName, allow).ConfigureAwait(false);
+        return outcome.Status == OpStatus.NotFound
+            ? new WorldMutationOutcome(this.ShareWithAbsent(current, connectionId, targetCharacterName, allow), 0)
+            : outcome;
+    }
+
+    // The rights are the server's, so the friend may be in another world. Each world's lock is taken on its own.
+    private OpStatus ShareWithAbsent(AuthoritativeWorld current, ulong connectionId, string name, bool allow)
+    {
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            if (_worldList[i].TryFindCharacter(name, out Guid guest))
+            {
+                return current.TryShareWithCharacter(connectionId, guest, allow);
+            }
+        }
+
+        return OpStatus.NotFound;
+    }
 
     /// <inheritdoc/>
     public void StepFixedTick()

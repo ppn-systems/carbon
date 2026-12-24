@@ -390,6 +390,8 @@ public sealed class PetWorldTests
         _ = f.GivePet();
         f.EnterOther();
         ulong otherId = f.Player(Other).Session.PlayerNetworkId;
+        // The fixture keeps its hero in god mode, in which nobody duels.
+        f.Hero.IsGodMode = false;
         Task<WorldMutationOutcome> invite = f.World.Duels.SubmitDuelCommandAsync(Conn, DuelAction.Invite, otherId).AsTask();
         f.Step(1);
         ((DuelResult)(await invite.ConfigureAwait(true)).Revision).Should().Be(DuelResult.None);

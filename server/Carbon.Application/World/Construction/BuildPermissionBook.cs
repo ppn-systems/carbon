@@ -2,28 +2,21 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
-using Carbon.Maps.Building.Placement;
 
 namespace Carbon.Application.World.Construction;
 
 /// <summary>
-/// Shared building and door access between characters (ADR-046 D3): grants and revokes by character name, and hands
-/// every change to the persistence flusher (ADR-046 D6). Never takes a lock; call the <c>*Locked</c> members under the
+/// Shared building and door access between characters (ADR-046 D3): grants and revokes by character name in the server's
+/// <see cref="BuildRights"/>. Never takes a lock; call the <c>*Locked</c> members under the
 /// world lock.
 /// </summary>
 internal sealed class BuildPermissionBook
 {
-    private readonly BuildPermissionTable _table;
-    private readonly WorldPersistenceFlusher _flusher;
+    private readonly BuildRights _rights;
 
-    public BuildPermissionBook(BuildPermissionTable table, WorldPersistenceFlusher flusher)
-    {
-        _table = table ?? throw new ArgumentNullException(nameof(table));
-        _flusher = flusher ?? throw new ArgumentNullException(nameof(flusher));
-    }
+    public BuildPermissionBook(BuildRights rights) => _rights = rights ?? throw new ArgumentNullException(nameof(rights));
 
     /// <summary>Loads persisted grants on world startup. Call under the world lock.</summary>
     public void LoadLocked(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants)
@@ -31,7 +24,7 @@ internal sealed class BuildPermissionBook
         ArgumentNullException.ThrowIfNull(grants);
         for (int i = 0; i < grants.Count; i++)
         {
-            _table.Grant(grants[i].OwnerId, grants[i].GuestId);
+            _rights.Table.Grant(grants[i].OwnerId, grants[i].GuestId);
         }
     }
 
@@ -39,7 +32,15 @@ internal sealed class BuildPermissionBook
     /// Grants or revokes access from the living player on <paramref name="connectionId"/> to the online character named
     /// <paramref name="targetCharacterName"/> (case-insensitive). Call under the world lock.
     /// </summary>
-    public OpStatus UpdateLocked(PlayerRegistry players, ulong connectionId, string targetCharacterName, bool allow)
+    public OpStatus UpdateLocked(PlayerRegistry players, ulong connectionId, string targetCharacterName, bool allow) =>
+        TryFindLocked(players, targetCharacterName, out Guid guest)
+            ? this.UpdateLocked(players, connectionId, guest, allow)
+            : players.TryGetByConnection(connectionId, out PlayerState? owner) && !owner.IsDead
+                ? OpStatus.NotFound
+                : OpStatus.Forbidden;
+
+    /// <summary>The same for a character the caller has already found, who may be in another world. Call under the world lock.</summary>
+    public OpStatus UpdateLocked(PlayerRegistry players, ulong connectionId, Guid guestCharacterId, bool allow)
     {
         ArgumentNullException.ThrowIfNull(players);
         if (!players.TryGetByConnection(connectionId, out PlayerState? ownerState) ||
@@ -48,38 +49,32 @@ internal sealed class BuildPermissionBook
             return OpStatus.Forbidden;
         }
 
-        PlayerState? guestState = null;
-        foreach (KeyValuePair<ulong, PlayerState> kvp in players)
-        {
-            if (string.Equals(kvp.Value.SourceCharacter.Name, targetCharacterName, StringComparison.OrdinalIgnoreCase))
-            {
-                guestState = kvp.Value;
-                break;
-            }
-        }
-
-        if (guestState is null)
-        {
-            return OpStatus.NotFound;
-        }
-
-        if (guestState.SourceCharacter.Id == ownerState.SourceCharacter.Id)
+        if (guestCharacterId == ownerState.SourceCharacter.Id)
         {
             return OpStatus.Invalid;
         }
 
-        ulong ownerId = ConstructionService.OwnerIdOf(ownerState.SourceCharacter.Id);
-        ulong guestId = ConstructionService.OwnerIdOf(guestState.SourceCharacter.Id);
-        if (allow)
+        _rights.Set(
+            ConstructionService.OwnerIdOf(ownerState.SourceCharacter.Id),
+            ConstructionService.OwnerIdOf(guestCharacterId),
+            allow);
+        return OpStatus.Ok;
+    }
+
+    /// <summary>Finds a character in this world by name (case-insensitive). Call under the world lock.</summary>
+    public static bool TryFindLocked(PlayerRegistry players, string name, out Guid characterId)
+    {
+        ArgumentNullException.ThrowIfNull(players);
+        foreach (KeyValuePair<ulong, PlayerState> kvp in players)
         {
-            _table.Grant(ownerId, guestId);
-        }
-        else
-        {
-            _ = _table.Revoke(ownerId, guestId);
+            if (string.Equals(kvp.Value.SourceCharacter.Name, name, StringComparison.OrdinalIgnoreCase))
+            {
+                characterId = kvp.Value.SourceCharacter.Id;
+                return true;
+            }
         }
 
-        _flusher.QueuePermissionWrite(ownerId, guestId, allow);
-        return OpStatus.Ok;
+        characterId = Guid.Empty;
+        return false;
     }
 }
