@@ -48,10 +48,10 @@ public static class KeyNames
             return text(s_mouseKeys[MouseNumber(binding.Button) - 1]);
         }
 
-        return (binding.Shift ? "Shift+" : string.Empty) + KeyName(binding.Key);
+        return (binding.Ctrl ? "Ctrl+" : string.Empty) + KeyName(binding.Key);
     }
 
-    /// <summary>Returns the short name a slot corner has room for, e.g. <c>S+1</c>; empty when unbound.</summary>
+    /// <summary>Returns the short name a slot corner has room for, e.g. <c>C+1</c>; empty when unbound.</summary>
     public static string Compact(InputBinding binding)
     {
         if (binding.IsNone)
@@ -61,7 +61,7 @@ public static class KeyNames
 
         return binding.IsMouse
             ? "M" + MouseNumber(binding.Button).ToString(CultureInfo.InvariantCulture)
-            : (binding.Shift ? "S+" : string.Empty) + KeyName(binding.Key);
+            : (binding.Ctrl ? "C+" : string.Empty) + KeyName(binding.Key);
     }
 
     // 1 to 5: left, right, middle and the two side buttons.

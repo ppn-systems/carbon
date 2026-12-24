@@ -85,12 +85,14 @@ public sealed class SettingsWindow : HudWindow
     /// Gives this frame's input to a Controls row waiting for a key; while it returns <see langword="true"/> nothing else
     /// reads the frame.
     /// </summary>
-    public bool PollKeyCapture(IInputState input)
+    public bool PollKeyCapture(IInputState input, int windowWidth, int windowHeight)
     {
         ArgumentNullException.ThrowIfNull(input);
         KeyboardSnapshot keyboard = input.Keyboard;
         MouseSnapshot mouse = input.Mouse;
-        return _surface.State.IsVisible && _surface.State.ShowSettingsModal && _widget.PollKeyCapture(in keyboard, in mouse, _surface.Settings);
+        (Vector2 pointer, int width, int height) = _surface.ToCanvas(mouse.Position, windowWidth, windowHeight);
+        return _surface.State.IsVisible && _surface.State.ShowSettingsModal &&
+            _widget.PollKeyCapture(in keyboard, in mouse, _surface.Settings, pointer, width, height, inWorld: true);
     }
 
     /// <summary>Routes scroll-wheel input inside the Settings modal when on a scrollable sub-page (ADR-071).</summary>

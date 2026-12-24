@@ -5,24 +5,24 @@ using System;
 namespace Carbon.Desktop.Abstractions.Configuration;
 
 /// <summary>
-/// What triggers one action: a key, alone or with Shift, or one of the five mouse buttons, or nothing. A left and a
+/// What triggers one action: a key, alone or with Ctrl, or one of the five mouse buttons, or nothing. A left and a
 /// right modifier are the same binding, and a number-pad digit is the same binding as the digit above the letters.
 /// </summary>
 public readonly record struct InputBinding
 {
     private const string NoneValue = "none";
     private const string MousePrefix = "mouse_";
-    private const string ShiftPrefix = "shift_";
+    private const string CtrlPrefix = "ctrl_";
 
-    private InputBinding(InputKey key, InputButton button, bool shift)
+    private InputBinding(InputKey key, InputButton button, bool ctrl)
     {
         this.Key = key;
         this.Button = button;
-        this.Shift = shift;
+        this.Ctrl = ctrl;
     }
 
     /// <summary>Gets the unbound binding.</summary>
-    public static InputBinding None { get; } = new(InputKey.Unknown, InputButton.Unknown, shift: false);
+    public static InputBinding None { get; } = new(InputKey.Unknown, InputButton.Unknown, ctrl: false);
 
     /// <summary>Gets the key, or <see cref="InputKey.Unknown"/>.</summary>
     public InputKey Key { get; }
@@ -30,8 +30,8 @@ public readonly record struct InputBinding
     /// <summary>Gets the mouse button, or <see cref="InputButton.Unknown"/>.</summary>
     public InputButton Button { get; }
 
-    /// <summary>Gets whether Shift is held with the key.</summary>
-    public bool Shift { get; }
+    /// <summary>Gets whether Ctrl is held with the key.</summary>
+    public bool Ctrl { get; }
 
     /// <summary>Gets whether the action has a mouse button.</summary>
     public bool IsMouse => this.Button != InputButton.Unknown;
@@ -40,7 +40,7 @@ public readonly record struct InputBinding
     public bool IsNone => !this.IsMouse && this.Key == InputKey.Unknown;
 
     /// <summary>Returns a key binding; <see cref="None"/> for a key that stays fixed (<see cref="IsReserved"/>).</summary>
-    public static InputBinding Of(InputKey key, bool shift = false)
+    public static InputBinding Of(InputKey key, bool ctrl = false)
     {
         key = Normalize(key);
         if (key == InputKey.Unknown || IsReserved(key))
@@ -48,14 +48,14 @@ public readonly record struct InputBinding
             return None;
         }
 
-        // Shift with a modifier is not a binding of its own.
-        return new InputBinding(key, InputButton.Unknown, shift && !IsModifier(key));
+        // Ctrl with a modifier is not a binding of its own.
+        return new InputBinding(key, InputButton.Unknown, ctrl && !IsModifier(key));
     }
 
     /// <summary>Returns a mouse binding; <see cref="None"/> for any button past the fifth.</summary>
     public static InputBinding Of(InputButton button) =>
         button is InputButton.Left or InputButton.Right or InputButton.Middle or InputButton.Button4 or InputButton.Button5
-            ? new InputBinding(InputKey.Unknown, button, shift: false)
+            ? new InputBinding(InputKey.Unknown, button, ctrl: false)
             : None;
 
     /// <summary>Returns the one key that stands for both of a pair: left modifier, or digit for a number-pad digit.</summary>
@@ -87,7 +87,7 @@ public readonly record struct InputBinding
     /// <summary>Returns whether <paramref name="key"/> is Shift, Ctrl or Alt.</summary>
     public static bool IsModifier(InputKey key) => Normalize(key) is InputKey.ShiftLeft or InputKey.ControlLeft or InputKey.AltLeft;
 
-    /// <summary>Returns the <c>settings.ini</c> value, e.g. <c>shift_number1</c>, <c>mouse_left</c> or <c>none</c>.</summary>
+    /// <summary>Returns the <c>settings.ini</c> value, e.g. <c>ctrl_number1</c>, <c>mouse_left</c> or <c>none</c>.</summary>
     public string ToSetting()
     {
         if (this.IsNone)
@@ -95,7 +95,7 @@ public readonly record struct InputBinding
             return NoneValue;
         }
 
-        string value = this.IsMouse ? MousePrefix + this.Button : (this.Shift ? ShiftPrefix : string.Empty) + this.Key;
+        string value = this.IsMouse ? MousePrefix + this.Button : (this.Ctrl ? CtrlPrefix : string.Empty) + this.Key;
         return value.ToLowerInvariant();
     }
 
@@ -117,8 +117,8 @@ public readonly record struct InputBinding
             return !binding.IsNone;
         }
 
-        bool shift = text.StartsWith(ShiftPrefix, StringComparison.OrdinalIgnoreCase);
-        binding = TryParseName(shift ? text[ShiftPrefix.Length..] : text, out InputKey key) ? Of(key, shift) : None;
+        bool ctrl = text.StartsWith(CtrlPrefix, StringComparison.OrdinalIgnoreCase);
+        binding = TryParseName(ctrl ? text[CtrlPrefix.Length..] : text, out InputKey key) ? Of(key, ctrl) : None;
         return !binding.IsNone;
     }
 

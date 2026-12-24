@@ -14,40 +14,30 @@ internal sealed class HotbarKeys(IWorldSession session, InventoryTab inventoryTa
 {
     public void Handle(in DesktopInputFrame input, int windowWidth, int windowHeight)
     {
-        if (hudState.IsCapturingText)
+        if (!hudState.IsCapturingText &&
+            input.NumberSlotPressed is byte slotIdx)
         {
-            return;
-        }
-
-        bool overCatalog = hudState.ShowPlayerModal &&
-            hudState.ActivePlayerTab == PlayerModalTab.Inventory &&
-            session.IsLocalPlayerCreative &&
-            !hudState.CreativeCatalog.IsSurvivalTab;
-
-        // Over the creative catalog, Shift with a number is a whole stack, not the skill of that number.
-        if ((input.NumberSlotPressed ?? (overCatalog ? input.ShiftedNumberSlot : null)) is not byte slotIdx)
-        {
-            return;
-        }
-
-        if (overCatalog &&
-            inventoryTab.TryHitTestCreativeCatalogItem(session, input.MouseScreenPosition, windowWidth, windowHeight, out ushort catItemId, out int maxStack))
-        {
-            _ = session.TryCreativeSpawnItem(
-                catItemId,
-                (ushort)Math.Clamp(input.ShiftHeld ? maxStack : 1, 1, ushort.MaxValue),
-                slotIdx,
-                Carbon.Contracts.Items.CreativeInventoryOp.SetSlot);
-        }
-        else if (input.NumberSlotPressed is not null &&
-            !inventoryInput.TryBindHoveredSlotToHotbar(slotIdx, input.MouseScreenPosition, windowWidth, windowHeight))
-        {
-            if (hudState.BuildPalette.IsOpen)
+            if (hudState.ShowPlayerModal &&
+                hudState.ActivePlayerTab == PlayerModalTab.Inventory &&
+                session.IsLocalPlayerCreative &&
+                !hudState.CreativeCatalog.IsSurvivalTab &&
+                inventoryTab.TryHitTestCreativeCatalogItem(session, input.MouseScreenPosition, windowWidth, windowHeight, out ushort catItemId, out int maxStack))
             {
-                hudState.BuildPalette.Close();
+                _ = session.TryCreativeSpawnItem(
+                    catItemId,
+                    (ushort)Math.Clamp(input.ShiftHeld ? maxStack : 1, 1, ushort.MaxValue),
+                    slotIdx,
+                    Carbon.Contracts.Items.CreativeInventoryOp.SetSlot);
             }
+            else if (!inventoryInput.TryBindHoveredSlotToHotbar(slotIdx, input.MouseScreenPosition, windowWidth, windowHeight))
+            {
+                if (hudState.BuildPalette.IsOpen)
+                {
+                    hudState.BuildPalette.Close();
+                }
 
-            session.SelectHotbarSlot(slotIdx);
+                session.SelectHotbarSlot(slotIdx);
+            }
         }
     }
 }

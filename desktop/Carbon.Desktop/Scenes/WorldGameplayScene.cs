@@ -300,7 +300,7 @@ public sealed class WorldGameplayScene : GameScene
         _mouseWorldPosition = _camera.ScreenToWorld(in _mouseScreenPosition);
         _worldRenderer.PreviewDowned = _hudState.DeathPreview is not null;
         // A Controls row waiting for a key takes the whole frame; a death takes it back.
-        if (_session.LocalDeath is null && _hudRenderer.SettingsWindow.PollKeyCapture(context.Input))
+        if (_session.LocalDeath is null && _hudRenderer.SettingsWindow.PollKeyCapture(context.Input, context.WindowWidth, context.WindowHeight))
         {
             _session.Update(dt, Vector2.Zero, sprint: false);
             return;

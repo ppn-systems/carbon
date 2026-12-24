@@ -320,7 +320,7 @@ internal sealed class WorldInteractionInput
         }
 
         // An attack bound away from the left button strikes on its own press; the click above is then only a click.
-        if (input.AttackPressed && !input.LeftClickPressed)
+        if (input.AttackPressed && !input.LeftClickPressed && !palette.HasActiveTool)
         {
             this.Strike(mouseWorld);
         }

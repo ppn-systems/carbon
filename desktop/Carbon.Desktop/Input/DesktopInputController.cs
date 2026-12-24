@@ -24,7 +24,8 @@ internal static class DesktopInputController
         KeyboardSnapshot keyboard = input.Keyboard;
         MouseSnapshot mouse = input.Mouse;
         bool shiftHeld = keyboard.IsKeyDown(Key.ShiftLeft) || keyboard.IsKeyDown(Key.ShiftRight);
-        Reader read = new(keys, keyboard, mouse, shiftHeld);
+        bool ctrlHeld = keyboard.IsKeyDown(Key.ControlLeft) || keyboard.IsKeyDown(Key.ControlRight);
+        Reader read = new(keys, keyboard, mouse, ctrlHeld);
 
         // The arrow keys are a fixed second set.
         Vector2 moveDir = Vector2.Zero;
@@ -59,7 +60,6 @@ internal static class DesktopInputController
         }
 
         byte? numberSlot = null;
-        byte? shiftedNumberSlot = null;
         byte? skillSlot = null;
         for (int i = 8; i >= 0; i--)
         {
@@ -67,11 +67,6 @@ internal static class DesktopInputController
             if (read.Pressed(hotbar))
             {
                 numberSlot = (byte)i;
-            }
-
-            if (shiftHeld && read.PressedIgnoringShift(hotbar))
-            {
-                shiftedNumberSlot = (byte)i;
             }
 
             if (read.Pressed(GameAction.Skill1 + i))
@@ -113,7 +108,7 @@ internal static class DesktopInputController
             ToggleDebugPressed: keyboard.IsKeyPressed(Key.F3),
             ScreenshotPressed: read.Pressed(GameAction.Screenshot),
             EscapePressed: keyboard.IsKeyPressed(Key.Escape),
-            CtrlHeld: keyboard.IsKeyDown(Key.ControlLeft) || keyboard.IsKeyDown(Key.ControlRight),
+            CtrlHeld: ctrlHeld,
             ConfirmPressed: keyboard.IsKeyPressed(Key.Enter) || keyboard.IsKeyPressed(Key.KeypadEnter),
             ToggleRepairPressed: read.Pressed(GameAction.Repair),
             ToggleBuildPalettePressed: read.Pressed(GameAction.Build),
@@ -132,13 +127,12 @@ internal static class DesktopInputController
             AttackPressed: read.Pressed(GameAction.Attack),
             AttackDown: read.Down(GameAction.Attack),
             ChatPressed: read.Pressed(GameAction.Chat),
-            ShiftedNumberSlot: shiftedNumberSlot,
-            MapBindingUsesShift: keys[GameAction.Map].Shift,
             RightButtonBound: keys.Uses(InputButton.Right));
     }
 
-    // Reads one action's binding. A plain key gives way to a Shift binding of the same key while Shift is held.
-    private readonly ref struct Reader(KeyBindings keys, KeyboardSnapshot keyboard, MouseSnapshot mouse, bool shiftHeld)
+    // Reads one action's binding. A plain key gives way to a Ctrl binding of the
+    // same key while Ctrl is held; the movement keys never do, so that a skill on Ctrl+W does not stop the walk.
+    private readonly ref struct Reader(KeyBindings keys, KeyboardSnapshot keyboard, MouseSnapshot mouse, bool ctrlHeld)
     {
         private readonly KeyboardSnapshot _keyboard = keyboard;
         private readonly MouseSnapshot _mouse = mouse;
@@ -151,7 +145,7 @@ internal static class DesktopInputController
                 return _mouse.IsButtonPressed((MouseButton)binding.Button);
             }
 
-            return this.Allows(binding) && this.KeyPressed(binding.Key);
+            return this.Allows(action, binding) && this.KeyPressed(binding.Key);
         }
 
         public bool Down(GameAction action)
@@ -162,17 +156,12 @@ internal static class DesktopInputController
                 return _mouse.IsButtonDown((MouseButton)binding.Button);
             }
 
-            return this.Allows(binding) && (_keyboard.IsKeyDown((Key)binding.Key) || (Twin(binding.Key) is { } twin && _keyboard.IsKeyDown(twin)));
+            return this.Allows(action, binding) && (_keyboard.IsKeyDown((Key)binding.Key) || (Twin(binding.Key) is { } twin && _keyboard.IsKeyDown(twin)));
         }
 
-        // The hotbar key itself, whatever Shift+key is bound to: the creative catalog takes a whole stack with it.
-        public bool PressedIgnoringShift(GameAction action)
-        {
-            InputBinding binding = keys[action];
-            return !binding.IsMouse && !binding.Shift && this.KeyPressed(binding.Key);
-        }
-
-        private bool Allows(InputBinding binding) => binding.Shift ? shiftHeld : !(shiftHeld && keys.HasShiftBinding(binding.Key));
+        private bool Allows(GameAction action, InputBinding binding) => binding.Ctrl
+            ? ctrlHeld
+            : action <= GameAction.MoveRight || !(ctrlHeld && keys.HasCtrlBinding(binding.Key));
 
         private bool KeyPressed(InputKey key) => _keyboard.IsKeyPressed((Key)key) || (Twin(key) is { } twin && _keyboard.IsKeyPressed(twin));
 

@@ -202,7 +202,7 @@ internal sealed class MenuSettingsScene : MenuScene
         }
 
         // A row waiting for a key takes the whole frame: Escape cancels it, Tab and Enter can be bound.
-        if (_widget.PollKeyCapture(in kb, in mouse, _settings))
+        if (_widget.PollKeyCapture(in kb, in mouse, _settings, mousePos, this.CanvasWidth, this.CanvasHeight, inWorld: false))
         {
             return;
         }

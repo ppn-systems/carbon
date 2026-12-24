@@ -34,13 +34,13 @@ public sealed class KeyBindings
         Bind(InputKey.Number1), Bind(InputKey.Number2), Bind(InputKey.Number3), Bind(InputKey.Number4), Bind(InputKey.Number5), Bind(InputKey.Number6),
         Bind(InputKey.Number7), Bind(InputKey.Number8), Bind(InputKey.Number9),
 
-        // Few letters are free, so the nine skills share the number row with Shift.
-        Shifted(InputKey.Number1), Shifted(InputKey.Number2), Shifted(InputKey.Number3), Shifted(InputKey.Number4), Shifted(InputKey.Number5),
-        Shifted(InputKey.Number6), Shifted(InputKey.Number7), Shifted(InputKey.Number8), Shifted(InputKey.Number9),
+        // Few letters are free, so the nine skills share the number row with Ctrl.
+        WithCtrl(InputKey.Number1), WithCtrl(InputKey.Number2), WithCtrl(InputKey.Number3), WithCtrl(InputKey.Number4), WithCtrl(InputKey.Number5),
+        WithCtrl(InputKey.Number6), WithCtrl(InputKey.Number7), WithCtrl(InputKey.Number8), WithCtrl(InputKey.Number9),
     ];
 
     private readonly InputBinding[] _bindings = new InputBinding[ActionCount];
-    private readonly HashSet<InputKey> _shifted = [];
+    private readonly HashSet<InputKey> _modified = [];
 
     /// <summary>Initializes a new instance of the <see cref="KeyBindings"/> class holding the defaults.</summary>
     public KeyBindings() => this.Reset();
@@ -62,8 +62,11 @@ public sealed class KeyBindings
     /// <summary>Returns the binding <paramref name="action"/> starts with.</summary>
     public static InputBinding Default(GameAction action) => s_defaults[(int)action];
 
-    /// <summary>Returns whether some action is bound to Shift with <paramref name="key"/>.</summary>
-    public bool HasShiftBinding(InputKey key) => _shifted.Contains(key);
+    /// <summary>Returns whether <paramref name="action"/> may take <paramref name="binding"/>: Tab also walks a window's controls, so only the target lock has it.</summary>
+    public static bool CanBind(GameAction action, InputBinding binding) => binding.Key != InputKey.Tab || action == GameAction.LockTarget;
+
+    /// <summary>Returns whether some action is bound to Ctrl with <paramref name="key"/>.</summary>
+    public bool HasCtrlBinding(InputKey key) => _modified.Contains(key);
 
     /// <summary>Returns whether some action uses <paramref name="button"/>.</summary>
     public bool Uses(InputButton button)
@@ -81,18 +84,24 @@ public sealed class KeyBindings
 
     /// <summary>
     /// Binds <paramref name="action"/>. When another action holds that key the two swap; <see cref="InputBinding.None"/>
-    /// clears the action.
+    /// clears the action. A key <see cref="CanBind"/> refuses changes nothing, and the action that would take such a key
+    /// in a swap is cleared instead.
     /// </summary>
     /// <returns>The action that took the old binding, or <see langword="null"/>.</returns>
     public GameAction? Assign(GameAction action, InputBinding binding)
     {
+        if (!CanBind(action, binding))
+        {
+            return null;
+        }
+
         InputBinding previous = _bindings[(int)action];
         GameAction? swapped = null;
         for (int i = 0; !binding.IsNone && i < _bindings.Length; i++)
         {
             if (i != (int)action && _bindings[i] == binding)
             {
-                _bindings[i] = previous;
+                _bindings[i] = CanBind((GameAction)i, previous) ? previous : InputBinding.None;
                 swapped = (GameAction)i;
             }
         }
@@ -131,22 +140,25 @@ public sealed class KeyBindings
     /// <summary>Sets one binding as read from a file, without the swap of <see cref="Assign"/>.</summary>
     internal void Load(GameAction action, InputBinding binding)
     {
-        _bindings[(int)action] = binding;
-        this.Index();
+        if (CanBind(action, binding))
+        {
+            _bindings[(int)action] = binding;
+            this.Index();
+        }
     }
 
     private static InputBinding Bind(InputKey key) => InputBinding.Of(key);
 
-    private static InputBinding Shifted(InputKey key) => InputBinding.Of(key, shift: true);
+    private static InputBinding WithCtrl(InputKey key) => InputBinding.Of(key, ctrl: true);
 
     private void Index()
     {
-        _shifted.Clear();
+        _modified.Clear();
         for (int i = 0; i < _bindings.Length; i++)
         {
-            if (_bindings[i].Shift)
+            if (_bindings[i].Ctrl)
             {
-                _ = _shifted.Add(_bindings[i].Key);
+                _ = _modified.Add(_bindings[i].Key);
             }
         }
     }

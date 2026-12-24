@@ -41,7 +41,7 @@ public sealed class KeyBindingTests : IDisposable
 
         all.Should().HaveCount(KeyBindings.ActionCount).And.OnlyHaveUniqueItems();
         all.Should().NotContain(InputBinding.None);
-        KeyBindings.Default(GameAction.Skill9).Should().Be(InputBinding.Of(InputKey.Number9, shift: true));
+        KeyBindings.Default(GameAction.Skill9).Should().Be(InputBinding.Of(InputKey.Number9, ctrl: true));
     }
 
     [Theory]
@@ -85,12 +85,12 @@ public sealed class KeyBindingTests : IDisposable
     {
         UiSettings settings = UiSettings.LoadOrDefault(_path);
         _ = settings.Keys.Assign(GameAction.Jump, InputBinding.Of(InputButton.Button4));
-        _ = settings.Keys.Assign(GameAction.Skill1, InputBinding.Of(InputKey.I, shift: true));
+        _ = settings.Keys.Assign(GameAction.Skill1, InputBinding.Of(InputKey.I, ctrl: true));
         _ = settings.Keys.Assign(GameAction.Drop, InputBinding.None);
         settings.Save();
 
         string[] section = [.. File.ReadAllLines(_path).SkipWhile(l => l != "[keybinds]").Skip(1).TakeWhile(l => l.Length > 0)];
-        section.Should().BeEquivalentTo("jump = mouse_button4", "skill_slot_1 = shift_i", "drop = none");
+        section.Should().BeEquivalentTo("jump = mouse_button4", "skill_slot_1 = ctrl_i", "drop = none");
         UiSettings.LoadOrDefault(_path).Keys.SameAs(settings.Keys).Should().BeTrue();
     }
 
@@ -100,6 +100,7 @@ public sealed class KeyBindingTests : IDisposable
     [InlineData("jump = mouse_button9")]
     [InlineData("jump = nonsense")]
     [InlineData("skill_1 = Q")]
+    [InlineData("jump = tab")]
     public void Load_ValueThatCannotBeBound_LeavesTheDefaults(string line)
     {
         File.WriteAllText(_path, "[keybinds]\n" + line + "\n");
@@ -168,16 +169,16 @@ public sealed class KeyBindingTests : IDisposable
     }
 
     [Fact]
-    public void ControlsPage_ShiftWithAKey_BindsBothAndShiftAloneBindsOnRelease()
+    public void ControlsPage_CtrlWithAKey_BindsBothAndAModifierAloneBindsOnRelease()
     {
         UiSettings settings = UiSettings.LoadOrDefault(_path);
         SettingsModalWidget widget = OpenControls();
 
         this.ClickRow(widget, settings, GameAction.Jump);
-        _ = Poll(widget, settings, Key.ShiftLeft);
-        widget.IsCapturingKey.Should().BeTrue("a held Shift waits for the key");
-        _ = Poll(widget, settings, Key.ShiftLeft, Key.I);
-        settings.Keys[GameAction.Jump].Should().Be(InputBinding.Of(InputKey.I, shift: true));
+        _ = Poll(widget, settings, Key.ControlLeft);
+        widget.IsCapturingKey.Should().BeTrue("a held Ctrl waits for the key");
+        _ = Poll(widget, settings, Key.ControlLeft, Key.I);
+        settings.Keys[GameAction.Jump].Should().Be(InputBinding.Of(InputKey.I, ctrl: true));
 
         this.ClickRow(widget, settings, GameAction.Jump);
         _ = Poll(widget, settings, Key.ControlRight);
@@ -202,7 +203,7 @@ public sealed class KeyBindingTests : IDisposable
         _ = widget.PollKeyCapture(
             new KeyboardSnapshot(new bool[512], new bool[512]),
             new MouseSnapshot(Vector2.Zero, Vector2.Zero, Vector2.Zero, down, new bool[16]),
-            settings);
+            settings, Vector2.Zero, Width, Height, inWorld: true);
 
         settings.Keys[GameAction.Jump].Should().Be(InputBinding.Of((InputButton)button));
     }
@@ -233,6 +234,59 @@ public sealed class KeyBindingTests : IDisposable
         UiSettings.LoadOrDefault(_path).Keys.SameAs(new KeyBindings()).Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData("reset")]
+    [InlineData("done")]
+    [InlineData("close")]
+    public void ControlsPage_LeftClickOnAButtonWhileARowWaits_CancelsAndIsAClick(string button)
+    {
+        UiSettings settings = UiSettings.LoadOrDefault(_path);
+        SettingsModalWidget widget = OpenControls();
+        this.ClickRow(widget, settings, GameAction.Jump);
+        (float ox, float oy, float width, _) = SettingsModalLayout.Frame(SettingsPage.Controls, Width, Height);
+        RectangleF target = button == "reset"
+            ? SettingsModalLayout.GetControlsResetRect(ox, oy)
+            : button == "done" ? SettingsModalLayout.GetDoneButtonRect(ox, oy, width, SettingsPage.Controls) : widget.CloseRect(Width, Height, isSingleplayer: false);
+        bool[] down = new bool[16];
+        down[(int)MouseButton.Left] = true;
+
+        bool taken = widget.PollKeyCapture(
+            new KeyboardSnapshot(new bool[512], new bool[512]),
+            new MouseSnapshot(Center(target), Center(target), Vector2.Zero, down, new bool[16]),
+            settings, Center(target), Width, Height, inWorld: true);
+
+        taken.Should().BeFalse("the click goes on to the button");
+        widget.IsCapturingKey.Should().BeFalse();
+        settings.Keys.SameAs(new KeyBindings()).Should().BeTrue();
+    }
+
+    [Fact]
+    public void ControlsPage_Tab_BindsTheTargetLockOnly()
+    {
+        UiSettings settings = UiSettings.LoadOrDefault(_path);
+        _ = settings.Keys.Assign(GameAction.LockTarget, InputBinding.Of(InputKey.H));
+        SettingsModalWidget widget = OpenControls();
+
+        this.ClickRow(widget, settings, GameAction.Jump);
+        _ = Poll(widget, settings, Key.Tab);
+        widget.CapturingAction.Should().Be(GameAction.Jump, "Tab walks a window's controls");
+
+        this.ClickRow(widget, settings, GameAction.LockTarget);
+        _ = Poll(widget, settings, Key.Tab);
+        settings.Keys[GameAction.LockTarget].Should().Be(InputBinding.Of(InputKey.Tab));
+    }
+
+    [Fact]
+    public void Assign_SwapThatWouldHandTabToAnotherAction_ClearsItInstead()
+    {
+        KeyBindings keys = new();
+
+        _ = keys.Assign(GameAction.LockTarget, InputBinding.Of(InputKey.Space));
+
+        keys[GameAction.LockTarget].Should().Be(InputBinding.Of(InputKey.Space));
+        keys[GameAction.Jump].Should().Be(InputBinding.None);
+    }
+
     private static SettingsModalWidget OpenControls()
     {
         SettingsModalWidget widget = new();
@@ -259,6 +313,6 @@ public sealed class KeyBindingTests : IDisposable
         return widget.PollKeyCapture(
             new KeyboardSnapshot(down, new bool[512]),
             new MouseSnapshot(Vector2.Zero, Vector2.Zero, Vector2.Zero, new bool[16], new bool[16]),
-            settings);
+            settings, Vector2.Zero, Width, Height, inWorld: true);
     }
 }

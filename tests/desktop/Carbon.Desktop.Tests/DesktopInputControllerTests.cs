@@ -166,15 +166,14 @@ public sealed class DesktopInputControllerTests
     }
 
     [Theory]
-    [InlineData(Key.ShiftLeft)]
-    [InlineData(Key.ShiftRight)]
-    public void Poll_ShiftNumber_CastsTheSkillAndLeavesTheHotbar(Key shift)
+    [InlineData(Key.ControlLeft)]
+    [InlineData(Key.ControlRight)]
+    public void Poll_CtrlNumber_CastsTheSkillAndLeavesTheHotbar(Key ctrl)
     {
-        DesktopInputFrame frame = DesktopInputController.Poll(Input.Pressed(shift, Key.Number3));
+        DesktopInputFrame frame = DesktopInputController.Poll(Input.Pressed(ctrl, Key.Number3));
 
         frame.SkillSlotPressed.Should().Be(2);
-        frame.NumberSlotPressed.Should().BeNull("Shift+3 is the third skill, not the third slot");
-        frame.ShiftedNumberSlot.Should().Be(2, "the creative catalog still takes a whole stack with it");
+        frame.NumberSlotPressed.Should().BeNull("Ctrl+3 is the third skill, not the third slot");
     }
 
     [Fact]
@@ -184,16 +183,37 @@ public sealed class DesktopInputControllerTests
 
         frame.NumberSlotPressed.Should().Be(2);
         frame.SkillSlotPressed.Should().BeNull();
-        frame.ShiftedNumberSlot.Should().BeNull();
     }
 
     [Fact]
-    public void Poll_ShiftWithAKeyNoShiftBindingUses_StillFiresIt()
+    public void Poll_SprintingWithAMovementKeyAndANumber_SelectsTheSlot()
     {
-        DesktopInputFrame frame = DesktopInputController.Poll(Input.Pressed(Key.ShiftLeft, Key.Space));
+        DesktopInputFrame frame = DesktopInputController.Poll(Input.Pressed(Key.ShiftLeft, Key.W, Key.Number3));
 
-        frame.JumpPressed.Should().BeTrue("a sprinting player can jump");
         frame.Sprint.Should().BeTrue();
+        frame.MoveDirection.Should().Be(new Vector2(0f, -1f));
+        frame.NumberSlotPressed.Should().Be(2);
+        frame.SkillSlotPressed.Should().BeNull();
+    }
+
+    [Fact]
+    public void Poll_SkillOnCtrlWithAMovementKey_CastsWithoutStoppingTheWalk()
+    {
+        KeyBindings keys = new();
+        _ = keys.Assign(GameAction.Skill1, InputBinding.Of(InputKey.W, ctrl: true));
+
+        DesktopInputFrame frame = DesktopInputController.Poll(Input.Pressed(Key.ControlLeft, Key.W), keys);
+
+        frame.SkillSlotPressed.Should().Be(0);
+        frame.MoveDirection.Should().Be(new Vector2(0f, -1f));
+    }
+
+    [Fact]
+    public void Poll_CtrlWithAKeyNoCtrlBindingUses_StillFiresIt()
+    {
+        DesktopInputFrame frame = DesktopInputController.Poll(Input.Pressed(Key.ControlLeft, Key.Space));
+
+        frame.JumpPressed.Should().BeTrue();
     }
 
     [Fact]
@@ -240,7 +260,7 @@ public sealed class DesktopInputControllerTests
     public void Poll_AllBindings_AllocatesNothing()
     {
         KeyBindings keys = new();
-        Input input = Input.Pressed(Key.ShiftLeft, Key.Number1, Key.W);
+        Input input = Input.Pressed(Key.ControlLeft, Key.Number1, Key.W);
         _ = DesktopInputController.Poll(input, keys);
 
         long before = GC.GetAllocatedBytesForCurrentThread();

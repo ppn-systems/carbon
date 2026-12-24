@@ -9,7 +9,7 @@ namespace Carbon.Desktop.Hud.Settings;
 
 /// <summary>
 /// The Controls page waiting for the key of one action: the next key or mouse button is bound, Escape cancels and Delete
-/// clears. A modifier is bound when it is let go without another key, so Shift+key can still be pressed.
+/// clears. A modifier is bound when it is let go without another key, so Ctrl+key can still be pressed.
 /// </summary>
 internal sealed class KeyCapture
 {
@@ -69,7 +69,7 @@ internal sealed class KeyCapture
             }
         }
 
-        bool shift = keyboard.IsKeyDown(Key.ShiftLeft) || keyboard.IsKeyDown(Key.ShiftRight);
+        bool ctrl = keyboard.IsKeyDown(Key.ControlLeft) || keyboard.IsKeyDown(Key.ControlRight);
         for (int i = 0; i < s_keys.Length; i++)
         {
             Key key = s_keys[i];
@@ -84,9 +84,9 @@ internal sealed class KeyCapture
                 continue;
             }
 
-            // A fixed key is ignored: the page keeps waiting.
-            InputBinding binding = InputBinding.Of((InputKey)key, shift);
-            if (!binding.IsNone)
+            // A fixed key, or Tab for anything but the target lock, is ignored: the page keeps waiting.
+            InputBinding binding = InputBinding.Of((InputKey)key, ctrl);
+            if (!binding.IsNone && KeyBindings.CanBind(action, binding))
             {
                 return this.Bind(action, binding, keys);
             }

@@ -149,6 +149,21 @@ public sealed partial class WorldGameplaySceneInputTests
         BuildingSession.IsKitInHand(rules, slots, 1, StructureKind.WoodWall).Should().BeFalse();
     }
 
+    [Fact]
+    public void AttackOnAKey_WithABuildToolActive_DoesNotStrike()
+    {
+        StructureCatalog catalog = StructureCatalog.LoadEmbedded();
+        catalog.TryGet(StructureKind.WoodWall, out StructureDefinition piece).Should().BeTrue();
+        _session.StructureDefinitions.Returns(catalog);
+        _session.Items.Returns(new SyncedItemCatalog());
+        _ = _scene.Settings.Keys.Assign(GameAction.Attack, InputBinding.Of(InputKey.H));
+        this.Hud.BuildPalette.SelectStructure(piece.Type, piece.Category);
+
+        this.Press(Key.H);
+
+        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int ChunkX, int ChunkY)>());
+    }
+
     private void Drag(Vector2 from, Vector2 to)
     {
         bool[] down = new bool[8];

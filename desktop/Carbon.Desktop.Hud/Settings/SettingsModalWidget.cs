@@ -11,6 +11,7 @@ using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Windowing.Input;
+using Silk.NET.Input;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
@@ -56,12 +57,19 @@ internal sealed class SettingsModalWidget
 
     /// <summary>
     /// Gives one frame of input to a waiting Controls row. While it returns <see langword="true"/> the frame is the
-    /// row's: nothing else may read it, Escape included.
+    /// row's: nothing else may read it, Escape included. A left click on Reset, Done or the close cross is not a key:
+    /// it stops the wait and returns <see langword="false"/>, so the click acts.
     /// </summary>
-    internal bool PollKeyCapture(in KeyboardSnapshot keyboard, in MouseSnapshot mouse, UiSettings settings)
+    internal bool PollKeyCapture(in KeyboardSnapshot keyboard, in MouseSnapshot mouse, UiSettings settings, Vector2 pointer, int viewportWidth, int viewportHeight, bool inWorld)
     {
         if (!this.IsCapturingKey)
         {
+            return false;
+        }
+
+        if (mouse.IsButtonPressed(MouseButton.Left) && this.HitsControlsButton(pointer, viewportWidth, viewportHeight, inWorld))
+        {
+            _capture.Cancel();
             return false;
         }
 
@@ -71,6 +79,14 @@ internal sealed class SettingsModalWidget
         }
 
         return true;
+    }
+
+    private bool HitsControlsButton(Vector2 pointer, int viewportWidth, int viewportHeight, bool inWorld)
+    {
+        (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight);
+        return GetControlsResetRect(ox, oy).Contains(pointer) ||
+            GetDoneButtonRect(ox, oy, w, SettingsPage.Controls).Contains(pointer) ||
+            (inWorld && this.CloseRect(viewportWidth, viewportHeight, isSingleplayer: false).Contains(pointer));
     }
 
     /// <summary>Gets whether the first-time singleplayer Allow Cheats confirmation dialog is open (tests).</summary>
