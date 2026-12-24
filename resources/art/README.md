@@ -52,4 +52,9 @@ Icon được vẽ trong hộp thiết kế `[-10..10]` (20 đơn vị, `VectorR
 | leather | `#8B5A34` | `#CB9A74` | `#4C321D` |
 | cloth | `#D9CBB0` | `#FFFFFF` | `#B0925A` |
 
+7. **Một hình, một món:** hai file không dùng chung hình học, trừ các họ chỉ khác màu (bậc bản đồ, da, hạt giống, thỏi, cuộn kỹ năng...) được liệt kê trong `ItemArtShapeTests`; danh sách đó chỉ được ngắn đi. Silhouette phải phân biệt được khi tô đen.
+8. **Đồ rèn:** không vẽ màu cấp rèn vào file. `ForgeSheen` chỉ đổi phần kim loại (saturation < 0.35) theo luminance gốc, nên giữ ba mức rõ ràng: shade < 0.6, nền 0.6–0.87, highlight ≥ 0.87 (`docs/enhancement.md` §4).
+
+Icon kỹ năng không nằm ở đây: mỗi loại hoạt ảnh kỹ năng có một bảng 16×16 ô trong `desktop/Carbon.Desktop.Hud/Character/SkillIconPixels.cs` (viền `#0F172A`, ba mức sáng theo hue của kỹ năng, tối đa 60 run).
+
 Ô inventory/hotbar vẽ thêm nền radial theo `accentColor` cho vật phẩm `tier ≥ 2` (`Hud/Inventory/ItemTierBackdrop.cs`). `tests/desktop/Carbon.Desktop.Tests/ItemArtQualityTests.cs` kiểm tra số shape, độ phủ bounding box và grip/scale so với baseline.

@@ -54,7 +54,7 @@ Rewards combine `lootTableId` in `loot.json` ([economy.md](economy.md)) with fin
 
 ### World, Abyss & Crypt Bosses
 
-All bosses (`isBoss: true`) scale across open stages, enforce `≥ 18` windup ticks on heavy hits (`damageMultiplier ≥ 2`), enrage below `45%` HP (`BossEnrage.HealthFraction`; the art turns to its rage look, `RigOverlay.Rage`), and drop boss catalysts/trophies:
+All bosses (`isBoss: true`) scale across open stages, enforce `≥ 18` windup ticks on heavy hits (`damageMultiplier ≥ 2`), enrage below `45%` HP (`BossEnrage.HealthFraction`; the art turns to its rage look, `RigOverlay.Rage`), and drop boss catalysts/trophies. Minions a boss or monster calls stand only where their own species can, and join the fight against the caller's target:
 
 | Boss (`archetypeId`) | Lair / Domain | Key Mechanics & Phases | Unique Catalyst / Trophy |
 | :--- | :--- | :--- | :--- |

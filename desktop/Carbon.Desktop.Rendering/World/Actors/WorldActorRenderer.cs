@@ -295,7 +295,8 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                     HurtWeight = downed ? 0f : HurtLayerWeight(world.LocalHitFlashTimer, 1f),
                     CapeRadians = secondary.CapeRadians,
                     TailRadians = secondary.TailRadians,
-                });
+                },
+                reduceFlashes: feel.ReduceFlashes);
             if (!downed && (localVfx & (ActorVisualEffectMask.Stunned | ActorVisualEffectMask.Burning | ActorVisualEffectMask.Poisoned | ActorVisualEffectMask.Bleeding)) != 0)
             {
                 DrawActorStatusParticles(batch, footPos + jumpOffset, col.Radius, rig.WorldHeight, localVfx, animTime, 1UL);
@@ -357,7 +358,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
 
         if (remote.Kind == EntityKind.LootDrop)
         {
-            LootDropRenderer.Draw(batch, art, in remote, animTime);
+            LootDropRenderer.Draw(batch, art, in remote, animTime, feel.ReduceFlashes);
             return;
         }
 
@@ -649,7 +650,8 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                         HurtWeight = hurtWeight,
                         CapeRadians = remoteSecondary.CapeRadians,
                         TailRadians = remoteSecondary.TailRadians,
-                    });
+                    },
+                    reduceFlashes: feel.ReduceFlashes);
                 if (remoteAction.IsActive)
                 {
                     WeaponTrailRenderer.Draw(batch, rig, remoteWeapon, footPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink), dir8, in remoteAction, remote.WeaponUpgradeLevel);

@@ -50,7 +50,8 @@ public static class VectorRigRenderer
         float squashY = 1f,
         float tilt = 0f,
         Vector2? extraStretch = null,
-        RigPoseLayers layers = default)
+        RigPoseLayers layers = default,
+        bool reduceFlashes = false)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(rig);
@@ -119,7 +120,7 @@ public static class VectorRigRenderer
         // If North-facing, draw item behind torso first; render non-cape shapes, then promote Cape back shapes on top of torso.
         if (isNorth && equippedItem is not null)
         {
-            HeldItemRenderer.Draw(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y, equipment.WeaponEnchantLines, overlayTime);
+            HeldItemRenderer.Draw(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y, equipment.WeaponEnchantLines, overlayTime, reduceFlashes);
         }
 
         if ((isModularHuman || hasEquippedArmor) && !isNorth && equipment.ChestId != 0)
@@ -172,7 +173,7 @@ public static class VectorRigRenderer
 
         if (!isNorth && equippedItem is not null)
         {
-            HeldItemRenderer.Draw(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y, equipment.WeaponEnchantLines, overlayTime);
+            HeldItemRenderer.Draw(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y, equipment.WeaponEnchantLines, overlayTime, reduceFlashes);
         }
 
         RigOverlayPainter.DrawInFront(batch, rig, bones, footPosition, sx, sy, isSide, isNorth, overlayTime, alpha, overlays);
