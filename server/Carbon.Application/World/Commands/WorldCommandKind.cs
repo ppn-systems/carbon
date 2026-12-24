@@ -219,4 +219,10 @@ internal enum WorldCommandKind : byte
 
     /// <summary>Claim the contents of a letter (ADR-110 D6).</summary>
     MailClaim = 125,
+
+    /// <summary>Move bag stacks into nearby chests (ADR-123).</summary>
+    QuickStack = 126,
+
+    /// <summary>Start or stop watching what the chests in reach hold (ADR-123).</summary>
+    StorageWatch = 127,
 }

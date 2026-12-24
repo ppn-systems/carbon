@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.AI.Components;
 using Carbon.Application.World.Actors;
@@ -47,6 +48,9 @@ namespace Carbon.Application.World.Defence;
 internal sealed class BaseDefenceService : IBaseDefenders
 {
     private const string WarHornCode = "war_horn";
+
+    /// <summary>Gets the doors a stopping server closes; while closed, no battle starts.</summary>
+    public ShutdownDoors Doors { get; init; } = new();
 
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
@@ -164,6 +168,12 @@ internal sealed class BaseDefenceService : IBaseDefenders
         int tileX = (int)MathF.Floor(position.X / _tileSize);
         int tileY = (int)MathF.Floor(position.Y / _tileSize);
         ulong connectionId = state.Session.ConnectionId;
+        if (this.Doors.IsClosed)
+        {
+            // The horn stays in the bag, as the client's line for a cancelled battle says.
+            return this.RefuseDefenceLocked(connectionId, DefencePhase.Cancelled, tileX, tileY);
+        }
+
         if (_worldKind != WorldKind.Overworld ||
             _chunkWorld.Generator.Landmarks?.IsNearAny(tileX, tileY, _villageSafeMarginTiles) == true)
         {

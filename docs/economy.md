@@ -83,6 +83,8 @@ Instant server-side craft on the world tick (`InventoryService.Craft` → `Craft
 - **Stations**: `none` (hand), `workbench`, `forge` (anvil / blacksmith), `stove` (or campfire), `alchemy` (alchemy bench / Shrine Keeper). Reach: 5 tiles.
 - **No player level lock ([ADR-080](adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md))**: Any player with the station, materials, and fee can craft and equip any tier; `unlockLevel` / `requiredLevel` serve solely as tier-band metadata.
 - **Multi-output**: `outputs[0]` primary + optional byproducts; never consumes forge-upgraded gear.
+- **Nearby chests ([ADR-123](adr/ADR-123-craft-from-nearby-chests.md))**: the bag pays first, then wooden chests within 8 tiles that the player may open, or within 16 tiles of the station for a chest in a Storeroom; only plain stacks, never a crypt, village, faction or guild chest, or one another player has open. Nothing is taken while the bag is locked or the output does not fit. The crafting window shows `bag + storage`.
+- **Quick stack**: the bag window's button moves bag stacks (not the hotbar, not favourites) into chests in reach that already hold that item.
 - **Furnace ([ADR-053](adr/ADR-053-smelting-furnace.md))**: `furnace` recipes smelt `1 → 1` over time using fuel units instead of gold fees ([smelting.md](smelting.md)). `SmeltingArbitrageTests` guarantees no trader buy→smelt→sell arbitrage while keeping ingot sell value ≥ ore sell value:
 
 | Tier | Ore (base) | Ingot (base) | Fuel units | Cheapest ore buy | Ore sell | Ingot sell |
@@ -117,7 +119,7 @@ Seasonal event tokens are a separate, non-gold currency: they drop from same-sta
 | **Guild donations** | `guild.vaultLevels` (`10,000` / `25,000` / `60,000` / `150,000g` more per level, `245,000g` to level 5). Donated gold is destroyed and ledgered as `CurrencyReason.GuildDonation`; levels buy vault slots only ([ADR-085](adr/ADR-085-guild-vault-and-levels.md), [social](social.md#guild-vault-and-levels)). |
 | **Auction house** | Listing fee `auction.feePercent` (2%, at least `minFee`), never refunded, and `taxPercent` (5%) of every sale, both destroyed. Gold paid by a buyer otherwise moves to the seller through the claim box ([auction house](auction-house.md), [ADR-086](adr/ADR-086-auction-house.md)). |
 | **Mail postage** | `mail.postage` (20) + `postagePerItem` (30) a stack + `goldPercent` (2%) of the attached gold, destroyed and ledgered as `CurrencyReason.MailPostage`; the attached gold moves to the recipient ([mail](mail.md), [ADR-110](adr/ADR-110-mail.md)). |
-| **Death drop** | `clamp(10% carried gold, 2×level, 30×level)` in 1–5 piles (`120s` owner lock, `300s` despawn); Diamonds never drop ([ADR-031](adr/ADR-031-player-death-state-respawn-and-gold-drop.md)). |
+| **Death drop** | `clamp(10% carried gold, 2×level, 30×level)` in 1–5 piles (`120s` owner lock, `300s` despawn); Diamonds never drop ([ADR-031](adr/ADR-031-player-death-state-respawn-and-gold-drop.md)). The death screen says how much gold dropped and how long it lasts; after respawn the client tracks the spot until the player is within 3 tiles or the time runs out ([ADR-122](adr/ADR-122-way-finding-death-loot-and-party-pings.md)). |
 
 **Mounts** ([mounts.md](mounts.md)): the horse is a 5,000 gold sink at the General Trader (sells back for 1,250); the wolf and stag recipes consume wolf pelts, steel and silverthorn ingots, leather, rope, heartwood and rootwarden hearts.
 

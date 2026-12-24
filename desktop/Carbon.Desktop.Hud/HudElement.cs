@@ -106,4 +106,7 @@ internal enum HudElement : byte
 
     /// <summary>The banner of an achievement just earned (ADR-108).</summary>
     AchievementBanner,
+
+    /// <summary>The arrows at the screen edge to the quest mark (ADR-122).</summary>
+    WayArrows,
 }

@@ -183,6 +183,11 @@ internal sealed class PartyFixture : IDisposable
 
         public List<(ulong[] Recipients, byte Slot, PartyVitalsSnapshot Vitals)> Vitals { get; } = [];
 
+        public List<(ulong[] Recipients, string Sender, int TileX, int TileY, PartyPingKind Kind)> Pings { get; } = [];
+
+        public void SendPartyPing(ReadOnlySpan<ulong> recipientConnectionIds, string senderName, int tileX, int tileY, PartyPingKind kind) =>
+            this.Pings.Add((recipientConnectionIds.ToArray(), senderName, tileX, tileY, kind));
+
         public void SendPartyStatus(ulong connectionId, PartyStatusView view) => this.Statuses[connectionId] = view;
 
         public void SendPartyVitals(ReadOnlySpan<ulong> recipientConnectionIds, byte slot, in PartyVitalsSnapshot vitals) =>

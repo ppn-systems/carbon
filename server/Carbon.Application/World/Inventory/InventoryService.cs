@@ -3,10 +3,12 @@
 using System.Collections.Generic;
 using System.Numerics;
 using System;
+using Carbon.Economy.Vendor;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
+using Carbon.Application.World.Storage;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Config;
 using Carbon.Economy.Enchanting;
@@ -50,6 +52,8 @@ internal sealed class InventoryService
     private ulong _enhancementAttempts;
     private ulong _enchantAttempts;
     private ulong _gemCuts;
+
+    private readonly List<ReachedChest> _craftReach = new(32);
 
     /// <summary>Initializes a new instance of the <see cref="InventoryService"/> class.</summary>
     public InventoryService(
@@ -138,7 +142,8 @@ internal sealed class InventoryService
 
     /// <summary>
     /// Crafts <paramref name="recipe"/> up to <paramref name="quantity"/> times into the bag (through the economy checkout
-    /// when there is one). Fails with <see cref="OpStatus.OutOfRange"/> away from its station, or with the first craft's
+    /// when there is one). What the bag is short of comes from the plain stacks of the chests <paramref name="storage"/>
+    /// reaches (ADR-123). Fails with <see cref="OpStatus.OutOfRange"/> away from its station, or with the first craft's
     /// failure when nothing could be crafted.
     /// </summary>
     public OpStatus Craft(
@@ -147,7 +152,8 @@ internal sealed class InventoryService
         ushort quantity,
         Vector2 playerPos,
         List<(ushort SlotIndex, ItemSlot Slot)> modified,
-        out int crafted)
+        out int crafted,
+        ChestService? storage = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(recipe);
@@ -170,16 +176,34 @@ internal sealed class InventoryService
         Span<ItemSlot> beforeSnapshot = stackalloc ItemSlot[beforeSlots.Length];
         beforeSlots.CopyTo(beforeSnapshot);
 
+        ChestReach reach = default;
+        if (storage is not null)
+        {
+            (int anchorX, int anchorY) = storage.Nearby.StationAnchorLocked(state);
+            reach = storage.Nearby.FindLocked(state, anchorX, anchorY, _craftReach);
+        }
+
         CraftOutcome firstFailure = CraftOutcome.Ok;
+        int[] missing = storage is null ? [] : new int[recipe.Ingredients.Count];
         for (int q = 0; q < quantity; q++)
         {
+            // Outputs, the fee and all-or-nothing are the bag craft's: it only asks the bag for what the bag pays.
+            CraftingRecipe fromBag = storage is null ? recipe : SplitBetweenBagAndStorage(recipe, state.Inventory.Slots[..bagLimit], storage.Nearby, in reach, missing);
             CraftOutcome result = economy is not null
-                ? economy.Checkout.TryCraft(state.Wallet, state.Inventory, recipe, context, _currentTick(), bagLimit)
-                : RecipeMatcher.TryCraft(state.Inventory, recipe, rules.ItemCatalog, context, bagLimit);
+                ? economy.Checkout.TryCraft(state.Wallet, state.Inventory, recipe, context, _currentTick(), bagLimit, fromBag)
+                : RecipeMatcher.TryCraft(state.Inventory, fromBag, rules.ItemCatalog, context, bagLimit);
             if (!result.IsOk)
             {
                 firstFailure = result;
                 break;
+            }
+
+            for (int i = 0; !ReferenceEquals(fromBag, recipe) && i < missing.Length; i++)
+            {
+                if (missing[i] > 0)
+                {
+                    _ = storage!.Nearby.TakeLocked(in reach, recipe.Ingredients[i].ItemId, missing[i]);
+                }
             }
 
             crafted++;
@@ -192,6 +216,18 @@ internal sealed class InventoryService
 
         InventorySlotRules.CollectModifiedSlots(beforeSnapshot, state.Inventory.Slots, modified);
         return OpStatus.Ok;
+    }
+
+    private static CraftingRecipe SplitBetweenBagAndStorage(
+        CraftingRecipe recipe, ReadOnlySpan<ItemSlot> bag, NearbyChests nearby, in ChestReach reach, int[] missing)
+    {
+        Span<int> stored = stackalloc int[recipe.Ingredients.Count];
+        for (int i = 0; i < stored.Length; i++)
+        {
+            stored[i] = nearby.CountLocked(in reach, recipe.Ingredients[i].ItemId);
+        }
+
+        return StorageSplit.ForBag(recipe, bag, stored, missing);
     }
 
     /// <summary>
