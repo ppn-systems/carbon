@@ -276,16 +276,21 @@ public sealed class StaminaPredictionTests : IDisposable
             _session.ApplyConfigCatalog(new ConfigCatalog(1, [new ConfigCatalogEntry(StaminaConfig.DocumentName, ConfigContentHash.Compute(json), 1, json)]));
         }
 
-        public void Reset(float current) => this.Call("ResetStaminaPrediction", current);
+        public void Reset(float current) => this.Locomotion.Stamina.Reset(current);
 
-        public bool Tick(float deltaSeconds, bool wantsSprint, bool isMoving) => (bool)this.Call("PredictStaminaTick", deltaSeconds, wantsSprint, isMoving)!;
+        public bool Tick(float deltaSeconds, bool wantsSprint, bool isMoving) => this.Locomotion.PredictStaminaTick(deltaSeconds, wantsSprint, isMoving);
 
-        public bool TrySpend(float cost) => (bool)this.Call("TryPredictStaminaSpend", cost)!;
+        public bool TrySpend(float cost) => this.Locomotion.TryPredictStaminaSpend(cost);
 
-        public bool RefuseSwing(ItemArchetype? held) => (bool)this.Call("RefuseSwingWhileExhausted", held)!;
+        public bool RefuseSwing(ItemArchetype? held) => this.Locomotion.RefuseSwingWhileExhausted(held);
 
-        public void StatusSync(bool exhausted, uint refusalCount) =>
-            this.Call("OnStaminaStatusSync", new StaminaStatusSync { Exhausted = exhausted, RefusalCount = refusalCount });
+        public void StatusSync(bool exhausted, uint refusalCount)
+        {
+            using StaminaStatusSync sync = new() { Exhausted = exhausted, RefusalCount = refusalCount };
+            this.Locomotion.OnStaminaStatusSync(sync);
+        }
+
+        private LocomotionSession Locomotion => (LocomotionSession)Field("_locomotion").GetValue(_session)!;
 
         public void SetRegenState(RestMode mode, RestState fatigue, HungerState hunger)
         {
@@ -295,6 +300,5 @@ public sealed class StaminaPredictionTests : IDisposable
 
         private static FieldInfo Field(string name) => typeof(MultiplayerSession).GetField(name, Private)!;
 
-        private object? Call(string name, params object?[] args) => typeof(MultiplayerSession).GetMethod(name, Private)!.Invoke(_session, args);
     }
 }

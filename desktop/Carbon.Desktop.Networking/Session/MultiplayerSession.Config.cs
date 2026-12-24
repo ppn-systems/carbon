@@ -73,13 +73,9 @@ public sealed partial class MultiplayerSession
     {
         _statusEffects.ApplyConfig(catalog);
 
-        _ = _stamina.Config.Apply(catalog);
         _season.ApplyConfig(catalog);
         _farming.ApplyConfig(catalog);
 
-        if (_waterRules.Apply(catalog) && _world.ChunkWorld is not null)
-        {
-            _world.ChunkWorld.WaterRules = _waterRules.Current;
-        }
+        _locomotion.ApplyConfig(catalog);
     }
 }

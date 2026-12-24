@@ -64,7 +64,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<EntityEquipmentChanged>(this.OnEntityEquipmentChanged));
         tcpSubs.Add(tcp.On<PlayerStatsSync>(this.OnPlayerStatsSync));
         tcpSubs.Add(tcp.On<StatusEffectSync>(this.OnStatusEffectSync));
-        tcpSubs.Add(tcp.On<StaminaStatusSync>(this.OnStaminaStatusSync));
+        tcpSubs.Add(tcp.On<StaminaStatusSync>(_locomotion.OnStaminaStatusSync));
         tcpSubs.Add(tcp.On<ItemDurabilityAlert>(_inventory.OnDurabilityAlert));
         tcpSubs.Add(tcp.On<WalletSync>(this.OnWalletSync));
         tcpSubs.Add(tcp.On<TraderStock>(_trading.OnStock));
@@ -114,7 +114,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<DefenceStatus>(_defence.OnStatus));
         tcpSubs.Add(tcp.On<LightningWarning>(this.OnLightningWarning));
         tcpSubs.Add(tcp.On<SeasonStatus>(_season.OnStatus));
-        tcpSubs.Add(tcp.On<PlayerOxygenSync>(_water.OnPlayerOxygenSync));
+        tcpSubs.Add(tcp.On<PlayerOxygenSync>(_locomotion.Oxygen.OnPlayerOxygenSync));
         tcpSubs.Add(tcp.On<EnhancementAnnouncement>(this.OnEnhancementAnnouncement));
         tcpSubs.Add(tcp.On<SkillCastBroadcast>(this.OnSkillCastBroadcast));
         tcpSubs.Add(tcp.On<EntityAttackPhase>(this.OnEntityAttackPhase));
@@ -308,7 +308,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         _hasServerReconcile = false;
         _avatar.VisualOffset = Vector2.Zero;
         _inventory.SelectedSlot = enter.SelectedHotbarSlot < 9 ? enter.SelectedHotbarSlot : (byte)0;
-        this.ResetStaminaPrediction(enter.CurrentStamina);
+        _locomotion.Stamina.Reset(enter.CurrentStamina);
         _local.ApplyEnterWorld(enter, resetNeedsAndWallet);
         _remoteViewsDirty = true;
         _cachedRemoteViews = [];
@@ -712,8 +712,8 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         lock (_world.Gate)
         {
             ulong powerGain = _local.ApplyStatsSync(pkt);
-            _stamina.SyncCurrent(pkt.CurrentStamina);
-            this.SyncLocalPlayerCreativePhysicsLocked();
+            _locomotion.Stamina.SyncCurrent(pkt.CurrentStamina);
+            _locomotion.SyncCreativePhysicsLocked();
 
             Vector2 localPos = _avatar.PositionLocked;
 

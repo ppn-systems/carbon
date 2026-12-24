@@ -106,7 +106,7 @@ public sealed partial class MultiplayerSession
         _world.Seed = worldSeed;
 
         Carbon.Maps.Generators.IWorldGenerator generator = this.CreateZoneGenerator(_world.GeneratorKind, worldSeed, frequency, _avatar.TileSize);
-        _world.ChunkWorld = new ChunkWorld2D(generator, _avatar.TileSize, frequency) { WaterRules = _waterRules.Current };
+        _world.ChunkWorld = new ChunkWorld2D(generator, _avatar.TileSize, frequency) { WaterRules = _locomotion.WaterRules };
         if (string.Equals(_world.GeneratorKind, "skyhaven", StringComparison.OrdinalIgnoreCase))
         {
             Carbon.Maps.Worlds.SkyhavenLayout.MaterializeSkyhaven(_world.ChunkWorld, generator.Structures);
@@ -124,7 +124,7 @@ public sealed partial class MultiplayerSession
             WorldPhysics = _world.ChunkWorld,
         };
         _avatar.Entity = _world.Simulation.SpawnNetworkEntity(_avatar.NetworkId, initialPos, radius: 7f);
-        this.SyncLocalPlayerCreativePhysicsLocked();
+        _locomotion.SyncCreativePhysicsLocked();
         _world.Simulation.Entities.SetVelocity(_avatar.Entity, new Velocity2D(0f, 0f, 5f));
         _avatar.RefreshReadyLocked();
     }

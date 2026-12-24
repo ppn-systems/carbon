@@ -56,7 +56,7 @@ public sealed partial class MultiplayerSession
     public bool TryTriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk)
     {
         invalidatedChunk = default;
-        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || this.IsAboardNow() || this.IsRidingNow())
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || _locomotion.IsAboardNow() || _locomotion.IsRidingNow())
         {
             return false;
         }
@@ -160,7 +160,7 @@ public sealed partial class MultiplayerSession
                 foodFull &&
                 (!healsHp || hp >= maxHp - 0.5f) &&
                 (!healsMp || mana >= maxMana - 0.5f) &&
-                (!healsStam || _stamina.Current >= maxSta - 0.5f))
+                (!healsStam || _locomotion.Stamina.Current >= maxSta - 0.5f))
             {
                 _feedback.Notify(HudNotice.Info(GameText.Get("hud.vitals_full")));
 
@@ -175,7 +175,7 @@ public sealed partial class MultiplayerSession
         // ADR-033 amendment: a melee, tool or bare-hand whiff is free, so only the server knows whether an exhausted swing
         // connects (refused, the bar flashes from StaminaStatusSync) or whiffs. A shot always pays, so it is refused here.
         if (hasArchetype && archetype is { ProjectileSpeed: > 0f } &&
-            this.RefuseSwingWhileExhausted(archetype))
+            _locomotion.RefuseSwingWhileExhausted(archetype))
         {
             return false;
         }
@@ -252,8 +252,8 @@ public sealed partial class MultiplayerSession
     {
         if (!this.IsReady ||
             _connection.Tcp is not { IsConnected: true } ||
-            this.IsAboardNow() ||
-            this.IsRidingNow() ||
+            _locomotion.IsAboardNow() ||
+            _locomotion.IsRidingNow() ||
             !_gameData.Skills.Current.TryGet(skillId, out SkillDefinition? skillDef) ||
             skillDef is null)
         {
@@ -305,7 +305,7 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        if (!this.TryPredictStaminaSpend(staminaCost))
+        if (!_locomotion.TryPredictStaminaSpend(staminaCost))
         {
             return false;
         }
@@ -453,7 +453,7 @@ public sealed partial class MultiplayerSession
             }
 
             _local.SetCreativeFlightOptimistic(isFlying);
-            this.SyncLocalPlayerCreativePhysicsLocked();
+            _locomotion.SyncCreativePhysicsLocked();
         }
 
         _ = _commands.SendCreativeFlightRequestAsync(isFlying);
@@ -694,7 +694,7 @@ public sealed partial class MultiplayerSession
     public bool TryHarvestNearbyProp(out (int ChunkX, int ChunkY) modifiedChunk)
     {
         modifiedChunk = default;
-        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || this.IsRidingNow())
+        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || _locomotion.IsRidingNow())
         {
             return false;
         }
@@ -741,7 +741,7 @@ public sealed partial class MultiplayerSession
             heldSlot = _inventory.Container.GetSlot(_inventory.SelectedSlot);
         }
 
-        if (this.RefuseSwingWhileExhausted(_gameData.Items.Rules.Items.TryGet(heldSlot.ItemId, out ItemArchetype? held) ? held : null))
+        if (_locomotion.RefuseSwingWhileExhausted(_gameData.Items.Rules.Items.TryGet(heldSlot.ItemId, out ItemArchetype? held) ? held : null))
         {
             return false;
         }

@@ -126,6 +126,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly TowerSession _tower;
     private readonly RiftSession _rift;
     private readonly LocalPlayerState _local = new();
+    private readonly LocomotionSession _locomotion;
     private readonly StationSession _stations;
     private readonly AnvilSession _anvil;
     private readonly StatusEffectState _statusEffects = new();
@@ -301,6 +302,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null, _achievements.GetTitle);
         _commands = new GameplayCommandSender(this);
         _inventory = new InventorySession(_world, _avatar, _local, _gameData.Items, _connection, _commands, _feedback);
+        _locomotion = new LocomotionSession(
+            _world, _avatar, _local, _gameData.Items, _inventory, _statusEffects, _feedback,
+            () => this.LocalDeath is not null,
+            () => _duels.Current is { Phase: DuelPhase.Countdown or DuelPhase.Fighting });
         _stations = new StationSession(_world, _avatar, _gameData.Items, _gameData.Npcs);
         _anvil = new AnvilSession(_world, _avatar, _local, _gameData.Items, _connection, _inventory, _feedback);
         _tower = new TowerSession(() => _connection.Tcp, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
@@ -349,7 +354,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public float LocalPlayerMaxMana => _local.MaxMana;
 
     /// <inheritdoc/>
-    public float LocalPlayerStamina => _stamina.Current;
+    public float LocalPlayerStamina => _locomotion.Stamina.Current;
 
     /// <inheritdoc/>
     public float LocalPlayerMaxStamina => _local.MaxStamina;
@@ -989,19 +994,19 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
                 if (((_local.Traits & CharacterTraits.CreativeMode) != 0) &&
                     ((_local.Traits & CharacterTraits.CreativeFlying) != 0))
                 {
-                    this.SyncLocalPlayerCreativePhysicsLocked();
+                    _locomotion.SyncCreativePhysicsLocked();
                 }
             }
 
             float statusMoveScale = _statusEffects.MoveScale();
             bool movementLocked = statusMoveScale <= 0f;
             bool isMoving = !movementLocked && moveDir.LengthSquared() > 0.001f;
-            float hullSpeed = this.LocalHullSpeed();
-            bool aboard = this.IsLocalAboard();
-            float mountSpeed = this.LocalMountSpeed();
+            float hullSpeed = _locomotion.HullSpeed();
+            bool aboard = _locomotion.IsAboardLocked();
+            float mountSpeed = _locomotion.MountSpeed();
             bool unsaddled = _statusEffects.IsUnsaddled;
             bool riding = mountSpeed > 0f && !unsaddled;
-            bool canSprint = this.PredictStaminaTick(fdt, sprint && isMoving && !aboard && !riding, isMoving);
+            bool canSprint = _locomotion.PredictStaminaTick(fdt, sprint && isMoving && !aboard && !riding, isMoving);
             this.ComputePredictedMovementAndMana(out float moveSpeedMultiplier, out float manaRegenPerSecond);
             bool isCreativeFlying = ((_local.Traits & CharacterTraits.CreativeMode) != 0) &&
                                     ((_local.Traits & CharacterTraits.CreativeFlying) != 0);
@@ -1215,7 +1220,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             _damageVignetteTimer = 0f;
             _statusEffects.Effects = [];
             _currentAction = ActionState.None;
-            this.ResetStaminaPrediction(100f);
+            _locomotion.Stamina.Reset(100f);
             _local.Reset();
             _cachedRemoteViews = [];
             _remoteViewsDirty = true;
