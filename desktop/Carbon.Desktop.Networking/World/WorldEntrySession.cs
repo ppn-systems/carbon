@@ -329,11 +329,15 @@ internal sealed class WorldEntrySession
                     using PacketScope<CharacterSelect> selectLease = PacketFactory<CharacterSelect>.Acquire();
                     selectLease.Value.CharacterId = _avatar.CharacterId;
 
+                    // Both are pushed again on entry, possibly before the reply.
                     lock (_world.Gate)
                     {
                         _world.ClearEntities();
                         _remotes.InvalidateLocked();
+                        _local.ResetWalletAndNeeds();
                     }
+
+                    _achievements.Reset();
 
                     using CharacterEnterWorld enter = await tcp.RequestAsync<CharacterEnterWorld>(
                         selectLease.Value,
@@ -427,21 +431,26 @@ internal sealed class WorldEntrySession
             // renderer never sees ChunkWorld2D/WorldSimulation replaced mid-frame (audit TS-2). Only plain values are
             // captured: `enter` is a pooled packet disposed when the reconnect returns.
             Vector2 rejoinPos = new(enter.PositionX, enter.PositionY);
-            ulong worldSeed = enter.WorldSeed;
-            float frequency = enter.Frequency;
-            _world.Post(WorldInboxEvent.ForRejoin(rejoinPos, worldSeed, frequency));
+            _world.Post(WorldInboxEvent.ForRejoin(
+                rejoinPos, enter.WorldSeed, enter.Frequency, enter.WorldId, enter.WorldKind, enter.GeneratorKind));
         }
     }
 
     /// <summary>Rebuilds or re-centres the world after a reconnect; runs under the inbox drain.</summary>
-    public void RebuildWorldForRejoin(Vector2 rejoinPos, ulong worldSeed, float frequency)
+    public void RebuildWorldForRejoin(in WorldInboxEvent evt)
     {
+        // The server may have put the character elsewhere meanwhile: out of a guild war, a tower or a rift.
+        string worldId = string.IsNullOrWhiteSpace(evt.WorldId) ? "skyhaven" : evt.WorldId;
+        string generatorKind = string.IsNullOrWhiteSpace(evt.GeneratorKind) ? "skyhaven" : evt.GeneratorKind;
+        Vector2 rejoinPos = evt.RejoinPosition;
         lock (_world.Gate)
         {
             if (_world.ChunkWorld is not null &&
                 _world.Simulation is not null &&
                 _world.Simulation.Entities.IsAlive(_avatar.Entity) &&
-                _world.Seed == worldSeed)
+                _world.Seed == evt.WorldSeed &&
+                string.Equals(_world.Id, worldId, StringComparison.Ordinal) &&
+                string.Equals(_world.GeneratorKind, generatorKind, StringComparison.Ordinal))
             {
                 _world.Simulation.BindNetworkIdentity(_avatar.Entity, _avatar.NetworkId);
                 _world.Simulation.Entities.GetTransform(_avatar.Entity).Position = rejoinPos;
@@ -450,7 +459,7 @@ internal sealed class WorldEntrySession
             }
             else
             {
-                _zone.InitializeZoneWorldLocked(_world.Id, _world.Kind, _world.GeneratorKind, worldSeed, frequency, rejoinPos);
+                _zone.InitializeZoneWorldLocked(worldId, evt.WorldKind, generatorKind, evt.WorldSeed, evt.Frequency, rejoinPos);
             }
         }
     }
