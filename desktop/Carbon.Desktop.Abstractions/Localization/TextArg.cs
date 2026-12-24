@@ -67,9 +67,6 @@ public readonly struct TextArg
     /// <summary>Gets the placeholder name.</summary>
     public string Name { get; }
 
-    /// <summary>Gets the integer value (0 for text arguments).</summary>
-    public long Number => _number;
-
     /// <summary>Gets the text value, or the invariant integer text for numeric arguments.</summary>
     /// <returns>The substituted text.</returns>
     public override string ToString() =>

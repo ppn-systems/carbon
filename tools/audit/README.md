@@ -21,7 +21,8 @@ against the ADRs before deleting or moving anything.
 
 `DeadCode` loads every `*.csproj` with `MSBuildWorkspace` and binds every expression once. A type counts as used only
 when something **outside** its own declaration names it, so a class whose members only call each other is still
-reported. Known blind spots:
+reported. The projects under `tools/` are not candidates, but what they call counts as used; `tools/audit/` itself does not.
+Known blind spots:
 
 - reflection and JSON property binding;
 - members that only Nalix's packet generator uses (`StaticOpCode`, `[SerializeOrder]` members). Members with any

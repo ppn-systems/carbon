@@ -25,8 +25,6 @@ public sealed class CharacterTab : HudPlayerTab
         _widget = widget;
     }
 
-    internal override PlayerModalTab Tab => PlayerModalTab.Character;
-
     internal override int FocusPage => (_widget.IsRespecPopupOpen ? 1 : 0) | (_widget.UpgradePopupAttribute is not null ? 2 : 0);
 
     internal override void Render(in HudWindowFrame f)

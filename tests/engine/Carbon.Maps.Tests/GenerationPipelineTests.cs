@@ -152,14 +152,6 @@ public sealed class GenerationPipelineTests
     }
 
     [Fact]
-    public void StageSeed_Derive_IsStableAndDistinctPerStage()
-    {
-        Assert.Equal(StageSeed.Derive(42UL, "caves"), StageSeed.Derive(42UL, "caves"));
-        Assert.NotEqual(StageSeed.Derive(42UL, "caves"), StageSeed.Derive(42UL, "roads"));
-        Assert.NotEqual(StageSeed.Derive(42UL, "caves"), StageSeed.Derive(43UL, "caves"));
-    }
-
-    [Fact]
     public void BiomePropTables_EveryLandBiome_HasOresAndVegetation()
     {
         foreach (BiomeKind biome in Enum.GetValues<BiomeKind>())

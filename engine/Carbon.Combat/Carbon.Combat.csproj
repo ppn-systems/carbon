@@ -13,4 +13,9 @@
     <ItemGroup>
         <EmbeddedResource Include="..\..\resources\config\status_effects.json" LogicalName="Carbon.Combat.Config.status_effects.json" />
     </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Combat.Tests" />
+        <InternalsVisibleTo Include="Carbon.Creatures.Tests" />
+    </ItemGroup>
 </Project>

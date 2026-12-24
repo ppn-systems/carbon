@@ -14,9 +14,6 @@ namespace Carbon.Maps.Worlds;
 /// </summary>
 public sealed class WorldTemplateCatalog
 {
-    /// <summary>Config document base name without extension.</summary>
-    public const string DocumentName = "worlds";
-
     private const string EmbeddedResourceName = "Carbon.Maps.Worlds.worlds.json";
 
     private readonly Dictionary<string, WorldTemplate> _byId;
@@ -61,7 +58,7 @@ public sealed class WorldTemplateCatalog
     public WorldTemplate StarterDefault { get; }
 
     /// <summary>Looks up a world template by identifier.</summary>
-    public bool TryGet(string worldId, out WorldTemplate? template)
+    internal bool TryGet(string worldId, out WorldTemplate? template)
     {
         if (string.IsNullOrWhiteSpace(worldId))
         {

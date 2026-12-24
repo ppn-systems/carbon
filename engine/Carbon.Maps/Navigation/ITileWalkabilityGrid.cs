@@ -11,11 +11,6 @@ namespace Carbon.Maps.Navigation;
 public interface ITileWalkabilityGrid
 {
     /// <summary>
-    /// Resolves the walkability classification of a tile in world coordinates.
-    /// </summary>
-    TileWalkability GetWalkability(int worldTileX, int worldTileY);
-
-    /// <summary>
     /// Resolves the pathfinding traversal cost multiplier of a tile in world coordinates.
     /// Impassable tiles return float.PositiveInfinity.
     /// </summary>

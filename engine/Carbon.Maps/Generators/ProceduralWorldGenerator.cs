@@ -82,7 +82,7 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator
     /// <param name="seed">64-bit deterministic world seed (default frequency and tile size).</param>
     /// <param name="extraTileStages">Optional tile stages run after the biome stage (e.g. local overrides).</param>
     /// <param name="extraChunkStages">Optional chunk stages run after props (e.g. caves, ore bodies). Give each its own
-    /// seed with <see cref="StageSeed.Derive"/> so it never disturbs the existing stages.</param>
+    /// seed so it never disturbs the existing stages.</param>
     /// <param name="structures">Building catalog for village planning; the shipped one when <see langword="null"/>.</param>
     public ProceduralWorldGenerator(
         ulong seed,
@@ -206,7 +206,7 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator
     /// <param name="worldX">World tile X.</param>
     /// <param name="worldY">World tile Y.</param>
     /// <returns>Width-scaled distance to the nearest river or lake.</returns>
-    public float GetRiverDistance(int worldX, int worldY) => _rivers.GetDistance(worldX, worldY);
+    internal float GetRiverDistance(int worldX, int worldY) => _rivers.GetDistance(worldX, worldY);
 
     /// <summary>Gets the river network (tests: region builds and cache state).</summary>
     internal RiverNetwork Rivers => _rivers;

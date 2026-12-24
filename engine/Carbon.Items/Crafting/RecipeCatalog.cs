@@ -158,14 +158,6 @@ public sealed class RecipeCatalog
     }
 
     /// <summary>
-    /// Looks up a recipe by numeric id.
-    /// </summary>
-    /// <param name="id">Recipe id.</param>
-    /// <param name="recipe">The recipe when found.</param>
-    /// <returns><see langword="true"/> when found.</returns>
-    public bool TryGet(uint id, [MaybeNullWhen(false)] out CraftingRecipe recipe) => _byId.TryGet(id, out recipe);
-
-    /// <summary>
     /// Looks up a recipe by code.
     /// </summary>
     /// <param name="code">Recipe code.</param>

@@ -44,7 +44,7 @@ public static class BiomePropResolver
     /// <param name="seed">Deterministic generation seed.</param>
     /// <param name="prop">The populated prop if successfully placed.</param>
     /// <returns>True if a prop is present on this tile; otherwise false.</returns>
-    public static bool TryResolveProp(
+    internal static bool TryResolveProp(
         int worldTileX,
         int worldTileY,
         int localX,

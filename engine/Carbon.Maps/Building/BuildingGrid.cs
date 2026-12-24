@@ -768,28 +768,6 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     }
 
     /// <summary>
-    /// Clears all placed structures from the grid.
-    /// </summary>
-    public void Clear()
-    {
-        foreach ((int X, int Y) cell in _structureCells.Keys)
-        {
-            this.TouchLayoutCell(cell);
-        }
-
-        _structures.Clear();
-        _structureCells.Clear();
-        _roofSupportCells.Clear();
-        _campfires.Clear();
-        _campfireCells.Clear();
-        _spikeTraps.Clear();
-        _roofCache.Clear();
-        Volatile.Write(ref _structureCount, 0);
-        Volatile.Write(ref _trapCount, 0);
-        _ = Interlocked.Increment(ref _revision);
-    }
-
-    /// <summary>
     /// Replaces all constructed structures inside the specified chunk with the imported chunk delta state
     /// and stitches wall connectivity along the chunk boundary without firing mutation callbacks.
     /// </summary>

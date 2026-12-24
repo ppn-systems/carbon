@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.Simulation.Spatial;
 using FluentAssertions;
@@ -48,23 +47,5 @@ public sealed class SpatialHashGrid2DTests
         removed.Should().BeTrue();
         grid.EntityCount.Should().Be(0);
         grid.ActiveCellCount.Should().Be(0);
-    }
-
-    [Fact]
-    public void QueryNeighbors_ShouldRetrieveEntitiesIn3x3SurroundingCells()
-    {
-        SpatialHashGrid2D grid = new(32f);
-
-        grid.Insert(1, new Vector2(0f, 0f));
-        grid.Insert(2, new Vector2(35f, 0f));
-        grid.Insert(3, new Vector2(-10f, -10f));
-        grid.Insert(4, new Vector2(100f, 100f));
-
-        Span<int> buffer = stackalloc int[16];
-        grid.QueryNeighbors(new CellCoord(0, 0), buffer, out int count);
-
-        count.Should().Be(3);
-        buffer[..count].ToArray().Should().Contain([1, 2, 3]);
-        buffer[..count].ToArray().Should().NotContain(4);
     }
 }

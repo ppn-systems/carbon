@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using Carbon.Economy.Serialization;
@@ -45,9 +44,6 @@ public sealed class RiftTable
 
     /// <summary>Gets the rewards one character may take in a UTC day.</summary>
     public int DailyRewards => _document.DailyRewards;
-
-    /// <summary>Gets the monster bands, lowest first.</summary>
-    public IReadOnlyList<RiftBandEntry> Bands => _document.Bands;
 
     /// <summary>Gets the band of a tier.</summary>
     public RiftBandEntry GetBand(int tier) => _document.Bands[(Math.Clamp(tier, 1, RiftRules.MaxTier) - 1) / TiersPerBand];

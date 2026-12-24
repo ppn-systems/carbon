@@ -40,11 +40,8 @@ internal sealed class BiomeParticleField
     private float _windPhase;
     private bool _hasBiome;
 
-    /// <summary>Gets the biome the particles are currently drawn for.</summary>
-    public BiomeKind Current => _current;
-
     /// <summary>Gets how far the cross-fade from the previous biome to the current one has got (0..1).</summary>
-    public float Blend => _blend;
+    internal float Blend => _blend;
 
     /// <summary>Advances the cross-fade, the wind phase and the sampling clock by one frame.</summary>
     /// <param name="dt">Real frame time in seconds.</param>

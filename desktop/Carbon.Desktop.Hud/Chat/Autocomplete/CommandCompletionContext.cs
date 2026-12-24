@@ -16,6 +16,4 @@ internal readonly record struct CommandCompletionContext(
     IReadOnlyList<string> Monsters,
     IReadOnlyList<string> Worlds)
 {
-    /// <summary>Gets an empty completion context.</summary>
-    internal static CommandCompletionContext Empty => new([], [], [], [], [], []);
 }

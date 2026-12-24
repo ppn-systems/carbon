@@ -21,7 +21,7 @@ public sealed class ComponentPool<T> : IComponentPool where T : unmanaged
     /// <summary>
     /// Gets the number of entities currently holding this component.
     /// </summary>
-    public int Count => _count;
+    internal int Count => _count;
 
     /// <summary>
     /// Gets a read-only span of packed entity slot identifiers corresponding 1:1 with <see cref="AsSpan"/>.

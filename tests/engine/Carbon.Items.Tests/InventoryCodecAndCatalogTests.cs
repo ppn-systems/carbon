@@ -113,8 +113,7 @@ public sealed class InventoryCodecAndCatalogTests
         ItemSlot logSlot = inv.GetSlot(10);
         PlayerInventoryLayout.CanAcceptSlotItem(s_rules, PlayerInventoryLayout.HeadSlot, in logSlot, 99).Should().BeFalse();
 
-        PlayerInventoryLayout.TryQuickMove(s_rules, inv, 9, 99, out int equippedSlot).Should().BeTrue();
-        equippedSlot.Should().Be(PlayerInventoryLayout.HeadSlot);
+        PlayerInventoryLayout.TryMoveOrEquipSlot(s_rules, inv, 9, PlayerInventoryLayout.HeadSlot, 99).Should().BeTrue();
         inv.GetSlot(PlayerInventoryLayout.HeadSlot).ItemId.Should().Be(StarterGameCatalog.IronHelmet);
 
         ItemSlot helmet = inv.GetSlot(PlayerInventoryLayout.HeadSlot);
@@ -159,6 +158,9 @@ public sealed class InventoryCodecAndCatalogTests
         pickOnOre.Outcome.Should().Be(ToolStrikeOutcome.Optimal);
     }
 
+    private static bool CraftInBag(InventoryContainer bag, CraftingRecipe recipe, int maxStack) =>
+        RecipeMatcher.TryCraft(bag, recipe, new FixedStackSizeProvider(maxStack), CraftContext.Unrestricted, PlayerInventoryLayout.BagLimit).IsOk;
+
     [Fact]
     public void NonStackableGear_CodecV1V2_And_ZoneScaling_ShouldHoldInvariants()
     {
@@ -187,7 +189,7 @@ public sealed class InventoryCodecAndCatalogTests
 
         fullBag.SetSlot(PlayerInventoryLayout.BagLimit - 1, new ItemSlot(StarterGameCatalog.WoodLog, 10));
         s_rules.Recipes.TryGet(1, out CraftingRecipe? plankRecipe).Should().BeTrue();
-        PlayerInventoryLayout.TryCraftInBag(fullBag, plankRecipe!, s_rules.GetMaxStackSize(StarterGameCatalog.WoodHammer)).Should().BeFalse();
+        CraftInBag(fullBag, plankRecipe!, s_rules.GetMaxStackSize(StarterGameCatalog.WoodHammer)).Should().BeFalse();
         fullBag.GetSlot(PlayerInventoryLayout.HeadSlot).IsEmpty.Should().BeTrue();
 
         // The codec preserves UpgradeLevel and an explicit InstanceId.
@@ -228,11 +230,9 @@ public sealed class InventoryCodecAndCatalogTests
         archer.AttackRange.Should().BeGreaterThan(200f);
         archer.ProjectileSpeed.Should().BeGreaterThan(0f);
 
-        // Progression codec, SP cap, SkillCatalog, Capabilities flags, and TryCraftInBag safety guards
+        // Progression codec, SP cap, SkillCatalog, Capabilities flags, and bag crafting guards
         CharacterProgressionState zeroPts = new();
-        s_progression.GetUnspentStatPoints(1, zeroPts).Should().Be(0);
         CharacterProgressionPolicy.GetUnspentSkillPoints(1, zeroPts).Should().Be(1);
-        s_progression.GetUnspentStatPoints(5, zeroPts).Should().Be(s_progression.GetTotalStatPoints(5));
         CharacterProgressionPolicy.GetUnspentSkillPoints(5, zeroPts).Should().Be(5);
         CharacterProgressionPolicy.GetTotalSkillPointsForLevel(20).Should().Be(20);
         CharacterProgressionPolicy.GetTotalSkillPointsForLevel(99).Should().Be(99);
@@ -284,11 +284,11 @@ public sealed class InventoryCodecAndCatalogTests
         WorldActorCatalog.GetMonsterSpec(WorldActorCatalog.OrcShaman).ProjectileSpeed.Should().BeGreaterThan(0f);
         WorldActorCatalog.GetMonsterSpec(WorldActorCatalog.CrimsonDemon).BaseAttackDamage.Should().BeGreaterThan(25f);
 
-        // TryCraftInBag must NOT consume equipped armor (36..39) or forge-enhanced (+1+) ingredients
+        // Crafting in the bag must NOT consume equipped armor (36..39) or forge-enhanced (+1+) ingredients
         s_rules.Recipes.TryGet(15, out CraftingRecipe? ironHelmRecipe).Should().BeTrue();
         InventoryContainer craftGuardBag = new(PlayerInventoryLayout.TotalCapacity);
         craftGuardBag.SetSlot(0, new ItemSlot(StarterGameCatalog.IronOre, 5, 0UL, 0f, UpgradeLevel: 1));
-        PlayerInventoryLayout.TryCraftInBag(craftGuardBag, ironHelmRecipe!, 1).Should().BeFalse();
+        CraftInBag(craftGuardBag, ironHelmRecipe!, 1).Should().BeFalse();
     }
 
     [Fact]

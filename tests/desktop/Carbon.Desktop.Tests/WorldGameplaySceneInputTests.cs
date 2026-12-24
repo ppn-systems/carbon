@@ -5,7 +5,9 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
@@ -13,6 +15,7 @@ using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
@@ -153,6 +156,19 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
 
         this.Click(MouseButton.Left, new Vector2(slot1.X + (slot1.Width * 0.5f), slot1.Y + (slot1.Height * 0.5f)));
         _session.Received(1).TryMoveInventorySlot(0, 1);
+    }
+
+    [Fact]
+    public void Inventory_SortButton_AsksTheServerToSort()
+    {
+        this.Press(Key.E);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
+        RectangleF sort = InventoryModalLayout.GetSortButtonRect(in layout);
+
+        this.Click(MouseButton.Left, new Vector2(sort.X + (sort.Width * 0.5f), sort.Y + (sort.Height * 0.5f)));
+
+        _session.Received(1).TrySortInventory();
+        this.Hud.ShowPlayerModal.Should().BeTrue();
     }
 
     [Fact]
@@ -381,6 +397,23 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
 
         this.Hud.ShowForgeModal.Should().BeTrue("clicking a forge artisan in reach opens the forge");
         _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
+    }
+
+    [Theory]
+    [InlineData(false, InteractionKind.PickUp)]
+    [InlineData(true, InteractionKind.PickUpFull)]
+    public void LootInReach_ThePromptSaysWhetherTheBagCanTakeIt(bool bagFull, InteractionKind expected)
+    {
+        _session.Items.Returns(new SyncedItemCatalog());
+        _fake.Inventory.AsSpan().Fill(bagFull ? new ItemSlot(1, 1) : ItemSlot.Empty);
+        _session.RemoteEntities.Returns(new List<RemoteEntityView>
+        {
+            new(5UL, Contracts.Entities.EntityKind.LootDrop, "Loot", _player, Vector2.Zero, 8f, 1f, 1f, ArchetypeId: 2),
+        });
+
+        InteractionController interaction = new(_fake);
+
+        interaction.Refresh().Kind.Should().Be(expected);
     }
 
     [Fact]

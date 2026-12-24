@@ -18,7 +18,7 @@ public sealed class ChatHistoryBuffer
     private string _draft = string.Empty;
 
     /// <summary>Gets the number of recorded history entries.</summary>
-    public int Count => _entries.Count;
+    internal int Count => _entries.Count;
 
     /// <summary>Gets whether the player is currently browsing an older history entry rather than their live draft.</summary>
     public bool IsNavigating => _cursor >= 0;

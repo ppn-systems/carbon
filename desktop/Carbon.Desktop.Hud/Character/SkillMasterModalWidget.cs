@@ -37,9 +37,9 @@ internal sealed class SkillMasterModalWidget
     private readonly List<SkillDefinition> _allSkills = new(16);
     private readonly List<SkillDefinition> _skills = new(ClassSkillsLayout.MaxRenderedCards);
     private readonly CachedText _statusHeader = new();
-    private readonly CachedText[] _rankLines = CreateCachedTextArray(ClassSkillsLayout.MaxRenderedCards);
-    private readonly CachedText[] _details = CreateCachedTextArray(ClassSkillsLayout.MaxRenderedCards);
-    private readonly CachedText[] _costLines = CreateCachedTextArray(ClassSkillsLayout.MaxRenderedCards);
+    private readonly CachedText[] _rankLines = CachedText.CreateArray(ClassSkillsLayout.MaxRenderedCards);
+    private readonly CachedText[] _details = CachedText.CreateArray(ClassSkillsLayout.MaxRenderedCards);
+    private readonly CachedText[] _costLines = CachedText.CreateArray(ClassSkillsLayout.MaxRenderedCards);
     private readonly CachedText _bannerText = new();
     private readonly CachedText _skipBtnText = new();
     private readonly DerivedTextCache _skillNames = new("skill.", ".name");
@@ -444,16 +444,5 @@ internal sealed class SkillMasterModalWidget
         RectangleF cancel = GetCancelButtonRect(in layout);
         float w = MathF.Round(144f * s);
         return new RectangleF(cancel.X - w - MathF.Round(8f * s), cancel.Y, w, cancel.Height);
-    }
-
-    private static CachedText[] CreateCachedTextArray(int count)
-    {
-        CachedText[] arr = new CachedText[count];
-        for (int i = 0; i < count; i++)
-        {
-            arr[i] = new CachedText();
-        }
-
-        return arr;
     }
 }

@@ -32,12 +32,12 @@ public sealed class FixedTickClock
     /// <summary>
     /// Gets the total number of simulation ticks executed since start.
     /// </summary>
-    public ulong TickCount => _tickCount;
+    internal ulong TickCount => _tickCount;
 
     /// <summary>
     /// Gets the total accumulated simulation time in seconds.
     /// </summary>
-    public double TotalTime => _totalTime;
+    internal double TotalTime => _totalTime;
 
     /// <summary>
     /// Gets the normalized interpolation alpha fraction [0.0 - 1.0] between previous and next tick state.
@@ -108,15 +108,5 @@ public sealed class FixedTickClock
         }
 
         return executedTicks;
-    }
-
-    /// <summary>
-    /// Resets clock accumulators and counters to initial state.
-    /// </summary>
-    public void Reset()
-    {
-        _accumulator = 0.0;
-        _totalTime = 0.0;
-        _tickCount = 0;
     }
 }

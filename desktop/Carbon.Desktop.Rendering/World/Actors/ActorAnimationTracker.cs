@@ -63,7 +63,7 @@ internal sealed class ActorAnimationTracker
     private float _nextPruneTime;
 
     /// <summary>Gets the number of tracked actors.</summary>
-    public int Count => _states.Count;
+    internal int Count => _states.Count;
 
     /// <summary>
     /// Records the clip <paramref name="actorKey"/> shows this frame and returns the layers to draw it with.

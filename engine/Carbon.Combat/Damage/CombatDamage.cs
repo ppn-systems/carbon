@@ -60,7 +60,7 @@ public static class CombatDamage
     /// <param name="rawDamage">Pre-mitigation damage.</param>
     /// <param name="isCritical">Whether the hit is flagged critical.</param>
     /// <returns><see langword="true"/> if damage was applied; <see langword="false"/> if the target has no health or is invulnerable.</returns>
-    public static bool Apply(WorldSimulation world, Entity attacker, Entity target, float rawDamage, bool isCritical = false)
+    internal static bool Apply(WorldSimulation world, Entity attacker, Entity target, float rawDamage, bool isCritical = false)
     {
         ArgumentNullException.ThrowIfNull(world);
         if (!TryResolve(world, target, rawDamage, default(ArmorDamageMitigation), out float effectiveDamage))

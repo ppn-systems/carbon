@@ -57,7 +57,7 @@ internal sealed class MenuToggle
     }
 
     /// <summary>Flips to the other side; returns whether it changed.</summary>
-    public bool Flip()
+    internal bool Flip()
     {
         if (!this.IsEnabled)
         {

@@ -347,6 +347,12 @@ internal sealed class WorldModalInputRouter(
                     hud.PushNotification(Abstractions.Localization.GameText.Get("notice.skills_need_class"), NoticeTone.Warning);
                 }
             }
+            else if (input.LeftClickPressed &&
+                     hud.InventoryTab.TryHitTestInventorySortButton(mouseScreen, windowWidth, windowHeight))
+            {
+                inventoryInput.ResetDragState();
+                _ = session.TrySortInventory();
+            }
             else
             {
                 inventoryInput.HandleTabInput(in input, windowWidth, windowHeight);

@@ -7,7 +7,6 @@ using Carbon.Desktop.Rendering.Camera;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Hud.Settings;
 
 namespace Carbon.Desktop.Tests;
 
@@ -158,7 +157,7 @@ public sealed class PixelArtModeTests
         int?[] seen = new int?[4];
         for (int i = 0; i < seen.Length; i++)
         {
-            choice = SettingsModalWidget.NextPixelScaleChoice(choice);
+            choice = UiSettings.NextPixelScaleChoice(choice);
             seen[i] = choice;
         }
 

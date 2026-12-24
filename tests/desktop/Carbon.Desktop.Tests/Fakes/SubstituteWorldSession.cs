@@ -26,7 +26,6 @@ internal sealed class SubstituteWorldSession : IWorldSession
     /// <summary>Gets the equipped skill slots <c>CopyEquippedSkillSlots</c> serves.</summary>
     public ushort[] EquippedSkills { get; } = new ushort[CharacterProgressionState.MaxEquippedSkillSlots];
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.Identity.IAuthenticationGateway.IsAuthenticated => this.Inner.IsAuthenticated;
 
     global::System.Threading.Tasks.Task<global::Carbon.Desktop.Abstractions.Identity.ProfileStatusOutcome> global::Carbon.Desktop.Abstractions.Identity.IAuthenticationGateway.CheckProfileStatusAsync(global::System.String host, global::System.UInt16 tcpPort, global::System.String profileName, global::System.Threading.CancellationToken ct) => this.Inner.CheckProfileStatusAsync(host, tcpPort, profileName, ct);
 
@@ -46,9 +45,7 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.Session.IConnectionStatus.IsConnected => this.Inner.IsConnected;
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.Session.IConnectionStatus.IsUdpActive => this.Inner.IsUdpActive;
 
-    global::System.String global::Carbon.Desktop.Abstractions.Session.IConnectionStatus.ConnectionLabel => this.Inner.ConnectionLabel;
 
     global::Carbon.Desktop.Abstractions.Session.SessionLinkState global::Carbon.Desktop.Abstractions.Session.IConnectionStatus.LinkState => this.Inner.LinkState;
 
@@ -165,7 +162,6 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.ForgeFeedbackTimer => this.Inner.ForgeFeedbackTimer;
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.LastForgeSucceeded => this.Inner.LastForgeSucceeded;
 
     global::Carbon.Contracts.Common.EnhancementOutcome global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.LastForgeOutcome => this.Inner.LastForgeOutcome;
 
@@ -285,6 +281,7 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryUpdateBuildPermission(global::System.String targetCharacterName, global::System.Boolean allow) => this.Inner.TryUpdateBuildPermission(targetCharacterName, allow);
 
+
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryCastSkill(global::System.UInt16 skillId, global::System.Numerics.Vector2 aimWorldPosition) => this.Inner.TryCastSkill(skillId, aimWorldPosition);
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryMoveInventorySlot(global::System.UInt16 fromSlot, global::System.UInt16 toSlot) => this.Inner.TryMoveInventorySlot(fromSlot, toSlot);
@@ -298,6 +295,7 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySplitInventorySlot(global::System.UInt16 fromSlot, global::System.Int32 quantity) => this.Inner.TrySplitInventorySlot(fromSlot, quantity);
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySortInventory() => this.Inner.TrySortInventory();
+
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryDestroyInventoryItem(global::System.UInt16 slotIndex, global::System.Int32 quantity) => this.Inner.TryDestroyInventoryItem(slotIndex, quantity);
 
@@ -339,7 +337,6 @@ internal sealed class SubstituteWorldSession : IWorldSession
         remove => this.Inner.ServerModAssetsChanged -= value;
     }
 
-    global::System.Threading.Tasks.Task<global::Carbon.Configuration.Modding.Assets.SyncedServerModAssets> global::Carbon.Desktop.Abstractions.Configuration.IServerModAssetSource.WaitForServerModAssetsAsync(global::System.Threading.CancellationToken ct) => this.Inner.WaitForServerModAssetsAsync(ct);
 
     global::System.Threading.Tasks.ValueTask global::System.IAsyncDisposable.DisposeAsync() => this.Inner.DisposeAsync();
 }

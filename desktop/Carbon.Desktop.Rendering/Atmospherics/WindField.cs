@@ -42,7 +42,7 @@ internal static class WindField
     /// <param name="rain">Rain intensity, 0..1.</param>
     /// <param name="scale">The plant's drawn scale (young trees sway less).</param>
     /// <returns>The horizontal lean in world pixels.</returns>
-    public static float Sway(float time, Vector2 position, float rain, float scale) =>
+    internal static float Sway(float time, Vector2 position, float rain, float scale) =>
         SwayWithStrength(time, position, Strength(time, rain), scale);
 
     /// <summary>Gets horizontal lean using a frame-precomputed <see cref="Strength"/> scalar.</summary>

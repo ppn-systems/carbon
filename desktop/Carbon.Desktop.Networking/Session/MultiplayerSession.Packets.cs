@@ -4,6 +4,7 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Config.S2C;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Items.S2C;
@@ -13,8 +14,6 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Networking.Replication;
-using Carbon.Progression.Characters;
-using Carbon.Progression.Skills;
 using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
@@ -44,6 +43,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<WalletSync>(_stats.OnWalletSync));
         tcpSubs.Add(tcp.On<TraderStock>(_trading.OnStock));
         tcpSubs.Add(tcp.On<FurnaceStatus>(_furnace.OnStatus));
+        tcpSubs.Add(tcp.On<MutationResult>(_refusals.OnResult));
         tcpSubs.Add(tcp.On<ChestStatus>(_chest.OnStatus));
         tcpSubs.Add(tcp.On<BountyStatusSync>(_bounties.OnStatus));
         tcpSubs.Add(tcp.On<CodexStatusSync>(_codex.OnStatus));
@@ -137,16 +137,6 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             _remotes.ResetLocked();
             _feedback.Notices.Add(HudNotice.Error(GameText.Get("net.connection_lost")));
         }
-    }
-
-    /// <inheritdoc />
-    public int GetSkillUpgradeCost(byte currentRank, bool isPassive = false) => CharacterProgressionPolicy.GetUpgradeCost(currentRank, isPassive);
-
-    /// <inheritdoc/>
-    public bool CanUpgradeSkill(SkillDefinition skill, byte currentRank, out int cost)
-    {
-        cost = 0;
-        return false;
     }
 
     internal void OnWorldZoneTransfer(WorldZoneTransfer transfer) => _entry.OnWorldZoneTransfer(transfer);

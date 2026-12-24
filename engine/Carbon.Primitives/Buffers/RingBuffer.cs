@@ -20,7 +20,7 @@ public sealed class RingBuffer<T>
     /// <summary>
     /// Gets the power-of-two capacity of this buffer.
     /// </summary>
-    public int Capacity => _items.Length;
+    internal int Capacity => _items.Length;
 
     /// <summary>
     /// Gets the number of elements currently stored.
@@ -35,7 +35,7 @@ public sealed class RingBuffer<T>
     /// <summary>
     /// Gets a value indicating whether the buffer is at capacity.
     /// </summary>
-    public bool IsFull => _count == _items.Length;
+    internal bool IsFull => _count == _items.Length;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RingBuffer{T}"/> class.
