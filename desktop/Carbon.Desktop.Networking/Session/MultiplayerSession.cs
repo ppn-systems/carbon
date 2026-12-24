@@ -253,7 +253,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _achievements = new AchievementSession(() => this.IsReady ? _connection.Tcp : null);
         _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null, _achievements.GetTitle);
         _commands = new GameplayCommandSender(this);
-        _inventory = new InventorySession(_world, _avatar, _local, _gameData.Items, _connection, _commands, _feedback);
+        _inventory = new InventorySession(_world, _avatar, _local, _gameData.Items, _connection, _commands, _feedback, _gameData.Foods);
         _locomotion = new LocomotionSession(
             _world, _avatar, _local, _gameData.Items, _inventory, _statusEffects, _feedback,
             () => this.LocalDeath is not null,
@@ -702,6 +702,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         lock (_world.Gate)
         {
             _inventory.AgePerishableSlotsLocked(fdt);
+            _inventory.AnnounceGainsLocked(fdt);
             _local.TickCooldowns(fdt);
             _remotes.AdvanceLocked(fdt);
             _remotes.DropLostTargetLocked();

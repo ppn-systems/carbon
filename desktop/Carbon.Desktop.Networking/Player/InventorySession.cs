@@ -40,6 +40,9 @@ internal sealed class InventorySession
     private readonly SessionTransport _connection;
     private readonly GameplayCommandSender _commands;
     private readonly SessionFeedback _feedback;
+    private readonly SyncedFoodCatalog _foods;
+    private readonly InventoryGainTracker _gains = new();
+    private bool _loaded;
     private volatile ItemSlot[] _published = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
     private ushort _itemSeqId;
 
@@ -51,7 +54,8 @@ internal sealed class InventorySession
         SyncedItemCatalog items,
         SessionTransport connection,
         GameplayCommandSender commands,
-        SessionFeedback feedback)
+        SessionFeedback feedback,
+        SyncedFoodCatalog foods)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
@@ -60,6 +64,7 @@ internal sealed class InventorySession
         _connection = connection ?? throw new ArgumentNullException(nameof(connection));
         _commands = commands ?? throw new ArgumentNullException(nameof(commands));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
+        _foods = foods ?? throw new ArgumentNullException(nameof(foods));
     }
 
     /// <summary>Gets the slots, written under the world lock.</summary>
@@ -69,7 +74,15 @@ internal sealed class InventorySession
     public byte SelectedSlot { get; set; }
 
     /// <summary>Gets or sets whether the server's snapshot has been read, so a later change is news.</summary>
-    public bool Loaded { get; set; }
+    public bool Loaded
+    {
+        get => _loaded;
+        set
+        {
+            _loaded = value;
+            _gains.Rebase(this.Container); // what is in the bag at either edge of a sync is not news
+        }
+    }
 
     private bool CanSend => _avatar.IsReady && _connection.Tcp is { IsConnected: true };
 
@@ -411,9 +424,21 @@ internal sealed class InventorySession
     {
         lock (_world.Gate)
         {
-            Vector2 localPos = _avatar.PositionLocked;
-            InventorySlotApplier.Apply(pkt, this.Container, this.Loaded, _items, localPos, _feedback.Combat, _feedback.Notices);
+            if (InventorySlotApplier.Apply(pkt, this.Container) && this.Loaded)
+            {
+                _gains.Touch();
+            }
+
             this.PublishLocked();
+        }
+    }
+
+    /// <summary>Announces what was gained once the pushes have settled.</summary>
+    public void AnnounceGainsLocked(float dt)
+    {
+        if (_gains.Pending)
+        {
+            _gains.Step(dt, this.Container, _items, _foods, _avatar.PositionLocked, _feedback.Combat, _feedback.Notices);
         }
     }
 
