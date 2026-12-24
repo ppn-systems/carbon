@@ -145,12 +145,6 @@ public static class UiPalette
     /// <summary>Unread-count pill behind chat tab badges.</summary>
     public static readonly ColorRgba BadgeFill = new(150, 40, 46, 240);
 
-    /// <summary>Warm fill of a primary crafting action (forge button, Enhance tab, a locked trade).</summary>
-    public static readonly ColorRgba AccentFill = new(62, 54, 38, 240);
-
-    /// <summary>Hovered or engaged <see cref="AccentFill"/>.</summary>
-    public static readonly ColorRgba AccentHoverFill = new(92, 80, 52, 245);
-
     /// <summary>Text of a notice that something good happened (pickups, successful crafts).</summary>
     public static readonly ColorRgba SuccessText = new(168, 226, 186, 255);
 

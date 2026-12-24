@@ -78,19 +78,6 @@ public sealed partial class AuthoritativeWorld : IWaystoneWorldEndpoint
     }
 
     /// <summary>
-    /// Verifies that the player bound to <paramref name="connectionId"/> is within reach of an intact
-    /// <paramref name="expectedKind"/> at or adjacent to (<paramref name="tileX"/>, <paramref name="tileY"/>).
-    /// </summary>
-    public bool IsNearStructureTile(ulong connectionId, int tileX, int tileY, StructureKind expectedKind, float maxRadiusTiles = 4.5f)
-    {
-        lock (_gate)
-        {
-            return _players.TryGetByConnection(connectionId, out PlayerState? state) &&
-                   this.IsNearStructureTileLocked(state, tileX, tileY, expectedKind, maxRadiusTiles);
-        }
-    }
-
-    /// <summary>
     /// Validates under a single world lock that <paramref name="connectionId"/> is within reach of an intact
     /// <paramref name="expectedKind"/> at or adjacent to (<paramref name="tileX"/>, <paramref name="tileY"/>) and
     /// outputs the player's structure <paramref name="ownerId"/>.

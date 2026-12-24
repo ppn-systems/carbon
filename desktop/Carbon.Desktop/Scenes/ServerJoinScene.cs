@@ -135,12 +135,6 @@ internal sealed class ServerJoinScene : MenuScene
 
     internal RectangleF BackButtonBounds => _backButton.Bounds;
 
-    internal RectangleF ChangeNameButtonBounds => _changeNameButton.Bounds;
-
-    internal RectangleF ContinueRememberedBounds => _continueButton.Bounds;
-
-    internal RectangleF ForgetRememberedBounds => _forgetButton.Bounds;
-
     internal Task PendingTask =>
         (Task?)_pendingStatus ?? _pendingAuth ?? _pendingRemember ?? _pendingEnterWorld ?? Task.CompletedTask;
 

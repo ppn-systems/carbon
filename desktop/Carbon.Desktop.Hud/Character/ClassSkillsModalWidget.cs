@@ -277,6 +277,7 @@ internal sealed class ClassSkillsModalWidget
         int viewportWidth,
         int viewportHeight)
     {
+        _tooltip.Fonts = fonts; // the tooltip panel is drawn in the geometry pass after this one
         BitmapFont uiFont = fonts.Ui;
         BitmapFont numericFont = fonts.Numeric;
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
@@ -459,9 +460,10 @@ internal sealed class ClassSkillsModalWidget
         int viewportHeight,
         Vector2? mouseScreenPos)
     {
+        _ = font; // the tooltip measures with the fonts of the text pass, which has every role it needs
         this.PopulateTabSkills(world);
         world.CopyEquippedSkillSlots(_equippedSlots);
-        _tooltip.DrawGeometry(batch, font, world, _allSkills, _skills, _equippedSlots, _showPassives, viewportWidth, viewportHeight, mouseScreenPos);
+        _tooltip.DrawGeometry(batch, world, _allSkills, _skills, _equippedSlots, _showPassives, viewportWidth, viewportHeight, mouseScreenPos);
     }
 
     public void DrawTopOverlayText(

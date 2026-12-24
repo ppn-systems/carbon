@@ -66,14 +66,6 @@ public sealed class BountyService
         this.GetOrCreateDailyContractsArray(dayNumber);
 
     /// <summary>
-    /// Deterministically generates (or returns cached) the 4 daily bounty contracts for <paramref name="dayNumber"/>.
-    /// </summary>
-    /// <param name="dayNumber">Current world day number.</param>
-    /// <returns>The 4 daily contract templates in slot order (<c>0..3</c>).</returns>
-    public IReadOnlyList<BountyContractTemplate> GetDailyContracts(int dayNumber) =>
-        this.GetOrCreateDailyContractsArray(dayNumber);
-
-    /// <summary>
     /// Deterministically fills the 8 tiered bounty contracts for (<paramref name="characterId"/>, <paramref name="dayNumber"/>, turn 1)
     /// into <paramref name="destination"/> with zero heap allocations.
     /// </summary>
@@ -436,91 +428,6 @@ public sealed class BountyService
 
         updatedRecord = new BountyProgressRecord(characterId, dayNumber, slotIndex, BountySlotState.Accepted, 0);
         slots[slotIndex] = updatedRecord;
-        return OpStatus.Ok;
-    }
-
-    /// <summary>Synchronously abandons a contract slot in a 4-slot in-memory buffer.</summary>
-    public static OpStatus TryAbandonInMemory(
-        Guid characterId,
-        int dayNumber,
-        byte slotIndex,
-        BountyProgressRecord?[] slots,
-        out BountyProgressRecord? updatedRecord)
-    {
-        ArgumentNullException.ThrowIfNull(slots);
-        if (slotIndex >= DailySlotCount || slotIndex >= slots.Length)
-        {
-            updatedRecord = null;
-            return OpStatus.Invalid;
-        }
-
-        BountyProgressRecord? existing = slots[slotIndex];
-        if (existing is null || existing.State is not (BountySlotState.Accepted or BountySlotState.Completed))
-        {
-            updatedRecord = null;
-            return OpStatus.Conflict;
-        }
-
-        updatedRecord = new BountyProgressRecord(characterId, dayNumber, slotIndex, BountySlotState.Available, 0);
-        slots[slotIndex] = updatedRecord;
-        return OpStatus.Ok;
-    }
-
-    /// <summary>Synchronously claims a completed contract slot in a 4-slot in-memory buffer.</summary>
-    public OpStatus TryClaimInMemory(
-        Guid characterId,
-        int dayNumber,
-        byte slotIndex,
-        BountyProgressRecord?[] slots,
-        Func<ushort, ushort, bool>? tryConsumeItems,
-        out BountyProgressRecord? updatedRecord,
-        out BountyContractTemplate? claimedTemplate)
-    {
-        ArgumentNullException.ThrowIfNull(slots);
-        if (slotIndex >= DailySlotCount || slotIndex >= slots.Length)
-        {
-            updatedRecord = null;
-            claimedTemplate = null;
-            return OpStatus.Invalid;
-        }
-
-        Span<BountyContractTemplate> templates = stackalloc BountyContractTemplate[DailySlotCount];
-        this.FillCharacterContracts(characterId, dayNumber, templates);
-        BountyContractTemplate template = templates[slotIndex];
-        BountyProgressRecord? existing = slots[slotIndex];
-        if (existing is null || existing.State == BountySlotState.Claimed)
-        {
-            updatedRecord = null;
-            claimedTemplate = null;
-            return OpStatus.Conflict;
-        }
-
-        if (template.ObjectiveKind == BountyObjectiveKind.DeliverMaterial)
-        {
-            if (existing.State is not (BountySlotState.Accepted or BountySlotState.Completed))
-            {
-                updatedRecord = null;
-                claimedTemplate = null;
-                return OpStatus.Conflict;
-            }
-
-            if (tryConsumeItems is not null && !tryConsumeItems(template.TargetId, template.RequiredCount))
-            {
-                updatedRecord = null;
-                claimedTemplate = null;
-                return OpStatus.Conflict;
-            }
-        }
-        else if (existing.State != BountySlotState.Completed)
-        {
-            updatedRecord = null;
-            claimedTemplate = null;
-            return OpStatus.Conflict;
-        }
-
-        updatedRecord = new BountyProgressRecord(characterId, dayNumber, slotIndex, BountySlotState.Available, 0);
-        slots[slotIndex] = updatedRecord;
-        claimedTemplate = template;
         return OpStatus.Ok;
     }
 

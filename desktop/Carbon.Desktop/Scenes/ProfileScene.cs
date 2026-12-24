@@ -106,9 +106,6 @@ internal sealed class ProfileScene : MenuScene
     /// <summary>Gets the Cancel button bounds (tests).</summary>
     internal RectangleF CancelButtonBounds => _cancelButton.Bounds;
 
-    /// <summary>Gets the Randomize button bounds (tests).</summary>
-    internal RectangleF RandomizeButtonBounds => _randomizeButton.Bounds;
-
     /// <summary>Gets the Turn Right button bounds (tests).</summary>
     internal RectangleF TurnRightButtonBounds => _stage.TurnRightBounds;
 

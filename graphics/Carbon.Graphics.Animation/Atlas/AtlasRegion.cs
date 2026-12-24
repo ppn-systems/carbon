@@ -87,27 +87,6 @@ public readonly struct AtlasRegion : IEquatable<AtlasRegion>
         this.TrimOffset = trimOffset ?? Vector2.Zero;
     }
 
-    /// <summary>
-    /// Creates a copy of this region with an updated pivot origin.
-    /// </summary>
-    /// <param name="origin">The new pivot origin in pixels.</param>
-    /// <returns>A new <see cref="AtlasRegion"/> instance with the specified origin.</returns>
-    public AtlasRegion WithOrigin(Vector2 origin) =>
-        new(this.Texture, this.Bounds, this.Name, origin, this.OriginalSize, this.TrimOffset);
-
-    /// <summary>
-    /// Creates a copy of this region with the pivot origin set to the bottom-center (ideal for 2.5D feet Y-sorting).
-    /// </summary>
-    /// <returns>A new <see cref="AtlasRegion"/> instance with origin at bottom-center.</returns>
-    public AtlasRegion WithBottomCenterOrigin() =>
-        new(
-            this.Texture,
-            this.Bounds,
-            this.Name,
-            new Vector2(this.Bounds.Width * 0.5f, this.Bounds.Height),
-            this.OriginalSize,
-            this.TrimOffset);
-
     /// <inheritdoc/>
     public bool Equals(AtlasRegion other) =>
         ReferenceEquals(this.Texture, other.Texture)

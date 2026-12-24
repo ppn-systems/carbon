@@ -85,15 +85,6 @@ public sealed class TileObstacleGrid : IWorldPhysics2D
     public bool IsInBounds(int x, int y) => x >= 0 && x < _width && y >= 0 && y < _height;
 
     /// <summary>
-    /// Converts a world coordinate position into discrete tile grid coordinates.
-    /// </summary>
-    public void WorldToTile(Vector2 worldPos, out int tileX, out int tileY)
-    {
-        tileX = (int)MathF.Floor(worldPos.X * _invTileSize);
-        tileY = (int)MathF.Floor(worldPos.Y * _invTileSize);
-    }
-
-    /// <summary>
     /// Computes the world-space <see cref="Aabb2D"/> bounding box of a tile.
     /// </summary>
     public Aabb2D TileToAabb(int tileX, int tileY)

@@ -130,9 +130,6 @@ internal sealed class SingleplayerWorldScene : MenuScene
     /// <summary>Gets whether the scene is currently showing Edit/Rename mode (tests).</summary>
     internal bool IsEditMode => _mode == WorldScreenMode.Edit;
 
-    /// <summary>Gets whether the Game Mode picker can currently be changed (locked in Edit mode unless Allow Cheats is checked).</summary>
-    internal bool IsGameModePickerEnabled => _gameModePicker.IsEnabled;
-
     /// <summary>Gets or sets the chosen world <see cref="GameMode"/> (ignored in Edit mode when Allow Cheats is unchecked).</summary>
     internal GameMode SelectedGameMode
     {
@@ -164,22 +161,13 @@ internal sealed class SingleplayerWorldScene : MenuScene
     /// <summary>Gets the seed field in Create mode (tests).</summary>
     internal MenuTextField SeedField => _seedField;
 
-    /// <summary>Gets the currently selected world index in <see cref="Worlds"/>, or -1 (tests).</summary>
-    internal int SelectedIndex => _selectedIndex;
-
     internal RectangleF PlayButtonBounds => _playButton.Bounds;
-
-    internal RectangleF CreateButtonBounds => _createButton.Bounds;
 
     internal RectangleF EditButtonBounds => _editButton.Bounds;
 
     internal RectangleF DeleteButtonBounds => _deleteButton.Bounds;
 
-    internal RectangleF RecreateButtonBounds => _recreateButton.Bounds;
-
     internal RectangleF ConfirmDeleteButtonBounds => _confirmDeleteButton.Bounds;
-
-    internal RectangleF CreateAndPlayButtonBounds => _formConfirmButton.Bounds;
 
     /// <inheritdoc/>
     protected override bool UseFullWidthBandLayout => true;

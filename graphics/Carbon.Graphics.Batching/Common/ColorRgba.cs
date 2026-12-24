@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Numerics;
 
 namespace Carbon.Graphics.Batching.Common;
 
@@ -50,26 +49,6 @@ public readonly record struct ColorRgba(byte R, byte G, byte B, byte A = 255)
     public static readonly ColorRgba Blue = new(0, 0, 255, 255);
 
     /// <summary>
-    /// Pure yellow color (255, 255, 0, 255).
-    /// </summary>
-    public static readonly ColorRgba Yellow = new(255, 255, 0, 255);
-
-    /// <summary>
-    /// Cyan color (0, 255, 255, 255).
-    /// </summary>
-    public static readonly ColorRgba Cyan = new(0, 255, 255, 255);
-
-    /// <summary>
-    /// Magenta color (255, 0, 255, 255).
-    /// </summary>
-    public static readonly ColorRgba Magenta = new(255, 0, 255, 255);
-
-    /// <summary>
-    /// Medium gray color (128, 128, 128, 255).
-    /// </summary>
-    public static readonly ColorRgba Gray = new(128, 128, 128, 255);
-
-    /// <summary>
     /// Multiplies two colors component-wise (modulate blending).
     /// </summary>
     public static ColorRgba operator *(ColorRgba a, ColorRgba b) => new(
@@ -77,12 +56,6 @@ public readonly record struct ColorRgba(byte R, byte G, byte B, byte A = 255)
         (byte)(a.G * b.G / 255),
         (byte)(a.B * b.B / 255),
         (byte)(a.A * b.A / 255));
-
-    /// <summary>
-    /// Converts this color to a normalized floating-point <see cref="Vector4"/>.
-    /// </summary>
-    /// <returns>A vector containing (R, G, B, A) in [0.0, 1.0] range.</returns>
-    public Vector4 ToVector4() => new(this.R / 255f, this.G / 255f, this.B / 255f, this.A / 255f);
 
     /// <summary>
     /// Returns a copy of this color with the alpha component replaced by <paramref name="alpha"/>.

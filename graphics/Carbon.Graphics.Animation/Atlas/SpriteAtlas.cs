@@ -28,11 +28,6 @@ public sealed class SpriteAtlas : IEnumerable<AtlasRegion>, IDisposable
     public int Count => _regions.Count;
 
     /// <summary>
-    /// Gets the read-only collection of all region names in this atlas.
-    /// </summary>
-    public IReadOnlyCollection<string> RegionNames => _regions.Keys;
-
-    /// <summary>
     /// Gets the <see cref="AtlasRegion"/> associated with the specified name.
     /// </summary>
     /// <param name="name">The unique region name.</param>
@@ -72,18 +67,6 @@ public sealed class SpriteAtlas : IEnumerable<AtlasRegion>, IDisposable
         AtlasRegion region = new(this.Texture, bounds, name, origin);
         this.AddRegion(region);
         return region;
-    }
-
-    /// <summary>
-    /// Attempts to retrieve a region by name.
-    /// </summary>
-    /// <param name="name">The region name to search for.</param>
-    /// <param name="region">The retrieved region if found; otherwise, <see cref="AtlasRegion.Empty"/>.</param>
-    /// <returns><see langword="true"/> if found; otherwise, <see langword="false"/>.</returns>
-    public bool TryGetRegion(string name, out AtlasRegion region)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        return _regions.TryGetValue(name, out region);
     }
 
     /// <summary>
@@ -159,63 +142,6 @@ public sealed class SpriteAtlas : IEnumerable<AtlasRegion>, IDisposable
                 string name = $"{prefix}_{index}";
 
                 atlas.AddRegion(new AtlasRegion(texture, bounds, name, origin));
-                index++;
-            }
-        }
-
-        return atlas;
-    }
-
-    /// <summary>
-    /// Slices a texture into a uniform grid using a custom naming function per cell.
-    /// </summary>
-    /// <param name="texture">The texture to slice.</param>
-    /// <param name="cellWidth">Width of each cell in pixels.</param>
-    /// <param name="cellHeight">Height of each cell in pixels.</param>
-    /// <param name="nameSelector">Delegate mapping (column, row, linearIndex) to a region name. Return null to skip cell.</param>
-    /// <param name="margin">Margin around texture edges in pixels.</param>
-    /// <param name="spacing">Spacing between cells in pixels.</param>
-    /// <param name="origin">Optional pivot origin for all generated cells.</param>
-    /// <returns>A new populated <see cref="SpriteAtlas"/> instance.</returns>
-    public static SpriteAtlas CreateCustomGrid(
-        ITexture texture,
-        int cellWidth,
-        int cellHeight,
-        Func<int, int, int, string?> nameSelector,
-        int margin = 0,
-        int spacing = 0,
-        Vector2? origin = null)
-    {
-        ArgumentNullException.ThrowIfNull(texture, nameof(texture));
-        ArgumentNullException.ThrowIfNull(nameSelector, nameof(nameSelector));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(cellWidth, nameof(cellWidth));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(cellHeight, nameof(cellHeight));
-        ArgumentOutOfRangeException.ThrowIfNegative(margin, nameof(margin));
-        ArgumentOutOfRangeException.ThrowIfNegative(spacing, nameof(spacing));
-
-        SpriteAtlas atlas = new(texture);
-        int availableWidth = (int)(texture.Width - (margin * 2));
-        int availableHeight = (int)(texture.Height - (margin * 2));
-
-        int columns = (availableWidth + spacing) / (cellWidth + spacing);
-        int rows = (availableHeight + spacing) / (cellHeight + spacing);
-
-        int index = 0;
-        for (int row = 0; row < rows; row++)
-        {
-            float y = margin + (row * (cellHeight + spacing));
-
-            for (int col = 0; col < columns; col++)
-            {
-                float x = margin + (col * (cellWidth + spacing));
-                string? name = nameSelector(col, row, index);
-
-                if (!string.IsNullOrEmpty(name))
-                {
-                    RectangleF bounds = new(x, y, cellWidth, cellHeight);
-                    atlas.AddRegion(new AtlasRegion(texture, bounds, name, origin));
-                }
-
                 index++;
             }
         }
