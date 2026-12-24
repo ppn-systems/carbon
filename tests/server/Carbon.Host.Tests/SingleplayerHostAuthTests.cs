@@ -95,7 +95,7 @@ public sealed class SingleplayerHostAuthTests
             Substitute.For<IPasswordHasher>(),
             singleplayer: new SingleplayerAuthOptions(true, EphemeralSecret));
 
-        AuthOutcome reg = await auth.RegisterAsync("adventurer", "SecretPass123", WireProtocol.Version).ConfigureAwait(true);
+        AuthOutcome reg = await auth.RegisterAsync("adventurer", "SecretPass123", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
         AuthOutcome token = await auth.LoginWithRememberTokenAsync(new Bytes32(new byte[32]), WireProtocol.Version).ConfigureAwait(true);
 
         reg.Status.Should().Be(AuthStatus.InvalidCredentials);

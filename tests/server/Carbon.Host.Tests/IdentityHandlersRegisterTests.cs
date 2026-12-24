@@ -1,0 +1,72 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Configuration;
+using Carbon.Abstractions.Identity;
+using Carbon.Abstractions.World;
+using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.C2S;
+using Carbon.Handlers.Identity;
+using Nalix.Abstractions.Networking;
+using Nalix.Abstractions.Networking.Packets;
+using NSubstitute;
+using Xunit;
+using Carbon.Abstractions.Session;
+using Carbon.Contracts.Common;
+using Nalix.Codec.DataFrames;
+using Nalix.Framework.Memory.Objects;
+
+namespace Carbon.Host.Tests;
+
+/// <summary>Registration is limited per client address, so the handler has to pass the address on.</summary>
+[Collection(PacketRegistryTestGroup.Name)]
+public sealed class IdentityHandlersRegisterTests
+{
+    [Fact]
+    public async Task HandleRegister_PassesTheClientAddressToAuthService()
+    {
+        using ObjectPoolManager pool = new();
+        PacketRegistry.Configure(pool);
+        try
+        {
+            IAuthService authService = Substitute.For<IAuthService>();
+            authService.RegisterAsync(default!, default!, default, default, default)
+                .ReturnsForAnyArgs(Task.FromResult(new AuthOutcome(AuthStatus.Locked, Guid.Empty)));
+            IdentityHandlers handlers = new(
+                authService,
+                Substitute.For<IWorldSessionGateway>(),
+                Substitute.For<ISessionTransportRegistry>(),
+                Substitute.For<IGameConfigStore>(),
+                groupRegistryResolver: static () => null);
+
+            INetworkEndpoint endpoint = Substitute.For<INetworkEndpoint>();
+            endpoint.Address.Returns("203.0.113.5");
+            IConnection connection = Substitute.For<IConnection>();
+            connection.NetworkEndpoint.Returns(endpoint);
+
+            IPacketContext<AuthRegister> ctx = Substitute.For<IPacketContext<AuthRegister>>();
+            using AuthRegister registerPacket = new()
+            {
+                Username = "newcomer",
+                Password = "secret-pass",
+                ClientProtocolVersion = WireProtocol.Version,
+            };
+            ctx.Packet.Returns(registerPacket);
+            ctx.Connection.Returns(connection);
+            ctx.Sender.Returns(Substitute.For<IPacketSender>());
+            ctx.CancellationToken.Returns(CancellationToken.None);
+
+            await handlers.HandleRegisterAsync(ctx).ConfigureAwait(true);
+
+            await authService.Received(1)
+                .RegisterAsync("newcomer", "secret-pass", WireProtocol.Version, "203.0.113.5", Arg.Any<CancellationToken>())
+                .ConfigureAwait(true);
+        }
+        finally
+        {
+            PacketRegistry.Configure(null);
+        }
+    }
+}
