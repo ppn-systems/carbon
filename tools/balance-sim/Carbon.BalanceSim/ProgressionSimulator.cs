@@ -659,11 +659,33 @@ internal sealed class ProgressionSimulator
         return worn;
     }
 
+    // Crafts one new unit into the stockpile out of spare gold and materials above the floor; a unit already held is not used.
+    private bool TryCraftForStock(uint itemId, long resourceFloor)
+    {
+        if (!_planner.TryPlanCraft(_stock, itemId, 1L, _hero.Level, out CraftPlan plan) ||
+            plan.VendorGold > 0 ||
+            plan.Gold > this.GoldAboveRepairs() ||
+            !plan.KeepsResourceFloor(_economy.Items, resourceFloor))
+        {
+            return false;
+        }
+
+        if (plan.FeeGold > 0)
+        {
+            _ = _wallet.TrySpend(CurrencyKind.Gold, plan.FeeGold, CurrencyReason.CraftingFee, _tick);
+        }
+
+        plan.Commit();
+        return true;
+    }
+
+    // The gold left once the next repairs of the weapon are put aside.
+    private long GoldAboveRepairs() => Math.Max(0L, _wallet.Gold - Math.Max(this.WeaponRepairReserve() * 3L, 600L));
+
     // Uses stocked (or craftable from stock) non-vendor materials, optionally allowing cheap vendor herbs/fuel within goldLimit.
     private bool TryBuyFromStock(IReadOnlyList<(uint ItemId, long Quantity)> wants, bool spareGoldOnly = false, long resourceFloor = 0L, bool allowVendorHerbs = false)
     {
-        long safeRepairFloor = Math.Max(this.WeaponRepairReserve() * 3L, 600L);
-        long goldLimit = spareGoldOnly ? Math.Max(0L, _wallet.Gold - safeRepairFloor) : _wallet.Gold;
+        long goldLimit = spareGoldOnly ? this.GoldAboveRepairs() : _wallet.Gold;
         if (!_planner.TryPlan(_stock, wants, _hero.Level, out CraftPlan plan, allowVendorBuy: allowVendorHerbs) ||
             (!allowVendorHerbs && plan.VendorGold > 0) ||
             (allowVendorHerbs && plan.VendorGold > 20L) ||
@@ -761,12 +783,10 @@ internal sealed class ProgressionSimulator
         {
             for (int n = 0; n < 12 && _stock.Count(blessedScroll.Id) < 32; n++)
             {
-                if (!this.TryBuyFromStock([(blessedScroll.Id, 1L)], spareGoldOnly: true, resourceFloor: 5L))
+                if (!this.TryCraftForStock(blessedScroll.Id, resourceFloor: 5L))
                 {
                     break;
                 }
-
-                _stock.Obtain(blessedScroll.Id, 1L);
             }
         }
 
@@ -780,12 +800,10 @@ internal sealed class ProgressionSimulator
 
             for (int n = 0; n < maxPerHour && _stock.Count(scroll.Id) < maxHeld; n++)
             {
-                if (!this.TryBuyFromStock([(scroll.Id, 1L)], spareGoldOnly: true, resourceFloor: floor))
+                if (!this.TryCraftForStock(scroll.Id, floor))
                 {
                     break;
                 }
-
-                _stock.Obtain(scroll.Id, 1L);
             }
         }
 

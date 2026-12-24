@@ -1,7 +1,6 @@
 severity,rule,subject,detail
 Warning,pacing,"stage 11","0.04 h after 0.13 h at stage 10"
 Warning,pacing,"stage 26","0.49 h after 0.12 h at stage 25"
-Warning,pacing,"stage 126","3.26 h after 10.16 h at stage 125"
 Warning,wheel-stake,"lucky wheel 1-7","a spin is worth 236 gold, above its stake of 25"
 Warning,wheel-stake,"lucky wheel 8-19","a spin is worth 236 gold, above its stake of 79"
 Warning,wheel-stake,"lucky wheel 20-34","a spin is worth 236 gold, above its stake of 156"
