@@ -306,7 +306,7 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         f.Place(a[0], spot);
         f.Place(b[0], spot + new Vector2(-30f, 0f));
         EnchantProfile thirst = default;
-        thirst.Add(EnchantEffect.LifestealPercent, 3f);
+        thirst.Add(EnchantEffect.LifestealPercent, 50f);
         f.Player(a[0]).SetEnchants(in thirst);
         f.SetHealth(a[0], 50f);
         f.SetHealth(b[0], 1f);

@@ -62,6 +62,7 @@ public sealed class LocalPlayerStateTests
     [Theory]
     [InlineData(0f, 1.2f, 1.2f)]
     [InlineData(1.5f, 1.2f, 1.5f)]
+    [InlineData(0.5f, 1.2f, 1.2f)]
     public void ApplyStatsSync_PotionWaitFromTheServer_ShowsTheLongerOfItAndTheClientsOwn(float own, float pushed, float shown)
     {
         LocalPlayerState local = new();
