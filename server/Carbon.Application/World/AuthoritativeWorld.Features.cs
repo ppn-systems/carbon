@@ -2,9 +2,12 @@
 
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Social;
+using Carbon.Economy.Rift;
 using Carbon.Maps.Generators;
 using Carbon.Progression.Achievements;
 using System;
+using Carbon.Application.World.Rift;
 using Carbon.Application.World.Tower;
 using Carbon.Application.World.Arenas;
 using System.Collections.Generic;
@@ -40,7 +43,8 @@ namespace Carbon.Application.World;
 /// </summary>
 public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
-    INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding
+    INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
+    IPlayerFates, ISystemNotices
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
@@ -49,6 +53,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly TreasureService _treasure;
     private readonly ArenaGrounds _arenas;
     private readonly TowerService _tower;
+    private readonly RiftService _rift;
 
     /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
     private readonly TreasureHuntLedger _treasureLedger;
@@ -148,6 +153,68 @@ public sealed partial class AuthoritativeWorld :
             this.SaveRiftProgress();
         }
     }
+
+    void IPlayerFates.Kill(PlayerState victim, ulong killerNetworkId, Vector2 deathPos, DeathCause cause) =>
+        this.KillPlayerLocked(victim, killerNetworkId, deathPos, cause);
+
+    void IPlayerFates.Respawn(PlayerState state, bool teleportToSanctuary) => this.RespawnLocked(state, teleportToSanctuary);
+
+    void IPlayerFates.DropAggro(Entity victim, Vector2 deathPos) => this.ClearAggroAgainstTargetLocked(victim, deathPos);
+
+    void ISystemNotices.Queue(ulong connectionId, SystemNoticeKind kind, string[] args) => this.QueueSystemNoticeLocked(connectionId, kind, args);
+
+    // Rifts.
+
+    /// <summary>Gets whether this world holds the party rifts.</summary>
+    public bool IsRiftWorld => string.Equals(this.GeneratorKind, WorldGeneratorFactory.RiftKind, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>A world of closed arenas: nothing there pays, drops or is built (ADR-095, ADR-106).</summary>
+    private bool IsArenaWorld => this.IsTowerWorld || this.IsRiftWorld;
+
+    internal RiftLedger? RiftLedger => _rift.RiftLedger;
+
+    internal RiftTable? RiftTable => _rift.RiftTable;
+
+    internal DateTimeOffset RiftNow => _rift.RiftNow;
+
+    /// <summary>Gets or sets how many rooms of a run empty themselves (<c>CARBON_DEBUG_RIFT_CLEAR</c>, screenshot tool).</summary>
+    internal byte DebugRiftClearRooms
+    {
+        get => _rift.DebugRiftClearRooms;
+        set => _rift.DebugRiftClearRooms = value;
+    }
+
+    internal (RiftModifier First, RiftModifier Second) RollRiftModifiers() => _rift.RollRiftModifiers();
+
+    internal RiftError ValidateRiftKeeper(ulong connectionId, ulong npcNetworkId) => _rift.ValidateRiftKeeper(connectionId, npcNetworkId);
+
+    internal bool TryReadRiftPlayer(ulong connectionId, out Guid characterId, out string name, out bool ready) =>
+        _rift.TryReadRiftPlayer(connectionId, out characterId, out name, out ready);
+
+    internal int TryReserveRift(long partyId, int tier, RiftModifier first, RiftModifier second, IReadOnlyList<(Guid Id, string Name)> members) =>
+        _rift.TryReserveRift(partyId, tier, first, second, members);
+
+    internal void BeginRift(int zone, long partyId, IReadOnlyList<Guid> arrived) => _rift.BeginRift(zone, partyId, arrived);
+
+    internal bool HasRiftMember(Guid characterId) => _rift.HasRiftMember(characterId);
+
+    internal bool TryLeaveRift(ulong connectionId) => _rift.TryLeaveRift(connectionId);
+
+    internal void LogRiftStoreFailure(Exception ex) => _rift.LogRiftStoreFailure(ex);
+
+    private void AbandonRiftLocked(Guid characterId) => _rift.AbandonRiftLocked(characterId);
+
+    private void DieInRiftLocked(PlayerState victim) => _rift.DieInRiftLocked(victim);
+
+    private void StepRiftLocked() => _rift.StepRiftLocked();
+
+    private void OnRiftMonsterKilledLocked(Vector2 position) => _rift.OnRiftMonsterKilledLocked(position);
+
+    private void OnRiftMonsterHit(Entity attacker, float dealt) => _rift.OnRiftMonsterHit(attacker, dealt);
+
+    private void SaveRiftProgress() => _rift.SaveRiftProgress();
+
+    private Task SaveRiftProgressAsync(CancellationToken ct) => _rift.SaveRiftProgressAsync(ct);
 
     // Seasons.
 
