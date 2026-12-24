@@ -7,6 +7,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Admin;
 using Carbon.Application.Chat;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
@@ -67,6 +68,21 @@ public sealed class WaystoneTravelWorldTests
 
         f.World.Chunks.Buildings.TryDemolishStructure(f.FarX, f.Y).Should().BeTrue();
         (await f.TravelAsync(far).ConfigureAwait(true)).Should().Be(OpStatus.NotFound);
+    }
+
+    [Fact]
+    public async Task Travel_OfADeadPlayer_IsRefusedAndTheyStayDead()
+    {
+        Fixture f = new();
+        await f.StartAsync().ConfigureAwait(true);
+        WaystoneListOutcome list = await f.CommandAsync(WaystoneCommandKind.List).ConfigureAwait(true);
+        ulong far = list.Entries.Single(e => e.TileX == f.FarX && e.Kind == WaystoneDestinationKind.Waystone).Id;
+        await f.KillAsync().ConfigureAwait(true);
+
+        OpStatus status = await f.TravelAsync(far).ConfigureAwait(true);
+
+        status.Should().NotBe(OpStatus.Ok);
+        f.World.IsPlayerDead(Conn).Should().BeTrue("a journey would have revived them");
     }
 
     [Theory]
@@ -173,6 +189,14 @@ public sealed class WaystoneTravelWorldTests
             ValueTask<WaystoneListOutcome> pending = _directory.SubmitWaystoneCommandAsync(Conn, kind, this.NearX, this.Y, name);
             _directory.StepFixedTick();
             return await pending.ConfigureAwait(true);
+        }
+
+        public async Task KillAsync()
+        {
+            ValueTask<WorldAdminOutcome> kill = this.World.SubmitAdminActionAsync(
+                new WorldAdminRequest(WorldAdminActionKind.KillTarget, ActorConnectionId: Conn, TargetConnectionId: Conn));
+            _directory.StepFixedTick();
+            (await kill.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         }
 
         public Task<OpStatus> TravelAsync(ulong id) => this.TravelAsync(id, this.NearX, this.Y);

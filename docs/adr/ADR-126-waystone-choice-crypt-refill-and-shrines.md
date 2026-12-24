@@ -15,7 +15,7 @@ first places it. The `AncientShrine` prop exists and does nothing.
 ### Crypt chests
 
 - **D1.** A chunk delta stores, with each chest, the UTC time of its last fill. An emptied chest keeps that time.
-- **D2.** When a `crypt_warden` dies, every crypt chest within 22 tiles of its home is filled again if it is empty
+- **D2.** When a `crypt_warden` dies, by a blow or by damage over time, every crypt chest within 22 tiles of its home is filled again if it is empty
   and `cryptRefillHours` (`treasure.json`, 2) passed since its last fill. A chest that holds anything is not
   touched. Lairs and respawn times do not change.
 - **D3.** A deposit into a crypt chest is refused (`Forbidden`), so junk cannot block a refill.
@@ -39,7 +39,8 @@ first places it. The `AncientShrine` prop exists and does nothing.
 ### Shrines
 
 - **D10.** `ShrinePray` (`0x110F`) starts a prayer of 2 seconds at an `AncientShrine` prop that the server reads
-  from its own terrain. Moving or taking damage interrupts it.
+  from its own terrain. Moving or taking damage interrupts it; health is compared tick by tick, so a heal does not
+  hide a later hit.
 - **D11.** The blessing follows the biome of the shrine and lasts 10 minutes. A new one replaces the old one.
 
   | Biomes | Blessing | Effect |
