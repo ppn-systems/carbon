@@ -31,7 +31,6 @@ namespace Carbon.BalanceSim;
 internal sealed class ProgressionSimulator
 {
     private const int MaxSimulationSteps = 180_000;
-    private const int ReachStages = 3;
 
     private readonly BalanceContent _content;
     private readonly BalanceProfile _profile;
@@ -57,7 +56,7 @@ internal sealed class ProgressionSimulator
     private readonly ReagentBench _reagents;
     private readonly Supplies _supplies;
     private readonly Spoils _spoils;
-    private readonly double[] _veinCarry;
+    private readonly Gathering _gathering;
     private DeterministicRandom _random;
     private double _hourDanger;
     private int _hourKills;
@@ -96,7 +95,7 @@ internal sealed class ProgressionSimulator
         _reagents = new ReagentBench(_economy, _ladder, _planner, _state, _purse, _workshop, _farmPlan, _wardrobe);
         _supplies = new Supplies(_economy, _ladder, _state, _purse, _workshop, _wardrobe);
         _spoils = new Spoils(content, _state, _training, _key);
-        _veinCarry = new double[profile.Veins.Count];
+        _gathering = new Gathering(profile, _economy, _ladder, _state);
     }
 
     /// <summary>Gets the gear ladder the run climbs.</summary>
@@ -184,7 +183,7 @@ internal sealed class ProgressionSimulator
         (ushort Index, int Level) target = farming ? _farmPlan.Targets[_random.NextInt(0, _farmPlan.Targets.Count)] : default;
         if (farming && target.Index == FarmPlan.MiningTarget)
         {
-            this.Mine(target.Level);
+            _gathering.MineForAMinute(target.Level);
             return;
         }
 
@@ -258,17 +257,6 @@ internal sealed class ProgressionSimulator
         return (def, rank);
     }
 
-    // A minute at the veins of a missing ore instead of a fight (veins yield at the profile's gathering rate).
-    private void Mine(int vein)
-    {
-        const double MinuteSeconds = 60d;
-        _veinCarry[vein] += _profile.Veins[vein].PerGatherHour / 60d;
-        long whole = (long)Math.Floor(_veinCarry[vein]);
-        _veinCarry[vein] -= whole;
-        _state.Stock.Obtain(_economy.Items.ResolveId(_profile.Veins[vein].Ore), whole);
-        _state.Seconds += MinuteSeconds;
-    }
-
     private static bool Eligible(MonsterCatalog catalog, SpawnTableEntry entry, int level) =>
         catalog.TryGetIndex(entry.Monster, out ushort index) && catalog.GetDefinition(index).IsSpawnableAt(level);
 
@@ -303,35 +291,7 @@ internal sealed class ProgressionSimulator
         _training.Advance();
         _training.SpendPotential();
 
-        // Surface foliage and zone veins gathered during the gathering share of the interval.
-        int minTierStage = _ladder.RequiredLevel[Math.Clamp(_wardrobe.LowestWorn, 1, _ladder.TierCount)];
-        int eligibleVeins = 0;
-        for (int v = 0; v < _profile.Veins.Count; v++)
-        {
-            VeinRate vein = _profile.Veins[v];
-            if (vein.MinLevel <= level + ReachStages && (v < 2 || vein.MinLevel >= minTierStage || _state.Stock.Count(_economy.Items.ResolveId(vein.Ore)) < Purse.KeepPerMaterial))
-            {
-                eligibleVeins++;
-            }
-        }
-
-        if (eligibleVeins > 0)
-        {
-            double sharePerVein = _profile.GatherShare / eligibleVeins;
-            for (int v = 0; v < _profile.Veins.Count; v++)
-            {
-                VeinRate vein = _profile.Veins[v];
-                uint itemId = _economy.Items.ResolveId(vein.Ore);
-                if (vein.MinLevel <= level + ReachStages && (v < 2 || vein.MinLevel >= minTierStage || _state.Stock.Count(itemId) < Purse.KeepPerMaterial))
-                {
-                    _veinCarry[v] += vein.PerGatherHour * sharePerVein * hours;
-                    long whole = (long)Math.Floor(_veinCarry[v]);
-                    _veinCarry[v] -= whole;
-                    _state.Stock.Obtain(itemId, whole);
-                }
-            }
-        }
-
+        _gathering.Gather(level, _wardrobe.LowestWorn, hours);
         this.Die(level, hours);
         this.FightBosses(level, hours);
         _purse.SellSurplus();
