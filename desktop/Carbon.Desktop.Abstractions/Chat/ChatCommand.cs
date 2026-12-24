@@ -67,6 +67,13 @@ public readonly record struct ChatCommand(ChatCommandKind Kind, ChatChannel Chan
             return ParseSingleTarget(spec.Kind, channel, rest);
         }
 
+        if (spec.Kind == ChatCommandKind.None)
+        {
+            // /trust and /untrust: listed for the command help; ChatInput reads them with BuildTrustCommand.
+            return new ChatCommand(
+                BuildTrustCommand.TryParse(text, out _, out _) ? ChatCommandKind.None : ChatCommandKind.Invalid, channel, string.Empty, string.Empty);
+        }
+
         if (spec.Kind == ChatCommandKind.GuildCreate)
         {
             int tagStart = rest.LastIndexOf(' ');

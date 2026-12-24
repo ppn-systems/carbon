@@ -5,7 +5,7 @@ namespace Carbon.Desktop.Abstractions.Chat;
 /// <summary>What a typed chat input asks for (ADR-058).</summary>
 public enum ChatCommandKind : byte
 {
-    /// <summary>Nothing to do (empty input).</summary>
+    /// <summary>Nothing for the chat panel to do: empty input, or a line another part reads (<see cref="BuildTrustCommand"/>).</summary>
     None = 0,
 
     /// <summary>Send <see cref="ChatCommand.Text"/> on <see cref="ChatCommand.Channel"/>.</summary>

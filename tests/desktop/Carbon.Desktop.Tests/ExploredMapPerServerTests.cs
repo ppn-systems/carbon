@@ -1,0 +1,115 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.IO;
+using System.Linq;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
+using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Hud.Minimap.Pins;
+using Carbon.Desktop.Menu;
+using Carbon.Graphics.Batching.Camera;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>Each server and local world keeps its own explored map (ADR-116 D1 to D3).</summary>
+public sealed class ExploredMapPerServerTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), $"carbon-places-{Guid.NewGuid():N}");
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_dir))
+        {
+            Directory.Delete(_dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void PinsStayOnTheirOwnServer()
+    {
+        this.SavePin("server:alpha.example:57207");
+
+        this.PinsAt("server:beta.example:57207").Should().Be(0);
+        this.PinsAt("server:alpha.example:57208").Should().Be(0);
+        this.PinsAt("server:alpha.example:57207").Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData("server:a.b:1", "server:a_b:1")]
+    [InlineData("server:a_2eb:1", "server:a.b:1")]
+    [InlineData("world:Home", "world:home")]
+    public void PlacesThatDifferNeverShareAFile(string first, string second)
+    {
+        this.SavePin(first);
+
+        this.PinsAt(second).Should().Be(0);
+        string name = Path.GetFileName(Directory.GetFiles(_dir, "*.cmap").Should().ContainSingle().Subject);
+        name.Should().MatchRegex("^[a-z0-9_@.-]+$");
+    }
+
+    [Fact]
+    public void LongAddresses_StillGiveTwoShortNames()
+    {
+        string host = new('a', 250);
+
+        this.SavePin($"server:{host}:1");
+        this.SavePin($"server:{host}:2");
+
+        string[] files = Directory.GetFiles(_dir, "*.cmap");
+        files.Should().HaveCount(2);
+        files.Select(f => Path.GetFileName(f).Length).Should().OnlyContain(length => length < 200);
+    }
+
+    [Fact]
+    public void AFileWithoutAPlace_IsNeitherReadNorDeleted()
+    {
+        this.SavePin(string.Empty);
+        string old = Directory.GetFiles(_dir, "*.cmap").Should().ContainSingle().Subject;
+
+        this.PinsAt("server:alpha.example:57207").Should().Be(0);
+
+        File.Exists(old).Should().BeTrue();
+    }
+
+    [Fact]
+    public void PlayPlace_NamesAServerByAddressAndALocalWorldById()
+    {
+        using MenuFlow flow = new(
+            Substitute.For<IWorldSession>(),
+            new DesktopOptions(),
+            new Camera2D(1280f, 720f),
+            Substitute.For<IRememberedAccountStore>(),
+            ServerDirectory.FromIni(null, "127.0.0.1", 57207),
+            Substitute.For<IServerProbe>());
+
+        flow.SelectedServer = new GameServer("x", "Far", "Far.Example", 5000);
+        flow.PlayPlace.Should().Be("server:far.example:5000");
+
+        flow.IsSingleplayer = true;
+        flow.ActiveLocalWorld = new FileLocalWorldStore(_dir).Create("Home", 1UL);
+        flow.PlayPlace.Should().Be($"world:{flow.ActiveLocalWorld.Id}");
+    }
+
+    private ExploredMapArchive Archive(string place)
+    {
+        ExploredMapArchive archive = new(_dir) { Place = place };
+        archive.BindWorld(1337UL, "aria");
+        return archive;
+    }
+
+    private void SavePin(string place)
+    {
+        ExploredMapArchive archive = this.Archive(place);
+        _ = archive.AddPin(1f, 2f, MapPinIconKind.Home, "Base");
+        archive.TrySave(force: true);
+    }
+
+    private int PinsAt(string place) => this.Archive(place).Pins.Count;
+}

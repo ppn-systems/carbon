@@ -53,9 +53,13 @@ internal sealed class ChatInput(
         if (chat.IsTyping)
         {
             chatPanel.HandleTypingKeys(session.Chat, input.ChatUpPressed, input.ChatDownPressed, input.ChatTabPressed, input.ShiftHeld);
-            if (input.ConfirmPressed)
+            if (input.ConfirmPressed && !TrySubmitTrust(chat, session))
             {
                 chatPanel.Submit(session.Chat, session.LocalPlayerDiamonds, hudState.IsSingleplayer ? null : session.Social, hudState.IsSingleplayer || duels is null ? null : duels.InviteByName, hudState.IsSingleplayer || guildWars is null ? null : guildWars.Challenge, hudState.IsSingleplayer || party is null ? null : party.Send);
+            }
+            else if (input.ConfirmPressed)
+            {
+                // Sent above.
             }
             else if (input.BackspacePressed)
             {
@@ -83,4 +87,22 @@ internal sealed class ChatInput(
     // Elsewhere only "/" opens the input line; the Whisper tab also takes Enter, to answer.
     private bool OpensOnEnter(ChatPanelState chat) =>
         chat.ActiveTab == ChatTab.Whisper && !hudState.HasActiveModal && !hudState.IsCapturingText;
+
+    /// <summary>
+    /// Sends the line when it is <c>/trust</c> or <c>/untrust</c>: a building request, which the chat panel cannot send.
+    /// </summary>
+    /// <returns><see langword="true"/> when it was one of them.</returns>
+    internal static bool TrySubmitTrust(ChatPanelState chat, IWorldSession session)
+    {
+        if (!BuildTrustCommand.TryParse(chat.Input, out string name, out bool allow))
+        {
+            return false;
+        }
+
+        string typed = chat.TakeInput();
+        chat.ScrollRows = 0;
+        chat.History.Record(typed);
+        _ = session.TryUpdateBuildPermission(name, allow);
+        return true;
+    }
 }

@@ -14,6 +14,7 @@ internal static class SettingsModalLayout
 {
     internal const float MenuPanelW = 460f;
     internal const float MenuPanelH = 336f;
+    internal const float MenuServerPanelH = 388f;
     internal const float OptionsPanelW = 660f;
     internal const float OptionsPanelH = 474f;
     internal const float OptionsSingleplayerPanelH = 528f;
@@ -36,7 +37,7 @@ internal static class SettingsModalLayout
             SettingsPage.Audio => (OptionsPanelW, OptionsPanelH),
             SettingsPage.Controls => (ControlsPanelW, ControlsPanelH),
             SettingsPage.Mods => (ModsPanelW, ModsPanelH),
-            SettingsPage.Menu or _ => (MenuPanelW, MenuPanelH),
+            SettingsPage.Menu or _ => (MenuPanelW, isSingleplayer ? MenuPanelH : MenuServerPanelH),
         };
         (float ox, float oy) = OriginFor(w, h, viewportWidth, viewportHeight);
         return (ox, oy, w, h);
@@ -78,9 +79,15 @@ internal static class SettingsModalLayout
 
     internal static RectangleF GetMenuLanguageRect(float ox, float oy) => new(ox + 236f, oy + 162f, 214f, 40f);
 
-    internal static RectangleF GetMenuModsRect(float ox, float oy) => new(ox + 10f, oy + 214f, 440f, 40f);
+    /// <summary>Gets the Mods button; during a run it gives up its right half to <see cref="GetMenuLeaveRunRect"/>.</summary>
+    internal static RectangleF GetMenuModsRect(float ox, float oy, bool inRun = false) => new(ox + 10f, oy + 214f, inRun ? 214f : 440f, 40f);
+
+    internal static RectangleF GetMenuLeaveRunRect(float ox, float oy) => new(ox + 236f, oy + 214f, 214f, 40f);
 
     internal static RectangleF GetMenuReturnToTitleRect(float ox, float oy) => new(ox + 10f, oy + 268f, 440f, 42f);
+
+    /// <summary>Gets the Sign out button, which only a server's menu has.</summary>
+    internal static RectangleF GetMenuSignOutRect(float ox, float oy) => new(ox + 10f, oy + 320f, 440f, 42f);
 
     internal static RectangleF GetDoneButtonRect(float ox, float oy, float panelW, SettingsPage page, bool isSingleplayer = false)
     {

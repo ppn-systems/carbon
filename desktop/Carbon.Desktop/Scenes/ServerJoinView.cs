@@ -376,6 +376,10 @@ internal sealed class ServerJoinView
         _confirmField.IsFocused = _form.Mode == ServerJoinMode.Register && _form.Focus == ServerJoinFocus.Confirm;
         _rememberBox.IsFocused = _form.Mode is ServerJoinMode.Login or ServerJoinMode.Register && _form.Focus == ServerJoinFocus.RememberMe;
         _primaryButton.IsFocused = _form.Focus == ServerJoinFocus.Submit;
+        _changeNameButton.IsFocused = _form.Focus == ServerJoinFocus.ChangeName;
+        _continueButton.IsFocused = _form.Focus == ServerJoinFocus.Continue;
+        _forgetButton.IsFocused = _form.Focus == ServerJoinFocus.Forget;
+        _backButton.IsFocused = _form.Focus == ServerJoinFocus.Back;
     }
 
     public void ToggleReveal()

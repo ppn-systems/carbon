@@ -15,6 +15,9 @@ namespace Carbon.Maps.Streaming;
 /// </summary>
 internal sealed class ChunkStreamer
 {
+    private static readonly Comparison<Chunk2D> s_rowMajor =
+        static (a, b) => a.ChunkY != b.ChunkY ? a.ChunkY.CompareTo(b.ChunkY) : a.ChunkX.CompareTo(b.ChunkX);
+
     private readonly IWorldGenerator _generator;
     private readonly ChunkDeltaStore _deltas;
     private readonly Lock _gate;
@@ -23,11 +26,12 @@ internal sealed class ChunkStreamer
     private readonly ConcurrentDictionary<long, Chunk2D> _active = new(ChunkKeyComparer.Instance);
     private readonly List<Chunk2D> _residentChunks = new(128);
     private readonly ConcurrentQueue<Chunk2D> _pool = new();
-    private readonly List<long> _evictionBuffer = new();
+    private readonly List<Chunk2D> _evictionBuffer = new();
 
     // The latest centre and eviction radius of every named stream (one per player on the server), under the lock.
     private readonly Dictionary<ulong, (int X, int Y, int Radius)> _keepers = new();
     private Chunk2D[] _activeSnapshot = [];
+    private bool _snapshotStale;
 
     /// <summary>Initializes a new instance of the <see cref="ChunkStreamer"/> class.</summary>
     /// <param name="generator">The world generator.</param>
@@ -47,8 +51,28 @@ internal sealed class ChunkStreamer
     /// <summary>Raised with a chunk's packed key when <see cref="Stream"/> evicts it, under the chunk lock.</summary>
     public event Action<long>? Evicted;
 
-    /// <summary>Gets a zero-allocation read-only span over the currently resident chunks.</summary>
-    public ReadOnlySpan<Chunk2D> Active => Volatile.Read(ref _activeSnapshot);
+    /// <summary>
+    /// Gets a read-only span over the currently resident chunks, sorted by row then column. It is rebuilt on the first read
+    /// after the resident set changed (the server never reads it), and a published array is never written again.
+    /// </summary>
+    public ReadOnlySpan<Chunk2D> Active
+    {
+        get
+        {
+            if (Volatile.Read(ref _snapshotStale))
+            {
+                lock (_gate)
+                {
+                    if (_snapshotStale)
+                    {
+                        this.RebuildActiveSnapshotLocked();
+                    }
+                }
+            }
+
+            return Volatile.Read(ref _activeSnapshot);
+        }
+    }
 
     /// <summary>Gets the number of resident chunks.</summary>
     public int ActiveCount => _active.Count;
@@ -56,7 +80,7 @@ internal sealed class ChunkStreamer
     /// <summary>Gets the number of pooled chunks.</summary>
     public int PooledCount => _pool.Count;
 
-    /// <summary>Gets the number of resident snapshots built so far (ALLOC-12 guard: one per streaming step).</summary>
+    /// <summary>Gets the number of resident snapshots built so far (ALLOC-12 guard: at most one per change that is read).</summary>
     public int SnapshotBuilds { get; private set; }
 
     /// <summary>Gets a resident chunk without generating it.</summary>
@@ -77,7 +101,7 @@ internal sealed class ChunkStreamer
             Chunk2D chunk = this.GetOrCreateLocked(key, chunkX, chunkY, out bool created);
             if (created)
             {
-                this.RebuildActiveSnapshotLocked();
+                Volatile.Write(ref _snapshotStale, true);
             }
 
             return chunk;
@@ -105,7 +129,7 @@ internal sealed class ChunkStreamer
             }
         }
 
-        this.RebuildActiveSnapshotLocked();
+        Volatile.Write(ref _snapshotStale, true);
     }
 
     /// <summary>
@@ -121,9 +145,13 @@ internal sealed class ChunkStreamer
     /// <param name="stream">Who is streaming; 0 for an anonymous caller.</param>
     public void Stream(int centerChunkX, int centerChunkY, int loadRadius, int evictRadius, ulong stream = 0)
     {
-        // ALLOC-12: the snapshot is rebuilt once per call, after the loads and the evictions, not once per loaded chunk.
-        // Until then it lacks only the chunks loaded by this call; they are inside the load radius, so the eviction pass
-        // below never needs them, and readers see them when the call returns.
+        // Only the chunks resident before this call can be evicted by it; the ones loaded below join the end of the list.
+        int before;
+        lock (_gate)
+        {
+            before = _residentChunks.Count;
+        }
+
         bool changed = false;
         for (int cy = centerChunkY - loadRadius; cy <= centerChunkY + loadRadius; cy++)
         {
@@ -151,35 +179,42 @@ internal sealed class ChunkStreamer
                 _keepers[stream] = (centerChunkX, centerChunkY, evictRadius);
             }
 
-            // The snapshot holds every resident chunk except those loaded above: every other change to _active happens
-            // under this lock and rebuilds it. Walking the array instead of the ConcurrentDictionary avoids allocating
-            // an enumerator on every call, which runs for each player streaming update (audit round 2, PERF-4).
+            // One pass that closes the gaps left by evicted chunks; their order in this list means nothing.
             _evictionBuffer.Clear();
-            Chunk2D[] resident = _activeSnapshot;
-            for (int i = 0; i < resident.Length; i++)
+            int kept = 0;
+            for (int i = 0; i < _residentChunks.Count; i++)
             {
-                Chunk2D chunk = resident[i];
-                if (Math.Max(Math.Abs(chunk.ChunkX - centerChunkX), Math.Abs(chunk.ChunkY - centerChunkY)) > evictRadius &&
-                    !this.IsKeptLocked(chunk.ChunkX, chunk.ChunkY))
+                Chunk2D chunk = _residentChunks[i];
+                if (i < before &&
+                    Math.Max(Math.Abs(chunk.ChunkX - centerChunkX), Math.Abs(chunk.ChunkY - centerChunkY)) > evictRadius &&
+                    !this.IsKeptLocked(chunk))
                 {
-                    _evictionBuffer.Add(chunk.Key);
+                    _evictionBuffer.Add(chunk);
+                }
+                else
+                {
+                    _residentChunks[kept++] = chunk;
                 }
             }
 
+            _residentChunks.RemoveRange(kept, _residentChunks.Count - kept);
+
+            // Evicted (and pooled) row by row, the order of the resident snapshot.
+            _evictionBuffer.Sort(s_rowMajor);
             for (int i = 0; i < _evictionBuffer.Count; i++)
             {
-                if (_active.TryRemove(_evictionBuffer[i], out Chunk2D? evicted))
+                long key = _evictionBuffer[i].Key;
+                if (_active.TryRemove(key, out Chunk2D? evicted))
                 {
-                    _ = _residentChunks.Remove(evicted);
                     _pool.Enqueue(evicted);
                     changed = true;
-                    this.Evicted?.Invoke(_evictionBuffer[i]);
+                    this.Evicted?.Invoke(key);
                 }
             }
 
             if (changed)
             {
-                this.RebuildActiveSnapshotLocked();
+                Volatile.Write(ref _snapshotStale, true);
             }
         }
     }
@@ -194,19 +229,29 @@ internal sealed class ChunkStreamer
         }
     }
 
-    // Call under the lock. Whether a remembered stream still keeps the chunk.
-    private bool IsKeptLocked(int chunkX, int chunkY)
+    // Call under the lock. Whether a remembered stream still keeps the chunk. The stream that kept it last is asked first:
+    // it is checked against its latest centre like any other, so a stale hint only costs the full search.
+    private bool IsKeptLocked(Chunk2D chunk)
     {
-        foreach ((int x, int y, int radius) in _keepers.Values)
+        if (_keepers.TryGetValue(chunk.KeeperHint, out (int X, int Y, int Radius) last) && Keeps(last, chunk))
         {
-            if (Math.Max(Math.Abs(chunkX - x), Math.Abs(chunkY - y)) <= radius)
+            return true;
+        }
+
+        foreach ((ulong stream, (int X, int Y, int Radius) keeper) in _keepers)
+        {
+            if (Keeps(keeper, chunk))
             {
+                chunk.KeeperHint = stream;
                 return true;
             }
         }
 
         return false;
     }
+
+    private static bool Keeps((int X, int Y, int Radius) keeper, Chunk2D chunk) =>
+        Math.Max(Math.Abs(chunk.ChunkX - keeper.X), Math.Abs(chunk.ChunkY - keeper.Y)) <= keeper.Radius;
 
     // Call under the lock. Publishes a fully built chunk to _active; the caller rebuilds the snapshot.
     private Chunk2D GetOrCreateLocked(long key, int chunkX, int chunkY, out bool created)
@@ -231,17 +276,10 @@ internal sealed class ChunkStreamer
     private void RebuildActiveSnapshotLocked()
     {
         this.SnapshotBuilds++;
-        int count = _residentChunks.Count;
-        if (count == 0)
-        {
-            Volatile.Write(ref _activeSnapshot, []);
-            return;
-        }
-
-        Chunk2D[] next = new Chunk2D[count];
-        _residentChunks.CopyTo(next);
-        Array.Sort(next, static (a, b) => a.ChunkY != b.ChunkY ? a.ChunkY.CompareTo(b.ChunkY) : a.ChunkX.CompareTo(b.ChunkX));
+        Chunk2D[] next = [.. _residentChunks];
+        Array.Sort(next, s_rowMajor);
         Volatile.Write(ref _activeSnapshot, next);
+        Volatile.Write(ref _snapshotStale, false);
     }
 
     private void Build(Chunk2D chunk, int chunkX, int chunkY)

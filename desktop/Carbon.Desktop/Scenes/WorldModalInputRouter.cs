@@ -5,6 +5,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Configuration.Modding;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
@@ -163,9 +164,20 @@ internal sealed class WorldModalInputRouter(
         {
             hudState.ShowSettingsModal = false;
         }
+        else if (act == SettingsModalAction.LeaveRun)
+        {
+            _ = session.Rift.IsRunning
+                ? session.TrySendRiftCommand(RiftAction.Leave, 0UL, 0)
+                : session.TrySendTowerCommand(TowerAction.Leave, 0UL, 0);
+            hudState.ShowSettingsModal = false;
+        }
         else if (act == SettingsModalAction.ReturnToTitle)
         {
             startPendingLogout(flow.ReturnToTitleAsync());
+        }
+        else if (act == SettingsModalAction.SignOut)
+        {
+            startPendingLogout(flow.SignOutAsync());
         }
         else if (act == SettingsModalAction.ZoomChanged && !options.MacroView)
         {

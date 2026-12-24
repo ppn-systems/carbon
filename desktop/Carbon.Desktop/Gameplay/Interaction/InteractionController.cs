@@ -7,6 +7,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -49,6 +50,8 @@ internal sealed class InteractionController(IWorldSession session)
     private const float PromptHeightPixels = 26f;
 
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
+    private FarmRepeat? _farmRepeat;
+    private Vector2? _aim;
 
     /// <summary>Gets the target of the interact key this frame (also what the prompt shows).</summary>
     public InteractionTarget Current { get; private set; }
@@ -79,6 +82,22 @@ internal sealed class InteractionController(IWorldSession session)
     {
         ArgumentNullException.ThrowIfNull(worldToScreen);
         InteractionTarget target = this.Current;
+        bool farm = target.Kind is InteractionKind.FarmPlant or InteractionKind.FarmWater or InteractionKind.FarmHarvest or InteractionKind.FarmClear;
+
+        // A plot's state shows when the key is on it or has nothing else to do: the plot under the cursor, else the nearest.
+        FarmPlotView? plot = null;
+        if (farm || !target.Exists)
+        {
+            plot = FarmInteraction.Shown(_session, _aim, in target);
+        }
+
+        if (plot is { } shown && (!target.Exists || shown.TileX != target.TileX || shown.TileY != target.TileY))
+        {
+            float size = _session.ChunkWorld.TileSize;
+            Vector2 centre = new((shown.TileX + 0.5f) * size, (shown.TileY + 0.5f) * size);
+            return new InteractionPrompt(InteractionKind.None, worldToScreen(centre + new Vector2(0f, -0.6f * size)), shown);
+        }
+
         if (!target.Exists)
         {
             return null;
@@ -87,8 +106,11 @@ internal sealed class InteractionController(IWorldSession session)
         float tile = _session.ChunkWorld.TileSize;
         bool entity = target.NetworkId != 0UL;
         Vector2 screen = worldToScreen(target.Position + new Vector2(0f, entity ? 0.55f * tile : -0.6f * tile));
-        return new InteractionPrompt(target.Kind, entity ? screen + new Vector2(0f, PromptHeightPixels) : screen);
+        return new InteractionPrompt(target.Kind, entity ? screen + new Vector2(0f, PromptHeightPixels) : screen, plot);
     }
+
+    /// <summary>Takes the cursor in world units: the plot under it is the one whose state shows.</summary>
+    public void Aim(Vector2 world) => _aim = world;
 
     /// <summary>Acts on <see cref="Current"/>.</summary>
     /// <param name="openForge">Opens the forge window (the scene owns it).</param>
@@ -112,6 +134,7 @@ internal sealed class InteractionController(IWorldSession session)
     {
         ArgumentNullException.ThrowIfNull(openForge);
         InteractionTarget target = this.Current;
+        (_farmRepeat ??= new FarmRepeat(_session)).Begin(in target);
         return target.Kind switch
         {
             InteractionKind.PickUp or InteractionKind.PickUpFull => _session.TryPickupLoot(target.NetworkId),
@@ -142,6 +165,11 @@ internal sealed class InteractionController(IWorldSession session)
             _ => false,
         };
     }
+
+    /// <summary>Repeats the farm action of a held interact key (<see cref="FarmRepeat"/>).</summary>
+    /// <param name="held">Whether the key is still down.</param>
+    /// <param name="now">A monotonic clock in seconds.</param>
+    public void UpdateHold(bool held, double now) => _farmRepeat?.Update(held, now);
 
     private bool TriggerPortalInteract(int tileX, int tileY)
     {

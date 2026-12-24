@@ -58,11 +58,22 @@ internal static class MinimapIconCollector
         ulong lockedTargetNetworkId,
         in MinimapView view,
         float tileSize,
-        Span<MinimapIcon> destination)
+        Span<MinimapIcon> destination,
+        (int X, int Y)? balloon = null)
     {
         ArgumentNullException.ThrowIfNull(remotes);
         ArgumentNullException.ThrowIfNull(npcs);
         int count = 0;
+
+        // Written first: it is the way out, so a crowded map must not drop it.
+        if (balloon is (int balloonX, int balloonY) && destination.Length > 0)
+        {
+            Vector2 at = view.Project(balloonX + 0.5f, balloonY + 0.5f);
+            destination[count++] = IsInsideCircle(in view, at, RimHintInset)
+                ? new MinimapIcon(MinimapIconKind.Airship, at)
+                : new MinimapIcon(MinimapIconKind.Airship, ClampToRim(in view, at), IsRimHint: true);
+        }
+
         if (world is not null)
         {
             (int minX, int minY, int maxX, int maxY) = view.VisibleChunks();

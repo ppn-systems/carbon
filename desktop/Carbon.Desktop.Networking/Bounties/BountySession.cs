@@ -42,6 +42,17 @@ public sealed class BountySession(Func<TcpSession?> tcp) : IBountySession
     public bool TryAbandon(byte slotIndex, int tileX = 0, int tileY = 0) =>
         this.SendAction(BountyActionKind.Abandon, slotIndex, tileX, tileY);
 
+    /// <inheritdoc/>
+    public void AskAbandon(byte? slotIndex)
+    {
+        Snapshot current = Volatile.Read(ref _snapshot);
+        if (current.View.PendingAbandonSlot != slotIndex)
+        {
+            // A status that arrived meanwhile wins: the player is then looking at another board.
+            _ = Interlocked.CompareExchange(ref _snapshot, new Snapshot(current.View with { PendingAbandonSlot = slotIndex }), current);
+        }
+    }
+
     /// <summary>Applies an incoming <see cref="BountyStatusSync"/> packet (network thread).</summary>
     public void OnStatus(BountyStatusSync pkt)
     {

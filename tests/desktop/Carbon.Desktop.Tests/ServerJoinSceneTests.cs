@@ -32,7 +32,7 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 [Collection("GameText")]
-public sealed class ServerJoinSceneTests : IDisposable
+public sealed partial class ServerJoinSceneTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"carbon-join-{Guid.NewGuid():N}");
     private readonly string _settingsPath;

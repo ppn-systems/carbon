@@ -35,6 +35,8 @@ public static class LocalChatCommandCatalog
         new("plead", ChatCommandKind.PartyPromote, ChatChannel.None, "cmd.syntax.plead", ExpectsPlayerFirstArg: true),
         new("pleave", ChatCommandKind.PartyLeave, ChatChannel.None, "cmd.syntax.pleave", ExpectsPlayerFirstArg: false),
         new("pdisband", ChatCommandKind.PartyDisband, ChatChannel.None, "cmd.syntax.pdisband", ExpectsPlayerFirstArg: false),
+        new("trust", ChatCommandKind.None, ChatChannel.None, "cmd.syntax.trust", ExpectsPlayerFirstArg: true),
+        new("untrust", ChatCommandKind.None, ChatChannel.None, "cmd.syntax.untrust", ExpectsPlayerFirstArg: true),
         new("block", ChatCommandKind.Block, ChatChannel.None, "cmd.syntax.block", ExpectsPlayerFirstArg: true),
         new("unblock", ChatCommandKind.Unblock, ChatChannel.None, "cmd.syntax.unblock", ExpectsPlayerFirstArg: true),
         new("friend", ChatCommandKind.Friend, ChatChannel.None, "cmd.syntax.friend", ExpectsPlayerFirstArg: true),

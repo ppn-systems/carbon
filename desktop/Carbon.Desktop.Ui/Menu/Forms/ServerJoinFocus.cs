@@ -11,4 +11,8 @@ internal enum ServerJoinFocus
     RememberMe = 3,
     Name = 4,
     Submit = 5,
+    ChangeName = 6,
+    Continue = 7,
+    Forget = 8,
+    Back = 9,
 }

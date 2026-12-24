@@ -18,4 +18,7 @@ public interface IBountySession
 
     /// <summary>Abandons the active contract in <paramref name="slotIndex"/>.</summary>
     bool TryAbandon(byte slotIndex, int tileX = 0, int tileY = 0);
+
+    /// <summary>Marks <paramref name="slotIndex"/> as asked about on the board (<see cref="BountyBoardView.PendingAbandonSlot"/>).</summary>
+    void AskAbandon(byte? slotIndex);
 }

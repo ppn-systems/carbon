@@ -35,6 +35,7 @@ public sealed class SettingsWindow : HudWindow
         HudUiState state = _surface.State;
         IGraphicsDevice device = _surface.Resources.Device;
         f.DrawScrim(160);
+        _widget.CanLeaveRun = f.World.Rift.IsRunning || f.World.Tower.IsRunning;
         SettingsModalContext context = new(
             state.IsSingleplayer,
             state.LocalCheatsEnabled,
@@ -120,6 +121,7 @@ public sealed class SettingsWindow : HudWindow
             return;
         }
 
+        _widget.CanLeaveRun = world.Rift.IsRunning || world.Tower.IsRunning;
         (float ox, float oy, float panelW, _) = SettingsModalLayout.Frame(page, width, height, solo);
         switch (page)
         {
@@ -129,8 +131,18 @@ public sealed class SettingsWindow : HudWindow
                 targets.Add(SettingsModalLayout.GetMenuAudioRect(ox, oy));
                 targets.Add(SettingsModalLayout.GetMenuControlsRect(ox, oy));
                 targets.Add(SettingsModalLayout.GetMenuLanguageRect(ox, oy));
-                targets.Add(SettingsModalLayout.GetMenuModsRect(ox, oy));
+                targets.Add(SettingsModalLayout.GetMenuModsRect(ox, oy, _widget.CanLeaveRun));
+                if (_widget.CanLeaveRun)
+                {
+                    targets.Add(SettingsModalLayout.GetMenuLeaveRunRect(ox, oy));
+                }
+
                 targets.Add(SettingsModalLayout.GetMenuReturnToTitleRect(ox, oy));
+                if (!solo)
+                {
+                    targets.Add(SettingsModalLayout.GetMenuSignOutRect(ox, oy));
+                }
+
                 break;
             case SettingsPage.Options:
                 for (int i = 0; i < SettingsOptionsPage.OptionCount; i++)
