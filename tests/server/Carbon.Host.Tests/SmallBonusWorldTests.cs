@@ -130,8 +130,7 @@ public sealed class SmallBonusWorldTests
 
     private static (AuthoritativeWorld World, PlayerState Hero, Entity Monster) Enter()
     {
-        CreatureContent creatures = CreatureContent.LoadDefault();
-        creatures.Spawning.BaseCellCap = 0; // nothing but what this test brings
+        CreatureContent creatures = TestCreatures.WithoutWanderers();
         AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
         {
             WorldSeed = 1337UL,
