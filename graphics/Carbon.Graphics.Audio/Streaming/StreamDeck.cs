@@ -34,7 +34,10 @@ internal sealed class StreamDeck : IDisposable
     /// <summary>Gets the cue fading in or playing (null when silent or fading out).</summary>
     public AudioCue? Current => _active >= 0 ? _lanes[_active].Cue : null;
 
-    /// <summary>Crossfades to <paramref name="cue"/> (null fades everything out). Same cue again is a no-op.</summary>
+    /// <summary>
+    /// Crossfades to <paramref name="cue"/> (null fades everything out). Same cue again is a no-op, and a cue that is still
+    /// fading out comes back from where it is instead of starting over.
+    /// </summary>
     /// <param name="cue">Target track.</param>
     /// <param name="fadeSeconds">Crossfade length.</param>
     /// <param name="random">Picks one of the cue's files.</param>
@@ -56,6 +59,17 @@ internal sealed class StreamDeck : IDisposable
         {
             _active = -1;
             return;
+        }
+
+        for (int i = 0; i < _lanes.Length; i++)
+        {
+            if (_lanes[i].Source is not null && ReferenceEquals(_lanes[i].Cue, cue))
+            {
+                _lanes[i].Target = 1f;
+                _lanes[i].Rate = rate;
+                _active = i;
+                return;
+            }
         }
 
         int next = _active == 0 ? 1 : 0;

@@ -350,6 +350,158 @@ PROCEDURAL.update({
     "sfx/systems/drink_1.ogg": gulp,
 })
 
+# --------------------------------------------------------------------------- creature voices, thunder, heartbeat
+
+
+def tone(f, sr=SR):
+    """A sine that follows the frequency curve f (one value per sample)."""
+    return np.sin(2 * np.pi * np.cumsum(f) / sr)
+
+
+def glide(n, start, end):
+    return start * (end / start) ** (np.arange(n) / n)
+
+
+def voice(n, start, end, harmonics, rough=0.0, rough_hz=30.0, vibrato=0.0, vibrato_hz=6.0):
+    """A throat: falling harmonics on a gliding pitch, roughened by amplitude modulation."""
+    t = np.arange(n) / SR
+    f = glide(n, start, end) * (1 + vibrato * np.sin(2 * np.pi * vibrato_hz * t))
+    x = sum(tone(f * k) / k for k in range(1, harmonics + 1))
+    return x * (1 - rough * (0.5 + 0.5 * np.sin(2 * np.pi * rough_hz * t)))
+
+
+def swell(n, attack=0.3):
+    """Rises over the first part of the clip and falls away over the rest."""
+    t = np.arange(n) / n
+    return np.where(t < attack, t / attack, ((1 - t) / (1 - attack)) ** 1.5)
+
+
+def clicks(n, count, lo, hi, length=0.008, spread=0.8):
+    x = np.zeros(n)
+    m = seconds(length)
+    for k in range(count):
+        p = int((k / count) * n * spread) + int(rng.integers(0, max(1, n // (count * 4))))
+        take = min(m, n - p)
+        x[p:p + take] += bandpass(noise(take), lo, hi) * np.exp(-np.arange(take) / (take / 4))
+    return x
+
+
+# Each sound is (length in seconds, builder of the samples).
+CREATURES = {
+    "beast": {
+        "windup": (0.7, lambda n: voice(n, 75, 110, 12, 0.7, 34) * swell(n, 0.8) + bandpass(noise(n), 200, 900) * swell(n, 0.8) * 0.4),
+        "strike": (0.35, lambda n: voice(n, 190, 90, 10, 0.5, 48) * swell(n, 0.1) + bandpass(noise(n), 500, 2500) * env(n, 0.003, 0.05)),
+        "hurt": (0.3, lambda n: voice(n, 320, 170, 8, 0.3, 40) * swell(n, 0.08)),
+        "death": (1.0, lambda n: voice(n, 210, 55, 10, 0.6, 26) * swell(n, 0.12) + bandpass(noise(n), 150, 800) * swell(n, 0.5) * 0.3),
+    },
+    "undead": {
+        "windup": (0.8, lambda n: voice(n, 120, 165, 6, 0.3, 11, 0.04, 5) * swell(n, 0.75) + clicks(n, 7, 900, 3500) * 0.9),
+        "strike": (0.3, lambda n: clicks(n, 5, 700, 4000, 0.015) + voice(n, 240, 130, 5) * env(n, 0.003, 0.07) * 0.6),
+        "hurt": (0.32, lambda n: clicks(n, 4, 1200, 4500, 0.012) * 1.2 + voice(n, 210, 150, 5, 0.4, 24) * swell(n, 0.1) * 0.7),
+        "death": (1.1, lambda n: clicks(n, 16, 600, 3500, 0.02) * np.linspace(1, 0.3, n) + voice(n, 190, 60, 6, 0.3, 9) * swell(n, 0.1) * 0.6),
+    },
+    "slime": {
+        "windup": (0.6, lambda n: tone(glide(n, 140, 420) * (1 + 0.18 * np.sin(2 * np.pi * 14 * np.arange(n) / SR))) * swell(n, 0.8)),
+        "strike": (0.28, lambda n: tone(glide(n, 520, 110)) * swell(n, 0.05) + bandpass(noise(n), 300, 2000) * env(n, 0.002, 0.04) * 0.8),
+        "hurt": (0.26, lambda n: tone(glide(n, 260, 520)) * swell(n, 0.1) + bandpass(noise(n), 500, 3000) * env(n, 0.002, 0.025) * 0.5),
+        "death": (0.9, lambda n: tone(glide(n, 340, 55) * (1 + 0.25 * np.sin(2 * np.pi * 11 * np.arange(n) / SR))) * swell(n, 0.05)
+                  + bandpass(noise(n), 200, 1500) * env(n, 0.005, 0.2) * 0.6),
+    },
+    "insect": {
+        "windup": (0.65, lambda n: clicks(n, 24, 2000, 6000, 0.006, 0.95) * np.linspace(0.3, 1, n) + voice(n, 90, 130, 14) * swell(n, 0.85) * 0.2),
+        "strike": (0.25, lambda n: bandpass(noise(n), 2500, 7000) * env(n, 0.002, 0.05) + clicks(n, 3, 1500, 5000, 0.012) * 1.4),
+        "hurt": (0.3, lambda n: voice(n, 950, 620, 5, 0.9, 62) * swell(n, 0.08) + clicks(n, 5, 2500, 6000) * 0.5),
+        "death": (0.95, lambda n: voice(n, 800, 180, 6, 0.9, 40) * swell(n, 0.06) * 0.8 + clicks(n, 14, 1500, 5000, 0.01) * np.linspace(1, 0.2, n)),
+    },
+    "stone": {
+        "windup": (0.8, lambda n: onepole_lowpass(noise(n), 260) * swell(n, 0.8) * 6 + clicks(n, 9, 200, 1400, 0.03) * 0.8),
+        "strike": (0.4, lambda n: tone(glide(n, 110, 45)) * env(n, 0.002, 0.12) + bandpass(noise(n), 150, 2200) * env(n, 0.001, 0.05) * 1.5),
+        "hurt": (0.3, lambda n: clicks(n, 4, 400, 2600, 0.03) * 1.5 + tone(glide(n, 150, 90)) * env(n, 0.002, 0.07)),
+        "death": (1.15, lambda n: clicks(n, 18, 150, 2000, 0.05) * np.linspace(1, 0.3, n) + onepole_lowpass(noise(n), 200) * swell(n, 0.15) * 5),
+    },
+    "flying": {
+        "windup": (0.6, lambda n: bandpass(noise(n), 300, 2500) * np.abs(np.sin(2 * np.pi * 7 * np.arange(n) / SR)) ** 3 * swell(n, 0.8)
+                   + voice(n, 500, 900, 3) * swell(n, 0.85) * 0.25),
+        "strike": (0.4, lambda n: voice(n, 1500, 850, 4, 0.5, 55) * swell(n, 0.12)),
+        "hurt": (0.24, lambda n: voice(n, 1900, 1200, 3, 0.4, 70) * swell(n, 0.1)),
+        "death": (0.85, lambda n: voice(n, 1400, 320, 4, 0.6, 33, 0.06, 13) * swell(n, 0.08)
+                  + bandpass(noise(n), 400, 2500) * np.abs(np.sin(2 * np.pi * 9 * np.arange(n) / SR)) ** 3 * env(n, 0.01, 0.35) * 0.7),
+    },
+    "humanoid": {
+        "windup": (0.55, lambda n: onepole_lowpass(voice(n, 115, 155, 20, 0.25, 22), 1100) * swell(n, 0.75)),
+        "strike": (0.32, lambda n: onepole_lowpass(voice(n, 230, 150, 20, 0.2, 30), 1600) * swell(n, 0.12)
+                   + bandpass(noise(n), 600, 3000) * env(n, 0.002, 0.03) * 0.4),
+        "hurt": (0.28, lambda n: onepole_lowpass(voice(n, 260, 185, 18), 1400) * swell(n, 0.08)),
+        "death": (1.05, lambda n: onepole_lowpass(voice(n, 200, 75, 20, 0.35, 17, 0.03, 7), 1000) * swell(n, 0.1)),
+    },
+    "caster": {
+        "windup": (0.95, lambda n: (voice(n, 330, 495, 3, 0.0, 1, 0.02, 7) + voice(n, 336, 505, 3, 0.0, 1, 0.02, 5)) * swell(n, 0.85)),
+        "strike": (0.45, lambda n: (voice(n, 880, 330, 3) + voice(n, 1320, 495, 2) * 0.6) * swell(n, 0.05)
+                   + highpass(noise(n), 2500) * env(n, 0.003, 0.06) * 0.5),
+        "hurt": (0.34, lambda n: (voice(n, 620, 430, 3, 0.0, 1, 0.05, 17) + voice(n, 655, 455, 2) * 0.7) * swell(n, 0.1)),
+        "death": (1.15, lambda n: (voice(n, 560, 140, 4, 0.0, 1, 0.05, 6) + voice(n, 590, 150, 3, 0.0, 1, 0.05, 9)) * swell(n, 0.08)
+                  + bandpass(noise(n), 800, 4000) * swell(n, 0.4) * 0.3),
+    },
+}
+
+
+def thunder_crack(n):
+    x = noise(n) * env(n, 0.001, 0.035) * 1.6
+    x += onepole_lowpass(noise(n), 900) * env(n, 0.02, 0.28) * 2.5
+    x += clicks(n, 6, 300, 3000, 0.04, 0.35)
+    return x * np.clip((1 - np.arange(n) / n) * 4, 0, 1)
+
+
+def thunder_roll(n):
+    t = np.arange(n) / SR
+    rumble = onepole_lowpass(onepole_lowpass(noise(n), 220), 220)
+    waves_of_it = 0.55 + 0.45 * np.sin(2 * np.pi * 2.3 * t + 1.1) * np.sin(2 * np.pi * 0.9 * t)
+    return rumble * waves_of_it * swell(n, 0.25)
+
+
+def heartbeat(n):
+    """Lub-dub at the start; the silent tail keeps the clip a second long, so the faster rate overlaps only silence."""
+    x = np.zeros(n)
+    for start, f, level in ((0.0, 62, 1.0), (0.19, 78, 0.7)):
+        p, m = seconds(start), seconds(0.16)
+        x[p:p + m] += (tone(glide(m, f * 1.5, f * 0.8)) + 0.35 * tone(glide(m, f * 3, f * 1.6))) * env(m, 0.008, 0.045) * level
+    return x
+
+
+def creature_files():
+    """Output path -> (length, builder) for everything synthesized in this block."""
+    files = {}
+    for family, sounds in CREATURES.items():
+        for sound, clip in sounds.items():
+            takes = (1, 2) if sound == "hurt" else (1,)
+            for take in takes:
+                files[f"sfx/creatures/{family}_{sound}{'_' + str(take) if sound == 'hurt' else ''}.ogg"] = clip
+    files["sfx/world/thunder_crack_1.ogg"] = (1.1, thunder_crack)
+    files["sfx/world/thunder_crack_2.ogg"] = (1.15, thunder_crack)
+    files["sfx/world/thunder_roll.ogg"] = (2.6, thunder_roll)
+    files["sfx/systems/heartbeat.ogg"] = (1.05, heartbeat)
+    return files
+
+
+SECOND_TAKE_PITCH = 1.12
+
+
+def build_creatures(out):
+    """Writes the block's files. Each has its own seed, so one can be rebuilt without moving the others."""
+    global rng
+    shared, credits = rng, []
+    for dst, (length, builder) in creature_files().items():
+        rng = np.random.default_rng([130, *dst.encode()])
+        x = builder(seconds(length))
+        if dst.endswith("_2.ogg") and dst.startswith("sfx/creatures/"):
+            # The second take is the throat a little higher, so the two do not sound like one.
+            x = np.interp(np.arange(0, len(x) - 1, SECOND_TAKE_PITCH), np.arange(len(x)), x)
+        encode_array(norm(x, 0.8), os.path.join(out, dst), SR)
+        credits.append((dst, "original, Carbon (procedural, tools/audio/build_audio_assets.py)", "-", CC0, "synthesized"))
+    rng = shared
+    return credits
+
+
 # Output path -> path inside the Juhani Junkala SFX pack.
 PACK = {
     "sfx/combat/swing_sword_1.ogg": "Weapons/Melee/sfx_wpn_sword1.wav",
@@ -514,6 +666,8 @@ def main():
     for dst, (builder, secs) in LOOPS.items():
         encode_array(ambience(builder, secs), os.path.join(out, dst), AMB_SR)
         credits.append((dst, "original, Carbon (procedural, tools/audio/build_audio_assets.py)", "-", CC0, "synthesized seamless loop"))
+
+    credits.extend(build_creatures(out))
 
     for cue, builder in AMBIENCE.items():
         dst = f"ambience/{cue[4:]}.ogg"
