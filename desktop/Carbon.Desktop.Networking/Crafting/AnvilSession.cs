@@ -12,7 +12,6 @@ using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Crafting;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
 using Carbon.Items.LuckyWheel;
@@ -73,7 +72,7 @@ internal sealed class AnvilSession
         }
 
         // A local pre-check only avoids pointless requests; the server re-checks every cost and rolls the outcome.
-        string? missing = null;
+        string? missing;
         lock (_world.Gate)
         {
             ItemRules rules = _items.Rules;
@@ -83,24 +82,11 @@ internal sealed class AnvilSession
                 return false;
             }
 
-            ReadOnlySpan<RecipeIngredient> materials = step.MaterialSpan;
-            for (int i = 0; i < materials.Length && missing is null; i++)
-            {
-                if (_inventory.Container.CountItem(materials[i].ItemId) < materials[i].Quantity)
-                {
-                    missing = GameText.Get("forge.missing_materials");
-                }
-            }
-
-            if (missing is null && _local.Gold < step.Gold)
-            {
-                missing = GameText.Get("forge.not_enough_gold");
-            }
-
-            if (missing is null && protectionItemId != 0 && _inventory.Container.CountItem(protectionItemId) < 1)
-            {
-                missing = GameText.Get("forge.no_scroll");
-            }
+            EnhancementStock stock = ItemEnhancementPolicy.CheckStock(_inventory.Container.Slots, step, protectionItemId);
+            missing = stock == EnhancementStock.MissingMaterial ? GameText.Get("forge.missing_materials")
+                : _local.Gold < step.Gold ? GameText.Get("forge.not_enough_gold")
+                : stock == EnhancementStock.MissingProtection ? GameText.Get("forge.no_scroll")
+                : null;
 
             if (missing is not null)
             {

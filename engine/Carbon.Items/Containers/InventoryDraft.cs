@@ -38,14 +38,41 @@ public ref struct InventoryDraft
         ArgumentNullException.ThrowIfNull(source);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(slotLimit);
         int count = Math.Min(slotLimit, source.Capacity);
-        if (buffer.Length < count)
+        return Begin(source.Slots[..count], buffer);
+    }
+
+    /// <summary>Copies <paramref name="source"/> into <paramref name="buffer"/> and returns a draft over the copy.</summary>
+    /// <param name="source">Slots to stage changes for.</param>
+    /// <param name="buffer">Scratch buffer at least as long as <paramref name="source"/>.</param>
+    /// <returns>A draft mirroring the slots.</returns>
+    public static InventoryDraft Begin(ReadOnlySpan<ItemSlot> source, Span<ItemSlot> buffer)
+    {
+        if (buffer.Length < source.Length)
         {
             throw new ArgumentException("Draft buffer is smaller than the staged slot count.", nameof(buffer));
         }
 
-        Span<ItemSlot> slots = buffer[..count];
-        source.Slots[..count].CopyTo(slots);
+        Span<ItemSlot> slots = buffer[..source.Length];
+        source.CopyTo(slots);
         return new InventoryDraft(slots);
+    }
+
+    /// <summary>Gets the number of staged slots that hold nothing.</summary>
+    public readonly int FreeSlots
+    {
+        get
+        {
+            int free = 0;
+            for (int i = 0; i < _slots.Length; i++)
+            {
+                if (_slots[i].IsEmpty)
+                {
+                    free++;
+                }
+            }
+
+            return free;
+        }
     }
 
     /// <summary>
