@@ -82,11 +82,6 @@ public sealed class SpriteAnimator
     public float ElapsedTime => _elapsedTime;
 
     /// <summary>
-    /// Gets the total duration of the currently playing clip in seconds.
-    /// </summary>
-    public float TotalDuration => _currentClip?.TotalDuration ?? 0f;
-
-    /// <summary>
     /// Gets or sets the playback speed multiplier. Must be non-negative.
     /// </summary>
     public float Speed

@@ -44,13 +44,6 @@ internal sealed class SocketPanel
     /// <summary>Gets how many sockets the piece shown has.</summary>
     public int SocketCount => _state.Sockets;
 
-    /// <summary>Picks socket <paramref name="socket"/> and gem <paramref name="gem"/> (screenshot previews).</summary>
-    public void Pick(int socket, Gem gem)
-    {
-        _socket = Math.Clamp(socket, 0, ItemSockets.Capacity - 1);
-        _gem = gem;
-    }
-
     /// <summary>
     /// Handles a click in the detail column. A socket or gem pick is consumed; the action button fills
     /// <paramref name="request"/> when the action can run.
