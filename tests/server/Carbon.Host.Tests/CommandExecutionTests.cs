@@ -165,14 +165,8 @@ public sealed class CommandExecutionTests
         chat.OnPlayerEntered(78UL, anchorTarget.Id, anchorTarget.Name, 1002UL);
         directory.ResolveForConnection(78UL).WorldId.Should().Be(directory.DefaultWorld.WorldId);
 
-        Task<CommandOutcome> crossTpTask = dispatcher.ExecuteAsync(caller, "/tp Escort Traveler");
-        for (int i = 0; i < 10 && !crossTpTask.IsCompleted; i++)
-        {
-            directory.StepFixedTick();
-            await Task.Delay(5).ConfigureAwait(true);
-        }
-
-        CommandOutcome crossTp = await crossTpTask.ConfigureAwait(true);
+        CommandOutcome crossTp = await TickPump.AnswerAsync(dispatcher.ExecuteAsync(caller, "/tp Escort Traveler"), directory.StepFixedTick)
+            .ConfigureAwait(true);
         crossTp.IsError.Should().BeFalse();
         crossTp.Code.Should().Be(CommandFeedbackCode.Teleported);
         crossTp.Args[0].Should().Be("Escort");

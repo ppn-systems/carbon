@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -179,6 +180,26 @@ internal sealed partial class RiverNetwork
         }
     }
 
+    // Helpers on the pool sample blocks from the last one while the caller's loop takes them from the first. The caller
+    // never waits for a helper that has not started: it holds a region (and often a site) that every pool thread may be
+    // waiting for, so waiting for the pool to run one more work item, as Parallel.For does, can deadlock.
+    private StrongBox<int> PrefetchBlocks(int bx0, int by0, int bw, int count)
+    {
+        StrongBox<int> unclaimed = new(count);
+        for (int helper = Math.Min(Environment.ProcessorCount, count) - 1; helper > 0; helper--)
+        {
+            _ = Task.Run(() =>
+            {
+                for (int i = Interlocked.Decrement(ref unclaimed.Value); i >= 0; i = Interlocked.Decrement(ref unclaimed.Value))
+                {
+                    _ = this.GetBlock(bx0 + (i % bw), by0 + (i / bw));
+                }
+            });
+        }
+
+        return unclaimed;
+    }
+
     private void SampleGrid(int gx0, int gy0, int g, float[] destination)
     {
         int bx0 = RiverNetworkRouting.FloorDiv(gx0, BlockCells);
@@ -187,8 +208,7 @@ internal sealed partial class RiverNetwork
         int by1 = RiverNetworkRouting.FloorDiv(gy0 + g - 1, BlockCells);
 
         int bw = bx1 - bx0 + 1;
-        int totalBlocks = bw * (by1 - by0 + 1);
-        _ = Parallel.For(0, totalBlocks, i => _ = this.GetBlock(bx0 + (i % bw), by0 + (i / bw)));
+        StrongBox<int> unclaimed = this.PrefetchBlocks(bx0, by0, bw, bw * (by1 - by0 + 1));
 
         for (int by = by0; by <= by1; by++)
         {
@@ -207,5 +227,8 @@ internal sealed partial class RiverNetwork
                 }
             }
         }
+
+        // A helper that starts only now has nothing left to do.
+        _ = Interlocked.Exchange(ref unclaimed.Value, 0);
     }
 }
