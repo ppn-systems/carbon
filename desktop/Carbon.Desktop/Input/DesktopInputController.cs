@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
@@ -26,6 +27,7 @@ internal static class DesktopInputController
         bool shiftHeld = keyboard.IsKeyDown(Key.ShiftLeft) || keyboard.IsKeyDown(Key.ShiftRight);
         bool ctrlHeld = keyboard.IsKeyDown(Key.ControlLeft) || keyboard.IsKeyDown(Key.ControlRight);
         Reader read = new(keys, keyboard, mouse, ctrlHeld);
+        InputBinding ping = keys[GameAction.Ping];
 
         // The arrow keys are a fixed second set.
         Vector2 moveDir = Vector2.Zero;
@@ -129,8 +131,18 @@ internal static class DesktopInputController
             AttackDown: read.Down(GameAction.Attack),
             ChatPressed: read.Pressed(GameAction.Chat),
             RightButtonBound: keys.Uses(InputButton.Right),
-            FullscreenPressed: read.Pressed(GameAction.Fullscreen));
+            FullscreenPressed: read.Pressed(GameAction.Fullscreen),
+            PingHeld: !ping.IsMouse && read.Down(GameAction.Ping),
+            PingPressed: ping.IsMouse && read.Pressed(GameAction.Ping),
+            PingKind: PingKindOf(ping, shiftHeld, ctrlHeld));
     }
+
+    // ADR-122: a plain ping is go, with Shift danger, with Ctrl loot. A ping bound to Shift or Ctrl itself does not
+    // count that key.
+    private static PartyPingKind PingKindOf(InputBinding ping, bool shiftHeld, bool ctrlHeld) =>
+        shiftHeld && ping.Key != InputKey.ShiftLeft ? PartyPingKind.Danger
+        : ctrlHeld && ping.Key != InputKey.ControlLeft ? PartyPingKind.Loot
+        : PartyPingKind.Go;
 
     // Reads one action's binding. A plain key gives way to a Ctrl binding of the
     // same key while Ctrl is held; the movement keys never do, so that a skill on Ctrl+W does not stop the walk.

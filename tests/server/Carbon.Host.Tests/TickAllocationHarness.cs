@@ -27,13 +27,23 @@ namespace Carbon.Host.Tests;
 /// </summary>
 internal sealed class TickAllocationHarness : IDisposable
 {
+    /// <summary>
+    /// Ticks the default clock runs before the world starts looking for the next boss's spot: 13:48 UTC, 120 s ahead of
+    /// the warning at 13:50 (world_boss.json), at 30 ticks a second.
+    /// </summary>
+    internal const ulong DefaultClockTicks = 78 * 60 * 30;
+
+    /// <summary>What the default clock reads at tick 0: a day without a festival, between two boss turns.</summary>
+    internal static readonly DateTimeOffset DefaultClockStart = new(2026, 11, 3, 12, 30, 0, TimeSpan.Zero);
+
     private readonly string _dbPath;
     private readonly SqliteConnectionFactory _factory;
     private readonly ulong[] _connections;
     private uint _clientTick;
 
-    private TickAllocationHarness(string dbPath, SqliteConnectionFactory factory, AuthoritativeWorld world, SqliteCharacterStore characters, ulong[] connections)
+    private TickAllocationHarness(string dbPath, SqliteConnectionFactory factory, AuthoritativeWorld world, TimeProvider time, SqliteCharacterStore characters, ulong[] connections)
     {
+        this.Time = time;
         _dbPath = dbPath;
         _factory = factory;
         this.World = world;
@@ -42,6 +52,9 @@ internal sealed class TickAllocationHarness : IDisposable
     }
 
     public AuthoritativeWorld World { get; }
+
+    /// <summary>Gets the wall clock the world reads.</summary>
+    public TimeProvider Time { get; }
 
     /// <summary>Gets the character store the world saves to.</summary>
     public SqliteCharacterStore Characters { get; }
@@ -60,7 +73,7 @@ internal sealed class TickAllocationHarness : IDisposable
     /// <param name="inventoryBlob">Serialized bag every character enters with; an empty bag when <see langword="null"/>.</param>
     /// <param name="logger">Logger the world writes to; none when <see langword="null"/>.</param>
     /// <param name="weather">Weather rules; the weather never changes by itself when <see langword="null"/>.</param>
-    /// <param name="time">World clock; the system clock when <see langword="null"/>.</param>
+    /// <param name="time">World clock; a <see cref="TickClock"/> from <see cref="DefaultClockStart"/> for <see cref="DefaultClockTicks"/> ticks when <see langword="null"/>.</param>
     /// <param name="offset">World offset from spawn for player <c>i</c>; the tight grid when <see langword="null"/>.</param>
     /// <param name="creatures">Creature content; the shipped content when <see langword="null"/>.</param>
     public static TickAllocationHarness Create(int players, IWorldOutboundSink? sink = null, WorldDebugOverrides? overrides = null, GameEconomy? economy = null, byte[]? inventoryBlob = null, ILogger? logger = null, Func<int, Vector2>? offset = null, WeatherRules? weather = null, TimeProvider? time = null, CreatureContent? creatures = null)
@@ -70,6 +83,8 @@ internal sealed class TickAllocationHarness : IDisposable
         new SqliteSchema(factory).EnsureAsync().GetAwaiter().GetResult();
         SqliteCharacterStore characters = new(factory);
         SqliteAccountStore accounts = new(factory);
+        AuthoritativeWorld? built = null;
+        TimeProvider clock = time ?? new TickClock(DefaultClockStart, 30, () => built?.CurrentTick ?? 0UL, DefaultClockTicks);
         AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
         {
             WorldSeed = 1337UL,
@@ -84,16 +99,17 @@ internal sealed class TickAllocationHarness : IDisposable
             BountyStore = new SqliteBountyStore(factory),
             Logger = logger,
             Weather = weather,
-            Time = time,
+            Time = clock,
             Creatures = creatures,
         });
+        built = world;
         world.InitializeFromStoreAsync().GetAwaiter().GetResult();
         if (overrides is not null)
         {
             _ = world.ApplyDebugOverrides(overrides);
         }
 
-        TickAllocationHarness harness = new(dbPath, factory, world, characters, new ulong[players]);
+        TickAllocationHarness harness = new(dbPath, factory, world, clock, characters, new ulong[players]);
 
         ulong[] connections = harness._connections;
         DateTimeOffset createdAt = new(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);

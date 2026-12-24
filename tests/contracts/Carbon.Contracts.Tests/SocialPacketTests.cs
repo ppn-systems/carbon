@@ -117,6 +117,18 @@ public sealed class SocialPacketTests
     }
 
     [Fact]
+    public void PartyPingAndPartyPingShown_RoundTrip_KeepEveryField()
+    {
+        using PartyPing ping = new() { TileX = -12, TileY = 40_000, Kind = PartyPingKind.Loot };
+        using PartyPing pingCopy = PartyPing.Deserialize(ping.Serialize());
+        Assert.Equal((-12, 40_000, PartyPingKind.Loot), (pingCopy.TileX, pingCopy.TileY, pingCopy.Kind));
+
+        using PartyPingShown shown = new() { SenderName = "Ann", TileX = 7, TileY = -9, Kind = PartyPingKind.Danger };
+        using PartyPingShown shownCopy = PartyPingShown.Deserialize(shown.Serialize());
+        Assert.Equal(("Ann", 7, -9, PartyPingKind.Danger), (shownCopy.SenderName, shownCopy.TileX, shownCopy.TileY, shownCopy.Kind));
+    }
+
+    [Fact]
     public void GuildInfoTagsDirectoryBlockedAndApplications_RoundTrip_KeepEveryField()
     {
         using GuildInfo info = new()

@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 
-namespace Carbon.Desktop.Abstractions.Configuration.Ini;
+namespace Carbon.Configuration.Ini;
 
 /// <summary>
 /// Minimal hand-written INI reader/writer for client data files (locale tables, user settings; ADR-023 D1).
@@ -30,7 +30,7 @@ public sealed class IniDocument
     }
 
     /// <summary>Gets the entries in file order.</summary>
-    internal IReadOnlyList<IniEntry> Entries => _entries;
+    public IReadOnlyList<IniEntry> Entries => _entries;
 
     /// <summary>Gets the section names in file order.</summary>
     public IReadOnlyList<string> Sections { get; }

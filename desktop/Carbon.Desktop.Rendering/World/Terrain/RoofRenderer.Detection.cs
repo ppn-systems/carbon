@@ -74,6 +74,7 @@ internal sealed partial class RoofRenderer
         }
 
         this.GroupBuildings();
+        this.LayOutFronts(grid);
     }
 
     // Rooms whose outlines (interior plus walls) touch share a wall or a door: they are one building and fade together.

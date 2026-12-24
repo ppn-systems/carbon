@@ -3,6 +3,7 @@
 - **Date**: 2026-11-27
 - **Status**: Accepted
 - **Amends**: [ADR-001](ADR-001-map-delta-sync.md), [ADR-013](ADR-013-entity-attack-phase-packet.md), [ADR-031](ADR-031-player-death-state-respawn-and-gold-drop.md), [ADR-025](ADR-025-villages-from-real-structures-and-trader-npcs.md)
+- **Amended by**: [ADR-122](ADR-122-way-finding-death-loot-and-party-pings.md) D1 (`PlayerDeath` carries `GoldDropped` again, with `LootLifetimeSeconds`)
 - **Scope**: `contracts/`, `server/`, `desktop/`, `engine/`, `tests/`, `docs/`
 
 ## Context

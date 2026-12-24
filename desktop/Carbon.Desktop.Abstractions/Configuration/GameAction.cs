@@ -50,6 +50,9 @@ public enum GameAction
     /// <summary>Opens the command line.</summary>
     Chat,
 
+    /// <summary>Points at a tile for the party: held with a click, or pressed when it is a mouse button.</summary>
+    Ping,
+
     /// <summary>Opens the bag.</summary>
     Inventory,
 
