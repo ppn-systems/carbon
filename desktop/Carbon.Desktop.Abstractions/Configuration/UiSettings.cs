@@ -132,7 +132,7 @@ public sealed class UiSettings
     public string[] SkillKeybinds { get; } = [string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty];
 
     /// <summary>
-    /// Gets the skill training last seen running per character name, kept until its end has been announced.
+    /// Gets the skill training last seen running per character id, kept until its end has been announced.
     /// </summary>
     public Dictionary<string, (ushort SkillId, byte Rank)> PendingTrainings { get; } = new(StringComparer.Ordinal);
 

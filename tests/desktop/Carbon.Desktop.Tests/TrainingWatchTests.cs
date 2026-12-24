@@ -17,6 +17,8 @@ namespace Carbon.Desktop.Tests;
 /// <summary>A finished training is told once, also at the next login; a cancelled one is not.</summary>
 public sealed class TrainingWatchTests : IDisposable
 {
+    private static readonly Guid s_hero = new("11111111-1111-1111-1111-111111111111");
+
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"carbon-training-{Guid.NewGuid():N}.ini");
     private readonly IWorldReadModel _world = Substitute.For<IWorldReadModel>();
 
@@ -26,6 +28,7 @@ public sealed class TrainingWatchTests : IDisposable
         _world.Skills.Returns(skills);
         _world.IsReady.Returns(true);
         _world.ActiveCharacterName.Returns("hero");
+        _world.ActiveCharacterId.Returns(s_hero);
     }
 
     public void Dispose() => File.Delete(_path);
@@ -64,6 +67,27 @@ public sealed class TrainingWatchTests : IDisposable
     }
 
     [Fact]
+    public void AnotherCharacterOfTheSameName_NeitherTakesNorForgetsTheTraining()
+    {
+        this.Training(rank: 1, target: 2);
+        this.Client().Watch.Step(_world);
+
+        // The same name on another server, already past that rank.
+        _world.ActiveCharacterId.Returns(Guid.NewGuid());
+        this.Ended(rank: 3);
+        (TrainingWatch other, ToastFeedWidget none) = this.Client();
+        other.Step(_world);
+
+        _world.ActiveCharacterId.Returns(s_hero);
+        this.Ended(rank: 2);
+        (TrainingWatch own, ToastFeedWidget told) = this.Client();
+        own.Step(_world);
+
+        none.Count.Should().Be(0);
+        told.Count.Should().Be(1);
+    }
+
+    [Fact]
     public void BeforeTheWorldIsReady_NothingIsForgotten()
     {
         this.Training(rank: 1, target: 2);
@@ -74,7 +98,7 @@ public sealed class TrainingWatchTests : IDisposable
         (TrainingWatch watch, _) = this.Client();
         watch.Step(_world);
 
-        UiSettings.LoadOrDefault(_path).PendingTrainings.Should().ContainKey("hero");
+        UiSettings.LoadOrDefault(_path).PendingTrainings.Should().ContainKey(s_hero.ToString("n"));
     }
 
     private (TrainingWatch Watch, ToastFeedWidget Feed) Client()

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
@@ -16,18 +17,26 @@ namespace Carbon.Desktop.Hud.Elements;
 internal sealed class TrainingWatch(UiSettings settings, ToastFeedWidget feed)
 {
     private readonly DerivedTextCache _skillNames = new("skill.", ".name");
+    private Guid _characterId;
+    private string _key = string.Empty;
 
     public void Step(IWorldReadModel world)
     {
-        string name = world.ActiveCharacterName;
-        if (!world.IsReady || string.IsNullOrEmpty(name))
+        Guid characterId = world.ActiveCharacterId;
+        if (!world.IsReady || characterId == Guid.Empty)
         {
             return;
         }
 
+        if (characterId != _characterId)
+        {
+            _characterId = characterId;
+            _key = characterId.ToString("n");
+        }
+
         ushort training = world.LocalTrainingSkillId;
         byte target = world.LocalTrainingTargetRank;
-        bool remembered = settings.PendingTrainings.TryGetValue(name, out (ushort SkillId, byte Rank) pending);
+        bool remembered = settings.PendingTrainings.TryGetValue(_key, out (ushort SkillId, byte Rank) pending);
         if (remembered ? pending == (training, target) : training == 0)
         {
             return;
@@ -46,11 +55,11 @@ internal sealed class TrainingWatch(UiSettings settings, ToastFeedWidget feed)
 
         if (training == 0)
         {
-            _ = settings.PendingTrainings.Remove(name);
+            _ = settings.PendingTrainings.Remove(_key);
         }
         else
         {
-            settings.PendingTrainings[name] = (training, target);
+            settings.PendingTrainings[_key] = (training, target);
         }
 
         settings.Save();
