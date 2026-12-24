@@ -330,7 +330,7 @@ internal sealed class BuildingSession
             HudNotice.Warning(GameText.Get("build.trust.failed")),
     };
 
-    private async Task UpdateBuildPermissionAsync(TcpSession tcp, string name, bool allow)
+    internal async Task UpdateBuildPermissionAsync(TcpSession tcp, string name, bool allow)
     {
         using PacketScope<MapBuildPermissionUpdate> lease = PacketFactory<MapBuildPermissionUpdate>.Acquire();
         lease.Value.TargetCharacterName = name;
@@ -347,9 +347,9 @@ internal sealed class BuildingSession
         {
             status = RequestRejections.StatusOf(ex, OpStatus.Invalid);
         }
-        catch (TimeoutException)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            status = OpStatus.Conflict; // No answer: nothing is known to have changed.
+            status = OpStatus.Conflict; // No answer, or the connection dropped: nothing is known to have changed.
         }
 
         _feedback.Notify(TrustAnswer(status, name, allow));

@@ -238,6 +238,7 @@ pet_window         | CARBON_DEBUG_PETS=1 CARBON_DEBUG_SPAWN_WORLD=overworld CARB
 
 # --- quest chain (ADR-107): the first quest's tracker line, the quest book, and the book beside the Elder ---
 quest_first        | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
+toast_column       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=toasts
 quest_book         | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=quests
 quest_elder        | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=3,-1 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=elder
 # --- achievements and titles (ADR-108): the codex tab, the earned banner, and another player's title ---

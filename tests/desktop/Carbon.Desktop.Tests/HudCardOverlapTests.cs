@@ -17,6 +17,11 @@ using Carbon.Desktop.Hud.Pets;
 using Carbon.Desktop.Hud.Targeting;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.OpenGL.Abstractions;
+using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -106,6 +111,18 @@ public sealed class HudCardOverlapTests
 
         stack.Target.Should().Be(HudTopStack.TargetTop);
         stack.SideTop.Should().Be(0f, "the target card does not reach the route banner");
+    }
+
+    [Fact]
+    public void Toasts_StartUnderTheFootOfTheTopStack()
+    {
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), new HudUiState(), uiSettings: new UiSettings());
+        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        hud.TopStack.Arrange(new TopCards(new TopCard(440f, 116f), new TopCard(420f, 30f), default, s_targetCard, default, default, default, default, default), 248f);
+
+        float top = hud.GetToastAnchor(world, 1280).Top;
+
+        top.Should().Be(hud.TopStack.Target + s_targetCard.Height + HudLayout.Gap);
     }
 
     [Fact]

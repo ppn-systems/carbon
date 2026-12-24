@@ -39,6 +39,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
     private bool _openedPanel;
     private long _nextBreakToastMs;
     private bool _chatPreviewed;
+    private long _nextToastsMs;
     private bool _socialPreviewed;
     private long _nextShatterMs;
     private bool _socialRepairPreviewed;
@@ -117,6 +118,24 @@ internal sealed class ScreenshotAids(DesktopOptions options)
             _nextShatterMs = now + 400L;
             feedback.SpawnItemBreakShatter(new ItemBreakEvent(session.LocalPlayerInterpolatedPosition, item.ItemId, item.UpgradeLevel), now / 1000f);
         }
+    }
+
+    // CARBON_UI_PREVIEW=toasts: a full stack of five toasts of every tone beside the right-hand column, pushed again
+    // every 4 s so any capture frame holds them. Visual only; nothing is sent.
+    private void ApplyToastPreview(HudOverlayRenderer hud)
+    {
+        long nowMs = Environment.TickCount64;
+        if (nowMs < _nextToastsMs)
+        {
+            return;
+        }
+
+        _nextToastsMs = nowMs + 4000L;
+        hud.PushNotification(GameText.Get("refusal.bag_full"), NoticeTone.Warning);
+        hud.PushNotification(GameText.Get("player_trade.request_sent"));
+        hud.PushNotification(GameText.Get("duel.invite_sent"), NoticeTone.Success);
+        hud.PushNotification(GameText.Get("build.trust.failed"), NoticeTone.Error);
+        hud.PushNotification(GameText.Get("fishing.bag_full"), NoticeTone.Warning);
     }
 
     // CARBON_UI_PREVIEW=chat | chat-idle (ADR-058): sample lines on every channel (a long line, Vietnamese, a whisper, system
@@ -412,6 +431,12 @@ internal sealed class ScreenshotAids(DesktopOptions options)
 
         if (hud is not null && options.UiPreview is { } socialRepairPreview && this.ApplySocialRepairPreview(hud, session, socialRepairPreview))
         {
+            return null;
+        }
+
+        if (hud is not null && options.UiPreview == "toasts")
+        {
+            this.ApplyToastPreview(hud);
             return null;
         }
 

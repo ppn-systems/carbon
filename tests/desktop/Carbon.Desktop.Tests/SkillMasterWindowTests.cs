@@ -1,6 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Input;
+using Carbon.Desktop.Gameplay.Repair;
+using Carbon.Desktop.Gameplay.Input;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -91,6 +95,27 @@ public sealed class SkillMasterWindowTests
         Press(confirm);
 
         _ = controller.Received(1).TrySkillTraining(9UL, SkillCatalog.WhirlwindId, SkillTrainingOp.Cancel);
+    }
+
+    [Fact]
+    public void Escape_OnTheQuestion_ClosesItAndKeepsTheWindow()
+    {
+        HudUiState state = new() { ShowSkillMasterModal = true, SkillMasterNpcNetworkId = 9UL };
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings());
+        IGameplayController controller = Substitute.For<IGameplayController>();
+        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(Width, Height);
+        RectangleF cancel = SkillMasterModalWidget.GetCancelButtonRect(in layout);
+        _ = hud.Input.RouteWindowClick(_world, controller, Substitute.For<ITraderSession>(), new Vector2(cancel.X + 1f, cancel.Y + 1f), leftClickPressed: true, Width, Height);
+        IWorldSession session = Substitute.For<IWorldSession>();
+        GameplayHotkeyRouter router = new(
+            session, hud, state, new InventoryInputController(session), new RepairInteraction(session, state, new DesktopOptions(), hud.UiScale), static () => { });
+        DesktopInputFrame escape = default(DesktopInputFrame) with { EscapePressed = true };
+
+        router.RouteEscape(in escape);
+        state.ShowSkillMasterModal.Should().BeTrue("the question closes first");
+        router.RouteEscape(in escape);
+
+        state.ShowSkillMasterModal.Should().BeFalse();
     }
 
     [Fact]

@@ -28,6 +28,7 @@ using Carbon.Desktop.Hud.StatusEffects;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World;
+using Carbon.Contracts.Maps;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
@@ -75,11 +76,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly SocialModalWidget _social;
     private readonly PlayerTargetElement _playerTarget;
     private readonly ToastsElement _toasts;
+    private readonly WorldEventBannerElement _worldEvent;
     private readonly ConnectionBannerElement _connection;
     private readonly LevelUpBannerElement _levelUp;
     private readonly TargetFrameElement _target;
     private readonly ModAssetSyncBannerElement _modSync;
-    private readonly WorldEventBannerElement _worldEvent;
     private readonly AchievementBannerElement _achievement;
 
     private float _animTime;
@@ -147,7 +148,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.RiftRunDisplay = _elements.Register(new RiftRunElement(_surface));
         _ = _elements.Register(new InteractPromptElement(_surface));
         _worldEvent = _elements.Register(new WorldEventBannerElement(_surface));
-        _ = _elements.Register(new DefenceBannerElement(_surface));
+        DefenceBannerElement defence = _elements.Register(new DefenceBannerElement(_surface));
+        _toasts.MakeRoomFor(_levelUp, _achievement, _worldEvent, defence);
         this.ChatPanel = _elements.Register(new ChatElement(_surface, _chat));
         this.StatusStrip = _elements.Register(new StatusEffectsElement(_surface, _statusStrip));
         _modSync = _elements.Register(new ModAssetSyncBannerElement(_surface));
@@ -390,6 +392,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _levelUp.Show(realm?.Tier ?? 1, realm?.Code ?? "forsaken_stray", hold: true);
     }
 
+    /// <summary>Shows the banner of a night event's phase.</summary>
+    internal void PreviewWorldEvent(NightEventKind activeEvent, NightEventPhase phase) => _worldEvent.Show(activeEvent, phase);
+
     /// <summary>Holds the achievement banner on screen (screenshot previews).</summary>
     public void PreviewAchievement(string achievementId) => _achievement.Show(achievementId, hold: true);
 
@@ -492,6 +497,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _elements.Prepare(HudComposition.LayoutOrder, in layout);
         this.ArrangeTopStack(world, viewportWidth);
     }
+
+    /// <summary>Gets where the top-centre cards start this frame (tests).</summary>
+    internal HudTopStack TopStack => _surface.TopStack;
 
     // The war card is not drawn behind a window, so it holds no place there.
     internal static TopCard WarCardOf(HudUiState state) =>
@@ -676,6 +684,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     /// <summary>Gets where the treasure tracker starts: at the foot of the right-hand column.</summary>
     public float GetTreasureTrackerTop(int viewportWidth) => _column.TreasureTrackerTop(viewportWidth);
+
+    /// <summary>Gets where the toasts draw this frame: their right edge and top (tests).</summary>
+    internal (float RightEdge, float Top) GetToastAnchor(IWorldReadModel world, int viewportWidth) => _toasts.Anchor(world, viewportWidth);
 
     /// <summary>Maps a window-pixel point and window size onto the UI-scale canvas.</summary>
     private (Vector2 Point, int Width, int Height) ToCanvas(Vector2 windowPoint, int windowWidth, int windowHeight) =>

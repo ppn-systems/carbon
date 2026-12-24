@@ -40,6 +40,9 @@ internal sealed class HudTopStack
 
     public float Achievement { get; private set; } = AchievementTop;
 
+    /// <summary>Gets the foot of the lowest card (0 when none shows).</summary>
+    public float Bottom { get; private set; }
+
     /// <summary>Gets the highest a card at the side may start, clear of the wide centre cards (0 when none reaches it).</summary>
     public float SideTop => _sideBottom > 0f ? _sideBottom + Gap : 0f;
 
@@ -48,6 +51,7 @@ internal sealed class HudTopStack
     {
         _cursor = 0f;
         _sideBottom = 0f;
+        this.Bottom = 0f;
         _reach = sideReach;
         _ = this.Place(cards.War, HudLayout.TopMargin);
         this.Connection = this.Place(cards.Connection, ConnectionTop);
@@ -69,6 +73,7 @@ internal sealed class HudTopStack
 
         float top = MathF.Max(own, _cursor);
         _cursor = top + card.Height + Gap;
+        this.Bottom = top + card.Height;
         if (card.Width * 0.5f > _reach)
         {
             _sideBottom = MathF.Max(_sideBottom, top + card.Height);

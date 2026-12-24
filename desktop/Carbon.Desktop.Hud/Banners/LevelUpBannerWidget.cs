@@ -42,6 +42,9 @@ internal sealed class LevelUpBannerWidget
     /// <summary>Gets whether the banner shows.</summary>
     public bool IsVisible => _remaining > 0f || _held;
 
+    /// <summary>Gets the bottom edge of the banner, or <c>0</c> while it is hidden.</summary>
+    public float VisibleBottom => this.IsVisible ? this.Top + Height : 0f;
+
     /// <summary>Shows the breakthrough banner for <paramref name="realmTier"/> and <paramref name="realmCode"/>.</summary>
     public void Show(byte realmTier, string realmCode, bool hold = false)
     {

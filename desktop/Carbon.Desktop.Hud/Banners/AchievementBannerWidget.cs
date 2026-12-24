@@ -41,6 +41,9 @@ internal sealed class AchievementBannerWidget
     /// <summary>Gets whether a banner shows.</summary>
     public bool IsVisible => _remaining > 0f || _held;
 
+    /// <summary>Gets the bottom edge of the banner, or <c>0</c> while it is hidden.</summary>
+    public float VisibleBottom => this.IsVisible ? this.Top + Height : 0f;
+
     /// <summary>Gets the id shown.</summary>
     internal string AchievementId => _id;
 
@@ -96,7 +99,7 @@ internal sealed class AchievementBannerWidget
 
     private byte Alpha(float max) => _held ? (byte)max : (byte)(Math.Clamp(_remaining / FadeSeconds, 0f, 1f) * max);
 
-    private RectangleF Box(BitmapFont font, int viewportWidth)
+    internal RectangleF Box(BitmapFont font, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(font);
         float nameW = font.MeasureString(this.Name(), TextLayoutOptions.Default, NameScale).Width;
