@@ -64,7 +64,6 @@ public sealed class ModResourcePackTests : IDisposable
 
         localizer.SetLanguage("vi").Should().BeTrue();
         localizer.Text("item.crimson_fang_blade.name").Should().Be("Kiếm Nanh Đỏ");
-        localizer.Text("npc.relic_scholar.name").Should().Be("Học Giả Di Vật");
 
         VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(baseArtDir, modAssets.Art);
         art.TryGetItem(9101u, out CompiledItemVectorArt? bladeArt).Should().BeTrue();

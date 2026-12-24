@@ -26,6 +26,7 @@ internal sealed class CodexModalWidget
     private readonly CodexCompendiumPage _compendiumPage = new();
     private readonly CodexAtlasPage _atlasPage = new();
     private readonly CodexAchievementsPage _achievementsPage = new();
+    private readonly CachedText _summary = new();
 
     /// <summary>Renders the full Codex modal.</summary>
     public void Render(
@@ -129,7 +130,7 @@ internal sealed class CodexModalWidget
 
         // 3. Text layer
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawChromeText(spriteBatch, font, in layout, world, codex, isCreative, mouse, pointerDown);
+        this.DrawChromeText(spriteBatch, font, in layout, world, codex, isCreative, mouse, pointerDown);
         switch (state.ActiveTab)
         {
             case CodexModalTab.Bestiary:
@@ -232,7 +233,7 @@ internal sealed class CodexModalWidget
         }
     }
 
-    private static void DrawChromeText(
+    private void DrawChromeText(
         SpriteBatch spriteBatch,
         BitmapFont font,
         in CodexModalLayout layout,
@@ -248,7 +249,7 @@ internal sealed class CodexModalWidget
         int totalMonsters = Math.Max(1, world.Monsters.Current.Count);
         int foundMonsters = isCreative ? totalMonsters : Math.Min(totalMonsters, codex.DiscoveredMonsterCount);
         int foundBiomes = isCreative ? CodexAtlasPage.TotalBiomes : BitOperations.PopCount(codex.DiscoveredBiomeMask);
-        string summary = GameText.Format("codex.summary", new TextArg("monsters", foundMonsters), new TextArg("monsters_total", totalMonsters), new TextArg("biomes", foundBiomes), new TextArg("biomes_total", CodexAtlasPage.TotalBiomes));
+        string summary = _summary.Format("codex.summary", new TextArg("monsters", foundMonsters), new TextArg("monsters_total", totalMonsters), new TextArg("biomes", foundBiomes), new TextArg("biomes_total", CodexAtlasPage.TotalBiomes));
         float sumW = font.MeasureString(summary, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
         float sumX = layout.CloseButton.X - sumW - MathF.Round(14f * s);
         spriteBatch.DrawOutlinedString(font, summary, new Vector2(sumX, layout.Window.Y + MathF.Round(13f * s)), UiPalette.TextMuted, outline, 1, UiMetrics.BodyScale);

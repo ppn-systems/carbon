@@ -373,6 +373,12 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
         return baseIndex;
     }
 
+    /// <summary>
+    /// Takes over a monster that another one called: it leaves as the spawner's own do when nobody is near, and counts
+    /// for no cell's limit.
+    /// </summary>
+    public void TrackCalled(Entity monster) => _tracked.Add(new TrackedMonster { Entity = monster, Called = true });
+
     private void SpawnTrackedMonster(
         WorldSimulation world,
         CellCoord cell,
@@ -562,7 +568,7 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
                          (!entities.HasHealth(tracked.Entity) || !entities.GetHealth(tracked.Entity).IsDead);
             if (!alive)
             {
-                ref CellState state = ref CollectionsMarshal.GetValueRefOrNullRef(_cells, tracked.Cell);
+                ref CellState state = ref this.CellOf(in tracked);
                 if (!System.Runtime.CompilerServices.Unsafe.IsNullRef(ref state))
                 {
                     state.Alive = Math.Max(0, state.Alive - 1);
@@ -590,7 +596,7 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
                     else if (tickIndex - tracked.FarSinceTick >= _config.DespawnIdleTicks)
                     {
                         world.DespawnEntity(tracked.Entity);
-                        ref CellState state = ref CollectionsMarshal.GetValueRefOrNullRef(_cells, tracked.Cell);
+                        ref CellState state = ref this.CellOf(in tracked);
                         if (!System.Runtime.CompilerServices.Unsafe.IsNullRef(ref state))
                         {
                             state.Alive = Math.Max(0, state.Alive - 1);
@@ -609,6 +615,12 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
         }
     }
 
+    // The count this monster is part of: none for a called one.
+    private ref CellState CellOf(in TrackedMonster tracked) =>
+        ref tracked.Called
+            ? ref System.Runtime.CompilerServices.Unsafe.NullRef<CellState>()
+            : ref CollectionsMarshal.GetValueRefOrNullRef(_cells, tracked.Cell);
+
     private struct CellState
     {
         public int Alive;
@@ -621,6 +633,7 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
         public Entity Entity;
         public CellCoord Cell;
         public ulong FarSinceTick;
+        public bool Called;
     }
 
     private sealed class SpawnTableData

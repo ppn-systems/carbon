@@ -45,8 +45,8 @@ internal sealed class FarmingSession(Func<TcpSession?> tcp, SessionFeedback feed
     /// <summary>Follows one plot push.</summary>
     public void OnPlotSync(FarmPlotSync packet) => this.Plots.Apply(packet, Stopwatch.GetElapsedTime(0).TotalSeconds);
 
-    /// <summary>Follows the weather, which waters the plots.</summary>
-    public void OnWeather(WeatherKind weather) => this.Plots.SetRaining(weather != WeatherKind.Clear, Stopwatch.GetElapsedTime(0).TotalSeconds);
+    /// <summary>Follows the weather schedule, whose rain waters the plots (ADR-117).</summary>
+    public void OnSchedule(bool rains) => this.Plots.SetRaining(rains, Stopwatch.GetElapsedTime(0).TotalSeconds);
 
     /// <summary>Forgets every plot: the world is gone.</summary>
     public void Reset() => this.Plots.Reset();

@@ -101,6 +101,7 @@ public sealed class ExploredMapPerServerTests : IDisposable
     {
         ExploredMapArchive archive = new(_dir) { Place = place };
         archive.BindWorld(1337UL, "aria");
+        archive.TakeLoadedMap(wait: true);
         return archive;
     }
 

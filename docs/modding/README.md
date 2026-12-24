@@ -79,7 +79,13 @@ mods/
 Mod config files merge deterministically onto shipped `resources/config/*.json` files via `ConfigJsonMerger`:
 
 - **Objects**: recursive property merge. Setting a key to `null` removes it. `"$replace": true` replaces the object wholesale.
-- **Keyed arrays** (`items`, `skills`, `recipes`, `monsters`, `tables`, `effects`, `npcs`, `worlds`, `spawnTables`, `waterSpawnTables`, `structures`, root `food` array): matches elements by canonical key (`id`/`code`, `key`, `archetypeId`, `biome`, `monster`, `itemId`) and merges updates or appends new entries cleanly. Setting `{"<key>": ..., "$remove": true}` deletes an entry.
+- **Keyed arrays**: an element with the same key is changed in place, a new key is appended, and `{"<key>": ..., "$remove": true}` deletes it. The keys:
+  - `id`: `items`, `skills`, `recipes`, `races`, `monsters`, loot `tables`, trader `profiles`, `families`, `enchants`, `structures`, lucky wheel `wedges` (`code` in `lucky_wheel_odds.json`);
+  - `itemId`: the `food` array; `item`: recipe `fuels`; `monster`: `landBossLairs` and the `entries` of a spawn table;
+  - `key`: status `effects`; `monster` and `effect` together: `monsterProcs`;
+  - `archetypeId`: `npcs`; `worldId`: `worlds`; `biome`: `spawnTables`; `tier`: `waterSpawnTables`.
+- **Every other array is appended** to the one of the base game, also a recipe's `ingredients` or a trader's `entries`. To replace it, say `"$replace": true` in the object around it and write that object whole, for example the whole recipe.
+- **`npcs.json` changes existing people** (name, level, radius, capabilities). It places no new ones: an added `archetypeId` appears nowhere in the world.
 - **Append helper**: `{"$append": [...]}` appends elements to a base array.
 - Server-syncable documents (such as `items.json`, `food.json`, `recipes.json`, `status_effects.json`, `skills.json`, `npcs.json`, `worlds.json`) are synced automatically to connecting clients with zero version drift.
 - **Skill ids**: an active skill (every `effectKind` but passive mastery, `6`) needs an id from `1` to `109`, the range a cast can be sent with. The shipped skills use the low numbers, so number a mod's skills down from `109`. Loading `skills.json` fails on a higher id and names the skill.
