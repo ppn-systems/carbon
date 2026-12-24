@@ -56,11 +56,7 @@ public sealed partial class ServerAuthorityTests
         // Debt: the client reads engine balance tables directly (finding SA-1 in the audit report).
         // Remove entries as config sync replaces each usage.
         "desktop/Carbon.Desktop.Networking/World/MapMutationApplier.cs|ToolUsagePolicy",
-        "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Actions.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Actions.cs|SkillCatalog",
-        "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Auth.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Packets.cs|CharacterProgressionPolicy",
-        "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.Packets.cs|WorldActorCatalog",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs|WorldProgression",
         "desktop/Carbon.Desktop.Rendering/Effects/ActionVfxRenderer.cs|StarterGameCatalog",
         "desktop/Carbon.Desktop.Hud/Crafting/ForgeAnvilModalWidget.cs|ItemEnhancementPolicy",
@@ -77,6 +73,15 @@ public sealed partial class ServerAuthorityTests
         // MOVED, not new: the InventorySlotChanged handling (upgrade level on the pushed slot, forge message on a level
         // rise) moved from MultiplayerSession.Packets.cs into InventorySlotApplier.cs. Same calls.
         "desktop/Carbon.Desktop.Networking/Player/InventorySlotApplier.cs|ItemEnhancementPolicy",
+
+        // MOVED, not new (ADR-111 D6): these were read by parts of MultiplayerSession and now by the class that owns the
+        // feature. Same calls.
+        "desktop/Carbon.Desktop.Networking/Crafting/AnvilSession.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Networking/Player/ActionSession.cs|SkillCatalog",
+        "desktop/Carbon.Desktop.Networking/Player/InventorySession.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Networking/Player/SkillVfx.cs|SkillCatalog",
+        "desktop/Carbon.Desktop.Networking/Replication/EnvironmentSession.cs|WorldProgression",
+        "desktop/Carbon.Desktop.Networking/Replication/RemoteEntitySession.cs|WorldActorCatalog",
     };
 
     /// <summary>

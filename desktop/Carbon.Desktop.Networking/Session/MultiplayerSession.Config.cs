@@ -1,181 +1,81 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Combat.Statuses.Config;
 using Carbon.Configuration.Catalog;
 using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Networking.Configuration;
-using Carbon.Maps.Worlds;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Networking.Session;
 
 /// <summary>
-/// Server-authoritative gameplay config sync (ADR-014), delegated to <see cref="SessionConfigSync"/>. A verified catalog
-/// is applied to the session's synced catalogs before it is published through <see cref="GameConfig"/>.
+/// The synced gameplay tables as the interfaces expose them; <see cref="GameConfigSession"/> owns them (ADR-014).
 /// </summary>
 public sealed partial class MultiplayerSession
 {
-    private readonly SessionConfigSync _config;
-    private readonly SessionModAssetSync _modAssets;
-
     /// <summary>Raised on the network thread whenever a sync completes with a new verified config.</summary>
     public event Action<ConfigCatalog>? GameConfigChanged
     {
-        add => _config.Changed += value;
-        remove => _config.Changed -= value;
+        add => _gameData.Config.Changed += value;
+        remove => _gameData.Config.Changed -= value;
     }
 
     /// <inheritdoc/>
     public event Action<SyncedServerModAssets>? ServerModAssetsChanged
     {
-        add => _modAssets.Changed += value;
-        remove => _modAssets.Changed -= value;
+        add => _gameData.ModAssets.Changed += value;
+        remove => _gameData.ModAssets.Changed -= value;
     }
 
     /// <inheritdoc/>
-    public ConfigCatalog? GameConfig => _config.GameConfig;
+    public ConfigCatalog? GameConfig => _gameData.Config.GameConfig;
 
     /// <inheritdoc/>
-    public SyncedServerModAssets ServerModAssets => _modAssets.Current;
+    public SyncedServerModAssets ServerModAssets => _gameData.ModAssets.Current;
 
     /// <inheritdoc/>
-    public ModAssetSyncProgress ServerModAssetSyncProgress => _modAssets.Progress;
+    public ModAssetSyncProgress ServerModAssetSyncProgress => _gameData.ModAssets.Progress;
 
     /// <inheritdoc/>
-    public ModAssetSyncProgress ModAssetSyncProgress => _modAssets.Progress;
+    public ModAssetSyncProgress ModAssetSyncProgress => _gameData.ModAssets.Progress;
 
     /// <inheritdoc/>
-    public SyncedItemCatalog Items => _items;
+    public SyncedItemCatalog Items => _gameData.Items;
 
     /// <inheritdoc/>
-    public SyncedFoodCatalog Foods => _foods;
+    public SyncedFoodCatalog Foods => _gameData.Foods;
 
     /// <inheritdoc/>
-    public SyncedProgressionConfig Progression => _progression;
+    public SyncedProgressionConfig Progression => _gameData.Progression;
 
     /// <inheritdoc/>
-    public SyncedRaceCatalog Races => _races;
+    public SyncedRaceCatalog Races => _gameData.Races;
 
     /// <inheritdoc/>
-    public SyncedSkillCatalog Skills => _skills;
+    public SyncedSkillCatalog Skills => _gameData.Skills;
 
     /// <inheritdoc/>
-    public SyncedMonsterCatalog Monsters => _monsters;
+    public SyncedMonsterCatalog Monsters => _gameData.Monsters;
 
     /// <summary>Waits until the config of the current server connection is verified.</summary>
-    public Task<ConfigCatalog> WaitForGameConfigAsync(CancellationToken ct = default) => _config.WaitForGameConfigAsync(ct);
+    public Task<ConfigCatalog> WaitForGameConfigAsync(CancellationToken ct = default) => _gameData.Config.WaitForGameConfigAsync(ct);
 
     /// <inheritdoc/>
-    public Task<SyncedServerModAssets> WaitForServerModAssetsAsync(CancellationToken ct = default) => _modAssets.WaitForAssetsAsync(ct);
+    public Task<SyncedServerModAssets> WaitForServerModAssetsAsync(CancellationToken ct = default) => _gameData.ModAssets.WaitForAssetsAsync(ct);
 
-    private SessionConfigSync CreateConfigSync() =>
-        new(_options.ConfigCacheDirectory, (version, names) => SessionConfigSync.OpenTcpStream(_connection.Tcp, version, names), this.ApplyConfigCatalog);
+    /// <summary>Applies a verified catalog; the config sync does it, and tests do it directly.</summary>
+    internal void ApplyConfigCatalog(ConfigCatalog catalog) => _gameData.Apply(catalog);
 
-    private SessionModAssetSync CreateModAssetSync() =>
-        new(_options.ServerAssetCacheDirectory, (version, paths) => SessionModAssetSync.OpenTcpStream(_connection.Tcp, version, paths));
-
-    internal void ApplyConfigCatalog(ConfigCatalog catalog)
+    // The parts of a catalog that a feature of the session owns.
+    private void ApplyFeatureConfig(ConfigCatalog catalog)
     {
-        _ = _items.Apply(catalog);
-        _ = _entityNames.Apply(catalog);
-        _ = _foods.Apply(catalog);
-        _ = _progression.Apply(catalog);
-        if (SyncedStatusEffectCatalog.TryParse(catalog, out StatusEffectCatalog statusEffects))
-        {
-            _statusEffectDefinitions = statusEffects;
-        }
-        _ = _stamina.Config.Apply(catalog);
-        _ = _races.Apply(catalog);
-        _ = _monsters.Apply(catalog);
-        _ = _skills.Apply(catalog);
-        _ = _npcs.Apply(catalog);
-        _ = _achievementCatalog.Apply(catalog);
-        _ = _questCatalog.Apply(catalog);
-        this.ApplyFestivals(catalog);
-        _ = _structures.Apply(catalog);
-        if (_farmingRules.Apply(catalog))
-        {
-            _farmPlots.Rules = _farmingRules.Current;
-        }
+        _statusEffects.ApplyConfig(catalog);
 
-        if (_waterRules.Apply(catalog) && _world.ChunkWorld is not null)
-        {
-            _world.ChunkWorld.WaterRules = _waterRules.Current;
-        }
+        _season.ApplyConfig(catalog);
+        _farming.ApplyConfig(catalog);
 
-        if (catalog.TryGet("worlds", out ConfigCatalogEntry? worldsEntry))
-        {
-            this.TryUpdateWorldIds(worldsEntry.Utf8);
-        }
-    }
-
-    private void TryUpdateWorldIds(ReadOnlyMemory<byte> utf8)
-    {
-        try
-        {
-            using JsonDocument document = JsonDocument.Parse(utf8);
-            if (!document.RootElement.TryGetProperty("worlds", out JsonElement worldsArray) ||
-                worldsArray.ValueKind != JsonValueKind.Array)
-            {
-                return;
-            }
-
-            List<string> ids = [];
-            HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
-            foreach (JsonElement element in worldsArray.EnumerateArray())
-            {
-                string? worldId = null;
-                if (element.TryGetProperty("worldId", out JsonElement worldIdEl) && worldIdEl.ValueKind == JsonValueKind.String)
-                {
-                    worldId = worldIdEl.GetString();
-                }
-                else if (element.TryGetProperty("id", out JsonElement idEl) && idEl.ValueKind == JsonValueKind.String)
-                {
-                    worldId = idEl.GetString();
-                }
-
-                if (!string.IsNullOrWhiteSpace(worldId) && seen.Add(worldId))
-                {
-                    ids.Add(worldId);
-                }
-            }
-
-            if (ids.Count > 0)
-            {
-                ids.Sort(StringComparer.OrdinalIgnoreCase);
-                _knownWorldIds = [.. ids];
-            }
-        }
-        catch (JsonException)
-        {
-            // Keep previous world id list on malformed synced document.
-        }
-        catch (KeyNotFoundException)
-        {
-            // Keep previous world id list on missing keys.
-        }
-    }
-
-    private static string[] LoadEmbeddedWorldIds()
-    {
-        IReadOnlyList<WorldTemplate> templates = WorldTemplateCatalog.LoadEmbedded().All;
-        List<string> ids = new(templates.Count);
-        HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
-        for (int i = 0; i < templates.Count; i++)
-        {
-            string worldId = templates[i].WorldId;
-            if (!string.IsNullOrWhiteSpace(worldId) && seen.Add(worldId))
-            {
-                ids.Add(worldId);
-            }
-        }
-
-        ids.Sort(StringComparer.OrdinalIgnoreCase);
-        return ids.Count == 0 ? [] : [.. ids];
+        _locomotion.ApplyConfig(catalog);
     }
 }

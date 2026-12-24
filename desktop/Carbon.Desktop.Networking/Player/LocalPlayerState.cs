@@ -424,4 +424,7 @@ internal sealed class LocalPlayerState
         this.RestState = 0;
         this.RestMode = RestMode.None;
     }
+
+    /// <summary>Gets the race, 1 until a look says otherwise.</summary>
+    public ushort RaceId => this.Look.RaceId == 0 ? (ushort)1 : this.Look.RaceId;
 }
