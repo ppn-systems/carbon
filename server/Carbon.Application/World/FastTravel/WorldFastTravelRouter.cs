@@ -55,7 +55,7 @@ internal sealed class WorldFastTravelRouter
 
         if (string.Equals(targetWorldId, WorldPortalTargets.WaystoneHome, StringComparison.OrdinalIgnoreCase))
         {
-            outcomeTask = this.ExecuteHomeRecallCoreAsync(connectionId, notifyOutbound: false);
+            outcomeTask = this.ExecuteHomeFromWaystoneAsync(connectionId, portalTileX, portalTileY);
             return true;
         }
 
@@ -66,6 +66,15 @@ internal sealed class WorldFastTravelRouter
     /// <summary>Executes a post-tick home recall triggered by a consumable scroll.</summary>
     public Task ExecuteHomeRecallAsync(ulong connectionId) =>
         this.ExecuteHomeRecallCoreAsync(connectionId, notifyOutbound: true).AsTask();
+
+    // A journey asked for by packet starts at a waystone the player stands at; only the recall scroll works from anywhere.
+    private ValueTask<WorldTransferOutcome> ExecuteHomeFromWaystoneAsync(ulong connectionId, int portalTileX, int portalTileY)
+    {
+        AuthoritativeWorld source = _resolveForConnection(connectionId);
+        return source.TryValidateStructureAccess(connectionId, portalTileX, portalTileY, StructureKind.Waystone, out ulong ownerId)
+            ? this.ExecuteHomeRecallCoreAsync(connectionId, notifyOutbound: false)
+            : ValueTask.FromResult(WorldTransferOutcome.Failed(ownerId == 0UL ? OpStatus.NotFound : OpStatus.OutOfRange));
+    }
 
     private async ValueTask<WorldTransferOutcome> ExecuteWaystoneCycleAsync(ulong connectionId, int portalTileX, int portalTileY)
     {

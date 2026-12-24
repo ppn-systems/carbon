@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.Identity;
 using Carbon.Application.World;
+using Carbon.Host.Configuration;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Session;
@@ -57,7 +58,7 @@ internal sealed class LiveHero : IAsyncDisposable
 
     public MultiplayerSession Client { get; }
 
-    public static async Task<LiveHero> EnterAsync(Action<InventoryContainer> bag, Action<CharacterProgressionState>? progression = null, ulong power = 100UL)
+    public static async Task<LiveHero> EnterAsync(Action<InventoryContainer> bag, Action<CharacterProgressionState>? progression = null, ulong power = 100UL, bool farming = false)
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-hero-{Guid.NewGuid():N}.db");
         SqliteConnectionFactory database = new($"Data Source={dbPath}");
@@ -77,17 +78,23 @@ internal sealed class LiveHero : IAsyncDisposable
             UdpPort = FreeUdpPort(),
         };
         string config = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-        AuthoritativeWorld world = new(
-            options.WorldSeed,
-            options.TileSize,
-            options.Frequency,
-            options.TickRate,
-            new SqliteChunkDeltaStore(database),
-            characters,
-            new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance),
-            economy: GameEconomy.LoadFromDirectory(config));
+        GameConfigStore gameConfig = GameConfigStore.Load(config);
+        ServerGameConfig? farmRules = farming ? ServerGameConfig.Load(gameConfig.Catalog) : null;
+        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        {
+            WorldSeed = options.WorldSeed,
+            TileSize = options.TileSize,
+            Frequency = options.Frequency,
+            TickRate = options.TickRate,
+            ChunkDeltaStore = new SqliteChunkDeltaStore(database),
+            CharacterStore = characters,
+            OutboundSink = new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance),
+            Economy = GameEconomy.LoadFromDirectory(config),
+            Farming = farmRules?.Farming,
+            FarmingOdds = farmRules?.FarmingOdds,
+        });
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
-        NetworkApplication app = Startup.Build(options, auth, world, transports, NullLogger.Instance, GameConfigStore.Load(config));
+        NetworkApplication app = Startup.Build(options, auth, world, transports, NullLogger.Instance, gameConfig);
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
         MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" });

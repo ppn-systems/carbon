@@ -88,6 +88,7 @@ Các tệp trong `config/` được trộn (merge) tự động lên dữ liệu
 - **`npcs.json` chỉ sửa người đã có** (tên, cấp, bán kính, khả năng). Nó không đặt thêm người mới: `archetypeId` thêm vào không xuất hiện ở đâu trong thế giới.
 - **Nối mảng**: dùng `{"$append": [...]}` để thêm phần tử vào mảng có sẵn.
 - Client tự đồng bộ snapshot mới nhất từ server nên không bao giờ lệch dữ liệu.
+- **ID kỹ năng**: kỹ năng chủ động (mọi `effectKind` trừ nội tại, `6`) phải có id từ `1` đến `109`, là dải mà lệnh thi triển gửi được. Kỹ năng gốc dùng các số nhỏ, nên hãy đánh số kỹ năng của mod từ `109` trở xuống. `skills.json` có id cao hơn sẽ không nạp được, và lỗi nêu tên kỹ năng.
 
 ## 4. Tầng 2 — Gói Tài Nguyên Client (`assets/*`)
 

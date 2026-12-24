@@ -219,7 +219,9 @@ internal sealed class ActionSession
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition)
     {
-        if (!this.CanSend ||
+        byte abilityCode = AbilityInputEncoding.EncodeSkill(skillId);
+        if (abilityCode == 0 || // the code of hotbar slot 1: sending it would use that item
+            !this.CanSend ||
             !_skills.Current.TryGet(skillId, out SkillDefinition? skillDef) ||
             skillDef is null)
         {
@@ -323,7 +325,6 @@ internal sealed class ActionSession
             SkillVfx.Emit(_feedback.Vfx, pos, aimWorldPosition, aimDir, skillDef, in spec, followEntityId: 0UL, followLocal: true);
         }
 
-        byte abilityCode = AbilityInputEncoding.EncodeSkill(skillId);
         _ = _commands.SendAttackInputAsync(targetNetId, aimWorldPosition, abilityCode);
         return true;
     }
@@ -408,6 +409,7 @@ internal sealed class ActionSession
             activeSlot.ItemId,
             comboStep);
 
+        _avatar.HarvestTarget = (bestWx, bestWy);
         _ = _commands.SendPropHarvestAsync(bestWx, bestWy);
         modifiedChunk = (Chunk2D.ToChunkCoord(bestWx), Chunk2D.ToChunkCoord(bestWy));
         return true;

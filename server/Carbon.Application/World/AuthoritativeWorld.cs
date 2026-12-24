@@ -2047,6 +2047,22 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private void RecomputeDerivedStatsLocked(PlayerState state) => _progressionService.RecomputeDerivedStats(state);
 
+    // Chests, shops, letters, crafting and pickups move items without saying so: compare what is held and worn.
+    private void SyncGearLocked(PlayerState state)
+    {
+        GearSignature gear = GearSignature.Of(state);
+        if (gear != state.StatsGear)
+        {
+            this.RecomputeDerivedStatsLocked(state);
+            state.IsStatsDirty = true;
+        }
+
+        if (gear != state.LookGear && _simulation.Entities.HasTransform(state.Entity))
+        {
+            this.EnqueueEquipmentBroadcastLocked(state, _simulation.Entities.GetTransform(state.Entity).Position);
+        }
+    }
+
     /// <summary>Gets the monster archetype of <paramref name="networkId"/> (0 when it is not a monster or NPC).</summary>
     private ushort ResolveMonsterArchetypeLocked(ulong networkId) =>
         _actorsByNetworkId.TryGetValue(networkId, out NpcActorProfile meta) ? meta.ArchetypeId : (ushort)0;

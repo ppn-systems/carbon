@@ -288,7 +288,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         ConstructionSession construction = new();
         _zone = new ZoneWorldSession(
             _world, _avatar, _clock, _gameData.Structures, _gameData.Items, _inventory, _locomotion, construction, _connection, _feedback,
-            _disposeCts.Token);
+            _farming.Plots, _disposeCts.Token);
         _building = new BuildingSession(
             _world, _avatar, _gameData.Structures, _gameData.Items, _inventory, construction, _connection, _commands, _feedback,
             () => _remotes.Views, () => _worldBoss.View);
@@ -688,7 +688,11 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public void DrainHudNotifications(List<HudNotice> destination) => _feedback.DrainNotices(destination);
 
     /// <summary>Applies queued network world mutations on the calling (main) thread, under the world lock.</summary>
-    private void DrainWorldInbox() => _world.Drain(this);
+    private void DrainWorldInbox()
+    {
+        _world.Drain(this);
+        _zone.RequestChangedStructureChunks();
+    }
 
     /// <summary>Gets what waits for the frame to show it (tests).</summary>
     internal SessionFeedback Feedback => _feedback;

@@ -11,6 +11,8 @@ using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
 using Carbon.Simulation.World;
+using Carbon.Survival.Components;
+using Carbon.Survival.Systems;
 
 namespace Carbon.Desktop.Networking.Player;
 
@@ -184,12 +186,17 @@ internal sealed class MovementSession
         float baseMoveSpeed = isCreativeFlying
             ? MovementSystem.SprintSpeed * (canSprint ? CreativeColliders.FlightSprintMultiplier : CreativeColliders.FlightSpeedMultiplier)
             : (canSprint ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed);
+        // As the server: hunger, tiredness and food poisoning slow everyone but a creative player.
+        float needsScale = (_local.Traits & CharacterTraits.CreativeMode) != 0
+            ? 1f
+            : NeedsSystem.SpeedScale(_gameData.Foods.Needs, (HungerState)_local.HungerState, (RestState)_local.RestState, _local.FoodPoisoned);
         float speed = movementLocked
             ? 0f
             : baseMoveSpeed
                 * moveSpeedMultiplier
+                * needsScale
                 * statusMoveScale;
-        float rideSpeed = movementLocked ? 0f : MovementSystem.BaseWalkSpeed * moveSpeedMultiplier * statusMoveScale * mountSpeed;
+        float rideSpeed = movementLocked ? 0f : MovementSystem.BaseWalkSpeed * mountSpeed * moveSpeedMultiplier * needsScale * statusMoveScale;
         float commandSpeed = riding ? rideSpeed : speed;
 
         _local.RegenerateMana(fdt, manaRegenPerSecond);

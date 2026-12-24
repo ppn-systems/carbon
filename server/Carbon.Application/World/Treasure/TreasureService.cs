@@ -207,6 +207,10 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
     /// <summary>Tests: the secret hunt of a character.</summary>
     internal TreasureHunt? FindHunt(Guid characterId) => _hunts.GetValueOrDefault(characterId);
 
+    /// <summary>Whether the item is a treasure map and this world is not the one hunts run in (ADR-088).</summary>
+    public bool IsMapOutOfPlace(uint itemId) =>
+        _worldKind != WorldKind.Overworld && _economy()?.Treasure is { } table && table.TryGetMap(itemId, out _);
+
     public bool TryUseTreasureMapLocked(PlayerState state, uint itemId)
     {
         if (_economy()?.Treasure is not { } table || !table.TryGetMap(itemId, out TreasureMap map))

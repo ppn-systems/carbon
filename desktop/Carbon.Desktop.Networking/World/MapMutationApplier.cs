@@ -62,6 +62,7 @@ internal sealed class MapMutationApplier
     /// <param name="inventory">The local player's inventory (the held tool decides tier warnings).</param>
     /// <param name="selectedSlot">The selected hotbar slot.</param>
     /// <param name="items">The synced item catalog whose rules evaluate the strike.</param>
+    /// <param name="heroCouldStrike">Whether the tile is near enough for the hero to have struck it; only then is a warning about the held item theirs.</param>
     public void ApplyPropChanged(
         ChunkWorld2D world,
         int tileX,
@@ -71,7 +72,8 @@ internal sealed class MapMutationApplier
         TreeGrowthStage stage,
         InventoryContainer inventory,
         byte selectedSlot,
-        SyncedItemCatalog items)
+        SyncedItemCatalog items,
+        bool heroCouldStrike)
     {
         if (world.TrySetPropStateAt(
             tileX,
@@ -118,7 +120,7 @@ internal sealed class MapMutationApplier
                 isDestroyed,
                 wasTierBlocked));
 
-            if (wasTierBlocked)
+            if (wasTierBlocked && heroCouldStrike)
             {
                 ItemSlot activeSlot = inventory.GetSlot(selectedSlot);
                 ToolTargetKind kind = updated.Category == PropCategory.Mineral
@@ -151,7 +153,7 @@ internal sealed class MapMutationApplier
                     damageDealt,
                     IsCritical: isDestroyed,
                     IsHeal: false));
-                if (eval.Outcome == ToolStrikeOutcome.SwordMisuseOnWood)
+                if (heroCouldStrike && eval.Outcome == ToolStrikeOutcome.SwordMisuseOnWood)
                 {
                     _hudNotifications.Add(HudNotice.Warning(ToolWarningText.Describe(eval.Outcome, updated.Destructibility.HarvestTier)));
                 }
@@ -271,12 +273,10 @@ internal sealed class MapMutationApplier
         else
         {
             world.Buildings.ForcePlaceStructure(tileX, tileY, (StructureKind)structureType);
-            if (world.Buildings.TryGetStructure(tileX, tileY, out StructureTile placed) &&
-                placed.Category == StructureCategory.Door &&
-                (byte)placed.DoorState != doorState)
-            {
-                _ = world.Buildings.ToggleDoor(tileX, tileY, out _);
-            }
+
+            // The fresh tile is closed and unlit; each setter acts only on its own kind of structure.
+            _ = world.Buildings.SetDoorState(tileX, tileY, (DoorState)doorState, out _);
+            _ = world.Buildings.SetFurnaceLit(tileX, tileY, doorState == (byte)DoorState.Open, out _);
         }
 
         bool alongRuns = IsReadAlongRuns(before.Type) || IsReadAlongRuns((StructureKind)structureType);

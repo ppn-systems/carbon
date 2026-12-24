@@ -372,7 +372,7 @@ internal sealed class ClassSkillsModalWidget
             }
             else if (skill.IsPassive)
             {
-                int bonusPct = (int)MathF.Round((curSpec.DamageMultiplier - 1f) * 100f);
+                int bonusPct = SkillTooltipBuilder.MasteryBonusPercent(skill, rank);
                 detail = _details[i].Format(
                     "hud.skills.detail_passive",
                     new TextArg("bonus", bonusPct),

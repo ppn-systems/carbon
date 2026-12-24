@@ -267,31 +267,37 @@ public sealed class NeedsSystem : ISimulationSystem
         return Math.Clamp(mood, 0f, 100f);
     }
 
-    private void ApplyEffects(ref NeedsComponent needs)
+    /// <summary>
+    /// The speed multiplier of hunger, tiredness and food poisoning. The server moves the player with it and the client
+    /// predicts with it; attacks are slowed by the same factor.
+    /// </summary>
+    public static float SpeedScale(NeedsConfig config, HungerState hunger, RestState rest, bool poisoned)
     {
-        float scale = needs.Hunger switch
+        ArgumentNullException.ThrowIfNull(config);
+        float scale = hunger switch
         {
-            HungerState.UrgentlyHungry => _config.UrgentlyHungrySpeedScale,
-            HungerState.Starving => _config.StarvingSpeedScale,
+            HungerState.UrgentlyHungry => config.UrgentlyHungrySpeedScale,
+            HungerState.Starving => config.StarvingSpeedScale,
             HungerState.Fed => 1f,
             HungerState.Hungry => 1f,
             _ => 1f,
         };
 
-        scale *= needs.Fatigue switch
+        scale *= rest switch
         {
-            RestState.VeryTired => _config.VeryTiredSpeedScale,
-            RestState.Exhausted => _config.ExhaustedSpeedScale,
+            RestState.VeryTired => config.VeryTiredSpeedScale,
+            RestState.Exhausted => config.ExhaustedSpeedScale,
             RestState.Rested => 1f,
             RestState.Tired => 1f,
             _ => 1f,
         };
 
-        if (needs.IsPoisoned)
-        {
-            scale *= _config.PoisonSpeedScale;
-        }
+        return poisoned ? scale * config.PoisonSpeedScale : scale;
+    }
 
+    private void ApplyEffects(ref NeedsComponent needs)
+    {
+        float scale = SpeedScale(_config, needs.Hunger, needs.Fatigue, needs.IsPoisoned);
         needs.MoveSpeedScale = scale;
         needs.AttackSpeedScale = scale;
         needs.IsHealthRegenBlocked = needs.Hunger >= HungerState.UrgentlyHungry || needs.IsPoisoned || needs.Fatigue == RestState.Exhausted;

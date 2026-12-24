@@ -326,6 +326,13 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     /// <summary>Initializes chunk deltas and build permissions across all worlds.</summary>
     public async Task InitializeAllFromStoreAsync(CancellationToken ct = default)
     {
+        // The day counter starts again with each run (ADR-077), so the rows of an earlier run would come back when its day
+        // numbers come round: none is kept.
+        if (_sharedBounties is not null)
+        {
+            await _sharedBounties.Store.DeleteBeforeDayAsync(int.MaxValue, ct).ConfigureAwait(false);
+        }
+
         // The table holds the rows of every world: it is read once and each world takes its own.
         IChunkDeltaStore? store = null;
         IReadOnlyList<ChunkDeltaRecord> rows = [];

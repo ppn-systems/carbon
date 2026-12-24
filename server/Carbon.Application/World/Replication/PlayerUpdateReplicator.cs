@@ -86,6 +86,7 @@ internal sealed class PlayerUpdateReplicator : ISlotSender
     /// <summary>Stages the player's look for those nearby.</summary>
     public void StageEquipment(PlayerState state, Vector2 worldPos)
     {
+        state.LookGear = GearSignature.Of(state);
         _area.CollectViewers(worldPos, _recipientsScratch);
         if (_recipientsScratch.Count == 0)
         {

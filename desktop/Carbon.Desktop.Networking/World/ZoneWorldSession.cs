@@ -4,6 +4,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.C2S;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
@@ -11,6 +12,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Networking;
+using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS.Components;
@@ -38,6 +40,7 @@ internal sealed class ZoneWorldSession : IDisposable
 
     private readonly MapMutationApplier _mapMutations;
     private readonly SemaphoreSlim _chunkSyncGate = new(MaxConcurrentChunkSyncs, MaxConcurrentChunkSyncs);
+    private readonly HashSet<long> _structureChunks = [];
     private readonly HashSet<long> _touchedCaveChunksScratch = new(4);
     private readonly ChunkRingStreamer _ring = new();
     private Carbon.Maps.Caverns.CavePortalStreamer? _cavePortals;
@@ -60,6 +63,7 @@ internal sealed class ZoneWorldSession : IDisposable
     private readonly ConstructionSession _construction;
     private readonly SessionTransport _connection;
     private readonly SessionFeedback _feedback;
+    private readonly FarmPlotStore _farmPlots;
     private readonly CancellationToken _disposed;
 
     /// <summary>Initializes the session.</summary>
@@ -74,6 +78,7 @@ internal sealed class ZoneWorldSession : IDisposable
         ConstructionSession construction,
         SessionTransport connection,
         SessionFeedback feedback,
+        FarmPlotStore farmPlots,
         CancellationToken disposed)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
@@ -86,6 +91,7 @@ internal sealed class ZoneWorldSession : IDisposable
         _construction = construction ?? throw new ArgumentNullException(nameof(construction));
         _connection = connection ?? throw new ArgumentNullException(nameof(connection));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
+        _farmPlots = farmPlots ?? throw new ArgumentNullException(nameof(farmPlots));
         _disposed = disposed;
         _mapMutations = new MapMutationApplier(world.ChangedMapChunks, world.ChangedMeshChunks, feedback.PropImpacts, feedback.Combat, feedback.Notices);
     }
@@ -208,6 +214,27 @@ internal sealed class ZoneWorldSession : IDisposable
     /// <inheritdoc/>
     public void Dispose() => _chunkSyncGate.Dispose();
 
+    /// <summary>
+    /// Asks again for the delta of every chunk a structure appeared, changed or vanished in since the last call: the push
+    /// names no anchor, rotation or floor beneath, the delta does. Call on the main thread after the inbox is applied, so
+    /// a burst of pushes costs one request per chunk.
+    /// </summary>
+    public void RequestChangedStructureChunks()
+    {
+        if (_structureChunks.Count == 0)
+        {
+            return;
+        }
+
+        foreach (long key in _structureChunks)
+        {
+            (int cx, int cy) = Chunk2D.UnpackKey(key);
+            _ = this.SyncChunkDeltaAsync(cx, cy);
+        }
+
+        _structureChunks.Clear();
+    }
+
     private void MaterializeCavePortalsLocked()
     {
         _touchedCaveChunksScratch.Clear();
@@ -285,7 +312,11 @@ internal sealed class ZoneWorldSession : IDisposable
             using PacketScope<MapChunkRequest> reqLease = PacketFactory<MapChunkRequest>.Acquire();
             reqLease.Value.ChunkX = cx;
             reqLease.Value.ChunkY = cy;
-            reqLease.Value.KnownRevision = 0U;
+            reqLease.Value.KnownRevision = this.ChunkRequests.KnownRevision(key);
+
+            // Plots the server no longer has are never named: those the reply does not mention are dropped after it.
+            long plotMark = _farmPlots.Mark();
+            bool completed = false;
 
             await foreach (MapChunkDelta packet in tcp.StreamAsync<MapChunkDelta>(
                 reqLease.Value,
@@ -294,6 +325,7 @@ internal sealed class ZoneWorldSession : IDisposable
             {
                 if (packet.IsTerminator)
                 {
+                    completed = true;
                     continue;
                 }
 
@@ -304,6 +336,7 @@ internal sealed class ZoneWorldSession : IDisposable
 
                 ChunkDelta domainDelta = ChunkDeltaPacketMapper.FromPacket(packet);
                 receivedDelta = true;
+                this.ChunkRequests.Received(key, packet.Revision);
 
                 // Imported on the main thread so the renderer never reads a chunk mid-import (audit TS-2).
                 _world.Post(WorldInboxEvent.ForChunkDelta(cx, cy, domainDelta, generation));
@@ -311,6 +344,12 @@ internal sealed class ZoneWorldSession : IDisposable
 
             if (_world.Generation == generation)
             {
+                // The plot packets came before the terminator on the receive loop, so they are all in the store.
+                if (completed)
+                {
+                    _farmPlots.ForgetUnseen(cx, cy, plotMark);
+                }
+
                 this.ChunkRequests.Completed(key, receivedDelta ? ChunkRequestOutcome.Delta : ChunkRequestOutcome.NoDelta, NowSeconds());
             }
         }
@@ -363,7 +402,11 @@ internal sealed class ZoneWorldSession : IDisposable
                 return;
             }
 
-            _mapMutations.ApplyPropChanged(_world.ChunkWorld, tileX, tileY, durability, isDestroyed, stage, _inventory.Container, _inventory.SelectedSlot, _items);
+            // Props change for players far off too; a warning about the held item is only the hero's for a tile in reach.
+            bool heroCouldStrike = _avatar.HarvestTarget == (tileX, tileY) ||
+                ToolReach.IsWithin(_avatar.PositionLocked, tileX, tileY, _world.ChunkWorld.TileSize);
+            _mapMutations.ApplyPropChanged(
+                _world.ChunkWorld, tileX, tileY, durability, isDestroyed, stage, _inventory.Container, _inventory.SelectedSlot, _items, heroCouldStrike);
         }
     }
 
@@ -387,7 +430,14 @@ internal sealed class ZoneWorldSession : IDisposable
                 return;
             }
 
+            byte before = _world.ChunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile existing) && !existing.IsDestroyed
+                ? (byte)existing.Type
+                : (byte)0;
             _mapMutations.ApplyStructureChanged(_world.ChunkWorld, tileX, tileY, structureType, doorState, isDamaged);
+            if (before != structureType)
+            {
+                _ = _structureChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
+            }
         }
     }
 }

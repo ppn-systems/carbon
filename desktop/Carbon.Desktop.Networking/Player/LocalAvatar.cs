@@ -32,6 +32,12 @@ internal sealed class LocalAvatar(ReplicatedWorld world)
     /// <summary>Gets or sets the world's tile size in pixels.</summary>
     public float TileSize { get; set; } = 32f;
 
+    /// <summary>
+    /// Gets or sets the tile the harvest key last struck. It can lie past a tool swing's reach, and a warning about that
+    /// strike is still the hero's own.
+    /// </summary>
+    public (int X, int Y)? HarvestTarget { get; set; }
+
     /// <summary>Gets or sets what is left of the last correction, added to the drawn position while it fades.</summary>
     public Vector2 VisualOffset { get; set; }
 

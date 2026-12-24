@@ -29,6 +29,7 @@ using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
+using Carbon.Survival.Components;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -163,6 +164,74 @@ public sealed class MountRideTests
     }
 
     [Theory]
+    [InlineData("ravenous", 5f, 100f, false, false)]
+    [InlineData("starving", 0f, 100f, false, false)]
+    [InlineData("very tired", 100f, 8f, false, false)]
+    [InlineData("exhausted", 100f, 0f, false, false)]
+    [InlineData("poisoned", 100f, 100f, true, false)]
+    [InlineData("ravenous and mounted", 5f, 100f, false, true)]
+    [InlineData("starving and mounted", 0f, 100f, false, true)]
+    [InlineData("exhausted and mounted", 100f, 0f, false, true)]
+    [InlineData("poisoned and mounted", 100f, 100f, true, true)]
+    public async Task FiveSecondsSlowedByNeeds_ClientAndServerStayTogether(string name, float food, float rest, bool poisoned, bool mounted)
+    {
+        AuthoritativeWorld server = new(
+            Seed, Tile, ProceduralWorldGenerator.DefaultFrequency, 30,
+            Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(), new NullOutboundSink());
+        MultiplayerSession client = new(new DesktopOptions());
+        await using ConfiguredAsyncDisposable scope = client.ConfigureAwait(false);
+        ChunkWorld2D map = new(new ProceduralWorldGenerator(Seed), Tile);
+        Lay(server.Chunks);
+        Lay(map);
+
+        Vector2 start = new((FieldX - 30) * Tile, (FieldY + 0.5f) * Tile);
+        InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
+        bag.SetSlot(0, new ItemSlot(442U, 1, InstanceId: 1, Durability: 800f));
+        _ = server.TryEnterWorld(Conn, new CharacterRecord(
+            Guid.NewGuid(), Guid.NewGuid(), "Walker", 100UL, default, start.X, start.Y, 100f, 100f, 0,
+            InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UnixEpoch, StatusEffects: poisoned ? "v1;poisoned:30000:1:1" : ""));
+        server.Players.TryGetByConnection(Conn, out PlayerState? state).Should().BeTrue();
+        byte slot = mounted ? (byte)0 : (byte)1;
+        server.TrySelectHotbarSlot(Conn, slot);
+        server.StepFixedTick();
+        ref NeedsComponent needs = ref server.Simulation.Entities.GetComponent<NeedsComponent>(state!.Entity);
+        needs.Food = food;
+        needs.Rest = rest;
+        server.StepFixedTick();
+        needs = ref server.Simulation.Entities.GetComponent<NeedsComponent>(state.Entity);
+        needs.MoveSpeedScale.Should().BeLessThan(1f, "{0} slows", name);
+
+        WorldSimulation sim = new(tickRate: 30) { WorldPhysics = map };
+        Entity player = sim.SpawnEntity(start, radius: 7f);
+        sim.Entities.SetVelocity(player, new Velocity2D(0f, 0f, 5f));
+        ReplicatedWorld world = (ReplicatedWorld)Field("_world").GetValue(client)!;
+        world.Simulation = sim;
+        world.ChunkWorld = map;
+        world.Kind = WorldKind.Overworld;
+        world.GeneratorKind = "procedural";
+        ((LocalAvatar)Field("_avatar").GetValue(client)!).Entity = player;
+        client.Inventory.SetSlot(0, bag.GetSlot(0));
+        client.SelectHotbarSlot(slot);
+        LocalPlayerState local = (LocalPlayerState)Field("_local").GetValue(client)!;
+        Set(local, nameof(LocalPlayerState.HungerState), (byte)needs.Hunger);
+        Set(local, nameof(LocalPlayerState.RestState), (byte)needs.Fatigue);
+        Set(local, nameof(LocalPlayerState.FoodPoisoned), needs.IsPoisoned);
+
+        double dt = sim.Clock.DeltaTime;
+        for (uint tick = 1U; tick <= 150U; tick++)
+        {
+            Clear(server.Simulation, state.Entity);
+            server.EnqueueMoveInput(Conn, tick, Vector2.UnitX, sprint: false, jump: false);
+            server.StepFixedTick();
+            client.Update(dt, Vector2.UnitX, sprint: false);
+            Vector2.Distance(
+                sim.Entities.GetTransform(player).Position,
+                server.Simulation.Entities.GetTransform(state.Entity).Position)
+                .Should().BeLessThan(0.05f, "no correction is needed while {0}, tick {1}", name, tick);
+        }
+    }
+
+    [Theory]
     [InlineData(440U, MountRenderer.Breed.Horse)]
     [InlineData(441U, MountRenderer.Breed.Wolf)]
     [InlineData(442U, MountRenderer.Breed.Stag)]
@@ -192,6 +261,9 @@ public sealed class MountRideTests
         SourceIds = new ushort[] { 0 },
         Levels = new byte[] { 1 },
     };
+
+    private static void Set(LocalPlayerState local, string property, object value) =>
+        typeof(LocalPlayerState).GetProperty(property)!.SetValue(local, value);
 
     private static FieldInfo Field(string name) => typeof(MultiplayerSession).GetField(name, Private)!;
 

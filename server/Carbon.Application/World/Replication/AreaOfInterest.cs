@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
+using Carbon.Maps.Data;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Replication;
@@ -48,11 +49,34 @@ internal sealed class AreaOfInterest : INearbyViewers
         }
     }
 
-    /// <summary>Fills <paramref name="output"/> with the connections that see the middle of the tile.</summary>
+    /// <summary>
+    /// Fills <paramref name="output"/> with the connections that may hold the tile's chunk: those it would serve the
+    /// chunk's delta to (<see cref="AuthoritativeWorld.ChunkRequestReach"/>). A change to a tile reaches all of them, not
+    /// only those who see it, so nobody keeps a chunk that is out of date.
+    /// </summary>
     public void CollectTileViewers(int tileX, int tileY, List<ulong> output)
     {
-        Vector2 target = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
-        this.CollectViewers(target, output);
+        output.Clear();
+        int chunkX = Chunk2D.ToChunkCoord(tileX);
+        int chunkY = Chunk2D.ToChunkCoord(tileY);
+        float chunkSpan = Chunk2D.Size * _tileSize;
+        float minX = (chunkX - AuthoritativeWorld.ChunkRequestReach) * chunkSpan;
+        float maxX = (chunkX + AuthoritativeWorld.ChunkRequestReach + 1) * chunkSpan;
+        float minY = (chunkY - AuthoritativeWorld.ChunkRequestReach) * chunkSpan;
+        float maxY = (chunkY + AuthoritativeWorld.ChunkRequestReach + 1) * chunkSpan;
+        foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
+        {
+            if (!_simulation.Entities.HasTransform(kvp.Value.Entity))
+            {
+                continue;
+            }
+
+            Vector2 position = _simulation.Entities.GetTransform(kvp.Value.Entity).Position;
+            if (position.X >= minX && position.X < maxX && position.Y >= minY && position.Y < maxY)
+            {
+                output.Add(kvp.Key);
+            }
+        }
     }
 
     /// <summary>Appends the viewers of the tile to the tick's recipient column and returns the range.</summary>
