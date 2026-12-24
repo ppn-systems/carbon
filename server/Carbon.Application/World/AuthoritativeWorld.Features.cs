@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Admin;
+using Carbon.Abstractions.World.Admin;
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.World.Creative;
 using Carbon.Abstractions.Permissions;
 using Carbon.Application.World.Duels;
@@ -63,7 +66,7 @@ public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
     INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
     IPlayerFates, ISystemNotices,
-    IPlayerGrowth, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICombatHits, IBoutDefeats, ICasts, ISurvivalStates, IWarFallen, IArenaFallen, IBoutPulses, IMonsterPulses, IMealInterrupts, IRiders, IWornGear
+    IPlayerGrowth, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICombatHits, IBoutDefeats, ICasts, ISurvivalStates, IWarFallen, IArenaFallen, IBoutPulses, IMonsterPulses, IMealInterrupts, IRiders, IWornGear, IBoutExits, IWorldPopulation
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
@@ -101,6 +104,9 @@ public sealed partial class AuthoritativeWorld :
     private readonly BoutService _bouts;
 
     private readonly CreativeModeService _creative;
+
+    private readonly WorldAdminService _admin;
+    private string[]? _worldIds;
 
     /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
     private readonly TreasureHuntLedger _treasureLedger;
@@ -816,4 +822,44 @@ public sealed partial class AuthoritativeWorld :
     internal void SetPlayerCreativeModeLocked(PlayerState state, bool creative) => _creative.SetPlayerCreativeModeLocked(state, creative);
 
     private void EnforceEntryGameModeLocked(ulong connectionId, PlayerState state) => _creative.EnforceEntryGameModeLocked(connectionId, state);
+
+    void IBoutExits.LeaveBout(PlayerState state)
+    {
+        _duels.CancelLocked(state);
+
+        // ADR-097: an admin act on a fighter sends them home first.
+        if (state.Bout is War.WarFighter fighter)
+        {
+            _war!.LeaveLocked(fighter);
+        }
+    }
+
+    void IWorldPopulation.PopulateAround(Vector2 worldPos) => this.PopulateWorldContentAroundLocked(worldPos);
+
+    // Admin commands.
+
+    /// <summary>Gets the world outbound sink so <see cref="WorldDirectory"/> can dispatch admin transfer packets outside locks.</summary>
+    internal IWorldOutboundSink OutboundSink => _outboundSink;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<string> WorldIds => _worldIds ??= [this.WorldId];
+
+    /// <inheritdoc/>
+    public ulong GetWorldSeed(ulong connectionId = 0UL) => this.WorldSeed;
+
+    /// <inheritdoc/>
+    public WorldEnvironmentSnapshot GetEnvironmentSnapshot(string? worldId = null) => _admin.GetEnvironmentSnapshot();
+
+    /// <inheritdoc/>
+    public bool TryGetPlayerContext(ulong connectionId, out string worldId, out int playerLevel) =>
+        _admin.TryGetPlayerContext(connectionId, out worldId, out playerLevel);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldAdminOutcome> SubmitAdminActionAsync(
+        WorldAdminRequest request,
+        string? worldId = null,
+        CancellationToken ct = default) =>
+        _admin.SubmitAdminActionAsync(request, worldId, ct);
+
+    private void FailPendingAdminActions() => _admin.FailPending();
 }

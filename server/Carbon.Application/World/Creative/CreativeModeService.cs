@@ -28,7 +28,7 @@ using System.Threading;
 namespace Carbon.Application.World.Creative;
 
 /// <summary>Creative mode (ADR-078): who may use it, what it changes on a player, the item catalog and flight.</summary>
-internal sealed class CreativeModeService
+internal sealed class CreativeModeService : IGameModes
 {
     private const int StackCooldownCap = 32;
     private const int StackRecipientCap = 64;
@@ -153,6 +153,8 @@ internal sealed class CreativeModeService
             return OpStatus.Ok;
         }
     }
+
+    void IGameModes.SetCreative(PlayerState state, bool creative) => this.SetPlayerCreativeModeLocked(state, creative);
 
     public void SetPlayerCreativeModeLocked(PlayerState state, bool creative)
     {

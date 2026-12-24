@@ -583,6 +583,18 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             dependencies.SingleplayerCheatsOverride,
             dependencies.RoleTracker);
 
+        Admin.AdminTargets adminTargets = new(_players, _simulation);
+        Admin.WorldSelectorEvaluator selectors = new(
+            this.TileSize, _simulation, _chunkWorld, _players, _actorsByNetworkId, _creatureCatalog, adminTargets);
+        _admin = new Admin.WorldAdminService(
+            _gate, this.WorldId, this.TileSize, _players, _simulation, _chunkWorld, _generator, _environment, _progressionService, this, adminTargets,
+            new Admin.WorldAdminNavigationService(this.WorldId, this.TileSize, _simulation, _chunkWorld, adminTargets, selectors, this, this),
+            new Admin.WorldAdminInventoryService(_simulation, _outbound, () => _itemRules, _groundLoot, adminTargets, this, this, this, this),
+            new Admin.WorldAdminCombatService(
+                this.TileSize, MonsterLayer, PlayerLayer, _simulation, _chunkWorld, _players, _actorsByNetworkId, _creatureCatalog, _creatures,
+                _statusEffects, adminTargets, selectors, this, this, this, this, _creative),
+            new Admin.WorldAdminEnvironmentService(this.TickRate, _environment, _players, _outbound, this));
+
         this.PrepareWorldBossSites();
     }
 

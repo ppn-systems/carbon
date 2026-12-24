@@ -24,7 +24,6 @@ public sealed class WorldCompositionTests
     private static readonly string[] s_partialFiles =
     [
         "AuthoritativeWorld.cs",
-        "AuthoritativeWorld.AdminCommands.cs",
         "AuthoritativeWorld.Auction.cs",
         "AuthoritativeWorld.CombatAndSkills.cs",
         "AuthoritativeWorld.Creatures.cs",
