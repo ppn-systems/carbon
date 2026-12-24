@@ -7,6 +7,7 @@ using System.Net.Sockets;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Creatures;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.Identity;
 using Carbon.Application.World;
@@ -80,6 +81,9 @@ internal sealed class LiveHero : IAsyncDisposable
         string config = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
         GameConfigStore gameConfig = GameConfigStore.Load(config);
         ServerGameConfig? farmRules = farming ? ServerGameConfig.Load(gameConfig.Catalog) : null;
+        // No wandering monsters: these tests are about what the client is shown, and one beside the hero takes their strikes.
+        CreatureContent creatures = CreatureContent.LoadDefault();
+        creatures.Spawning.PlayerBudget = 0;
         AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
         {
             WorldSeed = options.WorldSeed,
@@ -92,6 +96,7 @@ internal sealed class LiveHero : IAsyncDisposable
             Economy = GameEconomy.LoadFromDirectory(config),
             Farming = farmRules?.Farming,
             FarmingOdds = farmRules?.FarmingOdds,
+            Creatures = creatures,
         });
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         NetworkApplication app = Startup.Build(options, auth, world, transports, NullLogger.Instance, gameConfig);

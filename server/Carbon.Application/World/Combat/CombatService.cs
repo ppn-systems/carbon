@@ -168,6 +168,7 @@ internal sealed class CombatService
 
             _simulation.Entities.SetHealth(target, new HealthComponent(remaining, hp.Max));
             _simulation.MarkDirty(target, EntityDirtyMask.Health);
+            _ = _simulation.Entities.RemoveComponent<Dormant>(target); // a hit wakes a resting monster at once (ADR-118 D10)
             if (_simulation.Entities.GetAttachmentStore<StatusEffectBuffer>().TryGet(target, out StatusEffectBuffer? struck) && struck is not null)
             {
                 struck.LastBlow = dealt;

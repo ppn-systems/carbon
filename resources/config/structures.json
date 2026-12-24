@@ -264,6 +264,7 @@
     },
     {
       "id": "furnace",
+      "lightRadius": 8,
       "type": "Furnace",
       "category": "Station",
       "material": "Stone",
@@ -349,6 +350,7 @@
     },
     {
       "id": "campfire",
+      "lightRadius": 10,
       "type": "Campfire",
       "category": "Station",
       "material": "Wood",
@@ -711,6 +713,7 @@
     },
     {
       "id": "standing_torch",
+      "lightRadius": 8,
       "cosiness": 1,
       "type": "StandingTorch",
       "category": "Furniture",
@@ -739,6 +742,7 @@
     },
     {
       "id": "wall_torch",
+      "lightRadius": 8,
       "cosiness": 1,
       "type": "WallTorch",
       "category": "Furniture",
@@ -1168,6 +1172,7 @@
     },
     {
       "id": "fireplace",
+      "lightRadius": 8,
       "cosiness": 4,
       "type": "Fireplace",
       "category": "Furniture",
@@ -1197,6 +1202,7 @@
     },
     {
       "id": "chandelier",
+      "lightRadius": 8,
       "cosiness": 5,
       "type": "Chandelier",
       "category": "Furniture",
@@ -1391,6 +1397,7 @@
     },
     {
       "id": "star_lantern",
+      "lightRadius": 10,
       "cosiness": 2,
       "type": "StarLantern",
       "category": "Furniture",
@@ -1441,6 +1448,7 @@
     },
     {
       "id": "jack_o_lantern",
+      "lightRadius": 10,
       "cosiness": 2,
       "type": "JackOLantern",
       "category": "Furniture",
