@@ -18,8 +18,10 @@ namespace Carbon.Desktop.Networking.Player;
 /// </summary>
 /// <param name="sendRespawnRequest">Sends a <c>RespawnRequest</c> and completes with the server's <c>MutationResult</c> status.</param>
 /// <param name="resolveMonsterNameKey">Maps a monster archetype id to its name's localization key (<see langword="null"/> when unknown).</param>
-internal sealed class DeathSession(Func<RespawnMode, Task<OpStatus>> sendRespawnRequest, Func<ushort, string?> resolveMonsterNameKey)
+/// <param name="clock">Counts down the dropped loot; the system clock when <see langword="null"/>.</param>
+internal sealed class DeathSession(Func<RespawnMode, Task<OpStatus>> sendRespawnRequest, Func<ushort, string?> resolveMonsterNameKey, TimeProvider? clock = null)
 {
+    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly Func<RespawnMode, Task<OpStatus>> _send = sendRespawnRequest ?? throw new ArgumentNullException(nameof(sendRespawnRequest));
     private readonly Func<ushort, string?> _monsterNameKey = resolveMonsterNameKey ?? throw new ArgumentNullException(nameof(resolveMonsterNameKey));
     private readonly Lock _gate = new();
@@ -57,7 +59,10 @@ internal sealed class DeathSession(Func<RespawnMode, Task<OpStatus>> sendRespawn
         string? killerKey = packet.Cause == DeathCause.Monster ? _monsterNameKey(packet.KillerArchetypeId) : null;
         lock (_gate)
         {
-            _death = new DeathView(packet.Cause, packet.KillerArchetypeId, killerKey);
+            LootCountdown? loot = packet.GoldDropped > 0L && packet.LootLifetimeSeconds > 0
+                ? new LootCountdown(_clock, _clock.GetTimestamp(), packet.LootLifetimeSeconds)
+                : null;
+            _death = new DeathView(packet.Cause, packet.KillerArchetypeId, killerKey, Math.Max(0L, packet.GoldDropped), loot);
             _pending = false;
         }
     }

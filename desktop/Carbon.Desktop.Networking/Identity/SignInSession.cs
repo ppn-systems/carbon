@@ -490,6 +490,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         AuthStatus.Locked => GameText.Get("auth.locked"),
         AuthStatus.InvalidInput => GameText.Get("auth.invalid_format"),
         AuthStatus.ProtocolMismatch => GameText.Get("auth.version_mismatch"),
+        AuthStatus.ServerClosing => GameText.Get("auth.server_closing"),
         AuthStatus.Ok => GameText.Format("auth.error_status", new TextArg("status", status.ToString())),
         _ => GameText.Format("auth.error_status", new TextArg("status", status.ToString())),
     };

@@ -49,6 +49,15 @@ public static class CraftingVenueRule
         };
     }
 
+    /// <summary>The station a built structure serves; <see cref="CraftingStation.None"/> for anything else.</summary>
+    /// <param name="kind">Structure.</param>
+    public static CraftingStation StationOf(StructureKind kind) =>
+        kind is StructureKind.ForgeAnvil ? CraftingStation.Forge
+        : kind is StructureKind.Workbench ? CraftingStation.Workbench
+        : kind is StructureKind.Stove or StructureKind.Campfire or StructureKind.CookingPot ? CraftingStation.Stove
+        : kind is StructureKind.AlchemyBench ? CraftingStation.Alchemy
+        : CraftingStation.None;
+
     private static bool IsBuilt(StructureKind first, StructureKind second, IReadOnlyBuildingGrid buildings, Vector2 worldPos, float tileSize) =>
         StationReach.IsNearStructure(buildings, worldPos, tileSize, first, second, StationReach.StructureTiles);
 }

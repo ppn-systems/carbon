@@ -41,11 +41,46 @@ using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>A kick over a live server and a real client: the client's own sign-in is refused and it stops trying.</summary>
+/// <summary>What a real client does when a live server refuses its automatic sign-in.</summary>
 public sealed class KickedReconnectTests
 {
     [Fact]
-    public async Task AKickedClient_IsRefusedItsAutomaticSignIn_AndStopsTrying()
+    public Task AKickedClient_IsRefusedItsAutomaticSignIn_AndStopsTrying() => WithEnteredClientAsync(async live =>
+    {
+        (MultiplayerSession client, Func<int, float, Func<bool>?, Task> RunAsync, List<HudNotice> notices, CommandDispatcher commands, RoleCommandAuthorization authorization, _, _, _) = live;
+        Task<CommandOutcome> kick = commands.ExecuteAsync(CommandCaller.CreateConsole(authorization.ResolveRole("owner")), "/kick hero");
+        await RunAsync(200, 1f / 30f, () => kick.IsCompleted).ConfigureAwait(true);
+        (await kick.ConfigureAwait(true)).Code.Should().Be(CommandFeedbackCode.PlayerKicked);
+
+        string refused = GameText.Get("net.reconnect_auth_rejected");
+        await RunAsync(600, 1f / 30f, () => notices.Any(n => n.Text == refused)).ConfigureAwait(true);
+        notices.Should().ContainSingle(n => n.Text == refused);
+
+        // Far longer than any reconnect back-off: a client still trying would sign in or be refused again.
+        await RunAsync(40, 10f, null).ConfigureAwait(true);
+        notices.Should().ContainSingle(n => n.Text == refused);
+        client.IsAuthenticated.Should().BeFalse();
+    });
+
+    [Fact]
+    public Task AClientTurnedAwayByAClosingServer_KeepsTrying_AndComesBackWhenItOpens() => WithEnteredClientAsync(async live =>
+    {
+        live.Auth.Doors.IsClosed = true;
+        live.Transports.DisconnectSession(live.ConnectionId, "lost");
+
+        // Long enough for several reconnect attempts, each of them refused.
+        await live.RunAsync(400, 1f / 30f, null).ConfigureAwait(true);
+        live.Client.IsAuthenticated.Should().BeFalse();
+        live.Notices.Should().NotContain(n => n.Text == GameText.Get("net.reconnect_auth_rejected"));
+
+        live.Auth.Doors.IsClosed = false;
+        await live.RunAsync(900, 1f / 30f, () => live.Client.IsAuthenticated).ConfigureAwait(true);
+
+        live.Client.IsAuthenticated.Should().BeTrue("a closing server is a reason to try again, not to give up");
+    });
+
+    // A live server and a real client that has entered the world.
+    private static async Task WithEnteredClientAsync(Func<LiveClient, Task> scenario)
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-kick-{Guid.NewGuid():N}.db");
         using SqliteConnectionFactory database = new($"Data Source={dbPath}");
@@ -114,7 +149,7 @@ public sealed class KickedReconnectTests
             entered.Should().BeTrue();
 
             List<HudNotice> notices = [];
-            async Task RunAsync(int frames, float frameSeconds, Func<bool>? until = null)
+            async Task RunAsync(int frames, float frameSeconds, Func<bool>? until)
             {
                 for (int i = 0; i < frames && until?.Invoke() != true; i++)
                 {
@@ -125,24 +160,13 @@ public sealed class KickedReconnectTests
                 }
             }
 
-            await RunAsync(20, 1f / 30f).ConfigureAwait(true);
+            await RunAsync(20, 1f / 30f, null).ConfigureAwait(true);
             client.IsAuthenticated.Should().BeTrue();
             // A lone world has no presence fan-out; the host's directory is what puts a player on the roster.
             PlayerState state = world.Players.Values.Single();
             chat.OnPlayerEntered(state.Session.ConnectionId, id, "hero", state.Session.PlayerNetworkId);
 
-            Task<CommandOutcome> kick = commands.ExecuteAsync(CommandCaller.CreateConsole(authorization.ResolveRole("owner")), "/kick hero");
-            await RunAsync(200, 1f / 30f, () => kick.IsCompleted).ConfigureAwait(true);
-            (await kick.ConfigureAwait(true)).Code.Should().Be(CommandFeedbackCode.PlayerKicked);
-
-            string refused = GameText.Get("net.reconnect_auth_rejected");
-            await RunAsync(600, 1f / 30f, () => notices.Any(n => n.Text == refused)).ConfigureAwait(true);
-            notices.Should().ContainSingle(n => n.Text == refused);
-
-            // Far longer than any reconnect back-off: a client still trying would sign in or be refused again.
-            await RunAsync(40, 10f).ConfigureAwait(true);
-            notices.Should().ContainSingle(n => n.Text == refused);
-            client.IsAuthenticated.Should().BeFalse();
+            await scenario(new LiveClient(client, RunAsync, notices, commands, authorization, auth, transports, state.Session.ConnectionId)).ConfigureAwait(true);
         }
         finally
         {
@@ -153,6 +177,16 @@ public sealed class KickedReconnectTests
             File.Delete(dbPath);
         }
     }
+
+    private sealed record LiveClient(
+        MultiplayerSession Client,
+        Func<int, float, Func<bool>?, Task> RunAsync,
+        List<HudNotice> Notices,
+        CommandDispatcher Commands,
+        RoleCommandAuthorization Authorization,
+        AuthService Auth,
+        SessionTransportRegistry Transports,
+        ulong ConnectionId);
 
     private static ushort FreeTcpPort()
     {

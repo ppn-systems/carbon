@@ -9,6 +9,7 @@ using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
+using Carbon.Application.World.Storage;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
@@ -47,6 +48,7 @@ internal sealed class InventoryCommandService
     private readonly ICasts _fishing;
     private readonly float _tileSize;
     private readonly bool _isArena;
+    private readonly ChestService _storage;
 
     /// <summary>Initializes a new instance of the <see cref="InventoryCommandService"/> class.</summary>
     public InventoryCommandService(
@@ -68,7 +70,8 @@ internal sealed class InventoryCommandService
         IPlayerDeeds deeds,
         ICasts fishing,
         float tileSize,
-        bool isArena)
+        bool isArena,
+        ChestService storage)
     {
         _gate = gate;
         _players = players;
@@ -89,6 +92,7 @@ internal sealed class InventoryCommandService
         _fishing = fishing;
         _tileSize = tileSize;
         _isArena = isArena;
+        _storage = storage;
     }
 
     /// <inheritdoc/>
@@ -228,7 +232,7 @@ internal sealed class InventoryCommandService
 
                 Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
                 ulong sequenceBefore = state.Wallet.Sequence;
-                OpStatus status = _inventory.Craft(state, recipe, quantity, playerPos, _slotScratch, out int crafted);
+                OpStatus status = _inventory.Craft(state, recipe, quantity, playerPos, _slotScratch, out int crafted, _storage);
                 if (status != OpStatus.Ok)
                 {
                     return status;

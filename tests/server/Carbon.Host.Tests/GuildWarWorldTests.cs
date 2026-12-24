@@ -825,6 +825,48 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public async Task AWar_IsNotDeclaredAcceptedOrJoined_WhileTheServerCloses()
+    {
+        using GuildWarFixture f = await GuildWarFixture.CreateAsync().ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
+
+        f.Field.Doors.IsClosed = true;
+        (await f.CommandAsync(a[0], GuildWarAction.Challenge, f.TagOf(b[0])).ConfigureAwait(true)).Should().Be(GuildWarResult.Busy);
+        f.Wars.Should().Be(0);
+
+        f.Field.Doors.IsClosed = false;
+        (await f.CommandAsync(a[0], GuildWarAction.Challenge, f.TagOf(b[0])).ConfigureAwait(true)).Should().Be(GuildWarResult.None);
+        f.Field.Doors.IsClosed = true;
+        (await f.CommandAsync(b[0], GuildWarAction.Accept).ConfigureAwait(true)).Should().Be(GuildWarResult.Busy);
+
+        f.Field.Doors.IsClosed = false;
+        (await f.CommandAsync(b[0], GuildWarAction.Accept).ConfigureAwait(true)).Should().Be(GuildWarResult.None);
+        f.Field.Doors.IsClosed = true;
+        (await f.CommandAsync(a[0], GuildWarAction.SignUp).ConfigureAwait(true)).Should().Be(GuildWarResult.Busy);
+    }
+
+    [Fact]
+    public async Task AWar_ThatBeginsWhileTheServerCloses_MovesNobodyOntoTheField()
+    {
+        using GuildWarFixture f = await GuildWarFixture.CreateAsync().ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
+        _ = await f.CommandAsync(a[0], GuildWarAction.Challenge, f.TagOf(b[0])).ConfigureAwait(true);
+        _ = await f.CommandAsync(b[0], GuildWarAction.Accept).ConfigureAwait(true);
+        foreach (ulong connection in a.Concat(b))
+        {
+            (await f.CommandAsync(connection, GuildWarAction.SignUp).ConfigureAwait(true)).Should().Be(GuildWarResult.None);
+        }
+
+        f.Directory.Doors.IsClosed = true;
+        f.StepSeconds(GuildWarRules.SignUpSeconds);
+        f.StepSeconds(GuildWarRules.DeploySeconds + 1);
+
+        a.Concat(b).Should().OnlyContain(connection => !f.OnField(connection));
+    }
+
+    [Fact]
     public async Task ARequestStillWaitingAtShutdown_IsAnswered()
     {
         using F f = await F.CreateAsync().ConfigureAwait(true);

@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Items.Containers;
-using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 
 namespace Carbon.Items.Catalog;
@@ -264,26 +263,5 @@ public static class PlayerInventoryLayout
         }
 
         return total;
-    }
-
-    /// <summary>Returns whether <paramref name="slots"/> contains enough ingredients to craft <paramref name="quantity"/> copies of <paramref name="recipe"/>.</summary>
-    public static bool CanCraft(ReadOnlySpan<ItemSlot> slots, CraftingRecipe recipe, int quantity = 1)
-    {
-        ArgumentNullException.ThrowIfNull(recipe);
-        if (quantity <= 0)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < recipe.Ingredients.Count; i++)
-        {
-            RecipeIngredient ing = recipe.Ingredients[i];
-            if (CountItem(slots, ing.ItemId) < ing.Quantity * quantity)
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 }

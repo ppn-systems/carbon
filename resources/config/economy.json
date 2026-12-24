@@ -106,6 +106,9 @@
     "keepDays": 30,
     "maxGold": 100000000
   },
+  "bounty": {
+    "goldPerStage": 10
+  },
   "designTargets": {
     "killsPerHour": 120,
     "goldPerHour": [
