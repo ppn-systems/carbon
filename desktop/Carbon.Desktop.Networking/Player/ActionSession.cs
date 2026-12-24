@@ -93,9 +93,6 @@ internal sealed class ActionSession
         ItemArchetype? archetype = null;
         bool hasArchetype;
         ulong targetNetId;
-        bool skillUnlocked;
-        ushort skillRank;
-        ushort playerLevel;
         float food;
         float maxFood;
         float hp;
@@ -115,10 +112,6 @@ internal sealed class ActionSession
 
             targetNetId = _remotes.LockedTargetNetworkId;
             onActionLock = _local.SkillActionLockRemaining > 0.02f;
-            skillUnlocked = hasArchetype && archetype is { UnlocksSkillId: > 0 } &&
-                (_local.Progression.IsSkillUnlocked(archetype.UnlocksSkillId) || _local.Progression.GetSkillRank(archetype.UnlocksSkillId) > 0);
-            skillRank = 0;
-            playerLevel = ushort.MaxValue;
             food = _local.Food;
             maxFood = _local.MaxFood;
             hp = _local.Health;
@@ -127,8 +120,6 @@ internal sealed class ActionSession
             maxMana = _local.MaxMana;
             maxSta = _local.MaxStamina;
         }
-
-        _ = skillRank;
 
         // ADR-083: a rod pointed at water casts, and the same action reels the line in; on land it swings like any tool.
         if (hasArchetype && archetype is not null && (archetype.Capabilities & ToolCapabilities.Fishing) != 0 &&
@@ -157,17 +148,9 @@ internal sealed class ActionSession
 
             if (archetype.UnlocksSkillId > 0)
             {
-                if (skillUnlocked)
-                {
-                    _feedback.Notify(HudNotice.Warning(GameText.Get("hud.skills.scroll_already_unlocked")));
-
-                    return false;
-                }
-
                 if (!_skills.Current.TryGet(archetype.UnlocksSkillId, out SkillDefinition? scrollSkill) ||
                     scrollSkill is null ||
-                    !scrollSkill.IsAllowedForRace(_local.RaceId) ||
-                    playerLevel < scrollSkill.MinLevel)
+                    !scrollSkill.IsAllowedForRace(_local.RaceId))
                 {
                     _feedback.Notify(HudNotice.Warning(GameText.Format("hud.skills.req_level", new TextArg("level", scrollSkill?.MinLevel ?? 1))));
 
