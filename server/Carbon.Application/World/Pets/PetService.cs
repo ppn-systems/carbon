@@ -283,7 +283,7 @@ internal sealed class PetService
     }
 
     // What one blow records for taming, without the blow (tests).
-    public void NoteTameDamage(PlayerState attacker, ulong monsterNetworkId, float damage)
+    internal void NoteTameDamage(PlayerState attacker, ulong monsterNetworkId, float damage)
     {
         if (_actorsByNetworkId.TryGetValue(monsterNetworkId, out NpcActorProfile meta))
         {

@@ -113,7 +113,7 @@ internal sealed class LuckyWheelService
     /// Executes a <c>1x</c> or <c>10x</c> Lucky Wheel spin synchronously (ADR-082). Used by tests; network handlers
     /// submit through <see cref="SubmitLuckyWheelSpinAsync"/> so execution runs inside the world tick (ADR-017).
     /// </summary>
-    public LuckyWheelSpinReceipt TrySpinLuckyWheel(ulong connectionId, ulong npcNetworkId, byte spinCount)
+    internal LuckyWheelSpinReceipt TrySpinLuckyWheel(ulong connectionId, ulong npcNetworkId, byte spinCount)
     {
         PostLockBuffer<(ushort SlotIndex, ItemSlot Slot)> slotBuffer = new(stackalloc (ushort, ItemSlot)[StackSlotCap]);
         bool dispatchImmediate = false;

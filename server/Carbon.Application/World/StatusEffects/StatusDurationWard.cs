@@ -46,7 +46,7 @@ internal readonly record struct StatusDurationWard(
     }
 
     /// <summary>Builds the ward from an enchant profile, inventory light sources, and <c>dungeon_ward</c> state.</summary>
-    public static StatusDurationWard Of(
+    internal static StatusDurationWard Of(
         in EnchantProfile profile,
         InventoryContainer? inventory,
         byte selectedHotbarSlot,

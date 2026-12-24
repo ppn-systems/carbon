@@ -91,7 +91,7 @@ internal sealed class WorldCodexCoordinator
     }
 
     /// <summary>Waits for all in-flight codex hydration tasks (for deterministic tests).</summary>
-    public async Task WaitForPendingHydrationsAsync()
+    internal async Task WaitForPendingHydrationsAsync()
     {
         Task[] snapshot;
         lock (_pendingHydrations)

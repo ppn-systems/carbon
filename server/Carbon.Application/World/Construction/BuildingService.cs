@@ -422,7 +422,7 @@ internal sealed class BuildingService
     }
 
     /// <summary>Damages the structure on the tile as a monster does.</summary>
-    public BuildOutcomeCode DamageStructureFromMonster(int tileX, int tileY, float damage)
+    internal BuildOutcomeCode DamageStructureFromMonster(int tileX, int tileY, float damage)
     {
         lock (_gate)
         {

@@ -117,7 +117,7 @@ public sealed class BountyService
     }
 
     /// <summary>Generates the 8 tiered bounty contracts for (<paramref name="characterId"/>, <paramref name="dayNumber"/>, <paramref name="turnNumber"/>).</summary>
-    public BountyContractTemplate[] GetCharacterContracts(Guid characterId, int dayNumber, int turnNumber = 1)
+    internal BountyContractTemplate[] GetCharacterContracts(Guid characterId, int dayNumber, int turnNumber = 1)
     {
         BountyContractTemplate[] templates = new BountyContractTemplate[DailySlotCount];
         this.FillCharacterContracts(characterId, dayNumber, turnNumber, templates);
