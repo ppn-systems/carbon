@@ -30,6 +30,15 @@ internal sealed class CooldownLedger
         }
     }
 
+    /// <summary>Gets whether anything is remembered for the character.</summary>
+    public bool Holds(Guid characterId)
+    {
+        lock (_gate)
+        {
+            return _waits.ContainsKey(characterId);
+        }
+    }
+
     /// <summary>Remembers what still runs for a character who leaves.</summary>
     public void Keep(Guid characterId, CooldownTracker tracker, ulong currentTick, int tickRate, DateTimeOffset now)
     {

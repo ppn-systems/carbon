@@ -36,13 +36,14 @@ internal sealed class AbilityCooldowns
     }
 
     /// <summary>Puts the character's remembered cooldowns back on their new entity.</summary>
-    public void Restore(CooldownLedger ledger, Guid characterId, Entity entity, int tickRate, DateTimeOffset now) =>
-        ledger.Restore(
-            characterId,
-            _simulation.Entities.GetAttachmentStore<CooldownTracker>().GetOrAdd(entity, static () => new CooldownTracker()),
-            _clock.CurrentTick,
-            tickRate,
-            now);
+    public void Restore(CooldownLedger ledger, Guid characterId, Entity entity, int tickRate, DateTimeOffset now)
+    {
+        if (ledger.Holds(characterId))
+        {
+            CooldownTracker tracker = _simulation.Entities.GetAttachmentStore<CooldownTracker>().GetOrAdd(entity, static () => new CooldownTracker());
+            ledger.Restore(characterId, tracker, _clock.CurrentTick, tickRate, now);
+        }
+    }
 
     /// <summary>Starts the ability's cooldown from this tick.</summary>
     public void Start(Entity entity, uint abilityId, uint durationTicks) =>
