@@ -25,7 +25,7 @@ Twenty tiers, monsters from level 10 to level 100. Each character has its own be
 
 - Eight runs can be under way at once, each in its own zone; a ninth is told every rift is in use.
 - The run has a 15-minute clock. The next room opens a moment after the last monster of a room falls.
-- **Death** raises the player in the current room after 10 seconds, with full health, and takes 30 seconds off the clock. No gold or items are lost and there is no death screen.
+- **Death** raises the player in the current room after 10 seconds, with full health, and takes 30 seconds off the clock. No gold or items are lost and there is no death screen: the character lies on the floor until it is raised, also after a reconnect.
 - The run is lost when the clock reaches zero.
 - A disconnected member has 60 seconds to come back to the current room. After that they are sent to Skyhaven and the others go on.
 - The run ends for everyone if the party disbands. Leaving or being removed from the party does not take a member out of a run already started, and nobody can be added to it.

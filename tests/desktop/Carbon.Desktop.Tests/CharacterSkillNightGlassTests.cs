@@ -67,6 +67,12 @@ public sealed class CharacterSkillNightGlassTests
         CharacterSheetModalWidget.LacksRequirement(cfg, PrimaryAttributeId.MaxStamina, realmCap, 100UL, ulong.MaxValue).Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData(300f, 150f)]
+    [InlineData(40f, 40f)]
+    public void CharacterSheet_ALongNameGivesWay_SoTheTitleIsReadWhole(float nameWidth, float shown) =>
+        CharacterSheetModalWidget.HeroNameWidth(nameWidth, separatorWidth: 10f, titleWidth: 80f, lineWidth: 240f).Should().Be(shown);
+
     private static RectangleF Close(in PlayerModalLayout layout) =>
         UiWindowFrame.CloseRect(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), layout.Scale);
 
