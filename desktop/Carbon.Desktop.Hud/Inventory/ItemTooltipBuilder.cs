@@ -148,7 +148,8 @@ internal sealed class ItemTooltipBuilder
             }
 
             ItemSlot compared = ItemComparison.FindWorn(rules, in slot, slotIndex, inventory, heldSlot);
-            ItemComparison.Append(rules, in slot, in compared, output);
+            float wornMult = ItemEnhancementPolicy.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in compared));
+            ItemComparison.Append(rules, in slot, in compared, mult, wornMult, output);
             AddEnchantLines(rules, in slot, def, playerLevel, output);
             AddSocketLines(rules, in slot, def, output);
             ItemSetTooltipLines.Append(rules, slot.ItemId, slotIndex, inventory, output);

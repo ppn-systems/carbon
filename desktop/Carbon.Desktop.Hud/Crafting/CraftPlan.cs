@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Economy.Vendor;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
@@ -59,12 +60,7 @@ internal readonly record struct CraftPlan(int Max, CraftBlock Block)
             scratch.SetSlot(i, i < slots.Length ? slots[i] : ItemSlot.Empty);
         }
 
-        CraftContext context = new(recipe.Station, ushort.MaxValue, ushort.MaxValue);
-        int max = 0;
-        while (max < affordable && RecipeMatcher.TryCraft(scratch, recipe, stacks, context, PlayerInventoryLayout.BagLimit).IsOk)
-        {
-            max++;
-        }
+        int max = CraftingQuantityRule.CountCrafts(scratch, recipe, stacks, affordable);
 
         // Ingredients are there and nothing was crafted: the output does not fit.
         return new CraftPlan(max, max > 0 ? CraftBlock.None : CraftBlock.Room);

@@ -9,7 +9,6 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Enhancement;
 
 namespace Carbon.Desktop.Hud.Inventory;
 
@@ -58,8 +57,10 @@ internal static class ItemComparison
     /// <param name="rules">Item rules.</param>
     /// <param name="slot">Hovered item.</param>
     /// <param name="worn">The piece it would replace; empty appends nothing.</param>
+    /// <param name="mult">Forge stat multiplier of the hovered item.</param>
+    /// <param name="wornMult">Forge stat multiplier of the worn piece.</param>
     /// <param name="output">Tooltip lines.</param>
-    public static void Append(ItemRules rules, in ItemSlot slot, in ItemSlot worn, List<ItemTooltipLine> output)
+    public static void Append(ItemRules rules, in ItemSlot slot, in ItemSlot worn, float mult, float wornMult, List<ItemTooltipLine> output)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(output);
@@ -70,8 +71,6 @@ internal static class ItemComparison
             return;
         }
 
-        float mult = ItemEnhancementPolicy.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in slot));
-        float wornMult = ItemEnhancementPolicy.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in worn));
         _ = rules.ItemCatalog.TryGet(worn.ItemId, out ItemCatalogEntry? entry);
         string name = entry is null ? wornDef.DisplayName : GameText.ItemName(entry.Code, wornDef.DisplayName);
         output.Add(new ItemTooltipLine(GameText.Format("tooltip.compare.header", new TextArg("name", name)), UiPalette.TextWarm));
