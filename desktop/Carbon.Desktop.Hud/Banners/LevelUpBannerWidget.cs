@@ -21,7 +21,6 @@ internal sealed class LevelUpBannerWidget
     public const float ShowSeconds = 4f;
 
     private const float FadeSeconds = 0.6f;
-    private const float Top = 96f;
     private const float Height = 66f;
     private const float PadX = 28f;
     private const float TitleScale = 1.6f;
@@ -32,6 +31,13 @@ internal sealed class LevelUpBannerWidget
     private byte _realmTier = 1;
     private string _realmCode = "forsaken_stray";
     private bool _held;
+
+    /// <summary>Gets or sets where the banner starts this frame.</summary>
+    public float Top { get; set; } = HudTopStack.LevelUpTop;
+
+    /// <summary>Gets the banner's place in the top stack.</summary>
+    public TopCard CardOf(BitmapFont font, int viewportWidth) =>
+        this.IsVisible ? new TopCard(this.Box(font, viewportWidth, 0, 0).Width, Height) : default;
 
     /// <summary>Gets whether the banner shows.</summary>
     public bool IsVisible => _remaining > 0f || _held;
@@ -45,8 +51,17 @@ internal sealed class LevelUpBannerWidget
         _held = hold;
     }
 
-    /// <summary>Advances the banner's time.</summary>
-    public void Step(float frameDt) => _remaining = MathF.Max(0f, _remaining - MathF.Max(0f, frameDt));
+    /// <summary>Advances the banner's time. Behind a window it waits, and keeps its full time for later.</summary>
+    public void Step(float frameDt, bool covered = false)
+    {
+        if (covered)
+        {
+            _remaining = _remaining > 0f ? ShowSeconds : 0f;
+            return;
+        }
+
+        _remaining = MathF.Max(0f, _remaining - MathF.Max(0f, frameDt));
+    }
 
     /// <summary>Gets the title line.</summary>
     public string Title => _title.Format("hud.realm_breakthrough", new TextArg("realm", GameText.PowerRealmName(_realmCode)));
@@ -103,6 +118,6 @@ internal sealed class LevelUpBannerWidget
         float pointsW = font.MeasureString(this.PointsLine(statPoints, skillPoints), TextLayoutOptions.Default, 0.95f).Width;
         float width = MathF.Min(MathF.Max(titleW, pointsW) + (PadX * 2f), viewportWidth - 24f);
         float height = Height;
-        return new RectangleF(MathF.Floor((viewportWidth - width) * 0.5f), Top, width, height);
+        return new RectangleF(MathF.Floor((viewportWidth - width) * 0.5f), this.Top, width, height);
     }
 }

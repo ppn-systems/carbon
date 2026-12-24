@@ -24,6 +24,17 @@ public static class AuctionLayout
     /// <summary>Claims in one column of the claim box.</summary>
     public const int ClaimRows = AuctionLimits.MaxClaimsShown / 2;
 
+    /// <summary>Where the seller, the time and the right edge of the price sit in a listing row, and what words get.</summary>
+    internal const float ItemX = 8f;
+    internal const float ItemWidth = 186f;
+    internal const float SellerX = 202f;
+    internal const float SellerWidth = 90f;
+    internal const float TimeX = 298f;
+    internal const float PriceRight = 524f;
+
+    /// <summary>Width of an item name in the claim box, left of its button.</summary>
+    internal const float ClaimItemWidth = 220f;
+
     private const int Columns = PlayerInventoryLayout.HotbarCount;
     private const float Slot = 34f;
     private const float Gap = 4f;

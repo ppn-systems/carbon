@@ -21,9 +21,9 @@ namespace Carbon.Desktop.Hud.Rift;
 internal sealed class RiftRunWidget
 {
     private const float PanelW = 360f;
-    private const float Top = 96f;
     private const float HeadH = 80f;
     private const float RowH = 18f;
+    private const float RespawnLineH = 36f;
 
     private readonly CachedLabel<(int Tier, int Room, int Version)> _room = new();
     private readonly CachedLabel<(int Monsters, int Seconds, int Version)> _clock = new();
@@ -31,8 +31,8 @@ internal sealed class RiftRunWidget
     private readonly CachedLabel<(string Name, int State, int Version)>[] _members = CachedLabel<(string Name, int State, int Version)>.Rows(RiftRules.MaxMembers);
     private readonly CachedLabel<(int Seconds, int Version)> _respawn = new();
 
-    public static RectangleF Panel(int viewportWidth, int rows) =>
-        new(MathF.Round((viewportWidth - PanelW) * 0.5f), Top, PanelW, HeadH + (Math.Min(rows, RiftRules.MaxMembers) * RowH) + 8f);
+    public static RectangleF Panel(int viewportWidth, int rows, float top = HudTopStack.InstanceTop) =>
+        new(MathF.Round((viewportWidth - PanelW) * 0.5f), top, PanelW, HeadH + (Math.Min(rows, RiftRules.MaxMembers) * RowH) + 8f);
 
     /// <summary>The rows under the rules: one for each member who is down or away.</summary>
     public static int Rows(in RiftView view)
@@ -41,13 +41,17 @@ internal sealed class RiftRunWidget
         return BitOperations.PopCount((uint)shown);
     }
 
-    public static RectangleF LeaveButton(int viewportWidth)
+    /// <summary>Gets the display's place in the top stack while <paramref name="view"/> runs, the respawn line included.</summary>
+    public static TopCard CardOf(in RiftView view) =>
+        view.IsRunning ? new TopCard(PanelW, Panel(0, Rows(in view)).Height + RespawnLineH) : default;
+
+    public static RectangleF LeaveButton(int viewportWidth, float top = HudTopStack.InstanceTop)
     {
-        RectangleF panel = Panel(viewportWidth, 0);
+        RectangleF panel = Panel(viewportWidth, 0, top);
         return new RectangleF(panel.X + PanelW - 96f, panel.Y + 8f, 88f, 26f);
     }
 
-    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RiftView view, int viewportWidth, Vector2? mouse, bool pointerDown)
+    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RiftView view, int viewportWidth, Vector2? mouse, bool pointerDown, float top = HudTopStack.InstanceTop)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(skin);
@@ -56,14 +60,14 @@ internal sealed class RiftRunWidget
             return;
         }
 
-        RectangleF panel = Panel(viewportWidth, Rows(in view));
+        RectangleF panel = Panel(viewportWidth, Rows(in view), top);
         skin.DrawFill(spriteBatch, in panel, UiPalette.GlassWindow);
         skin.DrawOutline(spriteBatch, in panel, UiPalette.Hairline);
-        RectangleF leave = LeaveButton(viewportWidth);
+        RectangleF leave = LeaveButton(viewportWidth, top);
         UiButton.Draw(spriteBatch, skin, in leave, UiButtonKind.Danger, UiButton.Resolve(in leave, mouse, pointerDown));
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, in RiftView view, int viewportWidth, bool askingToLeave = false)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, in RiftView view, int viewportWidth, bool askingToLeave = false, float top = HudTopStack.InstanceTop)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(font);
@@ -74,7 +78,7 @@ internal sealed class RiftRunWidget
 
         ColorRgba outline = UiPalette.TextOutline;
         int version = GameText.Current.Version;
-        RectangleF panel = Panel(viewportWidth, Rows(in view));
+        RectangleF panel = Panel(viewportWidth, Rows(in view), top);
         string room = _room.Get(
             (view.Tier, view.Room, version),
             static k => GameText.Format(
@@ -111,7 +115,7 @@ internal sealed class RiftRunWidget
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, line, new Vector2(panel.X + 14f, panel.Y + HeadH + (row++ * RowH)), PanelW - 28f, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
         }
 
-        RectangleF leave = LeaveButton(viewportWidth);
+        RectangleF leave = LeaveButton(viewportWidth, top);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(askingToLeave ? "rift.leave_confirm" : "rift.leave"), in leave, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
         if (view.RespawnSeconds > 0)
         {

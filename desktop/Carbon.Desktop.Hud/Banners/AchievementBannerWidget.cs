@@ -22,7 +22,6 @@ internal sealed class AchievementBannerWidget
     public const float ShowSeconds = 3.5f;
 
     private const float FadeSeconds = 0.6f;
-    private const float Top = 240f;
     private const float Height = 58f;
     private const float PadX = 28f;
     private const float NameScale = 1.3f;
@@ -31,6 +30,13 @@ internal sealed class AchievementBannerWidget
     private string _id = string.Empty;
     private float _remaining;
     private bool _held;
+
+    /// <summary>Gets or sets where the banner starts this frame.</summary>
+    public float Top { get; set; } = HudTopStack.AchievementTop;
+
+    /// <summary>Gets the banner's place in the top stack.</summary>
+    public TopCard CardOf(BitmapFont font, int viewportWidth) =>
+        this.IsVisible ? new TopCard(this.Box(font, viewportWidth).Width, Height) : default;
 
     /// <summary>Gets whether a banner shows.</summary>
     public bool IsVisible => _remaining > 0f || _held;
@@ -47,9 +53,11 @@ internal sealed class AchievementBannerWidget
     }
 
     /// <summary>Advances time and takes the next earned achievement when the banner is free.</summary>
-    public void Step(float frameDt, IAchievementSession? session)
+    public void Step(float frameDt, IAchievementSession? session, bool covered = false)
     {
-        _remaining = MathF.Max(0f, _remaining - MathF.Max(0f, frameDt));
+        // Behind a window the banner waits, and keeps its full time for later.
+        _remaining = !covered ? MathF.Max(0f, _remaining - MathF.Max(0f, frameDt))
+            : _remaining > 0f ? ShowSeconds : 0f;
         if (!this.IsVisible && session is not null && session.TryTakeEarnedAchievement(out string id))
         {
             this.Show(id);
@@ -93,6 +101,6 @@ internal sealed class AchievementBannerWidget
         ArgumentNullException.ThrowIfNull(font);
         float nameW = font.MeasureString(this.Name(), TextLayoutOptions.Default, NameScale).Width;
         float width = MathF.Min(MathF.Max(nameW + (PadX * 2f), 260f), viewportWidth - 24f);
-        return new RectangleF(MathF.Floor((viewportWidth - width) * 0.5f), Top, width, Height);
+        return new RectangleF(MathF.Floor((viewportWidth - width) * 0.5f), this.Top, width, Height);
     }
 }

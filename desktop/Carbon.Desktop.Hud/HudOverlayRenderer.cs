@@ -2,6 +2,9 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Desktop.Hud.Rift;
+using Carbon.Desktop.Hud.Tower;
+using Carbon.Desktop.Hud.GuildWars;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Windows;
 using System.Numerics;
@@ -74,6 +77,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly ToastsElement _toasts;
     private readonly ConnectionBannerElement _connection;
     private readonly LevelUpBannerElement _levelUp;
+    private readonly TargetFrameElement _target;
+    private readonly WorldEventBannerElement _worldEvent;
     private readonly AchievementBannerElement _achievement;
 
     private float _animTime;
@@ -118,15 +123,15 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _playerTarget = _elements.Register(new PlayerTargetElement(_surface));
         _connection = _elements.Register(new ConnectionBannerElement(_surface));
         _ = _elements.Register(new BountyTrackerElement(_column));
-        _levelUp = _elements.Register(new LevelUpBannerElement());
-        _achievement = _elements.Register(new AchievementBannerElement());
+        _levelUp = _elements.Register(new LevelUpBannerElement(_surface));
+        _achievement = _elements.Register(new AchievementBannerElement(_surface));
         this.SkillBar = _elements.Register(new SkillBarElement(_surface, _skillBar, _column));
         _ = _elements.Register(new UnderwaterVeilElement());
-        _ = _elements.Register(new TargetFrameElement());
+        _target = _elements.Register(new TargetFrameElement(_surface));
         _ = _elements.Register(new ClockElement(_surface, _clock));
         _ = _elements.Register(new MailIconElement(_surface, _column));
         this.MinimapPanel = _elements.Register(new MinimapElement(_surface, _minimap, _exploration, this.WorldMapWindow));
-        _ = _elements.Register(new PetFrameElement(_playerTarget, _toasts.Feed));
+        _ = _elements.Register(new PetFrameElement(_surface, _playerTarget, _toasts.Feed));
         _ = _elements.Register(new TradeInviteElement(_surface));
         _ = _elements.Register(new DuelNoticeElement(_surface, _column));
         _ = _elements.Register(new TreasureTrackerElement(_surface, _column));
@@ -140,8 +145,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.TowerRunDisplay = _elements.Register(new TowerRunElement(_surface));
         this.RiftRunDisplay = _elements.Register(new RiftRunElement(_surface));
         _ = _elements.Register(new InteractPromptElement(_surface));
-        _ = _elements.Register(new WorldEventBannerElement());
-        _ = _elements.Register(new DefenceBannerElement());
+        _worldEvent = _elements.Register(new WorldEventBannerElement(_surface));
+        _ = _elements.Register(new DefenceBannerElement(_surface));
         this.ChatPanel = _elements.Register(new ChatElement(_surface, _chat));
         this.StatusStrip = _elements.Register(new StatusEffectsElement(_surface, _statusStrip));
         _ = _elements.Register(new ModAssetSyncBannerElement(_surface, _connection));
@@ -468,7 +473,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _state.IsCreativeMode = world.IsLocalPlayerCreative;
         _state.CreativeCatalog.SearchInput.Step(frameDt);
         this.ForgeWindow.Step(frameDt, world);
-        HudStep step = new(world, frameDt, viewportWidth, BackgroundMouse: null, feedback, aimedWorldPos);
+        HudStep step = new(world, frameDt, viewportWidth, BackgroundMouse: null, feedback, aimedWorldPos, Covered: _state.HasActiveModal || _state.ModalTransition.IsVisible);
         _elements.Step(HudComposition.StepOrder, in step);
         _exploration.TrackWorldTransition(world);
 
@@ -481,6 +486,27 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _state.StepModalTransition(frameDt);
         HudStep layout = step with { BackgroundMouse = _state.HasActiveModal ? null : mouseScreenPos, Fonts = _resources.ActiveHudFontSet };
         _elements.Prepare(HudComposition.LayoutOrder, in layout);
+        this.ArrangeTopStack(world, viewportWidth);
+    }
+
+    // Heights of the cards centred at the top, so none covers another.
+    private void ArrangeTopStack(IWorldReadModel world, int viewportWidth)
+    {
+        bool online = !_state.IsSingleplayer;
+        TowerView tower = world.Tower;
+        RiftView rift = world.Rift;
+        BitmapFont font = _resources.ActiveHudFontSet.Ui;
+        TopCards cards = new(
+            War: online && _state.GuildWar is { } war ? GuildWarWidget.CardOf(war) : default,
+            Connection: _connection.CardOf(font, viewportWidth),
+            Target: _target.Card,
+            Instance: tower.IsRunning ? TowerRunWidget.CardOf(in tower) : RiftRunWidget.CardOf(in rift),
+            Defence: DefenceBannerWidget.CardOf(world.LocalDefence),
+            LevelUp: _levelUp.CardOf(font, viewportWidth),
+            WorldEvent: _worldEvent.CardOf(font, viewportWidth),
+            Achievement: _achievement.CardOf(font, viewportWidth));
+        RectangleF banner = MinimapRadarWidget.GetNavigationBannerRect(viewportWidth, this.Settings.ShowMinimap);
+        _surface.TopStack.Arrange(in cards, banner.X - (viewportWidth * 0.5f));
     }
 
     /// <summary>

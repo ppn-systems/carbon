@@ -372,7 +372,7 @@ public sealed class RepairModalWidget
                 font,
                 text,
                 new Vector2(ox + RepairLayout.RequirementX + 26f, oy + RepairLayout.RequirementY + (i * RepairLayout.RequirementH)),
-                310f,
+                RepairLayout.RequirementTextW,
                 row.IsMet ? UiPalette.SuccessText : UiPalette.DangerText,
                 black,
                 UiMetrics.BodyScale);
