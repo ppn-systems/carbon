@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
@@ -10,14 +11,19 @@ namespace Carbon.Desktop.Hud.Minimap;
 
 /// <summary>
 /// Finds the airship balloon, the way between Skyhaven and the Overworld (ADR-050), so the maps can mark it. Skyhaven's
-/// stands where the hand-crafted map puts it; the Overworld's is materialized near spawn. The answer is kept per world.
+/// stands where the hand-crafted map puts it; the Overworld's is materialized near spawn. A found tile is kept per
+/// world; a miss is looked up again after a second, not every frame.
 /// </summary>
-internal sealed class BalloonLocator
+internal sealed class BalloonLocator(Func<long>? milliseconds = null)
 {
     /// <summary>The farthest ring around spawn the Overworld balloon is placed on (<c>SkyhavenLayout</c>).</summary>
     private const int BalloonSearchTiles = 12;
 
+    private const long RetryMilliseconds = 1000;
+
+    private readonly Func<long> _milliseconds = milliseconds ?? (static () => Environment.TickCount64);
     private ChunkWorld2D? _world;
+    private long _retryAt;
     private (int X, int Y)? _tile;
 
     /// <summary>Gets the balloon's tile in <paramref name="world"/>, or <see langword="null"/> when it has none.</summary>
@@ -28,10 +34,13 @@ internal sealed class BalloonLocator
             return null;
         }
 
-        if (ReferenceEquals(world, _world) && _tile is not null)
+        long now = _milliseconds();
+        if (ReferenceEquals(world, _world) && (_tile is not null || now < _retryAt))
         {
             return _tile;
         }
+
+        _retryAt = now + RetryMilliseconds;
 
         _world = world;
         _tile = world.Generator switch

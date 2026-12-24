@@ -39,11 +39,15 @@ public sealed class WorldWayfindingTests
     {
         StructureCatalog structures = StructureCatalog.LoadEmbedded();
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), Tile);
-        BalloonLocator locator = new();
-        locator.Find(world).Should().BeNull("nothing is placed yet, and the miss must not be remembered");
+        long now = 5000;
+        BalloonLocator locator = new(() => now);
+        locator.Find(world).Should().BeNull("nothing is placed yet");
 
         SkyhavenLayout.MaterializeOverworldSpawnBalloon(world, structures, world.SpawnTile);
 
+        now += 999;
+        locator.Find(world).Should().BeNull("a miss is not scanned again within a second");
+        now += 1;
         (int x, int y) = locator.Find(world)!.Value;
         world.Buildings.TryGetStructure(x, y, out StructureTile placed).Should().BeTrue();
         placed.Type.Should().Be(StructureKind.AirshipBalloon);
