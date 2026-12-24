@@ -52,7 +52,23 @@ a member's numbers at most twice a second, only when they changed and only to th
 
 Captured with `tools/screenshots/capture.sh --lang vi <dir> '^party_'`: two real clients against a local server.
 
+## Pings
+
+A member points at a tile for the party ([ADR-122](adr/ADR-122-way-finding-death-loot-and-party-pings.md)):
+
+| Click | Ping | Mark |
+| :--- | :--- | :--- |
+| Middle click on the minimap or the World Map, or Alt+click in the world | Go here | Ring |
+| The same with Shift | Danger | Triangle |
+| The same with Ctrl | Loot | Square |
+
+The party members in the sender's world see it for 15 seconds, with the sender's name, on both maps and as an arrow
+at the screen edge with the distance, and hear the notification sound. A new ping replaces the sender's last one.
+The server relays at most 3 pings of a member in 5 seconds and drops the rest without a word. A member who blocked
+the sender does not see them.
+
 ## Packets
 
-`PartyCommand` (`0x500A`, client to server), `PartyStatus` (`0x5020`, the roster) and `PartyVitals` (`0x5021`, one
-member's numbers). The rules above live in `PartyRules` and `PartyRewardSplit`.
+`PartyCommand` (`0x500A`, client to server), `PartyStatus` (`0x5020`, the roster), `PartyVitals` (`0x5021`, one
+member's numbers), `PartyPing` (`0x500C`, client to server) and `PartyPingShown` (`0x5024`). The rules above live in
+`PartyRules`, `PartyRewardSplit` and `PartyService`; the limits of pings are in `SocialLimits`.

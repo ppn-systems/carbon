@@ -93,6 +93,21 @@ public sealed class MinimapElement : HudElementView
         return _surface.State.IsVisible && _surface.Settings.ShowMinimap && !_surface.State.HasActiveModal && MinimapRadarWidget.ContainsPoint(mousePos, viewportWidth, _minimap.ColumnInset);
     }
 
+    /// <summary>Gets the tile under the cursor when it is over the radar.</summary>
+    public bool TryGetMinimapTile(Vector2 mousePos, int viewportWidth, out int tileX, out int tileY)
+    {
+        tileX = 0;
+        tileY = 0;
+        if (!this.TryHitTestMinimap(mousePos, viewportWidth))
+        {
+            return false;
+        }
+
+        (mousePos, _) = _surface.ToCanvas(mousePos, viewportWidth);
+        (tileX, tileY) = _minimap.TileAt(mousePos);
+        return true;
+    }
+
     /// <summary>Zooms the _minimap when the cursor is over it; returns whether the wheel was consumed.</summary>
     /// <param name="mousePos">Cursor position.</param>
     /// <param name="steps">Positive to zoom in.</param>

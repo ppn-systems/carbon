@@ -95,6 +95,7 @@ internal sealed class WorldSoundProbe
             Diamonds = session.LocalPlayerDiamonds,
             BagItemCount = bagCount,
             Modal = hud.CurrentModalKind,
+            PingSerial = session.Parties.PingSerial,
             FurnaceLit = session.Smelting.Active is { IsLit: true },
             EnchantSerial = session.EnchantResultSerial,
             EnchantSucceeded = session.LastEnchantResult.Succeeded,

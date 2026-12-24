@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Carbon.Configuration.Modding;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
+using Carbon.Desktop.Gameplay.Parties;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
@@ -78,6 +79,12 @@ internal sealed class WorldModalInputRouter(
         {
             _backspaceHoldTime = 0f;
             _backspaceRepeatTime = 0f;
+        }
+
+        if (input.MiddleClickPressed &&
+            hud.WorldMapWindow.TryGetTileAt(input.MouseScreenPosition, windowWidth, windowHeight, out int pingX, out int pingY))
+        {
+            _ = session.Parties.TryPing(pingX, pingY, PartyPingInput.KindOf(in input));
         }
 
         _ = hud.WorldMapWindow.HandleWorldMapInput(

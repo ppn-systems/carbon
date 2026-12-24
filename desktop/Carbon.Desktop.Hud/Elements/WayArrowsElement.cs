@@ -1,13 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Pins;
+using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Sprites;
@@ -15,8 +18,8 @@ using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Hud.Elements;
 
-/// <summary>The arrows at the screen edge that point at the quest mark, with its distance (ADR-122 D5).</summary>
-internal sealed class WayArrowsElement : HudElementView
+/// <summary>The arrows at the screen edge that point at the quest mark and at party pings, with their distance (ADR-122).</summary>
+internal sealed class WayArrowsElement(HudSurface surface) : HudElementView
 {
     /// <summary>A mark nearer than this is on screen: no arrow, in tiles.</summary>
     internal const float HideWithinTiles = 12f;
@@ -31,6 +34,16 @@ internal sealed class WayArrowsElement : HudElementView
         {
             MapPinGlyphs.DrawDirectionArrow(f.Geometry, at, towards, 11f, QuestGoalGlyph.Color);
         }
+
+        IReadOnlyList<PartyPingView> pings = surface.State.Pings;
+        for (int i = 0; i < pings.Count; i++)
+        {
+            if (TryAim(in f, pings[i].TileX, pings[i].TileY, HideWithinTiles, out at, out towards, out _))
+            {
+                MapPinGlyphs.DrawDirectionArrow(f.Geometry, at, towards, 11f, PartyPingMarkers.ColorOf(pings[i].Kind));
+                PartyPingMarkers.Draw(f.Geometry, at - (towards / towards.Length() * 22f), 6f, pings[i].Kind);
+            }
+        }
     }
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
@@ -38,6 +51,15 @@ internal sealed class WayArrowsElement : HudElementView
         if (TryAimQuest(in f, out QuestMarker marker, out Vector2 at, out _, out int tiles))
         {
             DrawLabel(spriteBatch, f.Font, _questText.Describe(in marker), tiles, at, QuestGoalGlyph.Color);
+        }
+
+        IReadOnlyList<PartyPingView> pings = surface.State.Pings;
+        for (int i = 0; i < pings.Count; i++)
+        {
+            if (TryAim(in f, pings[i].TileX, pings[i].TileY, HideWithinTiles, out at, out _, out tiles))
+            {
+                DrawLabel(spriteBatch, f.Font, pings[i].SenderName, tiles, at, PartyPingMarkers.ColorOf(pings[i].Kind));
+            }
         }
     }
 

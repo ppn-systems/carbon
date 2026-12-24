@@ -92,6 +92,9 @@ internal sealed class WorldMapModalWidget : IDisposable
     private bool _pointerDown;
     private bool _disposed;
 
+    /// <summary>Gets or sets the party pings marked on the map (ADR-122).</summary>
+    public IReadOnlyList<PartyPingView> Pings { get; set; } = [];
+
     /// <summary>Gets or sets the party whose members are marked (ADR-101).</summary>
     public PartyView? Party { get; set; }
 
@@ -133,6 +136,17 @@ internal sealed class WorldMapModalWidget : IDisposable
     {
         _lastMouseCanvas = mouseCanvas;
         return _input.HandleInput(mouseCanvas, leftClickPressed, leftMouseDown, rightClickPressed, state, archive, world, viewportWidth, viewportHeight);
+    }
+
+    /// <summary>Gets the tile under <paramref name="canvasPos"/>; false off the map's plot.</summary>
+    public static bool TryGetTile(Vector2 canvasPos, WorldMapUiState state, int viewportWidth, int viewportHeight, out int tileX, out int tileY)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        WorldMapLayout layout = WorldMapLayout.Compute(viewportWidth, viewportHeight);
+        (float x, float y) = CreateView(state, in layout.MapViewport).ScreenToTile(canvasPos);
+        tileX = (int)MathF.Floor(x);
+        tileY = (int)MathF.Floor(y);
+        return IsInMapPlot(in layout, canvasPos, 0f);
     }
 
     /// <summary>Commits edited draft name back to the active pin when typing.</summary>
@@ -338,6 +352,15 @@ internal sealed class WorldMapModalWidget : IDisposable
         {
             RectangleF plot = layout.MapViewport with { Height = layout.MapViewport.Height - 26f };
             TreasureCircle.Draw(batch, view.Project(hunt.CentreX + 0.5f, hunt.CentreY + 0.5f), hunt.RadiusTiles * view.PixelsPerTile, in plot);
+        }
+
+        for (int i = 0; i < this.Pings.Count; i++)
+        {
+            Vector2 at = view.Project(this.Pings[i].TileX + 0.5f, this.Pings[i].TileY + 0.5f);
+            if (IsInMapPlot(in layout, at, 8f))
+            {
+                PartyPingMarkers.Draw(batch, at, 8f, this.Pings[i].Kind);
+            }
         }
 
         for (int i = 0; this.Party is { } party && i < party.Members.Count; i++)
@@ -565,6 +588,17 @@ internal sealed class WorldMapModalWidget : IDisposable
                 string label = GameText.Get(boss.NameKey);
                 float half = font.MeasureString(label, Carbon.Graphics.Fonts.Layout.TextLayoutOptions.Default, UiMetrics.BodyScale).Width / 2f;
                 spriteBatch.DrawOutlinedString(font, label, new Vector2(under.X - half, under.Y), WorldBossMarker.Color, outline, 1, UiMetrics.BodyScale);
+            }
+        }
+
+        for (int i = 0; i < this.Pings.Count; i++)
+        {
+            PartyPingView ping = this.Pings[i];
+            Vector2 under = view.Project(ping.TileX + 0.5f, ping.TileY + 0.5f) + new Vector2(0f, 12f);
+            if (IsInMapPlot(in layout, under, 4f))
+            {
+                float half = font.MeasureString(ping.SenderName, Carbon.Graphics.Fonts.Layout.TextLayoutOptions.Default, UiMetrics.BodyScale).Width / 2f;
+                spriteBatch.DrawOutlinedString(font, ping.SenderName, new Vector2(under.X - half, under.Y), PartyPingMarkers.ColorOf(ping.Kind), outline, 1, UiMetrics.BodyScale);
             }
         }
 

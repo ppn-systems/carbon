@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.Contracts.Entities;
+using Carbon.Desktop.Gameplay.Parties;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
@@ -140,6 +141,11 @@ internal sealed class WorldInteractionInput
             else if (hudShown && _hud.SkillBar.TryHitTestSkill(_session, mouseScreen, width, height, out ushort skillFromClick))
             {
                 _ = _session.TryCastSkill(skillFromClick, this.ResolveSmartSkillAim());
+            }
+            else if (input.AltHeld)
+            {
+                // ADR-122: Alt+click points at the ground for the party and does nothing else.
+                _ = _session.Parties.TryPing(aimTileX, aimTileY, PartyPingInput.KindOf(in input));
             }
             else if (palette.ToolMode == BuildToolMode.Place && palette.SelectedStructure != StructureKind.None)
             {
@@ -290,7 +296,7 @@ internal sealed class WorldInteractionInput
                 }
             }
         }
-        else if (input.LeftMouseDown && !_session.CurrentAction.IsActive && !palette.HasActiveTool)
+        else if (input.LeftMouseDown && !input.AltHeld && !_session.CurrentAction.IsActive && !palette.HasActiveTool)
         {
             Vector2 mouseScreen = input.MouseScreenPosition;
             if (!hudShown ||
@@ -397,7 +403,12 @@ internal sealed class WorldInteractionInput
             }
         }
 
-        if (input.MiddleClickPressed && _session.IsLocalPlayerCreative)
+        if (input.MiddleClickPressed && hudShown &&
+            _hud.MinimapPanel.TryGetMinimapTile(input.MouseScreenPosition, width, out int pingX, out int pingY))
+        {
+            _ = _session.Parties.TryPing(pingX, pingY, PartyPingInput.KindOf(in input));
+        }
+        else if (input.MiddleClickPressed && _session.IsLocalPlayerCreative)
         {
             this.TryPickCreativeBlock(mouseWorld, palette);
         }

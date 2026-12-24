@@ -38,6 +38,8 @@ internal sealed class HudColumn(HudSurface surface, MinimapRadarWidget minimap, 
         minimap.ColumnInset = inset;
         minimap.Party = state.Party;
         worldMap.Party = state.Party;
+        minimap.Pings = state.Pings;
+        worldMap.Pings = state.Pings;
         clock.ColumnInset = inset;
         statusStrip.ColumnInset = inset;
     }

@@ -75,6 +75,9 @@ public struct WorldSoundFrame
     /// <summary>Gets or sets the total item count in the bag.</summary>
     public int BagItemCount { get; set; }
 
+    /// <summary>Gets or sets the count of party pings received (ADR-122).</summary>
+    public uint PingSerial { get; set; }
+
     /// <summary>Gets or sets the open modal.</summary>
     public HudModalKind Modal { get; set; }
 

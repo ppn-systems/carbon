@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Numerics;
@@ -71,6 +72,9 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     private IVectorArtLibrary? _boundArt;
     private MinimapView _view;
 
+    /// <summary>Gets or sets the party pings marked on the radar (ADR-122).</summary>
+    public IReadOnlyList<PartyPingView> Pings { get; set; } = [];
+
     /// <summary>Gets or sets the party whose members are marked (ADR-101).</summary>
     public PartyView? Party { get; set; }
 
@@ -82,6 +86,11 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
 
     /// <summary>Re-bakes chunk <c>(chunkX, chunkY)</c> the next time it is visible (terrain changed).</summary>
     public void InvalidateChunk(int chunkX, int chunkY) => _cache.Invalidate(chunkX, chunkY);
+
+    /// <summary>Gets the tile under <paramref name="canvasPos"/> of the radar as last drawn.</summary>
+    public (int TileX, int TileY) TileAt(Vector2 canvasPos) =>
+        ((int)MathF.Floor(_view.MinTileX + ((canvasPos.X - _view.MapRect.X) / MathF.Max(0.001f, _view.PixelsPerTile))),
+         (int)MathF.Floor(_view.MinTileY + ((canvasPos.Y - _view.MapRect.Y) / MathF.Max(0.001f, _view.PixelsPerTile))));
 
     /// <summary>Returns whether <paramref name="mousePos"/> is over the map.</summary>
     public static bool ContainsPoint(Vector2 mousePos, int viewportWidth, float columnInset = 0f) => HudLayout.GetMinimapMapRect(viewportWidth, columnInset).Contains(mousePos);
@@ -324,6 +333,13 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
                 Vector2 at = _view.ProjectWorld(new Vector2(party.Members[i].X, party.Members[i].Y), world.ChunkWorld.TileSize);
                 PartyMapMarkers.Draw(batch, MinimapIconCollector.ClampToRim(in _view, at), 4f);
             }
+        }
+
+        for (int i = 0; i < this.Pings.Count; i++)
+        {
+            PartyPingView ping = this.Pings[i];
+            Vector2 at = _view.Project(ping.TileX + 0.5f, ping.TileY + 0.5f);
+            PartyPingMarkers.Draw(batch, MinimapIconCollector.ClampToRim(in _view, at), 5f, ping.Kind);
         }
 
         if (archive is not null)
