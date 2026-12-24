@@ -316,7 +316,7 @@ internal sealed class WeatherService : IRain
     private void StrikePlayerLocked(PlayerState state, Vector2 at, HealthComponent hp, float damage)
     {
         // ADR-084: nothing but the opponent affects a fighter, the sky included.
-        if (state.Bout is not null || state.IsDead || state.IsGodMode || state.IsCreative || hp.Current <= 1f || damage <= 0f)
+        if (state.Bout is not null || state.IsDead || state.IsGodMode || state.IsCreative || state.IsProtected(_clock.CurrentTick) || hp.Current <= 1f || damage <= 0f)
         {
             return;
         }

@@ -76,7 +76,7 @@
       "id": "chitin",
       "stationTier": 3,
       "materials": [ { "item": "chitin_plate", "qty": 2 }, { "item": "emberite_ingot", "qty": 1 } ],
-      "items": [ "chitin_warhelm", "chitin_cuirass", "chitin_greaves", "chitin_sabatons", "chitin_war_axe" ]
+      "items": [ "chitin_warhelm", "chitin_cuirass", "chitin_greaves", "chitin_sabatons", "chitin_war_axe", "warden_grave_axe" ]
     },
     {
       "id": "amberwood",
@@ -88,13 +88,13 @@
       "id": "stormscale",
       "stationTier": 3,
       "materials": [ { "item": "storm_feather", "qty": 2 }, { "item": "salamander_scale", "qty": 1 } ],
-      "items": [ "stormscale_circlet", "stormscale_mantle", "stormscale_legguards", "stormscale_striders", "stormcaller_bow", "stormscale_scepter" ]
+      "items": [ "stormscale_circlet", "stormscale_mantle", "stormscale_legguards", "stormscale_striders", "stormcaller_bow", "stormscale_scepter", "roc_galeforce_bow", "leviathan_tide_staff" ]
     },
     {
       "id": "starfall",
       "stationTier": 3,
       "materials": [ { "item": "starfall_ingot", "qty": 1 } ],
-      "items": [ "starfall_greatsword", "tempest_cleaver" ]
+      "items": [ "starfall_greatsword", "tempest_cleaver", "overlord_bloodblade" ]
     },
     {
       "id": "demon",

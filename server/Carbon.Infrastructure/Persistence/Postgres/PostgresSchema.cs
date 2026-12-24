@@ -111,6 +111,15 @@ public sealed class PostgresSchema : IDatabaseSchema
             created_at_utc    TIMESTAMPTZ NOT NULL
         );
 
+        -- ADR-128: what the terrain of this world grows from, one row written on the first boot.
+        CREATE TABLE world_settings (
+            id                SMALLINT NOT NULL PRIMARY KEY CHECK (id = 1),
+            seed              BIGINT NOT NULL,
+            frequency         DOUBLE PRECISION NOT NULL,
+            tile_size         DOUBLE PRECISION NOT NULL,
+            created_at_utc    TIMESTAMPTZ NOT NULL
+        );
+
         -- ADR-037: only the SHA-256 of a token is stored; deleting the row revokes it.
         CREATE TABLE remember_tokens (
             token_hash        BYTEA       NOT NULL PRIMARY KEY,

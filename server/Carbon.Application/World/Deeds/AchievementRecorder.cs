@@ -47,6 +47,7 @@ internal sealed class AchievementRecorder : ICreativeMarks
             AchievementDeed.DuelWon => AchievementCounter.DuelsWon,
             AchievementDeed.GuildWarWon => AchievementCounter.WarWins,
             AchievementDeed.DefenceWon => AchievementCounter.DefencesWon,
+            AchievementDeed.WorldBossWon => AchievementCounter.WorldBossWins,
             _ => throw new ArgumentOutOfRangeException(nameof(deed), deed, null),
         };
 

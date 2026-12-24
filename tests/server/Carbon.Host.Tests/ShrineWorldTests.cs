@@ -90,6 +90,23 @@ public sealed class ShrineWorldTests
     }
 
     [Fact]
+    public void ResumingALingeringCharacter_TellsTheNewClientWhichShrinesAreSpent()
+    {
+        Fixture f = new();
+        f.Pray().Should().Be(OpStatus.Ok);
+        f.Step(PrayerTicks + 2);
+        CharacterRecord record = f.Hero.SourceCharacter;
+        f.Hero.LastCombatDamageTick = f.World.CurrentTick;
+        f.World.LeaveWorld(Conn).Should().BeTrue();
+
+        f.World.TryEnterWorld(5_000UL, record).Status.Should().Be(OpStatus.Ok);
+        f.Step(1);
+
+        f.Sink.ShrineStatuses.Where(s => s.ConnectionId == 5_000UL && s.Phase == ShrinePhase.Snapshot)
+            .Should().ContainSingle().Which.TileXs.Should().Equal(f.ShrineX);
+    }
+
+    [Fact]
     public void Pray_AtTheSameShrine_IsRefusedUntilTheNextUtcDay()
     {
         Fixture f = new();

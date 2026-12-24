@@ -1,7 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Ui.Menu.Widgets;
+using System;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Graphics.Windowing.Abstractions;
+using Carbon.Graphics.Windowing.Input;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Elements;
@@ -41,7 +45,8 @@ public sealed class SettingsWindow : HudWindow
             state.LocalCheatsEnabled,
             state.LocalCheatsUsed,
             f.World.IsLocalPlayerCreative ? Contracts.Common.GameMode.Creative : Contracts.Common.GameMode.Survival,
-            InWorld: true);
+            InWorld: true,
+            Window: _surface.Window);
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         _widget.DrawSkin(f.SpriteBatch, f.Skin, _surface.Settings, f.ViewportWidth, f.ViewportHeight, f.Mouse, context, _modIcons, device);
         f.SpriteBatch.End();
@@ -76,6 +81,23 @@ public sealed class SettingsWindow : HudWindow
     /// <summary>Steps back inside the Pause/Options hierarchy on Escape; returns false when the root menu should close.</summary>
     public bool HandleSettingsEscape() => _widget.HandleEscape();
 
+    /// <summary>Gets whether the shown window has a Controls row waiting for a key.</summary>
+    public bool IsCapturingKey => _surface.State.IsVisible && _surface.State.ShowSettingsModal && _widget.IsCapturingKey;
+
+    /// <summary>
+    /// Gives this frame's input to a Controls row waiting for a key; while it returns <see langword="true"/> nothing else
+    /// reads the frame.
+    /// </summary>
+    public bool PollKeyCapture(IInputState input, int windowWidth, int windowHeight)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        KeyboardSnapshot keyboard = input.Keyboard;
+        MouseSnapshot mouse = input.Mouse;
+        (Vector2 pointer, int width, int height) = _surface.ToCanvas(mouse.Position, windowWidth, windowHeight);
+        return _surface.State.IsVisible && _surface.State.ShowSettingsModal &&
+            _widget.PollKeyCapture(in keyboard, in mouse, _surface.Settings, pointer, width, height, inWorld: true);
+    }
+
     /// <summary>Routes scroll-wheel input inside the Settings modal when on a scrollable sub-page (ADR-071).</summary>
     public bool HandleSettingsScroll(int wheelDelta, Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
@@ -103,7 +125,8 @@ public sealed class SettingsWindow : HudWindow
                     _surface.State.LocalCheatsEnabled,
                     _surface.State.LocalCheatsUsed,
                     _surface.State.IsCreativeMode ? Contracts.Common.GameMode.Creative : Contracts.Common.GameMode.Survival,
-                    InWorld: true))
+                    InWorld: true,
+                    Window: _surface.Window))
             : SettingsModalAction.None;
         _surface.Resources.UiScale.Choice = _surface.Settings.UiScaleChoice; // a new UI scale applies at once, in the world and back in the menus
         return action;
@@ -147,7 +170,7 @@ public sealed class SettingsWindow : HudWindow
             case SettingsPage.Options:
                 for (int i = 0; i < SettingsOptionsPage.OptionCount; i++)
                 {
-                    targets.Add(SettingsModalLayout.GetOptionButtonRect(ox, oy, i / 2, i % 2));
+                    targets.Add(SettingsModalLayout.GetDisplayOptionRect(ox, oy, i));
                 }
 
                 if (solo)
@@ -173,6 +196,13 @@ public sealed class SettingsWindow : HudWindow
 
                 break;
             case SettingsPage.Controls:
+                for (int i = 0; i < KeyBindings.ActionCount; i++)
+                {
+                    targets.Add(SettingsModalLayout.GetControlRowRect(ox, oy, (GameAction)i));
+                }
+
+                targets.Add(SettingsModalLayout.GetControlsResetRect(ox, oy));
+                break;
             default:
                 break;
         }

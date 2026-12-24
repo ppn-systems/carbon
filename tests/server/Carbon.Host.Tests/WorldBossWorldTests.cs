@@ -15,6 +15,8 @@ using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social;
 using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Simulation.ECS.Components;
@@ -244,6 +246,8 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         f.Player(2UL).Quest.Progress.Should().Be(0L, "one blow does not qualify");
         (await probe.CountAsync(f.Player(1UL).SourceCharacter.Id, AchievementCounter.MonsterKills)).Should().Be(1U);
         (await probe.CountAsync(f.Player(2UL).SourceCharacter.Id, AchievementCounter.MonsterKills)).Should().Be(0U);
+        (await probe.CountAsync(f.Player(1UL).SourceCharacter.Id, AchievementCounter.WorldBossWins)).Should().Be(1U);
+        (await probe.CountAsync(f.Player(2UL).SourceCharacter.Id, AchievementCounter.WorldBossWins)).Should().Be(0U);
     }
 
     [Fact]
@@ -277,6 +281,23 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         f.Step(5 * 30);
         f.World.GroundLoot.Count.Should().Be(stacks, "relogging does not pay again");
         f.Sink.WalletSyncs.Count(s => s.ConnectionId == 2UL && s.Gold == second).Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(0f, false)]
+    [InlineData(1f, true)]
+    public void Reward_GivesTheSpeciesPiece_WhenItIsRolled(float chance, bool given)
+    {
+        WorldBossFixture f = new(tune: j => j["signatureChance"] = chance);
+        f.Raise();
+        f.World.LandBlowOnWorldBoss(1UL, f.BossMaxHealth);
+        f.Step();
+
+        InventoryContainer bag = f.Player(1UL).Inventory;
+        string[] pieces = [.. f.Economy.WorldBoss!.Settings.Species.Select(s => s.Signature)];
+        Enumerable.Range(0, bag.Capacity)
+            .Count(i => !bag.GetSlot(i).IsEmpty && pieces.Contains(f.Economy.ItemRules.ItemCatalog.TryGet(bag.GetSlot(i).ItemId, out ItemCatalogEntry? item) ? item.Code : string.Empty))
+            .Should().Be(given ? 1 : 0);
     }
 
     [Fact]

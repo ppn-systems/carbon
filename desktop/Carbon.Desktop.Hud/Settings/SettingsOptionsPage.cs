@@ -9,6 +9,7 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Graphics.Windowing.Configuration;
 using static Carbon.Desktop.Hud.Settings.SettingsModalLayout;
 
 namespace Carbon.Desktop.Hud.Settings;
@@ -18,7 +19,7 @@ namespace Carbon.Desktop.Hud.Settings;
 /// </summary>
 internal static class SettingsOptionsPage
 {
-    internal const int OptionCount = 11;
+    internal const int OptionCount = 14;
 
     internal static SettingsModalAction HandleClick(
         Vector2 mousePos,
@@ -48,13 +49,30 @@ internal static class SettingsOptionsPage
 
         for (int idx = 0; idx < OptionCount; idx++)
         {
-            if (!GetOptionButtonRect(ox, oy, idx / 2, idx % 2).Contains(mousePos))
+            if (!GetDisplayOptionRect(ox, oy, idx).Contains(mousePos))
             {
                 continue;
             }
 
             switch ((SettingsOptionId)idx)
             {
+                case SettingsOptionId.WindowMode:
+                    context.Window?.SetDisplayMode((WindowDisplayMode)(((int)context.Window.DisplayMode + 1) % 3));
+                    return SettingsModalAction.SettingChanged;
+                case SettingsOptionId.VSync:
+                    if (context.Window is { } vsyncWindow)
+                    {
+                        vsyncWindow.IsVSyncEnabled = !vsyncWindow.IsVSyncEnabled;
+                    }
+
+                    return SettingsModalAction.SettingChanged;
+                case SettingsOptionId.FrameCap:
+                    if (context.Window is { } capWindow)
+                    {
+                        capWindow.FrameCap = WindowPreferences.NextFrameCap(capWindow.FrameCap);
+                    }
+
+                    return SettingsModalAction.SettingChanged;
                 case SettingsOptionId.Minimap:
                     settings.ShowMinimap = !settings.ShowMinimap;
                     break;
@@ -110,9 +128,9 @@ internal static class SettingsOptionsPage
     {
         for (int idx = 0; idx < OptionCount; idx++)
         {
-            RectangleF rect = GetOptionButtonRect(ox, oy, idx / 2, idx % 2);
+            RectangleF rect = GetDisplayOptionRect(ox, oy, idx);
             bool hover = mouseScreenPos.HasValue && rect.Contains(mouseScreenPos.Value);
-            if (TryGetToggleState((SettingsOptionId)idx, settings, out bool on))
+            if (TryGetToggleState((SettingsOptionId)idx, settings, context, out bool on))
             {
                 SettingsOptionLabels.DrawToggleButton(spriteBatch, skin, in rect, on, hover);
             }
@@ -157,11 +175,11 @@ internal static class SettingsOptionsPage
     {
         for (int idx = 0; idx < OptionCount; idx++)
         {
-            RectangleF rect = GetOptionButtonRect(ox, oy, idx / 2, idx % 2);
+            RectangleF rect = GetDisplayOptionRect(ox, oy, idx);
             SettingsOptionId option = (SettingsOptionId)idx;
-            (string labelKey, string valueText) = ResolveOptionParts(option, settings);
+            (string labelKey, string valueText) = ResolveOptionParts(option, settings, context);
             string labelText = GameText.Get(labelKey);
-            bool isToggle = TryGetToggleState(option, settings, out bool toggleOn);
+            bool isToggle = TryGetToggleState(option, settings, context, out bool toggleOn);
             SettingsOptionLabels.DrawOptionTileText(spriteBatch, font, in rect, labelText, valueText, isToggle, toggleOn, outline);
         }
 
@@ -189,7 +207,7 @@ internal static class SettingsOptionsPage
         }
     }
 
-    private static bool TryGetToggleState(SettingsOptionId option, UiSettings settings, out bool on)
+    private static bool TryGetToggleState(SettingsOptionId option, UiSettings settings, in SettingsModalContext context, out bool on)
     {
         switch (option)
         {
@@ -211,6 +229,11 @@ internal static class SettingsOptionsPage
             case SettingsOptionId.RealmTitles:
                 on = settings.ShowRealmTitles;
                 return true;
+            case SettingsOptionId.VSync:
+                on = context.Window?.IsVSyncEnabled ?? true;
+                return true;
+            case SettingsOptionId.WindowMode:
+            case SettingsOptionId.FrameCap:
             case SettingsOptionId.CameraZoom:
             case SettingsOptionId.GraphicsQuality:
             case SettingsOptionId.UiScale:
@@ -222,20 +245,24 @@ internal static class SettingsOptionsPage
         }
     }
 
-    private static (string LabelKey, string ValueText) ResolveOptionParts(SettingsOptionId option, UiSettings settings) => option switch
-    {
-        SettingsOptionId.Minimap => ("settings.show_minimap", SettingsOptionLabels.ToggleOnOffText(settings.ShowMinimap)),
-        SettingsOptionId.CombatNumbers => ("settings.show_combat_numbers", SettingsOptionLabels.ToggleOnOffText(settings.ShowCombatNumbers)),
-        SettingsOptionId.ScreenShake => ("combat_feel.screen_shake", SettingsOptionLabels.ToggleOnOffText(settings.ScreenShake)),
-        SettingsOptionId.ReduceFlashes => ("combat_feel.reduce_flashes", SettingsOptionLabels.ToggleOnOffText(settings.ReduceFlashes)),
-        SettingsOptionId.CameraZoom => ("settings.camera_zoom", GameText.Get(SettingsOptionLabels.ZoomLabelKey(settings.CameraZoomPreset))),
-        SettingsOptionId.GraphicsQuality => ("settings.graphics_quality", GameText.Get(SettingsOptionLabels.GraphicsQualityLabelKey(settings.GraphicsQuality ?? settings.EffectiveGraphicsQuality))),
-        SettingsOptionId.UiScale => ("settings.ui_scale", GameText.Get(SettingsOptionLabels.UiScaleLabelKey(settings.UiScaleChoice))),
-        SettingsOptionId.PixelArt => ("settings.pixel_art", SettingsOptionLabels.ToggleOnOffText(settings.PixelArtMode)),
-        SettingsOptionId.PixelScale => ("settings.pixel_scale", SettingsOptionLabels.PixelScaleText(settings.PixelScaleChoice)),
-        SettingsOptionId.RealmTitles => ("settings.show_realm_titles", SettingsOptionLabels.ToggleOnOffText(settings.ShowRealmTitles)),
-        SettingsOptionId.Language or _ => ("settings.language", GameText.Current.Locale.NativeName),
-    };
+    private static (string LabelKey, string ValueText) ResolveOptionParts(
+        SettingsOptionId option, UiSettings settings, in SettingsModalContext context) => option switch
+        {
+            SettingsOptionId.WindowMode => ("settings.window_mode", GameText.Get(SettingsOptionLabels.WindowModeLabelKey(context.Window?.DisplayMode ?? WindowDisplayMode.Windowed))),
+            SettingsOptionId.VSync => ("settings.vsync", SettingsOptionLabels.ToggleOnOffText(context.Window?.IsVSyncEnabled ?? true)),
+            SettingsOptionId.FrameCap => ("settings.frame_cap", SettingsOptionLabels.FrameCapText(context.Window?.FrameCap ?? 0)),
+            SettingsOptionId.Minimap => ("settings.show_minimap", SettingsOptionLabels.ToggleOnOffText(settings.ShowMinimap)),
+            SettingsOptionId.CombatNumbers => ("settings.show_combat_numbers", SettingsOptionLabels.ToggleOnOffText(settings.ShowCombatNumbers)),
+            SettingsOptionId.ScreenShake => ("combat_feel.screen_shake", SettingsOptionLabels.ToggleOnOffText(settings.ScreenShake)),
+            SettingsOptionId.ReduceFlashes => ("combat_feel.reduce_flashes", SettingsOptionLabels.ToggleOnOffText(settings.ReduceFlashes)),
+            SettingsOptionId.CameraZoom => ("settings.camera_zoom", GameText.Get(SettingsOptionLabels.ZoomLabelKey(settings.CameraZoomPreset))),
+            SettingsOptionId.GraphicsQuality => ("settings.graphics_quality", GameText.Get(SettingsOptionLabels.GraphicsQualityLabelKey(settings.GraphicsQuality ?? settings.EffectiveGraphicsQuality))),
+            SettingsOptionId.UiScale => ("settings.ui_scale", GameText.Get(SettingsOptionLabels.UiScaleLabelKey(settings.UiScaleChoice))),
+            SettingsOptionId.PixelArt => ("settings.pixel_art", SettingsOptionLabels.ToggleOnOffText(settings.PixelArtMode)),
+            SettingsOptionId.PixelScale => ("settings.pixel_scale", SettingsOptionLabels.PixelScaleText(settings.PixelScaleChoice)),
+            SettingsOptionId.RealmTitles => ("settings.show_realm_titles", SettingsOptionLabels.ToggleOnOffText(settings.ShowRealmTitles)),
+            SettingsOptionId.Language or _ => ("settings.language", GameText.Current.Locale.NativeName),
+        };
 
     private static string NextLocaleCode(ILocalizer localizer)
     {

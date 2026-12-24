@@ -112,6 +112,9 @@ public sealed record AuthoritativeWorldDependencies
     /// <summary>Gets the build and door rights the worlds of one server share; a world alone makes its own.</summary>
     internal Construction.BuildRights? SharedBuildRights { get; init; }
 
+    /// <summary>Gets the cooldowns of characters between worlds, shared by the worlds of one server.</summary>
+    internal Combat.CooldownLedger? SharedCooldowns { get; init; }
+
     /// <summary>Gets the rift gold owed to members who were away, shared by the worlds of one server.</summary>
     internal Rift.RiftPayouts? SharedRiftPayouts { get; init; }
 

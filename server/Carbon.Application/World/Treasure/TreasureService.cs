@@ -317,6 +317,15 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
         }
     }
 
+    /// <summary>Tells a connection that took over a player (ADR-124 D6) about the hunt under way.</summary>
+    public void ResendLocked(ulong connectionId, Guid characterId)
+    {
+        if (_hunts.TryGetValue(characterId, out TreasureHunt? hunt))
+        {
+            this.QueueTreasureStatusLocked(connectionId, TreasureEvent.Circle, hunt);
+        }
+    }
+
     public void LeaveTreasureLocked(Guid characterId)
     {
         _ = _treasureSearches.Remove(characterId);

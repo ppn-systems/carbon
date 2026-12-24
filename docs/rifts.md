@@ -21,6 +21,8 @@ A timed run for two to four party members: three rooms of monsters, then a boss,
 
 Twenty tiers, monsters from level 10 to level 100. Each character has its own best cleared tier and may open, or agree to, at most that tier plus one. Monsters have 60% more health for each member beyond the first.
 
+Each band of five tiers has its own boss: Gnoll Warchief (1–5), Glacial Titan (6–10), Elder Rootwarden (11–15) and Crimson Overlord (16–20). Minions a boss calls have the boss's level, count as monsters of the room (the boss room is not cleared while they live) and pay nothing.
+
 ## In the rift
 
 - Eight runs can be under way at once, each in its own zone; a ninth is told every rift is in use.
@@ -54,9 +56,18 @@ Twenty tiers, monsters from level 10 to level 100. Each character has its own be
 - At most **five rewards per character per UTC day**. A run after that still counts toward the best tier.
 - The gold is recorded as `CurrencyReason.Rift`.
 
+## Rift shards ([ADR-120](adr/ADR-120-lasting-rift-rewards.md))
+
+- A **paid** clear also gives 1 + tier ÷ 5 (rounded down) rift shards, inside the same five rewards a day.
+- The **first clear** of a tier (above the character's best) gives 3 more shards, and an Ancient Enchanting Scroll at tiers 5, 10, 15 and 20. It is given once, also after the day's rewards are used up.
+- The items go into the bag. When not all of them fit, the bag is locked, or the member is disconnected, all of them arrive as a [letter](mail.md) from the Rift Keeper.
+- The result window lists what was given.
+- At the alchemy table shards become: 12 → 1 Ancient Enchanting Scroll, 8 → 3 rough gems, 15 → 1 bronze drum, 40 → 1 tier III gem of a chosen colour.
+- The first clear of a tier counts toward the rift achievements (tiers 5, 12 and 20).
+
 ## Data
 
 - `resources/config/rift.json` is server-only: the clock, the waits, the daily limit, the gold of each tier and the monsters of each band of five tiers.
-- Table `rift_progress` keeps, per character, the best tier and the day's reward count. Offers and runs are not stored.
+- Table `rift_progress` keeps, per character, the best tier and the day's reward count; it is written before a reward letter is sent. Offers and runs are not stored.
 - Packets: `RiftCommand` (`0x4084`, client) and `RiftStatus` (`0x4085`, server).
 - Balance: the "Party rifts" table of [the balance report](balance/balance-report.md).

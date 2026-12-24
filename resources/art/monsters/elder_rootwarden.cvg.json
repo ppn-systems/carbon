@@ -3,6 +3,7 @@
   "id": "elder_rootwarden",
   "designHeight": 62.0,
   "worldHeight": 74.0,
+  "impactMaterial": "wood",
   "windupTremble": 0.8,
   "deathStyle": "topple",
   "headTopOffset": 60.0,

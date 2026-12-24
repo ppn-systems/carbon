@@ -108,6 +108,15 @@ public sealed class SqliteSchema : IDatabaseSchema
             created_at_utc    INTEGER NOT NULL
         );
 
+        -- ADR-128: what the terrain of this world grows from, one row written on the first boot.
+        CREATE TABLE world_settings (
+            id                INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+            seed              INTEGER NOT NULL,
+            frequency         REAL    NOT NULL,
+            tile_size         REAL    NOT NULL,
+            created_at_utc    INTEGER NOT NULL
+        );
+
         -- ADR-037: only the SHA-256 of a token is stored; deleting the row revokes it.
         CREATE TABLE remember_tokens (
             token_hash        BLOB    NOT NULL PRIMARY KEY,

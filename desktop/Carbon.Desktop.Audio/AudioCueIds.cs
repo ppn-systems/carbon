@@ -17,6 +17,10 @@ internal static class AudioCueIds
     public const string ProjectileLaunch = "combat_projectile_launch";
     public const string ProjectileImpact = "combat_projectile_impact";
     public const string PlayerHurt = "combat_player_hurt";
+    public const string OtherPlayerHurt = "combat_player_hurt_other";
+    public const string Heartbeat = "heartbeat";
+    public const string ThunderCrack = "thunder_crack";
+    public const string ThunderRoll = "thunder_roll";
     public const string PlayerDeath = "combat_player_death";
     public const string LevelUp = "combat_level_up";
     public const string Jump = "move_jump";

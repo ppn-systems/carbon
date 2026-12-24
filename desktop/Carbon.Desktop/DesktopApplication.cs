@@ -11,6 +11,7 @@ using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Diagnostics;
+using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.Singleplayer;
@@ -38,7 +39,9 @@ internal static class DesktopApplication
     {
         ArgumentNullException.ThrowIfNull(options);
         ModAssetRoots modAssets = ClientModPacks.Discover(options.ResolveEffectiveModsDirectory());
-        _ = GameText.Initialize(UiSettings.LoadOrDefault().Language, modAssets.Localization);
+        UiSettings startup = UiSettings.LoadOrDefault();
+        _ = GameText.Initialize(startup.Language, modAssets.Localization);
+        GameText.UseKeys(startup.Keys);
 
         using ObjectPoolManager packetPool = new();
         ObjectPoolManager.Configure(packetPool);
@@ -66,11 +69,10 @@ internal static class DesktopApplication
         WindowSettings settings = new()
         {
             Title = GameText.Get("hud.window.app_title"),
-            Width = options.WindowSize.Width,
-            Height = options.WindowSize.Height,
-            IsVSyncEnabled = true,
             IsResizable = true,
         };
+        WindowPreferenceBinding windowPreferences = new(options.WindowSize);
+        windowPreferences.Configure(settings);
         TryApplyWindowIcon(settings);
 
         using GameWindow window = new(settings);
@@ -102,6 +104,7 @@ internal static class DesktopApplication
                     modAssets: modAssets)
                 {
                     Audio = audio,
+                    Window = w,
                     Capture = capture,
                 };
                 menuFlow.WarmVectorArt();
@@ -121,9 +124,11 @@ internal static class DesktopApplication
             window.Update += (_, dt) =>
             {
                 frameStats?.BeginFrame();
+                FullscreenShortcut.Apply(window, sceneDirector?.CurrentScene, GameText.Keys);
                 sceneDirector?.Update(dt);
                 audio?.Update((float)dt);
             };
+            window.DisplayChanged += windowPreferences.Save;
             window.FocusChanged += (_, focused) => audio?.SetWindowFocused(focused);
             window.Render += (_, dt) =>
             {
@@ -135,8 +140,9 @@ internal static class DesktopApplication
                 }
             };
             window.Resize += (_, width, height) => sceneDirector?.Resize(width, height);
-            window.Closing += _ =>
+            window.Closing += closing =>
             {
+                windowPreferences.Save(closing);
                 sceneDirector?.Dispose();
                 sceneDirector = null;
                 menuFlow?.Dispose();
