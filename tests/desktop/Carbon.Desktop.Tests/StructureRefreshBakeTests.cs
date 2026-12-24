@@ -45,7 +45,7 @@ public sealed class StructureRefreshBakeTests
             using SqliteConnectionFactory database = new($"Data Source={Path.Combine(root, "world.db")}");
             await new SqliteSchema(database).EnsureAsync().ConfigureAwait(true);
             SqliteCharacterStore characters = new(database);
-            using AuthService auth = new(new SqliteAccountStore(database), characters, new Pbkdf2PasswordHasher());
+            using AuthService auth = new(new SqliteAccountStore(database), characters, new Pbkdf2PasswordHasher(1_000));
             SessionTransportRegistry registry = new();
             WorldOutboundSink sink = new(registry, NullLogger<WorldOutboundSink>.Instance);
             ushort tcpPort = FreeTcpPort();

@@ -1,16 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
-using System.Runtime.InteropServices;
 using Carbon.Creatures.Components;
+using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Creatures.Spawning.Config;
-using Carbon.Creatures.Definitions;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Hydrology;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
@@ -27,21 +24,18 @@ namespace Carbon.Creatures.Systems;
 /// world seed cannot predict them. Night (from <see cref="TimeOfDayHours"/>, an input set by the host) raises stats,
 /// budget and elite chance. Runs in <see cref="SimulationPhase.PostUpdate"/>.
 /// </summary>
-public sealed partial class MonsterSpawnerSystem : ISimulationSystem
+public sealed class MonsterSpawnerSystem : ISimulationSystem
 {
-    private readonly MonsterCatalog _catalog;
     private readonly SpawningConfig _config;
     private readonly MonsterScaling _scaling;
     private readonly ISpawnSurface _surface;
     private readonly Vector2 _worldOrigin;
-    private readonly IGameplayEntropy _entropy;
-    private readonly SpawnTableData?[] _tables = new SpawnTableData?[byte.MaxValue + 1];
-    private readonly SpawnTableData?[] _waterTables = new SpawnTableData?[(int)WaterDepthTier.Abyss + 1];
-    private readonly Dictionary<Entity, PlayerSpawnState> _players = new(64);
+    private readonly SpeciesSpawnTables _species;
     private readonly AnchorIndex _index = new();
-    private readonly List<DepartedDebt> _departed = new(64);
+    private readonly SpawnBudgets _budgets;
+    private readonly WanderingMonsters _monsters;
+    private readonly MonsterPlacer _placer;
     private ScanAnchor[] _anchors = new ScanAnchor[64];
-    private Entity[] _anchorEntities = new Entity[64];
     private int _anchorCount;
     private ulong _scan;
     private ulong _lastScanTick;
@@ -63,36 +57,14 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
         ArgumentNullException.ThrowIfNull(surface);
         ArgumentNullException.ThrowIfNull(entropy);
 
-        _catalog = catalog;
         _config = config;
         _scaling = new MonsterScaling(config);
         _surface = surface;
         _worldOrigin = worldOrigin;
-        _entropy = entropy;
-
-        for (int t = 0; t < config.SpawnTables.Count; t++)
-        {
-            SpawnTable table = config.SpawnTables[t];
-            if (_tables[(byte)table.Biome] is not null)
-            {
-                throw new ArgumentException($"Duplicate spawn table for biome '{table.Biome}'.", nameof(config));
-            }
-
-            _tables[(byte)table.Biome] = SpawnTableData.Create(catalog, table.Entries, table.Biome.ToString());
-            RequireHabitat(catalog, table.Entries, table.Biome.ToString(), tier: null);
-        }
-
-        for (int t = 0; t < config.WaterSpawnTables.Count; t++)
-        {
-            WaterSpawnTable table = config.WaterSpawnTables[t];
-            if (_waterTables[(int)table.Tier] is not null)
-            {
-                throw new ArgumentException($"Duplicate water spawn table for tier '{table.Tier}'.", nameof(config));
-            }
-
-            _waterTables[(int)table.Tier] = SpawnTableData.Create(catalog, table.Entries, table.Tier.ToString());
-            RequireHabitat(catalog, table.Entries, table.Tier.ToString(), table.Tier);
-        }
+        _species = new SpeciesSpawnTables(catalog, config);
+        _budgets = new SpawnBudgets(config, _index);
+        _monsters = new WanderingMonsters(config, entropy, _index, _budgets);
+        _placer = new MonsterPlacer(catalog, config, _scaling, surface, worldOrigin, entropy, _species, _index, _budgets, _monsters);
     }
 
     /// <inheritdoc/>
@@ -123,13 +95,13 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
     public MonsterRanksConfig Ranks => _config.Ranks;
 
     /// <summary>Gets the number of live monsters owned by this spawner.</summary>
-    public int LiveMonsterCount => _tracked.Count;
+    public int LiveMonsterCount => _monsters.Count;
 
     /// <summary>Gets the number of players the spawner holds state for.</summary>
-    internal int PlayerStateCount => _players.Count;
+    internal int PlayerStateCount => _budgets.PlayerCount;
 
     /// <summary>Gets the number of places whose unreplaced kills are still remembered.</summary>
-    internal int DepartedDebtCount => _departed.Count;
+    internal int DepartedDebtCount => _budgets.DepartedDebtCount;
 
     /// <summary>
     /// Requests a scan on the next tick regardless of <see cref="SpawningConfig.ScanIntervalTicks"/>
@@ -144,7 +116,7 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
     /// Takes over a monster that another one called: it leaves as the spawner's own do when nobody is near, and counts
     /// for no budget.
     /// </summary>
-    public void TrackCalled(Entity monster) => _tracked.Add(new TrackedMonster { Entity = monster, Called = true });
+    public void TrackCalled(Entity monster) => _monsters.AddCalled(monster);
 
     /// <summary>
     /// Picks a species that lives at <paramref name="position"/> at its area level, for a group the world spawns and owns
@@ -156,8 +128,8 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
         originDistance = Vector2.Distance(position, _worldOrigin);
         monsterIndex = 0;
         return _surface.TrySampleGroupBiome(position, out BiomeKind biome) &&
-            _tables[(byte)biome] is { } table &&
-            this.TryPickAtLevel(table, roll, originDistance, out monsterIndex);
+            _species.Land(biome) is { } table &&
+            table.TryPick(roll, this.IsNight, this.IsNight && this.IsBloodMoon, _scaling.LevelAt(originDistance, out _), out monsterIndex, out _);
     }
 
     /// <summary>
@@ -168,23 +140,14 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
     public bool TryPickAnySpecies(Vector2 position, float roll, out ushort monsterIndex, out float originDistance)
     {
         originDistance = Vector2.Distance(position, _worldOrigin);
-        for (int i = 0; i < _tables.Length; i++)
-        {
-            if (_tables[i] is { } table && this.TryPickAtLevel(table, roll, originDistance, out monsterIndex))
-            {
-                return true;
-            }
-        }
-
-        monsterIndex = 0;
-        return false;
+        return _species.TryPickAnyLand(roll, this.IsNight, this.IsNight && this.IsBloodMoon, _scaling.LevelAt(originDistance, out _), out monsterIndex);
     }
 
     /// <summary>Gets how far from a village nothing spawns, in tiles.</summary>
     public int VillageSafeMarginTiles => _config.VillageSafeMarginTiles;
 
     /// <summary>Gets the area level at <paramref name="position"/> (distance from the world origin).</summary>
-    public int GetAreaLevel(Vector2 position) => (int)MathF.Floor(_scaling.EvaluateLevel(Vector2.Distance(position, _worldOrigin), out _));
+    public int GetAreaLevel(Vector2 position) => _scaling.LevelAt(Vector2.Distance(position, _worldOrigin), out _);
 
     /// <inheritdoc/>
     public void Update(WorldSimulation world, FixedTickArgs tick)
@@ -206,7 +169,7 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
         Span<ScanAnchor> anchors = _anchors.AsSpan(0, _anchorCount);
         float reach = MathF.Max(MathF.Max(_config.DespawnFarDistance, _config.SpawnRadius), this.ViewHalfExtent);
         _index.Build(anchors, reach);
-        this.SweepMonsters(world, anchors, now, elapsed);
+        _monsters.Sweep(world, anchors, now, elapsed, _scan, this.IsNight, this.ViewHalfExtent);
         if (_config.PlayerBudget > 0)
         {
             this.Populate(world, anchors, now, elapsed);
@@ -219,13 +182,30 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
             ? MathF.Max(_config.Night.DensityMultiplier, _config.BloodMoon.DensityMultiplier)
             : _config.Night.DensityMultiplier;
 
-    private bool TryPickAtLevel(SpawnTableData table, float roll, float originDistance, out ushort monsterIndex)
+    // Fills what each player's area is missing (ADR-118 D1-D3): shares the budgets, settles the debts, then places.
+    private void Populate(WorldSimulation world, Span<ScanAnchor> anchors, ulong now, uint elapsed)
     {
-        int level = (int)MathF.Floor(_scaling.EvaluateLevel(originDistance, out _));
-        return table.TryPick(roll, this.IsNight, this.IsNight && this.IsBloodMoon, level, out monsterIndex, out _);
+        float fill = 1f - MathF.Pow(0.5f, elapsed / (float)_config.FillHalfTicks);
+        _budgets.Share(anchors, this.GetBudget());
+        _budgets.Settle(anchors, world.Clock.TickRate, now, elapsed);
+        MonsterPlacer.Conditions conditions = new(now, this.IsNight, this.IsNight && this.IsBloodMoon, this.ViewHalfExtent);
+        for (int a = 0; a < anchors.Length; a++)
+        {
+            int missing = anchors[a].Budget - anchors[a].Count;
+            if (missing <= 0)
+            {
+                continue;
+            }
+
+            int allowed = _budgets.Allowed(anchors[a].Player, missing);
+            if (allowed > 0)
+            {
+                _placer.Fill(world, anchors, a, allowed, fill, in conditions);
+            }
+        }
     }
 
-    // Reads where every player stands and keeps one state per player, dropping those of players who are gone.
+    // Reads where every player stands; the budgets keep one state per player and drop those of players who are gone.
     private void CollectAnchors(WorldSimulation world, ulong now)
     {
         EntityRegistry entities = world.Entities;
@@ -234,7 +214,6 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
         if (_anchors.Length < slots.Length)
         {
             _anchors = new ScanAnchor[slots.Length * 2];
-            _anchorEntities = new Entity[slots.Length * 2];
         }
 
         _anchorCount = 0;
@@ -246,53 +225,16 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
                 continue;
             }
 
-            ref PlayerSpawnState state = ref CollectionsMarshal.GetValueRefOrAddDefault(_players, player, out bool known);
-            state.SeenScan = _scan;
-            if (!known)
+            ref ScanAnchor anchor = ref _anchors[_anchorCount++];
+            anchor = new ScanAnchor
             {
-                state.Tokens = _config.RefillBurst;
-            }
-
-            _anchorEntities[_anchorCount] = player;
-            _anchors[_anchorCount++] = new ScanAnchor
-            {
-                Id = (uint)player.Id,
+                Player = player,
                 Position = entities.GetTransform(player).Position,
-                IsFirstFill = !known,
-                IsOver = state.IsOver,
                 GroupMultiplier = 1f,
             };
+            _budgets.Attend(ref anchor, _scan);
         }
 
-        this.ForgetRepaidDebts(world.Clock.TickRate, now);
-        if (_players.Count == _anchorCount)
-        {
-            return;
-        }
-
-        foreach (KeyValuePair<Entity, PlayerSpawnState> pair in _players)
-        {
-            if (pair.Value.SeenScan != _scan)
-            {
-                this.Remember(pair.Value, now);
-                _ = _players.Remove(pair.Key);
-            }
-        }
-    }
-
-    private struct PlayerSpawnState
-    {
-        // Kills not yet replaced, at most the budget (ADR-118 D3).
-        public int Debt;
-
-        // Replacements that may be made now, at most the burst; refilled at the refill rate.
-        public float Tokens;
-
-        // Where the first of those kills happened: walking a spawn radius away leaves the debt there.
-        public Vector2 Ground;
-
-        public int Budget;
-        public bool IsOver;
-        public ulong SeenScan;
+        _budgets.ForgetAbsent(_scan, _anchorCount, world.Clock.TickRate, now);
     }
 }

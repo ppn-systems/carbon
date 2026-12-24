@@ -69,9 +69,10 @@ internal sealed class LiveHero : IAsyncDisposable
         SqliteCharacterStore characters = new(database);
         SqliteAccountStore accounts = new(database);
         SqliteRememberTokenStore tokens = new(database);
-        LoginRateLimiter throttle = new();
+        Pbkdf2PasswordHasher hasher = new(1_000);
+        LoginAttemptGate attempts = new(new LoginRateLimiter(), TimeProvider.System);
         PasswordHashGate hashGate = new();
-        AuthService auth = new(accounts, characters, new Pbkdf2PasswordHasher(), rememberTokens: tokens, throttle: throttle, hashGate: hashGate);
+        AuthService auth = new(accounts, characters, hasher, rememberTokens: tokens, attempts: attempts, hashGate: hashGate);
         SessionTransportRegistry transports = new();
         ushort tcpPort = FreeTcpPort();
         HostRuntimeOptions options = new()
@@ -106,7 +107,7 @@ internal sealed class LiveHero : IAsyncDisposable
         });
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         PasswordChangeService passwords = new(
-            accounts, new Pbkdf2PasswordHasher(), tokens, throttle, hashGate, auth.Kicked, transports);
+            accounts, hasher, tokens, attempts, hashGate, auth.Kicked, transports);
         NetworkApplication app = Startup.Build(options, auth, world, transports, NullLogger.Instance, gameConfig, passwords: passwords);
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 

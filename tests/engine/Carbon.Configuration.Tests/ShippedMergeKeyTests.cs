@@ -56,7 +56,6 @@ public sealed class ShippedMergeKeyTests
         ["npcs:npcs"] = "archetypeId",
         ["pets:species"] = Appended,
         ["progression:experience.xpToNext"] = Appended,
-        ["progression:statPoints.brackets"] = Appended,
         ["progression:skillTraining.ranks"] = Appended,
         ["progression:powerRealms.tiers"] = Appended,
         ["quests:quests"] = Appended,

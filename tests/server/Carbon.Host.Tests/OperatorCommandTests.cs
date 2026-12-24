@@ -109,7 +109,7 @@ public sealed class OperatorCommandTests
     {
         using Operator op = await Operator.CreateAsync().ConfigureAwait(true);
         MovedClock clock = new();
-        using AuthService auth = new(op.Fixture.Database.Accounts, op.Fixture.Characters, new Pbkdf2PasswordHasher(), clock, rememberTokens: new InMemoryRememberTokenStore());
+        using AuthService auth = new(op.Fixture.Database.Accounts, op.Fixture.Characters, new Pbkdf2PasswordHasher(1_000), clock, rememberTokens: new InMemoryRememberTokenStore());
         AuthOutcome account = await auth.RegisterAsync("kicked", "password123", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
         RememberTokenIssue remembered = await auth.IssueRememberTokenAsync(account.AccountId).ConfigureAwait(true);
         ulong player = (await op.Fixture.GuildAsync("Ann", 1).ConfigureAwait(true))[0];

@@ -7,6 +7,7 @@ using Carbon.Handlers.Identity;
 using Carbon.Contracts.Identity.C2S;
 using System.Reflection;
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
@@ -130,6 +131,22 @@ public sealed class PasswordChangeTests
     }
 
     [Fact]
+    public async Task Change_WrongPasswordsSentWithSignInsAtOnce_ShareTheirChecks()
+    {
+        using Server server = await Server.StartAsync(DatabaseProvider.Sqlite).ConfigureAwait(true);
+        Guid account = await server.RegisterAsync().ConfigureAwait(true);
+
+        Task<PasswordChangeCode>[] changes = [.. Enumerable.Range(0, 5).Select(_ => server.ChangeAsync(account, "wrong-one", New))];
+        Task<AuthStatus>[] signIns = [.. Enumerable.Range(0, 5).Select(_ => server.SignInAsync("wrong-one"))];
+        PasswordChangeCode[] changed = await Task.WhenAll(changes).ConfigureAwait(true);
+        AuthStatus[] signedIn = await Task.WhenAll(signIns).ConfigureAwait(true);
+
+        int checkedPasswords = changed.Count(code => code == PasswordChangeCode.WrongPassword) +
+            signedIn.Count(status => status == AuthStatus.InvalidCredentials);
+        checkedPasswords.Should().Be(LoginRateLimiter.MaxFailedLoginsPerWindow);
+    }
+
+    [Fact]
     public async Task Change_AccountOrAddressLockedBySignIns_IsRefused()
     {
         using Server server = await Server.StartAsync(DatabaseProvider.Sqlite).ConfigureAwait(true);
@@ -234,7 +251,7 @@ public sealed class PasswordChangeTests
             Substitute.For<IAccountStore>(),
             Substitute.For<IPasswordHasher>(),
             Substitute.For<IRememberTokenStore>(),
-            new LoginRateLimiter(),
+            new LoginAttemptGate(new LoginRateLimiter(), TimeProvider.System),
             gate,
             new KickedAccounts(TimeProvider.System),
             Substitute.For<IConnectionDisconnectPort>(),
@@ -305,26 +322,27 @@ public sealed class PasswordChangeTests
     private sealed class Server : IDisposable
     {
         private readonly PersistenceStores _stores;
-        private readonly LoginRateLimiter _throttle = new();
+        private readonly LoginAttemptGate _attempts;
         private readonly PasswordHashGate _hashGate = new();
 
         private Server(TestDatabase database, PersistenceStores stores, MailFixture.LogLines? log)
         {
             this.Database = database;
             _stores = stores;
+            _attempts = new LoginAttemptGate(new LoginRateLimiter(), this.Time);
             this.Auth = new AuthService(
                 stores.Accounts,
                 stores.Characters,
                 new Pbkdf2PasswordHasher(),
                 this.Time,
                 rememberTokens: stores.RememberTokens,
-                throttle: _throttle,
+                attempts: _attempts,
                 hashGate: _hashGate);
             this.Passwords = new PasswordChangeService(
                 stores.Accounts,
                 new Pbkdf2PasswordHasher(),
                 stores.RememberTokens,
-                _throttle,
+                _attempts,
                 _hashGate,
                 this.Auth.Kicked,
                 this.Disconnect,

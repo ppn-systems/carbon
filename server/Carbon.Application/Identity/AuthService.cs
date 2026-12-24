@@ -32,6 +32,7 @@ public sealed class AuthService : IAuthService, IDisposable
     private readonly IPasswordHasher _hasher;
     private readonly TimeProvider _time;
     private readonly LoginRateLimiter _throttle;
+    private readonly LoginAttemptGate _attempts;
     private readonly RememberTokenIssuer _rememberTokens;
     private readonly CharacterCreator _creator;
     private readonly Func<RaceCatalog> _races;
@@ -73,7 +74,7 @@ public sealed class AuthService : IAuthService, IDisposable
     /// <param name="maxRegistrationsPerAddress">
     /// Accounts one client address may register in ten minutes; 0 sets no limit.
     /// </param>
-    /// <param name="throttle">The sign-in throttle, shared with <see cref="PasswordChangeService"/>; its own when omitted.
+    /// <param name="attempts">The sign-in throttle, shared with <see cref="PasswordChangeService"/>; its own when omitted.
     /// A shared one brings its own registration limit.</param>
     /// <param name="hashGate">The gate password hashing runs behind, shared likewise; its own when omitted.</param>
     public AuthService(
@@ -87,7 +88,7 @@ public sealed class AuthService : IAuthService, IDisposable
         Func<RaceCatalog>? races = null,
         SingleplayerAuthOptions? singleplayer = null,
         int maxRegistrationsPerAddress = RegistrationLimits.DefaultPerAddress,
-        LoginRateLimiter? throttle = null,
+        LoginAttemptGate? attempts = null,
         PasswordHashGate? hashGate = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(maxRegistrationsPerAddress);
@@ -95,7 +96,8 @@ public sealed class AuthService : IAuthService, IDisposable
         _characters = characters ?? throw new ArgumentNullException(nameof(characters));
         _hasher = hasher ?? throw new ArgumentNullException(nameof(hasher));
         _time = time ?? TimeProvider.System;
-        _throttle = throttle ?? new LoginRateLimiter(maxRegistrationsPerAddress);
+        _attempts = attempts ?? new LoginAttemptGate(new LoginRateLimiter(maxRegistrationsPerAddress), _time);
+        _throttle = _attempts.Limiter;
         _ownsHashGate = hashGate is null;
         _hashGate = hashGate ?? new PasswordHashGate();
         _singleplayer = singleplayer ?? SingleplayerAuthOptions.Disabled;
@@ -270,6 +272,12 @@ public sealed class AuthService : IAuthService, IDisposable
         AccountRecord? existing = await _accounts.FindByUsernameAsync(normalized, ct).ConfigureAwait(false);
         if (existing is null)
         {
+            using IDisposable? guess = await _attempts.AdmitAsync(accountId: null, address, ct).ConfigureAwait(false);
+            if (guess is null)
+            {
+                return new AuthOutcome(AuthStatus.Locked, Guid.Empty);
+            }
+
             // Verify against a dummy hash so an unknown username takes as long as a wrong password (audit SEC-2).
             _ = await _hashGate.RunAsync(
                 () =>
@@ -287,9 +295,10 @@ public sealed class AuthService : IAuthService, IDisposable
             return new AuthOutcome(AuthStatus.Locked, Guid.Empty);
         }
 
-        if (_throttle.IsAccountLocked(existing.Id, address, now))
+        // Refused before hashing, so brute force past the limit costs the server nothing.
+        using IDisposable? attempt = await _attempts.AdmitAsync(existing.Id, address, ct).ConfigureAwait(false);
+        if (attempt is null)
         {
-            // Rejected before hashing, so brute force past the limit costs the server nothing.
             return new AuthOutcome(AuthStatus.Locked, Guid.Empty);
         }
 

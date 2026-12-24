@@ -298,7 +298,7 @@ public static class Program
         world.ConfigureAccessPolicy(options.Singleplayer, options.SingleplayerDefaultGameMode, roleTracker, roleTracker);
 
         // Sign-in and password change count wrong passwords together and hash behind one gate.
-        LoginRateLimiter signInThrottle = new(options.MaxRegistrationsPerAddress);
+        LoginAttemptGate signInAttempts = new(new LoginRateLimiter(options.MaxRegistrationsPerAddress), TimeProvider.System);
         using PasswordHashGate hashGate = new();
         using AuthService authService = new(
             stores.Accounts,
@@ -308,7 +308,7 @@ public static class Program
             () => world.DefaultWorld.Progression,
             stores.RememberTokens,
             () => world.DefaultWorld.Races, singleplayerAuth,
-            options.MaxRegistrationsPerAddress, signInThrottle, hashGate)
+            options.MaxRegistrationsPerAddress, signInAttempts, hashGate)
         {
             Doors = doors,
             DebugKit = new DebugStarterKit
@@ -434,7 +434,7 @@ public static class Program
             stores.Accounts,
             hasher,
             stores.RememberTokens,
-            signInThrottle,
+            signInAttempts,
             hashGate,
             authService.Kicked,
             transportRegistry,

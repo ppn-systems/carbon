@@ -22,20 +22,19 @@ public sealed class PasswordChangeService : IPasswordChangeService
     private readonly IAccountStore _accounts;
     private readonly IPasswordHasher _hasher;
     private readonly IRememberTokenStore _rememberTokens;
-    private readonly LoginRateLimiter _throttle;
+    private readonly LoginAttemptGate _attempts;
     private readonly PasswordHashGate _hashGate;
     private readonly KickedAccounts _heldOut;
     private readonly IConnectionDisconnectPort _disconnect;
     private readonly TimeProvider _time;
     private readonly ILogger? _logger;
     private readonly bool _singleplayer;
-    private readonly PasswordTryLimiter _tries = new();
 
     /// <summary>Initializes a new instance of the <see cref="PasswordChangeService"/> class.</summary>
     /// <param name="accounts">The account store.</param>
     /// <param name="hasher">The password hasher.</param>
     /// <param name="rememberTokens">The remembered sign-ins.</param>
-    /// <param name="throttle">The throttle sign-in uses.</param>
+    /// <param name="attempts">The throttle sign-in uses.</param>
     /// <param name="hashGate">The gate sign-in hashes behind.</param>
     /// <param name="heldOut">The accounts sign-in refuses for a moment.</param>
     /// <param name="disconnect">Closes the other sessions.</param>
@@ -46,7 +45,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
         IAccountStore accounts,
         IPasswordHasher hasher,
         IRememberTokenStore rememberTokens,
-        LoginRateLimiter throttle,
+        LoginAttemptGate attempts,
         PasswordHashGate hashGate,
         KickedAccounts heldOut,
         IConnectionDisconnectPort disconnect,
@@ -57,7 +56,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _hasher = hasher ?? throw new ArgumentNullException(nameof(hasher));
         _rememberTokens = rememberTokens ?? throw new ArgumentNullException(nameof(rememberTokens));
-        _throttle = throttle ?? throw new ArgumentNullException(nameof(throttle));
+        _attempts = attempts ?? throw new ArgumentNullException(nameof(attempts));
         _hashGate = hashGate ?? throw new ArgumentNullException(nameof(hashGate));
         _heldOut = heldOut ?? throw new ArgumentNullException(nameof(heldOut));
         _disconnect = disconnect ?? throw new ArgumentNullException(nameof(disconnect));
@@ -99,7 +98,11 @@ public sealed class PasswordChangeService : IPasswordChangeService
 
         DateTimeOffset now = _time.GetUtcNow();
         string? address = string.IsNullOrWhiteSpace(clientAddress) ? null : clientAddress;
-        if (_throttle.IsAddressLocked(address, now) || _throttle.IsAccountLocked(accountId, address, now) || !_tries.TryTake(accountId, now))
+        LoginRateLimiter throttle = _attempts.Limiter;
+
+        // Admitted as a sign-in's check is, so requests sent at once get no more tries than requests sent one by one.
+        using IDisposable? attempt = await _attempts.AdmitAsync(accountId, address, ct).ConfigureAwait(false);
+        if (attempt is null || !throttle.TrySpendPasswordTry(accountId, now))
         {
             return PasswordChangeCode.TooManyTries;
         }
@@ -109,12 +112,12 @@ public sealed class PasswordChangeService : IPasswordChangeService
         bool verified = await _hashGate.RunAsync(() => _hasher.Verify(currentPassword, expectedHash, expectedSalt), ct).ConfigureAwait(false);
         if (!verified)
         {
-            _throttle.RecordAccountFailure(accountId, address, now);
-            _throttle.RecordAddressFailure(address, now);
+            throttle.RecordAccountFailure(accountId, address, now);
+            throttle.RecordAddressFailure(address, now);
             return PasswordChangeCode.WrongPassword;
         }
 
-        _throttle.ClearAccount(accountId, address);
+        throttle.ClearAccount(accountId, address);
         if (!changing)
         {
             // The other clients keep the password that still works and would sign in again within a second.

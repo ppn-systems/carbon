@@ -254,7 +254,7 @@ public sealed class RequestRejectionTests
             SqliteConnectionFactory database = new($"Data Source={Path.Combine(root, "world.db")}");
             await new SqliteSchema(database).EnsureAsync().ConfigureAwait(false);
             SqliteCharacterStore characters = new(database);
-            AuthService auth = new(new SqliteAccountStore(database), characters, new Pbkdf2PasswordHasher());
+            AuthService auth = new(new SqliteAccountStore(database), characters, new Pbkdf2PasswordHasher(1_000));
             SessionTransportRegistry registry = new();
             WorldOutboundSink sink = new(registry, NullLogger<WorldOutboundSink>.Instance);
             ushort tcpPort = FreeTcpPort();

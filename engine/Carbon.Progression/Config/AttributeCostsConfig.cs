@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.IO;
 using Carbon.Contracts.Entities;
 
@@ -13,34 +14,35 @@ namespace Carbon.Progression.Config;
 public sealed class AttributeCostsConfig
 {
     /// <summary>Gets the TN cost curve for <see cref="PrimaryAttributeId.MaxHealth"/>.</summary>
-    public AttributeCostConfig MaxHealth { get; init; } = new() { BaseCost = 100UL, LinearCost = 35UL, QuadraticCost = 2UL, MaxSteps = 0U };
+    public required AttributeCostConfig MaxHealth { get; init; }
 
     /// <summary>Gets the TN cost curve for <see cref="PrimaryAttributeId.MaxMana"/>.</summary>
-    public AttributeCostConfig MaxMana { get; init; } = new() { BaseCost = 100UL, LinearCost = 35UL, QuadraticCost = 2UL, MaxSteps = 0U };
+    public required AttributeCostConfig MaxMana { get; init; }
 
     /// <summary>Gets the TN cost curve for <see cref="PrimaryAttributeId.Attack"/>.</summary>
-    public AttributeCostConfig Attack { get; init; } = new() { BaseCost = 600UL, LinearCost = 220UL, QuadraticCost = 16UL, MaxSteps = 0U };
+    public required AttributeCostConfig Attack { get; init; }
 
     /// <summary>Gets the TN cost curve for <see cref="PrimaryAttributeId.SpellPower"/>.</summary>
-    public AttributeCostConfig SpellPower { get; init; } = new() { BaseCost = 600UL, LinearCost = 220UL, QuadraticCost = 16UL, MaxSteps = 0U };
+    public required AttributeCostConfig SpellPower { get; init; }
 
     /// <summary>Gets the TN cost curve for <see cref="PrimaryAttributeId.Defense"/>.</summary>
-    public AttributeCostConfig Defense { get; init; } = new() { BaseCost = 250UL, LinearCost = 90UL, QuadraticCost = 6UL, MaxSteps = 0U };
+    public required AttributeCostConfig Defense { get; init; }
 
     /// <summary>Gets the TN cost curve for <see cref="PrimaryAttributeId.MagicResist"/>.</summary>
-    public AttributeCostConfig MagicResist { get; init; } = new() { BaseCost = 250UL, LinearCost = 90UL, QuadraticCost = 6UL, MaxSteps = 0U };
+    public required AttributeCostConfig MagicResist { get; init; }
 
     /// <summary>Gets the TN cost curve and cap for <see cref="PrimaryAttributeId.MaxStamina"/>.</summary>
-    public AttributeCostConfig MaxStamina { get; init; } = new() { BaseCost = 1_500UL, LinearCost = 2_500UL, QuadraticCost = 800UL, MaxSteps = 20U };
+    public required AttributeCostConfig MaxStamina { get; init; }
 
     /// <summary>Gets the TN cost curve and cap for <see cref="PrimaryAttributeId.Critical"/>.</summary>
-    public AttributeCostConfig Critical { get; init; } = new() { BaseCost = 8_000UL, LinearCost = 15_000UL, QuadraticCost = 5_000UL, MaxSteps = 20U };
+    public required AttributeCostConfig Critical { get; init; }
 
     /// <summary>Gets the TN cost curve and cap for <see cref="PrimaryAttributeId.Agility"/>.</summary>
-    public AttributeCostConfig Agility { get; init; } = new() { BaseCost = 5_000UL, LinearCost = 10_000UL, QuadraticCost = 3_500UL, MaxSteps = 20U };
+    public required AttributeCostConfig Agility { get; init; }
 
-    /// <summary>Gets the cost curve for <paramref name="attribute"/>, or <see langword="null"/> when unknown.</summary>
-    public AttributeCostConfig? Get(PrimaryAttributeId attribute) => attribute switch
+    /// <summary>Gets the cost curve for <paramref name="attribute"/>.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="attribute"/> is not a direct attribute.</exception>
+    public AttributeCostConfig Get(PrimaryAttributeId attribute) => attribute switch
     {
         PrimaryAttributeId.MaxHealth => this.MaxHealth,
         PrimaryAttributeId.MaxMana => this.MaxMana,
@@ -51,7 +53,7 @@ public sealed class AttributeCostsConfig
         PrimaryAttributeId.MaxStamina => this.MaxStamina,
         PrimaryAttributeId.Critical => this.Critical,
         PrimaryAttributeId.Agility => this.Agility,
-        _ => null,
+        _ => throw new ArgumentOutOfRangeException(nameof(attribute), attribute, "Not a direct attribute."),
     };
 
     /// <summary>Validates all per-attribute cost entries.</summary>

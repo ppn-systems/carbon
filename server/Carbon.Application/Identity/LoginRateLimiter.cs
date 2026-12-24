@@ -33,6 +33,12 @@ public sealed class LoginRateLimiter(int maxRegistrationsPerAddress = Registrati
     /// </summary>
     public const int MaxFailedLoginsPerAddressWindow = 20;
 
+    /// <summary>
+    /// Password changes and sign-outs of other devices one account may try within <see cref="PasswordTryWindow"/>, right
+    /// or wrong (ADR-127 D3).
+    /// </summary>
+    public const int MaxPasswordTriesPerWindow = 5;
+
     /// <summary>Upper bound on tracked client addresses; expired entries are pruned when it is exceeded.</summary>
     public const int MaxTrackedAddresses = 50_000;
 
@@ -42,23 +48,34 @@ public sealed class LoginRateLimiter(int maxRegistrationsPerAddress = Registrati
     /// <summary>Window over which failed logins are counted; a locked account unlocks when it expires.</summary>
     public static readonly TimeSpan LoginFailureWindow = TimeSpan.FromMinutes(5);
 
+    /// <summary>Window over which password tries are counted, from the first of them.</summary>
+    public static readonly TimeSpan PasswordTryWindow = TimeSpan.FromMinutes(15);
+
     /// <summary>Window over which registrations are counted.</summary>
     public static readonly TimeSpan RegistrationWindow = TimeSpan.FromMinutes(10);
 
     private readonly ConcurrentDictionary<Guid, Tally> _loginFailures = new();
     private readonly ConcurrentDictionary<(Guid Account, string Address), Tally> _pairFailures = new();
     private readonly ConcurrentDictionary<string, Tally> _addressFailures = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<Guid, Tally> _passwordTries = new();
     private readonly ConcurrentDictionary<string, Tally> _registrations = new(StringComparer.Ordinal);
     private readonly Lock _pruneGate = new();
 
-    /// <summary>Gets whether <paramref name="address"/> is refused (never when it is unknown).</summary>
-    public bool IsAddressLocked(string? address, DateTimeOffset now) =>
-        address is not null && IsLockedOut(_addressFailures, address, MaxFailedLoginsPerAddressWindow, LoginFailureWindow, now);
+    /// <summary>
+    /// Gets whether <paramref name="address"/> is refused (never when it is unknown). <paramref name="running"/> are its
+    /// password checks still running, which count like failures.
+    /// </summary>
+    public bool IsAddressLocked(string? address, DateTimeOffset now, int running = 0) =>
+        address is not null && IsLockedOut(_addressFailures, address, MaxFailedLoginsPerAddressWindow, now, running);
 
-    /// <summary>Gets whether the account is refused to <paramref name="address"/>; unknown addresses count as one.</summary>
-    public bool IsAccountLocked(Guid accountId, string? address, DateTimeOffset now) =>
-        IsLockedOut(_pairFailures, (accountId, address ?? string.Empty), MaxFailedLoginsPerWindow, LoginFailureWindow, now) ||
-        IsLockedOut(_loginFailures, accountId, MaxFailedLoginsPerAccountWindow, LoginFailureWindow, now);
+    /// <summary>
+    /// Gets whether the account is refused to <paramref name="address"/>; unknown addresses count as one. The running
+    /// checks, of this account from that address and from every address, count like failures.
+    /// </summary>
+    public bool IsAccountLocked(
+        Guid accountId, string? address, DateTimeOffset now, int runningFromAddress = 0, int runningForAccount = 0) =>
+        IsLockedOut(_pairFailures, (accountId, address ?? string.Empty), MaxFailedLoginsPerWindow, now, runningFromAddress) ||
+        IsLockedOut(_loginFailures, accountId, MaxFailedLoginsPerAccountWindow, now, runningForAccount);
 
     /// <summary>Counts a failed login from <paramref name="address"/> (ignored when it is unknown).</summary>
     public void RecordAddressFailure(string? address, DateTimeOffset now)
@@ -84,6 +101,10 @@ public sealed class LoginRateLimiter(int maxRegistrationsPerAddress = Registrati
     /// </summary>
     public void ClearAccount(Guid accountId, string? address) => _ = _pairFailures.TryRemove((accountId, address ?? string.Empty), out _);
 
+    /// <summary>Spends one password try of the account; <see langword="false"/> when its window has none left.</summary>
+    public bool TrySpendPasswordTry(Guid accountId, DateTimeOffset now) =>
+        this.Count(_passwordTries, accountId, MaxTrackedAccounts, PasswordTryWindow, now) <= MaxPasswordTriesPerWindow;
+
     /// <summary>
     /// Spends one registration of <paramref name="address"/> (unlimited when it is unknown or the limit is 0). Counting
     /// and asking are one step, so requests sent at once cannot all pass.
@@ -93,21 +114,21 @@ public sealed class LoginRateLimiter(int maxRegistrationsPerAddress = Registrati
         address is null || maxRegistrationsPerAddress == 0 ||
         this.Count(_registrations, address, MaxTrackedAddresses, RegistrationWindow, now) <= maxRegistrationsPerAddress;
 
-    private static bool IsLockedOut<TKey>(ConcurrentDictionary<TKey, Tally> tallies, TKey key, int limit, TimeSpan window, DateTimeOffset now)
+    private static bool IsLockedOut<TKey>(ConcurrentDictionary<TKey, Tally> tallies, TKey key, int limit, DateTimeOffset now, int running)
         where TKey : notnull
     {
         if (!tallies.TryGetValue(key, out Tally entry))
         {
-            return false;
+            return running >= limit;
         }
 
-        if (now - entry.WindowStart >= window)
+        if (now - entry.WindowStart >= LoginFailureWindow)
         {
             _ = tallies.TryRemove(new KeyValuePair<TKey, Tally>(key, entry));
-            return false;
+            return running >= limit;
         }
 
-        return entry.Count >= limit;
+        return entry.Count + running >= limit;
     }
 
     private int Count<TKey>(ConcurrentDictionary<TKey, Tally> tallies, TKey key, int maxTracked, TimeSpan window, DateTimeOffset now)

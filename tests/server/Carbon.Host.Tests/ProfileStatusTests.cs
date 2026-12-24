@@ -120,7 +120,7 @@ public sealed class ProfileStatusTests : IDisposable
         using AuthService singleplayer = new(
             _accounts,
             _characters,
-            new Pbkdf2PasswordHasher(),
+            new Pbkdf2PasswordHasher(1_000),
             races: RaceCatalog.LoadShippedDefaults,
             singleplayer: new SingleplayerAuthOptions(Enabled: true, Secret: "solo", LocalUsername: "solo"));
 
@@ -132,5 +132,5 @@ public sealed class ProfileStatusTests : IDisposable
     }
 
     private AuthService CreateAuth() =>
-        new(_accounts, _characters, new Pbkdf2PasswordHasher(), races: RaceCatalog.LoadShippedDefaults);
+        new(_accounts, _characters, new Pbkdf2PasswordHasher(1_000), races: RaceCatalog.LoadShippedDefaults);
 }
