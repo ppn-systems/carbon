@@ -88,6 +88,20 @@ public sealed class LivingWildsTests : IDisposable
     }
 
     [Fact]
+    public void Fireflies_WithReducedFlashes_HoldTheSameOnesLit()
+    {
+        for (int index = 0; index < 8; index++)
+        {
+            float first = FireflyField.Shown(index, 7u, 0f, steady: true);
+            (first >= 0f).Should().Be(index % 4 == 0);
+            for (int frame = 1; frame < 200; frame++)
+            {
+                FireflyField.Shown(index, 7u, frame * 0.05f, steady: true).Should().Be(first);
+            }
+        }
+    }
+
+    [Fact]
     public void Firefly_Flashes_ForThreeTenthsThenDarkFromNineTenthsToTwoSeconds()
     {
         for (uint seed = 1; seed < 40; seed++)
@@ -124,7 +138,7 @@ public sealed class LivingWildsTests : IDisposable
         FireflyField field = new();
         List<PointLight> lights = [];
         field.Begin(Vector2.Zero);
-        field.CollectLights(lights, 1f, 1f, 0f);
+        field.CollectLights(lights, 1f, 1f, 0f, steady: false);
         lights.Should().BeEmpty("no bush or water, no fireflies");
 
         for (uint i = 0; i < 20; i++)
@@ -137,7 +151,7 @@ public sealed class LivingWildsTests : IDisposable
         for (float t = 0f; t < 20f; t += 0.05f)
         {
             lights.Clear();
-            field.CollectLights(lights, t, 1f, 0f);
+            field.CollectLights(lights, t, 1f, 0f, steady: false);
             most = Math.Max(most, lights.Count);
             lights.Should().OnlyContain(l => l.Radius == 20f);
         }
@@ -250,7 +264,7 @@ public sealed class LivingWildsTests : IDisposable
         int ground = this.Quads();
         wilds.Butterflies.Draw(_batch, 1f, centre, 1f, still: false);
         wilds.Fish.DrawJump(_batch, FishLife.JumpStart(1) + 0.2f);
-        wilds.Fireflies.Draw(_batch, 1f, 1f, 0f, rich: true);
+        wilds.Fireflies.Draw(_batch, 1f, 1f, 0f, rich: true, steady: false);
         wilds.Eyes.Draw(_batch, 1f);
         int animals = this.Quads() - ground;
         _batch.End();
@@ -293,8 +307,8 @@ public sealed class LivingWildsTests : IDisposable
             wilds.DrawGround(_batch, world, world.TileSize, lights, in frame, 0.4f, steadyLights: false, still: false);
             wilds.Butterflies.Draw(_batch, time, centre, 1f, still: false);
             wilds.Fish.DrawJump(_batch, time);
-            wilds.Fireflies.Draw(_batch, time, 1f, 0f, rich: true);
-            wilds.Fireflies.CollectLights(lights, time, 1f, 0f);
+            wilds.Fireflies.Draw(_batch, time, 1f, 0f, rich: true, steady: false);
+            wilds.Fireflies.CollectLights(lights, time, 1f, 0f, steady: false);
             wilds.Eyes.Draw(_batch, time);
             _batch.End();
         }

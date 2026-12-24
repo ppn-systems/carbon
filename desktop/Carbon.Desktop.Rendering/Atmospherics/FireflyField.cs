@@ -49,6 +49,13 @@ internal sealed class FireflyField
         return age < OnSeconds ? age / OnSeconds : -1f;
     }
 
+    /// <summary>
+    /// Gets the flash that is shown. With reduced flashes nothing blinks: one firefly in four stays lit, about as many as
+    /// are alight at once when they flash.
+    /// </summary>
+    public static float Shown(int index, uint seed, float time, bool steady) =>
+        steady ? (index % 4 == 0 ? 0f : -1f) : Flash(seed, time);
+
     /// <summary>Gets where a firefly of the group at <paramref name="home"/> is.</summary>
     public static Vector2 Position(Vector2 home, uint seed, float time)
     {
@@ -59,7 +66,7 @@ internal sealed class FireflyField
     }
 
     /// <summary>Draws the lit fireflies; <paramref name="rich"/> adds the halo, the peak's cross and the tail.</summary>
-    public void Draw(GeometryBatch batch, float time, float fade, float blood, bool rich)
+    public void Draw(GeometryBatch batch, float time, float fade, float blood, bool rich, bool steady)
     {
         float pixel = WildPixels.Of(batch);
         ColorRgba body = Tint(blood);
@@ -70,7 +77,7 @@ internal sealed class FireflyField
             for (int i = 0; i < flies && index < MaxFlies; i++, index++)
             {
                 uint seed = group.Seed + (uint)(i * 7919);
-                float flash = Flash(seed, time);
+                float flash = Shown(index, seed, time, steady);
                 if (flash < 0f)
                 {
                     continue;
@@ -103,7 +110,7 @@ internal sealed class FireflyField
     }
 
     /// <summary>Adds the lit fireflies as small lights, at the places <see cref="Draw"/> puts them.</summary>
-    public void CollectLights(List<PointLight> lights, float time, float fade, float blood)
+    public void CollectLights(List<PointLight> lights, float time, float fade, float blood, bool steady)
     {
         ColorRgba color = Tint(blood);
         int index = 0;
@@ -113,7 +120,7 @@ internal sealed class FireflyField
             for (int i = 0; i < flies && index < MaxFlies; i++, index++)
             {
                 uint seed = group.Seed + (uint)(i * 7919);
-                if (Flash(seed, time) >= 0f)
+                if (Shown(index, seed, time, steady) >= 0f)
                 {
                     lights.Add(new PointLight(Position(group.Position, seed, time), LightRadius, color, 0.55f * fade));
                 }

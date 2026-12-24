@@ -544,7 +544,7 @@ internal sealed class Atmosphere
         float fade = FireflyField.Fade(this.Night, this.Rain);
         if (fade > 0f)
         {
-            _wilds.Fireflies.CollectLights(lights, _anim, fade, this.BloodMoonStrength);
+            _wilds.Fireflies.CollectLights(lights, _anim, fade, this.BloodMoonStrength, this.ReduceFlashes);
         }
 
         if (this.NightDepth > 0.6f)
@@ -673,7 +673,7 @@ internal sealed class Atmosphere
         float fade = FireflyField.Fade(this.Night, this.Rain);
         if (fade > 0f)
         {
-            _wilds.Fireflies.Draw(batch, _anim, fade, this.BloodMoonStrength, frame.Rich);
+            _wilds.Fireflies.Draw(batch, _anim, fade, this.BloodMoonStrength, frame.Rich, this.ReduceFlashes);
         }
     }
 
