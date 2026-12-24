@@ -94,6 +94,7 @@ public sealed partial class WorldSceneRenderer : IDisposable, IImpactTargets
     private readonly List<DestroyedPropRenderItem> _remnantList = new(512);
     private readonly List<DamagedPropOverlayMarker> _damagedProps = new(64);
     private float _frameWindStrength;
+    private float _petalDrift;
 
     private string[] _modVfxDirectories;
     private PointOfInterestResolver? _landmarks;
@@ -469,6 +470,7 @@ public sealed partial class WorldSceneRenderer : IDisposable, IImpactTargets
             ? default
             : SunShadow.At(_atmosphere.Hour, _atmosphere.Rain, _atmosphere.EffectiveMoonIllumination);
         _frameWindStrength = WindField.Strength(_animTime, _atmosphere.Rain);
+        _petalDrift = SkyCloudRenderer.AdvancePetalDrift(_petalDrift, _frameWindStrength, frameDt);
         Span<CanopyRenderPayload> shadowTrees = CollectionsMarshal.AsSpan(_canopyPayloads);
         for (int i = 0; i < shadowTrees.Length; i++)
         {
@@ -503,8 +505,6 @@ public sealed partial class WorldSceneRenderer : IDisposable, IImpactTargets
         this.DrawFestivalDecorations(world, tileSize);
         this.DrawYSortedPass(world, tileSize, trample);
 
-        _actors.DrawDyingMonsters(_geometryBatch, world, _animTime);
-
         _construction.DrawMarkers(_geometryBatch, _art, tileSize, minX, minY, maxX, maxY, _animTime);
 
         this.DrawRoofs(chunkWorld, playerPos, minX, minY, maxX, maxY);
@@ -529,6 +529,7 @@ public sealed partial class WorldSceneRenderer : IDisposable, IImpactTargets
                 _animTime,
                 _atmosphere.Night,
                 _atmosphere.Rain,
+                _petalDrift,
                 _structureEffects.GetSpan(StructureKind.RoofPillar));
         }
 
@@ -692,6 +693,9 @@ public sealed partial class WorldSceneRenderer : IDisposable, IImpactTargets
                 case GroundItemKind.RemoteEntity:
                     _actors.DrawRemoteEntity(_geometryBatch, world, in remotes[key.Index], in _sun, _impact, this.Feel, _lights, _animTime, isNight);
                     this.DrawFestivalCostume(world, in remotes[key.Index]);
+                    break;
+                case GroundItemKind.DyingMonster:
+                    _actors.DrawDyingMonster(_geometryBatch, key.Index);
                     break;
                 default:
                     break;
