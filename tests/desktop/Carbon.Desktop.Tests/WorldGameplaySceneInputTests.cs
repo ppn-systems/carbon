@@ -515,6 +515,22 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     }
 
     [Fact]
+    public void MapKey_BoundWithShift_OpensTheMapAndLeavesTheMinimap()
+    {
+        _ = _scene.Settings.Keys.Assign(GameAction.Map, InputBinding.Of(InputKey.M, shift: true));
+        bool minimap = _scene.Settings.ShowMinimap;
+        bool[] down = new bool[512];
+        down[(int)Key.ShiftLeft] = true;
+        down[(int)Key.M] = true;
+        _keyboard = new KeyboardSnapshot(down, new bool[512]);
+
+        this.Frame();
+
+        this.Hud.ShowWorldMapModal.Should().BeTrue();
+        _scene.Settings.ShowMinimap.Should().Be(minimap);
+    }
+
+    [Fact]
     public void SkillKey_CastsAtTheCursor()
     {
         _ = _scene.Settings.Keys.Assign(GameAction.Skill1, InputBinding.Of(InputKey.Q));
