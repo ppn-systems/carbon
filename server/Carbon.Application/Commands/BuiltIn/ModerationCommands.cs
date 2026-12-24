@@ -13,6 +13,7 @@ using Carbon.Contracts.Social;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.Commands.Resolution;
+using Carbon.Application.Identity;
 
 namespace Carbon.Application.Commands.BuiltIn;
 
@@ -28,6 +29,7 @@ public sealed class ModerationCommands
     private readonly IAccountStore _accounts;
     private readonly IRememberTokenStore _rememberTokens;
     private readonly IConnectionDisconnectPort? _disconnectPort;
+    private readonly KickedAccounts? _kicked;
 
     /// <summary>Initializes a new instance of the <see cref="ModerationCommands"/> class.</summary>
     public ModerationCommands(
@@ -37,7 +39,8 @@ public sealed class ModerationCommands
         IConnectionRoleTracker roleTracker,
         IAccountStore accounts,
         IRememberTokenStore rememberTokens,
-        IConnectionDisconnectPort? disconnectPort)
+        IConnectionDisconnectPort? disconnectPort,
+        KickedAccounts? kicked = null)
     {
         _roster = roster ?? throw new ArgumentNullException(nameof(roster));
         _chatModeration = chatModeration ?? throw new ArgumentNullException(nameof(chatModeration));
@@ -46,6 +49,7 @@ public sealed class ModerationCommands
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _rememberTokens = rememberTokens ?? throw new ArgumentNullException(nameof(rememberTokens));
         _disconnectPort = disconnectPort;
+        _kicked = kicked;
     }
 
     /// <summary>Creates the moderation command descriptors and handlers.</summary>
@@ -170,6 +174,12 @@ public sealed class ModerationCommands
             [.. allowed],
             (target, _) =>
             {
+                // Marked first: the client signs in again within a second of losing the connection.
+                if (_roleTracker.TryGetCaller(target.ConnectionId, target.Name, out CommandCaller? kicked) && kicked is not null)
+                {
+                    _kicked?.Mark(kicked.AccountId);
+                }
+
                 _disconnectPort?.DisconnectSession(target.ConnectionId, reason);
                 return Task.FromResult(CommandOutcome.Ok(CommandFeedbackCode.PlayerKicked, target.Name, reason));
             },

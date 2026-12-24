@@ -1641,6 +1641,16 @@ public sealed partial class AuthoritativeWorld :
         }
     }
 
+    void IBoutExits.CancelDuel(PlayerState state) => _duels.CancelLocked(state);
+
+    internal bool IsInCreativeOrGodMode(ulong connectionId)
+    {
+        lock (_gate)
+        {
+            return _players.TryGetByConnection(connectionId, out PlayerState? state) && (state.IsCreative || state.IsGodMode);
+        }
+    }
+
     void IWorldPopulation.PopulateAround(Vector2 worldPos) => this.PopulateWorldContentAroundLocked(worldPos);
 
     // Admin commands.

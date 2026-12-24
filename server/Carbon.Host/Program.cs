@@ -314,7 +314,8 @@ public static class Program
             rolesConfigPath,
             cts,
             logger,
-            modding);
+            modding,
+            authService.Kicked);
         using ParentProcessWatchdog watchdogScope = parentWatchdog;
         HostModdingComposition.BindHotReload(config, modding, world, chat, commandDispatcher, options.TickRate, logger);
 

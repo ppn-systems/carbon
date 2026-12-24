@@ -660,7 +660,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.TileSize, _simulation, _chunkWorld, _players, _actorsByNetworkId, _creatureCatalog, adminTargets);
         _admin = new Admin.WorldAdminService(
             _gate, this.WorldId, this.TileSize, _players, _simulation, _chunkWorld, _generator, _environment, _progressionService, this, adminTargets,
-            new Admin.WorldAdminNavigationService(this.WorldId, this.TileSize, _simulation, _chunkWorld, adminTargets, selectors, this, this),
+            new Admin.WorldAdminNavigationService(this.WorldId, this.TileSize, _simulation, _chunkWorld, adminTargets, selectors, this, this, this),
             new Admin.WorldAdminInventoryService(_simulation, _outbound, () => _itemRules, _groundLoot, adminTargets, this, this, this, this),
             new Admin.WorldAdminCombatService(
                 this.TileSize, WorldLayers.Monster, WorldLayers.Player, _simulation, _chunkWorld, _players, _actorsByNetworkId, _creatureCatalog, _creatures,
@@ -1739,7 +1739,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         ulong connectionId,
         out CharacterRecord? snapshot,
         out float leaveX,
-        out float leaveY)
+        out float leaveY,
+        bool cancelDuel = false)
     {
         lock (_gate)
         {
@@ -1759,6 +1760,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 leaveX = 0f;
                 leaveY = 0f;
                 return false;
+            }
+
+            // An operator's move calls the duel off; leaving the world would lose it.
+            if (cancelDuel)
+            {
+                _duels.CancelLocked(state);
             }
 
             Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;

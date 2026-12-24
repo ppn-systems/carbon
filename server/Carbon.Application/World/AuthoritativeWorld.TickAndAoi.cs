@@ -37,6 +37,7 @@ public sealed partial class AuthoritativeWorld
 
             _currentTick++;
             float dt = 1f / this.TickRate;
+            this.KeepPlayersInBoundsLocked();
 
             while (_pendingMoveInputs.TryDequeue(out PendingMoveInput moveInput))
             {

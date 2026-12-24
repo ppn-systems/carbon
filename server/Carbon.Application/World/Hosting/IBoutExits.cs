@@ -9,4 +9,7 @@ internal interface IBoutExits
 {
     /// <summary>Calls off the player's duel, restoring both fighters, or sends a war fighter home.</summary>
     void LeaveBout(PlayerState state);
+
+    /// <summary>Calls off the player's duel with no winner, restoring both fighters; a war fighter is left alone.</summary>
+    void CancelDuel(PlayerState state);
 }

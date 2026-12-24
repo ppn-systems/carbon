@@ -375,6 +375,12 @@ internal sealed class DuelService : IWorldDuelService
             return DuelResult.InCombat;
         }
 
+        // Creative and god mode fill health every tick, so such a fight could not be lost.
+        if (a.IsCreative || a.IsGodMode || b.IsCreative || b.IsGodMode)
+        {
+            return DuelResult.Busy;
+        }
+
         // ADR-097: a player in a guild war takes no duel.
         if (a.Bout is not null and not DuelFighter || b.Bout is not null and not DuelFighter ||
             _isTrading(a.Session.ConnectionId) || _isTrading(b.Session.ConnectionId))

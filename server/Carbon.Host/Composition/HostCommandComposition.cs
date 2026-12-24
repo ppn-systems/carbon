@@ -2,11 +2,13 @@
 
 using System;
 using System.IO;
+using System.Text.Json;
 using System.Threading;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
+using Carbon.Application.Identity;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Host.Configuration;
@@ -39,7 +41,8 @@ internal static class HostCommandComposition
         string rolesConfigPath,
         CancellationTokenSource shutdownCts,
         ILogger logger,
-        HostModdingRuntime? modding = null)
+        HostModdingRuntime? modding = null,
+        KickedAccounts? kicked = null)
     {
         ServerLifecyclePort lifecycle = new(authorization, config, rolesConfigPath, shutdownCts, logger);
         CommandDispatcher commandDispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
@@ -55,6 +58,7 @@ internal static class HostCommandComposition
             RememberTokens = rememberTokens,
             Logger = logger,
             DisconnectPort = transportRegistry,
+            Kicked = kicked,
             ServerLifecycle = lifecycle,
             ModCatalog = modding?.ModCatalog ?? config,
             ModScripts = modding?.Scripts,
@@ -74,27 +78,43 @@ internal static class HostCommandComposition
         return (commandDispatcher, parentWatchdog);
     }
 
-    private sealed class ServerLifecyclePort(
+    internal sealed class ServerLifecyclePort(
         RoleCommandAuthorization authorization,
         GameConfigStore config,
         string rolesConfigPath,
         CancellationTokenSource shutdownCts,
         ILogger logger) : IServerLifecyclePort
     {
-        public (bool Ok, uint ManifestVersion) ReloadConfig()
+        // What fits a chat line; the log has the whole message.
+        private const int MaxRefusedLength = 160;
+
+        public (bool Ok, uint ManifestVersion, string Refused) ReloadConfig()
         {
+            // Roles are read first and taken over last: both change, or neither does.
+            RoleCatalog reloadedRoles;
             try
             {
-                RoleCatalog reloadedRoles = RoleCatalogLoader.LoadFromFileOrDefault(rolesConfigPath);
-                authorization.UpdateCatalog(reloadedRoles);
-                _ = config.Reload();
-                return (true, config.ManifestVersion);
+                reloadedRoles = RoleCatalogLoader.LoadFromFileOrDefault(rolesConfigPath);
             }
-            catch (Exception ex) when (ex is InvalidDataException or IOException)
+            catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException
+                or JsonException or ArgumentException or InvalidOperationException)
             {
-                logger.LogWarning(ex, "Reload rejected; previous config and mod state kept intact.");
-                return (false, config.ManifestVersion);
+                logger.LogWarning(ex, "Reload rejected: roles.json. Previous roles and config kept.");
+                return (false, config.ManifestVersion, "roles.json");
             }
+
+            try
+            {
+                _ = config.Reload();
+            }
+            catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or JsonException)
+            {
+                logger.LogWarning(ex, "Reload rejected: config. Previous roles and config kept.");
+                return (false, config.ManifestVersion, ex.Message.Length > MaxRefusedLength ? ex.Message[..MaxRefusedLength] : ex.Message);
+            }
+
+            authorization.UpdateCatalog(reloadedRoles);
+            return (true, config.ManifestVersion, string.Empty);
         }
 
         public void RequestShutdown() => shutdownCts.Cancel();
