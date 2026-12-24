@@ -8,7 +8,7 @@ The weather of the Overworld changes by itself and matters. Decided by [ADR-091]
 - A thunderstorm never follows a thunderstorm.
 - Skyhaven and caverns are always clear.
 - The pick uses the secret gameplay key (domain `Weather`, [ADR-026](adr/ADR-026-server-secret-gameplay-entropy.md)) and the period number, so a restarted server gives the same period the same weather and no client can tell the next one.
-- `/weather` wins until the period ends.
+- `/weather` wins until the period ends. From the server console it acts on the Overworld.
 
 ## Outdoors
 

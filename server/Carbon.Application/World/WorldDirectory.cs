@@ -582,7 +582,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
             requirePortalTile: null,
             destinationWorldPosition,
             notifyOutbound: true,
-            ct).ConfigureAwait(false);
+            ct,
+            byOperator: true).ConfigureAwait(false);
         return outcome;
     }
 
@@ -617,7 +618,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         bool war = false,
         uint warMatchId = 0U,
         bool intoTower = false,
-        bool intoRift = false)
+        bool intoRift = false,
+        bool byOperator = false)
     {
         if (string.IsNullOrWhiteSpace(targetWorldId) || !_worlds.TryGetValue(targetWorldId.Trim(), out AuthoritativeWorld? target))
         {
@@ -661,7 +663,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
             return WorldTransferOutcome.Failed(OpStatus.NotFound);
         }
 
-        if (!source.TrySnapshotAndLeaveForTransfer(connectionId, out CharacterRecord? snapshot, out float leaveX, out float leaveY)
+        if (!source.TrySnapshotAndLeaveForTransfer(connectionId, out CharacterRecord? snapshot, out float leaveX, out float leaveY, byOperator)
             || snapshot is null)
         {
             return WorldTransferOutcome.Failed(OpStatus.NotFound);
