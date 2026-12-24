@@ -96,7 +96,7 @@ public sealed class TradeBasket
         }
 
         this.Remember(trader);
-        TradeBasketLine line = new(bagSlot, slot.ItemId, staged + (wholeStack ? free : 1), price, slot.UpgradeLevel);
+        TradeBasketLine line = new(bagSlot, slot.ItemId, staged + (wholeStack ? free : 1), price, slot.UpgradeLevel, HasExtras(in slot));
         if (index >= 0)
         {
             _sell[index] = line;
@@ -106,7 +106,7 @@ public sealed class TradeBasket
             _sell.Add(line);
         }
 
-        if (slot.UpgradeLevel > 0)
+        if (line.IsEnhanced)
         {
             _enhancedConfirmed = false;
         }
@@ -246,9 +246,22 @@ public sealed class TradeBasket
             {
                 _sell.RemoveAt(i);
             }
-            else if (slot.Quantity < line.Quantity)
+            else
             {
-                _sell[i] = line with { Quantity = slot.Quantity };
+                TradeBasketLine current = line with
+                {
+                    Quantity = Math.Min(line.Quantity, slot.Quantity),
+                    UpgradeLevel = slot.UpgradeLevel,
+                    HasExtras = HasExtras(in slot),
+                };
+
+                // Another piece of the same item moved into the slot, or this one was enhanced while staged.
+                if (current.IsEnhanced && (current.UpgradeLevel != line.UpgradeLevel || current.HasExtras != line.HasExtras))
+                {
+                    _enhancedConfirmed = false;
+                }
+
+                _sell[i] = current;
             }
         }
     }
@@ -454,7 +467,7 @@ public sealed class TradeBasket
     {
         for (int i = 0; i < lines.Count; i++)
         {
-            if (lines[i].UpgradeLevel > 0)
+            if (lines[i].IsEnhanced)
             {
                 return true;
             }
@@ -462,6 +475,8 @@ public sealed class TradeBasket
 
         return false;
     }
+
+    private static bool HasExtras(in ItemSlot slot) => slot.Enchantments.Count > 0 || !slot.Sockets.IsEmpty;
 
     private static int IndexOf(List<TradeBasketLine> lines, int slot)
     {

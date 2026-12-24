@@ -13,6 +13,8 @@ using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Enchanting;
+using Carbon.Items.Sockets;
 
 namespace Carbon.Desktop.Tests;
 
@@ -298,6 +300,39 @@ public sealed class TradeBasketTests
 
         window.Basket.SellLines.Should().BeEmpty();
         window.Basket.IsSellPending.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PressSell_EnchantedOrGemmedPieceWithoutAForgeLevel_AsksForAConfirmFirst(bool enchanted)
+    {
+        RecordingTraderSession session = new();
+        TradeBasket basket = new();
+        ItemSlot[] bag = Bag();
+        bag[2] = enchanted
+            ? new ItemSlot(Sword, 1, Enchantments: new ItemEnchantments(0x0201UL, 1))
+            : new ItemSlot(Sword, 1, Sockets: new ItemSockets(1));
+        basket.AddFromBag(2, bag[2], View(), wholeStack: false).Should().BeTrue();
+
+        basket.PressSell(session, Trader).Should().Be(TradeBasketStep.ConfirmEnhanced);
+        session.Sent.Should().BeEmpty();
+        basket.PressSell(session, Trader).Should().Be(TradeBasketStep.Sent);
+    }
+
+    [Fact]
+    public void Sync_StagedPieceGainsAGem_AsksForAConfirmAgain()
+    {
+        RecordingTraderSession session = new();
+        TradeBasket basket = new();
+        ItemSlot[] bag = Bag();
+        bag[2] = new ItemSlot(Sword, 1);
+        basket.AddFromBag(2, bag[2], View(), wholeStack: false);
+        bag[2] = bag[2] with { Sockets = new ItemSockets(1) };
+
+        basket.Sync(View(), bag);
+
+        basket.PressSell(session, Trader).Should().Be(TradeBasketStep.ConfirmEnhanced);
     }
 
     private static void Frame(TradeWindowController window, TradeWindowHit hit, bool pressed, bool down, bool shift, Vector2 mouse, ItemSlot[] bag, RecordingTraderSession session) =>

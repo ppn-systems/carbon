@@ -691,7 +691,7 @@ public static class TradeModalWidget
                 name,
                 new Vector2(row.X + 26f, row.Y + 3f),
                 nameMax,
-                line.UpgradeLevel > 0 ? UiPalette.TextWarm : UiPalette.TextPrimary,
+                line.IsEnhanced ? UiPalette.TextWarm : UiPalette.TextPrimary,
                 black,
                 Body);
             RectangleF plus = PlusRect(row);
