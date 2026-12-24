@@ -8,6 +8,7 @@ using System.Text;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
@@ -138,7 +139,10 @@ internal sealed class QuestModalWidget
         NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, chapter, new Vector2(x, card.Y + 10f), width, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
         string title = _title.Get((quest.Id, version), static k => GameText.Get("quest." + k.Id + ".title"));
         NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, title, new Vector2(x, card.Y + 30f), width, UiPalette.TextWarm, outline, UiMetrics.BodyScale);
-        string text = _text.Get((quest.Id, version), static k => GameText.Get("quest." + k.Id + ".text"));
+        // The first quest's words name the key that boards the balloon.
+        string text = _text.Get(
+            (quest.Id, version),
+            static k => GameText.Format("quest." + k.Id + ".text", new TextArg("key", GameText.Get(ControlBindings.Interact.KeyLabel))));
         spriteBatch.DrawOutlinedString(font, text, new Vector2(x, card.Y + 58f), new TextLayoutOptions(maxWidth: width, wordWrap: true), UiPalette.TextPrimary, outline, 1, UiMetrics.BodyScale);
 
         long progress = view.Accepted ? view.Progress : 0L;

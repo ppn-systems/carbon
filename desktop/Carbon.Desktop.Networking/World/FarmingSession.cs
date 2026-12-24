@@ -85,6 +85,7 @@ internal sealed class FarmingSession(Func<TcpSession?> tcp, SessionFeedback feed
             return; // A lost reply says nothing; the plot push does.
         }
 
+        this.Plots.NoteAnswer(status == OpStatus.Ok);
         string? key = status switch
         {
             OpStatus.Ok or OpStatus.Conflict or OpStatus.NotFound => null,

@@ -74,6 +74,9 @@ public static class BountyBoardLayout
     /// <summary>Computes the rule banner rectangle below the header.</summary>
     public static RectangleF BannerRect(float ox, float oy) => new(ox + Pad, oy + HeaderH + 2f, PanelW - (Pad * 2f), BannerH);
 
+    /// <summary>Computes the line under the cards that says how long the day lasts.</summary>
+    public static RectangleF FooterRect(float ox, float oy) => new(ox + Pad, oy + PanelH - 24f, PanelW - (Pad * 2f), 18f);
+
     /// <summary>Computes the contract card rectangle at <paramref name="index"/> (<c>0..7</c>).</summary>
     public static RectangleF CardRect(float ox, float oy, int index)
     {

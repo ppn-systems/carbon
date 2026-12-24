@@ -63,6 +63,8 @@ internal sealed class WorldMapModalWidget : IDisposable
         "world_map.zone_endgame",
     ];
 
+    private readonly BalloonLocator _balloon = new();
+
     private static readonly string[] s_legendKeys =
     [
         "world_map.legend_village",
@@ -76,6 +78,7 @@ internal sealed class WorldMapModalWidget : IDisposable
         "world_map.legend_elite",
         "world_map.legend_boss",
         "world_map.death_marker",
+        "world_map.legend_airship",
     ];
 
     private readonly WorldMapAtlasCache _atlasCache;
@@ -278,6 +281,15 @@ internal sealed class WorldMapModalWidget : IDisposable
                 {
                     MapPinGlyphs.DrawVillageMarker(batch, p, 7f, poi.Type);
                 }
+            }
+        }
+
+        if (state.ShowLandmarks && _balloon.Find(world.ChunkWorld) is (int balloonX, int balloonY))
+        {
+            Vector2 at = view.Project(balloonX + 0.5f, balloonY + 0.5f);
+            if (IsInMapPlot(in layout, at, 10f))
+            {
+                MapPinGlyphs.DrawAirshipMarker(batch, at, 7f);
             }
         }
 
@@ -494,6 +506,7 @@ internal sealed class WorldMapModalWidget : IDisposable
         MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.MonsterElite, layout.GetLegendGlyphCenter(8), 1.32f);
         MapPinGlyphs.DrawActorMarker(batch, MinimapIconKind.MonsterBoss, layout.GetLegendGlyphCenter(9), 1.0f);
         MapPinGlyphs.DrawDeathMarker(batch, layout.GetLegendGlyphCenter(10), 4.5f);
+        MapPinGlyphs.DrawAirshipMarker(batch, layout.GetLegendGlyphCenter(11), 4.6f);
     }
 
     /// <summary>Pass 3: modal title, pin names, biome/coordinate cursor readout, inspector editor, and list rows.</summary>

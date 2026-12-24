@@ -2,9 +2,11 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Hud.Rift;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -23,6 +25,7 @@ namespace Carbon.Desktop.Hud.Settings;
 internal sealed class SettingsModalWidget
 {
     private readonly CachedText _languageButtonText = new();
+    private readonly LeaveConfirm _leaveRun = new();
     private readonly LocalCheatsConfirmDialog _cheatsConfirmDialog = new();
     private SettingsModsPage.BadgeWidthCache _badgeWidthCache;
     private SettingsPage _page = SettingsPage.Menu;
@@ -32,6 +35,12 @@ internal sealed class SettingsModalWidget
 
     /// <summary>Gets or sets the server/local community mod list state bound to the Mods tab (ADR-071).</summary>
     public SettingsModState ModState { get; set; } = new();
+
+    /// <summary>Gets or sets whether a tower or rift run can be left from the Game Menu.</summary>
+    public bool CanLeaveRun { get; set; }
+
+    /// <summary>Gets or sets the monotonic seconds the leave question is timed by (tests).</summary>
+    internal Func<double> Clock { get; set; } = static () => Stopwatch.GetElapsedTime(0).TotalSeconds;
 
     /// <summary>Gets the active page of the Settings modal (for tests).</summary>
     internal SettingsPage CurrentPage => _page;
@@ -231,7 +240,7 @@ internal sealed class SettingsModalWidget
 
         if (_page == SettingsPage.Menu)
         {
-            DrawMenuSkin(spriteBatch, skin, ox, oy, mouseScreenPos, context.IsSingleplayer);
+            this.DrawMenuSkin(spriteBatch, skin, ox, oy, mouseScreenPos, context.IsSingleplayer);
             skin.Flat = false;
             return;
         }
@@ -495,7 +504,12 @@ internal sealed class SettingsModalWidget
             return SettingsModalAction.SettingChanged;
         }
 
-        if (GetMenuModsRect(ox, oy).Contains(mousePos))
+        if (this.CanLeaveRun && GetMenuLeaveRunRect(ox, oy).Contains(mousePos))
+        {
+            return _leaveRun.Press(this.Clock()) ? SettingsModalAction.LeaveRun : SettingsModalAction.None;
+        }
+
+        if (GetMenuModsRect(ox, oy, this.CanLeaveRun).Contains(mousePos))
         {
             _page = SettingsPage.Mods;
             return SettingsModalAction.SettingChanged;
@@ -514,7 +528,7 @@ internal sealed class SettingsModalWidget
         return SettingsModalAction.None;
     }
 
-    private static void DrawMenuSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, float ox, float oy, Vector2? mouseScreenPos, bool isSingleplayer)
+    private void DrawMenuSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, float ox, float oy, Vector2? mouseScreenPos, bool isSingleplayer)
     {
         RectangleF backBtn = GetMenuBackToGameRect(ox, oy);
         bool backHover = mouseScreenPos.HasValue && backBtn.Contains(mouseScreenPos.Value);
@@ -528,7 +542,12 @@ internal sealed class SettingsModalWidget
         DrawNeutralMenuButton(spriteBatch, skin, GetMenuAudioRect(ox, oy), mouseScreenPos);
         DrawNeutralMenuButton(spriteBatch, skin, GetMenuControlsRect(ox, oy), mouseScreenPos);
         DrawNeutralMenuButton(spriteBatch, skin, GetMenuLanguageRect(ox, oy), mouseScreenPos);
-        DrawNeutralMenuButton(spriteBatch, skin, GetMenuModsRect(ox, oy), mouseScreenPos);
+        DrawNeutralMenuButton(spriteBatch, skin, GetMenuModsRect(ox, oy, this.CanLeaveRun), mouseScreenPos);
+        if (this.CanLeaveRun)
+        {
+            DrawNeutralMenuButton(spriteBatch, skin, GetMenuLeaveRunRect(ox, oy), mouseScreenPos);
+        }
+
         DrawNeutralMenuButton(spriteBatch, skin, GetMenuReturnToTitleRect(ox, oy), mouseScreenPos);
         if (!isSingleplayer)
         {
@@ -544,7 +563,13 @@ internal sealed class SettingsModalWidget
         DrawCenteredMenuLabel(spriteBatch, font, GameText.Get("options.controls"), GetMenuControlsRect(ox, oy), black);
         string langText = _languageButtonText.Format("settings.language_button", new TextArg("name", GameText.Current.Locale.NativeName));
         DrawCenteredMenuLabel(spriteBatch, font, langText, GetMenuLanguageRect(ox, oy), black);
-        DrawCenteredMenuLabel(spriteBatch, font, GameText.Get("options.mods"), GetMenuModsRect(ox, oy), black);
+        DrawCenteredMenuLabel(spriteBatch, font, GameText.Get("options.mods"), GetMenuModsRect(ox, oy, this.CanLeaveRun), black);
+        if (this.CanLeaveRun)
+        {
+            string leave = GameText.Get(_leaveRun.IsAsking(this.Clock()) ? "settings.leave_run_confirm" : "settings.leave_run");
+            DrawCenteredMenuLabel(spriteBatch, font, leave, GetMenuLeaveRunRect(ox, oy), black);
+        }
+
         DrawCenteredMenuLabel(spriteBatch, font, GameText.Get(context.IsSingleplayer ? "settings.save_and_quit" : "settings.return_to_title"), GetMenuReturnToTitleRect(ox, oy), black);
         if (!context.IsSingleplayer)
         {
