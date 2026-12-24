@@ -1,14 +1,21 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Combat.Statuses.Config;
+using System.Linq;
+using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 using Carbon.Progression.Skills;
 using FluentAssertions;
 using NSubstitute;
@@ -142,6 +149,41 @@ public sealed class ItemUseRulesTests
         _world.LocalStatusEffects.Returns([new LocalStatusEffect(poison.Id, 1, 5f, 10f, 1f, 0, 0)]);
 
         this.Refusal().Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("small_health_potion", true)]
+    [InlineData("home_recall_scroll", true)]
+    [InlineData("bread", false)]
+    [InlineData("firework_tet", false)]
+    public void PotionCooldown_HoldsBackConsumablesButNoMealOrFirework(string code, bool waits)
+    {
+        this.Hold(code);
+
+        ItemUseRules.WaitsForPotionCooldown(_world, _bag[0].ItemId).Should().Be(waits);
+    }
+
+    [Fact]
+    public void FoodTag_MarksExactlyTheItemsTheServerEats()
+    {
+        // The action session tells a meal by the tag, the server by food.json.
+        foreach (ItemCatalogEntry item in _world.Items.Rules.ItemCatalog.All)
+        {
+            item.Tags.Contains("food").Should().Be(_world.Foods.TryGet(_world.Items, item.Id, out _), item.Code);
+        }
+    }
+
+    [Fact]
+    public void HotbarCooldownVeil_SitsOnTheSlotTheWidgetHitTests()
+    {
+        HotbarWidget widget = new();
+        for (int i = 0; i < PlayerInventoryLayout.HotbarCount; i++)
+        {
+            RectangleF rect = HotbarElement.SlotRect(i, selected: -1, 1280, 720);
+            widget.TryHitTestHotbar(new Vector2(rect.X + 1f, rect.Y + 1f), 1280, 720, out byte left).Should().BeTrue();
+            widget.TryHitTestHotbar(new Vector2(rect.Right - 1f, rect.Bottom - 1f), 1280, 720, out byte right).Should().BeTrue();
+            (left, right).Should().Be(((byte)i, (byte)i));
+        }
     }
 
     private void Hold(string code) => _bag[0] = new ItemSlot(_world.Items.Rules.ItemCatalog.ResolveId(code), 1);

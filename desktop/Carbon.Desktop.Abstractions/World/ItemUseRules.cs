@@ -21,6 +21,19 @@ namespace Carbon.Desktop.Abstractions.World;
 /// </summary>
 public static class ItemUseRules
 {
+    /// <summary>
+    /// The id the potion cooldown is kept under beside the skill cooldowns (<c>GetSkillCooldown</c>); no skill has it.
+    /// </summary>
+    public const ushort PotionCooldownId = ushort.MaxValue;
+
+    /// <summary>Whether the potion cooldown holds back <paramref name="itemId"/>: a consumable that is no meal and no firework.</summary>
+    public static bool WaitsForPotionCooldown(IWorldInventoryView world, uint itemId)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        return itemId != 0U && world.Items.Rules.Items.TryGet(itemId, out ItemArchetype? item) &&
+            item.Category == ItemCategory.Consumable && item.Firework == 0 && !world.Foods.TryGet(world.Items, itemId, out _);
+    }
+
     /// <summary>Gets the notice that says why <paramref name="held"/> cannot be used now, or <see langword="null"/> to send it.</summary>
     public static HudNotice? Refusal(IWorldReadModel world, in ItemSlot held)
     {

@@ -2,8 +2,11 @@
 
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 using FluentAssertions;
 using Xunit;
 
@@ -33,4 +36,25 @@ public sealed class ConsumableUseLiveTests
                 .Should().BeTrue("the server raises a learned skill (ADR-080)");
         }
     }
+
+    [Fact]
+    public async Task Potion_DuringItsCooldown_IsNeitherPlayedNorSent()
+    {
+        LiveHero hero = await LiveHero.EnterAsync(bag => bag.SetSlot(0, new ItemSlot(Id("mana_tonic"), 5))).ConfigureAwait(true);
+        await using (hero.ConfigureAwait(true))
+        {
+            Vector2 aim = hero.Client.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f);
+            _ = hero.Client.TryTriggerPrimaryAction(aim, out _);
+            hero.Client.GetSkillCooldown(ItemUseRules.PotionCooldownId).Should().Be(ConsumableCooldown.PotionSeconds);
+            (await hero.StepAsync(25, () => !hero.Client.CurrentAction.IsActive).ConfigureAwait(true)).Should().BeTrue();
+
+            _ = hero.Client.TryTriggerPrimaryAction(aim, out _);
+
+            hero.Client.CurrentAction.IsActive.Should().BeFalse("the click is within the cooldown");
+            hero.Client.GetSkillCooldown(ItemUseRules.PotionCooldownId).Should().BeInRange(0.01f, 1.4f, "a stats push keeps the count and the click does not restart it");
+        }
+    }
+
+    private static uint Id(string code) => ItemRules.LoadShippedDefaults().ItemCatalog.ResolveId(code);
 }
+

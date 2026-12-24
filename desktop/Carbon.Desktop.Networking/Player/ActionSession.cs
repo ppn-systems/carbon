@@ -2,11 +2,13 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
@@ -80,6 +82,11 @@ internal sealed class ActionSession
     {
         invalidatedChunk = default;
         if (!this.CanSend || _locomotion.IsAboardNow() || _locomotion.IsRidingNow())
+        {
+            return false;
+        }
+
+        if (this.IsPotionCooling())
         {
             return false;
         }
@@ -173,6 +180,13 @@ internal sealed class ActionSession
 
         byte slot = _inventory.SelectedSlot;
         _ = _commands.SendAttackInputAsync(targetNetId, aimWorldPosition, slot);
+        if (archetype is { Category: ItemCategory.Consumable } potion && IsDrink(potion) && !this.IsMeal(potion.Id))
+        {
+            lock (_world.Gate)
+            {
+                _local.SkillCooldowns[ItemUseRules.PotionCooldownId] = ConsumableCooldown.PotionSeconds;
+            }
+        }
 
         if (activeSlot.Quantity > 0 && hasArchetype && archetype is { Category: ItemCategory.Placeable or ItemCategory.Tool })
         {
@@ -403,6 +417,26 @@ internal sealed class ActionSession
         _ = _commands.SendPickupLootAsync(lootNetworkId);
         return true;
     }
+
+    // A click during the wait is ignored by the server, so nothing is played or sent. Meals and fireworks do not wait.
+    private bool IsPotionCooling()
+    {
+        lock (_world.Gate)
+        {
+            uint itemId = _inventory.Container.GetSlot(_inventory.SelectedSlot).ItemId;
+            return _local.SkillCooldowns.GetValueOrDefault(ItemUseRules.PotionCooldownId) > 0f &&
+                _items.Rules.Items.TryGet(itemId, out ItemArchetype? held) &&
+                held.Category == ItemCategory.Consumable && held.Firework == 0 && !this.IsMeal(itemId);
+        }
+    }
+
+    // Every food.json item carries the "food" tag, which is what this session can read.
+    private bool IsMeal(uint itemId) =>
+        _items.Rules.ItemCatalog.TryGet(itemId, out ItemCatalogEntry? entry) && entry.Tags.Contains("food");
+
+    private static bool IsDrink(ItemArchetype item) =>
+        item.HealHealth > 0f || item.RestoreMana > 0f || item.RestoreStamina > 0f ||
+        !string.IsNullOrEmpty(item.GrantsStatusEffect) || item.CleansesStatusEffects.Count > 0;
 
     private bool IsActionLocked()
     {

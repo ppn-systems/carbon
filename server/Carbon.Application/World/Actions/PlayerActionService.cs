@@ -505,7 +505,7 @@ internal sealed class PlayerActionService
         if (_host.TryUseTreasureMap(state, def.Id))
         {
             // The map leaves the bag when a hiding place is found, not here (ADR-088).
-            this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * 1.5f)));
+            this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * ConsumableCooldown.PotionSeconds)));
             return true;
         }
 
@@ -567,7 +567,7 @@ internal sealed class PlayerActionService
             }
         }
 
-        this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * 1.5f)));
+        this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * ConsumableCooldown.PotionSeconds)));
         state.IsStatsDirty = true;
 
         if (!state.IsCreative || !def.ResetsAttributes)

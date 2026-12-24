@@ -8,6 +8,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.S2C;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Serialization;
 
@@ -256,6 +257,8 @@ internal sealed class LocalPlayerState
             }
         }
 
+        // The server does not send the consumable cooldown, so the client's own count survives the push.
+        float potionWait = this.SkillCooldowns.GetValueOrDefault(ItemUseRules.PotionCooldownId);
         _graceCooldownScratch.Clear();
         if (inPredictionGrace)
         {
@@ -285,6 +288,11 @@ internal sealed class LocalPlayerState
             {
                 this.SkillCooldowns[cdIds[cIdx]] = cdSecs[cIdx];
             }
+        }
+
+        if (potionWait > 0f)
+        {
+            this.SkillCooldowns[ItemUseRules.PotionCooldownId] = potionWait;
         }
 
         if (syncedLock > 0f)
