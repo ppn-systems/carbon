@@ -501,12 +501,9 @@ public sealed partial class AuthoritativeWorld
             Carbon.Maps.Building.Furnaces.FurnaceState furnace = ruin.Furnace;
             _furnaces.RestoreLocked(anchorX, anchorY, in furnace);
         }
-        else if (_farm.TryGet(anchorX, anchorY, out Farming.FarmPlot plot) && plot.IsBroken)
+        else
         {
-            // ADR-113 D3: the tile was taken, so the crop goes with the ruin.
-            _farm.Remove(plot);
-            this.QueueFarmPlotLocked(plot, removed: true);
-            this.ReconcilePlotsLocked(anchorX, anchorY, 1, 1);
+            _farming.DropBrokenPlotLocked(anchorX, anchorY);
         }
 
         return restored;

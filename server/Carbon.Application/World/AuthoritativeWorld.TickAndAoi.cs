@@ -582,7 +582,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             // A record left by a save that failed after its character moved on is older than the owed one.
-            foreach (Guid id in _owedTransfers.Keys)
+            foreach (Guid id in _farming.OwedCharacters)
             {
                 if (this.FindPlayerByCharacterLocked(id) is null)
                 {
@@ -591,7 +591,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             batch = _flusher.CollectLocked(_persistence, _players.Values, _currentTick, _time.GetUtcNow());
-            _plotsSaving = batch.Farm is not null;
+            _farming.PlotsSaving = batch.Farm is not null;
         }
 
         bool huntsFailed = false;
@@ -618,13 +618,13 @@ public sealed partial class AuthoritativeWorld
         List<CharacterRecord> owed;
         lock (_gate)
         {
-            owed = this.AddOwedLocked(batch, hunts, huntsFailed, traded.Count > 0);
+            owed = _farming.AddOwedLocked(batch, hunts, huntsFailed, traded.Count > 0);
         }
 
         await _flusher.SaveAsync(batch, ct).ConfigureAwait(false);
         lock (_gate)
         {
-            this.SettleOwedLocked(batch);
+            _farming.SettleOwedLocked(batch);
 
             // The owed records stay owed if this failed; they were never marked in flight here.
             foreach (CharacterRecord record in owed)
@@ -632,7 +632,7 @@ public sealed partial class AuthoritativeWorld
                 _ = batch.Characters.Remove(record);
             }
 
-            _plotsSaving = false;
+            _farming.PlotsSaving = false;
 
             _flusher.CompleteLocked(_persistence, batch);
         }

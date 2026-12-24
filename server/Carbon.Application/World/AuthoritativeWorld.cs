@@ -239,7 +239,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         StructureCatalog structures = dependencies.StructureCatalog ?? StructureCatalog.LoadEmbedded();
         (_generator, _chunkWorld) = this.InitializeGeneratorAndWorld(structures, dependencies.SharedCaveResolver);
-        _flusher = new WorldPersistenceFlusher(_chunkWorld, _chunkDeltaStore, dependencies.CharacterStore, dependencies.BuildPermissions, this.WorldId, _farm, dependencies.FarmPlots);
+        Farming.FarmPlotBook farmBook = new();
+        _flusher = new WorldPersistenceFlusher(_chunkWorld, _chunkDeltaStore, dependencies.CharacterStore, dependencies.BuildPermissions, this.WorldId, farmBook, dependencies.FarmPlots);
 
         _playerMaterials = new PlayerMaterialAdapter(this);
         _simulation = new WorldSimulation(this.TickRate, this.TileSize)
@@ -396,7 +397,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             dependencies.SingleplayerCheatsOverride,
             dependencies.RoleTracker);
         _weatherRules = dependencies.Weather;
-        this.ConfigureFarming(dependencies);
         _creatures.Ai.GetDetectionScale = this.DetectionScaleAt;
         _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, () => _currentTick, this.TickRate, () => _skills);
         CharacterWriteLedger characterWrites = dependencies.CharacterWrites ?? new CharacterWriteLedger();
@@ -545,6 +545,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _warfield = new War.WarfieldService(
             _gate, _players, _simulation, _statusEffects, this.TileSize, this.TickRate, _outbound, _time, _logger, _playerTrade, _guildVault,
             _persistence, this, this, this, () => this.Notices);
+        _farming = new Farming.FarmingService(
+            dependencies, _gate, _players, _simulation, _chunkWorld, _construction, farmBook, _commands, () => _itemRules, _codex, _entropy,
+            _outbound, _time, _logger, _fishing, _defence, _weatherRules, _treasureLedger, _flusher, _persistence, this.WorldId,
+            this.WorldKind, this.TileSize, this, this, this, this, this, this, this.AppendTileRecipientsLocked);
         _worldBoss = new WorldBoss.WorldBossService(
             _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _statusEffects,
             _progressionService, _construction.Catalog, () => _economy, () => _itemRules, _entropy, _groundLoot, _outbound, _time, _logger,
@@ -952,7 +956,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         IReadOnlyList<ChunkDeltaRecord> deltas = await _chunkDeltaStore.LoadAllAsync(ct).ConfigureAwait(false);
         IReadOnlyList<TraderStockRecord> sales = await _trade.ReadSalesAsync(ct).ConfigureAwait(false);
-        IReadOnlyList<FarmPlotRecord> plots = await this.ReadFarmPlotsAsync(ct).ConfigureAwait(false);
+        IReadOnlyList<FarmPlotRecord> plots = await _farming.ReadFarmPlotsAsync(ct).ConfigureAwait(false);
         lock (_gate)
         {
             _trade.ImportSalesLocked(sales);
@@ -992,7 +996,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.PopulateWorldContentAroundLocked(originSpawn);
 
             // ADR-096 D8: a restart cancels battles; what broke is built again before the furnaces are counted.
-            this.ImportFarmPlotsLocked(plots, this.CancelSavedDefenceLocked());
+            _farming.ImportFarmPlotsLocked(plots, this.CancelSavedDefenceLocked());
 
             // ADR-053: furnaces that were smelting when the world was saved carry on.
             _furnaces.RebuildLocked();
@@ -1632,7 +1636,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _persistence.DiscardPending(charId);
             if (snapshot is not null)
             {
-                this.OweUnsavedPlotsLocked(snapshot);
+                _farming.OweUnsavedPlotsLocked(snapshot);
             }
 
             return snapshot is not null;
@@ -1662,19 +1666,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         // Before the first await: a save that fails must leave the record to be retried with the plots.
         lock (_gate)
         {
-            if (_owedTransfers.ContainsKey(transferredRecord.Id))
-            {
-                _owedTransfers[transferredRecord.Id] = transferredRecord;
-            }
-            else
-            {
-                this.OweUnsavedPlotsLocked(transferredRecord);
-            }
+            _farming.HoldTransferLocked(transferredRecord);
         }
 
         await this.FlushTreasureAsync(ct).ConfigureAwait(false);
         await this.SaveRiftProgressAsync(ct).ConfigureAwait(false); // Before the wallet it paid into.
-        await this.SaveTransferredCharacterAsync(transferredRecord, ct).ConfigureAwait(false);
+        await _farming.SaveTransferredCharacterAsync(transferredRecord, ct).ConfigureAwait(false);
         await _worldBounties.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);
         await _codex.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);
     }
@@ -1947,7 +1944,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
             if (overrides.UseFarmField)
             {
-                this.PlantDebugFarmLocked(spawnX, spawnY);
+                _farming.PlantDebugFarmLocked(spawnX, spawnY);
             }
 
             if (Carbon.Economy.Seasons.SeasonCodes.TryParse(overrides.Season, out Carbon.Contracts.Common.SeasonKind forced))

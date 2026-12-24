@@ -32,6 +32,9 @@ using Carbon.Application.World.Weather;
 using Carbon.Maps.Weather;
 using Carbon.Simulation.ECS;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Farming;
+using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.S2C;
 using Carbon.Application.World.WorldBoss;
 using Carbon.Application.World.Quests;
 using Carbon.Application.World.Treasure;
@@ -39,7 +42,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Items;
-using Carbon.Contracts.Maps;
 using Carbon.Items.Containers;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Building.Structures;
@@ -53,7 +55,7 @@ namespace Carbon.Application.World;
 public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
     INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
-    IPlayerFates, ISystemNotices, IPlayerVehicles, IBaseDefenders, IPowerRewards
+    IPlayerFates, ISystemNotices, IPlayerVehicles, IBaseDefenders, IPowerRewards, IGatedSaves
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
@@ -67,6 +69,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly PropRegrowthService _propRegrowth;
     private readonly WarfieldService _warfield;
     private readonly WorldBossService _worldBoss;
+    private readonly FarmingService _farming;
 
     /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
     private readonly TreasureHuntLedger _treasureLedger;
@@ -123,6 +126,8 @@ public sealed partial class AuthoritativeWorld :
     }
 
     private bool IsEventBoss(Entity monster) => _worldBoss.IsEventBoss(monster);
+
+    Task<List<Exception>?> IGatedSaves.SaveRowsGatedAsync(CancellationToken ct) => this.SaveRowsGatedAsync(ct);
 
     void IPlayerDeeds.RecordDeed(PlayerState state, AchievementDeed deed, uint subject, uint amount) =>
         this.OnAchievementDeedLocked(state, deed, subject, amount);
@@ -596,4 +601,27 @@ public sealed partial class AuthoritativeWorld :
             }
         }
     }
+
+    // Farming.
+
+    /// <summary>Gets whether a character that left this world still has to be saved here with the plots.</summary>
+    internal bool OwesCharacterSaves => _farming.OwesCharacterSaves;
+
+    /// <summary>Gets the save started by the latest harvest.</summary>
+    internal Task HarvestSave => _farming.HarvestSave;
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitFarmActionAsync(ulong connectionId, FarmActionKind action, int tileX, int tileY) =>
+        _farming.SubmitFarmActionAsync(connectionId, action, tileX, tileY);
+
+    /// <summary>
+    /// Plants, waters, harvests or clears the plot with the held item. Synchronous form used by the tick and tests;
+    /// handlers use <see cref="SubmitFarmActionAsync"/>. A refused request changes nothing.
+    /// </summary>
+    public OpStatus TryFarmAction(ulong connectionId, FarmActionKind action, int tileX, int tileY) =>
+        _farming.TryFarmAction(connectionId, action, tileX, tileY);
+
+    /// <inheritdoc/>
+    public bool TryPopulateFarmPlotSync(ulong connectionId, int chunkX, int chunkY, int start, FarmPlotSync packet) =>
+        _farming.TryPopulateFarmPlotSync(connectionId, chunkX, chunkY, start, packet);
 }

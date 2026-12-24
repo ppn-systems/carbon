@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -9,13 +8,18 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Application.World.Codex;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Construction;
-using Carbon.Application.World.Farming;
+using Carbon.Application.World.Defence;
+using Carbon.Application.World.Entropy;
+using Carbon.Application.World.Fishing;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Treasure;
+using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Treasure;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
@@ -31,22 +35,56 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Hydrology;
+using Carbon.Maps.Streaming;
+using Carbon.Maps.Weather;
 using Carbon.Primitives.Random;
+using Carbon.Simulation.World;
+using Microsoft.Extensions.Logging;
 
-namespace Carbon.Application.World;
+namespace Carbon.Application.World.Farming;
 
 /// <summary>
 /// Farming (ADR-103). A plot is a structure; its crop is a row whose growth is worked out from UTC times and the past
 /// weather when somebody looks, so idle plots cost the tick nothing. Weather set by <c>/weather</c> does not water plots:
-/// they follow the schedule of ADR-091, which can be computed again for any past time.
+/// they follow the schedule of ADR-091, which can be computed again for any past time. Call the <c>Locked</c> members under
+/// the world lock.
 /// </summary>
-public sealed partial class AuthoritativeWorld
+internal sealed class FarmingService
 {
-    private readonly FarmPlotBook _farm = new();
-    private FarmingRules? _farmingRules;
-    private FarmingOddsDocument? _farmingOdds;
-    private IFarmPlotStore? _farmStore;
-    private Func<long, bool>? _rainsIn;
+    private readonly FarmingRules? _farmingRules;
+    private readonly FarmingOddsDocument? _farmingOdds;
+    private readonly IFarmPlotStore? _farmStore;
+    private readonly Func<long, bool> _rainsIn;
+    private readonly Lock _gate;
+    private readonly PlayerRegistry _players;
+    private readonly WorldSimulation _simulation;
+    private readonly ChunkWorld2D _chunkWorld;
+    private readonly ConstructionService _construction;
+    private readonly FarmPlotBook _book;
+    private readonly WorldCommandQueue _commands;
+    private readonly Func<ItemRules> _itemRules;
+    private readonly WorldCodexCoordinator _codex;
+    private readonly GameplayEntropy _entropy;
+    private readonly OutboundTickBuffer _outbound;
+    private readonly TimeProvider _time;
+    private readonly ILogger _logger;
+    private readonly FishingService _fishing;
+    private readonly DefenceGrounds _defence;
+    private readonly WeatherRules? _weatherRules;
+    private readonly TreasureHuntLedger _treasureLedger;
+    private readonly WorldPersistenceFlusher _flusher;
+    private readonly CharacterPersistenceService _persistence;
+    private readonly string _worldId;
+    private readonly WorldKind _worldKind;
+    private readonly float _tileSize;
+    private readonly IWorldClock _clock;
+    private readonly ICharacterChanges _changes;
+    private readonly IBagLocks _bags;
+    private readonly IPlayerVehicles _vehicles;
+    private readonly ISystemNotices _systemNotices;
+    private readonly IGatedSaves _saves;
+    private readonly Func<int, int, (int Offset, int Count)> _appendTileRecipients;
+    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
     private ulong _farmNonce;
     private bool _harvestSaveQueued;
     private bool _plotsSaving;
@@ -54,18 +92,77 @@ public sealed partial class AuthoritativeWorld
     // Characters that left while plots were unsaved, until a save commits them together.
     private readonly Dictionary<Guid, CharacterRecord> _owedTransfers = [];
 
-    private void ConfigureFarming(AuthoritativeWorldDependencies dependencies)
+    public FarmingService(
+        AuthoritativeWorldDependencies dependencies,
+        Lock gate,
+        PlayerRegistry players,
+        WorldSimulation simulation,
+        ChunkWorld2D chunkWorld,
+        ConstructionService construction,
+        FarmPlotBook book,
+        WorldCommandQueue commands,
+        Func<ItemRules> itemRules,
+        WorldCodexCoordinator codex,
+        GameplayEntropy entropy,
+        OutboundTickBuffer outbound,
+        TimeProvider time,
+        ILogger logger,
+        FishingService fishing,
+        DefenceGrounds defence,
+        WeatherRules? weatherRules,
+        TreasureHuntLedger treasureLedger,
+        WorldPersistenceFlusher flusher,
+        CharacterPersistenceService persistence,
+        string worldId,
+        WorldKind worldKind,
+        float tileSize,
+        IWorldClock clock,
+        ICharacterChanges changes,
+        IBagLocks bags,
+        IPlayerVehicles vehicles,
+        ISystemNotices systemNotices,
+        IGatedSaves saves,
+        Func<int, int, (int Offset, int Count)> appendTileRecipients)
     {
         _farmingRules = dependencies.Farming;
         _farmingOdds = dependencies.FarmingOdds;
         _farmStore = dependencies.FarmPlots;
+        _gate = gate;
+        _players = players;
+        _simulation = simulation;
+        _chunkWorld = chunkWorld;
+        _construction = construction;
+        _book = book;
+        _commands = commands;
+        _itemRules = itemRules;
+        _codex = codex;
+        _entropy = entropy;
+        _outbound = outbound;
+        _time = time;
+        _logger = logger;
+        _fishing = fishing;
+        _defence = defence;
+        _weatherRules = weatherRules;
+        _treasureLedger = treasureLedger;
+        _flusher = flusher;
+        _persistence = persistence;
+        _worldId = worldId;
+        _worldKind = worldKind;
+        _tileSize = tileSize;
+        _clock = clock;
+        _changes = changes;
+        _bags = bags;
+        _vehicles = vehicles;
+        _systemNotices = systemNotices;
+        _saves = saves;
+        _appendTileRecipients = appendTileRecipients;
         _rainsIn = period => _weatherRules!.Resolve(_entropy.WeatherKey, period) != WeatherKind.Clear;
         _construction.PlotGate = this.CheckNewPlotLocked;
         _construction.FootprintChanged = this.ReconcilePlotsLocked;
     }
 
     /// <summary>Gets whether a character that left this world still has to be saved here with the plots.</summary>
-    internal bool OwesCharacterSaves
+    public bool OwesCharacterSaves
     {
         get
         {
@@ -76,9 +173,14 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
+    /// <summary>Gets the characters that left and are still owed a save.</summary>
+    public Dictionary<Guid, CharacterRecord>.KeyCollection OwedCharacters => _owedTransfers.Keys;
+
+    /// <summary>Set while a save that carries plots is running.</summary>
+    public bool PlotsSaving { set => _plotsSaving = value; }
+
     private long UtcSeconds => _time.GetUtcNow().ToUnixTimeSeconds();
 
-    /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitFarmActionAsync(ulong connectionId, FarmActionKind action, int tileX, int tileY)
     {
         WorldCommandKind kind = action switch
@@ -102,34 +204,34 @@ public sealed partial class AuthoritativeWorld
     {
         lock (_gate)
         {
-            if (_farmingRules is not { } rules || _farmingOdds is null || this.WorldKind != WorldKind.Overworld ||
+            if (_farmingRules is not { } rules || _farmingOdds is null || _worldKind != WorldKind.Overworld ||
                 !_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                state.IsDead || this.IsBagLocked(connectionId) || !_simulation.Entities.HasTransform(state.Entity))
+                state.IsDead || _bags.IsBagLocked(connectionId) || !_simulation.Entities.HasTransform(state.Entity))
             {
                 return OpStatus.Forbidden;
             }
 
             Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
             int reach = _construction.Catalog.Rules.BuilderReachTiles;
-            if (Math.Abs((long)tileX - (int)MathF.Floor(position.X / this.TileSize)) > reach ||
-                Math.Abs((long)tileY - (int)MathF.Floor(position.Y / this.TileSize)) > reach)
+            if (Math.Abs((long)tileX - (int)MathF.Floor(position.X / _tileSize)) > reach ||
+                Math.Abs((long)tileY - (int)MathF.Floor(position.Y / _tileSize)) > reach)
             {
                 return OpStatus.OutOfRange;
             }
 
-            if (this.IsRidingLocked(state))
+            if (_vehicles.IsRiding(state))
             {
                 return OpStatus.Invalid; // ADR-105 D3: no work from the saddle.
             }
 
             byte slotIndex = state.Session.SelectedHotbarSlot;
             ItemSlot held = state.Inventory.GetSlot(slotIndex);
-            string heldCode = !held.IsEmpty && _itemRules.ItemCatalog.TryGet(held.ItemId, out ItemCatalogEntry? entry) ? entry.Code : string.Empty;
+            string heldCode = !held.IsEmpty && _itemRules().ItemCatalog.TryGet(held.ItemId, out ItemCatalogEntry? entry) ? entry.Code : string.Empty;
 
             this.ReconcilePlotsLocked(tileX, tileY, 1, 1);
             bool standing = _chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile tile) &&
                 tile.Type == StructureKind.FarmPlot && !tile.IsDestroyed;
-            if (!standing || !_farm.TryGet(tileX, tileY, out FarmPlot plot))
+            if (!standing || !_book.TryGet(tileX, tileY, out FarmPlot plot))
             {
                 return action == FarmActionKind.Water
                     ? this.FillWateringCanLocked(state, slotIndex, held, heldCode, tileX, tileY)
@@ -160,8 +262,8 @@ public sealed partial class AuthoritativeWorld
                 return status;
             }
 
-            _farm.MarkDirty(plot);
-            _farm.Touch(plot, state.SourceCharacter.Id);
+            _book.MarkDirty(plot);
+            _book.Touch(plot, state.SourceCharacter.Id);
             this.QueueFarmPlotLocked(plot, removed: false);
             this.StageBagChangesLocked(state, before);
             if (action == FarmActionKind.Harvest)
@@ -222,8 +324,8 @@ public sealed partial class AuthoritativeWorld
             return OpStatus.NotFound;
         }
 
-        if (this.FishingTierLocked(tileX, tileY) == WaterDepthTier.Dry ||
-            !_itemRules.Items.TryGet(held.ItemId, out ItemArchetype? can))
+        if (_fishing.TierAt(tileX, tileY) == WaterDepthTier.Dry ||
+            !_itemRules().Items.TryGet(held.ItemId, out ItemArchetype? can))
         {
             return OpStatus.NotFound;
         }
@@ -248,15 +350,15 @@ public sealed partial class AuthoritativeWorld
             return OpStatus.Invalid;
         }
 
-        if (!_itemRules.ItemCatalog.TryGetByCode(crop.Produce, out ItemCatalogEntry? produce) ||
-            !_itemRules.ItemCatalog.TryGetByCode(crop.Seed, out ItemCatalogEntry? seed))
+        if (!_itemRules().ItemCatalog.TryGetByCode(crop.Produce, out ItemCatalogEntry? produce) ||
+            !_itemRules().ItemCatalog.TryGetByCode(crop.Seed, out ItemCatalogEntry? seed))
         {
             return OpStatus.Invalid;
         }
 
         FarmingOddsDocument odds = _farmingOdds!;
-        DeterministicRandom random = _entropy.KeyAt(_currentTick)
-            .CreateRandom(GameplayDomain.Farming, _currentTick, state.Session.PlayerNetworkId, ++_farmNonce);
+        DeterministicRandom random = _entropy.KeyAt(_clock.CurrentTick)
+            .CreateRandom(GameplayDomain.Farming, _clock.CurrentTick, state.Session.PlayerNetworkId, ++_farmNonce);
         ItemSlot crops = new(produce.Id, random.NextInt(odds.ProduceMin, odds.ProduceMax + 1));
         ItemSlot seeds = new(seed.Id, random.NextInt(0, 100) < odds.BonusSeedPercent ? 2 : 1);
 
@@ -264,8 +366,8 @@ public sealed partial class AuthoritativeWorld
         int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
         Span<ItemSlot> buffer = stackalloc ItemSlot[bagLimit];
         InventoryDraft draft = InventoryDraft.Begin(state.Inventory, buffer, bagLimit);
-        if (draft.Add(in crops, _itemRules.GetMaxStackSize(crops.ItemId)) != 0 ||
-            draft.Add(in seeds, _itemRules.GetMaxStackSize(seeds.ItemId)) != 0)
+        if (draft.Add(in crops, _itemRules().GetMaxStackSize(crops.ItemId)) != 0 ||
+            draft.Add(in seeds, _itemRules().GetMaxStackSize(seeds.ItemId)) != 0)
         {
             return OpStatus.InventoryFull;
         }
@@ -297,10 +399,15 @@ public sealed partial class AuthoritativeWorld
 
     private void StageBagChangesLocked(PlayerState state, ReadOnlySpan<ItemSlot> before)
     {
-        _mutationSlotScratch.Clear();
-        InventorySlotRules.CollectModifiedSlots(before, state.Inventory.Slots, _mutationSlotScratch);
-        this.StageMutationSlotsLocked(state.Session.ConnectionId);
-        this.MarkCharacterDirtyLocked(state, inventoryChanged: _mutationSlotScratch.Count > 0);
+        _slotScratch.Clear();
+        InventorySlotRules.CollectModifiedSlots(before, state.Inventory.Slots, _slotScratch);
+        for (int i = 0; i < _slotScratch.Count; i++)
+        {
+            (ushort index, ItemSlot slot) = _slotScratch[i];
+            _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, index, slot));
+        }
+
+        _changes.MarkDirty(state, inventoryChanged: _slotScratch.Count > 0);
     }
 
     private long GrownAtLocked(FarmPlot plot, long now) =>
@@ -335,29 +442,28 @@ public sealed partial class AuthoritativeWorld
 
     private void QueueFarmPlotLocked(FarmPlot plot, bool removed)
     {
-        (int offset, int count) = this.AppendTileRecipientsLocked(plot.TileX, plot.TileY);
+        (int offset, int count) = _appendTileRecipients(plot.TileX, plot.TileY);
         if (count > 0)
         {
             _outbound.Pending.FarmPlots.Add(new OutboundFarmPlot(offset, count, this.SnapshotPlotLocked(plot, this.UtcSeconds, removed)));
         }
     }
 
-    /// <inheritdoc/>
     public bool TryPopulateFarmPlotSync(ulong connectionId, int chunkX, int chunkY, int start, FarmPlotSync packet)
     {
         ArgumentNullException.ThrowIfNull(packet);
         lock (_gate)
         {
             if (_farmingRules is null || !_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                !_simulation.Entities.HasTransform(state.Entity) || !_farm.TryGetChunk(chunkX, chunkY, out List<FarmPlot> plots) ||
+                !_simulation.Entities.HasTransform(state.Entity) || !_book.TryGetChunk(chunkX, chunkY, out List<FarmPlot> plots) ||
                 start >= plots.Count)
             {
                 return false;
             }
 
             Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
-            if (Math.Abs((long)chunkX - Chunk2D.ToChunkCoord((int)MathF.Floor(position.X / this.TileSize))) > ChunkRequestReach ||
-                Math.Abs((long)chunkY - Chunk2D.ToChunkCoord((int)MathF.Floor(position.Y / this.TileSize))) > ChunkRequestReach)
+            if (Math.Abs((long)chunkX - Chunk2D.ToChunkCoord((int)MathF.Floor(position.X / _tileSize))) > AuthoritativeWorld.ChunkRequestReach ||
+                Math.Abs((long)chunkY - Chunk2D.ToChunkCoord((int)MathF.Floor(position.Y / _tileSize))) > AuthoritativeWorld.ChunkRequestReach)
             {
                 return false;
             }
@@ -391,12 +497,12 @@ public sealed partial class AuthoritativeWorld
         BuildOutcomeCode code = BuildOutcomeCode.Ok;
         SystemNoticeKind notice = default;
         string[] args = [];
-        if (_farmingRules is null || this.WorldKind != WorldKind.Overworld ||
+        if (_farmingRules is null || _worldKind != WorldKind.Overworld ||
             !BuildingFoundation.IsFarmland(_chunkWorld.GetTileAtWorld(tileX, tileY).Biome))
         {
             (code, notice) = (BuildOutcomeCode.InsufficientAffordance, SystemNoticeKind.FarmGroundUnsuitable);
         }
-        else if (_farm.CountOf(ownerId) >= _farmingRules.PlotLimit)
+        else if (_book.CountOf(ownerId) >= _farmingRules.PlotLimit)
         {
             (code, notice) = (BuildOutcomeCode.PermissionDenied, SystemNoticeKind.FarmPlotLimit);
             args = [_farmingRules.PlotLimit.ToString(System.Globalization.CultureInfo.InvariantCulture)];
@@ -408,7 +514,7 @@ public sealed partial class AuthoritativeWorld
             {
                 if (ConstructionService.OwnerIdOf(pair.Value.SourceCharacter.Id) == ownerId)
                 {
-                    this.QueueSystemNoticeLocked(pair.Key, notice, args);
+                    _systemNotices.Queue(pair.Key, notice, args);
                 }
             }
         }
@@ -457,7 +563,7 @@ public sealed partial class AuthoritativeWorld
     private void ReconcilePlotLocked(int tileX, int tileY)
     {
         bool exists = this.TryFindPlotStructureLocked(tileX, tileY, out ulong owner);
-        if (_farm.TryGet(tileX, tileY, out FarmPlot plot))
+        if (_book.TryGet(tileX, tileY, out FarmPlot plot))
         {
             if (exists && plot.OwnerId == owner)
             {
@@ -465,7 +571,7 @@ public sealed partial class AuthoritativeWorld
                 {
                     plot.IsBroken = false;
                     plot.SettledAt = Math.Max(plot.SettledAt, this.UtcSeconds);
-                    _farm.MarkDirty(plot);
+                    _book.MarkDirty(plot);
                     this.QueueFarmPlotLocked(plot, removed: false);
                 }
 
@@ -480,14 +586,14 @@ public sealed partial class AuthoritativeWorld
                 {
                     this.SettleLocked(plot, this.UtcSeconds);
                     plot.IsBroken = true;
-                    _farm.MarkDirty(plot);
+                    _book.MarkDirty(plot);
                     this.QueueFarmPlotLocked(plot, removed: true);
                 }
 
                 return;
             }
 
-            _farm.Remove(plot);
+            _book.Remove(plot);
             this.QueueFarmPlotLocked(plot, removed: true);
         }
 
@@ -501,14 +607,14 @@ public sealed partial class AuthoritativeWorld
                 SettledAt = this.UtcSeconds,
                 Roofed = _chunkWorld.Buildings.IsRoofedAt(tileX, tileY),
             };
-            _farm.Add(added);
+            _book.Add(added);
             this.QueueFarmPlotLocked(added, removed: false);
         }
     }
 
     private void RefreshRoofsLocked(int tileX, int tileY)
     {
-        if (_farm.Count == 0)
+        if (_book.Count == 0)
         {
             return;
         }
@@ -518,7 +624,7 @@ public sealed partial class AuthoritativeWorld
         {
             for (int cx = Chunk2D.ToChunkCoord(tileX - Span); cx <= Chunk2D.ToChunkCoord(tileX + Span); cx++)
             {
-                if (!_farm.TryGetChunk(cx, cy, out List<FarmPlot> plots))
+                if (!_book.TryGetChunk(cx, cy, out List<FarmPlot> plots))
                 {
                     continue;
                 }
@@ -533,7 +639,7 @@ public sealed partial class AuthoritativeWorld
 
                     this.SettleLocked(plot, this.UtcSeconds);
                     plot.Roofed = roofed;
-                    _farm.MarkDirty(plot);
+                    _book.MarkDirty(plot);
                     this.QueueFarmPlotLocked(plot, removed: false);
                 }
             }
@@ -541,7 +647,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     // CARBON_DEBUG_FARM: the ripe row lies just north of the spawn; the three western columns stay watered.
-    private void PlantDebugFarmLocked(int spawnX, int spawnY)
+    public void PlantDebugFarmLocked(int spawnX, int spawnY)
     {
         if (_farmingRules is null)
         {
@@ -558,7 +664,7 @@ public sealed partial class AuthoritativeWorld
                 int y = spawnY - 1 - row;
                 _chunkWorld.Buildings.ForcePlaceStructure(x, y, StructureKind.FarmPlot);
                 this.ReconcilePlotLocked(x, y);
-                if (_farm.TryGet(x, y, out FarmPlot plot))
+                if (_book.TryGet(x, y, out FarmPlot plot))
                 {
                     plot.Crop = (CropKind)(column + 1);
                     plot.GrownSeconds = _farmingRules.GrowSeconds(plot.Crop) * percents[row] / 100;
@@ -569,18 +675,42 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
+    // A record handed over again replaces the owed one; a new one is owed if plots are unsaved.
+    public void HoldTransferLocked(CharacterRecord character)
+    {
+        if (_owedTransfers.ContainsKey(character.Id))
+        {
+            _owedTransfers[character.Id] = character;
+        }
+        else
+        {
+            this.OweUnsavedPlotsLocked(character);
+        }
+    }
+
+    // ADR-113 D3: the tile of a ruin was taken, so the crop goes with the ruin.
+    public void DropBrokenPlotLocked(int tileX, int tileY)
+    {
+        if (_book.TryGet(tileX, tileY, out FarmPlot plot) && plot.IsBroken)
+        {
+            _book.Remove(plot);
+            this.QueueFarmPlotLocked(plot, removed: true);
+            this.ReconcilePlotsLocked(tileX, tileY, 1, 1);
+        }
+    }
+
     // A character that leaves while plots are unsaved is saved with them, as in a flush: its bag never runs ahead of them.
     // Until then no other world saves it.
-    private void OweUnsavedPlotsLocked(CharacterRecord character)
+    public void OweUnsavedPlotsLocked(CharacterRecord character)
     {
-        if (_farmStore is not null && (_farm.HasChanges || _plotsSaving))
+        if (_farmStore is not null && (_book.HasChanges || _plotsSaving))
         {
             _owedTransfers[character.Id] = character;
             _persistence.Owe(character.Id);
         }
     }
 
-    private async Task SaveTransferredCharacterAsync(CharacterRecord character, CancellationToken ct)
+    public async Task SaveTransferredCharacterAsync(CharacterRecord character, CancellationToken ct)
     {
         await _treasureLedger.EnterAsync(ct).ConfigureAwait(false);
         try
@@ -597,7 +727,7 @@ public sealed partial class AuthoritativeWorld
                 return;
             }
 
-            if (await this.SaveRowsGatedAsync(ct).ConfigureAwait(false) is { } failures)
+            if (await _saves.SaveRowsGatedAsync(ct).ConfigureAwait(false) is { } failures)
             {
                 throw new AggregateException("The transferred character was not saved.", failures);
             }
@@ -610,7 +740,7 @@ public sealed partial class AuthoritativeWorld
 
     // The owed records join the batch by hand: their characters have left. One whose hunt was not saved waits, and so do
     // its plots. Returns the added records.
-    private List<CharacterRecord> AddOwedLocked(
+    public List<CharacterRecord> AddOwedLocked(
         WorldPersistenceFlusher.FlushBatch batch, TreasureHuntLedger.Batch hunts, bool huntsFailed, bool traded)
     {
         List<CharacterRecord> added = [];
@@ -634,7 +764,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     // Call once the batch is saved: an owed character that was in it, with no failure, is free again.
-    private void SettleOwedLocked(WorldPersistenceFlusher.FlushBatch batch)
+    public void SettleOwedLocked(WorldPersistenceFlusher.FlushBatch batch)
     {
         if (batch.HasCharacterFailure || batch.HasFarmFailure)
         {
@@ -651,7 +781,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     /// <summary>Gets the save started by the latest harvest.</summary>
-    internal Task HarvestSave { get; private set; } = Task.CompletedTask;
+    public Task HarvestSave { get; private set; } = Task.CompletedTask;
 
     // A harvested crop is in the bag before its plot is saved, and another commit may write the bag: save both at once.
     private void StartHarvestSaveLocked()
@@ -675,7 +805,7 @@ public sealed partial class AuthoritativeWorld
                     _harvestSaveQueued = false;
                 }
 
-                if (await this.SaveRowsGatedAsync(CancellationToken.None).ConfigureAwait(false) is { } failures)
+                if (await _saves.SaveRowsGatedAsync(CancellationToken.None).ConfigureAwait(false) is { } failures)
                 {
                     _logger.LogWarning(new AggregateException(failures), "Saving a harvest failed; the next flush retries.");
                 }
@@ -691,16 +821,16 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
-    private async Task<IReadOnlyList<FarmPlotRecord>> ReadFarmPlotsAsync(CancellationToken ct) =>
-        _farmStore is null ? [] : await _farmStore.LoadAsync(this.WorldId, ct).ConfigureAwait(false);
+    public async Task<IReadOnlyList<FarmPlotRecord>> ReadFarmPlotsAsync(CancellationToken ct) =>
+        _farmStore is null ? [] : await _farmStore.LoadAsync(_worldId, ct).ConfigureAwait(false);
 
     // The buildings are already in: a row without its plot is dropped. A plot rebuilt just now did not grow while it was
     // in ruins (ADR-113 D4).
-    private void ImportFarmPlotsLocked(IReadOnlyList<FarmPlotRecord> records, List<(int X, int Y)> rebuilt)
+    public void ImportFarmPlotsLocked(IReadOnlyList<FarmPlotRecord> records, List<(int X, int Y)> rebuilt)
     {
         foreach (FarmPlotRecord record in records)
         {
-            if (_farm.TryGet(record.TileX, record.TileY, out _))
+            if (_book.TryGet(record.TileX, record.TileY, out _))
             {
                 continue;
             }
@@ -717,15 +847,15 @@ public sealed partial class AuthoritativeWorld
                 WateredUntil = record.WateredUntil,
                 Roofed = _chunkWorld.Buildings.IsRoofedAt(record.TileX, record.TileY),
             };
-            _farm.Add(plot, saved: true);
+            _book.Add(plot, saved: true);
             if (!this.TryFindPlotStructureLocked(record.TileX, record.TileY, out _))
             {
-                _farm.Remove(plot);
+                _book.Remove(plot);
             }
             else if (rebuilt.Contains((record.TileX, record.TileY)))
             {
                 plot.SettledAt = Math.Max(plot.SettledAt, this.UtcSeconds);
-                _farm.MarkDirty(plot);
+                _book.MarkDirty(plot);
             }
         }
 
