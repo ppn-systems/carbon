@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -332,7 +333,7 @@ internal sealed class DefenceWorldFixture : IDisposable
         Economy = this.Economy,
         Entropy = TestGameplayEntropy.Create(Seed),
         Time = this.Clock,
-        FarmPlots = new SqliteFarmPlotStore(_factory),
+        FarmPlots = _stores.FarmPlots,
         Farming = FarmingRules.LoadFromJson(File.ReadAllText(Path.Combine(s_configDir, "farming.json"))),
         FarmingOdds = FarmingRules.LoadOdds(File.ReadAllText(Path.Combine(s_configDir, "farming_odds.json"))),
     });
