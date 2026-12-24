@@ -24,4 +24,7 @@ public sealed record TowerBandEntry
 
     /// <summary>Gets or sets the items paid for this milestone, once a week.</summary>
     public IReadOnlyList<TowerRewardEntry> Items { get; set; } = [];
+
+    /// <summary>Gets or sets what the boss's health is multiplied by, to fit the clock of the run.</summary>
+    public float HealthScale { get; set; } = 1f;
 }

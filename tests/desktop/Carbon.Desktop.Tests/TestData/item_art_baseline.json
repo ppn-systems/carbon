@@ -686,6 +686,15 @@
       "heldVisible": false
     },
     {
+      "id": "rift_shard",
+      "itemId": 494,
+      "gripX": 0.0,
+      "gripY": 0.0,
+      "restAngleDeg": 0.0,
+      "worldScale": 0.72,
+      "heldVisible": false
+    },
+    {
       "id": "roast_meat",
       "itemId": 29,
       "gripX": 0.0,

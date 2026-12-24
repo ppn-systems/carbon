@@ -135,6 +135,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly Construction.TileOccupancy _occupancy;
 
     private readonly Combat.AbilityCooldowns _cooldowns;
+    private readonly Combat.CooldownLedger _cooldownLedger;
 
     private readonly Construction.TileReach _reach;
 
@@ -210,6 +211,8 @@ public sealed partial class AuthoritativeWorld :
     // The classes that do the work, for tests that drive one directly.
 
     internal Combat.PlayerDamageService Damage => _damage;
+
+    internal Combat.CombatService Combat => _combat;
 
     internal Combat.MonsterRewardService Rewards => _rewards;
 
@@ -981,6 +984,25 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc/>
     public Task FlushDirtyPersistenceAsync(CancellationToken ct = default) => _saves.FlushAsync(ct);
 
+    /// <inheritdoc/>
+    public UnsavedWorldRows CountUnsaved()
+    {
+        HashSet<Guid> characters = [];
+        int chunks = this.AddUnsaved(characters);
+        return new UnsavedWorldRows(characters.Count, chunks);
+    }
+
+    /// <summary>Adds this world's unsaved characters and returns how many of its chunks are unsaved.</summary>
+    internal int AddUnsaved(HashSet<Guid> characters)
+    {
+        lock (_gate)
+        {
+            _persistence.AddUnsaved(_players.Values, characters);
+            characters.UnionWith(_farming.OwedCharacters);
+            return _flusher.CountUnsavedChunksLocked();
+        }
+    }
+
     private Task<List<Exception>?> SaveRowsGatedAsync(CancellationToken ct) => _saves.SaveRowsGatedAsync(ct);
 
     // Dispatch: what the tick staged goes out, outside the world lock.
@@ -1357,6 +1379,13 @@ public sealed partial class AuthoritativeWorld :
                 }
             }
         }
+    }
+
+    /// <summary>Gets or sets the post that carries what a rift could not put in a bag (ADR-120).</summary>
+    public Rift.ISystemMail? SystemMail
+    {
+        get => _rift.Mail;
+        set => _rift.Mail = value;
     }
 
     // Achievements.

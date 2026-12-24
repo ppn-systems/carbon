@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Quests;
-using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -101,8 +101,8 @@ internal sealed class QuestTrackerWidget
                         "  " + GameText.Get("quest." + k.Id + ".goal"));
 
         string hint = _hint.Get(
-            (((int)ControlBindings.Quests.Key * 2) + (IsReady(world) ? 1 : 0), version),
-            static k => GameText.Format((k.Key & 1) == 1 ? "quest.hint_ready" : "quest.key_hint", new TextArg("key", GameText.Get(ControlBindings.Quests.KeyLabel))));
+            (IsReady(world) ? 1 : 0, version),
+            static k => GameText.Format(k.Key == 1 ? "quest.hint_ready" : "quest.key_hint", new TextArg("key", GameText.KeyName(GameAction.Quests))));
         return (title, goal, hint);
     }
 

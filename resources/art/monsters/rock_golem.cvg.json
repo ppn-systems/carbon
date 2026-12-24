@@ -3,6 +3,7 @@
   "id": "rock_golem",
   "designHeight": 42.0,
   "worldHeight": 46.0,
+  "impactMaterial": "stone",
   "meleeClip": "attack_slam",
   "deathStyle": "topple",
   "headTopOffset": 41.0,

@@ -12,15 +12,26 @@ namespace Carbon.Progression.Tests;
 public sealed class AchievementCatalogTests
 {
     [Fact]
-    public void Shipped_HasFortyAchievementsAndFifteenTitles_WithEveryIdOnce()
+    public void Shipped_HasFortySixAchievementsAndSeventeenTitles_WithEveryIdOnce()
     {
         AchievementCatalog catalog = AchievementCatalog.LoadEmbedded();
 
-        catalog.Achievements.Should().HaveCount(40);
+        catalog.Achievements.Should().HaveCount(46);
         catalog.Achievements.Select(a => a.Id).Should().OnlyHaveUniqueItems();
-        catalog.Achievements.Where(a => a.Title.Length > 0).Select(a => a.Title).Should().OnlyHaveUniqueItems().And.HaveCount(15);
+        catalog.Achievements.Where(a => a.Title.Length > 0).Select(a => a.Title).Should().OnlyHaveUniqueItems().And.HaveCount(17);
         catalog.Achievements.GroupBy(a => a.Group).Should().HaveCount(6).And.OnlyContain(g => g.Count() <= 9, "the tab lists nine rows");
         catalog.Achievements.Select(a => a.Counter).Distinct().Should().HaveCount(AchievementCatalog.CounterCount, "no counter is counted for nothing");
+    }
+
+    [Theory]
+    [InlineData(AchievementCounter.RiftTier, new uint[] { 5U, 12U, 20U })]
+    [InlineData(AchievementCounter.WorldBossWins, new uint[] { 1U, 10U, 50U })]
+    public void Shipped_RiftAndWorldBossSteps_EndInATitle(AchievementCounter counter, uint[] goals)
+    {
+        AchievementDefinition[] steps = [.. AchievementCatalog.LoadEmbedded().Achievements.Where(a => a.Counter == counter)];
+
+        steps.Select(a => a.Goal).Should().Equal(goals);
+        steps.Select(a => a.Title.Length > 0).Should().Equal(false, false, true);
     }
 
     [Theory]

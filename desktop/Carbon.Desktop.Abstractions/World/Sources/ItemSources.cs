@@ -58,6 +58,7 @@ public static class ItemSources
         ["pumpkin"] = [new(ItemSourceKind.Farming, "pumpkin", "found.farming")],
         ["raw_meat"] = [new(ItemSourceKind.Monster, "frost_wolf", "monster.frost_wolf.name"), new(ItemSourceKind.Monster, "thornback_boar", "monster.thornback_boar.name"), new(ItemSourceKind.Trader, "provisioner", "found.trader.provisioner")],
         ["reaver_shell"] = [new(ItemSourceKind.Monster, "tide_reaver", "monster.tide_reaver.name"), new(ItemSourceKind.Monster, "tidecaller_hydra", "monster.tidecaller_hydra.name")],
+        ["rift_shard"] = [new(ItemSourceKind.Rift, "", "found.rift")],
         ["river_perch"] = [new(ItemSourceKind.Fishing, "", "found.fishing")],
         ["rootwarden_heart"] = [new(ItemSourceKind.Monster, "elder_rootwarden", "monster.elder_rootwarden.name")],
         ["shade_pelt"] = [new(ItemSourceKind.Monster, "shade_panther", "monster.shade_panther.name"), new(ItemSourceKind.Monster, "blood_bat", "monster.blood_bat.name")],

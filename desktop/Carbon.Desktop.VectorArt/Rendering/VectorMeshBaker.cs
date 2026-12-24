@@ -14,7 +14,7 @@ namespace Carbon.Desktop.VectorArt.Rendering;
 internal static class VectorMeshBaker
 {
     private const int EllipseSegments = 10;
-    private static readonly Vector2[] s_unitCircle = VectorRigRenderer.BuildUnitCircle(EllipseSegments);
+    private static readonly Vector2[] s_unitCircle = RigShapePainter.BuildUnitCircle(EllipseSegments);
 
     public static void StampTileShapes(
         ChunkMeshBuilder builder,
