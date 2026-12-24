@@ -511,7 +511,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         HeldCharacterSettlement settlement = _settlement = new(
             _players, _simulation, _persistence, characterWrites, _outbound, _groundLoot, () => _itemRules,
             s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true), () => _currentTick,
-            this.SaveHarvestBeforeHoldLocked);
+            this.SaveHarvestBeforeHoldLockedAsync);
         _auction = new Auction.AuctionWorldService(
             _players, _simulation, _persistence, settlement, () => _itemRules, () => _economy, _npcReach.IsNearAuctioneer,
             this.IsPerishableFoodLocked, s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true), this.IsBagLocked, () => _currentTick);

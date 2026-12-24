@@ -813,7 +813,7 @@ internal sealed class FarmingService
     }
 
     // Another commit is about to write this bag on its own (ADR-085), so the plots it gained from are saved first.
-    public Task SaveHarvestBeforeHoldLocked(Guid characterId)
+    public Task SaveHarvestBeforeHoldLockedAsync(Guid characterId)
     {
         if (_harvestSaveDue && _unsavedHarvesters.Contains(characterId))
         {
