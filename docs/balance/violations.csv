@@ -1,6 +1,11 @@
 severity,rule,subject,detail
+Critical,enchant-grind,"tier 3","a full 3-line enchant takes 19.1 h of kill gold, target 20–40 h"
+Warning,dead-material,"bone","661 obtained, 0.0 % used by crafts, upgrades, repairs and consumables"
+Warning,dead-material,"bone_dust","524 obtained, 0.0 % used by crafts, upgrades, repairs and consumables"
+Warning,dead-material,"wyrm_scale","1,353 obtained, 1.5 % used by crafts, upgrades, repairs and consumables"
+Warning,dead-material,"copper_ore","261 obtained, 4.2 % used by crafts, upgrades, repairs and consumables"
+Warning,gold-sinks,"stages 8–19","sinks remove 32 % of income (design minimum 35 %)"
 Warning,pacing,"stage 11","0.04 h after 0.13 h at stage 10"
-Warning,pacing,"stage 26","0.49 h after 0.12 h at stage 25"
 Warning,wheel-stake,"lucky wheel 1-7","a spin is worth 236 gold, above its stake of 25"
 Warning,wheel-stake,"lucky wheel 8-19","a spin is worth 236 gold, above its stake of 79"
 Warning,wheel-stake,"lucky wheel 20-34","a spin is worth 236 gold, above its stake of 156"

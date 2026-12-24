@@ -23,4 +23,20 @@ public sealed class SimulatedPlayerTests
 
         s_run.Value.Stock.Obtained(scroll).Should().BeGreaterThanOrEqualTo(atLeast);
     }
+
+    [Theory]
+    [InlineData(1_000L, false)]
+    [InlineData(10_000L, true)]
+    public void TryTakeEnchantScroll_BeforeTheKitIsDone_TakesScrollOnlyWithTheGold(long gold, bool taken)
+    {
+        ProgressionSimulator player = new(s_content.Value, BalanceProfile.Fast);
+        uint scroll = s_content.Value.Economy.Items.ResolveId("enchant_scroll_minor");
+        player.Stock.Obtain(scroll, 1L);
+        player.Wallet.Restore(gold, 0, 0);
+
+        player.TryTakeEnchantScroll(scroll, enchantGold: 500L, kitDone: false).Should().Be(taken);
+
+        player.Stock.Count(scroll).Should().Be(taken ? 0L : 1L);
+        player.Wallet.Gold.Should().Be(gold);
+    }
 }

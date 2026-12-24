@@ -187,6 +187,12 @@ internal sealed class ProgressionSimulator
     /// <summary>Gets the gear ladder the run climbs.</summary>
     public GearLadder Ladder => _ladder;
 
+    /// <summary>Gets the character's gold.</summary>
+    internal Wallet Wallet => _wallet;
+
+    /// <summary>Gets the character's materials.</summary>
+    internal Stockpile Stock => _stock;
+
     /// <summary>Gets the fight model.</summary>
     public CombatModel Combat => _combat;
 
@@ -683,13 +689,14 @@ internal sealed class ProgressionSimulator
     private long GoldAboveRepairs() => Math.Max(0L, _wallet.Gold - Math.Max(this.WeaponRepairReserve() * 3L, 600L));
 
     // Uses stocked (or craftable from stock) non-vendor materials, optionally allowing cheap vendor herbs/fuel within goldLimit.
-    private bool TryBuyFromStock(IReadOnlyList<(uint ItemId, long Quantity)> wants, bool spareGoldOnly = false, long resourceFloor = 0L, bool allowVendorHerbs = false)
+    private bool TryBuyFromStock(IReadOnlyList<(uint ItemId, long Quantity)> wants, bool spareGoldOnly = false, long resourceFloor = 0L, bool allowVendorHerbs = false, long keepGold = 0L)
     {
         long goldLimit = spareGoldOnly ? this.GoldAboveRepairs() : _wallet.Gold;
         if (!_planner.TryPlan(_stock, wants, _hero.Level, out CraftPlan plan, allowVendorBuy: allowVendorHerbs) ||
             (!allowVendorHerbs && plan.VendorGold > 0) ||
             (allowVendorHerbs && plan.VendorGold > 20L) ||
-            plan.Gold > goldLimit)
+            plan.Gold > goldLimit ||
+            _wallet.Gold - plan.Gold < keepGold)
         {
             return false;
         }
@@ -1260,10 +1267,7 @@ internal sealed class ProgressionSimulator
             }
 
             uint scroll = UpgradeCostModel.CheapestScroll(catalog, tier);
-            bool bought = this.KitDone
-                ? scroll != 0U && this.TryBuy([(scroll, 1L)], _hero.Level, Enchanter.GetEnchantGold(_rules, in weapon))
-                : scroll != 0U && this.TryBuyFromStock([(scroll, 1L)], spareGoldOnly: true) && _wallet.Gold >= Enchanter.GetEnchantGold(_rules, in weapon) + 600L;
-            if (!bought)
+            if (scroll == 0U || !this.TryTakeEnchantScroll(scroll, Enchanter.GetEnchantGold(_rules, in weapon), this.KitDone))
             {
                 return;
             }
@@ -1287,6 +1291,12 @@ internal sealed class ProgressionSimulator
             }
         }
     }
+
+    // Takes the scroll of one enchantment only when the wallet can pay for the enchantment too: both or neither.
+    // With the kit done a scroll may be bought; before that only a stocked or home-made one is used, and 600 gold stays.
+    internal bool TryTakeEnchantScroll(uint scroll, long enchantGold, bool kitDone) => kitDone
+        ? this.TryBuy([(scroll, 1L)], _hero.Level, enchantGold)
+        : this.TryBuyFromStock([(scroll, 1L)], spareGoldOnly: true, keepGold: enchantGold + 600L);
 
     // Plans the items and, when the wallet covers the plan plus `extraGold` and keeps the reserve for upgrades, pays
     // the fees and vendor gold and hands the items over (taken from the stockpile, crafted or bought). Gear itself is
