@@ -367,6 +367,22 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     }
 
     [Fact]
+    public void SkillMasterWindow_ClosesOnceTheMasterIsOutOfReach()
+    {
+        List<RemoteEntityView> remotes = [Npc(9UL, 209, _player + new Vector2(100f, 0f))];
+        _session.RemoteEntities.Returns(remotes);
+        this.Hud.SkillMasterNpcNetworkId = 9UL;
+        this.Hud.ShowSkillMasterModal = true;
+        this.Frame();
+        this.Hud.ShowSkillMasterModal.Should().BeTrue("the master is in reach");
+
+        remotes[0] = Npc(9UL, 209, _player + new Vector2(300f, 0f));
+        this.Frame();
+
+        this.Hud.ShowSkillMasterModal.Should().BeFalse();
+    }
+
+    [Fact]
     public void LeftClick_OnAMonster_LocksItAndStrikes()
     {
         Vector2 cursor = new(640f, 300f);

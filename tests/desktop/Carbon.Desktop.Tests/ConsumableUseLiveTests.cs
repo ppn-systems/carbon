@@ -1,7 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Catalog;
@@ -52,6 +56,29 @@ public sealed class ConsumableUseLiveTests
 
             hero.Client.CurrentAction.IsActive.Should().BeFalse("the click is within the cooldown");
             hero.Client.GetSkillCooldown(ItemUseRules.PotionCooldownId).Should().BeInRange(0.01f, 1.4f, "a stats push keeps the count and the click does not restart it");
+        }
+    }
+
+    [Fact]
+    public async Task SkillTraining_TheServerRefuses_IsSaid()
+    {
+        LiveHero hero = await LiveHero.EnterAsync(_ => { }).ConfigureAwait(true);
+        await using (hero.ConfigureAwait(true))
+        {
+            List<HudNotice> notices = [];
+            hero.Client.DrainHudNotifications(notices);
+            notices.Clear();
+
+            _ = hero.Client.TrySkillTraining(0UL, Whirlwind, SkillTrainingOp.Cancel);
+            _ = await hero.StepAsync(
+                60,
+                () =>
+                {
+                    hero.Client.DrainHudNotifications(notices);
+                    return notices.Count > 0;
+                }).ConfigureAwait(true);
+
+            notices.Should().Contain(HudNotice.Warning(GameText.Get("skill_master.refused")), "nothing is in training");
         }
     }
 
