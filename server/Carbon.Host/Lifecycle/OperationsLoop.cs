@@ -8,13 +8,14 @@ using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Lifecycle;
 
-/// <summary>Once a second, beside the tick: the stop countdown, the status reports and the scheduled backup.</summary>
+/// <summary>Once a second, beside the tick: the stop countdown, the status reports, the heartbeat and the scheduled backup.</summary>
 internal static class OperationsLoop
 {
     /// <summary>Runs until <paramref name="ct"/> is cancelled, then waits for a scheduled backup.</summary>
     public static async Task RunAsync(
         StopCountdown countdown,
         ServerStatusReporter status,
+        HeartbeatFile? heartbeat,
         DatabaseBackupService backups,
         ILogger logger,
         CancellationToken ct)
@@ -33,6 +34,7 @@ internal static class OperationsLoop
                 {
                     countdown.Advance();
                     status.Step();
+                    heartbeat?.Step();
                     backups.Step();
                 }
                 catch (Exception ex) when (ex is not OutOfMemoryException)

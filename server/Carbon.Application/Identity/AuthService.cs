@@ -181,6 +181,11 @@ public sealed class AuthService : IAuthService, IDisposable
             return new AuthOutcome(AuthStatus.ProtocolMismatch, Guid.Empty);
         }
 
+        if (this.Doors.IsClosed)
+        {
+            return new AuthOutcome(AuthStatus.ServerClosing, Guid.Empty);
+        }
+
         if (!IsValidIdentifier(username, CharacterNameRules.MinLength, 24) || string.IsNullOrEmpty(password) || password.Length < 6 || password.Length > MaxPasswordLength)
         {
             return new AuthOutcome(AuthStatus.InvalidInput, Guid.Empty);
@@ -231,10 +236,9 @@ public sealed class AuthService : IAuthService, IDisposable
             return new AuthOutcome(AuthStatus.ProtocolMismatch, Guid.Empty);
         }
 
-        // Locked is the existing answer at which the client stops signing in by itself: the server is going away.
         if (this.Doors.IsClosed)
         {
-            return new AuthOutcome(AuthStatus.Locked, Guid.Empty);
+            return new AuthOutcome(AuthStatus.ServerClosing, Guid.Empty);
         }
 
         if (_singleplayer.Enabled)
@@ -309,7 +313,7 @@ public sealed class AuthService : IAuthService, IDisposable
             : protocolVersion != WireProtocol.Version
                 ? Task.FromResult(new AuthOutcome(AuthStatus.ProtocolMismatch, Guid.Empty))
                 : this.Doors.IsClosed
-                    ? Task.FromResult(new AuthOutcome(AuthStatus.Locked, Guid.Empty))
+                    ? Task.FromResult(new AuthOutcome(AuthStatus.ServerClosing, Guid.Empty))
                     : this.LoginWithStoredTokenAsync(token, ct);
 
     private async Task<AuthOutcome> LoginWithStoredTokenAsync(Bytes32 token, CancellationToken ct) =>

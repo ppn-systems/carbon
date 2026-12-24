@@ -339,6 +339,9 @@ public static class Program
 
         TickStatistics statistics = new(options.TickRate, TimeProvider.System);
         world.FlushObserver = statistics;
+        HeartbeatFile? heartbeat = options.Singleplayer
+            ? null
+            : new HeartbeatFile(statistics, HeartbeatFile.DefaultPath, logger, TimeProvider.System);
         ServerStatusReporter status = new(
             statistics,
             () =>
@@ -350,14 +353,13 @@ public static class Program
             () => transportRegistry.ResolveHub()?.Count ?? 0,
             () => world.PendingSaveCount + social.QueuedSaveCount,
             logger,
-            options.Singleplayer ? null : ServerStatusReporter.DefaultHeartbeatPath,
             TimeProvider.System);
 
         Carbon.Infrastructure.Persistence.Sqlite.SqliteBackup? backup =
             stores.CreateSqliteBackup(operations.BackupDirectory, operations.BackupKeep, TimeProvider.System);
         if (backup is null && operations.BackupInterval > TimeSpan.Zero)
         {
-            logger.LogWarning("CARBON_BACKUP_INTERVAL_MINUTES does nothing with PostgreSQL; schedule pg_dump instead (deploy/README.md).");
+            logger.LogWarning("CARBON_BACKUP_INTERVAL_MINUTES does nothing with PostgreSQL; schedule pg_dump instead (docs/persistence.md).");
         }
 
         DatabaseBackupService backups = new(
@@ -449,7 +451,7 @@ public static class Program
             _ = new ServerConsoleCommandLoop(commandDispatcher, commandAuthorization, logger).StartBackground(cts.Token);
         }
 
-        Task operationsLoop = OperationsLoop.RunAsync(countdown, status, backups, logger, cts.Token);
+        Task operationsLoop = OperationsLoop.RunAsync(countdown, status, heartbeat, backups, logger, cts.Token);
         int exitCode = await HostLifetime.RunAsync(app.RunAsync, tickRunner, cts).ConfigureAwait(false);
         await operationsLoop.ConfigureAwait(false);
         return exitCode;

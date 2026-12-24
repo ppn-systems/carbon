@@ -184,28 +184,28 @@ public sealed partial class OperatorStatusTests
         ManualClock clock = new();
         TickStatistics statistics = new(TickRate, clock);
         string path = Path.Combine(Path.GetTempPath(), $"carbon-beat-{Guid.NewGuid():N}");
-        ServerStatusReporter reporter = Reporter(statistics, clock, new ListLogger(), path);
+        HeartbeatFile heartbeat = new(statistics, path, new ListLogger(), clock);
         try
         {
-            reporter.Step();
+            heartbeat.Step();
             File.Exists(path).Should().BeFalse("no tick has run");
 
             Tick(statistics, clock, 1);
-            reporter.Step();
+            heartbeat.Step();
             File.ReadAllText(path).Should().Be("1");
 
             Tick(statistics, clock, 1);
             clock.Advance(TimeSpan.FromSeconds(4));
-            reporter.Step();
+            heartbeat.Step();
             File.ReadAllText(path).Should().Be("1", "five seconds have not passed");
 
             clock.Advance(TimeSpan.FromSeconds(1));
-            reporter.Step();
+            heartbeat.Step();
             File.ReadAllText(path).Should().Be("2");
 
             File.Delete(path);
             clock.Advance(TimeSpan.FromSeconds(60));
-            reporter.Step();
+            heartbeat.Step();
             File.Exists(path).Should().BeFalse("the tick counter stands still");
         }
         finally
@@ -292,8 +292,8 @@ public sealed partial class OperatorStatusTests
         options.LogLevel.Should().Be(LogLevel.Warning);
     }
 
-    private static ServerStatusReporter Reporter(TickStatistics statistics, TimeProvider clock, ILogger logger, string? heartbeat = null) =>
-        new(statistics, () => 3, () => 4, () => 2, logger, heartbeat, clock);
+    private static ServerStatusReporter Reporter(TickStatistics statistics, TimeProvider clock, ILogger logger) =>
+        new(statistics, () => 3, () => 4, () => 2, logger, clock);
 
     [GeneratedRegex("test: \\[\"CMD-SHELL\", \"(\\[ .*heartbeat.*)\"\\]")]
     private static partial Regex HeartbeatCheck();

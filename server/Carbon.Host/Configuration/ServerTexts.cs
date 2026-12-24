@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Carbon.Configuration.Ini;
 
 namespace Carbon.Host.Configuration;
 
@@ -12,8 +13,6 @@ namespace Carbon.Host.Configuration;
 /// </summary>
 internal sealed class ServerTexts
 {
-    private const string Section = "server";
-
     private static readonly string[] s_locales = ["en", "vi"];
 
     private readonly Dictionary<string, string>[] _tables;
@@ -30,7 +29,7 @@ internal sealed class ServerTexts
             using Stream stream = typeof(ServerTexts).Assembly.GetManifestResourceStream(name)
                 ?? throw new InvalidOperationException($"The host was built without '{name}'.");
             using StreamReader reader = new(stream);
-            tables[i] = ReadSection(reader);
+            tables[i] = IniDocument.Parse(reader.ReadToEnd(), name).ToDictionary();
         }
 
         return new ServerTexts(tables);
@@ -54,27 +53,4 @@ internal sealed class ServerTexts
     /// <summary>Every language in one line, for an answer to a command.</summary>
     /// <param name="key">A <c>server.name</c> key.</param>
     public string Reply(string key) => string.Join(" / ", this.Lines(key));
-
-    private static Dictionary<string, string> ReadSection(TextReader reader)
-    {
-        Dictionary<string, string> table = new(StringComparer.Ordinal);
-        bool inside = false;
-        while (reader.ReadLine() is { } line)
-        {
-            ReadOnlySpan<char> text = line.AsSpan().Trim();
-            if (text.StartsWith("["))
-            {
-                inside = text.Trim("[]").SequenceEqual(Section);
-                continue;
-            }
-
-            int equals = text.IndexOf('=');
-            if (inside && equals > 0 && text[0] is not (';' or '#'))
-            {
-                table[string.Concat(Section, ".", text[..equals].TrimEnd())] = text[(equals + 1)..].TrimStart().ToString();
-            }
-        }
-
-        return table;
-    }
 }

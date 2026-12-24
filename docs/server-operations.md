@@ -21,7 +21,7 @@ The dedicated server writes the tick number into `carbon-heartbeat` in the tempo
 | `/stop <seconds>` | Stops after 10 to 3600 seconds. Players are told when it is set and at 600, 300, 120, 60, 30, 10 and 5 s. |
 | `/stop cancel` | Calls a scheduled stop off and tells the players. |
 
-In the last 60 s the server refuses sign-ins, entering the world, and new tower, rift, guild war, duel and base defence entries.
+In the last 60 s the server refuses sign-ins and registration (the client says why and keeps trying, [ADR-129](adr/ADR-129-a-closing-server-answers-try-again.md)), entering the world, and new tower, rift, guild war, duel and base defence entries.
 
 SIGTERM (`docker stop`) stops at once unless `CARBON_STOP_NOTICE_SECONDS` is set, from 1 to 15: the server then warns the players that long first. The compose file sets 10 and keeps `stop_grace_period` at 30 s. A second SIGTERM ends the wait.
 

@@ -3,20 +3,18 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using Carbon.Abstractions.Commands;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Lifecycle;
 
 /// <summary>
-/// Says how the server is doing: a line in the log every minute, a warning when ticks or saves go wrong, the answer to
-/// <c>/status</c> and the heartbeat file the container's health check reads.
+/// Says how the server is doing: a line in the log every minute, a warning when ticks or saves go wrong and the answer to
+/// <c>/status</c>.
 /// </summary>
 internal sealed class ServerStatusReporter : IServerStatusPort
 {
     private static readonly TimeSpan s_reportEvery = TimeSpan.FromSeconds(60);
-    private static readonly TimeSpan s_beatEvery = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan s_saveFailureLimit = TimeSpan.FromSeconds(60);
 
     private readonly TickStatistics _ticks;
@@ -24,12 +22,9 @@ internal sealed class ServerStatusReporter : IServerStatusPort
     private readonly Func<int> _connections;
     private readonly Func<int> _pendingSaves;
     private readonly ILogger _logger;
-    private readonly string? _heartbeatPath;
     private readonly TimeProvider _time;
     private long _lastReport;
     private long _lastWarning;
-    private long _lastBeat;
-    private long _beatenTicks;
     private bool _hasWarned;
 
     /// <summary>Initializes a new instance of the <see cref="ServerStatusReporter"/> class.</summary>
@@ -38,7 +33,6 @@ internal sealed class ServerStatusReporter : IServerStatusPort
     /// <param name="connections">Open connections.</param>
     /// <param name="pendingSaves">Saves queued and not yet written.</param>
     /// <param name="logger">Logger.</param>
-    /// <param name="heartbeatPath">The heartbeat file, or <see langword="null"/> for none.</param>
     /// <param name="time">Clock.</param>
     public ServerStatusReporter(
         TickStatistics ticks,
@@ -46,7 +40,6 @@ internal sealed class ServerStatusReporter : IServerStatusPort
         Func<int> connections,
         Func<int> pendingSaves,
         ILogger logger,
-        string? heartbeatPath,
         TimeProvider time)
     {
         _ticks = ticks ?? throw new ArgumentNullException(nameof(ticks));
@@ -54,13 +47,9 @@ internal sealed class ServerStatusReporter : IServerStatusPort
         _connections = connections ?? throw new ArgumentNullException(nameof(connections));
         _pendingSaves = pendingSaves ?? throw new ArgumentNullException(nameof(pendingSaves));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _heartbeatPath = heartbeatPath;
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _lastReport = time.GetTimestamp();
     }
-
-    /// <summary>Gets where the dedicated server writes its heartbeat; the compose health check reads this file.</summary>
-    public static string DefaultHeartbeatPath => Path.Combine(Path.GetTempPath(), "carbon-heartbeat");
 
     /// <inheritdoc/>
     public IReadOnlyList<string> DescribeStatus()
@@ -79,7 +68,6 @@ internal sealed class ServerStatusReporter : IServerStatusPort
     /// <summary>Does what is due. Call about once a second, off the tick thread.</summary>
     public void Step()
     {
-        this.Beat();
         this.Warn();
         if (_time.GetElapsedTime(_lastReport) >= s_reportEvery)
         {
@@ -88,27 +76,6 @@ internal sealed class ServerStatusReporter : IServerStatusPort
             {
                 _logger.LogInformation("Status: {Status}", string.Join(' ', this.DescribeStatus()));
             }
-        }
-    }
-
-    // Written only after the tick counter moved: a stuck world lets the file grow old.
-    private void Beat()
-    {
-        long ticks = _ticks.TotalTicks;
-        if (_heartbeatPath is null || ticks == _beatenTicks || (_beatenTicks != 0 && _time.GetElapsedTime(_lastBeat) < s_beatEvery))
-        {
-            return;
-        }
-
-        _beatenTicks = ticks;
-        _lastBeat = _time.GetTimestamp();
-        try
-        {
-            File.WriteAllText(_heartbeatPath, ticks.ToString(CultureInfo.InvariantCulture));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            _logger.LogWarning(ex, "The heartbeat file {Path} was not written.", _heartbeatPath);
         }
     }
 

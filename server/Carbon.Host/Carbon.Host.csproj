@@ -15,6 +15,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\..\engine\Carbon.Configuration\Carbon.Configuration.csproj" />
         <ProjectReference Include="..\Carbon.Abstractions\Carbon.Abstractions.csproj" />
         <ProjectReference Include="..\Carbon.Application\Carbon.Application.csproj" />
         <ProjectReference Include="..\Carbon.Handlers\Carbon.Handlers.csproj" />

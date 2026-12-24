@@ -152,7 +152,7 @@ public sealed class OperatorShutdownTests
         Countdown c = new();
         (CommandDispatcher dispatcher, IServerLifecyclePort lifecycle) = Dispatcher(c.Subject);
 
-        (await dispatcher.ExecuteAsync(Caller("owner"), $"/stop {seconds}")).Code.Should().Be(CommandFeedbackCode.ServerStopping);
+        (await dispatcher.ExecuteAsync(Caller("owner"), $"/stop {seconds}")).Code.Should().Be(CommandFeedbackCode.None, "the announcement is the answer");
         c.Run(seconds - 1);
         c.Stops.Should().Be(0);
         c.Run(1);
@@ -203,8 +203,10 @@ public sealed class OperatorShutdownTests
 
         auth.Doors.IsClosed = true;
 
-        (await auth.LoginAsync("closer", "secret-pass-1", WireProtocol.Version, null)).Status.Should().Be(AuthStatus.Locked);
-        (await auth.LoginWithRememberTokenAsync(issued.Token, WireProtocol.Version)).Status.Should().Be(AuthStatus.Locked);
+        (await auth.RegisterAsync("late", "secret-pass-1", WireProtocol.Version, null)).Status.Should().Be(AuthStatus.ServerClosing);
+        (await stores.Accounts.FindByUsernameAsync("LATE")).Should().BeNull("a refused registration creates nothing");
+        (await auth.LoginAsync("closer", "secret-pass-1", WireProtocol.Version, null)).Status.Should().Be(AuthStatus.ServerClosing);
+        (await auth.LoginWithRememberTokenAsync(issued.Token, WireProtocol.Version)).Status.Should().Be(AuthStatus.ServerClosing);
         auth.Doors.IsClosed = false;
         (await auth.LoginWithRememberTokenAsync(issued.Token, WireProtocol.Version)).Status.Should().Be(AuthStatus.Ok, "the token was kept");
     }

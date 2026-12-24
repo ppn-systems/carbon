@@ -301,6 +301,7 @@ internal sealed class WorldEntrySession
                 }
 
                 bool enteredWorld = false;
+                bool refused = false;
                 try
                 {
                     using CancellationTokenSource opCts = new(TimeSpan.FromSeconds(6));
@@ -323,6 +324,9 @@ internal sealed class WorldEntrySession
 
                     if (authRes.Status != AuthStatus.Ok)
                     {
+                        // The server answered and said not now. A transport resumed after that gets no reply to the next
+                        // sign-in, so the next try starts with a handshake.
+                        refused = true;
                         return;
                     }
 
@@ -374,7 +378,7 @@ internal sealed class WorldEntrySession
                     if (!enteredWorld)
                     {
                         _connection.IsSignedIn = false;
-                        await _connection.TearDownTransportsAsync(clearResumeState: false).ConfigureAwait(false);
+                        await _connection.TearDownTransportsAsync(clearResumeState: refused).ConfigureAwait(false);
                     }
                 }
             }
