@@ -17,9 +17,9 @@ internal sealed class FireGlow : IScenePart
         ArgumentNullException.ThrowIfNull(layout);
         float flicker = moment.SteadyLight ? 0f : (MathF.Sin(moment.Time * 11.5f) * 0.6f) + (MathF.Cos(moment.Time * 18.7f) * 0.4f);
         int x = layout.FireX;
-        int y = layout.Ground - 8;
-        canvas.Ellipse(x, y, 26 + (int)MathF.Round(flicker), 15, s_glow.WithAlphaFactor(0.030f));
-        canvas.Ellipse(x, y, 11 + (int)MathF.Round(flicker), 9, s_glow.WithAlphaFactor(0.040f));
+        int y = layout.Ground - 7;
+        canvas.Ellipse(x, y, 13 + (int)MathF.Round(flicker), 12, s_glow.WithAlphaFactor(0.028f));
+        canvas.Ellipse(x, y, 8 + (int)MathF.Round(flicker), 8, s_glow.WithAlphaFactor(0.040f));
         canvas.Ellipse(layout.LanternLightX, layout.LanternLightY, 6, 6, s_glow.WithAlphaFactor(0.10f));
         canvas.Ellipse(layout.WaystoneX, layout.Ground - 9, 8, 10, s_rune.WithAlphaFactor(0.09f));
         canvas.Ellipse(layout.WaystoneX, layout.Ground - 9, 3, 5, s_rune.WithAlphaFactor(0.22f));

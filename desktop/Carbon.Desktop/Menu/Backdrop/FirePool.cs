@@ -19,15 +19,15 @@ internal sealed class FirePool : IScenePart
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(layout);
         float flicker = moment.SteadyLight ? 0f : (MathF.Sin(moment.Time * 11.5f) * 0.6f) + (MathF.Cos(moment.Time * 18.7f) * 0.4f);
-        int y = layout.Ground - 2;
+        int y = layout.Ground + 1;
         int x = layout.FireX;
 
-        // The widest step stops at the calm middle.
-        int widest = Math.Min(58, layout.CalmLeft - x);
-        Step(canvas, x, y, widest, 18, flicker, 0.060f);
-        Step(canvas, x, y - 2, Math.Min(40, widest), 15, flicker, 0.075f);
-        Step(canvas, x, y - 4, 26, 13, flicker, 0.090f);
-        Step(canvas, x, y - 6, 13, 10, flicker, 0.100f);
+        // Flat steps on the earth, far wider than high. The widest stops at the calm middle.
+        int widest = Math.Min(56, layout.CalmLeft - x);
+        Step(canvas, x, y, widest, 11, flicker, 0.070f);
+        Step(canvas, x, y, Math.Min(42, widest), 8, flicker, 0.085f);
+        Step(canvas, x, y - 1, 28, 6, flicker, 0.100f);
+        Step(canvas, x, y - 1, 15, 4, flicker, 0.120f);
 
         int lantern = layout.LanternLightX;
         int hang = layout.LanternLightY;

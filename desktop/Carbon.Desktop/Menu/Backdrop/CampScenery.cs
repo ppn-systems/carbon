@@ -22,6 +22,8 @@ internal static class CampScenery
     /// <summary>World units of one art pixel (look rule 1), so of one cell.</summary>
     public const float WorldPerCell = 1.5f;
 
+    // Low enough to sit on.
+    private const float LogScale = 0.75f;
     private const float Scale = 1f / WorldPerCell;
     private const uint IronSword = 3;
     private const uint IronLantern = 354;
@@ -45,7 +47,7 @@ internal static class CampScenery
         batch.FillRectangle(new RectangleF(layout.TentX + 28, ground + 1, 9f, 2f), s_earth);
         batch.FillRectangle(new RectangleF(layout.TentX + 30, ground, 5f, 1f), s_earthLit);
         DrawCamp(batch, art, "camp_pack", layout.TentX - 25, ground - 1);
-        DrawCamp(batch, art, "camp_log", layout.LogX, ground - 1);
+        DrawCamp(batch, art, "camp_log", layout.LogX, ground + 1, LogScale);
         DrawStructure(batch, art, StructureKind.Campfire, layout.FireX, ground + 8);
 
         DrawStructure(batch, art, StructureKind.Waystone, layout.WaystoneX, ground + 3);
@@ -54,11 +56,11 @@ internal static class CampScenery
         DrawProp(batch, art, MapPropKind.Bush, layout.CottageLeft - 4, ground + 2, 0.7f);
     }
 
-    private static void DrawCamp(GeometryBatch batch, IVectorArtLibrary art, string id, int x, int foot)
+    private static void DrawCamp(GeometryBatch batch, IVectorArtLibrary art, string id, int x, int foot, float size = 1f)
     {
         if (art.TryGetUiIcon(id, out CompiledItemVectorArt? icon))
         {
-            RigShapePainter.DrawItemShapes(batch, icon, new Vector2(x, foot), Scale, 0f, ItemArtTint.None);
+            RigShapePainter.DrawItemShapes(batch, icon, new Vector2(x, foot), Scale * size, 0f, ItemArtTint.None);
         }
     }
 

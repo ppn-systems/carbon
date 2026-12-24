@@ -51,7 +51,7 @@ internal sealed class SceneLayout(CellGrid grid)
 
     public int HeroX => this.FireX + 24;
 
-    public int LogX => this.FireX + 29;
+    public int LogX => this.HeroX + 6;
 
     public int CottageLeft => this.Columns - 76;
 

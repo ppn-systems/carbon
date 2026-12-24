@@ -15,6 +15,7 @@ internal sealed class StarSky : IScenePainting
 
     private static readonly ColorRgba s_dust = new(150, 164, 214, 20);
     private static readonly ColorRgba s_dustCore = new(176, 188, 232, 34);
+    private static readonly ColorRgba s_farStar = new(196, 208, 250, 130);
     private static readonly (float X, float Y)[] s_clusters =
     [
         (0.06f, 0.10f), (0.17f, 0.27f), (0.24f, 0.05f), (0.37f, 0.08f), (0.52f, 0.06f), (0.66f, 0.10f),
@@ -91,7 +92,7 @@ internal sealed class StarSky : IScenePainting
         for (int x = layout.Left; x < layout.Right; x++)
         {
             float t = x / (float)layout.Columns;
-            float line = layout.Rows * (0.34f - (0.36f * t) + (0.02f * MathF.Sin(t * 13f)));
+            float line = layout.Rows * (0.25f - (0.27f * t) + (0.02f * MathF.Sin(t * 13f)));
             int half = 9 + (int)(5f * MathF.Sin((t * 7f) + 1f));
             for (int dy = -half; dy <= half; dy++)
             {
@@ -103,9 +104,12 @@ internal sealed class StarSky : IScenePainting
 
                 // Thick over the upper left and thinning toward the moon.
                 float density = (1f - (MathF.Abs(dy) / (half + 1f))) * (0.40f - (0.32f * Math.Clamp(t, 0f, 1f)));
-                if (SceneHash.Value(x, y) < density)
+                float pick = SceneHash.Value(x, y);
+                if (pick < density)
                 {
-                    canvas.Dot(x, y, SceneHash.Value(y, x) > 0.86f ? s_dustCore : s_dust);
+                    // A few of the cells are far stars, so the patch reads as fine and deep rather than as haze.
+                    ColorRgba color = pick < density * 0.07f ? s_farStar : SceneHash.Value(y, x) > 0.86f ? s_dustCore : s_dust;
+                    canvas.Dot(x, y, color);
                 }
             }
         }

@@ -26,7 +26,17 @@ internal sealed class CampFigures
 
     // The campfire is the focal point of the picture, so its flame is drawn larger than the world shows it.
     private const float FlameScale = 1.5f;
+    // The hero sits on the log: these are in the rig's design units. The hips drop a little, the knees go forward and the
+    // shins hang from them to the earth. The arms reach forward so the hands rest on the knees.
+    private const float SeatDrop = 1f;
+    private const float KneeReach = 11f;
+    private const float HipHeight = 10.4f - SeatDrop;
+    private const float ShinScale = HipHeight / 10.4f;
+
     private static readonly ColorRgba s_shadow = new(18, 22, 40, 150);
+    private static readonly ColorRgba s_thighEdge = new(20, 24, 36, 255);
+    private static readonly ColorRgba s_trousers = new(51, 65, 85, 255);
+    private static readonly CompiledVectorAnimation s_seated = Seated();
     private readonly List<PointLight> _lights = new(1);
     private readonly (int Tx, int Ty)[] _fire = [(0, 0)];
 
@@ -48,23 +58,32 @@ internal sealed class CampFigures
             return;
         }
 
-        Vector2 feet = new(layout.HeroX, layout.Ground + 1);
+        Vector2 feet = new(layout.HeroX, layout.Ground + 3);
+        float height = rig.WorldHeight / CampScenery.WorldPerCell;
+        float unit = height / rig.DesignHeight;
+
+        // The rig's legs have no knee, so the thighs are drawn here and the rig's legs serve as the shins.
+        float hip = MathF.Round(feet.Y - (HipHeight * unit));
+        float knee = MathF.Round(feet.X - (KneeReach * unit));
+        batch.FillRectangle(new RectangleF(knee - 2f, hip - 2f, feet.X - knee + 2f, 5f), s_thighEdge);
+        batch.FillRectangle(new RectangleF(knee - 1f, hip - 1f, feet.X - knee + 1f, 3f), s_trousers);
         VectorRigRenderer.DrawEntityRig(
             batch,
             rig,
             feet,
             Direction8.West,
-            "sit",
+            "idle",
             time,
             isNormalized: false,
-            targetHeightOverride: rig.WorldHeight / CampScenery.WorldPerCell,
+            targetHeightOverride: height,
             hitFlash: 0f,
             equippedItem: null,
             action: default,
             swingTimer: 0f,
             palette: palette,
             equipment: default,
-            art: art);
+            art: art,
+            layers: new RigPoseLayers { FromClip = s_seated, FromWeight = 1f });
     }
 
     /// <summary>Gets the colour of the fire on the hero's side.</summary>
@@ -75,7 +94,7 @@ internal sealed class CampFigures
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(layout);
-        batch.FillRectangle(new RectangleF(layout.HeroX - 7f, layout.Ground, 16f, 3f), s_shadow);
+        batch.FillRectangle(new RectangleF(layout.HeroX - 11f, layout.Ground + 2, 21f, 2f), s_shadow);
     }
 
     /// <summary>Gets the thinnest line of the flame: one cell, in world units.</summary>
@@ -97,5 +116,21 @@ internal sealed class CampFigures
         _lights.Clear();
         CampfireRenderer.DrawVisibleCampfires(
             batch, _fire, _lights, FireTile, 0f, FireTile, 0f, FireTile, time, collectLights: false, drawGlow: false);
+    }
+
+    // A pose of the game's own bones, held still; the hero's art gets no clip for it.
+    private static CompiledVectorAnimation Seated()
+    {
+        BonePose[] bones = new BonePose[(int)VectorBoneId.Count];
+        for (int i = 0; i < bones.Length; i++)
+        {
+            bones[i] = BonePose.Identity with { Dy = SeatDrop };
+        }
+
+        bones[(int)VectorBoneId.LegLeft] = BonePose.Identity with { Dx = KneeReach - 1f, Dy = SeatDrop, ScaleY = ShinScale };
+        bones[(int)VectorBoneId.LegRight] = BonePose.Identity with { Dx = KneeReach - 2f, Dy = SeatDrop, ScaleY = ShinScale };
+        bones[(int)VectorBoneId.ArmFront] = BonePose.Identity with { Dy = SeatDrop, RotRad = -0.75f };
+        bones[(int)VectorBoneId.ArmBack] = BonePose.Identity with { Dy = SeatDrop, RotRad = -0.55f };
+        return new CompiledVectorAnimation(1f, loop: true, [new CompiledKeyframe(0f, bones)]);
     }
 }
