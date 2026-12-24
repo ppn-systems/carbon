@@ -249,6 +249,7 @@ public sealed partial class WorldSceneRenderer : IDisposable, IImpactTargets
             _boundSeed = world.WorldSeed;
             _boundChunkWorld = world.ChunkWorld;
             _structureEffects.Reset();
+            _impact.Stains.Clear(); // they belong to the ground of the world left behind
             this.InvalidateAll();
         }
     }
