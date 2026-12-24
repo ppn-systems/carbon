@@ -33,7 +33,7 @@ public sealed class BloodMoonSpawningTests
     }
 
     [Fact]
-    public void Spawner_BloodMoon_RaisesCellCapOverNormalNight()
+    public void Spawner_BloodMoon_RaisesBudgetOverNormalNight()
     {
         MonsterCatalog catalog = CreatureTestData.LoadCatalog();
         SpawningConfig config = CreatureTestData.LoadSpawning();
@@ -43,11 +43,11 @@ public sealed class BloodMoonSpawningTests
             IsBloodMoon = false,
         };
 
-        int normalNightCap = spawner.GetCellCap();
+        int normalNightBudget = spawner.GetBudget();
         spawner.IsBloodMoon = true;
-        int bloodMoonCap = spawner.GetCellCap();
+        int bloodMoonBudget = spawner.GetBudget();
 
-        bloodMoonCap.Should().BeGreaterThan(normalNightCap);
+        bloodMoonBudget.Should().BeGreaterThan(normalNightBudget);
     }
 
     [Fact]

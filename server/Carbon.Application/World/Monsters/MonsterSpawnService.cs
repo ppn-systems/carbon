@@ -131,7 +131,6 @@ internal sealed class MonsterSpawnService
             new ChunkWorldSpawnSurface(
                 chunkWorld,
                 content.Spawning.VillageSafeMarginTiles,
-                content.Spawning.CampfireSafeMarginTiles,
                 content.Spawning.Dungeon?.ExitSafeMarginTiles ?? 8),
             chunkWorld.SpawnWorldPosition,
             entropy,
