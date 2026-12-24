@@ -48,6 +48,31 @@ Tables in `loot.json` (keyed by `lootTableId`, themed + `generic` tags only) rol
 
 **Party rifts** pay each member gold for a cleared run, about 20 minutes of hunting at the tier's level (20% more with five minutes left), at most five times a UTC day; monsters inside pay nothing ([rifts.md](rifts.md), [ADR-106](adr/ADR-106-party-rifts.md)).
 
+### Boss signature items
+
+Each of the ten bosses has one piece of its own: a sword, an axe, a bow, a staff or an accessory. None is armour or sold by a vendor.
+
+| Boss | Piece | Tier | Trophy |
+| :--- | :--- | ---: | :--- |
+| `gnoll_warchief` | `warchief_fang_talisman` (accessory) | 4 | `warchief_banner` |
+| `tidecaller_hydra` | `hydra_scale_pendant` (accessory) | 4 | `hydra_fang` |
+| `sun_scarab_pharaoh` | `sun_scarab_brooch` (accessory) | 4 | `pharaoh_ankh` |
+| `elder_rootwarden` | `rootwarden_seed_charm` (accessory) | 5 | `rootwarden_heart` |
+| `mire_matriarch` | `matriarch_venom_locket` (accessory) | 5 | `matriarch_gland` |
+| `glacial_titan` | `titan_frost_signet` (accessory) | 5 | `frost_heart` |
+| `crypt_warden` | `warden_grave_axe` (axe) | 5 | `warden_sigil` |
+| `crimson_overlord` | `overlord_bloodblade` (sword) | 6 | `overlord_horn` |
+| `tempest_roc` | `roc_galeforce_bow` (bow) | 6 | `tempest_plume` |
+| `abyss_leviathan` | `leviathan_tide_staff` (staff) | 6 | `leviathan_scale` |
+
+A piece comes three ways. Its chances are server-only:
+
+- **The boss itself**: its own chance per kill (`signature` in `loot.json`, 2 %), rolled once, never again by a bonus roll of the same kill.
+- **Crafting**: five of the boss's trophy plus materials of the tier.
+- **The scheduled world boss**: each qualified character rolls the piece of that species (`signatureChance` in `world_boss.json`, 1 %). Its expected value is paid for out of the share.
+
+A piece is at most 5 % stronger than the best crafted one of its tier and kind, and leans on a stat that one lacks: the weapons add attack speed; the accessories add mana (tier 4) or defence (tier 5). `balance-report.md` lists the expected kills for each piece and its strength.
+
 ## 4. Crafting & Smelting (`Carbon.Items.Crafting`)
 
 Instant server-side craft on the world tick (`InventoryService.Craft` → `CraftingCheckout.TryCraft`):
