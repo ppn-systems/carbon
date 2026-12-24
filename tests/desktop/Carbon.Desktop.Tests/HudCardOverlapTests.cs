@@ -46,7 +46,7 @@ public sealed class HudCardOverlapTests
     public void TopCards_RouteBannerAndEnvelope_NeverOverlap(int width, int height, bool minimap)
     {
         RectangleF anchor = minimap ? HudColumnLayout.GetMinimapFrameRect(width) : HudColumnLayout.GetClockRect(width, showMinimap: false);
-        RectangleF bannerOwn = MinimapRadarWidget.GetNavigationBannerRect(width, minimap);
+        RectangleF bannerOwn = MinimapNavigationBanner.GetRect(width, minimap);
         RectangleF clock = HudColumnLayout.GetClockRect(width, minimap);
         HudTopStack stack = new();
         List<string> overlaps = [];
@@ -74,7 +74,7 @@ public sealed class HudCardOverlapTests
                 float[] tops = [HudColumnLayout.TopMargin, stack.Connection, stack.ModSync, stack.Target, stack.Instance, stack.Defence, stack.LevelUp, stack.WorldEvent, stack.Achievement];
                 List<RectangleF> rects =
                 [
-                    MinimapRadarWidget.GetNavigationBannerRect(width, minimap, stack.SideTop),
+                    MinimapNavigationBanner.GetRect(width, minimap, stack.SideTop),
                     MailIconWidget.Rect(in clock),
                     anchor,
                 ];

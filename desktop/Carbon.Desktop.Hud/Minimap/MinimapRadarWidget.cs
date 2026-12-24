@@ -2,34 +2,22 @@
 
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Parties;
-using Carbon.Desktop.Abstractions.World.Quests;
-using Carbon.Desktop.Hud.Bosses;
 using Carbon.Desktop.Hud.Clock;
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Minimap.Pins;
-using Carbon.Desktop.Hud.Party;
-using Carbon.Desktop.Hud.Quests;
-using Carbon.Desktop.Hud.Treasure;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Math;
-
 namespace Carbon.Desktop.Hud.Minimap;
 
 /// <summary>
@@ -45,27 +33,16 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     /// <summary>Chunk bakes allowed per frame, so a teleport spreads its work over a few frames.</summary>
     internal const int MaxBakesPerFrame = 3;
 
-    private const int MaxIcons = 160;
     private const float TwilightHours = 2f;
-    private const float NorthBadgeInset = 10f;
-    private const int MaskSegments = 12;
     private const float NightDim = 0.3f;
     private const float NightWashAlpha = 0.22f;
+    private const int WashSegments = 48;
 
     private static readonly ColorRgba s_mapBackground = new(14, 20, 30, 255);
-    private static readonly ColorRgba s_mapBorder = new(148, 163, 184, 235);
     private static readonly ColorRgba s_nightWash = new(34, 52, 110, 255);
-    private static readonly ColorRgba s_innerShadow = new(0, 0, 0, 70);
-    private static readonly ColorRgba s_maskFill = new(UiPalette.CardFill.R, UiPalette.CardFill.G, UiPalette.CardFill.B, 255);
-    private static readonly ColorRgba s_playerFill = new(255, 255, 255, 255);
-    private static readonly ColorRgba s_arrowOutline = new(15, 23, 42, 255);
-    private static readonly ColorRgba s_npc = new(250, 204, 21, 255);
-    private static readonly ColorRgba s_target = new(250, 204, 21, 255);
-    private static readonly ColorRgba s_northBadge = new(15, 23, 42, 240);
 
     private readonly MinimapTerrainCache _cache = new();
-    private readonly BalloonLocator _balloon = new();
-    private readonly MinimapIcon[] _icons = new MinimapIcon[MaxIcons];
+    private readonly MinimapOverlayPainter _overlay = new();
     private readonly IGraphicsDevice _device;
     private Texture2D? _atlas;
     private ChunkWorld2D? _boundWorld;
@@ -78,7 +55,6 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     /// <summary>Gets or sets the party whose members are marked (ADR-101).</summary>
     public PartyView? Party { get; set; }
 
-    private int _iconCount;
     private int _zoomLevel = MinimapView.DefaultZoomLevel;
     private bool _disposed;
 
@@ -114,43 +90,6 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     /// <inheritdoc/>
     void IMinimapTextureSink.UploadChunk(int slotX, int slotY, ReadOnlySpan<byte> rgba) =>
         _atlas?.SetData(rgba, slotX * Chunk2D.Size, slotY * Chunk2D.Size, Chunk2D.Size, Chunk2D.Size);
-
-    /// <summary>Gets the compact top-right HUD navigation banner sitting immediately left of the minimap or clock.</summary>
-    internal static RectangleF GetNavigationBannerRect(int viewportWidth, bool showMinimap = true, float minTop = 0f)
-    {
-        RectangleF anchor = showMinimap
-            ? HudColumnLayout.GetMinimapFrameRect(viewportWidth)
-            : HudColumnLayout.GetClockRect(viewportWidth, showMinimap: false);
-        const float bannerW = 174f;
-        const float bannerH = 34f;
-        // The mail envelope has the place beside the clock, so the banner stays left of its column.
-        RectangleF clock = HudColumnLayout.GetClockRect(viewportWidth, showMinimap);
-        float right = Mail.MailIconWidget.Rect(in clock).X - 6f;
-        return new RectangleF(MathF.Max(8f, right - bannerW), MathF.Max(anchor.Y, minTop), bannerW, bannerH);
-    }
-
-    /// <summary>Gets the close <c>[X]</c> hit rectangle inside <see cref="GetNavigationBannerRect"/>.</summary>
-    internal static RectangleF GetNavigationCloseRect(int viewportWidth, bool showMinimap = true, float minTop = 0f)
-    {
-        RectangleF banner = GetNavigationBannerRect(viewportWidth, showMinimap, minTop);
-        return new RectangleF(banner.Right - 22f, banner.Y + 6f, 18f, 22f);
-    }
-
-    /// <summary>Draws the active-route banner skin (independent of minimap visibility).</summary>
-    public static void DrawNavigationBannerSkin(
-        SpriteBatch spriteBatch,
-        NineSliceUiSkin skin,
-        int viewportWidth,
-        bool showMinimap,
-        ExploredMapArchive archive,
-        float minTop = 0f)
-    {
-        if (archive.TryGetActiveTarget(out MapNavigationTarget activeTarget))
-        {
-            RectangleF banner = GetNavigationBannerRect(viewportWidth, showMinimap, minTop);
-            skin.DrawCard(spriteBatch, in banner, MapPinGlyphs.GetPinColor(activeTarget.Icon), bodyAlpha: 230);
-        }
-    }
 
     /// <summary>Pass 1: frame, map background and the cached terrain chunks.</summary>
     public void DrawSkin(
@@ -233,216 +172,11 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         ColorRgba wash = GetNightWash(world.AuthoritativeTimeHour);
         if (wash.A > 0)
         {
-            batch.FillCircle(map.Center, map.Width * 0.5f, wash, MaskSegments * 4);
+            batch.FillCircle(map.Center, map.Width * 0.5f, wash, WashSegments);
         }
 
-        if (world.LocalTreasure is { IsHunting: true } hunt)
-        {
-            Vector2 centre = _view.Project(hunt.CentreX + 0.5f, hunt.CentreY + 0.5f);
-            float half = map.Width * 0.5f * 0.7f; // the square inside the round map
-            RectangleF plot = new(map.Center.X - half, map.Center.Y - half, half * 2f, half * 2f);
-            TreasureCircle.Draw(batch, centre, hunt.RadiusTiles * _view.PixelsPerTile, in plot);
-            Vector2 offset = centre - map.Center;
-            if (offset.Length() > (map.Width * 0.5f) - 8f)
-            {
-                // Off the radar: an arrow on the rim says which way to walk.
-                Vector2 direction = Vector2.Normalize(offset);
-                MapPinGlyphs.DrawDirectionArrow(batch, map.Center + (direction * ((map.Width * 0.5f) - 8f)), direction, 6.6f, TreasureCircle.Color);
-            }
-        }
-
-        if (world.WorldBoss is { IsOnMap: true } boss)
-        {
-            Vector2 spot = _view.Project(boss.Position.X / MathF.Max(1f, world.ChunkWorld.TileSize), boss.Position.Y / MathF.Max(1f, world.ChunkWorld.TileSize));
-            Vector2 offset = spot - map.Center;
-            float rim = (map.Width * 0.5f) - 9f;
-            if (offset.Length() > rim)
-            {
-                Vector2 direction = Vector2.Normalize(offset);
-                MapPinGlyphs.DrawDirectionArrow(batch, map.Center + (direction * rim), direction, 7.4f, WorldBossMarker.Color);
-            }
-            else
-            {
-                WorldBossMarker.Draw(batch, spot, 5f, animTime);
-            }
-        }
-
-        _iconCount = MinimapIconCollector.Collect(world.ChunkWorld, world.RemoteEntities, npcs, lockedTargetNetworkId, in _view, world.ChunkWorld.TileSize, _icons, _balloon.Find(world.ChunkWorld));
-
-        CompiledItemVectorArt? village = null;
-        CompiledItemVectorArt? trader = null;
-        CompiledItemVectorArt? smith = null;
-        _ = art?.TryGetUiIcon("minimap_village", out village);
-        _ = art?.TryGetUiIcon("minimap_trader", out trader);
-        _ = art?.TryGetUiIcon("minimap_smith", out smith);
-
-        for (int i = 0; i < _iconCount; i++)
-        {
-            MinimapIcon icon = _icons[i];
-            switch (icon.Kind)
-            {
-                case MinimapIconKind.Village:
-                    DrawArtOrDot(batch, village, icon.Position, icon.IsRimHint ? 10f : 15f, s_npc);
-                    break;
-                case MinimapIconKind.Trader:
-                    DrawArtOrDot(batch, trader, icon.Position, 10f, s_npc);
-                    break;
-                case MinimapIconKind.Blacksmith:
-                    DrawArtOrDot(batch, smith, icon.Position, 10f, s_npc);
-                    break;
-                case MinimapIconKind.CaveEntrance:
-                    MapPinGlyphs.DrawCaveEntranceMarker(batch, icon.Position, icon.IsRimHint ? 3.8f : 5.0f);
-                    break;
-                case MinimapIconKind.CaveExit:
-                    if (icon.IsRimHint)
-                    {
-                        Vector2 offset = icon.Position - map.Center;
-                        Vector2 dir = offset.LengthSquared() > 1e-4f ? Vector2.Normalize(offset) : new Vector2(0f, -1f);
-                        float pulse = 6.6f + (0.7f * MathF.Sin(animTime * 4.5f));
-                        MapPinGlyphs.DrawDirectionArrow(batch, icon.Position, dir, pulse, new ColorRgba(56, 189, 248, 255));
-                    }
-                    else
-                    {
-                        MapPinGlyphs.DrawCaveExitMarker(batch, icon.Position, 5.2f);
-                    }
-
-                    break;
-                case MinimapIconKind.Shrine:
-                case MinimapIconKind.Npc:
-                case MinimapIconKind.Player:
-                case MinimapIconKind.Monster:
-                case MinimapIconKind.MonsterElite:
-                case MinimapIconKind.MonsterBoss:
-                case MinimapIconKind.WanderingTrader:
-                case MinimapIconKind.Airship:
-                default:
-                    MapPinGlyphs.DrawActorMarker(batch, icon.Kind, icon.Position);
-                    break;
-            }
-
-            if (icon.IsLockedTarget)
-            {
-                batch.DrawCircle(icon.Position, 5f, s_target, 12, 1.2f);
-            }
-        }
-
-        for (int i = 0; this.Party is { } party && i < party.Members.Count; i++)
-        {
-            if (PartyMapMarkers.IsOnMap(party, i))
-            {
-                Vector2 at = _view.ProjectWorld(new Vector2(party.Members[i].X, party.Members[i].Y), world.ChunkWorld.TileSize);
-                PartyMapMarkers.Draw(batch, MinimapIconCollector.ClampToRim(in _view, at), 4f);
-            }
-        }
-
-        for (int i = 0; i < this.Pings.Count; i++)
-        {
-            PartyPingView ping = this.Pings[i];
-            Vector2 at = _view.Project(ping.TileX + 0.5f, ping.TileY + 0.5f);
-            PartyPingMarkers.Draw(batch, MinimapIconCollector.ClampToRim(in _view, at), 5f, ping.Kind);
-        }
-
-        if (archive is not null)
-        {
-            if (archive.LastDeathTile is (float dtx, float dty))
-            {
-                Vector2 dp = _view.Project(dtx, dty);
-                if (_view.IsInside(dp, 5f))
-                {
-                    MapPinGlyphs.DrawDeathMarker(batch, dp, 4.4f);
-                }
-            }
-
-            ReadOnlyCollection<MapPinEntry> pins = archive.Pins;
-            for (int i = 0; i < pins.Count; i++)
-            {
-                MapPinEntry pin = pins[i];
-                Vector2 pp = _view.Project(pin.TileX, pin.TileY);
-                if (_view.IsInside(pp, 5f))
-                {
-                    MapPinGlyphs.DrawPin(batch, pp, pin.Icon, 5.2f, isActiveRoute: pin.Id == archive.ActivePinId);
-                }
-            }
-
-            if (archive.TryGetActiveTarget(out MapNavigationTarget target) && target.OtherWorldId is null)
-            {
-                float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
-                Vector2 playerTile = world.LocalPlayerInterpolatedPosition / tileSize;
-                Vector2 deltaTiles = new(target.TileX - playerTile.X, target.TileY - playerTile.Y);
-                Vector2 dir = deltaTiles.LengthSquared() > 1e-4f ? Vector2.Normalize(deltaTiles) : new Vector2(0f, -1f);
-                ColorRgba pinColor = MapPinGlyphs.GetPinColor(target.Icon);
-
-                // Clamp directional arrow along the minimap inner border when the target is outside view.
-                Vector2 projected = _view.Project(target.TileX, target.TileY);
-                if (!_view.IsInside(projected, 7f))
-                {
-                    Vector2 edgePoint = map.Center + (dir * ((map.Width * 0.5f) - 9f));
-                    float pulse = 7.2f + (0.8f * MathF.Sin(animTime * 5f));
-                    MapPinGlyphs.DrawDirectionArrow(batch, edgePoint, dir, pulse, pinColor);
-                }
-            }
-        }
-
-        if (world is IWorldQuestView quests && quests.TryGetQuestMarker(out QuestMarker quest))
-        {
-            Vector2 goal = _view.Project(quest.TileX + 0.5f, quest.TileY + 0.5f);
-            if (quest.Kind == QuestMarkerKind.Area)
-            {
-                float half = map.Width * 0.5f * 0.7f; // the square inside the round map
-                RectangleF plot = new(map.Center.X - half, map.Center.Y - half, half * 2f, half * 2f);
-                QuestGoalGlyph.DrawArea(batch, goal, QuestMarker.AreaRadiusTiles * _view.PixelsPerTile, in plot);
-            }
-
-            if (!_view.IsInside(goal, 7f))
-            {
-                Vector2 offset = goal - map.Center;
-                goal = map.Center + (Vector2.Normalize(offset) * ((map.Width * 0.5f) - 9f));
-            }
-
-            QuestGoalGlyph.Draw(batch, goal, 5.5f + (0.6f * MathF.Sin(animTime * 4.5f)));
-        }
-
-        DrawPlayerArrow(batch, map.Center, world.LocalFacingDirection);
-
-        // The map is round: the frame's card colour covers the square's corners (terrain, markers and all). A soft
-        // inner shadow sinks it into the frame; the border goes on before the north pill so the frame stroke does not
-        // cut across the "N"/"B" badge, which sits inside the map rather than on the frame.
-        float radius = map.Width * 0.5f;
-        DrawRoundMask(batch, in map, s_maskFill);
-        for (int i = 0; i < 3; i++)
-        {
-            ColorRgba shade = s_innerShadow with { A = (byte)(s_innerShadow.A >> i) };
-            batch.DrawCircle(map.Center, radius - (i + 1f), shade, MaskSegments * 4, 1f);
-        }
-
-        batch.DrawCircle(map.Center, radius, s_mapBorder, MaskSegments * 4, 1.2f);
-        Vector2 north = new(map.X + (map.Width * 0.5f), map.Y + NorthBadgeInset);
-        batch.FillCircle(north, 9f, s_northBadge, 14);
-        batch.DrawCircle(north, 9f, UiPalette.TextWarm, 14, 1.2f);
-    }
-
-    /// <summary>
-    /// Fills the four corners between the square map and its inscribed circle with <paramref name="fill"/>: a fan of
-    /// triangles from each corner to its quarter of the circle.
-    /// </summary>
-    internal static void DrawRoundMask(GeometryBatch batch, in RectangleF map, ColorRgba fill)
-    {
-        float r = map.Width * 0.5f;
-        Vector2 c = map.Center;
-        for (int q = 0; q < 4; q++)
-        {
-            float sx = (q & 1) == 0 ? 1f : -1f;
-            float sy = q < 2 ? 1f : -1f;
-            Vector2 corner = c + new Vector2(sx * r, sy * r);
-            Vector2 prev = c + new Vector2(sx * r, 0f);
-            for (int i = 1; i <= MaskSegments; i++)
-            {
-                float a = i * (MathF.PI * 0.5f / MaskSegments);
-                Vector2 next = c + new Vector2(sx * MathF.Cos(a) * r, sy * MathF.Sin(a) * r);
-                batch.FillTriangle(corner, prev, next, fill);
-                prev = next;
-            }
-        }
+        _overlay.Draw(batch, in _view, world, npcs, lockedTargetNetworkId, art, in map, this.Party, this.Pings, archive, animTime);
+        MinimapBezelPainter.DrawGeometry(batch, in map);
     }
 
     /// <summary>
@@ -481,45 +215,6 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         return 1f - daylight;
     }
 
-    /// <summary>Draws the HUD navigation banner compass &amp; player-orbiting guide arrow regardless of minimap toggle.</summary>
-    public static void DrawNavigationOverlayGeometry(
-        GeometryBatch batch,
-        IWorldTerrainView world,
-        ExploredMapArchive archive,
-        int viewportWidth,
-        bool showMinimap,
-        float animTime,
-        Vector2? playerCanvasPos,
-        float minTop = 0f)
-    {
-        if (!archive.TryGetActiveTarget(out MapNavigationTarget target))
-        {
-            return;
-        }
-
-        float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
-        Vector2 playerTile = world.LocalPlayerInterpolatedPosition / tileSize;
-        Vector2 deltaTiles = new(target.TileX - playerTile.X, target.TileY - playerTile.Y);
-        Vector2 dir = deltaTiles.LengthSquared() > 1e-4f ? Vector2.Normalize(deltaTiles) : new Vector2(0f, -1f);
-        ColorRgba pinColor = MapPinGlyphs.GetPinColor(target.Icon);
-
-        RectangleF banner = GetNavigationBannerRect(viewportWidth, showMinimap, minTop);
-        if (target.OtherWorldId is null)
-        {
-            MapPinGlyphs.DrawDirectionArrow(batch, new Vector2(banner.X + 16f, banner.Y + (banner.Height * 0.5f)), dir, 7.2f, pinColor);
-        }
-
-        RectangleF closeRect = GetNavigationCloseRect(viewportWidth, showMinimap, minTop);
-        batch.DrawLine(new Vector2(closeRect.X + 5f, closeRect.Y + 6f), new Vector2(closeRect.Right - 5f, closeRect.Bottom - 6f), UiPalette.TextMuted, 1.4f);
-        batch.DrawLine(new Vector2(closeRect.Right - 5f, closeRect.Y + 6f), new Vector2(closeRect.X + 5f, closeRect.Bottom - 6f), UiPalette.TextMuted, 1.4f);
-
-        if (target.OtherWorldId is null && playerCanvasPos is Vector2 pCanvas && deltaTiles.LengthSquared() > 25f)
-        {
-            float orbit = 54f + (2.5f * MathF.Sin(animTime * 4f));
-            MapPinGlyphs.DrawDirectionArrow(batch, pCanvas + (dir * orbit), dir, 8f, pinColor with { A = 215 });
-        }
-    }
-
     /// <summary>Pass 3: the north letter on the top edge and tile coordinates in the footer.</summary>
     public void DrawText(SpriteBatch spriteBatch, GameFontSet fonts, IWorldTerrainView world, int viewportWidth)
     {
@@ -528,8 +223,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         RectangleF frame = HudColumnLayout.GetMinimapFrameRect(viewportWidth, this.ColumnInset);
         RectangleF map = HudColumnLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
         ColorRgba outline = UiPalette.TextOutline;
-        RectangleF northBox = new(map.X + (map.Width * 0.5f) - 9f, map.Y + NorthBadgeInset - 9f, 18f, 18f);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, fonts.Ui, GameText.Get("minimap.north"), in northBox, UiPalette.TextWarm, outline, 0.85f);
+        MinimapBezelPainter.DrawText(spriteBatch, fonts.Ui, in map);
 
         float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
         Vector2 pos = world.LocalPlayerInterpolatedPosition;
@@ -542,76 +236,6 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
             RectangleF footerBox = new(map.X, map.Bottom + 1f, map.Width, frame.Bottom - map.Bottom - 2f);
             NineSliceUiSkin.DrawCenteredText(spriteBatch, fonts.NumericCaption, coords, in footerBox, UiPalette.TextMuted, outline);
         }
-    }
-
-    /// <summary>Draws the active route banner label and distance without per-frame heap allocations.</summary>
-    public void DrawNavigationBannerText(
-        SpriteBatch spriteBatch,
-        GameFontSet fonts,
-        IWorldTerrainView world,
-        ExploredMapArchive archive,
-        int viewportWidth,
-        bool showMinimap,
-        float minTop = 0f)
-    {
-        if (!archive.TryGetActiveTarget(out MapNavigationTarget target))
-        {
-            return;
-        }
-
-        ColorRgba outline = UiPalette.TextOutline;
-        RectangleF banner = GetNavigationBannerRect(viewportWidth, showMinimap, minTop);
-        ReadOnlySpan<char> label = target.Label.AsSpan(0, Math.Min(15, target.Label.Length));
-        spriteBatch.DrawOutlinedString(fonts.Ui, label, new Vector2(banner.X + 30f, banner.Y + 4f), UiPalette.TextPrimary, outline, 1, 0.78f);
-
-        float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
-        int distTiles = Math.Max(0, (int)MathF.Round(Vector2.Distance(world.LocalPlayerInterpolatedPosition / tileSize, new Vector2(target.TileX, target.TileY))));
-        Span<char> distBuf = stackalloc char[48];
-        ReadOnlySpan<char> distText = this.DescribeRoute(in target, distTiles, distBuf);
-        if (!distText.IsEmpty)
-        {
-            spriteBatch.DrawOutlinedString(fonts.NumericCaption, distText, new Vector2(banner.X + 30f, banner.Y + 18f), MapPinGlyphs.GetPinColor(target.Icon), outline, 1, 1f);
-        }
-    }
-
-    private readonly CachedText _elsewhere = new();
-
-    /// <summary>Gets the banner's second line: the distance, or the world's name, then any loot countdown.</summary>
-    internal ReadOnlySpan<char> DescribeRoute(in MapNavigationTarget target, int distanceTiles, Span<char> buffer)
-    {
-        ReadOnlySpan<char> place = target.OtherWorldId is { } worldId
-            ? _elsewhere.Format("world_map.in_world", new TextArg("world", WorldNames.Get(worldId)))
-            : FormatDistance(distanceTiles, GameText.Get("world_map.distance_unit"), buffer);
-        if (target.SecondsLeft <= 0)
-        {
-            return place;
-        }
-
-        int length = Math.Min(place.Length, buffer.Length - 2 - DurationTextFormatter.ClockLength);
-        place[..length].CopyTo(buffer);
-        buffer[length++] = ' ';
-        buffer[length++] = ' ';
-        return buffer[..(length + DurationTextFormatter.FormatClock(target.SecondsLeft, buffer[length..]))];
-    }
-
-    /// <summary>Formats integer distance plus unit suffix into <paramref name="buffer"/> without allocating.</summary>
-    internal static ReadOnlySpan<char> FormatDistance(int distanceTiles, string unit, Span<char> buffer)
-    {
-        if (!distanceTiles.TryFormat(buffer, out int len, provider: CultureInfo.InvariantCulture))
-        {
-            return [];
-        }
-
-        int pos = len;
-        if (pos < buffer.Length)
-        {
-            buffer[pos++] = ' ';
-        }
-
-        ReadOnlySpan<char> unitSpan = unit.AsSpan();
-        int copyLen = Math.Min(unitSpan.Length, buffer.Length - pos);
-        unitSpan[..copyLen].CopyTo(buffer[pos..]);
-        return buffer[..(pos + copyLen)];
     }
 
     /// <summary>Formats tile coordinates as <c>"X, Y"</c> into <paramref name="buffer"/> without allocating.</summary>
@@ -648,29 +272,6 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         return (center + (d * 7f), center - (d * 4f) + (side * 4.6f), center - (d * 4f) - (side * 4.6f));
     }
 
-    private static void DrawPlayerArrow(GeometryBatch batch, Vector2 center, Vector2 facing)
-    {
-        (Vector2 tip, Vector2 left, Vector2 right) = GetArrow(center, facing);
-        const float outlineGrow = 1.35f;
-        batch.FillTriangle(
-            center + ((tip - center) * outlineGrow),
-            center + ((left - center) * outlineGrow),
-            center + ((right - center) * outlineGrow),
-            s_arrowOutline);
-        batch.FillTriangle(tip, left, right, s_playerFill);
-    }
-
-    private static void DrawArtOrDot(GeometryBatch batch, CompiledItemVectorArt? art, Vector2 position, float size, ColorRgba fallback)
-    {
-        if (art is not null)
-        {
-            VectorRigRenderer.DrawItemIcon(batch, art, position, size);
-        }
-        else
-        {
-            batch.FillCircle(position, 3f, fallback, 10);
-        }
-    }
 
     private void EnsureAtlas()
     {

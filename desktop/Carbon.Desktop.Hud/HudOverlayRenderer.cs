@@ -560,7 +560,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             LevelUp: _levelUp.CardOf(font, viewportWidth),
             WorldEvent: _worldEvent.CardOf(font, viewportWidth),
             Achievement: _achievement.CardOf(font, viewportWidth));
-        RectangleF banner = MinimapRadarWidget.GetNavigationBannerRect(viewportWidth, this.Settings.ShowMinimap);
+        RectangleF banner = MinimapNavigationBanner.GetRect(viewportWidth, this.Settings.ShowMinimap);
         _surface.TopStack.Arrange(in cards, banner.X - (viewportWidth * 0.5f));
     }
 
