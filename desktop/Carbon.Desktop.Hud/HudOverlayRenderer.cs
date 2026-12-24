@@ -395,8 +395,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Gets the forge hammer animation (outcome VFX and SFX cues, ADR-020).</summary>
     public ForgeEnhancementVfx ForgeVfx => _forgeModal.Vfx;
 
-    /// <summary>Returns the protection scroll picked in the forge window for the selected item (<c>0</c> for none).</summary>
-    public ushort ResolveForgeProtection(IWorldReadModel world) => _forgeModal.ResolveProtection(world);
+    /// <summary>Gives the protection scroll the next forge attempt spends; <see langword="false"/> while the picked one is missing.</summary>
+    public bool TryResolveForgeProtection(IWorldReadModel world, out ushort scrollItemId) => _forgeModal.TryResolveProtection(world, out scrollItemId);
 
     /// <summary>Gets the window-pixel centre of inventory slot <paramref name="slotIndex"/> (screenshot previews).</summary>
     public Vector2 GetInventorySlotCenter(int slotIndex, int viewportWidth, int viewportHeight)

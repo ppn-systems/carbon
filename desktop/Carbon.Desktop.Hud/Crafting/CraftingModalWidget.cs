@@ -82,6 +82,12 @@ internal sealed class CraftingModalWidget
 
     private static RectangleF WindowRect(in PlayerModalLayout layout) => new(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH);
 
+    /// <summary>Gets the fee the chosen quantity takes.</summary>
+    internal long BatchFee => _fee * _quantity;
+
+    /// <summary>Gets the units of <paramref name="ingredient"/> the chosen quantity takes.</summary>
+    internal int BatchNeed(in RecipeIngredient ingredient) => ingredient.Quantity * _quantity;
+
     public void Scroll(int delta) => _scrollOffset = Math.Max(0, _scrollOffset + delta);
 
     public bool TryHandleClick(
@@ -406,7 +412,7 @@ internal sealed class CraftingModalWidget
                         MathF.Min(MathF.Round(24f * s), ingCard.Height - MathF.Round(6f * s)));
                 }
 
-                if (PlayerInventoryLayout.CountItem(slots, selectedRec.Ingredients[k].ItemId) < selectedRec.Ingredients[k].Quantity)
+                if (PlayerInventoryLayout.CountItem(slots, selectedRec.Ingredients[k].ItemId) < this.BatchNeed(selectedRec.Ingredients[k]))
                 {
                     RectangleF lacking = GetIngredientRect(in layout, k, selectedRec.Ingredients.Count);
                     UiGlyphs.DrawLacking(batch, new RectangleF(lacking.X + MathF.Round(24f * s), lacking.Y + (lacking.Height * 0.5f), 10f, 10f));
@@ -526,9 +532,9 @@ internal sealed class CraftingModalWidget
             float headingW = rightPane.Width - (detailPad * 2f);
             if (_feeKnown && _fee > 0)
             {
-                string fee = _text.Fee(_fee);
+                string fee = _text.Fee(this.BatchFee);
                 float feeW = font.MeasureString(fee, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
-                spriteBatch.DrawOutlinedString(font, fee, new Vector2(rightPane.Right - detailPad - feeW, headingY), world.LocalPlayerGold >= _fee ? UiPalette.TextWarm : UiPalette.DangerText, black, 1, UiMetrics.BodyScale);
+                spriteBatch.DrawOutlinedString(font, fee, new Vector2(rightPane.Right - detailPad - feeW, headingY), world.LocalPlayerGold >= this.BatchFee ? UiPalette.TextWarm : UiPalette.DangerText, black, 1, UiMetrics.BodyScale);
                 headingW -= feeW + detailPad;
             }
 
@@ -538,7 +544,8 @@ internal sealed class CraftingModalWidget
             {
                 RecipeIngredient ing = selectedRec.Ingredients[k];
                 int have = PlayerInventoryLayout.CountItem(slots, ing.ItemId);
-                bool ok = have >= ing.Quantity;
+                int need = this.BatchNeed(in ing);
+                bool ok = have >= need;
                 RectangleF ingCard = GetIngredientRect(in layout, k, selectedRec.Ingredients.Count);
                 float textY = ingCard.Y + MathF.Max(0f, (ingCard.Height * 0.5f) - MathF.Round(9f * s));
                 NineSliceUiSkin.DrawTruncatedOutlinedString(
@@ -550,7 +557,7 @@ internal sealed class CraftingModalWidget
                     UiPalette.TextPrimary,
                     black,
                     UiMetrics.BodyScale);
-                string countStr = _text.IngredientCount(k, have, ing.Quantity);
+                string countStr = _text.IngredientCount(k, have, need);
                 TextMeasureOutcome cSize = font.MeasureString(countStr, TextLayoutOptions.Default, UiMetrics.BodyScale);
                 spriteBatch.DrawOutlinedString(
                     font,

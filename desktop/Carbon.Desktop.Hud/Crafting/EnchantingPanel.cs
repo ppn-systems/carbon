@@ -59,6 +59,9 @@ internal sealed class EnchantingPanel
     /// <summary>Gets the line picked for a cleanse or reroll (<c>-1</c> = none).</summary>
     public int SelectedLine => _selectedLine;
 
+    /// <summary>Forgets the picked line: it belonged to an item that is no longer the one shown.</summary>
+    public void ClearLine() => _selectedLine = -1;
+
     /// <summary>Gets the action the picked scroll performs.</summary>
     public EnchantAction Action => _choice switch
     {

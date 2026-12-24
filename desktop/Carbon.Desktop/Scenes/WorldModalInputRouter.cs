@@ -554,8 +554,8 @@ internal sealed class WorldModalInputRouter(
         else if (hud.ForgeWindow.TryHitTestForgeAnvilButton(mouseScreen, windowWidth, windowHeight))
         {
             int targetGear = hud.ResolveForgeTargetSlot(session);
-            if (targetGear >= 0 && !hud.ForgeVfx.IsActive &&
-                session.TryUpgradeInventoryItem((ushort)targetGear, hud.ResolveForgeProtection(session)))
+            if (targetGear >= 0 && !hud.ForgeVfx.IsActive && hud.TryResolveForgeProtection(session, out ushort scroll) &&
+                session.TryUpgradeInventoryItem((ushort)targetGear, scroll))
             {
                 // The hammer charges while the server rolls; the outcome effect plays when its result arrives.
                 hud.ForgeVfx.BeginCharge();

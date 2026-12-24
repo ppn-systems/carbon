@@ -24,6 +24,14 @@ An audit measured texts with the shipped fonts and compared the rectangles of HU
 8. Verified: `FestivalShopWidget` shows the answer of the last exchange each time it opens.
 9. Verified: `tool.blade_on_stone` and `tool.sword_on_wood` name the keys [1] and [2], which need not hold those tools.
 
+Added by the coordinator while the prompt ran:
+
+10. `ForgeAnvilModalWidget.ResolveProtection` returns 0 when the picked protection scroll has run out, so the next press of Forge goes out unprotected and can destroy the item.
+11. The outcome bar, the four chances and the risk line come from the unprotected `EnhancementStep`, also when a scroll is picked.
+12. `CraftingModalWidget` shows the fee and the ingredient needs of one craft, while a batch takes them once per craft.
+13. `EnchantingPanel._selectedLine` survives a change of the selected item, so a cleanse or reroll hits a line of an item the player never picked.
+14. For mounts, boats, fishing rods and the watering can the forge prints a stat gain that no code applies; only the maximum durability grows.
+
 ## Tasks
 
 1. A price, fee, amount or time is never cut or printed over, in either language, at the largest value the game allows. Where space is short, the words give way, not the number.
@@ -33,6 +41,12 @@ An audit measured texts with the shipped fonts and compared the rectangles of HU
 5. The forge acts only on an item the player picked and that is still in its slot. After it is gone nothing is chosen until the player picks again; a fresh opening may still suggest one.
 6. Quick clicks in a player trade add up.
 7. Fix findings 8 and 9.
+8. Fix findings 10 to 14, each with a test that fails without its change:
+   - While the picked scroll applies and none is carried, the choice stays, the Forge button is off and says why (`forge.no_scroll`), and nothing is sent until the player picks "no scroll" or gets one.
+   - With a picked scroll that applies and is carried, the bar, chances and risk line show what the server will roll, by the same rule as `EnhancementTable.Roll`, from one shared home. A small public member in `engine/Carbon.Items` or `engine/Carbon.Economy` and its test are approved.
+   - Crafting fee and ingredient needs are multiplied by the quantity and coloured by what the player has.
+   - No enchantment line is chosen after the gear slot, the item in it or the window changes.
+   - For the durability-only items show maximum durability now -> next. They stay in the forge.
 
 ## Constraints
 

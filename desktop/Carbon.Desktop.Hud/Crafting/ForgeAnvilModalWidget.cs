@@ -45,6 +45,7 @@ internal sealed class ForgeAnvilModalWidget
     private readonly CachedLabel<(byte Level, int Now, int Next)> _targetStep = new();
     private readonly CachedLabel<(string Name, int Have, int Need)>[] _materialLabels = CachedLabel<(string Name, int Have, int Need)>.Rows(ForgeAnvilLayout.MaxMaterialRows);
     private readonly CachedText _gearCountText = new();
+    private readonly CachedText _durabilityStep = new();
     private readonly CachedText _feeText = new();
     private readonly CachedText _forgeBtnText = new();
     private readonly CachedText _maxLevelText = new();
@@ -168,26 +169,45 @@ internal sealed class ForgeAnvilModalWidget
     }
 
     /// <summary>
-    /// Returns the protection scroll the player picked for the selected item, or <c>0</c> when none is picked, none is
-    /// owned, or it cannot apply at this level (the server re-checks all of it).
+    /// Gives the protection scroll the next attempt spends: the one the player picked, where it applies to the chosen
+    /// item's step, else <c>0</c>. Returns <see langword="false"/> when that scroll applies and none is carried: the
+    /// attempt must not go out unprotected.
     /// </summary>
-    public ushort ResolveProtection(IWorldInventoryView world)
+    public bool TryResolveProtection(IWorldInventoryView world, out ushort scrollItemId)
     {
         ArgumentNullException.ThrowIfNull(world);
+        scrollItemId = 0;
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
         int target = this.ResolveTargetSlot(world);
         ItemSlot item = target >= 0 && target < slots.Length ? slots[target] : ItemSlot.Empty;
-        EnhancementTable table = world.Items.Rules.Enhancement;
-        if (_protectionChoice < 0 || _protectionChoice >= table.Protections.Length ||
-            !ItemEnhancementPolicy.TryGetStep(world.Items.Rules, in item, out EnhancementStep? step))
+        if (!ItemEnhancementPolicy.TryGetStep(world.Items.Rules, in item, out EnhancementStep? step) ||
+            this.PickedScroll(world.Items.Rules.Enhancement, step) is not { } scroll)
         {
-            return 0;
+            return true;
         }
 
-        EnhancementProtection scroll = table.Protections[_protectionChoice];
-        return scroll.AppliesTo(step) && CountItemInSpan(slots, scroll.ItemId) > 0 ? (ushort)scroll.ItemId : (ushort)0;
+        if (CountItemInSpan(slots, scroll.ItemId) <= 0)
+        {
+            return false;
+        }
+
+        scrollItemId = (ushort)scroll.ItemId;
+        return true;
     }
+
+    /// <summary>Returns the odds the server rolls for <paramref name="step"/>: with the picked scroll, when it applies and is carried.</summary>
+    internal (int Success, int NoChange, int Downgrade, int Destroy) Odds(EnhancementTable table, EnhancementStep step, ReadOnlySpan<ItemSlot> slots) =>
+        EnhancementTable.GetOdds(step, this.PickedScroll(table, step) is { } scroll && CountItemInSpan(slots, scroll.ItemId) > 0 ? scroll : null);
+
+    /// <summary>Gets whether the picked scroll applies to <paramref name="step"/> and none is carried.</summary>
+    internal bool IsScrollMissing(EnhancementTable table, EnhancementStep step, ReadOnlySpan<ItemSlot> slots) =>
+        this.PickedScroll(table, step) is { } scroll && CountItemInSpan(slots, scroll.ItemId) <= 0;
+
+    private EnhancementProtection? PickedScroll(EnhancementTable table, EnhancementStep step) =>
+        _protectionChoice >= 0 && _protectionChoice < table.Protections.Length && table.Protections[_protectionChoice].AppliesTo(step)
+            ? table.Protections[_protectionChoice]
+            : null;
 
     public void Scroll(int delta) => _scrollOffset = Math.Max(0, _scrollOffset + delta);
 
@@ -269,6 +289,7 @@ internal sealed class ForgeAnvilModalWidget
         _selectedSlot = -1;
         _picked = false;
         _maySuggest = true;
+        this.Enchanting.ClearLine();
     }
 
     /// <summary>
@@ -284,6 +305,7 @@ internal sealed class ForgeAnvilModalWidget
         if (_selectedSlot >= 0 && !this.IsStillThere(slots))
         {
             _selectedSlot = -1;
+            this.Enchanting.ClearLine();
         }
 
         if (_selectedSlot < 0 && _maySuggest && _eligibleScratch.Count > 0)
@@ -308,10 +330,24 @@ internal sealed class ForgeAnvilModalWidget
         return _selectedSlot >= 0 && _eligibleScratch.Contains((ushort)_selectedSlot) ? _selectedSlot : -1;
     }
 
+    /// <summary>
+    /// Gets whether forging <paramref name="itemId"/> raises only its maximum durability: a tool that neither chops,
+    /// mines nor builds (mounts, boats, fishing rods, the watering can) has no stat the level multiplies.
+    /// </summary>
+    internal static bool TryGetWearOnly(ItemRules rules, uint itemId, out ItemArchetype? item) =>
+        rules.Items.TryGet(itemId, out item) && item.Category == ItemCategory.Tool &&
+        (item.Capabilities & (ToolCapabilities.ChopFlora | ToolCapabilities.MineMineral | ToolCapabilities.Build)) == 0;
+
     private void Choose(int slot, ReadOnlySpan<ItemSlot> slots)
     {
+        ItemIdentity item = ItemIdentity.Of(in slots[slot]);
+        if (slot != _selectedSlot || item != _selectedItem)
+        {
+            this.Enchanting.ClearLine();
+        }
+
         _selectedSlot = slot;
-        _selectedItem = ItemIdentity.Of(in slots[slot]);
+        _selectedItem = item;
         _selectedTwins = CountTwins(slots, _selectedItem);
         _maySuggest = false;
     }
@@ -438,7 +474,7 @@ internal sealed class ForgeAnvilModalWidget
         }
 
         RectangleF forgeBtn = ForgeAnvilLayout.GetForgeButtonRect(ox, oy);
-        UiButton.Draw(spriteBatch, skin, in forgeBtn, UiButtonKind.Primary, this.ForgeState(economy, slots, step, in forgeBtn, mouseScreenPos, pointerDown));
+        UiButton.Draw(spriteBatch, skin, in forgeBtn, UiButtonKind.Primary, this.ForgeState(inventory.Items.Rules.Enhancement, economy, slots, step, in forgeBtn, mouseScreenPos, pointerDown));
     }
 
     private static RectangleF WindowRect(float ox, float oy) => new(ox, oy, ForgeAnvilLayout.PanelW, ForgeAnvilLayout.PanelH);
@@ -448,12 +484,12 @@ internal sealed class ForgeAnvilModalWidget
     private static UiButtonState ProtectionState(EnhancementTable table, EnhancementStep step, ReadOnlySpan<ItemSlot> slots, int index, in RectangleF button, Vector2? mouse, bool pointerDown) =>
         UiButton.Resolve(in button, mouse, pointerDown, index < 0 || (table.Protections[index].AppliesTo(step) && CountItemInSpan(slots, table.Protections[index].ItemId) > 0));
 
-    private UiButtonState ForgeState(IWorldEconomyView economy, ReadOnlySpan<ItemSlot> slots, EnhancementStep? step, in RectangleF button, Vector2? mouse, bool pointerDown) =>
+    private UiButtonState ForgeState(EnhancementTable table, IWorldEconomyView economy, ReadOnlySpan<ItemSlot> slots, EnhancementStep? step, in RectangleF button, Vector2? mouse, bool pointerDown) =>
         UiButton.Resolve(
             in button,
             mouse,
             pointerDown,
-            !this.Vfx.IsActive && step is not null && HasMaterials(slots, step) && economy.LocalPlayerGold >= step.Gold && economy.IsNearForgeStation());
+            !this.Vfx.IsActive && step is not null && HasMaterials(slots, step) && !this.IsScrollMissing(table, step, slots) && economy.LocalPlayerGold >= step.Gold && economy.IsNearForgeStation());
 
     public void DrawGeometry(
         GeometryBatch batch,
@@ -546,7 +582,7 @@ internal sealed class ForgeAnvilModalWidget
                 }
             }
 
-            ForgeOutcomeStyle.DrawOutcomeBar(batch, ForgeAnvilLayout.GetOutcomeBarRect(ox, oy), step);
+            ForgeOutcomeStyle.DrawOutcomeBar(batch, ForgeAnvilLayout.GetOutcomeBarRect(ox, oy), this.Odds(world.Items.Rules.Enhancement, step, slots));
 
             if (step.IsRisky && art is not null)
             {
@@ -720,20 +756,27 @@ internal sealed class ForgeAnvilModalWidget
 
         if (ItemEnhancementPolicy.TryGetStep(inventory.Items.Rules, in target, out EnhancementStep? step))
         {
+            bool wearOnly = TryGetWearOnly(inventory.Items.Rules, target.ItemId, out ItemArchetype? gear);
             float multNow = ItemEnhancementPolicy.GetStatMultiplier(inventory.Items.Rules, curLv);
             float multNext = ItemEnhancementPolicy.GetStatMultiplier(inventory.Items.Rules, (byte)(curLv + 1));
             NineSliceUiSkin.DrawTruncatedOutlinedString(
                 spriteBatch,
                 font,
-                _targetStep.Get((curLv, (int)(multNow * 100), (int)(multNext * 100)), static k => $"+{k.Level} -> +{k.Level + 1}  ({k.Now}% -> {k.Next}%)"),
+                wearOnly
+                    ? _durabilityStep.Format(
+                        "forge.durability_step",
+                        new TextArg("now", (long)MathF.Round(ItemEnhancementPolicy.GetEffectiveMaxDurability(inventory.Items.Rules, gear!, curLv))),
+                        new TextArg("next", (long)MathF.Round(ItemEnhancementPolicy.GetEffectiveMaxDurability(inventory.Items.Rules, gear!, (byte)(curLv + 1)))))
+                    : _targetStep.Get((curLv, (int)(multNow * 100), (int)(multNext * 100)), static k => $"+{k.Level} -> +{k.Level + 1}  ({k.Now}% -> {k.Next}%)"),
                 new Vector2(ox + ForgeAnvilLayout.InfoX, oy + 116f),
                 ForgeAnvilLayout.InfoWidth,
                 UiPalette.TextMuted,
                 black,
                 UiMetrics.BodyScale);
 
-            string risk = GameText.Get(step.DestroyPermille > 0 ? "forge.risk.break"
-                : step.DowngradePermille > 0 ? "forge.risk.drop"
+            (int success, int noChange, int downgrade, int destroy) = this.Odds(inventory.Items.Rules.Enhancement, step, slots);
+            string risk = GameText.Get(destroy > 0 ? "forge.risk.break"
+                : downgrade > 0 ? "forge.risk.drop"
                 : "forge.risk.safe");
             DrawWrapped(
                 spriteBatch,
@@ -741,7 +784,7 @@ internal sealed class ForgeAnvilModalWidget
                 risk,
                 new Vector2(ox + ForgeAnvilLayout.InfoX, oy + 140f),
                 ForgeAnvilLayout.InfoWidth,
-                step.DestroyPermille > 0 ? ForgeOutcomeStyle.Destroy : (step.DowngradePermille > 0 ? ForgeOutcomeStyle.Downgrade : ForgeOutcomeStyle.Success),
+                destroy > 0 ? ForgeOutcomeStyle.Destroy : (downgrade > 0 ? ForgeOutcomeStyle.Downgrade : ForgeOutcomeStyle.Success),
                 black);
 
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, GameText.Get("forge.materials"), new Vector2(ox + ForgeAnvilLayout.ColumnX, oy + ForgeAnvilLayout.MaterialRowY - 22f), ForgeAnvilLayout.ColumnW, UiPalette.TextWarm, black, UiMetrics.BodyScale);
@@ -786,18 +829,19 @@ internal sealed class ForgeAnvilModalWidget
                     UiMetrics.BodyScale);
             }
 
-            ForgeOutcomeStyle.DrawChance(spriteBatch, font, GameText.Get("forge.chance.success"), step.SuccessPermille, new Vector2(ox + ForgeAnvilLayout.ColumnX, oy + ForgeAnvilLayout.OutcomeBarY + 18f), ForgeOutcomeStyle.Success);
-            ForgeOutcomeStyle.DrawChance(spriteBatch, font, GameText.Get("forge.chance.no_change"), step.NoChangePermille, new Vector2(ox + ForgeAnvilLayout.ChanceColumnX, oy + ForgeAnvilLayout.OutcomeBarY + 18f), ForgeOutcomeStyle.NoChange);
-            ForgeOutcomeStyle.DrawChance(spriteBatch, font, GameText.Get("forge.chance.downgrade"), step.DowngradePermille, new Vector2(ox + ForgeAnvilLayout.ColumnX, oy + ForgeAnvilLayout.OutcomeBarY + 38f), ForgeOutcomeStyle.Downgrade);
-            ForgeOutcomeStyle.DrawChance(spriteBatch, font, GameText.Get("forge.chance.destroy"), step.DestroyPermille, new Vector2(ox + ForgeAnvilLayout.ChanceColumnX, oy + ForgeAnvilLayout.OutcomeBarY + 38f), ForgeOutcomeStyle.Destroy);
+            ForgeOutcomeStyle.DrawChance(spriteBatch, font, GameText.Get("forge.chance.success"), success, new Vector2(ox + ForgeAnvilLayout.ColumnX, oy + ForgeAnvilLayout.OutcomeBarY + 18f), ForgeOutcomeStyle.Success);
+            ForgeOutcomeStyle.DrawChance(spriteBatch, font, GameText.Get("forge.chance.no_change"), noChange, new Vector2(ox + ForgeAnvilLayout.ChanceColumnX, oy + ForgeAnvilLayout.OutcomeBarY + 18f), ForgeOutcomeStyle.NoChange);
+            ForgeOutcomeStyle.DrawChance(spriteBatch, font, GameText.Get("forge.chance.downgrade"), downgrade, new Vector2(ox + ForgeAnvilLayout.ColumnX, oy + ForgeAnvilLayout.OutcomeBarY + 38f), ForgeOutcomeStyle.Downgrade);
+            ForgeOutcomeStyle.DrawChance(spriteBatch, font, GameText.Get("forge.chance.destroy"), destroy, new Vector2(ox + ForgeAnvilLayout.ChanceColumnX, oy + ForgeAnvilLayout.OutcomeBarY + 38f), ForgeOutcomeStyle.Destroy);
 
             this.DrawProtectionChoicesText(spriteBatch, font, inventory, slots, step, ox, oy, mouse, pointerDown);
 
             string action = this.Vfx.IsActive && this.Vfx.PlayingOutcome == EnhancementOutcome.None
                 ? GameText.Get("forge.forging")
+                : this.IsScrollMissing(inventory.Items.Rules.Enhancement, step, slots) ? GameText.Get("forge.no_scroll")
                 : _forgeBtnText.Format("forge.button", new TextArg("level", curLv + 1));
             RectangleF forgeBtn = ForgeAnvilLayout.GetForgeButtonRect(ox, oy);
-            UiButtonState forgeState = this.ForgeState(economy, slots, step, in forgeBtn, mouse, pointerDown);
+            UiButtonState forgeState = this.ForgeState(inventory.Items.Rules.Enhancement, economy, slots, step, in forgeBtn, mouse, pointerDown);
             UiButton.DrawLabel(spriteBatch, font, action, in forgeBtn, this.Vfx.IsActive ? UiButtonState.Normal : forgeState);
         }
         else
