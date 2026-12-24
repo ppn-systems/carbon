@@ -149,19 +149,20 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
     }
 
     [Fact]
-    public void Tracker_DoesNotAnnounceWhatWasCraftableWhenPinnedOrBeforeTheBagArrived()
+    public void Tracker_DoesNotAnnounceWhatWasCraftableWhenPinned()
     {
         CraftingRecipe recipe = _world.Items.Rules.Recipes.All.ToArray().First(r => r.Station == CraftingStation.None);
         _world.LocalPlayerGold = 1_000_000L;
-        PinnedTrackerWidget tracker = new(_marks);
-        ToastFeedWidget toasts = new();
-        _ = _marks.TryTogglePin(recipe.Id);
-        tracker.Step(_world, toasts);
         for (int i = 0; i < recipe.Ingredients.Count; i++)
         {
             _world[i] = new ItemSlot(recipe.Ingredients[i].ItemId, recipe.Ingredients[i].Quantity);
         }
 
+        PinnedTrackerWidget tracker = new(_marks);
+        ToastFeedWidget toasts = new();
+        _ = _marks.TryTogglePin(recipe.Id);
+        tracker.Step(_world, toasts);
+        _world[20] = new ItemSlot(999, 1);
         tracker.Step(_world, toasts);
 
         toasts.Count.Should().Be(0);
@@ -182,6 +183,51 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         window.Bytes.Should().Be(0L);
         tracker.Lines(0).Title.Should().BeSameAs(title);
         tracker.Height.Should().BeGreaterThan(0f);
+    }
+
+    [Fact]
+    public void Tracker_OnlyFreshnessChanges_AllocatesNothing()
+    {
+        _ = _marks.TryTogglePin(1);
+        _world[0] = new ItemSlot(1, 1, FreshnessSeconds: 500f);
+        PinnedTrackerWidget tracker = new(_marks);
+        tracker.Step(_world, null);
+        string title = tracker.Lines(0).Title;
+        float freshness = 500f;
+
+        AllocationResult window = AllocationProbe.Measure(200, warmupIterations: 200, _ =>
+        {
+            freshness -= 0.1f;
+            _world[0] = new ItemSlot(1, 1, FreshnessSeconds: freshness);
+            tracker.Step(_world, null);
+        });
+
+        window.Bytes.Should().Be(0L);
+        tracker.Lines(0).Title.Should().BeSameAs(title);
+    }
+
+    [Fact]
+    public void Tracker_BagStillArriving_AnnouncesNothing()
+    {
+        CraftingRecipe recipe = _world.Items.Rules.Recipes.All.ToArray().First(r => r.Station == CraftingStation.None);
+        _world.LocalPlayerGold = 1_000_000L;
+        _world.IsInventoryLoaded = false;
+        PinnedTrackerWidget tracker = new(_marks);
+        ToastFeedWidget toasts = new();
+        _ = _marks.TryTogglePin(recipe.Id);
+        _world[20] = new ItemSlot(999, 1);
+        tracker.Step(_world, toasts);
+        for (int i = 0; i < recipe.Ingredients.Count; i++)
+        {
+            _world[i] = new ItemSlot(recipe.Ingredients[i].ItemId, recipe.Ingredients[i].Quantity);
+        }
+
+        tracker.Step(_world, toasts);
+        _world.IsInventoryLoaded = true;
+        tracker.Step(_world, toasts);
+
+        tracker.Lines(0).Ready.Should().BeTrue();
+        toasts.Count.Should().Be(0);
     }
 
     [Fact]

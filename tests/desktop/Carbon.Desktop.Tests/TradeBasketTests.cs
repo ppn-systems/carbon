@@ -472,6 +472,38 @@ public sealed class TradeBasketTests
     }
 
     [Fact]
+    public void PressSell_SameFavouriteBasketStagedAgain_AsksAgain()
+    {
+        RecordingTraderSession session = new();
+        TradeBasket basket = new(static id => id == Crystal);
+        ItemSlot[] bag = Bag();
+        basket.AddFromBag(0, bag[0], View(), wholeStack: true).Should().BeTrue();
+        basket.PressSell(session, Trader, now: this.Later()).Should().Be(TradeBasketStep.ConfirmFavorite);
+        basket.PressSell(session, Trader, now: this.Later()).Should().Be(TradeBasketStep.Sent);
+        basket.Apply(new TradeBatchReply(Trader, TradeBatchKind.Sell, OpStatus.Ok, TradeBatchError.None, TraderBatchResult.NoLine));
+
+        basket.AddFromBag(0, bag[0], View(), wholeStack: true).Should().BeTrue();
+
+        basket.PressSell(session, Trader, now: this.Later()).Should().Be(TradeBasketStep.ConfirmFavorite);
+        session.Sent.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void PressSell_MarkedAfterAnUnrelatedConfirmation_StillAsks()
+    {
+        RecordingTraderSession session = new();
+        bool marked = false;
+        TradeBasket basket = new(id => marked && id == Sword);
+        ItemSlot[] bag = Bag();
+        basket.AddFromBag(2, bag[2], View(), wholeStack: true).Should().BeTrue();
+        basket.PressSell(session, Trader, now: this.Later()).Should().Be(TradeBasketStep.ConfirmEnhanced);
+
+        marked = true;
+
+        basket.PressSell(session, Trader, now: this.Later()).Should().Be(TradeBasketStep.ConfirmFavorite);
+    }
+
+    [Fact]
     public void PressSell_EnhancedFavourite_IsOneQuestion()
     {
         RecordingTraderSession session = new();

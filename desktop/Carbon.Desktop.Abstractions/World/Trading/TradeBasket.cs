@@ -126,6 +126,11 @@ public sealed class TradeBasket(Func<uint, bool>? isFavorite = null)
             _enhancedSubject = null;
         }
 
+        if (this.IsFavorite(line.ItemId))
+        {
+            _favoriteSubject = null;
+        }
+
         return true;
     }
 
@@ -383,7 +388,7 @@ public sealed class TradeBasket(Func<uint, bool>? isFavorite = null)
         {
             // One question covers both warnings.
             _enhancedSubject = this.SellSubject();
-            _favoriteSubject = this.SellSubject();
+            _favoriteSubject = favorite ? this.SellSubject() : null;
             _sellAsk.Ask(this.SellSubject(), now);
             return favorite ? TradeBasketStep.ConfirmFavorite : TradeBasketStep.ConfirmEnhanced;
         }

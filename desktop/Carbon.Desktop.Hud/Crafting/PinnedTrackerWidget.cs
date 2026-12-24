@@ -20,8 +20,8 @@ namespace Carbon.Desktop.Hud.Crafting;
 
 /// <summary>
 /// The compact tracker of the pinned recipes under the quest card: have and need of every ingredient, the fee and the
-/// station. It reads the bag every frame but works out its text, and whether a recipe became craftable, only when the bag,
-/// the gold, the pins, the tables or the language changed.
+/// station. It reads the bag every frame but works out its text, and whether a recipe became craftable, only when an
+/// item, its count or upgrade level, the gold, the pins, the tables, the language or the bag's sync state changed.
 /// </summary>
 internal sealed class PinnedTrackerWidget(CharacterMarks marks)
 {
@@ -33,7 +33,7 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
 
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
     private readonly Card[] _cards = CreateCards();
-    private (long Gold, int Marks, ItemRules? Rules, int Language) _key;
+    private (long Gold, int Marks, ItemRules? Rules, int Language, bool Synced) _key;
     private int _count;
 
     /// <summary>Gets the height of the card; 0 while nothing is pinned.</summary>
@@ -56,17 +56,19 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
     public void Step(IWorldReadModel world, ToastFeedWidget? announce)
     {
         ArgumentNullException.ThrowIfNull(world);
+        // Read before the slots: a bag said to be synced is then copied whole.
+        bool synced = world.IsInventoryLoaded;
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
-        (long, int, ItemRules?, int) key = (world.LocalPlayerGold, marks.Version, world.Items.Rules, GameText.Current.Version);
-        if (key == _key && slots.SequenceEqual(_slots))
+        (long, int, ItemRules?, int, bool) key = (world.LocalPlayerGold, marks.Version, world.Items.Rules, GameText.Current.Version, synced);
+        if (key == _key && SameStacks(slots, _slots))
         {
             return;
         }
 
         _key = key;
         slots.CopyTo(_slots);
-        this.Rebuild(world, slots, announce);
+        this.Rebuild(world, slots, synced, announce);
     }
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, int viewportWidth, float top)
@@ -114,6 +116,20 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
 
     private static float HeightOf(Card card) => ((2 + ((card.IngredientCount + 1) / 2)) * LineHeight) + 4f;
 
+    // Freshness and durability move all the time and change nothing the card says.
+    private static bool SameStacks(ReadOnlySpan<ItemSlot> left, ReadOnlySpan<ItemSlot> right)
+    {
+        for (int i = 0; i < left.Length; i++)
+        {
+            if (left[i].ItemId != right[i].ItemId || left[i].Quantity != right[i].Quantity || left[i].UpgradeLevel != right[i].UpgradeLevel)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private static Card[] CreateCards()
     {
         Card[] cards = new Card[CharacterMarks.MaxPins];
@@ -125,10 +141,9 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
         return cards;
     }
 
-    private void Rebuild(IWorldReadModel world, ReadOnlySpan<ItemSlot> slots, ToastFeedWidget? announce)
+    private void Rebuild(IWorldReadModel world, ReadOnlySpan<ItemSlot> slots, bool synced, ToastFeedWidget? announce)
     {
-        // Before the first inventory sync the bag is empty: what arrives then did not just become craftable.
-        bool synced = slots.ContainsAnyExcept(ItemSlot.Empty);
+        // Until the whole bag has arrived, what it holds did not just become craftable.
         Span<(uint Recipe, bool Ready)> before = stackalloc (uint, bool)[CharacterMarks.MaxPins];
         int known = _count;
         for (int i = 0; i < known; i++)

@@ -16,4 +16,7 @@ public enum InventoryDialogKind : byte
 
     /// <summary>Confirm destroying a favourite item.</summary>
     ConfirmDestroy = 3,
+
+    /// <summary>Confirm clearing a bag that holds a favourite item.</summary>
+    ConfirmClearBag = 4,
 }

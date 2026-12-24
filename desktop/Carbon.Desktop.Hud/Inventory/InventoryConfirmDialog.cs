@@ -19,7 +19,7 @@ using Carbon.Desktop.VectorArt.Rendering;
 namespace Carbon.Desktop.Hud.Inventory;
 
 /// <summary>
-/// The split / confirm-drop / confirm-destroy dialog drawn over the inventory bag (ADR-020): hit testing, geometry and
+/// The split / confirm-drop / confirm-destroy / confirm-clear dialog drawn over the inventory bag (ADR-020): hit testing, geometry and
 /// text, with the localized strings cached until the dialog, its quantity or the language changes. Extracted from
 /// <see cref="InventoryModalWidget"/> (audit round 2, SRP); behaviour is unchanged.
 /// </summary>
@@ -98,7 +98,7 @@ internal sealed class InventoryConfirmDialog(CharacterMarks marks)
 
     /// <summary>Dropping or destroying is destructive; splitting a stack is not.</summary>
     internal static UiButtonKind ConfirmKind(InventoryDialogKind kind) =>
-        kind is InventoryDialogKind.ConfirmDrop or InventoryDialogKind.ConfirmDestroy ? UiButtonKind.Danger : UiButtonKind.Primary;
+        kind is InventoryDialogKind.ConfirmDrop or InventoryDialogKind.ConfirmDestroy or InventoryDialogKind.ConfirmClearBag ? UiButtonKind.Danger : UiButtonKind.Primary;
 
     private static void DrawButton(GeometryBatch batch, RectangleF rect, UiButtonKind kind, Vector2? mouse, bool pointerDown) =>
         UiButton.Draw(batch, in rect, kind, UiButton.Resolve(in rect, mouse, pointerDown));
@@ -180,6 +180,11 @@ internal sealed class InventoryConfirmDialog(CharacterMarks marks)
                 name,
                 GameText.Get("inventory.destroy.body_favorite"),
                 GameText.Get("inventory.destroy.confirm")),
+            InventoryDialogKind.ConfirmClearBag => (
+                GameText.Get("inventory.clear_bag.title"),
+                name,
+                GameText.Get("inventory.clear_bag.body_favorite"),
+                GameText.Get("inventory.clear_bag.confirm")),
             InventoryDialogKind.ConfirmDrop or InventoryDialogKind.None or _ => (
                 GameText.Get("inventory.drop.title"),
                 name,

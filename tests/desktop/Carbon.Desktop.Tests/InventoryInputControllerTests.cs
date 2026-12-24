@@ -536,6 +536,33 @@ public sealed class InventoryInputControllerTests : IAsyncDisposable
         _hud.InventoryDialog.IsOpen.Should().BeFalse();
     }
 
+    [Fact]
+    public void RequestClearBag_FavouriteInTheBag_AsksFirst()
+    {
+        _session[BackpackSlot] = new ItemSlot(_commonStackable, 5);
+        _ = _hud.Marks.ToggleFavorite(_commonStackable);
+
+        _controller.RequestClearBag();
+
+        _hud.InventoryDialog.Kind.Should().Be(InventoryDialogKind.ConfirmClearBag);
+        _session.Commands.Should().BeEmpty();
+        this.Frame(FakeInventoryHud.DialogButtonAt(InventoryDialogButton.Confirm), leftPressed: true);
+
+        _session.Commands.Should().Equal("Creative(ClearBackpack)");
+        _hud.InventoryDialog.IsOpen.Should().BeFalse();
+    }
+
+    [Fact]
+    public void RequestClearBag_NoFavourite_ClearsAtOnce()
+    {
+        _session[BackpackSlot] = new ItemSlot(_commonStackable, 5);
+
+        _controller.RequestClearBag();
+
+        _session.Commands.Should().Equal("Creative(ClearBackpack)");
+        _hud.InventoryDialog.IsOpen.Should().BeFalse();
+    }
+
     // ---- frame helpers ----
 
     private void Press(Vector2 mouse, bool shift = false, bool ctrl = false) =>

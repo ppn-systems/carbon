@@ -650,8 +650,7 @@ internal sealed class WorldModalInputRouter(
             }
             else if (input.ShiftHeld)
             {
-                _ = session.TryCreativeSpawnItem(0, 0, 0, Carbon.Contracts.Items.CreativeInventoryOp.ClearBackpack);
-                hud.PushNotification(GameText.Get("creative.bag_cleared"), NoticeTone.Info);
+                inventoryInput.RequestClearBag();
             }
 
             return true;
