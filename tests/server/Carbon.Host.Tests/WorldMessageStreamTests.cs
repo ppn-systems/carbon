@@ -100,6 +100,7 @@ public sealed partial class WorldMessageStreamTests
         await run.PlayAsync().ConfigureAwait(true);
         await new MarketScene(run.Sink, clock, s_economy.Value).PlayAsync(marks).ConfigureAwait(true);
         await new HomeScene(run.Sink, clock, s_economy.Value).PlayAsync(marks).ConfigureAwait(true);
+        await new JourneyScene(run.Sink, clock, s_economy.Value).PlayAsync(marks).ConfigureAwait(true);
         return run;
     }
 
