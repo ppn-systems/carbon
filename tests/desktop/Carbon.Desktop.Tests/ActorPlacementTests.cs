@@ -1,0 +1,235 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Reflection;
+using System.Threading.Tasks;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Maps.S2C;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Commerce;
+using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Rendering.Overlays;
+using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Vertices;
+using Carbon.Graphics.OpenGL.Device;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Data;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Streaming;
+using Carbon.Simulation.World;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>What is drawn on and around an actor sits where the actor is drawn (prompt 120).</summary>
+public sealed class ActorPlacementTests : IAsyncDisposable
+{
+    private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+    private const ushort Slime = 101;
+    private const float Tile = 32f;
+
+    private static readonly VectorArtLibrary s_art =
+        VectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("resources/art must be available");
+
+    private readonly GraphicsDevice _device = new(HeadlessGl.Create());
+    private readonly MultiplayerSession _session = new(new DesktopOptions());
+
+    public async ValueTask DisposeAsync()
+    {
+        this._device.Dispose();
+        await this._session.DisposeAsync().ConfigureAwait(false);
+    }
+
+    [Theory]
+    [InlineData(MonsterRank.Normal)]
+    [InlineData(MonsterRank.Elite)]
+    public void FestivalHat_SitsOnTheHead(MonsterRank rank)
+    {
+        using SeasonStatus christmas = new() { Season = SeasonKind.Christmas };
+        ((SeasonSession)this.SessionField("_season")).OnStatus(christmas);
+        ushort costume = this._session.Festivals.Get(SeasonKind.Christmas)!.CostumeMonster;
+        s_art.TryGetMonster(costume, out CompiledVectorRig? rig).Should().BeTrue();
+        RemoteEntityView monster = new(1UL, EntityKind.Monster, "Slime", new Vector2(100f, 200f), Vector2.Zero, 8f, 10f, 10f, costume, Rank: rank);
+
+        using WorldSceneRenderer renderer = new(this._device, new DesktopOptions(), s_art);
+        using GeometryBatch batch = this.Attach(renderer);
+        object[] arguments = [this._session, monster];
+        _ = typeof(WorldSceneRenderer).GetMethod("DrawFestivalCostume", Private)!.Invoke(renderer, arguments);
+
+        float middle = 200f + 8f - (rig!.WorldHeight * 0.5f);
+        VertexHeights(batch).Should().NotBeEmpty().And.OnlyContain(y => y < middle);
+    }
+
+    [Theory]
+    [InlineData(EntityKind.Monster, MonsterRank.Mythic, 1, 1.24f)]
+    [InlineData(EntityKind.Monster, MonsterRank.Normal, 1, 1f)]
+    [InlineData(EntityKind.Pet, MonsterRank.Normal, 1, 0.65f)]
+    [InlineData(EntityKind.Pet, MonsterRank.Normal, 20, 0.95f)]
+    public void NamePlate_HangsAboveTheDrawnHeight(EntityKind kind, MonsterRank rank, int level, float scale)
+    {
+        s_art.TryGetMonster(Slime, out CompiledVectorRig? rig).Should().BeTrue();
+        RemoteEntityView actor = new(1UL, kind, "Slime", new Vector2(100f, 200f), Vector2.Zero, 8f, 10f, 10f, Slime, Level: (ushort)level, Rank: rank);
+
+        Vector2 crown = WorldEntityOverlayRenderer.ResolveHeadCrownWorld(in actor, s_art, this._session);
+
+        crown.Y.Should().BeApproximately(208f - (rig!.WorldHeight * scale) - 4f, 0.01f);
+    }
+
+    [Fact]
+    public void NamePlate_OfAMountedPlayer_IsRaisedByTheSaddle_UntilTheyFall()
+    {
+        this._session.ApplyConfigCatalog(ShippedConfig.Catalog("items"));
+        ChunkWorld2D map = new(new ProceduralWorldGenerator(42UL), Tile);
+        map.SetTileAtWorld(10, 10, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
+        ReplicatedWorld world = this._session.ReplicatedWorld;
+        world.ChunkWorld = map;
+        world.Kind = WorldKind.Overworld;
+        Vector2 at = new(10.5f * Tile, 10.5f * Tile);
+        RemoteEntityView walker = new(1UL, EntityKind.Player, "Rider", at, Vector2.Zero, 7f, 100f, 100f);
+        RemoteEntityView rider = walker with { EquippedWeaponId = 442 };
+        RemoteEntityView fallen = rider with { CurrentHealth = 0f };
+
+        float onFoot = WorldEntityOverlayRenderer.ResolveHeadCrownWorld(in walker, s_art, this._session).Y;
+
+        WorldEntityOverlayRenderer.ResolveHeadCrownWorld(in rider, s_art, this._session).Y
+            .Should().BeApproximately(onFoot - MountRenderer.SaddleLift, 0.01f);
+        WorldEntityOverlayRenderer.ResolveHeadCrownWorld(in fallen, s_art, this._session).Y
+            .Should().BeApproximately(onFoot, 0.01f);
+    }
+
+    [Fact]
+    public void MountLegs_AdvanceWithTheDistanceMoved_WhenTheSpeedChanges()
+    {
+        const float Frame = 1f / 60f;
+        ActorAnimationTracker tracker = new();
+        float time = 600f;
+        _ = tracker.Gait(3UL, new Vector2(100f, 0f), time);
+        float before = tracker.Gait(3UL, new Vector2(100f, 0f), time += Frame);
+
+        float after = tracker.Gait(3UL, new Vector2(140f, 0f), time += Frame);
+
+        float step = (after - before + (2f * MathF.Tau)) % (2f * MathF.Tau);
+        step.Should().BeApproximately(140f * Frame * ActorAnimationTracker.GaitRadiansPerUnit, 0.001f);
+        tracker.Gait(3UL, Vector2.Zero, time + Frame).Should().Be(0f, "a standing animal keeps its legs still");
+    }
+
+    [Fact]
+    public void Petals_DriftByTheWindOfTheFrame_WhenTheWindChanges()
+    {
+        const float Frame = 1f / 60f;
+        float drift = 0f;
+        for (int i = 0; i < 6000; i++)
+        {
+            drift = SkyCloudRenderer.AdvancePetalDrift(drift, 0.6f, Frame);
+        }
+
+        float next = SkyCloudRenderer.AdvancePetalDrift(drift, 1.4f, Frame);
+
+        ((next - drift + 176f) % 176f).Should().BeApproximately(16f * 1.4f * Frame, 0.001f);
+    }
+
+    [Fact]
+    public void DyingMonster_IsDrawnAtItsDepth_BehindWhoeverStandsInFront()
+    {
+        this.Spawn(1UL, y: 160f, health: 10f);
+        this.Spawn(2UL, y: 100f, health: 0f);
+        this.Spawn(3UL, y: 40f, health: 10f);
+        using EntityDespawn killed = new() { NetworkId = 2UL };
+        this._session.OnEntityDespawn(killed);
+        using WorldSceneRenderer renderer = new(this._device, new DesktopOptions(), s_art);
+        using GeometryBatch batch = this.Attach(renderer);
+
+        object[] collect = [this._session, -1000f, 1000f, -1000f, 1000f, Vector2.Zero];
+        _ = typeof(WorldSceneRenderer).GetMethod("CollectActors", Private)!.Invoke(renderer, collect);
+
+        Depths(renderer).Should().Equal(("RemoteEntity", 48f), ("DyingMonster", 108f), ("RemoteEntity", 168f));
+    }
+
+    [Fact]
+    public void DyingMonster_IsDrawnByTheSortedPass()
+    {
+        this.Spawn(2UL, y: 100f, health: 0f);
+        using EntityDespawn killed = new() { NetworkId = 2UL };
+        this._session.OnEntityDespawn(killed);
+        using WorldSceneRenderer renderer = new(this._device, new DesktopOptions(), s_art);
+        using GeometryBatch batch = this.Attach(renderer);
+        object[] collect = [this._session, -1000f, 1000f, -1000f, 1000f, Vector2.Zero];
+        _ = typeof(WorldSceneRenderer).GetMethod("CollectActors", Private)!.Invoke(renderer, collect);
+
+        object[] draw = [this._session, Tile, false];
+        _ = typeof(WorldSceneRenderer).GetMethod("DrawYSortedPass", Private)!.Invoke(renderer, draw);
+
+        VertexHeights(batch).Should().NotBeEmpty();
+    }
+
+    // Sorted as the Y-sorted pass sorts them.
+    private static List<(string, float)> Depths(WorldSceneRenderer renderer)
+    {
+        IList keys = (IList)typeof(WorldSceneRenderer).GetField("_groundKeys", Private)!.GetValue(renderer)!;
+        List<(string Kind, float SortY)> depths = [];
+        foreach (object key in keys)
+        {
+            depths.Add((
+                key.GetType().GetField("Kind")!.GetValue(key)!.ToString()!,
+                (float)key.GetType().GetField("SortY")!.GetValue(key)!));
+        }
+
+        depths.Sort((a, b) => a.SortY.CompareTo(b.SortY));
+        return depths;
+    }
+
+    private static List<float> VertexHeights(GeometryBatch batch)
+    {
+        Array vertices = (Array)typeof(GeometryBatch).GetField("_vertices", Private)!.GetValue(batch)!;
+        int count = (int)typeof(GeometryBatch).GetField("_vertexCount", Private)!.GetValue(batch)!;
+        List<float> heights = new(count);
+        for (int i = 0; i < count; i++)
+        {
+            object vertex = vertices.GetValue(i)!;
+            heights.Add(((VertexColor)vertex).Position.Y);
+        }
+
+        return heights;
+    }
+
+    // The renderer makes its batch on the first frame; a test draws one pass without the frame around it.
+    private GeometryBatch Attach(WorldSceneRenderer renderer)
+    {
+        GeometryBatch batch = new(this._device);
+        typeof(WorldSceneRenderer).GetField("_geometryBatch", Private)!.SetValue(renderer, batch);
+        batch.Begin();
+        return batch;
+    }
+
+    private void Spawn(ulong id, float y, float health)
+    {
+        this._session.ReplicatedWorld.Simulation ??= new WorldSimulation(tickRate: 30);
+        using EntitySpawn spawn = new()
+        {
+            NetworkId = id,
+            Kind = EntityKind.Monster,
+            ArchetypeId = Slime,
+            Name = "Slime",
+            PositionX = 100f,
+            PositionY = y,
+            Radius = 8f,
+            CurrentHealth = health,
+            MaxHealth = 10f,
+        };
+        this._session.OnEntitySpawn(spawn);
+    }
+
+    private object SessionField(string name) => typeof(MultiplayerSession).GetField(name, Private)!.GetValue(this._session)!;
+}
