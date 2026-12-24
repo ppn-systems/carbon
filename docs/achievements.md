@@ -21,6 +21,6 @@ Forty achievements in six groups (combat, exploration, crafting, life, social, c
 | :--- | :--- |
 | Catalog | `engine/Carbon.Progression/Achievements/` |
 | Counting, titles, saving | `server/Carbon.Application/Achievements/` |
-| World hook (`OnAchievementDeedLocked`) | `server/Carbon.Application/World/AuthoritativeWorld.Achievements.cs` |
+| World hook (`OnAchievementDeedLocked`) | `server/Carbon.Application/World/Deeds/AchievementRecorder.cs` |
 | Packets | `AchievementCommand`, `AchievementStatus`, `PlayerTitleSync` in `contracts/Carbon.Contracts.Social/` |
 | Client | `desktop/Carbon.Desktop.Hud/Codex/CodexAchievementsPage.cs`, `Banners/AchievementBannerWidget.cs` |

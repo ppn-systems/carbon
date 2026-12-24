@@ -50,7 +50,4 @@ public readonly record struct RelativeCoordinate(float Value, bool IsRelative)
         coordinate = default;
         return false;
     }
-
-    /// <summary>Resolves the final coordinate against <paramref name="origin"/> when relative.</summary>
-    public float Resolve(float origin) => this.IsRelative ? origin + this.Value : this.Value;
 }

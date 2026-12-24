@@ -31,7 +31,7 @@ public sealed class ReplicatedWorldTests
         {
             _world.Post(WorldInboxEvent.ForPropChanged(1, 2, 0.5f, isDestroyed: false, TreeGrowthStage.Mature));
             _world.Post(WorldInboxEvent.ForStructureChanged(3, 4, 7, 1));
-            _world.Post(WorldInboxEvent.ForRejoin(new Vector2(5f, 6f), 99UL, 0.01f));
+            _world.Post(WorldInboxEvent.ForRejoin(new Vector2(5f, 6f), 99UL, 0.01f, "skyhaven", default, "skyhaven"));
         }).ConfigureAwait(true);
 
         _handler.Calls.Should().BeEmpty("nothing is applied until the main thread drains");
@@ -98,7 +98,7 @@ public sealed class ReplicatedWorldTests
 
         public bool AllUnderLock { get; private set; } = true;
 
-        public void RebuildWorldForRejoin(Vector2 rejoinPos, ulong worldSeed, float frequency) => this.Record($"rejoin {worldSeed}");
+        public void RebuildWorldForRejoin(in WorldInboxEvent evt) => this.Record($"rejoin {evt.WorldSeed}");
 
         public void OnChunkDeltaImportedLocked(ChunkDelta delta) => this.Record($"delta {delta.ChunkX},{delta.ChunkY}");
 

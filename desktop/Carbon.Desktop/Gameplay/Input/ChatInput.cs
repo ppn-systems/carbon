@@ -48,7 +48,7 @@ internal sealed class ChatInput(
                 session.LocalPlayerGold);
         }
 
-        bool usedClick = input.LeftClickPressed &&
+        bool usedClick = input.LeftClickPressed && hudState.IsVisible &&
             chatPanel.HandleChatClick(session.Chat, input.MouseScreenPosition, windowWidth, windowHeight, hudState.IsSingleplayer ? null : session.Social, hudState.IsSingleplayer ? null : session.PlayerTrade, hudState.IsSingleplayer || party is null ? null : party.Send);
         if (chat.IsTyping)
         {

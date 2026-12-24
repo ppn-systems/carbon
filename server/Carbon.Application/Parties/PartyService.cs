@@ -47,7 +47,7 @@ public sealed partial class PartyService : IPartyService, IPartyRoster, IPlayerP
     }
 
     /// <summary>Gets the number of parties.</summary>
-    public int Count
+    internal int Count
     {
         get
         {
@@ -164,7 +164,7 @@ public sealed partial class PartyService : IPartyService, IPartyRoster, IPlayerP
         }
     }
 
-    /// <inheritdoc/>
+    /// <summary>Gets the leader of the party a character is in.</summary>
     public bool TryGetLeader(Guid characterId, out Guid leaderId)
     {
         lock (_gate)
@@ -175,7 +175,7 @@ public sealed partial class PartyService : IPartyService, IPartyRoster, IPlayerP
         }
     }
 
-    /// <inheritdoc/>
+    /// <summary>Gets the id of the party a character is in.</summary>
     public bool TryGetPartyId(Guid characterId, out long partyId)
     {
         lock (_gate)
