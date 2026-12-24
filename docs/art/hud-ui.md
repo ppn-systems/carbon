@@ -41,6 +41,8 @@ Every key is one table, `KeyBindings`: the input controller polls it, the Contro
 4. **Controls page**: click a row and press a key; Esc keeps the old one, Delete clears it. A key already in use swaps places, and both rows are marked. "Reset to defaults" restores all.
 5. **Locale text** never spells a key. It writes `{key_<id>}`, such as `{key_interact}`, and `LocaleFileStructureTests` refuses a fixed key in brackets.
 
+The Controls page at 1280x720, [English above Vietnamese](hud-ui/controls-page.jpg).
+
 ## Captures
 
 The first windows on these rules, before and after, at 1280x720: [Vietnamese](hud-ui/before-after-vi.jpg), [English](hud-ui/before-after-en.jpg).
