@@ -41,7 +41,7 @@ public sealed class ImpactPresenter
     public const float KillBurstScale = 1.6f;
 
     /// <summary>World units a critical hit pushes the camera along the swing.</summary>
-    public const float CritPush = 4f;
+    public const float StrongPush = 4f;
 
     /// <summary>World units a kill pushes the camera along the swing.</summary>
     public const float KillPush = 6f;
@@ -278,7 +278,7 @@ public sealed class ImpactPresenter
             _shake.Add(0.22f + (share * 0.9f) + (hit.IsCritical ? 0.15f : 0f) + (hit.IsKilled ? 0.1f : 0f));
             if (!options.ReduceMotion && (hit.IsKilled || hit.IsCritical))
             {
-                _shake.Push(swingDirection, hit.IsKilled ? KillPush : CritPush);
+                _shake.Push(swingDirection, hit.IsKilled ? KillPush : StrongPush);
             }
 
             float intensity = hit.IsKilled ? KillBurstScale : hit.IsCritical ? 1.4f : 1f;

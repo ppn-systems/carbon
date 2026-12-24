@@ -3,16 +3,14 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Runtime.InteropServices;
-using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
-using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -21,63 +19,69 @@ using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Progression.Races;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using Carbon.Maps.Building;
-using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Progression.Actors;
+using Carbon.Progression.Config;
 
 namespace Carbon.Desktop.Rendering.Overlays;
 
-/// <summary>Health bars, names and titles over monsters, villagers, players and the own character.</summary>
+/// <summary>
+/// Plates over monsters, villagers, players, pets and the own character. <see cref="Layout"/> chooses what each one says
+/// and where it goes, so that none overlap; the two draw calls then paint the placed plates.
+/// </summary>
 internal sealed class NameplateRenderer
 {
     private const float NameplateRadiusSq = 380f * 380f;
+    private const float VillagerRadiusSq = 160f * 160f;
     private const float DarkNameplateMinRadius = 135f;
-    private const int MaxCachedTitles = 512;
+    private const ulong LocalPlateId = ulong.MaxValue;
+    private const float QuadPad = 4f;
+    private const float LevelGap = 5f;
+    private const float RowGap = 2f;
+    private const float DiamondStep = 8f;
+    private const float PipSize = 6f;
 
-    private readonly Dictionary<ulong, CachedTitle> _titleCache = new();
-    private string _localRawName = string.Empty;
-    private string _localTitleId = string.Empty;
-    private byte _localRealmTier;
-    private int _localLocaleVersion = -1;
-    private string _localFormatted = string.Empty;
-    private string _localRealmFormatted = string.Empty;
-    private BitmapFont? _localWidthFont;
-    private float _localMeasuredWidth;
-    private BitmapFont? _localRealmWidthFont;
-    private float _localRealmMeasuredWidth;
-    private float _localRealmScale;
+    private readonly NameplatePlacement _placement = new();
+    private readonly NameplateFades _fades = new();
+    private readonly NameplateTitleCache _titles = new();
+    private readonly Plate[] _plates = new Plate[NameplatePlacement.Capacity];
+    private float _lastTime;
 
-    private struct CachedTitle
+    private struct Plate
     {
-        public string RawName;
-        public string GuildTag;
-        public string TitleId;
-        public string Formatted;
-        public string FormattedRealm;
-        public BitmapFont? WidthFont;
-        public float MeasuredWidth;
+        public ulong Id;
+        public NameplateTier Tier;
+        public bool Wanted;
+        public float CentreX;
+        public float Bottom;
+        public NameplateTitle? Title;
+        public BitmapFont? NameFont;
         public BitmapFont? RealmFont;
-        public float RealmMeasuredWidth;
-        public float RealmScale;
-        public int LocaleVersion;
-        public ushort Level;
-        public byte RealmTier;
-        public bool ShowRealmTitle;
-        public MonsterRank Rank;
-        public EntityKind Kind;
-        public bool IsNearForge;
+        public float BarWidth;
+        public float BarHeight;
+        public float Health;
+        public float Ghost;
+        public bool Attacking;
+        public ColorRgba Fill;
+        public ColorRgba NameColor;
+        public ColorRgba LevelColor;
+        public ColorRgba RealmColor;
+        public ColorRgba Accent;
+        public int Diamonds;
+        public float Alpha;
     }
 
-    public void DrawGeometry(
-        GeometryBatch batch,
+    /// <summary>Chooses, sizes and places every plate of this frame.</summary>
+    public void Layout(
         IWorldReadModel world,
         IVectorArtLibrary? art,
         CombatFeedbackTracker feedback,
         CameraRig2D cameraRig,
         BitmapFont font,
+        GameFontSet? fontSet,
         int viewportWidth,
         int viewportHeight,
         float animTime,
@@ -88,211 +92,152 @@ internal sealed class NameplateRenderer
         RoofRenderer? interiorRoofs,
         int activeBuilding)
     {
+        float dt = Math.Clamp(animTime - _lastTime, 0f, 0.1f);
+        _lastTime = animTime;
+        _placement.Clear();
+        _fades.BeginFrame();
+
         Vector2 playerPos = world.LocalPlayerInterpolatedPosition;
         bool filterExterior = activeBuilding >= 0 && interiorRoofs is not null && buildings is not null;
+        ulong target = feedback.TryResolveTargetEntity(world, world, feedback.AimedWorldPosition, out RemoteEntityView aimed, out _)
+            ? aimed.NetworkId
+            : 0UL;
+        ProgressionConfig? progression = world.Progression?.Current;
+        int heroLevel = progression?.GetEquivalentStage(world.LocalPlayerPower) ?? 1;
 
-        // Monster / NPC / Remote Player proportional overhead plates & ground loot labels
         IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView r = remotes[i];
-            if (r.Kind == EntityKind.Projectile || (filterExterior && !interiorRoofs!.IsWorldPositionInBuilding(buildings!, r.Position, activeBuilding)))
+            if (r.Kind is EntityKind.Projectile or EntityKind.LootDrop || string.IsNullOrEmpty(r.Name) ||
+                (filterExterior && !interiorRoofs!.IsWorldPositionInBuilding(buildings!, r.Position, activeBuilding)))
             {
                 continue;
             }
 
             float distSq = Vector2.DistanceSquared(playerPos, r.Position);
-            if (r.Kind == EntityKind.LootDrop)
-            {
-                LootLabelRenderer.DrawGeometry(batch, font, cameraRig, in r, distSq);
-
-                continue;
-            }
-
-            if (distSq > NameplateRadiusSq || !ShouldShowMonsterOverlay(in r, distSq, nightDarkness, lights))
+            bool isTarget = r.NetworkId == target;
+            float radiusSq = r.Kind == EntityKind.Npc ? VillagerRadiusSq : NameplateRadiusSq;
+            bool wanted = (distSq <= radiusSq || isTarget) && ShouldShowMonsterOverlay(in r, distSq, nightDarkness, lights);
+            if (!wanted && _fades.AlphaOf(r.NetworkId) <= 0f)
             {
                 continue;
             }
 
             Vector2 crownWorld = ResolveHeadCrownWorld(in r, art, world);
-
-            Vector2 screenPt = cameraRig.Camera.WorldToScreen(in crownWorld);
-            if (screenPt.X < -90f || screenPt.X > viewportWidth + 90f || screenPt.Y < -70f || screenPt.Y > viewportHeight + 70f)
+            Vector2 head = cameraRig.Camera.WorldToScreen(in crownWorld);
+            if (head.X < -90f || head.X > viewportWidth + 90f || head.Y < -70f || head.Y > viewportHeight + 70f)
             {
                 continue;
             }
 
-            float barTopY = MathF.Floor(screenPt.Y - 10f);
-            bool showBar = r.MaxHealth > 0f && (r.Kind == EntityKind.Monster || r.CurrentHealth < r.MaxHealth - 0.5f);
-
-            if (showBar)
+            bool attacking = r.Kind == EntityKind.Monster && _fades.Attacking(r.NetworkId, r.AttackAnimRemaining > 0f, dt);
+            Plate plate = new()
             {
-                float barW = r.MaxHealth >= 120f ? 76f : 68f;
-                const float barH = 9f;
-                float bx = MathF.Floor(screenPt.X - (barW * 0.5f));
-                float ratio = Math.Clamp(r.CurrentHealth / r.MaxHealth, 0f, 1f);
-                float ghostRatio = feedback.GetEntityGhostRatio(r.NetworkId, r.CurrentHealth, r.MaxHealth);
-
-                bool isAttacking = r.AttackAnimRemaining > 0f;
-                ColorRgba outerBorder = isAttacking
-                    ? new ColorRgba(248, 113, 113, (byte)(180 + (75 * MathF.Abs(MathF.Sin(animTime * 18f)))))
-                    : new ColorRgba(8, 12, 20, 240);
-
-                batch.FillRectangle(new RectangleF(bx - 1.5f, barTopY - 1.5f, barW + 3f, barH + 3f), outerBorder);
-                batch.FillRectangle(new RectangleF(bx, barTopY, barW, barH), new ColorRgba(22, 30, 46, 240));
-
-                // White-amber ghost damage trail smoothly catching up to actual HP
-                float ghostW = barW * ghostRatio;
-                if (ghostW > 0.5f)
-                {
-                    batch.FillRectangle(new RectangleF(bx, barTopY, ghostW, barH), new ColorRgba(253, 224, 71, 215));
-                }
-
-                ColorRgba fillColor = r.Kind == EntityKind.Player
-                    ? new ColorRgba(34, 197, 94, 255)
-                    : r.Kind == EntityKind.Npc
-                        ? new ColorRgba(234, 179, 8, 255)
-                        : ratio > 0.45f
-                            ? new ColorRgba(225, 29, 72, 255)
-                            : new ColorRgba(249, 115, 22, 255);
-                float fillW = barW * ratio;
-                if (fillW > 0.5f)
-                {
-                    batch.FillRectangle(new RectangleF(bx, barTopY, fillW, barH), fillColor);
-                    batch.FillRectangle(new RectangleF(bx, barTopY, fillW, 2.2f), new ColorRgba(255, 255, 255, 85));
-                }
-
-                for (int seg = 1; seg <= 3; seg++)
-                {
-                    float tx = MathF.Floor(bx + (barW * (seg * 0.25f)));
-                    batch.FillRectangle(new RectangleF(tx, barTopY, 1f, barH), new ColorRgba(8, 12, 20, 150));
-                }
-
-                // Rank / category diamond pip anchored neatly left of the bar
-                Vector2 pipCenter = new(bx - 6f, barTopY + (barH * 0.5f));
-                DrawRankDiamond(batch, pipCenter, ResolveEntityAccent(in r, art));
+                Id = r.NetworkId,
+                Tier = NameplateTiers.Of(in r, isTarget, attacking),
+                Wanted = wanted,
+                CentreX = MathF.Floor(head.X),
+                Bottom = MathF.Floor(head.Y),
+                Attacking = r.AttackAnimRemaining > 0f,
+                Accent = ResolveAccent(in r, art),
+            };
+            this.Describe(ref plate, in r, world, progression, font, fontSet, distSq, heroLevel, showRealmTitles);
+            if (plate.BarWidth > 0f)
+            {
+                plate.Health = Math.Clamp(r.CurrentHealth / r.MaxHealth, 0f, 1f);
+                plate.Ghost = feedback.GetEntityGhostRatio(r.NetworkId, r.CurrentHealth, r.MaxHealth);
             }
 
-            if (!string.IsNullOrEmpty(r.Name) && r.Kind != EntityKind.Player)
-            {
-                (byte realmTier, string realmCode) = ResolvePlayerRealm(world, in r);
-                float labelWidth = this.GetDisplayTitleLayout(in r, distSq, world, font, font, 1f, realmTier, realmCode, showRealmTitles, out _, out _, out _);
-                float pillW = labelWidth + 12f;
-                float pillX = MathF.Floor(screenPt.X - (pillW * 0.5f));
-                float pillY = showBar ? barTopY - 21f : MathF.Floor(screenPt.Y - 19f);
-                batch.FillRectangle(new RectangleF(pillX, pillY, pillW, 18f), new ColorRgba(10, 13, 20, 185));
-            }
-        }
-    }
-
-    public void DrawText(
-        SpriteBatch spriteBatch,
-        BitmapFont font,
-        IWorldReadModel world,
-        IVectorArtLibrary? art,
-        CameraRig2D cameraRig,
-        int viewportWidth,
-        int viewportHeight,
-        GameFontSet? fontSet,
-        float nightDarkness,
-        ReadOnlySpan<PointLight> lights,
-        bool showRealmTitles,
-        BuildingGrid? buildings,
-        RoofRenderer? interiorRoofs,
-        int activeBuilding)
-    {
-        ColorRgba outline = new(10, 12, 18, 255);
-        Vector2 playerPos = world.LocalPlayerInterpolatedPosition;
-        bool filterExterior = activeBuilding >= 0 && interiorRoofs is not null && buildings is not null;
-        IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
-
-        for (int i = 0; i < remotes.Count; i++)
-        {
-            RemoteEntityView r = remotes[i];
-            if (r.Kind == EntityKind.Projectile || (filterExterior && !interiorRoofs!.IsWorldPositionInBuilding(buildings!, r.Position, activeBuilding)))
-            {
-                continue;
-            }
-
-            float distSq = Vector2.DistanceSquared(playerPos, r.Position);
-            if (r.Kind == EntityKind.LootDrop)
-            {
-                LootLabelRenderer.DrawText(spriteBatch, font, fontSet, cameraRig, in r, distSq);
-
-                continue;
-            }
-
-            if (string.IsNullOrEmpty(r.Name) || distSq > NameplateRadiusSq || !ShouldShowMonsterOverlay(in r, distSq, nightDarkness, lights))
-            {
-                continue;
-            }
-
-            Vector2 crownWorld = ResolveHeadCrownWorld(in r, art, world);
-            Vector2 screenPt = cameraRig.Camera.WorldToScreen(in crownWorld);
-            if (screenPt.X < -90f || screenPt.X > viewportWidth + 90f || screenPt.Y < -70f || screenPt.Y > viewportHeight + 70f)
-            {
-                continue;
-            }
-
-            bool showBar = r.MaxHealth > 0f && (r.Kind == EntityKind.Monster || r.CurrentHealth < r.MaxHealth - 0.5f);
-            float nameY = showBar
-                ? MathF.Floor(screenPt.Y - 30f)
-                : MathF.Floor(screenPt.Y - 18f);
-
-            byte realmTier = 1;
-            string realmCode = "forsaken_stray";
-            if (r.Kind == EntityKind.Player && world.Progression?.Current?.PowerRealms.Resolve(r.Power) is { } realm)
-            {
-                realmTier = realm.Tier;
-                realmCode = realm.Code;
-            }
-
-            ColorRgba labelColor = r.Kind == EntityKind.Monster
-                ? (r.Rank != MonsterRank.Normal ? UiPalette.ResolveMonsterRankAppearance(r.Rank).Accent : new ColorRgba(254, 215, 215, 255))
-                : r.Kind == EntityKind.Npc
-                    ? new ColorRgba(253, 224, 71, 255)
-                    : r.Kind == EntityKind.Pet ? new ColorRgba(153, 246, 228, 255) : new ColorRgba(110, 231, 183, 255);
-            BitmapFont nameFont = r.Kind == EntityKind.Monster && r.Rank == MonsterRank.Boss
-                ? (fontSet?.Display ?? font)
-                : font;
-            BitmapFont realmFont = fontSet?.Caption ?? font;
-            float realmScale = fontSet is not null ? 1f : 0.80f;
-            float labelWidth = this.GetDisplayTitleLayout(
-                in r, distSq, world, nameFont, realmFont, realmScale, realmTier, realmCode, showRealmTitles,
-                out string displayName, out string realmBadge, out float realmWidth);
-            if (showRealmTitles && r.Kind == EntityKind.Player && !string.IsNullOrEmpty(realmBadge))
-            {
-                Vector2 realmPos = new(MathF.Floor(screenPt.X - (realmWidth * 0.5f)), nameY - 14f);
-                spriteBatch.DrawOutlinedString(realmFont, realmBadge, realmPos, PowerRealmPalette.Accent(realmTier), outline, 1, realmScale);
-            }
-
-            Vector2 labelPos = new(MathF.Floor(screenPt.X - (labelWidth * 0.5f)), nameY);
-            spriteBatch.DrawOutlinedString(nameFont, displayName, labelPos, labelColor, outline, 1, 1f);
+            PlatePriority priority = !wanted ? PlatePriority.Leaving
+                : isTarget ? PlatePriority.Target
+                : r.Kind == EntityKind.Player ? PlatePriority.Player
+                : PlatePriority.Other;
+            this.Place(in plate, priority, distSq);
         }
 
         if (showRealmTitles && world.LocalPlayerHealth > 0f && !string.IsNullOrWhiteSpace(world.ActiveCharacterName))
         {
-            Carbon.Progression.Config.PowerRealmTierConfig? localRealm = world.Progression?.Current?.PowerRealms.Resolve(world.LocalPlayerPower);
-            byte localTier = localRealm?.Tier ?? 1;
-            string localCode = localRealm?.Code ?? "forsaken_stray";
-            float localHeight = ResolveLocalPlayerWorldHeight(art, world.Races.Current, world.LocalPlayerLook);
-            ItemSlot held = world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount
-                ? world.GetInventorySlot(world.SelectedHotbarSlot)
-                : ItemSlot.Empty;
-            float saddle = MountRenderer.LiftOf(world, held.ItemId, WorldActorRenderer.ResolveLocalStatusVisuals(world).VisualEffects, playerPos);
-            Vector2 localCrown = new(playerPos.X, playerPos.Y + 7f - localHeight - saddle - 4f);
-            Vector2 localScreen = cameraRig.Camera.WorldToScreen(in localCrown);
-            if (localScreen.X >= -90f && localScreen.X <= viewportWidth + 90f && localScreen.Y >= -70f && localScreen.Y <= viewportHeight + 70f)
+            this.LayoutLocal(world, art, cameraRig, font, fontSet, progression, viewportWidth, viewportHeight);
+        }
+
+        _placement.Solve();
+        for (int i = 0; i < _placement.Count; i++)
+        {
+            ref Plate plate = ref _plates[i];
+            plate.Alpha = _fades.Step(plate.Id, plate.Wanted, _placement.IsShown(i), dt);
+            plate.Bottom -= _placement.LiftOf(i);
+        }
+    }
+
+    public void DrawGeometry(GeometryBatch batch, float animTime, bool reduceFlashes)
+    {
+        for (int i = 0; i < _placement.Count; i++)
+        {
+            ref readonly Plate plate = ref _plates[i];
+            if (plate.Alpha <= 0f)
             {
-                BitmapFont localRealmFont = fontSet?.Caption ?? font;
-                float localRealmScale = fontSet is not null ? 1f : 0.80f;
-                float localNameW = this.GetLocalTitleLayout(
-                    world.ActiveCharacterName, localTier, localCode, world.Achievements.TitleId, font, localRealmFont, localRealmScale,
-                    out string localName, out string localRealmBadge, out float localRealmW);
-                Vector2 localRealmPos = new(MathF.Floor(localScreen.X - (localRealmW * 0.5f)), MathF.Floor(localScreen.Y - 30f));
-                spriteBatch.DrawOutlinedString(localRealmFont, localRealmBadge, localRealmPos, PowerRealmPalette.Accent(localTier), outline, 1, localRealmScale);
-                Vector2 localNamePos = new(MathF.Floor(localScreen.X - (localNameW * 0.5f)), MathF.Floor(localScreen.Y - 16f));
-                spriteBatch.DrawOutlinedString(font, localName, localNamePos, new ColorRgba(236, 242, 250, 255), outline, 1, 1f);
+                continue;
+            }
+
+            if (plate.Tier == NameplateTier.Pip)
+            {
+                NameplateStyle.DrawDiamond(batch, new Vector2(plate.CentreX, plate.Bottom - 4f), PipSize, plate.Accent, plate.Alpha);
+                continue;
+            }
+
+            float barTop = plate.Bottom - 1f - plate.BarHeight;
+            if (plate.BarWidth > 0f)
+            {
+                DrawBar(batch, in plate, barTop, animTime, reduceFlashes);
+            }
+
+            if (plate.Title is { } title && plate.NameFont is not null)
+            {
+                float textBottom = plate.BarWidth > 0f ? barTop - RowGap : plate.Bottom;
+                float width = NameRowWidth(title);
+                float height = title.LineHeight;
+                if (title.Realm.Length > 0)
+                {
+                    width = MathF.Max(width, title.RealmWidth);
+                    height += title.RealmHeight;
+                }
+
+                RectangleF quad = new(MathF.Floor(plate.CentreX - (width * 0.5f) - QuadPad), textBottom - height, width + (QuadPad * 2f), height);
+                NameplateStyle.DrawSoftQuad(batch, in quad, plate.Alpha);
+            }
+        }
+    }
+
+    public void DrawText(SpriteBatch spriteBatch)
+    {
+        for (int i = 0; i < _placement.Count; i++)
+        {
+            ref readonly Plate plate = ref _plates[i];
+            if (plate.Alpha <= 0f || plate.Title is not { } title || plate.NameFont is not { } nameFont)
+            {
+                continue;
+            }
+
+            float textBottom = plate.BarWidth > 0f ? plate.Bottom - 1f - plate.BarHeight - RowGap : plate.Bottom;
+            float nameY = textBottom - title.LineHeight;
+            float x = MathF.Floor(plate.CentreX - (NameRowWidth(title) * 0.5f));
+            ColorRgba outline = NameplateStyle.Outline(plate.Alpha);
+            if (title.Level.Length > 0 && plate.Tier == NameplateTier.Full)
+            {
+                spriteBatch.DrawOutlinedString(nameFont, title.Level, new Vector2(x, nameY), NameplateStyle.Fade(plate.LevelColor, plate.Alpha), outline, 1, 1f);
+                x += MathF.Floor(title.LevelWidth + LevelGap);
+            }
+            else
+            {
+                x = MathF.Floor(plate.CentreX - (title.NameWidth * 0.5f));
+            }
+
+            spriteBatch.DrawOutlinedString(nameFont, title.Name, new Vector2(x, nameY), NameplateStyle.Fade(plate.NameColor, plate.Alpha), outline, 1, 1f);
+            if (title.Realm.Length > 0 && plate.RealmFont is { } realmFont)
+            {
+                Vector2 realmPos = new(MathF.Floor(plate.CentreX - (title.RealmWidth * 0.5f)), nameY - title.RealmHeight);
+                spriteBatch.DrawOutlinedString(realmFont, title.Realm, realmPos, NameplateStyle.Fade(plate.RealmColor, plate.Alpha), outline, 1, 1f);
             }
         }
     }
@@ -330,244 +275,6 @@ internal sealed class NameplateRenderer
         return new Vector2(remote.Position.X, footY - worldHeight - lift - 4f);
     }
 
-    private static ColorRgba ResolveEntityAccent(in RemoteEntityView remote, IVectorArtLibrary? art)
-    {
-        if (remote.Kind == EntityKind.Monster && remote.Rank != MonsterRank.Normal)
-        {
-            return UiPalette.ResolveMonsterRankAppearance(remote.Rank).Accent;
-        }
-
-        if (art is not null)
-        {
-            if (remote.Kind is EntityKind.Monster or EntityKind.Pet && art.TryGetMonster(remote.ArchetypeId, out CompiledVectorRig? mr))
-            {
-                return mr.AccentColor;
-            }
-
-            if (remote.Kind == EntityKind.Npc && art.TryGetNpc(remote.ArchetypeId, out CompiledVectorRig? nr))
-            {
-                return nr.AccentColor;
-            }
-        }
-
-        return remote.Kind == EntityKind.Npc
-            ? new ColorRgba(250, 204, 21, 255)
-            : new ColorRgba(248, 113, 113, 255);
-    }
-
-    private static void DrawRankDiamond(GeometryBatch batch, Vector2 center, ColorRgba fill)
-    {
-        Span<Vector2> outer =
-        [
-            new(center.X, center.Y - 4.5f),
-            new(center.X + 4.5f, center.Y),
-            new(center.X, center.Y + 4.5f),
-            new(center.X - 4.5f, center.Y),
-        ];
-        batch.FillConvexPolygon(outer, new ColorRgba(10, 14, 24, 245));
-
-        Span<Vector2> inner =
-        [
-            new(center.X, center.Y - 3.0f),
-            new(center.X + 3.0f, center.Y),
-            new(center.X, center.Y + 3.0f),
-            new(center.X - 3.0f, center.Y),
-        ];
-        batch.FillConvexPolygon(inner, fill);
-    }
-
-    private static (byte Tier, string Code) ResolvePlayerRealm(IWorldReadModel world, in RemoteEntityView r)
-    {
-        if (r.Kind == EntityKind.Player && world.Progression?.Current?.PowerRealms.Resolve(r.Power) is { } realm)
-        {
-            return (realm.Tier, realm.Code);
-        }
-
-        return (1, "forsaken_stray");
-    }
-
-    private static float ResolveLocalPlayerWorldHeight(IVectorArtLibrary? art, RaceCatalog? races, Carbon.Contracts.Identity.CharacterLook look) =>
-        art is not null && CharacterLookResolver.TryResolve(art, races, look, out CompiledVectorRig? lrig, out _) && lrig is not null
-            ? lrig.WorldHeight
-            : 36f;
-
-    private float GetLocalTitleLayout(
-        string rawName,
-        byte realmTier,
-        string realmCode,
-        string titleId,
-        BitmapFont font,
-        BitmapFont realmFont,
-        float realmScale,
-        out string displayName,
-        out string realmBadge,
-        out float realmWidth)
-    {
-        int localeVersion = GameText.Current.Version;
-        if (_localLocaleVersion == localeVersion &&
-            _localRealmTier == realmTier &&
-            string.Equals(_localRawName, rawName, StringComparison.Ordinal) &&
-            string.Equals(_localTitleId, titleId, StringComparison.Ordinal))
-        {
-            displayName = _localFormatted;
-            realmBadge = _localRealmFormatted;
-
-            if (!ReferenceEquals(_localWidthFont, font))
-            {
-                _localMeasuredWidth = font.MeasureString(displayName, TextLayoutOptions.Default, 1f).Width;
-                _localWidthFont = font;
-            }
-
-            if (!ReferenceEquals(_localRealmWidthFont, realmFont) || MathF.Abs(_localRealmScale - realmScale) > 0.001f)
-            {
-                _localRealmMeasuredWidth = realmFont.MeasureString(realmBadge, TextLayoutOptions.Default, realmScale).Width;
-                _localRealmWidthFont = realmFont;
-                _localRealmScale = realmScale;
-            }
-
-            realmWidth = _localRealmMeasuredWidth;
-            return _localMeasuredWidth;
-        }
-
-        string realmName = TitleLine(titleId, realmCode);
-        _localTitleId = titleId;
-        _localFormatted = rawName;
-        _localRealmFormatted = GameText.Format("hud.nameplate.realm_badge", new TextArg("realm", realmName));
-        _localRawName = rawName;
-        _localRealmTier = realmTier;
-        _localLocaleVersion = localeVersion;
-        _localWidthFont = font;
-        _localMeasuredWidth = font.MeasureString(_localFormatted, TextLayoutOptions.Default, 1f).Width;
-        _localRealmWidthFont = realmFont;
-        _localRealmScale = realmScale;
-        _localRealmMeasuredWidth = realmFont.MeasureString(_localRealmFormatted, TextLayoutOptions.Default, realmScale).Width;
-        displayName = _localFormatted;
-        realmBadge = _localRealmFormatted;
-        realmWidth = _localRealmMeasuredWidth;
-        return _localMeasuredWidth;
-    }
-
-    private float GetDisplayTitleLayout(
-        in RemoteEntityView r,
-        float distSq,
-        IWorldReadModel world,
-        BitmapFont font,
-        BitmapFont realmFont,
-        float realmScale,
-        byte realmTier,
-        string realmCode,
-        bool showRealmTitles,
-        out string displayName,
-        out string realmBadge,
-        out float realmWidth)
-    {
-        bool isNearForge = r.Kind == EntityKind.Npc && distSq <= (StationReach.NpcPx * StationReach.NpcPx) &&
-            (world.GetNpcCapabilities(r.ArchetypeId) & NpcCapabilities.ForgeArtisan) != 0;
-        string tag = r.Kind == EntityKind.Player ? world.GetGuildTag(r.Name) : string.Empty;
-        string titleId = r.Kind == EntityKind.Player ? world.GetPlayerTitle(r.Name) : string.Empty;
-        int localeVersion = GameText.Current.Version;
-
-        if (_titleCache.Count > MaxCachedTitles)
-        {
-            _titleCache.Clear();
-        }
-
-        ref CachedTitle entry = ref CollectionsMarshal.GetValueRefOrAddDefault(_titleCache, r.NetworkId, out bool exists);
-        if (exists &&
-            entry.LocaleVersion == localeVersion &&
-            entry.Kind == r.Kind &&
-            entry.Level == r.Level &&
-            entry.RealmTier == realmTier &&
-            entry.ShowRealmTitle == showRealmTitles &&
-            entry.Rank == r.Rank &&
-            entry.IsNearForge == isNearForge &&
-            string.Equals(entry.RawName, r.Name, StringComparison.Ordinal) &&
-            string.Equals(entry.GuildTag, tag, StringComparison.Ordinal) &&
-            string.Equals(entry.TitleId, titleId, StringComparison.Ordinal))
-        {
-            displayName = entry.Formatted;
-            realmBadge = entry.FormattedRealm;
-
-            if (!ReferenceEquals(entry.WidthFont, font))
-            {
-                entry.WidthFont = font;
-                entry.MeasuredWidth = font.MeasureString(displayName, TextLayoutOptions.Default, 1f).Width;
-            }
-
-            if (!string.IsNullOrEmpty(realmBadge) &&
-                (!ReferenceEquals(entry.RealmFont, realmFont) || MathF.Abs(entry.RealmScale - realmScale) > 0.001f))
-            {
-                entry.RealmFont = realmFont;
-                entry.RealmScale = realmScale;
-                entry.RealmMeasuredWidth = realmFont.MeasureString(realmBadge, TextLayoutOptions.Default, realmScale).Width;
-            }
-
-            realmWidth = entry.RealmMeasuredWidth;
-            return entry.MeasuredWidth;
-        }
-
-        string formatted = BuildDisplayTitle(in r, isNearForge, tag);
-        string formattedRealm = r.Kind == EntityKind.Player && showRealmTitles
-            ? GameText.Format("hud.nameplate.realm_badge", new TextArg("realm", TitleLine(titleId, realmCode)))
-            : string.Empty;
-        float width = font.MeasureString(formatted, TextLayoutOptions.Default, 1f).Width;
-        float rWidth = string.IsNullOrEmpty(formattedRealm)
-            ? 0f
-            : realmFont.MeasureString(formattedRealm, TextLayoutOptions.Default, realmScale).Width;
-        entry = new CachedTitle
-        {
-            RawName = r.Name,
-            GuildTag = tag,
-            TitleId = titleId,
-            Formatted = formatted,
-            FormattedRealm = formattedRealm,
-            WidthFont = font,
-            MeasuredWidth = width,
-            RealmFont = realmFont,
-            RealmMeasuredWidth = rWidth,
-            RealmScale = realmScale,
-            LocaleVersion = localeVersion,
-            Level = r.Level,
-            RealmTier = realmTier,
-            ShowRealmTitle = showRealmTitles,
-            Rank = r.Rank,
-            Kind = r.Kind,
-            IsNearForge = isNearForge,
-        };
-        displayName = formatted;
-        realmBadge = formattedRealm;
-        realmWidth = rWidth;
-        return width;
-    }
-
-    // ADR-108 D4: a chosen title takes the realm line.
-    private static string TitleLine(string titleId, string realmCode) =>
-        titleId.Length > 0 ? GameText.Get("title." + titleId) : GameText.PowerRealmName(realmCode);
-
-    private static string BuildDisplayTitle(in RemoteEntityView r, bool isNearForge, string tag)
-    {
-        // Near a forge artisan (the village blacksmith too), U opens the forge (ADR-024). What E does is shown by the
-        // interact prompt over its one target, not on name tags (InteractionController).
-        if (isNearForge)
-        {
-            return GameText.Format("hud.nameplate.forge", new TextArg("name", r.Name));
-        }
-
-        if (r.Kind == EntityKind.Monster)
-        {
-            string baseTitle = r.Level > 0
-                ? GameText.Format("hud.nameplate.level", new TextArg("level", r.Level), new TextArg("name", r.Name))
-                : r.Name;
-            string rankKey = UiPalette.ResolveMonsterRankAppearance(r.Rank).TitleKey;
-            return !string.IsNullOrEmpty(rankKey) && GameText.Current.TryGet(rankKey, out string rankBadge)
-                ? $"[{rankBadge}] {baseTitle}"
-                : baseTitle;
-        }
-
-        // ADR-060: a guild member's tag goes before the name.
-        return tag.Length > 0 ? $"[{tag}] {r.Name}" : r.Name;
-    }
-
     /// <summary>
     /// Hides passive monster HP bars and nameplates outside a tightened nocturnal radius unless lit by fire/magic or already engaged (ADR-068).
     /// </summary>
@@ -602,5 +309,215 @@ internal sealed class NameplateRenderer
         }
 
         return false;
+    }
+
+    private static float NameRowWidth(NameplateTitle title) =>
+        title.Level.Length > 0 ? title.LevelWidth + LevelGap + title.NameWidth : title.NameWidth;
+
+    // Fills in what the plate shows for its tier: fonts, strings, colours and the size of its bar.
+    private void Describe(
+        ref Plate plate,
+        in RemoteEntityView r,
+        IWorldReadModel world,
+        ProgressionConfig? progression,
+        BitmapFont font,
+        GameFontSet? fontSet,
+        float distSq,
+        int heroLevel,
+        bool showRealmTitles)
+    {
+        bool boss = r.Rank == MonsterRank.Boss;
+        bool hurt = NameplateTiers.IsHurt(in r);
+        (plate.BarWidth, plate.BarHeight) = r.MaxHealth <= 0f ? (0f, 0f) : plate.Tier switch
+        {
+            NameplateTier.Full => (r.MaxHealth >= 120f ? 76f : 68f, 9f),
+            NameplateTier.Named => (boss ? 72f : 52f, 6f),
+            NameplateTier.SmallBar => (36f, 5f),
+            NameplateTier.Tag => hurt ? (52f, 6f) : (0f, 0f),
+            NameplateTier.Pip or _ => (0f, 0f),
+        };
+        plate.Fill = r.Kind switch
+        {
+            EntityKind.Player or EntityKind.Pet => new ColorRgba(34, 197, 94, 255),
+            EntityKind.Npc => new ColorRgba(234, 179, 8, 255),
+            EntityKind.Monster or EntityKind.Projectile or EntityKind.LootDrop or _ =>
+                r.CurrentHealth > r.MaxHealth * 0.45f ? new ColorRgba(225, 29, 72, 255) : new ColorRgba(249, 115, 22, 255),
+        };
+        plate.Diamonds = plate.Tier switch
+        {
+            NameplateTier.Full => 1,
+            NameplateTier.Named => NameplateStyle.Diamonds(r.Rank),
+            NameplateTier.Pip or NameplateTier.SmallBar or NameplateTier.Tag or _ => 0,
+        };
+        if (plate.Tier is NameplateTier.Pip or NameplateTier.SmallBar)
+        {
+            return;
+        }
+
+        plate.NameFont = plate.Tier switch
+        {
+            NameplateTier.Named => fontSet?.Caption ?? font,
+            NameplateTier.Full when boss => fontSet?.Display ?? font,
+            NameplateTier.Full or NameplateTier.Tag or NameplateTier.Pip or NameplateTier.SmallBar or _ => font,
+        };
+        plate.RealmFont = fontSet?.Caption ?? font;
+
+        bool isPlayer = r.Kind == EntityKind.Player;
+        PowerRealmTierConfig? realm = isPlayer ? progression?.PowerRealms.Resolve(r.Power) : null;
+        bool nearForge = r.Kind == EntityKind.Npc && distSq <= (StationReach.NpcPx * StationReach.NpcPx) &&
+            (world.GetNpcCapabilities(r.ArchetypeId) & NpcCapabilities.ForgeArtisan) != 0;
+        NameplateTitleKey key = new(
+            r.Kind,
+            r.Name,
+            isPlayer ? world.GetGuildTag(r.Name) : string.Empty,
+            isPlayer ? world.GetPlayerTitle(r.Name) : string.Empty,
+            realm?.Code ?? "forsaken_stray",
+            plate.Tier == NameplateTier.Full ? r.Level : (ushort)0,
+            nearForge,
+            showRealmTitles,
+            GameText.Current.Version);
+        plate.Title = _titles.Get(r.NetworkId, in key, plate.NameFont, plate.RealmFont);
+        plate.RealmColor = PowerRealmPalette.Accent(realm?.Tier ?? 1);
+        plate.LevelColor = NameplateStyle.LevelColor(r.Level, heroLevel);
+        plate.NameColor = r.Kind switch
+        {
+            EntityKind.Monster => r.Rank == MonsterRank.Normal ? NameplateStyle.Name : UiPalette.ResolveMonsterRankAppearance(r.Rank).Accent,
+            EntityKind.Npc => NameplateStyle.Villager,
+            EntityKind.Pet => NameplateStyle.Pet,
+            EntityKind.Player or EntityKind.Projectile or EntityKind.LootDrop or _ => NameplateStyle.Player,
+        };
+    }
+
+    private void LayoutLocal(
+        IWorldReadModel world,
+        IVectorArtLibrary? art,
+        CameraRig2D cameraRig,
+        BitmapFont font,
+        GameFontSet? fontSet,
+        ProgressionConfig? progression,
+        int viewportWidth,
+        int viewportHeight)
+    {
+        Vector2 playerPos = world.LocalPlayerInterpolatedPosition;
+        float height = art is not null && CharacterLookResolver.TryResolve(art, world.Races.Current, world.LocalPlayerLook, out CompiledVectorRig? rig, out _) && rig is not null
+            ? rig.WorldHeight
+            : 36f;
+        ItemSlot held = world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount
+            ? world.GetInventorySlot(world.SelectedHotbarSlot)
+            : ItemSlot.Empty;
+        float saddle = MountRenderer.LiftOf(world, held.ItemId, WorldActorRenderer.ResolveLocalStatusVisuals(world).VisualEffects, playerPos);
+        Vector2 crown = new(playerPos.X, playerPos.Y + 7f - height - saddle - 4f);
+        Vector2 head = cameraRig.Camera.WorldToScreen(in crown);
+        if (head.X < -90f || head.X > viewportWidth + 90f || head.Y < -70f || head.Y > viewportHeight + 70f)
+        {
+            return;
+        }
+
+        PowerRealmTierConfig? realm = progression?.PowerRealms.Resolve(world.LocalPlayerPower);
+        BitmapFont realmFont = fontSet?.Caption ?? font;
+        NameplateTitleKey key = new(
+            EntityKind.Player,
+            world.ActiveCharacterName,
+            string.Empty,
+            world.Achievements.TitleId,
+            realm?.Code ?? "forsaken_stray",
+            0,
+            false,
+            true,
+            GameText.Current.Version);
+        Plate plate = new()
+        {
+            Id = LocalPlateId,
+            Tier = NameplateTier.Tag,
+            Wanted = true,
+            CentreX = MathF.Floor(head.X),
+            Bottom = MathF.Floor(head.Y),
+            NameFont = font,
+            RealmFont = realmFont,
+            Title = _titles.Get(LocalPlateId, in key, font, realmFont),
+            NameColor = NameplateStyle.Name,
+            RealmColor = PowerRealmPalette.Accent(realm?.Tier ?? 1),
+        };
+        this.Place(in plate, PlatePriority.Player, 0f);
+    }
+
+    // The room a plate takes: its rows from the bottom up.
+    private void Place(in Plate plate, PlatePriority priority, float distSq)
+    {
+        float width = plate.BarWidth > 0f ? plate.BarWidth + (plate.Diamonds * DiamondStep * 2f) + 3f : 0f;
+        float height = plate.BarWidth > 0f ? plate.BarHeight + 2f : 0f;
+        if (plate.Title is { } title)
+        {
+            width = MathF.Max(width, MathF.Max(NameRowWidth(title), title.RealmWidth) + (QuadPad * 2f));
+            height += title.LineHeight + title.RealmHeight + (plate.BarWidth > 0f ? RowGap - 1f : 0f);
+        }
+
+        if (plate.Tier == NameplateTier.Pip)
+        {
+            width = height = PipSize + 4f;
+        }
+
+        RectangleF rect = new(MathF.Floor(plate.CentreX - (width * 0.5f)), plate.Bottom - height, width, height);
+        int slot = _placement.Add(in rect, priority, distSq);
+        if (slot >= 0)
+        {
+            _plates[slot] = plate;
+        }
+    }
+
+    private static void DrawBar(GeometryBatch batch, in Plate plate, float top, float animTime, bool reduceFlashes)
+    {
+        float width = plate.BarWidth;
+        float height = plate.BarHeight;
+        float alpha = plate.Alpha;
+        float x = MathF.Floor(plate.CentreX - (width * 0.5f));
+        float pulse = reduceFlashes ? 1f : MathF.Abs(MathF.Sin(animTime * 18f));
+        ColorRgba border = plate.Attacking
+            ? new ColorRgba(248, 113, 113, (byte)(180 + (75 * pulse)))
+            : new ColorRgba(8, 12, 20, 240);
+
+        batch.FillRectangle(new RectangleF(x - 1f, top - 1f, width + 2f, height + 2f), NameplateStyle.Fade(border, alpha));
+        batch.FillRectangle(new RectangleF(x, top, width, height), NameplateStyle.Fade(new ColorRgba(22, 30, 46, 240), alpha));
+
+        // White-amber ghost damage trail smoothly catching up to actual HP
+        float ghost = width * plate.Ghost;
+        if (ghost > 0.5f)
+        {
+            batch.FillRectangle(new RectangleF(x, top, ghost, height), NameplateStyle.Fade(new ColorRgba(253, 224, 71, 215), alpha));
+        }
+
+        float fill = width * plate.Health;
+        if (fill > 0.5f)
+        {
+            batch.FillRectangle(new RectangleF(x, top, fill, height), NameplateStyle.Fade(plate.Fill, alpha));
+            batch.FillRectangle(new RectangleF(x, top, fill, 2f), NameplateStyle.Fade(new ColorRgba(255, 255, 255, 85), alpha));
+        }
+
+        if (plate.Tier == NameplateTier.Full)
+        {
+            for (int segment = 1; segment <= 3; segment++)
+            {
+                float tick = MathF.Floor(x + (width * segment * 0.25f));
+                batch.FillRectangle(new RectangleF(tick, top, 1f, height), NameplateStyle.Fade(new ColorRgba(8, 12, 20, 150), alpha));
+            }
+        }
+
+        for (int i = 0; i < plate.Diamonds; i++)
+        {
+            Vector2 centre = new(x - 6f - (i * DiamondStep), top + MathF.Floor(height * 0.5f));
+            NameplateStyle.DrawDiamond(batch, centre, 6f, plate.Accent, alpha);
+        }
+    }
+
+    private static ColorRgba ResolveAccent(in RemoteEntityView remote, IVectorArtLibrary? art)
+    {
+        if (remote.Kind == EntityKind.Monster)
+        {
+            return UiPalette.ResolveMonsterRankAppearance(remote.Rank).Accent;
+        }
+
+        return art is not null && remote.Kind == EntityKind.Npc && art.TryGetNpc(remote.ArchetypeId, out CompiledVectorRig? nr)
+            ? nr.AccentColor
+            : new ColorRgba(250, 204, 21, 255);
     }
 }

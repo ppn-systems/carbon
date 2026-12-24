@@ -42,11 +42,14 @@ internal sealed class WorldEntityOverlayRenderer
         RoofRenderer? interiorRoofs = null,
         int activeBuilding = -1,
         ImpactFeelOptions feel = default,
-        bool showCombatNumbers = true)
+        bool showCombatNumbers = true,
+        GameFontSet? fontSet = null)
     {
         _feel = feel;
         PropBarRenderer.DrawGeometry(batch, cameraRig, damagedProps, viewportWidth, viewportHeight, buildings, interiorRoofs, activeBuilding);
-        _plates.DrawGeometry(batch, world, art, feedback, cameraRig, font, viewportWidth, viewportHeight, animTime, nightDarkness, lights, showRealmTitles, buildings, interiorRoofs, activeBuilding);
+        _plates.Layout(world, art, feedback, cameraRig, font, fontSet, viewportWidth, viewportHeight, animTime, nightDarkness, lights, showRealmTitles, buildings, interiorRoofs, activeBuilding);
+        _plates.DrawGeometry(batch, animTime, feel.ReduceFlashes);
+        LootLabelRenderer.DrawGeometry(batch, font, fontSet, cameraRig, world, buildings, interiorRoofs, activeBuilding);
         if (showCombatNumbers)
         {
             CombatTextRenderer.DrawGeometry(batch, feedback.Texts, cameraRig, feel);
@@ -57,21 +60,16 @@ internal sealed class WorldEntityOverlayRenderer
         SpriteBatch spriteBatch,
         BitmapFont font,
         IWorldReadModel world,
-        IVectorArtLibrary? art,
         CombatFeedbackTracker feedback,
         CameraRig2D cameraRig,
-        int viewportWidth,
-        int viewportHeight,
         bool showCombatNumbers = true,
         GameFontSet? fontSet = null,
-        float nightDarkness = 0f,
-        ReadOnlySpan<PointLight> lights = default,
-        bool showRealmTitles = true,
         BuildingGrid? buildings = null,
         RoofRenderer? interiorRoofs = null,
         int activeBuilding = -1)
     {
-        _plates.DrawText(spriteBatch, font, world, art, cameraRig, viewportWidth, viewportHeight, fontSet, nightDarkness, lights, showRealmTitles, buildings, interiorRoofs, activeBuilding);
+        _plates.DrawText(spriteBatch);
+        LootLabelRenderer.DrawText(spriteBatch, font, fontSet, cameraRig, world, buildings, interiorRoofs, activeBuilding);
         if (showCombatNumbers)
         {
             CombatTextRenderer.DrawText(spriteBatch, fontSet?.Numeric ?? font, feedback.Texts, cameraRig, _feel);

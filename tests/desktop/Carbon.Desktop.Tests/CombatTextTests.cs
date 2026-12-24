@@ -132,7 +132,7 @@ public sealed class CombatTextTests
 
     [Theory]
     [InlineData(false, false, false, 0f)]
-    [InlineData(true, false, false, ImpactPresenter.CritPush)]
+    [InlineData(true, false, false, ImpactPresenter.StrongPush)]
     [InlineData(true, true, false, ImpactPresenter.KillPush)]
     [InlineData(false, true, false, ImpactPresenter.KillPush)]
     [InlineData(true, true, true, 0f)]

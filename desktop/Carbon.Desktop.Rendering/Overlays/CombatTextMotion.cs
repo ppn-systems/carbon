@@ -17,7 +17,7 @@ internal static class CombatTextMotion
     public const float FadeSeconds = 0.25f;
 
     /// <summary>Seconds a critical hit stands still before it rises.</summary>
-    public const float CritHoldSeconds = 0.18f;
+    public const float StillSeconds = 0.18f;
 
     /// <summary>Seconds the star behind a critical hit takes to grow.</summary>
     public const float StarGrowSeconds = 0.14f;
@@ -33,11 +33,11 @@ internal static class CombatTextMotion
     private const float PopUnder = 0.95f;
     private const float PopFallSeconds = 0.09f;
     private const float PopSettleSeconds = 0.07f;
-    private const float SideSpeed = 30f;
-    private const float RiseSpeed = 70f;
+    private const float SideRate = 30f;
+    private const float RiseRate = 70f;
     private const float Gravity = 160f;
-    private const float FallStartSpeed = 10f;
-    private const float CalmRiseSpeed = 40f;
+    private const float FallStartRate = 10f;
+    private const float CalmRiseRate = 40f;
 
     /// <summary>Gets the size of a kind once it has settled.</summary>
     public static float KindScale(CombatTextKind kind) => kind switch
@@ -69,17 +69,17 @@ internal static class CombatTextMotion
     {
         if (reduceMotion)
         {
-            return new Vector2(0f, -CalmRiseSpeed * age);
+            return new Vector2(0f, -CalmRiseRate * age);
         }
 
         float fall = 0.5f * Gravity * age * age;
         return kind switch
         {
-            CombatTextKind.Dealt => new Vector2(SideSpeed * side * age, fall - (RiseSpeed * age)),
-            CombatTextKind.Taken => new Vector2(SideSpeed * side * age, fall + (FallStartSpeed * age)),
-            CombatTextKind.Crit => new Vector2(0f, -RiseSpeed * MathF.Max(0f, age - CritHoldSeconds)),
-            CombatTextKind.Heal => new Vector2(0f, -RiseSpeed * age),
-            CombatTextKind.Xp or CombatTextKind.Label or _ => new Vector2(0f, -CalmRiseSpeed * age),
+            CombatTextKind.Dealt => new Vector2(SideRate * side * age, fall - (RiseRate * age)),
+            CombatTextKind.Taken => new Vector2(SideRate * side * age, fall + (FallStartRate * age)),
+            CombatTextKind.Crit => new Vector2(0f, -RiseRate * MathF.Max(0f, age - StillSeconds)),
+            CombatTextKind.Heal => new Vector2(0f, -RiseRate * age),
+            CombatTextKind.Xp or CombatTextKind.Label or _ => new Vector2(0f, -CalmRiseRate * age),
         };
     }
 

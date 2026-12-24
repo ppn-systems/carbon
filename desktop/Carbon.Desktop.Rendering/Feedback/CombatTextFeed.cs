@@ -25,9 +25,9 @@ internal sealed class CombatTextFeed
 
     // World units above the event position that a text starts at: over the head, or at the chest for damage taken.
     private const float HeadHeight = 34f;
-    private const float CritHeight = 38f;
+    private const float StarHeight = 38f;
     private const float ChestHeight = 20f;
-    private const float ExperienceSlotSeconds = 0.3f;
+    private const float StaggerSeconds = 0.3f;
 
     private readonly FloatingCombatText[] _ring = new FloatingCombatText[Capacity];
     private readonly StatusLevelLabels _levels = new();
@@ -63,7 +63,7 @@ internal sealed class CombatTextFeed
         float height = kind switch
         {
             CombatTextKind.Taken => ChestHeight,
-            CombatTextKind.Crit => CritHeight,
+            CombatTextKind.Crit => StarHeight,
             CombatTextKind.Dealt or CombatTextKind.Heal or CombatTextKind.Xp or CombatTextKind.Label or _ => HeadHeight,
         };
         Vector2 position = ev.WorldPosition + new Vector2(0f, -height);
@@ -122,7 +122,7 @@ internal sealed class CombatTextFeed
         int count = 0;
         for (int i = 0; i < Capacity; i++)
         {
-            if (_ring[i].Kind == CombatTextKind.Xp && _ring[i].Age < ExperienceSlotSeconds)
+            if (_ring[i].Kind == CombatTextKind.Xp && _ring[i].Age < StaggerSeconds)
             {
                 count++;
             }

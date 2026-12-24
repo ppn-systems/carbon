@@ -41,6 +41,9 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     /// <summary>Gets the floating combat texts for screen-space rendering.</summary>
     internal CombatTextFeed Texts => _texts;
 
+    /// <summary>Gets where the pointer aimed at in the last update, so the plates know what is hovered.</summary>
+    internal Vector2? AimedWorldPosition { get; private set; }
+
     /// <summary>Gets how many debris and shatter particles are alive (tests and diagnostics).</summary>
     internal int LiveParticleCount => _debris.LiveParticleCount;
 
@@ -56,6 +59,7 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
         ArgumentNullException.ThrowIfNull(combat);
         ArgumentNullException.ThrowIfNull(terrain);
 
+        this.AimedWorldPosition = aimedWorldPos;
         if (_engagedTargetTimer > 0f)
         {
             _engagedTargetTimer = MathF.Max(0f, _engagedTargetTimer - frameDt);

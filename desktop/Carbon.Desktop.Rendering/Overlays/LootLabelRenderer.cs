@@ -1,10 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
+using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -12,47 +15,83 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Maps.Building;
 
 namespace Carbon.Desktop.Rendering.Overlays;
 
-/// <summary>Names over loot lying near the player.</summary>
+/// <summary>Names over loot lying near the player: outlined text over a soft quad.</summary>
 internal static class LootLabelRenderer
 {
     private const float LabelRadiusSq = 175f * 175f;
+    private const float Rise = 30f;
 
-    public static void DrawGeometry(GeometryBatch batch, BitmapFont font, CameraRig2D cameraRig, in RemoteEntityView r, float distSq)
+    public static void DrawGeometry(
+        GeometryBatch batch,
+        BitmapFont font,
+        GameFontSet? fontSet,
+        CameraRig2D cameraRig,
+        IWorldReadModel world,
+        BuildingGrid? buildings,
+        RoofRenderer? interiorRoofs,
+        int activeBuilding)
     {
-        if (distSq > LabelRadiusSq || string.IsNullOrEmpty(r.Name))
+        Span<char> buffer = stackalloc char[128];
+        IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
+        for (int i = 0; i < remotes.Count; i++)
         {
-            return;
-        }
+            RemoteEntityView r = remotes[i];
+            if (!IsLabelled(in r, world, buildings, interiorRoofs, activeBuilding))
+            {
+                continue;
+            }
 
-        Span<char> lootBuf = stackalloc char[128];
-        Vector2 lootWorld = r.Position;
-        Vector2 lootScreen = cameraRig.Camera.WorldToScreen(in lootWorld);
-        ReadOnlySpan<char> lootLabel = FormatLootLabel(in r, lootBuf);
-        TextMeasureOutcome lSize = font.MeasureString(lootLabel, TextLayoutOptions.Default, 1f);
-        float lpW = lSize.Width + 10f;
-        batch.FillRectangle(new RectangleF(MathF.Floor(lootScreen.X - (lpW * 0.5f)), MathF.Floor(lootScreen.Y - 30f), lpW, 18f), new ColorRgba(10, 13, 20, 200));
+            Vector2 world2d = r.Position;
+            Vector2 screen = cameraRig.Camera.WorldToScreen(in world2d);
+            ReadOnlySpan<char> label = FormatLootLabel(in r, buffer);
+            TextMeasureOutcome size = FontOf(in r, font, fontSet).MeasureString(label, TextLayoutOptions.Default, 1f);
+            RectangleF quad = new(MathF.Floor(screen.X - (size.Width * 0.5f)) - 4f, MathF.Floor(screen.Y - Rise), size.Width + 8f, size.Height);
+            NameplateStyle.DrawSoftQuad(batch, in quad, 1f);
+        }
     }
 
-    public static void DrawText(SpriteBatch spriteBatch, BitmapFont font, GameFontSet? fontSet, CameraRig2D cameraRig, in RemoteEntityView r, float distSq)
+    public static void DrawText(
+        SpriteBatch spriteBatch,
+        BitmapFont font,
+        GameFontSet? fontSet,
+        CameraRig2D cameraRig,
+        IWorldReadModel world,
+        BuildingGrid? buildings,
+        RoofRenderer? interiorRoofs,
+        int activeBuilding)
     {
-        if (string.IsNullOrEmpty(r.Name) || distSq > LabelRadiusSq)
+        Span<char> buffer = stackalloc char[128];
+        IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
+        for (int i = 0; i < remotes.Count; i++)
         {
-            return;
-        }
+            RemoteEntityView r = remotes[i];
+            if (!IsLabelled(in r, world, buildings, interiorRoofs, activeBuilding))
+            {
+                continue;
+            }
 
-        ColorRgba outline = new(10, 12, 18, 255);
-        Span<char> lootBuf = stackalloc char[128];
-        Vector2 lootWorld = r.Position;
-        Vector2 lootScreen = cameraRig.Camera.WorldToScreen(in lootWorld);
-        ReadOnlySpan<char> lootLabel = FormatLootLabel(in r, lootBuf);
-        BitmapFont lootFont = r.WeaponUpgradeLevel > 0 ? (fontSet?.Arcane ?? font) : font;
-        TextMeasureOutcome lSize = lootFont.MeasureString(lootLabel, TextLayoutOptions.Default, 1f);
-        ColorRgba lootCol = r.WeaponUpgradeLevel > 0 ? UiPalette.LootEnhancedName : UiPalette.LootName;
-        spriteBatch.DrawOutlinedString(lootFont, lootLabel, new Vector2(MathF.Floor(lootScreen.X - (lSize.Width * 0.5f)), MathF.Floor(lootScreen.Y - 29f)), lootCol, outline, 1, 1f);
+            Vector2 world2d = r.Position;
+            Vector2 screen = cameraRig.Camera.WorldToScreen(in world2d);
+            ReadOnlySpan<char> label = FormatLootLabel(in r, buffer);
+            BitmapFont labelFont = FontOf(in r, font, fontSet);
+            TextMeasureOutcome size = labelFont.MeasureString(label, TextLayoutOptions.Default, 1f);
+            ColorRgba color = r.WeaponUpgradeLevel > 0 ? UiPalette.LootEnhancedName : UiPalette.LootName;
+            Vector2 pos = new(MathF.Floor(screen.X - (size.Width * 0.5f)), MathF.Floor(screen.Y - Rise));
+            spriteBatch.DrawOutlinedString(labelFont, label, pos, color, UiPalette.TextOutline, 1, 1f);
+        }
     }
+
+    private static bool IsLabelled(in RemoteEntityView r, IWorldReadModel world, BuildingGrid? buildings, RoofRenderer? interiorRoofs, int activeBuilding) =>
+        r.Kind == EntityKind.LootDrop && !string.IsNullOrEmpty(r.Name) &&
+        Vector2.DistanceSquared(world.LocalPlayerInterpolatedPosition, r.Position) <= LabelRadiusSq &&
+        (activeBuilding < 0 || interiorRoofs is null || buildings is null || interiorRoofs.IsWorldPositionInBuilding(buildings, r.Position, activeBuilding));
+
+    private static BitmapFont FontOf(in RemoteEntityView r, BitmapFont font, GameFontSet? fontSet) =>
+        r.WeaponUpgradeLevel > 0 ? (fontSet?.Arcane ?? font) : font;
 
     private static ReadOnlySpan<char> FormatLootLabel(in RemoteEntityView r, Span<char> buffer)
     {
