@@ -788,6 +788,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private void ClearWorldState()
     {
         _gameData.ModAssets.ClearSessionAssets();
+        _chat.Reset();
         this.DropServerViews();
         _mail.Reset();
         lock (_world.Gate)

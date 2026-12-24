@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Persistence;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -76,6 +77,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     private readonly ConcurrentDictionary<Guid, Task> _pendingHydrations = new();
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _modifiedSlotsScratch = new(PlayerInventoryLayout.TotalCapacity);
     private readonly List<BountyProgressRecord> _flushBatch = new();
+    private readonly FlushTurns _flushes = new();
 
     private BountyService? _bounties;
     private bool _hasDirtySlots;
@@ -121,7 +123,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     }
 
     /// <summary>Sets or replaces the shared <see cref="BountyService"/> instance.</summary>
-    public void SetBountyService(BountyService bounties) =>
+    internal void SetBountyService(BountyService bounties) =>
         _bounties = bounties ?? throw new ArgumentNullException(nameof(bounties));
 
     /// <summary>
@@ -149,7 +151,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     }
 
     /// <summary>Awaits completion of any in-flight background bounty hydration tasks.</summary>
-    public async Task WaitForPendingHydrationsAsync()
+    internal async Task WaitForPendingHydrationsAsync()
     {
         foreach (KeyValuePair<Guid, Task> kvp in _pendingHydrations)
         {
@@ -436,7 +438,11 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     }
 
     /// <summary>Flushes all dirty bounty progress records to <see cref="IBountyStore"/> outside the world lock.</summary>
-    public async Task FlushDirtyAsync(CancellationToken ct = default)
+    public Task FlushDirtyAsync(CancellationToken ct = default) => _flushes.RunAsync(this.FlushAllAsync, ct);
+
+    // A claim's flush, a transfer's and the periodic one share a buffer, and an older row written after a claimed one
+    // would pay the bounty again: one at a time.
+    private async Task FlushAllAsync(CancellationToken ct)
     {
         BountyService? service;
         lock (_gate)
@@ -485,7 +491,10 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     }
 
     /// <summary>Flushes dirty bounty progress for a single transferred character outside the world lock (ADR-050, ADR-077).</summary>
-    public async Task FlushCharacterDirtyAsync(Guid characterId, CancellationToken ct = default)
+    public Task FlushCharacterDirtyAsync(Guid characterId, CancellationToken ct = default) =>
+        _flushes.RunAsync(token => this.FlushOneAsync(characterId, token), ct);
+
+    private async Task FlushOneAsync(Guid characterId, CancellationToken ct)
     {
         BountyService? service;
         List<BountyProgressRecord>? batch = null;

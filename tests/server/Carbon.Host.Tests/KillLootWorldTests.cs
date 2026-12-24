@@ -69,7 +69,7 @@ public sealed class KillLootWorldTests
                 world.TryEnterWorld(probeConn, template with { Id = Guid.NewGuid(), PositionX = ((probeX * 32) + 16) * 32f, PositionY = 16f * 32f }).Status.Should().Be(OpStatus.Ok);
                 world.StepFixedTick();
                 mob = sink.Spawns
-                    .Where(x => x.ConnectionId == probeConn && x.Snapshot.Kind == EntityKind.Monster && AuthoritativeWorld.ResolveLootTableId(x.Snapshot.ArchetypeId) is not null)
+                    .Where(x => x.ConnectionId == probeConn && x.Snapshot.Kind == EntityKind.Monster && Carbon.Application.World.Commerce.EconomyService.ResolveLootTableId(x.Snapshot.ArchetypeId) is not null)
                     .Select(x => (EntitySpawnSnapshot?)x.Snapshot)
                     .FirstOrDefault();
             }
@@ -107,7 +107,7 @@ public sealed class KillLootWorldTests
             goldPile.LootCount.Should().BePositive();
             goldPile.LootOwnerNetworkId.Should().Be(entered.PlayerNetworkId, "the killer owns the pile");
             goldPile.LootProtectionMs.Should().BeInRange(59_000U, 60_000U);
-            world.TryGetWalletBalances(slayerConn, out long goldAfterKill, out _).Should().BeTrue();
+            world.Wallets.TryGetWalletBalances(slayerConn, out long goldAfterKill, out _).Should().BeTrue();
             goldAfterKill.Should().Be(0L, "kill gold is no longer credited directly");
             sink.WalletSyncs.Should().NotContain(w => w.ConnectionId == slayerConn && w.Gold > 0);
 
@@ -132,7 +132,7 @@ public sealed class KillLootWorldTests
             for (int tick = 0; tick < 30 && gold == 0L; tick++)
             {
                 world.StepFixedTick();
-                world.TryGetWalletBalances(pickupConn, out gold, out _).Should().BeTrue();
+                world.Wallets.TryGetWalletBalances(pickupConn, out gold, out _).Should().BeTrue();
             }
 
             gold.Should().Be(goldPile.LootCount, "picking the pile up credits exactly its amount, also after a reconnect within the window");

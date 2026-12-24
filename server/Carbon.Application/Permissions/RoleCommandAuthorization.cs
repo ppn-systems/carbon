@@ -31,7 +31,7 @@ public sealed class RoleCommandAuthorization : ICommandAuthorization
     public CompiledRole ResolveRole(string? roleId) =>
         this.CurrentCatalog.ResolveRoleOrDefault(roleId);
 
-    /// <inheritdoc/>
+    /// <summary>Atomically swaps the active role catalog after validation.</summary>
     public void UpdateCatalog(IRoleCatalog catalog)
     {
         ArgumentNullException.ThrowIfNull(catalog);

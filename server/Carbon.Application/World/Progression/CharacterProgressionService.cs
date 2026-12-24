@@ -270,24 +270,6 @@ internal sealed class CharacterProgressionService
         return OpStatus.Ok;
     }
 
-    /// <summary>Resets all 9 direct primary attributes to <c>0</c> and refunds 100% of spent Potential (<c>TN</c>) (ADR-081).</summary>
-    public OpStatus TryResetAttributes(PlayerState state) => this.TryResetAttributes(state, out _);
-
-    /// <summary>Over-budget refunds are retired under Potential-based allocation (ADR-080).</summary>
-    public bool RefundIfOverBudget(PlayerState state)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        return false;
-    }
-
-    /// <summary>Over-budget refunds are retired under Potential-based allocation (ADR-080).</summary>
-    public bool RefundIfOverBudget(int level, CharacterProgressionState progression)
-    {
-        ArgumentNullException.ThrowIfNull(progression);
-        _ = level;
-        return false;
-    }
-
     /// <summary>
     /// Resolves a monster hit of <paramref name="rawDamage"/> on <paramref name="victim"/>: a deterministic dodge roll
     /// against the attacker's level, then <see cref="CombatDamage.TryResolve{TMitigation}"/> with the player's defense or

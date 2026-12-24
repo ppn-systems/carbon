@@ -85,7 +85,7 @@ public abstract class SqlSocialStore : ISocialStore
     {
         DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = this.Command(conn, null, FriendsLoadSql, ("@id", this.IdValue(characterId)));
+        DbCommand cmd = SqlStatements.Command(conn, null, FriendsLoadSql, ("@id", this.IdValue(characterId)));
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
@@ -93,7 +93,7 @@ public abstract class SqlSocialStore : ISocialStore
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
             (ulong power, byte classId, long lastOnlineSec) = await ReadCharacterMetaAsync(reader, 2, 3, 4, ct).ConfigureAwait(false);
-            friends.Add(new FriendRecord(ReadId(reader, 0), reader.GetString(1), power, classId, lastOnlineSec));
+            friends.Add(new FriendRecord(SqlStatements.ReadId(reader, 0), reader.GetString(1), power, classId, lastOnlineSec));
         }
 
         return friends;
@@ -109,8 +109,8 @@ public abstract class SqlSocialStore : ISocialStore
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
-        await this.ExecuteAsync(conn, tx, FriendInsertSql, ct, ("@id", this.IdValue(a.FriendId)), ("@friend", this.IdValue(b.FriendId)), ("@name", b.FriendName), ("@created", now)).ConfigureAwait(false);
-        await this.ExecuteAsync(conn, tx, FriendInsertSql, ct, ("@id", this.IdValue(b.FriendId)), ("@friend", this.IdValue(a.FriendId)), ("@name", a.FriendName), ("@created", now)).ConfigureAwait(false);
+        await SqlStatements.ExecuteAsync(conn, tx, FriendInsertSql, ct, ("@id", this.IdValue(a.FriendId)), ("@friend", this.IdValue(b.FriendId)), ("@name", b.FriendName), ("@created", now)).ConfigureAwait(false);
+        await SqlStatements.ExecuteAsync(conn, tx, FriendInsertSql, ct, ("@id", this.IdValue(b.FriendId)), ("@friend", this.IdValue(a.FriendId)), ("@name", a.FriendName), ("@created", now)).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 
@@ -119,7 +119,7 @@ public abstract class SqlSocialStore : ISocialStore
     {
         DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        await this.ExecuteAsync(conn, null, FriendDeleteSql, ct, ("@a", this.IdValue(a)), ("@b", this.IdValue(b))).ConfigureAwait(false);
+        await SqlStatements.ExecuteAsync(conn, null, FriendDeleteSql, ct, ("@a", this.IdValue(a)), ("@b", this.IdValue(b))).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -128,14 +128,14 @@ public abstract class SqlSocialStore : ISocialStore
         DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         Dictionary<Guid, List<GuildMemberRecord>> members = [];
-        DbCommand memberCmd = this.Command(conn, null, MembersLoadSql);
+        DbCommand memberCmd = SqlStatements.Command(conn, null, MembersLoadSql);
         await using (ConfiguredAsyncDisposable memberScope = memberCmd.ConfigureAwait(false))
         {
             DbDataReader reader = await memberCmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
             await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
             while (await reader.ReadAsync(ct).ConfigureAwait(false))
             {
-                Guid guildId = ReadId(reader, 0);
+                Guid guildId = SqlStatements.ReadId(reader, 0);
                 if (!members.TryGetValue(guildId, out List<GuildMemberRecord>? list))
                 {
                     list = [];
@@ -143,18 +143,18 @@ public abstract class SqlSocialStore : ISocialStore
                 }
 
                 (ulong power, byte classId, long lastOnlineSec) = await ReadCharacterMetaAsync(reader, 4, 5, 6, ct).ConfigureAwait(false);
-                list.Add(new GuildMemberRecord(ReadId(reader, 1), reader.GetString(2), (GuildRank)reader.GetInt32(3), power, classId, lastOnlineSec, Convert.ToInt64(reader.GetValue(7), System.Globalization.CultureInfo.InvariantCulture) / 1000L));
+                list.Add(new GuildMemberRecord(SqlStatements.ReadId(reader, 1), reader.GetString(2), (GuildRank)reader.GetInt32(3), power, classId, lastOnlineSec, Convert.ToInt64(reader.GetValue(7), System.Globalization.CultureInfo.InvariantCulture) / 1000L));
             }
         }
 
         List<GuildRecord> guilds = [];
-        DbCommand guildCmd = this.Command(conn, null, GuildsLoadSql);
+        DbCommand guildCmd = SqlStatements.Command(conn, null, GuildsLoadSql);
         await using ConfiguredAsyncDisposable guildScope = guildCmd.ConfigureAwait(false);
         DbDataReader guildReader = await guildCmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable guildReaderScope = guildReader.ConfigureAwait(false);
         while (await guildReader.ReadAsync(ct).ConfigureAwait(false))
         {
-            Guid id = ReadId(guildReader, 0);
+            Guid id = SqlStatements.ReadId(guildReader, 0);
             DateTimeOffset created = DateTimeOffset.FromUnixTimeMilliseconds(guildReader.GetInt64(3));
             string notice = await guildReader.IsDBNullAsync(4, ct).ConfigureAwait(false) ? string.Empty : guildReader.GetString(4);
             guilds.Add(new GuildRecord(id, guildReader.GetString(1), guildReader.GetString(2), created, members.TryGetValue(id, out List<GuildMemberRecord>? list) ? list : [], notice, Convert.ToInt32(guildReader.GetValue(5), System.Globalization.CultureInfo.InvariantCulture)));
@@ -172,12 +172,12 @@ public abstract class SqlSocialStore : ISocialStore
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
-        await this.ExecuteAsync(conn, tx, GuildUpsertSql, ct, ("@id", id), ("@name", guild.Name), ("@key", guild.Name.ToLowerInvariant()), ("@tag", guild.Tag), ("@created", guild.CreatedUtc.ToUnixTimeMilliseconds()), ("@notice", guild.Notice ?? string.Empty)).ConfigureAwait(false);
-        await this.ExecuteAsync(conn, tx, MembersDeleteSql, ct, ("@id", id)).ConfigureAwait(false);
+        await SqlStatements.ExecuteAsync(conn, tx, GuildUpsertSql, ct, ("@id", id), ("@name", guild.Name), ("@key", guild.Name.ToLowerInvariant()), ("@tag", guild.Tag), ("@created", guild.CreatedUtc.ToUnixTimeMilliseconds()), ("@notice", guild.Notice ?? string.Empty)).ConfigureAwait(false);
+        await SqlStatements.ExecuteAsync(conn, tx, MembersDeleteSql, ct, ("@id", id)).ConfigureAwait(false);
         for (int i = 0; i < guild.Members.Count; i++)
         {
             GuildMemberRecord m = guild.Members[i];
-            await this.ExecuteAsync(conn, tx, MemberInsertSql, ct, ("@character", this.IdValue(m.CharacterId)), ("@id", id), ("@name", m.Name), ("@rank", (int)m.Rank), ("@joined", m.JoinedUnixSeconds * 1000L)).ConfigureAwait(false);
+            await SqlStatements.ExecuteAsync(conn, tx, MemberInsertSql, ct, ("@character", this.IdValue(m.CharacterId)), ("@id", id), ("@name", m.Name), ("@rank", (int)m.Rank), ("@joined", m.JoinedUnixSeconds * 1000L)).ConfigureAwait(false);
         }
 
         await tx.CommitAsync(ct).ConfigureAwait(false);
@@ -191,11 +191,11 @@ public abstract class SqlSocialStore : ISocialStore
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
-        await this.ExecuteAsync(conn, tx, MembersDeleteSql, ct, ("@id", id)).ConfigureAwait(false);
-        await this.ExecuteAsync(conn, tx, ApplicationsDeleteByGuildSql, ct, ("@guild", id)).ConfigureAwait(false);
-        await this.ExecuteAsync(conn, tx, VaultSlotsDeleteSql, ct, ("@id", id)).ConfigureAwait(false);
-        await this.ExecuteAsync(conn, tx, VaultLogDeleteSql, ct, ("@id", id)).ConfigureAwait(false);
-        await this.ExecuteAsync(conn, tx, GuildDeleteSql, ct, ("@id", id)).ConfigureAwait(false);
+        await SqlStatements.ExecuteAsync(conn, tx, MembersDeleteSql, ct, ("@id", id)).ConfigureAwait(false);
+        await SqlStatements.ExecuteAsync(conn, tx, ApplicationsDeleteByGuildSql, ct, ("@guild", id)).ConfigureAwait(false);
+        await SqlStatements.ExecuteAsync(conn, tx, VaultSlotsDeleteSql, ct, ("@id", id)).ConfigureAwait(false);
+        await SqlStatements.ExecuteAsync(conn, tx, VaultLogDeleteSql, ct, ("@id", id)).ConfigureAwait(false);
+        await SqlStatements.ExecuteAsync(conn, tx, GuildDeleteSql, ct, ("@id", id)).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 
@@ -204,7 +204,7 @@ public abstract class SqlSocialStore : ISocialStore
     {
         DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = this.Command(conn, null, ApplicationsLoadSql);
+        DbCommand cmd = SqlStatements.Command(conn, null, ApplicationsLoadSql);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
@@ -218,7 +218,7 @@ public abstract class SqlSocialStore : ISocialStore
             byte classId = await reader.IsDBNullAsync(5, ct).ConfigureAwait(false)
                 ? (byte)255
                 : (byte)Math.Clamp(Convert.ToInt32(reader.GetValue(5), System.Globalization.CultureInfo.InvariantCulture), 0, 255);
-            apps.Add(new GuildApplicationRecord(ReadId(reader, 0), ReadId(reader, 1), reader.GetString(2), created, power, classId));
+            apps.Add(new GuildApplicationRecord(SqlStatements.ReadId(reader, 0), SqlStatements.ReadId(reader, 1), reader.GetString(2), created, power, classId));
         }
 
         return apps;
@@ -230,7 +230,7 @@ public abstract class SqlSocialStore : ISocialStore
         ArgumentNullException.ThrowIfNull(application);
         DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        await this.ExecuteAsync(
+        await SqlStatements.ExecuteAsync(
             conn,
             null,
             ApplicationUpsertSql,
@@ -246,7 +246,7 @@ public abstract class SqlSocialStore : ISocialStore
     {
         DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        await this.ExecuteAsync(
+        await SqlStatements.ExecuteAsync(
             conn,
             null,
             ApplicationDeleteSql,
@@ -260,7 +260,7 @@ public abstract class SqlSocialStore : ISocialStore
     {
         DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        await this.ExecuteAsync(conn, null, ApplicationsDeleteByCharacterSql, ct, ("@character", this.IdValue(characterId))).ConfigureAwait(false);
+        await SqlStatements.ExecuteAsync(conn, null, ApplicationsDeleteByCharacterSql, ct, ("@character", this.IdValue(characterId))).ConfigureAwait(false);
     }
 
     /// <summary>Opens a connection.</summary>
@@ -290,36 +290,5 @@ public abstract class SqlSocialStore : ISocialStore
             ? 0L
             : Math.Max(0L, Convert.ToInt64(reader.GetValue(lastOnlineOrd), System.Globalization.CultureInfo.InvariantCulture));
         return (power, classId, lastOnlineMs > 0L ? lastOnlineMs / 1000L : 0L);
-    }
-
-    private static Guid ReadId(DbDataReader reader, int ordinal)
-    {
-        object value = reader.GetValue(ordinal);
-        return value is Guid g ? g : Guid.Parse((string)value, System.Globalization.CultureInfo.InvariantCulture);
-    }
-
-    private DbCommand Command(DbConnection conn, DbTransaction? tx, string sql, params (string Name, object Value)[] parameters)
-    {
-        DbCommand cmd = conn.CreateCommand();
-#pragma warning disable CA2100 // SQL is a compile-time constant; values are parameters.
-        cmd.CommandText = sql;
-#pragma warning restore CA2100
-        cmd.Transaction = tx;
-        for (int i = 0; i < parameters.Length; i++)
-        {
-            DbParameter p = cmd.CreateParameter();
-            p.ParameterName = parameters[i].Name;
-            p.Value = parameters[i].Value;
-            _ = cmd.Parameters.Add(p);
-        }
-
-        return cmd;
-    }
-
-    private async Task ExecuteAsync(DbConnection conn, DbTransaction? tx, string sql, CancellationToken ct, params (string Name, object Value)[] parameters)
-    {
-        DbCommand cmd = this.Command(conn, tx, sql, parameters);
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        _ = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 }

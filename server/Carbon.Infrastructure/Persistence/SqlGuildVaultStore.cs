@@ -72,7 +72,7 @@ public abstract class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         byte level = 1;
         long donated = 0L;
-        DbCommand guild = Command(conn, null, GuildLoadSql, ("@guild", this.IdValue(guildId)));
+        DbCommand guild = SqlStatements.Command(conn, null, GuildLoadSql, ("@guild", this.IdValue(guildId)));
         await using (ConfiguredAsyncDisposable guildScope = guild.ConfigureAwait(false))
         {
             DbDataReader reader = await guild.ExecuteReaderAsync(ct).ConfigureAwait(false);
@@ -85,7 +85,7 @@ public abstract class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
         }
 
         List<GuildVaultSlotRecord> slots = [];
-        DbCommand cmd = Command(conn, null, SlotsLoadSql, ("@guild", this.IdValue(guildId)));
+        DbCommand cmd = SqlStatements.Command(conn, null, SlotsLoadSql, ("@guild", this.IdValue(guildId)));
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         DbDataReader slotReader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable slotScope = slotReader.ConfigureAwait(false);
@@ -111,7 +111,7 @@ public abstract class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
     {
         DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = Command(conn, null, LogLoadSql, ("@guild", this.IdValue(guildId)), ("@limit", limit));
+        DbCommand cmd = SqlStatements.Command(conn, null, LogLoadSql, ("@guild", this.IdValue(guildId)), ("@limit", limit));
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
@@ -194,7 +194,7 @@ public abstract class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
         }
 
         long seq;
-        DbCommand next = Command(conn, tx, NextSeqSql, ("@guild", guild));
+        DbCommand next = SqlStatements.Command(conn, tx, NextSeqSql, ("@guild", guild));
         await using (ConfiguredAsyncDisposable nextScope = next.ConfigureAwait(false))
         {
             seq = Convert.ToInt64(await next.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture);
