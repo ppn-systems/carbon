@@ -16,7 +16,7 @@ namespace Carbon.Creatures;
 
 /// <summary>
 /// Wires the creature pipeline into a <see cref="WorldSimulation"/> in the required order:
-/// <c>AiBehaviorSystem -> MonsterBrainSystem -> AttackSystem</c> (PreUpdate) and <c>MonsterSpawnerSystem</c> (PostUpdate).
+/// <c>AiBehaviorSystem -> MonsterBrainSystem -> AttackSystem -> KnockbackSystem</c> (PreUpdate) and <c>MonsterSpawnerSystem</c> (PostUpdate).
 /// </summary>
 public sealed class CreatureSystems
 {
@@ -98,11 +98,22 @@ public sealed class CreatureSystems
             entities.GetAttachmentStore<Carbon.Combat.Statuses.StatusEffectBuffer>().TryGet(entity, out Carbon.Combat.Statuses.StatusEffectBuffer? buf) &&
             buf is not null &&
             (buf.ActiveControlMask & (Carbon.Combat.Statuses.CrowdControlMask.Stunned | Carbon.Combat.Statuses.CrowdControlMask.Rooted)) != 0;
-        aiSystem.GetMoveSpeedScale ??= static (entities, entity) =>
-            entities.GetAttachmentStore<Carbon.Combat.Statuses.StatusEffectBuffer>().TryGet(entity, out Carbon.Combat.Statuses.StatusEffectBuffer? buf) &&
-            buf is not null
-                ? buf.MoveSpeedScale
-                : 1f;
+        // The AI's own movement: status speed, and a boss's enrage. The brain composes both itself while it fights.
+        aiSystem.GetMoveSpeedScale ??= (entities, entity) =>
+        {
+            float scale = entities.GetAttachmentStore<Carbon.Combat.Statuses.StatusEffectBuffer>().TryGet(entity, out Carbon.Combat.Statuses.StatusEffectBuffer? buf) &&
+                buf is not null
+                    ? buf.MoveSpeedScale
+                    : 1f;
+            if (!entities.TryGetComponent(entity, out Components.MonsterComponent monster) || !entities.HasHealth(entity))
+            {
+                return scale;
+            }
+
+            MonsterDefinition def = catalog.GetDefinition(monster.MonsterIndex);
+            Carbon.Simulation.ECS.Components.HealthComponent hp = entities.GetHealth(entity);
+            return MonsterBrainSystem.IsEnraged(def, hp.Max > 0f ? hp.Current / hp.Max : 1f) ? scale * def.Enrage.SpeedMultiplier : scale;
+        };
         Carbon.Combat.Statuses.Config.StatusEffectCatalog? defaultStatusCatalog = null;
         aiSystem.OnFleeStarted ??= new Action<WorldSimulation, Carbon.Simulation.ECS.Entity>((w, entity) =>
         {
@@ -150,6 +161,7 @@ public sealed class CreatureSystems
         world.RegisterSystem(aiSystem);
         world.RegisterSystem(brain);
         world.RegisterSystem(attacks);
+        world.RegisterSystem(new KnockbackSystem(catalog)); // after every system that steers, before movement
         world.RegisterSystem(spawner);
         BossLairSystem? bossLairs = lairs is not null && config.BossLairs is not null
             ? new BossLairSystem(catalog, config, spawner.Scaling, lairs, worldOrigin)

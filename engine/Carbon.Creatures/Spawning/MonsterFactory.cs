@@ -22,6 +22,15 @@ namespace Carbon.Creatures.Spawning;
 /// </summary>
 public static class MonsterFactory
 {
+    /// <summary>The terrain part of the collision mask a monster of <paramref name="def"/> spawns with.</summary>
+    /// <param name="def">The species.</param>
+    public static uint TerrainMaskOf(MonsterDefinition def)
+    {
+        ArgumentNullException.ThrowIfNull(def);
+        uint mask = Collider2D.CreateCircle(def.Radius).Mask;
+        return def.Habitat is { } habitat ? habitat.ToTerrainMask(mask) : mask;
+    }
+
     /// <summary>
     /// Spawns monster <paramref name="monsterIndex"/> at <paramref name="position"/> with <paramref name="stats"/>.
     /// </summary>
@@ -58,10 +67,7 @@ public static class MonsterFactory
 
         Entity monster = world.SpawnEntity(position, def.Radius);
         Collider2D collider = Collider2D.CreateCircle(def.Radius) with { Layer = monsterLayer };
-        if (def.Habitat is { } habitat)
-        {
-            collider = collider with { Mask = habitat.ToTerrainMask(collider.Mask) }; // ADR-032 D14: never leaves its water
-        }
+        collider = collider with { Mask = TerrainMaskOf(def) }; // ADR-032 D14: a water creature never leaves its water
 
         entities.SetCollider(monster, collider);
         entities.SetVelocity(monster, new Velocity2D(Vector2.Zero));

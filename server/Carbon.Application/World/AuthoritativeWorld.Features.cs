@@ -15,6 +15,7 @@ using Carbon.Abstractions.World.Commerce;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World;
+using Carbon.AI.Navigation;
 using Carbon.Application.Achievements;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Actors;
@@ -71,6 +72,8 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Networking;
 using Carbon.Maps.Weather;
+using Carbon.Physics.Obstacles;
+using Carbon.Physics.Shapes;
 using Carbon.Progression.Achievements;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Skills;
@@ -1000,11 +1003,40 @@ public sealed partial class AuthoritativeWorld :
     /// </summary>
     private sealed class ServerAttackEffects(AuthoritativeWorld owner) : IAttackEffects
     {
-        public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, float damage) =>
-            owner._damage.ApplyMonsterHit(attacker, victim, damage);
+        public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, Vector2 origin, float damage) =>
+            this.Reaches(world, attacker, victim, origin) && owner._damage.ApplyMonsterHit(attacker, victim, damage);
 
         public Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request) =>
             owner._damage.LaunchMonsterProjectile(in request);
+
+        // Walls stop a blow as they stop a player's: nothing is hit through a closed house.
+        private bool Reaches(WorldSimulation world, Entity attacker, Entity victim, Vector2 origin)
+        {
+            EntityRegistry entities = world.Entities;
+            if (!entities.HasTransform(victim))
+            {
+                return false;
+            }
+
+            // An aim point led into a wall would hide everybody, the one leaning on that wall included: the blow then
+            // comes from the attacker.
+            if (IsInsideSolid(world, origin) && entities.HasTransform(attacker))
+            {
+                origin = entities.GetTransform(attacker).Position;
+            }
+
+            Vector2 at = entities.GetTransform(victim).Position;
+            uint mask = entities.HasCollider(attacker) ? entities.GetCollider(attacker).Mask : uint.MaxValue;
+            return TerrainMask.IsWaterBound(mask) && owner._chunkWorld.NavGrid is { } land
+                ? WaterSight.IsClear(land.ForTerrainMask(mask), land, origin, at, owner.TileSize)
+                : owner._combat.HasLineOfSight(origin, at);
+        }
+
+        private static bool IsInsideSolid(WorldSimulation world, Vector2 point)
+        {
+            Ray2D probe = new(point, Vector2.UnitX, 0.01f);
+            return world.Raycast(in probe, out _);
+        }
     }
 
     private sealed class ProjectileHits(AuthoritativeWorld owner) : IProjectileHitHandler
