@@ -9,10 +9,13 @@ namespace Carbon.Desktop.Ui.Menu.Forms;
 /// A length-first strength estimate (NIST SP 800-63B-4: length matters most, no composition rules). Length sets the
 /// base level; using three or more kinds of character lifts it one step; obvious patterns (one repeated character, a
 /// straight run like <c>abcdef</c> / <c>123456</c>, or the username inside the password) drop it to weak. Advice only:
-/// the server's rules (<see cref="AccountRules"/>) decide what is accepted.
+/// <see cref="PasswordRules"/> and the server decide what is accepted.
 /// </summary>
 internal static class PasswordStrength
 {
+    /// <summary>The shortest hero name whose presence inside a password makes it weak.</summary>
+    private const int ShortestNameThatCounts = 3;
+
     /// <summary>Rates <paramref name="password"/>; <paramref name="username"/> (may be empty) counts as a weakness.</summary>
     public static PasswordStrengthLevel Evaluate(ReadOnlySpan<char> password, ReadOnlySpan<char> username)
     {
@@ -21,7 +24,7 @@ internal static class PasswordStrength
             return PasswordStrengthLevel.TooShort;
         }
 
-        if (IsOneRun(password) || (username.Trim().Length >= AccountRules.MinUsername && password.Contains(username.Trim(), StringComparison.OrdinalIgnoreCase)))
+        if (IsOneRun(password) || (username.Trim().Length >= ShortestNameThatCounts && password.Contains(username.Trim(), StringComparison.OrdinalIgnoreCase)))
         {
             return PasswordStrengthLevel.Weak;
         }

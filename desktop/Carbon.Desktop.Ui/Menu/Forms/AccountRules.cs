@@ -12,7 +12,6 @@ namespace Carbon.Desktop.Ui.Menu.Forms;
 /// </summary>
 internal static class AccountRules
 {
-    public const int MinUsername = 3;
     public const int MaxCharacterName = CharacterNameRules.MaxLength;
 
     /// <summary>Normalizes typed character name input (ASCII <c>A-Z</c> -> <c>a-z</c>; other characters unchanged).</summary>

@@ -73,10 +73,7 @@ public sealed class ChatEvidenceLog : IChatEvidence
         }
 
         ReportedChatLine line = new(_time.GetUtcNow(), channel, text);
-        lock (speaker.Gate)
-        {
-            speaker.Lines.Add(in line, whisperTo);
-        }
+        speaker.Lines.Add(in line, whisperTo);
     }
 
     /// <inheritdoc/>
@@ -104,11 +101,8 @@ public sealed class ChatEvidenceLog : IChatEvidence
             return false;
         }
 
-        lock (speaker.Gate)
-        {
-            subject = new ReportSubject(
-                connectionId, speaker.CharacterId, speaker.AccountId, speaker.Name, speaker.Lines.CollectFor(reporterCharacterId));
-        }
+        subject = new ReportSubject(
+            connectionId, speaker.CharacterId, speaker.AccountId, speaker.Name, speaker.Lines.CollectFor(reporterCharacterId));
 
         return true;
     }
@@ -137,10 +131,7 @@ public sealed class ChatEvidenceLog : IChatEvidence
         }
     }
 
-    private sealed record Speaker(ulong ConnectionId, Guid CharacterId, Guid AccountId, string Name, RecentChatLines Lines)
-    {
-        public Lock Gate { get; } = new();
-    }
+    private sealed record Speaker(ulong ConnectionId, Guid CharacterId, Guid AccountId, string Name, RecentChatLines Lines);
 
     private sealed record Departed(Speaker Speaker, DateTimeOffset LeftAtUtc);
 }
