@@ -71,7 +71,7 @@ internal sealed class AuctionFixture : IDisposable
         {
             Time = time ?? new GuildVaultFixture.Clock(),
         };
-        f.Stores = await f.Database.OpenMigratedAsync().ConfigureAwait(true);
+        f.Stores = await f.Database.OpenWithSchemaAsync().ConfigureAwait(true);
         f.Characters = new GuildVaultFixture.GateCharacterStore(f.Stores.Characters);
         f.World = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
         {

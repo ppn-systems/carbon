@@ -232,7 +232,7 @@ public sealed partial class WorldMessageStreamTests
             const ulong Guest = 92UL;
             string config = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
             using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
-            using PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+            using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
             RecordingPlotStore plots = new(stores.FarmPlots, this.Sink);
             CreatureContent creatures = TestCreatures.WithoutWanderers();
             WeatherRules weather = WeatherRules.LoadFromJson(await File.ReadAllTextAsync(Path.Combine(config, "weather.json")).ConfigureAwait(true));

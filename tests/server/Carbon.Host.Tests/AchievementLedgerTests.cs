@@ -86,7 +86,7 @@ public sealed class AchievementLedgerTests
     {
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = database.Open();
-        await stores.Migrator.MigrateAsync();
+        await stores.Schema.EnsureAsync();
         IAchievementStore store = stores.Achievements;
         Guid ann = Guid.NewGuid();
         AchievementProbe probe = new(store, new FixedHistory(AchievementCounter.MonsterKills, 500U));
@@ -200,7 +200,7 @@ public sealed class AchievementLedgerTests
     {
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = database.Open();
-        await stores.Migrator.MigrateAsync();
+        await stores.Schema.EnsureAsync();
         IAchievementStore store = stores.Achievements;
         Guid character = Guid.NewGuid();
 

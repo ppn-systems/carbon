@@ -199,7 +199,7 @@ public sealed class QuestRuleTests
     public async Task Restart_KeepsTheChainAndNeverPaysAgain(DatabaseProvider provider)
     {
         using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         IAccountStore accounts = database.Accounts;
         ICharacterStore characters = database.Characters;
         Guid account = Guid.NewGuid();

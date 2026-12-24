@@ -212,7 +212,7 @@ internal sealed class CombatService
                 }
 
                 // Pack social aggro: data-driven packs (monsters.json behavior.pack) alert same-pack allies in their
-                // assist radius; legacy monsters without a pack alert any monster within 160px.
+                // assist radius; monsters without a pack alert any monster within 160px.
                 if (AiPack.HasPack(_simulation.Entities, target))
                 {
                     _ = AiPack.CallForHelp(_simulation, target, targetPos, attacker.Entity, dealt * 0.8f, 1f, _packAggroScratch);

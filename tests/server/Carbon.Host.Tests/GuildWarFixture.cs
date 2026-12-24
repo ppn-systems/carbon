@@ -78,7 +78,7 @@ internal sealed class GuildWarFixture : IDisposable
     public static async Task<GuildWarFixture> CreateAsync(DatabaseProvider provider = DatabaseProvider.Sqlite, IWorldOutboundSink? sink = null)
     {
         TestDatabase database = TestDatabase.Create(provider);
-        GuildWarFixture fixture = new(database, await database.OpenMigratedAsync().ConfigureAwait(true), sink);
+        GuildWarFixture fixture = new(database, await database.OpenWithSchemaAsync().ConfigureAwait(true), sink);
         await fixture.BootAsync().ConfigureAwait(true);
         return fixture;
     }

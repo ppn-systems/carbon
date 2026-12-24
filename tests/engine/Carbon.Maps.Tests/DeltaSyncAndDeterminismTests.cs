@@ -65,27 +65,20 @@ public sealed partial class DeltaSyncAndDeterminismTests
     }
 
     [Fact]
-    public void ChunkDelta_FromOlderGenerator_KeepsTileEditsAndDropsPropStates()
+    public void ImportDelta_OfAnotherGeneratorVersion_IsIgnored()
     {
         ChunkDelta delta = new(1, 2);
-        MapTile tile = new(Biomes.BiomeKind.BeachSand, 0.5f, 0.5f, 0.5f, false, 1, 0);
-        StructureTile wall = StructureTile.CreateWall(StructureKind.StoneWall, StructureMaterial.Stone);
-        delta.SetTile(4, 5, tile);
-        delta.SetStructure(2, 3, in wall);
-        delta.SetPropState(6, 7, PropDestructibility.Create(10f) with { IsDestroyed = true });
-
+        delta.SetTile(4, 5, new MapTile(Biomes.BiomeKind.BeachSand, 0.5f, 0.5f, 0.5f, false, 1, 0));
         byte[] bytes = delta.Serialize(currentTick: 0);
         bytes[1] = ProceduralWorldGenerator.GeneratorVersion - 1; // recorded by the previous generator
         bytes[2] = 0;
-        ChunkDelta old = ChunkDelta.Deserialize(bytes, currentTick: 0);
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(42UL), tileSize: 32f);
 
-        ChunkDelta migrated = old.MigrateTo(ProceduralWorldGenerator.GeneratorVersion);
-        Assert.Equal(ProceduralWorldGenerator.GeneratorVersion, migrated.GeneratorVersion);
-        Assert.Equal(tile, migrated.Tiles[ChunkDelta.ToLocalIndex(4, 5)]);
-        Assert.Equal(wall, migrated.Structures[ChunkDelta.ToLocalIndex(2, 3)]);
-        Assert.Empty(migrated.PropStates);
-        Assert.True(migrated.Revision > old.Revision);
-        Assert.Same(migrated, migrated.MigrateTo(ProceduralWorldGenerator.GeneratorVersion));
+        bool imported = world.ImportDelta(ChunkDelta.Deserialize(bytes, currentTick: 0));
+
+        Assert.False(imported);
+        Assert.False(world.TryGetDelta(1, 2, out _));
+        Assert.True(world.ImportDelta(delta));
     }
 
     [Fact]

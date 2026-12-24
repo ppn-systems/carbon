@@ -20,7 +20,6 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
 {
     private const string MetadataFileName = "world.ini";
     private const string DatabaseFileName = "world.db";
-    private const int CurrentGeneratorVersion = 1;
 
     private static readonly UTF8Encoding s_utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
     private static readonly SearchValues<char> s_invalidFileNameChars = SearchValues.Create(Path.GetInvalidFileNameChars());
@@ -97,7 +96,6 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
             now,
             worldDir,
             Path.Combine(worldDir, DatabaseFileName),
-            CurrentGeneratorVersion,
             allowCheats,
             CheatsUsed: allowCheats,
             DefaultGameMode: defaultGameMode);
@@ -222,12 +220,6 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
                 return false;
             }
 
-            int genVersion = doc.TryGetValue("world.generator_version", out string verText) &&
-                int.TryParse(verText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedVer) &&
-                parsedVer > 0
-                ? parsedVer
-                : CurrentGeneratorVersion;
-
             bool allowCheats = doc.TryGetValue("world.allow_cheats", out string cheatsText) &&
                 IsTruthyIniValue(cheatsText);
 
@@ -247,7 +239,6 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
                 DateTimeOffset.FromUnixTimeSeconds(playedUnix),
                 worldDir,
                 Path.Combine(worldDir, DatabaseFileName),
-                genVersion,
                 allowCheats,
                 cheatsUsed,
                 defaultGameMode);
@@ -270,7 +261,6 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
             $"seed = {entry.Seed.ToString(CultureInfo.InvariantCulture)}",
             $"created_utc = {entry.CreatedUtc.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)}",
             $"last_played_utc = {entry.LastPlayedUtc.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)}",
-            $"generator_version = {entry.GeneratorVersion.ToString(CultureInfo.InvariantCulture)}",
             $"allow_cheats = {(entry.AllowCheats ? "true" : "false")}",
             $"cheats_used = {(entry.CheatsUsed ? "true" : "false")}",
             $"default_game_mode = {(entry.DefaultGameMode == GameMode.Creative ? "creative" : "survival")}",

@@ -16,8 +16,7 @@ using Carbon.Items.Serialization;
 namespace Carbon.Infrastructure.Persistence;
 
 /// <summary>
-/// Mail over plain ADO.NET (ADR-110; tables <c>mails</c>, <c>mail_boxes</c>, <c>mail_send_days</c> and <c>mail_operations</c>,
-/// migration <c>0045_mail</c>). The attached stacks are stored as an inventory blob, so they keep every property. A letter
+/// Mail over plain ADO.NET (ADR-110; tables <c>mails</c>, <c>mail_boxes</c>, <c>mail_send_days</c> and <c>mail_operations</c>). The attached stacks are stored as an inventory blob, so they keep every property. A letter
 /// is emptied by one conditional update, so of two racing claims exactly one changes the row.
 /// </summary>
 public abstract class SqlMailStore : SqlCommitStore, IMailStore

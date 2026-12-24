@@ -26,5 +26,5 @@ description: >-
 ## Persistence
 
 - SQLite and PostgreSQL change together, with every store, decorator and double.
-- Never edit a migration that is on `master`; add one with a new id.
-- Before release, old saves may be rejected but must not crash the host.
+- There are no migrations (ADR-119). Change the statement in `SqliteSchema` and `PostgresSchema`, raise both version numbers and update `tests/server/Carbon.Host.Tests/Schema/*.txt`.
+- Do not write code that reads an old format. A database of another version stops the server and is not changed.

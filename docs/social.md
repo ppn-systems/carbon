@@ -53,7 +53,7 @@ Add friend, Invite to guild).
 | Officer | ✓ | members | | | |
 | Member | | | | | |
 
-Friend lists and guilds are saved (`friends`, `guilds`, `guild_members`, migration `0029_friends_guilds`). A save that fails stays queued and is tried again with each periodic flush and at shutdown; later saves about the same guild or character wait for it, in order, while others are written. A save that has failed for an hour is dropped with an error in the server log. Shutdown keeps trying for about 10 s and logs how many saves were not written.
+Friend lists and guilds are saved (`friends`, `guilds`, `guild_members`). A save that fails stays queued and is tried again with each periodic flush and at shutdown; later saves about the same guild or character wait for it, in order, while others are written. A save that has failed for an hour is dropped with an error in the server log. Shutdown keeps trying for about 10 s and logs how many saves were not written.
 
 Letters with items and gold, also to players who are offline, are in [mail.md](mail.md). Blocking a player also
 refuses their letters.
@@ -111,5 +111,4 @@ of one guild take turns. In order:
 A crash before the commit ends leaves the database as before the operation; a crash after it leaves it as after. When the
 server cannot tell whether a commit happened, it asks the database until it knows, and only then answers.
 
-Saved in `guild_vault_slots`, `guild_vault_log` and new columns of `guilds` and `guild_members` (migration
-`0034_guild_vault`). A member who was already in a guild before that migration counts as having joined long ago.
+Saved in `guild_vault_slots`, `guild_vault_log` and columns of `guilds` and `guild_members`.

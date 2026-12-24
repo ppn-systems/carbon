@@ -107,7 +107,7 @@ public sealed class HudLayoutTests
     [InlineData(1)]
     [InlineData(6)]
     [InlineData(9)]
-    public void GetToastTopAndSkillBarMinTop_StartBelowTheLastStripRow(int count)
+    public void GetToastTop_StartsBelowTheLastStripRow(int count)
     {
         const int Width = 1280;
         foreach (bool showMinimap in new[] { true, false })
@@ -123,7 +123,6 @@ public sealed class HudLayoutTests
             float stripBottom = rows > 0 ? HudLayout.GetStatusStripRect(Width, showMinimap, rows).Bottom : columnBottom;
             HudLayout.GetToastTop(Width, showMinimap, rows).Should().BeGreaterThan(lastIconBottom, "toasts start under the last strip row");
             HudLayout.GetToastTop(Width, showMinimap, rows).Should().BeGreaterThanOrEqualTo(stripBottom);
-            HudLayout.GetSkillBarMinTop(Width, showMinimap, rows).Should().BeGreaterThanOrEqualTo(stripBottom, "the skill bar never covers the strip");
             if (showMinimap)
             {
                 HudLayout.GetToastTop(Width, showMinimap, rows).Should().BeGreaterThan(HudLayout.GetMinimapFrameRect(Width).Bottom);

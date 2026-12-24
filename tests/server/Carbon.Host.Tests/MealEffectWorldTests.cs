@@ -33,7 +33,7 @@ public sealed class MealEffectWorldTests
     public async Task FinishedMeal_GrantsItsEffectAndCleanses(string food, int level)
     {
         using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
-        using PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         StatusRecordingSink sink = new();
         string configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
         NeedsConfig needs = NeedsConfig.LoadFromJson(await File.ReadAllTextAsync(Path.Combine(configDir, "needs.json")).ConfigureAwait(true));

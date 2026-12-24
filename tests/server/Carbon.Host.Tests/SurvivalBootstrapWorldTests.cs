@@ -194,7 +194,7 @@ public sealed class SurvivalBootstrapWorldTests
     /// <summary>Creates a fresh character the way the CharacterCreate handler does (at the world spawn) and enters it.</summary>
     private static async Task<(AuthoritativeWorld World, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink, (int X, int Y) SpawnTile)> EnterFreshCharacterAsync(SqliteConnectionFactory factory)
     {
-        await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+        await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
         SqliteAccountStore accounts = new(factory);
         SqliteCharacterStore characters = new(factory);
         AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();

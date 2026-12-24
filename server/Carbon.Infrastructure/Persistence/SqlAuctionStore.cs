@@ -17,8 +17,7 @@ using Carbon.Items.Sockets;
 namespace Carbon.Infrastructure.Persistence;
 
 /// <summary>
-/// The auction house over plain ADO.NET (ADR-086; tables <c>auction_listings</c> and <c>auction_claims</c>, migration
-/// <c>0035_auction_house</c>). A listing leaves the active state by one conditional update, always the first write of its
+/// The auction house over plain ADO.NET (ADR-086; tables <c>auction_listings</c> and <c>auction_claims</c>). A listing leaves the active state by one conditional update, always the first write of its
 /// transaction, so of two racing steps exactly one changes the row.
 /// </summary>
 public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore

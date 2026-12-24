@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Networking.Singleplayer;
 using FluentAssertions;
+using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -135,5 +136,31 @@ public sealed class LocalWorldTests : IDisposable
         await first.StopAsync();
 
         store.Delete(world.Id).Should().BeTrue("leaving a world does not keep it locked");
+    }
+
+    [Fact]
+    public async Task StartAsync_WorldOfAnotherVersion_SaysSoAndKeepsTheFile()
+    {
+        string? hostBinary = LocalWorld.ResolveHostBinary(null, AppContext.BaseDirectory);
+        hostBinary.Should().NotBeNull("Carbon.Host binary should be present next to Carbon.Desktop.Tests output");
+
+        FileLocalWorldStore store = new(_dir);
+        LocalWorldEntry world = store.Create("Old", 1337UL);
+        using (SqliteConnection connection = new($"Data Source={world.DatabasePath};Pooling=False"))
+        {
+            await connection.OpenAsync();
+            using SqliteCommand command = connection.CreateCommand();
+            command.CommandText = "CREATE TABLE schema_migrations (id TEXT PRIMARY KEY);";
+            _ = await command.ExecuteNonQueryAsync();
+        }
+
+        byte[] before = await File.ReadAllBytesAsync(world.DatabasePath);
+        using LocalWorld host = new(new DesktopOptions { HostBinaryPath = hostBinary });
+
+        Func<Task> start = () => host.StartAsync(world);
+
+        await start.Should().ThrowAsync<LocalWorldOutdatedException>();
+        host.IsRunning.Should().BeFalse();
+        (await File.ReadAllBytesAsync(world.DatabasePath)).Should().Equal(before);
     }
 }

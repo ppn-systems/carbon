@@ -2,9 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Identity;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Progression.Characters;
@@ -18,7 +16,7 @@ namespace Carbon.Progression.Tests;
 
 /// <summary>
 /// Verifies race-gated active skill definitions, 5-rank evolution specs, 9-slot active bar state,
-/// and v1/v2 binary serialization compatibility (ADR-048).
+/// and binary serialization (ADR-048).
 /// </summary>
 public sealed class SkillCatalogTests
 {
@@ -85,18 +83,18 @@ public sealed class SkillCatalogTests
     public void CanRaceAccessSkill_HumanGatedByMinLevel_OtherRaceBlockedWithoutUnlock()
     {
         List<SkillDefinition> skills = [];
-        SkillCatalog.CollectCharacterSkills(HeroArchetypeClass.None, CharacterTraits.None, CharacterSkillMask.None, skills, raceId: 1);
+        SkillCatalog.CollectCharacterSkills(CharacterSkillMask.None, skills, raceId: 1);
         skills.Count.Should().Be(15, "Human (raceId=1) accesses all active and passive skills");
 
         SkillCatalog.Skills.TryGet(SkillCatalog.FlameBurstId, out SkillDefinition? flameBurst).Should().BeTrue();
-        SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 1, level: 1, HeroArchetypeClass.None, CharacterTraits.None, CharacterSkillMask.None)
+        SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 1, level: 1, CharacterSkillMask.None)
             .Should().BeTrue("player level gating is retired (ADR-080)");
 
-        SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 99, level: 20, HeroArchetypeClass.None, CharacterTraits.None, CharacterSkillMask.None)
+        SkillCatalog.CanRaceAccessSkill(flameBurst!, raceId: 99, level: 20, CharacterSkillMask.None)
             .Should().BeFalse("unlisted raceId=99 cannot learn Human-only skills");
 
         List<SkillDefinition> otherRaceSkills = [];
-        SkillCatalog.CollectCharacterSkills(HeroArchetypeClass.None, CharacterTraits.None, CharacterSkillMask.None, otherRaceSkills, raceId: 99);
+        SkillCatalog.CollectCharacterSkills(CharacterSkillMask.None, otherRaceSkills, raceId: 99);
         otherRaceSkills.Should().BeEmpty();
     }
 

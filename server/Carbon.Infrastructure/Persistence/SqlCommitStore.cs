@@ -20,7 +20,7 @@ public abstract class SqlCommitStore
 {
     /// <summary>
     /// The PostgreSQL statement behind <see cref="OperationLockSql"/>. The two-key form has its own key space, so it never
-    /// meets the schema migrator's single-key lock.
+    /// meets the schema creation's single-key lock.
     /// </summary>
     protected const string PostgresOperationLockSql = "SELECT pg_advisory_xact_lock(@lockClass, @lockKey);";
 

@@ -93,7 +93,7 @@ public sealed class TownHubSafeZoneTests
         {
             string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-townhub-safezone-{Guid.NewGuid():N}.db");
             SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
 
             bool isHub = kind == WorldKind.TownHub;
             string worldId = isHub ? "skyhaven" : "overworld";

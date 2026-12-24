@@ -33,7 +33,7 @@ public sealed class ClasslessStartTests : IDisposable
     public ClasslessStartTests()
     {
         _factory = new SqliteConnectionFactory($"Data Source={_dbPath}");
-        new SqliteSchemaMigrator(_factory).MigrateAsync().GetAwaiter().GetResult();
+        new SqliteSchema(_factory).EnsureAsync().GetAwaiter().GetResult();
         _characters = new SqliteCharacterStore(_factory);
         _auth = new AuthService(new SqliteAccountStore(_factory), _characters, new Pbkdf2PasswordHasher());
     }

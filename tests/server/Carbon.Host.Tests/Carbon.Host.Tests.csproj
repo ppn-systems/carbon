@@ -7,6 +7,10 @@
         <ProjectReference Include="..\..\..\server\Carbon.Host\Carbon.Host.csproj" />
     </ItemGroup>
     <ItemGroup>
+        <!-- SchemaTests compares each provider's schema with these. -->
+        <None Include="Schema\*.txt" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+    <ItemGroup>
         <!-- HostSignalShutdownTests signs real clients into a host process. -->
         <PackageReference Include="Nalix.SDK" />
     </ItemGroup>

@@ -252,7 +252,7 @@ public sealed class RequestRejectionTests
             string root = Path.Combine(Path.GetTempPath(), $"carbon-rejection-{Guid.NewGuid():N}");
             _ = Directory.CreateDirectory(root);
             SqliteConnectionFactory database = new($"Data Source={Path.Combine(root, "world.db")}");
-            await new SqliteSchemaMigrator(database).MigrateAsync().ConfigureAwait(false);
+            await new SqliteSchema(database).EnsureAsync().ConfigureAwait(false);
             SqliteCharacterStore characters = new(database);
             AuthService auth = new(new SqliteAccountStore(database), characters, new Pbkdf2PasswordHasher());
             SessionTransportRegistry registry = new();

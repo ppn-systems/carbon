@@ -40,7 +40,7 @@ public sealed class CommitOperationLockTests : IAsyncLifetime, IDisposable
     public async Task InitializeAsync()
     {
         _factory = new SqliteConnectionFactory($"Data Source={_path};Pooling=False");
-        await new SqliteSchemaMigrator(_factory).MigrateAsync().ConfigureAwait(true);
+        await new SqliteSchema(_factory).EnsureAsync().ConfigureAwait(true);
     }
 
     public Task DisposeAsync()

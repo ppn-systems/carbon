@@ -17,7 +17,7 @@ namespace Carbon.Infrastructure.Persistence;
 
 /// <summary>
 /// Guild vaults over plain ADO.NET (ADR-085; columns of <c>guilds</c>, tables <c>guild_vault_slots</c> and
-/// <c>guild_vault_log</c>, migrations <c>0034_guild_vault</c> and <c>0039_gem_sockets</c>). One commit writes the character row, the slots, the level and
+/// <c>guild_vault_log</c>). One commit writes the character row, the slots, the level and
 /// the log line in one transaction.
 /// </summary>
 public abstract class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore

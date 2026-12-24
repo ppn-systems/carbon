@@ -84,11 +84,11 @@ internal sealed class TestDatabase : IDisposable
     /// <summary>The stores of a server on this database; a second call reads past the caches of the first.</summary>
     public PersistenceStores Open() => PersistenceStoreFactory.Create(this.Provider, this.ConnectionString);
 
-    /// <summary><see cref="Open"/>, after the schema migrations a server runs at start.</summary>
-    public async Task<PersistenceStores> OpenMigratedAsync()
+    /// <summary><see cref="Open"/>, after the schema a server creates at start.</summary>
+    public async Task<PersistenceStores> OpenWithSchemaAsync()
     {
         PersistenceStores stores = this.Open();
-        await stores.Migrator.MigrateAsync().ConfigureAwait(true);
+        await stores.Schema.EnsureAsync().ConfigureAwait(true);
         return stores;
     }
 

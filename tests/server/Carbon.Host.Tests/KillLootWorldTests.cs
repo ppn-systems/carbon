@@ -37,7 +37,7 @@ public sealed class KillLootWorldTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
             RecordingOutboundSink sink = new();

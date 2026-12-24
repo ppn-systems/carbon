@@ -112,14 +112,11 @@ internal sealed class PropRegrowthService
     /// <summary>
     /// Ticks until a destroyed prop of <paramref name="type"/> on a world tile comes back (ADR-040): starter forage in the
     /// spawn clearing after its short delay, flora after its <c>props.json</c> delay, stone and ore never (0).
-    /// Trees felled before the growth stages existed (legacy rows) come back after the stump stage's time.
     /// </summary>
     public ulong PropRegrowDelayTicksLocked(MapPropKind type, int tileX, int tileY)
     {
         _ = (tileX, tileY);
-        return MapProp.IsTree(type)
-            ? this.Rules.Trees.StageTicks(TreeGrowthStage.Stump, _tickRate)
-            : this.Rules.DelayTicks(type, _tickRate);
+        return this.Rules.DelayTicks(type, _tickRate);
     }
 
     /// <summary>Whether a living player stands on the world tile, so a prop due there waits instead of growing into them.</summary>

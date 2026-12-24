@@ -60,9 +60,9 @@ public static class GuildWarRules
     /// <summary>Wars a guild can earn renown from per UTC day.</summary>
     public const int ScoredWarsPerDay = 3;
 
-    /// <summary>Gets whether a member who joined at <paramref name="joinedUnixSeconds"/> may fight (0 = long ago).</summary>
+    /// <summary>Gets whether a member who joined at <paramref name="joinedUnixSeconds"/> may fight.</summary>
     public static bool HasWaited(long joinedUnixSeconds, long nowUnixSeconds) =>
-        joinedUnixSeconds <= 0L || nowUnixSeconds - joinedUnixSeconds >= JoinWaitHours * 3600L;
+        nowUnixSeconds - joinedUnixSeconds >= JoinWaitHours * 3600L;
 
     /// <summary>
     /// Gets how many of each side's sign-ups fight: at most ten, and the larger side at most one more than the smaller.

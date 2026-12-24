@@ -37,7 +37,7 @@ public sealed class ArmourSetWorldTests
         using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
         try
         {
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(false);
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(false);
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
             DateTimeOffset now = new(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);

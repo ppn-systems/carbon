@@ -91,7 +91,7 @@ public sealed class TargetSelectorTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             AuthoritativeWorldMultiplayerTests.RecordingOutboundSink worldSink = new();
             AuthoritativeWorld world = new(
                 1337UL,

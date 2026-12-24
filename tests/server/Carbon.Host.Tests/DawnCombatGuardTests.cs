@@ -44,7 +44,7 @@ public sealed class DawnCombatGuardTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
             CreatureContent creatures = CreatureContent.LoadDefault();
             // This test pins the dawn despawn guard, not stamina pacing: free swings keep the fight continuous (ADR-033).

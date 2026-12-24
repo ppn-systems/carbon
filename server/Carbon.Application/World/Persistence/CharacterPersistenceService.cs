@@ -8,7 +8,6 @@ using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -125,10 +124,7 @@ internal sealed class CharacterPersistenceService
         return clamped;
     }
 
-    /// <summary>
-    /// Reads the record's progression (empty when unreadable); skills unlocked only in the legacy
-    /// <see cref="CharacterRecord.UnlockedSkills"/> mask are carried over.
-    /// </summary>
+    /// <summary>Reads the record's progression (empty when unreadable).</summary>
     public static CharacterProgressionState LoadProgression(CharacterRecord character)
     {
         ArgumentNullException.ThrowIfNull(character);
@@ -136,11 +132,6 @@ internal sealed class CharacterPersistenceService
         if (!CharacterProgressionBinaryCodec.TryDeserializeInto(character.ProgressionBlob ?? [], progression))
         {
             progression.Clear();
-        }
-
-        if (character.UnlockedSkills != CharacterSkillMask.None && progression.UnlockedSkillMask == CharacterSkillMask.None)
-        {
-            progression.SetUnlockedSkillMask(character.UnlockedSkills);
         }
 
         return progression;
@@ -209,7 +200,6 @@ internal sealed class CharacterPersistenceService
             SelectedHotbarSlot = state.Session.SelectedHotbarSlot,
             InventoryBlob = blob,
             UpdatedAtUtc = now,
-            UnlockedSkills = state.Progression.UnlockedSkillMask,
             ProgressionBlob = CharacterProgressionBinaryCodec.GetOrSerializeShared(state.Progression),
             Gold = state.Wallet.Gold,
             Diamonds = state.Wallet.Diamonds,
@@ -217,7 +207,6 @@ internal sealed class CharacterPersistenceService
             DiamondPity = state.LootPity.KillsSinceDiamond,
             NeedsFood = needs.Food,
             NeedsMalnutrition = needs.Malnutrition,
-            NeedsPoisonSeconds = needs.PoisonRemainingSeconds,
             NeedsRest = needs.Rest,
             StatusEffects = _statusEffects.Serialize(state.Entity),
             LastOnlineUtcMs = now.ToUnixTimeMilliseconds(),

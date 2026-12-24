@@ -264,7 +264,7 @@ public sealed class TickQueuedWorldCommandTests
         {
             string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-tick-commands-{Guid.NewGuid():N}.db");
             SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(false);
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(false);
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);

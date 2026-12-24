@@ -83,7 +83,7 @@ internal sealed class EconomyService
     /// pile up credits the wallet (<see cref="GroundLootPickupService.TryPickup"/>).
     /// </summary>
     /// <remarks><paramref name="tableId"/> is the monster definition's <c>lootTableId</c> (falls back to <see cref="ResolveLootTableId"/>).</remarks>
-    /// <returns><see langword="false"/> when no economy or table applies (caller falls back to legacy drops).</returns>
+    /// <returns><see langword="false"/> when no economy or table applies.</returns>
     public bool TryRollLoot(PlayerState killer, string? tableId, ushort monsterLevel, ulong victimNetworkId, Vector2 position, int killerStage = 1, PartyShare? share = null)
     {
         ArgumentNullException.ThrowIfNull(killer);

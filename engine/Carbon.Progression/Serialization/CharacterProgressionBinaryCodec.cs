@@ -137,7 +137,7 @@ public static class CharacterProgressionBinaryCodec
         byte trainRank = data[14];
         long trainFinish = BinaryPrimitives.ReadInt64LittleEndian(data.Slice(15, 8));
 
-        int expectedLength = HeaderBytes + (attrCount * 5) + (skillCount * 3);
+        int expectedLength = HeaderBytes + (attrCount * 5) + (skillCount * 3) + 1;
         if (data.Length < expectedLength)
         {
             return false;
@@ -163,24 +163,21 @@ public static class CharacterProgressionBinaryCodec
             target.SetSkillRank(skillId, rank);
         }
 
-        if (offset < data.Length)
+        int equippedCount = data[offset++];
+        if (offset + (equippedCount * 2) > data.Length)
         {
-            int equippedCount = data[offset++];
-            if (offset + (equippedCount * 2) > data.Length)
-            {
-                return false;
-            }
-
-            target.ClearEquippedSlotsDirect();
-            for (int i = 0; i < equippedCount; i++)
-            {
-                ushort eqId = BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(offset, 2));
-                offset += 2;
-                target.SetEquippedSlotDirect(i, eqId);
-            }
-
-            target.BumpRevision();
+            return false;
         }
+
+        target.ClearEquippedSlotsDirect();
+        for (int i = 0; i < equippedCount; i++)
+        {
+            ushort eqId = BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(offset, 2));
+            offset += 2;
+            target.SetEquippedSlotDirect(i, eqId);
+        }
+
+        target.BumpRevision();
 
         return true;
     }

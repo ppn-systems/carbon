@@ -557,7 +557,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         {
             string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-duel-test-{Guid.NewGuid():N}.db");
             SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             Fixture fixture = new(dbPath, factory, economy, kind);
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);

@@ -210,9 +210,6 @@ internal sealed class NeedsService
 
         needs.Food = Math.Clamp(character.NeedsFood, 0f, needs.FoodMax);
         needs.Malnutrition = float.IsFinite(character.NeedsMalnutrition) ? Math.Clamp(character.NeedsMalnutrition, 0f, 1f) : 0f;
-        needs.PoisonRemainingSeconds = float.IsFinite(character.NeedsPoisonSeconds)
-            ? Math.Clamp(character.NeedsPoisonSeconds, 0f, config.PoisonDurationSeconds)
-            : 0f;
         needs.Hunger = config.ClassifyHunger(needs.FoodFraction);
         return needs;
     }

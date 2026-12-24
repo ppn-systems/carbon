@@ -9,7 +9,7 @@ using Carbon.Abstractions.Persistence;
 
 namespace Carbon.Infrastructure.Persistence;
 
-/// <summary>Achievement progress in SQL (ADR-108 D7, table <c>character_achievements</c>, migration <c>0044_character_achievements</c>).</summary>
+/// <summary>Achievement progress in SQL (ADR-108 D7, table <c>character_achievements</c>).</summary>
 public abstract class SqlAchievementStore : IAchievementStore
 {
     private const string LoadSql = "SELECT counters, earned, title_id FROM character_achievements WHERE character_id = @character;";

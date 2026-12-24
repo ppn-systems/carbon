@@ -10,7 +10,6 @@ using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Creatures;
 using Carbon.Items.Catalog;
@@ -43,12 +42,13 @@ public sealed class CharacterPersistenceTests
 
     [Theory]
     [InlineData((byte)0)]
+    [InlineData((byte)1)]
     [InlineData((byte)3)]
     [InlineData((byte)4)]
     [InlineData((byte)5)]
     public void LoadInventory_RetiredFormatBlob_GrantsTheStarterLoadoutAndFlagsIt(byte retiredVersion)
     {
-        // A pre-release database row not matching inventory format v1: header (version, capacity, count) and no entries.
+        // A row not in the current inventory format: header (version, capacity, count) and no entries.
         byte[] blob = [retiredVersion, 40, 0, 0, 0];
         CharacterRecord old = Character() with { InventoryBlob = blob, Flags = CharacterTraits.None };
         InventoryContainer inventory = new(PlayerInventoryLayout.TotalCapacity);
@@ -128,14 +128,6 @@ public sealed class CharacterPersistenceTests
         inventory.GetSlot(1).Durability.Should().Be(pickMax - 10f, "worn gear keeps its wear");
         inventory.GetSlot(2).Durability.Should().Be(axeMax * 1.25f, "a +5 axe may hold 125 % of the base max (enhancement.json)");
         inventory.GetSlot(3).Should().Be(new ItemSlot(StarterGameCatalog.WoodLog, 12));
-    }
-
-    [Fact]
-    public void LoadProgression_LegacySkillMaskOnly_IsCarriedOver()
-    {
-        CharacterRecord legacy = Character() with { ProgressionBlob = null, UnlockedSkills = (CharacterSkillMask)0b101UL };
-
-        CharacterPersistenceService.LoadProgression(legacy).UnlockedSkillMask.Should().Be((CharacterSkillMask)0b101UL);
     }
 
     [Fact]

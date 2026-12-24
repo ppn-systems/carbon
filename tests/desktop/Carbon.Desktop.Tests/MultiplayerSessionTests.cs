@@ -146,8 +146,8 @@ public sealed class MultiplayerSessionTests
         try
         {
             using SqliteConnectionFactory dbFactory = new($"Data Source={dbPath}");
-            SqliteSchemaMigrator migrator = new(dbFactory);
-            await migrator.MigrateAsync().ConfigureAwait(true);
+            SqliteSchema schema = new(dbFactory);
+            await schema.EnsureAsync().ConfigureAwait(true);
 
             SqliteAccountStore accounts = new(dbFactory);
             SqliteCharacterStore characters = new(dbFactory);

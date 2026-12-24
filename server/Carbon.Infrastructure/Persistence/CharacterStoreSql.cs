@@ -6,7 +6,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Progression.Races;
 using Microsoft.Data.Sqlite;
@@ -24,9 +23,9 @@ internal static class CharacterStoreSql
         SELECT id, account_id, name, power, appearance, position_x, position_y,
                current_health, max_health, selected_hotbar_slot, inventory_blob, updated_at_utc,
                potential, current_mana, max_mana, current_stamina, max_stamina,
-               class_id, character_flags, skill_flags, progression_blob,
+               class_id, character_flags, progression_blob,
                gold, diamonds, wallet_sequence, diamond_pity,
-               needs_food, needs_malnutrition, needs_poison_seconds, needs_rest, status_effects,
+               needs_food, needs_malnutrition, needs_rest, status_effects,
                world_id, return_world_id, return_position_x, return_position_y, has_return_position, last_online_utc,
                quests_done, quest_accepted, quest_progress, quest_hidden, pets
         FROM characters
@@ -38,9 +37,9 @@ internal static class CharacterStoreSql
         SELECT id, account_id, name, power, appearance, position_x, position_y,
                current_health, max_health, selected_hotbar_slot, inventory_blob, updated_at_utc,
                potential, current_mana, max_mana, current_stamina, max_stamina,
-               class_id, character_flags, skill_flags, progression_blob,
+               class_id, character_flags, progression_blob,
                gold, diamonds, wallet_sequence, diamond_pity,
-               needs_food, needs_malnutrition, needs_poison_seconds, needs_rest, status_effects,
+               needs_food, needs_malnutrition, needs_rest, status_effects,
                world_id, return_world_id, return_position_x, return_position_y, has_return_position, last_online_utc,
                quests_done, quest_accepted, quest_progress, quest_hidden, pets
         FROM characters
@@ -60,12 +59,12 @@ internal static class CharacterStoreSql
             id, account_id, name, power, appearance, position_x, position_y,
             current_health, max_health, selected_hotbar_slot, inventory_blob, updated_at_utc,
             potential, current_mana, max_mana, current_stamina, max_stamina,
-            class_id, character_flags, skill_flags, progression_blob,
+            class_id, character_flags, progression_blob,
             gold, diamonds, wallet_sequence, diamond_pity,
-            needs_food, needs_malnutrition, needs_poison_seconds, needs_rest, status_effects,
+            needs_food, needs_malnutrition, needs_rest, status_effects,
             world_id, return_world_id, return_position_x, return_position_y, has_return_position, last_online_utc,
             quests_done, quest_accepted, quest_progress, quest_hidden, pets)
-        VALUES (@id, @account_id, @name, @power, @appearance, @px, @py, @hp, @max_hp, @slot, @inv, @updated, @potential, @mp, @max_mp, @stam, @max_stam, @class_id, @cflags, @sflags, @pblob, @gold, @diamonds, @wseq, @pity, @nfood, @nmal, @npoison, @nrest, @nstatus, @world_id, @rworld_id, @rpx, @rpy, @has_ret, @last_online_utc, @q_done, @q_accepted, @q_progress, @q_hidden, @pets)
+        VALUES (@id, @account_id, @name, @power, @appearance, @px, @py, @hp, @max_hp, @slot, @inv, @updated, @potential, @mp, @max_mp, @stam, @max_stam, @class_id, @cflags, @pblob, @gold, @diamonds, @wseq, @pity, @nfood, @nmal, @nrest, @nstatus, @world_id, @rworld_id, @rpx, @rpy, @has_ret, @last_online_utc, @q_done, @q_accepted, @q_progress, @q_hidden, @pets)
         ON CONFLICT DO NOTHING;
         """;
 
@@ -87,7 +86,6 @@ internal static class CharacterStoreSql
             max_stamina = @max_stam,
             class_id = @class_id,
             character_flags = @cflags,
-            skill_flags = @sflags,
             progression_blob = @pblob,
             gold = @gold,
             diamonds = @diamonds,
@@ -95,7 +93,6 @@ internal static class CharacterStoreSql
             diamond_pity = @pity,
             needs_food = @nfood,
             needs_malnutrition = @nmal,
-            needs_poison_seconds = @npoison,
             needs_rest = @nrest,
             status_effects = @nstatus,
             world_id = @world_id,
@@ -123,9 +120,9 @@ internal static class CharacterStoreSql
             ? DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(11))
             : await reader.GetFieldValueAsync<DateTimeOffset>(11, ct).ConfigureAwait(false);
         int rawClass = isSqlite ? reader.GetInt32(17) : reader.GetInt16(17);
-        byte[] progBlob = await reader.IsDBNullAsync(20, ct).ConfigureAwait(false)
+        byte[] progBlob = await reader.IsDBNullAsync(19, ct).ConfigureAwait(false)
             ? []
-            : await reader.GetFieldValueAsync<byte[]>(20, ct).ConfigureAwait(false);
+            : await reader.GetFieldValueAsync<byte[]>(19, ct).ConfigureAwait(false);
 
         return new CharacterRecord(
             id,
@@ -147,29 +144,27 @@ internal static class CharacterStoreSql
             reader.GetFloat(16),
             (HeroArchetypeClass)(byte)Math.Clamp(rawClass, 0, 255),
             (CharacterTraits)unchecked((ulong)reader.GetInt64(18)),
-            (CharacterSkillMask)unchecked((ulong)reader.GetInt64(19)),
             progBlob,
+            reader.GetInt64(20),
             reader.GetInt64(21),
-            reader.GetInt64(22),
-            unchecked((ulong)reader.GetInt64(23)),
-            reader.GetInt32(24),
+            unchecked((ulong)reader.GetInt64(22)),
+            reader.GetInt32(23),
+            reader.GetFloat(24),
             reader.GetFloat(25),
             reader.GetFloat(26),
-            reader.GetFloat(27),
-            reader.GetFloat(28),
+            reader.GetString(27),
+            reader.GetString(28),
             reader.GetString(29),
-            reader.GetString(30),
-            reader.GetString(31),
-            reader.GetFloat(32),
-            reader.GetFloat(33),
-            isSqlite ? reader.GetInt32(34) != 0 : reader.GetBoolean(34),
-            reader.GetInt64(35),
+            reader.GetFloat(30),
+            reader.GetFloat(31),
+            isSqlite ? reader.GetInt32(32) != 0 : reader.GetBoolean(32),
+            reader.GetInt64(33),
             new CharacterQuest(
-                reader.GetInt32(36),
-                isSqlite ? reader.GetInt32(37) != 0 : reader.GetBoolean(37),
-                reader.GetInt64(38),
-                isSqlite ? reader.GetInt32(39) != 0 : reader.GetBoolean(39)),
-            await reader.IsDBNullAsync(40, ct).ConfigureAwait(false) ? null : await reader.GetFieldValueAsync<byte[]>(40, ct).ConfigureAwait(false));
+                reader.GetInt32(34),
+                isSqlite ? reader.GetInt32(35) != 0 : reader.GetBoolean(35),
+                reader.GetInt64(36),
+                isSqlite ? reader.GetInt32(37) != 0 : reader.GetBoolean(37)),
+            await reader.IsDBNullAsync(38, ct).ConfigureAwait(false) ? null : await reader.GetFieldValueAsync<byte[]>(38, ct).ConfigureAwait(false));
     }
 
     internal static void AddPostgresMutableParameters(NpgsqlParameterCollection parameters, CharacterRecord c)
@@ -190,7 +185,6 @@ internal static class CharacterStoreSql
         _ = parameters.Add(new NpgsqlParameter("max_stam", NpgsqlDbType.Real) { Value = c.MaxStamina });
         _ = parameters.Add(new NpgsqlParameter("class_id", NpgsqlDbType.Smallint) { Value = (short)c.Class });
         _ = parameters.Add(new NpgsqlParameter("cflags", NpgsqlDbType.Bigint) { Value = unchecked((long)(ulong)c.Flags) });
-        _ = parameters.Add(new NpgsqlParameter("sflags", NpgsqlDbType.Bigint) { Value = unchecked((long)(ulong)c.UnlockedSkills) });
         _ = parameters.Add(new NpgsqlParameter("pblob", NpgsqlDbType.Bytea) { Value = c.ProgressionBlob ?? [] });
         _ = parameters.Add(new NpgsqlParameter("gold", NpgsqlDbType.Bigint) { Value = c.Gold });
         _ = parameters.Add(new NpgsqlParameter("diamonds", NpgsqlDbType.Bigint) { Value = c.Diamonds });
@@ -198,7 +192,6 @@ internal static class CharacterStoreSql
         _ = parameters.Add(new NpgsqlParameter("pity", NpgsqlDbType.Integer) { Value = c.DiamondPity });
         _ = parameters.Add(new NpgsqlParameter("nfood", NpgsqlDbType.Real) { Value = c.NeedsFood });
         _ = parameters.Add(new NpgsqlParameter("nmal", NpgsqlDbType.Real) { Value = c.NeedsMalnutrition });
-        _ = parameters.Add(new NpgsqlParameter("npoison", NpgsqlDbType.Real) { Value = c.NeedsPoisonSeconds });
         _ = parameters.Add(new NpgsqlParameter("nrest", NpgsqlDbType.Real) { Value = c.NeedsRest });
         _ = parameters.Add(new NpgsqlParameter("nstatus", NpgsqlDbType.Text) { Value = c.StatusEffects ?? string.Empty });
         _ = parameters.Add(new NpgsqlParameter("world_id", NpgsqlDbType.Text) { Value = c.WorldId ?? "skyhaven" });
@@ -244,7 +237,6 @@ internal static class CharacterStoreSql
         private readonly SqliteParameter _maxStam = parameters.Add("@max_stam", SqliteType.Real);
         private readonly SqliteParameter _classId = parameters.Add("@class_id", SqliteType.Integer);
         private readonly SqliteParameter _cflags = parameters.Add("@cflags", SqliteType.Integer);
-        private readonly SqliteParameter _sflags = parameters.Add("@sflags", SqliteType.Integer);
         private readonly SqliteParameter _pblob = parameters.Add("@pblob", SqliteType.Blob);
         private readonly SqliteParameter _gold = parameters.Add("@gold", SqliteType.Integer);
         private readonly SqliteParameter _diamonds = parameters.Add("@diamonds", SqliteType.Integer);
@@ -252,7 +244,6 @@ internal static class CharacterStoreSql
         private readonly SqliteParameter _pity = parameters.Add("@pity", SqliteType.Integer);
         private readonly SqliteParameter _needsFood = parameters.Add("@nfood", SqliteType.Real);
         private readonly SqliteParameter _needsMal = parameters.Add("@nmal", SqliteType.Real);
-        private readonly SqliteParameter _needsPoison = parameters.Add("@npoison", SqliteType.Real);
         private readonly SqliteParameter _needsRest = parameters.Add("@nrest", SqliteType.Real);
         private readonly SqliteParameter _status = parameters.Add("@nstatus", SqliteType.Text);
         private readonly SqliteParameter _worldId = parameters.Add("@world_id", SqliteType.Text);
@@ -285,7 +276,6 @@ internal static class CharacterStoreSql
             _maxStam.Value = c.MaxStamina;
             _classId.Value = (int)c.Class;
             _cflags.Value = unchecked((long)(ulong)c.Flags);
-            _sflags.Value = unchecked((long)(ulong)c.UnlockedSkills);
             _pblob.Value = c.ProgressionBlob ?? [];
             _gold.Value = c.Gold;
             _diamonds.Value = c.Diamonds;
@@ -293,7 +283,6 @@ internal static class CharacterStoreSql
             _pity.Value = c.DiamondPity;
             _needsFood.Value = c.NeedsFood;
             _needsMal.Value = c.NeedsMalnutrition;
-            _needsPoison.Value = c.NeedsPoisonSeconds;
             _needsRest.Value = c.NeedsRest;
             _status.Value = c.StatusEffects ?? string.Empty;
             _worldId.Value = c.WorldId ?? "skyhaven";

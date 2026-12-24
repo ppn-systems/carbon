@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
@@ -16,15 +17,15 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>
-/// ADR-039: booting on an existing developer database never fails on a stored chunk delta. A row in a retired format
-/// (1 to 3) or a corrupt one is dropped with a warning, so that chunk comes back from its baseline; the other rows load.
+/// Booting never fails on a stored chunk delta (ADR-119). A row that cannot be read is dropped with a warning, and rows
+/// of another generator version are skipped with one warning for them all; those chunks come back from the seed.
 /// </summary>
 public sealed class ChunkDeltaBootTests
 {
     private const ulong Seed = 1337UL;
 
     [Fact]
-    public async Task InitializeFromStoreAsync_RetiredAndCorruptRows_AreDroppedAndBootCompletes()
+    public async Task InitializeFromStoreAsync_UnreadableRows_AreDroppedAndBootCompletes()
     {
         byte[] current = Row(chunkX: 3);
         byte[] retired = Row(chunkX: 1);
@@ -51,10 +52,39 @@ public sealed class ChunkDeltaBootTests
 
         Func<Task> boot = () => world.InitializeFromStoreAsync();
 
-        await boot.Should().NotThrowAsync("an old or corrupt row is dropped, never fatal");
+        await boot.Should().NotThrowAsync("an unreadable row is dropped, never fatal");
         logger.Warnings.Should().HaveCount(2);
         logger.Warnings[0].Should().Contain("chunk (1, 0)").And.Contain("format 3 is not supported");
         logger.Warnings[1].Should().Contain("chunk (2, 0)");
+    }
+
+    [Fact]
+    public async Task InitializeFromStoreAsync_RowsOfAnotherGeneratorVersion_AreSkippedWithOneWarning()
+    {
+        byte[][] rows = [Row(chunkX: 1), Row(chunkX: 2)];
+        foreach (byte[] row in rows)
+        {
+            row[1] = ProceduralWorldGenerator.GeneratorVersion - 1;
+            row[2] = 0;
+        }
+
+        IChunkDeltaStore repo = Substitute.For<IChunkDeltaStore>();
+        repo.LoadAllAsync(Arg.Any<CancellationToken>()).Returns([Persisted(1, rows[0]), Persisted(2, rows[1])]);
+        CapturingLogger logger = new();
+        AuthoritativeWorld world = new(
+            Seed,
+            32f,
+            0.0008f,
+            30,
+            repo,
+            Substitute.For<ICharacterStore>(),
+            new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
+            entropy: TestGameplayEntropy.Create(Seed),
+            logger: logger);
+
+        await world.InitializeFromStoreAsync();
+
+        logger.Warnings.Should().ContainSingle().Which.Should().Contain("Skipped 2 stored chunk deltas");
     }
 
     private static byte[] Row(int chunkX)

@@ -8,7 +8,7 @@ using Carbon.Contracts.Items;
 
 namespace Carbon.Abstractions.Auction;
 
-/// <summary>Saves the auction house (ADR-086 D11; migration <c>0035_auction_house</c>).</summary>
+/// <summary>Saves the auction house (ADR-086 D11).</summary>
 public interface IAuctionStore
 {
     /// <summary>Turns every listing that ran out of time into an item in its seller's claim box.</summary>

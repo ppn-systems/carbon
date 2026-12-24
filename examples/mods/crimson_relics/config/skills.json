@@ -7,7 +7,6 @@
       "defaultKeyLabel": "X",
       "summary": "Sweeping crimson slash that cleaves nearby foes.",
       "accentHex": "#EF4444",
-      "requiredClass": 0,
       "effectKind": 0,
       "scalingMode": 0,
       "animArchetype": 1,

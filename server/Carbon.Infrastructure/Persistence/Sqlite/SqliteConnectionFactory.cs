@@ -39,6 +39,9 @@ public sealed class SqliteConnectionFactory : IDisposable
         }
     }
 
+    /// <summary>The configured connection string.</summary>
+    internal string ConnectionString => _connectionString;
+
     /// <summary>
     /// Opens a configured connection asynchronously with WAL mode (applied once per factory) and foreign keys enabled.
     /// </summary>

@@ -13,7 +13,7 @@ using Npgsql;
 namespace Carbon.Infrastructure.Persistence;
 
 /// <summary>
-/// Owns the active persistence provider connection pool, memory cache, schema migrator, and repository stores.
+/// Owns the active persistence provider connection pool, memory cache, schema, and repository stores.
 /// </summary>
 public sealed class PersistenceStores : IDisposable
 {
@@ -25,7 +25,7 @@ public sealed class PersistenceStores : IDisposable
         PersistenceMemoryCache cache,
         NpgsqlDataSource? postgresSource,
         SqliteConnectionFactory? sqliteFactory,
-        ISchemaMigrator migrator,
+        IDatabaseSchema schema,
         IAccountStore accounts,
         ICharacterStore characters,
         IChunkDeltaStore chunkDeltas,
@@ -50,7 +50,7 @@ public sealed class PersistenceStores : IDisposable
         _cache = cache;
         _postgresSource = postgresSource;
         _sqliteFactory = sqliteFactory;
-        this.Migrator = migrator;
+        this.Schema = schema;
         this.Accounts = accounts;
         this.Characters = characters;
         this.ChunkDeltas = chunkDeltas;
@@ -73,8 +73,8 @@ public sealed class PersistenceStores : IDisposable
         this.Rift = rift;
     }
 
-    /// <summary>Gets the schema migrator.</summary>
-    public ISchemaMigrator Migrator { get; }
+    /// <summary>Gets the database schema.</summary>
+    public IDatabaseSchema Schema { get; }
 
     /// <summary>Gets the account store.</summary>
     public IAccountStore Accounts { get; }
