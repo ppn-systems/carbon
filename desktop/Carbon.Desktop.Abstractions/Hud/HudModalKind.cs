@@ -73,4 +73,7 @@ public enum HudModalKind
 
     /// <summary>The festival keeper's shop (ADR-109).</summary>
     Festival,
+
+    /// <summary>The destinations of a waystone (ADR-126).</summary>
+    Waystones,
 }

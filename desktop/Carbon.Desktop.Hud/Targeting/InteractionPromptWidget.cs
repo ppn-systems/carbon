@@ -56,6 +56,7 @@ internal sealed class InteractionPromptWidget
         InteractionKind.Quest => "interact.quest",
         InteractionKind.Festival => "interact.festival",
         InteractionKind.Rift => "interact.rift",
+        InteractionKind.Shrine => "interact.shrine",
         InteractionKind.None => null,
         _ => null,
     };

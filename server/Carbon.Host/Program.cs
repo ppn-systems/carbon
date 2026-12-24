@@ -126,6 +126,10 @@ public static class Program
             ? WorldTemplateCatalog.LoadFromJson(worldsEntry.Utf8.Span)
             : WorldTemplateCatalog.LoadFromFileOrEmbedded(System.IO.Path.Combine(config.Directory, "worlds.json"));
 
+        ChatRules chatRules = ChatRules.LoadFromFileOrDefault(System.IO.Path
+                                       .Combine(config.Directory, "chat.json"));
+        ChatProfanityMask nameMask = new(chatRules.MaskedWords);
+
         WorldDirectory world = new(worldCatalog, template => new AuthoritativeWorldDependencies
         {
             WorldId = template.WorldId,
@@ -150,6 +154,7 @@ public static class Program
             Stamina = gameData.Stamina,
             Logger = logger,
             BuildPermissions = stores.BuildPermissions,
+            NameMask = nameMask,
             ClosedArrivalGround = !options.Singleplayer,
             BountyStore = stores.Bounties,
             CodexStore = stores.Codex,
@@ -170,9 +175,6 @@ public static class Program
         }
 
         // ADR-058: chat routes outside the world lock; the world answers Nearby lookups on its tick and feeds the roster.
-        ChatRules chatRules = ChatRules.LoadFromFileOrDefault(System.IO.Path
-                                       .Combine(config.Directory, "chat.json"));
-
         ChatService chat = new(
             chatRules,
             outboundSink,
@@ -188,7 +190,7 @@ public static class Program
             new SocialRules(),
             outboundSink,
             chat,
-            new ChatProfanityMask(chatRules.MaskedWords),
+            nameMask,
             stores.Social,
             () => world.DefaultWorld.GuildCreateGold,
             blocks: chat,

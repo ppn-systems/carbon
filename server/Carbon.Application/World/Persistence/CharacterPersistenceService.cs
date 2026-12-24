@@ -211,6 +211,7 @@ internal sealed class CharacterPersistenceService
             StatusEffects = _statusEffects.Serialize(state.Entity),
             LastOnlineUtcMs = now.ToUnixTimeMilliseconds(),
             Quest = state.Quest,
+            Shrines = state.Shrines,
             Pets = state.Pets.Serialize(),
         };
 

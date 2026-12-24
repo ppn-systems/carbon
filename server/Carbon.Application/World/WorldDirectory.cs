@@ -679,12 +679,27 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     }
 
     /// <inheritdoc/>
+    public ValueTask<WaystoneListOutcome> SubmitWaystoneCommandAsync(
+        ulong connectionId,
+        Carbon.Contracts.Maps.WaystoneCommandKind kind,
+        int tileX,
+        int tileY,
+        string name) =>
+        _fastTravelRouter.ExecuteWaystoneCommandAsync(connectionId, kind, tileX, tileY, name);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitShrinePrayAsync(ulong connectionId, int tileX, int tileY) =>
+        this.ResolveForConnection(connectionId).SubmitShrinePrayAsync(connectionId, tileX, tileY);
+
+    /// <inheritdoc/>
     public ValueTask<WorldTransferOutcome> SubmitPortalInteractAsync(
         ulong connectionId,
         string targetWorldId,
         int portalTileX,
         int portalTileY)
     {
+        ArgumentNullException.ThrowIfNull(targetWorldId);
+
         if (_fastTravelRouter.TryHandlePortalTarget(connectionId, targetWorldId, portalTileX, portalTileY, out ValueTask<WorldTransferOutcome> fastTravelOutcome))
         {
             return fastTravelOutcome;

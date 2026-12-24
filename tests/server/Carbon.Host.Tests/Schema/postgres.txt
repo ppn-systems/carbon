@@ -93,6 +93,8 @@ column characters.return_position_x float4 not null default 0
 column characters.return_position_y float4 not null default 0
 column characters.return_world_id text not null default 'overworld'::text
 column characters.selected_hotbar_slot int2 not null default 0
+column characters.shrine_day int4 not null default 0
+column characters.shrine_tiles text
 column characters.status_effects text not null default ''::text
 column characters.updated_at_utc timestamptz not null
 column characters.wallet_sequence int8 not null default 0

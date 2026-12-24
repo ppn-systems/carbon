@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps;
 using Carbon.Contracts.Items;
 using System;
 using System.IO;
@@ -225,6 +226,8 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
         public void SendDefenceStatus(ulong connectionId, in DefenceSnapshot status) => this.ProbeWorldLockReleased();
 
         public void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, Carbon.Abstractions.World.Snapshots.FarmPlotSnapshot plot) => this.ProbeWorldLockReleased();
+
+        public void SendShrineStatus(ulong connectionId, ShrinePhase phase, ushort blessingId, int day, int[] tileXs, int[] tileYs) => this.ProbeWorldLockReleased();
 
         public void SendQuestStatus(ulong connectionId, CharacterQuest quest) => this.ProbeWorldLockReleased();
 

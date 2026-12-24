@@ -175,6 +175,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.QuestWindow = _windows.Register(new QuestWindow(_surface));
         this.FestivalWindow = _windows.Register(new FestivalWindow(_surface));
         this.RiftWindow = _windows.Register(new RiftWindow(_surface));
+        this.WaystoneWindow = _windows.Register(new WaystoneWindow(_surface));
         _ = _windows.Register(new RepairWindow(_surface));
         _ = _windows.Register(new FurnaceWindow(_surface));
         _ = _windows.Register(new ChestWindow(_surface));
@@ -270,6 +271,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     /// <summary>Gets the rift window.</summary>
     public RiftWindow RiftWindow { get; }
+
+    /// <summary>Gets the waystone window (ADR-126).</summary>
+    public WaystoneWindow WaystoneWindow { get; }
 
     /// <summary>Gets the HUD's hit-tests, clicks, scrolls and text input (window pixels in, mapped onto the canvas).</summary>
     public HudInput Input { get; }

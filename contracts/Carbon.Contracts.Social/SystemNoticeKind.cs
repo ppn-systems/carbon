@@ -253,4 +253,7 @@ public enum SystemNoticeKind : byte
 
     /// <summary>The seasonal event ended (ADR-109). Args: the season's code.</summary>
     SeasonEnded = 103,
+
+    /// <summary>An emptied crypt chest nearby holds loot again (ADR-126 D5). Args: none.</summary>
+    CryptChestRefilled = 104,
 }

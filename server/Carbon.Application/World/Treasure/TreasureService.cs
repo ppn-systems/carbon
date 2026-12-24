@@ -708,14 +708,16 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
         }
     }
 
-    public uint RollCryptTreasureMapLocked(int tileX, int tileY)
+    public uint RollCryptTreasureMapLocked(int tileX, int tileY, long filledAtUnixMs)
     {
         if (_economy()?.Treasure is not { } table)
         {
             return 0U;
         }
 
-        DeterministicRandom random = this.CreateTreasureRandomLocked(_entropy, (ulong)Carbon.Maps.Data.Chunk2D.PackKey(tileX, tileY));
+        // ADR-126 D4: the fill time is in the key, so two fills of one chest roll apart.
+        DeterministicRandom random = _entropy.KeyAt(_clock.CurrentTick).CreateRandom(
+            GameplayDomain.Treasure, (ulong)filledAtUnixMs, (ulong)Carbon.Maps.Data.Chunk2D.PackKey(tileX, tileY));
         return random.NextFloat() < table.Settings.CryptChestMapChance
             ? table.MapForLevel(_creatures.Spawner.GetAreaLevel(this.TileCentre(tileX, tileY))).ItemId
             : 0U;

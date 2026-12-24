@@ -163,6 +163,7 @@ public sealed partial class AuthoritativeWorld
             this.StepLightningLocked();
             this.ProcessDespawnedEntitiesLocked();
             this.StepFishingLocked();
+            _shrines.StepLocked();
             _farming.StepHarvestSaveLocked();
             this.StepTowerLocked();
             this.StepRiftLocked();

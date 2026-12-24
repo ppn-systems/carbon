@@ -64,6 +64,10 @@ internal sealed class WorldCommandExecutor
 
     private WorldMutationOutcome Run(WorldCommand command) => command.Kind switch
     {
+        WorldCommandKind.ShrinePray => new(_handlers.TryPray(command.ConnectionId, command.TileX, command.TileY), 0),
+        WorldCommandKind.WaystoneRename => command.Payload is string name
+            ? new(_handlers.TryRenameWaystone(command.ConnectionId, command.TileX, command.TileY, name), 0)
+            : new(OpStatus.Invalid, 0),
         WorldCommandKind.HarvestProp => _handlers.TryHarvestProp(command.ConnectionId, command.TileX, command.TileY),
         WorldCommandKind.PlaceStructure => _handlers.TryPlaceStructure(command.ConnectionId, command.TileX, command.TileY, command.StructureType, command.Rotation, requireBuildTool: true),
         WorldCommandKind.PlaceStructureBatch => command.Payload is (int X, int Y)[] tiles
