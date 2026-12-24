@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -23,10 +24,16 @@ internal static class LoadRun
     public static async Task<RunResult> RunAsync(LoadBotsOptions options, TextWriter log, CancellationToken ct)
     {
         string directory = Directory.CreateTempSubdirectory("carbon-load-").FullName;
+        // Account names are unique per run, so a second run against the same server still registers.
+        string run = Guid.NewGuid().ToString("N")[..6];
+        string[] names = [.. Enumerable.Range(0, options.Bots).Select(i => $"bot{run}{i}")];
+        // Only the tool's own world can be given accounts; a server that already runs has to take every registration.
+        string[] seeded = options.TcpPort is null ? [.. names.Skip(AccountSeeder.RegisteredOverTheWire)] : [];
+
         HostProcess? started = null;
         if (options.TcpPort is null)
         {
-            started = await HostProcess.StartAsync(directory, options.ShippedRateLimits ? null : options.Bots, options.WarmupSeconds, ct).ConfigureAwait(false);
+            started = await HostProcess.StartAsync(directory, options.ShippedRateLimits ? null : options.Bots, options.WarmupSeconds, seeded, ct).ConfigureAwait(false);
         }
 
         using HostProcess? host = started;
@@ -37,8 +44,6 @@ internal static class LoadRun
         BotTally tally = new();
         List<Bot> bots = new(options.Bots);
         List<MemorySample> memory = [];
-        // Account names are unique per run, so a second run against the same server still registers.
-        string run = Guid.NewGuid().ToString("N")[..6];
         Stopwatch clock = Stopwatch.StartNew();
         double frameAt = 0d;
         double sampleAt = 0d;
@@ -55,7 +60,8 @@ internal static class LoadRun
                 while (bots.Count < options.Bots && bots.Count <= now * JoinsPerSecond)
                 {
                     int index = bots.Count;
-                    Bot bot = new(index, $"bot{run}{index}", options.Host, port, Path.Combine(directory, $"bot{index}"), options.ReconnectSeconds, tally);
+                    bool hasAccount = seeded.Length > 0 && index >= AccountSeeder.RegisteredOverTheWire;
+                    Bot bot = new(index, names[index], hasAccount, options.Host, port, Path.Combine(directory, $"bot{index}"), options.ReconnectSeconds, tally);
                     bots.Add(bot);
                     bot.Join(joins.Token);
                 }

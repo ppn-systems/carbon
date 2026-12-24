@@ -327,7 +327,8 @@ and the host on the same machine, three runs:
 The bots stand near the town they arrive in, so this is the cost of 50 players together, not spread out, and the
 bytes are those of players who all see each other. The bots' own frames run on the same four cores. Each run had one
 or more failed sign-ins (a request left without a reply while the bots arrive), so the tool reported it as failed; no
-run lost a connection. The server's request budget is per address and was scaled by the number of bots.
+run lost a connection. The server's request budget is per address and was scaled by the number of bots; 45 of the 50 accounts were created in
+the database beforehand, because a server takes 5 registrations from one address in 10 minutes.
 
 ## Next candidates, not taken
 

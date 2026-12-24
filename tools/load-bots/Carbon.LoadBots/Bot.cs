@@ -24,7 +24,7 @@ namespace Carbon.LoadBots;
 /// </summary>
 internal sealed class Bot : IAsyncDisposable
 {
-    private const string Password = "load-bot-password";
+    internal const string Password = "load-bot-password";
 
     /// <summary>A bot turns back once it is this far from where it arrived, so the run stays in one part of the world.</summary>
     private const float Leash = 480f;
@@ -56,7 +56,7 @@ internal sealed class Bot : IAsyncDisposable
     /// <summary>Sign in rather than register: the account exists, or the last registration may have gone through.</summary>
     private bool _login;
 
-    public Bot(int index, string name, string host, ushort port, string directory, int reconnectSeconds, BotTally tally)
+    public Bot(int index, string name, bool hasAccount, string host, ushort port, string directory, int reconnectSeconds, BotTally tally)
     {
         _index = index;
         _name = name;
@@ -66,6 +66,8 @@ internal sealed class Bot : IAsyncDisposable
         _reconnectSeconds = reconnectSeconds;
         _tally = tally;
         _random = new Random(index);
+        _signedUp = hasAccount;
+        _login = hasAccount;
     }
 
     /// <summary>Starts signing in.</summary>

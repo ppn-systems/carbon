@@ -42,13 +42,14 @@ internal sealed class HostProcess : IDisposable
 
     public string LogPath => _logPath;
 
-    public static async Task<HostProcess> StartAsync(string directory, int? rateLimitBots, int warmupSeconds, CancellationToken ct)
+    public static async Task<HostProcess> StartAsync(string directory, int? rateLimitBots, int warmupSeconds, IReadOnlyList<string> accounts, CancellationToken ct)
     {
         if (rateLimitBots is { } bots)
         {
             WriteRateLimits(directory, bots);
         }
 
+        string database = $"Data Source={Path.Combine(directory, "world.db")}";
         ushort tcpPort = FreePort(SocketType.Stream, ProtocolType.Tcp);
         // Under a test runner the current process is not this assembly, so the host is always started through dotnet.
         ProcessStartInfo start = new(Environment.ProcessPath is { } self && IsDotnet(self) ? self : "dotnet")
@@ -72,7 +73,7 @@ internal sealed class HostProcess : IDisposable
         }
 
         start.Environment["NALIX_BASE_PATH"] = directory;
-        start.Environment["CARBON_DB_CONNECTION"] = $"Data Source={Path.Combine(directory, "world.db")}";
+        start.Environment["CARBON_DB_CONNECTION"] = database;
         start.Environment["CARBON_TCP_PORT"] = tcpPort.ToString(System.Globalization.CultureInfo.InvariantCulture);
         start.Environment["CARBON_UDP_PORT"] = FreePort(SocketType.Dgram, ProtocolType.Udp).ToString(System.Globalization.CultureInfo.InvariantCulture);
         start.Environment["CARBON_WS_PORT"] = "0";
@@ -98,6 +99,16 @@ internal sealed class HostProcess : IDisposable
             string tail = host.Tail();
             host.Dispose();
             throw new InvalidOperationException($"{ex.Message}{Environment.NewLine}{tail}");
+        }
+
+        try
+        {
+            await AccountSeeder.SeedAsync(database, accounts, Bot.Password, HashCost(directory), ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            host.Dispose();
+            throw;
         }
 
         return host;
@@ -175,6 +186,20 @@ internal sealed class HostProcess : IDisposable
             string.Create(
                 System.Globalization.CultureInfo.InvariantCulture,
                 $"[TokenBucket]{Environment.NewLine}CapacityTokens = {64 * bots}{Environment.NewLine}RefillTokensPerSecond = {32 * bots}{Environment.NewLine}"));
+    }
+
+    /// <summary>The password hashing cost the started host verifies with: what it has in its own <c>server.ini</c>.</summary>
+    private static int HashCost(string directory)
+    {
+        foreach (string line in File.ReadLines(Path.Combine(directory, "config", "server.ini")))
+        {
+            if (line.StartsWith("Pbkdf2Iterations", StringComparison.Ordinal))
+            {
+                return int.Parse(line.AsSpan(line.IndexOf('=', StringComparison.Ordinal) + 1).Trim(), System.Globalization.CultureInfo.InvariantCulture);
+            }
+        }
+
+        throw new InvalidOperationException("The host's server.ini names no password hashing cost.");
     }
 
     private static bool IsDotnet(string path) =>

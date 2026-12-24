@@ -1,6 +1,6 @@
 # Load bots
 
-N accounts play against a host over the real protocol for a set time: each bot registers, enters the world, walks
+N accounts play against a host over the real protocol for a set time: each bot signs up or in, enters the world, walks
 around where it arrived, attacks once a second, says something nearby every 15 seconds, and about once a minute signs
 out and back in. A bot is the client's own session code (`Carbon.Desktop.Networking`), without a window.
 
@@ -26,7 +26,11 @@ Without `--tcp-port` the tool starts `Carbon.Host` in a second process, on a new
 directory and free ports, with the `CARBON_*` and `NALIX_*` variables of your shell removed. It stops it with `/stop`.
 The directory, with `host.log`, is deleted after a run that passed and kept after one that failed.
 
-The server limits requests per client address, and all bots have the same one. The throw-away server therefore gets
+A server takes 5 registrations from one address in 10 minutes, so the first 5 bots register over the protocol and the
+tool creates the other accounts in its new database once the host is up. With `--tcp-port` it cannot, and only 5
+bots get in.
+
+The server also limits requests per client address, and all bots have the same one. The throw-away server therefore gets
 the `[TokenBucket]` capacity and refill once per bot. With `--shipped-rate-limits` the bots share one address's budget
 instead, as players behind one router do, and reconnects stall. The per-request limits on handlers (sign-in: five a
 second) cannot be configured and stay shared, so the bots sign in two a second at first.
