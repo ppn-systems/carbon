@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
 using Carbon.Infrastructure.Persistence;
@@ -156,6 +157,47 @@ public sealed class SaveAtomicityTests
 
         int chest = await f.SavedChestLogsAsync().ConfigureAwait(true);
         (chest + await f.SavedCountAsync(alda.Id, f.Log).ConfigureAwait(true)).Should().Be(15);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task BackInTheWorldThatStillOwesThem_TheLastBagIsSaved(bool flushInBetween)
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        CharacterRecord alda = await f.JoinAsync(ConnA, "Alda", (0, f.Log, 15)).ConfigureAwait(true);
+        f.PlaceChest();
+        await f.MoveChestAsync(ConnA, take: false, bagSlot: 0, quantity: 5).ConfigureAwait(true);
+        await f.TryFlushAsync().ConfigureAwait(true);
+        await f.MoveChestAsync(ConnA, take: true, bagSlot: ushort.MaxValue, quantity: 2).ConfigureAwait(true);
+
+        // The store is down while the player leaves, so the town still owes them when they are back.
+        f.Power.WritesLeft = 0;
+        Func<Task> leave = async () => await f.World.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true);
+        _ = await leave.Should().ThrowAsync<Exception>().ConfigureAwait(true);
+        f.Power.WritesLeft = int.MaxValue;
+        _ = f.World.ApplyDebugOverrides(new WorldDebugOverrides { SpawnWorld = F.Town, SpawnTile = (f.ChestX - 1, f.ChestY) });
+        f.Enter(ConnA, alda);
+        await f.MoveChestAsync(ConnA, take: true, bagSlot: ushort.MaxValue, quantity: 1).ConfigureAwait(true);
+        int last = 13;
+        if (flushInBetween)
+        {
+            await f.TryFlushAsync().ConfigureAwait(true);
+
+            // Once written, nothing is owed any more, so a second flush has nothing to write.
+            f.Power.WritesLeft = 10;
+            await f.TryFlushAsync().ConfigureAwait(true);
+            f.Power.WritesLeft.Should().Be(10);
+            f.Power.WritesLeft = int.MaxValue;
+            await f.MoveChestAsync(ConnA, take: true, bagSlot: ushort.MaxValue, quantity: 1).ConfigureAwait(true);
+            last++;
+        }
+
+        f.World.LeaveWorld(ConnA).Should().BeTrue();
+        await f.TryFlushAsync().ConfigureAwait(true);
+
+        (await f.SavedCountAsync(alda.Id, f.Log).ConfigureAwait(true)).Should().Be(last);
+        (await f.SavedChestLogsAsync().ConfigureAwait(true)).Should().Be(15 - last);
     }
 
     [Fact]

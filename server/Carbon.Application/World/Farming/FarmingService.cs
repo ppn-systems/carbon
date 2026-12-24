@@ -745,6 +745,27 @@ internal sealed class FarmingService
         }
     }
 
+    // The character left again while still owed here: what it left with replaces the owed record.
+    public void ReplaceOwedLocked(CharacterRecord character)
+    {
+        if (_owedTransfers.ContainsKey(character.Id))
+        {
+            _owedTransfers[character.Id] = character;
+        }
+    }
+
+    // Call under the lock that collected the batch: an owed character in it is written as owed then, or newer.
+    public void CoverOwedLocked(WorldPersistenceFlusher.FlushBatch batch)
+    {
+        foreach ((Guid id, CharacterRecord left) in _owedTransfers)
+        {
+            if (batch.Characters.Exists(c => c.Id == id))
+            {
+                batch.CoveredOwed.Add(left);
+            }
+        }
+    }
+
     // The owed records join the batch by hand: their characters have left. One whose hunt was not saved waits, and so do
     // its plots. Returns the added records.
     public List<CharacterRecord> AddOwedLocked(
@@ -752,6 +773,9 @@ internal sealed class FarmingService
     {
         List<CharacterRecord> added = [];
         HashSet<Guid> waiting = [];
+
+        // A record held back for its hunt since it was collected is not written by this batch.
+        _ = batch.CoveredOwed.RemoveAll(o => !batch.Characters.Exists(c => c.Id == o.Id));
         foreach ((Guid id, CharacterRecord left) in _owedTransfers)
         {
             if (huntsFailed && (traded || hunts.HasHuntOf(id)))

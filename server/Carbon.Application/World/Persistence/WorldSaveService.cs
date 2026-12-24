@@ -106,6 +106,7 @@ internal sealed class WorldSaveService
             }
 
             batch = _flusher.CollectLocked(_persistence, _players.Values, _clock.CurrentTick, _time.GetUtcNow());
+            _farming.CoverOwedLocked(batch);
 
             // Leavers included: a hunt that is not saved holds back a whole exchange.
             foreach (CharacterRecord record in batch.Characters)

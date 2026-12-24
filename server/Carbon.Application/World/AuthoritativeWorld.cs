@@ -1807,6 +1807,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         _persistence.SnapshotOnLeave(state);
+        _farming.ReplaceOwedLocked(state.SourceCharacter);
         // After the snapshot: it must hold the values from before the war (ADR-097).
         this.War?.RemoveLocked(state);
         this.LeaveTreasureLocked(state.SourceCharacter.Id);
