@@ -14,6 +14,7 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.States;
+using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 using Silk.NET.OpenGL;
 
@@ -184,8 +185,31 @@ internal sealed class Atmosphere
     /// <summary>Gets or sets how much a landed lightning strike raises the ambient light now (0 = none).</summary>
     public float StrikeBoost { get; set; }
 
-    /// <summary>Gets the ambient light the scene is lit with: <see cref="Ambient"/> in the biome's colour, raised by a strike.</summary>
-    public Vector3 SceneAmbient => this.Ambient * this.AmbientTint * (1f + this.StrikeBoost);
+    /// <summary>Gets or sets what the water over a diver takes from the light (<see cref="DepthLight.For"/>).</summary>
+    public DepthLight Depth { get; set; } = DepthLight.None;
+
+    /// <summary>
+    /// Gets the ambient light the scene is lit with: <see cref="Ambient"/> in the biome's colour, under the water above a
+    /// diver, raised by a strike. Night vision holds its floor under water too.
+    /// </summary>
+    public Vector3 SceneAmbient
+    {
+        get
+        {
+            Vector3 light = this.Depth.Apply(this.Ambient * this.AmbientTint);
+            if (this.Depth.IsSubmerged && this.NightVisionActive)
+            {
+                light = Vector3.Max(light, s_nightVisionOverworldFloor);
+            }
+
+            return light * (1f + this.StrikeBoost);
+        }
+    }
+
+    /// <summary>
+    /// Gets how much lamps and glows show: the night's darkness, or the dark of the water above a diver at any hour.
+    /// </summary>
+    public float Gloom => this.Depth.IsSubmerged ? MathF.Max(this.Night, DarknessOf(this.SceneAmbient)) : this.Night;
 
     // The thunderstorm flash as it is shown.
     private WildsSky WildSky => new(this.Night, this.NightDepth, this.Rain, this.BloodMoonStrength);
@@ -273,7 +297,7 @@ internal sealed class Atmosphere
         }
 
         _targetRain = rain;
-        float nightDepth = ComputeNightDepth(this.Hour);
+        float nightDepth = NightDepthAt(this.Hour);
         _targetNightDepth = nightDepth;
 
         float moonBase = ResolveVisualMoonBrightness(this.MoonPhase);
@@ -365,12 +389,15 @@ internal sealed class Atmosphere
 
     private void UpdateDerivedNightMetrics()
     {
-        float luminance = (this.Ambient.X * 0.3f) + (this.Ambient.Y * 0.55f) + (this.Ambient.Z * 0.15f);
-        this.Night = Math.Clamp((0.80f - luminance) / 0.45f, 0f, 1f);
+        this.Night = DarknessOf(this.Ambient);
         float moonDarkness = this.NightDepth * (1f - (this.EffectiveMoonIllumination * 0.72f));
         float bloodDarkness = this.NightDepth * 0.55f * this.BloodMoonStrength;
         this.DarknessFactor = Math.Clamp(MathF.Max(moonDarkness, bloodDarkness), 0f, 1f);
     }
+
+    // 0 in full light, 1 once the light is as weak as deep night.
+    private static float DarknessOf(Vector3 light) =>
+        Math.Clamp((0.80f - ((light.X * 0.3f) + (light.Y * 0.55f) + (light.Z * 0.15f))) / 0.45f, 0f, 1f);
 
     private void StepLightning(float dt)
     {
@@ -429,7 +456,7 @@ internal sealed class Atmosphere
     public void DrawLights(GeometryBatch batch, List<PointLight> lights)
     {
         // Lights only matter once the day dims; at noon they vanish entirely.
-        float strength = MathF.Pow(this.Night, 1.3f);
+        float strength = MathF.Pow(this.Gloom, 1.3f);
         if (strength < 0.02f)
         {
             return;
@@ -444,7 +471,7 @@ internal sealed class Atmosphere
     /// </summary>
     public void DrawLights(SpriteBatch batch, ITexture radialGlow, List<PointLight> lights)
     {
-        float strength = MathF.Pow(this.Night, 1.3f);
+        float strength = MathF.Pow(this.Gloom, 1.3f);
         if (strength < 0.02f)
         {
             return;
@@ -458,7 +485,7 @@ internal sealed class Atmosphere
     /// </summary>
     public bool HasLightMapLights(List<PointLight> lights)
     {
-        float strength = MathF.Pow(this.Night, 1.1f);
+        float strength = MathF.Pow(this.Gloom, 1.1f);
         if (strength < 0.02f)
         {
             return false;
@@ -482,7 +509,7 @@ internal sealed class Atmosphere
     /// </summary>
     public void DrawLightMapLights(GeometryBatch batch, List<PointLight> lights)
     {
-        float strength = MathF.Pow(this.Night, 1.1f);
+        float strength = MathF.Pow(this.Gloom, 1.1f);
         if (strength < 0.02f)
         {
             return;
@@ -497,7 +524,7 @@ internal sealed class Atmosphere
     /// </summary>
     public void DrawLightMapLights(SpriteBatch batch, ITexture radialGlow, List<PointLight> lights)
     {
-        float strength = MathF.Pow(this.Night, 1.1f);
+        float strength = MathF.Pow(this.Gloom, 1.1f);
         if (strength < 0.02f)
         {
             return;
@@ -522,7 +549,7 @@ internal sealed class Atmosphere
 
         WaterView water = world.LocalWater;
         WildsFrame frame = new(
-            _anim, rich, UnderwaterLook.For(in water).IsSubmerged, new Vector2(minX, minY), new Vector2(maxX, maxY),
+            _anim, rich, water.SwimState == SwimState.Diving, new Vector2(minX, minY), new Vector2(maxX, maxY),
             world.LocalPlayerInterpolatedPosition);
         float moon = this.NightDepth * ResolveVisualMoonBrightness(this.MoonPhase);
         _wilds.DrawGround(
@@ -556,7 +583,7 @@ internal sealed class Atmosphere
     /// Adds the player's resolved lantern, held torch, accessory lantern, or night-vision light at
     /// <paramref name="player"/> using <paramref name="profile"/>.
     /// </summary>
-    public void CollectPlayerLantern(List<PointLight> lights, Vector2 player, in PlayerLightProfile profile)
+    public void CollectPlayerLantern(List<PointLight> lights, Vector2 player, in PlayerLightProfile profile, bool coreless = false)
     {
         ArgumentNullException.ThrowIfNull(lights);
         if (this.Night <= 0.05f && profile.Radius <= LanternRadius)
@@ -568,7 +595,7 @@ internal sealed class Atmosphere
             ? 0.94f + (0.06f * MathF.Sin(_anim * 11.5f)) + (0.03f * MathF.Cos(_anim * 17.3f))
             : 1f;
         float strength = profile.Radius > LanternRadius ? profile.Intensity : profile.Intensity * this.Night;
-        lights.Add(new PointLight(player + s_lanternOffset, profile.Radius * flicker, profile.Color, strength * flicker));
+        lights.Add(new PointLight(player + s_lanternOffset, profile.Radius * flicker, profile.Color, strength * flicker, coreless));
     }
 
     private static void DrawGlows(GeometryBatch batch, List<PointLight> lights, float strength, float outerShare, float coreShare)
@@ -589,7 +616,10 @@ internal sealed class Atmosphere
             int outerSegs = light.Radius < 45f ? 12 : 24;
             int coreSegs = light.Radius < 45f ? 8 : 16;
             batch.FillRadialGradient(light.Position, light.Radius, new ColorRgba(light.Color.R, light.Color.G, light.Color.B, outer), rim, outerSegs);
-            batch.FillRadialGradient(light.Position, light.Radius * 0.45f, new ColorRgba(light.Color.R, light.Color.G, light.Color.B, core), rim, coreSegs);
+            if (!light.Coreless)
+            {
+                batch.FillRadialGradient(light.Position, light.Radius * 0.45f, new ColorRgba(light.Color.R, light.Color.G, light.Color.B, core), rim, coreSegs);
+            }
         }
     }
 
@@ -615,6 +645,11 @@ internal sealed class Atmosphere
                 outerRadius * 2f,
                 outerRadius * 2f);
             batch.Draw(radialGlow, in outerRect, new ColorRgba(light.Color.R, light.Color.G, light.Color.B, outer));
+
+            if (light.Coreless)
+            {
+                continue;
+            }
 
             float coreRadius = outerRadius * 0.45f;
             RectangleF coreRect = new(
@@ -699,7 +734,10 @@ internal sealed class Atmosphere
         MoonPhase.NewMoon or _ => 0f,
     };
 
-    private static float ComputeNightDepth(float hour)
+    /// <summary>Gets how far into the night an hour is: 0 by day, 1 from late evening to before dawn.</summary>
+    /// <param name="hour">Hour of day.</param>
+    /// <returns>The night depth, 0..1.</returns>
+    internal static float NightDepthAt(float hour)
     {
         float h = ((hour % 24f) + 24f) % 24f;
         if (h < 3.8f || h >= 21.6f)

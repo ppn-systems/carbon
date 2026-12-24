@@ -55,10 +55,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
         float jumpHeight = footing.Jump;
         Vector2 footPos = footing.Foot;
         Vector2 jumpOffset = new(0f, -jumpHeight);
-        Vector2 facing = remote.FacingDirection.LengthSquared() > 1e-4f
-            ? remote.FacingDirection
-            : (remote.Velocity.LengthSquared() > 4f ? Vector2.Normalize(remote.Velocity) : new Vector2(0f, 1f));
-        facing = MonsterAttackAnimator.ResolveFacing(remote.Attack, facing);
+        Vector2 facing = ActorClipResolver.Facing(in remote);
         Direction8 dir8 = DirectionExtensions.FromVector(facing, Direction8.South);
         bool moving = remote.Velocity.LengthSquared() > 9f;
         bool attacking = remote.AttackAnimRemaining > 0f;

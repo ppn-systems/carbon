@@ -11,9 +11,9 @@ using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain;
-using Carbon.Desktop.Rendering.Water;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World;
@@ -51,7 +51,7 @@ internal sealed class WorldEffectsPass
         float tileSize = chunkWorld.TileSize;
         Vector2 playerPos = world.LocalPlayerInterpolatedPosition;
         _structureEffects.Refresh(chunkWorld);
-        bool collectLights = atmosphere.Night > 0.02f;
+        bool collectLights = atmosphere.Gloom > 0.02f;
 
         if (world.WorldKind == Contracts.Common.WorldKind.TownHub)
         {
@@ -94,7 +94,7 @@ internal sealed class WorldEffectsPass
         WaterView water = world.LocalWater;
         float outdoorOpacity = 1f - Math.Clamp(cameraRig.InteriorBlend, 0f, 1f);
         bool suppressed = !WorldSceneRenderer.HasBiomeLook(world.WorldKind) ||
-            UnderwaterLook.For(in water).IsSubmerged ||
+            water.SwimState == SwimState.Diving ||
             outdoorOpacity < 0.02f;
         bool sampleDue = _biomeParticles.Advance(frameDt, WindField.Strength(animTime, atmosphere.Rain));
         if (suppressed)

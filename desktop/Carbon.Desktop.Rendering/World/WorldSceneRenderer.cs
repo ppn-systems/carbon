@@ -36,6 +36,7 @@ using Carbon.Simulation.ECS;
 using Carbon.Maps.Streaming;
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Structures;
@@ -83,6 +84,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly WorldEffectsPass _effects = new();
     private readonly LootDropTracker _loot = new();
     private readonly GroundPass _ground;
+    private readonly DiverLights _diverLights = new();
     private readonly BiomeMoodField _moodField = new();
     private BiomeMood _mood = BiomeMood.Neutral;
     private LightningImpulse _lightningImpulse;
@@ -173,6 +175,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
     /// <summary>Gets the current night darkness factor <c>[0..1]</c> from the atmospheric cycle.</summary>
     public float NightFactor => _atmosphere.Night;
+
+    /// <summary>Gets how far into the night it is, 0 by day and 1 at midnight, whatever the moon.</summary>
+    public float NightDepth => _atmosphere.NightDepth;
 
     /// <summary>Gets the current rain intensity <c>[0..1]</c> from the atmospheric cycle.</summary>
     public float RainIntensity => _atmosphere.Rain;
@@ -351,6 +356,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
         PlayerLightProfile playerLightProfile = PlayerLightResolver.Resolve(world, world);
         _atmosphere.SetWorldKind(world.WorldKind);
         _atmosphere.SetNightVision(playerLightProfile.HasNightVision);
+        WaterView water = world.LocalWater;
+        _atmosphere.Depth = DepthLight.For(in water);
         AdvanceAtmosphere(
             _atmosphere,
             world.AuthoritativeTimeHour,
@@ -431,6 +438,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 _atmosphere.Night,
                 _atmosphere.Rain);
         }
+
+        // Under the ripples and the waterfalls, which lie on the water.
+        WaterBody.Draw(_geometryBatch, in water, _atmosphere.NightDepth, _atmosphere.NightVisionActive, chunkWorld, new RectangleF(minX, minY, maxX - minX, maxY - minY));
 
         ColorRgba sky = AmbientAnimator.SkyTint(_atmosphere.Hour, _atmosphere.BloodMoonStrength);
         foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
@@ -534,6 +544,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         this.DrawCanopies(playerPos);
 
         _effects.Draw(_geometryBatch, world, chunkWorld, cameraRig, this.Quality, _atmosphere, _lights, _roofs, _feedback, frameDt, _animTime, _petalDrift, minX, minY, maxX, maxY);
+        this.CollectDeepLights(world, new RectangleF(minX, minY, maxX - minX, maxY - minY), playerPos, frameDt, _atmosphere.Gloom > 0.02f);
 
         // The weather joins the scene batch, before the lighting: it is lit like the rest of the world, and it needs no
         // overlay batch (one draw call) of its own.
@@ -894,6 +905,17 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
             _disposed = true;
             GC.SuppressFinalize(this);
+        }
+    }
+
+    // The diver's own light, other divers' and what glows on the creatures in view.
+    private void CollectDeepLights(IWorldReadModel world, in RectangleF view, Vector2 playerPos, float frameDt, bool lit)
+    {
+        WaterView water = world.LocalWater;
+        _diverLights.Collect(_lights, in water, playerPos, world, in view, frameDt, lit, this.Quality == GraphicsQuality.Low);
+        if (lit)
+        {
+            CreatureLights.Collect(_lights, _art, world.RemoteEntities, in view, _animTime, this.Feel.ReduceFlashes || this.Quality == GraphicsQuality.Low);
         }
     }
 

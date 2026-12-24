@@ -99,9 +99,7 @@ internal readonly record struct ActorFooting(
         }
 
         bool alivePlayer = remote.Kind == EntityKind.Player && (remote.MaxHealth <= 0f || remote.CurrentHealth > 0f);
-        BoatRenderer.Hull hull = alivePlayer
-            ? BoatRenderer.Resolve(world.ChunkWorld, ActorMotion.HeldDefinition(world, remote.EquippedWeaponId), remote.Position)
-            : default;
+        BoatRenderer.Hull hull = BoatRenderer.Resolve(world, in remote);
         WadingRenderer.Wade wade = hull.IsAboard ? default : WadingRenderer.Resolve(world.ChunkWorld, remote.Position, height, radius);
         MountRenderer.Breed mount = alivePlayer
             ? MountRenderer.Resolve(world.ChunkWorld, world.WorldKind, world.WorldId, ActorMotion.HeldDefinition(world, remote.EquippedWeaponId), remote.VisualEffects, remote.Position)

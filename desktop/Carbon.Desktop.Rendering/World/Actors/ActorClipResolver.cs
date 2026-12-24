@@ -153,6 +153,18 @@ internal static class ActorClipResolver
     private static float PetScale(int level) => level >= 20 ? 0.95f : level >= 10 ? 0.8f : 0.65f;
 
     /// <summary>
+    /// Gets the direction an actor is drawn facing: where it attacks, else where it faces, else where it moves, else
+    /// south. Everything placed on a side of its body asks here.
+    /// </summary>
+    public static Vector2 Facing(in RemoteEntityView remote)
+    {
+        Vector2 facing = remote.FacingDirection.LengthSquared() > 1e-4f
+            ? remote.FacingDirection
+            : (remote.Velocity.LengthSquared() > 4f ? Vector2.Normalize(remote.Velocity) : new Vector2(0f, 1f));
+        return MonsterAttackAnimator.ResolveFacing(remote.Attack, facing);
+    }
+
+    /// <summary>
     /// Gets the height an actor's rig is drawn at: monsters grow with their rank and pets with their level. Everything
     /// placed relative to an actor's head (name plate, health bar, costume) measures from this.
     /// </summary>
