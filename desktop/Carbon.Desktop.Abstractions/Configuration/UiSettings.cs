@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Configuration.Ini;
 
@@ -129,6 +131,11 @@ public sealed class UiSettings
     /// </summary>
     public string[] SkillKeybinds { get; } = [string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty];
 
+    /// <summary>
+    /// Gets the skill training last seen running per character id, kept until its end has been announced.
+    /// </summary>
+    public Dictionary<string, (ushort SkillId, byte Rank)> PendingTrainings { get; } = new(StringComparer.Ordinal);
+
     /// <summary>Loads settings from <paramref name="filePath"/> (or the default <c>settings.ini</c>) if present.</summary>
     /// <param name="filePath">Optional settings file path.</param>
     /// <returns>The loaded settings, or defaults when the file is missing, unreadable or malformed.</returns>
@@ -254,6 +261,11 @@ public sealed class UiSettings
         $"race_id = {this.CharacterRaceId.ToString(CultureInfo.InvariantCulture)}",
         $"body_type = {this.CharacterBodyType.ToString(CultureInfo.InvariantCulture)}",
         $"appearance_options = {FormatByteCsv(this.CharacterAppearanceOptions)}",
+        string.Empty,
+        "[training]",
+        .. this.PendingTrainings.Select(static entry => string.Create(
+            CultureInfo.InvariantCulture,
+            $"{entry.Key} = {entry.Value.SkillId},{entry.Value.Rank}")),
     ];
 
     internal void Apply(IniDocument document)
@@ -283,6 +295,17 @@ public sealed class UiSettings
             if (document.TryGetValue($"keybinds.skill_{i + 1}", out string keyName))
             {
                 this.SkillKeybinds[i] = keyName.Trim();
+            }
+        }
+
+        foreach (IniEntry entry in document.InSection("training"))
+        {
+            string[] parts = entry.Value.Split(',', StringSplitOptions.TrimEntries);
+            if (parts.Length == 2 &&
+                ushort.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort skillId) &&
+                byte.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out byte rank))
+            {
+                this.PendingTrainings[entry.Key] = (skillId, rank);
             }
         }
 

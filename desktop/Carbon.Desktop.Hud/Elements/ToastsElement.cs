@@ -10,9 +10,15 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column) : HudE
     /// <summary>Gets the feed itself; other parts of the HUD push their notices into it.</summary>
     public ToastFeedWidget Feed { get; } = new();
 
+    private TrainingWatch? _training;
+
     internal override HudElement Element => HudElement.Toasts;
 
-    internal override void Step(in HudStep step) => this.Feed.Step(step.FrameDt);
+    internal override void Step(in HudStep step)
+    {
+        (_training ??= new TrainingWatch(surface.Settings, this.Feed)).Step(step.World);
+        this.Feed.Step(step.FrameDt);
+    }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
         this.Feed.DrawSkin(spriteBatch, f.Skin, f.Font, f.ViewportWidth, HudLayout.GetToastTop(f.ViewportWidth, surface.Settings.ShowMinimap, column.StatusRows, column.Inset));

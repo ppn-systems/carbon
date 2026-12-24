@@ -46,7 +46,8 @@ namespace Carbon.Host.Tests;
 /// One scripted run through rifts, the tower, treasure, fishing, the lucky wheel, weather, seasons, fast travel, pets,
 /// prop regrowth, guild war, world boss, farming and base defence that writes every message, reply and saved character
 /// in order (ADR-111 D7), and then through the features of a player and a group (quests to admin commands, in
-/// <c>WorldMessageStreamTests.Players.cs</c>). A refactor compares the text of two commits:
+/// <c>WorldMessageStreamTests.Players.cs</c>), and last
+/// through the workshop (inventory, forge, building) and a battle (monsters, projectiles, skills). A refactor compares the text of two commits:
 /// set <c>CARBON_TRANSCRIPT_OUT</c> to a file and run this test on both.
 /// </summary>
 [Collection(PacketRegistryTestGroup.Name)]
@@ -80,6 +81,10 @@ public sealed partial class WorldMessageStreamTests
                 "SendWorldBossStatus", "WorldBossAnnounced", "WorldBossDefeated", "WorldBossEscaped", "SendFarmPlot", "farm Harvest Ok",
                 "commit refused", "SendDefenceStatus", "Phase=Won", "Phase=PostFallen",
                 .. s_playerFeatureMarks,
+                "enchant Ok", "socket Ok", "repair Ok", "craft Ok", "upgrade Ok", "place Ok", "demolish Ok", "repair structure Ok",
+                "uninstall Ok", "door Ok", "no roof Ok", "permission Ok", "harvest Ok", "SendStructureChanged", "SendConstructionChanged",
+                "SendPropChanged", "SendEnhancementAnnouncement", "mended",
+                "SendEntityAttackPhase", "SendSkillCastBroadcast", "respawn", "fallen True",
             ])
         {
             text.Contains(expected, StringComparison.Ordinal).Should().BeTrue($"the run must reach '{expected}'");
@@ -145,6 +150,9 @@ public sealed partial class WorldMessageStreamTests
             await this.PlayWorldBossAsync().ConfigureAwait(true);
             await this.PlayFarmingAndDefenceAsync().ConfigureAwait(true);
             await this.PlayPlayerFeaturesAsync().ConfigureAwait(true);
+            await this.PlayWorkshopAsync().ConfigureAwait(true);
+            await this.PlaySmithAsync().ConfigureAwait(true);
+            await this.PlayBattleAsync().ConfigureAwait(true);
         }
 
         // ---- shared -------------------------------------------------------------------------------------------------
