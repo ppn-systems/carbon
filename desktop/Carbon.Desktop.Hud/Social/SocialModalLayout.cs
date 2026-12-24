@@ -22,6 +22,7 @@ internal static class SocialModalLayout
     public const float LeftRatio = 0.56f;
     public const float RowHeight = 42f;
     public const float DirectoryRowHeight = 48f;
+    public const float BannerHeight = 54f;
 
     /// <summary>
     /// Gets the list index of the drawn row under <paramref name="y"/>, or -1. A list draws
@@ -33,7 +34,6 @@ internal static class SocialModalLayout
         int index = offset + row;
         return row >= 0 && row < visibleRows && index < count ? index : -1;
     }
-    public const float BannerHeight = 54f;
 
     public static RectangleF WindowRect(int viewportWidth, int viewportHeight)
     {

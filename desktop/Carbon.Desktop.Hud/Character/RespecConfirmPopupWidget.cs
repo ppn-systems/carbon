@@ -190,7 +190,7 @@ internal sealed class RespecConfirmPopupWidget
         // Pass 1 (Geometry): dim the underlying sheet.
         geometryBatch.Begin(screenProj);
         geometryBatch.FillRectangle(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), s_scrimColor);
-        UiWindowFrame.DrawDialog(geometryBatch, in popupRect);
+        UiWindowFrame.DrawDialog(geometryBatch, in popupRect, skin.SoftShadows);
         geometryBatch.End();
 
         // Pass 2 (Skin): refund card and Confirm / Cancel buttons.

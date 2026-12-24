@@ -12,17 +12,10 @@ namespace Carbon.Desktop.Ui.Menu.Widgets;
 
 /// <summary>
 /// The game's name on the menus (docs/art/menu-ui.md rule 2): a solid lit serif with a rim and a drop shadow, over an
-/// ember line with a diamond. It also times the first entrance of the title screen: the name arrives, then what is under
-/// it, one step after another.
+/// ember line with a diamond.
 /// </summary>
 internal static class TitleWordmark
 {
-    /// <summary>Seconds one part takes to arrive.</summary>
-    public const float EntranceSeconds = 0.32f;
-
-    /// <summary>Seconds between one part and the next.</summary>
-    public const float StaggerSeconds = 0.06f;
-
     /// <summary>Units from the top of the name to the ember line.</summary>
     public const float LineOffset = 62f;
 
@@ -43,12 +36,6 @@ internal static class TitleWordmark
     private static readonly ColorRgba s_face = new(230, 201, 136, 255);
     private static readonly ColorRgba s_light = new(255, 240, 196, 255);
     private static readonly ColorRgba s_diamondLight = new(242, 154, 85, 255);
-
-    /// <summary>
-    /// Gets how far the part <paramref name="order"/> (0 = the name) has arrived <paramref name="elapsed"/> seconds after
-    /// the screen appeared, 0 to 1.
-    /// </summary>
-    public static float Arrival(float elapsed, int order) => UiMotion.EaseOutCubic((elapsed - (order * StaggerSeconds)) / EntranceSeconds);
 
     /// <summary>Draws the name and its ember line centred on <paramref name="centerX"/> in a skin pass.</summary>
     /// <param name="spriteBatch">The begun sprite batch.</param>
