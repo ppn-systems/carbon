@@ -440,7 +440,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 continue;
             }
 
-            AmbientAnimator.DrawRipples(_geometryBatch, _terrainRenderer.GetRipples(chunk.Key), _animTime, tileSize, sky, minX, maxX, minY, maxY);
+            AmbientAnimator.DrawRipples(_geometryBatch, _terrainRenderer.GetRipples(chunk.Key), _animTime, tileSize, sky, this.Quality == GraphicsQuality.Low, minX, maxX, minY, maxY);
             AmbientAnimator.DrawWaterfalls(_geometryBatch, _terrainRenderer.GetWaterfalls(chunk.Key), _animTime, minX, maxX, minY, maxY);
         }
 
@@ -449,6 +449,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
         {
             _atmosphere.DrawCloudShadows(_geometryBatch, minX, minY, maxX, maxY);
         }
+
+        _atmosphere.DrawGroundLife(_geometryBatch, world, chunkWorld, tileSize, _lights, this.Quality != GraphicsQuality.Low, minX, minY, maxX, maxY);
 
         // Haze and stains lie on the ground: everything that stands, drops or warns is drawn over them.
         if (this.Quality != GraphicsQuality.Low)
@@ -673,6 +675,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private void DrawTerrainPass(ChunkWorld2D chunkWorld, in Matrix4x4 viewProj, float tileSize, float minX, float maxX, float minY, float maxY)
     {
         // Pass 1: Static cached terrain VBO chunks
+        _terrainRenderer.DrawSpecks = this.Quality != GraphicsQuality.Low;
+        _terrainRenderer.SetWind(_animTime, this.Quality == GraphicsQuality.Low ? 0f : WindField.Strength(_animTime, _atmosphere.Rain), _geometryBatch.MinLineThickness);
         _terrainRenderer.Begin(in viewProj);
         foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
         {
@@ -705,7 +709,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 case GroundItemKind.Prop:
                     ref readonly PropRenderPayload propPayload = ref props[key.Index];
                     float swayX = this.GroundPropSwayX(in propPayload.Prop, tileSize, trample);
-                    VectorPropRenderer.DrawGround(_geometryBatch, in propPayload.Prop, _art, propPayload.ShakeOffset, propPayload.HitFlash, swayX);
+                    VectorPropRenderer.DrawGround(
+                        _geometryBatch, in propPayload.Prop, _art, propPayload.ShakeOffset, propPayload.HitFlash, swayX,
+                        underCanopyShade: this.Quality != GraphicsQuality.Low);
                     this.DimSpentShrine(world, in propPayload.Prop, tileSize);
                     break;
                 case GroundItemKind.LocalEntity:

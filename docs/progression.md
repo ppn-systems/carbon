@@ -51,7 +51,7 @@ Crossing a realm threshold (`PowerRealms.CrossedRealm`) triggers breakthrough ba
 
 ## 3. Nine Direct Attributes & `TN` Cost Curves
 
-Every attribute maps 1-to-1 to combat or mobility stats (`PrimaryAttributeId` `0..8`). Step `n` (`0`-indexed) costs `baseCost + linearCost × n + quadraticCost × n²` `TN` (evaluated with overflow-safe `UInt128` arithmetic for `+1` / `+10` / `+100` batch allocations):
+Every attribute maps 1-to-1 to combat or mobility stats (`PrimaryAttributeId` `0..8`). Step `n` (`0`-indexed) costs `baseCost + linearCost × n + quadraticCost × n²` `TN` (evaluated with overflow-safe `UInt128` arithmetic for `+1` / `+10` / `+100` batch allocations). `attributeCosts` must list all nine curves and `powerRealms.tiers` at least one realm; no default in code replaces a missing one:
 
 | ID | Attribute | Category | Gain per Step | `TN` Cost Curve (`base / linear / quad`) | Hard Cap |
 | ---: | :--- | :--- | :--- | :--- | :--- |
@@ -67,7 +67,7 @@ Every attribute maps 1-to-1 to combat or mobility stats (`PrimaryAttributeId` `0
 
 ### Attribute Respec (`marrow_cleansing_elixir`, [ADR-081](adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md))
 
-Consuming **Marrow-Cleansing Elixir** (*Tẩy Tủy Đan*, item `370`, crafted at an Alchemy Bench via `refine_marrow_cleansing_elixir`, looted from subterranean Boss Crypts and World Bosses, or purchased at `scroll_merchant` for `25` Diamonds) — either from the hotbar or via the **Respec** confirmation dialog inside Character Info (`[C]` / Details, `CharacterRespecRequest` `0x120A`) — resets all 9 direct attributes (`0..8`) to `0` and refunds **100% of spent `Potential (TN)`** (`ProgressionConfig.ComputeTotalSpentPotential`). `Power (SM)`, `PowerRealm`, learned `SkillRanks`, `EquippedSkillSlots`, and active `TrainingSkillId` are preserved; `Health`, `Mana`, and `Stamina` clamp cleanly to the updated maxima, and attempts with `0` allocated steps are refused without consuming an item.
+Consuming **Marrow-Cleansing Elixir** (*Tẩy Tủy Đan*, item `370`, crafted at an Alchemy Bench via `refine_marrow_cleansing_elixir`, looted from subterranean Boss Crypts and World Bosses, or purchased at `scroll_merchant` for `25` Diamonds) — either from the hotbar or via the **Respec** confirmation dialog inside Character Info (`[C]` / Details, `CharacterRespecRequest` `0x120A`) — resets all 9 direct attributes (`0..8`) to `0` and refunds **100% of spent `Potential (TN)`** (`ProgressionConfig.ComputeTotalSpentPotential`). `Power (SM)`, the Power Realm, learned `SkillRanks`, the equipped skill slots, and active `TrainingSkillId` are preserved; `Health`, `Mana`, and `Stamina` clamp cleanly to the updated maxima, and attempts with `0` allocated steps are refused without consuming an item.
 
 ---
 

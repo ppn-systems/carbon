@@ -207,6 +207,10 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.UInt32 global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.ForgeResultSerial => this.Inner.ForgeResultSerial;
 
+    global::Carbon.Desktop.Abstractions.World.EnchantOutcomeView global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.LastEnchantResult => this.Inner.LastEnchantResult;
+
+    global::System.UInt32 global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.EnchantResultSerial => this.Inner.EnchantResultSerial;
+
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.IsLuckyWheelSpinPending => this.Inner.IsLuckyWheelSpinPending;
 
     global::Carbon.Desktop.Abstractions.World.LuckyWheelOutcomeView global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.LastLuckyWheelResult => this.Inner.LastLuckyWheelResult;

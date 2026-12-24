@@ -22,8 +22,6 @@ internal static class RiverNetworkRouting
         (1, 1, 1.4142135f), (1, -1, 1.4142135f), (-1, 1, 1.4142135f), (-1, -1, 1.4142135f),
     ];
 
-    public static int FloorDiv(int a, int b) => a >= 0 ? a / b : ((a + 1) / b) - 1;
-
     public static void Fill(float[] relief, float[] filled, bool[] done, int g, int cellCount)
     {
         Array.Clear(done, 0, cellCount);

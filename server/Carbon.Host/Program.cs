@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World;
 using Carbon.Application.Achievements;
 using Carbon.Progression.Achievements;
 using Carbon.Application.Chat;
@@ -14,6 +13,7 @@ using Carbon.Application.Identity;
 using Carbon.Application.Permissions;
 using Carbon.Application.Social;
 using Carbon.Application.World;
+using Carbon.Abstractions.World;
 using Carbon.Application.World.Entropy;
 using Carbon.Configuration.Catalog;
 using Carbon.Configuration.Modding;
@@ -155,8 +155,8 @@ public static class Program
         ChatRules chatRules = ChatRules.LoadFromFileOrDefault(System.IO.Path
                                        .Combine(config.Directory, "chat.json"));
         ChatProfanityMask nameMask = new(chatRules.MaskedWords);
-
         ShutdownDoors doors = new();
+
         WorldDirectory world = new(worldCatalog, template => new AuthoritativeWorldDependencies
         {
             WorldId = template.WorldId,

@@ -17,7 +17,7 @@ namespace Carbon.Infrastructure.Persistence.Postgres;
 public sealed class PostgresSchema : IDatabaseSchema
 {
     /// <summary>The version a database of this build carries.</summary>
-    public const int Version = 4;
+    public const int Version = 3;
 
     private const long SchemaAdvisoryLockId = 0x434152424F4E4442L;
 
@@ -77,7 +77,6 @@ public sealed class PostgresSchema : IDatabaseSchema
             quest_accepted       BOOLEAN     NOT NULL DEFAULT FALSE,
             quest_progress       BIGINT      NOT NULL DEFAULT 0,
             quest_hidden         BOOLEAN     NOT NULL DEFAULT FALSE,
-            quest_id             TEXT     NOT NULL DEFAULT '',
             shrine_day           INTEGER     NOT NULL DEFAULT 0, -- ADR-126 D12: the UTC day of the tiles
             shrine_tiles         TEXT
         );

@@ -144,7 +144,7 @@
   "decals": [
     {
       "id": "grave_litter",
-      "chance": 0.05,
+      "chance": 0.035,
       "maxCount": 1,
       "placement": "dry",
       "jitter": true,
@@ -174,8 +174,8 @@
       ]
     },
     {
-      "id": "petals",
-      "chance": 0.45,
+      "id": "petals", "field": "litter",
+      "chance": 0.36,
       "maxCount": 2,
       "placement": "any",
       "jitter": true,
@@ -236,16 +236,16 @@
       ]
     },
     {
-      "id": "grass",
-      "chance": 0.35,
-      "maxCount": 1,
+      "id": "grass", "field": "flora",
+      "chance": 0.28,
+      "maxCount": 2,
       "placement": "any",
       "jitter": true,
       "variants": [
         {
           "shapes": [
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   13.8,
@@ -263,7 +263,7 @@
               "color": "#2F6E48"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   16.8,
@@ -281,7 +281,7 @@
               "color": "#2F6E48"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   15.1,
@@ -303,7 +303,7 @@
         {
           "shapes": [
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   13.8,
@@ -321,7 +321,7 @@
               "color": "#2B6844"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   16.8,
@@ -339,7 +339,7 @@
               "color": "#2B6844"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   15.1,
@@ -361,8 +361,8 @@
       ]
     },
     {
-      "id": "buds",
-      "chance": 0.06,
+      "id": "buds", "field": "flora",
+      "chance": 0.07,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -370,7 +370,7 @@
         {
           "shapes": [
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 12.7,
               "y": 14.7,
               "w": 2.6,
@@ -379,7 +379,7 @@
               "rotDeg": 45
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 13.5,
               "y": 15.5,
               "w": 1.0,
@@ -387,7 +387,7 @@
               "color": "#FDF2F8"
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 16.7,
               "y": 16.7,
               "w": 2.6,
@@ -396,7 +396,7 @@
               "rotDeg": 45
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 17.5,
               "y": 17.5,
               "w": 1.0,
@@ -408,7 +408,7 @@
         {
           "shapes": [
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 13.7,
               "y": 13.7,
               "w": 2.6,
@@ -417,7 +417,7 @@
               "rotDeg": 45
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 14.5,
               "y": 14.5,
               "w": 1.0,
@@ -425,7 +425,7 @@
               "color": "#F9A8D4"
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 15.7,
               "y": 17.7,
               "w": 2.6,
@@ -434,7 +434,7 @@
               "rotDeg": 45
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 16.5,
               "y": 18.5,
               "w": 1.0,
@@ -442,7 +442,7 @@
               "color": "#F9A8D4"
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 11.7,
               "y": 17.7,
               "w": 2.6,
@@ -451,7 +451,7 @@
               "rotDeg": 45
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 12.5,
               "y": 18.5,
               "w": 1.0,
@@ -463,8 +463,8 @@
       ]
     },
     {
-      "id": "clover",
-      "chance": 0.07,
+      "id": "clover", "field": "flora",
+      "chance": 0.05,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
