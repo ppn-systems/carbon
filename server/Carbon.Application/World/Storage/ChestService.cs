@@ -37,7 +37,7 @@ namespace Carbon.Application.World.Storage;
 /// stocked chests spill their contents as ground loot immediately on removal (with a periodic sweep fallback).
 /// Everything runs under the world lock.
 /// </summary>
-internal sealed class ChestService : IWorldStorageService
+internal sealed partial class ChestService : IWorldStorageService
 {
     /// <summary>Ticks between sweeps that spill the contents of demolished chests onto the ground.</summary>
     public const int SweepIntervalTicks = 30;
@@ -49,6 +49,7 @@ internal sealed class ChestService : IWorldStorageService
     private readonly ChunkWorld2D _chunkWorld;
     private readonly IBuildPermissions _permissions;
     private readonly float _tileSize;
+    private readonly ushort _tickRate;
     private readonly Func<ItemRules> _itemRules;
     private readonly OutboundTickBuffer _outbound;
     private readonly GroundLootService _groundLoot;
@@ -73,6 +74,7 @@ internal sealed class ChestService : IWorldStorageService
         ChunkWorld2D chunkWorld,
         IBuildPermissions permissions,
         float tileSize,
+        ushort tickRate,
         Func<ItemRules> itemRules,
         OutboundTickBuffer outbound,
         GroundLootService groundLoot,
@@ -89,6 +91,7 @@ internal sealed class ChestService : IWorldStorageService
         _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
         _permissions = permissions ?? throw new ArgumentNullException(nameof(permissions));
         _tileSize = tileSize;
+        _tickRate = tickRate;
         _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
@@ -125,6 +128,14 @@ internal sealed class ChestService : IWorldStorageService
             bagSlot,
             quantity | (expectedItemId << 16));
 
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitQuickStackAsync(ulong connectionId, ulong excludedSlots) =>
+        _commands.SubmitTargetedAsync(WorldCommandKind.QuickStack, connectionId, excludedSlots, 0, 0, 0);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitStorageWatchAsync(ulong connectionId, bool watch) =>
+        _commands.SubmitTargetedAsync(WorldCommandKind.StorageWatch, connectionId, 0, watch ? (ushort)1 : (ushort)0, 0, 0);
+
     /// <summary>Fails every queued request (world shutting down or player list being reset).</summary>
     public void FailPendingCommands() => _commands.FailAll(OpStatus.Conflict);
 
@@ -132,7 +143,11 @@ internal sealed class ChestService : IWorldStorageService
     public void DrainLocked() => _commands.Drain(_execute);
 
     /// <summary>Stops sending chest updates to a leaving player. Call under the world lock.</summary>
-    public void RemoveViewerLocked(ulong connectionId) => _ = _viewers.Remove(connectionId);
+    public void RemoveViewerLocked(ulong connectionId)
+    {
+        _ = _viewers.Remove(connectionId);
+        _ = _watchers.Remove(connectionId);
+    }
 
     /// <summary>
     /// Populates a newly materialized village or shrine chest with themed random loot once (ADR-072),
@@ -242,6 +257,8 @@ internal sealed class ChestService : IWorldStorageService
         {
             this.SweepDemolishedLocked();
         }
+
+        this.TickWatchersLocked();
     }
 
     /// <summary>
@@ -581,9 +598,22 @@ internal sealed class ChestService : IWorldStorageService
 
     private WorldMutationOutcome Execute(WorldCommand command)
     {
-        OpStatus status = command.Kind == WorldCommandKind.ChestOpen
-            ? this.OpenLocked(command.ConnectionId, command.TileX, command.TileY, command.Arg0 != 0)
-            : _isBagFrozen(command.ConnectionId)
+        OpStatus status;
+        if (command.Kind == WorldCommandKind.ChestOpen)
+        {
+            status = this.OpenLocked(command.ConnectionId, command.TileX, command.TileY, command.Arg0 != 0);
+        }
+        else if (command.Kind == WorldCommandKind.StorageWatch)
+        {
+            status = this.WatchStorageLocked(command.ConnectionId, command.Arg0 != 0);
+        }
+        else if (command.Kind == WorldCommandKind.QuickStack)
+        {
+            status = this.ExecuteQuickStack(command);
+        }
+        else
+        {
+            status = _isBagFrozen(command.ConnectionId)
                 ? OpStatus.Forbidden
                 : this.TransferLocked(
                     command.ConnectionId,
@@ -594,11 +624,33 @@ internal sealed class ChestService : IWorldStorageService
                     command.Arg1,
                     (ushort)(command.Arg2 & 0xFFFF),
                     (ushort)((uint)command.Arg2 >> 16));
+        }
+
         return new WorldMutationOutcome(status, 0);
+    }
+
+    private OpStatus ExecuteQuickStack(WorldCommand command)
+    {
+        // The command's target carries the excluded slot mask as its two tile halves.
+        ulong excluded = (uint)command.TileX | ((ulong)(uint)command.TileY << 32);
+        OpStatus status = this.QuickStackLocked(command.ConnectionId, excluded, out int moved);
+        if (status == OpStatus.Ok)
+        {
+            _outbound.Pending.QuickStacks.Add(new OutboundQuickStack(command.ConnectionId, moved));
+        }
+
+        return status;
     }
 
     private ulong OwnerOf(int tileX, int tileY) =>
         _chunkWorld.Construction.TryGetRecord(tileX, tileY, out StructureRecord record) ? record.OwnerId : 0UL;
+
+    // Whether the player may have the contents of the chest at all, wherever they stand. The guild chest holds the guild
+    // vault (ADR-085), never a shared world chest.
+    private bool MayOpenLocked(ulong actorId, int tileX, int tileY, StructureKind type) =>
+        !_isGuildChest(tileX, tileY) &&
+        !(type == StructureKind.CryptChest && _isChestBossLocked(tileX, tileY)) &&
+        StructureAccess.MayUse(_chunkWorld.Construction, _permissions, actorId, tileX, tileY);
 
     private OpStatus Resolve(
         ulong connectionId,
@@ -628,24 +680,13 @@ internal sealed class ChestService : IWorldStorageService
             return OpStatus.NotFound;
         }
 
-        // The guild chest holds the guild vault (ADR-085), never a shared world chest.
-        if (_isGuildChest(tileX, tileY))
-        {
-            return OpStatus.Forbidden;
-        }
-
-        if (structure.Type == StructureKind.CryptChest && _isChestBossLocked(tileX, tileY))
-        {
-            return OpStatus.Forbidden;
-        }
-
         Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
         if (!StationReach.CanReachTile(_chunkWorld.Buildings, position, _tileSize, tileX, tileY, StationReach.StructureTiles))
         {
             return OpStatus.OutOfRange;
         }
 
-        if (!StructureAccess.MayUse(_chunkWorld.Construction, _permissions, ConstructionService.OwnerIdOf(state.SourceCharacter.Id), tileX, tileY))
+        if (!this.MayOpenLocked(ConstructionService.OwnerIdOf(state.SourceCharacter.Id), tileX, tileY, structure.Type))
         {
             return OpStatus.Forbidden;
         }

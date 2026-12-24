@@ -7,6 +7,7 @@ using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
+using Carbon.Application.World.Storage;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Config;
 using Carbon.Economy.Enchanting;
@@ -138,7 +139,8 @@ internal sealed class InventoryService
 
     /// <summary>
     /// Crafts <paramref name="recipe"/> up to <paramref name="quantity"/> times into the bag (through the economy checkout
-    /// when there is one). Fails with <see cref="OpStatus.OutOfRange"/> away from its station, or with the first craft's
+    /// when there is one). What the bag is short of comes from the plain stacks of the chests <paramref name="storage"/>
+    /// reaches (ADR-123). Fails with <see cref="OpStatus.OutOfRange"/> away from its station, or with the first craft's
     /// failure when nothing could be crafted.
     /// </summary>
     public OpStatus Craft(
@@ -147,7 +149,8 @@ internal sealed class InventoryService
         ushort quantity,
         Vector2 playerPos,
         List<(ushort SlotIndex, ItemSlot Slot)> modified,
-        out int crafted)
+        out int crafted,
+        ChestService? storage = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(recipe);
@@ -170,16 +173,33 @@ internal sealed class InventoryService
         Span<ItemSlot> beforeSnapshot = stackalloc ItemSlot[beforeSlots.Length];
         beforeSlots.CopyTo(beforeSnapshot);
 
+        if (storage is not null)
+        {
+            (int anchorX, int anchorY) = storage.StationAnchorLocked(state);
+            storage.FindInReachLocked(state, anchorX, anchorY);
+        }
+
         CraftOutcome firstFailure = CraftOutcome.Ok;
+        int[] missing = storage is null ? [] : new int[recipe.Ingredients.Count];
         for (int q = 0; q < quantity; q++)
         {
+            // Outputs, the fee and all-or-nothing are the bag craft's: it only asks the bag for what the bag pays.
+            CraftingRecipe fromBag = storage is null ? recipe : SplitBetweenBagAndStorage(recipe, state.Inventory.Slots[..bagLimit], storage, missing);
             CraftOutcome result = economy is not null
-                ? economy.Checkout.TryCraft(state.Wallet, state.Inventory, recipe, context, _currentTick(), bagLimit)
-                : RecipeMatcher.TryCraft(state.Inventory, recipe, rules.ItemCatalog, context, bagLimit);
+                ? economy.Checkout.TryCraft(state.Wallet, state.Inventory, recipe, context, _currentTick(), bagLimit, fromBag)
+                : RecipeMatcher.TryCraft(state.Inventory, fromBag, rules.ItemCatalog, context, bagLimit);
             if (!result.IsOk)
             {
                 firstFailure = result;
                 break;
+            }
+
+            for (int i = 0; !ReferenceEquals(fromBag, recipe) && i < missing.Length; i++)
+            {
+                if (missing[i] > 0)
+                {
+                    _ = storage!.TakeFromReachLocked(recipe.Ingredients[i].ItemId, missing[i]);
+                }
             }
 
             crafted++;
@@ -192,6 +212,51 @@ internal sealed class InventoryService
 
         InventorySlotRules.CollectModifiedSlots(beforeSnapshot, state.Inventory.Slots, modified);
         return OpStatus.Ok;
+    }
+
+    // The recipe as the bag has to pay it, with what the chests pay left in `missing`. The recipe itself when the bag
+    // pays all, or when bag and chests together are short, so the craft refuses as it always did.
+    private static CraftingRecipe SplitBetweenBagAndStorage(
+        CraftingRecipe recipe, ReadOnlySpan<ItemSlot> bag, ChestService storage, int[] missing)
+    {
+        RecipeIngredient[]? fromBag = null;
+        for (int i = 0; i < recipe.Ingredients.Count; i++)
+        {
+            RecipeIngredient ingredient = recipe.Ingredients[i];
+
+            // An item listed twice is paid for twice, from the same bag and the same chests.
+            int before = 0;
+            for (int j = 0; j < i; j++)
+            {
+                before += recipe.Ingredients[j].ItemId == ingredient.ItemId ? recipe.Ingredients[j].Quantity : 0;
+            }
+
+            int inBag = Math.Max(0, InventoryContainer.CountItem(bag, ingredient.ItemId) - before);
+            missing[i] = Math.Max(0, ingredient.Quantity - inBag);
+            if (missing[i] == 0)
+            {
+                continue;
+            }
+
+            int stillShort = Math.Max(0, before + ingredient.Quantity - InventoryContainer.CountItem(bag, ingredient.ItemId));
+            if (storage.CountInReachLocked(ingredient.ItemId) < stillShort)
+            {
+                return recipe;
+            }
+
+            if (fromBag is null)
+            {
+                fromBag = new RecipeIngredient[recipe.Ingredients.Count];
+                for (int j = 0; j < fromBag.Length; j++)
+                {
+                    fromBag[j] = recipe.Ingredients[j];
+                }
+            }
+
+            fromBag[i] = ingredient with { Quantity = ingredient.Quantity - missing[i] };
+        }
+
+        return fromBag is null ? recipe : recipe with { Ingredients = fromBag };
     }
 
     /// <summary>

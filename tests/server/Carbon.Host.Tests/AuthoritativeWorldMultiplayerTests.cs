@@ -2105,6 +2105,14 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
         public void SendFurnaceStatus(ulong connectionId, in FurnaceStatusSnapshot status) => this.FurnaceStatuses.Add((connectionId, status));
 
+        public List<(ulong ConnectionId, int Moved)> QuickStacks { get; } = [];
+
+        public List<(ulong ConnectionId, ushort[] ItemIds, int[] Totals)> NearbyStorages { get; } = [];
+
+        public void SendQuickStack(ulong connectionId, int moved) => this.QuickStacks.Add((connectionId, moved));
+
+        public void SendNearbyStorage(ulong connectionId, ushort[] itemIds, int[] totals) => this.NearbyStorages.Add((connectionId, itemIds, totals));
+
         public List<(ulong ConnectionId, ChestStatusSnapshot Status)> ChestStatuses { get; } = [];
 
         public void SendChestStatus(ulong connectionId, in ChestStatusSnapshot status) => this.ChestStatuses.Add((connectionId, status));
