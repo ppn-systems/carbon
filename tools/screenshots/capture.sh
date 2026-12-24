@@ -34,11 +34,13 @@ for tool in dotnet xvfb-run python3; do
     command -v "$tool" >/dev/null || { echo "capture.sh: '$tool' is required" >&2; exit 2; }
 done
 
-SERVER_DLL="$ROOT/artifacts/bin/Carbon.Host/debug/Carbon.Host.dll"
+# The Debug host may live in an artifacts tree of its own (CI builds it beside the Release tree).
+SERVER_ARTIFACTS="$(realpath -m "${SERVER_ARTIFACTS:-$ROOT/artifacts}")"
+SERVER_DLL="$SERVER_ARTIFACTS/bin/Carbon.Host/debug/Carbon.Host.dll"
 CLIENT_DLL="$ROOT/artifacts/bin/Carbon.ScreenshotTool/release/Carbon.ScreenshotTool.dll"
 if [[ "${SKIP_BUILD:-0}" != "1" ]]; then
     echo "[capture] building the Debug host (debug overrides are compiled out of Release) and the Release screenshot tool"
-    dotnet build "$ROOT/server/Carbon.Host/Carbon.Host.csproj" -c Debug -v q -nologo >/dev/null
+    dotnet build "$ROOT/server/Carbon.Host/Carbon.Host.csproj" -c Debug --artifacts-path "$SERVER_ARTIFACTS" -v q -nologo >/dev/null
     dotnet build "$ROOT/tools/screenshots/Carbon.ScreenshotTool/Carbon.ScreenshotTool.csproj" -c Release -v q -nologo >/dev/null
 fi
 [[ -f "$SERVER_DLL" && -f "$CLIENT_DLL" ]] || { echo "capture.sh: build outputs missing (run without SKIP_BUILD)" >&2; exit 2; }
@@ -186,6 +188,11 @@ while IFS= read -r line <&3 || [[ -n "$line" ]]; do
         if ! grep -E "^\[Scene\] MISSING" "$WORK/$name.client.log" >&2; then
             echo "[capture] $name: client produced no capture, last log lines:" >&2
             tail -n 15 "$WORK/$name.client.log" >&2
+        fi
+        # A companion that never entered says why in its own log.
+        if [[ "$client_env" == *CARBON_CAPTURE_SUBJECT=companion* ]]; then
+            echo "[capture] $name: the companion's last log lines:" >&2
+            tail -n 15 "$WORK/${name}_b.client.log" >&2 || true
         fi
         failed+=("$name")
     else

@@ -66,6 +66,18 @@ public sealed class CaptureSubjectTests
     }
 
     [Fact]
+    public void IsCaptureWaiting_Companion_WaitsForAnotherPlayerOnScreen()
+    {
+        CaptureSubject subject = new("companion");
+        RemoteEntityView elsewhere = Monster(new Vector2(5000f, 0f)) with { Kind = EntityKind.Player };
+
+        subject.IsCaptureWaiting(30, [Monster(new Vector2(640f, 360f)), elsewhere], s_dry, p => p, 1280, 720)
+            .Should().BeTrue("a monster is no companion, and the other player is off screen");
+        subject.IsCaptureWaiting(31, [elsewhere with { Position = new Vector2(10f, 10f) }], s_dry, p => p, 1280, 720)
+            .Should().BeFalse("the companion is on screen");
+    }
+
+    [Fact]
     public void Steer_FarMonster_WalksTowardItAndStopsWhenClose()
     {
         CaptureSubject subject = new("monster");

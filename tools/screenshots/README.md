@@ -80,7 +80,7 @@ they are active.
 | `CARBON_OPEN_PANEL=character` | Open the Character tab of the player panel on entry. |
 | `CARBON_CAPTURE_MODAL=chest\|auction\|sale_warning` | Place or open the storage chest, the auction house or a staged sale with ordinary requests before the capture. |
 | `CARBON_CAPTURE_MOUSE=x,y` | Pin the cursor at window pixel `x,y` so hover states (e.g. the stat preview) render. |
-| `CARBON_CAPTURE_SUBJECT=monster\|boss\|petfight\|swim\|dive\|fallen` | Hold the capture (up to 900 frames, 6000 for `fallen`) until a monster (`boss`: a boss) is in the middle of the screen, a pet fights one, the player swims or dives, or has lain fallen in a rift for two seconds (`rift_fallen`). `monster` and `petfight` also walk the player toward the nearest monster, since monsters spawn at least 12 tiles away. A subject that never comes fails the scenario. |
+| `CARBON_CAPTURE_SUBJECT=monster\|boss\|petfight\|swim\|dive\|fallen\|companion` | Hold the capture (up to 900 frames, 6000 for `fallen`) until a monster (`boss`: a boss) is in the middle of the screen, a pet fights one, the player swims or dives, or has lain fallen in a rift for two seconds (`rift_fallen`), or another player is on screen (`companion`, with `CARBON_COMPANION=1`). `monster` and `petfight` also walk the player toward the nearest monster, since monsters spawn at least 12 tiles away. A subject that never comes fails the scenario. |
 | `CARBON_CAPTURE_MODAL=settings\|controls\|inventory\|character\|skills\|crafting\|map\|build\|quests\|elder` | Open the Settings window (Display or Controls tab), a player-window tab, the World Map (`map`) or the build palette (`build`) before the capture, to review localized UI. |
 | `CARBON_CRAFTING_SEARCH=<text>` | With `CARBON_CAPTURE_MODAL=crafting`: fill the recipe search, so the first match is selected. |
 | `CARBON_CAPTURE_SCENE=start\|language\|options\|profile\|singleplayer\|server\|login\|register` | Capture a menu screen instead of the world (ADR-074, ADR-075). Every value needs `CARBON_AUTO_LOGIN=0` in the scenario. `start` is the first screen and `language`, `options`, `profile` (hero name and skin; `CARBON_CHARACTER_BODY` picks the body), `singleplayer` and `server` open from it. `login` and `register` are the join gate of the capture server: `login` first registers the profile name and signs out again. The script gives each scenario its own `CARBON_ACCOUNT_FILE`, so captures never read or write your remembered account. Run with `BASE_PORT=57207` to see the shipped server name instead of "Custom server". |
@@ -106,7 +106,7 @@ they are active.
 `--lang <code>` (or `CARBON_LANG`) sets the client language for every scenario; the code must have a file in
 `resources/localization/` (`<code>.ini`, ADR-023). Capture `en` and `vi` into separate output directories to compare them.
 
-Script knobs: `SKIP_BUILD=1`, `COMPANION_HEAD_START` (seconds the companion gets before the captured client starts, default 6), `GRAPHICS_QUALITY` (adds `CARBON_GRAPHICS_QUALITY` to every scenario), `CARBON_SEED`, `BASE_PORT` (TCP; UDP is `BASE_PORT+1`), `WIDTH`/`HEIGHT`,
+Script knobs: `SKIP_BUILD=1`, `SERVER_ARTIFACTS` (artifacts tree of the Debug host, default `artifacts/`), `COMPANION_HEAD_START` (seconds the companion gets before the captured client starts, default 6), `GRAPHICS_QUALITY` (adds `CARBON_GRAPHICS_QUALITY` to every scenario), `CARBON_SEED`, `BASE_PORT` (TCP; UDP is `BASE_PORT+1`), `WIDTH`/`HEIGHT`,
 `CLIENT_TIMEOUT`, `SERVER_BOOT_TIMEOUT`, `SCENARIOS` (alternative scenario file).
 
 ## HUD before/after
@@ -139,5 +139,9 @@ attack animation before and after (`docs/art/combat-animation.md`). `SKIP_BUILD=
 
 ## Smoke test
 
-`tools/screenshots/smoke.sh` captures a single scenario and checks that the PNG exists and is not a flat
-image. It needs the same headless stack and takes well under a minute after the build, so it can run in CI.
+`tools/screenshots/smoke.sh [out_dir]` captures `lush_plains` and `smoke_pair` and fails when a capture is missing, when
+one colour covers more than 98% of its pixels (`check_frame.py`), or, in the second scene, when the companion client never
+appears on screen. No pixel is compared with a reference. CI runs it in the job "Debug build and drawn frame" when contracts,
+graphics, server, desktop or `tools/screenshots` change, after building the host in Debug into an artifacts tree of its own
+(`SERVER_ARTIFACTS`) and running `WorldDebugOverridesTests` there; the PNGs are kept as the run's `smoke-captures` artifact
+for 3 days.

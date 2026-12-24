@@ -10,8 +10,9 @@ using Carbon.Maps.Hydrology;
 namespace Carbon.ScreenshotTool;
 
 /// <summary>
-/// The screenshot tool's subject check (<c>CARBON_CAPTURE_SUBJECT=monster|boss|petfight|swim|dive|fallen</c>): holds the automatic capture
-/// until a monster is on screen, the player swims or dives, or the player lies fallen in a rift, for at most
+/// The screenshot tool's subject check (<c>CARBON_CAPTURE_SUBJECT=monster|boss|petfight|swim|dive|fallen|companion</c>): holds
+/// the automatic capture until a monster or another player is on screen, the player swims or dives, or the player lies
+/// fallen in a rift, for at most
 /// <see cref="MaxWaitFrames"/> frames (<see cref="MaxFallWaitFrames"/> for a fall), then logs
 /// a <c>[Subject]</c> line when the subject was framed, or sets <see cref="Failure"/>: a scenario that no longer frames
 /// its subject saves no picture.
@@ -75,6 +76,7 @@ internal sealed class CaptureSubject(string subject)
             "monster" => CountMonstersOnScreen(world, worldToScreen, width, height, bossOnly: false),
             "boss" => CountMonstersOnScreen(world, worldToScreen, width, height, bossOnly: true),
             "petfight" => CountPetFightsOnScreen(world, worldToScreen, width, height),
+            "companion" => CountPlayersOnScreen(world, worldToScreen, width, height),
             "swim" => water.SwimState == SwimState.Swimming ? 1 : 0,
             "dive" => water.SwimState == SwimState.Diving ? 1 : 0,
             "fallen" => this.HasLain(playerFallen) ? 1 : 0,
@@ -98,7 +100,7 @@ internal sealed class CaptureSubject(string subject)
             {
                 this.Failure = framed == 0
                     ? $"{_subject} after {frame} frames (player {water.SwimState})"
-                    : $"unknown subject '{_subject}' (use monster, boss, petfight, swim, dive or fallen)";
+                    : $"unknown subject '{_subject}' (use monster, boss, petfight, swim, dive, fallen or companion)";
             }
 
             return false;
@@ -164,6 +166,22 @@ internal sealed class CaptureSubject(string subject)
             Vector2 screen = worldToScreen(world[i].Position);
             if (screen.X >= width * SideMargin && screen.X <= width * (1f - SideMargin) &&
                 screen.Y >= height * TopMargin && screen.Y <= height * (1f - BottomMargin))
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    // The other players: the local player is not among the remote entities. Anywhere on screen counts.
+    private static int CountPlayersOnScreen(IReadOnlyList<RemoteEntityView> world, Func<Vector2, Vector2> worldToScreen, int width, int height)
+    {
+        int count = 0;
+        for (int i = 0; i < world.Count; i++)
+        {
+            Vector2 screen = worldToScreen(world[i].Position);
+            if (world[i].Kind == EntityKind.Player && screen.X >= 0f && screen.X <= width && screen.Y >= 0f && screen.Y <= height)
             {
                 count++;
             }
