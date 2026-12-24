@@ -307,7 +307,7 @@ public sealed partial class AuthoritativeWorld
     private void OnStructureCompletedLocked(int tileX, int tileY, StructureKind kind)
     {
         _chests.OnStructureCompletedLocked(tileX, tileY, kind);
-        if (_buildingPlayer is { } builder)
+        if (_building.CurrentBuilder is { } builder)
         {
             this.OnAchievementDeedLocked(builder, AchievementDeed.StructureBuilt, (uint)kind);
         }

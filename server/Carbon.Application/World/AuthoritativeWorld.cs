@@ -42,7 +42,6 @@ using Carbon.Application.World.Stamina;
 using Carbon.Application.World.Quests;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Application.World.Water;
-using Carbon.Combat.Cooldowns;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -138,7 +137,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly SettlementNpcSpawner _settlements;
     private readonly Carbon.Maps.Caverns.CavePortalStreamer _cavePortals;
     private readonly PlayerActionService _actions;
-    private readonly PlayerMaterialAdapter _playerMaterials;
     private readonly WorldSimulation _simulation;
     private readonly AoiReplicator _replication;
     private readonly IChunkDeltaStore _chunkDeltaStore;
@@ -208,9 +206,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private const int StackRecipientCap = 64;
     private const int StackSlotCap = 16;
 
-    // Audit SA-10: chunk requests refused since the last warning, and the earliest tick of the next warning.
-    private long _refusedChunkRequests;
-    private ulong _nextChunkRefusalLogTick;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AuthoritativeWorld"/> class from a bundled dependencies object.
@@ -247,12 +242,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         (_generator, _chunkWorld) = this.InitializeGeneratorAndWorld(structures, dependencies.SharedCaveResolver);
         _flusher = new WorldPersistenceFlusher(_chunkWorld, _chunkDeltaStore, dependencies.CharacterStore, dependencies.BuildPermissions, this.WorldId, _farm, dependencies.FarmPlots);
 
-        _playerMaterials = new PlayerMaterialAdapter(this);
         _simulation = new WorldSimulation(this.TickRate, this.TileSize)
         {
             WorldPhysics = _chunkWorld,
         };
         _area = new AreaOfInterest(_players, _simulation, _outbound, this.TileSize * 24f, this.TileSize);
+        _occupancy = new Construction.TileOccupancy(_players, _simulation, _actorsByNetworkId, this.TileSize);
+        _cooldowns = new Combat.AbilityCooldowns(_simulation, this);
         CreatureContent creatureContent = dependencies.Creatures ?? CreatureContent.LoadDefault();
         if (this.WorldKind == WorldKind.TownHub)
         {
@@ -283,7 +279,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _construction = new ConstructionService(
             _chunkWorld,
             structures,
-            this.IsLivingEntityOnTileLocked,
+            _occupancy.IsLivingEntityOnTile,
             _simulation,
             this.TileSize,
             () => _itemRules,
@@ -292,7 +288,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.AppendTileRecipientsLocked,
             (pos, item) => this.SpawnGroundLootLocked(pos, in item));
         _permissions = new BuildPermissionBook(_construction.Permissions, _flusher);
-        _doors = new DoorService(_players, _simulation, _chunkWorld, _construction, _groundLoot, _flusher, this.IsFriendlyEntityOnTileLocked, this.IsHostileNearDoorLocked, this.TileSize);
+        _doors = new DoorService(_players, _simulation, _chunkWorld, _construction, _groundLoot, _flusher, _occupancy.IsFriendlyEntityOnTile, _occupancy.IsHostileNearDoor, this.TileSize);
         _inventory = new InventoryService(
             _simulation,
             _chunkWorld.Buildings,
@@ -562,6 +558,18 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _enhancement = new Inventory.ForgeEnhancementService(
             _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, () => _itemRules, _progressionService, this, this,
             this, this);
+        _reach = new Construction.TileReach(_players, _simulation, _chunkWorld, _construction, _combat, this.TileSize);
+        _building = new Construction.BuildingService(
+            _gate, _players, _simulation, _chunkWorld, _construction, _permissions, _doors, _reach, _area, _outbound, _outboundSink,
+            () => _itemRules, _stamina, this, _flusher, this, this,
+            new Construction.PlayerMaterialSource(_construction, _simulation, _groundLoot, _outbound, this), this.TileSize, this.TickRate,
+            this.IsBuildingForbidden);
+        _harvest = new Props.PropHarvestCommandService(
+            _gate, _players, _simulation, _chunkWorld, _props, _reach, _cooldowns, _stamina, _needs, _area, _updates, _outbound, _outboundSink,
+            () => _itemRules, this, this, this.TileSize, this.TickRate, this.IsBuildingForbidden);
+        _chunkDeltas = new Replication.ChunkDeltaServer(
+            _gate, _players, _simulation, _chunkWorld, _settlements, _cavePortals, _flusher, _logger, this, this.TileSize, this.TickRate,
+            ChunkRequestReach);
 
         this.PrepareWorldBossSites();
     }
@@ -1735,6 +1743,34 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         ValueTask.FromResult(WorldTransferOutcome.Failed(OpStatus.NotFound));
 
     /// <inheritdoc/>
+    public void FailPendingCommands()
+    {
+        _commands.FailAll(OpStatus.Conflict);
+        _trade.FailPendingCommands();
+        _furnaces.FailPendingCommands();
+        _chests.FailPendingCommands();
+        lock (_gate)
+        {
+            _guildVault.CloseLocked();
+            _auction.CloseLocked();
+            _mail.CloseLocked();
+        }
+
+        _playerTrade.FailPendingCommands();
+        _duels.FailPendingCommands();
+        lock (_gate)
+        {
+            // No more ticks: end duels so the final flush saves restored players.
+            _duels.CancelAllLocked();
+        }
+
+        this.FailPendingLuckyWheelSpins();
+        this.FailPendingTowerPayments();
+        this.FailNearbyLookups();
+        this.FailPendingAdminActions();
+    }
+
+    /// <inheritdoc/>
     public bool StopBackgroundBuilds(TimeSpan timeout) =>
         (_generator as ProceduralWorldGenerator)?.StopBackgroundBuilds(timeout) ?? true;
 
@@ -1797,15 +1833,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     internal void StageLevelChangeLocked(PlayerState state) =>
         _pendingLevelChanges.Add((state.Session.ConnectionId, state.SourceCharacter.Id, state.Power));
-
-    private bool IsCooldownReadyLocked(Entity entity, uint abilityId) =>
-        !_simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(entity, out CooldownTracker? tracker) ||
-        tracker.IsReady(abilityId, _currentTick);
-
-    private void StartCooldownLocked(Entity entity, uint abilityId, uint durationTicks) =>
-        _simulation.Entities.GetAttachmentStore<CooldownTracker>()
-            .GetOrAdd(entity, static () => new CooldownTracker())
-            .StartCooldown(abilityId, _currentTick, durationTicks);
 
     // Debug overrides (folded from AuthoritativeWorld.DebugOverrides.cs):
     // Developer-only overrides for the screenshot review tool: a forced spawn tile and a start hour. They come

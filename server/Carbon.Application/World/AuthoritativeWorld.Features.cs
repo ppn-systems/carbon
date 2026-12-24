@@ -1,5 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Building.Placement;
+using Carbon.Contracts.Maps.S2C;
+using Carbon.Items.Definitions;
+using Carbon.Maps.Networking;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Social;
@@ -44,7 +48,8 @@ namespace Carbon.Application.World;
 public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
     INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
-    IPlayerFates, ISystemNotices, IPowerAwards
+    IPlayerFates, ISystemNotices, IPowerAwards,
+    IRiders, ISaplingPlanting, IReservedGround
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
@@ -54,6 +59,12 @@ public sealed partial class AuthoritativeWorld :
     private readonly ArenaGrounds _arenas;
     private readonly TowerService _tower;
     private readonly RiftService _rift;
+    private readonly Construction.TileOccupancy _occupancy;
+    private readonly Combat.AbilityCooldowns _cooldowns;
+    private readonly Construction.TileReach _reach;
+    private readonly Construction.BuildingService _building;
+    private readonly Props.PropHarvestCommandService _harvest;
+    private readonly Replication.ChunkDeltaServer _chunkDeltas;
     private readonly Inventory.ForgeEnhancementService _enhancement;
     private readonly Inventory.InventoryCommandService _bag;
     private readonly Commerce.PlayerWalletService _wallets;
@@ -553,4 +564,131 @@ public sealed partial class AuthoritativeWorld :
     private void SpawnGroundLootLocked(Vector2 worldPos, in ItemSlot item) => _groundLoot.Spawn(worldPos, in item);
 
     private void QueueLootVisualRefreshLocked(ulong lootNetId, Vector2 pos) => _replication.QueueVisualRefresh(lootNetId, pos, _area);
+
+    // Building, harvesting and chunk changes.
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitHarvestPropAsync(ulong connectionId, int tileX, int tileY) =>
+        _commands.SubmitAsync(WorldCommandKind.HarvestProp, connectionId, tileX, tileY);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureAsync(ulong connectionId, int tileX, int tileY, StructureKind structureType, StructureRotation rotation = StructureRotation.North) =>
+        _commands.SubmitAsync(WorldCommandKind.PlaceStructure, connectionId, tileX, tileY, structureType, rotation);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureBatchAsync(ulong connectionId, (int X, int Y)[] tiles, StructureKind structureType, StructureRotation rotation = StructureRotation.North)
+    {
+        ArgumentNullException.ThrowIfNull(tiles);
+        return _commands.SubmitStructureBatchAsync(WorldCommandKind.PlaceStructureBatch, connectionId, structureType, rotation, tiles);
+    }
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitDemolishStructureAsync(ulong connectionId, int tileX, int tileY) =>
+        _commands.SubmitAsync(WorldCommandKind.DemolishStructure, connectionId, tileX, tileY);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitRepairStructureAsync(ulong connectionId, int tileX, int tileY) =>
+        _commands.SubmitAsync(WorldCommandKind.RepairStructure, connectionId, tileX, tileY);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitUninstallStructureAsync(ulong connectionId, int tileX, int tileY) =>
+        _commands.SubmitAsync(WorldCommandKind.UninstallStructure, connectionId, tileX, tileY);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitToggleDoorAsync(ulong connectionId, int tileX, int tileY) =>
+        _commands.SubmitAsync(WorldCommandKind.ToggleDoor, connectionId, tileX, tileY);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitToggleNoRoofAsync(ulong connectionId, int tileX, int tileY, bool noRoof) =>
+        _commands.SubmitTileFlagAsync(WorldCommandKind.ToggleNoRoof, connectionId, tileX, tileY, noRoof);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitBuildPermissionUpdateAsync(ulong connectionId, string targetCharacterName, bool allow)
+    {
+        ArgumentNullException.ThrowIfNull(targetCharacterName);
+        return _commands.SubmitPayloadFlagAsync(WorldCommandKind.UpdateBuildPermission, connectionId, targetCharacterName, allow);
+    }
+
+    /// <inheritdoc cref="Props.PropHarvestCommandService.TryHarvestProp"/>
+    public WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY) => _harvest.TryHarvestProp(connectionId, tileX, tileY);
+
+    /// <inheritdoc cref="Construction.BuildingService.TryPlaceStructure"/>
+    public WorldMutationOutcome TryPlaceStructure(
+        ulong connectionId,
+        int tileX,
+        int tileY,
+        StructureKind structureType,
+        StructureRotation rotation = StructureRotation.North,
+        bool requireBuildTool = false) =>
+        _building.TryPlaceStructure(connectionId, tileX, tileY, structureType, rotation, requireBuildTool);
+
+    /// <inheritdoc cref="Construction.BuildingService.TryPlaceStructureBatch"/>
+    public WorldMutationOutcome TryPlaceStructureBatch(
+        ulong connectionId,
+        (int X, int Y)[] tiles,
+        StructureKind structureType,
+        StructureRotation rotation = StructureRotation.North,
+        bool requireBuildTool = false) =>
+        _building.TryPlaceStructureBatch(connectionId, tiles, structureType, rotation, requireBuildTool);
+
+    /// <inheritdoc cref="Construction.BuildingService.TryDemolishStructure"/>
+    public WorldMutationOutcome TryDemolishStructure(ulong connectionId, int tileX, int tileY) =>
+        _building.TryDemolishStructure(connectionId, tileX, tileY);
+
+    /// <inheritdoc cref="Construction.BuildingService.TryRepairStructure"/>
+    public WorldMutationOutcome TryRepairStructure(ulong connectionId, int tileX, int tileY) =>
+        _building.TryRepairStructure(connectionId, tileX, tileY);
+
+    /// <inheritdoc cref="Construction.BuildingService.TryUninstallStructure"/>
+    public WorldMutationOutcome TryUninstallStructure(ulong connectionId, int tileX, int tileY) =>
+        _building.TryUninstallStructure(connectionId, tileX, tileY);
+
+    /// <inheritdoc cref="Construction.BuildingService.TryToggleDoor"/>
+    public WorldMutationOutcome TryToggleDoor(ulong connectionId, int tileX, int tileY) => _building.TryToggleDoor(connectionId, tileX, tileY);
+
+    /// <inheritdoc cref="Construction.BuildingService.TryToggleNoRoof"/>
+    public WorldMutationOutcome TryToggleNoRoof(ulong connectionId, int tileX, int tileY, bool noRoof) =>
+        _building.TryToggleNoRoof(connectionId, tileX, tileY, noRoof);
+
+    /// <inheritdoc cref="Construction.BuildingService.TryUpdateBuildPermission"/>
+    public OpStatus TryUpdateBuildPermission(ulong connectionId, string targetCharacterName, bool allow) =>
+        _building.TryUpdateBuildPermission(connectionId, targetCharacterName, allow);
+
+    /// <inheritdoc cref="Replication.ChunkDeltaServer.TryCreateChunkDeltaPacket"/>
+    public bool TryCreateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, out MapChunkDelta? packet) =>
+        _chunkDeltas.TryCreateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, out packet);
+
+    /// <inheritdoc cref="Replication.ChunkDeltaServer.TryPopulateChunkDeltaPacket"/>
+    public bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null) =>
+        _chunkDeltas.TryPopulateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, target, isEndOfStream, columns);
+
+    internal bool TryReadChunkDelta(int chunkX, int chunkY, uint knownRevision, out MapChunkDelta? packet) =>
+        _chunkDeltas.TryReadChunkDelta(chunkX, chunkY, knownRevision, out packet);
+
+    /// <summary>Gets the structure definitions used by the server.</summary>
+    public StructureCatalog StructureCatalog => _construction.Catalog;
+
+    /// <inheritdoc cref="Construction.BuildingService.LoadBuildPermissions"/>
+    public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants) => _building.LoadBuildPermissions(grants);
+
+    internal BuildOutcomeCode DamageStructureFromMonster(int tileX, int tileY, float damage) =>
+        _building.DamageStructureFromMonster(tileX, tileY, damage);
+
+    private void ReplicateFurnaceLitLocked(int tileX, int tileY, StructureTile updated) => _building.ReplicateFurnaceLit(tileX, tileY, updated);
+
+    private bool IsWithinInteractRangeLocked(Entity entity, int tileX, int tileY) => _reach.IsWithinRange(entity, tileX, tileY);
+
+    private void ProcessPlaceablePrimaryActionLocked(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype) =>
+        _building.PlaceFromHand(state, attackerPos, activeSlot, archetype);
+
+    private bool IsCooldownReadyLocked(Entity entity, uint abilityId) => _cooldowns.IsReady(entity, abilityId);
+
+    private void StartCooldownLocked(Entity entity, uint abilityId, uint durationTicks) => _cooldowns.Start(entity, abilityId, durationTicks);
+
+    bool IRiders.IsRiding(PlayerState state) => this.IsRidingLocked(state);
+
+    OpStatus ISaplingPlanting.PlantSapling(PlayerState state, int tileX, int tileY) => this.PlantSaplingLocked(state, tileX, tileY);
+
+    bool IReservedGround.IsReserved(int tileX, int tileY, StructureKind type, StructureRotation rotation) =>
+        this.IsWorldBossGroundLocked(tileX, tileY, type, rotation);
 }

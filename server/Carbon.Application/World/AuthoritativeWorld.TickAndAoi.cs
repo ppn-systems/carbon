@@ -179,7 +179,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             this.StepPetsLocked(dt);
-            this.ProcessBuildJobsLocked(dt);
+            _building.StepJobs(dt);
             _doors.StepAutoDoorsLocked();
             this.ProcessMonsterStructureInteractionsLocked();
             this.StepLightningLocked();

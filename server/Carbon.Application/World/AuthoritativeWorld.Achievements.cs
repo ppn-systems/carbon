@@ -10,9 +10,6 @@ namespace Carbon.Application.World;
 /// <summary>Turns what players do into achievement progress (ADR-108 D2).</summary>
 public sealed partial class AuthoritativeWorld
 {
-    // Set around a build job step, so the completion callback knows whose work finished.
-    private PlayerState? _buildingPlayer;
-
     /// <summary>Gets or sets the achievement ledger shared by every world; <see langword="null"/> turns it off.</summary>
     public AchievementLedger? Achievements { get; set; }
 
