@@ -525,6 +525,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         // ADR-111: the features that are classes of their own.
         _fastTravel = new FastTravel.FastTravelService(_gate, _players, _simulation, _chunkWorld, this.TileSize, _logger);
+        _luckyWheel = new LuckyWheel.LuckyWheelService(
+            _gate, _players, _simulation, _actorsByNetworkId, _npcs, () => _itemRules, () => _economy, _entropy, _outbound, _outboundSink,
+            this, this, this, this);
 
         this.PrepareWorldBossSites();
     }

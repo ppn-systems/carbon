@@ -3,9 +3,13 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World;
 using Carbon.Application.World.FastTravel;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.LuckyWheel;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
+using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Application.World;
@@ -14,9 +18,36 @@ namespace Carbon.Application.World;
 /// The features that are classes of their own (ADR-111). The world creates them, calls them at its points of the tick,
 /// forwards its ports to them and serves the narrow interfaces they ask for. They hold their own state.
 /// </summary>
-public sealed partial class AuthoritativeWorld : IWaystoneWorldEndpoint
+public sealed partial class AuthoritativeWorld :
+    IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender
 {
     private readonly FastTravelService _fastTravel;
+    private readonly LuckyWheelService _luckyWheel;
+
+    // What the features ask of the world.
+
+    ulong IWorldClock.CurrentTick => _currentTick;
+
+    bool IWorldClock.IsDrainingCommands => _isTickDraining;
+
+    void ICharacterChanges.MarkDirty(PlayerState state, bool inventoryChanged) => this.MarkCharacterDirtyLocked(state, inventoryChanged);
+
+    void ISlotSender.SendSlots(ulong connectionId, ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots) =>
+        SendSlotsOutbound(_outboundSink, connectionId, slots);
+
+    // Lucky wheel.
+
+    /// <inheritdoc/>
+    public ValueTask<LuckyWheelSpinReceipt> SubmitLuckyWheelSpinAsync(ulong connectionId, ulong npcNetworkId, byte spinCount) =>
+        _luckyWheel.SubmitLuckyWheelSpinAsync(connectionId, npcNetworkId, spinCount);
+
+    /// <inheritdoc cref="LuckyWheelService.TrySpinLuckyWheel"/>
+    public LuckyWheelSpinReceipt TrySpinLuckyWheel(ulong connectionId, ulong npcNetworkId, byte spinCount) =>
+        _luckyWheel.TrySpinLuckyWheel(connectionId, npcNetworkId, spinCount);
+
+    private void DrainLuckyWheelSpinsLocked() => _luckyWheel.DrainSpinsLocked();
+
+    private void FailPendingLuckyWheelSpins() => _luckyWheel.FailPendingSpins();
 
     // Fast travel.
 
