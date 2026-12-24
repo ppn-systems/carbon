@@ -7,6 +7,8 @@ COPY contracts ./contracts
 COPY engine ./engine
 COPY server ./server
 COPY resources/config ./resources/config
+# Built into the host: the lines the server writes itself (stop notice, command answers).
+COPY resources/localization ./resources/localization
 
 RUN dotnet publish server/Carbon.Host/Carbon.Host.csproj -c Release -r linux-x64 -o /app/publish
 

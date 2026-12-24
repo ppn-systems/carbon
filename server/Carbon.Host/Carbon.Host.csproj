@@ -39,6 +39,12 @@
         <None Include="..\..\resources\config\*.json" Link="config\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
+    <!-- The lines the server writes itself (ServerTexts), built in so no file has to ship beside the host. -->
+    <ItemGroup>
+        <EmbeddedResource Include="..\..\resources\localization\en.ini" LogicalName="Carbon.Host.Localization.en.ini" />
+        <EmbeddedResource Include="..\..\resources\localization\vi.ini" LogicalName="Carbon.Host.Localization.vi.ini" />
+    </ItemGroup>
+
     <ItemGroup>
         <InternalsVisibleTo Include="Carbon.Host.Tests" />
         <InternalsVisibleTo Include="Carbon.Desktop.Tests" />

@@ -71,6 +71,9 @@ internal sealed class CharacterPersistenceService
         _time = time ?? throw new ArgumentNullException(nameof(time));
     }
 
+    /// <summary>Records queued or being written. Read under the world lock.</summary>
+    public int PendingCount => _dirty.Count + _inFlight.Count;
+
     /// <summary>
     /// Loads the record's inventory into <paramref name="inventory"/>; a record without a readable inventory gets the
     /// starter loadout of its class (nothing for a classless character, ADR-030) and is returned flagged

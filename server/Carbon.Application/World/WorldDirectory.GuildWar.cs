@@ -68,7 +68,7 @@ public sealed partial class WorldDirectory : IWorldGuildWarService
             }
 
             // Only from the lasting worlds: a tower run or another instance keeps its player.
-            if (!ReferenceEquals(source, battlefield) && IsLasting(source) && source.IsFreeForWar(move.ConnectionId))
+            if (!_shutdownDoors.IsClosed && !ReferenceEquals(source, battlefield) && IsLasting(source) && source.IsFreeForWar(move.ConnectionId))
             {
                 (int x, int y) = WarfieldLayout.GetCampTile(move.Arena, move.Side);
                 Vector2 camp = new((x + 0.5f) * battlefield.TileSize, (y + 0.5f) * battlefield.TileSize);

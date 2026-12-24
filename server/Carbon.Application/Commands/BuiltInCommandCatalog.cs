@@ -28,7 +28,7 @@ public static class BuiltInCommandCatalog
         commands.AddRange(new GeneralCommands(() => registry?.Ordered ?? commands, deps.Authorization, deps.Roster, deps.ChatModeration, deps.World, deps.World.TickRate).CreateCommands());
         commands.AddRange(new ModerationCommands(deps.Roster, deps.ChatModeration, deps.World, deps.RoleTracker, deps.Accounts, deps.RememberTokens, deps.DisconnectPort, deps.Kicked).CreateCommands());
         commands.AddRange(new RoleCommands(deps.Authorization, deps.RoleTracker, deps.Roster, deps.World, deps.Accounts, sync).CreateCommands());
-        commands.AddRange(new LifecycleCommands(deps.World, deps.RoleTracker, deps.ServerLifecycle, sync).CreateCommands());
+        commands.AddRange(new LifecycleCommands(deps.World, deps.RoleTracker, deps.ServerLifecycle, sync, deps.StopCountdown, deps.ServerStatus, deps.ServerBackup).CreateCommands());
         commands.AddRange(new NavigationCommands(deps.Roster, deps.World, deps.ZoneTransfer ?? deps.World as Carbon.Abstractions.World.IWorldZoneTransferService, deps.World.TileSize).CreateCommands());
         commands.AddRange(new InventoryCommands(deps.Roster, deps.World).CreateCommands());
         commands.AddRange(new CombatCommands(deps.Roster, deps.World).CreateCommands());

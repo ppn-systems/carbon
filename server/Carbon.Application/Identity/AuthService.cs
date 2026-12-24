@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
+using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Items.Catalog;
@@ -50,6 +51,9 @@ public sealed class AuthService : IAuthService, IDisposable
     /// (screenshot review); <see cref="DebugStarterKit.None"/> otherwise.
     /// </summary>
     public DebugStarterKit DebugKit { get; init; } = DebugStarterKit.None;
+
+    /// <summary>Gets the doors a stopping server closes; while closed, nobody new signs in.</summary>
+    public ShutdownDoors Doors { get; init; } = new();
 
     /// <summary>Gets the accounts <c>/kick</c> keeps out; neither a password nor a remembered token signs them in.</summary>
     public KickedAccounts Kicked { get; }
@@ -215,6 +219,12 @@ public sealed class AuthService : IAuthService, IDisposable
             return new AuthOutcome(AuthStatus.ProtocolMismatch, Guid.Empty);
         }
 
+        // Locked is the existing answer at which the client stops signing in by itself: the server is going away.
+        if (this.Doors.IsClosed)
+        {
+            return new AuthOutcome(AuthStatus.Locked, Guid.Empty);
+        }
+
         if (_singleplayer.Enabled)
         {
             return await this.LoginSingleplayerAsync(username, password, ct).ConfigureAwait(false);
@@ -286,7 +296,9 @@ public sealed class AuthService : IAuthService, IDisposable
             ? Task.FromResult(new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty))
             : protocolVersion != WireProtocol.Version
                 ? Task.FromResult(new AuthOutcome(AuthStatus.ProtocolMismatch, Guid.Empty))
-                : this.LoginWithStoredTokenAsync(token, ct);
+                : this.Doors.IsClosed
+                    ? Task.FromResult(new AuthOutcome(AuthStatus.Locked, Guid.Empty))
+                    : this.LoginWithStoredTokenAsync(token, ct);
 
     private async Task<AuthOutcome> LoginWithStoredTokenAsync(Bytes32 token, CancellationToken ct) =>
         this.RefuseKicked(await _rememberTokens.LoginAsync(token, ct).ConfigureAwait(false));

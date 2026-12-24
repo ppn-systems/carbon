@@ -24,6 +24,13 @@ services:
     # SIGTERM saves the world before the server exits: up to 5 s for world generation builds on top of the final flush.
     # Docker's default of 10 s leaves little room for a slow database.
     stop_grace_period: 30s
+    # The server rewrites this file at most every 5 s and only while the world ticks; older than 30 s means it is stuck.
+    healthcheck:
+      test: ["CMD-SHELL", "[ $$(( $$(date +%s) - $$(stat -c %Y /tmp/carbon-heartbeat) )) -le 30 ]"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 120s
     depends_on:
       postgres:
         condition: service_healthy
@@ -37,10 +44,36 @@ services:
       CARBON_WS_HOST: "+"
       CARBON_WS_PORT: "57206"
       CARBON_WS_PATH: /ws/
+      # Players are warned this long after `docker stop`, inside stop_grace_period.
+      CARBON_STOP_NOTICE_SECONDS: "10"
     ports:
       - "57206:57206"
       - "57207:57207"
       - "57208:57208/udp"
+
+  # Off unless asked for: docker compose --profile backup up -d
+  postgres-backup:
+    image: postgres:17-alpine
+    profiles: ["backup"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: carbon
+      PGDATABASE: carbon
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./backups:/backups
+    # One dump a day, under a temporary name until it is whole. Old dumps are yours to remove.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          pg_dump -Fc -f /backups/partial.tmp && mv /backups/partial.tmp "/backups/carbon-$$(date -u +%Y%m%dT%H%M%SZ).dump"
+          sleep 86400
+        done
 
 volumes:
   carbon_pgdata:
