@@ -22,8 +22,8 @@ internal sealed class DiverLights
     internal const int MaxOthers = 8;
 
     private const float Radius = 180f;
-    private const float OwnIntensity = 0.7f;
-    private const float OtherIntensity = 0.45f;
+    private const float OwnIntensity = 0.55f;
+    private const float OtherIntensity = 0.35f;
     private const float FadeSeconds = 0.4f;
     private static readonly Vector2 s_chest = new(0f, -14f);
     private static readonly ColorRgba s_color = new(191, 239, 255);

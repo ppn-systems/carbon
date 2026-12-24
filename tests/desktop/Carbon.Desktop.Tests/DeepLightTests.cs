@@ -47,9 +47,9 @@ public sealed class DeepLightTests
         divers.Collect(lights, Water(SwimState.Diving), default, [], world, in s_view, 1f);
 
         lights.Should().HaveCount(3);
-        lights[0].Intensity.Should().BeApproximately(0.35f, 0.001f);
-        lights[1].Intensity.Should().BeApproximately(0.7f, 0.001f);
-        lights[2].Intensity.Should().BeApproximately(0.7f, 0.001f);
+        lights[0].Intensity.Should().BeApproximately(0.275f, 0.001f);
+        lights[1].Intensity.Should().BeApproximately(0.55f, 0.001f);
+        lights[2].Intensity.Should().BeApproximately(0.55f, 0.001f);
         lights.Should().OnlyContain(l => l.Radius == 180f && l.Color == new ColorRgba(191, 239, 255));
     }
 
@@ -65,7 +65,7 @@ public sealed class DeepLightTests
         divers.Collect(lights, Water(SwimState.Swimming), default, [], world, in s_view, 1f);
         divers.Collect(lights, Water(SwimState.Diving), default, [], world, in s_view, 0.1f);
 
-        lights.Should().ContainSingle().Which.Intensity.Should().BeApproximately(0.175f, 0.001f);
+        lights.Should().ContainSingle().Which.Intensity.Should().BeApproximately(0.1375f, 0.001f);
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public sealed class DeepLightTests
         new DiverLights().Collect(lights, Water(SwimState.Diving), default, others, CreateSea(), in s_view, 1f);
 
         lights.Should().HaveCount(1 + DiverLights.MaxOthers);
-        lights.Skip(1).Should().OnlyContain(l => l.Intensity == 0.45f && l.Position.X == 10f * Tile);
+        lights.Skip(1).Should().OnlyContain(l => l.Intensity == 0.35f && l.Position.X == 10f * Tile);
     }
 
     [Theory]
