@@ -36,7 +36,6 @@ internal static class DesktopApplication
     public static async Task<int> RunAsync(DesktopOptions options, ICaptureSession? capture = null)
     {
         ArgumentNullException.ThrowIfNull(options);
-        Probe.Mark("main");
         ModAssetRoots modAssets = ModAssetRoots.Discover(options.ResolveEffectiveModsDirectory());
         _ = GameText.Initialize(UiSettings.LoadOrDefault().Language, modAssets.Localization);
 
@@ -83,16 +82,13 @@ internal static class DesktopApplication
         {
             window.Load += w =>
             {
-                Probe.Mark("load.begin");
                 Camera2D camera = new(w.Width, w.Height);
                 spriteBatch = new SpriteBatch(w.Device);
                 sceneDirector = new SceneDirector(w, camera);
-                Probe.Mark("load.scenes");
                 audio = GameAudio.Create(
                     Path.Combine(AppContext.BaseDirectory, "resources", "audio"),
                     UiSettings.LoadOrDefault(),
                     modAudioDirectories: modAssets.Audio);
-                Probe.Mark("load.audio");
                 menuFlow = new(
                     openSession(),
                     options,
@@ -113,7 +109,6 @@ internal static class DesktopApplication
                         ? new StartScene(menuFlow)
                         : new BootSplashScene(menuFlow));
 
-                Probe.Mark("load.end");
                 Console.WriteLine("=== CARBON ONLINE DESKTOP ===");
                 Console.WriteLine($"Target Server: {options.ServerHost}:{options.ServerTcpPort} (TCP + Authenticated UDP)");
             };
@@ -125,9 +120,7 @@ internal static class DesktopApplication
             window.Update += (_, dt) =>
             {
                 frameStats?.BeginFrame();
-                System.Diagnostics.Stopwatch psw = System.Diagnostics.Stopwatch.StartNew();
                 sceneDirector?.Update(dt);
-                if (psw.ElapsedMilliseconds > 40) { Console.WriteLine($"[Probe] update_ms {psw.ElapsedMilliseconds} {sceneDirector?.CurrentScene?.GetType().Name}"); }
                 audio?.Update((float)dt);
             };
             window.FocusChanged += (_, focused) => audio?.SetWindowFocused(focused);
@@ -135,12 +128,9 @@ internal static class DesktopApplication
             {
                 if (sceneDirector is not null && spriteBatch is not null)
                 {
-                    System.Diagnostics.Stopwatch rsw = System.Diagnostics.Stopwatch.StartNew();
                     sceneDirector.Render(spriteBatch, dt);
-                    if (rsw.ElapsedMilliseconds > 40) { Console.WriteLine($"[Probe] render_ms {rsw.ElapsedMilliseconds} {sceneDirector?.CurrentScene?.GetType().Name}"); }
                     // Render can close the window (auto-exit), and Closing nulls sceneDirector: re-read it.
                     frameStats?.EndFrame(sceneDirector?.CurrentScene?.GetType().Name ?? "none");
-                    Probe.Frame(sceneDirector?.CurrentScene?.GetType().Name ?? "none", window);
                 }
             };
             window.Resize += (_, width, height) => sceneDirector?.Resize(width, height);
@@ -180,31 +170,5 @@ internal static class DesktopApplication
         settings.IconRgba = image.Data;
         settings.IconWidth = image.Width;
         settings.IconHeight = image.Height;
-    }
-}
-
-internal static class Probe
-{
-    private static readonly System.Diagnostics.Stopwatch s_frame = new();
-    private static string s_scene = "";
-    private static int s_n, s_world;
-    private static double s_worst;
-
-    public static void Mark(string name) => Console.WriteLine(FormattableString.Invariant(
-        $"[Probe] {name} {(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds:F0}"));
-
-    public static void Frame(string scene, GameWindow window)
-    {
-        double wall = s_frame.Elapsed.TotalMilliseconds;
-        s_frame.Restart();
-        if (s_n++ == 0) { Mark("frame.first"); }
-        if (scene != s_scene) { s_scene = scene; Mark("scene." + scene); }
-        if (scene == "WorldGameplayScene")
-        {
-            // Interval ending at this frame; the first one holds the scene's load.
-            if (s_world < 120) { s_worst = Math.Max(s_worst, wall); if (wall > 100) { Console.WriteLine($"[Probe] world.slow frame={s_world} ms={wall:F0}"); } }
-            if (++s_world == 120) { Console.WriteLine($"[Probe] world.longest {s_worst:F0}"); window.Close(); }
-        }
-        else if (scene == "StartScene" && Environment.GetEnvironmentVariable("PROBE_EXIT_MENU") == "1") { window.Close(); }
     }
 }

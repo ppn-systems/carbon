@@ -52,11 +52,5 @@ internal sealed class SharedVectorArt
     }
 
     private Lazy<IVectorArtLibrary?> Create(IReadOnlyList<string>? overlayDirectories) =>
-        new(() =>
-        {
-            System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
-            IVectorArtLibrary? art = _compile(overlayDirectories);
-            Console.WriteLine($"[Probe] art.compile_ms {sw.ElapsedMilliseconds} thread={Environment.CurrentManagedThreadId}");
-            return art;
-        }, LazyThreadSafetyMode.ExecutionAndPublication);
+        new(() => _compile(overlayDirectories), LazyThreadSafetyMode.ExecutionAndPublication);
 }

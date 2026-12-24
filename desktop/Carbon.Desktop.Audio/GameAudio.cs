@@ -195,7 +195,6 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
         if (loading && !this.Engine.IsLoading)
         {
             _logger.Invoke($"[Audio] {this.Engine.LoadedClipCount} clips loaded");
-            _logger.Invoke(FormattableString.Invariant($"[Probe] audio.loaded {(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds:F0}"));
         }
     }
 
