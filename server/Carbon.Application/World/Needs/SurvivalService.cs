@@ -61,6 +61,7 @@ internal sealed class SurvivalService
     private readonly ICombatHits _hits;
     private readonly IBoutDefeats _bouts;
     private readonly ICasts _casts;
+    private readonly IPlayerVehicles _vehicles;
 
     public SurvivalService(
         Lock gate,
@@ -83,7 +84,8 @@ internal sealed class SurvivalService
         IPlayerFates fates,
         ICombatHits hits,
         IBoutDefeats bouts,
-        ICasts casts)
+        ICasts casts,
+        IPlayerVehicles vehicles)
     {
         _gate = gate;
         _players = players;
@@ -106,12 +108,16 @@ internal sealed class SurvivalService
         _hits = hits;
         _bouts = bouts;
         _casts = casts;
+        _vehicles = vehicles;
     }
 
     /// <summary>Gets whether the player's body moved last tick (drives needs activity and stamina regen).</summary>
     public bool IsPlayerMovingLocked(PlayerState state) =>
         _simulation.Entities.HasVelocity(state.Entity) &&
         _simulation.Entities.GetVelocity(state.Entity).Linear.LengthSquared() > 1f;
+
+    private bool IsUnableToRest(PlayerState state) =>
+        state.SwimState >= SwimState.Swimming || _vehicles.IsAboard(state) || _vehicles.IsRiding(state);
 
     public void PrepareNeedsForTickLocked(PlayerState state, bool isSprinting)
     {
@@ -123,9 +129,10 @@ internal sealed class SurvivalService
         bool isMoving = this.IsPlayerMovingLocked(state);
         bool isFighting = state.IsInCombat(_clock.CurrentTick, _tickRate, FightingWindowSeconds);
 
-        // A sleeper whose bed was destroyed or deconstructed wakes up.
-        if (state.RestMode is RestMode.Sleeping or RestMode.SleepingComfortable &&
-            !_needs.IsIntactBed(state.RestBedTileX, state.RestBedTileY))
+        // A sleeper whose bed was destroyed or deconstructed wakes up, as does anyone who took to water, boat or mount.
+        if ((state.RestMode != RestMode.None && this.IsUnableToRest(state)) ||
+            (state.RestMode is RestMode.Sleeping or RestMode.SleepingComfortable &&
+            !_needs.IsIntactBed(state.RestBedTileX, state.RestBedTileY)))
         {
             this.WakeLocked(state);
         }
@@ -347,8 +354,8 @@ internal sealed class SurvivalService
                 return OpStatus.Forbidden;
             }
 
-            // ADR-095 D3: resting does not refill a climber between floors.
-            if (rest && _isArenaWorld)
+            // ADR-095 D3: resting does not refill a climber between floors. Nobody rests swimming, sailing or riding.
+            if (rest && (_isArenaWorld || this.IsUnableToRest(state)))
             {
                 return OpStatus.Forbidden;
             }
@@ -371,6 +378,10 @@ internal sealed class SurvivalService
             {
                 state.RestMode = RestMode.Sitting;
             }
+
+            // A swing clicked before sitting down does not stand the player up again.
+            state.HasPendingAttack = false;
+            state.HeldAttackSlot = -1;
 
             if (_simulation.Entities.HasVelocity(state.Entity))
             {

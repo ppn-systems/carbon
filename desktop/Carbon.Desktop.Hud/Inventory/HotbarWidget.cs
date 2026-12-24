@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Localization;
 using System;
 using System.Globalization;
 using System.Numerics;
@@ -312,7 +313,7 @@ internal sealed class HotbarWidget
             float sx = startX + (i * (SlotSize + Gap));
             bool active = i == inventory.SelectedHotbarSlot;
             float sy = active ? hotbarY - 3f : hotbarY;
-            Span<char> key = [(char)('1' + i)];
+            string key = GameText.CompactKeyName(GameAction.Hotbar1 + i);
             // Inset clear of the 2-unit selection ring (and its 1-unit outline), so the number never touches it.
             spriteBatch.DrawOutlinedString(fonts.NumericCaption, key, new Vector2(sx + KeyInset, sy + KeyInset), active ? UiPalette.TextWarm : UiPalette.KeyHintText, black, 1, 1f);
         }

@@ -12,6 +12,7 @@ using Carbon.Application.World.Props;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Stamina;
 using Carbon.Application.World.StatusEffects;
+using Carbon.Combat.Attacks;
 using Carbon.Combat.Cooldowns;
 using Carbon.Combat.Hitboxes;
 using Carbon.Combat.Statuses;
@@ -126,10 +127,16 @@ internal sealed class PlayerActionService
 
     private ItemRules Rules => _itemRules();
 
-    private bool RollCritical(PlayerState state, float bonusChance = 0f)
+    // The stats' chance is already capped; a skill tier's bonus comes on top of the cap.
+    private bool RollCritical(PlayerState state, float skillTierBonus = 0f) =>
+        this.RollCriticalAt(state, Math.Clamp(state.Stats.CritChance + skillTierBonus, 0f, 1f));
+
+    private bool RollMeleeCritical(PlayerState state, MeleeMasteryBonus mastery) =>
+        this.RollCriticalAt(state, mastery.TotalCritChance(state.Stats.CritChance, _progression().Caps.CritChance));
+
+    private bool RollCriticalAt(PlayerState state, float chance)
     {
         ulong tick = _currentTick();
-        float chance = Math.Clamp(state.Stats.CritChance + bonusChance, 0f, 1f);
         return CombatService.RollCriticalHit(chance, _entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, ++state.CombatRollNonce);
     }
 
@@ -144,12 +151,30 @@ internal sealed class PlayerActionService
             .GetOrAdd(entity, static () => new CooldownTracker())
             .StartCooldown(abilityId, this.Tick, durationTicks);
 
-    public void Attack(PlayerState state)
+    /// <summary>
+    /// Carries out the pending attack input. Returns <see langword="true"/> when it has to stay pending: it came within
+    /// <see cref="AttackInputBuffer.Seconds"/> of the end of the swing cooldown and lands when that ends.
+    /// </summary>
+    public bool Attack(PlayerState state)
     {
         if (!_simulation.Entities.IsAlive(state.Entity) ||
             !_simulation.Entities.HasTransform(state.Entity))
         {
-            return;
+            return false;
+        }
+
+        // A held input does nothing while it waits, and is dropped when the player changed what they hold.
+        if (state.HeldAttackSlot >= 0)
+        {
+            if (state.HeldAttackSlot != state.Session.SelectedHotbarSlot)
+            {
+                return false;
+            }
+
+            if (!this.IsCooldownReady(state.Entity, AttackAbilityId))
+            {
+                return true;
+            }
         }
 
         if (AbilityInputEncoding.TryDecodeSkill(state.PendingAttackAbility, out ushort skillSlot))
@@ -159,18 +184,18 @@ internal sealed class PlayerActionService
                 this.UseSkill(state, skillSlot);
             }
 
-            return;
+            return false;
         }
 
         // ADR-084: nothing acts before the countdown ends.
         if (state.Bout is { IsFighting: false })
         {
-            return;
+            return false;
         }
 
         if (!this.IsCooldownReady(state.Entity, ActionLockAbilityId))
         {
-            return;
+            return false;
         }
 
         if (state.PendingAttackAbility < 9 && state.PendingAttackAbility != state.Session.SelectedHotbarSlot)
@@ -193,26 +218,26 @@ internal sealed class PlayerActionService
         // Checked after the slot switch above: attacking with another item leaves the boat or mount first.
         if (_host.IsAboard(state) || _host.IsRiding(state))
         {
-            return;
+            return false;
         }
 
         // ADR-084 D7: no consumables in a duel; one in hand does nothing.
         if (state.Bout is not null && (_needs.TryGetFoodCode(activeSlot.ItemId, out _) ||
             (this.Rules.Items.TryGet(activeSlot.ItemId, out ItemArchetype? held) && held.Category is ItemCategory.Consumable or ItemCategory.Placeable)))
         {
-            return;
+            return false;
         }
 
         // A town lets nothing through but a firework (ADR-109 D5), whatever the slot holds by now.
         if (state.PendingAttackFireworkOnly &&
             !(this.Rules.Items.TryGet(activeSlot.ItemId, out ItemArchetype? lit) && lit.Firework > 0))
         {
-            return;
+            return false;
         }
 
         if (this.TryUseConsumable(state, in activeSlot))
         {
-            return;
+            return false;
         }
 
         // Attacking, harvesting or building stands a resting player up (eating does not), and gives up protection (ADR-124 D3).
@@ -221,7 +246,7 @@ internal sealed class PlayerActionService
 
         if (!this.IsCooldownReady(state.Entity, AttackAbilityId))
         {
-            return;
+            return this.TryHoldAttack(state);
         }
 
         ItemArchetype? placeable = activeSlot.Quantity > 0 &&
@@ -233,9 +258,9 @@ internal sealed class PlayerActionService
         Vector2 attackerPos = _simulation.Entities.GetTransform(state.Entity).Position;
         if (placeable is not null)
         {
-            this.StartCooldown(state.Entity, AttackAbilityId, this.AttackCooldownTicks(state));
+            this.StartCooldown(state.Entity, AttackAbilityId, this.TakeAttackCooldownTicks(state));
             _host.UsePlaceable(state, attackerPos, activeSlot, placeable);
-            return;
+            return false;
         }
 
         Vector2 rawAim = state.PendingAttackAim - attackerPos;
@@ -256,18 +281,18 @@ internal sealed class PlayerActionService
         bool connects = rangedDef is not null || hitCount > 0 || (state.Bout is null && _props.HasStrikeTarget(state, attackerPos, aimDir));
         if (connects && !_stamina.TrySpend(state, _stamina.GetSwingCost(state, this.Rules, in activeSlot)))
         {
-            return;
+            return false;
         }
 
-        this.StartCooldown(state.Entity, AttackAbilityId, this.AttackCooldownTicks(state));
+        this.StartCooldown(state.Entity, AttackAbilityId, this.TakeAttackCooldownTicks(state));
 
         if (rangedDef is not null)
         {
-            RangedMasteryBonus rangedMastery = SkillMasteryPolicy.EvaluateRanged(rangedDef, state.Progression);
+            RangedMasteryBonus rangedMastery = SkillMasteryPolicy.EvaluateRanged(rangedDef, _skills(), state.Progression);
             float manaCost = rangedDef.AttackManaCost * rangedMastery.ManaCostMultiplier;
             if (!state.TrySpendMana(manaCost))
             {
-                return;
+                return false;
             }
 
             CombatStrikeEvaluation rangedEval = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot, state.Stats.DamageBonus);
@@ -307,31 +332,31 @@ internal sealed class PlayerActionService
                 isWeaponShot: true,
                 boutId: state.Bout?.BoutId ?? 0U,
                 damageKind: rangedMastery.UsesSpellPower ? DamageKind.Magical : DamageKind.Physical);
-            return;
+            return false;
         }
 
         if (hitCount == 0)
         {
             if (state.Bout is not null)
             {
-                return;
+                return false;
             }
 
             _props.SwingAtWorld(state, attackerPos, aimDir, in activeSlot);
-            return;
+            return false;
         }
 
         CombatStrikeEvaluation combatEval = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot, state.Stats.DamageBonus);
-        MeleeMasteryBonus meleeMastery = SkillMasteryPolicy.EvaluateMelee(this.Rules, in activeSlot, state.Progression);
+        MeleeMasteryBonus meleeMastery = SkillMasteryPolicy.EvaluateMelee(this.Rules, _skills(), in activeSlot, state.Progression);
         bool isCrit = combatEval.Outcome == ToolStrikeOutcome.Optimal &&
-            (this.RollCritical(state) || (meleeMastery.BonusCritChance > 0f && this.RollBonusCritical(state, meleeMastery.BonusCritChance)));
+            this.RollMeleeCritical(state, meleeMastery);
         float finalDamage = CombatRoll.ApplyCritical(combatEval.Damage * state.Stats.AttackMultiplier * meleeMastery.DamageMultiplier, isCrit, state.Stats.CritDamage);
 
         if (state.Bout is not null)
         {
             // No wear in a duel.
             _ = this.StrikeOpponentsInArc(state, attackerPos, aimDir, meleeReach, 1.05f, finalDamage, isCrit, 135f, weaponStrike: true, DamageKind.Physical);
-            return;
+            return false;
         }
 
         bool anyDamaged = _combat.ApplyMonsterHits(state, attackerPos, aimDir, _hitScratch.AsSpan(0, hitCount), finalDamage, isCrit, knockbackSpeed: 135f, weaponStrike: true);
@@ -345,10 +370,37 @@ internal sealed class PlayerActionService
                 state.Session.SelectedHotbarSlot,
                 degradedCombatSlot));
         }
+
+        return false;
     }
 
-    private uint AttackCooldownTicks(PlayerState state) =>
-        _needs.ScaleAttackCooldown(state.Entity, GetAttackCooldownTicks(_tickRate, state.Stats.AttackSpeedMultiplier));
+    private bool TryHoldAttack(PlayerState state)
+    {
+        uint window = (uint)MathF.Ceiling(AttackInputBuffer.Seconds * _tickRate);
+        if (!_simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(state.Entity, out CooldownTracker? tracker) ||
+            tracker.GetRemainingTicks(AttackAbilityId, this.Tick) > window)
+        {
+            return false;
+        }
+
+        state.HeldAttackSlot = state.Session.SelectedHotbarSlot;
+        return true;
+    }
+
+    private uint TakeAttackCooldownTicks(PlayerState state) => TakeAttackCooldownTicks(_tickRate, state, _needs);
+
+    /// <summary>
+    /// The ticks of the cooldown this swing starts. A cooldown is whole ticks, so the share of a tick left over goes to
+    /// the next swing and the average interval is exact.
+    /// </summary>
+    internal static uint TakeAttackCooldownTicks(int tickRate, PlayerState state, NeedsService needs)
+    {
+        float exact = needs.ScaleAttackCooldown(state.Entity, GetAttackCooldownTicks(tickRate, state.Stats.AttackSpeedMultiplier));
+        float owed = exact + state.AttackCooldownCarry;
+        uint ticks = (uint)owed;
+        state.AttackCooldownCarry = owed - ticks;
+        return ticks;
+    }
 
     /// <summary>Fills <c>_hitScratch</c> with the monsters a melee swing reaches; returns how many.</summary>
     private int FindMeleeTargets(PlayerState state, in ItemSlot activeSlot, Vector2 attackerPos, Vector2 aimDir, out float meleeReach)
@@ -460,16 +512,16 @@ internal sealed class PlayerActionService
 
     /// <summary>
     /// Attack and tool swing cooldown: the base <c>max(10, tickRate / 2)</c> ticks divided by the attack speed multiplier
-    /// (capped by <c>progression.json</c>), never below 5 ticks.
+    /// (capped by <c>progression.json</c>), never below 5 ticks. Not rounded: see <see cref="TakeAttackCooldownTicks(int, PlayerState, NeedsService)"/>.
     /// </summary>
     /// <param name="tickRate">Simulation tick rate.</param>
     /// <param name="attackSpeedMultiplier">Derived attack speed.</param>
     /// <returns>Cooldown ticks.</returns>
-    public static uint GetAttackCooldownTicks(int tickRate, float attackSpeedMultiplier)
+    public static float GetAttackCooldownTicks(int tickRate, float attackSpeedMultiplier)
     {
         float baseTicks = Math.Max(10, tickRate / 2);
         float speed = attackSpeedMultiplier >= 1f ? attackSpeedMultiplier : 1f;
-        return (uint)Math.Max(5, (int)MathF.Round(baseTicks / speed));
+        return MathF.Max(5f, baseTicks / speed);
     }
 
     private bool TryUseConsumable(PlayerState state, in ItemSlot activeSlot)
@@ -977,9 +1029,6 @@ internal sealed class PlayerActionService
     /// </summary>
     public void WearArmor(PlayerState victim, float loss) =>
         _wear.WearArmor(victim, loss);
-
-    private bool RollBonusCritical(PlayerState state, float chance) =>
-        _entropy.KeyAt(_currentTick()).CreateRandom(GameplayDomain.StatusProc, _currentTick() + 13UL, state.Session.PlayerNetworkId).NextBool(chance);
 
     private static bool IsSkillEquipped(CharacterProgressionState progression, ushort skillId)
     {
