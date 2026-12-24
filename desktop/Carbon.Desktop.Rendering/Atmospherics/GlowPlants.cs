@@ -75,30 +75,35 @@ internal sealed class GlowPlants
     public void Draw(GeometryBatch batch, ChunkWorld2D world, float tileSize, List<PointLight> lights, float time, bool steady)
     {
         float pixel = WildPixels.Of(batch);
-        ColorRgba outline = new(15, 23, 42, 230);
-        ColorRgba stem = new(206, 214, 220);
+        ColorRgba outline = new(15, 23, 42);
+        ColorRgba stem = new(170, 196, 160);
+        ColorRgba leaf = new(58, 112, 80);
         foreach (WildSpot spot in _spots.Spots)
         {
             ColorRgba cap = WildGrid.BiomeAt(world, tileSize, spot.Position) == BiomeKind.MistySwamp ? s_swamp : s_forest;
             ColorRgba tip = new((byte)((cap.R + 255) / 2), (byte)((cap.G + 255) / 2), (byte)((cap.B + 255) / 2));
+            Vector2 foot = new(MathF.Round(spot.Position.X / pixel) * pixel, MathF.Round(spot.Position.Y / pixel) * pixel);
 
-            // A domed cap with a smaller one beside it, low in the grass.
-            Sprout(batch, spot.Position, 4f, 3f, cap, tip, stem, outline, pixel);
-            Sprout(batch, spot.Position + new Vector2(3f * pixel, pixel), 2f, 2f, cap, tip, stem, outline, pixel);
-            lights.Add(new PointLight(spot.Position + new Vector2(2f, -4f), 30f, cap, Intensity(spot.Seed, time, steady)));
+            // A tuft of leaves, a tall domed cap and a smaller one beside it.
+            Run(batch, foot, -3, 0, 7, leaf, pixel);
+            Run(batch, foot, -4, -1, 1, leaf, pixel);
+            Run(batch, foot, 4, -1, 1, leaf, pixel);
+            Run(batch, foot, -2, -5, 5, outline, pixel);
+            Run(batch, foot, 0, -3, 1, stem, pixel);
+            Run(batch, foot, 0, -2, 1, stem, pixel);
+            Run(batch, foot, 0, -1, 1, stem, pixel);
+            Run(batch, foot, -2, -4, 5, cap, pixel);
+            Run(batch, foot, -1, -5, 3, cap, pixel);
+            Run(batch, foot, -1, -5, 1, tip, pixel);
+            Run(batch, foot, -1, -6, 3, outline, pixel);
+            Run(batch, foot, 3, -1, 1, stem, pixel);
+            Run(batch, foot, 2, -2, 3, cap, pixel);
+            Run(batch, foot, 3, -3, 1, tip, pixel);
+            lights.Add(new PointLight(spot.Position + new Vector2(0f, -4f), 30f, cap, Intensity(spot.Seed, time, steady)));
         }
     }
 
-    // A dome on a one-pixel stem: a wide row under a narrow lit crown, outlined like any other figure.
-    private static void Sprout(
-        GeometryBatch batch, Vector2 foot, float width, float height, ColorRgba cap, ColorRgba tip, ColorRgba stem, ColorRgba outline, float pixel)
-    {
-        Vector2 brim = foot - new Vector2(0f, height);
-        Vector2 crown = brim - new Vector2(0f, pixel);
-        WildPixels.Box(batch, brim, width + (3f * pixel), 3f * pixel, outline, pixel);
-        WildPixels.Box(batch, crown, width + pixel, 3f * pixel, outline, pixel);
-        WildPixels.Box(batch, foot - new Vector2(0f, height * 0.5f), pixel, height, stem, pixel);
-        WildPixels.Box(batch, brim, width + pixel, pixel, cap, pixel);
-        WildPixels.Box(batch, crown, width - pixel, pixel, tip, pixel);
-    }
+    // A row of art pixels, counted from the plant's foot.
+    private static void Run(GeometryBatch batch, Vector2 foot, int column, int row, int length, ColorRgba color, float pixel) =>
+        batch.FillRectangle(new RectangleF(foot.X + (column * pixel), foot.Y + (row * pixel), length * pixel, pixel), color);
 }

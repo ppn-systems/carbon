@@ -29,6 +29,14 @@ internal sealed class FishLife
     private static readonly ColorRgba s_belly = new(214, 236, 240);
     private static readonly ColorRgba s_splash = new(226, 244, 250, 210);
 
+    // The fish's art pixels: how far along from its middle, and how far to the side.
+    private static readonly (sbyte Along, sbyte Side)[] s_fish =
+    [
+        (3, 0), (2, 0), (1, 0), (0, 0), (-1, 0), (-2, 0), (-3, 0),
+        (2, -1), (1, -1), (0, -1), (-1, -1), (2, 1), (1, 1), (0, 1), (-1, 1),
+        (-4, -1), (-4, 1),
+    ];
+
     private readonly WildSpots _spots = new(Max);
     private readonly StartleMemory _startle = new();
     private readonly Vector2[] _at = new Vector2[Max];
@@ -167,24 +175,22 @@ internal sealed class FishLife
         WildPixels.Box(batch, at + new Vector2(0f, 2f), spread * 2f, pixel, color, pixel);
     }
 
-    // A 12 x 4 fish along the nearer axis of its heading: head, body and a flicking tail.
+    // A fish of about 12 x 4 units along the nearer axis of its heading: pointed head, round body, a forked tail that flicks.
     private static void Silhouette(GeometryBatch batch, Vector2 at, Vector2 heading, ColorRgba back, ColorRgba belly, float flick, float pixel)
     {
         bool sideways = MathF.Abs(heading.X) >= MathF.Abs(heading.Y);
-        Vector2 ahead = sideways ? new Vector2(MathF.Sign(heading.X), 0f) : new Vector2(0f, MathF.Sign(heading.Y));
-        Vector2 across = new(MathF.Abs(ahead.Y), MathF.Abs(ahead.X));
-        Box(batch, at + (ahead * 1.5f), ahead, 7f, 4f, back, pixel);
-        Box(batch, at + (ahead * 5.5f), ahead, 2f, 2f, back, pixel);
-        Box(batch, at - (ahead * 3f) + (across * flick * 0.7f), ahead, 2f, 2f, back, pixel);
-        Box(batch, at - (ahead * 5f) + (across * flick * 1.4f), ahead, 2f, 4f, back, pixel);
-        if (belly.A != back.A || belly.R != back.R)
+        float sign = MathF.Sign(sideways ? heading.X : heading.Y);
+        Vector2 ahead = sideways ? new Vector2(sign, 0f) : new Vector2(0f, sign);
+        Vector2 across = sideways ? new Vector2(0f, 1f) : new Vector2(1f, 0f);
+        Vector2 origin = new(MathF.Round(at.X / pixel) * pixel, MathF.Round(at.Y / pixel) * pixel);
+        float wag = MathF.Round(flick);
+        foreach ((sbyte along, sbyte side) in s_fish)
         {
-            Box(batch, at + (ahead * 1.5f) + (across * pixel), ahead, 6f, pixel, belly, pixel);
+            float shift = along <= -3 ? wag : 0f;
+            Vector2 cell = origin + (ahead * (along * pixel)) + (across * ((side + shift) * pixel));
+            batch.FillRectangle(new RectangleF(cell.X, cell.Y, pixel, pixel), side > 0 ? belly : back);
         }
     }
-
-    private static void Box(GeometryBatch batch, Vector2 centre, Vector2 ahead, float length, float girth, ColorRgba color, float pixel) =>
-        WildPixels.Box(batch, centre, ahead.X != 0f ? length : girth, ahead.X != 0f ? girth : length, color, pixel);
 
     private static bool Shallow(ChunkWorld2D world, float tileSize, Vector2 position) =>
         WildGrid.BiomeAt(world, tileSize, position) == BiomeKind.ShallowWater;
