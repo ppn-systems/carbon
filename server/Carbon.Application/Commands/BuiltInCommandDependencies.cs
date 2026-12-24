@@ -6,6 +6,7 @@ using Carbon.Abstractions.Modding;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Application.Identity;
 using Carbon.Configuration.Modding.Scripting;
 using Microsoft.Extensions.Logging;
 using Carbon.Abstractions.Chat;
@@ -53,6 +54,9 @@ public sealed class BuiltInCommandDependencies
 
     /// <summary>Gets optional port disconnecting a live connection (used by <c>/kick</c> and <c>/ban</c>).</summary>
     public IConnectionDisconnectPort? DisconnectPort { get; init; }
+
+    /// <summary>Gets the marks <c>/kick</c> leaves for the sign-in to refuse.</summary>
+    public KickedAccounts? Kicked { get; init; }
 
     /// <summary>Gets optional operational lifecycle port used by <c>/reload</c> and <c>/stop</c>.</summary>
     public IServerLifecyclePort? ServerLifecycle { get; init; }

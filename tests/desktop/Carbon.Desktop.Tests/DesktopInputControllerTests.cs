@@ -182,6 +182,12 @@ public sealed class DesktopInputControllerTests
             remove { }
         }
 
+        public event Action? BackspaceTyped
+        {
+            add { }
+            remove { }
+        }
+
         public KeyboardSnapshot Keyboard { get; } = keyboard;
 
         public MouseSnapshot Mouse { get; } = mouse;

@@ -75,6 +75,18 @@ public static class Program
             logger.LogInformation("Loaded server configuration from {Path}.", ConfigurationManager.Instance.ConfigFilePath);
         }
 
+        // A local world is one SQLite file that the host holds in memory and writes whole, so only one host may have it.
+        // Taken before the database is touched and declared before the stores, so it is freed after their last write.
+        bool isLocalWorld = options.Singleplayer && options.Provider == Carbon.Abstractions.Persistence.DatabaseProvider.Sqlite;
+        using System.IO.FileStream? worldLock = isLocalWorld
+            ? await WorldLock.TryAcquireAsync(options.ConnectionString, WorldLock.OldHostWait).ConfigureAwait(false)
+            : null;
+        if (isLocalWorld && worldLock is null)
+        {
+            await Console.Error.WriteLineAsync("This world is already open in another game.").ConfigureAwait(false);
+            return WorldLock.AlreadyOpenExitCode;
+        }
+
         using PersistenceStores stores = PersistenceStoreFactory.Create(options.Provider, options.ConnectionString);
         await stores.Migrator.MigrateAsync().ConfigureAwait(false);
 
@@ -129,6 +141,7 @@ public static class Program
             Stamina = gameData.Stamina,
             Logger = logger,
             BuildPermissions = stores.BuildPermissions,
+            ClosedArrivalGround = !options.Singleplayer,
             BountyStore = stores.Bounties,
             CodexStore = stores.Codex,
             TreasureStore = stores.TreasureHunts,
@@ -314,7 +327,8 @@ public static class Program
             rolesConfigPath,
             cts,
             logger,
-            modding);
+            modding,
+            authService.Kicked);
         using ParentProcessWatchdog watchdogScope = parentWatchdog;
         HostModdingComposition.BindHotReload(config, modding, world, chat, commandDispatcher, options.TickRate, logger);
 
@@ -337,7 +351,7 @@ public static class Program
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 
         // Audit TS-5: a failed tick stops the network app too, and the process exits non-zero so its supervisor restarts it.
-        WorldTickRunner tickRunner = new(world, loggerFactory.CreateLogger<WorldTickRunner>(), cts.Cancel);
+        WorldTickRunner tickRunner = new(world, loggerFactory.CreateLogger<WorldTickRunner>(), cts.Cancel, social.FlushAsync, social.FlushAllAsync);
 
         ushort activeTcpPort = options.TcpPort ?? ConfigurationManager.Instance.Get<NetworkSocketOptions>().Port;
         if (logger.IsEnabled(LogLevel.Information))

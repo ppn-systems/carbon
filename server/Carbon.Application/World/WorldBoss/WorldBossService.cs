@@ -198,6 +198,9 @@ internal sealed class WorldBossService : IEventBoss
     /// <summary>Sends a line to every player of every world; without it only this world hears.</summary>
     internal Action<SystemNoticeKind, string[]>? Broadcast { get; set; }
 
+    /// <summary>Counts a paid share as a kill of the boss's kind for the codex and the bounty board.</summary>
+    internal Action<PlayerState, ushort>? CountedAsKind { get; set; }
+
     /// <summary>Test seams.</summary>
     internal WorldBossPhase WorldBossPhase => _bossPhase;
 
@@ -841,6 +844,7 @@ internal sealed class WorldBossService : IEventBoss
         // It is a monster kill for quests and achievements, for those who qualified only. No season token (ADR-109).
         _deeds.RecordDeed(state, AchievementDeed.MonsterKilled, claim.Archetype);
         _deeds.RecordQuestDeed(state, PlayerDeed.Kill, claim.Archetype);
+        this.CountedAsKind?.Invoke(state, claim.Archetype);
         _changes.MarkDirty(state, inventoryChanged: _slotScratch.Count > 0);
 
         if (claim.Turn == _bossTurn)

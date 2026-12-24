@@ -48,7 +48,11 @@ public sealed class LifecycleCommands
         uint version = 0U;
         if (_lifecycle is not null)
         {
-            (_, version) = _lifecycle.ReloadConfig();
+            (bool ok, version, string refused) = _lifecycle.ReloadConfig();
+            if (!ok)
+            {
+                return Task.FromResult(CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, refused, CommandFeedbackTokens.Valid));
+            }
         }
 
         _roleTracker.RefreshAllConnectionLevels();

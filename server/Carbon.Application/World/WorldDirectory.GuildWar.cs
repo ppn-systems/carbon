@@ -32,6 +32,7 @@ public sealed partial class WorldDirectory : IWorldGuildWarService
             {
                 _warWorld = _worldList[i];
                 await _warWorld.AttachGuildWarAsync(roster, store, move => _ = this.RunWarMoveAsync(move)).ConfigureAwait(false);
+                _warWorld.War!.Unfit = connectionId => this.ResolveForConnection(connectionId).IsInCreativeOrGodMode(connectionId);
             }
         }
     }

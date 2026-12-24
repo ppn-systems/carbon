@@ -1,0 +1,54 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Caverns;
+
+namespace Carbon.Application.World.Hosting;
+
+/// <summary>
+/// The ground where players arrive, closed to building so that nobody can be walled in: around the Overworld's spawn
+/// tile and around the arrival tile at each cave mouth and under each cave ladder.
+/// </summary>
+internal sealed class ArrivalGround((int X, int Y)? spawnTile, CaveEntranceResolver? caves, StructureCatalog structures)
+{
+    /// <summary>The closed distance in tiles around the Overworld's spawn tile.</summary>
+    public const int SpawnClearanceTiles = 10;
+
+    /// <summary>The closed distance in tiles around the arrival tile of a cave.</summary>
+    public const int CaveClearanceTiles = 3;
+
+    /// <summary>Gets whether any tile of the structure would stand on closed ground.</summary>
+    public bool IsClosed(int tileX, int tileY, StructureKind type, StructureRotation rotation)
+    {
+        (int width, int height) = structures.TryGet(type, out StructureDefinition definition) ? definition.GetFootprint(rotation) : (1, 1);
+        if (spawnTile is { } spawn && Reaches(spawn.X, spawn.Y, SpawnClearanceTiles, tileX, tileY, width, height))
+        {
+            return true;
+        }
+
+        if (caves is null)
+        {
+            return false;
+        }
+
+        // An entrance keeps far from its cell's border, so the anchor's cell is the only one that can be near.
+        (int cellX, int cellY) = CaveEntranceResolver.CellOfTile(tileX, tileY);
+        CaveEntranceSite site = caves.GetCell(cellX, cellY);
+        if (!site.Exists)
+        {
+            return false;
+        }
+
+        // Both sides of a cave arrive on the tile south of its mouth and its ladder.
+        (int arrivalX, int arrivalY) = site.UndergroundSpawnTile;
+        return Reaches(arrivalX, arrivalY, CaveClearanceTiles, tileX, tileY, width, height);
+    }
+
+    private static bool Reaches(int x, int y, int reach, int tileX, int tileY, int width, int height)
+    {
+        long dx = Math.Clamp(x, tileX, tileX + width - 1) - (long)x;
+        long dy = Math.Clamp(y, tileY, tileY + height - 1) - (long)y;
+        return (dx * dx) + (dy * dy) <= (long)reach * reach;
+    }
+}

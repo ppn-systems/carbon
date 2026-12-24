@@ -97,6 +97,9 @@ internal sealed class SessionTransportRegistry : ISessionTransportRegistry, ICon
         IConnection? conn = this.ResolveHub()?.GetConnection(streamConnectionId);
         if (conn is not null && !conn.IsDisposed)
         {
+            // With no attributes left the session is not stored for a transport resume, so the client of a kicked or
+            // banned player cannot pick its signed-in session up again, and its next sign-in is answered.
+            conn.Attributes.Clear();
             conn.Disconnect(reason);
         }
 

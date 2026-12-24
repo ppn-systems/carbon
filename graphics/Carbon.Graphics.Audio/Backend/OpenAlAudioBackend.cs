@@ -19,6 +19,9 @@ public sealed unsafe class OpenAlAudioBackend : IAudioBackend
 
     private const int BuffersPerStream = 4;
 
+    // ALC_ALL_DEVICES_SPECIFIER: with ALC_ENUMERATE_ALL_EXT it names every output, where the basic list names only the library.
+    private const GetEnumerationContextStringList AllDevicesSpecifiers = (GetEnumerationContextStringList)0x1013;
+
     private readonly ALContext _alc;
     private readonly AL _al;
     private readonly Device* _device;
@@ -76,7 +79,7 @@ public sealed unsafe class OpenAlAudioBackend : IAudioBackend
             ALContext alc = ALContext.GetApi(true);
             if (alc.TryGetExtension(null, out Enumeration enumeration))
             {
-                return [.. enumeration.GetStringList(GetEnumerationContextStringList.DeviceSpecifiers)];
+                return ReadDeviceList(alc.IsExtensionPresent(null, "ALC_ENUMERATE_ALL_EXT"), enumeration.GetStringList);
             }
         }
         catch (Exception ex) when (IsNativeLoadFailure(ex))
@@ -86,6 +89,10 @@ public sealed unsafe class OpenAlAudioBackend : IAudioBackend
 
         return [];
     }
+
+    /// <summary>Reads the fullest device list the library offers: every output, or else the basic list.</summary>
+    internal static string[] ReadDeviceList(bool enumeratesAll, Func<GetEnumerationContextStringList, IEnumerable<string>> read) =>
+        [.. read(enumeratesAll ? AllDevicesSpecifiers : GetEnumerationContextStringList.DeviceSpecifiers)];
 
     /// <summary>Opens <paramref name="deviceName"/> (or the system default).</summary>
     /// <param name="deviceName">Device name; empty or <see langword="null"/> for the default device.</param>

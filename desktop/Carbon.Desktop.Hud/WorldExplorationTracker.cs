@@ -7,7 +7,6 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.VectorArt;
-using Carbon.Maps.Generators;
 
 namespace Carbon.Desktop.Hud;
 
@@ -59,7 +58,7 @@ internal sealed class WorldExplorationTracker
         if (_lastObservedWorldId is not null &&
             !string.Equals(_lastObservedWorldId, world.WorldId, StringComparison.Ordinal) &&
             (_lastObservedWorldKind == WorldKind.TownHub || world.WorldKind == WorldKind.TownHub) &&
-            !IsArena(_lastObservedWorldId) && !IsArena(world.WorldId))
+            !ArenaWorlds.Contains(_lastObservedWorldId) && !ArenaWorlds.Contains(world.WorldId))
         {
             this.AirshipFlightRemaining = AirshipFlightCutscene.DurationSeconds;
             this.AirshipFlightAscending = world.WorldKind == WorldKind.TownHub;
@@ -68,11 +67,6 @@ internal sealed class WorldExplorationTracker
         _lastObservedWorldId = world.WorldId;
         _lastObservedWorldKind = world.WorldKind;
     }
-
-    // The Tower and Rift Keepers send players in and out (ADR-095, ADR-106); no airship flies there.
-    private static bool IsArena(string worldId) =>
-        string.Equals(worldId, WorldGeneratorFactory.TowerKind, StringComparison.Ordinal) ||
-        string.Equals(worldId, WorldGeneratorFactory.RiftKind, StringComparison.Ordinal);
 
     public void StepCutscene(float frameDt) =>
         this.AirshipFlightRemaining = Math.Max(0f, this.AirshipFlightRemaining - frameDt);

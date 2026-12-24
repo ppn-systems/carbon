@@ -288,7 +288,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         StructureCatalog structures = dependencies.StructureCatalog ?? StructureCatalog.LoadEmbedded();
         (_generator, _chunkWorld) = this.InitializeGeneratorAndWorld(structures, dependencies.SharedCaveResolver);
         Farming.FarmPlotBook farmBook = new();
-        _flusher = new WorldPersistenceFlusher(_chunkWorld, _chunkDeltaStore, dependencies.CharacterStore, dependencies.BuildPermissions, this.WorldId, farmBook, dependencies.FarmPlots);
+        Construction.BuildRights buildRights = dependencies.SharedBuildRights ?? new Construction.BuildRights();
+        _flusher = new WorldPersistenceFlusher(_chunkWorld, _chunkDeltaStore, dependencies.CharacterStore, dependencies.BuildPermissions, this.WorldId, farmBook, dependencies.FarmPlots, buildRights);
 
         _simulation = new WorldSimulation(this.TickRate, this.TileSize)
         {
@@ -334,8 +335,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _outbound,
             _flusher.DirtyChunks,
             this.AppendTileRecipientsLocked,
-            (pos, item) => this.SpawnGroundLootLocked(pos, in item));
-        _permissions = new BuildPermissionBook(_construction.Permissions, _flusher);
+            (pos, item) => this.SpawnGroundLootLocked(pos, in item),
+            buildRights.Table);
+        _permissions = new BuildPermissionBook(buildRights);
         _doors = new DoorService(_players, _simulation, _chunkWorld, _construction, _groundLoot, _flusher, _occupancy.IsFriendlyEntityOnTile, _occupancy.IsHostileNearDoor, this.TileSize);
         _inventory = new InventoryService(
             _simulation,
@@ -558,7 +560,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _outbound,
             this.MarkCharacterDirtyLocked,
             this.GrantPowerAndPotentialLocked,
-            (pos, drop) => this.SpawnGroundLootLocked(pos, in drop),
+            (pos, drop, owner) => this.SpawnOwnedRewardLocked(pos, in drop, owner),
             _logger,
             defaultBounties)
         {
@@ -583,9 +585,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _tower = new Tower.TowerService(
             _gate, _players, _simulation, _actorsByNetworkId, _npcs, _statusEffects, () => _itemRules, () => _economy, _entropy, _outbound,
             _time, _logger, dependencies.TowerStore, this.IsTowerWorld, this.TileSize, this.TickRate, _arenas, this, this, this, this);
+        _riftPayouts = dependencies.SharedRiftPayouts ?? new Rift.RiftPayouts();
         _rift = new Rift.RiftService(
             _gate, _players, _simulation, _actorsByNetworkId, _npcs, _statusEffects, () => _economy, _entropy, _outbound, _time, _logger,
-            dependencies.RiftStore, _partyShare, this.IsRiftWorld, this.TileSize, this.TickRate, _arenas, this, this, this, this, this);
+            dependencies.RiftStore, _partyShare, this.IsRiftWorld, this.TileSize, this.TickRate, _arenas, this, this, this, this, this, _riftPayouts);
         _treasure = new Treasure.TreasureService(
             _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, () => _economy, _entropy, _outbound,
             _groundLoot, _commerce, _partyShare, _treasureLedger, _logger, this.WorldId, this.WorldKind, this.TileSize, this.TickRate,
@@ -609,7 +612,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _statusEffects,
             _progressionService, _construction.Catalog, () => _economy, () => _itemRules, _entropy, _groundLoot, _outbound, _time, _logger,
             this.WorldKind, this.IsArenaWorld, this.IsWarWorld, this.TileSize, this.TickRate, WorldLayers.Monster, WorldLayers.Player, this, this, this,
-            this, this, () => this.Notices);
+            this, this, () => this.Notices)
+        {
+            CountedAsKind = this.CountBossKindLocked,
+        };
         _pets = new Pets.PetService(
             _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _combat, _statusEffects, _groundLoot, _lootPickup, _partyShare,
             _creatureCatalog, _monsterIdByArchetype, creatureContent.Pets, () => _itemRules, () => ++_nextNetworkId, _entropy, _outbound,
@@ -661,7 +667,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.TileSize, _simulation, _chunkWorld, _players, _actorsByNetworkId, _creatureCatalog, adminTargets);
         _admin = new Admin.WorldAdminService(
             _gate, this.WorldId, this.TileSize, _players, _simulation, _chunkWorld, _generator, _environment, _progressionService, this, adminTargets,
-            new Admin.WorldAdminNavigationService(this.WorldId, this.TileSize, _simulation, _chunkWorld, adminTargets, selectors, this, this),
+            new Admin.WorldAdminNavigationService(this.WorldId, this.TileSize, _simulation, _chunkWorld, adminTargets, selectors, this, this, this),
             new Admin.WorldAdminInventoryService(_simulation, _outbound, () => _itemRules, _groundLoot, adminTargets, this, this, this, this),
             new Admin.WorldAdminCombatService(
                 this.TileSize, WorldLayers.Monster, WorldLayers.Player, _simulation, _chunkWorld, _players, _actorsByNetworkId, _creatureCatalog, _creatures,
@@ -681,6 +687,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, () => _itemRules, _progressionService, this, this,
             _power, this);
         _reach = new Construction.TileReach(_players, _simulation, _chunkWorld, _construction, _combat, this.TileSize);
+        if (dependencies.ClosedArrivalGround)
+        {
+            _arrivalGround = new Hosting.ArrivalGround(
+                this.WorldKind == WorldKind.Overworld ? this.SpawnTile : null, this.CaveResolver, _construction.Catalog);
+        }
+
         _building = new Construction.BuildingService(
             _gate, _players, _simulation, _construction, _permissions, _doors, _reach, _area, _outbound, _outboundSink,
             () => _itemRules, _stamina, this, _flusher, this, this,
@@ -1741,7 +1753,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         ulong connectionId,
         out CharacterRecord? snapshot,
         out float leaveX,
-        out float leaveY)
+        out float leaveY,
+        bool cancelDuel = false)
     {
         lock (_gate)
         {
@@ -1761,6 +1774,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 leaveX = 0f;
                 leaveY = 0f;
                 return false;
+            }
+
+            // An operator's move calls the duel off; leaving the world would lose it.
+            if (cancelDuel)
+            {
+                _duels.CancelLocked(state);
             }
 
             Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
@@ -1914,6 +1933,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _playerTrade.FailPendingCommands();
         _duels.FailPendingCommands();
+        this.War?.FailPendingCommands();
         lock (_gate)
         {
             // No more ticks: end duels so the final flush saves restored players.

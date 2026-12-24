@@ -54,7 +54,6 @@ internal sealed class WorldModalInputRouter(
             {
                 _backspaceHoldTime = 0f;
                 _backspaceRepeatTime = 0f;
-                _ = hud.WorldMapWindow.BackspaceWorldMapPinName();
             }
             else if (input.BackspaceDown)
             {
@@ -109,7 +108,6 @@ internal sealed class WorldModalInputRouter(
             {
                 _backspaceHoldTime = 0f;
                 _backspaceRepeatTime = 0f;
-                _ = hud.SocialWindow.BackspaceSocialInput();
             }
             else if (input.BackspaceDown)
             {
@@ -333,7 +331,6 @@ internal sealed class WorldModalInputRouter(
                 {
                     _backspaceHoldTime = 0f;
                     _backspaceRepeatTime = 0f;
-                    _ = hud.InventoryTab.BackspaceCreativeSearch();
                 }
                 else if (input.BackspaceDown)
                 {
@@ -523,7 +520,6 @@ internal sealed class WorldModalInputRouter(
         {
             _backspaceHoldTime = 0f;
             _backspaceRepeatTime = 0f;
-            _ = hudState.CraftingSearch.Backspace();
         }
         else if (input.BackspaceDown)
         {

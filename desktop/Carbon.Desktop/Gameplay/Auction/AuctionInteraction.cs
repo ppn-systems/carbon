@@ -97,7 +97,20 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
         }
     }
 
-    /// <summary>Handles the mouse, the wheel and Backspace for the open window once per frame.</summary>
+    /// <summary>Deletes one character from the box that has the keyboard.</summary>
+    public void Backspace()
+    {
+        if (this.View.Name.Backspace())
+        {
+            this.SearchFromFirstPage();
+        }
+        else if (this.View.Price.Backspace())
+        {
+            this.Reprice();
+        }
+    }
+
+    /// <summary>Handles the mouse and the wheel for the open window once per frame.</summary>
     /// <param name="input">This frame's input.</param>
     /// <param name="width">Viewport width.</param>
     /// <param name="height">Viewport height.</param>
@@ -111,18 +124,6 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
 
         this.View.Name.Step(dt);
         this.View.Price.Step(dt);
-        if (input.BackspacePressed)
-        {
-            if (this.View.Name.Backspace())
-            {
-                this.SearchFromFirstPage();
-            }
-            else if (this.View.Price.Backspace())
-            {
-                this.Reprice();
-            }
-        }
-
         if (this.View.Tab == AuctionTab.Search && input.ScrollSlotDelta != 0)
         {
             this.Turn(contents, Math.Sign(input.ScrollSlotDelta));
