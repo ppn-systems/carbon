@@ -70,7 +70,11 @@ public sealed class AuthService : IAuthService, IDisposable
     /// </param>
     /// <param name="races">Returns the world's current race catalog; defaults to the shipped <c>races.json</c> (ADR-042).</param>
     /// <param name="singleplayer">Optional singleplayer host authentication isolation settings (ADR-064).</param>
-    /// <param name="throttle">The sign-in throttle, shared with <see cref="PasswordChangeService"/>; its own when omitted.</param>
+    /// <param name="maxRegistrationsPerAddress">
+    /// Accounts one client address may register in ten minutes; 0 sets no limit.
+    /// </param>
+    /// <param name="throttle">The sign-in throttle, shared with <see cref="PasswordChangeService"/>; its own when omitted.
+    /// A shared one brings its own registration limit.</param>
     /// <param name="hashGate">The gate password hashing runs behind, shared likewise; its own when omitted.</param>
     public AuthService(
         IAccountStore accounts,
@@ -82,14 +86,16 @@ public sealed class AuthService : IAuthService, IDisposable
         IRememberTokenStore? rememberTokens = null,
         Func<RaceCatalog>? races = null,
         SingleplayerAuthOptions? singleplayer = null,
+        int maxRegistrationsPerAddress = RegistrationLimits.DefaultPerAddress,
         LoginRateLimiter? throttle = null,
         PasswordHashGate? hashGate = null)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(maxRegistrationsPerAddress);
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _characters = characters ?? throw new ArgumentNullException(nameof(characters));
         _hasher = hasher ?? throw new ArgumentNullException(nameof(hasher));
         _time = time ?? TimeProvider.System;
-        _throttle = throttle ?? new LoginRateLimiter();
+        _throttle = throttle ?? new LoginRateLimiter(maxRegistrationsPerAddress);
         _ownsHashGate = hashGate is null;
         _hashGate = hashGate ?? new PasswordHashGate();
         _singleplayer = singleplayer ?? SingleplayerAuthOptions.Disabled;

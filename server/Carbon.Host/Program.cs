@@ -48,7 +48,13 @@ public static class Program
     internal static readonly string[] ServerOnlyDocuments = ["chat", "economy", "farming_odds", "fishing", "loot", "lucky_wheel_odds", "pets", "rift", "roles", "seasons", "spawning", "tower", "traders", "treasure", "weather", "world_boss"];
 
     /// <summary>Checks the database schema, initializes the authoritative world, and runs listeners until shutdown.</summary>
-    public static async Task<int> Main(string[] args)
+    public static Task<int> Main(string[] args) => RunAsync(args, static world => world);
+
+    /// <summary>
+    /// <see cref="Main"/> with <paramref name="tickLoop"/> wrapping the world the tick runner drives, so that
+    /// <c>tools/load-bots</c> can time the ticks of this host.
+    /// </summary>
+    internal static async Task<int> RunAsync(string[] args, Func<IWorldSimulationLoop, IWorldSimulationLoop> tickLoop)
     {
         ArgumentNullException.ThrowIfNull(args);
 
@@ -292,7 +298,7 @@ public static class Program
         world.ConfigureAccessPolicy(options.Singleplayer, options.SingleplayerDefaultGameMode, roleTracker, roleTracker);
 
         // Sign-in and password change count wrong passwords together and hash behind one gate.
-        LoginRateLimiter signInThrottle = new();
+        LoginRateLimiter signInThrottle = new(options.MaxRegistrationsPerAddress);
         using PasswordHashGate hashGate = new();
         using AuthService authService = new(
             stores.Accounts,
@@ -301,7 +307,8 @@ public static class Program
             () => world.DefaultWorld.ItemRules,
             () => world.DefaultWorld.Progression,
             stores.RememberTokens,
-            () => world.DefaultWorld.Races, singleplayerAuth, signInThrottle, hashGate)
+            () => world.DefaultWorld.Races, singleplayerAuth,
+            options.MaxRegistrationsPerAddress, signInThrottle, hashGate)
         {
             Doors = doors,
             DebugKit = new DebugStarterKit
@@ -454,7 +461,7 @@ public static class Program
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 
         // Audit TS-5: a failed tick stops the network app too, and the process exits non-zero so its supervisor restarts it.
-        WorldTickRunner tickRunner = new(world, loggerFactory.CreateLogger<WorldTickRunner>(), cts.Cancel, social.FlushAsync, social.FlushAllAsync)
+        WorldTickRunner tickRunner = new(tickLoop(world), loggerFactory.CreateLogger<WorldTickRunner>(), cts.Cancel, social.FlushAsync, social.FlushAllAsync)
         {
             Statistics = statistics,
         };

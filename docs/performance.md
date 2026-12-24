@@ -307,6 +307,34 @@ Measured on a cloud container (Linux, Release) with throwaway harnesses, before 
 A trap anywhere makes the siege step walk every actor. With 800 villagers, 200 monsters and one trap that walk is
 about 8 µs per tick, so it was left as it is.
 
+### Load bots over the real protocol
+
+`tools/load-bots` ([its README](../tools/load-bots/README.md)) plays 50 accounts against a host it starts itself:
+walking, attacking, chatting and reconnecting for 5 minutes, the first 60 s left out. First results, on a cloud
+container with 4 vCPU Intel Xeon at 2.80 GHz, 15 GB RAM, Linux, .NET SDK 10.0.405, workstation GC, SQLite, the bots
+and the host on the same machine, two runs of 5 minutes:
+
+| Figure | Range over the runs |
+| :--- | ---: |
+| Tick p50 | 1.9–2.0 ms |
+| Tick p99 | 3.9–4.3 ms |
+| Slowest tick | 8–12 ms |
+| Ticks over 33.3 ms | 0 |
+| Sent to each client | 38–39 KiB/s |
+| Received from each client | 2.5–2.6 KiB/s |
+| Server memory, after warm-up to end | 325 MiB (+18.3% to +18.8%) |
+
+Both runs passed: 50 registrations, 238 entries of which 188 reconnects, no refusal and no lost connection.
+
+Memory is still climbing when a 5-minute run ends, so its growth sits close below the 20% the run fails at. One run of
+10 minutes shows where it goes: 264 MiB at 1 minute, 335 MiB at 5, then level at 358–360 MiB from 6.5 minutes to the
+end (+18.5% after its 2-minute warm-up; tick p99 4.1 ms, 437 reconnects, passed).
+
+The bots stand near the town they arrive in, so this is the cost of 50 players together, not spread out, and the
+bytes are those of players who all see each other. The bots' own frames run on the same four cores. The server's
+limits per address were lifted for the bots. In shorter and earlier runs a client request now and then never
+completed, which fails a run.
+
 ## Next candidates, not taken
 
 | Candidate | Measured cost | Why not taken |
