@@ -39,7 +39,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     public const float ReachTiles = 4f;
 
     /// <summary>Seconds a request waits for an answer.</summary>
-    public const int RequestTimeoutSeconds = 20;
+    public const int RequestTimeoutSeconds = OfferLifetimes.TradeSeconds;
 
     /// <summary>Seconds between both offers locking and Confirm opening; any change restarts it.</summary>
     public const float ConfirmCountdownSeconds = 3f;
@@ -119,7 +119,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     }
 
     /// <summary>Gets the number of running trades and requests.</summary>
-    public int SessionCount => _sessions.Count;
+    internal int SessionCount => _sessions.Count;
 
     /// <summary>Test seam: runs between the item swap and the gold transfer (to change a balance after the checks).</summary>
     internal Action<PlayerState, PlayerState>? BeforeGoldTransferForTest { get; set; }

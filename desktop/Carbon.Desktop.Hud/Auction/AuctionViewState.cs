@@ -53,6 +53,9 @@ public sealed class AuctionViewState
     /// <summary>Gets or sets the listing whose buy button was clicked once, or 0.</summary>
     public ulong ConfirmBuy { get; set; }
 
+    /// <summary>Gets or sets the own listing whose cancel button was clicked once, or 0.</summary>
+    public ulong ConfirmCancel { get; set; }
+
     /// <summary>Gets whether a text box has the keyboard.</summary>
     public bool IsCapturingText => this.Name.IsFocused || this.Price.IsFocused;
 
@@ -75,6 +78,7 @@ public sealed class AuctionViewState
         this.SellProceeds = 0L;
         this.ConfirmSell = false;
         this.ConfirmBuy = 0UL;
+        this.ConfirmCancel = 0UL;
         this.Name.IsFocused = false;
         this.Name.Clear();
         this.Price.IsFocused = false;

@@ -505,6 +505,9 @@ public sealed class HudUiState
     /// <summary>Gets the Creative Mode item catalog state (ADR-078).</summary>
     internal Inventory.CreativeCatalogState CreativeCatalog { get; } = new();
 
+    /// <summary>Gets the recipe search box of the crafting tab.</summary>
+    public Social.SocialTextInput CraftingSearch { get; } = new(maxLength: 32);
+
     /// <summary>Gets or sets whether the local player is currently in Creative Mode (ADR-078).</summary>
     public bool IsCreativeMode { get; set; }
 
@@ -513,6 +516,7 @@ public sealed class HudUiState
         this.IsSocialInputCapturingText ||
         this.IsWorldMapInputCapturingText ||
         this.IsCreativeSearchCapturingText ||
+        this.IsCraftingSearchCapturingText ||
         this.IsAuctionInputCapturingText ||
         this.IsMailInputCapturingText ||
         this.Chat.IsTyping;
@@ -524,6 +528,10 @@ public sealed class HudUiState
         this.IsCreativeMode &&
         !this.CreativeCatalog.IsSurvivalTab &&
         this.CreativeCatalog.SearchInput.IsFocused;
+
+    /// <summary>Gets whether the crafting recipe search has the keyboard.</summary>
+    public bool IsCraftingSearchCapturingText =>
+        this.ShowPlayerModal && this.ActivePlayerTab == PlayerModalTab.Crafting && this.CraftingSearch.IsFocused;
 
     /// <summary>Gets whether a text box of the auction window has the keyboard.</summary>
     public bool IsAuctionInputCapturingText => this.Auction is not null && this.AuctionView.IsCapturingText;
@@ -553,6 +561,8 @@ public sealed class HudUiState
             return false;
         }
 
+        // A reopened window does not take the keyboard by itself.
+        this.CraftingSearch.IsFocused = false;
         if (this.ShowPlayerModal && this.ActivePlayerTab == tab)
         {
             this.ShowPlayerModal = false;
@@ -661,11 +671,15 @@ public sealed class HudUiState
         set => this.SetOpen(HudModalKind.Festival, value);
     }
 
+    /// <summary>Gets how many times the festival shop has been opened.</summary>
+    public int FestivalVisit { get; private set; }
+
     /// <summary>Closes every window and opens the festival shop.</summary>
     public void OpenFestival(ulong keeperNetworkId)
     {
         this.CloseAllModals();
         this.FestivalKeeperNetworkId = keeperNetworkId;
+        this.FestivalVisit++;
         this.ShowFestivalModal = true;
     }
 

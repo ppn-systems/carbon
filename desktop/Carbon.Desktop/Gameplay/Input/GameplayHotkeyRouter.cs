@@ -68,6 +68,10 @@ internal sealed class GameplayHotkeyRouter
             {
                 _hud.InventoryDialog.Close();
             }
+            else if (_state.IsCraftingSearchCapturingText)
+            {
+                _state.CraftingSearch.IsFocused = false;
+            }
             else if (_state.IsCreativeSearchCapturingText)
             {
                 _state.CreativeCatalog.SearchInput.IsFocused = false;
@@ -104,6 +108,10 @@ internal sealed class GameplayHotkeyRouter
             else if (_state.ShowLuckyWheelModal && _hud.LuckyWheelWindow.HandleLuckyWheelEscape(_session))
             {
                 // ADR-082: Esc skips the active wheel spin animation (or dismisses the reward showcase) first.
+            }
+            else if (_state.ShowSkillMasterModal && _hud.SkillMasterWindow.HandleSkillMasterEscape())
+            {
+                // The question on top closes before its window.
             }
             else if (_state.HasActiveModal)
             {

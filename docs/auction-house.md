@@ -28,9 +28,10 @@ Refusals reach the player as `AuctionResultCode` and are worded by the client.
 ## Window
 
 - **Browse:** name, category and item tier filters; order by ending soon or price; 20 rows a page. Buying takes two
-  clicks. The client turns the typed name into at most 64 item ids, since names are in the client's language.
-- **My listings:** the character's listings with **Cancel**, and the sell panel. It shows fee, tax and what the seller
-  receives before the second click lists.
+  clicks. A listing that costs more gold than the player has is marked, and its button only says so. The window
+  shows the player's gold. The client turns the typed name into at most 64 item ids, since names are in the client's language.
+- **My listings:** the character's listings with **Cancel**, which takes two clicks, and the sell panel. It shows fee, tax and what the seller
+  receives before the second click lists. A double click only asks.
 - **Claim box:** one **Claim** button per entry.
 
 ## Server

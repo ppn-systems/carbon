@@ -6,6 +6,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
+using Carbon.Application.World.Construction;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
@@ -17,6 +18,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Smelting;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Furnaces;
+using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
@@ -27,7 +29,7 @@ using Carbon.Abstractions.World.Commerce;
 namespace Carbon.Application.World.Smelting;
 
 /// <summary>
-/// Furnaces on the server (ADR-053). Players open a furnace window and move items between their bag and its input, fuel
+/// Furnaces on the server (ADR-053). A furnace with an owner is used like a chest (<see cref="StructureAccess"/>). Players open a furnace window and move items between their bag and its input, fuel
 /// and output slots through queued commands (ADR-017); the world tick then advances only the <em>active</em> furnaces
 /// (those that can make progress) with <see cref="FurnaceSmelter"/>, whether or not anyone is near, so a furnace keeps
 /// smelting while its owner walks away or logs off. Contents live in the chunk delta of the furnace tile and are saved
@@ -44,6 +46,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
+    private readonly IBuildPermissions _permissions;
     private readonly float _tileSize;
     private readonly ushort _tickRate;
     private readonly Func<ItemRules> _itemRules;
@@ -65,6 +68,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
     /// <param name="players">Players in the world.</param>
     /// <param name="simulation">The simulation (player positions).</param>
     /// <param name="chunkWorld">The chunk world (furnace structures and the deltas that hold their contents).</param>
+    /// <param name="permissions">Who may build for whom, which is who may use an owned furnace.</param>
     /// <param name="tileSize">Tile size in world units.</param>
     /// <param name="tickRate">World ticks per second.</param>
     /// <param name="itemRules">Current item rules (the smelting table).</param>
@@ -78,6 +82,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         PlayerRegistry players,
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
+        IBuildPermissions permissions,
         float tileSize,
         ushort tickRate,
         Func<ItemRules> itemRules,
@@ -91,6 +96,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
         _players = players ?? throw new ArgumentNullException(nameof(players));
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
+        _permissions = permissions ?? throw new ArgumentNullException(nameof(permissions));
         _tileSize = tileSize;
         _tickRate = tickRate == 0 ? (ushort)30 : tickRate;
         _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
@@ -104,7 +110,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
     }
 
     /// <summary>Gets the number of furnaces the tick advances.</summary>
-    public int ActiveCount => _active.Count;
+    internal int ActiveCount => _active.Count;
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitFurnaceOpenAsync(ulong connectionId, int tileX, int tileY, bool open) =>
@@ -500,6 +506,11 @@ internal sealed class FurnaceService : IWorldSmeltingService
             return OpStatus.OutOfRange;
         }
 
+        if (!this.MayUse(state, tileX, tileY))
+        {
+            return OpStatus.Forbidden;
+        }
+
         _ = delta.TryGetFurnace(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), out furnace);
         return OpStatus.Ok;
     }
@@ -604,12 +615,25 @@ internal sealed class FurnaceService : IWorldSmeltingService
         long key = Pack(tileX, tileY);
         foreach (KeyValuePair<ulong, long> viewer in _viewers)
         {
-            if (viewer.Value == key)
+            if (viewer.Value != key)
+            {
+                continue;
+            }
+
+            // A right taken back while the window is open ends the pushes, as it ends the transfers.
+            if (_players.TryGetByConnection(viewer.Key, out PlayerState? state) && this.MayUse(state, tileX, tileY))
             {
                 this.Queue(viewer.Key, OpStatus.Ok, tileX, tileY, in furnace, table);
             }
+            else
+            {
+                _ = _viewers.Remove(viewer.Key);
+            }
         }
     }
+
+    private bool MayUse(PlayerState state, int tileX, int tileY) =>
+        StructureAccess.MayUse(_chunkWorld.Construction, _permissions, ConstructionService.OwnerIdOf(state.SourceCharacter.Id), tileX, tileY);
 
     private void Queue(ulong connectionId, OpStatus status, int tileX, int tileY, in FurnaceState furnace, SmeltingTable table)
     {

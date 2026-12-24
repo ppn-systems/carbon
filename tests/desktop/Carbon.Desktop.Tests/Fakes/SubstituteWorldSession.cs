@@ -20,6 +20,27 @@ internal sealed class SubstituteWorldSession : IWorldSession
     /// <summary>Gets the substitute every member except the inventory copy forwards to.</summary>
     public IWorldSession Inner { get; } = Substitute.For<IWorldSession>();
 
+    /// <summary>Gets the festival exchanges asked for: the member has a default body, which a substitute does not record.</summary>
+    public global::System.Collections.Generic.List<(ulong Keeper, ushort Item, ushort Quantity)> SeasonExchanges { get; } = [];
+
+    bool global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySeasonExchange(ulong keeperNetworkId, ushort itemId, ushort quantity)
+    {
+        this.SeasonExchanges.Add((keeperNetworkId, itemId, quantity));
+        return true;
+    }
+
+    /// <summary>Gets or sets the season shown: the member has a default body, so the substitute cannot serve it.</summary>
+    public global::Carbon.Desktop.Abstractions.World.Seasons.SeasonView Season { get; set; }
+
+    global::Carbon.Desktop.Abstractions.World.Seasons.SeasonView global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Season => this.Season;
+
+    /// <summary>Gets or sets what <c>Social</c> serves: a real session with no connection unless a test puts a substitute.</summary>
+    public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social { get; set; } =
+        new global::Carbon.Desktop.Networking.Social.SocialSession(() => null);
+
+    /// <summary>Gets the batches asked for: a substitute cannot record a <c>Span</c> parameter.</summary>
+    public global::System.Collections.Generic.List<((int X, int Y)[] Tiles, global::Carbon.Maps.Building.Structures.StructureKind Type, global::Carbon.Maps.Building.Structures.StructureRotation Rotation)> Batches { get; } = [];
+
     /// <summary>Gets the inventory slots <c>CopyInventorySlots</c> serves.</summary>
     public ItemSlot[] Inventory { get; } = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
 
@@ -213,6 +234,8 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     void global::Carbon.Desktop.Abstractions.World.ICombatEventFeed.DrainItemBreakEvents(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Events.ItemBreakEvent> destination) => this.Inner.DrainItemBreakEvents(destination);
 
+    void global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.DrainChangedChunks(global::System.Collections.Generic.List<(global::System.Int32, global::System.Int32)> maps, global::System.Collections.Generic.List<(global::System.Int32, global::System.Int32)> meshes) => this.Inner.DrainChangedChunks(maps, meshes);
+
     void global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.DrainDirtyChunks(global::System.Collections.Generic.List<(global::System.Int32, global::System.Int32)> destination) => this.Inner.DrainDirtyChunks(destination);
 
     void global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.DrainHudNotifications(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Hud.HudNotice> destination) => this.Inner.DrainHudNotifications(destination);
@@ -252,8 +275,7 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::Carbon.Desktop.Abstractions.Chat.IChatSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Chat => this.Inner.Chat;
 
     // A real, disconnected social session: a substitute would return a null snapshot (sealed record).
-    global::Carbon.Desktop.Abstractions.Social.ISocialSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Social { get; } =
-        new global::Carbon.Desktop.Networking.Social.SocialSession(() => null);
+    global::Carbon.Desktop.Abstractions.Social.ISocialSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Social => this.Social;
 
     global::Carbon.Desktop.Abstractions.World.Trading.ITraderSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Trading => this.Inner.Trading;
 
@@ -269,7 +291,11 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryPlaceStructure(global::System.Int32 tileX, global::System.Int32 tileY, global::Carbon.Maps.Building.Structures.StructureKind structureType, global::Carbon.Maps.Building.Structures.StructureRotation rotation) => this.Inner.TryPlaceStructure(tileX, tileY, structureType, rotation);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryPlaceStructureBatch(global::System.ReadOnlySpan<(global::System.Int32 X, global::System.Int32 Y)> tiles, global::Carbon.Maps.Building.Structures.StructureKind structureType, global::Carbon.Maps.Building.Structures.StructureRotation rotation) => false;
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryPlaceStructureBatch(global::System.ReadOnlySpan<(global::System.Int32 X, global::System.Int32 Y)> tiles, global::Carbon.Maps.Building.Structures.StructureKind structureType, global::Carbon.Maps.Building.Structures.StructureRotation rotation)
+    {
+        this.Batches.Add((tiles.ToArray(), structureType, rotation));
+        return true;
+    }
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryToggleDoor(global::System.Int32 tileX, global::System.Int32 tileY) => this.Inner.TryToggleDoor(tileX, tileY);
 

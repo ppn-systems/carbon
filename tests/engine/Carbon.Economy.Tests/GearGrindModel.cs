@@ -67,7 +67,7 @@ internal sealed class GearGrindModel
         this.FarmLevel = (TierLevels[tier - 1] + TierLevels[tier] - 1) / 2;
         _items = ShippedConfig.Items;
         _recipes = ShippedConfig.Recipes;
-        _prices = new PriceBook(_items, ShippedConfig.Economy);
+        _prices = new PriceBook(_items, ShippedConfig.Economy, ShippedConfig.CraftingFees);
         EconomyConfig economy = ShippedConfig.Economy;
 
         using JsonDocument spawning = JsonDocument.Parse(ShippedConfig.Read("spawning.json"));

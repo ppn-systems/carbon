@@ -1,10 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Rift;
 using Carbon.Desktop.Hud.Tower;
 using Carbon.Graphics.Batching.Sprites;
 
 using System;
+using System.Diagnostics;
 using System.Numerics;
 using Carbon.Contracts.Items;
 namespace Carbon.Desktop.Hud.Elements;
@@ -17,19 +19,20 @@ public sealed class TowerRunElement : HudElementView
     internal TowerRunElement(HudSurface surface) => _surface = surface;
 
     private readonly TowerRunWidget _widget = new();
+    private readonly LeaveConfirm _leave = new();
 
     internal override HudElement Element => HudElement.TowerRun;
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
         TowerView run = f.World.Tower;
-        TowerRunWidget.DrawSkin(spriteBatch, f.Skin, in run, f.ViewportWidth, f.BackgroundMouse, _surface.State.PointerDown);
+        TowerRunWidget.DrawSkin(spriteBatch, f.Skin, in run, f.ViewportWidth, f.BackgroundMouse, _surface.State.PointerDown, _surface.TopStack.Instance);
     }
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
     {
         TowerView run = f.World.Tower;
-        _widget.DrawText(spriteBatch, f.Fonts.Ui, in run, f.ViewportWidth);
+        _widget.DrawText(spriteBatch, f.Fonts.Ui, in run, f.ViewportWidth, _leave.IsAsking(Stopwatch.GetElapsedTime(0).TotalSeconds), _surface.TopStack.Instance);
     }
 
     /// <summary>Handles a click on the run display's Leave button; returns <see langword="true"/> when it took the click.</summary>
@@ -38,12 +41,16 @@ public sealed class TowerRunElement : HudElementView
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(controller);
         (mousePos, viewportWidth) = _surface.ToCanvas(mousePos, viewportWidth);
-        if (!_surface.State.IsVisible || _surface.State.HasActiveModal || !world.Tower.IsRunning || !TowerRunWidget.LeaveButton(viewportWidth).Contains(mousePos))
+        if (!_surface.State.IsVisible || _surface.State.HasActiveModal || !world.Tower.IsRunning || !TowerRunWidget.LeaveButton(viewportWidth, _surface.TopStack.Instance).Contains(mousePos))
         {
             return false;
         }
 
-        _ = controller.TrySendTowerCommand(TowerAction.Leave, 0UL, 0);
+        if (_leave.Press(Stopwatch.GetElapsedTime(0).TotalSeconds))
+        {
+            _ = controller.TrySendTowerCommand(TowerAction.Leave, 0UL, 0);
+        }
+
         return true;
     }
 }

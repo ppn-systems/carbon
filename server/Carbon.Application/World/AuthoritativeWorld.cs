@@ -95,7 +95,7 @@ namespace Carbon.Application.World;
 public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldCommandTarget
 {
     /// <summary>Chunks streamed around each player, on each axis (the client requests the same ring).</summary>
-    private const int StreamChunkRadius = 2;
+    internal const int StreamChunkRadius = 2;
 
     /// <summary>
     /// Chunks around its own chunk a player may request, on each axis (audit SA-10): the stream radius plus one chunk of
@@ -104,14 +104,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     internal const int ChunkRequestReach = StreamChunkRadius + 1;
 
     private const float DefaultEntityRadius = 7f;
-
-    private const uint PlayerLayer = 1U;
-
-    private const uint MonsterLayer = 2U;
-
-    private const uint NpcLayer = 4U;
-
-    private const uint AttackAbilityId = PlayerActionService.AttackAbilityId;
 
     private readonly Lock _gate = new();
 
@@ -208,8 +200,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private readonly EnchantStrikeHooks _enchantHooks;
 
-    private readonly Entity[] _thornsScratch = new Entity[1];
-
     private readonly CharacterProgressionService _progressionService;
 
     private readonly CreatureSystems _creatures;
@@ -240,10 +230,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private readonly PlayerUpdateReplicator _updates;
 
-    private readonly List<ulong> _aoiRecipientsScratch = new(64);
-
-    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _mutationSlotScratch = new(8);
-
     private PropHarvestTable _propHarvest = PropHarvestTable.LoadEmbedded();
 
     private RaceCatalog _races = RaceCatalog.LoadShippedDefaults();
@@ -270,11 +256,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private bool _isTickDraining;
 
-    private const int StackCooldownCap = 32;
-
-    private const int StackRecipientCap = 64;
-
-    private const int StackSlotCap = 16;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AuthoritativeWorld"/> class from a bundled dependencies object.
@@ -316,7 +297,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             WorldPhysics = _chunkWorld,
         };
         _area = new AreaOfInterest(_players, _simulation, _outbound, this.TileSize * 24f, this.TileSize);
-        _npcReach = new Actors.NpcReach(_simulation, _actorsByNetworkId, _npcs, NpcLayer);
+        _npcReach = new Actors.NpcReach(_simulation, _actorsByNetworkId, _npcs, WorldLayers.Npc);
         _occupancy = new Construction.TileOccupancy(_players, _simulation, _actorsByNetworkId, this.TileSize);
         _cooldowns = new Combat.AbilityCooldowns(_simulation, this);
         CreatureContent creatureContent = dependencies.Creatures ?? CreatureContent.LoadDefault();
@@ -335,7 +316,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
         _creatureCatalog = creatureContent.Catalog;
         _monsterIdByArchetype = BuildMonsterIdByArchetype(_creatureCatalog);
-        _creatures = Monsters.MonsterSpawnService.Register(_simulation, creatureContent, _chunkWorld, _entropy, this.TileSize, MonsterLayer, PlayerLayer, new ServerAttackEffects(this), () => _statusEffects!.Catalog);
+        _creatures = Monsters.MonsterSpawnService.Register(_simulation, creatureContent, _chunkWorld, _entropy, this.TileSize, WorldLayers.Monster, WorldLayers.Player, new ServerAttackEffects(this), () => _statusEffects!.Catalog);
         _simulation.RegisterSystem(new LootExpirationSystem());
         _groundLoot = new GroundLootService(
             _simulation,
@@ -399,7 +380,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             () => _currentTick, state => this.MarkCharacterDirtyLocked(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy, () => _skills);
         _enchantHooks = new EnchantStrikeHooks(_simulation, () => _statusEffects!, _entropy, () => _currentTick, this.ResolveMonsterArchetypeLocked);
         _enchantHooks.Configure(_itemRules, BuildArchetypeByMonsterId(_creatureCatalog));
-        _combat = new CombatService(_simulation, _chunkWorld, MonsterLayer, _outbound, this.CollectNearbyConnectionsAroundWorldLocked, this.OnMonsterKilledLocked, () => _currentTick, _enchantHooks, this.OnMonsterDamagedLocked);
+        _combat = new CombatService(_simulation, _chunkWorld, WorldLayers.Monster, _outbound, this.CollectNearbyConnectionsAroundWorldLocked,
+            // The rewards are built further down, so these bind when they run.
+            (attacker, monster, position) => _rewards!.OnKilled(attacker, monster, position), () => _currentTick, _enchantHooks,
+            (attacker, monster, damage, killed) => _rewards!.OnDamaged(attacker, monster, damage, killed));
         _propRegrowth = new PropRegrowthService(
             _gate, _players, _simulation, _chunkWorld, dependencies.PropRegrowth ?? PropRegrowthRules.LoadEmbedded(), this.TileSize, this.TickRate,
             () => _itemRules, _outbound, _flusher.MarkTileDirty, this.AppendTileRecipientsLocked, this.IsWithinInteractRangeLocked, this, this);
@@ -429,7 +413,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             Harvested = state => this.OnAchievementDeedLocked(state, AchievementDeed.PropHarvested),
         };
-        _projectiles = new ProjectileService(_simulation, _chunkWorld, MonsterLayer, () => ++_nextNetworkId, new ProjectileHits(this));
+        _projectiles = new ProjectileService(_simulation, _chunkWorld, WorldLayers.Monster, () => ++_nextNetworkId, new ProjectileHits(this));
 
         _needs = new NeedsService(
             _simulation,
@@ -445,8 +429,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _actions = new PlayerActionService(
             _simulation,
             this.TickRate,
-            MonsterLayer,
-            PlayerLayer,
+            WorldLayers.Monster,
+            WorldLayers.Player,
             () => _itemRules,
             () => _currentTick,
             _outbound,
@@ -485,6 +469,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _players,
             _simulation,
             _chunkWorld,
+            _construction.Permissions,
             this.TileSize,
             this.TickRate,
             () => _itemRules,
@@ -542,7 +527,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             () => _itemRules.ItemCatalog,
             () => _currentTick,
             this.TileSize,
-            MonsterLayer);
+            WorldLayers.Monster);
         _construction.SetStructureLifecycleCallbacks(_chests.OnStructureRemovedLocked, this.OnStructureCompletedLocked);
         _defence = new DefenceGrounds(_chunkWorld, _construction.Permissions, _flusher.MarkTileDirty)
         {
@@ -550,7 +535,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         };
         _construction.Grounds = _defence;
         VillageMaterializer villages = new(_chunkWorld, VillageBuildingCatalog.Default, _construction.Catalog);
-        _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, PlayerLayer, MonsterLayer, NpcLayer, villages, _flusher.DirtyChunks, _npcs, (tx, ty, role, sx, sy, seeded) => _chests.SeedVillageChestLocked(tx, ty, role, sx, sy, seeded));
+        _settlements = new SettlementNpcSpawner(_simulation, _chunkWorld, _actorsByNetworkId, () => ++_nextNetworkId, this.TileSize, this.TickRate, DefaultEntityRadius, WorldLayers.Player, WorldLayers.Monster, WorldLayers.Npc, villages, _flusher.DirtyChunks, _npcs, (tx, ty, role, sx, sy, seeded) => _chests.SeedVillageChestLocked(tx, ty, role, sx, sy, seeded));
         _wanderer = new WanderingTraderService(_entropy.WanderingTraderKey, _players, _simulation, _settlements, _actorsByNetworkId, this.WorldKind == WorldKind.Overworld ? _generator.Landmarks : null, () => _economy, _outbound, _time, this.TileSize);
         _seasons = new Seasons.SeasonService(_players, _simulation, _settlements, _actorsByNetworkId, this.WorldKind == WorldKind.TownHub && !this.IsWarWorld, () => _economy, _outbound, _time, dependencies.SharedSeasonSwitch ?? new Seasons.SeasonSwitch(),
             _gate, _entropy, _groundLoot, _codex, () => _itemRules, this.TickRate, this, this);
@@ -595,9 +580,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this, this, this, this);
         _weather = new Weather.WeatherService(
             _weatherRules, _players, _simulation, _chunkWorld, _environment, _statusEffects, _combat, _actorsByNetworkId, _entropy,
-            _outbound, _time, this.WorldKind, this.TileSize, this.TickRate, PlayerLayer | MonsterLayer, this, this, this, this);
+            _outbound, _time, this.WorldKind, this.TileSize, this.TickRate, WorldLayers.Player | WorldLayers.Monster, this, this, this, this);
         _arenas = new Arenas.ArenaGrounds(
-            _actorsByNetworkId, _simulation, _creatures, _creatureCatalog, this.TileSize, MonsterLayer, PlayerLayer, this);
+            _actorsByNetworkId, _simulation, _creatures, _creatureCatalog, this.TileSize, WorldLayers.Monster, WorldLayers.Player, this);
         _tower = new Tower.TowerService(
             _gate, _players, _simulation, _actorsByNetworkId, _npcs, _statusEffects, () => _itemRules, () => _economy, _entropy, _outbound,
             _time, _logger, dependencies.TowerStore, this.IsTowerWorld, this.TileSize, this.TickRate, _arenas, this, this, this, this);
@@ -607,7 +592,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _treasure = new Treasure.TreasureService(
             _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, () => _economy, _entropy, _outbound,
             _groundLoot, _commerce, _partyShare, _treasureLedger, _logger, this.WorldId, this.WorldKind, this.TileSize, this.TickRate,
-            this.Frequency, MonsterLayer, PlayerLayer, this, this, this, this);
+            this.Frequency, WorldLayers.Monster, WorldLayers.Player, this, this, this, this);
         _fishing = new Fishing.FishingService(
             _gate, _players, _simulation, _chunkWorld, _environment, () => _economy, () => _itemRules, _entropy, _outbound, _groundLoot,
             _codex, _combat, this.TileSize, this.TickRate, _weatherRules?.RainFishingWaitMultiplier ?? 1f, _weather, this, this, this, this,
@@ -619,19 +604,19 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _baseDefence = new Defence.BaseDefenceService(
             _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _construction, _defence, _furnaces,
             _farming, _progressionService, _flusher, _commerce, () => _itemRules, _entropy, _outbound, this.WorldKind,
-            creatureContent.Spawning.VillageSafeMarginTiles, this.TileSize, this.TickRate, MonsterLayer, PlayerLayer, this, this, this, this);
+            creatureContent.Spawning.VillageSafeMarginTiles, this.TileSize, this.TickRate, WorldLayers.Monster, WorldLayers.Player, this, this, this, this);
         _warfield = new War.WarfieldService(
             _gate, _players, _simulation, _statusEffects, this.TileSize, this.TickRate, _outbound, _time, _logger, _playerTrade, _guildVault,
             _persistence, this, this, _baseDefence, () => this.Notices);
         _worldBoss = new WorldBoss.WorldBossService(
             _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _statusEffects,
             _progressionService, _construction.Catalog, () => _economy, () => _itemRules, _entropy, _groundLoot, _outbound, _time, _logger,
-            this.WorldKind, this.IsArenaWorld, this.IsWarWorld, this.TileSize, this.TickRate, MonsterLayer, PlayerLayer, this, this, this,
+            this.WorldKind, this.IsArenaWorld, this.IsWarWorld, this.TileSize, this.TickRate, WorldLayers.Monster, WorldLayers.Player, this, this, this,
             this, this, () => this.Notices);
         _pets = new Pets.PetService(
             _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _combat, _statusEffects, _groundLoot, _lootPickup, _partyShare,
             _creatureCatalog, _monsterIdByArchetype, creatureContent.Pets, () => _itemRules, () => ++_nextNetworkId, _entropy, _outbound,
-            _time, this.IsArenaWorld, this.TileSize, this.TickRate, MonsterLayer, DefaultEntityRadius, this, this, this, this, _treasure,
+            _time, this.IsArenaWorld, this.TileSize, this.TickRate, WorldLayers.Monster, DefaultEntityRadius, this, this, this, this, _treasure,
             this);
 
         _achievementRecorder = new Deeds.AchievementRecorder(this.IsRiftWorld);
@@ -667,7 +652,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _creative = new Creative.CreativeModeService(
             _gate, _players, _simulation, () => _itemRules, _playerTrade, _outbound, _outboundSink, _statsSnapshots, _codex, _progressionService,
-            DefaultEntityRadius, PlayerLayer, this, this, _achievementRecorder, this, this, this);
+            DefaultEntityRadius, WorldLayers.Player, this, this, _achievementRecorder, this, this, this);
         this.ConfigureAccessPolicy(
             dependencies.SingleplayerMode,
             dependencies.SingleplayerDefaultGameMode,
@@ -682,7 +667,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             new Admin.WorldAdminNavigationService(this.WorldId, this.TileSize, _simulation, _chunkWorld, adminTargets, selectors, this, this),
             new Admin.WorldAdminInventoryService(_simulation, _outbound, () => _itemRules, _groundLoot, adminTargets, this, this, this, this),
             new Admin.WorldAdminCombatService(
-                this.TileSize, MonsterLayer, PlayerLayer, _simulation, _chunkWorld, _players, _actorsByNetworkId, _creatureCatalog, _creatures,
+                this.TileSize, WorldLayers.Monster, WorldLayers.Player, _simulation, _chunkWorld, _players, _actorsByNetworkId, _creatureCatalog, _creatures,
                 _statusEffects, adminTargets, selectors, this, this, this, this, _creative),
             new Admin.WorldAdminEnvironmentService(this.TickRate, _environment, _players, _outbound, this));
 
@@ -700,27 +685,27 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _power, this);
         _reach = new Construction.TileReach(_players, _simulation, _chunkWorld, _construction, _combat, this.TileSize);
         _building = new Construction.BuildingService(
-            _gate, _players, _simulation, _chunkWorld, _construction, _permissions, _doors, _reach, _area, _outbound, _outboundSink,
+            _gate, _players, _simulation, _construction, _permissions, _doors, _reach, _area, _outbound, _outboundSink,
             () => _itemRules, _stamina, this, _flusher, this, this,
             new Construction.PlayerMaterialSource(_construction, _simulation, _groundLoot, _outbound, this), this.TileSize, this.TickRate,
             this.IsBuildingForbidden);
         _harvest = new Props.PropHarvestCommandService(
-            _gate, _players, _simulation, _chunkWorld, _props, _reach, _cooldowns, _stamina, _needs, _area, _updates, _outbound, _outboundSink,
-            () => _itemRules, this, this, this.TileSize, this.TickRate, this.IsBuildingForbidden);
+            _gate, _chunkWorld, _props, _reach, _cooldowns, _stamina, _needs, _area, _updates, _outbound, _outboundSink,
+            () => _itemRules, this, this, this.TickRate, this.IsBuildingForbidden);
         _chunkDeltas = new Replication.ChunkDeltaServer(
             _gate, _players, _simulation, _chunkWorld, _settlements, _cavePortals, _flusher, _logger, this, this.TileSize, this.TickRate,
             ChunkRequestReach);
 
         _damage = new Combat.PlayerDamageService(
             _players, _simulation, _actorsByNetworkId, _progressionService, _combat, _duels, _actions, _statusEffects, _creatures,
-            _creatureCatalog, _projectiles, _chunkWorld, MonsterLayer, this, this, this);
+            _creatureCatalog, _projectiles, _chunkWorld, WorldLayers.Monster, this, this, this);
         _projectileImpacts = new Combat.ProjectileImpactService(
             _players, _simulation, _combat, _statusEffects, _entropy, _damage, this, this, this, DefaultEntityRadius);
         _skillStatuses = new Combat.SkillStatusService(_simulation, _statusEffects, _entropy, this);
 
         _monsterSpawns = new Monsters.MonsterSpawnService(
             _simulation, _actorsByNetworkId, _creatures, _creatureCatalog, _chunkWorld, _statusEffects, _progressionService, _entropy,
-            _outbound, _area, () => _economy, () => ++_nextNetworkId, this, this, this, this.IsArenaWorld, this.TileSize, MonsterLayer, PlayerLayer);
+            _outbound, _area, () => _economy, () => ++_nextNetworkId, this, this, this, this.IsArenaWorld, this.TileSize, WorldLayers.Monster, WorldLayers.Player);
 
         _rewards = new Combat.MonsterRewardService(
             _simulation, _actorsByNetworkId, _progressionService, _commerce, _environment, _creatures, _entropy, () => _itemRules, _partyShare,
@@ -953,7 +938,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     }
 
     /// <summary>Gets the prop regrowth rules the simulation currently runs on (ADR-040).</summary>
-    public PropRegrowthRules PropRegrowth
+    internal PropRegrowthRules PropRegrowth
     {
         get
         {
@@ -979,20 +964,16 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <inheritdoc/>
     public IWorldBountyService Bounties => _worldBounties;
 
-    internal void SetBountyService(AppBounties.BountyService bounties) => _worldBounties.SetBountyService(bounties);
-
-    internal Task WaitForBountyHydrationAsync() => _worldBounties.WaitForPendingHydrationsAsync();
-
     internal Task WaitForCodexHydrationAsync() => _codex.WaitForPendingHydrationsAsync();
 
     /// <summary>Gets the status effect definitions the simulation currently runs on (ADR-029; immutable, swapped atomically).</summary>
-    public StatusEffectCatalog StatusEffects => _statusEffects.Catalog;
+    internal StatusEffectCatalog StatusEffects => _statusEffects.Catalog;
 
     /// <summary>Gets the progression tuning the simulation currently runs on (an immutable snapshot, swapped atomically).</summary>
     public ProgressionConfig Progression => _progressionService.Config;
 
     /// <summary>Gets the economy the simulation currently runs on.</summary>
-    public GameEconomy? Economy
+    internal GameEconomy? Economy
     {
         get
         {
@@ -1016,7 +997,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     }
 
     /// <summary>Gets the stamina tuning the simulation currently runs on (ADR-033).</summary>
-    public StaminaConfig StaminaConfig
+    internal StaminaConfig StaminaConfig
     {
         get
         {
@@ -1028,7 +1009,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     }
 
     /// <summary>Gets the needs tuning the simulation currently runs on.</summary>
-    public NeedsConfig NeedsConfig
+    internal NeedsConfig NeedsConfig
     {
         get
         {
@@ -1040,7 +1021,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     }
 
     /// <summary>Gets the food catalog the simulation currently runs on.</summary>
-    public FoodCatalog FoodCatalog
+    internal FoodCatalog FoodCatalog
     {
         get
         {
@@ -1071,8 +1052,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     /// <summary>Test seam: the furnaces (ADR-053).</summary>
     internal FurnaceService Furnaces => _furnaces;
-
-    internal ChestService Chests => _chests;
 
     /// <summary>Test seam: player-to-player trade (ADR-059).</summary>
     internal PlayerTradeService PlayerTrades => _playerTrade;
@@ -1181,6 +1160,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             // ADR-053: furnaces that were smelting when the world was saved carry on.
             _furnaces.RebuildLocked();
             _chests.RebuildLocked();
+            _doors.CloseAutoOpenedLocked();
         }
     }
 
@@ -1310,7 +1290,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             ulong networkId = ++_nextNetworkId;
             Entity entity = _simulation.SpawnNetworkEntity(networkId, spawnPos, DefaultEntityRadius);
             // Players swim and dive: deep water does not block them (ADR-032 D10); it still blocks land creatures.
-            _simulation.Entities.SetCollider(entity, SwimmingColliders.AsSwimmer(new Collider2D(ColliderKind.Circle, DefaultEntityRadius, default, false, PlayerLayer, uint.MaxValue)));
+            _simulation.Entities.SetCollider(entity, SwimmingColliders.AsSwimmer(new Collider2D(ColliderKind.Circle, DefaultEntityRadius, default, false, WorldLayers.Player, uint.MaxValue)));
             _simulation.Entities.SetVelocity(entity, new Velocity2D(0f, 0f, 5f));
             _simulation.Entities.SetComponent(entity, default(SpawnAnchorComponent));
             if (this.WorldKind != WorldKind.TownHub)
@@ -1444,7 +1424,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     }
 
     /// <summary>Resolves the active session bound to a transport connection.</summary>
-    public bool TryGetSessionByConnection(ulong connectionId, out ConnectedPlayerSession? session)
+    internal bool TryGetSessionByConnection(ulong connectionId, out ConnectedPlayerSession? session)
     {
         lock (_gate)
         {
@@ -1542,7 +1522,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         int requested = Math.Clamp((int)amount, 1, 1000);
         PlayerStatsSnapshot immediateSync = default;
-        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[StackCooldownCap]);
+        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[Replication.PlayerUpdateReplicator.StackCooldownCap]);
         bool dispatchImmediate = false;
 
         try
@@ -1587,7 +1567,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     public OpStatus TryCharacterRespec(ulong connectionId)
     {
         PlayerStatsSnapshot immediateSync = default;
-        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[StackCooldownCap]);
+        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[Replication.PlayerUpdateReplicator.StackCooldownCap]);
         bool dispatchImmediate = false;
         (ushort SlotIndex, ItemSlot Slot) consumedSlotChange = default;
         bool hasSlotChange = false;
@@ -1700,7 +1680,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     public OpStatus TrySkillTraining(ulong connectionId, ulong npcNetworkId, ushort skillId, Carbon.Contracts.Entities.SkillTrainingOp operation)
     {
         PlayerStatsSnapshot immediateSync = default;
-        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[StackCooldownCap]);
+        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[Replication.PlayerUpdateReplicator.StackCooldownCap]);
         bool dispatchImmediate = false;
 
         try
@@ -1770,7 +1750,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         PlayerStatsSnapshot immediateSync = default;
-        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[StackCooldownCap]);
+        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[Replication.PlayerUpdateReplicator.StackCooldownCap]);
         bool dispatchImmediate = false;
 
         try
@@ -1995,9 +1975,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _chests.FailPendingCommands();
         lock (_gate)
         {
-            _guildVault.CloseLocked();
-            _auction.CloseLocked();
-            _mail.CloseLocked();
+            _guildVault.Commits.CloseLocked();
+            _auction.Commits.CloseLocked();
+            _mail.Commits.CloseLocked();
         }
 
         _playerTrade.FailPendingCommands();
@@ -2095,7 +2075,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private string _debugStatusEffects = string.Empty; // effects of entering characters (CARBON_DEBUG_STATUS_EFFECTS)
 
     /// <summary>Gets the forced debug spawn position, if a debug override set one.</summary>
-    public Vector2? DebugSpawnPosition
+    internal Vector2? DebugSpawnPosition
     {
         get
         {

@@ -1,10 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.IO;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Configuration.Modding;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
@@ -163,6 +165,13 @@ internal sealed class WorldModalInputRouter(
         {
             hudState.ShowSettingsModal = false;
         }
+        else if (act == SettingsModalAction.LeaveRun)
+        {
+            _ = session.Rift.IsRunning
+                ? session.TrySendRiftCommand(RiftAction.Leave, 0UL, 0)
+                : session.TrySendTowerCommand(TowerAction.Leave, 0UL, 0);
+            hudState.ShowSettingsModal = false;
+        }
         else if (act == SettingsModalAction.ReturnToTitle)
         {
             startPendingLogout(flow.ReturnToTitleAsync());
@@ -179,7 +188,17 @@ internal sealed class WorldModalInputRouter(
         {
             if (options.ResolveEffectiveModsDirectory() is { Length: > 0 } modsDir)
             {
-                ModToggleStore.Save(modsDir, hud.ModSettings.BuildToggleDocument());
+                try
+                {
+                    ModToggleStore.Save(modsDir, hud.ModSettings.BuildToggleDocument());
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    Console.Error.WriteLine($"[Mods] Could not write the pack choices: {ex.Message}");
+                    hud.PushNotification(GameText.Get("settings.mods_save_failed"), NoticeTone.Warning);
+                    hud.ModSettings.Load(modsDir, session.ServerModAssets?.ServerMods ?? [], session.IsConnected);
+                    return;
+                }
             }
 
             hud.ModSettings.MarkSaved();
@@ -216,10 +235,21 @@ internal sealed class WorldModalInputRouter(
                 _ = flow.LocalWorld.TrySetGameMode(Carbon.Contracts.Common.GameMode.Survival);
             }
 
-            LocalWorldEntry updated = flow.Worlds.Update(activeWorld.Id, activeWorld.Name, nextCheats);
-            flow.ActiveLocalWorld = updated;
-            hudState.LocalCheatsEnabled = updated.AllowCheats;
-            hudState.LocalCheatsUsed = updated.CheatsUsed;
+            try
+            {
+                LocalWorldEntry updated = flow.Worlds.Update(activeWorld.Id, activeWorld.Name, nextCheats);
+                flow.ActiveLocalWorld = updated;
+                hudState.LocalCheatsEnabled = updated.AllowCheats;
+                hudState.LocalCheatsUsed = updated.CheatsUsed;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // The running world has the change already; only the file is behind.
+                Console.Error.WriteLine($"[Worlds] Could not write the world: {ex.Message}");
+                hud.PushNotification(GameText.Get("singleplayer.status.save_failed"), NoticeTone.Warning);
+                hudState.LocalCheatsEnabled = nextCheats;
+                hudState.LocalCheatsUsed |= nextCheats;
+            }
             hud.PushNotification(
                 GameText.Get(nextCheats ? "settings.local_cheats_enabled" : "settings.local_cheats_disabled"),
                 NoticeTone.Info);
@@ -459,6 +489,7 @@ internal sealed class WorldModalInputRouter(
         }
         else if (hudState.ActivePlayerTab == PlayerModalTab.Crafting)
         {
+            this.HandleCraftingSearchKeys(in input, dt);
             if (input.LeftClickPressed)
             {
                 if (!hud.Input.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
@@ -474,6 +505,44 @@ internal sealed class WorldModalInputRouter(
         }
 
         hudState.CarriedInventorySlot = inventoryInput.CarriedSlot;
+    }
+
+    private void HandleCraftingSearchKeys(in DesktopInputFrame input, float dt)
+    {
+        hudState.CraftingSearch.Step(dt);
+        if (!hudState.IsCraftingSearchCapturingText)
+        {
+            return;
+        }
+
+        if (input.ConfirmPressed)
+        {
+            hudState.CraftingSearch.IsFocused = false;
+        }
+        else if (input.BackspacePressed)
+        {
+            _backspaceHoldTime = 0f;
+            _backspaceRepeatTime = 0f;
+            _ = hudState.CraftingSearch.Backspace();
+        }
+        else if (input.BackspaceDown)
+        {
+            _backspaceHoldTime += dt;
+            if (_backspaceHoldTime >= 0.36f)
+            {
+                _backspaceRepeatTime += dt;
+                if (_backspaceRepeatTime >= 0.055f)
+                {
+                    _backspaceRepeatTime = 0f;
+                    _ = hudState.CraftingSearch.Backspace();
+                }
+            }
+        }
+        else
+        {
+            _backspaceHoldTime = 0f;
+            _backspaceRepeatTime = 0f;
+        }
     }
 
     public void HandleForgeModalInput(in DesktopInputFrame input, int windowWidth, int windowHeight)
@@ -507,8 +576,8 @@ internal sealed class WorldModalInputRouter(
         else if (hud.ForgeWindow.TryHitTestForgeAnvilButton(mouseScreen, windowWidth, windowHeight))
         {
             int targetGear = hud.ResolveForgeTargetSlot(session);
-            if (targetGear >= 0 && !hud.ForgeVfx.IsActive &&
-                session.TryUpgradeInventoryItem((ushort)targetGear, hud.ResolveForgeProtection(session)))
+            if (targetGear >= 0 && !hud.ForgeVfx.IsActive && hud.TryResolveForgeProtection(session, out ushort scroll) &&
+                session.TryUpgradeInventoryItem((ushort)targetGear, scroll))
             {
                 // The hammer charges while the server rolls; the outcome effect plays when its result arrives.
                 hud.ForgeVfx.BeginCharge();

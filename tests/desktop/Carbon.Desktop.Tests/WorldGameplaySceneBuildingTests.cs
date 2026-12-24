@@ -1,0 +1,192 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Linq;
+using System.Numerics;
+using Carbon.Abstractions.Persistence;
+using Carbon.Application.World;
+using Carbon.Contracts.Common;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Networking.World;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
+using Carbon.Maps.Building;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
+using FluentAssertions;
+using NSubstitute;
+using Silk.NET.Input;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>What the ghost shows is what is built: the rotation sent for every piece, from the palette to the server.</summary>
+public sealed partial class WorldGameplaySceneInputTests
+{
+    private const ulong BuilderConn = 1073UL;
+
+    [Fact]
+    public void PlacingEveryPieceWithEveryRotation_SendsWhatTheServerTakes()
+    {
+        StructureCatalog catalog = StructureCatalog.LoadEmbedded();
+        _session.StructureDefinitions.Returns(catalog);
+        _session.Items.Returns(new SyncedItemCatalog());
+        AuthoritativeWorld server = CreateServerWorld();
+        int tileX = (int)MathF.Floor(server.DefaultSpawnWorldPosition.X / 32f) + 2;
+        int tileY = (int)MathF.Floor(server.DefaultSpawnWorldPosition.Y / 32f);
+        ConstructionEngine validator = ConstructionEngine.ForWorld(server.Chunks, server.StructureCatalog, new BuildPermissionTable());
+        StructureDefinition[] pieces = [.. catalog.Definitions.Where(d => d.Buildable)];
+        pieces.Should().Contain(d => d.Rotatable).And.Contain(d => !d.Rotatable);
+
+        foreach (StructureDefinition piece in pieces)
+        {
+            this.Hud.BuildPalette.SelectStructure(piece.Type, piece.Category);
+            for (int turn = 0; turn < 4; turn++)
+            {
+                StructureRotation chosen = (StructureRotation)turn;
+                this.Hud.BuildPalette.Rotation.Should().Be(chosen);
+                StructureRotation expected = piece.Rotatable ? chosen : StructureRotation.North;
+                _session.ClearReceivedCalls();
+
+                this.Click(MouseButton.Left, new Vector2(640f, 300f));
+                this.Frame();
+
+                _session.Received(1).TryPlaceStructure(Arg.Any<int>(), Arg.Any<int>(), piece.Type, expected);
+                BuildOutcomeCode code = validator.ValidatePlacement(tileX, tileY, piece.Type, expected);
+                code.Should().NotBe(BuildOutcomeCode.RotationNotAllowed, "{0} turned {1}", piece.Type, expected);
+                OpStatus answer = server.TryPlaceStructure(BuilderConn, tileX, tileY, piece.Type, expected).Status;
+
+                // A farm plot also answers to the soil, a rule of the world service that the validator does not hold.
+                if (piece.Type != StructureKind.FarmPlot)
+                {
+                    answer.Should().Be(BuildMutationOutcome.Fail(code).ToOpStatus(), "{0} turned {1}", piece.Type, expected);
+                }
+                this.Press(ControlBindings.Rotate.Key);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(StructureKind.WoodWall)]
+    [InlineData(StructureKind.WoodDoor)]
+    public void DraggingAfterTurning_SendsAPieceThatCannotBeTurnedUnturned(StructureKind type)
+    {
+        StructureCatalog catalog = StructureCatalog.LoadEmbedded();
+        catalog.TryGet(type, out StructureDefinition piece).Should().BeTrue();
+        _session.StructureDefinitions.Returns(catalog);
+        _session.Items.Returns(new SyncedItemCatalog());
+        this.Hud.BuildPalette.SelectStructure(piece.Type, piece.Category);
+        this.Hud.BuildPalette.DrawMode = Abstractions.World.Construction.BuildDrawMode.Line;
+        this.Press(ControlBindings.Rotate.Key);
+
+        this.Drag(new Vector2(520f, 300f), new Vector2(760f, 300f));
+
+        _fake.Batches.Should().ContainSingle().Which.Rotation.Should().Be(piece.Rotatable ? StructureRotation.East : StructureRotation.North);
+    }
+
+    [Fact]
+    public void AKitInTheHandAfterTurning_IsSentTurned()
+    {
+        StructureCatalog catalog = StructureCatalog.LoadEmbedded();
+        SyncedItemCatalog items = new();
+        items.Rules.ItemCatalog.TryGetByCode("kumquat_tree", out ItemCatalogEntry? entry).Should().BeTrue();
+        _session.StructureDefinitions.Returns(catalog);
+        _session.Items.Returns(items);
+        _fake.Inventory[0] = new ItemSlot(entry!.Id, 1);
+        this.Press(ControlBindings.Rotate.Key);
+
+        this.Click(MouseButton.Left, new Vector2(640f, 300f));
+
+        _session.Received(1).TryPlaceStructure(Arg.Any<int>(), Arg.Any<int>(), (StructureKind)entry.PlaceableStructureType, StructureRotation.East);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AKitInTheHandNotTurned_IsPlacedSoARefusalSaysWhy_ButCreativeKeepsThePrimaryAction(bool creative)
+    {
+        SyncedItemCatalog items = new();
+        items.Rules.ItemCatalog.TryGetByCode("kumquat_tree", out ItemCatalogEntry? entry).Should().BeTrue();
+        _session.StructureDefinitions.Returns(StructureCatalog.LoadEmbedded());
+        _session.Items.Returns(items);
+        _session.IsLocalPlayerCreative.Returns(creative);
+        _fake.Inventory[0] = new ItemSlot(entry!.Id, 1);
+
+        this.Click(MouseButton.Left, new Vector2(640f, 300f));
+
+        _session.Received(creative ? 0 : 1).TryPlaceStructure(
+            Arg.Any<int>(), Arg.Any<int>(), (StructureKind)entry.PlaceableStructureType, StructureRotation.North);
+        _session.Received(creative ? 1 : 0).TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int ChunkX, int ChunkY)>());
+    }
+
+    [Fact]
+    public void ASaplingInTheHand_KeepsThePrimaryAction()
+    {
+        SyncedItemCatalog items = new();
+        items.Rules.ItemCatalog.TryGetByCode("sapling", out ItemCatalogEntry? entry).Should().BeTrue();
+        _session.StructureDefinitions.Returns(StructureCatalog.LoadEmbedded());
+        _session.Items.Returns(items);
+        _fake.Inventory[0] = new ItemSlot(entry!.Id, 1);
+
+        this.Click(MouseButton.Left, new Vector2(640f, 300f));
+
+        _session.Received(1).TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int ChunkX, int ChunkY)>());
+        _session.DidNotReceive().TryPlaceStructure(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<StructureKind>(), Arg.Any<StructureRotation>());
+    }
+
+    [Fact]
+    public void IsKitInHand_OnlyForTheKitOfThatPieceInTheActiveSlot()
+    {
+        ItemRules rules = new SyncedItemCatalog().Rules;
+        rules.ItemCatalog.TryGetByCode("kumquat_tree", out ItemCatalogEntry? entry).Should().BeTrue();
+        StructureKind type = (StructureKind)entry!.PlaceableStructureType;
+        ItemSlot[] slots = [ItemSlot.Empty, new ItemSlot(entry.Id, 1)];
+
+        BuildingSession.IsKitInHand(rules, slots, 1, type).Should().BeTrue();
+        BuildingSession.IsKitInHand(rules, slots, 0, type).Should().BeFalse();
+        BuildingSession.IsKitInHand(rules, slots, 1, StructureKind.WoodWall).Should().BeFalse();
+    }
+
+    private void Drag(Vector2 from, Vector2 to)
+    {
+        bool[] down = new bool[8];
+        down[(int)MouseButton.Left] = true;
+        _mouse = new Graphics.Windowing.Input.MouseSnapshot(from, from, Vector2.Zero, new bool[8], new bool[8]);
+        this.Frame();
+        _mouse = new Graphics.Windowing.Input.MouseSnapshot(from, from, Vector2.Zero, down, new bool[8]);
+        _scene.Update(_context, 1.0 / 60.0);
+        _mouse = new Graphics.Windowing.Input.MouseSnapshot(to, from, Vector2.Zero, down, down);
+        _scene.Update(_context, 1.0 / 60.0);
+        _mouse = new Graphics.Windowing.Input.MouseSnapshot(to, to, Vector2.Zero, new bool[8], down);
+        this.Frame();
+    }
+
+    private static AuthoritativeWorld CreateServerWorld()
+    {
+        AuthoritativeWorld world = new(
+            1337UL,
+            32f,
+            0.0008f,
+            30,
+            Substitute.For<IChunkDeltaStore>(),
+            Substitute.For<ICharacterStore>(),
+            Substitute.For<global::Carbon.Abstractions.World.Sinks.IWorldOutboundSink>());
+        CharacterRecord record = new(
+            Guid.Parse("10700000-0000-0000-0000-000000000003"),
+            Guid.NewGuid(),
+            "Builder",
+            1,
+            default,
+            world.DefaultSpawnWorldPosition.X,
+            world.DefaultSpawnWorldPosition.Y,
+            100f,
+            100f,
+            SelectedHotbarSlot: 0,
+            [],
+            DateTimeOffset.UnixEpoch);
+        world.TryEnterWorld(BuilderConn, record).Status.Should().Be(OpStatus.Ok);
+        return world;
+    }
+}

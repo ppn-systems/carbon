@@ -75,7 +75,7 @@ public sealed partial class MultiplayerSession
     public FestivalCatalog Festivals => _season.Festivals;
 
     /// <inheritdoc/>
-    public bool TrySeasonExchange(ulong keeperNetworkId, ushort itemId) => _season.TryExchange(keeperNetworkId, itemId);
+    public bool TrySeasonExchange(ulong keeperNetworkId, ushort itemId, ushort quantity = 1) => _season.TryExchange(keeperNetworkId, itemId, quantity);
 
     /// <inheritdoc/>
     public DefenceView LocalDefence => _defence.View;

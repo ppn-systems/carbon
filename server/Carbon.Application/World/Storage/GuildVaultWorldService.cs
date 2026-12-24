@@ -80,6 +80,9 @@ internal sealed class GuildVaultWorldService
     public bool IsBusy(ulong connectionId) =>
         _players.TryGetByConnection(connectionId, out PlayerState? state) && _persistence.IsHeld(state.SourceCharacter.Id);
 
+    /// <summary>Gets the tick queue; the world completes, drains and closes it.</summary>
+    public HeldCommitQueue<GuildVaultTicket> Commits => _queue;
+
     public async ValueTask PrepareAsync(GuildVaultTicket ticket)
     {
         ArgumentNullException.ThrowIfNull(ticket);
@@ -108,18 +111,6 @@ internal sealed class GuildVaultWorldService
             await save.ConfigureAwait(false);
         }
     }
-
-    public ValueTask CompleteAsync(GuildVaultTicket ticket, bool committed)
-    {
-        ArgumentNullException.ThrowIfNull(ticket);
-        return _queue.CompleteAsync(ticket, committed);
-    }
-
-    /// <summary>Runs queued vault steps. Call on the tick, under the world lock.</summary>
-    public void DrainLocked() => _queue.DrainLocked();
-
-    /// <summary>Shutdown: refuses waiting requests and finishes waiting completions. Call under the world lock.</summary>
-    public void CloseLocked() => _queue.CloseLocked();
 
     private static (int X, int Y) ReadSkyhavenTile()
     {

@@ -12,6 +12,9 @@ namespace Carbon.Desktop.Hud.Windows;
 /// <summary>The festival keeper's shop (ADR-109).</summary>
 public sealed class FestivalWindow : HudWindow
 {
+    // Shift asks for this many at once, as at the trader.
+    private const ushort BulkBuy = 5;
+
     private readonly HudSurface _surface;
     private readonly FestivalShopWidget _widget = new();
 
@@ -22,7 +25,7 @@ public sealed class FestivalWindow : HudWindow
     internal override void Render(in HudWindowFrame f)
     {
         f.DrawScrim(138);
-        _widget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.Art, f.ScreenProj, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, _surface.State.PointerDown);
+        _widget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.Art, f.ScreenProj, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, _surface.State.PointerDown, _surface.State.FestivalVisit);
     }
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height)
@@ -45,7 +48,7 @@ public sealed class FestivalWindow : HudWindow
         uint item = FestivalShopWidget.HitTest(p.World.Festivals.Get(p.World.Season.Season), in panel, p.Mouse);
         if (item != 0U)
         {
-            _ = p.Controller.TrySeasonExchange(_surface.State.FestivalKeeperNetworkId, (ushort)item);
+            _ = p.Controller.TrySeasonExchange(_surface.State.FestivalKeeperNetworkId, (ushort)item, p.Shift ? BulkBuy : (ushort)1);
         }
 
         return true;

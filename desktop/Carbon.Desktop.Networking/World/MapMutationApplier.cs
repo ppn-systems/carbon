@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Items.Containers;
+using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
@@ -25,22 +26,27 @@ namespace Carbon.Desktop.Networking.World;
 internal sealed class MapMutationApplier
 {
     private readonly List<(int ChunkX, int ChunkY)> _dirtyChunks;
+    private readonly List<(int ChunkX, int ChunkY)> _meshChunks;
+    private readonly List<(int X, int Y)> _roomTiles = new(64);
     private readonly List<PropImpactEvent> _propImpactEvents;
     private readonly List<CombatFeedbackEvent> _combatEvents;
     private readonly List<HudNotice> _hudNotifications;
 
     /// <summary>Initializes a new instance of the <see cref="MapMutationApplier"/> class.</summary>
-    /// <param name="dirtyChunks">Receives the chunk of every mutated tile.</param>
+    /// <param name="dirtyChunks">Receives the chunks whose map picture a change alters.</param>
+    /// <param name="meshChunks">Receives the chunks whose baked terrain mesh a change alters, each exactly.</param>
     /// <param name="propImpactEvents">Receives one impact event per prop state change.</param>
     /// <param name="combatEvents">Receives floating damage numbers and tool warnings.</param>
     /// <param name="hudNotifications">Receives tool-tier and tool-misuse warnings.</param>
     public MapMutationApplier(
         List<(int ChunkX, int ChunkY)> dirtyChunks,
+        List<(int ChunkX, int ChunkY)> meshChunks,
         List<PropImpactEvent> propImpactEvents,
         List<CombatFeedbackEvent> combatEvents,
         List<HudNotice> hudNotifications)
     {
         _dirtyChunks = dirtyChunks;
+        _meshChunks = meshChunks;
         _propImpactEvents = propImpactEvents;
         _combatEvents = combatEvents;
         _hudNotifications = hudNotifications;
@@ -67,8 +73,6 @@ internal sealed class MapMutationApplier
         byte selectedSlot,
         SyncedItemCatalog items)
     {
-        _dirtyChunks.Add((Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
-
         if (world.TrySetPropStateAt(
             tileX,
             tileY,
@@ -78,6 +82,12 @@ internal sealed class MapMutationApplier
             out MapProp previous,
             out MapProp updated))
         {
+            // The terrain mesh draws no prop, and the map draws only a tree's canopy: a hit that keeps it dirties nothing.
+            if (ShowsCanopy(in previous) != ShowsCanopy(in updated))
+            {
+                _dirtyChunks.Add((Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
+            }
+
             // ADR-040: a felled tree becomes a stump (it breaks like a destroyed prop); planting or growth skips hit VFX.
             bool felled = updated.GrowthStage == TreeGrowthStage.Stump && previous.GrowthStage != TreeGrowthStage.Stump;
             bool appearedOrRevived = previous.Type == MapPropKind.None || (!isDestroyed && previous.Destructibility.IsDestroyed);
@@ -149,6 +159,44 @@ internal sealed class MapMutationApplier
         }
     }
 
+    // A mesh draws its own tiles, but walls, floors and doors join across a border, and the roof tint reaches further.
+    // Chest halves and bridge direction are read along whole runs, so those reach a chunk.
+    private void QueueMeshes(ChunkWorld2D world, int tileX, int tileY, bool wasBoundary, bool wasSupport, bool alongRuns)
+    {
+        bool boundaryChanged = wasBoundary != world.Buildings.IsRoomBoundaryAt(tileX, tileY);
+        bool supportChanged = wasSupport != world.Buildings.SupportsRoofAt(tileX, tileY);
+        int reach = supportChanged ? RoomDetector.RoofTintReach : 1;
+        this.QueueMeshesAround(tileX, tileY, alongRuns ? Chunk2D.Size : reach);
+        if (!boundaryChanged)
+        {
+            return;
+        }
+
+        world.Buildings.CollectRoomsBeside(tileX, tileY, _roomTiles);
+        foreach ((int x, int y) in _roomTiles)
+        {
+            this.QueueMeshesAround(x, y, 1);
+        }
+    }
+
+    private void QueueMeshesAround(int tileX, int tileY, int reach)
+    {
+        for (int cy = Chunk2D.ToChunkCoord(tileY - reach); cy <= Chunk2D.ToChunkCoord(tileY + reach); cy++)
+        {
+            for (int cx = Chunk2D.ToChunkCoord(tileX - reach); cx <= Chunk2D.ToChunkCoord(tileX + reach); cx++)
+            {
+                if (!_meshChunks.Contains((cx, cy)))
+                {
+                    _meshChunks.Add((cx, cy));
+                }
+            }
+        }
+    }
+
+    private static bool IsReadAlongRuns(StructureKind kind) => kind is StructureKind.WoodChest or StructureKind.WoodBridge;
+
+    private static bool ShowsCanopy(in MapProp prop) => MapProp.IsTree(prop.Type) && prop.HasCanopy;
+
     /// <summary>Applies a structure placement, demolition (<paramref name="structureType"/> 0) or door state.</summary>
     /// <param name="world">The client world.</param>
     /// <param name="tileX">World tile X of the structure.</param>
@@ -205,6 +253,17 @@ internal sealed class MapMutationApplier
             _dirtyChunks.Add((cx, cy + 1));
         }
 
+        bool wasBoundary = world.Buildings.IsRoomBoundaryAt(tileX, tileY);
+        bool wasSupport = world.Buildings.SupportsRoofAt(tileX, tileY);
+
+        // The rooms around are only known before the change that opens them, so they are read first.
+        _roomTiles.Clear();
+        bool replaced = !world.Buildings.TryGetStructure(tileX, tileY, out StructureTile before) || before.Type != (StructureKind)structureType;
+        if (replaced)
+        {
+            world.Buildings.CollectRoomsBeside(tileX, tileY, _roomTiles);
+        }
+
         if (structureType == 0)
         {
             _ = world.Buildings.TryDemolishStructure(tileX, tileY);
@@ -219,6 +278,9 @@ internal sealed class MapMutationApplier
                 _ = world.Buildings.ToggleDoor(tileX, tileY, out _);
             }
         }
+
+        bool alongRuns = IsReadAlongRuns(before.Type) || IsReadAlongRuns((StructureKind)structureType);
+        this.QueueMeshes(world, tileX, tileY, wasBoundary, wasSupport, alongRuns);
 
         if (isDamaged)
         {

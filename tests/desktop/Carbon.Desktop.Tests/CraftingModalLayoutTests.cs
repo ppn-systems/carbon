@@ -20,7 +20,7 @@ public sealed class CraftingModalLayoutTests
     public void GetIngredientRect_EveryIngredientOfEveryRecipe_GetsItsOwnRowAboveTheCraftButtons(int width, int height)
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(width, height);
-        float buttonTop = CraftingModalLayout.GetCraft1ButtonRect(in layout).Y;
+        float buttonTop = CraftingModalLayout.GetReasonRect(in layout).Y;
         int maxIngredients = 0;
         foreach (CraftingRecipe recipe in ItemRules.LoadShippedDefaults().Recipes.All)
         {

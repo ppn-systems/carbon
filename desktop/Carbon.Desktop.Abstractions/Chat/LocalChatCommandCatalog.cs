@@ -12,11 +12,15 @@ namespace Carbon.Desktop.Abstractions.Chat;
 /// </summary>
 public static class LocalChatCommandCatalog
 {
+    /// <summary>The verb that answers the last whisper.</summary>
+    public const string ReplyVerb = "r";
+
     private static readonly LocalChatCommandDefinition[] s_all =
     [
         new("w", ChatCommandKind.Send, ChatChannel.Whisper, "cmd.syntax.w", ExpectsPlayerFirstArg: true),
         new("whisper", ChatCommandKind.Send, ChatChannel.Whisper, "cmd.syntax.whisper", ExpectsPlayerFirstArg: true),
         new("tell", ChatCommandKind.Send, ChatChannel.Whisper, "cmd.syntax.tell", ExpectsPlayerFirstArg: true),
+        new(ReplyVerb, ChatCommandKind.Send, ChatChannel.Whisper, "cmd.syntax.r", ExpectsPlayerFirstArg: false),
         new("n", ChatCommandKind.SwitchChannel, ChatChannel.Nearby, "cmd.syntax.n", ExpectsPlayerFirstArg: false),
         new("nearby", ChatCommandKind.SwitchChannel, ChatChannel.Nearby, "cmd.syntax.nearby", ExpectsPlayerFirstArg: false),
         new("s", ChatCommandKind.SwitchChannel, ChatChannel.Nearby, "cmd.syntax.s", ExpectsPlayerFirstArg: false),
@@ -31,6 +35,8 @@ public static class LocalChatCommandCatalog
         new("plead", ChatCommandKind.PartyPromote, ChatChannel.None, "cmd.syntax.plead", ExpectsPlayerFirstArg: true),
         new("pleave", ChatCommandKind.PartyLeave, ChatChannel.None, "cmd.syntax.pleave", ExpectsPlayerFirstArg: false),
         new("pdisband", ChatCommandKind.PartyDisband, ChatChannel.None, "cmd.syntax.pdisband", ExpectsPlayerFirstArg: false),
+        new("trust", ChatCommandKind.None, ChatChannel.None, "cmd.syntax.trust", ExpectsPlayerFirstArg: true),
+        new("untrust", ChatCommandKind.None, ChatChannel.None, "cmd.syntax.untrust", ExpectsPlayerFirstArg: true),
         new("block", ChatCommandKind.Block, ChatChannel.None, "cmd.syntax.block", ExpectsPlayerFirstArg: true),
         new("unblock", ChatCommandKind.Unblock, ChatChannel.None, "cmd.syntax.unblock", ExpectsPlayerFirstArg: true),
         new("friend", ChatCommandKind.Friend, ChatChannel.None, "cmd.syntax.friend", ExpectsPlayerFirstArg: true),

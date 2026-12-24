@@ -28,6 +28,7 @@ internal sealed class BountyTrackerWidget
 
     private readonly CachedText _header = new();
     private readonly CachedText _readyLabel = new();
+    private readonly BountyExpiryText _expiry = new();
     private readonly BountyObjectiveKind[] _rowKinds = new BountyObjectiveKind[BountyBoardLayout.MaxSlots];
     private readonly ushort[] _rowTargets = new ushort[BountyBoardLayout.MaxSlots];
     private readonly ushort[] _rowCurrents = new ushort[BountyBoardLayout.MaxSlots];
@@ -38,6 +39,10 @@ internal sealed class BountyTrackerWidget
     private readonly int[] _rowMonsterCounts = [-1, -1, -1, -1, -1, -1, -1, -1];
     private readonly string[] _rowTargetsText = [string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty];
     private readonly string[] _rowCountsText = [string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty];
+
+    /// <summary>Gets the card of the accepted contract in <paramref name="row"/>.</summary>
+    public static RectangleF Rect(int viewportWidth, float top, int row) =>
+        new(viewportWidth - Width - MarginRight, top + (row * (CardH + CardGap)), Width, CardH);
 
     /// <summary>Draws the tracker card background in the skin pass.</summary>
     public void DrawSkin(
@@ -52,7 +57,6 @@ internal sealed class BountyTrackerWidget
         ArgumentNullException.ThrowIfNull(world);
 
         IReadOnlyList<BountyContractView> contracts = world.BountyBoard.Contracts;
-        float x = viewportWidth - Width - MarginRight;
         int row = 0;
         for (int i = 0; i < contracts.Count && row < BountyBoardLayout.MaxSlots; i++)
         {
@@ -62,9 +66,8 @@ internal sealed class BountyTrackerWidget
                 continue;
             }
 
-            float ry = topY + (row * (CardH + CardGap));
             ColorRgba border = c.IsReadyToClaim ? UiPalette.ConfirmBorder : BountyTierPalette.For(c.Tier).Rim;
-            skin.DrawCard(spriteBatch, new RectangleF(x, ry, Width, CardH), border, bodyAlpha: 218);
+            skin.DrawCard(spriteBatch, Rect(viewportWidth, topY, row), border, bodyAlpha: 218);
             row++;
         }
     }
@@ -143,6 +146,12 @@ internal sealed class BountyTrackerWidget
             ColorRgba countCol = c.IsReadyToClaim ? UiPalette.ConfirmBorder : UiPalette.TextWarm;
             spriteBatch.DrawOutlinedString(font, countText, new Vector2(x + Width - 12f - countWidth, ry + 24f), countCol, UiPalette.TextOutline, 1, 0.85f);
             row++;
+        }
+
+        if (row > 0 && world.AuthoritativeTimeHour is float hour)
+        {
+            Vector2 below = new(x + 12f, topY + (row * (CardH + CardGap)));
+            spriteBatch.DrawOutlinedString(font, _expiry.For(hour), below, UiPalette.TextWarm, UiPalette.TextOutline, 1, 0.78f);
         }
     }
 

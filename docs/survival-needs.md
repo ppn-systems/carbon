@@ -25,7 +25,7 @@ Rest is `0..100`, draining at `0.8333 × multiplier` per minute (idle `0.8`, wal
 
 ## 4. Integration
 
-- **Server (`AuthoritativeWorld.Survival.cs`)**: Runs `EatActionSystem` + `NeedsSystem`. Syncs via `PlayerStatsSync` (serialize orders 18–24) on threshold/meal changes and every 10 ticks. Persists via `0006_character_needs` ([ADR-015](adr/ADR-015-survival-needs-persistence.md)) and `0007_character_rest`; pauses offline. Death resets malnutrition/poison and clamps food ≥50%.
+- **Server (`SurvivalService`)**: Runs `EatActionSystem` + `NeedsSystem`. Syncs via `PlayerStatsSync` (serialize orders 18–24) on threshold/meal changes and every 10 ticks. Persists via `0006_character_needs` ([ADR-015](adr/ADR-015-survival-needs-persistence.md)) and `0007_character_rest`; pauses offline. Death resets malnutrition/poison and clamps food ≥50%.
 - **Refusals said by the client** (`ItemUseRules`; the server decides and sends no reason): a meal is *still eating* or *too full* (the synced `fullThreshold`); a potion is held back only when it would change nothing (nothing below its maximum, no granted status, no cleansable effect active). Hunger has no say in a potion.
 - **Potion cooldown**: `ConsumableCooldown.PotionSeconds` (1.5 s) on server and client. The hotbar veils the waiting slots, and a click during the wait neither plays nor sends. Meals and fireworks do not wait.
 - **Client**: `HotbarWidget` renders hunger (4th bar) and rest (5th bar) in `VitalsClusterWidget`.

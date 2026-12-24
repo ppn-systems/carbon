@@ -17,11 +17,11 @@ namespace Carbon.Desktop.Hud.Auction;
 /// </summary>
 public sealed class AuctionLabels
 {
-    private const float SearchNameWidth = 232f;
-    private const float SellerWidth = 108f;
     private AuctionContents? _contents;
     private int _revision = -1;
     private int _version;
+    private long _gold = -1L;
+    private int _goldVersion;
 
     /// <summary>Gets the search rows.</summary>
     public AuctionRow[] Found { get; private set; } = [];
@@ -59,6 +59,22 @@ public sealed class AuctionLabels
     /// <summary>Gets the line saying what the seller receives.</summary>
     public string Proceeds { get; private set; } = string.Empty;
 
+    /// <summary>Gets the line saying how much gold the player has.</summary>
+    public string Wallet { get; private set; } = string.Empty;
+
+    /// <summary>Rebuilds the gold line when the amount or the language changes.</summary>
+    /// <param name="gold">The player's gold.</param>
+    public void RefreshWallet(long gold)
+    {
+        int version = GameText.Current.Version;
+        if (_gold != gold || _goldVersion != version)
+        {
+            _gold = gold;
+            _goldVersion = version;
+            this.Wallet = GameText.Format("auction.wallet", new TextArg("gold", AuctionText.Gold(gold)));
+        }
+    }
+
     /// <summary>Rebuilds the strings when something they show has changed.</summary>
     /// <param name="contents">What the server pushed.</param>
     /// <param name="view">The window's own state.</param>
@@ -83,19 +99,19 @@ public sealed class AuctionLabels
         this.Found = new AuctionRow[Math.Min(contents.Found.Count, AuctionLimits.PageSize)];
         for (int i = 0; i < this.Found.Length; i++)
         {
-            this.Found[i] = Line(contents.Found[i], inventory, font, SearchNameWidth);
+            this.Found[i] = Line(contents.Found[i], inventory, font, AuctionLayout.ItemWidth);
         }
 
         this.Mine = new AuctionRow[Math.Min(contents.Mine.Count, AuctionLayout.MineRows)];
         for (int i = 0; i < this.Mine.Length; i++)
         {
-            this.Mine[i] = Line(contents.Mine[i], inventory, font, SearchNameWidth);
+            this.Mine[i] = Line(contents.Mine[i], inventory, font, AuctionLayout.ItemWidth);
         }
 
         this.Claims = new AuctionRow[Math.Min(contents.Claims.Count, AuctionLimits.MaxClaimsShown)];
         for (int i = 0; i < this.Claims.Length; i++)
         {
-            this.Claims[i] = Line(contents.Claims[i], inventory, font, SearchNameWidth);
+            this.Claims[i] = Line(contents.Claims[i], inventory, font, AuctionLayout.ClaimItemWidth);
         }
 
         int pages = Math.Max(1, (contents.Total + AuctionLimits.PageSize - 1) / AuctionLimits.PageSize);
@@ -150,7 +166,7 @@ public sealed class AuctionLabels
 
         return new AuctionRow(
             Cut(font, item, width),
-            Cut(font, entry.Seller, SellerWidth),
+            Cut(font, entry.Seller, AuctionLayout.SellerWidth),
             entry.SecondsLeft > 0 ? DurationTextFormatter.Format(entry.SecondsLeft) : string.Empty,
             entry.Item.IsEmpty ? string.Empty : AuctionText.Gold(entry.Gold));
     }

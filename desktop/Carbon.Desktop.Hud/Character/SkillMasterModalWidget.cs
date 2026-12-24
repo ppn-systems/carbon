@@ -37,6 +37,8 @@ internal sealed class SkillMasterModalWidget
     private readonly List<SkillDefinition> _allSkills = new(16);
     private readonly List<SkillDefinition> _skills = new(ClassSkillsLayout.MaxRenderedCards);
     private readonly CachedText _statusHeader = new();
+    private long _diamonds = -1L;
+    private string _diamondsText = string.Empty;
     private readonly CachedText[] _rankLines = CachedText.CreateArray(ClassSkillsLayout.MaxRenderedCards);
     private readonly CachedText[] _details = CachedText.CreateArray(ClassSkillsLayout.MaxRenderedCards);
     private readonly CachedText[] _costLines = CachedText.CreateArray(ClassSkillsLayout.MaxRenderedCards);
@@ -293,15 +295,15 @@ internal sealed class SkillMasterModalWidget
             "skill_master.wallet",
             new TextArg("power", PowerNumberFormatter.FormatCompact(world.LocalPlayerPower)),
             new TextArg("tn", PowerNumberFormatter.FormatCompact(world.LocalPlayerPotential)),
-            new TextArg("diamonds", world.LocalPlayerDiamonds));
-        float statusLeft = titleLeft + MathF.Round(208f * s);
+            new TextArg("diamonds", this.Diamonds(world.LocalPlayerDiamonds)));
+        float statusLeft = shopRect.X - MathF.Round(4f * s) - StatusWidth(in layout);
         float statusWidth = uiFont.MeasureString(statusText, scale: UiMetrics.BodyScale).Width;
         NineSliceUiSkin.DrawTruncatedOutlinedString(
             spriteBatch,
             uiFont,
             statusText,
             new Vector2(MathF.Max(statusLeft, shopRect.X - MathF.Round(12f * s) - statusWidth), layout.Oy + MathF.Round(13f * s)),
-            shopRect.X - statusLeft - MathF.Round(4f * s),
+            StatusWidth(in layout),
             world.LocalPlayerPotential > 0UL ? UiPalette.TextWarm : UiPalette.TextMuted,
             black,
             UiMetrics.BodyScale);
@@ -441,6 +443,22 @@ internal sealed class SkillMasterModalWidget
 
     internal static RectangleF GetCloseRect(in PlayerModalLayout layout) =>
         UiWindowFrame.CloseRect(PlayerModalTabs.WindowRect(in layout), layout.Scale);
+
+    // Formatted when the balance changes, not on every frame.
+    private string Diamonds(long diamonds)
+    {
+        if (diamonds != _diamonds)
+        {
+            _diamonds = diamonds;
+            _diamondsText = PowerNumberFormatter.FormatCompact((ulong)Math.Max(0L, diamonds));
+        }
+
+        return _diamondsText;
+    }
+
+    /// <summary>Width of the balances line, between the window's title and the shop button.</summary>
+    internal static float StatusWidth(in PlayerModalLayout layout) =>
+        GetShopButtonRect(in layout).X - layout.ContentX - MathF.Round(212f * layout.Scale);
 
     internal static RectangleF GetShopButtonRect(in PlayerModalLayout layout)
     {

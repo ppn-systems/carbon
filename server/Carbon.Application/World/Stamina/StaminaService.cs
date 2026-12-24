@@ -112,39 +112,14 @@ internal sealed class StaminaService
         return false;
     }
 
-    // The client predicts a steady drain, so the bar goes out at the regular rate, and at once only when it runs dry.
+    // The client predicts sprint and swim drain (not build work), so for those the bar goes out at the regular rate, and
+    // at once only when it runs dry.
     private void SyncIfDrainedEmpty(PlayerState state)
     {
         if (state.Stamina.IsExhausted)
         {
             state.IsStatsDirty = true;
         }
-    }
-
-    /// <summary>Drains one tick of sprinting; returns whether the player may sprint this tick.</summary>
-    /// <param name="state">Player.</param>
-    /// <param name="deltaSeconds">Tick length.</param>
-    /// <returns><see langword="true"/> when sprinting.</returns>
-    public bool TrySprint(PlayerState state, float deltaSeconds)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        if (state.IsDead)
-        {
-            return false;
-        }
-
-        if (state.IsCreative)
-        {
-            return true;
-        }
-
-        if (!state.Stamina.TryDrain(this.Config.SprintDrainPerSecond * deltaSeconds, this.Config))
-        {
-            return false;
-        }
-
-        this.SyncIfDrainedEmpty(state);
-        return true;
     }
 
     /// <summary>Gets whether a build or demolition job may make progress this tick.</summary>
@@ -169,7 +144,7 @@ internal sealed class StaminaService
 
         if (state.Stamina.TryDrain(this.Config.BuildWorkPerSecond * deltaSeconds, this.Config) && this.Config.BuildWorkPerSecond > 0f)
         {
-            this.SyncIfDrainedEmpty(state);
+            state.IsStatsDirty = true;
         }
     }
 
@@ -205,28 +180,6 @@ internal sealed class StaminaService
         }
 
         return result;
-    }
-
-    /// <summary>
-    /// Regenerates one tick: nothing during the regen delay, then the still or moving rate scaled by rest, fatigue and
-    /// hunger and
-    /// status effects. A dead player does not regenerate; respawn refills the meter.
-    /// </summary>
-    /// <param name="state">Player.</param>
-    /// <param name="deltaSeconds">Tick length.</param>
-    /// <param name="isMoving">Whether the player moved this tick.</param>
-    /// <param name="effectScale">Stamina regen multiplier from status effects (ADR-029); 1 without effects.</param>
-    public void Regenerate(PlayerState state, float deltaSeconds, bool isMoving, float effectScale = 1f)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        if (state.IsDead)
-        {
-            return;
-        }
-
-        (RestState fatigue, HungerState hunger) = this.ReadNeedsState(state);
-        StaminaRegenContext context = new(isMoving, state.RestMode != Contracts.Entities.RestMode.None, fatigue, hunger, effectScale);
-        state.Stamina.Regenerate(deltaSeconds, state.Stats.MaxStamina, this.Config.GetRegenPerSecond(in context), this.Config);
     }
 
     private (RestState Fatigue, HungerState Hunger) ReadNeedsState(PlayerState state)

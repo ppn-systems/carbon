@@ -1,11 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Tooltips;
 using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Storage;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Windows;
 
@@ -13,6 +16,7 @@ namespace Carbon.Desktop.Hud.Windows;
 public sealed class ChestWindow : HudWindow
 {
     private readonly HudSurface _surface;
+    private readonly ItemCard _card = new();
 
     internal ChestWindow(HudSurface surface) => _surface = surface;
 
@@ -24,6 +28,12 @@ public sealed class ChestWindow : HudWindow
         if (state.DisplayedChest is ChestView chest)
         {
             ChestModalWidget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.Art, f.ScreenProj, f.World, chest, state.ChestDragBagSlot, state.ChestDragChestSlot, f.ViewportWidth, f.ViewportHeight, f.Mouse, f.TransitionAlpha, state.PointerDown);
+            if (state.ChestDragBagSlot < 0 && state.ChestDragChestSlot < 0 && f.Mouse is { } mouse &&
+                ChestModalWidget.TryGetHovered(mouse, chest, f.World, f.ViewportWidth, f.ViewportHeight, out ItemSlot item, out RectangleF anchor, out int bagSlot))
+            {
+                RectangleF window = ChestModalWidget.Window(f.ViewportWidth, f.ViewportHeight, chest.Capacity);
+                _card.Render(f.SpriteBatch, f.Geometry, f.Fonts, f.ScreenProj, f.World, in item, in anchor, in window, f.ViewportWidth, f.ViewportHeight, bagSlot);
+            }
         }
     }
 
@@ -41,6 +51,8 @@ public sealed class ChestWindow : HudWindow
     {
         int capacity = _surface.State.Chest?.Capacity ?? ChestLayout.SingleChestSlots;
         (float ox, float oy) = ChestLayout.Origin(width, height, capacity);
+        targets.Add(ChestLayout.TakeAllRect(ox, oy));
+        targets.Add(ChestLayout.StoreMatchingRect(ox, oy));
         targets.Add(ChestLayout.CloseRect(ox, oy));
     }
 }

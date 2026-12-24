@@ -69,6 +69,13 @@ internal static class CaptureModalOpener
         if (tab is { } playerTab)
         {
             _ = hud.State.OpenOrTogglePlayerTab(world, playerTab);
+
+            // A capture cannot type, so the recipe search is filled here; the widget then selects the first match.
+            if (playerTab == PlayerModalTab.Crafting && Environment.GetEnvironmentVariable("CARBON_CRAFTING_SEARCH") is { Length: > 0 } search)
+            {
+                hud.State.CraftingSearch.SetText(search);
+            }
+
             return;
         }
 

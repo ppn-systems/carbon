@@ -69,7 +69,7 @@ public static class GuildVaultModalWidget
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawText(spriteBatch, skin, font, inventory, vault, view, bag, ox, oy, mouse, pointerDown, viewportWidth, viewportHeight);
+        DrawText(spriteBatch, skin, font, vault, view, bag, ox, oy, mouse, pointerDown, viewportWidth, viewportHeight);
         spriteBatch.End();
     }
 
@@ -199,7 +199,6 @@ public static class GuildVaultModalWidget
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
         BitmapFont font,
-        IWorldInventoryView inventory,
         GuildVaultContents vault,
         GuildVaultViewState view,
         ReadOnlySpan<ItemSlot> bag,
@@ -245,45 +244,48 @@ public static class GuildVaultModalWidget
             return;
         }
 
-        string? hovered = null;
-        RectangleF hoveredSlot = default;
         for (int i = 0; i < vault.SlotCount && i < vault.Slots.Length; i++)
         {
-            RectangleF rect = GuildVaultLayout.VaultRect(ox, oy, i);
-            ItemSlot item = vault.Slots[i];
-            if (item.IsEmpty || i == view.DragVaultSlot)
+            if (!vault.Slots[i].IsEmpty && i != view.DragVaultSlot)
             {
-                continue;
-            }
-
-            DrawCount(spriteBatch, font, item.Quantity, rect);
-            if (Hovered(rect, mouse))
-            {
-                hovered = inventory.Items.GetDisplayName(item.ItemId);
-                hoveredSlot = rect;
+                DrawCount(spriteBatch, font, vault.Slots[i].Quantity, GuildVaultLayout.VaultRect(ox, oy, i));
             }
         }
 
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
-            RectangleF rect = GuildVaultLayout.BagRect(ox, oy, i);
-            if (bag[i].IsEmpty || i == view.DragBagSlot)
+            if (!bag[i].IsEmpty && i != view.DragBagSlot)
             {
-                continue;
-            }
-
-            DrawCount(spriteBatch, font, bag[i].Quantity, rect);
-            if (Hovered(rect, mouse))
-            {
-                hovered = inventory.Items.GetDisplayName(bag[i].ItemId);
-                hoveredSlot = rect;
+                DrawCount(spriteBatch, font, bag[i].Quantity, GuildVaultLayout.BagRect(ox, oy, i));
             }
         }
+    }
 
-        if (hovered is not null && view.DragBagSlot < 0 && view.DragVaultSlot < 0)
+    /// <summary>Finds the vault or bag item under <paramref name="mouse"/> on the items tab.</summary>
+    internal static bool TryGetHovered(
+        Vector2 mouse, GuildVaultContents vault, IWorldInventoryView inventory, int viewportWidth, int viewportHeight,
+        out ItemSlot item, out RectangleF anchor, out int bagSlot)
+    {
+        bagSlot = -1;
+        GuildVaultTarget target = GuildVaultLayout.HitTest(mouse, viewportWidth, viewportHeight, log: false, out int index);
+        (float ox, float oy) = GuildVaultLayout.Origin(viewportWidth, viewportHeight);
+        item = ItemSlot.Empty;
+        anchor = default;
+        if (target == GuildVaultTarget.VaultSlot && index < vault.SlotCount && index < vault.Slots.Length)
         {
-            DrawTooltip(spriteBatch, skin, font, hovered, hoveredSlot, ox, oy, viewportWidth, viewportHeight);
+            item = vault.Slots[index];
+            anchor = GuildVaultLayout.VaultRect(ox, oy, index);
         }
+        else if (target == GuildVaultTarget.BagSlot)
+        {
+            Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+            inventory.CopyInventorySlots(bag);
+            item = bag[index];
+            bagSlot = index;
+            anchor = GuildVaultLayout.BagRect(ox, oy, index);
+        }
+
+        return !item.IsEmpty;
     }
 
     /// <summary>Gets the whole text of the log line under the cursor when the row shows it cut.</summary>

@@ -6,8 +6,10 @@ using System.IO;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Bounties;
 using Carbon.Application.World;
+using Carbon.Application.World.Players;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.StatusEffects;
@@ -20,11 +22,13 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Worlds;
 using Carbon.Primitives.Random;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
+using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -33,12 +37,10 @@ public sealed class BountyAndWaystoneTests
 {
     private sealed class FakeWaystoneWorld(
         string id,
-        WorldKind kind,
         (int TileX, int TileY)? bed,
         IReadOnlyList<(int TileX, int TileY)> waystones) : IWaystoneWorldEndpoint
     {
         public string Id => id;
-        public WorldKind Kind => kind;
 
         public bool TryFindOwnedBed(ulong ownerId, out int tileX, out int tileY)
         {
@@ -59,18 +61,16 @@ public sealed class BountyAndWaystoneTests
     }
 
     [Fact]
-    public async Task BountyService_EightTierRepeatableContracts_EnforcesTenTurnLimit_AndExclusiveMysteryRewards()
+    public async Task BountyBoard_EightTierRepeatableContracts_EnforcesTenTurnLimit_AndExclusiveMysteryRewards()
     {
-        GameplayEntropy entropy = new(GameplayKey.FromBytes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]), bootSalt: 1UL, tickRate: 30);
-        InMemoryBountyStore store = new();
-        BountyService service = new(entropy, store);
-        Guid charId = Guid.NewGuid();
+        Board board = new();
+        BountyTierSpec woodSpec = BountyTierCatalog.ForSlot(0);
 
         // Query while Available: all 8 tiers must mask TargetId and RequiredCount to 0.
-        (BountyContractEntry[] initial, byte initialTurns) = await service.QueryWithTurnsAsync(charId, 5);
-        initialTurns.Should().Be(0);
-        initial.Should().HaveCount(8);
-        foreach (BountyContractEntry entry in initial)
+        WorldBountyOutcome initial = await board.ActAsync(BountyActionKind.Query);
+        initial.DailyTurnsUsed.Should().Be(0);
+        initial.Entries.Should().HaveCount(8);
+        foreach (BountyContractEntry entry in initial.Entries)
         {
             entry.State.Should().Be(BountySlotState.Available);
             entry.TargetId.Should().Be(0);
@@ -78,58 +78,47 @@ public sealed class BountyAndWaystoneTests
         }
 
         // Accepting slot 0 (Wood) unseals its randomized monster and count within Wood range, consuming turn 1.
-        (OpStatus acceptStatus, BountyContractEntry[] accepted) = await service.AcceptAsync(charId, 5, 0);
-        acceptStatus.Should().Be(OpStatus.Ok);
-        accepted[0].State.Should().Be(BountySlotState.Accepted);
-        accepted[0].TargetId.Should().NotBe(0);
-        BountyTierSpec woodSpec = BountyTierCatalog.ForSlot(0);
-        accepted[0].RequiredCount.Should().BeInRange(woodSpec.MinCount, woodSpec.MaxCount);
+        WorldBountyOutcome accepted = await board.ActAsync(BountyActionKind.Accept, 0);
+        accepted.Status.Should().Be(OpStatus.Ok);
+        accepted.Entries[0].State.Should().Be(BountySlotState.Accepted);
+        accepted.Entries[0].TargetId.Should().NotBe(0);
+        accepted.Entries[0].RequiredCount.Should().BeInRange(woodSpec.MinCount, woodSpec.MaxCount);
 
         // Attempting to accept a second contract (slot 1) while slot 0 is active is refused.
-        (OpStatus secondAcceptStatus, _) = await service.AcceptAsync(charId, 5, 1);
-        secondAcceptStatus.Should().Be(OpStatus.Conflict);
+        (await board.ActAsync(BountyActionKind.Accept, 1)).Status.Should().Be(OpStatus.Conflict);
 
-        // Killing the unsealed target completes slot 0, still blocking slot 1 until claimed.
-        ushort targetId = accepted[0].TargetId;
-        ushort reqCount = accepted[0].RequiredCount;
-        for (int i = 0; i < reqCount - 1; i++)
+        // Every kill of the unsealed target counts; the last completes slot 0, still blocking slot 1 until claimed.
+        ushort targetId = accepted.Entries[0].TargetId;
+        ushort reqCount = accepted.Entries[0].RequiredCount;
+        for (int i = 1; i <= reqCount; i++)
         {
-            IReadOnlyList<byte> done = await service.OnMonsterKilledAsync(charId, 5, targetId);
-            done.Should().BeEmpty();
+            board.Kill(targetId, accepted.DayNumber);
+            BountyContractEntry after = (await board.ActAsync(BountyActionKind.Query)).Entries[0];
+            after.CurrentCount.Should().Be((ushort)i);
+            after.State.Should().Be(i < reqCount ? BountySlotState.Accepted : BountySlotState.Completed);
         }
 
-        IReadOnlyList<byte> completed = await service.OnMonsterKilledAsync(charId, 5, targetId);
-        completed.Should().Equal([0]);
+        (await board.ActAsync(BountyActionKind.Accept, 1)).Status.Should().Be(OpStatus.Conflict);
 
-        (OpStatus whileCompletedStatus, _) = await service.AcceptAsync(charId, 5, 1);
-        whileCompletedStatus.Should().Be(OpStatus.Conflict);
-
-        (OpStatus claimStatus, BountyContractEntry[] claimed, BountyContractTemplate? claimedTemplate) = await service.ClaimAsync(charId, 5, 0);
-        claimStatus.Should().Be(OpStatus.Ok);
-        claimed[0].State.Should().Be(BountySlotState.Available, "claimed slot resets to Available so any rank can be repeated");
-        claimedTemplate.Should().NotBeNull();
-        AssertExclusiveMysteryReward(woodSpec, claimedTemplate!.Value);
+        WorldBountyOutcome claimed = await board.ActAsync(BountyActionKind.Claim, 0);
+        claimed.Status.Should().Be(OpStatus.Ok);
+        claimed.Entries[0].State.Should().Be(BountySlotState.Available, "claimed slot resets to Available so any rank can be repeated");
+        AssertExclusiveMysteryReward(woodSpec, board.Service.GetCharacterContracts(board.HeroId, accepted.DayNumber, turnNumber: 1)[0]);
 
         // Slot 0 can be accepted again (turn 2), and abandoning consumes the turn without refunding it.
-        (OpStatus repeatAccept, _) = await service.AcceptAsync(charId, 5, 0);
-        repeatAccept.Should().Be(OpStatus.Ok);
-        (OpStatus abandonStatus, _) = await service.AbandonAsync(charId, 5, 0);
-        abandonStatus.Should().Be(OpStatus.Ok);
+        (await board.ActAsync(BountyActionKind.Accept, 0)).Status.Should().Be(OpStatus.Ok);
+        (await board.ActAsync(BountyActionKind.Abandon, 0)).Status.Should().Be(OpStatus.Ok);
 
         // Consume remaining turns (turns 3..10) via accept + abandon; 11th accept must be rejected.
         for (int turn = 3; turn <= BountyService.MaxDailyTurns; turn++)
         {
-            (OpStatus sAccept, _) = await service.AcceptAsync(charId, 5, (byte)(turn % BountyService.DailySlotCount));
-            sAccept.Should().Be(OpStatus.Ok);
-            (OpStatus sAbandon, _) = await service.AbandonAsync(charId, 5, (byte)(turn % BountyService.DailySlotCount));
-            sAbandon.Should().Be(OpStatus.Ok);
+            byte slot = (byte)(turn % BountyService.DailySlotCount);
+            (await board.ActAsync(BountyActionKind.Accept, slot)).Status.Should().Be(OpStatus.Ok);
+            (await board.ActAsync(BountyActionKind.Abandon, slot)).Status.Should().Be(OpStatus.Ok);
         }
 
-        (_, byte turnsAfterTen) = await service.QueryWithTurnsAsync(charId, 5);
-        turnsAfterTen.Should().Be(BountyService.MaxDailyTurns);
-
-        (OpStatus eleventhStatus, _) = await service.AcceptAsync(charId, 5, 0);
-        eleventhStatus.Should().Be(OpStatus.Conflict);
+        (await board.ActAsync(BountyActionKind.Query)).DailyTurnsUsed.Should().Be(BountyService.MaxDailyTurns);
+        (await board.ActAsync(BountyActionKind.Accept, 0)).Status.Should().Be(OpStatus.Conflict);
     }
 
     private static void AssertExclusiveMysteryReward(in BountyTierSpec spec, in BountyContractTemplate template)
@@ -157,8 +146,8 @@ public sealed class BountyAndWaystoneTests
     [Fact]
     public void WaystoneTravelService_HomeRecallAndCycleFollowPriority()
     {
-        FakeWaystoneWorld skyhaven = new("skyhaven", WorldKind.TownHub, null, []);
-        FakeWaystoneWorld overworld = new("overworld", WorldKind.Overworld, (120, 80), [(50, 50), (200, 150)]);
+        FakeWaystoneWorld skyhaven = new("skyhaven", null, []);
+        FakeWaystoneWorld overworld = new("overworld", (120, 80), [(50, 50), (200, 150)]);
         IWaystoneWorldEndpoint[] worlds = [skyhaven, overworld];
 
         WaystoneTravelService.TryResolveHomeRecall(worlds, 1UL, "skyhaven", (10, 10), out WaystoneDestination home).Should().BeTrue();
@@ -201,18 +190,14 @@ public sealed class BountyAndWaystoneTests
     }
 
     [Fact]
-    public async Task BountyService_PerCharacterRandomization_AndAbandonUnlocksOtherTiers()
+    public async Task BountyBoard_PerCharacterRandomization_AndAbandonUnlocksOtherTiers()
     {
-        GameplayEntropy entropy = new(GameplayKey.FromBytes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]), bootSalt: 1UL, tickRate: 30);
-        InMemoryBountyStore store = new();
-        BountyService service = new(entropy, store);
-        Guid charA = Guid.NewGuid();
-        Guid charB = Guid.NewGuid();
-
-        BountyContractTemplate[] templatesA = service.GetCharacterContracts(charA, 3);
-        BountyContractTemplate[] templatesB = service.GetCharacterContracts(charB, 3);
+        Board board = new();
+        BountyContractTemplate[] templatesA = board.Service.GetCharacterContracts(Guid.NewGuid(), 3);
+        BountyContractTemplate[] templatesB = board.Service.GetCharacterContracts(Guid.NewGuid(), 3);
         templatesA.Should().HaveCount(8);
         templatesB.Should().HaveCount(8);
+        templatesA.Should().NotEqual(templatesB);
 
         for (int i = 0; i < 8; i++)
         {
@@ -221,62 +206,65 @@ public sealed class BountyAndWaystoneTests
             AssertExclusiveMysteryReward(spec, templatesA[i]);
         }
 
-        (OpStatus acceptStatus, _) = await service.AcceptAsync(charA, 3, 2);
-        acceptStatus.Should().Be(OpStatus.Ok);
+        (await board.ActAsync(BountyActionKind.Accept, 2)).Status.Should().Be(OpStatus.Ok);
 
-        (OpStatus abandonStatus, BountyContractEntry[] abandoned) = await service.AbandonAsync(charA, 3, 2);
-        abandonStatus.Should().Be(OpStatus.Ok);
-        abandoned[2].State.Should().Be(BountySlotState.Available);
-        abandoned[2].TargetId.Should().Be(0);
+        WorldBountyOutcome abandoned = await board.ActAsync(BountyActionKind.Abandon, 2);
+        abandoned.Status.Should().Be(OpStatus.Ok);
+        abandoned.Entries[2].State.Should().Be(BountySlotState.Available);
+        abandoned.Entries[2].TargetId.Should().Be(0);
 
-        (OpStatus acceptOtherStatus, BountyContractEntry[] acceptedOther) = await service.AcceptAsync(charA, 3, 3);
-        acceptOtherStatus.Should().Be(OpStatus.Ok);
-        acceptedOther[3].State.Should().Be(BountySlotState.Accepted);
-        acceptedOther[3].TargetId.Should().NotBe(0);
+        WorldBountyOutcome other = await board.ActAsync(BountyActionKind.Accept, 3);
+        other.Status.Should().Be(OpStatus.Ok);
+        other.Entries[3].State.Should().Be(BountySlotState.Accepted);
+        other.Entries[3].TargetId.Should().NotBe(0);
     }
 
-    [Fact]
-    public void BountyService_AdvanceMonsterKillInMemory_PreservesAllConcurrentKills()
+    /// <summary>A world with a bounty board next to one hero.</summary>
+    private sealed class Board
     {
-        GameplayEntropy entropy = new(GameplayKey.FromBytes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]), bootSalt: 1UL, tickRate: 30);
-        InMemoryBountyStore store = new();
-        BountyService service = new(entropy, store);
-        Guid charId = Guid.NewGuid();
-        const int day = 7;
+        private const ulong Connection = 9UL;
 
-        BountyContractTemplate template = service.GetCharacterContracts(charId, day)[0];
-        BountyProgressRecord?[] slots = new BountyProgressRecord?[BountyService.DailySlotCount];
-        BountyService.TryAcceptInMemory(charId, day, 0, slots, out _).Should().Be(OpStatus.Ok);
-        BountyService.TryAcceptInMemory(charId, day, 1, slots, out _).Should().Be(OpStatus.Conflict);
+        private readonly AuthoritativeWorld _world;
+        private readonly int _tileX;
+        private readonly int _tileY;
 
-        BountyProgressRecord[] updated = new BountyProgressRecord[BountyService.DailySlotCount];
-        Span<byte> completed = stackalloc byte[BountyService.DailySlotCount];
-
-        for (int i = 0; i < template.RequiredCount; i++)
+        public Board()
         {
-            int updatedCount = service.AdvanceMonsterKillInMemory(
-                charId,
-                day,
-                template.TargetId,
-                slots,
-                updated,
-                completed,
-                out int completedCount);
+            this.Service = new BountyService(
+                new GameplayEntropy(GameplayKey.FromBytes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]), bootSalt: 1UL, tickRate: 30),
+                new InMemoryBountyStore());
+            _world = new AuthoritativeWorld(
+                1337UL,
+                32f,
+                0.0008f,
+                30,
+                Substitute.For<IChunkDeltaStore>(),
+                Substitute.For<ICharacterStore>(),
+                new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
+                entropy: TestGameplayEntropy.Create(1UL));
+            _world.BountyCoordinator.SetBountyService(this.Service);
 
-            updatedCount.Should().Be(1);
-            if (i < template.RequiredCount - 1)
-            {
-                completedCount.Should().Be(0);
-                slots[0]!.State.Should().Be(BountySlotState.Accepted);
-                slots[0]!.Progress.Should().Be((ushort)(i + 1));
-            }
-            else
-            {
-                completedCount.Should().Be(1);
-                completed[0].Should().Be(0);
-                slots[0]!.State.Should().Be(BountySlotState.Completed);
-                slots[0]!.Progress.Should().Be(template.RequiredCount);
-            }
+            Vector2 spawn = _world.DefaultSpawnWorldPosition;
+            CharacterRecord hero = new(
+                this.HeroId, Guid.NewGuid(), "Hunter", 1, default, spawn.X, spawn.Y, 100f, 100f, 0,
+                InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)), DateTimeOffset.UnixEpoch);
+            _world.TryEnterWorld(Connection, hero).Status.Should().Be(OpStatus.Ok);
+            _tileX = (int)MathF.Floor(spawn.X / 32f) + 1;
+            _tileY = (int)MathF.Floor(spawn.Y / 32f);
+            _world.Chunks.Buildings.ForcePlaceStructure(_tileX, _tileY, StructureKind.BountyBoard);
+        }
+
+        public Guid HeroId { get; } = Guid.NewGuid();
+
+        public BountyService Service { get; }
+
+        public ValueTask<WorldBountyOutcome> ActAsync(BountyActionKind action, byte slot = 0) =>
+            _world.Bounties.SubmitBountyActionAsync(Connection, action, slot, _tileX, _tileY);
+
+        public void Kill(ushort archetypeId, int dayNumber)
+        {
+            _world.Players.TryGetByConnection(Connection, out PlayerState? hunter).Should().BeTrue();
+            _world.BountyCoordinator.OnMonsterKilledLocked(hunter!, archetypeId, dayNumber);
         }
     }
 

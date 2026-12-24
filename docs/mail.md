@@ -35,9 +35,10 @@ a recipient who is online.
 ## Window
 
 - **Inbox:** 8 letters a page, newest first, with sender, time left and whether something is attached. Opening a letter
-  marks it read; **Claim** takes everything, then **Delete** removes it.
+  marks it read; **Claim** takes everything, then **Delete** removes it. **Reply** starts a letter to its sender.
 - **Write:** recipient, message, gold, and a click on bag items to attach them. The window shows the postage and the
-  total before the second click sends.
+  total before the second click sends; a double click only asks. An unsent letter is kept until it is sent or the character changes. An attached
+  place lets go when its bag slot no longer holds that item.
 
 ![Inbox](screenshots/mail-inbox.png)
 ![Writing a letter](screenshots/mail-write.png)

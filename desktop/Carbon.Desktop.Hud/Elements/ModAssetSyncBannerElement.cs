@@ -2,11 +2,12 @@
 
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Hud.Elements;
 
 /// <summary>Top-centre banner showing active server resource-pack download progress (ADR-071).</summary>
-internal sealed class ModAssetSyncBannerElement(HudSurface surface, ConnectionBannerElement connection) : HudElementView
+internal sealed class ModAssetSyncBannerElement(HudSurface surface) : HudElementView
 {
     private readonly ModAssetSyncBannerWidget _widget = new();
 
@@ -14,10 +15,15 @@ internal sealed class ModAssetSyncBannerElement(HudSurface surface, ConnectionBa
 
     internal override bool IsShown => _widget.IsVisible;
 
-    // After the connection banner in the step order: this banner makes room for it.
-    internal override void Step(in HudStep step) => _widget.Update(surface.State.ModSyncPreview ?? step.World.ModAssetSyncProgress, connection.IsShown, step.FrameDt);
+    public TopCard CardOf(BitmapFont font, int viewportWidth) => _widget.CardOf(font, viewportWidth);
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) => _widget.DrawSkin(spriteBatch, f.Skin, f.Font, f.ViewportWidth);
+    internal override void Step(in HudStep step) => _widget.Update(surface.State.ModSyncPreview ?? step.World.ModAssetSyncProgress, step.FrameDt);
+
+    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    {
+        _widget.Top = surface.TopStack.ModSync;
+        _widget.DrawSkin(spriteBatch, f.Skin, f.Font, f.ViewportWidth);
+    }
 
     internal override void DrawGeometry(in HudFrame f) => _widget.DrawGeometry(f.Geometry, f.Font, f.ViewportWidth);
 

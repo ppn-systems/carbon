@@ -39,6 +39,8 @@ public sealed class ChestWindowTests
             (oy + ChestLayout.PanelHeight(capacity)).Should().BeLessThanOrEqualTo(ViewH);
 
             ChestLayout.HitTest(Center(ChestLayout.CloseRect(ox, oy)), ViewW, ViewH, out int closeIdx, capacity).Should().Be(ChestTarget.Close);
+            ChestLayout.HitTest(Center(ChestLayout.TakeAllRect(ox, oy)), ViewW, ViewH, out _, capacity).Should().Be(ChestTarget.TakeAll);
+            ChestLayout.HitTest(Center(ChestLayout.StoreMatchingRect(ox, oy)), ViewW, ViewH, out _, capacity).Should().Be(ChestTarget.StoreMatching);
             closeIdx.Should().Be(-1);
 
             for (int i = 0; i < capacity; i++)

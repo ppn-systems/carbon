@@ -367,7 +367,7 @@ public sealed class WeatherWorldTests
                 .Replace("\"minWaitSeconds\": 6, \"maxWaitSeconds\": 12", "\"minWaitSeconds\": 6, \"maxWaitSeconds\": 6", StringComparison.Ordinal);
             static string Read(string file) => File.ReadAllText(Path.Combine(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!, file));
             GameEconomy economy = GameEconomy.Load(
-                Read("items.json"), Read("recipes.json"), Read("economy.json"), Read("loot.json"), Read("enhancement.json"), Read("repair.json"), fishingJson: fishing);
+                Read("items.json"), Read("recipes.json"), Read("economy.json"), Read("crafting_fees.json"), Read("loot.json"), Read("enhancement.json"), Read("repair.json"), fishingJson: fishing);
 
             this.World = new AuthoritativeWorld(new AuthoritativeWorldDependencies
             {
@@ -434,9 +434,9 @@ public sealed class WeatherWorldTests
 
         public WeatherKind Weather => this.World.CurrentWeather;
 
-        public bool IsBurning => this.World.StatusService.HasActiveKey(this.Hero.Entity, "burning");
+        public bool IsBurning => this.World.StatusRules.HasActiveKey(this.Hero.Entity, "burning");
 
-        public void Ignite() => _ = this.World.StatusService.TryApply(this.Hero.Entity, "burning", Carbon.Combat.Statuses.StatusSource.Monster);
+        public void Ignite() => _ = this.World.StatusRules.TryApply(this.Hero.Entity, "burning", Carbon.Combat.Statuses.StatusSource.Monster);
 
         public void Step(int ticks)
         {

@@ -65,6 +65,9 @@ internal sealed class AuctionWorldService
         _queue = new HeldCommitQueue<AuctionTicket>(ticket => ticket.Result = this.PrepareLocked(ticket), this.CompleteLocked);
     }
 
+    /// <summary>Gets the tick queue; the world completes, drains and closes it.</summary>
+    public HeldCommitQueue<AuctionTicket> Commits => _queue;
+
     public async ValueTask PrepareAsync(AuctionTicket ticket)
     {
         ArgumentNullException.ThrowIfNull(ticket);
@@ -100,16 +103,6 @@ internal sealed class AuctionWorldService
             await save.ConfigureAwait(false);
         }
     }
-
-    public ValueTask CompleteAsync(AuctionTicket ticket, bool committed)
-    {
-        ArgumentNullException.ThrowIfNull(ticket);
-        return _queue.CompleteAsync(ticket, committed);
-    }
-
-    public void DrainLocked() => _queue.DrainLocked();
-
-    public void CloseLocked() => _queue.CloseLocked();
 
     private AuctionResultCode PrepareLocked(AuctionTicket ticket)
     {

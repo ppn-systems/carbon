@@ -385,14 +385,10 @@ internal sealed class SocialGuildTab
     public void SubmitInvite(ISocialSession social, SocialModalState state)
     {
         string target = state.InviteMemberInput.Text.Trim();
-        if (target.Length == 0)
+        if (target.Length > 0)
         {
-            return;
-        }
-
-        if (social.TryGuild(GuildAction.Invite, target))
-        {
-            state.InviteMemberInput.Clear();
+            // The name stays until the server accepts it, so a wrong one can be corrected.
+            _ = social.TryGuild(GuildAction.Invite, target);
         }
     }
 

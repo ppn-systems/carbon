@@ -49,6 +49,16 @@ internal sealed class MonsterTargetWidget
     private bool _hasTarget;
     private bool _isLocked;
 
+    /// <summary>Gets the place of the card, or of the boss bar that replaces it, in the top stack.</summary>
+    public TopCard Card => _hasTarget ? new TopCard(CardW, CardH) : _bossBar.Card;
+
+    /// <summary>Gets or sets where the card or the boss bar starts this frame.</summary>
+    public float Top
+    {
+        get => _bossBar.Top;
+        set => _bossBar.Top = value;
+    }
+
     public void UpdateTarget(IWorldReadModel world, CombatFeedbackTracker? feedback, Vector2? aimedWorldPos)
     {
         if (feedback is not null)
@@ -81,7 +91,7 @@ internal sealed class MonsterTargetWidget
         }
 
         float x = MathF.Floor((viewportWidth - CardW) * 0.5f);
-        const float y = 14f;
+        float y = this.Top;
         ColorRgba frameBorder = _activeTarget.AttackAnimRemaining > 0f
             ? UiPalette.HpFill
             : UiPalette.BorderOuter;
@@ -98,7 +108,7 @@ internal sealed class MonsterTargetWidget
         }
 
         float x = MathF.Floor((viewportWidth - CardW) * 0.5f);
-        const float y = 14f;
+        float y = this.Top;
 
         RectangleF pBox = new(x + 10f, y + 11f, 52f, 52f);
         CompiledVectorRig? rig = ResolveRig(art, _races, in _activeTarget, out _palette);
@@ -173,7 +183,7 @@ internal sealed class MonsterTargetWidget
         BitmapFont numericFont = fonts.Numeric;
 
         float x = MathF.Floor((viewportWidth - CardW) * 0.5f);
-        const float y = 14f;
+        float y = this.Top;
         ColorRgba black = UiPalette.TextOutline;
 
         CompiledVectorRig? rig = ResolveRig(art, _races, in _activeTarget, out _palette);

@@ -17,7 +17,7 @@ All mutations validate server-side through `PlacementValidator` and `Constructio
 ## 2. Server & Advanced Features
 
 `ConstructionService` (`server/Carbon.Application/World/Construction/ConstructionService.cs`) drives build jobs on the fixed tick:
-- **Architect Palette (`[B]`) & Builder's Hammer**: Placement requires carrying a `ToolCapabilities.Build` hammer matching `def.ToolTier` ([ADR-047](adr/ADR-047-builders-hammer-and-smart-architectural-tiles.md)); supports `[R]` rotation and drag-batch placement (`MapStructurePlaceBatch`, `0x1107`).
+- **Architect Palette (`[B]`) & Builder's Hammer**: Placement requires carrying a `ToolCapabilities.Build` hammer matching `def.ToolTier` ([ADR-047](adr/ADR-047-builders-hammer-and-smart-architectural-tiles.md)), except that a kit in the active slot places its own piece without one and needs only reach, not sight; supports `[R]` rotation and drag-batch placement (`MapStructurePlaceBatch`, `0x1107`).
 - **Upgrades, Repairs, Uninstall ([ADR-046](adr/ADR-046-construction-upgrades.md))**: Replace-in-place wall/floor upgrades swap atomically with 75% old refund; `MapStructureRepair` (`0x1108`) repairs over ticks; `MapStructureUninstall` (`0x1109`) packs `minifiable` furniture with 100% refund.
 - **Smart Tiles & Rooms**: `SmartStructureBaker` handles 16-state autotiled walls, auto-doors (`DoorAutomationService`), and `FloorBeneath` underlays. `RoomRoleClassifier` grants bonuses for `Bedroom` (+25% sleep stamina), `Workshop` (+25% craft XP), `Kitchen` (+15% meal restore), and `Storeroom`.
 - **Decoration ([ADR-092](adr/ADR-092-home-decoration.md))**: twelve `minifiable`, rotatable furniture pieces that never collide. Each definition's `cosiness` (1–5; table, shelf and torches 1) is summed per closed room by `RoomCosinessIndex`: a second piece of the same kind counts half, later ones nothing. `cosiness.thresholds` 8 / 16 / 28 give *warm*, *cosy*, *luxurious* ([survival-needs.md](survival-needs.md)). Blueprints and pieces outside a closed room count nothing; scores are never stored or sent, and a room is rescanned only after a structure in or around it is placed or removed. The client scores its own copy of the room and shows a badge above the rest gauge, unless the walls belong to another owner. A category with more cards than the palette holds pages through them.
@@ -37,7 +37,7 @@ All mutations validate server-side through `PlacementValidator` and `Constructio
   | `weapon_rack` | 3 | 1x1 | 4 wood plank, 1 steel ingot |
   | `fish_tank` | 5 | 1x1 | 3 pearl, 2 iron ingot, 2 cloth |
 
-- **No-Roof & Permissions**: `MapRoofToggle` (`0x110B`) toggles open-sky tiles (`ChunkDelta` v7); `MapBuildPermissionUpdate` (`0x110A`) persists guest access.
+- **No-Roof & Permissions**: `MapRoofToggle` (`0x110B`) toggles open-sky tiles (`ChunkDelta` v7); `MapBuildPermissionUpdate` (`0x110A`) persists guest access. In chat `/trust <name>` grants it and `/untrust <name>` takes it back; the named character must be online in the same world.
 - **Sync**: `MapConstructionChanged` (`0x1133`) pushes stage changes and 10% progress steps to client `ConstructionMarkerBook`. Deconstruction progress is in-memory only.
 
 ## 3. Base defence

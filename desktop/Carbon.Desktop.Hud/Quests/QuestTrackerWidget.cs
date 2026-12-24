@@ -20,13 +20,16 @@ internal sealed class QuestTrackerWidget
 {
     public const float Height = 70f;
 
-    private const float Width = 300f;
+    private const float Width = HudLayout.CardColumnWidth;
     private const float MarginRight = 14f;
     private const float TextScale = 0.82f;
 
     private readonly CachedLabel<(string Id, int Version)> _title = new();
     private readonly CachedLabel<(string Id, QuestGoalKind Kind, int Count, long Progress, bool Accepted, int Version)> _goal = new();
     private readonly CachedLabel<(int Key, int Version)> _hint = new();
+
+    /// <summary>Gets the card.</summary>
+    public static RectangleF Rect(int viewportWidth, float top) => new(viewportWidth - Width - MarginRight, top, Width, Height);
 
     /// <summary>Gets whether the tracker takes its place in the right-hand column.</summary>
     public static bool IsShown(IWorldQuestView world)
@@ -46,7 +49,7 @@ internal sealed class QuestTrackerWidget
         }
 
         ColorRgba border = IsReady(world) ? UiPalette.ConfirmBorder : UiPalette.TextWarm;
-        skin.DrawCard(spriteBatch, new RectangleF(viewportWidth - Width - MarginRight, top, Width, Height), border, bodyAlpha: 218);
+        skin.DrawCard(spriteBatch, Rect(viewportWidth, top), border, bodyAlpha: 218);
     }
 
     public static void DrawGeometry(GeometryBatch geometryBatch, IWorldReadModel world, int viewportWidth, float top)

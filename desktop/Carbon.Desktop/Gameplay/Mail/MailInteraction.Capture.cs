@@ -72,7 +72,7 @@ internal sealed partial class MailInteraction
         {
             case "send":
                 this.Fill(name);
-                this.Send(confirmed: true);
+                this.Post();
                 _autoDone = true;
                 break;
             case "write":
@@ -105,7 +105,7 @@ internal sealed partial class MailInteraction
             ItemSlot item = BagSlots.Read(_session, i);
             if (!item.IsEmpty)
             {
-                this.View.Toggle(i);
+                this.View.Toggle(i, in item);
                 attached++;
             }
         }

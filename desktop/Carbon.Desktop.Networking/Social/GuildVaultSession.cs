@@ -48,6 +48,17 @@ public sealed class GuildVaultSession(Func<TcpSession?> tcp) : IGuildVaultSessio
         return this.Send(GuildVaultAction.Open, byte.MaxValue, AnyBagSlot, 0, 0L);
     }
 
+    /// <summary>Forgets the vault and a refusal not shown yet (the world session ended).</summary>
+    public void Reset()
+    {
+        lock (_gate)
+        {
+            _wanted = false;
+            _refusal = GuildVaultResult.Ok;
+            Volatile.Write(ref _active, null);
+        }
+    }
+
     /// <inheritdoc/>
     public void Close()
     {
@@ -59,8 +70,8 @@ public sealed class GuildVaultSession(Func<TcpSession?> tcp) : IGuildVaultSessio
     }
 
     /// <inheritdoc/>
-    public bool TryDeposit(byte vaultSlot, ushort bagSlot, ushort itemId) =>
-        this.Active is not null && this.Send(GuildVaultAction.Deposit, vaultSlot, bagSlot, itemId, 0L);
+    public bool TryDeposit(byte vaultSlot, ushort bagSlot, ushort itemId, ushort quantity = 0) =>
+        this.Active is not null && this.Send(GuildVaultAction.Deposit, vaultSlot, bagSlot, itemId, 0L, quantity);
 
     /// <inheritdoc/>
     public bool TryWithdraw(byte vaultSlot, ushort bagSlot, ushort itemId) =>
@@ -174,7 +185,7 @@ public sealed class GuildVaultSession(Func<TcpSession?> tcp) : IGuildVaultSessio
         }
     }
 
-    private bool Send(GuildVaultAction action, byte vaultSlot, ushort bagSlot, ushort itemId, long gold)
+    private bool Send(GuildVaultAction action, byte vaultSlot, ushort bagSlot, ushort itemId, long gold, ushort quantity = 0)
     {
         if (_tcp() is not { IsConnected: true } session)
         {
@@ -186,7 +197,7 @@ public sealed class GuildVaultSession(Func<TcpSession?> tcp) : IGuildVaultSessio
             p.Action = action;
             p.VaultSlot = vaultSlot;
             p.BagSlot = bagSlot;
-            p.Quantity = 0;
+            p.Quantity = quantity;
             p.ExpectedItemId = itemId;
             p.Gold = gold;
         });

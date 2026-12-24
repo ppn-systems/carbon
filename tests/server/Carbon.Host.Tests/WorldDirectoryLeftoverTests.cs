@@ -191,7 +191,7 @@ public sealed class WorldDirectoryLeftoverTests
             string config = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
             string Read(string file) => File.ReadAllText(Path.Combine(config, file));
             GameEconomy economy = GameEconomy.Load(
-                Read("items.json"), Read("recipes.json"), Read("economy.json"), Read("loot.json"), Read("enhancement.json"), Read("repair.json"),
+                Read("items.json"), Read("recipes.json"), Read("economy.json"), Read("crafting_fees.json"), Read("loot.json"), Read("enhancement.json"), Read("repair.json"),
                 worldBossJson: Read("world_boss.json"));
             ICharacterStore characters = Substitute.For<ICharacterStore>();
             characters.When(s => s.SaveBatchAsync(Arg.Any<IReadOnlyList<CharacterRecord>>(), Arg.Any<CancellationToken>()))
@@ -296,7 +296,7 @@ public sealed class WorldDirectoryLeftoverTests
             {
                 this.Clock.Now = DateTimeOffset.UnixEpoch.AddSeconds((1000L * Period) + seconds);
                 this.Step(30);
-                while (overworld.WorldBossSearching)
+                while (overworld.WorldBoss.WorldBossSearching)
                 {
                     this.Step(1);
                 }
@@ -304,11 +304,11 @@ public sealed class WorldDirectoryLeftoverTests
                 this.Step(30);
             }
 
-            float max = overworld.Simulation.Entities.GetHealth(overworld.WorldBossEntity).Max;
+            float max = overworld.Simulation.Entities.GetHealth(overworld.WorldBoss.WorldBossEntity).Max;
             overworld.LandBlowOnWorldBoss(Fighter, max * 0.2f);
             this.Step(1);
             this.Leave(Fighter, "overworld");
-            overworld.LandBlowOnWorldBoss(Killer, overworld.Simulation.Entities.GetHealth(overworld.WorldBossEntity).Max);
+            overworld.LandBlowOnWorldBoss(Killer, overworld.Simulation.Entities.GetHealth(overworld.WorldBoss.WorldBossEntity).Max);
             this.Step(30);
             this.Payments(Killer).Should().Be(1);
         }

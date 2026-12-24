@@ -12,6 +12,7 @@ using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Input;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
@@ -22,7 +23,7 @@ namespace Carbon.Desktop.Gameplay.Mail;
 /// Scene-side controller of mail (ADR-110), like the auction's: asks for the unread count, mirrors what the server pushed
 /// into the HUD, closes on another window or on walking away, and turns clicks and typing into requests.
 /// </summary>
-internal sealed partial class MailInteraction(IWorldSession session, HudOverlayRenderer hud, DesktopOptions? options = null)
+internal sealed partial class MailInteraction(IWorldSession session, HudOverlayRenderer hud, DesktopOptions? options = null, TimeProvider? time = null)
 {
     private const float PollSeconds = 60f;
 
@@ -31,6 +32,8 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
 
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
+    private readonly AskFirst<(string To, string Text, long Gold, int Attachments)> _ask = new();
     private float _untilPoll;
     private bool _shown;
 
@@ -57,6 +60,7 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
             }
         }
 
+        this.LetGoOfChangedAttachments();
         MailContents? active = mail.Active;
         if (active is not null &&
             ((_shown && _hud.State.Mail is null) ||
@@ -167,6 +171,18 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
             case MailTarget.Delete when opened is { HasContents: false }:
                 _ = _session.Mail.TryDelete(opened.Id);
                 break;
+            case MailTarget.Reply when opened is not null:
+                this.View.Tab = MailTab.Write;
+                // A letter begun for somebody else must not go to the sender, goods or text.
+                string draftFor = this.View.Recipient.Text.Trim();
+                if (draftFor.Length > 0 && !string.Equals(draftFor, opened.Sender, StringComparison.OrdinalIgnoreCase))
+                {
+                    this.View.ClearLetter();
+                }
+
+                this.View.Recipient.SetText(opened.Sender);
+                this.View.Message.IsFocused = true;
+                break;
             case MailTarget.Previous:
                 this.Turn(contents, -1);
                 break;
@@ -174,7 +190,7 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
                 this.Turn(contents, 1);
                 break;
             case MailTarget.BagSlot when !BagSlots.Read(_session, index).IsEmpty:
-                this.View.Toggle(index);
+                this.View.Toggle(index, BagSlots.Read(_session, index));
                 break;
             case MailTarget.Attached:
                 this.View.Detach(index);
@@ -191,6 +207,7 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
             case MailTarget.Message:
             case MailTarget.Gold:
             case MailTarget.BagSlot:
+            case MailTarget.Reply:
             default:
                 break;
         }
@@ -198,8 +215,8 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
         this.View.Touch();
     }
 
-    // The window shows the postage; only the second click sends. The server checks everything.
-    private void Send(bool confirmed)
+    // The window shows the postage; only the second click sends the letter that was asked about.
+    private void Send(bool standing)
     {
         if (this.View.Recipient.Text.Trim().Length == 0)
         {
@@ -207,12 +224,37 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
             return;
         }
 
-        if (!confirmed)
+        if (!standing)
+        {
+            _ask.Reset();
+        }
+
+        if (!_ask.Press(this.Asked(), _time.GetElapsedTime(0).TotalSeconds))
         {
             this.View.ConfirmSend = true;
             return;
         }
 
+        this.Post();
+    }
+
+    private (string To, string Text, long Gold, int Attachments) Asked()
+    {
+        HashCode attachments = default;
+        foreach (int slot in this.View.Attached)
+        {
+            ItemSlot item = slot < 0 ? ItemSlot.Empty : BagSlots.Read(_session, slot);
+            attachments.Add((slot, item.ItemId, item.Quantity));
+        }
+
+        return (this.View.Recipient.Text.Trim(), this.View.Message.Text, this.TypedGold(), attachments.ToHashCode());
+    }
+
+    private long TypedGold() => long.TryParse(this.View.Gold.Text, NumberStyles.None, CultureInfo.InvariantCulture, out long typed) ? typed : 0L;
+
+    // The server checks everything.
+    private void Post()
+    {
         Span<ushort> slots = stackalloc ushort[MailLimits.MaxItems];
         Span<ushort> ids = stackalloc ushort[MailLimits.MaxItems];
         Span<int> quantities = stackalloc int[MailLimits.MaxItems];
@@ -228,9 +270,8 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
             }
         }
 
-        long gold = long.TryParse(this.View.Gold.Text, NumberStyles.None, CultureInfo.InvariantCulture, out long typed) ? typed : 0L;
         _ = _session.Mail.TrySend(new MailDraft(
-            this.View.Recipient.Text.Trim(), this.View.Message.Text, gold, slots[..count].ToArray(), ids[..count].ToArray(), quantities[..count].ToArray()));
+            this.View.Recipient.Text.Trim(), this.View.Message.Text, this.TypedGold(), slots[..count].ToArray(), ids[..count].ToArray(), quantities[..count].ToArray()));
     }
 
     private void Edited()
@@ -246,6 +287,17 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
         if (page != contents.Page)
         {
             _ = _session.Mail.TryPage(page);
+        }
+    }
+
+    // An attached place lets go when its slot holds something else: the letter must not send an item never chosen.
+    private void LetGoOfChangedAttachments()
+    {
+        if (this.View.HasAttachments)
+        {
+            Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+            _session.CopyInventorySlots(bag);
+            this.View.LetGo(bag[..PlayerInventoryLayout.BagLimit]);
         }
     }
 

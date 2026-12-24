@@ -266,6 +266,7 @@ internal sealed class LanguageScene : MenuScene
             _settings.Save();
             this.Flow.Ui.ResetFonts();
             _doneButton.Text = GameText.Get("settings.done");
+            _searchField.Placeholder = GameText.Get("menu.language.search_hint");
         }
     }
 

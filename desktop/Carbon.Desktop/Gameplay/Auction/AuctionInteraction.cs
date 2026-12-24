@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Auction;
@@ -27,13 +28,15 @@ namespace Carbon.Desktop.Gameplay.Auction;
 /// Scene-side controller of the auction window (ADR-086), like the guild vault's: mirrors what the server pushed into the
 /// HUD, closes on another window or on walking away, and turns clicks and typing into requests.
 /// </summary>
-internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRenderer hud)
+internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRenderer hud, TimeProvider? time = null)
 {
     private const float CloseSlackPx = 16f;
     private const byte HighestTier = 6;
 
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
+    private readonly AskFirst<(AuctionTarget Action, ulong Id, long Gold, int Slot, int Quantity)> _ask = new();
     private bool _shown;
 
     private AuctionViewState View => _hud.State.AuctionView;
@@ -145,6 +148,14 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
     {
         ulong confirmingBuy = this.View.ConfirmBuy;
         bool confirmingSell = this.View.ConfirmSell;
+        ulong confirmingCancel = this.View.ConfirmCancel;
+        if (confirmingBuy == 0UL && !confirmingSell && confirmingCancel == 0UL)
+        {
+            // The window dropped its question (another click, a new price): the next one starts over.
+            _ask.Reset();
+        }
+
+        this.View.ConfirmCancel = 0UL;
         this.View.ConfirmBuy = 0UL;
         this.View.ConfirmSell = false;
         this.View.Name.IsFocused = target == AuctionTarget.Name;
@@ -180,8 +191,14 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
             case AuctionTarget.Buy when index < contents.Found.Count && !contents.Found[index].Own:
                 AuctionEntry found = contents.Found[index];
 
+                if (found.Gold > _session.LocalPlayerGold)
+                {
+                    _hud.PushNotification(GameText.Get("auction.error.not_enough_gold"), NoticeTone.Warning);
+                    break;
+                }
+
                 // Gold leaves the wallet for good: the first click asks, the second buys, at the price on screen.
-                if (confirmingBuy == found.Id)
+                if (this.Confirmed((AuctionTarget.Buy, found.Id, found.Gold, 0, 0)))
                 {
                     _ = _session.Auction.TryBuy(found.Id, found.Gold);
                 }
@@ -192,13 +209,22 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
 
                 break;
             case AuctionTarget.Cancel when index < contents.Mine.Count:
-                _ = _session.Auction.TryCancel(contents.Mine[index].Id);
+                // The listing fee is not given back: the first click asks, the second cancels.
+                if (this.Confirmed((AuctionTarget.Cancel, contents.Mine[index].Id, 0L, 0, 0)))
+                {
+                    _ = _session.Auction.TryCancel(contents.Mine[index].Id);
+                }
+                else
+                {
+                    this.View.ConfirmCancel = contents.Mine[index].Id;
+                }
+
                 break;
             case AuctionTarget.BagSlot when !BagSlots.Read(_session, index).IsEmpty:
                 this.View.SellSlot = index;
                 break;
             case AuctionTarget.Sell:
-                this.Sell(contents, confirmingSell);
+                this.Sell(contents);
                 break;
             case AuctionTarget.Claim when index < contents.Claims.Count:
                 _ = _session.Auction.TryClaim(contents.Claims[index].Id);
@@ -218,7 +244,10 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
         this.View.Touch();
     }
 
-    private void Sell(AuctionContents contents, bool confirmed)
+    private bool Confirmed((AuctionTarget Action, ulong Id, long Gold, int Slot, int Quantity) subject) =>
+        _ask.Press(subject, _time.GetElapsedTime(0).TotalSeconds);
+
+    private void Sell(AuctionContents contents)
     {
         ItemSlot item = this.View.SellSlot < 0 ? ItemSlot.Empty : BagSlots.Read(_session, this.View.SellSlot);
         long price = this.Price();
@@ -234,7 +263,7 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
         }
 
         // The window shows fee, tax and proceeds; only the second click lists.
-        if (!confirmed)
+        if (!this.Confirmed((AuctionTarget.Sell, item.ItemId, price, this.View.SellSlot, item.Quantity)))
         {
             this.View.ConfirmSell = true;
             return;

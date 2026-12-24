@@ -266,7 +266,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     public IReadOnlyList<AuthoritativeWorld> Worlds => _worldList;
 
     /// <summary>Looks up a world instance by identifier.</summary>
-    public bool TryGetWorld(string worldId, out AuthoritativeWorld? world) =>
+    internal bool TryGetWorld(string worldId, out AuthoritativeWorld? world) =>
         _worlds.TryGetValue(worldId, out world);
 
     /// <summary>Resolves the world currently hosting <paramref name="connectionId"/>, or <see cref="DefaultWorld"/>.</summary>
@@ -981,10 +981,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     /// <inheritdoc/>
     public ValueTask<LuckyWheelSpinReceipt> SubmitLuckyWheelSpinAsync(ulong connectionId, ulong npcNetworkId, byte spinCount) =>
         this.ResolveForConnection(connectionId).SubmitLuckyWheelSpinAsync(connectionId, npcNetworkId, spinCount);
-
-    /// <inheritdoc/>
-    public bool TryCreateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, out MapChunkDelta? packet) =>
-        this.ResolveForConnection(connectionId).TryCreateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, out packet);
 
     /// <inheritdoc/>
     public bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null) =>

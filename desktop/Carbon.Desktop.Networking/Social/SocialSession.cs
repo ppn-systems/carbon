@@ -362,6 +362,18 @@ public sealed class SocialSession(Func<TcpSession?> tcp, Func<string, string>? t
         return friends;
     }
 
+    /// <summary>Forgets friends, guild, tags and the vault (the world session ended).</summary>
+    public void Reset()
+    {
+        lock (_gate)
+        {
+            _tags.Clear();
+            this.Publish(SocialSnapshot.Empty);
+        }
+
+        _vault.Reset();
+    }
+
     private void Publish(SocialSnapshot next) => Volatile.Write(ref _snapshot, next with { Revision = _snapshot.Revision + 1 });
 
     private TcpSession? Connected() => _tcp() is { IsConnected: true } session ? session : null;

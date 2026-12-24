@@ -41,21 +41,21 @@ internal sealed class SeasonSession(Func<TcpSession?> tcp, SyncedItemCatalog ite
     /// <summary>Adds a firework somebody lit.</summary>
     public void AddFirework(Vector2 position, byte firework) => _fireworks.Add(position, firework);
 
-    /// <summary>Asks the keeper for one of an item; the answer shows in <see cref="View"/>.</summary>
-    public bool TryExchange(ulong keeperNetworkId, ushort itemId)
+    /// <summary>Asks the keeper for <paramref name="quantity"/> of an item; the answer shows in <see cref="View"/>.</summary>
+    public bool TryExchange(ulong keeperNetworkId, ushort itemId, ushort quantity = 1)
     {
         if (_season.Season == SeasonKind.None || keeperNetworkId == 0UL)
         {
             return false;
         }
 
-        _ = this.SendExchangeAsync(keeperNetworkId, itemId);
+        _ = this.SendExchangeAsync(keeperNetworkId, itemId, quantity);
         return true;
     }
 
     /// <summary>Follows the server's season.</summary>
     public void OnStatus(SeasonStatus packet) =>
-        _season = new SeasonView(packet.Season, packet.EndsAtUnixSeconds, null);
+        _season = new SeasonView(packet.Season, packet.EndsAtUnixSeconds, null, _season.Answer);
 
     /// <summary>Forgets the season and its fireworks.</summary>
     public void Reset()
@@ -82,12 +82,12 @@ internal sealed class SeasonSession(Func<TcpSession?> tcp, SyncedItemCatalog ite
         }
     }
 
-    private async Task SendExchangeAsync(ulong keeperNetworkId, ushort itemId)
+    private async Task SendExchangeAsync(ulong keeperNetworkId, ushort itemId, ushort quantity)
     {
         using PacketScope<SeasonExchange> lease = PacketFactory<SeasonExchange>.Acquire();
         lease.Value.KeeperNetworkId = keeperNetworkId;
         lease.Value.ItemId = itemId;
-        lease.Value.Quantity = 1;
+        lease.Value.Quantity = quantity;
         OpStatus status = await MutationRequests.SendAsync(_tcp(), lease.Value, MutationReplies.SeasonExchange).ConfigureAwait(false);
         string key = status switch
         {
@@ -98,6 +98,6 @@ internal sealed class SeasonSession(Func<TcpSession?> tcp, SyncedItemCatalog ite
             OpStatus.NotFound => "season.shop.closed",
             OpStatus.Forbidden or OpStatus.Invalid or OpStatus.EnhancementFailed or _ => "season.shop.failed",
         };
-        _season = _season with { MessageKey = key };
+        _season = _season with { MessageKey = key, Answer = _season.Answer + 1 };
     }
 }

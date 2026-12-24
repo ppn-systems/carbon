@@ -48,6 +48,7 @@ public sealed class FarmingWorldTests
         File.ReadAllText(Path.Combine(s_configDir, "items.json")),
         File.ReadAllText(Path.Combine(s_configDir, "recipes.json")),
         File.ReadAllText(Path.Combine(s_configDir, "economy.json")),
+        File.ReadAllText(Path.Combine(s_configDir, "crafting_fees.json")),
         File.ReadAllText(Path.Combine(s_configDir, "loot.json")),
         File.ReadAllText(Path.Combine(s_configDir, "enhancement.json")),
         File.ReadAllText(Path.Combine(s_configDir, "repair.json")),
@@ -591,7 +592,7 @@ public sealed class FarmingWorldTests
             uint map = s_economy.ItemRules.ItemCatalog.ResolveId("old_treasure_map");
             for (int i = 0; i < 4 && this.State(Owner).Inventory.CountItem(map) > 0; i++)
             {
-                await this.World.WaitForTreasureWorkAsync().ConfigureAwait(true);
+                await this.World.Treasure.WaitForTreasureWorkAsync().ConfigureAwait(true);
                 for (int tick = 0; tick < 70; tick++)
                 {
                     this.World.StepFixedTick();

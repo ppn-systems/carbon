@@ -34,9 +34,6 @@ public sealed class ChatProfanityMask
         _words = [.. list];
     }
 
-    /// <summary>Gets the number of listed words.</summary>
-    public int Count => _words.Length;
-
     /// <summary>Returns <paramref name="text"/> with every listed word replaced by asterisks of the same length.</summary>
     /// <param name="text">Cleaned (NFC) text.</param>
     /// <returns>The masked text, or <paramref name="text"/> itself when nothing matched.</returns>

@@ -16,4 +16,10 @@ public enum ChestTarget : byte
 
     /// <summary>One of the player's bag slots (<c>index = 0..35</c>).</summary>
     BagSlot = 3,
+
+    /// <summary>The "take all" button.</summary>
+    TakeAll = 4,
+
+    /// <summary>The "store what is already here" button.</summary>
+    StoreMatching = 5,
 }

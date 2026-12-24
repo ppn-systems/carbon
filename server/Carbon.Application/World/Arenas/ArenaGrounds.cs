@@ -5,7 +5,6 @@ using Carbon.Simulation.World;
 using System;
 using Carbon.AI.Components;
 using Carbon.Application.World.Actors;
-using Carbon.Application.World.Loot;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
@@ -143,7 +142,7 @@ internal sealed class ArenaGrounds
             size * _tileSize,
             _hitScratch,
             out int count,
-            GroundLootService.LootLayer | World.Projectiles.ProjectileService.ProjectileLayer);
+            WorldLayers.Loot | WorldLayers.Projectile);
         for (int i = 0; i < count; i++)
         {
             _simulation.DespawnEntity(_hitScratch[i]);

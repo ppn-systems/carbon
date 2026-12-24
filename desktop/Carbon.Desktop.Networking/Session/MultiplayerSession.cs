@@ -55,6 +55,7 @@ using Carbon.Desktop.Networking.Smelting;
 using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Networking.Storage;
 using Carbon.Desktop.Networking.World;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Streaming;
@@ -230,7 +231,17 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         TcpSession? Tcp() => _connection.Tcp;
         TcpSession? ReadyTcp() => this.IsReady ? _connection.Tcp : null;
         FishingRequests fishing = new(Tcp);
-        _fishing = new FishingSession(fishing.CastAsync, fishing.ReelAsync, key => _feedback.Notify(HudNotice.Warning(GameText.Get(key))));
+        _fishing = new FishingSession(
+            fishing.CastAsync,
+            fishing.ReelAsync,
+            _refusals.OnFishing,
+            () =>
+            {
+                ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+                this.CopyInventorySlots(bag);
+                return bag;
+            },
+            id => _gameData.Items.Rules.GetMaxStackSize(id));
         void Answer(string key) => _feedback.Notify(HudNotice.Info(GameText.Get(key)));
         _treasure = new TreasureSession(Answer);
         _treasureRequests = new TreasureRequests(Tcp, _treasure, Answer);
@@ -284,7 +295,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _sky = new EnvironmentSession(_clock, _farming, () => this.IsReady && _connection.IsConnected);
         _stats = new LocalStatsSession(_world, _avatar, _local, _gameData.Items, _inventory, _locomotion, _feedback);
         _actions = new ActionSession(
-            _world, _avatar, _local, _gameData.Items, _gameData.Skills, _inventory, _locomotion, _remotes, _action, _fishing,
+            _world, _avatar, _local, _gameData.Items, _gameData.Foods, _gameData.Skills, _inventory, _locomotion, _remotes, _action, _fishing,
             _connection, _commands, _feedback, () => this.BuildReachTiles);
         _growth = new GrowthSession(_world, _avatar, _local, _gameData.Progression, _inventory, _connection, _commands, _feedback);
         _stations = new StationSession(_world, _avatar, _gameData.Items, _gameData.Npcs);
@@ -777,17 +788,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private void ClearWorldState()
     {
         _gameData.ModAssets.ClearSessionAssets();
-        _death.Reset();
-        _fishing.Reset();
-        _farming.Reset();
-        _treasure.Reset();
-        _worldBoss.Reset();
-        _season.Reset();
-        _tower.Reset();
-        _quests.Reset();
-        _rift.Reset();
-        _defence.Reset();
-        _lightning.Reset();
+        _chat.Reset();
+        this.DropServerViews();
+        _mail.Reset();
         lock (_world.Gate)
         {
             _world.DiscardPending();
@@ -797,6 +800,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             _zone.ResetLocked();
             _feedback.ClearLocked();
             _world.DirtyChunks.Clear();
+            _world.ChangedMapChunks.Clear();
+            _world.ChangedMeshChunks.Clear();
             _inventory.ResetLocked();
             _movement.ResetLocked();
             _world.ChunkWorld = null;
@@ -806,20 +811,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             _world.Seed = 0UL;
             _correction.Consume();
             _avatar.VisualOffset = Vector2.Zero;
-            _action.Reset();
-            _statusEffects.Effects = [];
             _locomotion.Stamina.Reset(100f);
             _local.Reset();
             _remotes.ResetLocked();
-            _sky.Reset();
-            _anvil.Forge.ResetLocked();
-            _anvil.LuckyWheel.ResetLocked();
         }
-
-        _chest.Close();
-        _playerTrade.Reset();
-        _duels.Reset();
-        _party.Reset();
-        _pets.Reset();
     }
 }
