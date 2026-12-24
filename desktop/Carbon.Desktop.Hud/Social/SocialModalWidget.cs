@@ -49,41 +49,6 @@ internal sealed class SocialModalWidget(SocialModalState state)
     private IChatSession? _chatSession;
     private string _selfName = string.Empty;
     private DateTimeOffset _nowUtc = DateTimeOffset.UtcNow;
-    private int _answerOpen = -1;
-    private int _answersSeen;
-    private ChatLine? _answer;
-    private ChatLine? _answerTextFor;
-    private int _answerTextVersion;
-    private string _answerText = string.Empty;
-
-    /// <summary>
-    /// Gets the latest answer the server gave since the window opened, or <see langword="null"/>. An accepted friend
-    /// request or guild invite empties the name field it was typed in.
-    /// </summary>
-    internal ChatLine? ReadAnswer(ChatPanelState chat)
-    {
-        if (_answerOpen != _state.OpenCount)
-        {
-            _answerOpen = _state.OpenCount;
-            _answersSeen = chat.AnswerCount;
-            _answer = null;
-        }
-
-        if (_answersSeen != chat.AnswerCount && chat.LatestAnswer is { } latest)
-        {
-            _answersSeen = chat.AnswerCount;
-            _answer = latest;
-            SocialTextInput? accepted = latest.NoticeKind == SystemNoticeKind.FriendRequestSent ? _state.AddFriendInput
-                : latest.NoticeKind == SystemNoticeKind.GuildInviteSent ? _state.InviteMemberInput
-                : null;
-            if (accepted is not null && latest.Args.Length > 0 && string.Equals(accepted.Text.Trim(), latest.Args[0], StringComparison.OrdinalIgnoreCase))
-            {
-                accepted.Clear();
-            }
-        }
-
-        return _answer;
-    }
 
     public void Update(
         ISocialSession social,
@@ -135,8 +100,6 @@ internal sealed class SocialModalWidget(SocialModalState state)
         {
             return false;
         }
-
-        _ = this.ReadAnswer(chat);
 
         if (_state.HasConfirmDialog)
         {
@@ -427,9 +390,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
 
         _pointer.ClearTooltip();
         RectangleF titleRect = SocialModalLayout.TitleRect(window, scale);
-        string title = GameText.Get("social.modal.title");
-        UiWindowFrame.DrawTitle(spriteBatch, fonts.Ui, title, titleRect.X, window.Y, titleRect.Width, scale);
-        this.DrawAnswer(spriteBatch, fonts.Ui, chat, title, in titleRect, window.Y, scale);
+        UiWindowFrame.DrawTitle(spriteBatch, fonts.Ui, GameText.Get("social.modal.title"), titleRect.X, window.Y, titleRect.Width, scale);
 
         int inviteCount = _invites.CountPendingBadges(snap, chat);
         _tabLabelsScratch[0] = snap.Friends.Count > 0
@@ -479,25 +440,6 @@ internal sealed class SocialModalWidget(SocialModalState state)
         }
 
         this.DrawTooltip(spriteBatch, fonts.Ui, in window, viewportWidth, viewportHeight);
-    }
-
-    // The answer sits beside the title: what was done in the window is told in it.
-    private void DrawAnswer(SpriteBatch spriteBatch, BitmapFont font, ChatPanelState chat, string title, in RectangleF titleRect, float windowTop, float scale)
-    {
-        if (this.ReadAnswer(chat) is not { } answer)
-        {
-            return;
-        }
-
-        if (!ReferenceEquals(_answerTextFor, answer) || _answerTextVersion != GameText.Current.Version)
-        {
-            _answerTextFor = answer;
-            _answerTextVersion = GameText.Current.Version;
-            _answerText = ChatLineFormatter.Format(answer, out _, out _);
-        }
-
-        float x = titleRect.X + font.MeasureString(title, TextLayoutOptions.Default, UiMetrics.TitleScale).Width + MathF.Round(16f * scale);
-        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, _answerText.AsSpan(), new Vector2(MathF.Floor(x), windowTop + MathF.Round(13f * scale)), titleRect.Right - x, ChatLineFormatter.ColorOf(answer), UiPalette.TextOutline, UiMetrics.BodyScale);
     }
 
     private void DrawTooltip(SpriteBatch spriteBatch, BitmapFont font, in RectangleF window, int viewportWidth, int viewportHeight)

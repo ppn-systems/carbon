@@ -268,10 +268,14 @@ internal sealed class SocialFriendsTab
     public void SubmitAddFriend(ISocialSession social, SocialModalState state)
     {
         string target = state.AddFriendInput.Text.Trim();
-        if (target.Length > 0)
+        if (target.Length == 0)
         {
-            // The name stays until the server accepts it, so a wrong one can be corrected.
-            _ = social.TryFriend(FriendAction.Request, target);
+            return;
+        }
+
+        if (social.TryFriend(FriendAction.Request, target))
+        {
+            state.AddFriendInput.Clear();
         }
     }
 

@@ -167,42 +167,29 @@ internal sealed class ChatPanelWidget
     {
         ArgumentNullException.ThrowIfNull(session);
         string typed = _state.TakeInput();
-        ChatCommand command = ChatCommand.Parse(typed, _state.InputChannel, _state.WhisperTarget, _state.TypingReplyTarget);
+        ChatCommand command = ChatCommand.Parse(typed, _state.InputChannel, _state.WhisperTarget);
         if (command.Kind == ChatCommandKind.Send && command.Channel == ChatChannel.World && _state.WorldFee > 0 && diamonds < _state.WorldFee)
         {
             // The server checks again; this keeps the text so nothing typed is lost.
             this.UseChannel(command);
-            _state.LeaveWhisperTabFor(command.Channel);
             _state.RestoreInput(typed);
             _state.FlashFeeRefusal();
             return;
         }
 
-        // A plain line on a whisper with nobody to send it to stays in the input, whose label says how to name someone.
-        if (command.Kind == ChatCommandKind.Invalid && command.Channel == ChatChannel.Whisper && command.Text.Length > 0 && !command.Text.StartsWith('/'))
-        {
-            _state.RestoreInput(typed);
-            return;
-        }
-
         _state.ScrollRows = 0;
-        // A whisper is recalled with its command, so the up key cannot put its words on another channel or person.
-        _state.History.Record(command.Kind == ChatCommandKind.Send && command.Channel == ChatChannel.Whisper
-            ? $"/w {command.TargetName} {command.Text}"
-            : typed);
+        _state.History.Record(typed);
         switch (command.Kind)
         {
             case ChatCommandKind.Send:
                 this.UseChannel(command);
                 _ = session.TrySend(command.Channel, command.TargetName, command.Text);
-
                 break;
             case ChatCommandKind.ServerCommand:
                 _ = session.TrySendCommand(command.Text);
                 break;
             case ChatCommandKind.SwitchChannel:
                 this.UseChannel(command);
-                _state.LeaveWhisperTabFor(command.Channel);
                 _state.BeginTyping();
                 break;
             case ChatCommandKind.Block:
@@ -260,9 +247,8 @@ internal sealed class ChatPanelWidget
     /// <param name="viewportHeight">Canvas height.</param>
     /// <param name="social">Friends and guilds, for the name menu's Add friend and Invite to guild (ADR-060).</param>
     /// <param name="trade">Player trade, for the name menu's Trade (ADR-059).</param>
-    /// <param name="party">Sends a party request, for the name menu's Invite to party (ADR-101).</param>
     /// <returns><see langword="true"/> when the click hit the panel or its menu.</returns>
-    internal bool HandleClick(IChatSession session, Vector2 mouse, int viewportWidth, int viewportHeight, ISocialSession? social = null, IPlayerTradeSession? trade = null, Action<PartyAction, string>? party = null)
+    internal bool HandleClick(IChatSession session, Vector2 mouse, int viewportWidth, int viewportHeight, ISocialSession? social = null, IPlayerTradeSession? trade = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed);
@@ -288,9 +274,6 @@ internal sealed class ChatPanelWidget
                     _ = social?.TryFriend(FriendAction.Request, name);
                     return true;
                 case 4:
-                    party?.Invoke(PartyAction.Invite, name);
-                    return true;
-                case 5:
                     _ = social?.TryGuild(GuildAction.Invite, name);
                     return true;
                 default:
@@ -582,7 +565,6 @@ internal sealed class ChatPanelWidget
                 1 => "chat.menu.block",
                 2 => "player_trade.icon.trade",
                 3 => "social.menu.add_friend",
-                4 => "party.icon",
                 _ => "social.menu.invite",
             };
             ColorRgba color = i == 1 ? s_blockDanger : UiPalette.TextPrimary;
@@ -620,7 +602,7 @@ internal sealed class ChatPanelWidget
         for (int i = 0; i < log.Count; i++)
         {
             ChatLine line = log[i];
-            if (!ChatTabs.Shows(_state.ActiveTab, line))
+            if (!ChatTabs.Shows(_state.ActiveTab, line.Channel))
             {
                 continue;
             }
@@ -736,13 +718,28 @@ internal sealed class ChatPanelWidget
 
     private bool AnswerOffer(IChatSession session, ChatLine line, bool accept)
     {
-        _state.CloseOffer(line);
+        line.IsAnswered = true;
         _ = session.TryAnswer(line.NoticeId, accept);
+        _state.InvalidateRows();
         return true;
     }
 
     /// <summary>Gets whether a line still offers Accept/Decline.</summary>
-    internal bool HasOpenOffer => _state.HasOpenOffer;
+    internal bool HasOpenOffer
+    {
+        get
+        {
+            for (int i = _state.Log.Count - 1; i >= 0; i--)
+            {
+                if (_state.Log[i].HasOpenOffer)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
 
     /// <summary>Accepts the newest unanswered offer (screenshot automation: a client with nobody at the keyboard).</summary>
     internal bool AcceptOpenOffer(IChatSession session)
@@ -828,14 +825,6 @@ internal sealed class ChatPanelWidget
             }
         }
 
-        if (_state.HasOpenOffer)
-        {
-            RectangleF mark = GetOfferMarkRect(in panel);
-            float markWidth = font.MeasureString(OfferMark, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
-            float markY = mark.Y + MathF.Floor((mark.Height - (font.LineHeight * UiMetrics.CaptionScale)) * 0.5f);
-            spriteBatch.DrawOutlinedString(font, OfferMark, new Vector2(MathF.Floor(mark.X + ((mark.Width - markWidth) * 0.5f)), markY), Fade(UiPalette.TextPrimary, act), outline, 1, UiMetrics.CaptionScale);
-        }
-
         Span<char> digits = stackalloc char[4];
         for (int t = 0; t < ChatTabs.Count; t++)
         {
@@ -860,12 +849,6 @@ internal sealed class ChatPanelWidget
         return new RectangleF(tab.Right - w - 1f, tab.Y - (BadgeHeight * 0.5f) - 1f, w, BadgeHeight);
     }
 
-    private const string OfferMark = "!";
-
-    /// <summary>Gets the mark that stays while an offer is open: a small pill over the All tab's top-right corner.</summary>
-    internal static RectangleF GetOfferMarkRect(in RectangleF panel) =>
-        GetBadgeRect(ChatPanelLayout.GetTabRect(in panel, ChatTab.All), 0f);
-
     private void DrawBadgePills(GeometryBatch batch, int viewportWidth, int viewportHeight)
     {
         float act = this.FrameAlpha;
@@ -875,12 +858,6 @@ internal sealed class ChatPanelWidget
         }
 
         RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed);
-        if (_state.HasOpenOffer)
-        {
-            RectangleF mark = GetOfferMarkRect(in panel);
-            batch.FillCircle(new Vector2(mark.X + (mark.Width * 0.5f), mark.Y + (mark.Height * 0.5f)), mark.Height * 0.5f, Fade(UiPalette.BorderActive, act), 16);
-        }
-
         Span<char> digits = stackalloc char[4];
         Span<Vector2> stadium = stackalloc Vector2[12];
         for (int t = 0; t < ChatTabs.Count; t++)
@@ -959,17 +936,10 @@ internal sealed class ChatPanelWidget
         spriteBatch.DrawOutlinedString(font, shown, new Vector2(x, y), UiPalette.TextPrimary, UiPalette.TextOutline, 1, TextScale);
     }
 
-    internal string GetInputChannelLabel()
-    {
-        if (_state.InputChannel != ChatChannel.Whisper)
-        {
-            return ChatLineFormatter.InputLabel(_state.InputChannel, _state.WhisperTarget);
-        }
-
-        return _state.WhisperTarget.Length == 0
-            ? GameText.Get("chat.channel.whisper_none")
-            : _whisperInputLabel.Format("chat.channel.whisper", new TextArg("name", _state.WhisperTarget));
-    }
+    private string GetInputChannelLabel() =>
+        _state.InputChannel == ChatChannel.Whisper
+            ? _whisperInputLabel.Format("chat.channel.whisper", new TextArg("name", _state.WhisperTarget))
+            : ChatLineFormatter.InputLabel(_state.InputChannel, _state.WhisperTarget);
 
     private ReadOnlySpan<char> SliceVisibleTail(ReadOnlySpan<char> text, float available)
     {

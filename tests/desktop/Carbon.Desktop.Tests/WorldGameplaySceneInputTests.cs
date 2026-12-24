@@ -3,8 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Social;
-using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
@@ -658,27 +656,6 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
 
         _session.Received().Update(Arg.Any<double>(), Arg.Is<Vector2>(v => v.X < 0f), Arg.Any<bool>(), true);
         _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default, out _);
-    }
-
-    [Fact]
-    public void Enter_OnTheWhisperTab_OpensTheInputLineAimedAtTheLastWhisper()
-    {
-        this.Hud.Chat.Add(new ChatLine { Channel = ChatChannel.Whisper, SenderName = "Ann", Text = "psst" });
-        this.Hud.Chat.SelectTab(ChatTab.Whisper);
-
-        this.Press(Key.Enter);
-
-        this.Hud.Chat.IsTyping.Should().BeTrue();
-        this.Hud.Chat.InputChannel.Should().Be(ChatChannel.Whisper);
-        this.Hud.Chat.WhisperTarget.Should().Be("Ann");
-    }
-
-    [Fact]
-    public void Enter_OnAnotherTab_LeavesTheInputLineClosed()
-    {
-        this.Press(Key.Enter);
-
-        this.Hud.Chat.IsTyping.Should().BeFalse("only \"/\" opens the line there");
     }
 
     private static RemoteEntityView Npc(ulong id, ushort archetype, Vector2 position) =>
