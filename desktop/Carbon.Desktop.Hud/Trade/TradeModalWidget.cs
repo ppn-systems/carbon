@@ -616,7 +616,7 @@ public sealed class TradeModalWidget
             int idx = layout.ScrollOffset + i;
             RectangleF row = layout.StockRow(i);
             int left = trader.Remaining[idx] - basket.InCartAt(idx);
-            bool soldOut = left <= 0;
+            bool soldOut = IsSoldOut(trader, basket, idx);
             NineSliceUiSkin.DrawTruncatedOutlinedString(
                 spriteBatch,
                 font,

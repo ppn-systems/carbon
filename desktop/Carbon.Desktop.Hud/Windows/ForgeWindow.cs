@@ -1,18 +1,18 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching;
 using Carbon.Items.Catalog;
-using Carbon.Items.Sockets;
 using Carbon.Items.Containers;
 using Carbon.Items.Enhancement;
-using Carbon.Desktop.VectorArt.Items;
+using Carbon.Items.Sockets;
 
 namespace Carbon.Desktop.Hud.Windows;
 
@@ -161,7 +161,7 @@ public sealed class ForgeWindow : HudWindow
             targets.Add(EnchantingLayout.ChoiceRect(ox, oy, i));
         }
 
-        if (!_widget.Enchanting.IsPending && _widget.Enchanting.CanSubmit(world, world, in item))
+        if (_widget.Enchanting.CanAct(world, world, in item))
         {
             targets.Add(ForgeAnvilLayout.GetForgeButtonRect(ox, oy));
         }
@@ -194,17 +194,27 @@ public sealed class ForgeWindow : HudWindow
         ItemSlot item = slot >= 0 ? slots[slot] : ItemSlot.Empty;
         EnhancementTable table = world.Items.Rules.Enhancement;
         EnhancementStep? step = ForgeAnvilModalWidget.NextStep(world.Items.Rules, in item);
-        for (int i = -1; step is { IsRisky: true } && i < table.Protections.Length; i++)
+        CollectProtectionFocus(targets, table, step, slots, ox, oy);
+        if (_widget.CanForge(table, world, slots, step))
+        {
+            targets.Add(ForgeAnvilLayout.GetForgeButtonRect(ox, oy));
+        }
+    }
+
+    private static void CollectProtectionFocus(
+        HudFocusTargets targets, EnhancementTable table, EnhancementStep? step, ReadOnlySpan<ItemSlot> slots, float ox, float oy)
+    {
+        if (step is not { IsRisky: true })
+        {
+            return;
+        }
+
+        for (int i = -1; i < table.Protections.Length; i++)
         {
             if (ForgeAnvilModalWidget.CanPickProtection(table, step, slots, i))
             {
                 targets.Add(ForgeAnvilLayout.GetProtectionRect(ox, oy, i, table.Protections.Length));
             }
-        }
-
-        if (_widget.CanForge(table, world, slots, step))
-        {
-            targets.Add(ForgeAnvilLayout.GetForgeButtonRect(ox, oy));
         }
     }
 }

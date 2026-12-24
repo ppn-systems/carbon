@@ -1,14 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Smelting;
 
-using Carbon.Desktop.Abstractions.Localization;
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The furnace window (ADR-053).</summary>
