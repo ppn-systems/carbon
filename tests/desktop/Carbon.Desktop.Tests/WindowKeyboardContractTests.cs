@@ -9,6 +9,7 @@ using NSubstitute;
 using Xunit;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
+using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Mail;
@@ -233,6 +234,26 @@ public sealed class WindowKeyboardContractTests : IDisposable
         }
 
         reached.Should().BeTrue("every tab of the window takes keyboard focus");
+    }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 5)]
+    public void RightClick_InTheGuildVault_DepositsOneOrHalfOfTheBagStack(bool shift, int quantity)
+    {
+        GuildVaultInteraction interaction = new(_fake, _hud);
+        ISocialSession social = Substitute.For<ISocialSession>();
+        _fake.Social = social;
+        _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 9);
+        _state.GuildVault = new GuildVaultContents(1, 54, 0L, 0L, 100L, 1, new ItemSlot[54], []);
+        (float ox, float oy) = GuildVaultLayout.Origin(Width, Height);
+        RectangleF cell = GuildVaultLayout.BagRect(ox, oy, 0);
+        Vector2 mouse = new(cell.X + (cell.Width * 0.5f), cell.Y + (cell.Height * 0.5f));
+
+        interaction.HandleWindowInput(
+            default(DesktopInputFrame) with { MouseScreenPosition = mouse, RightClickPressed = true, ShiftHeld = shift }, Width, Height);
+
+        social.Vault.Received(1).TryDeposit(byte.MaxValue, 0, (ushort)StarterGameCatalog.IronSword, (ushort)quantity);
     }
 
     [Fact]

@@ -20,6 +20,10 @@ internal sealed class SubstituteWorldSession : IWorldSession
     /// <summary>Gets the substitute every member except the inventory copy forwards to.</summary>
     public IWorldSession Inner { get; } = Substitute.For<IWorldSession>();
 
+    /// <summary>Gets or sets what <c>Social</c> serves: a real session with no connection unless a test puts a substitute.</summary>
+    public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social { get; set; } =
+        new global::Carbon.Desktop.Networking.Social.SocialSession(() => null);
+
     /// <summary>Gets the inventory slots <c>CopyInventorySlots</c> serves.</summary>
     public ItemSlot[] Inventory { get; } = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
 
@@ -254,8 +258,7 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::Carbon.Desktop.Abstractions.Chat.IChatSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Chat => this.Inner.Chat;
 
     // A real, disconnected social session: a substitute would return a null snapshot (sealed record).
-    global::Carbon.Desktop.Abstractions.Social.ISocialSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Social { get; } =
-        new global::Carbon.Desktop.Networking.Social.SocialSession(() => null);
+    global::Carbon.Desktop.Abstractions.Social.ISocialSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Social => this.Social;
 
     global::Carbon.Desktop.Abstractions.World.Trading.ITraderSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Trading => this.Inner.Trading;
 
