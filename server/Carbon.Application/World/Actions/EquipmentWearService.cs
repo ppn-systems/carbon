@@ -4,6 +4,7 @@ using System;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
@@ -19,11 +20,13 @@ namespace Carbon.Application.World.Actions;
 internal sealed class EquipmentWearService(
     Func<ItemRules> itemRules,
     OutboundTickBuffer outbound,
-    IPlayerActionContext host)
+    ICharacterChanges characters,
+    IWornGear gear)
 {
     private readonly Func<ItemRules> _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
     private readonly OutboundTickBuffer _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
-    private readonly IPlayerActionContext _host = host ?? throw new ArgumentNullException(nameof(host));
+    private readonly ICharacterChanges _characters = characters ?? throw new ArgumentNullException(nameof(characters));
+    private readonly IWornGear _gear = gear ?? throw new ArgumentNullException(nameof(gear));
 
     /// <summary>
     /// Wears the player's currently held tool/weapon by <paramref name="loss"/>, queuing a break/critical alert and
@@ -53,12 +56,12 @@ internal sealed class EquipmentWearService(
         this.QueueWearAlert(state, in activeSlot, in wear);
         if (wear.Broke)
         {
-            _host.RecomputeDerivedStats(state);
-            _host.BroadcastEquipment(state);
+            _gear.RecomputeDerivedStats(state);
+            _gear.BroadcastEquipment(state);
             state.IsStatsDirty = true;
         }
 
-        _host.MarkCharacterDirty(state, inventoryChanged: true);
+        _characters.MarkDirty(state, inventoryChanged: true);
         return true;
     }
 
@@ -99,14 +102,14 @@ internal sealed class EquipmentWearService(
 
         if (anyBroke)
         {
-            _host.RecomputeDerivedStats(victim);
-            _host.BroadcastEquipment(victim);
+            _gear.RecomputeDerivedStats(victim);
+            _gear.BroadcastEquipment(victim);
             victim.IsStatsDirty = true;
         }
 
         if (anyChanged)
         {
-            _host.MarkCharacterDirty(victim, inventoryChanged: true);
+            _characters.MarkDirty(victim, inventoryChanged: true);
         }
     }
 

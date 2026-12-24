@@ -1,0 +1,55 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Application.Achievements;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Players;
+using Carbon.Progression.Achievements;
+using System;
+
+namespace Carbon.Application.World.Deeds;
+
+/// <summary>Turns what players do into achievement progress (ADR-108 D2). Nothing done in a rift or in creative mode counts.</summary>
+internal sealed class AchievementRecorder : ICreativeMarks
+{
+    private readonly bool _isRiftWorld;
+
+    public AchievementRecorder(bool isRiftWorld) => _isRiftWorld = isRiftWorld;
+
+    /// <summary>Gets or sets the achievement ledger shared by every world; <see langword="null"/> turns it off.</summary>
+    public AchievementLedger? Ledger { get; set; }
+
+    public void SetCreative(Guid characterId, bool creative) => this.Ledger?.SetCreative(characterId, creative);
+
+    public void OnAchievementDeedLocked(PlayerState state, AchievementDeed deed, uint subject = 0U, uint amount = 1U)
+    {
+        _ = subject; // Named for the next listener (quests); achievements only count.
+        if (state.IsCreative || _isRiftWorld || this.Ledger is not { } achievements)
+        {
+            return;
+        }
+
+        AchievementCounter counter = deed switch
+        {
+            AchievementDeed.MonsterKilled => AchievementCounter.MonsterKills,
+            AchievementDeed.SpeciesDiscovered => AchievementCounter.SpeciesKinds,
+            AchievementDeed.BossDiscovered => AchievementCounter.BossKinds,
+            AchievementDeed.BiomeDiscovered => AchievementCounter.Biomes,
+            AchievementDeed.ItemDiscovered => AchievementCounter.ItemsSeen,
+            AchievementDeed.ItemCrafted => AchievementCounter.Crafted,
+            AchievementDeed.FishCaught => AchievementCounter.Fished,
+            AchievementDeed.StructureBuilt => AchievementCounter.Built,
+            AchievementDeed.PropHarvested => AchievementCounter.Harvested,
+            AchievementDeed.ItemEnhanced => AchievementCounter.Enhanced,
+            AchievementDeed.GemSocketed => AchievementCounter.Socketed,
+            AchievementDeed.TreasureFound => AchievementCounter.Treasures,
+            AchievementDeed.BountyClaimed => AchievementCounter.Bounties,
+            AchievementDeed.TradeCompleted => AchievementCounter.Trades,
+            AchievementDeed.DuelWon => AchievementCounter.DuelsWon,
+            AchievementDeed.GuildWarWon => AchievementCounter.WarWins,
+            AchievementDeed.DefenceWon => AchievementCounter.DefencesWon,
+            _ => throw new ArgumentOutOfRangeException(nameof(deed), deed, null),
+        };
+
+        achievements.Add(state.SourceCharacter.Id, counter, amount);
+    }
+}
