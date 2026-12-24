@@ -447,6 +447,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _atmosphere.DrawCloudShadows(_geometryBatch, minX, minY, maxX, maxY);
         }
 
+        _atmosphere.DrawGroundLife(_geometryBatch, world, chunkWorld, tileSize, _lights, this.Quality != GraphicsQuality.Low, minX, minY, maxX, maxY);
+
         // Haze and stains lie on the ground: everything that stands, drops or warns is drawn over them.
         if (this.Quality != GraphicsQuality.Low)
         {
@@ -704,7 +706,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 case GroundItemKind.Prop:
                     ref readonly PropRenderPayload propPayload = ref props[key.Index];
                     float swayX = this.GroundPropSwayX(in propPayload.Prop, tileSize, trample);
-                    VectorPropRenderer.DrawGround(_geometryBatch, in propPayload.Prop, _art, propPayload.ShakeOffset, propPayload.HitFlash, swayX);
+                    VectorPropRenderer.DrawGround(
+                        _geometryBatch, in propPayload.Prop, _art, propPayload.ShakeOffset, propPayload.HitFlash, swayX,
+                        underCanopyShade: this.Quality != GraphicsQuality.Low);
                     break;
                 case GroundItemKind.LocalEntity:
                     _actors.DrawLocalEntity(_geometryBatch, world, entities[key.Index], in _sun, _impact, this.Feel, this.PreviewDowned, _animTime);
