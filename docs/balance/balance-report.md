@@ -8,19 +8,36 @@ Player model: 18 s between fights, 75 % fighting / 15 % mining / 10 % town, 42 %
 
 ## Violations
 
-2 critical (2 not covered by a pending owner decision), 8 warnings.
+19 critical (19 not covered by a pending owner decision), 8 warnings.
 
 | Severity | Rule | Pending | Subject | Detail |
 | --- | --- | --- | --- | --- |
 | Critical | enchant-grind |  | tier 2 | a full 3-line enchant takes 17.5 h of kill gold, target 20–40 h |
+| Critical | rift-clock |  | tier 3 | two members under Fortified and Swarming need 888 s with their deaths, over 855 s of the 900 s clock |
+| Critical | rift-clock |  | tier 20 | two members under Fortified and Swarming need 1944 s with their deaths, over 855 s of the 900 s clock |
+| Critical | rift-clock |  | tier 19 | two members under Fortified and Swarming need 2034 s with their deaths, over 855 s of the 900 s clock |
+| Critical | rift-clock |  | tier 18 | two members under Fortified and Swarming need 2069 s with their deaths, over 855 s of the 900 s clock |
+| Critical | rift-clock |  | tier 16 | two members under Fortified and Swarming need 2450 s with their deaths, over 855 s of the 900 s clock |
+| Critical | rift-clock |  | tier 15 | two members under Fortified and Swarming need 2065 s with their deaths, over 855 s of the 900 s clock |
+| Critical | rift-clock |  | tier 14 | two members under Fortified and Swarming need 2051 s with their deaths, over 855 s of the 900 s clock |
+| Critical | rift-clock |  | tier 13 | two members under Fortified and Swarming need 2132 s with their deaths, over 855 s of the 900 s clock |
+| Critical | rift-clock |  | tier 17 | two members under Fortified and Swarming need 2106 s with their deaths, over 855 s of the 900 s clock |
+| Critical | rift-clock |  | tier 11 | two members under Vampiric and Swarming need 3620 s with their deaths, over 855 s of the 900 s clock |
+| Critical | rift-clock |  | tier 10 | two members under Vampiric and Swarming need 1589 s with their deaths, over 855 s of the 900 s clock |
+| Critical | rift-clock |  | tier 9 | two members under Vampiric and Swarming need 1505 s with their deaths, over 855 s of the 900 s clock |
+| Critical | rift-clock |  | tier 4 | two members under Fortified and Swarming need 938 s with their deaths, over 855 s of the 900 s clock |
+| Critical | rift-clock |  | tier 8 | two members under Vampiric and Swarming need 1505 s with their deaths, over 855 s of the 900 s clock |
+| Critical | rift-clock |  | tier 7 | two members under Vampiric and Swarming need 1795 s with their deaths, over 855 s of the 900 s clock |
+| Critical | rift-clock |  | tier 6 | two members under Vampiric and Swarming need 1811 s with their deaths, over 855 s of the 900 s clock |
+| Critical | rift-clock |  | tier 12 | two members under Fortified and Swarming need 2195 s with their deaths, over 855 s of the 900 s clock |
 | Critical | tier-skip |  | tier 2 | 1 slot(s) went from a lower tier straight past tier 2 |
+| Warning | dead-material |  | copper_ore | 257 obtained, 2.7 % used by crafts, upgrades, repairs and consumables |
+| Warning | dead-material |  | wyrm_scale | 1,298 obtained, 1.8 % used by crafts, upgrades, repairs and consumables |
 | Warning | dead-material |  | reaver_shell | 102 obtained, 0.0 % used by crafts, upgrades, repairs and consumables |
 | Warning | dead-material |  | bone_dust | 598 obtained, 0.0 % used by crafts, upgrades, repairs and consumables |
 | Warning | dead-material |  | bone | 670 obtained, 0.6 % used by crafts, upgrades, repairs and consumables |
-| Warning | dead-material |  | wyrm_scale | 1,298 obtained, 1.8 % used by crafts, upgrades, repairs and consumables |
-| Warning | dead-material |  | copper_ore | 257 obtained, 2.7 % used by crafts, upgrades, repairs and consumables |
-| Warning | wheel-stake |  | lucky wheel 1-7 | a spin is worth 236 gold, above its stake of 25 |
 | Warning | wheel-stake |  | lucky wheel 8-19 | a spin is worth 236 gold, above its stake of 79 |
+| Warning | wheel-stake |  | lucky wheel 1-7 | a spin is worth 236 gold, above its stake of 25 |
 | Warning | wheel-stake |  | lucky wheel 20-34 | a spin is worth 236 gold, above its stake of 156 |
 
 ## Dark Fantasy Power Realms (12 Tiers, ADR-080)
@@ -105,7 +122,7 @@ Rewards add up to the milestone, each paid once a week. Items count at vendor se
 
 ## Party rifts: a reward vs 20 minutes of hunting (ADR-106)
 
-Gold per member without the clock bonus, at most five times a day. Fighting is two members of that stage under the pair of rules that fights longest. The clock column also charges the deaths they would take with no potion, food or dodging, under the worst pair: an upper bound, checked on tier 1 only. Shard value is what a paid run's rift shards sell for through the recipe that pays most (ADR-120: at most 60% of the gold).
+Gold per member without the clock bonus, at most five times a day. Fighting is two members of that stage under the pair of rules that fights longest. The clock column also charges the deaths they would take with no potion, food or dodging, under the worst pair; a tier must end with 5 % of its clock left. Shard value is what a paid run's rift shards sell for through the recipe that pays most (ADR-120: at most 60% of the gold).
 
 | Tier | Level | Gold | Hunting value | Share | Worst pair | Fighting (s) | Clock with deaths (s) | Limit (s) | Shard value |
 | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
