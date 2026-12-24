@@ -4,6 +4,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -28,7 +29,8 @@ public sealed partial class OperatorHostProcessTests
         try
         {
             string database = Path.Combine(directory.FullName, "carbon.db");
-            using HostProcess host = new(directory.FullName, database, new Dictionary<string, string>(StringComparer.Ordinal));
+            // A zone seven hours from UTC, so a local time stamp cannot pass as a UTC one.
+            using HostProcess host = new(directory.FullName, database, new Dictionary<string, string>(StringComparer.Ordinal) { ["TZ"] = "Etc/GMT-7" });
             await host.WaitForAsync("Carbon.Host ready").ConfigureAwait(true);
 
             await host.TypeAsync("/status").ConfigureAwait(true);
@@ -41,6 +43,10 @@ public sealed partial class OperatorHostProcessTests
             host.ExitCode.Should().Be(0, host.Log);
             host.Lines.Where(line => line.Contains(": Carbon.Host[", StringComparison.Ordinal))
                 .Should().NotBeEmpty().And.OnlyContain(line => UtcStamp().IsMatch(line), "every log line starts with the UTC time");
+            DateTimeOffset started = DateTimeOffset.Parse(
+                host.Lines.First(line => UtcStamp().IsMatch(line)).Split(' ')[0],
+                CultureInfo.InvariantCulture);
+            started.Should().BeCloseTo(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(10));
             string copy = Directory.GetFiles(Path.Combine(directory.FullName, "backups")).Should().ContainSingle().Subject;
 
             string restored = Path.Combine(Directory.CreateDirectory(Path.Combine(directory.FullName, "restored")).FullName, "carbon.db");
