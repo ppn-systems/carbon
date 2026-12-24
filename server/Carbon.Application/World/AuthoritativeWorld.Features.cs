@@ -54,6 +54,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly ArenaGrounds _arenas;
     private readonly TowerService _tower;
     private readonly RiftService _rift;
+    private readonly Sockets.SocketService _sockets;
     private readonly Enchanting.EnchantingService _enchanting;
 
     /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
@@ -444,4 +445,14 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc cref="Enchanting.EnchantingService.TryEnchantItem"/>
     public WorldMutationOutcome TryEnchantItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex) =>
         _enchanting.TryEnchantItem(connectionId, slotIndex, expectedItemId, action, scrollItemId, lineIndex);
+
+    // Sockets (ADR-093).
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSocketItemAsync(ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) =>
+        _commands.SubmitAsync(WorldCommandKind.SocketItem, connectionId, slotIndex, gemSlotIndex, (byte)action | (socketIndex << 8));
+
+    /// <inheritdoc cref="Sockets.SocketService.TrySocketItem"/>
+    public WorldMutationOutcome TrySocketItem(ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) =>
+        _sockets.TrySocketItem(connectionId, action, slotIndex, socketIndex, gemSlotIndex);
 }

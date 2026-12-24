@@ -552,6 +552,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this, _treasure);
         _enchanting = new Enchanting.EnchantingService(
             _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, () => _itemRules, _progressionService, this, this);
+        _sockets = new Sockets.SocketService(
+            _gate, _players, _simulation, _inventory, _updates, _outbound, _outboundSink, _progressionService, this, this, this, this);
 
         this.PrepareWorldBossSites();
     }
