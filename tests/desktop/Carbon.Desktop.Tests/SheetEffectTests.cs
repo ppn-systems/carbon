@@ -143,7 +143,7 @@ public sealed class SheetEffectTests : IDisposable
         this.Play(1f);
         this.Play(0.01f, new WorldVfxEvent(VfxClipId.ImpactBlueSmall, s_hero, Additive: false));
 
-        additive.Should().Be((byte)(255 * VfxPresentation.ReducedAdditiveOpacity));
+        additive.Should().Be(114, "45 percent of full");
         this.Drawn().Single().Alpha.Should().Be(255);
     }
 
