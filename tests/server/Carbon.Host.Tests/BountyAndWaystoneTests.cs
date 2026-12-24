@@ -16,6 +16,7 @@ using Carbon.Application.World.StatusEffects;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Items;
+using Carbon.Economy;
 using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
@@ -119,6 +120,38 @@ public sealed class BountyAndWaystoneTests
 
         (await board.ActAsync(BountyActionKind.Query)).DailyTurnsUsed.Should().Be(BountyService.MaxDailyTurns);
         (await board.ActAsync(BountyActionKind.Accept, 0)).Status.Should().Be(OpStatus.Conflict);
+    }
+
+    [Fact]
+    public async Task BountyGold_OfALowStageHero_IsCappedPerStage_OnTheBoardAndAtTheClaim()
+    {
+        GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
+        Board board = new(economy: economy);
+        long cap = economy.Config.Bounty.GetGoldCap(1);
+        BountyTierSpec spec = BountyTierCatalog.ForSlot(0);
+        cap.Should().BeLessThan(spec.MinGold, "the case must cap the roll");
+
+        WorldBountyOutcome initial = await board.ActAsync(BountyActionKind.Query);
+        initial.Entries[0].RewardGold.Should().Be((int)cap);
+
+        int turn = 1;
+        while (board.Service.GetCharacterContracts(board.HeroId, initial.DayNumber, turn)[0].RewardGold == 0)
+        {
+            (await board.ActAsync(BountyActionKind.Accept, 0)).Status.Should().Be(OpStatus.Ok);
+            (await board.ActAsync(BountyActionKind.Abandon, 0)).Status.Should().Be(OpStatus.Ok);
+            turn++;
+        }
+
+        BountyContractEntry accepted = (await board.ActAsync(BountyActionKind.Accept, 0)).Entries[0];
+        for (int i = 0; i < accepted.RequiredCount; i++)
+        {
+            board.Kill(accepted.TargetId, initial.DayNumber);
+        }
+
+        long before = board.Hero.Wallet.Gold;
+        (await board.ActAsync(BountyActionKind.Claim, 0)).Status.Should().Be(OpStatus.Ok);
+
+        (board.Hero.Wallet.Gold - before).Should().Be(cap);
     }
 
     private static void AssertExclusiveMysteryReward(in BountyTierSpec spec, in BountyContractTemplate template)
@@ -250,7 +283,7 @@ public sealed class BountyAndWaystoneTests
         private readonly int _tileX;
         private readonly int _tileY;
 
-        public Board(bool fullBag = false)
+        public Board(bool fullBag = false, GameEconomy? economy = null)
         {
             this.Service = new BountyService(
                 new GameplayEntropy(GameplayKey.FromBytes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]), bootSalt: 1UL, tickRate: 30),
@@ -263,6 +296,7 @@ public sealed class BountyAndWaystoneTests
                 Substitute.For<IChunkDeltaStore>(),
                 Substitute.For<ICharacterStore>(),
                 new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
+                economy: economy,
                 entropy: TestGameplayEntropy.Create(1UL));
             _world.BountyCoordinator.SetBountyService(this.Service);
 

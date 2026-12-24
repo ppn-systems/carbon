@@ -44,6 +44,9 @@ internal sealed class BalanceContent
     /// <summary>Gets the monster level and stat scaling.</summary>
     public MonsterScaling Scaling { get; }
 
+    /// <summary>Gets the text of a config document by its base name.</summary>
+    public string Text(string name) => Encoding.UTF8.GetString(this.Catalog.GetUtf8(name));
+
     /// <summary>Loads every <c>*.json</c> document of <paramref name="configDirectory"/>.</summary>
     /// <param name="configDirectory">Usually <c>resources/config</c>.</param>
     /// <returns>The loaded content.</returns>
@@ -61,8 +64,8 @@ internal sealed class BalanceContent
 
         ConfigCatalog catalog = new(1U, entries);
         GameEconomy economy = GameEconomy.Load(catalog);
-        CreatureContent creatures = CreatureContent.FromJson(Text(catalog, CreatureContent.MonstersFileName), Text(catalog, CreatureContent.SpawningFileName));
-        ProgressionConfig progression = ProgressionConfig.LoadFromJson(Text(catalog, "progression.json"));
+        CreatureContent creatures = CreatureContent.FromJson(Read(catalog, CreatureContent.MonstersFileName), Read(catalog, CreatureContent.SpawningFileName));
+        ProgressionConfig progression = ProgressionConfig.LoadFromJson(Read(catalog, "progression.json"));
         return new BalanceContent(catalog, economy, creatures, progression);
     }
 
@@ -84,6 +87,6 @@ internal sealed class BalanceContent
         throw new DirectoryNotFoundException($"No resources/config above '{start}'.");
     }
 
-    private static string Text(ConfigCatalog catalog, string fileName) =>
+    private static string Read(ConfigCatalog catalog, string fileName) =>
         Encoding.UTF8.GetString(catalog.GetUtf8(Path.GetFileNameWithoutExtension(fileName)));
 }

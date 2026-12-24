@@ -69,6 +69,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     private readonly Construction.BuildRights _buildRights = new();
     private readonly Rift.RiftPayouts _riftPayouts = new();
     private readonly Carbon.Creatures.Definitions.MonsterCatalog? _sharedCreatureCatalog;
+    private readonly Carbon.Creatures.Spawning.Config.SpawningConfig? _sharedSpawning;
     private readonly string _defaultWorldId;
     private readonly IReadOnlyList<string> _worldIds;
     private string? _debugEntryWorldId;
@@ -108,10 +109,11 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
 
         _defaultWorldId = catalog.StarterDefault.WorldId;
         _sharedCreatureCatalog = firstDeps?.Creatures?.Catalog;
+        _sharedSpawning = firstDeps?.Creatures?.Spawning;
         if (firstDeps?.BountyStore is { } sharedBountyStore && allDeps.Length > 0)
         {
             Entropy.GameplayEntropy entropy = firstDeps.Entropy ?? Entropy.GameplayEntropy.CreateEphemeral(firstDeps.TickRate);
-            BountyBoardPolicy policy = BountyBoardPolicy.FromCatalogs(_sharedCreatureCatalog, firstDeps.Economy?.Items);
+            BountyBoardPolicy policy = BountyBoardPolicy.FromCatalogs(_sharedCreatureCatalog, firstDeps.Economy?.Items, _sharedSpawning);
             _sharedBounties = new BountyService(entropy, sharedBountyStore, policy);
         }
 
@@ -352,7 +354,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     public void ApplyGameData(WorldCatalogSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
-        _sharedBounties?.UpdatePolicy(BountyBoardPolicy.FromCatalogs(_sharedCreatureCatalog, snapshot.Economy?.Items));
+        _sharedBounties?.UpdatePolicy(BountyBoardPolicy.FromCatalogs(_sharedCreatureCatalog, snapshot.Economy?.Items, _sharedSpawning));
         for (int i = 0; i < _worldList.Count; i++)
         {
             _worldList[i].ApplyGameData(snapshot);
@@ -373,7 +375,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         PropHarvestTable? propHarvest = null,
         DefinitionRegistry<ushort, SkillDefinition>? skills = null)
     {
-        _sharedBounties?.UpdatePolicy(BountyBoardPolicy.FromCatalogs(_sharedCreatureCatalog, economy?.Items));
+        _sharedBounties?.UpdatePolicy(BountyBoardPolicy.FromCatalogs(_sharedCreatureCatalog, economy?.Items, _sharedSpawning));
         for (int i = 0; i < _worldList.Count; i++)
         {
             _worldList[i].ApplyGameData(economy, needsConfig, foodCatalog, progression, statusEffects, stamina, water, propRegrowth, races, propHarvest, skills);

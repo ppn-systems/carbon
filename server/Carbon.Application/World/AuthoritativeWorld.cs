@@ -467,7 +467,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             Won = state => this.OnAchievementDeedLocked(state, AchievementDeed.DuelWon),
         };
-        _trade = new TradeService(_entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, () => _economy, _outbound, _time, () => _currentTick, s => this.MarkCharacterDirtyLocked(s), dependencies.TraderStock, this.IsBagLocked);
+        _trade = new TradeService(_entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, () => _economy, _outbound, _time, () => _currentTick, s => this.MarkCharacterDirtyLocked(s), dependencies.TraderStock, this.StageOf, this.IsBagLocked);
         _furnaces = new FurnaceService(
             _players,
             _simulation,
@@ -548,7 +548,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 ? new AppBounties.BountyService(
                     _entropy,
                     dependencies.BountyStore,
-                    AppBounties.BountyBoardPolicy.FromCatalogs(_creatureCatalog, _itemRules.ItemCatalog))
+                    AppBounties.BountyBoardPolicy.FromCatalogs(_creatureCatalog, _itemRules.ItemCatalog, creatureContent.Spawning))
                 : null);
         _worldBounties = new WorldBountyCoordinator(
             _gate,
@@ -561,6 +561,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.TileSize,
             () => _itemRules,
             this.IsBagLocked,
+            power => _economy?.Config.Bounty.GetGoldCap(this.StageOf(power)) ?? long.MaxValue,
             _outbound,
             this.MarkCharacterDirtyLocked,
             this.GrantPowerAndPotentialLocked,
@@ -2031,6 +2032,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <inheritdoc/>
     public bool StopBackgroundBuilds(TimeSpan timeout) =>
         (_generator as ProceduralWorldGenerator)?.StopBackgroundBuilds(timeout) ?? true;
+
+    // Reads the tuning on every call: a hot reload replaces it.
+    private int StageOf(ulong power) => _progressionService.Config.GetEquivalentStage(power);
 
     private void MarkCharacterDirtyLocked(PlayerState state, bool inventoryChanged = true)
     {

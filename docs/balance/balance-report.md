@@ -151,6 +151,34 @@ Gold per member without the clock bonus, at most five times a day. Fighting is t
 | Halloween | 56 | 70 | 10.0 |
 | Christmas | 56 | 70 | 10.0 |
 
+## Income sources against hunting
+
+Gold per hour, items at the best price a trader pays, against the gold looted and sales per hour of the run in the same stages. A repeatable source may not exceed 1.5 times hunting. A bounty costs 120 s beside its kills and 600 s to reach each boss or elite.
+
+| Source | Stages | Gold/h | Hunting/h | Share | Repeatable | Basis |
+| --- | --- | ---: | ---: | ---: | --- | --- |
+| quests | 1–15 | 1,330 | 667 | 2.00 | no | 25 quests, 1,700 gold once, over 1.3 h |
+| treasure maps | 1–7 | 241 | 365 | 0.66 | yes | 0.78 maps/h x 310 gold |
+| treasure maps | 8–19 | 296 | 798 | 0.37 | yes | 0.96 maps/h x 310 gold |
+| treasure maps | 20–34 | 671 | 1,022 | 0.66 | yes | 0.83 maps/h x 809 gold |
+| treasure maps | 35–54 | 563 | 1,976 | 0.28 | yes | 0.70 maps/h x 809 gold |
+| treasure maps | 55–74 | 1,523 | 2,637 | 0.58 | yes | 0.72 maps/h x 2,128 gold |
+| treasure maps | 75–155 | 1,639 | 4,987 | 0.33 | yes | 0.77 maps/h x 2,128 gold |
+| fishing | 1–7 | 92 | 365 | 0.25 | yes | best rod, water, hour and biome |
+| fishing | 8–19 | 92 | 798 | 0.12 | yes | best rod, water, hour and biome |
+| fishing | 20–34 | 92 | 1,022 | 0.09 | yes | best rod, water, hour and biome |
+| fishing | 35–54 | 92 | 1,976 | 0.05 | yes | best rod, water, hour and biome |
+| fishing | 55–74 | 92 | 2,637 | 0.04 | yes | best rod, water, hour and biome |
+| fishing | 75–155 | 92 | 4,987 | 0.02 | yes | best rod, water, hour and biome |
+| bounties | 1–7 | 488 | 365 | 1.34 | yes | best tier Wood |
+| bounties | 8–19 | 1,008 | 798 | 1.26 | yes | best tier Bronze |
+| bounties | 20–34 | 1,337 | 1,022 | 1.31 | yes | best tier Iron |
+| bounties | 35–54 | 1,800 | 1,976 | 0.91 | yes | best tier Silver |
+| bounties | 55–74 | 2,448 | 2,637 | 0.93 | yes | best tier Gold |
+| bounties | 75–155 | 3,630 | 4,987 | 0.73 | yes | best tier Platinum |
+
+Lucky wheel: a spin is worth 236 gold against a stake of 902 (the bounty gold given up for its ticket).
+
 ## Gear tiers: sequential completion (no player level lock, ADR-080)
 
 | Tier | Ref stages | First piece stage | Kit complete stage | Hours at completion | Skipped slots | Weapon +10 stage | Weapon fully enchanted stage |
@@ -260,4 +288,4 @@ Resources whose lifetime use by crafts, forging, enchanting, repairs and consuma
 | rough_gem | 3 | 1,299 | 280 | 769 | 250 | 21.6 % |
 | gold_ore | 3 | 154 | 37 | 0 | 117 | 24.0 % |
 
-Full tables: `realms.csv`, `levels.csv`, `gold-bands.csv`, `gear-tiers.csv`, `upgrades.csv`, `builds.csv`, `ttk-by-monster.csv`, `materials.csv`, `violations.csv`.
+Full tables: `realms.csv`, `levels.csv`, `gold-bands.csv`, `gear-tiers.csv`, `upgrades.csv`, `builds.csv`, `ttk-by-monster.csv`, `materials.csv`, `income-sources.csv`, `violations.csv`.
