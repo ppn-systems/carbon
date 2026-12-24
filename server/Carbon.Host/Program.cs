@@ -129,6 +129,7 @@ public static class Program
             Stamina = gameData.Stamina,
             Logger = logger,
             BuildPermissions = stores.BuildPermissions,
+            ClosedArrivalGround = !options.Singleplayer,
             BountyStore = stores.Bounties,
             CodexStore = stores.Codex,
             TreasureStore = stores.TreasureHunts,
@@ -338,7 +339,7 @@ public static class Program
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 
         // Audit TS-5: a failed tick stops the network app too, and the process exits non-zero so its supervisor restarts it.
-        WorldTickRunner tickRunner = new(world, loggerFactory.CreateLogger<WorldTickRunner>(), cts.Cancel);
+        WorldTickRunner tickRunner = new(world, loggerFactory.CreateLogger<WorldTickRunner>(), cts.Cancel, social.FlushAsync, social.FlushAllAsync);
 
         ushort activeTcpPort = options.TcpPort ?? ConfigurationManager.Instance.Get<NetworkSocketOptions>().Port;
         if (logger.IsEnabled(LogLevel.Information))

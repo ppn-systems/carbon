@@ -124,7 +124,7 @@ internal sealed class GuildApplicationCommands
 
             GuildApplicationRecord record = new(guild.Id, me.CharacterId, me.Name, _time.GetUtcNow(), me.Power, me.ClassId);
             _state.AddApplicationLocked(record);
-            _state.Saves.Enqueue(store => store.UpsertGuildApplicationAsync(record));
+            _state.Saves.Enqueue(store => store.UpsertGuildApplicationAsync(record), record.GuildId, record.CharacterId);
 
             guildName = guild.Name;
             applicantName = me.Name;
@@ -173,7 +173,7 @@ internal sealed class GuildApplicationCommands
 
             Guid guildId = guild.Id;
             Guid characterId = me.CharacterId;
-            _state.Saves.Enqueue(store => store.DeleteGuildApplicationAsync(guildId, characterId));
+            _state.Saves.Enqueue(store => store.DeleteGuildApplicationAsync(guildId, characterId), guildId, characterId);
 
             guildName = guild.Name;
             this.CollectOnlineOfficersLocked(guild, officers);
@@ -235,7 +235,7 @@ internal sealed class GuildApplicationCommands
             _ = _state.RemoveApplicationLocked(guild.Id, app.CharacterId);
             Guid gid = guild.Id;
             Guid cid = app.CharacterId;
-            _state.Saves.Enqueue(store => store.DeleteGuildApplicationAsync(gid, cid));
+            _state.Saves.Enqueue(store => store.DeleteGuildApplicationAsync(gid, cid), gid, cid);
 
             guildName = guild.Name;
             if (_state.ById.TryGetValue(app.CharacterId, out SocialMember? onlineDeclined))
@@ -310,7 +310,7 @@ internal sealed class GuildApplicationCommands
                 _ = _state.RemoveApplicationLocked(guild.Id, app.CharacterId);
                 Guid gid = guild.Id;
                 Guid cid = app.CharacterId;
-                _state.Saves.Enqueue(store => store.DeleteGuildApplicationAsync(gid, cid));
+                _state.Saves.Enqueue(store => store.DeleteGuildApplicationAsync(gid, cid), gid, cid);
                 _state.Notices.Notify(connectionId, SystemNoticeKind.AlreadyInGuild, app.CharacterName);
                 applicantName = app.CharacterName;
                 this.CollectOnlineOfficersLocked(guild, officers);
@@ -340,7 +340,7 @@ internal sealed class GuildApplicationCommands
                 HashSet<Guid> touchedGuildIds = [];
                 _state.ClearApplicationsForCharacterLocked(app.CharacterId, touchedGuildIds);
                 GuildRecord guildRecord = guild.ToRecord();
-                _state.Saves.Enqueue(store => store.SaveGuildAsync(guildRecord));
+                _state.Saves.EnqueueGuild(guildRecord);
 
                 joined = true;
                 applicantName = resolvedName;

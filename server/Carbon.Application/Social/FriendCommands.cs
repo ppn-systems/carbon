@@ -159,7 +159,7 @@ internal sealed class FriendCommands
             target.Friends[requesterId] = a;
             requesterView = this.BuildFriendListLocked(requester);
             targetView = this.BuildFriendListLocked(target);
-            _state.Saves.Enqueue(store => store.AddFriendshipAsync(a, b));
+            _state.Saves.Enqueue(store => store.AddFriendshipAsync(a, b), requesterId, targetId);
         }
 
         _sink.SendFriendList(requester.ConnectionId, requesterView);
@@ -218,7 +218,7 @@ internal sealed class FriendCommands
             }
 
             Guid myId = me.CharacterId;
-            _state.Saves.Enqueue(store => store.RemoveFriendshipAsync(myId, friendId));
+            _state.Saves.Enqueue(store => store.RemoveFriendshipAsync(myId, friendId), myId, friendId);
         }
 
         _sink.SendFriendList(connectionId, myView);

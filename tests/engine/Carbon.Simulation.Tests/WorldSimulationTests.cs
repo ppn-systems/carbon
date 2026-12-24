@@ -478,4 +478,27 @@ public sealed class WorldSimulationTests
             .Should().BeTrue();
         velocity.Should().Be(Vector2.Zero);
     }
+
+    [Fact]
+    public void Tick_KeepsOnlyTheTriggerOverlapsOfThatTick()
+    {
+        WorldSimulation sim = new(tickRate: 20);
+        ulong tick = 0UL;
+        void Step() => sim.Tick(new FixedTickArgs(++tick, 0.05f, tick * 0.05f)); // What the server calls.
+        Entity zone = sim.SpawnEntity(new Vector2(0f, 0f), radius: 20f);
+        sim.Entities.SetCollider(zone, Collider2D.CreateCircle(20f, isTrigger: true));
+        Entity visitor = sim.SpawnEntity(new Vector2(5f, 0f), radius: 10f);
+
+        Step();
+        int first = sim.ReadEvents<TriggerOverlapEvent>().Length;
+        Step();
+        Step();
+
+        first.Should().BePositive();
+        sim.ReadEvents<TriggerOverlapEvent>().Length.Should().Be(first, "the buffer does not grow while the overlap lasts");
+
+        sim.EnqueueCommand(SimulationCommand.Teleport(visitor, new Vector2(500f, 0f)));
+        Step();
+        sim.ReadEvents<TriggerOverlapEvent>().Length.Should().Be(0);
+    }
 }
