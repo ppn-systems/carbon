@@ -12,7 +12,7 @@ using Xunit;
 namespace Carbon.Architecture.Tests;
 
 /// <summary>
-/// Audit round 2 (docs/audit/2026-11-round2.md) regression guard for hot paths: no LINQ in code that runs every tick
+/// Regression guard for hot paths (AGENTS.md rule 4): no LINQ in code that runs every tick
 /// or every frame. (Line-count caps were removed: they measured no risk and had to be edited on every PR.)
 /// </summary>
 public sealed class HotPathGuardTests

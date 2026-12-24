@@ -72,7 +72,7 @@ The **enchant aura** is a one-pixel outline that hugs the item's silhouette, lit
 ![Held weapons](screenshots/forge_enchant_held.png)
 ![Held +8 sword in the world](screenshots/forge_held_world.png)
 
-Review with `Carbon.Desktop --showcase <dir>` (`gear_effects_icons.bmp`, `gear_effects_held_*.bmp`) and the `gear_held_world` capture scenario.
+Review with `Carbon.ScreenshotTool --showcase <dir>` (`gear_effects_icons.bmp`, `gear_effects_held_*.bmp`) and the `gear_held_world` capture scenario.
 
 ## 5. Server & Desktop Flow
 
