@@ -1,70 +1,81 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Simulation.ECS.Components;
-using Carbon.Application.World.Admin;
-using Carbon.Abstractions.World.Admin;
-using Carbon.Abstractions.World.Sinks;
-using Carbon.Application.World.Creative;
-using Carbon.Abstractions.Permissions;
-using Carbon.Application.World.Duels;
-using Carbon.Progression.Characters;
-using Carbon.Application.World.StatusEffects;
-using Carbon.Application.World.Bouts;
-using Carbon.Combat.Statuses;
-using Carbon.Application.World.Death;
-using Carbon.Contracts.Entities;
-using Carbon.Application.World.Needs;
-using Carbon.Application.World.Mounts;
-using Carbon.Application.World.Boats;
-using Carbon.Application.World.Parties;
-using Carbon.Abstractions.Social;
-using Carbon.Application.World.WorldChat;
-using Carbon.Abstractions.World.Commerce;
-using Carbon.Application.Achievements;
-using Carbon.Application.World.Deeds;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World.Snapshots;
-using Carbon.Contracts.Social;
-using Carbon.Economy.Rift;
-using Carbon.Maps.Generators;
-using Carbon.Progression.Achievements;
-using System;
-using Carbon.Application.World.Rift;
-using Carbon.Application.World.Tower;
-using Carbon.Application.World.War;
-using Carbon.Application.World.Defence;
-using Carbon.Application.World.Arenas;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
+using System.Threading;
+using System;
+using Carbon.Abstractions.Auction;
+using Carbon.Abstractions.Mail;
+using Carbon.Abstractions.Permissions;
+using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Social;
+using Carbon.Abstractions.World.Admin;
+using Carbon.Abstractions.World.Commerce;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World;
+using Carbon.Application.Achievements;
+using Carbon.Application.World.Actions;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Admin;
+using Carbon.Application.World.Arenas;
+using Carbon.Application.World.Boats;
+using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Commands;
+using Carbon.Application.World.Creative;
+using Carbon.Application.World.Death;
+using Carbon.Application.World.Deeds;
+using Carbon.Application.World.Defence;
+using Carbon.Application.World.Duels;
+using Carbon.Application.World.Farming;
 using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Fishing;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.LuckyWheel;
+using Carbon.Application.World.Mounts;
+using Carbon.Application.World.Needs;
+using Carbon.Application.World.Parties;
 using Carbon.Application.World.Pets;
-using Carbon.Application.World.Props;
-using Carbon.Application.World.Weather;
-using Carbon.Maps.Weather;
-using Carbon.Simulation.ECS;
 using Carbon.Application.World.Players;
-using Carbon.Maps.Building.Placement;
-using Carbon.Application.World.Farming;
-using Carbon.Contracts.Maps;
-using Carbon.Contracts.Maps.S2C;
-using Carbon.Application.World.WorldBoss;
+using Carbon.Application.World.Projectiles;
+using Carbon.Application.World.Props;
 using Carbon.Application.World.Quests;
-using Carbon.Application.World.Treasure;
-using Carbon.Contracts.Common;
 using Carbon.Application.World.Replication;
+using Carbon.Application.World.Rift;
+using Carbon.Application.World.StatusEffects;
+using Carbon.Application.World.Tower;
+using Carbon.Application.World.Treasure;
+using Carbon.Application.World.War;
+using Carbon.Application.World.Weather;
+using Carbon.Application.World.WorldBoss;
+using Carbon.Application.World.WorldChat;
+using Carbon.Combat.Attacks;
+using Carbon.Combat.Statuses;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
+using Carbon.Contracts.Maps.S2C;
+using Carbon.Contracts.Maps;
+using Carbon.Contracts.Social;
+using Carbon.Economy.Config;
+using Carbon.Economy.Rift;
 using Carbon.Items.Containers;
-using Carbon.Maps.Hydrology;
+using Carbon.Items.Definitions;
+using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Building;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Hydrology;
+using Carbon.Maps.Networking;
+using Carbon.Maps.Weather;
+using Carbon.Progression.Achievements;
+using Carbon.Progression.Characters;
+using Carbon.Progression.Skills;
+using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.ECS;
+using Carbon.Simulation.World;
 
 namespace Carbon.Application.World;
 
@@ -76,21 +87,76 @@ public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
     INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
     IPlayerFates, ISystemNotices, IPlayerVehicles, IPowerRewards, IGatedSaves,
-    IPlayerGrowth, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICombatHits, IBoutDefeats, ICasts, ISurvivalStates, IWarFallen, IArenaFallen, IBoutPulses, IMonsterPulses, IMealInterrupts, IRiders, IWornGear, IBoutExits, IWorldPopulation
+    IPlayerGrowth, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICombatHits, IBoutDefeats, ICasts, ISurvivalStates, IWarFallen, IArenaFallen, IBoutPulses, IMonsterPulses, IMealInterrupts, IRiders, IWornGear, IBoutExits, IWorldPopulation,
+    ISaplingPlanting, IReservedGround, IAuctionWorld, IMailWorld, IGuildVaultWorld,
+    IMonsterBlowReactions, IDuelStrikes, ISpawnedMonsterRules, IKillClaims, IKillSharing, IKillSpoils
 {
     private readonly FastTravelService _fastTravel;
+
     private readonly LuckyWheelService _luckyWheel;
+
     private readonly WeatherService _weather;
+
     private readonly FishingService _fishing;
+
     private readonly TreasureService _treasure;
+
     private readonly ArenaGrounds _arenas;
+
     private readonly TowerService _tower;
+
     private readonly RiftService _rift;
+
+    private readonly Persistence.WorldSaveService _saves;
+
+    private readonly Combat.MonsterRewardService _rewards;
+
+    private readonly Construction.MonsterSiegeService _siege;
+
+    private readonly Monsters.MonsterSpawnService _monsterSpawns;
+
+    private readonly Combat.PlayerDamageService _damage;
+
+    private readonly Combat.SkillStatusService _skillStatuses;
+
+    private readonly Combat.ProjectileImpactService _projectileImpacts;
+
+    private readonly Progression.PowerAwardService _power;
+
+    private readonly Actors.NpcReach _npcReach;
+
+    private readonly Construction.TileOccupancy _occupancy;
+
+    private readonly Combat.AbilityCooldowns _cooldowns;
+
+    private readonly Construction.TileReach _reach;
+
+    private readonly Construction.BuildingService _building;
+
+    private readonly Props.PropHarvestCommandService _harvest;
+
+    private readonly Replication.ChunkDeltaServer _chunkDeltas;
+
+    private readonly Inventory.ForgeEnhancementService _enhancement;
+
+    private readonly Inventory.InventoryCommandService _bag;
+
+    private readonly Commerce.PlayerWalletService _wallets;
+
+    private readonly Sockets.SocketService _sockets;
+
+    private readonly Enchanting.EnchantingService _enchanting;
+
     private readonly PetService _pets;
+
     private readonly PropRegrowthService _propRegrowth;
+
     private readonly WarfieldService _warfield;
+
     private readonly WorldBossService _worldBoss;
+
     private readonly FarmingService _farming;
+
     private readonly BaseDefenceService _baseDefence;
 
     /// <summary>What breaks and comes back. Construction, farming and replication read it too.</summary>
@@ -98,14 +164,12 @@ public sealed partial class AuthoritativeWorld :
 
     private readonly AchievementRecorder _achievementRecorder;
 
-    // Set around a build job step, so the completion callback knows whose work finished.
-    private PlayerState? _buildingPlayer;
-
     private readonly QuestService _questService;
 
     private readonly WorldChatService _chat;
 
     private readonly PartyShare _partyShare = new();
+
     private readonly PartyRewards _partyRewards;
 
     private readonly BoatService _boats;
@@ -125,6 +189,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly CreativeModeService _creative;
 
     private readonly WorldAdminService _admin;
+
     private string[]? _worldIds;
 
     /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
@@ -141,8 +206,7 @@ public sealed partial class AuthoritativeWorld :
 
     void ICharacterChanges.MarkDirty(PlayerState state, bool inventoryChanged) => this.MarkCharacterDirtyLocked(state, inventoryChanged);
 
-    void ISlotSender.SendSlots(ulong connectionId, ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots) =>
-        SendSlotsOutbound(_outboundSink, connectionId, slots);
+    void ISlotSender.SendSlots(ulong connectionId, ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots) => _updates.SendSlots(connectionId, slots);
 
     void INearbyViewers.CollectViewers(Vector2 target, List<ulong> output) => this.CollectNearbyConnectionsAroundWorldLocked(target, output);
 
@@ -179,7 +243,13 @@ public sealed partial class AuthoritativeWorld :
 
     void IPlayerDeeds.ReachCounter(Guid characterId, AchievementCounter counter, uint value) => this.Achievements?.Reach(characterId, counter, value);
 
-    void IMonsterBinding.BindSpawnedMonsters() => this.BindSpawnedMonstersLocked();
+    void IMonsterBinding.BindSpawnedMonsters() => _monsterSpawns.BindSpawned();
+
+    bool ISpawnedMonsterRules.IsBattleMonster(Entity monster) => _baseDefence.IsBattleMonsterLocked(monster);
+
+    bool ISpawnedMonsterRules.IsTreasureGuard(Entity monster) => this.IsTreasureGuardLocked(monster);
+
+    void ISpawnedMonsterRules.AnnounceBossSpawn(Vector2 position, string monsterId) => this.QueueBossSpawnNoticeLocked(position, monsterId);
 
     // Tower and the arenas it shares with the rifts.
 
@@ -241,7 +311,7 @@ public sealed partial class AuthoritativeWorld :
 
     void IPlayerFates.Respawn(PlayerState state, bool teleportToSanctuary) => this.RespawnLocked(state, teleportToSanctuary);
 
-    void IPlayerFates.DropAggro(Entity victim, Vector2 deathPos) => this.ClearAggroAgainstTargetLocked(victim, deathPos);
+    void IPlayerFates.DropAggro(Entity victim, Vector2 deathPos) => _damage.DropAggro(victim, deathPos);
 
     void ISystemNotices.Queue(ulong connectionId, SystemNoticeKind kind, string[] args) => this.QueueSystemNoticeLocked(connectionId, kind, args);
 
@@ -480,6 +550,558 @@ public sealed partial class AuthoritativeWorld :
     private bool QueueHomeRecallLocked(PlayerState state) => _fastTravel.QueueHomeRecallLocked(state);
 
     private void DispatchHomeRecalls() => _fastTravel.Dispatch();
+
+    // Replication: forwards for the partials that still call the world.
+
+    private void CollectNearbyConnectionsLocked(int tileX, int tileY, List<ulong> output) => _area.CollectTileViewers(tileX, tileY, output);
+
+    private void CollectNearbyConnectionsAroundWorldLocked(Vector2 target, List<ulong> output) => _area.CollectViewers(target, output);
+
+    private (int Offset, int Count) AppendTileRecipientsLocked(int tileX, int tileY) => _area.AppendTileRecipients(tileX, tileY);
+
+    private void SnapshotNearbyRecipientsLocked(PlayerState state, ref PostLockBuffer<ulong> buffer) => _area.SnapshotNearby(state, ref buffer);
+
+    private void SnapshotAllConnectionsLocked(ref PostLockBuffer<ulong> buffer) => _area.SnapshotEveryone(ref buffer);
+
+    private bool ApplyMonsterHitLocked(Entity attacker, Entity victim, float damage) => _damage.ApplyMonsterHit(attacker, victim, damage);
+
+    /// <summary>Hurts a player by the world's damage rules. Call under the world lock.</summary>
+    /// <returns>The damage dealt after mitigation; 0 when the hit was avoided or the target cannot be damaged.</returns>
+    internal float ApplyDamageToPlayerLocked(
+        PlayerState? victim,
+        ulong attackerNetId,
+        Entity targetEntity,
+        ulong targetNetId,
+        Vector2 defPos,
+        float rawDamage,
+        DamageKind kind = DamageKind.Physical,
+        string? attackProcEffectKey = null,
+        float attackProcChance = 1f,
+        byte attackProcLevel = 1) =>
+        _damage.Apply(victim, attackerNetId, targetEntity, targetNetId, defPos, rawDamage, kind, attackProcEffectKey, attackProcChance, attackProcLevel);
+
+    private void OnMonsterDamagedLocked(PlayerState attacker, ulong monsterNetworkId, float effectiveDamage, bool isKilled) =>
+        _rewards.OnDamaged(attacker, monsterNetworkId, effectiveDamage, isKilled);
+
+    private void OnMonsterKilledLocked(PlayerState attacker, ulong monsterNetworkId, Vector2 position) =>
+        _rewards.OnKilled(attacker, monsterNetworkId, position);
+
+    void IKillClaims.NoteBlow(PlayerState attacker, ulong monsterNetworkId) => this.NotePetOwnerTargetLocked(attacker, monsterNetworkId);
+
+    bool IKillClaims.TryTakeBlow(PlayerState attacker, ulong monsterNetworkId, float damage) =>
+        _worldBoss.TryRecordBlowLocked(attacker, monsterNetworkId, damage);
+
+    bool IKillClaims.IsUnpaid(ulong monsterNetworkId) => this.IsTreasureGuardLocked(monsterNetworkId);
+
+    bool IKillClaims.TryTakeKill(ulong monsterNetworkId) => this.TryTakeKilledGuardLocked(monsterNetworkId);
+
+    bool IKillClaims.TryTakeBossKill(ulong monsterNetworkId) => _worldBoss.TryTakeKilledLocked(monsterNetworkId);
+
+    void IKillClaims.ArenaKill(Vector2 position) => this.OnRiftMonsterKilledLocked(position);
+
+    NpcActorProfile IKillSharing.NoteTameDamage(PlayerState attacker, ulong monsterNetworkId, NpcActorProfile meta, float damage) =>
+        this.NoteTameDamageLocked(attacker, monsterNetworkId, meta, damage);
+
+    PartyShare IKillSharing.Collect(PlayerState actor, Vector2 centre) => this.CollectPartyShareLocked(actor, centre);
+
+    void IKillSharing.Grant(PartyShare share, ulong basePoints, ushort monsterLevel) => this.GrantPartyRewardLocked(share, basePoints, monsterLevel);
+
+    void IKillSpoils.DropOnGround(Vector2 position, in ItemSlot item) => this.SpawnGroundLootLocked(position, in item);
+
+    void IKillSpoils.TryDropTreasureMap(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position) =>
+        this.TryDropTreasureMapLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
+
+    void IKillSpoils.TryDropSeasonToken(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position) =>
+        this.TryDropSeasonTokenLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
+
+    void IKillSpoils.GrowPet(PlayerState owner, int monsterLevel) => this.GrowPetLocked(owner, monsterLevel);
+
+    private bool ApplyMonsterHitsFromScratchLocked(
+        PlayerState attacker,
+        Vector2 attackerPos,
+        Vector2 aimDir,
+        int hitCount,
+        float damage,
+        bool isCritical,
+        float knockbackSpeed,
+        bool weaponStrike = false) =>
+        _combat.ApplyMonsterHits(attacker, attackerPos, aimDir, _combatHitScratch.AsSpan(0, hitCount), damage, isCritical, knockbackSpeed, weaponStrike);
+
+    private void QueueCombatHitLocked(
+        Vector2 worldPos,
+        ulong attackerNetId,
+        ulong defenderNetId,
+        float damage,
+        float remainingHealth,
+        bool isCritical,
+        bool isKilled,
+        ushort statusEffectId = 0,
+        byte statusEffectLevel = 0) =>
+        _combat.QueueCombatHit(worldPos, attackerNetId, defenderNetId, damage, remainingHealth, isCritical, isKilled, statusEffectId, statusEffectLevel);
+
+    private bool DegradeActiveSlotDurabilityLocked(PlayerState state, in ItemSlot activeSlot, float loss, out ItemSlot updatedSlot) =>
+        _actions.WearActiveTool(state, in activeSlot, loss, out updatedSlot);
+
+    private void ClearAggroAgainstTargetLocked(Entity victim, Vector2 deathPos) => _damage.DropAggro(victim, deathPos);
+
+    bool IMonsterBlowReactions.Spares(PlayerState victim) => this.IsLeavingTowerLocked(victim);
+
+    void IMonsterBlowReactions.Lands(PlayerState victim)
+    {
+        if (this.IsAboardLocked(victim))
+        {
+            this.WearBoatLocked(victim, _chunkWorld.WaterRules.BoatWearPerHit);
+        }
+
+        this.UnsaddleOnHitLocked(victim);
+        this.InterruptMealOnDamageLocked(victim);
+    }
+
+    void IMonsterBlowReactions.NoteAttacker(PlayerState victim, Entity attacker) => this.NotePetOwnerAttackerLocked(victim, attacker);
+
+    void IMonsterBlowReactions.Struck(Entity attacker, float dealt) => this.OnRiftMonsterHit(attacker, dealt);
+
+    bool IDuelStrikes.Strike(
+        PlayerState attacker,
+        PlayerState defender,
+        Vector2 attackerPos,
+        Vector2 aimDir,
+        float damage,
+        bool isCritical,
+        float knockbackSpeed,
+        bool weaponStrike,
+        DamageKind kind) =>
+        this.StrikeOpponentLocked(attacker, defender, attackerPos, aimDir, damage, isCritical, knockbackSpeed, weaponStrike, kind);
+
+    private void GrantPowerAndPotentialLocked(PlayerState state, ulong amount) => _power.Grant(state, amount);
+
+    private void StageMutationSlotsLocked(ulong connectionId) => _updates.StageSlots(connectionId, _mutationSlotScratch);
+
+    private void EnqueueStatsSyncLocked(PlayerState state, bool leveledUp) => _updates.StageStats(state, leveledUp);
+
+    private void EnqueueEquipmentBroadcastLocked(PlayerState state, Vector2 worldPos) => _updates.StageEquipment(state, worldPos);
+
+    private void SnapshotCooldownsLocked(PlayerState state, ref PostLockBuffer<CooldownEntry> buffer) => _updates.SnapshotCooldowns(state, ref buffer);
+
+    private void QueueStatsSyncLocked(
+        PlayerState state,
+        ref PlayerStatsSnapshot immediateSync,
+        ref PostLockBuffer<CooldownEntry> cooldowns,
+        ref bool dispatchImmediate) =>
+        _updates.PrepareStats(state, ref immediateSync, ref cooldowns, ref dispatchImmediate);
+
+    private void DispatchImmediateStatsSync(
+        ulong connectionId,
+        bool dispatchImmediate,
+        in PlayerStatsSnapshot immediateSync,
+        ReadOnlySpan<CooldownEntry> cooldowns) =>
+        _updates.DispatchStats(connectionId, dispatchImmediate, in immediateSync, cooldowns);
+
+    // Enchanting (ADR-052).
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitEnchantItemAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex) =>
+        _commands.SubmitAsync(WorldCommandKind.EnchantItem, connectionId, slotIndex, expectedItemId, (byte)action | (lineIndex << 8), scrollItemId);
+
+    /// <inheritdoc cref="Enchanting.EnchantingService.TryEnchantItem"/>
+    public WorldMutationOutcome TryEnchantItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex) =>
+        _enchanting.TryEnchantItem(connectionId, slotIndex, expectedItemId, action, scrollItemId, lineIndex);
+
+    // Sockets (ADR-093).
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSocketItemAsync(ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) =>
+        _commands.SubmitAsync(WorldCommandKind.SocketItem, connectionId, slotIndex, gemSlotIndex, (byte)action | (socketIndex << 8));
+
+    /// <inheritdoc cref="Sockets.SocketService.TrySocketItem"/>
+    public WorldMutationOutcome TrySocketItem(ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) =>
+        _sockets.TrySocketItem(connectionId, action, slotIndex, socketIndex, gemSlotIndex);
+
+    // Economy.
+
+    /// <inheritdoc cref="Commerce.PlayerWalletService.TryGetWalletBalances"/>
+    public bool TryGetWalletBalances(ulong connectionId, out long gold, out long diamonds) =>
+        _wallets.TryGetWalletBalances(connectionId, out gold, out diamonds);
+
+    /// <summary>
+    /// Maps a <see cref="Carbon.Progression.Actors.WorldActorCatalog"/> monster archetype to its <c>loot.json</c> table id.
+    /// </summary>
+    /// <param name="archetypeId">Monster archetype id.</param>
+    /// <returns>The loot table id, or <see langword="null"/> for actors without one.</returns>
+    public static string? ResolveLootTableId(ushort archetypeId) => Commerce.EconomyService.ResolveLootTableId(archetypeId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitRepairItemAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue) =>
+        _commands.SubmitAsync(WorldCommandKind.RepairItem, connectionId, slotIndex, expectedItemId, steps, (ushort)venue);
+
+    /// <inheritdoc cref="Commerce.PlayerWalletService.TryRepairItem"/>
+    public WorldMutationOutcome TryRepairItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue) =>
+        _wallets.TryRepairItem(connectionId, slotIndex, expectedItemId, steps, venue);
+
+    // Inventory and loot.
+
+    /// <inheritdoc cref="Inventory.InventoryCommandService.TryGetInventorySnapshot"/>
+    public bool TryGetInventorySnapshot(ulong connectionId, List<(ushort SlotIndex, ItemSlot Slot)> output) =>
+        _bag.TryGetInventorySnapshot(connectionId, output);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSelectHotbarSlotAsync(ulong connectionId, byte slotIndex) =>
+        _commands.SubmitAsync(WorldCommandKind.SelectHotbarSlot, connectionId, slotIndex);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitCraftRecipeAsync(ulong connectionId, ushort recipeId, ushort quantity) =>
+        _commands.SubmitAsync(WorldCommandKind.CraftRecipe, connectionId, recipeId, quantity);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitMoveInventorySlotAsync(ulong connectionId, ushort fromSlot, ushort toSlot, ushort expectedItemId) =>
+        _commands.SubmitAsync(WorldCommandKind.MoveInventorySlot, connectionId, fromSlot, toSlot, arg3: expectedItemId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSplitInventorySlotAsync(ulong connectionId, ushort fromSlot, ushort toSlot, ushort quantity, ushort expectedItemId) =>
+        _commands.SubmitAsync(WorldCommandKind.SplitInventorySlot, connectionId, fromSlot, toSlot, quantity, expectedItemId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSortInventoryAsync(ulong connectionId) =>
+        _commands.SubmitAsync(WorldCommandKind.SortInventory, connectionId, arg0: 0);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitDestroyInventoryItemAsync(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId) =>
+        _commands.SubmitAsync(WorldCommandKind.DestroyInventoryItem, connectionId, slotIndex, arg2: quantity, arg3: expectedItemId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitUpgradeInventoryItemAsync(ulong connectionId, ushort slotIndex, ushort protectionItemId = 0) =>
+        _commands.SubmitAsync(WorldCommandKind.UpgradeInventoryItem, connectionId, slotIndex, protectionItemId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitDropInventoryItemAsync(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId) =>
+        _commands.SubmitAsync(WorldCommandKind.DropInventoryItem, connectionId, slotIndex, arg2: quantity, arg3: expectedItemId);
+
+    /// <inheritdoc cref="Inventory.InventoryCommandService.TrySelectHotbarSlot"/>
+    public OpStatus TrySelectHotbarSlot(ulong connectionId, byte slotIndex) => _bag.TrySelectHotbarSlot(connectionId, slotIndex);
+
+    /// <inheritdoc cref="Inventory.InventoryCommandService.TryCraftRecipe"/>
+    public OpStatus TryCraftRecipe(ulong connectionId, ushort recipeId, ushort quantity) => _bag.TryCraftRecipe(connectionId, recipeId, quantity);
+
+    /// <inheritdoc cref="Inventory.InventoryCommandService.TryMoveInventorySlot"/>
+    public OpStatus TryMoveInventorySlot(ulong connectionId, ushort fromSlot, ushort toSlot, ushort expectedItemId = 0) =>
+        _bag.TryMoveInventorySlot(connectionId, fromSlot, toSlot, expectedItemId);
+
+    /// <inheritdoc cref="Inventory.InventoryCommandService.TrySplitInventorySlot"/>
+    public OpStatus TrySplitInventorySlot(ulong connectionId, ushort fromSlot, ushort toSlot, ushort quantity, ushort expectedItemId = 0) =>
+        _bag.TrySplitInventorySlot(connectionId, fromSlot, toSlot, quantity, expectedItemId);
+
+    /// <inheritdoc cref="Inventory.InventoryCommandService.TrySortInventory"/>
+    public OpStatus TrySortInventory(ulong connectionId) => _bag.TrySortInventory(connectionId);
+
+    /// <inheritdoc cref="Inventory.InventoryCommandService.TryDestroyInventoryItem"/>
+    public OpStatus TryDestroyInventoryItem(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId = 0) =>
+        _bag.TryDestroyInventoryItem(connectionId, slotIndex, quantity, expectedItemId);
+
+    /// <inheritdoc cref="Inventory.InventoryCommandService.TryDropInventoryItem"/>
+    public OpStatus TryDropInventoryItem(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId = 0) =>
+        _bag.TryDropInventoryItem(connectionId, slotIndex, quantity, expectedItemId);
+
+    /// <inheritdoc cref="Inventory.InventoryCommandService.EnqueuePickupLoot"/>
+    public OpStatus EnqueuePickupLoot(ulong connectionId, ulong lootNetworkId) => _bag.EnqueuePickupLoot(connectionId, lootNetworkId);
+
+    /// <inheritdoc cref="Inventory.ForgeEnhancementService.TryEnhanceInventoryItem"/>
+    public WorldMutationOutcome TryEnhanceInventoryItem(ulong connectionId, ushort slotIndex, ushort protectionItemId, uint deterministicRollSeed = 0U) =>
+        _enhancement.TryEnhanceInventoryItem(connectionId, slotIndex, protectionItemId, deterministicRollSeed);
+
+    private void SpawnGroundLootLocked(Vector2 worldPos, in ItemSlot item) => _groundLoot.Spawn(worldPos, in item);
+
+    private void QueueLootVisualRefreshLocked(ulong lootNetId, Vector2 pos) => _replication.QueueVisualRefresh(lootNetId, pos, _area);
+
+    // Building, harvesting and chunk changes.
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitHarvestPropAsync(ulong connectionId, int tileX, int tileY) =>
+        _commands.SubmitAsync(WorldCommandKind.HarvestProp, connectionId, tileX, tileY);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureAsync(ulong connectionId, int tileX, int tileY, StructureKind structureType, StructureRotation rotation = StructureRotation.North) =>
+        _commands.SubmitAsync(WorldCommandKind.PlaceStructure, connectionId, tileX, tileY, structureType, rotation);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureBatchAsync(ulong connectionId, (int X, int Y)[] tiles, StructureKind structureType, StructureRotation rotation = StructureRotation.North)
+    {
+        ArgumentNullException.ThrowIfNull(tiles);
+        return _commands.SubmitStructureBatchAsync(WorldCommandKind.PlaceStructureBatch, connectionId, structureType, rotation, tiles);
+    }
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitDemolishStructureAsync(ulong connectionId, int tileX, int tileY) =>
+        _commands.SubmitAsync(WorldCommandKind.DemolishStructure, connectionId, tileX, tileY);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitRepairStructureAsync(ulong connectionId, int tileX, int tileY) =>
+        _commands.SubmitAsync(WorldCommandKind.RepairStructure, connectionId, tileX, tileY);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitUninstallStructureAsync(ulong connectionId, int tileX, int tileY) =>
+        _commands.SubmitAsync(WorldCommandKind.UninstallStructure, connectionId, tileX, tileY);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitToggleDoorAsync(ulong connectionId, int tileX, int tileY) =>
+        _commands.SubmitAsync(WorldCommandKind.ToggleDoor, connectionId, tileX, tileY);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitToggleNoRoofAsync(ulong connectionId, int tileX, int tileY, bool noRoof) =>
+        _commands.SubmitTileFlagAsync(WorldCommandKind.ToggleNoRoof, connectionId, tileX, tileY, noRoof);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitBuildPermissionUpdateAsync(ulong connectionId, string targetCharacterName, bool allow)
+    {
+        ArgumentNullException.ThrowIfNull(targetCharacterName);
+        return _commands.SubmitPayloadFlagAsync(WorldCommandKind.UpdateBuildPermission, connectionId, targetCharacterName, allow);
+    }
+
+    /// <inheritdoc cref="Props.PropHarvestCommandService.TryHarvestProp"/>
+    public WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY) => _harvest.TryHarvestProp(connectionId, tileX, tileY);
+
+    /// <inheritdoc cref="Construction.BuildingService.TryPlaceStructure"/>
+    public WorldMutationOutcome TryPlaceStructure(
+        ulong connectionId,
+        int tileX,
+        int tileY,
+        StructureKind structureType,
+        StructureRotation rotation = StructureRotation.North,
+        bool requireBuildTool = false) =>
+        _building.TryPlaceStructure(connectionId, tileX, tileY, structureType, rotation, requireBuildTool);
+
+    /// <inheritdoc cref="Construction.BuildingService.TryPlaceStructureBatch"/>
+    public WorldMutationOutcome TryPlaceStructureBatch(
+        ulong connectionId,
+        (int X, int Y)[] tiles,
+        StructureKind structureType,
+        StructureRotation rotation = StructureRotation.North,
+        bool requireBuildTool = false) =>
+        _building.TryPlaceStructureBatch(connectionId, tiles, structureType, rotation, requireBuildTool);
+
+    /// <inheritdoc cref="Construction.BuildingService.TryDemolishStructure"/>
+    public WorldMutationOutcome TryDemolishStructure(ulong connectionId, int tileX, int tileY) =>
+        _building.TryDemolishStructure(connectionId, tileX, tileY);
+
+    /// <inheritdoc cref="Construction.BuildingService.TryRepairStructure"/>
+    public WorldMutationOutcome TryRepairStructure(ulong connectionId, int tileX, int tileY) =>
+        _building.TryRepairStructure(connectionId, tileX, tileY);
+
+    /// <inheritdoc cref="Construction.BuildingService.TryUninstallStructure"/>
+    public WorldMutationOutcome TryUninstallStructure(ulong connectionId, int tileX, int tileY) =>
+        _building.TryUninstallStructure(connectionId, tileX, tileY);
+
+    /// <inheritdoc cref="Construction.BuildingService.TryToggleDoor"/>
+    public WorldMutationOutcome TryToggleDoor(ulong connectionId, int tileX, int tileY) => _building.TryToggleDoor(connectionId, tileX, tileY);
+
+    /// <inheritdoc cref="Construction.BuildingService.TryToggleNoRoof"/>
+    public WorldMutationOutcome TryToggleNoRoof(ulong connectionId, int tileX, int tileY, bool noRoof) =>
+        _building.TryToggleNoRoof(connectionId, tileX, tileY, noRoof);
+
+    /// <inheritdoc cref="Construction.BuildingService.TryUpdateBuildPermission"/>
+    public OpStatus TryUpdateBuildPermission(ulong connectionId, string targetCharacterName, bool allow) =>
+        _building.TryUpdateBuildPermission(connectionId, targetCharacterName, allow);
+
+    /// <inheritdoc cref="Replication.ChunkDeltaServer.TryCreateChunkDeltaPacket"/>
+    public bool TryCreateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, out MapChunkDelta? packet) =>
+        _chunkDeltas.TryCreateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, out packet);
+
+    /// <inheritdoc cref="Replication.ChunkDeltaServer.TryPopulateChunkDeltaPacket"/>
+    public bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null) =>
+        _chunkDeltas.TryPopulateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, target, isEndOfStream, columns);
+
+    internal bool TryReadChunkDelta(int chunkX, int chunkY, uint knownRevision, out MapChunkDelta? packet) =>
+        _chunkDeltas.TryReadChunkDelta(chunkX, chunkY, knownRevision, out packet);
+
+    /// <summary>Gets the structure definitions used by the server.</summary>
+    public StructureCatalog StructureCatalog => _construction.Catalog;
+
+    /// <inheritdoc cref="Construction.BuildingService.LoadBuildPermissions"/>
+    public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants) => _building.LoadBuildPermissions(grants);
+
+    internal BuildOutcomeCode DamageStructureFromMonster(int tileX, int tileY, float damage) =>
+        _building.DamageStructureFromMonster(tileX, tileY, damage);
+
+    private void ReplicateFurnaceLitLocked(int tileX, int tileY, StructureTile updated) => _building.ReplicateFurnaceLit(tileX, tileY, updated);
+
+    private bool IsWithinInteractRangeLocked(Entity entity, int tileX, int tileY) => _reach.IsWithinRange(entity, tileX, tileY);
+
+    private void ProcessPlaceablePrimaryActionLocked(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype) =>
+        _building.PlaceFromHand(state, attackerPos, activeSlot, archetype);
+
+    private bool IsCooldownReadyLocked(Entity entity, uint abilityId) => _cooldowns.IsReady(entity, abilityId);
+
+    private void StartCooldownLocked(Entity entity, uint abilityId, uint durationTicks) => _cooldowns.Start(entity, abilityId, durationTicks);
+
+    OpStatus ISaplingPlanting.PlantSapling(PlayerState state, int tileX, int tileY) => this.PlantSaplingLocked(state, tileX, tileY);
+
+    bool IReservedGround.IsReserved(int tileX, int tileY, StructureKind type, StructureRotation rotation) =>
+        _worldBoss.IsGroundHeldLocked(tileX, tileY, type, rotation);
+
+    // The auction house (ADR-086): the rules live in AuctionWorldService.
+
+    /// <summary>Gets the auction house terms of the active economy.</summary>
+    public AuctionConfig AuctionTerms => _economy?.Config.Auction ?? new AuctionConfig();
+
+    /// <inheritdoc/>
+    public ValueTask PrepareAuctionAsync(AuctionTicket ticket)
+    {
+        ArgumentNullException.ThrowIfNull(ticket);
+        ticket.Origin = this;
+        return _auction.PrepareAsync(ticket);
+    }
+
+    /// <inheritdoc/>
+    public ValueTask CompleteAuctionAsync(AuctionTicket ticket, bool committed) => _auction.CompleteAsync(ticket, committed);
+
+    private bool IsPerishableFoodLocked(uint itemId) =>
+        _needs.TryGetFoodCode(itemId, out string code) && _needs.Food.TryGetIndex(code, out int index) && _needs.Food.Get(index).IsPerishable;
+
+    // Mail (ADR-110): the rules live in MailWorldService.
+
+    /// <summary>Gets the mail terms of the active economy.</summary>
+    public MailConfig MailTerms => _economy?.Config.Mail ?? new MailConfig();
+
+    /// <inheritdoc/>
+    public ValueTask PrepareMailAsync(MailTicket ticket)
+    {
+        ArgumentNullException.ThrowIfNull(ticket);
+        ticket.Origin = this;
+        return _mail.PrepareAsync(ticket);
+    }
+
+    /// <inheritdoc/>
+    public ValueTask CompleteMailAsync(MailTicket ticket, bool committed) => _mail.CompleteAsync(ticket, committed);
+
+    private bool IsNearMailboxLocked(Vector2 position) => StationReach.IsNearStructure(
+        _chunkWorld.Buildings, position, _chunkWorld.TileSize, StructureKind.Mailbox, StructureKind.Mailbox, StationReach.MailboxTiles);
+
+    // The guild vault (ADR-085): the rules live in GuildVaultWorldService.
+
+    /// <inheritdoc/>
+    public ValueTask PrepareVaultAsync(GuildVaultTicket ticket)
+    {
+        System.ArgumentNullException.ThrowIfNull(ticket);
+        ticket.Origin = this;
+        return _guildVault.PrepareAsync(ticket);
+    }
+
+    /// <inheritdoc/>
+    public ValueTask CompleteVaultAsync(GuildVaultTicket ticket, bool committed) => _guildVault.CompleteAsync(ticket, committed);
+
+    // Saving.
+
+    /// <inheritdoc/>
+    public Task FlushDirtyPersistenceAsync(CancellationToken ct = default) => _saves.FlushAsync(ct);
+
+    private Task<List<Exception>?> SaveRowsGatedAsync(CancellationToken ct) => _saves.SaveRowsGatedAsync(ct);
+
+    // Dispatch: what the tick staged goes out, outside the world lock.
+
+    private void DispatchPendingTickOutputs()
+    {
+        _outbound.Dispatch(_outboundSink);
+        _playerTrade.MirrorRequestsInChat(this.Notices);
+        this.MirrorDuelInvitesInChat();
+        this.DispatchGuildWar();
+        _worldBoss.Dispatch();
+        _power.DispatchLevelChanges(this.Presence);
+        this.DispatchHomeRecalls();
+        this.DispatchTowerOutputs();
+        _lifecycleEvents.DrainAndDispatch(this.LifecycleObserver);
+    }
+
+    // The engine's seams into the world, invoked inside the locked simulation tick.
+
+    /// <summary>
+    /// Server <see cref="IAttackEffects"/>: hits use the authoritative player damage path (mitigation, death,
+    /// <c>CombatHit</c>), projectiles are replicated server projectiles. Invoked inside the locked simulation tick.
+    /// </summary>
+    private sealed class ServerAttackEffects(AuthoritativeWorld owner) : IAttackEffects
+    {
+        public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, float damage) =>
+            owner.ApplyMonsterHitLocked(attacker, victim, damage);
+
+        public Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request) =>
+            owner._damage.LaunchMonsterProjectile(in request);
+    }
+
+    private sealed class ProjectileHits(AuthoritativeWorld owner) : IProjectileHitHandler
+    {
+        public void OnMonsterHit(in ProjectileState projectile, Entity monster, Vector2 segmentStart, Vector2 shotDirection) =>
+            owner._projectileImpacts.OnMonsterHit(in projectile, monster, segmentStart, shotDirection);
+
+        public bool TryHitOpponent(in ProjectileState projectile, Vector2 segmentStart, Vector2 segmentEnd, out bool duelist) =>
+            owner._projectileImpacts.TryHitOpponent(in projectile, segmentStart, segmentEnd, out duelist);
+
+        public bool TryHitPlayer(in ProjectileState projectile, Vector2 segmentStart, Vector2 segmentEnd) =>
+            owner._projectileImpacts.TryHitPlayer(in projectile, segmentStart, segmentEnd);
+    }
+
+    /// <summary><see cref="IPlayerActionContext"/> for <see cref="PlayerActionService"/>. Invoked inside the locked simulation tick.</summary>
+    private sealed class PlayerActionHost(AuthoritativeWorld owner) : IPlayerActionContext
+    {
+        public void MarkDirty(PlayerState state, bool inventoryChanged) => owner.MarkCharacterDirtyLocked(state, inventoryChanged);
+
+        public void Wake(PlayerState state) => owner.WakeLocked(state);
+
+        public bool IsAboard(PlayerState state) => owner.IsAboardLocked(state);
+
+        public bool IsRiding(PlayerState state) => owner.IsRidingLocked(state);
+
+        public float FireworkCooldownSeconds => owner._economy?.Festivals?.FireworkCooldownSeconds ?? 3f;
+
+        public bool TryBeginEating(PlayerState state, in ItemSlot activeSlot) => owner.TryBeginEatingActiveSlotLocked(state, in activeSlot);
+
+        public void UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype) =>
+            owner.ProcessPlaceablePrimaryActionLocked(state, attackerPos, activeSlot, archetype);
+
+        public void RecomputeDerivedStats(PlayerState state) => owner.RecomputeDerivedStatsLocked(state);
+
+        public void BroadcastEquipment(PlayerState state)
+        {
+            if (owner._simulation.Entities.HasTransform(state.Entity))
+            {
+                owner.EnqueueEquipmentBroadcastLocked(state, owner._simulation.Entities.GetTransform(state.Entity).Position);
+            }
+        }
+
+        public bool TryRequestHomeRecall(PlayerState state) => owner.QueueHomeRecallLocked(state);
+
+        public bool TryStartDefence(PlayerState state) => owner._baseDefence.TryStartDefenceLocked(state);
+
+        public bool TryResetAttributesFromConsumable(PlayerState state)
+        {
+            if (owner._progressionService.TryResetAttributes(state, out _) != Carbon.Contracts.Common.OpStatus.Ok)
+            {
+                return false;
+            }
+
+            if (owner._simulation.Entities.HasTransform(state.Entity))
+            {
+                Vector2 pos = owner._simulation.Entities.GetTransform(state.Entity).Position;
+                owner.EnqueueEquipmentBroadcastLocked(state, pos);
+                owner._combat.QueueSkillCast(pos, Vector2.UnitX, state.Session.PlayerNetworkId, (byte)SkillCatalog.VitalSurgeId);
+            }
+
+            return true;
+        }
+
+        public bool TryUseTamingTreat(PlayerState state, uint itemId) => owner.TryUseTamingTreatLocked(state, itemId);
+
+        public bool TryUseTreasureMap(PlayerState state, uint itemId) => owner.TryUseTreasureMapLocked(state, itemId);
+
+        public void RecordItemDiscovered(PlayerState state, uint itemId) => owner._codex.RecordItemDiscoveredLocked(state, itemId);
+
+        public bool StrikeOpponent(PlayerState state, PlayerState opponent, Vector2 origin, Vector2 aimDir, float damage, bool isCritical, float knockbackSpeed, bool weaponStrike, DamageKind kind) =>
+            owner.StrikeOpponentLocked(state, opponent, origin, aimDir, damage, isCritical, knockbackSpeed, weaponStrike, kind);
+
+        public void ApplySkillSelfStatus(PlayerState state, SkillDefinition skill, in SkillSpec spec) =>
+            owner._skillStatuses.ApplySelf(state, skill, in spec);
+
+        public void ApplySkillProcToMonsters(PlayerState state, SkillDefinition skill, in SkillSpec spec, ReadOnlySpan<Entity> targets) =>
+            owner._skillStatuses.ApplyToMonsters(state, skill, in spec, targets);
+    }
+
     // Pets.
 
     /// <inheritdoc/>
@@ -745,7 +1367,7 @@ public sealed partial class AuthoritativeWorld :
 
     void IPlayerGrowth.SyncStats(PlayerState state, bool leveledUp) => this.EnqueueStatsSyncLocked(state, leveledUp);
 
-    void IPlayerGrowth.StageLevelChange(PlayerState state) => this.StageLevelChangeLocked(state);
+    void IPlayerGrowth.StageLevelChange(PlayerState state) => _power.StageLevelChange(state);
 
     // Quests.
 
@@ -781,7 +1403,7 @@ public sealed partial class AuthoritativeWorld :
     private void OnStructureCompletedLocked(int tileX, int tileY, StructureKind kind)
     {
         _chests.OnStructureCompletedLocked(tileX, tileY, kind);
-        if (_buildingPlayer is { } builder)
+        if (_building.CurrentBuilder is { } builder)
         {
             this.OnAchievementDeedLocked(builder, AchievementDeed.StructureBuilt, (uint)kind);
         }

@@ -336,6 +336,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public string ActiveCharacterName => _avatar.CharacterName;
 
     /// <inheritdoc/>
+    public Guid ActiveCharacterId => _avatar.CharacterId;
+
+    /// <inheritdoc/>
     public IReadOnlyList<RemoteEntityView> RemoteEntities => _remotes.Views;
 
     internal void AdvanceRemoteEntityPresentation(float fdt) => _remotes.Advance(fdt);

@@ -1,20 +1,25 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.C2S;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Progression.Characters;
+using Nalix.Codec.Pooling;
 
 namespace Carbon.Desktop.Networking.Player;
 
 /// <summary>The character's growth and posture: attribute points, respec, skill training and slots, and resting.</summary>
 internal sealed class GrowthSession
 {
+    private static readonly Func<MutationResult, bool> s_trainingReply = static r => r.RequestOpCode == EntityOpCode.SkillTrainingRequest;
+
     private readonly ReplicatedWorld _world;
     private readonly LocalAvatar _avatar;
     private readonly LocalPlayerState _local;
@@ -101,8 +106,35 @@ internal sealed class GrowthSession
             return false;
         }
 
-        _ = _commands.SendSkillTrainingAsync(npcNetworkId, skillId, operation);
+        _ = this.SendTrainingAsync(npcNetworkId, skillId, operation);
         return true;
+    }
+
+    // The server sends no stats push for a refused request, so the reply is what says it was refused.
+    private async Task SendTrainingAsync(ulong npcNetworkId, ushort skillId, SkillTrainingOp operation)
+    {
+        using PacketScope<SkillTrainingRequest> lease = PacketFactory<SkillTrainingRequest>.Acquire();
+        lease.Value.NpcNetworkId = npcNetworkId;
+        lease.Value.SkillId = skillId;
+        lease.Value.Operation = operation;
+        OpStatus status = await MutationRequests.SendAsync(_connection.Tcp, lease.Value, s_trainingReply).ConfigureAwait(false);
+        if (status != OpStatus.Ok)
+        {
+            _feedback.Notify(HudNotice.Warning(GameText.Get(RefusalKey(operation, status))));
+        }
+    }
+
+    /// <summary>Gets the line for a refused training request.</summary>
+    internal static string RefusalKey(SkillTrainingOp operation, OpStatus status)
+    {
+        if (status == OpStatus.RateLimited)
+        {
+            return RequestRejections.TooFastKey;
+        }
+
+        return status == OpStatus.Conflict && operation == SkillTrainingOp.SkipWithDiamonds
+            ? "skill_master.refused_diamonds"
+            : "skill_master.refused";
     }
 
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>

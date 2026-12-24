@@ -7,6 +7,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
@@ -84,6 +85,11 @@ internal sealed class ActionSession
             return false;
         }
 
+        if (this.IsPotionCooling())
+        {
+            return false;
+        }
+
         Vector2 pos = _avatar.Position;
         Vector2 delta = aimWorldPosition - pos;
         _action.AimDirection = delta.LengthSquared() > 1e-4f ? Vector2.Normalize(delta) : Vector2.UnitX;
@@ -93,16 +99,7 @@ internal sealed class ActionSession
         ItemArchetype? archetype = null;
         bool hasArchetype;
         ulong targetNetId;
-        bool skillUnlocked;
-        ushort skillRank;
-        ushort playerLevel;
-        float food;
-        float maxFood;
-        float hp;
-        float maxHp;
         float mana;
-        float maxMana;
-        float maxSta;
         bool onActionLock;
         lock (_world.Gate)
         {
@@ -115,20 +112,8 @@ internal sealed class ActionSession
 
             targetNetId = _remotes.LockedTargetNetworkId;
             onActionLock = _local.SkillActionLockRemaining > 0.02f;
-            skillUnlocked = hasArchetype && archetype is { UnlocksSkillId: > 0 } &&
-                (_local.Progression.IsSkillUnlocked(archetype.UnlocksSkillId) || _local.Progression.GetSkillRank(archetype.UnlocksSkillId) > 0);
-            skillRank = 0;
-            playerLevel = ushort.MaxValue;
-            food = _local.Food;
-            maxFood = _local.MaxFood;
-            hp = _local.Health;
-            maxHp = _local.MaxHealth;
             mana = _local.Mana;
-            maxMana = _local.MaxMana;
-            maxSta = _local.MaxStamina;
         }
-
-        _ = skillRank;
 
         // ADR-083: a rod pointed at water casts, and the same action reels the line in; on land it swings like any tool.
         if (hasArchetype && archetype is not null && (archetype.Capabilities & ToolCapabilities.Fishing) != 0 &&
@@ -153,41 +138,6 @@ internal sealed class ActionSession
 
                     return false;
                 }
-            }
-
-            if (archetype.UnlocksSkillId > 0)
-            {
-                if (skillUnlocked)
-                {
-                    _feedback.Notify(HudNotice.Warning(GameText.Get("hud.skills.scroll_already_unlocked")));
-
-                    return false;
-                }
-
-                if (!_skills.Current.TryGet(archetype.UnlocksSkillId, out SkillDefinition? scrollSkill) ||
-                    scrollSkill is null ||
-                    !scrollSkill.IsAllowedForRace(_local.RaceId) ||
-                    playerLevel < scrollSkill.MinLevel)
-                {
-                    _feedback.Notify(HudNotice.Warning(GameText.Format("hud.skills.req_level", new TextArg("level", scrollSkill?.MinLevel ?? 1))));
-
-                    return false;
-                }
-            }
-
-            bool healsHp = archetype.HealHealth > 0f;
-            bool healsMp = archetype.RestoreMana > 0f;
-            bool healsStam = archetype.RestoreStamina > 0f;
-            bool foodFull = food >= maxFood * 0.9f;
-            if ((healsHp || healsMp || healsStam) &&
-                foodFull &&
-                (!healsHp || hp >= maxHp - 0.5f) &&
-                (!healsMp || mana >= maxMana - 0.5f) &&
-                (!healsStam || _locomotion.Stamina.Current >= maxSta - 0.5f))
-            {
-                _feedback.Notify(HudNotice.Info(GameText.Get("hud.vitals_full")));
-
-                return false;
             }
         }
         else if (onActionLock)
@@ -229,6 +179,13 @@ internal sealed class ActionSession
 
         byte slot = _inventory.SelectedSlot;
         _ = _commands.SendAttackInputAsync(targetNetId, aimWorldPosition, slot);
+        if (archetype is { Category: ItemCategory.Consumable } potion && IsDrink(potion) && !this.IsMeal(potion.Id))
+        {
+            lock (_world.Gate)
+            {
+                _local.SkillCooldowns[ItemUseRules.PotionWaitId] = ConsumableCooldown.PotionSeconds;
+            }
+        }
 
         if (activeSlot.Quantity > 0 && hasArchetype && archetype is { Category: ItemCategory.Placeable or ItemCategory.Tool })
         {
@@ -261,10 +218,15 @@ internal sealed class ActionSession
     {
         if (!this.CanSend ||
             _locomotion.IsAboardNow() ||
-            _locomotion.IsRidingNow() ||
             !_skills.Current.TryGet(skillId, out SkillDefinition? skillDef) ||
             skillDef is null)
         {
+            return false;
+        }
+
+        if (_locomotion.IsRidingNow())
+        {
+            _feedback.Notify(HudNotice.Warning(GameText.Get("hud.skills.no_cast_riding")));
             return false;
         }
 
@@ -459,6 +421,41 @@ internal sealed class ActionSession
         _ = _commands.SendPickupLootAsync(lootNetworkId);
         return true;
     }
+
+    // A click during the wait is ignored by the server, so nothing is played or sent. Meals and fireworks do not wait.
+    private bool IsPotionCooling()
+    {
+        lock (_world.Gate)
+        {
+            uint itemId = _inventory.Container.GetSlot(_inventory.SelectedSlot).ItemId;
+            return _local.SkillCooldowns.GetValueOrDefault(ItemUseRules.PotionWaitId) > 0f &&
+                _items.Rules.Items.TryGet(itemId, out ItemArchetype? held) &&
+                held.Category == ItemCategory.Consumable && held.Firework == 0 && !this.IsMeal(itemId);
+        }
+    }
+
+    // Every food.json item carries the "food" tag, which is what this session can read.
+    private bool IsMeal(uint itemId)
+    {
+        if (!_items.Rules.ItemCatalog.TryGet(itemId, out ItemCatalogEntry? entry))
+        {
+            return false;
+        }
+
+        for (int i = 0; i < entry.Tags.Count; i++)
+        {
+            if (entry.Tags[i] == "food")
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsDrink(ItemArchetype item) =>
+        item.HealHealth > 0f || item.RestoreMana > 0f || item.RestoreStamina > 0f ||
+        !string.IsNullOrEmpty(item.GrantsStatusEffect) || item.CleansesStatusEffects.Count > 0;
 
     private bool IsActionLocked()
     {
