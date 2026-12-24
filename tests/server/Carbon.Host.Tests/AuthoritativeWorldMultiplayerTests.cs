@@ -14,6 +14,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Creatures;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Social;
 using Carbon.Economy;
@@ -1168,6 +1169,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             RecordingOutboundSink sink = new();
+            CreatureContent creatures = CreatureContent.LoadDefault();
             AuthoritativeWorld world = new(
                 1337UL,
                 32f,
@@ -1176,6 +1178,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 new SqliteChunkDeltaStore(factory),
                 new SqliteCharacterStore(factory),
                 sink,
+                creatures: creatures,
                 entropy: TestGameplayEntropy.Create(1337UL));
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
@@ -1191,12 +1194,14 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 world.TryEnterWorld(probeConn, template with { Id = Guid.NewGuid(), PositionX = ((probeX * 32) + 16) * 32f, PositionY = 16f * 32f }).Status.Should().Be(OpStatus.Ok);
                 world.StepFixedTick();
                 mob = sink.Spawns
-                    .Where(x => x.ConnectionId == probeConn && x.Snapshot.Kind == EntityKind.Monster)
+                    .Where(x => x.ConnectionId == probeConn && x.Snapshot.Kind == EntityKind.Monster && TestGround.IsFightable(world, x.Snapshot))
                     .Select(x => (EntitySpawnSnapshot?)x.Snapshot)
                     .FirstOrDefault();
             }
 
             mob.Should().NotBeNull("wilderness chunks should populate monsters");
+
+            TestCreatures.Isolate(world, creatures, mob!.Value.NetworkId);
 
             // One experience point short of level 2, so the kill levels the slayer up; health is far below max.
             const ulong slayerConn = 800UL;
