@@ -562,6 +562,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _boats = new Boats.BoatService(_simulation, _chunkWorld, _outbound, () => _itemRules, this);
 
+        _mounts = new Mounts.MountService(
+            _simulation, _chunkWorld, _statusEffects, _outbound, () => _itemRules, this.WorldKind, this.GeneratorKind, this, this);
+
         this.PrepareWorldBossSites();
     }
 

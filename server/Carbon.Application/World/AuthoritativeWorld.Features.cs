@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Mounts;
 using Carbon.Application.World.Boats;
 using Carbon.Application.World.Parties;
 using Carbon.Abstractions.Social;
@@ -76,6 +77,8 @@ public sealed partial class AuthoritativeWorld :
     private readonly PartyRewards _partyRewards;
 
     private readonly BoatService _boats;
+
+    private readonly MountService _mounts;
 
     /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
     private readonly TreasureHuntLedger _treasureLedger;
@@ -552,4 +555,16 @@ public sealed partial class AuthoritativeWorld :
     private void StepBoatWearLocked(PlayerState state, float dt) => _boats.StepBoatWearLocked(state, dt);
 
     private void WearBoatLocked(PlayerState state, float loss) => _boats.WearBoatLocked(state, loss);
+
+    // Mounts.
+
+    private float MountSpeedLocked(PlayerState state) => _mounts.MountSpeedLocked(state);
+
+    private bool IsRidingLocked(PlayerState state) => _mounts.IsRidingLocked(state);
+
+    private void StepMountWearLocked(PlayerState state, float dt) => _mounts.StepMountWearLocked(state, dt);
+
+    private void UnsaddleForDuelLocked(PlayerState state) => _mounts.UnsaddleForDuelLocked(state);
+
+    private void UnsaddleOnHitLocked(PlayerState victim) => _mounts.UnsaddleOnHitLocked(victim);
 }
