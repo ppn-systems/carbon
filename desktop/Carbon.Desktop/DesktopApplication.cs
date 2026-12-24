@@ -11,6 +11,7 @@ using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Diagnostics;
+using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.Singleplayer;
@@ -38,7 +39,9 @@ internal static class DesktopApplication
     {
         ArgumentNullException.ThrowIfNull(options);
         ModAssetRoots modAssets = ClientModPacks.Discover(options.ResolveEffectiveModsDirectory());
-        _ = GameText.Initialize(UiSettings.LoadOrDefault().Language, modAssets.Localization);
+        UiSettings startup = UiSettings.LoadOrDefault();
+        _ = GameText.Initialize(startup.Language, modAssets.Localization);
+        GameText.UseKeys(startup.Keys);
 
         using ObjectPoolManager packetPool = new();
         ObjectPoolManager.Configure(packetPool);
@@ -121,6 +124,7 @@ internal static class DesktopApplication
             window.Update += (_, dt) =>
             {
                 frameStats?.BeginFrame();
+                FullscreenShortcut.Apply(window, sceneDirector?.CurrentScene, GameText.Keys);
                 sceneDirector?.Update(dt);
                 audio?.Update((float)dt);
             };

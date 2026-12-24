@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Hud.Banners;
-using Carbon.Desktop.Hud.Settings;
 
 namespace Carbon.Desktop.Tests;
 
@@ -33,7 +33,7 @@ public sealed class LevelUpBannerTests
         LevelUpBannerWidget banner = new();
         banner.Show(2, "ash_initiate");
         string line = banner.PointsLine(0, 0);
-        string expectedKey = GameText.Get(ControlBindings.Inventory.KeyLabel);
+        string expectedKey = GameText.KeyName(GameAction.Inventory);
         line.Should().Contain(expectedKey, "the inventory key opens the Character tab");
     }
 
