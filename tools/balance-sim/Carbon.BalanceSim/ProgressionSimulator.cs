@@ -51,7 +51,6 @@ internal sealed class ProgressionSimulator
         SkillCatalog.ArcaneFocusId,
     ];
     private const double SkillPotentialReserveShare = 0.25d;
-    private const long KeepPerMaterial = 250;
     private const long SurplusCraftFloor = 90;
     private const ulong OwnerId = 1UL;
     private const ushort MiningTarget = ushort.MaxValue;
@@ -95,6 +94,7 @@ internal sealed class ProgressionSimulator
     private readonly MonsterDefinition[] _landBosses;
     private readonly BandLedger _ledger;
     private readonly CharacterState _state;
+    private readonly Purse _purse;
     private readonly int[] _slotTier = new int[GearLadder.Slots.Length];
     private readonly int[] _slotBest = new int[GearLadder.Slots.Length];
     private readonly int[] _accessoryTier = new int[2];
@@ -124,7 +124,6 @@ internal sealed class ProgressionSimulator
     private int _hourKills;
     private double _deathCarry;
     private double _bossCarry;
-    private double _incomePerHour;
     private int _bossKills;
     private int _bossAbandoned;
     private int _deaths;
@@ -160,6 +159,7 @@ internal sealed class ProgressionSimulator
         _landBosses = [.. content.Creatures.Spawning.LandBossLairs.Select(l => content.Creatures.Catalog.GetDefinition(content.Creatures.Catalog.GetIndex(l.Monster)))];
         _ledger = new BandLedger(_ladder);
         _state = new CharacterState(_combat, new Wallet(OwnerId, _economy.Config.Currencies.GoldCap, _economy.Config.Currencies.DiamondCap, _ledger));
+        _purse = new Purse(profile, _economy, _state, _ledger);
         int tiers = _ladder.TierCount + 1;
         _affordable = new int[tiers];
         _firstPiece = new int[tiers];
@@ -660,7 +660,7 @@ internal sealed class ProgressionSimulator
     {
         if (!_planner.TryPlanCraft(_state.Stock, itemId, 1L, _state.Hero.Level, out CraftPlan plan) ||
             plan.VendorGold > 0 ||
-            plan.Gold > this.GoldAboveRepairs() ||
+            plan.Gold > _purse.GoldAboveRepairs() ||
             !plan.KeepsResourceFloor(_economy.Items, resourceFloor))
         {
             return false;
@@ -675,13 +675,10 @@ internal sealed class ProgressionSimulator
         return true;
     }
 
-    // The gold left once the next repairs of the weapon are put aside.
-    private long GoldAboveRepairs() => Math.Max(0L, _state.Wallet.Gold - Math.Max(this.WeaponRepairReserve() * 3L, 600L));
-
     // Uses stocked (or craftable from stock) non-vendor materials, optionally allowing cheap vendor herbs/fuel within goldLimit.
     private bool TryBuyFromStock(IReadOnlyList<(uint ItemId, long Quantity)> wants, bool spareGoldOnly = false, long resourceFloor = 0L, bool allowVendorHerbs = false, long keepGold = 0L)
     {
-        long goldLimit = spareGoldOnly ? this.GoldAboveRepairs() : _state.Wallet.Gold;
+        long goldLimit = spareGoldOnly ? _purse.GoldAboveRepairs() : _state.Wallet.Gold;
         if (!_planner.TryPlan(_state.Stock, wants, _state.Hero.Level, out CraftPlan plan, allowVendorBuy: allowVendorHerbs) ||
             (!allowVendorHerbs && plan.VendorGold > 0) ||
             (allowVendorHerbs && plan.VendorGold > 20L) ||
@@ -713,7 +710,7 @@ internal sealed class ProgressionSimulator
     private void Tick(double hours)
     {
         int level = _state.Hero.Level;
-        _incomePerHour = (_incomePerHour * (1d - (0.2d * hours))) + (0.2d * _ledger.LastHourFaucet());
+        _purse.EstimateIncome(hours);
 
         this.UpdateSkillTraining();
         this.SpendAvailablePotential();
@@ -724,7 +721,7 @@ internal sealed class ProgressionSimulator
         for (int v = 0; v < _profile.Veins.Count; v++)
         {
             VeinRate vein = _profile.Veins[v];
-            if (vein.MinLevel <= level + ReachStages && (v < 2 || vein.MinLevel >= minTierStage || _state.Stock.Count(_economy.Items.ResolveId(vein.Ore)) < KeepPerMaterial))
+            if (vein.MinLevel <= level + ReachStages && (v < 2 || vein.MinLevel >= minTierStage || _state.Stock.Count(_economy.Items.ResolveId(vein.Ore)) < Purse.KeepPerMaterial))
             {
                 eligibleVeins++;
             }
@@ -737,7 +734,7 @@ internal sealed class ProgressionSimulator
             {
                 VeinRate vein = _profile.Veins[v];
                 uint itemId = _economy.Items.ResolveId(vein.Ore);
-                if (vein.MinLevel <= level + ReachStages && (v < 2 || vein.MinLevel >= minTierStage || _state.Stock.Count(itemId) < KeepPerMaterial))
+                if (vein.MinLevel <= level + ReachStages && (v < 2 || vein.MinLevel >= minTierStage || _state.Stock.Count(itemId) < Purse.KeepPerMaterial))
                 {
                     _veinCarry[v] += vein.PerGatherHour * sharePerVein * hours;
                     long whole = (long)Math.Floor(_veinCarry[v]);
@@ -749,7 +746,7 @@ internal sealed class ProgressionSimulator
 
         this.Die(level, hours);
         this.FightBosses(level, hours);
-        this.SellSurplus();
+        _purse.SellSurplus();
         _farm.Clear();
         _wantedBossDrop = 0U;
         this.StockpileExpiringKitMaterials();
@@ -759,7 +756,7 @@ internal sealed class ProgressionSimulator
         this.Forge();
         this.Enchant();
         this.CraftStockpileSupplies(level, hours);
-        this.SellSurplus();
+        _purse.SellSurplus();
         _hourKills = 0;
         _hourDanger = 0d;
     }
@@ -834,7 +831,7 @@ internal sealed class ProgressionSimulator
         foreach (ConsumableUse use in stage.Consumables)
         {
             if (use.PerHour > 0 && _economy.Items.TryGetByCode(use.Item, out ItemCatalogEntry? item) &&
-                _economy.Prices.GetBuyPrice(item.Id, stageLevel) * use.PerHour <= this.Spare())
+                _economy.Prices.GetBuyPrice(item.Id, stageLevel) * use.PerHour <= _purse.Spare())
             {
                 _ = _economy.Vendor.TryBuy(_state.Wallet, bag, item.Id, use.PerHour, _state.Tick, buyerLevel: stageLevel);
                 bag.Clear();
@@ -939,7 +936,7 @@ internal sealed class ProgressionSimulator
         int grace = _economy.Config.ItemDropLevelPenalty.GraceGap;
         foreach ((uint itemId, long needed) in upcomingNeeds)
         {
-            if (_state.Stock.Count(itemId) >= Math.Min(KeepPerMaterial, needed))
+            if (_state.Stock.Count(itemId) >= Math.Min(Purse.KeepPerMaterial, needed))
             {
                 continue;
             }
@@ -965,7 +962,7 @@ internal sealed class ProgressionSimulator
     {
         bool prefersPhysical = _profile.AttributeSplit.Count < 4 || _profile.AttributeSplit[2] >= _profile.AttributeSplit[3];
         int targetKitTier = Math.Min(_ladder.TierCount, _slotBest.Min() + 1);
-        long safeRepairGold = this.WeaponRepairReserve() * 2L;
+        long safeRepairGold = _purse.WeaponRepairReserve() * 2L;
         for (int s = 0; s < GearLadder.Slots.Length; s++)
         {
             int nextTier = _slotTier[s] == 0
@@ -1118,7 +1115,7 @@ internal sealed class ProgressionSimulator
         foreach (ItemCatalogEntry item in candidates)
         {
             // Keep enough gold to repair the active weapon unless we are replacing the weapon itself.
-            long repairCushion = slotIndex == 0 ? 0L : this.WeaponRepairReserve();
+            long repairCushion = slotIndex == 0 ? 0L : _purse.WeaponRepairReserve();
             if (!this.TryBuy([(item.Id, 1L)], level, repairCushion, farmMissing: farm && !wanted, keepReserve: farm))
             {
                 if (farm && !wanted)
@@ -1274,7 +1271,7 @@ internal sealed class ProgressionSimulator
     private uint PickProtection(EnhancementStep step)
     {
         uint scroll = UpgradeCostModel.Protection(_rules, step);
-        return scroll != 0U && _planner.TryPlan(_state.Stock, [(scroll, 1L)], _state.Hero.Level, out CraftPlan plan) && plan.Gold <= this.Spare() ? scroll : 0U;
+        return scroll != 0U && _planner.TryPlan(_state.Stock, [(scroll, 1L)], _state.Hero.Level, out CraftPlan plan) && plan.Gold <= _purse.Spare() ? scroll : 0U;
     }
 
     private void Enchant()
@@ -1340,7 +1337,7 @@ internal sealed class ProgressionSimulator
         }
 
         long budget = _state.Wallet.Gold - extraGold;
-        if (keepReserve && extraGold > 0 && !farmMissing && plan.Gold + extraGold > this.Spare())
+        if (keepReserve && extraGold > 0 && !farmMissing && plan.Gold + extraGold > _purse.Spare())
         {
             return false;
         }
@@ -1475,45 +1472,6 @@ internal sealed class ProgressionSimulator
         }
 
         return false;
-    }
-
-    private long WeaponRepairReserve()
-    {
-        ItemSlot weapon = _state.Hero.Weapon;
-        if (weapon.IsEmpty || !_rules.Items.TryGet(weapon.ItemId, out ItemArchetype? arch))
-        {
-            return 0L;
-        }
-
-        float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(_rules, arch, ItemEnhancementPolicy.GetUpgradeLevel(in weapon));
-        ItemSlot damagedProbe = weapon with { Durability = MathF.Max(1f, max * 0.25f) };
-        return _rules.Repair.TryQuoteFull(in damagedProbe, RepairVenue.Blacksmith, out RepairQuote quote) == RepairError.None
-            ? quote.GoldFee * 2L
-            : 0L;
-    }
-
-    private long Spare() => Math.Max(0L, _state.Wallet.Gold - Math.Max(this.WeaponRepairReserve(), (long)(_incomePerHour * _profile.ReserveHours)));
-
-    private void SellSurplus()
-    {
-        foreach ((uint id, long count) in _state.Stock.Held())
-        {
-            if (!_economy.Items.TryGet(id, out ItemCatalogEntry? item))
-            {
-                continue;
-            }
-
-            long keep = item.Category == ItemCategory.Resource ? KeepPerMaterial : (item.Tags.Contains("enchanting") || item.Code == "blessed_forge_scroll") ? 40L : 0L;
-            long sell = count - keep;
-            long price = _economy.Prices.GetSellPrice(id);
-            if (sell <= 0 || price <= 0)
-            {
-                continue;
-            }
-
-            _state.Stock.Sell(id, sell);
-            _ = _state.Wallet.TryCredit(CurrencyKind.Gold, sell * price, CurrencyReason.VendorSale, _state.Tick);
-        }
     }
 
     private void OnLevelReached()
