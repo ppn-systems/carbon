@@ -40,11 +40,7 @@ internal sealed class CharacterStagePreview(bool enableMotion)
     private readonly MenuButton _turnLeftBtn = new(GameText.Get("character.turn_left"), MenuButtonStyle.NeutralSlate);
     private readonly MenuButton _turnRightBtn = new(GameText.Get("character.turn_right"), MenuButtonStyle.NeutralSlate);
 
-    public CharacterTurntable Turntable => _turntable;
-
     public int TurnIndex => _turntable.Index;
-
-    public RectangleF TurnLeftBounds => _turnLeftBtn.Bounds;
 
     public RectangleF TurnRightBounds => _turnRightBtn.Bounds;
 
@@ -61,12 +57,6 @@ internal sealed class CharacterStagePreview(bool enableMotion)
     }
 
     public void Advance(float dt) => _turntable.Advance(dt);
-
-    public void SetButtonsEnabled(bool enabled)
-    {
-        _turnLeftBtn.IsEnabled = enabled;
-        _turnRightBtn.IsEnabled = enabled;
-    }
 
     public void Layout(in RectangleF stageCard)
     {

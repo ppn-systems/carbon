@@ -58,16 +58,6 @@ public sealed class SpriteAnimator
     #region Properties
 
     /// <summary>
-    /// Gets the currently playing <see cref="AnimationClip"/>, if any.
-    /// </summary>
-    public AnimationClip? CurrentClip => _currentClip;
-
-    /// <summary>
-    /// Gets the currently active <see cref="DirectionalAnimationClip"/>, if playback was initiated from a directional clip.
-    /// </summary>
-    public DirectionalAnimationClip? CurrentDirectionalClip => _currentDirectionalClip;
-
-    /// <summary>
     /// Gets the current 8-way facing direction.
     /// </summary>
     public Direction8 Direction => _direction;
@@ -87,31 +77,9 @@ public sealed class SpriteAnimator
     public int CurrentFrameIndex => _currentFrameIndex;
 
     /// <summary>
-    /// Gets the currently active <see cref="AnimationFrame"/>.
-    /// </summary>
-    public AnimationFrame CurrentFrame => _currentFrame;
-
-    /// <summary>
     /// Gets the elapsed playback time in seconds within the current cycle.
     /// </summary>
     public float ElapsedTime => _elapsedTime;
-
-    /// <summary>
-    /// Gets the total duration of the currently playing clip in seconds.
-    /// </summary>
-    public float TotalDuration => _currentClip?.TotalDuration ?? 0f;
-
-    /// <summary>
-    /// Gets the normalized playback progress from 0.0 to 1.0.
-    /// </summary>
-    public float NormalizedProgress
-    {
-        get
-        {
-            float duration = this.TotalDuration;
-            return duration > 0f ? Math.Clamp(_elapsedTime / duration, 0f, 1f) : 0f;
-        }
-    }
 
     /// <summary>
     /// Gets or sets the playback speed multiplier. Must be non-negative.
@@ -261,33 +229,6 @@ public sealed class SpriteAnimator
     /// Resets playback time to the beginning and re-evaluates the first frame.
     /// </summary>
     public void Reset() => this.ResetPlayback(play: _isPlaying);
-
-    /// <summary>
-    /// Jumps directly to the specified frame index.
-    /// </summary>
-    /// <param name="frameIndex">The target zero-based frame index.</param>
-    public void SetFrame(int frameIndex)
-    {
-        if (_currentClip is null || _currentClip.FrameCount == 0)
-        {
-            return;
-        }
-
-        int clamped = Math.Clamp(frameIndex, 0, _currentClip.FrameCount - 1);
-        int prev = _currentFrameIndex;
-        _currentFrameIndex = clamped;
-        _currentFrame = _currentClip.GetFrame(clamped);
-
-        if (_currentFrameIndex != prev)
-        {
-            this.FrameChanged?.Invoke(this, _currentFrameIndex);
-
-            if (!string.IsNullOrEmpty(_currentFrame.EventTag))
-            {
-                this.EventTriggered?.Invoke(this, _currentFrame.EventTag);
-            }
-        }
-    }
 
     #endregion Playback Control
 

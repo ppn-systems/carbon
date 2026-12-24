@@ -128,44 +128,6 @@ public sealed class DirectionalAnimationClip
     }
 
     /// <summary>
-    /// Creates a 4-directional animation clip for cardinal orientations (South, West, East, North).
-    /// Diagonal headings automatically map to the closest cardinal clip.
-    /// </summary>
-    /// <param name="name">The action name.</param>
-    /// <param name="south">South facing clip.</param>
-    /// <param name="west">West facing clip.</param>
-    /// <param name="east">East facing clip.</param>
-    /// <param name="north">North facing clip.</param>
-    /// <returns>A new <see cref="DirectionalAnimationClip"/> instance.</returns>
-    public static DirectionalAnimationClip Create4Direction(
-        string name,
-        AnimationClip south,
-        AnimationClip west,
-        AnimationClip east,
-        AnimationClip north)
-    {
-        ArgumentException.ThrowIfNullOrEmpty(name, nameof(name));
-        ArgumentNullException.ThrowIfNull(south, nameof(south));
-        ArgumentNullException.ThrowIfNull(west, nameof(west));
-        ArgumentNullException.ThrowIfNull(east, nameof(east));
-        ArgumentNullException.ThrowIfNull(north, nameof(north));
-
-        DirectionalVariant[] variants =
-        [
-            new(south, SpriteEffects.None),
-            new(east, SpriteEffects.None),
-            new(east, SpriteEffects.None),
-            new(north, SpriteEffects.None),
-            new(north, SpriteEffects.None),
-            new(north, SpriteEffects.None),
-            new(west, SpriteEffects.None),
-            new(south, SpriteEffects.None)
-        ];
-
-        return new DirectionalAnimationClip(name, variants);
-    }
-
-    /// <summary>
     /// Creates a single non-directional clip mapped to all 8 headings (e.g. rotating spell projectiles or stationary effects).
     /// </summary>
     /// <param name="name">The action name.</param>

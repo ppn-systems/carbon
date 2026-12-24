@@ -315,12 +315,6 @@ public sealed class EnchantmentCatalog
         return 0U;
     }
 
-    /// <summary>Gets the highest item tier Enchanting Scroll <paramref name="scrollItemId"/> works on (<c>0</c> = any).</summary>
-    /// <param name="scrollItemId">Scroll item id.</param>
-    /// <returns>The tier cap.</returns>
-    public int GetScrollMaxTier(uint scrollItemId) =>
-        _scrolls.TryGetValue(scrollItemId, out ScrollEntry entry) ? entry.MaxItemTier : 0;
-
     /// <summary>Gets whether Enchanting Scroll <paramref name="scrollItemId"/> works on an item of <paramref name="itemTier"/>.</summary>
     /// <param name="scrollItemId">Scroll item id.</param>
     /// <param name="itemTier">Item tier.</param>

@@ -27,9 +27,6 @@ public static class FurnaceLayout
     /// <summary>Bag columns (the hotbar width).</summary>
     public const int BagColumns = PlayerInventoryLayout.HotbarCount;
 
-    /// <summary>Bag rows (hotbar plus backpack).</summary>
-    public const int BagRows = PlayerInventoryLayout.BagLimit / BagColumns;
-
     private const float BagGap = 4f;
 
     /// <summary>Gets the window's top-left corner, centred in the viewport.</summary>

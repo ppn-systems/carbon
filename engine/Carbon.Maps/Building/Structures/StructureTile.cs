@@ -95,12 +95,6 @@ public readonly record struct StructureTile(
         new(this.Type, this.Material, this.Category, this.Destructibility, state, this.Connectivity, this.HasRoof, this.MoveSpeedMultiplier, this.Passability);
 
     /// <summary>
-    /// Produces a copy with updated overhead roof coverage status.
-    /// </summary>
-    public StructureTile WithRoof(bool hasRoof) =>
-        new(this.Type, this.Material, this.Category, this.Destructibility, this.DoorState, this.Connectivity, hasRoof, this.MoveSpeedMultiplier, this.Passability);
-
-    /// <summary>
     /// Creates a constructible wall blueprint instance.
     /// </summary>
     public static StructureTile CreateWall(StructureKind type, StructureMaterial material, float durability = 150f, byte harvestTier = 1) =>

@@ -21,10 +21,4 @@ internal static class EnchantGlint
 
     /// <summary>Light violet of enchant titles and the ready Enchant button rim.</summary>
     internal static readonly ColorRgba Lavender = new(196, 181, 253, 255);
-
-    /// <summary>Fill of the picked scroll, the active Enchant tab and the Enchant button.</summary>
-    internal static readonly ColorRgba Wash = new(52, 36, 92, 245);
-
-    /// <summary>Hovered <see cref="Wash"/>.</summary>
-    internal static readonly ColorRgba WashHover = new(92, 64, 150, 245);
 }

@@ -16,25 +16,6 @@ namespace Carbon.Maps.Caverns;
 /// </summary>
 public static class CavePortalMaterializer
 {
-    /// <summary>Materializes the cave portal for the cell owning <paramref name="chunkX"/>, <paramref name="chunkY"/>.</summary>
-    public static int MaterializeForChunk(
-        ChunkWorld2D world,
-        CaveEntranceResolver caves,
-        StructureCatalog structures,
-        int chunkX,
-        int chunkY,
-        StructureKind portalKind,
-        ISet<long>? touchedChunks = null)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-        ArgumentNullException.ThrowIfNull(caves);
-        ArgumentNullException.ThrowIfNull(structures);
-
-        (int cellX, int cellY) = CaveEntranceResolver.CellOfChunk(chunkX, chunkY);
-        CaveEntranceSite site = caves.GetCell(cellX, cellY);
-        return !site.Exists ? 0 : MaterializeSite(world, structures, in site, portalKind, touchedChunks);
-    }
-
     /// <summary>Materializes the cave portal for <paramref name="site"/>.</summary>
     public static int MaterializeSite(
         ChunkWorld2D world,

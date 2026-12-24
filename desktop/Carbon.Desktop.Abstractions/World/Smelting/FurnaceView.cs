@@ -51,7 +51,4 @@ public sealed record FurnaceView(
         float seconds = this.ProgressSeconds + (this.IsLit ? (float)Math.Max(0d, (now - this.ReceivedAt).TotalSeconds) : 0f);
         return Math.Clamp(seconds / this.SmeltSeconds, 0f, 1f);
     }
-
-    /// <summary>Gets the flame meter in [0, 1]: the burned fuel not yet spent.</summary>
-    public float FuelShare => this.FuelChargeMax == 0 ? 0f : Math.Clamp((float)this.FuelCharge / this.FuelChargeMax, 0f, 1f);
 }
