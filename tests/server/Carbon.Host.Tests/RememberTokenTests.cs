@@ -154,7 +154,7 @@ public sealed class RememberTokenTests
         {
             IRememberTokenStore tokens = database.RememberTokens;
             using AuthService auth = new(database.Accounts, database.Characters, new Pbkdf2PasswordHasher(), rememberTokens: tokens);
-            AuthOutcome registered = await auth.RegisterAsync("remembered", "secret-pass", WireProtocol.Version).ConfigureAwait(true);
+            AuthOutcome registered = await auth.RegisterAsync("remembered", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
 
             RememberTokenIssue first = await auth.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
             RememberTokenIssue second = await auth.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
@@ -191,7 +191,7 @@ public sealed class RememberTokenTests
         using PersistenceStores stores = database.Open();
         await stores.Schema.EnsureAsync().ConfigureAwait(true);
         using AuthService auth = new(database.Accounts, database.Characters, new Pbkdf2PasswordHasher(), rememberTokens: database.RememberTokens);
-        AuthOutcome registered = await auth.RegisterAsync("many_devices", "secret-pass", WireProtocol.Version).ConfigureAwait(true);
+        AuthOutcome registered = await auth.RegisterAsync("many_devices", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
         RememberTokenIssue oldest = await auth.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
         RememberTokenIssue newest = oldest;
         for (int i = 0; i < RememberTokenIssuer.MaxRememberTokensPerAccount; i++)
