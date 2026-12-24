@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
@@ -62,6 +63,28 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
 
         scene.IsConfirmingDelete.Should().BeFalse();
         _servers.Servers.Contains(own).Should().Be(!confirm);
+    }
+
+    [Fact]
+    public void ServerBrowser_DoubleClickOnDeleteRemovesNothing()
+    {
+        GameServer own = _servers.AddUserServer("Mine", "10.0.0.9", 57207);
+        _flow.SelectedServer = own;
+        using ServerSelectScene scene = new(_flow);
+        scene.Enter(_context);
+        scene.Update(_context, 0.016);
+        Vector2 delete = CenterOf(scene.DeleteButtonBounds);
+
+        this.Click(delete);
+        scene.Update(_context, 0.016);
+        scene.IsConfirmingDelete.Should().BeTrue();
+        this.ClearInput();
+        scene.Update(_context, 0.016);
+        this.Click(delete);
+        scene.Update(_context, 0.016);
+
+        scene.IsConfirmingDelete.Should().BeFalse("the second click lands on Cancel");
+        _servers.Servers.Should().Contain(own);
     }
 
     [Fact]

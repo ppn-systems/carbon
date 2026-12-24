@@ -269,8 +269,9 @@ internal sealed class ServerSelectScene : MenuScene
         _backButton.Bounds = new RectangleF(footerX + ((botColW + 12f) * 3f), row2Y, FooterWidth - ((botColW + 12f) * 3f), 34f);
 
         float halfFooter = MathF.Floor((FooterWidth - 12f) * 0.5f);
-        _confirmDeleteButton.Bounds = new RectangleF(footerX, row2Y, halfFooter, 34f);
-        _cancelDeleteButton.Bounds = new RectangleF(footerX + halfFooter + 12f, row2Y, FooterWidth - halfFooter - 12f, 34f);
+        // Cancel covers the Delete button, so the second click of a double click deletes nothing.
+        _cancelDeleteButton.Bounds = new RectangleF(footerX, row2Y, halfFooter, 34f);
+        _confirmDeleteButton.Bounds = new RectangleF(footerX + halfFooter + 12f, row2Y, FooterWidth - halfFooter - 12f, 34f);
 
         return new RectangleF(listX, bandTop, ListWidth, _backButton.Bounds.Bottom - bandTop);
     }
@@ -618,8 +619,8 @@ internal sealed class ServerSelectScene : MenuScene
         _addButton.DrawSkin(spriteBatch, skin);
         if (_deletingServer is not null)
         {
-            _confirmDeleteButton.DrawSkin(spriteBatch, skin);
             _cancelDeleteButton.DrawSkin(spriteBatch, skin);
+            _confirmDeleteButton.DrawSkin(spriteBatch, skin);
             return;
         }
 
@@ -679,8 +680,8 @@ internal sealed class ServerSelectScene : MenuScene
         _addButton.DrawOverlay(geometry);
         if (_deletingServer is not null)
         {
-            _confirmDeleteButton.DrawOverlay(geometry);
             _cancelDeleteButton.DrawOverlay(geometry);
+            _confirmDeleteButton.DrawOverlay(geometry);
             return;
         }
 
@@ -735,8 +736,8 @@ internal sealed class ServerSelectScene : MenuScene
         _addButton.DrawText(spriteBatch, font);
         if (_deletingServer is not null)
         {
-            _confirmDeleteButton.DrawText(spriteBatch, font);
             _cancelDeleteButton.DrawText(spriteBatch, font);
+            _confirmDeleteButton.DrawText(spriteBatch, font);
             return;
         }
 
