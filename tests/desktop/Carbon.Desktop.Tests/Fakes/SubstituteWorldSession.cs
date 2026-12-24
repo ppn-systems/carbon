@@ -20,6 +20,20 @@ internal sealed class SubstituteWorldSession : IWorldSession
     /// <summary>Gets the substitute every member except the inventory copy forwards to.</summary>
     public IWorldSession Inner { get; } = Substitute.For<IWorldSession>();
 
+    /// <summary>Gets the festival exchanges asked for: the member has a default body, which a substitute does not record.</summary>
+    public global::System.Collections.Generic.List<(ulong Keeper, ushort Item, ushort Quantity)> SeasonExchanges { get; } = [];
+
+    bool global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySeasonExchange(ulong keeperNetworkId, ushort itemId, ushort quantity)
+    {
+        this.SeasonExchanges.Add((keeperNetworkId, itemId, quantity));
+        return true;
+    }
+
+    /// <summary>Gets or sets the season shown: the member has a default body, so the substitute cannot serve it.</summary>
+    public global::Carbon.Desktop.Abstractions.World.Seasons.SeasonView Season { get; set; }
+
+    global::Carbon.Desktop.Abstractions.World.Seasons.SeasonView global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Season => this.Season;
+
     /// <summary>Gets or sets what <c>Social</c> serves: a real session with no connection unless a test puts a substitute.</summary>
     public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social { get; set; } =
         new global::Carbon.Desktop.Networking.Social.SocialSession(() => null);

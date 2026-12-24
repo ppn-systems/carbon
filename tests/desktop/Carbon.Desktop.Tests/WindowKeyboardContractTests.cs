@@ -256,6 +256,34 @@ public sealed class WindowKeyboardContractTests : IDisposable
         social.Vault.Received(1).TryDeposit(byte.MaxValue, 0, (ushort)StarterGameCatalog.IronSword, (ushort)quantity);
     }
 
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 5)]
+    public void Enter_InTheFestivalShop_AsksForOneAndWithShiftForFive(bool shift, int quantity)
+    {
+        _fake.Season = new SeasonView(SeasonKind.Christmas, 0L, null);
+        _state.OpenFestival(7UL);
+        ushort item = (ushort)FestivalCatalog.Embedded.Get(SeasonKind.Christmas)!.Offers[0].ItemId;
+
+        // Tab to the first buy button and press Enter, Shift held or not.
+        _ = this.Apply(default(DesktopInputFrame) with { ChatTabPressed = true });
+        for (int frame = 0; frame < 3; frame++)
+        {
+            DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0, ShiftHeld = shift });
+            _ = _hud.Input.RouteWindowClick(
+                _fake,
+                _fake,
+                Substitute.For<Carbon.Desktop.Abstractions.World.Trading.ITraderSession>(),
+                input.MouseScreenPosition,
+                input.LeftClickPressed,
+                Width,
+                Height,
+                input.ShiftHeld);
+        }
+
+        _fake.SeasonExchanges.Should().Equal((7UL, item, (ushort)quantity));
+    }
+
     [Fact]
     public void Enter_InTheGuildVault_MovesNothing()
     {

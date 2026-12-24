@@ -55,6 +55,7 @@ using Carbon.Desktop.Networking.Smelting;
 using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Networking.Storage;
 using Carbon.Desktop.Networking.World;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Streaming;
@@ -228,7 +229,17 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         TcpSession? Tcp() => _connection.Tcp;
         TcpSession? ReadyTcp() => this.IsReady ? _connection.Tcp : null;
         FishingRequests fishing = new(Tcp);
-        _fishing = new FishingSession(fishing.CastAsync, fishing.ReelAsync, key => _feedback.Notify(HudNotice.Warning(GameText.Get(key))));
+        _fishing = new FishingSession(
+            fishing.CastAsync,
+            fishing.ReelAsync,
+            key => _feedback.Notify(HudNotice.Warning(GameText.Get(key))),
+            () =>
+            {
+                ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+                this.CopyInventorySlots(bag);
+                return bag;
+            },
+            id => _gameData.Items.Rules.GetMaxStackSize(id));
         void Answer(string key) => _feedback.Notify(HudNotice.Info(GameText.Get(key)));
         _treasure = new TreasureSession(Answer);
         _treasureRequests = new TreasureRequests(Tcp, _treasure, Answer);

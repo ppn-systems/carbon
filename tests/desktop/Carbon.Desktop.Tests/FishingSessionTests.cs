@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -7,6 +8,8 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Networking.Player;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -76,6 +79,28 @@ public sealed class FishingSessionTests
 
         Push(fishing, end);
         Push(fishing, end);
+
+        string[] expected = said is null ? [] : [said];
+        _refusals.Should().Equal(expected);
+    }
+
+    [Theory]
+    [InlineData(true, null)]
+    [InlineData(false, "fishing.bag_full")]
+    public void OnStatus_Caught_SaysSoOnlyWhenTheFishCouldNotFit(bool room, string? said)
+    {
+        ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.BagLimit];
+        Array.Fill(bag, new ItemSlot(5U, 99));
+        if (room)
+        {
+            bag[3] = ItemSlot.Empty;
+        }
+
+        FishingSession fishing = new((_, _) => Task.FromResult(OpStatus.Ok), () => Task.FromResult(OpStatus.Ok), _refusals.Add, () => bag, _ => 99);
+        Push(fishing, FishingPhase.Waiting);
+        Push(fishing, FishingPhase.Bite);
+
+        Push(fishing, FishingPhase.Caught);
 
         string[] expected = said is null ? [] : [said];
         _refusals.Should().Equal(expected);
