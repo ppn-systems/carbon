@@ -119,7 +119,7 @@ public sealed class IndexBuffer : IIndexBuffer
             ulong offsetBytesU64 = (ulong)offsetIndices * sizeof(ushort);
             nuint sizeBytes = checked((nuint)sizeBytesU64);
             nint offsetBytes = checked((nint)offsetBytesU64);
-            EnsureStoreHolds(_storeBytes, checked((nuint)(offsetBytesU64 + sizeBytesU64)));
+            BufferStoreBounds.EnsureHolds(_storeBytes, checked((nuint)(offsetBytesU64 + sizeBytesU64)));
             _gl.BufferSubData(BufferTargetARB.ElementArrayBuffer, offsetBytes, sizeBytes, ptr);
         }
     }
@@ -165,7 +165,7 @@ public sealed class IndexBuffer : IIndexBuffer
             ulong offsetBytesU64 = (ulong)offsetIndices * sizeof(uint);
             nuint sizeBytes = checked((nuint)sizeBytesU64);
             nint offsetBytes = checked((nint)offsetBytesU64);
-            EnsureStoreHolds(_storeBytes, checked((nuint)(offsetBytesU64 + sizeBytesU64)));
+            BufferStoreBounds.EnsureHolds(_storeBytes, checked((nuint)(offsetBytesU64 + sizeBytesU64)));
             _gl.BufferSubData(BufferTargetARB.ElementArrayBuffer, offsetBytes, sizeBytes, ptr);
         }
     }
@@ -199,15 +199,6 @@ public sealed class IndexBuffer : IIndexBuffer
             nuint sizeBytes = checked((nuint)((ulong)(uint)indices.Length * sizeof(ushort)));
             _gl.BufferData(BufferTargetARB.ElementArrayBuffer, sizeBytes, ptr, ResolveGlUsage(this.Usage));
             _storeBytes = sizeBytes;
-        }
-    }
-
-    // ReplaceData sizes the store to its data; a later partial upload must stay inside it. to its data; a later partial upload must stay inside it.
-    private static void EnsureStoreHolds(nuint storeBytes, nuint endBytes)
-    {
-        if (endBytes > storeBytes)
-        {
-            throw new InvalidOperationException("A partial upload reaches past the data of the last ReplaceData; replace the whole buffer or upload with discardBuffer.");
         }
     }
 
