@@ -973,6 +973,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <inheritdoc/>
     public IWorldStorageService Storage => _chests;
 
+    /// <summary>Gets the chest service itself, for tests that seed and inspect chests.</summary>
+    internal ChestService Chests => _chests;
+
     /// <inheritdoc/>
     public IWorldPlayerTradeService PlayerTrade => _playerTrade;
 
