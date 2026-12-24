@@ -155,7 +155,7 @@ public sealed partial class WorldMessageStreamTests
                 Entity beast = Beast("wild_slime", health, rank);
                 if (fought)
                 {
-                    world.Pets.NoteTameDamage(hero, IdOf(beast), 5f);
+                    world.NoteTameDamage(hero, IdOf(beast), 5f);
                 }
 
                 Treat(Position(world, beast));
@@ -165,7 +165,7 @@ public sealed partial class WorldMessageStreamTests
             for (int i = 0; i < 12 && hero.Pets.Count < 2; i++)
             {
                 Entity beast = Beast(i % 2 == 0 ? "wild_slime" : "frost_wolf", 0.2f);
-                world.Pets.NoteTameDamage(hero, IdOf(beast), 5f);
+                world.NoteTameDamage(hero, IdOf(beast), 5f);
                 Treat(Position(world, beast));
                 Gone(beast);
             }

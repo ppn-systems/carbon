@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World;
-using Carbon.Application.World.Players;
 using Carbon.Abstractions.Persistence;
 using System;
 using System.Linq;
@@ -37,7 +35,7 @@ public sealed class DefenceWorldTests
 
         f.Blow();
 
-        f.World.Defence.Battles.Should().ContainSingle();
+        f.World.DefenceBattles.Should().ContainSingle();
         f.World.IsFreeForWar(DefenceWorldFixture.Conn).Should().BeFalse("they are holding their base");
     }
 
@@ -53,7 +51,7 @@ public sealed class DefenceWorldTests
 
         DefenceBattle battle = f.Battle;
         battle.Monsters.Should().HaveCount(6);
-        battle.Level.Should().Be(f.World.Progression.GetEquivalentStage(5_000UL)).And.BeGreaterThan(f.World.Progression.GetEquivalentStage(100UL));
+        battle.Level.Should().Be(f.World.EquivalentStage(5_000UL)).And.BeGreaterThan(f.World.EquivalentStage(100UL));
         Vector2 post = new((f.Post.X + 0.5f) * TileSize, (f.Post.Y + 0.5f) * TileSize);
         foreach (Vector2 spawned in f.MonsterPositions())
         {
@@ -74,7 +72,7 @@ public sealed class DefenceWorldTests
         f.Blow();
 
         f.StepKeepingThePost(88);
-        f.World.Defence.Battles.Should().ContainSingle(string.Join(", ", f.Sink.DefenceStatuses.Select(s => $"{s.Status.Phase}/{s.Status.Seconds}").TakeLast(5)));
+        f.World.DefenceBattles.Should().ContainSingle(string.Join(", ", f.Sink.DefenceStatuses.Select(s => $"{s.Status.Phase}/{s.Status.Seconds}").TakeLast(5)));
         f.Battle.Wave.Should().Be(0, "the first wave lives for up to 90 s");
         f.StepKeepingThePost(4);
         f.Battle.Wave.Should().Be(1);
@@ -122,7 +120,7 @@ public sealed class DefenceWorldTests
         f.Break(f.Post.X, f.Post.Y);
         f.Step(5 * TickRate);
 
-        f.World.Defence.Battles.Should().BeEmpty();
+        f.World.DefenceBattles.Should().BeEmpty();
         f.Statuses(DefencePhase.PostFallen).Should().ContainSingle();
         f.Drops().Should().Be(dropsBefore);
     }
@@ -138,10 +136,10 @@ public sealed class DefenceWorldTests
         f.World.LeaveWorld(Conn).Should().BeTrue("the only entitled player leaves");
 
         f.Step(28 * TickRate);
-        f.World.Defence.Battles.Should().ContainSingle();
+        f.World.DefenceBattles.Should().ContainSingle();
         f.Step(4 * TickRate);
 
-        f.World.Defence.Battles.Should().BeEmpty();
+        f.World.DefenceBattles.Should().BeEmpty();
         f.Drops().Should().Be(dropsBefore);
     }
 
@@ -209,7 +207,7 @@ public sealed class DefenceWorldTests
 
         await f.RestartAsync().ConfigureAwait(true);
 
-        f.World.Defence.Battles.Should().BeEmpty("a restart cancels the battle");
+        f.World.DefenceBattles.Should().BeEmpty("a restart cancels the battle");
         f.Structure(x, y).CurrentDurability.Should().BeApproximately(wall * 0.5f, 0.01f);
         f.Record(x, y).OwnerId.Should().Be(StructureOwners.OwnerIdOf(owner));
         f.Reenter(Conn, new InventoryContainer(PlayerInventoryLayout.TotalCapacity));
@@ -236,7 +234,7 @@ public sealed class DefenceWorldTests
         f.Blow();
         f.Statuses(DefencePhase.NoRights).Should().ContainSingle();
 
-        f.World.Defence.Battles.Should().BeEmpty();
+        f.World.DefenceBattles.Should().BeEmpty();
         f.Count(f.Horn).Should().Be(3);
     }
 
@@ -250,7 +248,7 @@ public sealed class DefenceWorldTests
         f.Blow();
 
         f.Statuses(DefencePhase.Forbidden).Should().ContainSingle();
-        f.World.Defence.Battles.Should().BeEmpty();
+        f.World.DefenceBattles.Should().BeEmpty();
         f.Count(f.Horn).Should().Be(3);
     }
 
@@ -264,7 +262,7 @@ public sealed class DefenceWorldTests
 
         f.Blow();
 
-        f.World.Defence.Battles.Should().BeEmpty();
+        f.World.DefenceBattles.Should().BeEmpty();
         f.Count(f.Horn).Should().Be(3);
         // Skyhaven is a safe zone and takes no attack input at all; a cavern says why.
         f.Statuses(DefencePhase.Forbidden).Should().HaveCount(kind == WorldKind.Dungeon ? 1 : 0);
@@ -285,7 +283,7 @@ public sealed class DefenceWorldTests
         f.Place(owner, f.Post.X - 4, f.Post.Y, StructureKind.GuardPost);
         f.Blow();
 
-        f.World.Defence.Battles.Should().BeEmpty("a second post of the same owner shares the cooldown");
+        f.World.DefenceBattles.Should().BeEmpty("a second post of the same owner shares the cooldown");
         f.Count(f.Horn).Should().Be(2);
 
         await f.RestartAsync().ConfigureAwait(true);
@@ -293,7 +291,7 @@ public sealed class DefenceWorldTests
         bag.SetSlot(0, new ItemSlot(f.Horn, 1));
         f.Reenter(Conn, bag);
         f.Blow();
-        f.World.Defence.Battles.Should().BeEmpty("the cooldown is saved with the world");
+        f.World.DefenceBattles.Should().BeEmpty("the cooldown is saved with the world");
         f.Count(f.Horn).Should().Be(1);
     }
 
@@ -318,7 +316,7 @@ public sealed class DefenceWorldTests
 
         f.Step(1);
 
-        f.World.Defence.Battles.Should().HaveCount(8, string.Join(", ", f.Sink.DefenceStatuses.Select(s => $"{s.ConnectionId}:{s.Status.Phase}").Distinct()));
+        f.World.DefenceBattles.Should().HaveCount(8, string.Join(", ", f.Sink.DefenceStatuses.Select(s => $"{s.ConnectionId}:{s.Status.Phase}").Distinct()));
         f.Statuses(DefencePhase.WorldFull, Conn + 8).Should().ContainSingle();
         f.Count(f.Horn, Conn + 8).Should().Be(3);
     }
@@ -329,8 +327,8 @@ public sealed class DefenceWorldTests
         using DefenceWorldFixture f = await CreateAsync().ConfigureAwait(true);
         _ = await f.EnterWithPostAsync().ConfigureAwait(true);
         f.Blow();
-        f.World.Wallets.TryGetWalletBalances(Conn, out long goldBefore, out _).Should().BeTrue();
-        ulong power = PowerOf(f.World, Conn);
+        f.World.TryGetWalletBalances(Conn, out long goldBefore, out _).Should().BeTrue();
+        ulong power = f.World.PowerOf(Conn);
         f.Step(8 * TickRate); // The wave reaches the base, so a drop would be in sight.
         int drops = f.Drops();
 
@@ -338,8 +336,8 @@ public sealed class DefenceWorldTests
         f.Step(TickRate);
 
         f.Drops().Should().Be(drops, "a battle monster drops nothing");
-        PowerOf(f.World, Conn).Should().Be(power);
-        f.World.Wallets.TryGetWalletBalances(Conn, out long gold, out _).Should().BeTrue();
+        f.World.PowerOf(Conn).Should().Be(power);
+        f.World.TryGetWalletBalances(Conn, out long gold, out _).Should().BeTrue();
         gold.Should().Be(goldBefore);
 
         Entity[] alive = [.. f.Battle.Monsters];
@@ -393,7 +391,7 @@ public sealed class DefenceWorldTests
         f.Blow(962UL);
 
         f.Statuses(DefencePhase.NoRights, 962UL).Should().ContainSingle();
-        f.World.Defence.Battles.Should().BeEmpty();
+        f.World.DefenceBattles.Should().BeEmpty();
         f.Count(f.Horn, 962UL).Should().Be(3);
     }
 
@@ -415,7 +413,7 @@ public sealed class DefenceWorldTests
         f.Step(2 * TickRate);
 
         f.Statuses(DefencePhase.HornOwed, 962UL).Should().ContainSingle();
-        f.World.Defence.Battles.Should().BeEmpty();
+        f.World.DefenceBattles.Should().BeEmpty();
         f.Count(f.Horn, 962UL).Should().Be(3);
 
         f.Reenter(Conn, new InventoryContainer(PlayerInventoryLayout.TotalCapacity));
@@ -463,7 +461,7 @@ public sealed class DefenceWorldTests
         f.Blow(962UL);
         f.Statuses(DefencePhase.Busy, 962UL).Should().ContainSingle("a linked owner's plot is the same plot");
         f.Blow(963UL);
-        f.World.Defence.Battles.Should().HaveCount(2, "a stranger's overlapping plot never blocks");
+        f.World.DefenceBattles.Should().HaveCount(2, "a stranger's overlapping plot never blocks");
 
         f.Win();
         f.Blow(962UL);
@@ -481,14 +479,14 @@ public sealed class DefenceWorldTests
         Guid stranger = await f.EnterAsync(962UL).ConfigureAwait(true);
         f.Place(stranger, f.Post.X, f.Post.Y, StructureKind.GuardPost);
         f.Blow(962UL);
-        f.World.Defence.Battles.Should().ContainSingle();
+        f.World.DefenceBattles.Should().ContainSingle();
         f.Win(962UL);
         f.Break(f.Post.X, f.Post.Y);
         f.Place(owner, f.Post.X, f.Post.Y, StructureKind.GuardPost);
 
         f.Blow();
 
-        f.World.Defence.Battles.Should().BeEmpty();
+        f.World.DefenceBattles.Should().BeEmpty();
         f.Statuses(DefencePhase.Cooldown).Should().ContainSingle();
     }
 
@@ -503,7 +501,7 @@ public sealed class DefenceWorldTests
         f.Blow();
 
         f.Statuses(DefencePhase.BagLocked).Should().ContainSingle();
-        f.World.Defence.Battles.Should().BeEmpty();
+        f.World.DefenceBattles.Should().BeEmpty();
         f.Count(f.Horn).Should().Be(1);
 
         f.World.HoldSaves(owner, hold: false);
@@ -531,10 +529,7 @@ public sealed class DefenceWorldTests
         f.StepKeepingThePost(30);
         AllocationResult window = AllocationProbe.Measure(450, warmupIterations: 90, _ => f.World.StepFixedTick());
 
-        f.World.Defence.Battles.Should().ContainSingle();
+        f.World.DefenceBattles.Should().ContainSingle();
         window.BytesPerIteration.Should().BeLessThanOrEqualTo(ServerTickAllocationTests.MaxBytesPerTick, $"the battle runs on the world tick ({window})");
     }
-
-    private static ulong PowerOf(AuthoritativeWorld world, ulong connectionId) =>
-        world.Players.TryGetByConnection(connectionId, out PlayerState? player) ? player.Power : 0UL;
 }

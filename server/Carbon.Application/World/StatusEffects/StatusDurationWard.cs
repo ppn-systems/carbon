@@ -28,6 +28,14 @@ internal readonly record struct StatusDurationWard(
 {
     private const float MaxReduction = 0.6f;
 
+    /// <summary>Builds the ward of a player's enchant profile.</summary>
+    /// <param name="profile">Enchant profile.</param>
+    /// <returns>The ward.</returns>
+    public static StatusDurationWard Of(in EnchantProfile profile) => new(
+        Math.Clamp(profile.Fraction(EnchantEffect.PoisonWardPercent), 0f, MaxReduction),
+        Math.Clamp(profile.Fraction(EnchantEffect.BurnWardPercent), 0f, MaxReduction),
+        Math.Clamp(profile.Fraction(EnchantEffect.FrostWardPercent), 0f, MaxReduction));
+
     /// <summary>Builds the ward of a player including cached light-source blindness ward and <c>dungeon_ward</c>.</summary>
     /// <param name="player">Target player.</param>
     /// <param name="hasDungeonWard">Whether <c>dungeon_ward</c> is active on the player.</param>
@@ -46,7 +54,7 @@ internal readonly record struct StatusDurationWard(
     }
 
     /// <summary>Builds the ward from an enchant profile, inventory light sources, and <c>dungeon_ward</c> state.</summary>
-    internal static StatusDurationWard Of(
+    public static StatusDurationWard Of(
         in EnchantProfile profile,
         InventoryContainer? inventory,
         byte selectedHotbarSlot,

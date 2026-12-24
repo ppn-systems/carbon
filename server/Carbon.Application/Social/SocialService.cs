@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.Persistence;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -97,7 +96,7 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
     }
 
     /// <summary>Gets the number of guilds.</summary>
-    internal int GuildCount => _guilds.GuildCount;
+    public int GuildCount => _guilds.GuildCount;
 
     /// <summary>Loads the saved guilds (boot, before any player enters).</summary>
     /// <param name="guilds">The guilds.</param>
@@ -344,7 +343,7 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                _state.Logger.StoreFailed(ex, "Social", member.CharacterId);
+                SocialState.LogStoreFailure(_state.Logger, member.CharacterId, ex);
             }
         }
 

@@ -112,4 +112,13 @@ public static class CommandTokenizer
 
         return new TokenizedCommand(CommandTokenizeStatus.Ok, verb, args);
     }
+
+    /// <summary>Tokenizes <paramref name="rawCommand"/> into <paramref name="verb"/> and <paramref name="args"/>.</summary>
+    public static CommandTokenizeStatus Tokenize(string? rawCommand, out string verb, out string[] args)
+    {
+        TokenizedCommand parsed = Tokenize(rawCommand);
+        verb = parsed.Verb;
+        args = parsed.Args;
+        return parsed.Status;
+    }
 }

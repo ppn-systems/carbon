@@ -52,7 +52,7 @@ internal sealed partial class WorldOutboundSink : IWorldOutboundSink
     }
 
     /// <summary>Binds the live connection hub created by the host builder.</summary>
-    internal void AttachHub(IConnectionHub hub) =>
+    public void AttachHub(IConnectionHub hub) =>
         _hub = hub ?? throw new ArgumentNullException(nameof(hub));
 
     private bool TryResolveConnection(ulong connectionId, out IConnection? connection)

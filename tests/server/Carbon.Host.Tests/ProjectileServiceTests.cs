@@ -2,7 +2,6 @@
 
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Application.World;
 using Carbon.Application.World.Projectiles;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Raycast;
@@ -32,7 +31,7 @@ public sealed class ProjectileServiceTests
         state.VisualArchetype.Should().Be(42);
         Collider2D collider = h.Simulation.Entities.GetCollider(proj);
         collider.IsTrigger.Should().BeTrue();
-        collider.Layer.Should().Be(WorldLayers.Projectile);
+        collider.Layer.Should().Be(ProjectileService.ProjectileLayer);
     }
 
     [Fact]

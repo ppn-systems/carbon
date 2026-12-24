@@ -14,6 +14,10 @@ namespace Carbon.Application.World.Construction;
 /// <summary>Who stands on or near a tile, which keeps structures and doors from closing on them. Called only under the world lock.</summary>
 internal sealed class TileOccupancy
 {
+    private const uint PlayerLayer = 1U;
+    private const uint MonsterLayer = 2U;
+    private const uint NpcLayer = 4U;
+
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
@@ -47,7 +51,7 @@ internal sealed class TileOccupancy
         float radiusSq = radius * radius;
         Vector2 doorCenter = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
         Span<Entity> nearby = stackalloc Entity[32];
-        _simulation.OverlapCircle(doorCenter, radius, nearby, out int count, WorldLayers.Monster);
+        _simulation.OverlapCircle(doorCenter, radius, nearby, out int count, MonsterLayer);
         if (count < nearby.Length)
         {
             for (int i = 0; i < count; i++)
@@ -90,7 +94,7 @@ internal sealed class TileOccupancy
     {
         float invTile = 1f / _tileSize;
         Vector2 tileCenter = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
-        uint layerMask = includeHostiles ? (WorldLayers.Player | WorldLayers.Monster | WorldLayers.Npc) : (WorldLayers.Player | WorldLayers.Npc);
+        uint layerMask = includeHostiles ? (PlayerLayer | MonsterLayer | NpcLayer) : (PlayerLayer | NpcLayer);
         Span<Entity> nearby = stackalloc Entity[32];
         _simulation.OverlapCircle(tileCenter, _tileSize * 0.75f, nearby, out int count, layerMask);
         if (count < nearby.Length)

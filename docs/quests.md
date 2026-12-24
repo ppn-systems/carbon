@@ -33,6 +33,6 @@ Gold (`CurrencyReason.Quest`), experience and items, paid once. With no room for
 
 ## Server
 
-The client sends `QuestCommand` (accept, turn in, track) and shows `QuestStatus`. The quest state is saved in the character's row (migration `0043_character_quests`), so a reward and the step past its quest are written together. A deed is reported where it succeeds, through `OnPlayerDeedLocked` in `QuestService`.
+The client sends `QuestCommand` (accept, turn in, track) and shows `QuestStatus`. The quest state is saved in the character's row (migration `0043_character_quests`), so a reward and the step past its quest are written together. A deed is reported where it succeeds, through `OnPlayerDeedLocked` in `AuthoritativeWorld.Quests.cs`.
 
 Editing `quests.json` needs a server restart. The server refuses to start when a quest names a monster, item, structure, biome or NPC that does not exist.

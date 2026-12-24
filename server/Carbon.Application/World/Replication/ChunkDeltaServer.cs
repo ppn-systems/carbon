@@ -66,7 +66,7 @@ internal sealed class ChunkDeltaServer
     }
 
     /// <inheritdoc/>
-    internal bool TryCreateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, out MapChunkDelta? packet)
+    public bool TryCreateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, out MapChunkDelta? packet)
     {
         lock (_gate)
         {

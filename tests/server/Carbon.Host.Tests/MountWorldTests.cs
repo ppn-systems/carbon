@@ -167,7 +167,7 @@ public sealed class MountWorldTests
 
         Hit(world, state);
 
-        world.StatusRules.HasActiveKey(state.Entity, MountRules.UnsaddledEffectKey).Should().BeFalse();
+        world.StatusService.HasActiveKey(state.Entity, MountRules.UnsaddledEffectKey).Should().BeFalse();
     }
 
     [Theory]
@@ -257,11 +257,12 @@ public sealed class MountWorldTests
 
     private static void Hit(AuthoritativeWorld world, PlayerState state)
     {
+        MethodInfo damage = typeof(AuthoritativeWorld).GetMethod("ApplyDamageToPlayerLocked", BindingFlags.Instance | BindingFlags.NonPublic)!;
         float before = world.Simulation.Entities.GetHealth(state.Entity).Current;
         for (int i = 0; i < 50 && world.Simulation.Entities.GetHealth(state.Entity).Current == before; i++)
         {
             // A dodged hit does not count, so swing until one lands.
-            _ = world.Damage.Apply(state, 0UL, state.Entity, state.Session.PlayerNetworkId, Position(world, state), 2f, default, null, 0f, 1);
+            _ = damage.Invoke(world, [state, 0UL, state.Entity, state.Session.PlayerNetworkId, Position(world, state), 2f, default(Carbon.Progression.Characters.DamageKind), null, 0f, (byte)1]);
         }
     }
 

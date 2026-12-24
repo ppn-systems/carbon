@@ -112,7 +112,7 @@ public sealed class PlayerDeathStateTests
 
         (await gemRevive.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         gemFixture.World.IsPlayerDead(VictimConn).Should().BeFalse();
-        gemFixture.World.Wallets.TryGetWalletBalances(VictimConn, out _, out long remainingDiamonds).Should().BeTrue();
+        gemFixture.World.TryGetWalletBalances(VictimConn, out _, out long remainingDiamonds).Should().BeTrue();
         remainingDiamonds.Should().Be(1L, "one diamond was spent for in-place revival");
         CharacterRecord revived = gemFixture.Snapshot();
         Vector2.Distance(new Vector2(revived.PositionX, revived.PositionY), gemFixture.DeathPosition)
@@ -154,7 +154,7 @@ public sealed class PlayerDeathStateTests
         DeathFixture f = DeathFixture.KillVictim(KillLootPickupTests.AlwaysGoldEconomy, power: Carbon.Progression.Config.ProgressionConfig.LoadShippedDefaults().GetStagePowerThreshold(20), gold: 5_000L);
         f.World.StepFixedTick(); // the piles reach the victim's AoI on the next replication pass
 
-        f.World.Wallets.TryGetWalletBalances(VictimConn, out long gold, out _).Should().BeTrue();
+        f.World.TryGetWalletBalances(VictimConn, out long gold, out _).Should().BeTrue();
         gold.Should().Be(4_500L, "10% of 5,000 at level 20");
         f.Sink.PlayerDeaths.Single().Death.GoldDropped.Should().Be(500L, "the death screen shows exactly the debit");
         long onGround = f.Sink.Spawns
@@ -168,7 +168,7 @@ public sealed class PlayerDeathStateTests
             f.World.StepFixedTick();
         }
 
-        f.World.Wallets.TryGetWalletBalances(VictimConn, out long goldWhileDead, out _).Should().BeTrue();
+        f.World.TryGetWalletBalances(VictimConn, out long goldWhileDead, out _).Should().BeTrue();
         goldWhileDead.Should().Be(4_500L, "a corpse lying on its coins cannot auto-collect them");
     }
 

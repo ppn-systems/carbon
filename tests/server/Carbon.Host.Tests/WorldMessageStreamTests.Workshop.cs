@@ -137,7 +137,7 @@ public sealed partial class WorldMessageStreamTests
             this.Sink.Note("enter", world.TryEnterWorld(Smith, this.Crafter("Smith", "overworld", stand, kit)));
             this.Sink.Note("enter", world.TryEnterWorld(Onlooker, this.Crafter("Onlooker", "overworld", stand + new Vector2(0f, 64f))));
             Step(TickRate);
-            this.Sink.Note("wallet", world.Wallets.TryGetWalletBalances(Smith, out long gold, out long diamonds), gold, diamonds);
+            this.Sink.Note("wallet", world.TryGetWalletBalances(Smith, out long gold, out long diamonds), gold, diamonds);
 
             // Refusals before any station stands.
             Now("enchant", world.TryEnchantItem(Smith, 1, (ushort)Id("emberite_saber"), EnchantAction.Enchant, minor, 0));
@@ -298,11 +298,11 @@ public sealed partial class WorldMessageStreamTests
             await this.QueuedAsync(Step, "queued batch", world.SubmitPlaceStructureBatchAsync(Smith, [(x + 2, y), (x + 2, y - 1)], StructureKind.WoodWall)).ConfigureAwait(true);
             Step(8 * TickRate);
             now("repair structure", world.TryRepairStructure(Smith, x, y));
-            this.Sink.Note("monster damage", world.Building.DamageStructureFromMonster(x, y, 40f));
+            this.Sink.Note("monster damage", world.DamageStructureFromMonster(x, y, 40f));
             Step(5);
             now("repair structure", world.TryRepairStructure(Smith, x, y));
             Step(3 * TickRate);
-            this.Sink.Note("monster damage", world.Building.DamageStructureFromMonster(x, y, 40f));
+            this.Sink.Note("monster damage", world.DamageStructureFromMonster(x, y, 40f));
             await this.QueuedAsync(Step, "queued repair structure", world.SubmitRepairStructureAsync(Smith, x, y)).ConfigureAwait(true);
             Step(3 * TickRate);
             now("no roof", world.TryToggleNoRoof(Smith, x, y + 1, noRoof: true));
@@ -356,9 +356,9 @@ public sealed partial class WorldMessageStreamTests
             Step(5);
             int cx = (int)MathF.Floor(standX / 32f);
             int cy = (int)MathF.Floor(standY / 32f);
-            this.Sink.Note("chunk", world.ChunkDeltas.TryCreateChunkDeltaPacket(Smith, cx, cy, 0U, out MapChunkDelta? packet), packet?.Revision);
+            this.Sink.Note("chunk", world.TryCreateChunkDeltaPacket(Smith, cx, cy, 0U, out MapChunkDelta? packet), packet?.Revision);
             packet?.Dispose();
-            this.Sink.Note("chunk far", world.ChunkDeltas.TryCreateChunkDeltaPacket(Smith, cx + 40, cy, 0U, out MapChunkDelta? far));
+            this.Sink.Note("chunk far", world.TryCreateChunkDeltaPacket(Smith, cx + 40, cy, 0U, out MapChunkDelta? far));
             far?.Dispose();
         }
 

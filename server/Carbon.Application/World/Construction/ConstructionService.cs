@@ -679,6 +679,10 @@ internal sealed class ConstructionService
         return true;
     }
 
+    /// <summary>Describes the structure covering a tile (see <see cref="ConstructionEngine.TryCaptureRuin"/>).</summary>
+    public bool TryCaptureRuin(int tileX, int tileY, out int anchorX, out int anchorY, out DefenceRuin? ruin) =>
+        _building.TryCaptureRuin(tileX, tileY, out anchorX, out anchorY, out ruin);
+
     private bool IsLockedFootprint(int tileX, int tileY, StructureKind type, StructureRotation rotation)
     {
         if (this.Grounds is not { HasLocks: true } grounds || !_building.Catalog.TryGet(type, out StructureDefinition definition))

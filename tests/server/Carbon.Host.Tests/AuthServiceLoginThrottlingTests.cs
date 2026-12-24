@@ -29,11 +29,11 @@ public sealed class AuthServiceLoginThrottlingTests
 
         for (int i = 0; i < LoginRateLimiter.MaxFailedLoginsPerWindow; i++)
         {
-            (await auth.LoginAsync(Username, "wrong", WireProtocol.Version, clientAddress: null).ConfigureAwait(true)).Status
+            (await auth.LoginAsync(Username, "wrong", WireProtocol.Version).ConfigureAwait(true)).Status
                 .Should().Be(AuthStatus.InvalidCredentials);
         }
 
-        AuthOutcome locked = await auth.LoginAsync(Username, Password, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        AuthOutcome locked = await auth.LoginAsync(Username, Password, WireProtocol.Version).ConfigureAwait(true);
 
         locked.Status.Should().Be(AuthStatus.Locked, "even the correct password is refused while the account is locked");
         h.Hasher.VerifyCalls.Should().Be(LoginRateLimiter.MaxFailedLoginsPerWindow, "a locked account is rejected before hashing");
@@ -46,12 +46,12 @@ public sealed class AuthServiceLoginThrottlingTests
         using AuthService auth = h.CreateService();
         for (int i = 0; i < LoginRateLimiter.MaxFailedLoginsPerWindow; i++)
         {
-            _ = await auth.LoginAsync(Username, "wrong", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+            _ = await auth.LoginAsync(Username, "wrong", WireProtocol.Version).ConfigureAwait(true);
         }
 
         h.Time.Advance(LoginRateLimiter.LoginFailureWindow);
 
-        (await auth.LoginAsync(Username, Password, WireProtocol.Version, clientAddress: null).ConfigureAwait(true)).Status
+        (await auth.LoginAsync(Username, Password, WireProtocol.Version).ConfigureAwait(true)).Status
             .Should().Be(AuthStatus.Ok);
     }
 
@@ -62,11 +62,11 @@ public sealed class AuthServiceLoginThrottlingTests
         using AuthService auth = h.CreateService();
         for (int i = 0; i < LoginRateLimiter.MaxFailedLoginsPerWindow - 1; i++)
         {
-            _ = await auth.LoginAsync(Username, "wrong", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+            _ = await auth.LoginAsync(Username, "wrong", WireProtocol.Version).ConfigureAwait(true);
         }
 
-        (await auth.LoginAsync(Username, Password, WireProtocol.Version, clientAddress: null).ConfigureAwait(true)).Status.Should().Be(AuthStatus.Ok);
-        (await auth.LoginAsync(Username, "wrong", WireProtocol.Version, clientAddress: null).ConfigureAwait(true)).Status
+        (await auth.LoginAsync(Username, Password, WireProtocol.Version).ConfigureAwait(true)).Status.Should().Be(AuthStatus.Ok);
+        (await auth.LoginAsync(Username, "wrong", WireProtocol.Version).ConfigureAwait(true)).Status
             .Should().Be(AuthStatus.InvalidCredentials, "the earlier failures were cleared by the successful login");
     }
 
@@ -77,7 +77,7 @@ public sealed class AuthServiceLoginThrottlingTests
         using AuthService auth = h.CreateService();
 
         AuthOutcome outcome = await auth
-            .LoginAsync(Username, new string('x', AuthService.MaxPasswordLength + 1), WireProtocol.Version, clientAddress: null)
+            .LoginAsync(Username, new string('x', AuthService.MaxPasswordLength + 1), WireProtocol.Version)
             .ConfigureAwait(true);
 
         outcome.Status.Should().Be(AuthStatus.InvalidInput);
@@ -90,7 +90,7 @@ public sealed class AuthServiceLoginThrottlingTests
         Harness h = new();
         using AuthService auth = h.CreateService();
 
-        AuthOutcome outcome = await auth.LoginAsync("nobody", Password, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        AuthOutcome outcome = await auth.LoginAsync("nobody", Password, WireProtocol.Version).ConfigureAwait(true);
 
         outcome.Status.Should().Be(AuthStatus.InvalidCredentials);
         h.Hasher.VerifyCalls.Should().Be(1, "an unknown username must cost as much as a wrong password (audit SEC-2)");
@@ -143,7 +143,7 @@ public sealed class AuthServiceLoginThrottlingTests
 
         for (int i = 0; i < LoginRateLimiter.MaxFailedLoginsPerWindow - 1; i++)
         {
-            (await auth.LoginAsync(Username, "wrong", WireProtocol.Version, clientAddress: null).ConfigureAwait(true)).Status
+            (await auth.LoginAsync(Username, "wrong", WireProtocol.Version).ConfigureAwait(true)).Status
                 .Should().Be(AuthStatus.InvalidCredentials);
         }
 
@@ -151,11 +151,11 @@ public sealed class AuthServiceLoginThrottlingTests
 
         for (int i = 0; i < LoginRateLimiter.MaxFailedLoginsPerWindow; i++)
         {
-            (await auth.LoginAsync(Username, "wrong", WireProtocol.Version, clientAddress: null).ConfigureAwait(true)).Status
+            (await auth.LoginAsync(Username, "wrong", WireProtocol.Version).ConfigureAwait(true)).Status
                 .Should().Be(AuthStatus.InvalidCredentials, "the expired account failure window was pruned");
         }
 
-        (await auth.LoginAsync(Username, Password, WireProtocol.Version, clientAddress: null).ConfigureAwait(true)).Status
+        (await auth.LoginAsync(Username, Password, WireProtocol.Version).ConfigureAwait(true)).Status
             .Should().Be(AuthStatus.Locked);
     }
 

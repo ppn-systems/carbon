@@ -26,6 +26,9 @@ namespace Carbon.Application.World.Loot;
 /// </summary>
 internal sealed class GroundLootService
 {
+    /// <summary>Physics layer of loot trigger colliders.</summary>
+    public const uint LootLayer = 8U;
+
     private const float MergeRadius = 24f;
     /// <summary>How close a player walks to a stack to collect it without a key press.</summary>
     public const float AutoCollectRadius = 32f;
@@ -97,7 +100,7 @@ internal sealed class GroundLootService
         float invTile = 1f / tileSize;
         Vector2 tileCenter = new((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
         Span<Entity> nearby = stackalloc Entity[32];
-        _simulation.OverlapCircle(tileCenter, tileSize * 0.75f, nearby, out int overlapCount, WorldLayers.Loot, includeTriggers: true);
+        _simulation.OverlapCircle(tileCenter, tileSize * 0.75f, nearby, out int overlapCount, LootLayer, includeTriggers: true);
         if (overlapCount < nearby.Length)
         {
             for (int i = 0; i < overlapCount; i++)
@@ -146,7 +149,7 @@ internal sealed class GroundLootService
         if (maxStack > 1 && item.IsStackable && _byNetworkId.Count > 0)
         {
             Span<Entity> nearby = stackalloc Entity[32];
-            _simulation.OverlapCircle(worldPos, MergeRadius, nearby, out int overlapCount, WorldLayers.Loot, includeTriggers: true);
+            _simulation.OverlapCircle(worldPos, MergeRadius, nearby, out int overlapCount, LootLayer, includeTriggers: true);
             if (overlapCount < nearby.Length)
             {
                 for (int i = 0; i < overlapCount; i++)
@@ -315,7 +318,7 @@ internal sealed class GroundLootService
         ulong now = _currentTick();
         const float collectSq = AutoCollectRadius * AutoCollectRadius;
         Span<Entity> nearby = stackalloc Entity[64];
-        _simulation.OverlapCircle(position, AutoCollectRadius, nearby, out int overlapCount, WorldLayers.Loot, includeTriggers: true);
+        _simulation.OverlapCircle(position, AutoCollectRadius, nearby, out int overlapCount, LootLayer, includeTriggers: true);
         if (overlapCount < nearby.Length)
         {
             for (int i = 0; i < overlapCount; i++)
@@ -356,7 +359,7 @@ internal sealed class GroundLootService
 
         ulong now = _currentTick();
         Span<Entity> nearby = stackalloc Entity[32];
-        _simulation.OverlapCircle(center, radius, nearby, out int count, WorldLayers.Loot, includeTriggers: true);
+        _simulation.OverlapCircle(center, radius, nearby, out int count, LootLayer, includeTriggers: true);
         for (int i = 0; i < count; i++)
         {
             if (_simulation.TryGetNetworkIdentity(nearby[i], out NetworkIdentity identity) &&
@@ -482,7 +485,7 @@ internal sealed class GroundLootService
         ulong netId = _allocateNetworkId();
         ulong now = _currentTick();
         Entity lootEntity = _simulation.SpawnNetworkEntity(netId, worldPos, 8f);
-        _simulation.Entities.SetCollider(lootEntity, new Collider2D(ColliderKind.Circle, 8f, default, IsTrigger: true, WorldLayers.Loot, 0U));
+        _simulation.Entities.SetCollider(lootEntity, new Collider2D(ColliderKind.Circle, 8f, default, IsTrigger: true, LootLayer, 0U));
         _simulation.Entities.SetComponent(lootEntity, new LootDropComponent(item, 0, now + claim.LifetimeTicks));
         _byNetworkId[netId] = new GroundLootEntry(item, now, claim.OwnerCharacterId, claim.OwnerNetworkId, claim.ProtectedUntilTick, claim.LifetimeTicks, currency, amount, creditReason) { IsKillLoot = claim.IsKillLoot };
         return netId;

@@ -50,7 +50,7 @@ public sealed class FarmingDefenceTests
             f.Step(TickRate);
         }
 
-        f.World.Defence.Battles.Should().BeEmpty();
+        f.World.DefenceBattles.Should().BeEmpty();
         Sync(f, x, y).Should().Be((CropKind.Wheat, Grown, false));
         f.Clock.Now = f.Clock.Now.AddSeconds(10);
         Sync(f, x, y).Grown.Should().Be(Grown + 10, "the water lasts 30 minutes from when it was poured");

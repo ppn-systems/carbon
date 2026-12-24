@@ -55,6 +55,9 @@ internal sealed class DuelService : IWorldDuelService
     /// <summary>A player who dealt or took a hit within this many seconds is in combat.</summary>
     public const float CombatWindowSeconds = 5f;
 
+    /// <summary>Most invitations one character may send per minute.</summary>
+    public const int MaxInvitesPerMinute = 3;
+
     private readonly WorldCommandQueue _commands = new();
     private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
     private readonly PlayerRegistry _players;
@@ -102,7 +105,7 @@ internal sealed class DuelService : IWorldDuelService
     }
 
     /// <summary>Gets the number of invitations and running duels.</summary>
-    internal int Count => _duels.Count;
+    public int Count => _duels.Count;
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitDuelCommandAsync(ulong connectionId, DuelAction action, ulong targetNetworkId) =>

@@ -119,7 +119,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     }
 
     /// <summary>Gets the number of running trades and requests.</summary>
-    internal int SessionCount => _sessions.Count;
+    public int SessionCount => _sessions.Count;
 
     /// <summary>Test seam: runs between the item swap and the gold transfer (to change a balance after the checks).</summary>
     internal Action<PlayerState, PlayerState>? BeforeGoldTransferForTest { get; set; }

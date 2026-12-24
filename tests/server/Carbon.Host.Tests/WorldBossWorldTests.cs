@@ -2,6 +2,7 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.Application.World.Bounties;
 using Carbon.Abstractions.Persistence;
 using Carbon.Progression.Quests;
 using Carbon.Progression.Achievements;
@@ -39,25 +40,25 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         WorldBossFixture f = new();
 
         f.Step();
-        f.World.WorldBoss.WorldBossPhase.Should().Be(WorldBossPhase.None, "eleven minutes ahead is too early");
+        f.World.WorldBossPhase.Should().Be(WorldBossPhase.None, "eleven minutes ahead is too early");
         f.Sink.WorldBossStatuses.Should().BeEmpty("nothing about the spot leaves before the announcement");
 
         f.At(-600);
 
-        f.World.WorldBoss.WorldBossPhase.Should().Be(WorldBossPhase.Announced);
+        f.World.WorldBossPhase.Should().Be(WorldBossPhase.Announced);
         f.LastStatus().Phase.Should().Be(WorldBossPhase.Announced);
         f.LastStatus().TimeLeftMs.Should().Be(600_000U);
-        new Vector2(f.LastStatus().X, f.LastStatus().Y).Should().Be(f.World.WorldBoss.WorldBossSpot);
-        (Vector2.Distance(f.World.WorldBoss.WorldBossSpot, f.World.DefaultSpawnWorldPosition) / 32f).Should().BeInRange(80f, 400f);
+        new Vector2(f.LastStatus().X, f.LastStatus().Y).Should().Be(f.World.WorldBossSpot);
+        (Vector2.Distance(f.World.WorldBossSpot, f.World.DefaultSpawnWorldPosition) / 32f).Should().BeInRange(80f, 400f);
         f.Notices.Received(1).Notify(1UL, SystemNoticeKind.WorldBossAnnounced, AnyArgs());
 
         f.At(0);
         f.Step(20 * 60 * 30 / 4);
 
-        f.World.WorldBoss.WorldBossPhase.Should().Be(WorldBossPhase.Active, "a boss nobody is near stays in the world");
-        f.World.Simulation.Entities.IsAlive(f.World.WorldBoss.WorldBossEntity).Should().BeTrue();
-        f.World.WorldBoss.WorldBossLevel.Should().Be(10, "the median stage is raised to the minimum");
-        f.BossMaxHealth.Should().BeApproximately(f.World.WorldBoss.WorldBossLairHealth * 3f, 1f);
+        f.World.WorldBossPhase.Should().Be(WorldBossPhase.Active, "a boss nobody is near stays in the world");
+        f.World.Simulation.Entities.IsAlive(f.World.WorldBossEntity).Should().BeTrue();
+        f.World.WorldBossLevel.Should().Be(10, "the median stage is raised to the minimum");
+        f.BossMaxHealth.Should().BeApproximately(f.World.WorldBossLairHealth * 3f, 1f);
     }
 
     [Fact]
@@ -70,15 +71,15 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         for (int i = 0; i < 90 * 30; i++)
         {
             f.Step(1);
-            searching += f.World.WorldBoss.WorldBossSearching ? 1 : 0;
+            searching += f.World.WorldBossSearching ? 1 : 0;
         }
 
-        f.World.WorldBoss.WorldBossSearching.Should().BeFalse();
+        f.World.WorldBossSearching.Should().BeFalse();
         searching.Should().BeGreaterThan(5, "a try is spread over several ticks");
-        f.World.WorldBoss.WorldBossPhase.Should().Be(WorldBossPhase.None, "nothing is said before the announcement is due");
+        f.World.WorldBossPhase.Should().Be(WorldBossPhase.None, "nothing is said before the announcement is due");
         f.Sink.WorldBossStatuses.Should().BeEmpty();
         f.At(-600);
-        f.World.WorldBoss.WorldBossPhase.Should().Be(WorldBossPhase.Announced);
+        f.World.WorldBossPhase.Should().Be(WorldBossPhase.Announced);
     }
 
     [Fact]
@@ -90,14 +91,14 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         announced.Step();
         announced.Settle();
 
-        announced.World.WorldBoss.WorldBossSpot.Should().Be(first.World.WorldBoss.WorldBossSpot);
-        announced.World.WorldBoss.WorldBossArchetype.Should().Be(first.World.WorldBoss.WorldBossArchetype);
+        announced.World.WorldBossSpot.Should().Be(first.World.WorldBossSpot);
+        announced.World.WorldBossArchetype.Should().Be(first.World.WorldBossArchetype);
 
         WorldBossFixture during = new(now: DateTimeOffset.UnixEpoch.AddSeconds((1000L * WorldBossFixture.Period) + 60));
         during.Step();
-        during.World.WorldBoss.WorldBossPhase.Should().Be(WorldBossPhase.None, "a running turn is cancelled");
+        during.World.WorldBossPhase.Should().Be(WorldBossPhase.None, "a running turn is cancelled");
         during.At(-600, turn: 1001);
-        during.World.WorldBoss.WorldBossPhase.Should().Be(WorldBossPhase.Announced, "the next turn comes on time");
+        during.World.WorldBossPhase.Should().Be(WorldBossPhase.Announced, "the next turn comes on time");
     }
 
     [Fact]
@@ -106,13 +107,13 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         WorldBossFixture f = new();
         f.At(-600);
         f.At(1300);
-        f.World.WorldBoss.WorldBossPhase.Should().Be(WorldBossPhase.None);
-        f.World.WorldBoss.WorldBossEntity.IsValid.Should().BeFalse();
+        f.World.WorldBossPhase.Should().Be(WorldBossPhase.None);
+        f.World.WorldBossEntity.IsValid.Should().BeFalse();
 
         f.At(-600);
-        f.World.WorldBoss.WorldBossPhase.Should().Be(WorldBossPhase.None, "turn 1000 was already handled");
+        f.World.WorldBossPhase.Should().Be(WorldBossPhase.None, "turn 1000 was already handled");
         f.At(-600, turn: 1001);
-        f.World.WorldBoss.WorldBossPhase.Should().Be(WorldBossPhase.Announced);
+        f.World.WorldBossPhase.Should().Be(WorldBossPhase.Announced);
     }
 
     [Fact]
@@ -124,8 +125,8 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         f.At(-600);
         f.At(0);
 
-        f.World.WorldBoss.WorldBossPhase.Should().Be(WorldBossPhase.None);
-        f.World.WorldBoss.WorldBossEntity.IsValid.Should().BeFalse();
+        f.World.WorldBossPhase.Should().Be(WorldBossPhase.None);
+        f.World.WorldBossEntity.IsValid.Should().BeFalse();
         f.Sink.WorldBossStatuses.Should().BeEmpty();
     }
 
@@ -134,7 +135,7 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
     {
         WorldBossFixture f = new(players: 32);
         f.Raise();
-        float lair = f.World.WorldBoss.WorldBossLairHealth;
+        float lair = f.World.WorldBossLairHealth;
         f.World.LandBlowOnWorldBoss(1UL, lair * 1.5f);
         f.Step(1);
         f.BossHealth.Should().BeApproximately(lair * 1.5f, 1f);
@@ -184,7 +185,7 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         f.World.LandBlowOnWorldBoss(1UL, max);
         f.Step();
 
-        f.World.WorldBoss.WorldBossPhase.Should().Be(WorldBossPhase.Defeated);
+        f.World.WorldBossPhase.Should().Be(WorldBossPhase.Defeated);
         Paid(f, 1UL).Should().BeTrue("1 % of maximum health qualifies");
         Paid(f, 2UL).Should().BeFalse("0.9 % is not enough");
         Paid(f, 3UL).Should().BeTrue("10 blows and 60 s near qualify");
@@ -239,7 +240,7 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
 
         long first = f.Player(1UL).Wallet.Gold;
         first.Should().BePositive("a dead player is still paid");
-        f.World.GroundLoot.Count.Should().BePositive("the material that does not fit drops at the feet");
+        f.World.GroundLootCount.Should().BePositive("the material that does not fit drops at the feet");
 
         f.Enter(2UL);
         f.Step(5 * 30);
@@ -247,12 +248,12 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         long second = f.Player(2UL).Wallet.Gold;
         second.Should().BePositive("back within five minutes");
         f.Player(1UL).Wallet.Gold.Should().Be(first);
-        int stacks = f.World.GroundLoot.Count;
+        int stacks = f.World.GroundLootCount;
 
         f.World.LeaveWorld(2UL);
         f.Enter(2UL);
         f.Step(5 * 30);
-        f.World.GroundLoot.Count.Should().Be(stacks, "relogging does not pay again");
+        f.World.GroundLootCount.Should().Be(stacks, "relogging does not pay again");
         f.Sink.WalletSyncs.Count(s => s.ConnectionId == 2UL && s.Gold == second).Should().Be(1);
     }
 
@@ -281,14 +282,14 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         WorldBossFixture f = new(tune: j => j["durationSeconds"] = 3);
         f.Raise();
         f.World.LandBlowOnWorldBoss(1UL, f.BossMaxHealth * 0.5f);
-        Carbon.Simulation.ECS.Entity boss = f.World.WorldBoss.WorldBossEntity;
+        Carbon.Simulation.ECS.Entity boss = f.World.WorldBossEntity;
 
         f.Step(4 * 30);
 
-        f.World.WorldBoss.WorldBossPhase.Should().Be(WorldBossPhase.Escaped);
+        f.World.WorldBossPhase.Should().Be(WorldBossPhase.Escaped);
         f.World.Simulation.Entities.IsAlive(boss).Should().BeFalse();
         f.Player(1UL).Wallet.Gold.Should().Be(0L);
-        f.World.GroundLoot.Count.Should().Be(0);
+        f.World.GroundLootCount.Should().Be(0);
         f.Notices.Received(1).Notify(1UL, SystemNoticeKind.WorldBossEscaped, AnyArgs());
     }
 
@@ -312,7 +313,7 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
 
         f.Move(1UL, new Vector2((tx + 4.5f) * 32f, (ty + 0.5f) * 32f));
         f.World.LandBlowOnWorldBoss(1UL, 1f);
-        ThreatTable threat = f.World.Simulation.Entities.GetAttachmentStore<ThreatTable>().GetOrAdd(f.World.WorldBoss.WorldBossEntity, static () => new ThreatTable());
+        ThreatTable threat = f.World.Simulation.Entities.GetAttachmentStore<ThreatTable>().GetOrAdd(f.World.WorldBossEntity, static () => new ThreatTable());
         threat.AddThreat(f.Player(1UL).Entity, 1_000f);
 
         f.Step(20 * 30);
@@ -321,11 +322,11 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
 
         f.World.LandBlowOnWorldBoss(1UL, 100f);
         float health = f.BossHealth;
-        ref Transform2D transform = ref f.World.Simulation.Entities.GetTransform(f.World.WorldBoss.WorldBossEntity);
-        transform.Position = f.World.WorldBoss.WorldBossSpot + new Vector2(41f * 32f, 0f);
+        ref Transform2D transform = ref f.World.Simulation.Entities.GetTransform(f.World.WorldBossEntity);
+        transform.Position = f.World.WorldBossSpot + new Vector2(41f * 32f, 0f);
         f.Step(1);
 
-        Vector2.Distance(f.BossPosition, f.World.WorldBoss.WorldBossSpot).Should().BeLessThan(32f);
+        Vector2.Distance(f.BossPosition, f.World.WorldBossSpot).Should().BeLessThan(32f);
         f.BossHealth.Should().Be(health, "being pulled back heals nothing");
     }
 
@@ -349,7 +350,7 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         f.World.StrikeWorldBoss(1UL, Blow);
         float struck = f.BossHealth;
         float dealt = unstruck - struck;
-        f.World.WorldBoss.AfflictWorldBoss(1UL, effect);
+        f.World.AfflictWorldBoss(1UL, effect);
 
         List<float> pulses = [];
         float before = struck;
@@ -379,15 +380,15 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         }
 
         f.Step(1);
-        f.World.LandBlowOnWorldBoss(1UL, f.World.WorldBoss.WorldBossLairHealth * 0.5f); // no pulse reaches this limit
+        f.World.LandBlowOnWorldBoss(1UL, f.World.WorldBossLairHealth * 0.5f); // no pulse reaches this limit
         float before = f.BossHealth;
-        f.World.WorldBoss.AfflictWorldBoss(1UL, "burning");
+        f.World.AfflictWorldBoss(1UL, "burning");
         while (f.BossHealth >= before)
         {
             f.Step(1);
         }
 
-        (before - f.BossHealth).Should().BeApproximately(f.World.WorldBoss.WorldBossLairHealth * 0.02f, 1f);
+        (before - f.BossHealth).Should().BeApproximately(f.World.WorldBossLairHealth * 0.02f, 1f);
     }
 
     [Fact]
@@ -397,7 +398,7 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         f.Raise();
         f.World.LandBlowOnWorldBoss(1UL, 100f);
         f.Step();
-        f.World.WorldBoss.AfflictWorldBoss(2UL, "burning"); // an effect from a character who never landed a blow
+        f.World.AfflictWorldBoss(2UL, "burning"); // an effect from a character who never landed a blow
         float max = f.BossMaxHealth;
         f.World.LandBlowOnWorldBoss(1UL, 100f);
 
@@ -413,8 +414,8 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
     {
         WorldBossFixture f = new(traits: CharacterTraits.StarterLoadoutGranted | CharacterTraits.CreativeMode);
         f.At(-600);
-        int tx = (int)MathF.Floor(f.World.WorldBoss.WorldBossSpot.X / 32f);
-        int ty = (int)MathF.Floor(f.World.WorldBoss.WorldBossSpot.Y / 32f);
+        int tx = (int)MathF.Floor(f.World.WorldBossSpot.X / 32f);
+        int ty = (int)MathF.Floor(f.World.WorldBossSpot.Y / 32f);
         OpStatus Build(int x)
         {
             f.Move(1UL, new Vector2((x + 1.5f) * 32f, (ty + 0.5f) * 32f));
@@ -441,15 +442,15 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         {
             WorldBossFixture f = new(seed: seed);
             f.At(-600);
-            if (f.World.WorldBoss.WorldBossPhase != WorldBossPhase.Announced)
+            if (f.World.WorldBossPhase != WorldBossPhase.Announced)
             {
                 output.WriteLine($"seed {seed}: no spot");
                 continue;
             }
 
             found++;
-            int tx = (int)MathF.Floor(f.World.WorldBoss.WorldBossSpot.X / 32f);
-            int ty = (int)MathF.Floor(f.World.WorldBoss.WorldBossSpot.Y / 32f);
+            int tx = (int)MathF.Floor(f.World.WorldBossSpot.X / 32f);
+            int ty = (int)MathF.Floor(f.World.WorldBossSpot.Y / 32f);
             f.World.Chunks.Generator.Landmarks!.IsNearAny(tx, ty, 40 + 20).Should().BeFalse($"seed {seed}: leash plus village margin");
             for (int dy = -8; dy <= 8; dy++)
             {
@@ -492,7 +493,7 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
             // The recording sink keeps lists; only the world's own bytes are counted.
             f.Sink.WorldBossStatuses.Clear();
             long start = GC.GetAllocatedBytesForCurrentThread();
-            f.World.WorldBoss.MeasureWorldBossTick();
+            f.World.MeasureWorldBossTick();
             bytes += GC.GetAllocatedBytesForCurrentThread() - start;
             f.Step(1);
         }
@@ -511,8 +512,8 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
     {
         WorldBossFixture f = new(players: 2);
         f.Raise();
-        ushort kind = f.World.WorldBoss.WorldBossArchetype;
-        f.World.BountyCoordinator.SetBountyService(new BountyService(
+        ushort kind = f.World.WorldBossArchetype;
+        ((WorldBountyCoordinator)f.World.Bounties).SetBountyService(new BountyService(
             TestGameplayEntropy.Create(1UL),
             new InMemoryBountyStore(),
             new BountyBoardPolicy([kind], [kind], [1], [kind], [362], 362)));

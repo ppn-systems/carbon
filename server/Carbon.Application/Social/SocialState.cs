@@ -235,4 +235,12 @@ internal sealed class SocialState : IDisposable
         string trimmed = (name ?? string.Empty).Trim();
         return trimmed.Length > ChatLimits.MaxNameLength ? trimmed[..ChatLimits.MaxNameLength] : trimmed;
     }
+
+    public static void LogStoreFailure(ILogger logger, Guid characterId, Exception ex)
+    {
+        if (logger.IsEnabled(LogLevel.Warning))
+        {
+            logger.LogWarning(ex, "Social store failed (character {CharacterId}).", characterId);
+        }
+    }
 }

@@ -1105,13 +1105,13 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 world.TryEnterWorld(probeConn, template with { Id = Guid.NewGuid(), PositionX = ((probeX * 32) + 16) * 32f, PositionY = 16f * 32f }).Status.Should().Be(OpStatus.Ok);
                 world.StepFixedTick();
                 mob = sink.Spawns
-                    .Where(x => x.ConnectionId == probeConn && x.Snapshot.Kind == EntityKind.Monster && Carbon.Application.World.Commerce.EconomyService.ResolveLootTableId(x.Snapshot.ArchetypeId) is not null)
+                    .Where(x => x.ConnectionId == probeConn && x.Snapshot.Kind == EntityKind.Monster && AuthoritativeWorld.ResolveLootTableId(x.Snapshot.ArchetypeId) is not null)
                     .Select(x => (EntitySpawnSnapshot?)x.Snapshot)
                     .FirstOrDefault();
             }
 
             mob.Should().NotBeNull("wilderness chunks should populate a slime/skeleton/orc/demon");
-            economy.Loot.TryGet(Carbon.Application.World.Commerce.EconomyService.ResolveLootTableId(mob!.Value.ArchetypeId)!, out Carbon.Economy.Loot.LootTable? table).Should().BeTrue();
+            economy.Loot.TryGet(AuthoritativeWorld.ResolveLootTableId(mob!.Value.ArchetypeId)!, out Carbon.Economy.Loot.LootTable? table).Should().BeTrue();
 
             const ulong slayerConn = 800UL;
             world.TryEnterWorld(slayerConn, template with { Id = Guid.NewGuid(), PositionX = mob.Value.PositionX + 16f, PositionY = mob.Value.PositionY }).Status.Should().Be(OpStatus.Ok);
@@ -1145,7 +1145,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 item!.Tags.Should().Contain(t => t == table!.Theme || t == "generic", $"{table!.Id} dropped '{item.Code}'");
             }
 
-            world.Wallets.TryGetWalletBalances(slayerConn, out long gold, out long diamonds).Should().BeTrue();
+            world.TryGetWalletBalances(slayerConn, out long gold, out long diamonds).Should().BeTrue();
             gold.Should().Be(0L, "kill gold drops on the ground instead of being credited (ADR-019)");
             diamonds.Should().Be(0L);
         }
@@ -1829,7 +1829,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             RepairReceipt.Unpack(whole.Revision).Error.Should().Be(RepairError.NotDamaged, "a full-durability item needs no repair");
 
             world.TryRepairItem(conn, 0, (ushort)StarterGameCatalog.WoodAxe, 1, RepairVenue.Blacksmith).Status.Should().Be(OpStatus.Ok);
-            world.Wallets.TryGetWalletBalances(conn, out long afterSale, out _).Should().BeTrue();
+            world.TryGetWalletBalances(conn, out long afterSale, out _).Should().BeTrue();
             afterSale.Should().BeLessThan(500, "the blacksmith fee is paid in gold");
             world.StepFixedTick(); // wallet syncs are staged and flushed with the tick's outbound batch
             sink.WalletSyncs[^1].Should().Be((conn, afterSale, 2L, 8UL), "the fee is pushed to the client with the next wallet sequence");
@@ -1990,7 +1990,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             long fee = economy.Prices.GetCraftingFee(copper);
             fee.Should().BePositive();
-            world.Wallets.TryGetWalletBalances(990UL, out long gold, out _).Should().BeTrue();
+            world.TryGetWalletBalances(990UL, out long gold, out _).Should().BeTrue();
             gold.Should().Be(100 - fee, "the forge fee is a gold sink");
             sink.WalletSyncs.Should().Contain(w => w.ConnectionId == 990UL && w.Gold == gold);
             List<(ushort SlotIndex, ItemSlot Slot)> inventory = [];

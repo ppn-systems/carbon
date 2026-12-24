@@ -183,7 +183,7 @@ public sealed partial class WorldMessageStreamTests
                 long i0 = 0L, long i1 = 0L, bool flag = false)
             {
                 ValueTask<WorldAdminOutcome> pending = world.SubmitAdminActionAsync(
-                    new WorldAdminRequest(kind, actor, target, s0, f0, f1, i0, i1, flag));
+                    new WorldAdminRequest(kind, actor, target, s0, string.Empty, f0, f1, i0, i1, flag));
                 Step(1);
                 this.Sink.Note($"admin {kind}", await pending.ConfigureAwait(true));
             }
@@ -389,8 +389,8 @@ public sealed partial class WorldMessageStreamTests
             Step(8 * TickRate);
             Entity bleeder = Spawn(stand + new Vector2(200f, 0f));
             Step(1);
-            _ = world.StatusRules.Attach(bleeder);
-            _ = world.StatusRules.Apply(
+            _ = world.StatusService.Attach(bleeder);
+            _ = world.StatusService.Apply(
                 bleeder, world.StatusRules.Catalog.TryGetByKey("bleeding", out Carbon.Combat.Statuses.Config.StatusEffectDefinition bleeding) ? bleeding : default!,
                 Hero(Ada), Carbon.Combat.Statuses.StatusSource.Skill, 0, 20f, level: 5);
             SetHealth(world, bleeder, 6f);
@@ -449,7 +449,7 @@ public sealed partial class WorldMessageStreamTests
                 }
                 else if (round == 1)
                 {
-                    _ = world.StatusRules.Apply(Hero(Ben), bleeding, Hero(Ada), Carbon.Combat.Statuses.StatusSource.Skill, 0, 60f, level: 8);
+                    _ = world.StatusService.Apply(Hero(Ben), bleeding, Hero(Ada), Carbon.Combat.Statuses.StatusSource.Skill, 0, 60f, level: 8);
                     SetHealth(world, Hero(Ben), 1.5f);
                     Step(20 * TickRate);
                 }

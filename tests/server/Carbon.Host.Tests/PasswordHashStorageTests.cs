@@ -31,7 +31,7 @@ public sealed class PasswordHashStorageTests
         using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
         Guid id = await server.RegisterAsync("ana").ConfigureAwait(true);
 
-        AuthOutcome login = await server.Auth.LoginAsync("ana", Password, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        AuthOutcome login = await server.Auth.LoginAsync("ana", Password, WireProtocol.Version).ConfigureAwait(true);
 
         login.Status.Should().Be(AuthStatus.Ok);
         login.AccountId.Should().Be(id);
@@ -44,7 +44,7 @@ public sealed class PasswordHashStorageTests
         using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
         _ = await server.RegisterAsync("ben").ConfigureAwait(true);
 
-        AuthOutcome login = await server.Auth.LoginAsync("ben", "correct horsf", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        AuthOutcome login = await server.Auth.LoginAsync("ben", "correct horsf", WireProtocol.Version).ConfigureAwait(true);
 
         login.Status.Should().Be(AuthStatus.InvalidCredentials);
     }
@@ -86,7 +86,7 @@ public sealed class PasswordHashStorageTests
         hash[17] ^= 0x01;
         await server.WriteStoredHashAsync("fay", hash).ConfigureAwait(true);
 
-        AuthOutcome login = await server.Auth.LoginAsync("fay", Password, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        AuthOutcome login = await server.Auth.LoginAsync("fay", Password, WireProtocol.Version).ConfigureAwait(true);
 
         login.Status.Should().Be(AuthStatus.InvalidCredentials, "a hash that differs in one bit must not verify");
     }
@@ -104,7 +104,7 @@ public sealed class PasswordHashStorageTests
         hash.AsSpan(0, Math.Min(length, hash.Length)).CopyTo(damaged);
         await server.WriteStoredHashAsync("gus", damaged).ConfigureAwait(true);
 
-        AuthOutcome login = await server.Auth.LoginAsync("gus", Password, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        AuthOutcome login = await server.Auth.LoginAsync("gus", Password, WireProtocol.Version).ConfigureAwait(true);
 
         login.Status.Should().Be(AuthStatus.InvalidCredentials, "a damaged stored hash fails the sign-in instead of crashing it");
     }

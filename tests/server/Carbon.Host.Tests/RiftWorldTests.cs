@@ -693,7 +693,9 @@ public sealed class RiftWorldTests
         float max = simulation.Entities.GetHealth(monster).Max;
         simulation.Entities.SetHealth(monster, new Carbon.Simulation.ECS.Components.HealthComponent(max / 2f, max));
 
-        _ = f.Rift.Damage.ApplyMonsterHit(monster, f.State(party[0]).Entity, 5f);
+        _ = typeof(Carbon.Application.World.AuthoritativeWorld)
+            .GetMethod("ApplyMonsterHitLocked", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+            .Invoke(f.Rift, [monster, f.State(party[0]).Entity, 5f]);
 
         simulation.Entities.GetHealth(monster).Current.Should().BeGreaterThan(max / 2f);
     }
@@ -767,9 +769,11 @@ public sealed class RiftWorldTests
 
     private static void KillByHand(RiftWorldFixture f, Hero hero, ulong networkId, Entity monster)
     {
+        System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        Type world = typeof(Carbon.Application.World.AuthoritativeWorld);
         Vector2 position = f.Rift.Simulation.Entities.GetTransform(monster).Position;
-        f.Rift.Rewards.OnDamaged(f.State(hero), networkId, 1000f, true);
-        f.Rift.Rewards.OnKilled(f.State(hero), networkId, position);
+        _ = world.GetMethod("OnMonsterDamagedLocked", flags)!.Invoke(f.Rift, [f.State(hero), networkId, 1000f, true]);
+        _ = world.GetMethod("OnMonsterKilledLocked", flags)!.Invoke(f.Rift, [f.State(hero), networkId, position]);
         f.Rift.Simulation.DespawnEntity(monster);
     }
 

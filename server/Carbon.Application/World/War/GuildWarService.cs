@@ -86,7 +86,7 @@ internal sealed partial class GuildWarService
     }
 
     /// <summary>Gets the number of wars, ended ones with fighters still on the field included.</summary>
-    internal int Count => _matches.Count;
+    public int Count => _matches.Count;
 
     /// <summary>Gets the task of the result saves.</summary>
     public Task Saves => _saves;

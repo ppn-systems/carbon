@@ -4,6 +4,7 @@ using System;
 using Carbon.Contracts.Entities;
 using Carbon.Items.Catalog;
 using System.Numerics;
+using System.Reflection;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
@@ -176,12 +177,13 @@ public sealed class BoatWorldTests
 
     private static void Hit(AuthoritativeWorld world, PlayerState state)
     {
+        MethodInfo damage = typeof(AuthoritativeWorld).GetMethod("ApplyDamageToPlayerLocked", BindingFlags.Instance | BindingFlags.NonPublic)!;
         state.Progression.Should().NotBeNull();
         float before = state.Inventory.GetSlot(0).Durability;
         for (int i = 0; i < 50 && state.Inventory.GetSlot(0).Durability == before && !state.Inventory.GetSlot(0).IsEmpty; i++)
         {
             // A dodged hit does not count, so swing until one lands.
-            _ = world.Damage.Apply(state, 0UL, state.Entity, state.Session.PlayerNetworkId, Position(world, state), 1f, default, null, 0f, 1);
+            _ = damage.Invoke(world, [state, 0UL, state.Entity, state.Session.PlayerNetworkId, Position(world, state), 1f, default(Carbon.Progression.Characters.DamageKind), null, 0f, (byte)1]);
         }
     }
 

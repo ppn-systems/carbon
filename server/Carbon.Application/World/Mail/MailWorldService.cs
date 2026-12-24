@@ -60,9 +60,6 @@ internal sealed class MailWorldService
         _queue = new HeldCommitQueue<MailTicket>(ticket => ticket.Result = this.PrepareLocked(ticket), this.CompleteLocked);
     }
 
-    /// <summary>Gets the tick queue; the world completes, drains and closes it.</summary>
-    public HeldCommitQueue<MailTicket> Commits => _queue;
-
     public async ValueTask PrepareAsync(MailTicket ticket)
     {
         ArgumentNullException.ThrowIfNull(ticket);
@@ -77,6 +74,16 @@ internal sealed class MailWorldService
             ticket.Result = MailResultCode.Unavailable;
         }
     }
+
+    public ValueTask CompleteAsync(MailTicket ticket, bool committed)
+    {
+        ArgumentNullException.ThrowIfNull(ticket);
+        return _queue.CompleteAsync(ticket, committed);
+    }
+
+    public void DrainLocked() => _queue.DrainLocked();
+
+    public void CloseLocked() => _queue.CloseLocked();
 
     private MailResultCode PrepareLocked(MailTicket ticket)
     {

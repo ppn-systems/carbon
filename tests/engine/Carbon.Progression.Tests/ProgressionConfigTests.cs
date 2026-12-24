@@ -40,18 +40,55 @@ public sealed class ProgressionConfigTests
         fromDisk.MaxLevel.Should().Be(s_config.MaxLevel);
         for (int lv = 1; lv <= s_config.MaxLevel; lv++)
         {
-            fromDisk.GetStagePowerThreshold(lv).Should().Be(s_config.GetStagePowerThreshold(lv), "the embedded copy is built from resources/config");
+            fromDisk.GetXpToNextLevel(lv).Should().Be(s_config.GetXpToNextLevel(lv), "the embedded copy is built from resources/config");
         }
     }
 
     [Fact]
-    public void ComputeStats_HigherLevelWithoutPoints_KeepsBaseStats()
+    public void GetXpToNextLevel_EveryLevel_IsStrictlyIncreasingAndZeroAtCap()
+    {
+        uint previous = 0U;
+        for (int lv = 1; lv < s_config.MaxLevel; lv++)
+        {
+            uint xp = s_config.GetXpToNextLevel(lv);
+            xp.Should().BeGreaterThan(previous, $"level {lv} must need more experience than level {lv - 1}");
+            previous = xp;
+        }
+
+        s_config.GetXpToNextLevel(s_config.MaxLevel).Should().Be(0U, "the max level cannot level up");
+    }
+
+    [Fact]
+    public void GetXpToNextLevel_AtAnchors_ReturnsAnchorValues()
+    {
+        foreach (XpAnchor anchor in s_config.Experience.XpToNext)
+        {
+            s_config.GetXpToNextLevel(anchor.Level).Should().Be((uint)anchor.Xp);
+        }
+    }
+
+    [Fact]
+    public void GetTotalStatPoints_EveryLevel_IsMonotonicAndNeverBelowLegacyFourPerLevel()
+    {
+        s_config.GetTotalStatPoints(1).Should().Be(0);
+        for (int lv = 2; lv <= s_config.MaxLevel; lv++)
+        {
+            s_config.GetTotalStatPoints(lv).Should().BeGreaterThan(s_config.GetTotalStatPoints(lv - 1), $"every level-up grants points (level {lv})");
+            s_config.GetTotalStatPoints(lv).Should().BeGreaterThanOrEqualTo(
+                (ushort)((lv - 1) * 4),
+                "characters allocated under the old 4-per-level rule must never end up over budget");
+        }
+    }
+
+    [Fact]
+    public void ComputeStats_HigherLevelWithoutPoints_KeepsBaseStatsWhileGrantingAttributePoints()
     {
         GearStatBonus noGear = default;
         DerivedCharacterStats baseStats = s_config.ComputeStats(null, in noGear);
         for (int lv = 2; lv <= s_config.MaxLevel; lv++)
         {
             s_config.ComputeStats(null, in noGear).Should().Be(baseStats, $"level {lv} grants no automatic stat growth without allocating attribute points");
+            s_config.GetTotalStatPoints(lv).Should().BeGreaterThan(s_config.GetTotalStatPoints(lv - 1));
         }
     }
 
@@ -214,6 +251,20 @@ public sealed class ProgressionConfigTests
     }
 
     [Fact]
+    public void ComputeBaseKillExperience_TougherOrHigherLevelMonsters_PayMoreWithinTheClamp()
+    {
+        KillExperienceConfig kill = s_config.Experience.Kill;
+        uint plain = s_config.ComputeBaseKillExperience(500f, 20, false, false);
+
+        s_config.ComputeBaseKillExperience(1000f, 20, false, false).Should().BeGreaterThan(plain, "more health means more experience");
+        s_config.ComputeBaseKillExperience(500f, 40, false, false).Should().BeGreaterThan(plain, "a higher-level monster pays more");
+        s_config.ComputeBaseKillExperience(500f, 20, true, false).Should().BeGreaterThan(plain, "elites pay a bonus");
+        s_config.ComputeBaseKillExperience(500f, 20, false, true).Should().BeGreaterThan(plain, "night kills pay a bonus");
+        s_config.ComputeBaseKillExperience(1f, 1, false, false).Should().Be((uint)kill.MinXp, "every kill pays at least the floor");
+        s_config.ComputeBaseKillReward(10_000_000f, 500, false, false).Should().BeGreaterThan(4000UL, "kill rewards are uncapped for high-level monsters");
+    }
+
+    [Fact]
     public void GetLevelDifferenceMultiplier_GreyAndRedMonsters_PenalisedAndRewardedWithinBounds()
     {
         LevelDifferenceConfig diff = s_config.Experience.Kill.LevelDifference;
@@ -223,8 +274,8 @@ public sealed class ProgressionConfigTests
         s_config.GetLevelDifferenceMultiplier(1, 99).Should().Be(diff.MinMultiplier, "farming level-1 monsters at the cap pays the floor");
         s_config.GetLevelDifferenceMultiplier(32, 30).Should().BeApproximately(1f + (2f * diff.BonusPerLevel), 1e-4f);
         s_config.GetLevelDifferenceMultiplier(99, 1).Should().Be(diff.MaxMultiplier);
-        s_config.ScaleKillReward(10UL, 1, 99).Should().Be(1UL);
-        s_config.ScaleKillReward(400UL, 1, 99).Should().Be(1UL, "massively out-leveled kills grant +1 experience floor");
+        s_config.ScaleKillExperience(10U, 1, 99).Should().Be(1U);
+        s_config.ScaleKillExperience(400U, 1, 99).Should().Be(1U, "massively out-leveled kills grant +1 experience floor");
     }
 
     [Fact]

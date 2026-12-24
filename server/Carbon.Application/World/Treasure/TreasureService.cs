@@ -189,7 +189,7 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
     }
 
     /// <summary>Tests: waits for pending hunt loads and site searches.</summary>
-    internal async Task WaitForTreasureWorkAsync()
+    public async Task WaitForTreasureWorkAsync()
     {
         List<Task> work = [];
         lock (_gate)
@@ -205,7 +205,7 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
     }
 
     /// <summary>Tests: the secret hunt of a character.</summary>
-    internal TreasureHunt? FindHunt(Guid characterId) => _hunts.GetValueOrDefault(characterId);
+    public TreasureHunt? FindHunt(Guid characterId) => _hunts.GetValueOrDefault(characterId);
 
     public bool TryUseTreasureMapLocked(PlayerState state, uint itemId)
     {

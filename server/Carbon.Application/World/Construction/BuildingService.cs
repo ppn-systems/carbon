@@ -21,6 +21,7 @@ using Carbon.Application.World.Stamina;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Streaming;
 
 namespace Carbon.Application.World.Construction;
 
@@ -33,6 +34,7 @@ internal sealed class BuildingService
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
+    private readonly ChunkWorld2D _chunkWorld;
     private readonly ConstructionService _construction;
     private readonly BuildPermissionBook _permissions;
     private readonly DoorService _doors;
@@ -56,6 +58,7 @@ internal sealed class BuildingService
         Lock gate,
         PlayerRegistry players,
         WorldSimulation simulation,
+        ChunkWorld2D chunkWorld,
         ConstructionService construction,
         BuildPermissionBook permissions,
         DoorService doors,
@@ -77,6 +80,7 @@ internal sealed class BuildingService
         _gate = gate;
         _players = players;
         _simulation = simulation;
+        _chunkWorld = chunkWorld;
         _construction = construction;
         _permissions = permissions;
         _doors = doors;
@@ -436,7 +440,7 @@ internal sealed class BuildingService
     }
 
     /// <summary>Damages the structure on the tile as a monster does.</summary>
-    internal BuildOutcomeCode DamageStructureFromMonster(int tileX, int tileY, float damage)
+    public BuildOutcomeCode DamageStructureFromMonster(int tileX, int tileY, float damage)
     {
         lock (_gate)
         {

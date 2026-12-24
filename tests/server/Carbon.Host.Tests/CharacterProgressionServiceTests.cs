@@ -145,6 +145,17 @@ public sealed class CharacterProgressionServiceTests
     }
 
     [Fact]
+    public void RefundIfOverBudget_IsRetiredUnderAdr080_ReturnsFalseAndKeepsAllocations()
+    {
+        CharacterProgressionState prog = new();
+        prog.SetAttribute(PrimaryAttributeId.MaxHealth, 500);
+        Fixture f = new();
+
+        f.Service.RefundIfOverBudget(2, prog).Should().BeFalse();
+        prog.GetTotalSpentAttributePoints().Should().Be(500);
+    }
+
+    [Fact]
     public void ResolveMonsterDamageKind_CasterSpellAndBolt_AreMagicalOthersPhysical()
     {
         Fixture f = new();
