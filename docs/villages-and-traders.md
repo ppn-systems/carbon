@@ -27,7 +27,7 @@ Generated tile-built settlements, deterministic restocking traders, and village 
 
 - **Schedule (`WanderingSchedule`)**: every 2 hours of wall-clock time each village has a 15 % chance of a 30-minute visit, rolled from a secret server key and the village key, so it survives restarts. Skyhaven and the other worlds are never visited.
 - **Server (`WanderingTraderService`)**: once a second, tells each player within 400 tiles that the trader has arrived, and again at 5 minutes before departure (`SystemNoticeKind` 51, 52), and adds NPC `212` beside the well of a loaded village. A purchase after departure is refused.
-- **Wares (`traders.json → wanderer`)**: 5 slots of 1–3 units, gold only, 2–3 times the list price (`priceMarkupPercent` 150, variance 50), no buyback. The stock restocks once per 2-hour window, so one visit has one stock, shared by every player and kept in `trader_stock`.
+- **Wares (`traders.json → wanderer`)**: 5 slots of 1–3 units (a treasure map comes singly), gold only, 2–3 times the list price (`priceMarkupPercent` 150, variance 50), no buyback. The stock restocks once per 2-hour window, so one visit has one stock, shared by every player and kept in `trader_stock`.
 - **Desktop**: the arrival and leaving lines, a minimap icon of its own, and a trade window without a sell side.
 
 | Ware | List price | Wandering price |
@@ -44,6 +44,7 @@ Generated tile-built settlements, deterministic restocking traders, and village 
 | `ash_essence` | 70 | 140–210 |
 | `rough_gem` | 150 | 300–450 |
 | `sapling` | 1 | 2–3 |
+| `old_treasure_map` (one at a time) | 40 | 80–120 |
 
 ## 4. Verification
 

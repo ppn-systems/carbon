@@ -145,7 +145,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
                 shopWaiting ||
                 _enchant.IsCaptureWaiting(frame) ||
                 _equip.IsCaptureWaiting(frame) ||
-                _subject.IsCaptureWaiting(frame, remotes, water, worldToScreen, context.WindowWidth, context.WindowHeight, playerDead));
+                _subject.IsCaptureWaiting(frame, remotes, water, worldToScreen, context.WindowWidth, context.WindowHeight, playerDead, session.Rift.IsSelfDown));
         }
     }
 }

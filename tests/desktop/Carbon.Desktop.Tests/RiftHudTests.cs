@@ -8,9 +8,11 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Rift;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Rift;
 using FluentAssertions;
+using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -119,6 +121,43 @@ public sealed class RiftHudTests
         RiftView run = Apply(default, p => { p.Phase = RiftPhase.Run; p.MemberCount = 2; p.DownMask = (byte)down; p.AwayMask = (byte)away; });
 
         RiftRunWidget.Rows(in run).Should().Be(rows);
+    }
+
+    [Fact]
+    public void Pose_TheOwnCharacterLiesDown_UntilItIsRaised()
+    {
+        RiftView view = Apply(default, p => Run(p, down: 0b00));
+        view.IsSelfDown.Should().BeFalse();
+
+        view = Apply(view, p => Run(p, down: 0b01));
+        view.IsSelfDown.Should().BeFalse("the other member fell, not this one");
+
+        view = Apply(view, p => Run(p, down: 0b10));
+        view.IsSelfDown.Should().BeTrue();
+
+        Apply(view, p => Run(p, down: 0b00)).IsSelfDown.Should().BeFalse("it was raised");
+        Apply(view, p => { p.Phase = RiftPhase.Ended; p.EndReason = RiftEndReason.TimedOut; p.DownMask = 0b10; p.SelfIndex = 1; })
+            .IsSelfDown.Should().BeFalse("a run that ended stands everyone up");
+        Apply(default, p => Run(p, down: 0b10)).IsSelfDown.Should().BeTrue("the first push after a reconnect says so");
+    }
+
+    [Fact]
+    public void Pose_WithoutADeathScreen_TheRiftStillLaysTheCharacterDown()
+    {
+        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        WorldActorRenderer.IsLocalFallen(world).Should().BeFalse();
+
+        world.Rift.Returns(Apply(default, p => Run(p, down: 0b10)));
+
+        WorldActorRenderer.IsLocalFallen(world).Should().BeTrue();
+    }
+
+    private static void Run(RiftStatus packet, byte down)
+    {
+        packet.Phase = RiftPhase.Run;
+        packet.MemberCount = 2;
+        packet.SelfIndex = 1;
+        packet.DownMask = down;
     }
 
     private static RiftView Apply(RiftView view, Action<RiftStatus> fill)
