@@ -29,7 +29,7 @@ public sealed class SchemaTests
     private const string OtherProgramSql = "CREATE TABLE invoices (id INTEGER PRIMARY KEY);";
 
     private const string NewerBuildSql =
-        "CREATE TABLE schema_version (version INTEGER NOT NULL); INSERT INTO schema_version VALUES (3);";
+        "CREATE TABLE schema_version (version INTEGER NOT NULL); INSERT INTO schema_version VALUES (5);";
 
     /// <summary>
     /// The files under <c>Schema/</c> were first read from a database that the 45 migrations had built, less the
@@ -75,7 +75,7 @@ public sealed class SchemaTests
     [Theory]
     [OnEachProvider(OlderBuildSql, "no Carbon schema version")]
     [OnEachProvider(OtherProgramSql, "no Carbon schema version")]
-    [OnEachProvider(NewerBuildSql, "schema version 3")]
+    [OnEachProvider(NewerBuildSql, "schema version 5")]
     public async Task Ensure_DatabaseOfAnotherVersion_IsRefusedAndKept(DatabaseProvider provider, string made, string found)
     {
         using TestDatabase database = TestDatabase.Create(provider);
