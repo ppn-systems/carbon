@@ -122,12 +122,12 @@ internal static class RiftRewardModel
         double kills = 0d;
 
         // A room of `count` monsters of one kind, killed one after another, both members on the same one.
-        void Fight(MonsterDefinition def, MonsterRank rank, double count, double alive)
+        void Fight(MonsterDefinition def, MonsterRank rank, double count, double alive, float bandHealth = 1f)
         {
             ScaledMonsterStats monster = combat.Monster(def, level, isNight: false, rank);
             double solo = combat.TimeToKill(hero, in sheet, def, in monster);
             double dps = Members * monster.MaxHealth / Math.Max(1e-3, solo);
-            double health = monster.MaxHealth * healthScale;
+            double health = monster.MaxHealth * healthScale * bandHealth;
             double incoming = combat.IncomingDamagePerSecond(def, in monster, rank, in sheet) * damageScale;
             if (Has(RiftModifier.Regenerating))
             {
@@ -171,7 +171,13 @@ internal static class RiftRewardModel
             }
         }
 
-        Fight(catalog.GetDefinition(catalog.GetIndex(band.Boss)), MonsterRank.Boss, 1d, 1d);
+        MonsterDefinition boss = catalog.GetDefinition(catalog.GetIndex(band.Boss));
+        double beforeBoss = fight;
+        Fight(boss, MonsterRank.Boss, 1d, 1d, band.HealthScale);
+        foreach ((string id, int count) in BossSummons.Called(boss, fight - beforeBoss))
+        {
+            Fight(catalog.GetDefinition(catalog.GetIndex(id)), MonsterRank.Normal, count, 1d);
+        }
 
         if (Has(RiftModifier.Swift))
         {

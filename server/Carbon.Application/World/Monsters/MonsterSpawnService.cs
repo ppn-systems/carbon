@@ -7,6 +7,7 @@ using Carbon.AI.Components;
 using Carbon.AI.Systems;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Progression;
@@ -294,8 +295,10 @@ internal sealed class MonsterSpawnService
                 }
 
                 MonsterDefinition summonDef = _creatureCatalog.GetDefinition(summonIndex);
-                float distance = Vector2.Distance(center, _chunkWorld.SpawnWorldPosition);
-                ScaledMonsterStats summonStats = _creatures.Spawner.Scaling.Compute(distance, _creatures.Spawner.IsNight, summonDef);
+                // In an arena a summon is one more monster of the wave: its caller's level, on the arena's curves.
+                ScaledMonsterStats summonStats = _isArenaWorld && _simulation.Entities.TryGetComponent(util.Attacker, out MonsterComponent caller)
+                    ? ArenaGrounds.StatsAt(summonDef, _creatures.Spawner.Scaling.Config.StatCurves, caller.Level)
+                    : _creatures.Spawner.Scaling.Compute(Vector2.Distance(center, _chunkWorld.SpawnWorldPosition), _creatures.Spawner.IsNight, summonDef);
                 for (int s = 0; s < toSpawn; s++)
                 {
                     float angle = s / (float)toSpawn * MathF.Tau;
@@ -330,7 +333,15 @@ internal sealed class MonsterSpawnService
                         _playerLayer,
                         rankOverride: MonsterRank.Normal,
                         traits: traits);
-                    _creatures.Spawner.TrackCalled(minion);
+                    if (_isArenaWorld)
+                    {
+                        // Swept with its arena, not by the spawner of the open world.
+                        ArenaGrounds.WidenReach(_simulation, minion, _tileSize);
+                    }
+                    else
+                    {
+                        _creatures.Spawner.TrackCalled(minion);
+                    }
                 }
             }
 

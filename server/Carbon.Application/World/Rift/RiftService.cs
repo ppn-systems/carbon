@@ -748,7 +748,7 @@ internal sealed class RiftService
         int ordinal = 0;
         if (boss)
         {
-            this.SpawnRiftMonsterLocked(run, ordinal++, band.Boss, level, MonsterRank.Boss, members);
+            this.SpawnRiftMonsterLocked(run, ordinal++, band.Boss, level, MonsterRank.Boss, members, band.HealthScale);
             for (int i = 0; run.Has(RiftModifier.Bodyguards) && i < RiftRules.Bodyguards; i++)
             {
                 this.SpawnRiftMonsterLocked(run, ordinal++, band.Monsters[random.NextInt(0, band.Monsters.Count)], level, MonsterRank.Elite, members);
@@ -770,7 +770,7 @@ internal sealed class RiftService
         run.MonstersLeft = ordinal;
     }
 
-    private void SpawnRiftMonsterLocked(RiftRun run, int ordinal, string monsterId, int level, MonsterRank rank, int members)
+    private void SpawnRiftMonsterLocked(RiftRun run, int ordinal, string monsterId, int level, MonsterRank rank, int members, float bandHealth = 1f)
     {
         (int x, int y) = RiftArenaLayout.GetSpawnTile(run.Zone, run.Room, ordinal);
         _grounds.SpawnMonster(
@@ -778,7 +778,7 @@ internal sealed class RiftService
             level,
             rank,
             new Vector2((x + 0.5f) * _tileSize, (y + 0.5f) * _tileSize),
-            healthScale: RiftRules.HealthFor(members) * (run.Has(RiftModifier.Fortified) ? RiftRules.FortifiedHealth : 1f),
+            healthScale: bandHealth * RiftRules.HealthFor(members) * (run.Has(RiftModifier.Fortified) ? RiftRules.FortifiedHealth : 1f),
             damageScale: run.Has(RiftModifier.Frenzied) ? RiftRules.FrenziedDamage : 1f,
             speedScale: run.Has(RiftModifier.Swift) ? RiftRules.SwiftSpeed : 1f);
     }

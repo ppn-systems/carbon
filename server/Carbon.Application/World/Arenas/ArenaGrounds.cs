@@ -164,8 +164,19 @@ internal sealed class ArenaGrounds
         }
 
         MonsterDefinition def = _creatureCatalog.GetDefinition(index);
-        StatCurvesConfig curves = _creatures.Spawner.Scaling.Config.StatCurves;
-        ScaledMonsterStats stats = new(
+        ScaledMonsterStats stats = StatsAt(def, _creatures.Spawner.Scaling.Config.StatCurves, level, healthScale, damageScale, speedScale);
+        Entity monster = MonsterFactory.Spawn(_simulation, _creatureCatalog, index, position, in stats, _monsterLayer, _playerLayer, rankOverride: rank);
+        WidenReach(_simulation, monster, _tileSize);
+    }
+
+    /// <summary>The stats of a monster in an arena: the curves at its level, without the distance from the spawn or the night.</summary>
+    public static ScaledMonsterStats StatsAt(
+        MonsterDefinition def,
+        StatCurvesConfig curves,
+        int level,
+        float healthScale = 1f,
+        float damageScale = 1f,
+        float speedScale = 1f) => new(
             level,
             BandIndex: 0,
             MaxHealth: def.Stats.Hp * curves.Hp.Evaluate(level) * healthScale,
@@ -173,11 +184,12 @@ internal sealed class ArenaGrounds
             Armor: def.Stats.Armor * curves.Armor.Evaluate(level),
             MoveSpeed: def.Stats.Speed * curves.Speed.Evaluate(level) * speedScale,
             IsNight: false);
-        Entity monster = MonsterFactory.Spawn(_simulation, _creatureCatalog, index, position, in stats, _monsterLayer, _playerLayer, rankOverride: rank);
 
-        // The whole arena is in sight and nothing gives up: a wave cannot be waited out from a corner.
-        ref AiBrainComponent brain = ref _simulation.Entities.GetComponent<AiBrainComponent>(monster);
-        float reach = TowerArenaLayout.ArenaSize * _tileSize * 1.5f;
+    /// <summary>The whole arena is in sight and nothing gives up: a wave cannot be waited out from a corner.</summary>
+    public static void WidenReach(WorldSimulation simulation, Entity monster, float tileSize)
+    {
+        ref AiBrainComponent brain = ref simulation.Entities.GetComponent<AiBrainComponent>(monster);
+        float reach = TowerArenaLayout.ArenaSize * tileSize * 1.5f;
         brain = brain with { AggroRadius = reach, LeashRadius = reach };
     }
 }

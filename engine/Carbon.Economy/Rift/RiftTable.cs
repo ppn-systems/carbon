@@ -87,6 +87,7 @@ public sealed class RiftTable
             RiftBandEntry band = document.Bands[i];
             Require(band.Monsters.Count > 0 && band.Count is > 0 and <= 10, $"band {i} needs monsters and a count of 1 to 10");
             Require(band.BossEscort is >= 0 and <= 8 && !string.IsNullOrWhiteSpace(band.Boss), $"band {i} needs a boss");
+            Require(band.HealthScale is > 0f and <= 4f, $"band {i} needs a healthScale above 0 and at most 4");
         }
 
         return new RiftTable(document);
