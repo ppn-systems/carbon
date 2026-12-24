@@ -83,7 +83,7 @@ internal sealed class LifecycleScene(TranscriptSink text, ScriptClock clock)
         foreach (string mark in (string[])
             [
                 "lingering True", "resumed Ok", "gone True", "reloaded food,items,needs,progression,props,races,skills,stamina,status_effects,water",
-                "save failed", "save retried", "store refused", "waiting trader", "waiting furnace", "stopped",
+                "save failed", "save retried", "store refused", "waiting trader", "waiting furnace", "shutting down UnsavedWorldRows{Characters=1;", "stopped Stopped",
             ])
         {
             marks.Add(mark);
@@ -158,6 +158,9 @@ internal sealed class LifecycleScene(TranscriptSink text, ScriptClock clock)
         ValueTask<WorldMutationOutcome> furnace = wild.Smelting.SubmitFurnaceOpenAsync(Stayer, x + 1, y, open: true);
         ValueTask<WorldMutationOutcome> respec = wild.SubmitCharacterRespecAsync(Stayer);
 
+        // The player leaves and no tick or flush follows, so the last save has a row to lose.
+        text.Note("leave", directory.LeaveWorld(Stayer));
+        text.Note("shutting down", directory.CountUnsaved());
         characters.RefuseNext();
         WorldTickRunner runner = new(
             directory, NullLogger<WorldTickRunner>.Instance, static () => { }, flushEveryTicks: null,
