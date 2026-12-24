@@ -13,7 +13,7 @@ public enum WindowDisplayMode
     Windowed = 0,
 
     /// <summary>
-    /// Borderless window matching the desktop resolution.
+    /// Borderless window covering the whole current monitor.
     /// </summary>
     Borderless = 1,
 
