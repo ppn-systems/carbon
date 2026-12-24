@@ -4,8 +4,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
+using System.Linq;
 using System.Numerics;
 using System.Reflection;
+using System.Text.Json.Nodes;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
@@ -13,6 +15,7 @@ using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Audio;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Audio;
 using Carbon.Graphics.Audio.Backend;
 using Carbon.Graphics.Audio.Catalog;
@@ -280,6 +283,37 @@ public sealed class AudioSettingsAndDirectorTests
         audio.Apply(new UiSettings { CombatMusic = false });
         director.Update(frame, [boss], 0.016f);
         director.DesiredMusic.Should().Be("music_temperate_day");
+    }
+
+    [Theory]
+    [InlineData("tower", false)]
+    [InlineData("rift", false)]
+    [InlineData("warfield", false)]
+    [InlineData("overworld", true)]
+    public void Director_Journey_SoundsTheAirshipOnlyOutsideAnArena(string destination, bool airship)
+    {
+        foreach ((string from, string to) in new[] { ("skyhaven", destination), (destination, "skyhaven") })
+        {
+            // A catalogue holding only the airship: a voice starts when that cue is asked for, and for no other.
+            JsonNode cue = JsonNode.Parse(File.ReadAllText(Path.Combine(s_audioRoot, "audio.json")))!["cues"]!.AsArray()
+                .Single(node => node!["id"]!.GetValue<string>() == AudioCueIds.Airship)!;
+            AudioCatalog catalog = AudioCatalog.Parse($"{{\"cues\":[{cue.ToJsonString()}]}}");
+#pragma warning disable CA2000 // GameAudio owns the engine, the engine owns the backend.
+            CountingAudioBackend backend = new();
+            AudioEngine engine = new(backend, catalog, new OggAssetSource(s_audioRoot));
+            using GameAudio audio = GameAudio.FromEngine(engine);
+#pragma warning restore CA2000
+            _ = engine.LoadClips();
+            WorldSoundDirector director = new(audio);
+            WorldSoundFrame frame = Frame(WorldKind.TownHub, BiomeKind.LushPlains);
+            frame.WorldId = from;
+            director.Update(frame, [], 0.016f);
+
+            frame.WorldId = to;
+            director.Update(frame, [], 0.016f);
+
+            backend.VoicesStarted.Should().Be(airship ? 1 : 0, $"{from} to {to}");
+        }
     }
 
     [Fact]

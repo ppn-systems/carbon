@@ -204,6 +204,18 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     }
 
     [Fact]
+    public void Death_WhileTheChatLineIsOpen_ClosesItAndEnterRespawnsAtOnce()
+    {
+        this.Hud.Chat.BeginTypingOnTab();
+        _session.LocalDeath.Returns(new DeathView(Contracts.Common.DeathCause.Monster, 0, "monster.wild_slime.name"));
+
+        this.Press(Key.Enter);
+
+        this.Hud.Chat.IsTyping.Should().BeFalse();
+        _session.Received(1).TryRequestRespawn(Contracts.Entities.RespawnMode.Sanctuary);
+    }
+
+    [Fact]
     public void RepairKey_OpensTheStationRepairAndAgainClosesIt()
     {
         this.Press(Key.N);

@@ -300,6 +300,12 @@ public sealed class WorldGameplayScene : GameScene
         _worldRenderer.PreviewDowned = _hudState.DeathPreview is not null;
         input = _windowKeyboard.Apply(in input, _session, _hudRenderer, _hudState, context.WindowWidth, context.WindowHeight);
 
+        // Dying closes the chat line: Enter and Escape are not left to a text field behind the death screen.
+        if (_hudState.Chat.IsTyping && _session.LocalDeath is not null)
+        {
+            _hudState.Chat.CancelTyping();
+        }
+
         if (DeathScreenInput.Handle(_session, _hudRenderer, input.ConfirmPressed && !_hudState.IsCapturingText, input.LeftClickPressed, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight))
         {
             if (_hudState.HasActiveModal)
