@@ -49,10 +49,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
         _database = database;
         _stores = stores;
         this.Power = new PowerSwitch();
-        this.World = this.NewWorld(
-            new CrashingCharacters(stores.Characters, this.Power),
-            new CrashingChunks(stores.ChunkDeltas, this.Power),
-            new CrashingFarm(stores.FarmPlots, this.Power));
+        this.World = this.NewCrashingWorld();
     }
 
     public GameEconomy Economy { get; } = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
@@ -63,7 +60,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
 
     public AuctionFixture.AuctionSink AuctionSink { get; } = new();
 
-    public WorldDirectory World { get; }
+    public WorldDirectory World { get; private set; }
 
     public AuthoritativeWorld TownWorld => this.WorldNamed(Town);
 
@@ -87,6 +84,35 @@ internal sealed class SaveAtomicityFixture : IDisposable
     {
         this.World.TryGetWorld(id, out AuthoritativeWorld? world).Should().BeTrue();
         return world!;
+    }
+
+    /// <summary>A second server on the same database, with the power back: nobody is in it yet.</summary>
+    public async Task RestartAsync()
+    {
+        this.Power.WritesLeft = int.MaxValue;
+        _players.Clear();
+        this.World = this.NewCrashingWorld();
+        await this.World.InitializeAllFromStoreAsync().ConfigureAwait(true);
+    }
+
+    /// <summary>The saved row of a character.</summary>
+    public async Task<CharacterRecord> SavedRecordAsync(Guid characterId)
+    {
+        using PersistenceStores fresh = _database.Open();
+        return (await fresh.Characters.FindByIdAsync(characterId).ConfigureAwait(true))!;
+    }
+
+    /// <summary>How many guard posts the saved chunks say a war horn went into and has not come back from.</summary>
+    public async Task<int> SavedHornsInMarksAsync()
+    {
+        using PersistenceStores fresh = _database.Open();
+        int horns = 0;
+        foreach (ChunkDeltaRecord record in await fresh.ChunkDeltas.LoadAllAsync().ConfigureAwait(true))
+        {
+            horns += ChunkDelta.Deserialize(record.Payload, 0UL).DefenceMarks.Values.Count(m => m.IsActive || m.IsHornOwed);
+        }
+
+        return horns;
     }
 
     public AuctionService NewAuction() =>
@@ -246,6 +272,12 @@ internal sealed class SaveAtomicityFixture : IDisposable
         town.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(this.ChestX), Chunk2D.ToChunkCoord(this.ChestY), out ChunkDelta? delta).Should().BeTrue();
         return delta!;
     }
+
+    private WorldDirectory NewCrashingWorld() =>
+        this.NewWorld(
+            new CrashingCharacters(_stores.Characters, this.Power),
+            new CrashingChunks(_stores.ChunkDeltas, this.Power),
+            new CrashingFarm(_stores.FarmPlots, this.Power));
 
     private WorldDirectory NewWorld(ICharacterStore characters, IChunkDeltaStore chunks, IFarmPlotStore farm) =>
         new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies

@@ -2,6 +2,7 @@
 
 using System;
 using System.IO;
+using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
@@ -15,6 +16,8 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
 using Carbon.Items.Serialization;
 using FluentAssertions;
 using Xunit;
@@ -157,6 +160,80 @@ public sealed class SaveAtomicityTests
 
         int chest = await f.SavedChestLogsAsync().ConfigureAwait(true);
         (chest + await f.SavedCountAsync(alda.Id, f.Log).ConfigureAwait(true)).Should().Be(15);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task ZoneChangeAfterBlowingAHorn_StoppedAfterAnyWrite_LeavesExactlyOneHorn(int writes)
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        CharacterRecord alda = await JoinAtAGuardPostAsync(f).ConfigureAwait(true);
+        BlowHorn(f);
+        f.Count(ConnA, Horn(f)).Should().Be(0, "a battle started");
+
+        f.Power.WritesLeft = writes;
+        await TransferHomeAsync(f).ConfigureAwait(true);
+
+        (await f.SavedCountAsync(alda.Id, Horn(f)).ConfigureAwait(true) + await f.SavedHornsInMarksAsync().ConfigureAwait(true))
+            .Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task ZoneChangeAfterAHornCameBack_StoppedAfterAnyWrite_LeavesExactlyOneHorn(int writes)
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        CharacterRecord alda = await JoinAtAGuardPostAsync(f).ConfigureAwait(true);
+        BlowHorn(f);
+        await f.TryFlushAsync().ConfigureAwait(true);
+        await f.RestartAsync().ConfigureAwait(true);
+        f.Enter(ConnA, await f.SavedRecordAsync(alda.Id).ConfigureAwait(true));
+        f.Step(2 * 30);
+        f.Count(ConnA, Horn(f)).Should().Be(1, "the restart cancelled the battle");
+
+        f.Power.WritesLeft = writes;
+        await TransferHomeAsync(f).ConfigureAwait(true);
+
+        (await f.SavedCountAsync(alda.Id, Horn(f)).ConfigureAwait(true) + await f.SavedHornsInMarksAsync().ConfigureAwait(true))
+            .Should().Be(1);
+    }
+
+    private static uint Horn(F f) => f.Economy.Items.ResolveId("war_horn");
+
+    /// <summary>A saved character with one war horn in the hotbar, beside their guard post on the overworld.</summary>
+    private static async Task<CharacterRecord> JoinAtAGuardPostAsync(F f)
+    {
+        CharacterRecord alda = await f.JoinAsync(ConnA, "Alda", (0, Horn(f), 1)).ConfigureAwait(true);
+        _ = await f.World.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true);
+        AuthoritativeWorld land = f.WorldNamed("overworld");
+        land.Players.TryGetByConnection(ConnA, out PlayerState? player).Should().BeTrue();
+        Vector2 at = land.Simulation.Entities.GetTransform(player!.Entity).Position;
+        land.PlaceOwnedStructure(alda.Id, (int)MathF.Floor(at.X / land.TileSize) + 2, (int)MathF.Floor(at.Y / land.TileSize), StructureKind.GuardPost, StructureRotation.North)
+            .Should().Be(BuildOutcomeCode.Ok);
+        await f.TryFlushAsync().ConfigureAwait(true);
+        return alda;
+    }
+
+    private static void BlowHorn(F f)
+    {
+        f.Step(30); // The action lock of the arrival has run out.
+        _ = f.WorldNamed("overworld").EnqueueAttackInput(ConnA, 0UL, f.TownWorld.DefaultSpawnWorldPosition, 0);
+        f.Step(1);
+    }
+
+    private static async Task TransferHomeAsync(F f)
+    {
+        try
+        {
+            _ = await f.World.SubmitAdminWorldTransferAsync(ConnA, F.Town).ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is IOException or AggregateException)
+        {
+        }
     }
 
     [Theory]
