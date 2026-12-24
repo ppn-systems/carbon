@@ -54,7 +54,7 @@ internal sealed class Wardrobe(
         ? Math.Max(1, Math.Min(targetKitTier, _slotBest[slotIndex]))
         : _slotTier[slotIndex] + 1;
 
-    /// <summary>Gets the pieces of a tier for a slot, the ones that suit the build first.</summary>
+    /// <summary>Gets the pieces of a tier a slot may wear: a build that fights with steel or bow never holds a magic focus.</summary>
     /// <param name="tier">Tier.</param>
     /// <param name="slotIndex">Index into <see cref="GearLadder.Slots"/>.</param>
     /// <returns>The pieces.</returns>
@@ -62,7 +62,7 @@ internal sealed class Wardrobe(
     {
         IReadOnlyList<ItemCatalogEntry> candidates = ladder.Candidates(tier, slotIndex);
         return slotIndex == 0 && this.PrefersPhysical
-            ? [.. candidates.OrderByDescending(c => (c.Capabilities & ToolCapabilities.MagicFocus) == 0)]
+            ? [.. candidates.Where(c => (c.Capabilities & ToolCapabilities.MagicFocus) == 0)]
             : candidates;
     }
 
@@ -109,16 +109,9 @@ internal sealed class Wardrobe(
     // that was never worn counts as skipped. When farming, the missing materials of the best piece are queued.
     private bool TryWear(int slotIndex, int tier, bool farm)
     {
-        IReadOnlyList<ItemCatalogEntry> candidates = ladder.Candidates(tier, slotIndex);
-        if (slotIndex == 0 && this.PrefersPhysical)
-        {
-            // A higher focus is no upgrade for a build that fights with steel or bow.
-            candidates = [.. candidates.Where(c => (c.Capabilities & ToolCapabilities.MagicFocus) == 0)];
-        }
-
         int level = state.Hero.Level;
         bool wanted = false;
-        foreach (ItemCatalogEntry item in candidates)
+        foreach (ItemCatalogEntry item in this.Candidates(tier, slotIndex))
         {
             // Keep enough gold to repair the active weapon unless we are replacing the weapon itself.
             long repairCushion = slotIndex == 0 ? 0L : purse.WeaponRepairReserve();
@@ -179,9 +172,7 @@ internal sealed class Wardrobe(
     {
         for (int tier = Math.Max(1, _slotBest[0]); tier >= 1; tier--)
         {
-            IReadOnlyList<ItemCatalogEntry> candidates = this.Candidates(tier, 0);
-
-            foreach (ItemCatalogEntry weapon in candidates)
+            foreach (ItemCatalogEntry weapon in this.Candidates(tier, 0))
             {
                 if (workshop.TryBuy([(weapon.Id, 1L)], state.Hero.Level, 0L, farmMissing: false))
                 {

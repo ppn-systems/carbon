@@ -49,6 +49,16 @@ public sealed class SimulatedPlayerTests
     }
 
     [Fact]
+    public void Candidates_SteelBuild_NeverOffersAMagicFocusAsItsWeapon()
+    {
+        ProgressionSimulator player = new(s_content.Value, BalanceProfile.Fast);
+
+        Enumerable.Range(1, player.Ladder.TierCount)
+            .SelectMany(tier => player.Wardrobe.Candidates(tier, 0))
+            .Should().NotBeEmpty().And.OnlyContain(weapon => (weapon.Capabilities & ToolCapabilities.MagicFocus) == 0);
+    }
+
+    [Fact]
     public void Run_CheapHigherTierPiece_IsWornAndReportedAsTierSkip()
     {
         BalanceContent content = WithCheapChest(tier: 3);

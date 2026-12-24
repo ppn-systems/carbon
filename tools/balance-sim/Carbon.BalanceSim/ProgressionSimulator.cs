@@ -79,6 +79,9 @@ internal sealed class ProgressionSimulator
     /// <summary>Gets the fight model.</summary>
     public CombatModel Combat => _combat;
 
+    /// <summary>Gets what the character wears.</summary>
+    internal Wardrobe Wardrobe => _wardrobe;
+
     /// <summary>Gets the forge.</summary>
     internal Forging Forging => _forging;
 
