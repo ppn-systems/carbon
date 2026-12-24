@@ -27,7 +27,7 @@ internal static class HudBarLayout
     /// <summary>Square size of one active skill slot above the Level/HP/MP vitals row.</summary>
     internal const float SkillBarSlotSize = 40f;
 
-    /// <summary>HudColumnLayout.Gap between active skill slots.</summary>
+    /// <summary>Gap between active skill slots.</summary>
     internal const float SkillBarGap = 3f;
 
     /// <summary>Inner padding around the active skill bar.</summary>

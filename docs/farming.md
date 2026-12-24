@@ -27,6 +27,21 @@ Holding the key repeats a plant, water or harvest on the next plot in reach, at 
 
 The plot under the cursor, else the nearest one, shows the minutes to harvest and of water left, or that it has stopped and why.
 
+## Sprinklers
+
+Decided by [ADR-125](adr/ADR-125-sprinklers-and-bedroom-rest.md).
+
+| Sprinkler | Costs | Waters |
+| :--- | :--- | :--- |
+| `sprinkler` | 2 iron ingots, 4 stone chunks, 1 rope | the 8 tiles around it |
+| `steel_sprinkler` | 2 steel ingots, 1 mana crystal | the 5x5 around it |
+
+- Built with the Builder's Hammer, only in the Overworld and only on farm soil. One character owns at most 8, blueprints included.
+- It waters the plots of its owner and of everyone its owner granted build permission. Withdrawing the permission stops it at once.
+- A plot it covers counts as watered for as long as the finished sprinkler stands, with the owner away or the chunk unloaded. Building, demolishing or breaking one keeps the growth up to that moment. A blueprint waters nothing.
+- A sprinkled plot cannot be hand watered, so the can keeps its water.
+- It does not plant or harvest. The reach and the limit are `sprinklerRadius`, `steelSprinklerRadius` and `sprinklerLimit` in `farming.json`.
+
 ## Crops
 
 | Crop | Grows for | Seed | Seed also found on |
@@ -44,6 +59,7 @@ The food provisioner sells every seed, the watering can and the hoe; the can can
 
 - Growth is worked out from saved UTC times when somebody looks at the plot, so it costs the tick nothing and goes on while the owner is away.
 - One watering lasts 30 minutes. Dry soil stops the growth; a crop never dies.
+- A [sprinkler](#sprinklers) keeps the plots around it watered all the time.
 - Rain and storms water plots that have no roof, only while they last. Plots follow the weather schedule of [ADR-091](adr/ADR-091-weather-with-gameplay-effect.md); weather set with `/weather` does not change them.
 
 ## Cooking and alchemy
@@ -66,3 +82,4 @@ A character who leaves the Overworld while plots are unsaved is saved with them.
 
 ![Every crop at four stages, in sun](screenshots/farm_field_sun_vi.png)
 ![The same field in rain](screenshots/farm_field_rain_vi.png)
+![A sprinkler left of the field and a steel sprinkler right of it, spraying](screenshots/farm_sprinklers_sun.png)

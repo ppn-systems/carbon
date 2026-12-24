@@ -14,6 +14,8 @@ namespace Carbon.Graphics.Fonts.Rendering;
 /// </summary>
 public static class TextRenderer
 {
+    private const float RingSpacing = 1.5f;
+
     /// <summary>
     /// Renders a span of characters at the specified screen or world position.
     /// Zero heap allocation.
@@ -125,36 +127,7 @@ public static class TextRenderer
     {
         ArgumentNullException.ThrowIfNull(font, nameof(font));
 
-        float offset = OutlineOffset(font, thickness, scale);
-
-        // Render 8 surrounding directions for solid circular outline
-        ReadOnlySpan<Vector2> offsets =
-        [
-            new(-offset, -offset),
-            new(0f, -offset),
-            new(offset, -offset),
-            new(-offset, 0f),
-            new(offset, 0f),
-            new(-offset, offset),
-            new(0f, offset),
-            new(offset, offset)
-        ];
-
-        for (int i = 0; i < offsets.Length; i++)
-        {
-            TextLayoutEngine.LayoutAndDraw(
-                spriteBatch,
-                font.Atlas,
-                font.Metrics,
-                text,
-                TextLayoutOptions.Default,
-                position + offsets[i],
-                outlineColor,
-                scale,
-                depth,
-                footY,
-                layer);
-        }
+        StampOutline(spriteBatch, font, text, position, TextLayoutOptions.Default, outlineColor, OutlineOffset(font, thickness, scale), scale, depth, footY, layer);
 
         // Render foreground text on top
         TextLayoutEngine.LayoutAndDraw(
@@ -202,35 +175,7 @@ public static class TextRenderer
     {
         ArgumentNullException.ThrowIfNull(font, nameof(font));
 
-        float offset = OutlineOffset(font, thickness, scale);
-
-        ReadOnlySpan<Vector2> offsets =
-        [
-            new(-offset, -offset),
-            new(0f, -offset),
-            new(offset, -offset),
-            new(-offset, 0f),
-            new(offset, 0f),
-            new(-offset, offset),
-            new(0f, offset),
-            new(offset, offset)
-        ];
-
-        for (int i = 0; i < offsets.Length; i++)
-        {
-            TextLayoutEngine.LayoutAndDraw(
-                spriteBatch,
-                font.Atlas,
-                font.Metrics,
-                text,
-                options,
-                position + offsets[i],
-                outlineColor,
-                scale,
-                depth,
-                footY,
-                layer);
-        }
+        StampOutline(spriteBatch, font, text, position, in options, outlineColor, OutlineOffset(font, thickness, scale), scale, depth, footY, layer);
 
         TextLayoutEngine.LayoutAndDraw(
             spriteBatch,
@@ -244,6 +189,48 @@ public static class TextRenderer
             depth,
             footY,
             layer);
+    }
+
+    /// <summary>
+    /// Draws the copies that make the outline: a square ring at <paramref name="offset"/> and, for a wide outline, more
+    /// rings inside it, with copies no further than <see cref="RingSpacing"/> apart, so the outline is solid at any width.
+    /// </summary>
+    private static void StampOutline(
+        SpriteBatch spriteBatch,
+        BitmapFont font,
+        ReadOnlySpan<char> text,
+        Vector2 position,
+        in TextLayoutOptions options,
+        ColorRgba outlineColor,
+        float offset,
+        float scale,
+        float depth,
+        float footY,
+        int layer)
+    {
+        for (float radius = offset; radius > 0f; radius -= RingSpacing)
+        {
+            // Copies along each half side; one gives the eight directions of a thin outline.
+            int steps = Math.Max(1, (int)MathF.Ceiling(radius / RingSpacing));
+            for (int y = -steps; y <= steps; y++)
+            {
+                for (int x = -steps; x <= steps; x += y == -steps || y == steps ? 1 : steps * 2)
+                {
+                    TextLayoutEngine.LayoutAndDraw(
+                        spriteBatch,
+                        font.Atlas,
+                        font.Metrics,
+                        text,
+                        options,
+                        position + (new Vector2(x, y) * (radius / steps)),
+                        outlineColor,
+                        scale,
+                        depth,
+                        footY,
+                        layer);
+                }
+            }
+        }
     }
 
     /// <summary>
