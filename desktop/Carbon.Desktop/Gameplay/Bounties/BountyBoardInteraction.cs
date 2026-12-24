@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Numerics;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Session;
@@ -23,6 +24,8 @@ internal sealed class BountyBoardInteraction(IWorldSession session, HudOverlayRe
 
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
+    private readonly BountyDayWatch _dayWatch = new(session);
+    private readonly AbandonConfirm _abandon = new();
 
     /// <summary>Queries the server for daily contracts and opens the bounty board modal at (<paramref name="tileX"/>, <paramref name="tileY"/>).</summary>
     public bool Open(int tileX, int tileY)
@@ -33,11 +36,19 @@ internal sealed class BountyBoardInteraction(IWorldSession session, HudOverlayRe
         return true;
     }
 
-    /// <summary>Closes the bounty board modal if another modal opened or the player walked out of reach.</summary>
+    /// <summary>
+    /// Closes the bounty board modal if another modal opened or the player walked out of reach, and follows the game day.
+    /// </summary>
     public void Sync()
     {
+        _dayWatch.Update(_hud.State.ShowBountyBoardModal, _hud.State.BountyBoardTile, Stopwatch.GetElapsedTime(0).TotalSeconds);
         if (!_hud.State.ShowBountyBoardModal)
         {
+            if (_session.BountyBoard.PendingAbandonSlot is not null)
+            {
+                _session.Bounties.AskAbandon(null);
+            }
+
             return;
         }
 
@@ -102,7 +113,8 @@ internal sealed class BountyBoardInteraction(IWorldSession session, HudOverlayRe
                     }
                     else
                     {
-                        _ = _session.Bounties.TryAbandon(slotIndex, tx, ty);
+                        _ = _abandon.Press(
+                            _session.Bounties, _session.BountyBoard.PendingAbandonSlot, slotIndex, (tx, ty), Stopwatch.GetElapsedTime(0).TotalSeconds);
                     }
 
                     break;

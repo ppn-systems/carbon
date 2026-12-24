@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Contracts.Maps;
 using System.Collections.Generic;
@@ -140,6 +141,10 @@ internal sealed class RecordingWorldSession : IWorldSession
 
     public bool TryFarm(FarmActionKind action, int tileX, int tileY) => this.Record($"Farm({action},{tileX},{tileY})");
 
+    public int? AuthoritativeDayNumber { get; set; }
+
+    public BountyBoardView BountyBoard { get; set; } = BountyBoardView.Empty;
+
     public bool TryPickupLoot(ulong lootNetworkId) => this.Record($"PickUp({lootNetworkId})");
 
     private bool Record(string command)
@@ -237,7 +242,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public global::Carbon.Desktop.Abstractions.Auction.IAuctionSession Auction => Unused<global::Carbon.Desktop.Abstractions.Auction.IAuctionSession>();
     public global::Carbon.Desktop.Abstractions.Mail.IMailSession Mail => Unused<global::Carbon.Desktop.Abstractions.Mail.IMailSession>();
     public global::Carbon.Desktop.Abstractions.World.Storage.IChestSession Storage => Unused<global::Carbon.Desktop.Abstractions.World.Storage.IChestSession>();
-    public global::Carbon.Desktop.Abstractions.World.Bounties.IBountySession Bounties => Unused<global::Carbon.Desktop.Abstractions.World.Bounties.IBountySession>();
+    public global::Carbon.Desktop.Abstractions.World.Bounties.IBountySession Bounties => new RecordingBounties(this);
     public global::Carbon.Desktop.Abstractions.World.Duels.IDuelSession Duels => Unused<global::Carbon.Desktop.Abstractions.World.Duels.IDuelSession>();
 
     public global::Carbon.Desktop.Abstractions.World.GuildWars.IGuildWarSession GuildWars => Unused<global::Carbon.Desktop.Abstractions.World.GuildWars.IGuildWarSession>();
@@ -262,6 +267,19 @@ internal sealed class RecordingWorldSession : IWorldSession
     public bool TrySetCreativeFlight(bool isFlying) => Unused<bool>();
     public bool TryToggleRest() => Unused<bool>();
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    private sealed class RecordingBounties(RecordingWorldSession owner) : IBountySession
+    {
+        public bool TryQuery(int tileX = 0, int tileY = 0) => owner.Record($"Query({tileX},{tileY})");
+
+        public bool TryAccept(byte slotIndex, int tileX = 0, int tileY = 0) => owner.Record($"Accept({slotIndex})");
+
+        public bool TryClaim(byte slotIndex, int tileX = 0, int tileY = 0) => owner.Record($"Claim({slotIndex})");
+
+        public bool TryAbandon(byte slotIndex, int tileX = 0, int tileY = 0) => owner.Record($"Abandon({slotIndex})");
+
+        public void AskAbandon(byte? slotIndex) => owner.BountyBoard = owner.BountyBoard with { PendingAbandonSlot = slotIndex };
+    }
 
     private sealed class RecordingTrader(RecordingWorldSession owner) : ITraderSession
     {
