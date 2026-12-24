@@ -24,6 +24,23 @@ internal sealed class WorldTickRunner
 
     private static readonly TimeSpan s_shutdownBuildTimeout = TimeSpan.FromSeconds(5);
 
+    /// <summary>How often the final save is tried.</summary>
+    internal const int FinalSaveAttempts = 4;
+
+    // The share of the budget a periodic flush still running is waited for.
+    private const int PeriodicFlushShare = 3;
+
+    /// <summary>
+    /// How long all of it may take, the wait for a periodic flush still running included. Well inside the 30 s a container is given to stop.
+    /// </summary>
+    internal static readonly TimeSpan FinalSaveBudget = TimeSpan.FromSeconds(15);
+
+    // Doubled after each failure: 1, 2 and 4 s.
+    private static readonly TimeSpan s_finalSaveDelay = TimeSpan.FromSeconds(1);
+
+    private readonly TimeSpan _finalSaveBudget;
+    private readonly TimeSpan _finalSaveDelay;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="WorldTickRunner"/> class.
     /// </summary>
@@ -50,8 +67,12 @@ internal sealed class WorldTickRunner
         Action stopHost,
         int? flushEveryTicks,
         Func<Task>? flushSocial = null,
-        Func<Task>? closeSocial = null)
+        Func<Task>? closeSocial = null,
+        TimeSpan? finalSaveBudget = null,
+        TimeSpan? finalSaveDelay = null)
     {
+        _finalSaveBudget = finalSaveBudget ?? FinalSaveBudget;
+        _finalSaveDelay = finalSaveDelay ?? s_finalSaveDelay;
         _flushSocial = flushSocial;
         _closeSocial = closeSocial;
         _world = world ?? throw new ArgumentNullException(nameof(world));
@@ -70,7 +91,10 @@ internal sealed class WorldTickRunner
     /// commands answered, a best-effort final flush, background builds stopped). The world is never ticked again after
     /// a failed tick, because its state may be half-updated.
     /// </summary>
-    /// <returns><see cref="WorldTickStopReason.Faulted"/> after a failed tick, else <see cref="WorldTickStopReason.Stopped"/>.</returns>
+    /// <returns>
+    /// <see cref="WorldTickStopReason.Faulted"/> after a failed tick; else <see cref="WorldTickStopReason.SaveFailed"/> when
+    /// the final save failed, or <see cref="WorldTickStopReason.Stopped"/>.
+    /// </returns>
     public async Task<WorldTickStopReason> RunAsync(CancellationToken ct)
     {
         WorldTickStopReason outcome = WorldTickStopReason.Stopped;
@@ -118,27 +142,11 @@ internal sealed class WorldTickRunner
         }
         finally
         {
-            if (activeFlush is not null)
-            {
-                await activeFlush.ConfigureAwait(false);
-            }
-
             // No more ticks will run: answer queued handler commands instead of leaving them waiting (ADR-017 D4).
             _world.FailPendingCommands();
-            try
+            if (!await this.SaveForShutdownAsync(activeFlush).ConfigureAwait(false) && outcome == WorldTickStopReason.Stopped)
             {
-                long flushStarted = Stopwatch.GetTimestamp();
-                await _world.FlushDirtyPersistenceAsync(CancellationToken.None).ConfigureAwait(false);
-                if (_logger.IsEnabled(LogLevel.Information))
-                {
-                    _logger.LogInformation(
-                        "Final persistence flush completed in {Milliseconds:F0} ms.",
-                        Stopwatch.GetElapsedTime(flushStarted).TotalMilliseconds);
-                }
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                _logger.LogError(ex, "Final persistence flush failed during host shutdown.");
+                outcome = WorldTickStopReason.SaveFailed;
             }
 
             if (_closeSocial is not null)
@@ -154,6 +162,65 @@ internal sealed class WorldTickRunner
         }
 
         return outcome;
+    }
+
+    // ADR-128: the last save has no later flush behind it, so it is tried again, and the exit code tells when it was lost.
+    private async Task<bool> SaveForShutdownAsync(Task? periodicFlush)
+    {
+        long started = Stopwatch.GetTimestamp();
+        using CancellationTokenSource deadline = new(_finalSaveBudget);
+        TimeSpan delay = _finalSaveDelay;
+        int attempts = 0;
+        try
+        {
+            if (periodicFlush is not null)
+            {
+                // Waited for only a part of the budget: it may hang in a friend or guild save, which must not keep the
+                // world from being saved. A world save still running makes the attempts wait their turn behind it.
+                _ = await Task.WhenAny(periodicFlush, Task.Delay(_finalSaveBudget / PeriodicFlushShare, deadline.Token)).ConfigureAwait(false);
+            }
+
+            while (attempts < FinalSaveAttempts)
+            {
+                attempts++;
+                try
+                {
+                    // The deadline ends the wait, not the save: a cancelled save could drop rows it had already collected.
+                    await Task.Run(() => _world.FlushDirtyPersistenceAsync(CancellationToken.None), CancellationToken.None)
+                        .WaitAsync(deadline.Token).ConfigureAwait(false);
+                    if (_logger.IsEnabled(LogLevel.Information))
+                    {
+                        _logger.LogInformation(
+                            "Final persistence flush completed in {Milliseconds:F0} ms.",
+                            Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+                    }
+
+                    return true;
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException && !deadline.IsCancellationRequested)
+                {
+                    _logger.LogError(ex, "Final persistence flush failed (attempt {Attempt} of {Attempts}).", attempts, FinalSaveAttempts);
+                }
+
+                if (attempts < FinalSaveAttempts)
+                {
+                    await Task.Delay(delay, deadline.Token).ConfigureAwait(false);
+                    delay *= 2;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException && deadline.IsCancellationRequested)
+        {
+            _logger.LogError(ex, "Final persistence flush did not finish within {Seconds} s.", _finalSaveBudget.TotalSeconds);
+        }
+
+        UnsavedWorldRows lost = _world.CountUnsaved();
+        _logger.LogError(
+            "The world was not saved after {Attempts} attempts: {Characters} characters and {Chunks} chunks were not saved.",
+            attempts,
+            lost.Characters,
+            lost.Chunks);
+        return false;
     }
 
     private async Task RunPeriodicFlushAsync(CancellationToken ct)

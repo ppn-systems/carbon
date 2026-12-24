@@ -3,6 +3,7 @@
   "id": "bone_stalker",
   "designHeight": 33.0,
   "worldHeight": 39.0,
+  "impactMaterial": "bone",
   "deathStyle": "dissolve",
   "headTopOffset": 34.0,
   "accentColor": "#34D399",

@@ -45,7 +45,8 @@ public sealed class PersistenceStores : IDisposable
         IFarmPlotStore farmPlots,
         IMailStore mail,
         IAchievementStore achievements,
-        IRiftStore rift)
+        IRiftStore rift,
+        IWorldSettingsStore worldSettings)
     {
         _cache = cache;
         _postgresSource = postgresSource;
@@ -71,6 +72,7 @@ public sealed class PersistenceStores : IDisposable
         this.Mail = mail;
         this.Achievements = achievements;
         this.Rift = rift;
+        this.WorldSettings = worldSettings;
     }
 
     /// <summary>Gets the database schema.</summary>
@@ -134,6 +136,9 @@ public sealed class PersistenceStores : IDisposable
 
     /// <summary>Gets the achievement progress store (ADR-108).</summary>
     public IAchievementStore Achievements { get; }
+
+    /// <summary>Gets the store of the world's terrain settings (ADR-128).</summary>
+    public IWorldSettingsStore WorldSettings { get; }
 
     /// <summary>
     /// The file backup of an SQLite database; <see langword="null"/> for PostgreSQL, which <c>pg_dump</c> backs up.

@@ -33,6 +33,7 @@ Active design specifications, architecture decision records, balance reports, an
 
 ## Multiplayer & Social
 
+- [death-and-leaving.md](death-and-leaving.md) — Protection after standing up and staying in the world when quitting a fight ([ADR-124](adr/ADR-124-fair-fights.md)).
 - [chat.md](chat.md) — Always-on chat panel, channels, Diamond World fee, rate-limit mutes, and `ISystemNoticeService` ([ADR-058](adr/ADR-058-chat.md)).
 - [social.md](social.md) — Social & Guild Hub (`[O]`), Friends, Guild ranks, Guild Directory, and presence metadata ([ADR-060](adr/ADR-060-friends-guilds.md), [ADR-066](adr/ADR-066-social-hub-guild-directory-and-presence-metadata.md)).
 - [party.md](party.md) — Parties of five: invites, shared Power, gold and drops, the party frame and `/p` ([ADR-101](adr/ADR-101-party.md)).
@@ -53,5 +54,5 @@ Active design specifications, architecture decision records, balance reports, an
 
 ## Decisions & Archive
 
-- [`adr/`](adr/) — Sequential Architecture Decision Records (`ADR-001` through `ADR-117`).
+- [`adr/`](adr/) — Sequential Architecture Decision Records, one file per decision.
 - [`archive/`](archive/README.md) — Historical audit summaries ([2026-11-audits.md](archive/2026-11-audits.md)) and index of superseded ADR clauses. Never implement from archive.

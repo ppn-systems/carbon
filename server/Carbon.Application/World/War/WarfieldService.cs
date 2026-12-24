@@ -46,6 +46,7 @@ internal sealed class WarfieldService
     private readonly IPlayerDeeds _deeds;
     private readonly IBaseDefenders _defenders;
     private readonly Func<ISystemNoticeService?> _notices;
+    private readonly PlayerProtection _protection;
     private GuildWarService? _war;
     private Action<GuildWarMove>? _onWarMove;
 
@@ -67,8 +68,10 @@ internal sealed class WarfieldService
         IWorldClock clock,
         IPlayerDeeds deeds,
         IBaseDefenders defenders,
-        Func<ISystemNoticeService?> notices)
+        Func<ISystemNoticeService?> notices,
+        PlayerProtection protection)
     {
+        _protection = protection;
         _gate = gate;
         _players = players;
         _simulation = simulation;
@@ -94,7 +97,7 @@ internal sealed class WarfieldService
     public async Task AttachGuildWarAsync(IGuildWarRoster roster, IGuildWarStore? store, Action<GuildWarMove> onMove)
     {
         GuildWarService war = new(
-            _players, _simulation, _statusEffects, _tileSize, _tickRate, () => _clock.CurrentTick, _outbound, roster, store, _time, _logger)
+            _players, _simulation, _statusEffects, _tileSize, _tickRate, () => _clock.CurrentTick, _outbound, roster, store, _time, _logger, _protection)
         {
             Won = state => _deeds.RecordDeed(state, AchievementDeed.GuildWarWon),
             Doors = this.Doors,
@@ -144,7 +147,7 @@ internal sealed class WarfieldService
     }
 
     private bool IsFreeForWarLocked(PlayerState state) =>
-        !state.IsDead && state.Bout is null && !state.IsCreative && !state.IsGodMode &&
+        !state.IsDead && !state.IsLingering && state.Bout is null && !state.IsCreative && !state.IsGodMode &&
         !_playerTrade.TryGetSession(state.Session.ConnectionId, out _) &&
         !_guildVault.IsBusy(state.Session.ConnectionId) &&
         !_persistence.IsHeld(state.SourceCharacter.Id) &&

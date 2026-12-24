@@ -61,7 +61,11 @@ public sealed class MailWindow : HudWindow
 
             if (MailLabels.Opened(contents, _surface.State.MailView) is { } opened)
             {
-                targets.Add(MailLayout.ReplyRect(ox, oy));
+                if (opened.Sender.Length > 0)
+                {
+                    targets.Add(MailLayout.ReplyRect(ox, oy));
+                }
+
                 targets.Add(opened.HasContents ? MailLayout.ClaimRect(ox, oy) : MailLayout.DeleteRect(ox, oy));
             }
 

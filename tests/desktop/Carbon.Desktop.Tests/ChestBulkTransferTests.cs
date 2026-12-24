@@ -76,6 +76,20 @@ public sealed class ChestBulkTransferTests
     }
 
     [Fact]
+    public void StoreMatching_LeavesFavouritesInTheBag()
+    {
+        ChestBulkTransfer bulk = new(_clock);
+        bulk.Start(ChestBulkKind.StoreMatching);
+        _bag[10] = new ItemSlot(Wood, 4);
+        _bag[11] = new ItemSlot(Stone, 4);
+        HashSet<uint> favorites = [Wood];
+
+        bulk.Step(Chest((0, new ItemSlot(Wood, 1)), (1, new ItemSlot(Stone, 1))), _bag, _session, _rules, favorites);
+
+        _session.Sent.Should().Equal("put 11 x0");
+    }
+
+    [Fact]
     public void TakeAll_FullBag_SendsNothing()
     {
         ChestBulkTransfer bulk = new(_clock);

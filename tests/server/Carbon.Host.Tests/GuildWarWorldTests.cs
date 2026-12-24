@@ -14,6 +14,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Social;
 using Carbon.Items.Containers;
+using Carbon.Items.Enchanting;
 using Carbon.Maps.War;
 using Carbon.Testing;
 using FluentAssertions;
@@ -240,7 +241,7 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         f.StepSeconds(GuildWarRules.ResultSeconds + 1);
 
         await f.StartWarAsync(a, b).ConfigureAwait(true);
-        f.StepSeconds(GuildWarRules.FightSeconds - 3);
+        f.StepSeconds(GuildWarRules.FightSeconds - Carbon.Combat.FairFightRules.WarProtectionSeconds - 3);
         f.Last(a[0]).Phase.Should().Be(GuildWarPhase.Fighting);
         f.StepSeconds(3);
 
@@ -292,6 +293,30 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         f.Last(b[0]).Renown.Should().Be(GuildWarRules.LossRenown);
         (await achievements.CountAsync(f.CharacterId(a[0]), AchievementCounter.WarWins).ConfigureAwait(true)).Should().Be(1U);
         (await achievements.CountAsync(f.CharacterId(b[0]), AchievementCounter.WarWins).ConfigureAwait(true)).Should().Be(0U);
+    }
+
+    [Fact]
+    public async Task Lifesteal_OnAFighter_HealsOnlyFromTheHealthTheBlowTook()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
+        await f.StartWarAsync(a, b).ConfigureAwait(true);
+        Vector2 spot = F.Centre(WarfieldLayout.GetFlagTile(f.Last(a[0]).Arena, 1));
+        f.Place(a[0], spot);
+        f.Place(b[0], spot + new Vector2(-30f, 0f));
+        EnchantProfile thirst = default;
+        thirst.Add(EnchantEffect.LifestealPercent, 50f);
+        f.Player(a[0]).SetEnchants(in thirst);
+        f.SetHealth(a[0], 50f);
+        f.SetHealth(b[0], 1f);
+
+        // At 1 HP the finishing blow takes nothing, so it gives nothing back; a second of regeneration is far less.
+        _ = f.Field.EnqueueAttackInput(a[0], 0UL, f.Position(b[0]), 0);
+        f.Step(1);
+
+        f.Last(b[0]).RespawnMs.Should().BePositive("the blow landed");
+        f.Health(a[0]).Current.Should().BeInRange(50f, 50.15f);
     }
 
     [Theory]

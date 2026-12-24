@@ -246,6 +246,8 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         f.Player(2UL).Quest.Progress.Should().Be(0L, "one blow does not qualify");
         (await probe.CountAsync(f.Player(1UL).SourceCharacter.Id, AchievementCounter.MonsterKills)).Should().Be(1U);
         (await probe.CountAsync(f.Player(2UL).SourceCharacter.Id, AchievementCounter.MonsterKills)).Should().Be(0U);
+        (await probe.CountAsync(f.Player(1UL).SourceCharacter.Id, AchievementCounter.WorldBossWins)).Should().Be(1U);
+        (await probe.CountAsync(f.Player(2UL).SourceCharacter.Id, AchievementCounter.WorldBossWins)).Should().Be(0U);
     }
 
     [Fact]

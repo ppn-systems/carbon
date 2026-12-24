@@ -227,15 +227,10 @@ internal sealed class NeedsService
         _simulation.Entities.TryGetComponent(entity, out NeedsComponent needs) && needs.IsHealthRegenBlocked;
 
     /// <summary>Lengthens <paramref name="baseTicks"/> by the needs' attack-speed penalty.</summary>
-    public uint ScaleAttackCooldown(Entity entity, uint baseTicks)
-    {
-        if (!_simulation.Entities.TryGetComponent(entity, out NeedsComponent needs) || needs.AttackSpeedScale >= 1f)
-        {
-            return baseTicks;
-        }
-
-        return (uint)MathF.Ceiling(baseTicks / MathF.Max(0.1f, needs.AttackSpeedScale));
-    }
+    public float ScaleAttackCooldown(Entity entity, float baseTicks) =>
+        _simulation.Entities.TryGetComponent(entity, out NeedsComponent needs) && needs.AttackSpeedScale < 1f
+            ? baseTicks / MathF.Max(0.1f, needs.AttackSpeedScale)
+            : baseTicks;
 
     /// <summary>Builds the replicated needs snapshot (default without needs).</summary>
     public PlayerNeedsSnapshot BuildSnapshot(Entity entity, RestMode restMode)

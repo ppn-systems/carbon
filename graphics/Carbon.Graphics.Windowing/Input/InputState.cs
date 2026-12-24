@@ -52,7 +52,7 @@ public sealed class InputState : IInputState, IDisposable
     public event Action? BackspaceTyped;
 
     /// <summary>
-    /// Occurs once per F11 or Alt+Enter press. The Enter of Alt+Enter never reaches <see cref="Keyboard"/>, so it does
+    /// Occurs once per Alt+Enter press; any other full screen key is the game's to read. The Enter of Alt+Enter never reaches <see cref="Keyboard"/>, so it does
     /// not also open the chat or confirm a dialog.
     /// </summary>
     public event Action? FullscreenShortcutPressed;
@@ -151,19 +151,16 @@ public sealed class InputState : IInputState, IDisposable
             bool pressed = !_liveKeys[idx];
             bool altEnter = (key == Key.Enter || key == Key.KeypadEnter) &&
                 (_liveKeys[(int)Key.AltLeft] || _liveKeys[(int)Key.AltRight]);
-            if (altEnter || key == Key.F11)
+            if (altEnter)
             {
                 if (pressed)
                 {
                     this.FullscreenShortcutPressed?.Invoke();
                 }
 
-                if (altEnter)
-                {
-                    // Neither held nor latched, so no frame sees it, and its repeats are ignored until it is released.
-                    _swallowedKeys[idx] = true;
-                    return;
-                }
+                // Neither held nor latched, so no frame sees it, and its repeats are ignored until it is released.
+                _swallowedKeys[idx] = true;
+                return;
             }
 
             _liveKeys[idx] = true;

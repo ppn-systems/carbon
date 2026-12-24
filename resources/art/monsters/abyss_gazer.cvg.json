@@ -3,6 +3,7 @@
   "id": "abyss_gazer",
   "designHeight": 38.0,
   "worldHeight": 41.0,
+  "impactMaterial": "spectral",
   "deathStyle": "dissolve",
   "headTopOffset": 36.0,
   "accentColor": "#A855F7",

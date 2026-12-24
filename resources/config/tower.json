@@ -10,6 +10,7 @@
       "monsters": ["wild_slime", "sand_crawler_hatchling", "blood_bat"],
       "count": 4,
       "boss": "slime_king",
+      "healthScale": 1.0,
       "bossEscort": 1,
       "gold": 1600,
       "items": [{ "item": "enchant_scroll_minor", "count": 1 }, { "item": "iron_ingot", "count": 3 }]
@@ -18,6 +19,7 @@
       "monsters": ["frost_wolf", "rock_golem", "skeleton_archer"],
       "count": 4,
       "boss": "orc_warlord",
+      "healthScale": 1.0,
       "bossEscort": 1,
       "gold": 850,
       "items": [{ "item": "enchant_scroll_minor", "count": 2 }, { "item": "steel_ingot", "count": 3 }]
@@ -25,7 +27,8 @@
     {
       "monsters": ["orc_shaman", "bone_stalker", "bog_lurker"],
       "count": 5,
-      "boss": "orc_warlord",
+      "boss": "tidecaller_hydra",
+      "healthScale": 0.25,
       "bossEscort": 2,
       "gold": 950,
       "items": [{ "item": "enchant_scroll_greater", "count": 1 }, { "item": "silverthorn_ingot", "count": 3 }]
@@ -33,7 +36,8 @@
     {
       "monsters": ["ash_wraith", "shade_panther", "abyss_gazer"],
       "count": 5,
-      "boss": "crypt_warden",
+      "boss": "mire_matriarch",
+      "healthScale": 0.55,
       "bossEscort": 1,
       "gold": 500,
       "items": [{ "item": "enchant_scroll_greater", "count": 2 }, { "item": "emberite_ingot", "count": 3 }]
@@ -41,7 +45,8 @@
     {
       "monsters": ["storm_harpy", "sand_wyrm", "cinder_salamander"],
       "count": 5,
-      "boss": "crypt_warden",
+      "boss": "tempest_roc",
+      "healthScale": 0.65,
       "bossEscort": 2,
       "gold": 500,
       "items": [{ "item": "enchant_scroll_ancient", "count": 1 }, { "item": "starfall_ingot", "count": 2 }]
@@ -50,6 +55,7 @@
       "monsters": ["crimson_demon", "sand_wyrm", "storm_harpy"],
       "count": 6,
       "boss": "crypt_warden",
+      "healthScale": 0.9,
       "bossEscort": 3,
       "gold": 300,
       "items": [{ "item": "enchant_scroll_ancient", "count": 1 }, { "item": "starfall_ingot", "count": 2 }]

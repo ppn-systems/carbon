@@ -378,6 +378,12 @@ internal sealed class DuelService : IWorldDuelService
             return DuelResult.Dead;
         }
 
+        // Nobody is there to answer (ADR-124 D7).
+        if (a.IsLingering || b.IsLingering)
+        {
+            return DuelResult.Busy;
+        }
+
         ulong now = _tick();
         if (a.IsInCombat(now, _tickRate, CombatWindowSeconds) || b.IsInCombat(now, _tickRate, CombatWindowSeconds))
         {
