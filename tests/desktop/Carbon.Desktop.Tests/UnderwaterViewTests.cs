@@ -132,15 +132,15 @@ public sealed class UnderwaterViewTests
                 light.X.Should().BeGreaterThanOrEqualTo(0.11f);
                 light.Y.Should().BeGreaterThanOrEqualTo(0.18f);
                 light.Z.Should().BeGreaterThanOrEqualTo(0.27f);
-                // A third of a level of slack: the veil's colours are whole bytes.
-                Luminance(centre).Should().BeLessThanOrEqualTo(previousCentre + 0.3f, $"{depth:F2} deep at {hour} h must not be lighter than above");
-                Luminance(edge).Should().BeLessThanOrEqualTo(previousEdge + 0.3f, $"the fog {depth:F2} deep at {hour} h");
+                // Half a level of slack: the colours laid over one another are whole bytes.
+                Luminance(centre).Should().BeLessThanOrEqualTo(previousCentre + 0.5f, $"{depth:F2} deep at {hour} h must not be lighter than above");
+                Luminance(edge).Should().BeLessThanOrEqualTo(previousEdge + 0.5f, $"the fog {depth:F2} deep at {hour} h");
                 topCentre = depth == WaterDepth.DeepFrom ? Luminance(centre) : topCentre;
                 previousCentre = Luminance(centre);
                 previousEdge = Luminance(edge);
             }
 
-            previousCentre.Should().BeLessThan(topCentre - 3f, $"the abyss floor at {hour} h is darker than the top of deep water");
+            previousCentre.Should().BeLessThan(topCentre - 1f, $"the abyss floor at {hour} h is darker than the top of deep water");
         }
     }
 

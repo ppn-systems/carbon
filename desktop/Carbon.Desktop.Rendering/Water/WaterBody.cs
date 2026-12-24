@@ -24,8 +24,8 @@ internal static class WaterBody
     // the light no longer falls far, it grows darker instead.
     private static readonly Vector3 s_deepDay = new(78f, 142f, 172f);
     private static readonly Vector3 s_abyssDay = new(146f, 252f, 255f);
-    private static readonly Vector3 s_deepNight = new(112f, 200f, 228f);
-    private static readonly Vector3 s_abyssNight = new(82f, 158f, 194f);
+    private static readonly Vector3 s_deepNight = new(90f, 161f, 184f);
+    private static readonly Vector3 s_abyssNight = new(72f, 141f, 176f);
 
     /// <summary>Gets the colour laid over the water's bed; transparent unless diving.</summary>
     /// <param name="water">The local player's water view.</param>
@@ -44,7 +44,7 @@ internal static class WaterBody
         Vector3 dusk = Vector3.Lerp(s_deepNight, s_abyssNight, down);
         // The night's blue has taken over well before midnight: dusk's light is already too weak for the day's to fall.
         Vector3 color = Vector3.Lerp(day, dusk, Math.Clamp(night * 2f, 0f, 1f));
-        return new ColorRgba((byte)color.X, (byte)color.Y, (byte)color.Z, Opacity);
+        return new ColorRgba((byte)MathF.Round(color.X), (byte)MathF.Round(color.Y), (byte)MathF.Round(color.Z), Opacity);
     }
 
     /// <summary>Lays the water over the wet tiles in view; nothing unless diving.</summary>
