@@ -12,7 +12,6 @@ using Carbon.Creatures.Events;
 using Carbon.Creatures.Scaling;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
-using Carbon.Simulation.Spatial;
 using Carbon.Simulation.World;
 
 namespace Carbon.Creatures.Spawning;
@@ -32,7 +31,6 @@ public static class MonsterFactory
     /// <param name="stats">Scaled stats from <see cref="MonsterScaling.Compute"/>.</param>
     /// <param name="monsterLayer">Collider layer of the monster.</param>
     /// <param name="targetLayerMask">Collider layer mask of hostile targets.</param>
-    /// <param name="spawnCell">Owning spawner cell.</param>
     /// <param name="rankOverride">Optional explicit monster rank override instead of deriving from species flags.</param>
     /// <param name="affixMask">Server-only champion affixes rolled by the spawner (bit per <c>ranks.affixes</c> entry).</param>
     /// <param name="traits">Server-only per-instance trait flags rolled at spawn.</param>
@@ -45,7 +43,6 @@ public static class MonsterFactory
         in ScaledMonsterStats stats,
         uint monsterLayer,
         uint targetLayerMask,
-        CellCoord spawnCell = default,
         MonsterRank? rankOverride = null,
         byte affixMask = 0,
         MonsterTraits traits = MonsterTraits.None)
@@ -107,7 +104,7 @@ public static class MonsterFactory
             SurroundRadius: behavior.SurroundRadius,
             NightAggroMultiplier: nightAggro,
             NightLeashMultiplier: behavior.NightLeashMultiplier));
-        entities.SetComponent(monster, new MonsterComponent(monsterIndex, stats.Level, def.IsElite || resolvedRank >= MonsterRank.Elite, stats.Damage, spawnCell, resolvedRank, affixMask, traits));
+        entities.SetComponent(monster, new MonsterComponent(monsterIndex, stats.Level, def.IsElite || resolvedRank >= MonsterRank.Elite, stats.Damage, resolvedRank, affixMask, traits));
         entities.SetComponent(monster, default(AttackStateComponent));
 
         world.PublishEvent(new MonsterSpawnedEvent(monster, monsterIndex, stats.Level, def.IsElite || resolvedRank >= MonsterRank.Elite, stats.IsNight, position, resolvedRank));
