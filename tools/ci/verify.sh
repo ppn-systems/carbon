@@ -53,8 +53,11 @@ cd "$WORK_DIR"
 rm -rf artifacts
 for step in "${STEPS[@]}"; do
     echo "verify: $step"
+    # A failing test prints its message and stack: a failure that does not come back is read from this run.
+    logger=""
+    case "$step" in "dotnet test "*) logger="--logger 'console;verbosity=minimal'" ;; esac
     # shellcheck disable=SC2086 # each step is a plain dotnet command line from ci.yml
-    if ! eval "$step -warnaserror -v quiet -nologo"; then
+    if ! eval "$step -warnaserror -v quiet -nologo $logger"; then
         echo "verify: FAILED at: $step" >&2
         exit 1
     fi

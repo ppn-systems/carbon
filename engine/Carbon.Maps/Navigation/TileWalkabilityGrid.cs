@@ -1,29 +1,24 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Concurrent;
 using System.Numerics;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
-using Carbon.Maps.Topography;
 using Carbon.Physics.Obstacles;
 
 namespace Carbon.Maps.Navigation;
 
 /// <summary>
 /// Spatial navigation grid resolving terrain walkability, pathfinding traversal costs,
-/// natural obstacles, constructed buildings, cliffs, and ramp inclines.
+/// natural obstacles, constructed buildings, and cliffs.
 /// Zero heap allocations during gameplay queries.
 /// </summary>
 public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
 {
     private readonly ChunkWorld2D _world;
-    private readonly ConcurrentDictionary<(int X, int Y), RampDirection> _ramps = new();
-    private readonly Func<int, int, byte> _heightLevelQuery;
-    private readonly Func<int, int, RampDirection> _rampQuery;
     private readonly MaskedGrid?[] _waterGrids = new MaskedGrid?[32];
     private MaskedGrid? _landJumperGrid;
     private MaskedGrid? _swimmerJumperGrid;
@@ -32,35 +27,7 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
     /// Initializes a new instance of the <see cref="TileWalkabilityGrid"/> class.
     /// </summary>
     /// <param name="world">The backing chunk streaming world.</param>
-    public TileWalkabilityGrid(ChunkWorld2D world)
-    {
-        _world = world ?? throw new ArgumentNullException(nameof(world));
-
-        // Cached once: creating these delegates per CanTraverse call allocated on every collision query.
-        _heightLevelQuery = this.GetHeightLevel;
-        _rampQuery = this.GetRamp;
-    }
-
-    /// <summary>
-    /// Registers or updates an inclined ramp at the specified tile.
-    /// </summary>
-    internal void SetRamp(int worldTileX, int worldTileY, RampDirection direction)
-    {
-        if (direction == RampDirection.None)
-        {
-            _ = _ramps.TryRemove((worldTileX, worldTileY), out _);
-        }
-        else
-        {
-            _ramps[(worldTileX, worldTileY)] = direction;
-        }
-    }
-
-    /// <summary>
-    /// Queries any explicit ramp registered on the specified tile (procedural cliff stairs are retired per ADR-049).
-    /// </summary>
-    public RampDirection GetRamp(int worldTileX, int worldTileY) =>
-        !_ramps.IsEmpty && _ramps.TryGetValue((worldTileX, worldTileY), out RampDirection direction) ? direction : RampDirection.None;
+    public TileWalkabilityGrid(ChunkWorld2D world) => _world = world ?? throw new ArgumentNullException(nameof(world));
 
     /// <inheritdoc/>
     public byte GetHeightLevel(int worldTileX, int worldTileY) =>
@@ -99,13 +66,7 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
             return TileWalkability.WalkableFast;
         }
 
-        // 4. Inclined ramp
-        if (this.GetRamp(worldTileX, worldTileY) != RampDirection.None)
-        {
-            return TileWalkability.WalkableRamp;
-        }
-
-        // 5. Natural terrain
+        // 4. Natural terrain
         MapTile tile = _world.PeekTileAtWorld(worldTileX, worldTileY);
 
         if (tile.IsSolid || tile.Biome is BiomeKind.DeepOcean)
@@ -129,7 +90,6 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
         {
             TileWalkability.Impassable => float.PositiveInfinity,
             TileWalkability.WalkableFast => 0.82f,
-            TileWalkability.WalkableRamp => 1.2f,
             TileWalkability.WalkableSlow => 1.7f,
             TileWalkability.WalkableNormal => 1.0f,
             _ => 1.0f
@@ -161,20 +121,7 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
 
     /// <inheritdoc/>
     public bool CanTraverse(int fromX, int fromY, int toX, int toY) =>
-        this.CanTraverse(fromX, fromY, toX, toY, canSwim: false);
-
-    /// <summary>
-    /// Evaluates whether movement between two tiles is allowed for a walker or, with <paramref name="canSwim"/>, for a
-    /// swimmer, to whom deep water is open (ADR-032 D10). Height steps and cliffs apply to both.
-    /// </summary>
-    /// <param name="fromX">Source tile X.</param>
-    /// <param name="fromY">Source tile Y.</param>
-    /// <param name="toX">Target tile X.</param>
-    /// <param name="toY">Target tile Y.</param>
-    /// <param name="canSwim">Whether the mover swims and dives.</param>
-    /// <returns><c>true</c> when the move is allowed.</returns>
-    public bool CanTraverse(int fromX, int fromY, int toX, int toY, bool canSwim) =>
-        this.CanTraverse(fromX, fromY, toX, toY, canSwim ? ~TerrainMask.DeepWater : uint.MaxValue);
+        this.CanTraverse(fromX, fromY, toX, toY, uint.MaxValue);
 
     /// <summary>
     /// Evaluates whether a collider with <paramref name="terrainMask"/> (see <see cref="TerrainMask"/>) may move
@@ -232,13 +179,7 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
                 return true;
             }
 
-            return CliffAutotiler.CanStepAcross(
-                fromX,
-                fromY,
-                toX,
-                toY,
-                _heightLevelQuery,
-                _rampQuery);
+            return false;
         }
 
         return true;

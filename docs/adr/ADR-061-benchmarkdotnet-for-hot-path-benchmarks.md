@@ -28,7 +28,7 @@ framework comes in.
 
 ## Alternatives Considered
 
-- **Stopwatch loops in xUnit tests** — no warm-up, no statistics and no allocation numbers; `tests/Shared/AllocationProbe.cs`
+- **Stopwatch loops in xUnit tests** — no warm-up, no statistics and no allocation numbers; `tests/shared/AllocationProbe.cs`
   already covers "allocates zero bytes" assertions, not timing.
 - **Running benchmarks in CI with thresholds** — rejected for noise (D4); can be revisited with dedicated hardware.
 

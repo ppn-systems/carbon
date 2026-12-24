@@ -29,7 +29,7 @@ public sealed class ChunkDeltaBootTests
     {
         byte[] current = Row(chunkX: 3);
         byte[] retired = Row(chunkX: 1);
-        retired[0] = 3;
+        retired[0] = 2;
         byte[] corrupt = Row(chunkX: 2)[..20];
         IChunkDeltaStore repo = Substitute.For<IChunkDeltaStore>();
         repo.LoadAllAsync(Arg.Any<CancellationToken>()).Returns(
@@ -54,7 +54,7 @@ public sealed class ChunkDeltaBootTests
 
         await boot.Should().NotThrowAsync("an unreadable row is dropped, never fatal");
         logger.Warnings.Should().HaveCount(2);
-        logger.Warnings[0].Should().Contain("chunk (1, 0)").And.Contain("format 3 is not supported");
+        logger.Warnings[0].Should().Contain("chunk (1, 0)").And.Contain("format 2 is not supported");
         logger.Warnings[1].Should().Contain("chunk (2, 0)");
     }
 
