@@ -10,7 +10,6 @@ using Carbon.Creatures.Spawning;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Creatures.Definitions;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Hydrology;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
@@ -35,8 +34,7 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
     private readonly ISpawnSurface _surface;
     private readonly Vector2 _worldOrigin;
     private readonly IGameplayEntropy _entropy;
-    private readonly SpawnTableData?[] _tables = new SpawnTableData?[byte.MaxValue + 1];
-    private readonly SpawnTableData?[] _waterTables = new SpawnTableData?[(int)WaterDepthTier.Abyss + 1];
+    private readonly SpeciesSpawnTables _species;
     private readonly Dictionary<Entity, PlayerSpawnState> _players = new(64);
     private readonly AnchorIndex _index = new();
     private readonly List<DepartedDebt> _departed = new(64);
@@ -69,30 +67,7 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
         _surface = surface;
         _worldOrigin = worldOrigin;
         _entropy = entropy;
-
-        for (int t = 0; t < config.SpawnTables.Count; t++)
-        {
-            SpawnTable table = config.SpawnTables[t];
-            if (_tables[(byte)table.Biome] is not null)
-            {
-                throw new ArgumentException($"Duplicate spawn table for biome '{table.Biome}'.", nameof(config));
-            }
-
-            _tables[(byte)table.Biome] = SpawnTableData.Create(catalog, table.Entries, table.Biome.ToString());
-            RequireHabitat(catalog, table.Entries, table.Biome.ToString(), tier: null);
-        }
-
-        for (int t = 0; t < config.WaterSpawnTables.Count; t++)
-        {
-            WaterSpawnTable table = config.WaterSpawnTables[t];
-            if (_waterTables[(int)table.Tier] is not null)
-            {
-                throw new ArgumentException($"Duplicate water spawn table for tier '{table.Tier}'.", nameof(config));
-            }
-
-            _waterTables[(int)table.Tier] = SpawnTableData.Create(catalog, table.Entries, table.Tier.ToString());
-            RequireHabitat(catalog, table.Entries, table.Tier.ToString(), table.Tier);
-        }
+        _species = new SpeciesSpawnTables(catalog, config, _scaling);
     }
 
     /// <inheritdoc/>
@@ -156,8 +131,8 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
         originDistance = Vector2.Distance(position, _worldOrigin);
         monsterIndex = 0;
         return _surface.TrySampleGroupBiome(position, out BiomeKind biome) &&
-            _tables[(byte)biome] is { } table &&
-            this.TryPickAtLevel(table, roll, originDistance, out monsterIndex);
+            _species.Land(biome) is { } table &&
+            table.TryPick(roll, this.IsNight, this.IsNight && this.IsBloodMoon, _species.LevelAt(originDistance), out monsterIndex, out _);
     }
 
     /// <summary>
@@ -168,23 +143,14 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
     public bool TryPickAnySpecies(Vector2 position, float roll, out ushort monsterIndex, out float originDistance)
     {
         originDistance = Vector2.Distance(position, _worldOrigin);
-        for (int i = 0; i < _tables.Length; i++)
-        {
-            if (_tables[i] is { } table && this.TryPickAtLevel(table, roll, originDistance, out monsterIndex))
-            {
-                return true;
-            }
-        }
-
-        monsterIndex = 0;
-        return false;
+        return _species.TryPickAnyLand(roll, this.IsNight, this.IsNight && this.IsBloodMoon, _species.LevelAt(originDistance), out monsterIndex);
     }
 
     /// <summary>Gets how far from a village nothing spawns, in tiles.</summary>
     public int VillageSafeMarginTiles => _config.VillageSafeMarginTiles;
 
     /// <summary>Gets the area level at <paramref name="position"/> (distance from the world origin).</summary>
-    public int GetAreaLevel(Vector2 position) => (int)MathF.Floor(_scaling.EvaluateLevel(Vector2.Distance(position, _worldOrigin), out _));
+    public int GetAreaLevel(Vector2 position) => _species.LevelAt(Vector2.Distance(position, _worldOrigin));
 
     /// <inheritdoc/>
     public void Update(WorldSimulation world, FixedTickArgs tick)
@@ -218,12 +184,6 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
         : this.IsBloodMoon
             ? MathF.Max(_config.Night.DensityMultiplier, _config.BloodMoon.DensityMultiplier)
             : _config.Night.DensityMultiplier;
-
-    private bool TryPickAtLevel(SpawnTableData table, float roll, float originDistance, out ushort monsterIndex)
-    {
-        int level = (int)MathF.Floor(_scaling.EvaluateLevel(originDistance, out _));
-        return table.TryPick(roll, this.IsNight, this.IsNight && this.IsBloodMoon, level, out monsterIndex, out _);
-    }
 
     // Reads where every player stands and keeps one state per player, dropping those of players who are gone.
     private void CollectAnchors(WorldSimulation world, ulong now)

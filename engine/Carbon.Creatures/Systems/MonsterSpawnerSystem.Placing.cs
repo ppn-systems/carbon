@@ -157,17 +157,17 @@ public sealed partial class MonsterSpawnerSystem
         }
 
         bool isLand;
-        SpawnTableData? table;
+        SpeciesSpawnTables.Table? table;
         if (_surface.TrySampleSpawnBiome(position, out BiomeKind biome))
         {
             isLand = true;
-            table = _tables[(byte)biome];
+            table = _species.Land(biome);
         }
         else if (biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater &&
                  _surface.TrySampleSpawnWater(position, out WaterDepthTier tier))
         {
             isLand = false;
-            table = _waterTables[(int)tier]; // ADR-032 D14: water creatures of that depth tier
+            table = _species.Water(tier); // ADR-032 D14: water creatures of that depth tier
         }
         else
         {
@@ -176,7 +176,7 @@ public sealed partial class MonsterSpawnerSystem
 
         // Level depends only on distance from the origin; monsters spawn only inside their level range (loot bands).
         float originDistance = Vector2.Distance(position, _worldOrigin);
-        int level = (int)MathF.Floor(_scaling.EvaluateLevel(originDistance, out _));
+        int level = _species.LevelAt(originDistance);
         bool isNight = this.IsNight;
         if (table is null ||
             !table.TryPick(rng.NextFloat(), isNight, isNight && this.IsBloodMoon, level, out ushort baseIndex, out bool nightOnly))
@@ -206,7 +206,7 @@ public sealed partial class MonsterSpawnerSystem
             float offset = _config.PackMinRadius + (rng.NextFloat() * span);
             Vector2 mate = position + (new Vector2(MathF.Cos(mateAngle), MathF.Sin(mateAngle)) * offset);
             float mateOrigin = Vector2.Distance(mate, _worldOrigin);
-            int mateLevel = (int)MathF.Floor(_scaling.EvaluateLevel(mateOrigin, out _));
+            int mateLevel = _species.LevelAt(mateOrigin);
             if (Vector2.DistanceSquared(mate, anchors[a].Position) > max * max ||
                 !this.IsClearOfPlayers(anchors, mate, first) ||
                 !this.HasRoom(anchors, mate) ||
