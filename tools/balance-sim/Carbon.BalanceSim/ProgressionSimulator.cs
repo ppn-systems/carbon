@@ -82,6 +82,7 @@ internal sealed class ProgressionSimulator
     private readonly RepairBench _bench;
     private readonly Wardrobe _wardrobe;
     private readonly Forging _forging;
+    private readonly ReagentBench _reagents;
     private readonly double[] _veinCarry;
     private DeterministicRandom _random;
     private LootPityState _pity;
@@ -120,6 +121,7 @@ internal sealed class ProgressionSimulator
         _bench = new RepairBench(profile, _economy, _state, _workshop);
         _wardrobe = new Wardrobe(profile, _economy, _ladder, _planner, _state, _purse, _workshop, _farmPlan);
         _forging = new Forging(profile, _economy, _ladder, _planner, _state, _purse, _workshop, _wardrobe, _key);
+        _reagents = new ReagentBench(_economy, _ladder, _planner, _state, _purse, _workshop, _farmPlan, _wardrobe);
         _veinCarry = new double[profile.Veins.Count];
     }
 
@@ -387,7 +389,7 @@ internal sealed class ProgressionSimulator
         _purse.SellSurplus();
         _farmPlan.Clear();
         _farmPlan.BankExpiringKitMaterials(_wardrobe.LowestBest);
-        this.PreCraftTargetKitReagents();
+        _reagents.PrepareTargetKit();
         _wardrobe.UpgradeGear();
         _wardrobe.UpgradeAccessories();
         _forging.Forge();
@@ -531,77 +533,6 @@ internal sealed class ProgressionSimulator
         }
 
         return _landBosses[_random.NextInt(0, _landBosses.Length)];
-    }
-
-    // Incrementally refines and smelts craftable sub-ingredients (ingots, stone_core, ash_essence, hides, toxins)
-    // one unit at a time into the stockpile for the active target kit tier so high-quantity pieces (e.g. chitin_cuirass)
-    // never require holding 900+ raw reagents in a single atomic transaction.
-    private void PreCraftTargetKitReagents()
-    {
-        int targetKitTier = Math.Min(_ladder.TierCount, _wardrobe.LowestBest + 1);
-        long safeRepairGold = _purse.WeaponRepairReserve() * 2L;
-        for (int s = 0; s < GearLadder.Slots.Length; s++)
-        {
-            int nextTier = _wardrobe.NextTier(s, targetKitTier);
-            if (nextTier > targetKitTier || _wardrobe.TierOf(s) >= targetKitTier)
-            {
-                continue;
-            }
-
-            IReadOnlyList<ItemCatalogEntry> candidates = _wardrobe.Candidates(nextTier, s);
-
-            if (candidates.Count == 0)
-            {
-                continue;
-            }
-
-            ItemCatalogEntry targetPiece = candidates[0];
-            Items.Crafting.CraftingRecipe? gearRecipe = null;
-            foreach (Items.Crafting.CraftingRecipe candidateRecipe in _economy.Recipes.All)
-            {
-                if (candidateRecipe.Output.ItemId == targetPiece.Id)
-                {
-                    gearRecipe = candidateRecipe;
-                    break;
-                }
-            }
-
-            if (gearRecipe is null)
-            {
-                continue;
-            }
-
-            foreach (Items.Crafting.RecipeIngredient ing in gearRecipe.Ingredients)
-            {
-                if (!_planner.IsCraftable(ing.ItemId))
-                {
-                    if (_state.Stock.Count(ing.ItemId) < ing.Quantity)
-                    {
-                        _farmPlan.Queue(ing.ItemId);
-                    }
-
-                    continue;
-                }
-
-                int safety = 0;
-                while (_state.Stock.Count(ing.ItemId) < ing.Quantity && safety++ < 64)
-                {
-                    if (!_planner.TryPlanCraft(_state.Stock, ing.ItemId, 1L, _state.Hero.Level, out CraftPlan plan, allowVendorBuy: false, scoreSource: _farmPlan.Score) ||
-                        plan.VendorGold > 50L ||
-                        _state.Wallet.Gold - plan.Gold < safeRepairGold)
-                    {
-                        if (plan.Missing != 0U)
-                        {
-                            _farmPlan.Queue(plan.Missing);
-                        }
-
-                        break;
-                    }
-
-                    _workshop.PayAndCommit(plan);
-                }
-            }
-        }
     }
 
     // A weapon that breaks for want of repairs is gone: the best one the character can still make takes its place.
