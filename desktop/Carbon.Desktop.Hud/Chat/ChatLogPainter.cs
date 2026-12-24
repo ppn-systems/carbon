@@ -19,7 +19,7 @@ namespace Carbon.Desktop.Hud.Chat;
 /// </summary>
 internal sealed class ChatLogPainter
 {
-    private const float OfferScale = 0.8f;
+    internal const float OfferScale = 0.8f;
     private const float OfferButtonWidth = 76f;
     private const float OfferButtonGap = 6f;
 

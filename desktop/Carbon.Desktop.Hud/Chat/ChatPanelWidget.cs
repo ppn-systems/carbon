@@ -21,8 +21,8 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.Desktop.Hud.Chat;
 
 /// <summary>
-/// The chat panel (ADR-058): bottom-left, always on screen, a translucent background that fades after
-/// <see cref="ChatPanelState.IdleFadeSeconds"/> idle and returns on hover, a new line or Enter; tabs with unread counts;
+/// The chat panel (ADR-058): bottom-left. A closed chat is only the newest lines over the world and one unread chip; hover
+/// or typing bring the box (<see cref="ChatPanelState.HasBox"/>) with its tabs, scrollbar and input; tabs with unread counts;
 /// channel colours; long lines wrapped inside the panel; a clickable sender name opening a context menu; Accept/Decline
 /// on offers. Wrapped rows are rebuilt only when the log, tab, width, font or language change, so a steady frame draws
 /// without allocating.
@@ -34,21 +34,22 @@ internal sealed class ChatPanelWidget
     private const float MenuWidth = 132f;
     private const float MenuItemHeight = 24f;
     private const int WheelRows = 3;
-    private const float CollapsedAlpha = 0.7f;
+    private const float BoxSlide = 8f;
 
-    private static readonly ColorRgba s_panelFill = new(10, 14, 22, 182);
-    private static readonly ColorRgba s_panelBorder = new(74, 88, 114, 155);
-    private static readonly ColorRgba s_divider = new(96, 112, 138, 110);
-    private static readonly ColorRgba s_idleInputFill = new(8, 11, 18, 150);
-    private static readonly ColorRgba s_menuHover = new(218, 174, 86, 46);
+    private static readonly ColorRgba s_inputFill = new(255, 255, 255, 20);
+    private static readonly ColorRgba s_idleInputFill = new(255, 255, 255, 12);
+    private static readonly ColorRgba s_menuHover = new(224, 202, 152, 46);
     private static readonly ColorRgba s_scrollTrack = new(255, 255, 255, 22);
-    private static readonly ColorRgba s_scrollThumb = new(218, 174, 86, 190);
+    private static readonly ColorRgba s_scrollThumb = new(224, 202, 152, 190);
     private static readonly ColorRgba s_blockDanger = new(252, 165, 165, 255);
 
     private readonly ChatPanelState _state;
     private readonly ChatLogPainter _log;
     private readonly ChatTabStrip _tabs;
     private readonly ChatInputBox _input;
+    private readonly ChatQuietLines _quiet;
+    private readonly ChatUnreadChip _chip;
+    private bool _reduceMotion;
     private readonly List<ChatLine> _incoming = new(32);
     private readonly ChatAutocompleteController _autocomplete = new();
     private Vector2? _hoverMouse;
@@ -61,6 +62,8 @@ internal sealed class ChatPanelWidget
         _log = new ChatLogPainter(state);
         _tabs = new ChatTabStrip(state);
         _input = new ChatInputBox(state, _log);
+        _quiet = new ChatQuietLines(state, _log);
+        _chip = new ChatUnreadChip(state);
     }
 
     /// <summary>Gets the drawn rows (tests).</summary>
@@ -69,7 +72,7 @@ internal sealed class ChatPanelWidget
     /// <summary>Gets whether the player-action context menu or slash-command autocomplete popup is open.</summary>
     internal bool HasOverlay => _state.IsMenuOpen || _autocomplete.IsActive(_state);
 
-    /// <summary>Drains the lines the server pushed and advances the idle fade.</summary>
+    /// <summary>Drains the lines the server pushed and advances line ages and the box.</summary>
     /// <param name="session">Chat session.</param>
     /// <param name="dt">Frame seconds.</param>
     /// <param name="mouse">Mouse on the canvas, if any.</param>
@@ -105,7 +108,8 @@ internal sealed class ChatPanelWidget
 
         _incoming.Clear();
         _hoverMouse = mouse;
-        bool hovered = mouse is Vector2 m && ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed).Contains(m);
+        _quiet.Collect();
+        bool hovered = mouse is Vector2 m && this.HoverRect(viewportWidth, viewportHeight).Contains(m);
         _state.Step(dt, hovered);
         _input.Step(dt);
 
@@ -248,7 +252,7 @@ internal sealed class ChatPanelWidget
     internal bool HandleClick(IChatSession session, Vector2 mouse, int viewportWidth, int viewportHeight, ISocialSession? social = null, IPlayerTradeSession? trade = null, Action<PartyAction, string>? party = null)
     {
         ArgumentNullException.ThrowIfNull(session);
-        RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed);
+        RectangleF panel = this.BoxRect(viewportWidth, viewportHeight);
         if (_state.IsMenuOpen)
         {
             int item = this.HitMenuItem(mouse, viewportWidth, viewportHeight);
@@ -277,7 +281,7 @@ internal sealed class ChatPanelWidget
                     _ = social?.TryGuild(GuildAction.Invite, name);
                     return true;
                 default:
-                    return panel.Contains(mouse);
+                    return _state.HasBox && panel.Contains(mouse);
             }
         }
 
@@ -291,7 +295,8 @@ internal sealed class ChatPanelWidget
             }
         }
 
-        if (!panel.Contains(mouse))
+        // Without its box the chat takes no click: it falls through to the world.
+        if (!_state.HasBox || !panel.Contains(mouse))
         {
             return false;
         }
@@ -328,8 +333,7 @@ internal sealed class ChatPanelWidget
             }
         }
 
-        // Clicks on a faded panel fall through to the world.
-        return _state.Activity > 0.05f || _state.IsTyping;
+        return true;
     }
 
     /// <summary>Scrolls the log when the wheel turns over the panel.</summary>
@@ -340,103 +344,98 @@ internal sealed class ChatPanelWidget
     /// <returns><see langword="true"/> when the panel scrolled.</returns>
     internal bool HandleScroll(int slotDelta, Vector2 mouse, int viewportWidth, int viewportHeight)
     {
-        if (slotDelta == 0 || !ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed).Contains(mouse))
+        if (slotDelta == 0 || !_state.HasBox || !this.BoxRect(viewportWidth, viewportHeight).Contains(mouse))
         {
             return false;
         }
 
         _state.ScrollRows = Math.Max(0, _state.ScrollRows - (slotDelta * WheelRows));
-        _state.Wake();
         return true;
     }
 
-    /// <summary>Draws the panel, tab, input and button backgrounds.</summary>
-    internal void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, int viewportWidth, int viewportHeight)
+    /// <summary>Draws the box, input and button backgrounds, or the offer buttons and the chip of a closed chat.</summary>
+    internal void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, int viewportWidth, int viewportHeight, bool reduceMotion = false)
     {
-        RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed);
-        if (panel.Width <= 0f || panel.Height <= 0f)
+        _reduceMotion = reduceMotion;
+        RectangleF full = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
+        if (full.Width <= 0f || full.Height <= 0f)
         {
             return;
         }
 
-        this.EnsureRows(font, ChatPanelLayout.GetLogRect(in panel).Width);
-        float act = this.FrameAlpha;
-
-        // Idle, no box is drawn: the outlined lines stand on their own and the frame and tabs fade out.
-        if (act > 0.01f)
+        this.EnsureRows(font, ChatPanelLayout.GetLogRect(in full).Width);
+        _quiet.Collect();
+        if (!_state.ShowsBox)
         {
-            skin.DrawInset(spriteBatch, panel, ChatLogPainter.Fade(s_panelFill, act), ChatLogPainter.Fade(s_panelBorder, act));
+            _quiet.DrawSkin(spriteBatch, skin, in full);
+            _chip.DrawSkin(spriteBatch, skin, font, in full);
+            return;
         }
 
+        RectangleF panel = this.BoxRect(viewportWidth, viewportHeight);
+        HudPlate.Draw(spriteBatch, skin, in panel);
         RectangleF log = ChatPanelLayout.GetLogRect(in panel);
         _log.DrawSkin(spriteBatch, skin, in log);
 
+        float act = _state.BoxOpen;
+        RectangleF input = ChatPanelLayout.GetInputRect(in panel);
         if (_state.IsTyping)
         {
-            skin.DrawInset(spriteBatch, ChatPanelLayout.GetInputRect(in panel), UiPalette.SlotFill, UiPalette.BorderActive);
+            skin.DrawFill(spriteBatch, in input, s_inputFill);
+            skin.DrawFill(spriteBatch, new RectangleF(input.X, input.Bottom - 2f, input.Width, 2f), UiPalette.Ember);
         }
-        else if (act > 0.01f)
+        else
         {
-            skin.DrawInset(spriteBatch, ChatPanelLayout.GetInputRect(in panel), ChatLogPainter.Fade(s_idleInputFill, act), ChatLogPainter.Fade(UiPalette.BorderSubtle, act * 0.7f));
+            skin.DrawFill(spriteBatch, in input, ChatLogPainter.Fade(s_idleInputFill, act));
         }
     }
 
-    /// <summary>Draws active tab accents, scrollbar thumb, channel pill, caret bar, and unread badges.</summary>
+    /// <summary>Draws active tab accents, scrollbar thumb, channel pill, caret bar and unread badges, or the line strips.</summary>
     internal void DrawGeometry(GeometryBatch batch, IVectorArtLibrary? art, int viewportWidth, int viewportHeight)
     {
-        RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed);
-        float act = this.FrameAlpha;
-        if (panel.Width > 0f && panel.Height > 0f && act > 0.01f)
+        RectangleF full = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
+        if (full.Width <= 0f || full.Height <= 0f)
         {
-            batch.FillRectangle(new RectangleF(panel.X + ChatPanelLayout.Pad, panel.Y + 4f + ChatPanelLayout.TabHeight + 2f, panel.Width - (ChatPanelLayout.Pad * 2f), 1f), ChatLogPainter.Fade(s_divider, act));
-            batch.FillRectangle(new RectangleF(panel.X + ChatPanelLayout.Pad, panel.Bottom - ChatPanelLayout.InputHeight - 6f, panel.Width - (ChatPanelLayout.Pad * 2f), 1f), ChatLogPainter.Fade(s_divider, act));
-
-            _tabs.DrawHighlights(batch, in panel, _hoverMouse, act);
-
-            if (!_state.IsCollapsed)
-            {
-                RectangleF log = ChatPanelLayout.GetLogRect(in panel);
-                int capacity = Math.Max(0, (int)MathF.Floor(log.Height / _log.RowHeight));
-                if (_log.Rows.Count > capacity && capacity > 0)
-                {
-                    RectangleF track = ChatPanelLayout.GetScrollbarTrackRect(in log);
-                    batch.FillRectangle(in track, ChatLogPainter.Fade(s_scrollTrack, act));
-                    float ratio = (float)capacity / _log.Rows.Count;
-                    float thumbH = MathF.Max(14f, track.Height * ratio);
-                    int maxScroll = Math.Max(1, _log.Rows.Count - capacity);
-                    float progress = 1f - ((float)_state.ScrollRows / maxScroll);
-                    float thumbY = track.Y + ((track.Height - thumbH) * progress);
-                    batch.FillRectangle(new RectangleF(track.X, thumbY, track.Width, thumbH), ChatLogPainter.Fade(s_scrollThumb, act));
-                }
-            }
+            return;
         }
 
-        if (panel.Width > 0f && panel.Height > 0f)
+        if (!_state.ShowsBox)
         {
-            _input.DrawGeometry(batch, art, in panel);
+            _quiet.DrawGeometry(batch, in full);
+            return;
         }
 
+        RectangleF panel = this.BoxRect(viewportWidth, viewportHeight);
+        float act = _state.BoxOpen;
+        batch.FillRectangle(new RectangleF(panel.X + ChatPanelLayout.Pad, panel.Y + 4f + ChatPanelLayout.TabHeight + 2f, panel.Width - (ChatPanelLayout.Pad * 2f), 1f), ChatLogPainter.Fade(UiPalette.Hairline, act));
+        batch.FillRectangle(new RectangleF(panel.X + ChatPanelLayout.Pad, panel.Bottom - ChatPanelLayout.InputHeight - 6f, panel.Width - (ChatPanelLayout.Pad * 2f), 1f), ChatLogPainter.Fade(UiPalette.Hairline, act));
+        _tabs.DrawHighlights(batch, in panel, _hoverMouse, act);
+        this.DrawScrollbar(batch, in panel, act);
+        _input.DrawGeometry(batch, art, in panel);
         _tabs.DrawBadgePills(batch, in panel, _log.Font, act);
     }
 
     /// <summary>Draws the tab labels, the log, the input line and the menu; a tab label too long for the UI font uses the condensed caption font at scale 1.</summary>
     internal void DrawText(SpriteBatch spriteBatch, BitmapFont font, BitmapFont captionFont, int viewportWidth, int viewportHeight, long diamonds = long.MaxValue)
     {
-        RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed);
-        if (panel.Width <= 0f || panel.Height <= 0f)
+        RectangleF full = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
+        if (full.Width <= 0f || full.Height <= 0f)
         {
             return;
         }
 
-        float act = this.FrameAlpha;
-        if (act > 0.01f)
+        if (!_state.ShowsBox)
         {
-            _tabs.DrawText(spriteBatch, font, captionFont, in panel, act);
+            _quiet.DrawText(spriteBatch, font, in full);
+            _chip.DrawText(spriteBatch, font, in full);
+            return;
         }
 
+        RectangleF panel = this.BoxRect(viewportWidth, viewportHeight);
+        float act = _state.BoxOpen;
+        _tabs.DrawText(spriteBatch, font, captionFont, in panel, act);
         RectangleF log = ChatPanelLayout.GetLogRect(in panel);
-        float textAlpha = 0.6f + (0.4f * act);
-        _log.DrawText(spriteBatch, font, in log, textAlpha);
+        _log.DrawText(spriteBatch, font, in log, act);
         _input.DrawText(spriteBatch, font, in panel, diamonds);
     }
 
@@ -455,7 +454,7 @@ internal sealed class ChatPanelWidget
         {
             if (_autocomplete.IsActive(_state))
             {
-                RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed);
+                RectangleF panel = this.BoxRect(viewportWidth, viewportHeight);
                 _autocomplete.Draw(_state, spriteBatch, geometry, captionFont ?? font, in screenProj, in panel, _hoverMouse);
             }
 
@@ -499,12 +498,49 @@ internal sealed class ChatPanelWidget
         spriteBatch.End();
     }
 
+    /// <summary>Gets the box as drawn and hit now: as tall as its lines, sliding in from below and out again.</summary>
+    internal RectangleF BoxRect(int viewportWidth, int viewportHeight)
+    {
+        RectangleF full = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
+        RectangleF box = ChatPanelLayout.GetBoxRect(in full, _log.Rows.Count * _log.RowHeight);
+        if (_reduceMotion)
+        {
+            return box;
+        }
 
+        float open = _state.BoxOpen;
+        float away = _state.HasBox ? 1f - UiMotion.EaseOutBack(open) : UiMotion.EaseInCubic(1f - open);
+        return new RectangleF(box.X, box.Y + MathF.Round(BoxSlide * away), box.Width, box.Height);
+    }
 
-    /// <summary>Gets the frame and tab alpha: the idle fade, held at <see cref="CollapsedAlpha"/> while collapsed so the tabs stay.</summary>
-    private float FrameAlpha => _state.IsCollapsed ? MathF.Max(_state.Activity, CollapsedAlpha) : _state.Activity;
+    // The box while there is one, else the foot of the panel up to the lines standing over the world.
+    private RectangleF HoverRect(int viewportWidth, int viewportHeight)
+    {
+        if (_state.ShowsBox)
+        {
+            return this.BoxRect(viewportWidth, viewportHeight);
+        }
 
+        RectangleF full = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
+        return ChatPanelLayout.GetQuietRect(in full, _quiet.Height);
+    }
 
+    private void DrawScrollbar(GeometryBatch batch, in RectangleF panel, float act)
+    {
+        RectangleF log = ChatPanelLayout.GetLogRect(in panel);
+        int capacity = Math.Max(0, (int)MathF.Floor(log.Height / _log.RowHeight));
+        if (_log.Rows.Count <= capacity || capacity <= 0)
+        {
+            return;
+        }
+
+        RectangleF track = ChatPanelLayout.GetScrollbarTrackRect(in log);
+        batch.FillRectangle(in track, ChatLogPainter.Fade(s_scrollTrack, act));
+        float thumbH = MathF.Max(14f, track.Height * ((float)capacity / _log.Rows.Count));
+        int maxScroll = Math.Max(1, _log.Rows.Count - capacity);
+        float progress = 1f - ((float)_state.ScrollRows / maxScroll);
+        batch.FillRectangle(new RectangleF(track.X, track.Y + ((track.Height - thumbH) * progress), track.Width, thumbH), ChatLogPainter.Fade(s_scrollThumb, act));
+    }
 
     private bool AnswerOffer(IChatSession session, ChatLine line, bool accept)
     {
@@ -566,6 +602,4 @@ internal sealed class ChatPanelWidget
         float y = MathF.Min(_state.MenuAnchor.Y, viewportHeight - height - 4f);
         return new RectangleF(x, y, MenuWidth, height);
     }
-
-
 }
