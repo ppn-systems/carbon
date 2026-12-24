@@ -415,27 +415,12 @@ public sealed class HudUiState
     {
         HudModalKind.Repair => this.Repair.IsOpen,
         HudModalKind.Social => this.Social.IsOpen,
-        HudModalKind.Settings
-        or HudModalKind.Player
-        or HudModalKind.Trade
-        or HudModalKind.Forge
-        or HudModalKind.WorldMap
-        or HudModalKind.Furnace
-        or HudModalKind.Chest
-        or HudModalKind.GuildVault
-        or HudModalKind.Auction
-        or HudModalKind.Mail
-        or HudModalKind.BountyBoard
-        or HudModalKind.Codex
-        or HudModalKind.Pets
-        or HudModalKind.SkillMaster
-        or HudModalKind.LuckyWheel
-        or HudModalKind.Tower
-        or HudModalKind.Quests
-        or HudModalKind.Festival
-        or HudModalKind.Rift
-        or HudModalKind.PlayerTrade => (_openModals & Bit(kind)) != 0,
-        HudModalKind.None or _ => false,
+        HudModalKind.None => false,
+        HudModalKind.Settings or HudModalKind.Player or HudModalKind.Trade or HudModalKind.Forge or HudModalKind.WorldMap or
+        HudModalKind.Furnace or HudModalKind.Chest or HudModalKind.GuildVault or HudModalKind.Auction or HudModalKind.Mail or
+        HudModalKind.BountyBoard or HudModalKind.Codex or HudModalKind.Pets or HudModalKind.SkillMaster or HudModalKind.LuckyWheel or
+        HudModalKind.Tower or HudModalKind.Quests or HudModalKind.Festival or HudModalKind.Rift or HudModalKind.PlayerTrade or
+        _ => (_openModals & Bit(kind)) != 0,
     };
 
     /// <summary>Gets the first open kind in <paramref name="priority"/>, or <see cref="HudModalKind.None"/>.</summary>
@@ -456,7 +441,8 @@ public sealed class HudUiState
 
     private static int Bit(HudModalKind kind) => 1 << (int)kind;
 
-    private void SetOpen(HudModalKind kind, bool open) =>
+    /// <summary>Opens or closes a window whose open state is its bit (every kind but Repair and Social, which keep their own).</summary>
+    internal void SetOpen(HudModalKind kind, bool open) =>
         _openModals = open ? _openModals | Bit(kind) : _openModals & ~Bit(kind);
 
     /// <summary>Steps the modal open/close animation once per frame and remembers which modal is being shown.</summary>
@@ -708,19 +694,9 @@ public sealed class HudUiState
     /// <summary>Closes all active modals cleanly.</summary>
     public void CloseAllModals(bool keepSettings = false)
     {
-        this.ShowPlayerModal = false;
+        // Every window's bit at once, so a new window needs no line here.
+        _openModals &= keepSettings ? Bit(HudModalKind.Settings) : 0;
         this.ReturnToInventoryOnClose = false;
-        this.ShowForgeModal = false;
-        this.ShowWorldMapModal = false;
-        this.ShowBountyBoardModal = false;
-        this.ShowCodexModal = false;
-        this.ShowPetModal = false;
-        this.ShowSkillMasterModal = false;
-        this.ShowLuckyWheelModal = false;
-        this.ShowTowerModal = false;
-        this.ShowQuestModal = false;
-        this.ShowFestivalModal = false;
-        this.ShowRiftModal = false;
         this.WorldMap.OnClosed();
         this.Social.Close();
         this.Trader = null;
@@ -734,11 +710,6 @@ public sealed class HudUiState
         this.ChestDragChestSlot = -1;
         this.PlayerTrade = null;
         this.Repair.Close();
-        if (!keepSettings)
-        {
-            this.ShowSettingsModal = false;
-        }
-
         this.CarriedInventorySlot = -1;
     }
 }

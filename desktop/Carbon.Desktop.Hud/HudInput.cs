@@ -186,27 +186,34 @@ public sealed class HudInput
     }
 
     /// <summary>
-    /// Sends a left click to the window <paramref name="kind"/> while it is open; returns whether the window took it.
+    /// Offers this frame's click to the open pointer-only window (<see cref="HudComposition.WindowClickPriority"/>). Returns
+    /// whether such a window is open: the world gets no input then, clicked or not.
     /// </summary>
-    public bool HandleWindowClick(
-        HudModalKind kind,
+    public bool RouteWindowClick(
         IWorldReadModel world,
         IGameplayController controller,
-        ITraderSession? trading,
+        ITraderSession trading,
         Vector2 mousePos,
+        bool leftClickPressed,
         int viewportWidth,
         int viewportHeight)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(controller);
-        if (!_surface.State.IsVisible || !_surface.State.IsOpen(kind) || viewportWidth <= 0 || viewportHeight <= 0 || _windows[kind] is not HudWindow window)
+        HudModalKind kind = _surface.State.FirstOpen(HudComposition.WindowClickPriority);
+        if (kind == HudModalKind.None)
         {
             return false;
         }
 
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        HudPointer pointer = new(world, controller, trading, mousePos, viewportWidth, viewportHeight);
-        return window.HandlePointer(in pointer);
+        if (leftClickPressed && _surface.State.IsVisible && viewportWidth > 0 && viewportHeight > 0 && _windows[kind] is HudWindow window)
+        {
+            (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
+            HudPointer pointer = new(world, controller, trading, mousePos, viewportWidth, viewportHeight);
+            _ = window.HandlePointer(in pointer);
+        }
+
+        return true;
     }
 
     /// <summary>Opens the world map (the minimap click and screenshot previews).</summary>

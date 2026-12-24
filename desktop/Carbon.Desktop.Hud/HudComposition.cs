@@ -79,6 +79,13 @@ internal static class HudComposition
         HudModalKind.Forge, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Quests, HudModalKind.Rift, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.Pets, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap, HudModalKind.Player,
     ];
 
+    // The windows whose whole input is HudWindow.HandlePointer; the others are driven by an interaction of the scene.
+    private static readonly HudModalKind[] s_windowClickPriority =
+    [
+        HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Rift, HudModalKind.Tower, HudModalKind.Pets, HudModalKind.Quests,
+        HudModalKind.Festival, HudModalKind.Codex,
+    ];
+
     private static readonly HudModalKind[] s_windowContainsPriority =
     [
         HudModalKind.WorldMap, HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Quests, HudModalKind.Rift, HudModalKind.Forge,
@@ -93,6 +100,9 @@ internal static class HudComposition
 
     /// <summary>Gets which open window's surface is hit-tested.</summary>
     internal static ReadOnlySpan<HudModalKind> WindowContainsPriority => s_windowContainsPriority;
+
+    /// <summary>Gets the windows that need only the pointer, in the order a click is offered to them.</summary>
+    internal static ReadOnlySpan<HudModalKind> WindowClickPriority => s_windowClickPriority;
 
     /// <summary>Gets the always-on HUD elements drawn over the world.</summary>
     internal static ReadOnlySpan<HudElement> MainHud => s_mainHud;

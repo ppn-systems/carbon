@@ -53,7 +53,7 @@ public sealed class SkillMasterWindow : HudWindow
             case SkillMasterModalWidget.ActionKind.OpenTomeShop:
                 ulong npcId = _surface.State.SkillMasterNpcNetworkId;
                 _surface.State.ShowSkillMasterModal = false;
-                _ = p.Trading!.TryOpen(npcId);
+                _ = p.Trading.TryOpen(npcId);
                 return true;
             case SkillMasterModalWidget.ActionKind.None:
             default:

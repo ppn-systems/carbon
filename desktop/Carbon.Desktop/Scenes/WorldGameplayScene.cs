@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Hud;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -54,7 +55,6 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Progression.Actors;
 
@@ -468,61 +468,9 @@ public sealed partial class WorldGameplayScene : GameScene
         {
             _bountyBoard?.HandleWindowInput(in input, context.WindowWidth, context.WindowHeight);
         }
-        else if (_hudState.ShowSkillMasterModal)
+        else if (_hudRenderer?.Input.RouteWindowClick(_session, _session, _session.Trading, input.MouseScreenPosition, input.LeftClickPressed, context.WindowWidth, context.WindowHeight) == true)
         {
-            if (input.LeftClickPressed)
-            {
-                _ = _hudRenderer?.Input.HandleWindowClick(HudModalKind.SkillMaster, _session, _session, _session.Trading, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
-            }
-        }
-        else if (_hudState.ShowLuckyWheelModal)
-        {
-            if (input.LeftClickPressed)
-            {
-                _ = _hudRenderer?.Input.HandleWindowClick(HudModalKind.LuckyWheel, _session, _session, null, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
-            }
-        }
-        else if (_hudState.ShowRiftModal)
-        {
-            if (input.LeftClickPressed)
-            {
-                _ = _hudRenderer?.Input.HandleWindowClick(HudModalKind.Rift, _session, _session, null, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
-            }
-        }
-        else if (_hudState.ShowTowerModal)
-        {
-            if (input.LeftClickPressed)
-            {
-                _ = _hudRenderer?.Input.HandleWindowClick(HudModalKind.Tower, _session, _session, null, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
-            }
-        }
-        else if (_hudState.ShowPetModal)
-        {
-            if (input.LeftClickPressed)
-            {
-                _ = _hudRenderer?.Input.HandleWindowClick(HudModalKind.Pets, _session, _session, null, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
-            }
-        }
-        else if (_hudState.ShowQuestModal)
-        {
-            if (input.LeftClickPressed)
-            {
-                _ = _hudRenderer?.Input.HandleWindowClick(HudModalKind.Quests, _session, _session, null, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
-            }
-        }
-        else if (_hudState.ShowFestivalModal)
-        {
-            if (input.LeftClickPressed)
-            {
-                _ = _hudRenderer?.Input.HandleWindowClick(HudModalKind.Festival, _session, _session, null, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
-            }
-        }
-        else if (_hudState.ShowCodexModal)
-        {
-            if (input.LeftClickPressed)
-            {
-                _ = _hudRenderer?.Input.HandleWindowClick(HudModalKind.Codex, _session, _session, null, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
-            }
+            // A pointer-only window is open: it has had the click.
         }
         else if (!_hudState.IsSingleplayer && _hudState.PlayerTrade is not null)
         {

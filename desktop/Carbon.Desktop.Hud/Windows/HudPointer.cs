@@ -10,7 +10,7 @@ namespace Carbon.Desktop.Hud.Windows;
 internal readonly record struct HudPointer(
     IWorldReadModel World,
     IGameplayController Controller,
-    ITraderSession? Trading,
+    ITraderSession Trading,
     Vector2 Mouse,
     int ViewportWidth,
     int ViewportHeight);

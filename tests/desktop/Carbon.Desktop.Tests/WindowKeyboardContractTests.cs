@@ -288,6 +288,10 @@ public sealed class WindowKeyboardContractTests : IDisposable
         trade.Calls.Should().Equal("offer 0x1");
     }
 
+    // What the scene does with a click while a pointer-only window is open.
+    private bool RouteWindowClick(in DesktopInputFrame input) =>
+        _hud.Input.RouteWindowClick(_fake, _fake, Substitute.For<Carbon.Desktop.Abstractions.World.Trading.ITraderSession>(), input.MouseScreenPosition, input.LeftClickPressed, Width, Height);
+
     [Fact]
     public void Enter_InTheTower_StartsTheFocusedFloorOnce()
     {
@@ -302,7 +306,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
             DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0 });
             if (input.LeftClickPressed)
             {
-                _ = _hud.Input.HandleWindowClick(HudModalKind.Tower, _fake, _fake, null, input.MouseScreenPosition, Width, Height);
+                _ = this.RouteWindowClick(in input);
             }
         }
 
@@ -322,7 +326,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
             DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0 });
             if (input.LeftClickPressed)
             {
-                _ = _hud.Input.HandleWindowClick(HudModalKind.Rift, _fake, _fake, null, input.MouseScreenPosition, Width, Height);
+                _ = this.RouteWindowClick(in input);
             }
         }
 
