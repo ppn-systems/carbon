@@ -24,11 +24,11 @@ public sealed class HeroEyeTests
     [InlineData(1.3f, 1.55f, 3f)] // pixel-art mode, eye under one low-res pixel
     public void HeroEye_SmallScale_DrawsAtMostThreeShapes(float rx, float ry, float pixel)
     {
-        Span<EyeShape> shapes = stackalloc EyeShape[ModularCharacterOverlays.MaxEyeShapes];
+        Span<EyeShape> shapes = stackalloc EyeShape[FaceRenderer.MaxEyeShapes];
 
-        int count = ModularCharacterOverlays.BuildEye(shapes, new Vector2(10.3f, -25.7f), rx, ry, 1f, s_iris, 0f, pixel);
+        int count = FaceRenderer.BuildEye(shapes, new Vector2(10.3f, -25.7f), rx, ry, 1f, s_iris, 0f, pixel);
 
-        ModularCharacterOverlays.IsSmallEye(rx, ry, pixel).Should().BeTrue();
+        FaceRenderer.IsSmallEye(rx, ry, pixel).Should().BeTrue();
         count.Should().BeInRange(2, 3, "a small eye is a white, a pupil and at most one catch-light pixel");
         for (int i = 0; i < count; i++)
         {
@@ -49,11 +49,11 @@ public sealed class HeroEyeTests
     public void HeroEye_SubPixelHeadBob_KeepsTheSameShapes()
     {
         // Idle and walk differ by a sub-pixel head offset; the eye must keep the same shapes and sizes.
-        Span<EyeShape> idle = stackalloc EyeShape[ModularCharacterOverlays.MaxEyeShapes];
-        Span<EyeShape> walk = stackalloc EyeShape[ModularCharacterOverlays.MaxEyeShapes];
+        Span<EyeShape> idle = stackalloc EyeShape[FaceRenderer.MaxEyeShapes];
+        Span<EyeShape> walk = stackalloc EyeShape[FaceRenderer.MaxEyeShapes];
 
-        int idleCount = ModularCharacterOverlays.BuildEye(idle, new Vector2(4.0f, -26.0f), 1.34f, 1.6f, 1f, s_iris, 0f, 0.5f);
-        int walkCount = ModularCharacterOverlays.BuildEye(walk, new Vector2(4.1f, -25.8f), 1.34f, 1.6f, 1f, s_iris, 0f, 0.5f);
+        int idleCount = FaceRenderer.BuildEye(idle, new Vector2(4.0f, -26.0f), 1.34f, 1.6f, 1f, s_iris, 0f, 0.5f);
+        int walkCount = FaceRenderer.BuildEye(walk, new Vector2(4.1f, -25.8f), 1.34f, 1.6f, 1f, s_iris, 0f, 0.5f);
 
         walkCount.Should().Be(idleCount);
         for (int i = 0; i < idleCount; i++)
@@ -66,11 +66,11 @@ public sealed class HeroEyeTests
     [Fact]
     public void HeroEye_LargeScale_KeepsFullDetail()
     {
-        Span<EyeShape> shapes = stackalloc EyeShape[ModularCharacterOverlays.MaxEyeShapes];
+        Span<EyeShape> shapes = stackalloc EyeShape[FaceRenderer.MaxEyeShapes];
 
-        int count = ModularCharacterOverlays.BuildEye(shapes, Vector2.Zero, 1.3f * 6f, 1.55f * 6f, 1f, s_iris, 0f, 1f);
+        int count = FaceRenderer.BuildEye(shapes, Vector2.Zero, 1.3f * 6f, 1.55f * 6f, 1f, s_iris, 0f, 1f);
 
-        count.Should().Be(ModularCharacterOverlays.MaxEyeShapes, "a portrait-sized eye keeps lashes, iris and highlight");
+        count.Should().Be(FaceRenderer.MaxEyeShapes, "a portrait-sized eye keeps lashes, iris and highlight");
     }
 
     private static bool IsWholePixels(float value, float pixel) => MathF.Abs((value / pixel) - MathF.Round(value / pixel)) < 1e-3f;

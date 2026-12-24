@@ -5,7 +5,7 @@ using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.VectorArt.Characters;
 
-/// <summary>One primitive of a hero eye, built by <see cref="ModularCharacterOverlays.BuildEye"/> and then drawn (#266).</summary>
+/// <summary>One primitive of a hero eye, built by <see cref="FaceRenderer.BuildEye"/> and then drawn (#266).</summary>
 /// <param name="Kind">Primitive kind.</param>
 /// <param name="A">First point (see <see cref="EyeShapeKind"/>).</param>
 /// <param name="B">Second point or size (see <see cref="EyeShapeKind"/>).</param>
