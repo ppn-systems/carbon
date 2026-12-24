@@ -5,6 +5,7 @@ using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Networking.Parties;
 using Carbon.Graphics.Batching.Common;
@@ -91,9 +92,9 @@ public sealed class PartyClientTests
     [Fact]
     public void TargetInviteBit_IsForTheLeaderWithAFreeSeat()
     {
-        HudOverlayRenderer.PartyActionBit(null, "Chi").Should().NotBe(0);
-        HudOverlayRenderer.PartyActionBit(Session("An", "Binh").Current, "Chi").Should().NotBe(0);
-        HudOverlayRenderer.PartyActionBit(Session("An", "Binh").Current, "Binh").Should().Be(0);
-        HudOverlayRenderer.PartyActionBit(Session("An", "B", "C", "D", "E").Current, "Chi").Should().Be(0);
+        PlayerTargetElement.PartyActionBit(null, "Chi").Should().NotBe(0);
+        PlayerTargetElement.PartyActionBit(Session("An", "Binh").Current, "Chi").Should().NotBe(0);
+        PlayerTargetElement.PartyActionBit(Session("An", "Binh").Current, "Binh").Should().Be(0);
+        PlayerTargetElement.PartyActionBit(Session("An", "B", "C", "D", "E").Current, "Chi").Should().Be(0);
     }
 }

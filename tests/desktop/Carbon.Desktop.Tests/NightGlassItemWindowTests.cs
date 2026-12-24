@@ -90,7 +90,7 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
         Vector2 cross = Center(UiWindowFrame.CloseRect(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), layout.Scale));
 
         _hud.Input.TryHitTestModalCloseButton(cross, Width, Height).Should().BeTrue();
-        _hud.Input.TryHandleCraftingClick(cross, Substitute.For<IWorldReadModel>(), Width, Height, out ushort recipe, out _).Should().BeTrue();
+        _hud.CraftingTab.TryHandleCraftingClick(cross, Substitute.For<IWorldReadModel>(), Width, Height, out ushort recipe, out _).Should().BeTrue();
 
         recipe.Should().Be(0);
         _state.ShowPlayerModal.Should().BeFalse();

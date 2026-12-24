@@ -18,6 +18,28 @@ namespace Carbon.Host.Tests;
 /// <summary>RBAC role compilation, wildcard matching, hierarchy, and runtime override tests (ADR-065).</summary>
 public sealed class RoleCatalogTests
 {
+    [Theory]
+    [InlineData(32, true)]
+    [InlineData(33, false)]
+    public void CompileFromJson_RoleIdLength_IsLimitedToWhatEveryDatabaseStores(int length, bool accepted)
+    {
+        string id = new('r', length);
+        string json = $$"""
+            {"schemaVersion":1,"defaultRole":"{{id}}","singleplayerCheatsRole":"{{id}}","roles":{"{{id}}":{"priority":0,"permissions":[]} } }
+            """;
+
+        Func<RoleCatalog> compile = () => RoleCatalogCompiler.CompileFromJson(json);
+
+        if (accepted)
+        {
+            compile.Should().NotThrow();
+        }
+        else
+        {
+            compile.Should().Throw<InvalidDataException>().WithMessage($"*'{id}'*32*");
+        }
+    }
+
     [Fact]
     public void CreateDefault_FlattensInheritanceAndWildcardsAccurately()
     {

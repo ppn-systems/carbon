@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Infrastructure.Persistence;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
@@ -11,7 +12,6 @@ using Carbon.Application.Identity;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Infrastructure.Persistence.InMemory;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
@@ -144,72 +144,65 @@ public sealed class RememberTokenTests
             .Status.Should().Be(AuthStatus.InvalidCredentials, "the oldest device is forgotten first");
     }
 
-    [Fact]
-    public async Task SqliteRememberTokenStore_IssueSignInRevoke_RoundTripsThroughMigration0020()
+    [Theory]
+    [OnEachProvider]
+    public async Task RememberTokenStore_IssueSignInRevoke_RoundTripsThroughMigration0020(DatabaseProvider provider)
     {
-        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-remember-{Guid.NewGuid():N}.db");
-        try
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+        Bytes32 tokenCopy;
         {
-            Bytes32 tokenCopy;
-            {
-                using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-                await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
-                SqliteRememberTokenStore tokens = new(factory);
-                using AuthService auth = new(new SqliteAccountStore(factory), new SqliteCharacterStore(factory), new Pbkdf2PasswordHasher(), rememberTokens: tokens);
-                AuthOutcome registered = await auth.RegisterAsync("remembered", "secret-pass", WireProtocol.Version).ConfigureAwait(true);
+            IRememberTokenStore tokens = database.RememberTokens;
+            using AuthService auth = new(database.Accounts, database.Characters, new Pbkdf2PasswordHasher(), rememberTokens: tokens);
+            AuthOutcome registered = await auth.RegisterAsync("remembered", "secret-pass", WireProtocol.Version).ConfigureAwait(true);
 
-                RememberTokenIssue first = await auth.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
-                RememberTokenIssue second = await auth.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
-                AuthOutcome signedIn = await auth.LoginWithRememberTokenAsync(first.Token, WireProtocol.Version).ConfigureAwait(true);
-                await auth.RevokeRememberTokenAsync(first.Token).ConfigureAwait(true);
-                AuthOutcome afterRevoke = await auth.LoginWithRememberTokenAsync(first.Token, WireProtocol.Version).ConfigureAwait(true);
-                AuthOutcome otherDevice = await auth.LoginWithRememberTokenAsync(second.Token, WireProtocol.Version).ConfigureAwait(true);
+            RememberTokenIssue first = await auth.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
+            RememberTokenIssue second = await auth.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
+            AuthOutcome signedIn = await auth.LoginWithRememberTokenAsync(first.Token, WireProtocol.Version).ConfigureAwait(true);
+            await auth.RevokeRememberTokenAsync(first.Token).ConfigureAwait(true);
+            AuthOutcome afterRevoke = await auth.LoginWithRememberTokenAsync(first.Token, WireProtocol.Version).ConfigureAwait(true);
+            AuthOutcome otherDevice = await auth.LoginWithRememberTokenAsync(second.Token, WireProtocol.Version).ConfigureAwait(true);
 
-                signedIn.Status.Should().Be(AuthStatus.Ok);
-                signedIn.AccountId.Should().Be(registered.AccountId);
-                afterRevoke.Status.Should().Be(AuthStatus.InvalidCredentials, "the revoked row is deleted");
-                otherDevice.Status.Should().Be(AuthStatus.Ok, "revoking one device leaves the others signed in");
-                (await tokens.FindAsync(Keccak256.HashDataToFixed(second.Token.AsSpan())).ConfigureAwait(true)).Should().NotBeNull();
-                tokenCopy = second.Token;
-            }
-
-            SqliteConnection.ClearAllPools();
-            (await File.ReadAllBytesAsync(dbPath).ConfigureAwait(true)).AsSpan().IndexOf(tokenCopy.AsSpan()).Should().Be(-1, "the database holds only token hashes");
+            signedIn.Status.Should().Be(AuthStatus.Ok);
+            signedIn.AccountId.Should().Be(registered.AccountId);
+            afterRevoke.Status.Should().Be(AuthStatus.InvalidCredentials, "the revoked row is deleted");
+            otherDevice.Status.Should().Be(AuthStatus.Ok, "revoking one device leaves the others signed in");
+            (await tokens.FindAsync(Keccak256.HashDataToFixed(second.Token.AsSpan())).ConfigureAwait(true)).Should().NotBeNull();
+            tokenCopy = second.Token;
         }
-        finally
+
+        if (provider == DatabaseProvider.Sqlite)
         {
             SqliteConnection.ClearAllPools();
-            File.Delete(dbPath);
+            (await File.ReadAllBytesAsync(database.File).ConfigureAwait(true)).AsSpan().IndexOf(tokenCopy.AsSpan()).Should().Be(-1, "the database holds only token hashes");
+        }
+        else
+        {
+            (await database.ScalarAsync($"SELECT COUNT(*) FROM remember_tokens WHERE position({database.Blob(tokenCopy.ToByteArray())} IN token_hash) > 0")
+                .ConfigureAwait(true)).Should().Be(0L, "the database holds only token hashes");
         }
     }
 
-    [Fact]
-    public async Task SqliteRememberTokenStore_BeyondThePerAccountCap_DropsTheOldestRow()
+    [Theory]
+    [OnEachProvider]
+    public async Task RememberTokenStore_BeyondThePerAccountCap_DropsTheOldestRow(DatabaseProvider provider)
     {
-        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-remember-cap-{Guid.NewGuid():N}.db");
-        try
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = database.Open();
+        await stores.Migrator.MigrateAsync().ConfigureAwait(true);
+        using AuthService auth = new(database.Accounts, database.Characters, new Pbkdf2PasswordHasher(), rememberTokens: database.RememberTokens);
+        AuthOutcome registered = await auth.RegisterAsync("many_devices", "secret-pass", WireProtocol.Version).ConfigureAwait(true);
+        RememberTokenIssue oldest = await auth.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
+        RememberTokenIssue newest = oldest;
+        for (int i = 0; i < RememberTokenIssuer.MaxRememberTokensPerAccount; i++)
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
-            using AuthService auth = new(new SqliteAccountStore(factory), new SqliteCharacterStore(factory), new Pbkdf2PasswordHasher(), rememberTokens: new SqliteRememberTokenStore(factory));
-            AuthOutcome registered = await auth.RegisterAsync("many_devices", "secret-pass", WireProtocol.Version).ConfigureAwait(true);
-            RememberTokenIssue oldest = await auth.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
-            RememberTokenIssue newest = oldest;
-            for (int i = 0; i < RememberTokenIssuer.MaxRememberTokensPerAccount; i++)
-            {
-                newest = await auth.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
-            }
+            newest = await auth.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);
+        }
 
-            (await auth.LoginWithRememberTokenAsync(oldest.Token, WireProtocol.Version).ConfigureAwait(true))
-                .Status.Should().Be(AuthStatus.InvalidCredentials, "the database keeps only the newest tokens per account");
-            (await auth.LoginWithRememberTokenAsync(newest.Token, WireProtocol.Version).ConfigureAwait(true))
-                .Status.Should().Be(AuthStatus.Ok);
-        }
-        finally
-        {
-            SqliteConnection.ClearAllPools();
-            File.Delete(dbPath);
-        }
+        (await auth.LoginWithRememberTokenAsync(oldest.Token, WireProtocol.Version).ConfigureAwait(true))
+            .Status.Should().Be(AuthStatus.InvalidCredentials, "the database keeps only the newest tokens per account");
+        (await auth.LoginWithRememberTokenAsync(newest.Token, WireProtocol.Version).ConfigureAwait(true))
+            .Status.Should().Be(AuthStatus.Ok);
     }
 
     private sealed class Harness

@@ -1,0 +1,201 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Identity;
+using Carbon.Contracts.Items;
+using Carbon.Infrastructure.Persistence;
+using FluentAssertions;
+using Nalix.Abstractions.Primitives;
+using Xunit;
+
+namespace Carbon.Host.Tests;
+
+/// <summary>
+/// What a server writes is what it reads after a restart, on every provider, at the edges of each column's type. Reads go
+/// through stores that have cached nothing.
+/// </summary>
+public sealed class StoreRoundTripTests
+{
+    private static readonly DateTimeOffset s_time = new(2026, 3, 4, 5, 6, 7, 891, TimeSpan.Zero);
+
+    [Theory]
+    [OnEachProvider]
+    public async Task AccountStore_BanAndRole_AreReadBack(DatabaseProvider provider)
+    {
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+        AccountRecord account = Account("Mixed");
+
+        (await stores.Accounts.TryCreateAsync(account).ConfigureAwait(true)).Should().BeTrue();
+        (await stores.Accounts.TryCreateAsync(Account("Mixed")).ConfigureAwait(true)).Should().BeFalse("the name is taken");
+        (await database.Accounts.SetBannedAsync(account.Id, true).ConfigureAwait(true)).Should().BeTrue();
+        (await database.Accounts.SetRoleAsync(account.Id, "moderator").ConfigureAwait(true)).Should().BeTrue();
+        (await database.Accounts.SetBannedAsync(Guid.NewGuid(), true).ConfigureAwait(true)).Should().BeFalse();
+
+        AccountRecord? read = await database.Accounts.FindByUsernameAsync("MIXED").ConfigureAwait(true);
+        read.Should().BeEquivalentTo(account with { IsBanned = true, RoleId = "moderator" }, o => o.ComparingByMembers<AccountRecord>());
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task CharacterStore_EveryField_IsReadBack(DatabaseProvider provider)
+    {
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+        AccountRecord account = Account("owner");
+        _ = await stores.Accounts.TryCreateAsync(account).ConfigureAwait(true);
+        CharacterRecord created = new(
+            Guid.NewGuid(), account.Id, "Aria", 100UL, TestLooks.Human, 1.5f, -2.25f, 40f, 50f, 3, [1, 2, 3], s_time);
+
+        (await database.Characters.TryCreateAsync(created).ConfigureAwait(true)).Should().BeTrue();
+        (await database.Characters.TryCreateAsync(created with { Id = Guid.NewGuid(), Name = "ARIA" }).ConfigureAwait(true))
+            .Should().BeFalse("names differ by more than their case");
+        (await database.Characters.ExistsByNameAsync("aRiA").ConfigureAwait(true)).Should().BeTrue();
+
+        CharacterRecord saved = created with
+        {
+            Power = long.MaxValue,
+            PositionX = float.MaxValue,
+            PositionY = float.MinValue,
+            InventoryBlob = [0, 255, 0, 128],
+            Potential = long.MaxValue,
+            CurrentMana = 1f,
+            MaxMana = 2f,
+            CurrentStamina = 3f,
+            MaxStamina = 4f,
+            Class = HeroArchetypeClass.Ranger,
+            Flags = (CharacterTraits)ulong.MaxValue,
+            UnlockedSkills = (CharacterSkillMask)ulong.MaxValue,
+            ProgressionBlob = [7, 0, 7],
+            Gold = long.MaxValue,
+            Diamonds = long.MaxValue - 1,
+            WalletSequence = ulong.MaxValue,
+            DiamondPity = int.MaxValue,
+            NeedsFood = 11f,
+            NeedsMalnutrition = 12f,
+            NeedsPoisonSeconds = 13f,
+            NeedsRest = 14f,
+            StatusEffects = "poison:3;'quoted' – Việt",
+            WorldId = "skyhaven",
+            ReturnWorldId = "overworld",
+            ReturnPositionX = 9f,
+            ReturnPositionY = 8f,
+            HasReturnPosition = true,
+            LastOnlineUtcMs = long.MaxValue,
+            Quest = new CharacterQuest(65_535, Accepted: true, Progress: long.MaxValue, Hidden: true),
+            Pets = [1, 0, 0, 0],
+        };
+        await database.Characters.SaveBatchAsync([saved]).ConfigureAwait(true);
+
+        CharacterRecord? read = await database.Characters.FindByIdAsync(created.Id).ConfigureAwait(true);
+        read.Should().BeEquivalentTo(saved, o => o.ComparingByMembers<CharacterRecord>());
+        (await database.Characters.ListByAccountAsync(account.Id).ConfigureAwait(true)).Should().ContainSingle()
+            .Which.Should().BeEquivalentTo(saved, o => o.ComparingByMembers<CharacterRecord>());
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task ChunkDeltaStore_SavedTwice_KeepsTheLatestOfEachWorld(DatabaseProvider provider)
+    {
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+        ChunkDeltaRecord first = new(int.MinValue, int.MaxValue, 1U, 1, [1], s_time);
+        ChunkDeltaRecord second = first with { Revision = uint.MaxValue, GeneratorVersion = ushort.MaxValue, Payload = [], UpdatedAtUtc = s_time.AddDays(1) };
+        ChunkDeltaRecord elsewhere = first with { WorldId = "skyhaven" };
+
+        await stores.ChunkDeltas.SaveBatchAsync([first, elsewhere]).ConfigureAwait(true);
+        await stores.ChunkDeltas.SaveBatchAsync([second]).ConfigureAwait(true);
+
+        using PersistenceStores restarted = database.Open();
+        (await restarted.ChunkDeltas.LoadAllAsync().ConfigureAwait(true))
+            .Should().BeEquivalentTo([second, elsewhere], o => o.ComparingByMembers<ChunkDeltaRecord>());
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task TraderStockStore_SavedTwice_KeepsTheLatest(DatabaseProvider provider)
+    {
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+        TraderStockRecord latest = new(long.MinValue, long.MaxValue, [9, 0]);
+
+        await stores.TraderStocks.SaveBatchAsync([new TraderStockRecord(long.MinValue, 1L, [1]), new TraderStockRecord(2L, 2L, [])])
+            .ConfigureAwait(true);
+        await stores.TraderStocks.SaveBatchAsync([latest]).ConfigureAwait(true);
+
+        using PersistenceStores restarted = database.Open();
+        (await restarted.TraderStocks.LoadAllAsync().ConfigureAwait(true))
+            .Should().BeEquivalentTo([latest, new TraderStockRecord(2L, 2L, [])], o => o.ComparingByMembers<TraderStockRecord>());
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task BuildPermissionStore_GrantAndRevoke_AreReadBack(DatabaseProvider provider)
+    {
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+
+        await stores.BuildPermissions.GrantAsync(ulong.MaxValue, 2UL).ConfigureAwait(true);
+        await stores.BuildPermissions.GrantAsync(ulong.MaxValue, 2UL).ConfigureAwait(true);
+        await stores.BuildPermissions.GrantAsync(3UL, 4UL).ConfigureAwait(true);
+        await stores.BuildPermissions.RevokeAsync(3UL, 4UL).ConfigureAwait(true);
+        await stores.BuildPermissions.RevokeAsync(5UL, 6UL).ConfigureAwait(true);
+
+        using PersistenceStores restarted = database.Open();
+        (await restarted.BuildPermissions.LoadAllAsync().ConfigureAwait(true)).Should().Equal((ulong.MaxValue, 2UL));
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task BountyStore_UpsertAndExpiry_AreReadBack(DatabaseProvider provider)
+    {
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+        Guid character = await CharacterAsync(stores).ConfigureAwait(true);
+        BountyProgressRecord latest = new(character, 20, 2, BountySlotState.Accepted, ushort.MaxValue);
+
+        await stores.Bounties.UpsertAsync(new BountyProgressRecord(character, 19, 0, BountySlotState.Available, 1)).ConfigureAwait(true);
+        await stores.Bounties.UpsertAsync(latest with { State = BountySlotState.Available, Progress = 1 }).ConfigureAwait(true);
+        await stores.Bounties.UpsertAsync(latest).ConfigureAwait(true);
+        await stores.Bounties.DeleteBeforeDayAsync(20).ConfigureAwait(true);
+
+        using PersistenceStores restarted = database.Open();
+        (await restarted.Bounties.LoadByCharacterDayAsync(character, 19).ConfigureAwait(true)).Should().BeEmpty();
+        (await restarted.Bounties.LoadByCharacterDayAsync(character, 20).ConfigureAwait(true)).Should().Equal(latest);
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task TreasureHuntStore_UpsertAndDelete_AreReadBack(DatabaseProvider provider)
+    {
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+        Guid character = await CharacterAsync(stores).ConfigureAwait(true);
+        TreasureHuntRecord latest = new(character, byte.MaxValue, "skyhaven", int.MinValue, int.MaxValue, -1, 1);
+
+        await stores.TreasureHunts.UpsertAsync(latest with { Tier = 1, WorldId = "overworld" }).ConfigureAwait(true);
+        await stores.TreasureHunts.UpsertAsync(latest).ConfigureAwait(true);
+
+        using PersistenceStores restarted = database.Open();
+        (await restarted.TreasureHunts.LoadAsync(character).ConfigureAwait(true)).Should().Be(latest);
+        await restarted.TreasureHunts.DeleteAsync(character).ConfigureAwait(true);
+        using PersistenceStores again = database.Open();
+        (await again.TreasureHunts.LoadAsync(character).ConfigureAwait(true)).Should().BeNull();
+    }
+
+    private static AccountRecord Account(string username) =>
+        new(Guid.NewGuid(), username, username.ToUpperInvariant(), Bytes32.Zero, [1, 0, 2], s_time, IsBanned: false);
+
+    private static async Task<Guid> CharacterAsync(PersistenceStores stores)
+    {
+        AccountRecord account = Account("owner");
+        _ = await stores.Accounts.TryCreateAsync(account).ConfigureAwait(true);
+        CharacterRecord character = new(Guid.NewGuid(), account.Id, "Owner", 100UL, TestLooks.Human, 0f, 0f, 1f, 1f, 0, [], s_time);
+        (await stores.Characters.TryCreateAsync(character).ConfigureAwait(true)).Should().BeTrue();
+        return character.Id;
+    }
+}

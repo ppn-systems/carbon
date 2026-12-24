@@ -24,7 +24,6 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
 
@@ -33,14 +32,14 @@ namespace Carbon.Host.Tests;
 /// <summary>A server on a real SQLite database: the world directory, friends and guilds, and the guild vault (ADR-085).</summary>
 internal sealed class GuildVaultFixture : IDisposable
 {
-    private readonly string _path;
+    private readonly TestDatabase _database;
     private readonly bool _ownsDatabase;
     private readonly Guid _account = Guid.NewGuid();
     private bool _duelsAtTheVault;
 
-    private GuildVaultFixture(string path, bool ownsDatabase)
+    private GuildVaultFixture(TestDatabase database, bool ownsDatabase)
     {
-        _path = path;
+        _database = database;
         _ownsDatabase = ownsDatabase;
     }
 
@@ -66,22 +65,22 @@ internal sealed class GuildVaultFixture : IDisposable
 
     public GateVaultStore Vault { get; private set; } = null!;
 
-    public string DatabasePath => _path;
+    /// <summary>The database, for a second server or the next one.</summary>
+    public TestDatabase Database => _database;
 
     public uint Log => this.Economy.Items.ResolveId("wood_log");
 
     public uint Sword => this.Economy.Items.ResolveId("wood_sword");
 
-    public static async Task<GuildVaultFixture> CreateAsync(string? path = null, Clock? time = null, Func<GuildVaultFixture, IGuildVaultWorld>? vaultWorld = null,
+    public static async Task<GuildVaultFixture> CreateAsync(DatabaseProvider provider, TestDatabase? database = null, Clock? time = null, Func<GuildVaultFixture, IGuildVaultWorld>? vaultWorld = null,
         bool duelsAtTheVault = false)
     {
-        GuildVaultFixture f = new(path ?? Path.Combine(Path.GetTempPath(), $"carbon-vault-{Guid.NewGuid():N}.db"), path is null)
+        GuildVaultFixture f = new(database ?? TestDatabase.Create(provider), database is null)
         {
             Time = time ?? new Clock(),
             _duelsAtTheVault = duelsAtTheVault,
         };
-        f.Stores = PersistenceStoreFactory.Create(DatabaseProvider.Sqlite, $"Data Source={f._path}");
-        await f.Stores.Migrator.MigrateAsync().ConfigureAwait(true);
+        f.Stores = await f._database.OpenMigratedAsync().ConfigureAwait(true);
         f.Characters = new GateCharacterStore(f.Stores.Characters);
         f.Vault = new GateVaultStore(f.Stores.GuildVault);
         f.World = f.NewDirectory();
@@ -257,7 +256,7 @@ internal sealed class GuildVaultFixture : IDisposable
     /// <summary>Reads the saved row past every cache.</summary>
     public async Task<(Dictionary<int, ItemSlot> Bag, long Gold)> SavedAsync(Guid characterId)
     {
-        using PersistenceStores fresh = PersistenceStoreFactory.Create(DatabaseProvider.Sqlite, $"Data Source={_path}");
+        using PersistenceStores fresh = _database.Open();
         CharacterRecord record = (await fresh.Characters.FindByIdAsync(characterId).ConfigureAwait(true))!;
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         InventoryBinaryCodec.TryDeserializeInto(record.InventoryBlob, bag).Should().BeTrue();
@@ -279,14 +278,7 @@ internal sealed class GuildVaultFixture : IDisposable
         return await this.Stores.GuildVault.LoadAsync(guild).ConfigureAwait(true);
     }
 
-    public async Task ExecuteSqlAsync(string sql)
-    {
-        using SqliteConnection connection = new($"Data Source={_path}");
-        await connection.OpenAsync().ConfigureAwait(true);
-        using SqliteCommand command = connection.CreateCommand();
-        command.CommandText = sql;
-        _ = await command.ExecuteNonQueryAsync().ConfigureAwait(true);
-    }
+    public Task ExecuteSqlAsync(string sql) => _database.ExecuteAsync(sql);
 
     public void Dispose()
     {
@@ -294,11 +286,7 @@ internal sealed class GuildVaultFixture : IDisposable
         this.Stores.Dispose();
         if (_ownsDatabase)
         {
-            SqliteConnection.ClearAllPools();
-            foreach (string file in new[] { _path, _path + "-wal", _path + "-shm" })
-            {
-                File.Delete(file);
-            }
+            _database.Dispose();
         }
     }
 

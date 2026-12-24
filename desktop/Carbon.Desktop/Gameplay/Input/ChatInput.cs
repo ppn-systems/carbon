@@ -1,0 +1,77 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Gameplay.Duels;
+using Carbon.Desktop.Gameplay.GuildWars;
+using Carbon.Desktop.Gameplay.Parties;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Input;
+
+namespace Carbon.Desktop.Gameplay.Input;
+
+/// <summary>The chat panel's and the Social panel's per-frame input.</summary>
+internal sealed class ChatInput(
+    IWorldSession session,
+    ChatElement chatPanel,
+    SocialWindow socialWindow,
+    HudUiState hudState,
+    DuelInteraction duels,
+    GuildWarInteraction guildWars,
+    PartyInteraction party)
+{
+    private float _backspaceHeld;
+
+    /// <summary>
+    /// Chat input (ADR-058): drains pushed lines, Enter opens the input line and sends it, Backspace deletes (held: repeats),
+    /// and clicks on the panel (tabs, names, offers) are used before the world sees them. The Social panel and the social
+    /// buttons under a player target (ADR-060) take their clicks first.
+    /// </summary>
+    /// <returns><see langword="true"/> when the chat panel used this frame's left click.</returns>
+    public bool Route(in DesktopInputFrame input, int windowWidth, int windowHeight, float dt)
+    {
+        ChatPanelState chat = hudState.Chat;
+        chatPanel.Update(session.Chat, dt, input.MouseScreenPosition, windowWidth, windowHeight, session, hudState.IsSingleplayer ? null : session.Social);
+        if (!hudState.IsSingleplayer)
+        {
+            socialWindow.Update(
+                session.Social,
+                session.ActiveCharacterName,
+                dt,
+                input.MouseScreenPosition,
+                windowWidth,
+                windowHeight,
+                session.Chat,
+                session.LocalPlayerGold);
+        }
+
+        bool usedClick = input.LeftClickPressed &&
+            chatPanel.HandleChatClick(session.Chat, input.MouseScreenPosition, windowWidth, windowHeight, hudState.IsSingleplayer ? null : session.Social, hudState.IsSingleplayer ? null : session.PlayerTrade);
+        if (chat.IsTyping)
+        {
+            chatPanel.HandleTypingKeys(session.Chat, input.ChatUpPressed, input.ChatDownPressed, input.ChatTabPressed, input.ShiftHeld);
+            if (input.ConfirmPressed)
+            {
+                chatPanel.Submit(session.Chat, session.LocalPlayerDiamonds, hudState.IsSingleplayer ? null : session.Social, hudState.IsSingleplayer || duels is null ? null : duels.InviteByName, hudState.IsSingleplayer || guildWars is null ? null : guildWars.Challenge, hudState.IsSingleplayer || party is null ? null : party.Send);
+            }
+            else if (input.BackspacePressed)
+            {
+                _backspaceHeld = 0f;
+                _ = chat.Backspace();
+            }
+            else if (input.BackspaceDown)
+            {
+                _backspaceHeld += dt;
+                if (_backspaceHeld >= 0.36f)
+                {
+                    _backspaceHeld -= 0.055f;
+                    _ = chat.Backspace();
+                }
+            }
+        }
+
+        return usedClick;
+    }
+}

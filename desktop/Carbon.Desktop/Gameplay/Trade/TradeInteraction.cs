@@ -123,13 +123,13 @@ internal sealed class TradeInteraction(IWorldSession session, HudOverlayRenderer
         TradeWindowHit hit = TradeModalWidget.HitTest(mouse, trader, _hud.State.TradeBasket, _session, ui.CanvasWidth, ui.CanvasHeight, _hud.State.TradeStockScrollOffset);
         if (input.LeftClickPressed && hit.Target == TradeWindowTarget.StockScrollUp)
         {
-            _hud.Input.ScrollTradeStock(-1, trader.ItemIds.Length);
+            _hud.TradeWindow.ScrollTradeStock(-1, trader.ItemIds.Length);
             return;
         }
 
         if (input.LeftClickPressed && hit.Target == TradeWindowTarget.StockScrollDown)
         {
-            _hud.Input.ScrollTradeStock(1, trader.ItemIds.Length);
+            _hud.TradeWindow.ScrollTradeStock(1, trader.ItemIds.Length);
             return;
         }
 
