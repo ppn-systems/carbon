@@ -502,7 +502,15 @@ public static class VectorRigRenderer
         EnchantGlow glow = EnchantGlow.Unpack(weaponEnchantLines);
         Vector2 orbit = new(10f * itemScale, 6f * itemScale);
         EnchantAura.DrawBehind(batch, item, itemCenter, itemScale, totalRot, glow, px, orbit, fxTime, fx);
-        ForgeSheen.Draw(batch, item, itemCenter, itemScale, totalRot, weaponUpgradeLevel, px, fxTime, fx);
+        if (glow.Lines > 0)
+        {
+            ForgeSheen.DrawUnrimmed(batch, item, itemCenter, itemScale, totalRot, weaponUpgradeLevel, px, fxTime, fx);
+        }
+        else
+        {
+            ForgeSheen.Draw(batch, item, itemCenter, itemScale, totalRot, weaponUpgradeLevel, px, fxTime, fx);
+        }
+
         EnchantAura.DrawInFront(batch, itemCenter, glow, px, orbit, fxTime, fx);
 
         if (EquippedItemPose.TryBowString(in action, in held, out BowStringPose bow))
