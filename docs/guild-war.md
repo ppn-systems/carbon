@@ -25,6 +25,7 @@ The duel rules ([duels.md](duels.md)) apply for the whole war.
 - Damage uses the normal stats times `DuelService.DamageFactor`. Only the other side can be hit, and only while both stand. A shot still in the air when the war ends or its owner is down hits nothing.
 - Nobody dies, gear does not wear, consumables and pickups do nothing, and there is no Power, Potential, mastery, gold, codex or bounty progress.
 - Fighters start with full health, mana and stamina and no status effects.
+- A fighter who stands up, at the start and after being downed, is protected for 4 seconds; see [death-and-leaving.md](death-and-leaving.md).
 - `/heal`, `/feed`, `/effect`, `/god` and `/gamemode` are refused on a fighter.
 
 ## Getting out
