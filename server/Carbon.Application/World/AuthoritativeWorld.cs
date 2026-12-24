@@ -475,7 +475,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             Won = state => this.OnAchievementDeedLocked(state, AchievementDeed.DuelWon),
         };
-        _trade = new TradeService(_entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, () => _economy, _outbound, _time, () => _currentTick, s => this.MarkCharacterDirtyLocked(s), dependencies.TraderStock, this.IsBagLocked);
+        _trade = new TradeService(_entropy.TraderStockKey, _players, _simulation, _actorsByNetworkId, () => _economy, _outbound, _time, () => _currentTick, s => this.MarkCharacterDirtyLocked(s), dependencies.TraderStock, this.StageOf, this.IsBagLocked);
         _furnaces = new FurnaceService(
             _players,
             _simulation,
@@ -496,6 +496,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _chunkWorld,
             _construction.Permissions,
             this.TileSize,
+            this.TickRate,
             () => _itemRules,
             _outbound,
             _groundLoot,
@@ -556,7 +557,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 ? new AppBounties.BountyService(
                     _entropy,
                     dependencies.BountyStore,
-                    AppBounties.BountyBoardPolicy.FromCatalogs(_creatureCatalog, _itemRules.ItemCatalog))
+                    AppBounties.BountyBoardPolicy.FromCatalogs(_creatureCatalog, _itemRules.ItemCatalog, creatureContent.Spawning))
                 : null);
         _worldBounties = new WorldBountyCoordinator(
             _gate,
@@ -569,6 +570,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.TileSize,
             () => _itemRules,
             this.IsBagLocked,
+            power => _economy?.Config.Bounty.GetGoldCap(this.StageOf(power)) ?? long.MaxValue,
             _outbound,
             this.MarkCharacterDirtyLocked,
             this.GrantPowerAndPotentialLocked,
@@ -697,7 +699,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _inventory, _updates, _outbound, _outboundSink, _progressionService, this, this);
         _bag = new Inventory.InventoryCommandService(
             _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, () => _itemRules, _progressionService, this, this,
-            _chunkWorld, _codex, _power, this, _fishing, this.TileSize, this.IsArenaWorld);
+            _chunkWorld, _codex, _power, this, _fishing, this.TileSize, this.IsArenaWorld, _chests);
         _enhancement = new Inventory.ForgeEnhancementService(
             _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, () => _itemRules, _progressionService, this, this,
             _power, this);
@@ -711,7 +713,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _building = new Construction.BuildingService(
             _gate, _players, _simulation, _construction, _permissions, _doors, _reach, _area, _outbound, _outboundSink,
             () => _itemRules, _stamina, this, _flusher, this, this,
-            new Construction.PlayerMaterialSource(_construction, _simulation, _groundLoot, _outbound, this), this.TileSize, this.TickRate,
+            new Construction.PlayerMaterialSource(_construction, _simulation, _groundLoot, _outbound, this, _chests, this), this.TileSize, this.TickRate,
             this.IsBuildingForbidden);
         _harvest = new Props.PropHarvestCommandService(
             _gate, _chunkWorld, _props, _reach, _cooldowns, _stamina, _needs, _area, _updates, _outbound, _outboundSink,
@@ -981,6 +983,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     /// <inheritdoc/>
     public IWorldStorageService Storage => _chests;
+
+    /// <summary>Gets the chest service itself, for tests that seed and inspect chests.</summary>
+    internal ChestService Chests => _chests;
 
     /// <inheritdoc/>
     public IWorldPlayerTradeService PlayerTrade => _playerTrade;
@@ -2219,6 +2224,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <inheritdoc/>
     public bool StopBackgroundBuilds(TimeSpan timeout) =>
         (_generator as ProceduralWorldGenerator)?.StopBackgroundBuilds(timeout) ?? true;
+
+    // Reads the tuning on every call: a hot reload replaces it.
+    private int StageOf(ulong power) => _progressionService.Config.GetEquivalentStage(power);
 
     private void MarkCharacterDirtyLocked(PlayerState state, bool inventoryChanged = true)
     {

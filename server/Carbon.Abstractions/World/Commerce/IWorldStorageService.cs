@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading.Tasks;
+using Carbon.Contracts.Items;
 
 namespace Carbon.Abstractions.World.Commerce;
 
@@ -18,6 +19,18 @@ public interface IWorldStorageService
     /// <param name="open"><see langword="true"/> to open, <see langword="false"/> to close.</param>
     /// <returns>The outcome; <c>NotFound</c> without a chest there, <c>OutOfRange</c> beyond station reach, <c>Forbidden</c> without permission.</returns>
     ValueTask<WorldMutationOutcome> SubmitChestOpenAsync(ulong connectionId, int tileX, int tileY, bool open);
+
+    /// <summary>Queues moving bag stacks into the chests in reach that already hold the item (ADR-123).</summary>
+    /// <param name="connectionId">Requesting player connection.</param>
+    /// <param name="excludedSlots">Bit <c>n</c> set keeps inventory slot <c>n</c>.</param>
+    /// <returns>The outcome; <c>Forbidden</c> while the bag is locked.</returns>
+    ValueTask<WorldMutationOutcome> SubmitQuickStackAsync(ulong connectionId, ulong excludedSlots);
+
+    /// <summary>Queues starting or stopping the totals pushes of the chests in reach (ADR-123).</summary>
+    /// <param name="connectionId">Requesting player connection.</param>
+    /// <param name="purpose"><see langword="true"/> to start.</param>
+    /// <returns>The outcome.</returns>
+    ValueTask<WorldMutationOutcome> SubmitStorageWatchAsync(ulong connectionId, StorageWatchPurpose purpose);
 
     /// <summary>Queues moving items between the bag and a chest slot.</summary>
     /// <param name="connectionId">Requesting player connection.</param>

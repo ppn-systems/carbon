@@ -98,6 +98,19 @@ public sealed class ExploredMapArchive
     /// <summary>Gets the most recent recorded player death tile, if any.</summary>
     public (float TileX, float TileY)? LastDeathTile => _map.LastDeathTile;
 
+    /// <summary>Gets the way back to dropped gold while it lasts, else <see langword="null"/>.</summary>
+    public DeathLootTrail? LootTrail => _death.Trail;
+
+    private readonly DeathLootTracker _death = new();
+
+    /// <summary>Points at dropped gold, over any tracked pin, which stays tracked underneath.</summary>
+    public void TrackLoot(DeathLootTrail trail)
+    {
+        ArgumentNullException.ThrowIfNull(trail);
+        _death.Track(trail);
+        this.Revision++;
+    }
+
     /// <summary>Gets whether the death marker itself is the active navigation target.</summary>
     public bool IsTrackingDeath => _map.TrackDeath && _map.LastDeathTile.HasValue;
 
@@ -136,6 +149,11 @@ public sealed class ExploredMapArchive
         }
 
         this.LeaveMap();
+        if (_isBound && !string.Equals(_boundCharacter, normalizedChar, StringComparison.Ordinal))
+        {
+            _death.Drop();
+        }
+
         _boundSeed = worldSeed;
         _boundWorldId = normalizedWorld;
         _boundCharacter = normalizedChar;
@@ -456,6 +474,7 @@ public sealed class ExploredMapArchive
             return;
         }
 
+        _death.Drop();
         _map.ActivePinId = id;
         if (id != 0)
         {
@@ -489,6 +508,7 @@ public sealed class ExploredMapArchive
             return;
         }
 
+        _death.Drop();
         _map.TrackDeath = enabled;
         if (enabled)
         {
@@ -502,6 +522,7 @@ public sealed class ExploredMapArchive
     /// <summary>Clears the recorded death marker.</summary>
     public void ClearDeathMarker()
     {
+        _death.Drop();
         if (!_map.LastDeathTile.HasValue && !_map.TrackDeath)
         {
             return;
@@ -516,6 +537,13 @@ public sealed class ExploredMapArchive
     /// <summary>Stops active navigation without deleting the underlying pin.</summary>
     public void ClearActiveNavigation()
     {
+        if (this.LootTrail is not null)
+        {
+            _death.Drop();
+            this.Revision++;
+            return;
+        }
+
         if (_map.ActivePinId == 0 && !_map.TrackDeath)
         {
             return;
@@ -530,6 +558,11 @@ public sealed class ExploredMapArchive
     /// <summary>Resolves the active navigation target if a pin or death marker is currently tracked.</summary>
     public bool TryGetActiveTarget(out MapNavigationTarget target)
     {
+        if (_death.TryGetTarget(_boundWorldId, out target))
+        {
+            return true;
+        }
+
         if (_map.ActivePinId != 0 && this.FindPin(_map.ActivePinId) is { } pin)
         {
             target = new MapNavigationTarget(pin.TileX, pin.TileY, pin.Icon, pin.Name, IsDeathMarker: false);
@@ -549,18 +582,21 @@ public sealed class ExploredMapArchive
     /// <summary>Checks whether the player arrived within <paramref name="arrivalRadiusTiles"/> of the active target and clears tracking.</summary>
     public bool CheckArrival(Vector2 playerWorldPos, float tileSize, float arrivalRadiusTiles, out string arrivedLabel)
     {
-        if (!this.TryGetActiveTarget(out MapNavigationTarget target))
+        float safeTile = MathF.Max(1f, tileSize);
+        Vector2 playerTile = playerWorldPos / safeTile;
+        if (_death.Advance(playerTile, _boundWorldId, out bool reached) is { } ended)
         {
-            arrivedLabel = string.Empty;
-            return false;
+            this.ClearDeathMarkOf(ended);
+            if (reached)
+            {
+                arrivedLabel = GameText.Get("world_map.death_marker");
+                return true;
+            }
         }
 
-        float safeTile = MathF.Max(1f, tileSize);
-        float px = playerWorldPos.X / safeTile;
-        float py = playerWorldPos.Y / safeTile;
-        float dx = target.TileX - px;
-        float dy = target.TileY - py;
-        if ((dx * dx) + (dy * dy) <= arrivalRadiusTiles * arrivalRadiusTiles)
+        // While the trail lasts it is the target, and only the line above ends it.
+        if (_death.Trail is null && this.TryGetActiveTarget(out MapNavigationTarget target) &&
+            Vector2.DistanceSquared(playerTile, new Vector2(target.TileX, target.TileY)) <= arrivalRadiusTiles * arrivalRadiusTiles)
         {
             arrivedLabel = target.Label;
             if (target.IsDeathMarker)
@@ -577,6 +613,21 @@ public sealed class ExploredMapArchive
 
         arrivedLabel = string.Empty;
         return false;
+    }
+
+    // Takes the mark of a finished trail off the map of the death's world; the tracked pin shows again.
+    private void ClearDeathMarkOf(DeathLootTrail trail)
+    {
+        if (DeathLootTracker.IsIn(trail, _boundWorldId))
+        {
+            _map.LastDeathTile = null;
+            _map.TrackDeath = false;
+            this.MarkPinsChanged();
+        }
+        else
+        {
+            this.Revision++;
+        }
     }
 
     /// <summary>

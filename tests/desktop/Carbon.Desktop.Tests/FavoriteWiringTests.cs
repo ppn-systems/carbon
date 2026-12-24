@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Storage;
@@ -51,6 +52,21 @@ public sealed class FavoriteWiringTests : IAsyncDisposable
         new TradeBasket().AddRawMaterials(bag, trader, _world.Items.Rules).Should().Be(1, "wood is a raw material");
 
         _state.TradeBasket.AddRawMaterials(bag, trader, _world.Items.Rules).Should().Be(0);
+    }
+
+    [Fact]
+    public void QuickStack_NamesTheSlotsOfMarkedItems()
+    {
+        _world[PlayerInventoryLayout.HotbarCount + 1] = new ItemSlot(5, 3);
+        IChestSession storage = Substitute.For<IChestSession>();
+        _world.Chests = storage;
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+        InventoryInputController controller = new(_world);
+        controller.AttachHud(hud);
+
+        controller.RequestQuickStack();
+
+        _ = storage.Received(1).TryQuickStack(1UL << PlayerInventoryLayout.HotbarCount);
     }
 
     [Fact]
