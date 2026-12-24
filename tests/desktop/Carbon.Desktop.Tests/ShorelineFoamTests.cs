@@ -71,7 +71,7 @@ public sealed class ShorelineFoamTests
         float start = FindCycleStart(Seed);
         for (int i = 0; i < 120; i++)
         {
-            (float crest, float alpha) = AmbientAnimator.ShoreWave(Seed, start + (i * 0.05f));
+            (float crest, float alpha) = ShoreFoamRenderer.ShoreWave(Seed, start + (i * 0.05f));
             if (crest < 1f && sawWash)
             {
                 break; // the next wave has started
@@ -100,8 +100,8 @@ public sealed class ShorelineFoamTests
         int differ = 0;
         for (uint seed = 1; seed <= 50; seed++)
         {
-            float a = AmbientAnimator.ShoreWave(seed, 10f).Crest;
-            float b = AmbientAnimator.ShoreWave(seed + 1, 10f).Crest;
+            float a = ShoreFoamRenderer.ShoreWave(seed, 10f).Crest;
+            float b = ShoreFoamRenderer.ShoreWave(seed + 1, 10f).Crest;
             differ += MathF.Abs(a - b) > 0.1f ? 1 : 0;
         }
 
@@ -112,7 +112,7 @@ public sealed class ShorelineFoamTests
     public void ShoreWave_EveryFrame_AllocatesNothing()
     {
         AllocationResult window = AllocationProbe.Measure(2000, warmupIterations: 2000, i =>
-            _ = AmbientAnimator.ShoreWave((uint)i, i * 0.016f));
+            _ = ShoreFoamRenderer.ShoreWave((uint)i, i * 0.016f));
 
         window.Bytes.Should().Be(0, $"every shoreline tile samples its wave every frame ({window})");
     }
@@ -122,7 +122,7 @@ public sealed class ShorelineFoamTests
     {
         for (float t = 0f; t < 10f; t += 0.01f)
         {
-            if (AmbientAnimator.ShoreWave(seed, t).Crest < 0.05f)
+            if (ShoreFoamRenderer.ShoreWave(seed, t).Crest < 0.05f)
             {
                 return t;
             }
