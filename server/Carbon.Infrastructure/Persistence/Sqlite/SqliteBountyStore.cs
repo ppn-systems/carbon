@@ -32,6 +32,11 @@ public sealed class SqliteBountyStore : IBountyStore
             updated_at_utc = excluded.updated_at_utc;
         """;
 
+    private const string DeleteBeforeSql = """
+        DELETE FROM character_bounties
+        WHERE day_number < @minDay;
+        """;
+
     private readonly SqliteConnectionFactory _factory;
     private readonly TimeProvider _time;
 
@@ -86,6 +91,17 @@ public sealed class SqliteBountyStore : IBountyStore
         _ = cmd.Parameters.AddWithValue("@state", (int)record.State);
         _ = cmd.Parameters.AddWithValue("@progress", (int)record.Progress);
         _ = cmd.Parameters.AddWithValue("@updated", _time.GetUtcNow().ToUnixTimeMilliseconds());
+        _ = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public async Task DeleteBeforeDayAsync(int minDayNumber, CancellationToken ct = default)
+    {
+        SqliteConnection conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+        SqliteCommand cmd = new(DeleteBeforeSql, conn);
+        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
+        _ = cmd.Parameters.AddWithValue("@minDay", minDayNumber);
         _ = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 }

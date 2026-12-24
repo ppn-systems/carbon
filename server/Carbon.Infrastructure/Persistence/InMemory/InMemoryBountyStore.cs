@@ -47,4 +47,27 @@ public sealed class InMemoryBountyStore : IBountyStore
 
         return Task.CompletedTask;
     }
+
+    /// <inheritdoc/>
+    public Task DeleteBeforeDayAsync(int minDayNumber, CancellationToken ct = default)
+    {
+        lock (_gate)
+        {
+            List<(Guid, int, byte)> toRemove = [];
+            foreach ((Guid, int, byte) key in _rows.Keys)
+            {
+                if (key.Item2 < minDayNumber)
+                {
+                    toRemove.Add(key);
+                }
+            }
+
+            for (int i = 0; i < toRemove.Count; i++)
+            {
+                _ = _rows.Remove(toRemove[i]);
+            }
+        }
+
+        return Task.CompletedTask;
+    }
 }

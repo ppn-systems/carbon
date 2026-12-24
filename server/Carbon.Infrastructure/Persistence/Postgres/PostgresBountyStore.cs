@@ -33,6 +33,11 @@ public sealed class PostgresBountyStore : IBountyStore
             updated_at_utc = EXCLUDED.updated_at_utc;
         """;
 
+    private const string DeleteBeforeSql = """
+        DELETE FROM character_bounties
+        WHERE day_number < @minDay;
+        """;
+
     private readonly NpgsqlDataSource _dataSource;
     private readonly TimeProvider _time;
 
@@ -87,6 +92,17 @@ public sealed class PostgresBountyStore : IBountyStore
         _ = cmd.Parameters.Add(new NpgsqlParameter("state", NpgsqlDbType.Smallint) { Value = (short)record.State });
         _ = cmd.Parameters.Add(new NpgsqlParameter("progress", NpgsqlDbType.Integer) { Value = (int)record.Progress });
         _ = cmd.Parameters.Add(new NpgsqlParameter("updated", NpgsqlDbType.TimestampTz) { Value = _time.GetUtcNow() });
+        _ = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public async Task DeleteBeforeDayAsync(int minDayNumber, CancellationToken ct = default)
+    {
+        NpgsqlConnection conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+        NpgsqlCommand cmd = new(DeleteBeforeSql, conn);
+        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
+        _ = cmd.Parameters.Add(new NpgsqlParameter("minDay", NpgsqlDbType.Integer) { Value = minDayNumber });
         _ = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 }
