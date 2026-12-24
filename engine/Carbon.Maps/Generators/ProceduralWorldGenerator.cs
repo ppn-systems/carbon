@@ -259,7 +259,15 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator
         long started = Stopwatch.GetTimestamp();
         bool rivers = _rivers.StopBackgroundBuilds(timeout);
         TimeSpan left = timeout - Stopwatch.GetElapsedTime(started);
-        return Task.WaitAll(_sites.Running(), left > TimeSpan.Zero ? left : TimeSpan.Zero) && rivers;
+        try
+        {
+            return Task.WaitAll(_sites.Running(), left > TimeSpan.Zero ? left : TimeSpan.Zero) && rivers;
+        }
+        catch (AggregateException)
+        {
+            // A failed job was already observed when it faulted.
+            return rivers;
+        }
     }
 
     /// <summary>

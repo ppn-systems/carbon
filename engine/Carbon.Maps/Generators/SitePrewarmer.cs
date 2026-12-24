@@ -27,7 +27,7 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
     private readonly Dictionary<ulong, Wanted> _wanted = [];
     private readonly Queue<Cell> _queue = new();
     private readonly HashSet<Cell> _queued = [];
-    private readonly Task?[] _workers = new Task?[MaxWorkers];
+    private readonly List<Task> _workers = [];
     private int _running;
     private bool _stopped;
 
@@ -124,16 +124,7 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
     {
         lock (_gate)
         {
-            List<Task> running = [];
-            foreach (Task? worker in _workers)
-            {
-                if (worker is { IsCompleted: false })
-                {
-                    running.Add(worker);
-                }
-            }
-
-            return [.. running];
+            return [.. _workers];
         }
     }
 
@@ -147,16 +138,17 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
 
     private void StartWorkerLocked()
     {
-        for (int i = 0; i < _workers.Length; i++)
-        {
-            // A worker counts itself out under the lock as its last act, so a free slot always exists here.
-            if (_workers[i] is null or { IsCompleted: true })
-            {
-                _running++;
-                _workers[i] = Task.Run(this.Work);
-                return;
-            }
-        }
+        _ = _workers.RemoveAll(static worker => worker.IsCompleted);
+        _running++;
+        Task worker = Task.Run(this.Work);
+        _workers.Add(worker);
+
+        // Observed, so a failed job never surfaces as unobserved; the tick that asks for the cell meets the error itself.
+        _ = worker.ContinueWith(
+            static failed => _ = failed.Exception,
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
     }
 
     private void Work()
@@ -186,7 +178,16 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
             }
             catch (OperationCanceledException)
             {
-                // The river network stopped under this job (shutdown). Anything else faults the tick that asks again.
+                // The river network stopped under this job (shutdown).
+            }
+            catch
+            {
+                lock (_gate)
+                {
+                    _running--;
+                }
+
+                throw;
             }
         }
     }
