@@ -165,10 +165,11 @@ internal static class TerrainSurface
                 continue;
             }
 
+            float weight = FieldWeight(layer.Field, wtx, wty);
             uint h = Hash(wtx, wty, 0xD3CA1u + ((uint)l * 0x9E3779B9u));
             for (int i = 0; i < layer.MaxCount; i++)
             {
-                if (Roll(ref h) >= layer.Chance)
+                if (Roll(ref h) >= layer.Chance * weight)
                 {
                     continue;
                 }
@@ -188,6 +189,34 @@ internal static class TerrainSurface
                 VectorMeshBaker.StampTileShapes(b, v.Shapes, x + (dx * unit), y + (dy * unit), s, mirror);
             }
         }
+    }
+
+    /// <summary>
+    /// Gets what a clustered layer's chance is multiplied by on a tile: nothing where the field's noise is under -0.1,
+    /// 1 around 0.2 and 2.5 above 0.45.
+    /// </summary>
+    public static float FieldWeight(BiomeDecalField field, int wtx, int wty)
+    {
+        float x = wtx + 0.5f;
+        float y = wty + 0.5f;
+        return field switch
+        {
+            BiomeDecalField.Flora => ClusterWeight(s_mid.Evaluate(x * 0.16f, y * 0.16f)),
+            BiomeDecalField.Litter => ClusterWeight(s_mid.Evaluate((x * 0.16f) + 37.3f, (y * 0.16f) + 11.7f)),
+            BiomeDecalField.Drift => ClusterWeight(s_drift.Evaluate(x * 0.07f, y * 0.22f)),
+            BiomeDecalField.None or _ => 1f,
+        };
+    }
+
+    /// <summary>The chance multiplier at a noise value, -1..1.</summary>
+    public static float ClusterWeight(float noise)
+    {
+        if (noise <= 0.2f)
+        {
+            return Math.Clamp((noise + 0.1f) / 0.3f, 0f, 1f);
+        }
+
+        return 1f + (1.5f * Math.Clamp((noise - 0.2f) / 0.25f, 0f, 1f));
     }
 
     /// <summary>Hashes integer world coordinates with a salt.</summary>

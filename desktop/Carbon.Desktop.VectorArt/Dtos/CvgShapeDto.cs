@@ -27,4 +27,7 @@ internal sealed class CvgShapeDto
 
     /// <summary>Cel-shading strength for fills, 0 draws flat, 1 applies the default bands.</summary>
     public float Shade { get; set; } = 1f;
+
+    /// <summary>Ground decals only: grass blades, reeds and flower heads that bend in the wind.</summary>
+    public bool Bend { get; set; }
 }

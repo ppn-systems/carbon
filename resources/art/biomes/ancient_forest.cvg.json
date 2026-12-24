@@ -139,7 +139,7 @@
   "decals": [
     {
       "id": "grave_litter",
-      "chance": 0.05,
+      "chance": 0.035,
       "maxCount": 1,
       "placement": "dry",
       "jitter": true,
@@ -169,8 +169,8 @@
       ]
     },
     {
-      "id": "leaf_litter",
-      "chance": 0.38,
+      "id": "leaf_litter", "field": "litter",
+      "chance": 0.26,
       "maxCount": 2,
       "placement": "any",
       "jitter": true,
@@ -262,8 +262,8 @@
       ]
     },
     {
-      "id": "moss",
-      "chance": 0.18,
+      "id": "moss", "field": "flora",
+      "chance": 0.11,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -347,8 +347,8 @@
       ]
     },
     {
-      "id": "fern",
-      "chance": 0.14,
+      "id": "fern", "field": "flora",
+      "chance": 0.07,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -356,7 +356,7 @@
         {
           "shapes": [
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   15.69,
@@ -374,7 +374,7 @@
               "color": "#2C6B39"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   14.98,
@@ -392,7 +392,7 @@
               "color": "#3F8545"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   15.29,
@@ -410,7 +410,7 @@
               "color": "#2C6B39"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   16.31,
@@ -428,7 +428,7 @@
               "color": "#3F8545"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   17.02,
@@ -446,7 +446,7 @@
               "color": "#2C6B39"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   16.71,
@@ -468,7 +468,7 @@
         {
           "shapes": [
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   15.18,
@@ -486,7 +486,7 @@
               "color": "#255F33"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   15.13,
@@ -504,7 +504,7 @@
               "color": "#4C9150"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   16.28,
@@ -522,7 +522,7 @@
               "color": "#255F33"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   17.05,
@@ -540,7 +540,7 @@
               "color": "#4C9150"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   16.37,
@@ -562,8 +562,8 @@
       ]
     },
     {
-      "id": "twig",
-      "chance": 0.08,
+      "id": "twig", "field": "litter",
+      "chance": 0.05,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -602,7 +602,7 @@
       ]
     },
     {
-      "id": "mushroom",
+      "id": "mushroom", "field": "flora",
       "chance": 0.025,
       "maxCount": 1,
       "placement": "dry",
@@ -634,6 +634,99 @@
               "h": 0.8,
               "color": "#FFF7ED"
             }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bracken",
+      "chance": 0.09,
+      "maxCount": 2,
+      "placement": "any",
+      "field": "flora",
+      "jitter": true,
+      "variants": [
+        {
+          "shapes": [
+            { "kind": "polygon", "points": [[16, 21], [11.0, 16.5], [9, 15], [14.0, 19.5]], "color": "#2F6B3A", "bend": true },
+            { "kind": "polygon", "points": [[16, 21], [18.0, 16.5], [23, 15], [21.0, 19.5]], "color": "#2F6B3A", "bend": true },
+            { "kind": "polygon", "points": [[16, 21], [12.0, 14.5], [11, 11], [15.0, 17.5]], "color": "#58964A", "bend": true },
+            { "kind": "polygon", "points": [[16, 21], [17.0, 14.5], [21, 11], [20.0, 17.5]], "color": "#2F6B3A", "bend": true },
+            { "kind": "polygon", "points": [[16, 21], [14.5, 14.5], [16, 11], [17.5, 17.5]], "color": "#58964A", "bend": true }
+          ]
+        },
+        {
+          "shapes": [
+            { "kind": "polygon", "points": [[16, 21], [11.2, 17.7], [9, 17], [13.8, 20.3]], "color": "#2F6B3A", "bend": true },
+            { "kind": "polygon", "points": [[16, 21], [12.0, 15.0], [11, 12], [15.0, 18.0]], "color": "#58964A", "bend": true },
+            { "kind": "polygon", "points": [[16, 21], [16.0, 14.5], [19, 11], [19.0, 17.5]], "color": "#2F6B3A", "bend": true },
+            { "kind": "polygon", "points": [[16, 21], [18.2, 17.2], [23, 16], [20.8, 19.8]], "color": "#58964A", "bend": true }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "moss_patch",
+      "chance": 0.07,
+      "maxCount": 1,
+      "placement": "any",
+      "field": "flora",
+      "jitter": true,
+      "variants": [
+        {
+          "shapes": [
+            { "kind": "polygon", "points": [[7, 17], [10, 13], [16, 11], [22, 13], [25, 17], [21, 21], [12, 22]], "color": "#3A6B36B0" },
+            { "kind": "polygon", "points": [[10, 15], [14, 13], [19, 13], [17, 16], [12, 17]], "color": "#58964AA0" }
+          ]
+        },
+        {
+          "shapes": [
+            { "kind": "polygon", "points": [[9, 15], [15, 12], [20, 14], [23, 19], [16, 22], [10, 20]], "color": "#3A6B36B0" },
+            { "kind": "polygon", "points": [[11, 15], [15, 14], [16, 17], [12, 18]], "color": "#58964AA0" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tree_roots",
+      "chance": 0.035,
+      "maxCount": 1,
+      "placement": "any",
+      "field": "litter",
+      "jitter": true,
+      "variants": [
+        {
+          "shapes": [
+            { "kind": "line", "x": 7, "y": 20, "x2": 15, "y2": 15, "thickness": 2.2, "color": "#3E2C1C" },
+            { "kind": "line", "x": 15, "y": 15, "x2": 25, "y2": 17, "thickness": 1.8, "color": "#3E2C1C" },
+            { "kind": "line", "x": 15, "y": 15, "x2": 18, "y2": 9, "thickness": 1.4, "color": "#3E2C1C" },
+            { "kind": "line", "x": 8, "y": 18.8, "x2": 15, "y2": 14.4, "thickness": 0.9, "color": "#6B4C30" }
+          ]
+        },
+        {
+          "shapes": [
+            { "kind": "line", "x": 8, "y": 13, "x2": 16, "y2": 18, "thickness": 2.2, "color": "#3E2C1C" },
+            { "kind": "line", "x": 16, "y": 18, "x2": 24, "y2": 16, "thickness": 1.6, "color": "#3E2C1C" },
+            { "kind": "line", "x": 16, "y": 18, "x2": 14, "y2": 24, "thickness": 1.3, "color": "#3E2C1C" },
+            { "kind": "line", "x": 9, "y": 12.4, "x2": 16, "y2": 16.8, "thickness": 0.9, "color": "#6B4C30" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fallen_branch",
+      "chance": 0.03,
+      "maxCount": 1,
+      "placement": "dry",
+      "field": "litter",
+      "jitter": true,
+      "variants": [
+        {
+          "shapes": [
+            { "kind": "line", "x": 6, "y": 19, "x2": 26, "y2": 14, "thickness": 2.6, "color": "#4A3320" },
+            { "kind": "line", "x": 13, "y": 17, "x2": 11, "y2": 11, "thickness": 1.4, "color": "#4A3320" },
+            { "kind": "line", "x": 19, "y": 16, "x2": 23, "y2": 21, "thickness": 1.4, "color": "#4A3320" },
+            { "kind": "line", "x": 7, "y": 17.8, "x2": 25, "y2": 13.2, "thickness": 1, "color": "#7A5730" }
           ]
         }
       ]

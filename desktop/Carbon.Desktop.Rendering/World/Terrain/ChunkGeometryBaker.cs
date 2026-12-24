@@ -296,7 +296,7 @@ internal sealed partial class ChunkGeometryBaker
             {
                 Vector2 a = new(x, y + s - H);
                 Vector2 b = new(x + s, y - H);
-                builder.AddTriangle(new Vector2(x + s, y), new Vector2(x + s, y + s), new Vector2(x, y + s), ne, se, sw);
+                builder.AddTriangle(new Vector2(x + s, y), new Vector2(x + s, y + s), new Vector2(x, y + s), ne, se, sw, TerrainShader.Ground);
                 this.AddFace(builder, a, b, isWater, wtx, wty, rockBase, rockStrata, rockHighlight, rockShadow);
                 if (!isWater)
                 {
@@ -307,7 +307,7 @@ internal sealed partial class ChunkGeometryBaker
             {
                 Vector2 a = new(x, y - H);
                 Vector2 b = new(x + s, y + s - H);
-                builder.AddTriangle(new Vector2(x, y), new Vector2(x + s, y + s), new Vector2(x, y + s), nw, se, sw);
+                builder.AddTriangle(new Vector2(x, y), new Vector2(x + s, y + s), new Vector2(x, y + s), nw, se, sw, TerrainShader.Ground);
                 this.AddFace(builder, a, b, isWater, wtx, wty, rockBase, rockStrata, rockHighlight, rockShadow);
                 if (!isWater)
                 {

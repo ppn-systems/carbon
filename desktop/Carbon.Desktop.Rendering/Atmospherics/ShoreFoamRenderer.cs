@@ -8,47 +8,80 @@ using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
 
-/// <summary>Foam on the water along the coast.</summary>
+/// <summary>
+/// Foam on the water along the coast: small squares that run up to the shore and dissolve, one wave travelling along
+/// it. Without a pixel grid (the Low preset) they lie still.
+/// </summary>
 internal static class ShoreFoamRenderer
 {
+    private const float RunSeconds = 1.9f;
+    private const float FadeSeconds = 1.3f;
+    private const float RunUnits = 6f;
+    private const float SquareUnits = 2f;
+    private const float WaveTiles = 7f;
+
+    private static readonly ColorRgba s_foam = new(0xEA, 0xF8, 0xFF, 255);
+
+    // Prompt 138 brings the setting; until then motion is never reduced.
+    private static bool ReduceMotion => false;
+
     /// <summary>
-    /// Gets the lapping wave on a shoreline tile at <paramref name="time"/>: how far the crest has rolled toward the
-    /// shore (0 = tile centre, 1 = the waterline) and how bright the foam is. A wave rolls in over the first 60 % of
-    /// its cycle, then its wash fades at the waterline; neighbouring tiles are out of step.
+    /// Gets the wave at a moment of its cycle: how much of its run toward the shore is done (0..1, easing out) and how
+    /// bright the foam is. It fades in while it starts, then dissolves at the waterline.
     /// </summary>
-    /// <param name="seed">The tile's seed.</param>
-    /// <param name="time">Animation time in seconds.</param>
-    /// <returns>The crest position and the foam alpha, 0..1.</returns>
-    public static (float Crest, float Alpha) ShoreWave(uint seed, float time)
+    /// <param name="phase">Position in the cycle, 0..1.</param>
+    public static (float Run, float Alpha) Wave(float phase)
     {
-        float period = 3.2f + (AmbientAnimator.Hash01(seed, 5) * 1.2f);
-        float phase = AmbientAnimator.Frac((time / period) + AmbientAnimator.Hash01(seed, 6));
-        if (phase < 0.6f)
+        float seconds = phase * (RunSeconds + FadeSeconds);
+        if (seconds < RunSeconds)
         {
-            float t = phase / 0.6f;
-            float crest = 1f - ((1f - t) * (1f - t)); // eases in as it reaches the shore
-            return (crest, 0.35f + (0.65f * t));
+            float t = seconds / RunSeconds;
+            return (1f - ((1f - t) * (1f - t)), MathF.Min(1f, t * 3f));
         }
 
-        return (1f, 1f - ((phase - 0.6f) / 0.4f));
+        return (1f, Math.Clamp(1f - ((seconds - RunSeconds) / FadeSeconds), 0f, 1f));
     }
 
-    // A foam crest rolling in along the tile toward the shore, then a fading wash line at the waterline.
-    /// <summary>Draws the foam of one shoreline tile.</summary>
+    /// <summary>Gets where in its cycle the wave at a point of the coast is; it moves with x + y, so one wave runs along.</summary>
+    public static float Phase(float time, Vector2 position, float tileSize) =>
+        AmbientAnimator.Frac((time / (RunSeconds + FadeSeconds)) - ((position.X + position.Y) / (tileSize * WaveTiles)));
+
+    /// <summary>Draws the foam of one shore segment.</summary>
     public static void Draw(GeometryBatch batch, in ChunkTerrainRenderer.RippleSpot spot, float time, float tileSize)
     {
+        float unit = tileSize / 32f;
+        float pixel = batch.MinLineThickness;
+        bool still = pixel <= 0f;
         uint seed = (uint)spot.Seed;
-        (float crest, float alpha) = ShoreWave(seed, time);
-        Vector2 across = new(-spot.ToShore.Y, spot.ToShore.X);
-        float half = tileSize * 0.30f;
-        Vector2 line = spot.Centre + (spot.ToShore * (crest * tileSize * 0.38f));
-        float wobble = MathF.Sin((time * 2.1f) + AmbientAnimator.Hash01(seed, 7)) * 0.9f;
-        Vector2 a = line - (across * half) + (spot.ToShore * wobble);
-        Vector2 b = line + (across * half) - (spot.ToShore * wobble);
-        batch.DrawLine(a, b, new ColorRgba(240, 252, 255, (byte)(115f * alpha)), 1.5f);
+        int count = still ? Math.Min(2, spot.ShoreSquares) : spot.ShoreSquares;
+        for (int i = 0; i < count; i++)
+        {
+            float t = (i + 0.2f + (0.6f * AmbientAnimator.Hash01(seed, i))) / count;
+            Vector2 point = Vector2.Lerp(spot.ShoreA, spot.ShoreB, t);
+            (float run, float alpha) = still ? (1f, 0.7f) : Wave(Phase(time, point, tileSize));
+            if (alpha <= 0.02f)
+            {
+                continue;
+            }
 
-        // Bubbly trail a little behind the crest.
-        Vector2 trail = line - (spot.ToShore * 3.5f);
-        batch.DrawLine(trail - (across * half * 0.65f), trail + (across * half * 0.55f), new ColorRgba(220, 244, 250, (byte)(56f * alpha)), 1.0f);
+            if (ReduceMotion)
+            {
+                run = 1f;
+            }
+
+            // It ends on the pale edge, where the water reaches into the land.
+            float reach = ShorelineBaker.StepAt(spot.ShoreA, spot.ShoreB, point, unit) - (spot.ToShore.Y < -0.1f ? 3f : 1f);
+            Vector2 at = point + (spot.ToShore * ((reach - (RunUnits * (1f - run))) * unit));
+            float side = SquareUnits * unit;
+            float left = at.X - (side * 0.5f);
+            float top = at.Y - (side * 0.5f);
+            if (!still)
+            {
+                left = MathF.Round(left / pixel) * pixel;
+                top = MathF.Round(top / pixel) * pixel;
+            }
+
+            batch.FillRectangle(new RectangleF(left, top, side, side), s_foam.WithAlpha((byte)(235f * alpha)));
+        }
     }
 }

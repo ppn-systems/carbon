@@ -31,11 +31,9 @@ internal sealed class ChunkGroundSampler
     private readonly CornerSlot[] _cornerSlotsA = new CornerSlot[CornerStride * CornerStride];
     private readonly CornerSlot[] _cornerSlotsB = new CornerSlot[CornerStride * CornerStride];
 
-    // Shore water is lifted towards this sandy turquoise over about two tiles; land at the waterline darkens
-    // (wet bank) over about one.
+    // Shore water is lifted towards this sandy turquoise over about two tiles.
     private static readonly Vector3 s_shoreShelf = new(150f, 206f, 204f);
-    private const float ShoreShelfBlend = 0.5f;
-    private const float WetBankDarkening = 0.24f;
+    private const float ShoreShelfBlend = 0.35f;
 
     /// <summary>Gets the tiles of the chunk and its border.</summary>
     public ReadOnlySpan<MapTile> Tiles => _bakeTiles;
@@ -88,11 +86,10 @@ internal sealed class ChunkGroundSampler
         return slot;
     }
 
-    // Colour of the corner (cx, cy) (local corner coordinates, 0..32) as seen from a tile of `self`'s kind:
-    // the average ground of the tiles sharing the corner that are the same kind of surface (land or water) at
-    // the same height. Every tile of that kind computes the same value, so ground blends smoothly across biome
-    // borders while cliffs and shorelines stay crisp. Near the other kind, water lifts towards a sandy shelf
-    // and land darkens (wet bank), by how much of the surrounding 4x4 tiles is the other kind.
+    // Colour of the corner (cx, cy) (local corner coordinates, 0..32) as seen from a tile like `self`: the average
+    // ground of the tiles sharing the corner that are the same land biome (or water) at the same height. Every such
+    // tile computes the same value, so a biome is one smooth field while borders, cliffs and shores stay crisp.
+    // Near land, water lifts towards a sandy shelf by how much of the surrounding 4x4 tiles is land.
     /// <summary>Gets the vertex colour of a corner as seen from a tile.</summary>
     public ColorRgba CornerColor(int cx, int cy, in MapTile self, IVectorArtLibrary? art) =>
         TerrainSurface.ToColor(this.CornerGround(cx, cy, in self, art));
@@ -101,7 +98,9 @@ internal sealed class ChunkGroundSampler
     public Vector3 CornerGround(int cx, int cy, in MapTile self, IVectorArtLibrary? art)
     {
         bool selfWater = TerrainSurface.IsWater(self.Biome);
-        int key = ((self.HeightLevel << 1) | (selfWater ? 1 : 0)) + 1;
+        // Water of both depths blends; land only with its own biome.
+        int kind = selfWater ? 0x100 : (int)self.Biome;
+        int key = (((kind << 8) | self.HeightLevel) << 1) + 1;
         int index = (cy * CornerStride) + cx;
         ref CornerSlot a = ref _cornerSlotsA[index];
         if (a.Key == key)
@@ -130,7 +129,7 @@ internal sealed class ChunkGroundSampler
         for (int i = 0; i < 4; i++)
         {
             ref readonly MapTile t = ref this.Tile(cx - 1 + (i & 1), cy - 1 + (i >> 1));
-            if (t.HeightLevel == self.HeightLevel && TerrainSurface.IsWater(t.Biome) == selfWater)
+            if (t.HeightLevel == self.HeightLevel && (selfWater ? TerrainSurface.IsWater(t.Biome) : t.Biome == self.Biome))
             {
                 sum += TerrainSurface.Ground(this.StyleOf(t.Biome, art), t.HeightLevel, in field);
                 depthSum += WaterDepth.Of(t);
@@ -144,25 +143,23 @@ internal sealed class ChunkGroundSampler
             // Water darkens smoothly with depth (ADR-032), blended across corners like the ground colour.
             c *= TerrainSurface.WaterDepthShade(count > 0 ? depthSum / count : WaterDepth.Of(self));
         }
-        int other = 0;
-        for (int dy = -2; dy < 2; dy++)
-        {
-            for (int dx = -2; dx < 2; dx++)
-            {
-                other += TerrainSurface.IsWater(this.Tile(cx + dx, cy + dy).Biome) != selfWater ? 1 : 0;
-            }
-        }
-
-        if (other == 0)
+        if (!selfWater)
         {
             return c;
         }
 
-        // A straight shore puts 8 of the 16 tiles on the other side at the waterline, 4 one tile away.
-        float shore = Math.Clamp(other / 7f, 0f, 1f);
-        return selfWater
-            ? Vector3.Lerp(c, s_shoreShelf, shore * shore * ShoreShelfBlend)
-            : c * (1f - (WetBankDarkening * shore * shore * shore));
+        int land = 0;
+        for (int dy = -2; dy < 2; dy++)
+        {
+            for (int dx = -2; dx < 2; dx++)
+            {
+                land += TerrainSurface.IsWater(this.Tile(cx + dx, cy + dy).Biome) ? 0 : 1;
+            }
+        }
+
+        // A straight shore puts 8 of the 16 tiles on the land side at the waterline, 4 one tile away.
+        float shore = Math.Clamp(land / 7f, 0f, 1f);
+        return Vector3.Lerp(c, s_shoreShelf, shore * shore * ShoreShelfBlend);
     }
 
     private readonly record struct CornerSlot(int Key, Vector3 Value);

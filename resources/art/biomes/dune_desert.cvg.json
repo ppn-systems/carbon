@@ -123,7 +123,7 @@
   "decals": [
     {
       "id": "grave_litter",
-      "chance": 0.05,
+      "chance": 0.01,
       "maxCount": 1,
       "placement": "dry",
       "jitter": true,
@@ -154,7 +154,7 @@
     },
     {
       "id": "ripples",
-      "chance": 0.34,
+      "chance": 0.22,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -278,8 +278,8 @@
       ]
     },
     {
-      "id": "pebble",
-      "chance": 0.07,
+      "id": "pebble", "field": "litter",
+      "chance": 0.06,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -529,8 +529,8 @@
       ]
     },
     {
-      "id": "dry_shrub",
-      "chance": 0.045,
+      "id": "dry_shrub", "field": "flora",
+      "chance": 0.05,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -538,7 +538,7 @@
         {
           "shapes": [
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   11,
@@ -628,7 +628,7 @@
     },
     {
       "id": "bleached_bone",
-      "chance": 0.008,
+      "chance": 0.006,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,

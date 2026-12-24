@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
@@ -9,7 +8,6 @@ using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
-using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 using static Carbon.Desktop.Rendering.World.Terrain.ChunkTerrainRenderer;
 using Carbon.Desktop.VectorArt.Rendering;
@@ -17,16 +15,21 @@ using Carbon.Desktop.VectorArt.Rendering;
 namespace Carbon.Desktop.Rendering.World.Terrain;
 
 /// <content>
-/// Ground baking: gradient tiles whose corner colours blend the biomes that meet there, crisp land/water
-/// edges with 45 degree corner cuts, and the biome blueprints' ground decals.
+/// Ground baking in three passes over the chunk: the gradient tiles of every biome, then the borders between land
+/// biomes and the shore, then the decals, cliffs and splashes that lie on top of both.
 /// </content>
 internal sealed partial class ChunkGeometryBaker
 {
     private readonly ChunkGroundSampler _ground = new();
     private readonly ShorelineBaker _shore;
+    private readonly BiomeBorderBaker _borders;
 
     /// <summary>Initializes a new instance of the <see cref="ChunkGeometryBaker"/> class.</summary>
-    public ChunkGeometryBaker() => _shore = new ShorelineBaker(_ground);
+    public ChunkGeometryBaker()
+    {
+        _shore = new ShorelineBaker(_ground);
+        _borders = new BiomeBorderBaker(_ground);
+    }
 
     /// <summary>
     /// Bakes the complete static geometry of one chunk (ground, decals, cliffs, ramps, and structures) into
@@ -70,78 +73,9 @@ internal sealed partial class ChunkGeometryBaker
             return;
         }
 
-        for (int ly = 0; ly < Chunk2D.Size; ly++)
-        {
-            float tileWorldY = cMinY + (ly * tileSize);
-            for (int lx = 0; lx < Chunk2D.Size; lx++)
-            {
-                float tileWorldX = cMinX + (lx * tileSize);
-                ref readonly MapTile tile = ref chunk.GetTile(lx, ly);
-                int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
-                int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
-
-                // Ground: a colour per corner (blended with the neighbours). The centre is the corners' average, the
-                // bilinear value there, so no tile shows a diamond; per-tile variety comes from the decals.
-                Vector3 nw = _ground.CornerGround(lx, ly, in tile, art);
-                Vector3 ne = _ground.CornerGround(lx + 1, ly, in tile, art);
-                Vector3 se = _ground.CornerGround(lx + 1, ly + 1, in tile, art);
-                Vector3 sw = _ground.CornerGround(lx, ly + 1, in tile, art);
-
-                builder.AddGradientRectangle(
-                    new RectangleF(tileWorldX, tileWorldY, tileSize, tileSize),
-                    TerrainSurface.ToColor(nw),
-                    TerrainSurface.ToColor(ne),
-                    TerrainSurface.ToColor(se),
-                    TerrainSurface.ToColor(sw),
-                    TerrainSurface.ToColor((nw + ne + se + sw) * 0.25f));
-
-                // Every uncovered water tile on the shoreline gets lapping foam; about one open-water tile in ten gets a ripple.
-                if (TerrainSurface.IsWater(tile.Biome) &&
-                    (!world.Buildings.TryGetStructure(wtx, wty, out StructureTile covering) || !covering.IsOccupied))
-                {
-                    int rippleSeed = (wtx * 92837111) ^ (wty * 689287499);
-                    Vector2 toShore = _shore.ToShore(lx, ly);
-                    if (toShore != Vector2.Zero)
-                    {
-                        _ripples.Add(new RippleSpot(
-                            new Vector2(tileWorldX + (tileSize * 0.5f), tileWorldY + (tileSize * 0.5f)),
-                            rippleSeed,
-                            tile.Biome == BiomeKind.DeepOcean,
-                            toShore));
-                    }
-                    else if (((uint)rippleSeed % 100u) < 11u)
-                    {
-                        _ripples.Add(new RippleSpot(
-                            new Vector2(tileWorldX + (tileSize * 0.5f), tileWorldY + (tileSize * 0.5f)),
-                            rippleSeed,
-                            tile.Biome == BiomeKind.DeepOcean));
-                    }
-                }
-
-                // 45 degree cuts where land meets water in a staircase
-                _shore.BakeCuts(builder, lx, ly, tileWorldX, tileWorldY, in tile, tileSize, art);
-
-                // Ground details (blueprint decals), under cliff faces and structures
-                if (!tile.IsSolid && art is not null && art.TryGetBiome((byte)tile.Biome, out CompiledBiomeArt? biomeArt))
-                {
-                    bool nearWater = _shore.IsNearWater(lx, ly, in tile);
-                    BakeTileMicroDetails(builder, biomeArt, wtx, wty, tileWorldX, tileWorldY, tileSize);
-                    TerrainSurface.BakeDecals(builder, biomeArt, wtx, wty, tileWorldX, tileWorldY, tileSize, nearWater);
-                }
-
-                if (tile.Biome == BiomeKind.Cavern && tile.IsSolid)
-                {
-                    builder.AddRectangle(new RectangleF(tileWorldX, tileWorldY, tileSize, tileSize), new ColorRgba(8, 10, 15, 165));
-                }
-
-                // 2.5D Cliff Drop Faces & Drop Shadows, and the contact shade at the foot of a cliff to the north
-                this.BakeTileCliffFoot(builder, lx, ly, tileWorldX, tileWorldY, in tile, tileSize);
-                this.BakeTileCliffFaces(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize, art);
-
-                // Foam and spray at the foot of waterfalls
-                this.BakeTileWaterfallSplash(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize);
-            }
-        }
+        this.BakeGround(builder, chunk, world, art, cMinX, cMinY, tileSize);
+        this.BakeBordersAndShore(builder, chunk, art, cMinX, cMinY, tileSize);
+        this.BakeOnGround(builder, chunk, art, cMinX, cMinY, tileSize);
 
         // Building Structures (Floors first, then Walls, Doors, Furniture & Roof Interior Shading) in two passes
         // so multi-tile furniture (e.g. 2x1 market stalls, beds) is never overwritten by the next tile's FloorBeneath.
@@ -166,6 +100,107 @@ internal sealed partial class ChunkGeometryBaker
                 int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
                 int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
                 BakeTileStructures(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize, art);
+            }
+        }
+    }
+
+    // Ground: a colour per corner, blended within a biome. The centre is the corners' average, the bilinear value
+    // there, so no tile shows a diamond; per-tile variety comes from the decals.
+    private void BakeGround(
+        ChunkMeshBuilder builder, Chunk2D chunk, ChunkWorld2D world, IVectorArtLibrary? art, float cMinX, float cMinY, float tileSize)
+    {
+        for (int ly = 0; ly < Chunk2D.Size; ly++)
+        {
+            float tileWorldY = cMinY + (ly * tileSize);
+            for (int lx = 0; lx < Chunk2D.Size; lx++)
+            {
+                float tileWorldX = cMinX + (lx * tileSize);
+                ref readonly MapTile tile = ref chunk.GetTile(lx, ly);
+                Vector3 nw = _ground.CornerGround(lx, ly, in tile, art);
+                Vector3 ne = _ground.CornerGround(lx + 1, ly, in tile, art);
+                Vector3 se = _ground.CornerGround(lx + 1, ly + 1, in tile, art);
+                Vector3 sw = _ground.CornerGround(lx, ly + 1, in tile, art);
+
+                builder.AddGradientRectangle(
+                    new RectangleF(tileWorldX, tileWorldY, tileSize, tileSize),
+                    TerrainSurface.ToColor(nw),
+                    TerrainSurface.ToColor(ne),
+                    TerrainSurface.ToColor(se),
+                    TerrainSurface.ToColor(sw),
+                    TerrainSurface.ToColor((nw + ne + se + sw) * 0.25f),
+                    TerrainSurface.IsWater(tile.Biome) ? TerrainShader.WaterGround : TerrainShader.Ground);
+
+                this.CollectWaterSpots(
+                    chunk, world, lx, ly, tileWorldX, tileWorldY, tileSize, TerrainSurface.IsWater(tile.Biome), tile.Biome == BiomeKind.DeepOcean);
+            }
+        }
+    }
+
+    // Every uncovered shore segment gets lapping foam; about one open-water tile in ten gets a ripple.
+    private void CollectWaterSpots(
+        Chunk2D chunk, ChunkWorld2D world, int lx, int ly, float x, float y, float tileSize, bool water, bool deep)
+    {
+        int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
+        int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
+        if (world.Buildings.TryGetStructure(wtx, wty, out StructureTile covering) && covering.IsOccupied)
+        {
+            return;
+        }
+
+        int seed = (wtx * 92837111) ^ (wty * 689287499);
+        if (!_shore.CollectFoam(_ripples, lx, ly, x, y, tileSize, seed, deep) && water && ((uint)seed % 100u) < 11u)
+        {
+            _ripples.Add(new RippleSpot(new Vector2(x + (tileSize * 0.5f), y + (tileSize * 0.5f)), seed, deep));
+        }
+    }
+
+    private void BakeBordersAndShore(
+        ChunkMeshBuilder builder, Chunk2D chunk, IVectorArtLibrary? art, float cMinX, float cMinY, float tileSize)
+    {
+        for (int ly = 0; ly < Chunk2D.Size; ly++)
+        {
+            float y = cMinY + (ly * tileSize);
+            for (int lx = 0; lx < Chunk2D.Size; lx++)
+            {
+                float x = cMinX + (lx * tileSize);
+                ref readonly MapTile tile = ref chunk.GetTile(lx, ly);
+                int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
+                int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
+                _borders.Bake(builder, lx, ly, wtx, wty, x, y, in tile, tileSize, art);
+                _shore.Bake(builder, lx, ly, x, y, tileSize, art);
+            }
+        }
+    }
+
+    // Decals, cliff faces and their shade, and the foam at the foot of waterfalls: under the structures.
+    private void BakeOnGround(
+        ChunkMeshBuilder builder, Chunk2D chunk, IVectorArtLibrary? art, float cMinX, float cMinY, float tileSize)
+    {
+        for (int ly = 0; ly < Chunk2D.Size; ly++)
+        {
+            float tileWorldY = cMinY + (ly * tileSize);
+            for (int lx = 0; lx < Chunk2D.Size; lx++)
+            {
+                float tileWorldX = cMinX + (lx * tileSize);
+                ref readonly MapTile tile = ref chunk.GetTile(lx, ly);
+                int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
+                int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
+
+                if (!tile.IsSolid && art is not null && art.TryGetBiome((byte)tile.Biome, out CompiledBiomeArt? biomeArt))
+                {
+                    bool nearWater = _shore.IsNearWater(lx, ly, in tile);
+                    BakeTileMicroDetails(builder, biomeArt, wtx, wty, tileWorldX, tileWorldY, tileSize);
+                    TerrainSurface.BakeDecals(builder, biomeArt, wtx, wty, tileWorldX, tileWorldY, tileSize, nearWater);
+                }
+
+                if (tile.Biome == BiomeKind.Cavern && tile.IsSolid)
+                {
+                    builder.AddRectangle(new RectangleF(tileWorldX, tileWorldY, tileSize, tileSize), new ColorRgba(8, 10, 15, 165));
+                }
+
+                this.BakeTileCliffFoot(builder, lx, ly, tileWorldX, tileWorldY, in tile, tileSize);
+                this.BakeTileCliffFaces(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize, art);
+                this.BakeTileWaterfallSplash(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize);
             }
         }
     }
