@@ -548,6 +548,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _codex, _combat, this.TileSize, this.TickRate, _weatherRules?.RainFishingWaitMultiplier ?? 1f, _weather, this, this, this, this,
             this, _treasure);
 
+        _achievementRecorder = new Deeds.AchievementRecorder(this.IsRiftWorld);
+
         this.PrepareWorldBossSites();
     }
 

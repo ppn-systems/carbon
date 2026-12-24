@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.Achievements;
+using Carbon.Application.World.Deeds;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Social;
@@ -54,6 +56,11 @@ public sealed partial class AuthoritativeWorld :
     private readonly ArenaGrounds _arenas;
     private readonly TowerService _tower;
     private readonly RiftService _rift;
+
+    private readonly AchievementRecorder _achievementRecorder;
+
+    // Set around a build job step, so the completion callback knows whose work finished.
+    private PlayerState? _buildingPlayer;
 
     /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
     private readonly TreasureHuntLedger _treasureLedger;
@@ -398,4 +405,16 @@ public sealed partial class AuthoritativeWorld :
     private bool QueueHomeRecallLocked(PlayerState state) => _fastTravel.QueueHomeRecallLocked(state);
 
     private void DispatchHomeRecalls() => _fastTravel.Dispatch();
+
+    // Achievements.
+
+    /// <summary>Gets or sets the achievement ledger shared by every world; <see langword="null"/> turns it off.</summary>
+    public AchievementLedger? Achievements
+    {
+        get => _achievementRecorder.Ledger;
+        set => _achievementRecorder.Ledger = value;
+    }
+
+    private void OnAchievementDeedLocked(PlayerState state, AchievementDeed deed, uint subject = 0U, uint amount = 1U) =>
+        _achievementRecorder.OnAchievementDeedLocked(state, deed, subject, amount);
 }
