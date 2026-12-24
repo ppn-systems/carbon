@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.VectorArt;
@@ -44,6 +45,9 @@ internal sealed class MenuBackdrop : IDisposable
     /// <summary>Gets a value indicating whether the last frame showed the whole picture, for screenshots.</summary>
     public bool IsSettled => _surfaces is { ArtVersion: >= 0 } surfaces && surfaces.ArtVersion == _art.Version;
 
+    /// <summary>Gets a value indicating whether a frame drawn now would paint the whole picture for the first time.</summary>
+    public bool CanPrepare => _art.IsReady && !this.IsSettled;
+
     /// <summary>Takes what the player chose: the hero's look and the comfort and graphics settings.</summary>
     public void Apply(CharacterLook look, RaceCatalog? races, bool reduceMotion, bool reduceFlashes, bool low)
     {
@@ -78,8 +82,7 @@ internal sealed class MenuBackdrop : IDisposable
             return;
         }
 
-        this.DrawScene(device, geometry, CellGrid.For(width, height), height);
-        device.SetViewport(0, 0, (uint)width, (uint)height);
+        this.DrawScene(device, geometry, width, height);
         if (!endBatch)
         {
             geometry.Begin(Matrix4x4.CreateOrthographicOffCenter(0f, width, height, 0f, -1f, 1f));
@@ -118,8 +121,9 @@ internal sealed class MenuBackdrop : IDisposable
         return null;
     }
 
-    private void DrawScene(IGraphicsDevice device, GeometryBatch geometry, CellGrid grid, int windowHeight)
+    private void DrawScene(IGraphicsDevice device, GeometryBatch geometry, int width, int height)
     {
+        CellGrid grid = CellGrid.For(width, height);
         SceneSurfaces surfaces = _surfaces ??= new SceneSurfaces(device);
         if (!ReferenceEquals(_batch, geometry))
         {
@@ -146,27 +150,52 @@ internal sealed class MenuBackdrop : IDisposable
             surfaces.PaintFigures(_layout, art, _figures, moment.Time);
         }
 
-        // The grid may reach past the window by part of a cell: the viewport covers the grid from the window's top left,
-        // and the window clips it.
-        int wide = grid.Columns * grid.Cell;
-        int tall = grid.Rows * grid.Cell;
-        device.SetViewport(0, windowHeight - tall, (uint)wide, (uint)tall);
-        Matrix4x4 window = Matrix4x4.CreateOrthographicOffCenter(0f, wide, tall, 0f, -1f, 1f);
-        foreach (SceneLayer layer in TitleScene.Layers)
+        surfaces.BeginFrame(grid);
+        this.ComposeLayers(geometry, surfaces, moment, still);
+        surfaces.Present(width, height);
+    }
+
+    // Moving parts that follow each other with the same blend share one batch.
+    private void ComposeLayers(GeometryBatch geometry, SceneSurfaces surfaces, SceneMoment moment, SceneMoment still)
+    {
+        CellGrid grid = surfaces.Grid;
+        Matrix4x4 cells = SceneSurfaces.Projection(grid.Columns, grid.Rows, Matrix4x4.Identity);
+        BlendState? open = null;
+
+        // Indexed: walking the list through its interface would allocate an enumerator every frame.
+        IReadOnlyList<SceneLayer> layers = TitleScene.Layers;
+        for (int i = 0; i < layers.Count; i++)
         {
+            SceneLayer layer = layers[i];
             int offset = this.Clock.Offset(layer.Depth);
-            if (layer.Part is { } part)
+            BlendState? wanted = layer.Part is null ? null
+                : layer.Kind == SceneLayerKind.Light ? BlendState.Additive : SceneSurfaces.PaintBlend;
+            if (open is not null && !Nullable.Equals(open, wanted))
             {
-                Matrix4x4 cells = Matrix4x4.CreateScale(grid.Cell) * Matrix4x4.CreateTranslation(offset * grid.Cell, 0f, 0f) * window;
-                geometry.Begin(cells, layer.Kind == SceneLayerKind.Light ? BlendState.Additive : null);
-                bool moves = !_low || layer.Kind == SceneLayerKind.Alive;
-                part.Draw(_canvas!, _layout, moves ? moment : still);
                 geometry.End();
+                open = null;
             }
-            else
+
+            if (layer.Part is not { } part)
             {
-                surfaces.Blit(layer, in window, offset, layer.Kind == SceneLayerKind.DuskStill ? moment.Dusk : 1f);
+                surfaces.Compose(layer, offset, layer.Kind == SceneLayerKind.DuskStill ? moment.Dusk : 1f);
+                continue;
             }
+
+            if (open is null)
+            {
+                geometry.Begin(cells, wanted);
+                open = wanted;
+            }
+
+            _canvas!.Offset = offset;
+            bool moves = !_low || layer.Kind == SceneLayerKind.Alive;
+            part.Draw(_canvas, _layout!, moves ? moment : still);
+        }
+
+        if (open is not null)
+        {
+            geometry.End();
         }
     }
 }

@@ -115,6 +115,11 @@ internal sealed class SkyPainter(bool dusk) : IScenePainting
         {
             color = s_night[band];
         }
+        else if (mirrored)
+        {
+            // The water keeps the dim colours: the warm band mirrored reads as a line drawn across the lake.
+            color = s_duskCalm[band];
+        }
         else
         {
             // Warmth grows from the middle outward in small dithered steps, so no edge shows.

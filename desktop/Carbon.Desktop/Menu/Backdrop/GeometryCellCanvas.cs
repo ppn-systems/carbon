@@ -11,12 +11,15 @@ internal sealed class GeometryCellCanvas(GeometryBatch batch) : ICellCanvas
 {
     private readonly GeometryBatch _batch = batch ?? throw new ArgumentNullException(nameof(batch));
 
+    /// <summary>Gets or sets how many cells everything painted is shifted sideways.</summary>
+    public int Offset { get; set; }
+
     /// <inheritdoc/>
     public void Fill(int x, int y, int width, int height, ColorRgba color)
     {
         if (width > 0 && height > 0 && color.A > 0)
         {
-            _batch.FillRectangle(new RectangleF(x, y, width, height), color);
+            _batch.FillRectangle(new RectangleF(x + this.Offset, y, width, height), color);
         }
     }
 }

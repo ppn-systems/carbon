@@ -15,8 +15,8 @@ using Silk.NET.OpenGL;
 namespace Carbon.Desktop.Menu.Backdrop;
 
 /// <summary>
-/// The cell-sized offscreen pictures of the title scene: still layers are painted into one once per window size, the
-/// camp's figures into one each frame, and they are blown up to the window with hard edges.
+/// The cell-sized offscreen pictures of the title scene: still layers are painted once per window size, the camp's
+/// figures each frame, all are composed into one frame picture, and that is blown up to the window with hard edges.
 /// </summary>
 internal sealed class SceneSurfaces : IDisposable
 {
@@ -24,7 +24,8 @@ internal sealed class SceneSurfaces : IDisposable
     private const float FlameScale = 1.5f;
 
     // Painting into a clear target keeps its colours multiplied by their alpha; blowing them up adds them that way.
-    private static readonly BlendState s_paint = new(
+    /// <summary>Gets the blend of everything drawn into a picture.</summary>
+    public static BlendState PaintBlend { get; } = new(
         BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha, BlendingFactor.One, BlendingFactor.OneMinusSrcAlpha);
 
     private static readonly BlendState s_blit = new(
@@ -36,6 +37,7 @@ internal sealed class SceneSurfaces : IDisposable
     private readonly GeometryCellCanvas _canvas;
     private readonly Dictionary<SceneLayer, RenderTarget2D> _stills = [];
     private RenderTarget2D? _figures;
+    private RenderTarget2D? _frame;
 
     public SceneSurfaces(IGraphicsDevice device)
     {
@@ -51,21 +53,32 @@ internal sealed class SceneSurfaces : IDisposable
     /// <summary>Gets the art version the camp was painted with; -1 before it was.</summary>
     public int ArtVersion { get; private set; } = -1;
 
-    /// <summary>Paints every still layer, the camp included when <paramref name="art"/> is loaded.</summary>
+    /// <summary>
+    /// Paints every still layer, the camp included when <paramref name="art"/> is loaded. Neighbouring paintings of the
+    /// same depth share one picture, so a frame draws few of them.
+    /// </summary>
     public void PaintStills(SceneLayout layout, IVectorArtLibrary? art, int artVersion)
     {
         this.Grid = layout.Grid;
         this.ArtVersion = art is null ? -1 : artVersion;
+        SceneLayer? sheet = null;
         foreach (SceneLayer layer in TitleScene.Layers)
         {
             if (layer.Painting is null && !(layer.Kind == SceneLayerKind.Scenery && art is not null))
             {
+                sheet = null;
                 continue;
             }
 
-            RenderTarget2D target = this.Target(layer, layout.Grid);
-            this.BeginTarget(target);
-            _painter.Begin(Projection(layout.Grid.LayerColumns, layout.Rows, Matrix4x4.CreateTranslation(CellGrid.Margin, 0f, 0f)), s_paint);
+            bool shares = layer.Painting is not null && sheet?.Painting is not null &&
+                sheet.Depth == layer.Depth && sheet.Kind == layer.Kind;
+            if (!shares)
+            {
+                sheet = layer;
+                this.BeginTarget(this.Target(layer, layout.Grid));
+            }
+
+            _painter.Begin(Projection(layout.Grid.LayerColumns, layout.Rows, Matrix4x4.CreateTranslation(CellGrid.Margin, 0f, 0f)), PaintBlend);
             if (layer.Painting is { } painting)
             {
                 painting.Paint(_canvas, layout);
@@ -94,7 +107,7 @@ internal sealed class SceneSurfaces : IDisposable
         RenderTarget2D target = _figures;
         this.BeginTarget(target);
         Matrix4x4 margin = Matrix4x4.CreateTranslation(CellGrid.Margin, 0f, 0f);
-        _painter.Begin(Projection(grid.LayerColumns, grid.Rows, margin), s_paint);
+        _painter.Begin(Projection(grid.LayerColumns, grid.Rows, margin), PaintBlend);
         figures.DrawHero(_painter, art, layout, time);
         _painter.End();
 
@@ -103,35 +116,65 @@ internal sealed class SceneSurfaces : IDisposable
             * Matrix4x4.CreateScale(FlameScale / CampScenery.WorldPerCell)
             * Matrix4x4.CreateTranslation(layout.FireX + CellGrid.Margin, layout.Ground - 1, 0f);
         _painter.MinLineThickness = CampScenery.WorldPerCell / FlameScale;
-        _painter.Begin(Projection(grid.LayerColumns, grid.Rows, flame), s_paint);
+        _painter.Begin(Projection(grid.LayerColumns, grid.Rows, flame), PaintBlend);
         figures.DrawFlame(_painter, time);
         _painter.End();
         _painter.MinLineThickness = 1f;
         _device.StateCache.BindFramebuffer(0);
     }
 
-    /// <summary>Blows a painted layer up to the window, shifted by whole cells.</summary>
-    public void Blit(SceneLayer layer, in Matrix4x4 window, int offset, float alpha)
+    /// <summary>Starts this frame's picture, one pixel a cell; the layers are composed into it from the back.</summary>
+    public void BeginFrame(CellGrid grid)
+    {
+        if (_frame is null || _frame.Width != grid.Columns || _frame.Height != grid.Rows)
+        {
+            _frame?.Dispose();
+            _frame = new RenderTarget2D(_device.Gl, _device.StateCache, (uint)grid.Columns, (uint)grid.Rows, TextureFilter.Nearest);
+        }
+
+        this.BeginTarget(_frame);
+    }
+
+    /// <summary>
+    /// Adds a still layer to the frame, shifted by whole cells. A layer that shares the picture of the one before it has
+    /// none of its own and adds nothing.
+    /// </summary>
+    public void Compose(SceneLayer layer, int offset, float alpha)
     {
         RenderTarget2D? target = layer.Kind == SceneLayerKind.Figures ? _figures : _stills.GetValueOrDefault(layer);
-        if (target is null)
+        if (target is null || alpha <= 0f)
         {
             return;
         }
 
-        int cell = this.Grid.Cell;
-        float a = 255f * Math.Clamp(alpha, 0f, 1f);
+        float a = 255f * Math.Min(alpha, 1f);
 
         // The catalog art is painted for daylight: the night takes some of its red and green.
         bool art = layer.Kind is SceneLayerKind.Scenery or SceneLayerKind.Figures;
         ColorRgba tint = art
             ? new ColorRgba((byte)(a * 0.70f), (byte)(a * 0.72f), (byte)(a * 0.86f), (byte)a)
             : new ColorRgba((byte)a, (byte)a, (byte)a, (byte)a);
-        _sprites.Begin(blendState: s_blit, transformMatrix: window);
-        _sprites.Draw(
-            target.Texture,
-            new RectangleF((offset - CellGrid.Margin) * cell, 0f, this.Grid.LayerColumns * cell, this.Grid.Rows * cell),
-            tint);
+        _sprites.Begin(blendState: s_blit, transformMatrix: Projection(this.Grid.Columns, this.Grid.Rows, Matrix4x4.Identity));
+        _sprites.Draw(target.Texture, new RectangleF(offset - CellGrid.Margin, 0f, this.Grid.LayerColumns, this.Grid.Rows), tint);
+        _sprites.End();
+    }
+
+    /// <summary>
+    /// Blows the frame up to the window with hard edges. The grid may reach past the window by part of a cell, which the
+    /// window clips.
+    /// </summary>
+    public void Present(int width, int height)
+    {
+        if (_frame is null)
+        {
+            return;
+        }
+
+        _device.StateCache.BindFramebuffer(0);
+        _device.SetViewport(0, 0, (uint)width, (uint)height);
+        int cell = this.Grid.Cell;
+        _sprites.Begin(blendState: s_blit, transformMatrix: Matrix4x4.CreateOrthographicOffCenter(0f, width, height, 0f, -1f, 1f));
+        _sprites.Draw(_frame.Texture, new RectangleF(0f, 0f, this.Grid.Columns * cell, this.Grid.Rows * cell), new ColorRgba(255, 255, 255, 255));
         _sprites.End();
     }
 
@@ -153,11 +196,14 @@ internal sealed class SceneSurfaces : IDisposable
         _stills.Clear();
         _figures?.Dispose();
         _figures = null;
+        _frame?.Dispose();
+        _frame = null;
         this.Grid = default;
         this.ArtVersion = -1;
     }
 
-    private static Matrix4x4 Projection(int width, int height, in Matrix4x4 world) =>
+    /// <summary>Returns the projection of a picture of <paramref name="width"/> by <paramref name="height"/> cells.</summary>
+    public static Matrix4x4 Projection(int width, int height, in Matrix4x4 world) =>
         world * Matrix4x4.CreateOrthographicOffCenter(0f, width, 0f, height, -1f, 1f);
 
     private RenderTarget2D Target(SceneLayer layer, CellGrid grid)
