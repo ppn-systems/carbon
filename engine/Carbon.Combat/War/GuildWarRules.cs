@@ -45,6 +45,12 @@ public static class GuildWarRules
     /// <summary>Points for bringing an enemy down.</summary>
     public const int DownPoints = 5;
 
+    /// <summary>Seconds a side may have nobody on the field before the side that is there wins.</summary>
+    public const int ForfeitSeconds = 30;
+
+    /// <summary>Seconds before two guilds may challenge each other again after a challenge that came to nothing.</summary>
+    public const int ChallengeCooldownSeconds = 600;
+
     /// <summary>Seconds a downed fighter waits before standing up in the camp.</summary>
     public const int RespawnSeconds = 10;
 

@@ -24,6 +24,9 @@ internal sealed class FarmPlotBook
 
     public int Count => _plots.Count;
 
+    /// <summary>Every plot, in no order.</summary>
+    public IEnumerable<FarmPlot> All => _plots.Values;
+
     public bool HasChanges => _dirty.Count > 0 || _removed.Count > 0;
 
     public bool TryGet(int tileX, int tileY, out FarmPlot plot) => _plots.TryGetValue(Key(tileX, tileY), out plot!);
