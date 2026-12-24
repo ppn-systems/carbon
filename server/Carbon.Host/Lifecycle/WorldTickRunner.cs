@@ -82,6 +82,9 @@ internal sealed class WorldTickRunner
         _flushEveryTicks = flushEveryTicks is > 0 ? flushEveryTicks.Value : Math.Max(1, world.TickRate * 10);
     }
 
+    /// <summary>Gets where each tick's time is recorded.</summary>
+    public TickStatistics? Statistics { get; init; }
+
     /// <summary>
     /// Runs fixed simulation ticks until <paramref name="ct"/> is cancelled, then flushes dirty state. A tick that throws
     /// ends the run: it is logged with the tick number, the host is stopped, and the same shutdown work runs (pending
@@ -104,7 +107,9 @@ internal sealed class WorldTickRunner
         {
             while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false))
             {
+                long tickStarted = this.Statistics?.Timestamp() ?? 0L;
                 _world.StepFixedTick();
+                this.Statistics?.RecordTick(tickStarted);
                 ticksSinceFlush++;
 
                 if (ticksSinceFlush >= _flushEveryTicks)

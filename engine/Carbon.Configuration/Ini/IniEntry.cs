@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Desktop.Abstractions.Configuration.Ini;
+namespace Carbon.Configuration.Ini;
 
 /// <summary>One <c>key = value</c> line of an <see cref="IniDocument"/>.</summary>
 /// <param name="Section">Section name (empty before the first section).</param>

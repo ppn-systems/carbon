@@ -11,6 +11,8 @@ COPY resources/config ./resources/config
 # Embedded into Carbon.Maps, and the host's icon.
 COPY resources/maps ./resources/maps
 COPY resources/ui/app_icon.ico ./resources/ui/app_icon.ico
+# Built into the host: the lines the server writes itself (stop notice, command answers).
+COPY resources/localization ./resources/localization
 
 RUN dotnet publish server/Carbon.Host/Carbon.Host.csproj -c Release -r linux-x64 -o /app/publish && rm -f /app/publish/*.dbg
 
