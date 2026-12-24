@@ -248,6 +248,8 @@ public sealed partial class AuthoritativeWorld
                 _stamina.QueueStatusIfChanged(observer);
             }
 
+            _shrines.StepLocked(); // after the loop above, which regenerates health
+
             _linger.StepLocked();
             _replication.ClearDirtyFlags();
 

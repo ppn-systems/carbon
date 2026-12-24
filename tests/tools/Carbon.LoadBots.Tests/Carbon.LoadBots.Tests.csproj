@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RootNamespace>Carbon.LoadBots.Tests</RootNamespace>
+        <AssemblyName>Carbon.LoadBots.Tests</AssemblyName>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\tools\load-bots\Carbon.LoadBots\Carbon.LoadBots.csproj" />
+    </ItemGroup>
+</Project>

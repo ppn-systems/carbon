@@ -44,6 +44,13 @@ internal sealed class PlayerState
 
     /// <summary>Gets or sets the place in the quest chain (ADR-107); the persistence snapshot writes it back.</summary>
     public CharacterQuest Quest { get; set; }
+
+    /// <summary>Gets or sets the shrines used today (ADR-126); the persistence snapshot writes it back.</summary>
+    public CharacterShrines Shrines { get; set; }
+
+    /// <summary>Gets or sets the prayer in progress, or <see langword="null"/>.</summary>
+    public Shrines.ShrinePrayer? Prayer { get; set; }
+
     public InventoryContainer Inventory { get; }
 
     /// <summary>Forgets what the owner was last sent, so that all of it goes out again.</summary>

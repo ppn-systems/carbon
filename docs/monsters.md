@@ -71,6 +71,8 @@ All bosses (`isBoss: true`) scale across open stages, enforce `≥ 18` windup ti
 
 Each boss also has one signature item of its own ([economy.md](economy.md#boss-signature-items)).
 
+When the crypt warden dies, its emptied chest can fill again ([travel-and-shrines.md](travel-and-shrines.md)).
+
 See `docs/screenshots/bosses_showcase.png` and `docs/screenshots/boss_attack_phases.png`.
 
 Eight of the ground species also appear on a schedule for everyone to fight ([world-boss.md](world-boss.md)).

@@ -11,5 +11,6 @@ internal sealed class CvgBiomeDecalLayerDto
     public int MaxCount { get; set; } = 1;
     public string Placement { get; set; } = "any";
     public bool Jitter { get; set; } = true;
+    public string Field { get; set; } = "none";
     public List<CvgBiomeDetailVariantDto> Variants { get; set; } = [];
 }

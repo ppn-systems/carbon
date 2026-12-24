@@ -9,6 +9,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Rendering.Atmospherics;
@@ -51,6 +52,8 @@ namespace Carbon.Desktop.Rendering.World;
 public sealed partial class WorldSceneRenderer : IDisposable
 {
     /// <summary>Most actor feet kept for trampling each frame; nearer-to-view actors win when there are more.</summary>
+    private static readonly ColorRgba s_spentShrineShade = new(12, 16, 28, 140);
+
     private const int MaxActorFeet = 64;
 
     private readonly IGraphicsDevice _device;
@@ -437,7 +440,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 continue;
             }
 
-            AmbientAnimator.DrawRipples(_geometryBatch, _terrainRenderer.GetRipples(chunk.Key), _animTime, tileSize, sky, minX, maxX, minY, maxY);
+            AmbientAnimator.DrawRipples(_geometryBatch, _terrainRenderer.GetRipples(chunk.Key), _animTime, tileSize, sky, this.Quality == GraphicsQuality.Low, minX, maxX, minY, maxY);
             AmbientAnimator.DrawWaterfalls(_geometryBatch, _terrainRenderer.GetWaterfalls(chunk.Key), _animTime, minX, maxX, minY, maxY);
         }
 
@@ -672,6 +675,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private void DrawTerrainPass(ChunkWorld2D chunkWorld, in Matrix4x4 viewProj, float tileSize, float minX, float maxX, float minY, float maxY)
     {
         // Pass 1: Static cached terrain VBO chunks
+        _terrainRenderer.DrawSpecks = this.Quality != GraphicsQuality.Low;
+        _terrainRenderer.SetWind(_animTime, this.Quality == GraphicsQuality.Low ? 0f : WindField.Strength(_animTime, _atmosphere.Rain), _geometryBatch.MinLineThickness);
         _terrainRenderer.Begin(in viewProj);
         foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
         {
@@ -707,6 +712,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                     VectorPropRenderer.DrawGround(
                         _geometryBatch, in propPayload.Prop, _art, propPayload.ShakeOffset, propPayload.HitFlash, swayX,
                         underCanopyShade: this.Quality != GraphicsQuality.Low);
+                    this.DimSpentShrine(world, in propPayload.Prop, tileSize);
                     break;
                 case GroundItemKind.LocalEntity:
                     _actors.DrawLocalEntity(_geometryBatch, world, entities[key.Index], in _sun, _impact, this.Feel, this.PreviewDowned, _animTime);
@@ -721,6 +727,19 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 default:
                     break;
             }
+        }
+    }
+
+    // ADR-126: a shrine the player prayed at today lies in shade until the next UTC day.
+    private void DimSpentShrine(IWorldReadModel world, in MapProp prop, float tileSize)
+    {
+        if (prop.Type == MapPropKind.AncientShrine &&
+            world.Shrines.IsSpent(
+                (int)MathF.Floor(prop.WorldPositionX / tileSize),
+                (int)MathF.Floor(prop.WorldPositionY / tileSize),
+                ShrineView.DayOf(DateTimeOffset.UtcNow)))
+        {
+            _geometryBatch.FillCircle(prop.WorldPosition + new Vector2(0f, -8f), 18f * prop.Scale, s_spentShrineShade, segments: 16);
         }
     }
 
