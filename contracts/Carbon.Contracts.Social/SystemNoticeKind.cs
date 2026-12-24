@@ -257,6 +257,9 @@ public enum SystemNoticeKind : byte
     /// <summary>The character already has as many sprinklers as allowed (ADR-125). Args: the limit.</summary>
     SprinklerLimit = 104,
 
+    /// <summary>An emptied crypt chest nearby holds loot again (ADR-126 D5). Args: none.</summary>
+    CryptChestRefilled = 105,
+
     /// <summary>A player was reported; sent to those who may mute. Args: the reporter, the reported player, the reason.</summary>
-    PlayerReported = 105,
+    PlayerReported = 106,
 }

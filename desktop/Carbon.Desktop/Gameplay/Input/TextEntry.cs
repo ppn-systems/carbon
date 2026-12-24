@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.Auction;
@@ -46,6 +47,15 @@ internal sealed class TextEntry(
         {
             _ = hudState.CraftingSearch.AppendChar(ch);
         }
+        else if (hudState.IsWaystoneNameCapturingText)
+        {
+            // Only what a waystone name may hold (ADR-126 D8); the server checks again.
+            char typed = CharacterNameRules.NormalizeInputChar(ch);
+            if (CharacterNameRules.IsAllowedChar(typed))
+            {
+                _ = hudState.WaystoneName.AppendChar(typed);
+            }
+        }
         else if (hudState.IsWorldMapInputCapturingText)
         {
             _ = worldMapWindow.AppendWorldMapPinChar(ch);
@@ -86,6 +96,10 @@ internal sealed class TextEntry(
         else if (hudState.IsCraftingSearchCapturingText)
         {
             _ = hudState.CraftingSearch.Backspace();
+        }
+        else if (hudState.IsWaystoneNameCapturingText)
+        {
+            _ = hudState.WaystoneName.Backspace();
         }
         else if (hudState.IsWorldMapInputCapturingText)
         {

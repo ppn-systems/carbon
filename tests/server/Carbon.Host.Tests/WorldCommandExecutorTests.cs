@@ -210,6 +210,11 @@ public sealed class WorldCommandExecutorTests
 
         public OpStatus TryUpdateBuildPermission(ulong connectionId, string targetCharacterName, bool allow) => this.Slot($"UpdateBuildPermission {connectionId} {targetCharacterName} {allow}");
 
+        public OpStatus TryPray(ulong connectionId, int tileX, int tileY) => this.Slot($"Pray {connectionId} {tileX} {tileY}");
+
+        public OpStatus TryRenameWaystone(ulong connectionId, int tileX, int tileY, string name) =>
+            this.Slot($"RenameWaystone {connectionId} {tileX} {tileY} {name}");
+
         public OpStatus TrySetResting(ulong connectionId, bool rest) => this.Slot($"SetResting {connectionId} {rest}");
 
         public OpStatus TrySelectHotbarSlot(ulong connectionId, byte slotIndex) => this.Slot($"SelectHotbarSlot {connectionId} {slotIndex}");
