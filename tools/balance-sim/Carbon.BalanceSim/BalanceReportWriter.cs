@@ -179,10 +179,14 @@ internal static class BalanceReportWriter
             Line(md, $"| {s.Source} | {s.MinLevel}–{s.MaxLevel} | {s.GoldPerHour:N0} | {s.Hunting:N0} | {s.Share:0.00} | {(s.Repeatable ? "yes" : "no")} | {s.Basis} |");
         }
 
-        if (data.Wheel is { } wheel)
+        Line(md, $"");
+        Line(md, $"Lucky wheel: one spin against its stake, the capped bounty gold given up for its ticket. A spin above the stake is critical from stage {LuckyWheelRewardModel.EnforcedStage} up and a warning below, where the prizes do not scale with the stage and a rare spin is luck, not an income.");
+        Line(md, $"");
+        Line(md, $"| Stages | Spin value | Stake |");
+        Line(md, $"| --- | ---: | ---: |");
+        foreach (LuckyWheelRow w in data.Wheel)
         {
-            Line(md, $"");
-            Line(md, $"Lucky wheel: a spin is worth {wheel.ExpectedValue:N0} gold against a stake of {wheel.Stake:N0} (the bounty gold given up for its ticket).");
+            Line(md, $"| {w.MinLevel}–{w.MaxLevel} | {w.ExpectedValue:N0} | {w.Stake:N0} |");
         }
 
         Line(md, $"");

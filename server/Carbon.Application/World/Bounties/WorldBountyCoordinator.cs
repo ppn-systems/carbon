@@ -749,7 +749,8 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
             ushort wireTarget = slotState == BountySlotState.Available ? (ushort)0 : t.TargetId;
             ushort wireRequired = slotState == BountySlotState.Available ? (ushort)0 : t.RequiredCount;
             ushort wireProgress = slotState == BountySlotState.Available ? (ushort)0 : progress;
-            int wireGold = (int)Math.Min(slotState == BountySlotState.Claimed ? t.RewardGold : spec.MinGold, goldCap);
+            // An open slot carries the most it can pay: the roll stays hidden until the claim.
+            int wireGold = (int)Math.Min(slotState == BountySlotState.Claimed ? t.RewardGold : spec.MaxGold, goldCap);
             int wireDiamonds = slotState == BountySlotState.Claimed ? t.RewardDiamonds : spec.MaxDiamonds;
             ushort wireItemId = slotState == BountySlotState.Claimed ? t.RewardItemId : (ushort)0;
             ushort wireItemCount = slotState == BountySlotState.Claimed ? t.RewardItemCount : (ushort)0;

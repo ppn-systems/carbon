@@ -73,14 +73,14 @@ internal static class BalanceAnalysis
         CheckUpgrades(upgrades, violations);
         IReadOnlyList<SeasonShopRow> seasons = SeasonShopModel.Measure(content.Economy, run);
         SeasonShopModel.Check(seasons, violations);
-        LuckyWheelRow? wheel = LuckyWheelRewardModel.Measure(content.Economy);
+        IReadOnlyList<LuckyWheelRow> wheel = LuckyWheelRewardModel.Measure(content.Economy, run);
         LuckyWheelRewardModel.Check(wheel, violations);
         IReadOnlyList<IncomeSourceRow> income =
         [
             .. QuestRewardModel.Measure(content.Economy, QuestCatalog.LoadFromJson(content.Text("quests")), run),
             .. TreasureRewardModel.Measure(content, profile, simulator.Combat, run),
             .. FishingRewardModel.Measure(content.Economy, run),
-            .. BountyRewardModel.Measure(content, profile, simulator.Combat, run, wheel?.ExpectedValue ?? 0d),
+            .. BountyRewardModel.Measure(content, profile, simulator.Combat, run, wheel.Count > 0 ? wheel[0].ExpectedValue : 0d),
         ];
         IncomeSourceRow.Check(income, violations);
         violations.Sort(static (a, b) => a.Severity != b.Severity ? b.Severity.CompareTo(a.Severity) : string.CompareOrdinal(a.Kind, b.Kind));
@@ -534,7 +534,7 @@ internal sealed record BalanceReportData(
     public IReadOnlyList<IncomeSourceRow> Income { get; init; } = [];
 
     /// <summary>Gets one spin of the lucky wheel against its stake.</summary>
-    public LuckyWheelRow? Wheel { get; init; }
+    public IReadOnlyList<LuckyWheelRow> Wheel { get; init; } = [];
 
     /// <summary>Gets the critical violations.</summary>
     public IEnumerable<Violation> Critical => this.Violations.Where(v => v.Severity == Severity.Critical);

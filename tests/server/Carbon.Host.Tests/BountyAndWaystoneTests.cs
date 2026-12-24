@@ -154,6 +154,14 @@ public sealed class BountyAndWaystoneTests
         (board.Hero.Wallet.Gold - before).Should().Be(cap);
     }
 
+    [Fact]
+    public async Task BountyGold_OfAnOpenSlot_IsTheMostItsRankPays()
+    {
+        WorldBountyOutcome outcome = await new Board().ActAsync(BountyActionKind.Query);
+
+        outcome.Entries[0].RewardGold.Should().Be(BountyTierCatalog.ForSlot(0).MaxGold);
+    }
+
     private static void AssertExclusiveMysteryReward(in BountyTierSpec spec, in BountyContractTemplate template)
     {
         int rewardKinds =

@@ -42,7 +42,7 @@ The player's behaviour is set in `BalanceProfile` and printed at the top of the 
 | Rule | Severity | Check |
 | --- | --- | --- |
 | `income-source` | Critical | A repeatable source (treasure maps, fishing, bounties) brings more than `1.5×` the hunting income (looted gold and sales) of the same gold band. The quest chain is reported and, paying once, not limited. |
-| `wheel-stake` | Critical | A lucky wheel spin is worth more gold and sale value than the bounty gold its ticket is rolled in place of. |
+| `wheel-stake` | Critical from stage 35, Warning below | A lucky wheel spin is worth more gold and sale value than the capped bounty gold, at the gold band's stage, that its ticket is rolled in place of. The prizes do not scale with the stage, so below stage 35 a rare spin is luck, not an income. |
 | `gear-missed` | Critical | A gear tier `1..6` kit is not completed during the progression run. |
 | `tier-skip` | Critical | An equipment slot jumps from a lower tier straight past an unequipped intermediate tier. |
 | `gear-order` | Critical | Higher gear tiers complete out of chronological order. |

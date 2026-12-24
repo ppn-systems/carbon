@@ -23,8 +23,10 @@ public sealed class IncomeSourceTests
 
         data.Income.Select(r => r.Source).Distinct().Should().BeEquivalentTo("quests", "treasure maps", "fishing", "bounties");
         data.Income.Should().OnlyContain(r => r.GoldPerHour > 0d && r.Hunting > 0d);
-        data.Wheel.Should().NotBeNull();
-        data.Wheel!.ExpectedValue.Should().BeInRange(1d, data.Wheel.Stake);
+        data.Wheel.Should().NotBeEmpty().And.OnlyContain(w => w.ExpectedValue > 0d && w.Stake > 0d);
+        data.Wheel.Where(w => w.MinLevel >= LuckyWheelRewardModel.EnforcedStage)
+            .Should().NotBeEmpty().And.OnlyContain(w => w.ExpectedValue <= w.Stake);
+        data.Wheel[0].Stake.Should().BeLessThan(data.Wheel[^1].Stake, "the cap of a low stage holds the stake down");
     }
 
     [Theory]
@@ -41,15 +43,16 @@ public sealed class IncomeSourceTests
     }
 
     [Theory]
-    [InlineData(100d, false)]
-    [InlineData(101d, true)]
-    public void Check_FlagsAWheelWorthMoreThanItsStake(double value, bool flagged)
+    [InlineData(35, 100d, null)]
+    [InlineData(35, 101d, "Critical")]
+    [InlineData(20, 101d, "Warning")]
+    public void Check_FlagsAWheelWorthMoreThanItsStake_CriticalFromStage35(int minLevel, double value, string? severity)
     {
         List<Violation> violations = [];
 
-        LuckyWheelRewardModel.Check(new LuckyWheelRow(value, 100d), violations);
+        LuckyWheelRewardModel.Check([new LuckyWheelRow(minLevel, minLevel + 10, value, 100d)], violations);
 
-        violations.Should().HaveCount(flagged ? 1 : 0);
+        violations.Select(v => v.Severity.ToString()).Should().Equal(severity is null ? [] : [severity]);
     }
 
     [Fact]

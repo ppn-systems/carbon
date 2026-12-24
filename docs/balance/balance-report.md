@@ -8,12 +8,15 @@ Player model: 18 s between fights, 75 % fighting / 15 % mining / 10 % town, 42 %
 
 ## Violations
 
-0 critical (0 not covered by a pending owner decision), 2 warnings.
+0 critical (0 not covered by a pending owner decision), 5 warnings.
 
 | Severity | Rule | Pending | Subject | Detail |
 | --- | --- | --- | --- | --- |
 | Warning | pacing |  | stage 11 | 0.04 h after 0.13 h at stage 10 |
 | Warning | pacing |  | stage 26 | 0.49 h after 0.12 h at stage 25 |
+| Warning | wheel-stake |  | lucky wheel 1-7 | a spin is worth 236 gold, above its stake of 25 |
+| Warning | wheel-stake |  | lucky wheel 8-19 | a spin is worth 236 gold, above its stake of 79 |
+| Warning | wheel-stake |  | lucky wheel 20-34 | a spin is worth 236 gold, above its stake of 156 |
 
 ## Dark Fantasy Power Realms (12 Tiers, ADR-080)
 
@@ -177,7 +180,16 @@ Gold per hour, items at the best price a trader pays, against the gold looted an
 | bounties | 55–74 | 2,448 | 2,637 | 0.93 | yes | best tier Gold |
 | bounties | 75–155 | 3,630 | 4,987 | 0.73 | yes | best tier Platinum |
 
-Lucky wheel: a spin is worth 236 gold against a stake of 902 (the bounty gold given up for its ticket).
+Lucky wheel: one spin against its stake, the capped bounty gold given up for its ticket. A spin above the stake is critical from stage 35 up and a warning below, where the prizes do not scale with the stage and a rare spin is luck, not an income.
+
+| Stages | Spin value | Stake |
+| --- | ---: | ---: |
+| 1–7 | 236 | 25 |
+| 8–19 | 236 | 79 |
+| 20–34 | 236 | 156 |
+| 35–54 | 236 | 240 |
+| 55–74 | 236 | 330 |
+| 75–155 | 236 | 520 |
 
 ## Gear tiers: sequential completion (no player level lock, ADR-080)
 

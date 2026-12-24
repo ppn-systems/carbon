@@ -85,7 +85,7 @@ internal static class BountyRewardModel
     }
 
     // The mean of a uniform roll in [min, max] paid at most cap.
-    private static double MeanCapped(int min, int max, long cap)
+    internal static double MeanCapped(int min, int max, long cap)
     {
         double total = 0d;
         for (int gold = min; gold <= max; gold++)
