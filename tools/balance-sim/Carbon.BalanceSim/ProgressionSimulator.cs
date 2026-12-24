@@ -89,6 +89,7 @@ internal sealed class ProgressionSimulator
     private readonly Training _training;
     private readonly RunRecord _record;
     private readonly FarmPlan _farmPlan;
+    private readonly Workshop _workshop;
     private readonly int[] _slotTier = new int[GearLadder.Slots.Length];
     private readonly int[] _slotBest = new int[GearLadder.Slots.Length];
     private readonly int[] _accessoryTier = new int[2];
@@ -135,6 +136,7 @@ internal sealed class ProgressionSimulator
         _training = new Training(profile, _progression, _state);
         _record = new RunRecord(profile, _progression, _state);
         _farmPlan = new FarmPlan(content, profile, _ladder, _planner, _state);
+        _workshop = new Workshop(_economy, _planner, _state, _purse, _farmPlan);
         int tiers = _ladder.TierCount + 1;
         _affordable = new int[tiers];
         _firstPiece = new int[tiers];
@@ -467,65 +469,13 @@ internal sealed class ProgressionSimulator
                 materials.Add((material.ItemId, material.Quantity));
             }
 
-            if (this.TryBuyFromStock(materials))
+            if (_workshop.TryBuyFromStock(materials))
             {
                 return worn with { Durability = station.NewDurability };
             }
         }
 
         return worn;
-    }
-
-    // Crafts one new unit into the stockpile out of spare gold and materials above the floor; a unit already held is not used.
-    private bool TryCraftForStock(uint itemId, long resourceFloor)
-    {
-        if (!_planner.TryPlanCraft(_state.Stock, itemId, 1L, _state.Hero.Level, out CraftPlan plan) ||
-            plan.VendorGold > 0 ||
-            plan.Gold > _purse.GoldAboveRepairs() ||
-            !plan.KeepsResourceFloor(_economy.Items, resourceFloor))
-        {
-            return false;
-        }
-
-        if (plan.FeeGold > 0)
-        {
-            _ = _state.Wallet.TrySpend(CurrencyKind.Gold, plan.FeeGold, CurrencyReason.CraftingFee, _state.Tick);
-        }
-
-        plan.Commit();
-        return true;
-    }
-
-    // Uses stocked (or craftable from stock) non-vendor materials, optionally allowing cheap vendor herbs/fuel within goldLimit.
-    private bool TryBuyFromStock(IReadOnlyList<(uint ItemId, long Quantity)> wants, bool spareGoldOnly = false, long resourceFloor = 0L, bool allowVendorHerbs = false, long keepGold = 0L)
-    {
-        long goldLimit = spareGoldOnly ? _purse.GoldAboveRepairs() : _state.Wallet.Gold;
-        if (!_planner.TryPlan(_state.Stock, wants, _state.Hero.Level, out CraftPlan plan, allowVendorBuy: allowVendorHerbs) ||
-            (!allowVendorHerbs && plan.VendorGold > 0) ||
-            (allowVendorHerbs && plan.VendorGold > 20L) ||
-            plan.Gold > goldLimit ||
-            _state.Wallet.Gold - plan.Gold < keepGold)
-        {
-            return false;
-        }
-
-        if (resourceFloor > 0L && !plan.KeepsResourceFloor(_economy.Items, resourceFloor))
-        {
-            return false;
-        }
-
-        if (plan.FeeGold > 0)
-        {
-            _ = _state.Wallet.TrySpend(CurrencyKind.Gold, plan.FeeGold, CurrencyReason.CraftingFee, _state.Tick);
-        }
-
-        if (plan.VendorGold > 0)
-        {
-            _ = _state.Wallet.TrySpend(CurrencyKind.Gold, plan.VendorGold, CurrencyReason.VendorPurchase, _state.Tick);
-        }
-
-        plan.Commit();
-        return true;
     }
 
     private void Tick(double hours)
@@ -597,7 +547,7 @@ internal sealed class ProgressionSimulator
         {
             for (int n = 0; n < 12 && _state.Stock.Count(blessedScroll.Id) < 32; n++)
             {
-                if (!this.TryCraftForStock(blessedScroll.Id, resourceFloor: 5L))
+                if (!_workshop.TryCraftForStock(blessedScroll.Id, resourceFloor: 5L))
                 {
                     break;
                 }
@@ -614,7 +564,7 @@ internal sealed class ProgressionSimulator
 
             for (int n = 0; n < maxPerHour && _state.Stock.Count(scroll.Id) < maxHeld; n++)
             {
-                if (!this.TryCraftForStock(scroll.Id, floor))
+                if (!_workshop.TryCraftForStock(scroll.Id, floor))
                 {
                     break;
                 }
@@ -631,7 +581,7 @@ internal sealed class ProgressionSimulator
 
             for (int n = 0; n < maxPerHour; n++)
             {
-                if (!this.TryBuyFromStock([(item.Id, 1L)], spareGoldOnly: true, resourceFloor: floor, allowVendorHerbs: allowHerbs))
+                if (!_workshop.TryBuyFromStock([(item.Id, 1L)], spareGoldOnly: true, resourceFloor: floor, allowVendorHerbs: allowHerbs))
                 {
                     break;
                 }
@@ -729,7 +679,7 @@ internal sealed class ProgressionSimulator
 
             foreach (ItemCatalogEntry weapon in candidates)
             {
-                if (this.TryBuy([(weapon.Id, 1L)], _state.Hero.Level, 0L, farmMissing: false))
+                if (_workshop.TryBuy([(weapon.Id, 1L)], _state.Hero.Level, 0L, farmMissing: false))
                 {
                     _slotTier[0] = tier;
                     _slotBest[0] = Math.Max(_slotBest[0], tier);
@@ -812,17 +762,7 @@ internal sealed class ProgressionSimulator
                         break;
                     }
 
-                    if (plan.FeeGold > 0)
-                    {
-                        _ = _state.Wallet.TrySpend(CurrencyKind.Gold, plan.FeeGold, CurrencyReason.CraftingFee, _state.Tick);
-                    }
-
-                    if (plan.VendorGold > 0)
-                    {
-                        _ = _state.Wallet.TrySpend(CurrencyKind.Gold, plan.VendorGold, CurrencyReason.VendorPurchase, _state.Tick);
-                    }
-
-                    plan.Commit();
+                    _workshop.PayAndCommit(plan);
                 }
             }
         }
@@ -890,7 +830,7 @@ internal sealed class ProgressionSimulator
         {
             // Keep enough gold to repair the active weapon unless we are replacing the weapon itself.
             long repairCushion = slotIndex == 0 ? 0L : _purse.WeaponRepairReserve();
-            if (!this.TryBuy([(item.Id, 1L)], level, repairCushion, farmMissing: farm && !wanted, keepReserve: farm))
+            if (!_workshop.TryBuy([(item.Id, 1L)], level, repairCushion, farmMissing: farm && !wanted, keepReserve: farm))
             {
                 if (farm && !wanted)
                 {
@@ -957,7 +897,7 @@ internal sealed class ProgressionSimulator
                 foreach (ItemCatalogEntry item in _accessoriesByTier[tier])
                 {
                     // Craft accessories from stocked drops & gold ingots without diverting weapon/armour farming.
-                    if (!this.TryBuyFromStock([(item.Id, 1L)], spareGoldOnly: true, resourceFloor: _slotTier.Min() >= _ladder.TierCount ? 0L : SurplusCraftFloor))
+                    if (!_workshop.TryBuyFromStock([(item.Id, 1L)], spareGoldOnly: true, resourceFloor: _slotTier.Min() >= _ladder.TierCount ? 0L : SurplusCraftFloor))
                     {
                         continue;
                     }
@@ -1004,7 +944,7 @@ internal sealed class ProgressionSimulator
                 wants.Add((protection, 1L));
             }
 
-            if (!this.TryBuy(wants, _state.Hero.Level, step.Gold, farmMissing: _slotTier[0] == _ladder.TierCount))
+            if (!_workshop.TryBuy(wants, _state.Hero.Level, step.Gold, farmMissing: _slotTier[0] == _ladder.TierCount))
             {
                 return;
             }
@@ -1092,56 +1032,8 @@ internal sealed class ProgressionSimulator
     // Takes the scroll of one enchantment only when the wallet can pay for the enchantment too: both or neither.
     // With the kit done a scroll may be bought; before that only a stocked or home-made one is used, and 600 gold stays.
     internal bool TryTakeEnchantScroll(uint scroll, long enchantGold, bool kitDone) => kitDone
-        ? this.TryBuy([(scroll, 1L)], _state.Hero.Level, enchantGold)
-        : this.TryBuyFromStock([(scroll, 1L)], spareGoldOnly: true, keepGold: enchantGold + 600L);
-
-    // Plans the items and, when the wallet covers the plan plus `extraGold` and keeps the reserve for upgrades, pays
-    // the fees and vendor gold and hands the items over (taken from the stockpile, crafted or bought). Gear itself is
-    // not held back by the reserve.
-    private bool TryBuy(IReadOnlyList<(uint ItemId, long Quantity)> wants, int level, long extraGold, bool farmMissing = false, bool keepReserve = true)
-    {
-        if (!_planner.TryPlan(_state.Stock, wants, level, out CraftPlan plan, allowVendorBuy: true, scoreSource: _farmPlan.Score))
-        {
-            if (farmMissing && plan.Missing != 0U)
-            {
-                _farmPlan.Queue(plan.Missing);
-            }
-
-            return false;
-        }
-
-        long budget = _state.Wallet.Gold - extraGold;
-        if (keepReserve && extraGold > 0 && !farmMissing && plan.Gold + extraGold > _purse.Spare())
-        {
-            return false;
-        }
-
-        if (plan.Gold > budget)
-        {
-            // When vendor markup makes the plan unaffordable, find the underlying farmable drop or vein instead.
-            if (farmMissing &&
-                !_planner.TryPlan(_state.Stock, wants, level, out CraftPlan farmPlan, allowVendorBuy: false, scoreSource: _farmPlan.Score) &&
-                farmPlan.Missing != 0U)
-            {
-                _farmPlan.Queue(farmPlan.Missing);
-            }
-
-            return false;
-        }
-
-        if (plan.FeeGold > 0)
-        {
-            _ = _state.Wallet.TrySpend(CurrencyKind.Gold, plan.FeeGold, CurrencyReason.CraftingFee, _state.Tick);
-        }
-
-        if (plan.VendorGold > 0)
-        {
-            _ = _state.Wallet.TrySpend(CurrencyKind.Gold, plan.VendorGold, CurrencyReason.VendorPurchase, _state.Tick);
-        }
-
-        plan.Commit();
-        return true;
-    }
+        ? _workshop.TryBuy([(scroll, 1L)], _state.Hero.Level, enchantGold)
+        : _workshop.TryBuyFromStock([(scroll, 1L)], spareGoldOnly: true, keepGold: enchantGold + 600L);
 
     private string GearText() => string.Join('/', _slotTier.Select(t => t.ToString(CultureInfo.InvariantCulture)));
 
