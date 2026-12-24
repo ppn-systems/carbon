@@ -20,6 +20,8 @@ public sealed class StructureCatalog
     /// <summary>Manifest resource name of the embedded <c>structures.json</c>.</summary>
     public const string EmbeddedResourceName = "Carbon.Maps.Building.structures.json";
 
+    private const int MaxLightRadiusTiles = 32;
+
     private readonly Dictionary<StructureKind, StructureDefinition> _byType;
     private readonly Dictionary<string, StructureDefinition> _byId;
 
@@ -227,8 +229,15 @@ public sealed class StructureCatalog
             throw new FormatException($"Structure '{id}' cosiness must be between 0 and {CosinessRules.MaxPiecePoints}.");
         }
 
+        int lightRadius = ReadInt(element, "lightRadius", 0);
+        if (lightRadius is < 0 or > MaxLightRadiusTiles)
+        {
+            throw new FormatException($"Structure '{id}' lightRadius must be between 0 and {MaxLightRadiusTiles}.");
+        }
+
         return new StructureDefinition
         {
+            LightRadiusTiles = lightRadius,
             Cosiness = cosiness,
             Id = id,
             Type = type,

@@ -99,6 +99,12 @@ public sealed class StructureDefinition
     /// <summary>Gets the cosiness points one piece adds to a closed room (ADR-092, 0 = not decoration).</summary>
     public int Cosiness { get; init; }
 
+    /// <summary>
+    /// Gets how many tiles the structure's light reaches (0 = no light). Monsters do not appear in it (ADR-118 D4). A
+    /// furnace gives it only while it burns.
+    /// </summary>
+    public int LightRadiusTiles { get; init; }
+
     /// <summary>Gets a value indicating whether the completed structure blocks movement.</summary>
     public bool IsSolid =>
         this.Passability == StructurePassability.Impassable &&
