@@ -3,7 +3,6 @@
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -41,10 +40,9 @@ internal sealed class ProgressionSimulator
     private const int MaxEnchantsPerHour = 2;
     private const int MaxSimulationSteps = 180_000;
     private const int ReachStages = 3;
-    private const long SurplusCraftFloor = 90;
     private const ulong OwnerId = 1UL;
 
-    // Surplus stockpile sinks a survival/dungeon player crafts periodically once materials exceed SurplusCraftFloor.
+    // Surplus stockpile sinks a survival/dungeon player crafts periodically once materials exceed Workshop.SurplusCraftFloor.
     private static readonly (string Code, int BatchPerHour, bool AllowVendorHerbs)[] s_stockConsumableCrafts =
     [
         ("hand_torch", 12, false),
@@ -77,7 +75,6 @@ internal sealed class ProgressionSimulator
     private readonly CombatModel _combat;
     private readonly CraftPlanner _planner;
     private readonly GearLadder _ladder;
-    private readonly ItemCatalogEntry[][] _accessoriesByTier;
     private readonly GameplayKey _key;
     private readonly List<SpawnTable> _landTables;
     private readonly MonsterDefinition[] _landBosses;
@@ -89,14 +86,7 @@ internal sealed class ProgressionSimulator
     private readonly FarmPlan _farmPlan;
     private readonly Workshop _workshop;
     private readonly RepairBench _bench;
-    private readonly int[] _slotTier = new int[GearLadder.Slots.Length];
-    private readonly int[] _slotBest = new int[GearLadder.Slots.Length];
-    private readonly int[] _accessoryTier = new int[2];
-    private readonly int[] _affordable;
-    private readonly int[] _firstPiece;
-    private readonly int[] _complete;
-    private readonly double[] _completeHours;
-    private readonly int[] _skipped;
+    private readonly Wardrobe _wardrobe;
     private readonly int[] _forgeTarget;
     private readonly int[] _fullEnchant;
     private readonly double[] _veinCarry;
@@ -124,7 +114,6 @@ internal sealed class ProgressionSimulator
         _combat = new CombatModel(content, profile);
         _planner = new CraftPlanner(_economy);
         _ladder = new GearLadder(_economy.Items, profile.TargetLevel, _economy.ItemRules.ItemSets);
-        _accessoriesByTier = BuildAccessoriesByTier(_economy.Items, _ladder.TierCount);
         _key = RunKey(profile.RunKey);
         _random = new DeterministicRandom(profile.RunKey ^ 0x9E3779B97F4A7C15UL);
         _landTables = [.. content.Creatures.Spawning.SpawnTables];
@@ -137,12 +126,8 @@ internal sealed class ProgressionSimulator
         _farmPlan = new FarmPlan(content, profile, _ladder, _planner, _state);
         _workshop = new Workshop(_economy, _planner, _state, _purse, _farmPlan);
         _bench = new RepairBench(profile, _economy, _state, _workshop);
+        _wardrobe = new Wardrobe(profile, _economy, _ladder, _planner, _state, _purse, _workshop, _farmPlan);
         int tiers = _ladder.TierCount + 1;
-        _affordable = new int[tiers];
-        _firstPiece = new int[tiers];
-        _complete = new int[tiers];
-        _completeHours = new double[tiers];
-        _skipped = new int[tiers];
         _forgeTarget = new int[tiers];
         _fullEnchant = new int[tiers];
         _veinCarry = new double[profile.Veins.Count];
@@ -189,7 +174,7 @@ internal sealed class ProgressionSimulator
 
         _training.Advance();
         _training.SpendPotential();
-        _record.CloseLevel(this.GearText());
+        _record.CloseLevel(_wardrobe.GearText());
         _ledger.Close(_state.Hero.Level, _state.Seconds / 3600d, _state.Wallet.Gold);
         PowerRealmTierConfig finalRealm = _progression.PowerRealms.Resolve(_state.Hero.Power);
         return new SimulationResult
@@ -197,8 +182,7 @@ internal sealed class ProgressionSimulator
             Profile = _profile,
             Levels = _record.Levels,
             GoldBands = _ledger.Rows,
-            GearTiers = [.. Enumerable.Range(1, _ladder.TierCount).Select(t => new GearTierRow(
-                t, _ladder.RequiredLevel[t], _ladder.BandEnd(t), _affordable[t], _firstPiece[t], _complete[t], _completeHours[t], _skipped[t], _forgeTarget[t], _fullEnchant[t]))],
+            GearTiers = [.. Enumerable.Range(1, _ladder.TierCount).Select(t => _wardrobe.Row(t, _forgeTarget[t], _fullEnchant[t]))],
             Snapshots = _record.Snapshots,
             RealmReachHours = _record.RealmReachHours,
             RealmReachKills = _record.RealmReachKills,
@@ -220,23 +204,11 @@ internal sealed class ProgressionSimulator
         };
     }
 
-    private static ItemCatalogEntry[][] BuildAccessoriesByTier(ItemCatalog items, int tierCount)
-    {
-        ItemCatalogEntry[] all = [.. items.All.ToArray().Where(i => i.Category == ItemCategory.Accessory)];
-        ItemCatalogEntry[][] result = new ItemCatalogEntry[tierCount + 1][];
-        for (int tier = 1; tier <= tierCount; tier++)
-        {
-            result[tier] = [.. all.Where(i => i.Tier == tier).OrderByDescending(GearLadder.StatBudget).ThenByDescending(i => i.BasePrice)];
-        }
-
-        return result;
-    }
-
     private void KillOne()
     {
         bool isNight = _random.NextFloat() < _profile.NightShare;
-        int targetKitTier = Math.Min(_ladder.TierCount, _slotBest.Min() + 1);
-        bool behindOnKit = _slotBest.Min() < _ladder.TierCount &&
+        int targetKitTier = Math.Min(_ladder.TierCount, _wardrobe.LowestBest + 1);
+        bool behindOnKit = _wardrobe.LowestBest < _ladder.TierCount &&
             _state.Hero.Level > (targetKitTier < _ladder.TierCount ? _ladder.BandEnd(targetKitTier) : _ladder.RequiredLevel[targetKitTier] + 15);
         double farmChance = behindOnKit ? Math.Max(_profile.FarmShare, 0.85d) : _profile.FarmShare;
         bool farming = _farmPlan.Targets.Count > 0 && _random.NextFloat() < farmChance;
@@ -374,7 +346,7 @@ internal sealed class ProgressionSimulator
         int newStage = Math.Min(_profile.TargetLevel, _progression.GetEquivalentStage(_state.Hero.Power));
         while (_state.Hero.Level < newStage)
         {
-            _record.CloseLevel(this.GearText());
+            _record.CloseLevel(_wardrobe.GearText());
             _state.Hero.Level++;
             this.OnLevelReached();
         }
@@ -389,7 +361,7 @@ internal sealed class ProgressionSimulator
         _training.SpendPotential();
 
         // Surface foliage and zone veins gathered during the gathering share of the interval.
-        int minTierStage = _ladder.RequiredLevel[Math.Clamp(_slotTier.Min(), 1, _ladder.TierCount)];
+        int minTierStage = _ladder.RequiredLevel[Math.Clamp(_wardrobe.LowestWorn, 1, _ladder.TierCount)];
         int eligibleVeins = 0;
         for (int v = 0; v < _profile.Veins.Count; v++)
         {
@@ -421,10 +393,10 @@ internal sealed class ProgressionSimulator
         this.FightBosses(level, hours);
         _purse.SellSurplus();
         _farmPlan.Clear();
-        _farmPlan.BankExpiringKitMaterials(_slotBest.Min());
+        _farmPlan.BankExpiringKitMaterials(_wardrobe.LowestBest);
         this.PreCraftTargetKitReagents();
-        this.UpgradeGear();
-        this.UpgradeAccessories();
+        _wardrobe.UpgradeGear();
+        _wardrobe.UpgradeAccessories();
         this.Forge();
         this.Enchant();
         this.CraftStockpileSupplies(level, hours);
@@ -442,7 +414,7 @@ internal sealed class ProgressionSimulator
         }
 
         _consumableCarry -= 1d;
-        long floor = _slotBest.Min() >= _ladder.TierCount ? 10L : SurplusCraftFloor;
+        long floor = _wardrobe.LowestBest >= _ladder.TierCount ? 10L : Workshop.SurplusCraftFloor;
 
         // Transmute surplus forge_ward_scroll drops into blessed_forge_scroll with a low floor on the scroll itself.
         if (_economy.Items.TryGetByCode("blessed_forge_scroll", out ItemCatalogEntry? blessedScroll))
@@ -568,53 +540,22 @@ internal sealed class ProgressionSimulator
         return _landBosses[_random.NextInt(0, _landBosses.Length)];
     }
 
-    private void RecoverBrokenWeapon()
-    {
-        bool prefersPhysical = _profile.AttributeSplit.Count < 4 || _profile.AttributeSplit[2] >= _profile.AttributeSplit[3];
-        for (int tier = Math.Max(1, _slotBest[0]); tier >= 1; tier--)
-        {
-            IReadOnlyList<ItemCatalogEntry> candidates = _ladder.Candidates(tier, 0);
-            if (prefersPhysical)
-            {
-                candidates = [.. candidates.OrderByDescending(c => (c.Capabilities & ToolCapabilities.MagicFocus) == 0)];
-            }
-
-            foreach (ItemCatalogEntry weapon in candidates)
-            {
-                if (_workshop.TryBuy([(weapon.Id, 1L)], _state.Hero.Level, 0L, farmMissing: false))
-                {
-                    _slotTier[0] = tier;
-                    _slotBest[0] = Math.Max(_slotBest[0], tier);
-                    _state.Equip(CharacterLoadout.WeaponSlot, new ItemSlot(weapon.Id, 1, _state.NextInstance(), weapon.MaxDurability));
-                    return;
-                }
-            }
-        }
-    }
-
     // Incrementally refines and smelts craftable sub-ingredients (ingots, stone_core, ash_essence, hides, toxins)
     // one unit at a time into the stockpile for the active target kit tier so high-quantity pieces (e.g. chitin_cuirass)
     // never require holding 900+ raw reagents in a single atomic transaction.
     private void PreCraftTargetKitReagents()
     {
-        bool prefersPhysical = _profile.AttributeSplit.Count < 4 || _profile.AttributeSplit[2] >= _profile.AttributeSplit[3];
-        int targetKitTier = Math.Min(_ladder.TierCount, _slotBest.Min() + 1);
+        int targetKitTier = Math.Min(_ladder.TierCount, _wardrobe.LowestBest + 1);
         long safeRepairGold = _purse.WeaponRepairReserve() * 2L;
         for (int s = 0; s < GearLadder.Slots.Length; s++)
         {
-            int nextTier = _slotTier[s] == 0
-                ? Math.Max(1, Math.Min(targetKitTier, _slotBest[s]))
-                : _slotTier[s] + 1;
-            if (nextTier > targetKitTier || _slotTier[s] >= targetKitTier)
+            int nextTier = _wardrobe.NextTier(s, targetKitTier);
+            if (nextTier > targetKitTier || _wardrobe.TierOf(s) >= targetKitTier)
             {
                 continue;
             }
 
-            IReadOnlyList<ItemCatalogEntry> candidates = _ladder.Candidates(nextTier, s);
-            if (s == 0 && prefersPhysical)
-            {
-                candidates = [.. candidates.OrderByDescending(c => (c.Capabilities & ToolCapabilities.MagicFocus) == 0)];
-            }
+            IReadOnlyList<ItemCatalogEntry> candidates = _wardrobe.Candidates(nextTier, s);
 
             if (candidates.Count == 0)
             {
@@ -670,161 +611,10 @@ internal sealed class ProgressionSimulator
         }
     }
 
-    private void UpgradeGear()
-    {
-        int level = _state.Hero.Level;
-        bool changed = false;
-        bool prefersPhysical = _profile.AttributeSplit.Count < 4 || _profile.AttributeSplit[2] >= _profile.AttributeSplit[3];
-        if (_slotTier[0] == 0 && _slotBest[0] > 0)
-        {
-            this.RecoverBrokenWeapon();
-        }
-
-        this.RecordAffordableKits();
-        int targetKitTier = Math.Min(_ladder.TierCount, _slotBest.Min() + 1);
-        for (int s = 0; s < GearLadder.Slots.Length; s++)
-        {
-            // ADR-080 retired level locks: the player wears the highest tier it can pay for now. It farms only for the next
-            // piece of the lowest kit (1 -> 2 -> ... -> 6), and recovers a broken weapon at once.
-            int nextTier = _slotTier[s] == 0
-                ? Math.Max(1, Math.Min(targetKitTier, _slotBest[s]))
-                : _slotTier[s] + 1;
-            for (int tier = _ladder.TierCount; tier >= nextTier; tier--)
-            {
-                if (this.TryWear(s, tier, farm: tier == nextTier && nextTier <= targetKitTier, prefersPhysical))
-                {
-                    changed = true;
-                    break;
-                }
-            }
-        }
-
-        if (!changed)
-        {
-            return;
-        }
-
-        int worst = _slotBest.Min();
-        for (int tier = 1; tier <= worst; tier++)
-        {
-            if (_complete[tier] == 0)
-            {
-                _complete[tier] = level;
-                _completeHours[tier] = _state.Seconds / 3600d;
-            }
-        }
-    }
-
-    // Buys or crafts the first piece of a tier the character can pay for now and wears it. A tier passed on the way to it
-    // that was never worn counts as skipped. When farming, the missing materials of the best piece are queued.
-    private bool TryWear(int slotIndex, int tier, bool farm, bool prefersPhysical)
-    {
-        IReadOnlyList<ItemCatalogEntry> candidates = _ladder.Candidates(tier, slotIndex);
-        if (slotIndex == 0 && prefersPhysical)
-        {
-            // A higher focus is no upgrade for a build that fights with steel or bow.
-            candidates = [.. candidates.Where(c => (c.Capabilities & ToolCapabilities.MagicFocus) == 0)];
-        }
-
-        int level = _state.Hero.Level;
-        bool wanted = false;
-        foreach (ItemCatalogEntry item in candidates)
-        {
-            // Keep enough gold to repair the active weapon unless we are replacing the weapon itself.
-            long repairCushion = slotIndex == 0 ? 0L : _purse.WeaponRepairReserve();
-            if (!_workshop.TryBuy([(item.Id, 1L)], level, repairCushion, farmMissing: farm && !wanted, keepReserve: farm))
-            {
-                if (farm && !wanted)
-                {
-                    _farmPlan.QueueAllMissing(item.Id);
-                }
-
-                wanted = true;
-                continue;
-            }
-
-            for (int skipped = _slotBest[slotIndex] + 1; skipped < tier; skipped++)
-            {
-                _skipped[skipped]++;
-            }
-
-            _slotTier[slotIndex] = tier;
-            _slotBest[slotIndex] = Math.Max(_slotBest[slotIndex], tier);
-            _state.Equip(CharacterLoadout.SlotOf(GearLadder.Slots[slotIndex]), new ItemSlot(item.Id, 1, _state.NextInstance(), item.MaxDurability));
-            if (_firstPiece[tier] == 0)
-            {
-                _firstPiece[tier] = level;
-            }
-
-            return true;
-        }
-
-        return false;
-    }
-
-    // The first stage at which the wallet and the stock could pay the whole kit at once.
-    private void RecordAffordableKits()
-    {
-        for (int tier = 1; tier <= _ladder.TierCount; tier++)
-        {
-            if (_affordable[tier] != 0)
-            {
-                continue;
-            }
-
-            List<(uint, long)> kit = [];
-            for (int s = 0; s < GearLadder.Slots.Length; s++)
-            {
-                if (_ladder.Kit(tier, s) is { } piece)
-                {
-                    kit.Add((piece.Id, 1L));
-                }
-            }
-
-            if (_planner.TryPlan(_state.Stock, kit, _state.Hero.Level, out CraftPlan plan) && plan.Gold <= _state.Wallet.Gold)
-            {
-                _affordable[tier] = _state.Hero.Level;
-            }
-        }
-    }
-
-    private void UpgradeAccessories()
-    {
-        int[] slots = [PlayerInventoryLayout.Accessory1Slot, PlayerInventoryLayout.Accessory2Slot];
-        for (int a = 0; a < slots.Length; a++)
-        {
-            for (int tier = _accessoryTier[a] + 1; tier <= _ladder.TierCount; tier++)
-            {
-                bool equipped = false;
-                foreach (ItemCatalogEntry item in _accessoriesByTier[tier])
-                {
-                    // Craft accessories from stocked drops & gold ingots without diverting weapon/armour farming.
-                    if (!_workshop.TryBuyFromStock([(item.Id, 1L)], spareGoldOnly: true, resourceFloor: _slotTier.Min() >= _ladder.TierCount ? 0L : SurplusCraftFloor))
-                    {
-                        continue;
-                    }
-
-                    _accessoryTier[a] = tier;
-                    _state.Equip(slots[a], new ItemSlot(item.Id, 1, _state.NextInstance(), item.MaxDurability));
-                    equipped = true;
-                    break;
-                }
-
-                if (!equipped)
-                {
-                    break;
-                }
-            }
-        }
-    }
-
-    // Forging and enchanting proceed once the character has completed the full 5-piece kit of its best reached weapon tier.
-    private bool KitDone => _slotTier[0] > 0 && _slotTier[0] >= _slotBest[0] && _slotTier.Min() >= _slotTier[0];
-
     private void Forge()
     {
-        int tier = _slotTier[0];
-        int targetUpgrade = this.KitDone ? _profile.ForgeTarget : Math.Min(5, _profile.ForgeTarget);
+        int tier = _wardrobe.WeaponTier;
+        int targetUpgrade = _wardrobe.KitDone ? _profile.ForgeTarget : Math.Min(5, _profile.ForgeTarget);
         for (int attempt = 0; attempt < MaxForgeAttemptsPerHour && tier > 0; attempt++)
         {
             ItemSlot weapon = _state.Hero.Weapon;
@@ -846,7 +636,7 @@ internal sealed class ProgressionSimulator
                 wants.Add((protection, 1L));
             }
 
-            if (!_workshop.TryBuy(wants, _state.Hero.Level, step.Gold, farmMissing: _slotTier[0] == _ladder.TierCount))
+            if (!_workshop.TryBuy(wants, _state.Hero.Level, step.Gold, farmMissing: _wardrobe.WeaponTier == _ladder.TierCount))
             {
                 return;
             }
@@ -870,8 +660,7 @@ internal sealed class ProgressionSimulator
             if (result.IsDestroyed)
             {
                 _forgeDestroys++;
-                _slotTier[0] = 0;
-                _state.Equip(CharacterLoadout.WeaponSlot, ItemSlot.Empty);
+                _wardrobe.LoseWeapon();
                 return;
             }
 
@@ -892,10 +681,10 @@ internal sealed class ProgressionSimulator
 
     private void Enchant()
     {
-        int tier = _slotTier[0];
+        int tier = _wardrobe.WeaponTier;
         EnchantmentCatalog catalog = _rules.Enchantments;
         int maxLines = tier > 0
-            ? (this.KitDone ? catalog.GetMaxLines(tier) : Math.Min(2, catalog.GetMaxLines(tier)))
+            ? (_wardrobe.KitDone ? catalog.GetMaxLines(tier) : Math.Min(2, catalog.GetMaxLines(tier)))
             : 0;
         for (int n = 0; n < MaxEnchantsPerHour && tier > 0; n++)
         {
@@ -906,7 +695,7 @@ internal sealed class ProgressionSimulator
             }
 
             uint scroll = UpgradeCostModel.CheapestScroll(catalog, tier);
-            if (scroll == 0U || !this.TryTakeEnchantScroll(scroll, Enchanter.GetEnchantGold(_rules, in weapon), this.KitDone))
+            if (scroll == 0U || !this.TryTakeEnchantScroll(scroll, Enchanter.GetEnchantGold(_rules, in weapon), _wardrobe.KitDone))
             {
                 return;
             }
@@ -937,16 +726,13 @@ internal sealed class ProgressionSimulator
         ? _workshop.TryBuy([(scroll, 1L)], _state.Hero.Level, enchantGold)
         : _workshop.TryBuyFromStock([(scroll, 1L)], spareGoldOnly: true, keepGold: enchantGold + 600L);
 
-    private string GearText() => string.Join('/', _slotTier.Select(t => t.ToString(CultureInfo.InvariantCulture)));
-
     // A weapon that breaks for want of repairs is gone: the best one the character can still make takes its place.
     private void Wear(double fightSeconds)
     {
         if (_bench.WearWeapon(fightSeconds))
         {
-            _slotTier[0] = 0;
-            _state.Equip(CharacterLoadout.WeaponSlot, ItemSlot.Empty);
-            this.RecoverBrokenWeapon();
+            _wardrobe.LoseWeapon();
+            _wardrobe.RecoverBrokenWeapon();
         }
     }
 
@@ -956,8 +742,8 @@ internal sealed class ProgressionSimulator
         _ledger.Close(_state.Hero.Level - 1, _state.Seconds / 3600d, _state.Wallet.Gold);
         if (_state.Hero.Level == 1 || _ladder.RequiredLevel.Contains(_state.Hero.Level))
         {
-            this.UpgradeGear();
-            this.UpgradeAccessories();
+            _wardrobe.UpgradeGear();
+            _wardrobe.UpgradeAccessories();
         }
 
         _record.BeginLevel();

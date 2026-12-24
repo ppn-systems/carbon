@@ -9,6 +9,9 @@ namespace Carbon.BalanceSim;
 /// <summary>Gets the character what it wants: out of the stockpile, by crafting or from a vendor, and pays for it.</summary>
 internal sealed class Workshop(GameEconomy economy, CraftPlanner planner, CharacterState state, Purse purse, FarmPlan farmPlan)
 {
+    /// <summary>Units of a resource a surplus craft leaves in the stockpile.</summary>
+    public const long SurplusCraftFloor = 90;
+
     /// <summary>Pays the fees and vendor gold of a plan and applies it to the stockpile.</summary>
     /// <param name="plan">A plan the wallet covers.</param>
     public void PayAndCommit(CraftPlan plan)
