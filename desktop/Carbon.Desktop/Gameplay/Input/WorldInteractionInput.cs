@@ -378,6 +378,11 @@ internal sealed class WorldInteractionInput
                 {
                     _hud.RiftWindow.Open(_session, npcId);
                     return true;
+                },
+                (tileX, tileY) =>
+                {
+                    _hud.WaystoneWindow.Open(_session, _session.WorldId, tileX, tileY);
+                    return true;
                 });
         }
 

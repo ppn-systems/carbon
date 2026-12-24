@@ -1,0 +1,143 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Globalization;
+using System.Numerics;
+using Carbon.Contracts.Maps;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Travel;
+using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Travel;
+using Carbon.Graphics.Batching.Common;
+
+namespace Carbon.Desktop.Hud.Windows;
+
+/// <summary>The waystone window: where the stone can take the player (ADR-126).</summary>
+public sealed class WaystoneWindow : HudWindow
+{
+    private readonly HudSurface _surface;
+    private readonly WaystoneModalWidget _widget = new();
+    private string _worldId = string.Empty;
+
+    internal WaystoneWindow(HudSurface surface) => _surface = surface;
+
+    internal override HudModalKind Kind => HudModalKind.Waystones;
+
+    internal override int FocusPage => _surface.State.WaystonePage;
+
+    internal override void Render(in HudWindowFrame f)
+    {
+        f.DrawScrim(138);
+        _widget.Render(
+            f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.ScreenProj, f.World, _worldId, _surface.State, f.ViewportWidth, f.ViewportHeight,
+            f.Mouse, _surface.State.PointerDown);
+    }
+
+    /// <summary>Opens the window at a waystone and asks the server where it can take the player.</summary>
+    public void Open(IGameplayController controller, string worldId, int tileX, int tileY)
+    {
+        ArgumentNullException.ThrowIfNull(controller);
+        ArgumentNullException.ThrowIfNull(worldId);
+        _worldId = worldId;
+        _surface.State.OpenWaystone(tileX, tileY);
+        _ = controller.TrySendWaystoneCommand(WaystoneCommandKind.List, tileX, tileY, string.Empty);
+    }
+
+    internal override bool HitCloseButton(Vector2 mouse, int width, int height)
+    {
+        RectangleF panel = WaystoneWindowLayout.Panel(width, height);
+        return WaystoneWindowLayout.Close(in panel).Contains(mouse);
+    }
+
+    internal override bool Contains(Vector2 mouse, int width, int height) => WaystoneWindowLayout.Contains(mouse, width, height);
+
+    internal override bool HandlePointer(in HudPointer p)
+    {
+        HudUiState state = _surface.State;
+        RectangleF panel = WaystoneWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
+        WaystoneView view = p.World.Waystones;
+        state.WaystoneName.IsFocused = false;
+        if (!panel.Contains(p.Mouse) || WaystoneWindowLayout.Close(in panel).Contains(p.Mouse))
+        {
+            state.ShowWaystoneModal = false;
+            return true;
+        }
+
+        if (!WaystoneWindowModel.IsFor(in view, state.WaystoneTile))
+        {
+            return true;
+        }
+
+        (int tileX, int tileY) = state.WaystoneTile;
+        int pages = WaystoneWindowModel.PageCount(view.Entries!.Length);
+        int here = WaystoneWindowModel.Here(in view, _worldId);
+        if (WaystoneWindowLayout.Previous(in panel).Contains(p.Mouse))
+        {
+            state.WaystonePage = Math.Max(0, state.WaystonePage - 1);
+        }
+        else if (WaystoneWindowLayout.Next(in panel).Contains(p.Mouse))
+        {
+            state.WaystonePage = Math.Min(pages - 1, state.WaystonePage + 1);
+        }
+        else if (here >= 0 && WaystoneWindowLayout.NameField(in panel).Contains(p.Mouse))
+        {
+            state.WaystoneName.IsFocused = true;
+        }
+        else if (here >= 0 && WaystoneWindowLayout.Rename(in panel).Contains(p.Mouse))
+        {
+            _ = p.Controller.TrySendWaystoneCommand(WaystoneCommandKind.Rename, tileX, tileY, state.WaystoneName.Text);
+        }
+        else
+        {
+            for (int row = 0; row < WaystoneWindowLayout.Rows; row++)
+            {
+                int entry = WaystoneWindowModel.EntryAt(in view, Math.Min(state.WaystonePage, pages - 1), row);
+                if (entry >= 0 && entry != here && WaystoneWindowLayout.Row(in panel, row).Contains(p.Mouse))
+                {
+                    string target = WorldPortalTargets.WaystoneTravelPrefix + view.Entries[entry].Id.ToString(CultureInfo.InvariantCulture);
+                    _ = p.Controller.RequestPortalInteractAsync(target, tileX, tileY);
+                    state.ShowWaystoneModal = false;
+                    break;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    {
+        HudUiState state = _surface.State;
+        WaystoneView view = world.Waystones;
+        RectangleF panel = WaystoneWindowLayout.Panel(width, height);
+        if (WaystoneWindowModel.IsFor(in view, state.WaystoneTile))
+        {
+            int pages = WaystoneWindowModel.PageCount(view.Entries!.Length);
+            int here = WaystoneWindowModel.Here(in view, _worldId);
+            for (int row = 0; row < WaystoneWindowLayout.Rows; row++)
+            {
+                int entry = WaystoneWindowModel.EntryAt(in view, Math.Min(state.WaystonePage, pages - 1), row);
+                if (entry >= 0 && entry != here)
+                {
+                    targets.Add(WaystoneWindowLayout.Row(in panel, row));
+                }
+            }
+
+            if (pages > 1)
+            {
+                targets.Add(WaystoneWindowLayout.Previous(in panel));
+                targets.Add(WaystoneWindowLayout.Next(in panel));
+            }
+
+            if (here >= 0)
+            {
+                targets.Add(WaystoneWindowLayout.NameField(in panel));
+                targets.Add(WaystoneWindowLayout.Rename(in panel));
+            }
+        }
+
+        targets.Add(WaystoneWindowLayout.Close(in panel));
+    }
+}

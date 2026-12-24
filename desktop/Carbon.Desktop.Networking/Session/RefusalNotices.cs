@@ -53,6 +53,8 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
 
         return (action, status) switch
         {
+            ("shrine", OpStatus.RateLimited) => "refusal.shrine.limit",
+            ("shrine", OpStatus.Conflict) => "refusal.shrine.used",
             (_, OpStatus.RateLimited) => RequestRejections.TooFastKey,
             (_, OpStatus.InventoryFull) => "refusal.bag_full",
             ("craft", OpStatus.OutOfRange) => "refusal.craft.out_of_range",
@@ -176,6 +178,7 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
         MapOpCode.StructureRepair => "repair",
         MapOpCode.StructureUninstall => "uninstall",
         MapOpCode.PortalInteract => "portal",
+        MapOpCode.ShrinePray => "shrine",
         _ => null,
     };
 

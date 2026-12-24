@@ -22,6 +22,7 @@ internal static class PlayerLightResolver
     private const float NightVisionMinRadius = 310f;
     private const float NightVisionMinIntensity = 0.82f;
     private const string NightVisionEffectKey = "night_vision";
+    private const string ShrineSightEffectKey = "shrine_sight";
 
     private static readonly ColorRgba s_defaultLanternColor = new(255, 206, 150);
     private static readonly ColorRgba s_nightVisionLightColor = new(210, 232, 255);
@@ -54,7 +55,8 @@ internal static class PlayerLightResolver
         for (int i = 0; i < effects.Count; i++)
         {
             if (combat.StatusEffectDefinitions.TryGet(effects[i].EffectId, out StatusEffectDefinition? statusDef) &&
-                string.Equals(statusDef.Key, NightVisionEffectKey, StringComparison.Ordinal))
+                (string.Equals(statusDef.Key, NightVisionEffectKey, StringComparison.Ordinal) ||
+                 string.Equals(statusDef.Key, ShrineSightEffectKey, StringComparison.Ordinal)))
             {
                 hasNightVision = true;
                 break;

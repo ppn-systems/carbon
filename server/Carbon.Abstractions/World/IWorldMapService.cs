@@ -78,4 +78,15 @@ public interface IWorldMapService
     /// none left or the chunk is out of the player's reach.
     /// </summary>
     bool TryPopulateFarmPlotSync(ulong connectionId, int chunkX, int chunkY, int start, FarmPlotSync packet);
+
+    /// <summary>Lists the destinations of the waystone on the tile, or renames it first (ADR-126).</summary>
+    ValueTask<WaystoneListOutcome> SubmitWaystoneCommandAsync(
+        ulong connectionId,
+        Carbon.Contracts.Maps.WaystoneCommandKind kind,
+        int tileX,
+        int tileY,
+        string name);
+
+    /// <summary>Starts a prayer at the shrine on the tile (ADR-126).</summary>
+    ValueTask<WorldMutationOutcome> SubmitShrinePrayAsync(ulong connectionId, int tileX, int tileY);
 }
