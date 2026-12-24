@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Social;
@@ -17,13 +18,73 @@ namespace Carbon.Desktop.Networking.Parties;
 /// network thread; readers get an immutable snapshot.
 /// </summary>
 /// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
-public sealed class PartySession(Func<TcpSession?> tcp) : IPartySession
+/// <param name="clock">Times how long a ping shows.</param>
+public sealed class PartySession(Func<TcpSession?> tcp, TimeProvider? clock = null) : IPartySession
 {
+    private static readonly TimeSpan s_pingShown = TimeSpan.FromSeconds(SocialLimits.PartyPingShownSeconds);
+
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+    private PartyPingView[] _pings = [];
+    private uint _pingSerial;
     private PartyView? _current;
 
     /// <inheritdoc/>
     public PartyView? Current => Volatile.Read(ref _current);
+
+    /// <inheritdoc/>
+    public IReadOnlyList<PartyPingView> Pings
+    {
+        get
+        {
+            PartyPingView[] pings = Volatile.Read(ref _pings);
+            for (int i = 0; i < pings.Length; i++)
+            {
+                if (this.IsExpired(pings[i]))
+                {
+                    // A ping that arrived meanwhile wins: the next read prunes its list.
+                    PartyPingView[] live = this.Live(pings, null);
+                    _ = Interlocked.CompareExchange(ref _pings, live, pings);
+                    return live;
+                }
+            }
+
+            return pings;
+        }
+    }
+
+    /// <inheritdoc/>
+    public uint PingSerial => Volatile.Read(ref _pingSerial);
+
+    /// <inheritdoc/>
+    public bool TryPing(int tileX, int tileY, PartyPingKind kind)
+    {
+        if (this.Current is null || _tcp() is not { IsConnected: true } session)
+        {
+            return false;
+        }
+
+        _ = SendPingAsync(session, tileX, tileY, kind);
+        return true;
+    }
+
+    /// <summary>Takes a member's ping (network thread); it replaces the sender's last one.</summary>
+    public void OnPing(PartyPingShown pkt)
+    {
+        ArgumentNullException.ThrowIfNull(pkt);
+        if (pkt.Kind is < PartyPingKind.Go or > PartyPingKind.Loot || string.IsNullOrEmpty(pkt.SenderName))
+        {
+            return;
+        }
+
+        PartyPingView ping = new(pkt.SenderName, pkt.TileX, pkt.TileY, pkt.Kind, _clock.GetTimestamp());
+        PartyPingView[] before = Volatile.Read(ref _pings);
+        Volatile.Write(ref _pings, [.. this.Live(before, ping.SenderName), ping]);
+        _ = Interlocked.Increment(ref _pingSerial);
+    }
+
+    /// <summary>Drops the pings: they belong to the world just left.</summary>
+    public void ClearPings() => Volatile.Write(ref _pings, []);
 
     /// <inheritdoc/>
     public bool TrySend(PartyAction action, string targetName)
@@ -47,6 +108,7 @@ public sealed class PartySession(Func<TcpSession?> tcp) : IPartySession
             pkt.Online.Length != names.Length || pkt.SelfIndex >= names.Length || pkt.LeaderIndex >= names.Length)
         {
             Volatile.Write(ref _current, null);
+            this.ClearPings();
             return;
         }
 
@@ -96,7 +158,44 @@ public sealed class PartySession(Func<TcpSession?> tcp) : IPartySession
     }
 
     /// <summary>Forgets the party (the world session ended).</summary>
-    public void Reset() => Volatile.Write(ref _current, null);
+    public void Reset()
+    {
+        Volatile.Write(ref _current, null);
+        this.ClearPings();
+    }
+
+    // The pings still shown, without the one of the sender about to be replaced.
+    private PartyPingView[] Live(PartyPingView[] pings, string? replacedSender)
+    {
+        List<PartyPingView> live = new(pings.Length);
+        for (int i = 0; i < pings.Length; i++)
+        {
+            if (!this.IsExpired(pings[i]) && !string.Equals(pings[i].SenderName, replacedSender, StringComparison.Ordinal))
+            {
+                live.Add(pings[i]);
+            }
+        }
+
+        return [.. live];
+    }
+
+    private bool IsExpired(PartyPingView ping) => _clock.GetElapsedTime(ping.Received) >= s_pingShown;
+
+    private static async Task SendPingAsync(TcpSession session, int tileX, int tileY, PartyPingKind kind)
+    {
+        try
+        {
+            using PacketScope<PartyPing> lease = PacketFactory<PartyPing>.Acquire();
+            lease.Value.TileX = tileX;
+            lease.Value.TileY = tileY;
+            lease.Value.Kind = kind;
+            await session.SendAsync(lease.Value, session.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // A dropped connection is handled by the session's own fault path.
+        }
+    }
 
     private static async Task SendAsync(TcpSession session, PartyAction action, string targetName)
     {

@@ -2,7 +2,7 @@
 
 using System;
 
-namespace Carbon.Desktop.Abstractions.Configuration.Ini;
+namespace Carbon.Configuration.Ini;
 
 /// <summary>An INI document failed to load; the message names the file and line (ADR-023 D1).</summary>
 public sealed class IniFormatException : FormatException

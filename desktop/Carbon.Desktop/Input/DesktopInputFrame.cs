@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Contracts.Social;
 
 namespace Carbon.Desktop.Input;
 
@@ -57,4 +58,7 @@ internal readonly record struct DesktopInputFrame(
     bool ChatPressed = false,
     bool RightButtonBound = false,
     bool FullscreenPressed = false,
-    bool AltHeld = false);
+    bool AltHeld = false,
+    bool PingHeld = false,
+    bool PingPressed = false,
+    PartyPingKind PingKind = PartyPingKind.Go);

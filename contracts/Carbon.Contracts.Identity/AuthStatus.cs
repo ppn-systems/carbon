@@ -25,4 +25,7 @@ public enum AuthStatus : byte
 
     /// <summary>Client protocol version is incompatible with server protocol.</summary>
     ProtocolMismatch = 5,
+
+    /// <summary>The server is about to stop and takes no newcomers; signing in works again later (ADR-129).</summary>
+    ServerClosing = 6,
 }

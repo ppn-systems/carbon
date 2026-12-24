@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Configuration;
 using System;
 using System.Linq;
@@ -83,6 +84,41 @@ public sealed class DesktopInputControllerTests
     [InlineData(Key.AltRight)]
     public void Poll_EitherAlt_HoldsAlt(Key key) =>
         DesktopInputController.Poll(Input.Held(key)).AltHeld.Should().BeTrue("alt-click marks a favourite");
+
+    [Theory]
+    [InlineData(Key.AltLeft, null, PartyPingKind.Go)]
+    [InlineData(Key.AltRight, Key.ShiftLeft, PartyPingKind.Danger)]
+    [InlineData(Key.AltLeft, Key.ControlRight, PartyPingKind.Loot)]
+    public void Poll_ThePingKeyHeld_AsksForAPingOfTheModifiersKind(Key ping, Key? modifier, PartyPingKind kind)
+    {
+        DesktopInputFrame frame = DesktopInputController.Poll(modifier is { } held ? Input.Held(ping, held) : Input.Held(ping));
+
+        frame.PingHeld.Should().BeTrue();
+        frame.PingPressed.Should().BeFalse();
+        frame.PingKind.Should().Be(kind);
+    }
+
+    [Fact]
+    public void Poll_APingReboundToAMouseButton_PressesAndLeavesAlt()
+    {
+        KeyBindings keys = new();
+        _ = keys.Assign(GameAction.Ping, InputBinding.Of(InputButton.Middle));
+
+        DesktopInputFrame frame = DesktopInputController.Poll(Input.Clicked(MouseButton.Middle, held: false), keys);
+
+        frame.PingPressed.Should().BeTrue();
+        frame.MiddleClickPressed.Should().BeFalse("the button is the ping's now");
+        DesktopInputController.Poll(Input.Held(Key.AltLeft), keys).PingHeld.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Poll_APingReboundToControl_IsNotAlwaysALootPing()
+    {
+        KeyBindings keys = new();
+        _ = keys.Assign(GameAction.Ping, InputBinding.Of(InputKey.ControlLeft));
+
+        DesktopInputController.Poll(Input.Held(Key.ControlLeft), keys).PingKind.Should().Be(PartyPingKind.Go);
+    }
 
     [Theory]
     [InlineData(1f, -1)]
