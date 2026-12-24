@@ -24,6 +24,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Networking.Identity;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.World;
@@ -205,8 +206,8 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
                     // A remembered sign-in reconnects with its token; a typed one with the password kept in memory.
                     using AuthResult authRes = string.IsNullOrEmpty(_connection.LastPassword)
-                        ? await RequestTokenSignInAsync(tcp, reqOpts, _connection.LastToken, opCts.Token).ConfigureAwait(false)
-                        : await RequestPasswordSignInAsync(tcp, reqOpts, _connection.LastUsername, _connection.LastPassword, opCts.Token).ConfigureAwait(false);
+                        ? await SignInSession.RequestTokenSignInAsync(tcp, reqOpts, _connection.LastToken, opCts.Token).ConfigureAwait(false)
+                        : await SignInSession.RequestPasswordSignInAsync(tcp, reqOpts, _connection.LastUsername, _connection.LastPassword, opCts.Token).ConfigureAwait(false);
 
                     if (authRes.Status is AuthStatus.InvalidCredentials or AuthStatus.Locked or AuthStatus.ProtocolMismatch)
                     {

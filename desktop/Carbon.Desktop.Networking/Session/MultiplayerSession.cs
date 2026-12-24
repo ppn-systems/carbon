@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
@@ -38,6 +37,7 @@ using Carbon.Desktop.Networking.Auction;
 using Carbon.Desktop.Networking.Mail;
 using Carbon.Desktop.Networking.Bounties;
 using Carbon.Desktop.Networking.Chat;
+using Carbon.Desktop.Networking.Identity;
 using Carbon.Desktop.Abstractions.World.Achievements;
 using Carbon.Desktop.Networking.Achievements;
 using Carbon.Progression.Achievements;
@@ -97,11 +97,11 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly SyncedNpcCatalog _npcs = new();
     private readonly EntityNameKeys _entityNames;
     private readonly ChunkDeltaRequests _chunkRequests = new();
-    private readonly ConcurrentDictionary<Guid, string> _characterNames = new();
     private readonly RemoteViewBuffer _remoteViewsA = new();
     private readonly RemoteViewBuffer _remoteViewsB = new();
     private readonly SessionFeedback _feedback;
     private readonly LocalAvatar _avatar;
+    private readonly SignInSession _signIn;
     private readonly ServerClock _clock = new();
     private int _signedOutFlag;
     private readonly MapMutationApplier _mapMutations;
@@ -284,6 +284,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _entityNames = new EntityNameKeys(_items);
         _feedback = new SessionFeedback(_world.Gate);
         _avatar = new LocalAvatar(_world);
+        _signIn = new SignInSession(_connection, this.ClearWorldState, look => _local.Look = look);
         _mapMutations = new MapMutationApplier(_world.DirtyChunks, _feedback.PropImpacts, _feedback.Combat, _feedback.Notices);
         _trading = new TraderSession(() => this.IsReady ? _connection.Tcp : null, text => { _feedback.Notify(HudNotice.Info(text)); });
         _fishing = new FishingSession(this.SendFishingCastAsync, this.SendFishingReelAsync, this.ShowFishingRefusal);
