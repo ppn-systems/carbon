@@ -7,6 +7,9 @@ namespace Carbon.Desktop.Rendering.Feedback;
 /// <param name="ReduceFlashes">Whether hit flashes are softened to a gentle tint.</param>
 public readonly record struct ImpactFeelOptions(bool ScreenShake = true, bool ReduceFlashes = false)
 {
+    /// <summary>Gets a value indicating whether motion is reduced. Off until the setting that fills it exists (prompt 138).</summary>
+    public bool ReduceMotion { get; init; }
+
     /// <summary>Strength of a hit flash under <see cref="ReduceFlashes"/>.</summary>
     public const float ReducedFlashScale = 0.35f;
 

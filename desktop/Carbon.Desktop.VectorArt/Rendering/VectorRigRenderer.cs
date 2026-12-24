@@ -127,12 +127,16 @@ public static class VectorRigRenderer
             CapeRenderer.Draw(batch, rig, in bones[(int)VectorBoneId.Cape], footPosition, sx * rig.TorsoWidthScale, sy, isNorth: false, equipment.ChestId, art, hitFlash);
         }
 
-        RigOverlayPainter.DrawBehind(batch, rig, bones, footPosition, sx, sy, overlayTime, alpha, overlays);
+        RigOverlayPainter.DrawBehind(batch, rig, bones, footPosition, sx, sy, isSide, overlayTime, alpha, overlays);
 
-        RigShapePainter.DrawPassShapes(batch, rig, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman, alpha);
+        // A phased boss swaps its whole shape list; the Low preset keeps the palette and leaves the tagged shapes out.
+        RigPhaseArt? phase = rig.ArtFor(RigOverlayPainter.PhaseOf(overlays));
+        CompiledVectorShape[] shapes = phase is null ? rig.Shapes : batch.MinLineThickness > 0f ? phase.Shapes : phase.LowShapes;
+
+        RigShapePainter.DrawPassShapes(batch, rig, shapes, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman, alpha, overlays);
         if (isNorth)
         {
-            RigShapePainter.DrawPassShapes(batch, rig, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: true, hitFlash, look, isModularHuman, alpha);
+            RigShapePainter.DrawPassShapes(batch, rig, shapes, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: true, hitFlash, look, isModularHuman, alpha, overlays);
         }
 
         if (isModularHuman || hasEquippedArmor)

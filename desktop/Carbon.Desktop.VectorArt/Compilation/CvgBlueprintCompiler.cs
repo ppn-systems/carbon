@@ -46,8 +46,8 @@ internal static class CvgBlueprintCompiler
             throw new InvalidDataException($"Rig '{dto.Id}' must define non-empty shapes and animations in {filePath}");
         }
 
-        CompiledVectorShape[] shapes = CvgGeometryParser.CompileShapes(dto.Shapes, dto.Palette, filePath);
-        CelBandSelection.FlattenSmallShapes(shapes);
+        RigPhaseCompiler phases = new(dto, filePath);
+        CompiledVectorShape[] shapes = phases.Calm();
         Dictionary<string, CompiledVectorAnimation> anims = CvgGeometryParser.CompileAnimations(animations);
         Vector2[] pivots = CvgGeometryParser.CompilePivots(dto.BonePivots, dto.DesignHeight);
 
@@ -58,6 +58,7 @@ internal static class CvgBlueprintCompiler
             !string.IsNullOrWhiteSpace(dto.AccentColor) ? dto.AccentColor : fallbackAccentHex,
             dto.Palette);
 
+        RigMarkers markers = CompileMarkers(dto, accent);
         return new CompiledVectorRig(
             dto.Id,
             title,
@@ -75,7 +76,9 @@ internal static class CvgBlueprintCompiler
             dto.SupportsModularHuman)
         {
             IsElite = isElite,
-            Markers = CompileMarkers(dto, accent),
+            Markers = markers,
+            SecondPhaseArt = phases.Phase(RigPhase.Second, markers.EyeGlow),
+            RageArt = phases.Phase(RigPhase.Rage, markers.EyeGlow),
             CapeSpring = CompileSpring(dto.Secondary?.Cape),
             TailSpring = CompileSpring(dto.Secondary?.Tail),
             MeleeClip = string.IsNullOrWhiteSpace(dto.MeleeClip) || anims.ContainsKey(dto.MeleeClip)
