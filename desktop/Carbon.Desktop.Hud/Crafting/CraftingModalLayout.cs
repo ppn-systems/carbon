@@ -63,6 +63,15 @@ internal static class CraftingModalLayout
         return new RectangleF(showcase.X + MathF.Round(9f * s), showcase.Y + MathF.Round(9f * s), size, size);
     }
 
+    /// <summary>The button that pins the selected recipe, in the top right corner of its card.</summary>
+    internal static RectangleF GetPinRect(in PlayerModalLayout layout)
+    {
+        float s = layout.Scale;
+        RectangleF showcase = GetShowcaseCardRect(in layout);
+        float width = MathF.Round(76f * s);
+        return new RectangleF(showcase.Right - width - MathF.Round(6f * s), showcase.Y + MathF.Round(6f * s), width, MathF.Round(26f * s));
+    }
+
     internal static RectangleF GetStatStripRect(in PlayerModalLayout layout)
     {
         float s = layout.Scale;
