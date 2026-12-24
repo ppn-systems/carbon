@@ -18,12 +18,10 @@ using Carbon.Economy.Enchanting;
 using Carbon.Economy.Enhancement;
 using Carbon.Economy.Loot;
 using Carbon.Items.Catalog;
-using Carbon.Items.Catalog.Tools;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
-using Carbon.Items.Repair;
 using Carbon.Primitives.Random;
 using Carbon.Progression.Config;
 
@@ -90,6 +88,7 @@ internal sealed class ProgressionSimulator
     private readonly RunRecord _record;
     private readonly FarmPlan _farmPlan;
     private readonly Workshop _workshop;
+    private readonly RepairBench _bench;
     private readonly int[] _slotTier = new int[GearLadder.Slots.Length];
     private readonly int[] _slotBest = new int[GearLadder.Slots.Length];
     private readonly int[] _accessoryTier = new int[2];
@@ -137,6 +136,7 @@ internal sealed class ProgressionSimulator
         _record = new RunRecord(profile, _progression, _state);
         _farmPlan = new FarmPlan(content, profile, _ladder, _planner, _state);
         _workshop = new Workshop(_economy, _planner, _state, _purse, _farmPlan);
+        _bench = new RepairBench(profile, _economy, _state, _workshop);
         int tiers = _ladder.TierCount + 1;
         _affordable = new int[tiers];
         _firstPiece = new int[tiers];
@@ -258,7 +258,7 @@ internal sealed class ProgressionSimulator
         _state.Seconds += (ttk + _profile.SecondsBetweenKills) / _profile.CombatShare;
 
         this.GrantKill(def, in monster, rank, isNight);
-        this.WearWeapon(ttk);
+        this.Wear(ttk);
     }
 
     private (MonsterDefinition Def, MonsterRank Rank) PickMonster(int level, bool isNight)
@@ -378,104 +378,6 @@ internal sealed class ProgressionSimulator
             _state.Hero.Level++;
             this.OnLevelReached();
         }
-    }
-
-    private void WearWeapon(double fightSeconds)
-    {
-        ItemSlot weapon = _state.Hero.Weapon;
-        if (weapon.IsEmpty || !_economy.Items.TryGet(weapon.ItemId, out ItemCatalogEntry? item) || item.MaxDurability <= 0f)
-        {
-            return;
-        }
-
-        // ADR-081 (#281): real combat strike count from fight duration and attack speed, paired with tier-scaled per-strike wear in repair.json.
-        int strikes = Math.Max(1, (int)Math.Ceiling(fightSeconds / (_profile.BaseSwingSeconds / Math.Max(1d, _state.Stats.AttackSpeedMultiplier))));
-        float remainingLoss = ToolUsagePolicy.EvaluateCombatStrike(_rules, in weapon).DurabilityLoss * strikes;
-        ItemArchetype arch = _rules.Items.TryGet(weapon.ItemId, out ItemArchetype? foundArch) ? foundArch : throw new InvalidOperationException();
-        float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(_rules, arch, ItemEnhancementPolicy.GetUpgradeLevel(in weapon));
-        float repairThreshold = max * (_economy.Config.PlayerModel.RepairBelowPercent / 100f);
-        ItemSlot worn = weapon;
-
-        while (remainingLoss > 0f)
-        {
-            if (worn.Durability <= repairThreshold)
-            {
-                ItemSlot repaired = this.Repair(worn);
-                if (repaired.Durability > worn.Durability)
-                {
-                    worn = repaired;
-                }
-            }
-
-            float stepLoss = worn.Durability > repairThreshold
-                ? Math.Min(remainingLoss, Math.Max(0.5f, worn.Durability - repairThreshold + 0.5f))
-                : remainingLoss;
-            DurabilityWearOutcome wear = DurabilityWear.Apply(_rules, in worn, stepLoss);
-            remainingLoss -= stepLoss;
-            worn = wear.Slot;
-            if (wear.Broke)
-            {
-                // Repairs were unaffordable: the weapon is gone; fall back immediately to the best craftable weapon so we never fight bare-handed.
-                _slotTier[0] = 0;
-                _state.Equip(CharacterLoadout.WeaponSlot, ItemSlot.Empty);
-                this.RecoverBrokenWeapon();
-                return;
-            }
-
-            if (worn.Durability <= repairThreshold)
-            {
-                ItemSlot repaired = this.Repair(worn);
-                if (repaired.Durability > worn.Durability)
-                {
-                    worn = repaired;
-                }
-                else if (remainingLoss > 0f)
-                {
-                    // Cannot pay for repair: apply all remaining wear in one final pass.
-                    DurabilityWearOutcome finalWear = DurabilityWear.Apply(_rules, in worn, remainingLoss);
-                    if (finalWear.Broke)
-                    {
-                        _slotTier[0] = 0;
-                        _state.Equip(CharacterLoadout.WeaponSlot, ItemSlot.Empty);
-                        this.RecoverBrokenWeapon();
-                        return;
-                    }
-
-                    worn = finalWear.Slot;
-                    break;
-                }
-            }
-        }
-
-        _state.Hero.Equipment.SetSlot(CharacterLoadout.WeaponSlot, worn);
-    }
-
-    // A full repair (repair.json, ADR-028): at the blacksmith when wallet gold covers the fee (keeping scarce materials for gear),
-    // else at the player's own station with the family materials it has or can make.
-    private ItemSlot Repair(ItemSlot worn)
-    {
-        bool smithQuoted = _rules.Repair.TryQuoteFull(in worn, RepairVenue.Blacksmith, out RepairQuote smith) == RepairError.None;
-        if (smithQuoted && _state.Wallet.TrySpend(CurrencyKind.Gold, smith.GoldFee, CurrencyReason.Repair, _state.Tick).IsOk)
-        {
-            return worn with { Durability = smith.NewDurability };
-        }
-
-        if (_rules.Repair.TryQuoteFull(in worn, RepairVenue.Station, out RepairQuote station) == RepairError.None)
-        {
-            List<(uint, long)> materials = [];
-            for (int i = 0; i < station.MaterialCount; i++)
-            {
-                Items.Crafting.RecipeIngredient material = station.GetMaterial(i);
-                materials.Add((material.ItemId, material.Quantity));
-            }
-
-            if (_workshop.TryBuyFromStock(materials))
-            {
-                return worn with { Durability = station.NewDurability };
-            }
-        }
-
-        return worn;
     }
 
     private void Tick(double hours)
@@ -646,7 +548,7 @@ internal sealed class ProgressionSimulator
             _bossKills++;
             _state.Seconds += ttk + 120d;
             this.GrantKill(boss, in stats, MonsterRank.Boss, isNight: false, partyDivisor: party);
-            this.WearWeapon(ttk);
+            this.Wear(ttk);
         }
     }
 
@@ -1036,6 +938,17 @@ internal sealed class ProgressionSimulator
         : _workshop.TryBuyFromStock([(scroll, 1L)], spareGoldOnly: true, keepGold: enchantGold + 600L);
 
     private string GearText() => string.Join('/', _slotTier.Select(t => t.ToString(CultureInfo.InvariantCulture)));
+
+    // A weapon that breaks for want of repairs is gone: the best one the character can still make takes its place.
+    private void Wear(double fightSeconds)
+    {
+        if (_bench.WearWeapon(fightSeconds))
+        {
+            _slotTier[0] = 0;
+            _state.Equip(CharacterLoadout.WeaponSlot, ItemSlot.Empty);
+            this.RecoverBrokenWeapon();
+        }
+    }
 
     private void OnLevelReached()
     {
