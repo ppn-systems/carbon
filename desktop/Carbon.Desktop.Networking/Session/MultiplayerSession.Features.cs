@@ -1,11 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Bosses;
 using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Desktop.Abstractions.World.Treasure;
@@ -14,6 +19,7 @@ using Carbon.Progression.Quests;
 
 namespace Carbon.Desktop.Networking.Session;
 
+/// <summary>What the interfaces ask of a single feature, forwarded to the class that owns it.</summary>
 public sealed partial class MultiplayerSession
 {
     /// <inheritdoc/>
@@ -91,4 +97,64 @@ public sealed partial class MultiplayerSession
         this.IsReady && _tower.TrySend(action, npcNetworkId, floor);
 
     internal void OnTowerStatus(Contracts.Items.S2C.TowerStatus packet) => _tower.OnStatus(packet);
+
+    /// <inheritdoc/>
+    public int CopyLightning(Span<LightningView> destination) => _lightning.Copy(destination);
+
+    /// <inheritdoc/>
+    public (uint Count, Vector2 Position) LandedStrikes => _lightning.Landed();
+
+    private void OnLightningWarning(LightningWarning packet) =>
+        _lightning.OnWarning(packet, _clock.Time, _clock.TickRate);
+
+    /// <inheritdoc/>
+    public bool TrySpinLuckyWheel(ulong npcNetworkId, byte spinCount) => _anvil.TrySpinLuckyWheel(npcNetworkId, spinCount);
+
+    /// <inheritdoc/>
+    public bool TryEnchantItem(ushort slotIndex, EnchantAction action, ushort scrollItemId, byte lineIndex) =>
+        _anvil.TryEnchantItem(slotIndex, action, scrollItemId, lineIndex);
+
+    /// <inheritdoc/>
+    public bool TrySocketItem(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) =>
+        _anvil.TrySocketItem(action, slotIndex, socketIndex, gemSlotIndex);
+
+    /// <inheritdoc/>
+    public bool TryUpgradeInventoryItem(ushort slotIndex, ushort protectionItemId = 0) =>
+        _anvil.TryUpgradeInventoryItem(slotIndex, protectionItemId);
+
+    /// <inheritdoc/>
+    public LuckyWheelOutcomeView LastLuckyWheelResult
+    {
+        get
+        {
+            lock (_world.Gate)
+            {
+                return _anvil.LuckyWheel.LastResultLocked;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public bool IsLuckyWheelSpinPending => _anvil.LuckyWheel.IsPending;
+
+    /// <inheritdoc/>
+    public uint LuckyWheelResultSerial => _anvil.LuckyWheel.ResultSerial;
+
+    /// <inheritdoc/>
+    public PetView Pets => _pets.Current;
+
+    /// <inheritdoc/>
+    public bool TrySendPetCommand(PetAction action, byte slot, byte bagSlot) => _pets.TrySend(action, slot, bagSlot);
+
+    /// <inheritdoc/>
+    public bool LocalPlayerStaminaExhausted => _locomotion.Stamina.IsExhausted;
+
+    /// <inheritdoc/>
+    public float LocalPlayerStaminaFlash => _locomotion.Stamina.Flash;
+
+    /// <inheritdoc/>
+    public WaterView LocalWater => _locomotion.Water;
+
+    /// <inheritdoc/>
+    public WorldBossView WorldBoss => _worldBoss.View;
 }
