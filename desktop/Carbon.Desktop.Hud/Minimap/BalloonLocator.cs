@@ -15,7 +15,7 @@ namespace Carbon.Desktop.Hud.Minimap;
 internal sealed class BalloonLocator
 {
     /// <summary>The farthest ring around spawn the Overworld balloon is placed on (<c>SkyhavenLayout</c>).</summary>
-    private const int SpawnSearchTiles = 12;
+    private const int BalloonSearchTiles = 12;
 
     private ChunkWorld2D? _world;
     private (int X, int Y)? _tile;
@@ -60,9 +60,9 @@ internal sealed class BalloonLocator
     private static (int X, int Y)? FindNearSpawn(ChunkWorld2D world)
     {
         (int sx, int sy) = world.SpawnTile;
-        for (int y = sy - SpawnSearchTiles; y <= sy + SpawnSearchTiles; y++)
+        for (int y = sy - BalloonSearchTiles; y <= sy + BalloonSearchTiles; y++)
         {
-            for (int x = sx - SpawnSearchTiles; x <= sx + SpawnSearchTiles; x++)
+            for (int x = sx - BalloonSearchTiles; x <= sx + BalloonSearchTiles; x++)
             {
                 if (world.Buildings.TryGetStructure(x, y, out StructureTile structure) && structure.Type == StructureKind.AirshipBalloon)
                 {

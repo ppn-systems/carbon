@@ -55,11 +55,11 @@ public sealed class BountyDayTests
     }
 
     [Theory]
-    [InlineData(0f, 600)]
-    [InlineData(12f, 300)]
+    [InlineData(0f, 1440)]
+    [InlineData(18.5f, 330)]
     [InlineData(23.99f, 1)]
-    public void TimeLeft_CountsToHourZero(float hour, int seconds) =>
-        BountyExpiryText.SecondsLeft(hour).Should().Be(seconds);
+    public void TimeLeft_CountsToHourZero(float hour, int minutes) =>
+        BountyExpiryText.MinutesLeft(hour).Should().Be(minutes);
 
     private static RecordingWorldSession NewSession() => new() { BountyBoard = new BountyBoardView(1, [s_accepted]) };
 }
