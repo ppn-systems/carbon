@@ -165,6 +165,9 @@ public sealed class CompiledVectorRig
     /// <summary>Gets the rig-local anchors for night eye-glow and the elite crown.</summary>
     public RigMarkers Markers { get; init; } = RigMarkers.Empty;
 
+    /// <summary>Gets the lights the creature carries on its body (<c>lights</c>); empty when unset.</summary>
+    public CompiledRigLight[] Lights { get; init; } = [];
+
     /// <summary>Available animation clip names.</summary>
     internal IEnumerable<string> ClipNames => _animations.Keys;
 

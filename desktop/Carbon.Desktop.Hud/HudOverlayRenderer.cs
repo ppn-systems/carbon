@@ -133,7 +133,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _levelUp = _elements.Register(new LevelUpBannerElement(_surface));
         _achievement = _elements.Register(new AchievementBannerElement(_surface));
         this.SkillBar = _elements.Register(new SkillBarElement(_surface, _skillBar));
-        _ = _elements.Register(new UnderwaterVeilElement());
+        _ = _elements.Register(new UnderwaterVeilElement(_surface));
         _target = _elements.Register(new TargetFrameElement(_surface));
         _ = _elements.Register(new ClockElement(_surface, _clock));
         _ = _elements.Register(new MailIconElement(_surface, _column));
@@ -579,7 +579,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         Vector2? playerWindowPos = null,
         float timeOfDayHour = 12f,
         float nightFactor = 0f,
-        float rainIntensity = 0f)
+        float rainIntensity = 0f,
+        float nightDepth = 0f)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(spriteBatch);
@@ -608,7 +609,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             _resources.GeometryBatch, world, viewportWidth, viewportHeight, _animTime, _state.HasActiveModal, this.Settings.ReduceFlashes);
         _resources.GeometryBatch.End();
 
-        HudFrame frame = new(world, hudFonts, _resources.GeometryBatch, _resources.UiSkin, _art, _animTime, viewportWidth, viewportHeight, bgMouse, feedback, PlayerCanvasPos: playerCanvasPos);
+        HudFrame frame = new(world, hudFonts, _resources.GeometryBatch, _resources.UiSkin, _art, _animTime, viewportWidth, viewportHeight, bgMouse, feedback, PlayerCanvasPos: playerCanvasPos, NightDepth: nightDepth);
         if (!_state.HasActiveModal && !_state.ModalTransition.IsVisible)
         {
             // Hide the main HUD overlay whenever a modal is open (or still animating out) so the workspace fills the screen without clutter.
