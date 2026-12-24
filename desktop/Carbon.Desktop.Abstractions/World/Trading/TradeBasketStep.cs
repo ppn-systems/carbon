@@ -22,4 +22,7 @@ public enum TradeBasketStep : byte
 
     /// <summary>A batch of this kind is still waiting for its answer.</summary>
     Busy = 5,
+
+    /// <summary>The basket holds a favourite: this press acknowledged the warning, the next one sends.</summary>
+    ConfirmFavorite = 6,
 }

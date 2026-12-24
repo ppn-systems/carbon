@@ -199,6 +199,7 @@ public sealed class ThreatTable : IReusableAttachment
             Entity candidate = _entries[i].Target;
             if (!entities.IsAlive(candidate) ||
                 entities.HasComponent<CreativeModeComponent>(candidate) ||
+                entities.HasComponent<UntargetableComponent>(candidate) ||
                 (entities.HasHealth(candidate) && entities.GetHealth(candidate).IsDead))
             {
                 this.RemoveAt(i);

@@ -19,7 +19,8 @@ namespace Carbon.Desktop.Abstractions.World.Trading;
 /// sends the whole side as one all-or-nothing batch. Prices come from the server's last <see cref="TraderView"/>; when a
 /// later one changes what a staged line costs, the next press re-confirms instead of sending (D21). Main thread only.
 /// </summary>
-public sealed class TradeBasket
+/// <param name="isFavorite">Gets whether an item id is a favourite: left out of bulk adds, and asked about before a sale.</param>
+public sealed class TradeBasket(Func<uint, bool>? isFavorite = null)
 {
     /// <summary>Most basket lines (one per bag slot).</summary>
     public const int MaxSellLines = PlayerInventoryLayout.BagLimit;
@@ -30,6 +31,7 @@ public sealed class TradeBasket
     private readonly List<TradeBasketLine> _sell = new(MaxSellLines);
     private readonly List<TradeBasketLine> _buy = new(MaxBuyLines);
     private TraderView? _pricedBy;
+    private (long Total, int Lines)? _favoriteSubject;
     private readonly AskFirst<(long Total, int Lines)> _sellAsk = new();
     private readonly AskFirst<long> _buyAsk = new();
     private (long Total, int Lines)? _enhancedSubject;
@@ -60,6 +62,9 @@ public sealed class TradeBasket
 
     /// <summary>Gets whether the basket holds an enhanced item whose sale the player has not confirmed yet.</summary>
     public bool SellNeedsEnhancedConfirm => HasEnhanced(_sell) && _enhancedSubject != this.SellSubject();
+
+    /// <summary>Gets whether the basket holds a favourite whose sale the player has not confirmed yet.</summary>
+    public bool SellNeedsFavoriteConfirm => this.HasFavorite() && _favoriteSubject != this.SellSubject();
 
     /// <summary>Gets whether a committed basket is waiting for the server's answer.</summary>
     public bool IsSellPending { get; private set; }
@@ -121,12 +126,18 @@ public sealed class TradeBasket
             _enhancedSubject = null;
         }
 
+        if (this.IsFavorite(line.ItemId))
+        {
+            _favoriteSubject = null;
+        }
+
         return true;
     }
 
     /// <summary>
     /// Stages every raw material the trader buys from the backpack, whole stacks; the hotbar is left alone. A raw
-    /// material is a common or uncommon resource that is not a gem, scroll, token, seed or boss trophy.
+    /// material is a common or uncommon resource that is not a gem, scroll, token, seed or boss trophy. Favourites are
+    /// left in the bag.
     /// </summary>
     /// <returns>The number of stacks newly staged or topped up.</returns>
     public int AddRawMaterials(ReadOnlySpan<ItemSlot> bag, TraderView trader, ItemRules rules)
@@ -138,6 +149,7 @@ public sealed class TradeBasket
         for (int i = PlayerInventoryLayout.HotbarCount; i < end; i++)
         {
             if (!bag[i].IsEmpty &&
+                !this.IsFavorite(bag[i].ItemId) &&
                 rules.ItemCatalog.TryGet(bag[i].ItemId, out ItemCatalogEntry? entry) &&
                 IsRawMaterial(entry) &&
                 this.AddFromBag(i, bag[i], trader, wholeStack: true))
@@ -261,6 +273,7 @@ public sealed class TradeBasket
             _sell.Clear();
             this.SellScroll = 0;
             _enhancedSubject = null;
+            _favoriteSubject = null;
             _sellAsk.Reset();
             this.SellPricesChanged = false;
         }
@@ -287,6 +300,7 @@ public sealed class TradeBasket
         this.SellScroll = 0;
         this.BuyScroll = 0;
         _enhancedSubject = null;
+        _favoriteSubject = null;
         _sellAsk.Reset();
         _buyAsk.Reset();
         this.SellPricesChanged = false;
@@ -368,11 +382,15 @@ public sealed class TradeBasket
             return TradeBasketStep.Nothing;
         }
 
-        if (this.SellNeedsEnhancedConfirm)
+        bool enhanced = this.SellNeedsEnhancedConfirm;
+        bool favorite = this.SellNeedsFavoriteConfirm;
+        if (enhanced || favorite)
         {
+            // One question covers both warnings.
             _enhancedSubject = this.SellSubject();
+            _favoriteSubject = favorite ? this.SellSubject() : null;
             _sellAsk.Ask(this.SellSubject(), now);
-            return TradeBasketStep.ConfirmEnhanced;
+            return favorite ? TradeBasketStep.ConfirmFavorite : TradeBasketStep.ConfirmEnhanced;
         }
 
         if (!session.TrySellBatch(traderNetworkId, CollectionsMarshal.AsSpan(_sell), this.SellTotal))
@@ -547,6 +565,21 @@ public sealed class TradeBasket
         }
 
         return total;
+    }
+
+    private bool IsFavorite(uint itemId) => isFavorite?.Invoke(itemId) == true;
+
+    private bool HasFavorite()
+    {
+        for (int i = 0; i < _sell.Count; i++)
+        {
+            if (this.IsFavorite(_sell[i].ItemId))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool HasEnhanced(List<TradeBasketLine> lines)
