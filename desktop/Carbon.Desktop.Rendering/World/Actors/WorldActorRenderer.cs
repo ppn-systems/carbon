@@ -11,6 +11,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Graphics.Batching.Geometry;
@@ -167,6 +168,9 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
         ActorClipResolver.ShownAction(action, impact);
 
     public static Vector2 AttackLean(in ActionState action) => ActorClipResolver.AttackLean(in action);
+
+    internal static RigOverlay StillOverlay(ImpactFeelOptions feel) =>
+        feel.ReduceFlashes || feel.ReduceMotion ? RigOverlay.Still : RigOverlay.None;
 
     /// <summary>Resolves whether the local player is slowed and their active status-effect visual mask in a single pass (ADR-029).</summary>
     internal static (bool IsSlowed, ActorVisualEffectMask VisualEffects) ResolveLocalStatusVisuals(IWorldCombatView world)

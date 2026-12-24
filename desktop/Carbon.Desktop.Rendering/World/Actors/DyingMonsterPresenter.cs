@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.VectorArt;
@@ -78,7 +77,7 @@ internal sealed class DyingMonsterPresenter
 
         float height = ActorClipResolver.ResolveMonsterRankHeight(rig, monster.Rank);
         DrawDying(batch, rig, this.FootOf(index), monster.FacingDirection, height, entry.ElapsedSeconds, _slotFrozenTime[slot],
-            (rig.IsElite || monster.Rank >= MonsterRank.Elite) ? RigOverlay.EliteCrown : RigOverlay.None);
+            RigRankLook.Lasting(monster.Rank, rig.IsElite, monster.CurrentHealth, monster.MaxHealth, fallen: true));
     }
 
     /// <summary>The network id of collected monster <paramref name="index"/>.</summary>

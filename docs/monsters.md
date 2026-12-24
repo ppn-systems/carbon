@@ -54,7 +54,7 @@ Rewards combine `lootTableId` in `loot.json` ([economy.md](economy.md)) with fin
 
 ### World, Abyss & Crypt Bosses
 
-All bosses (`isBoss: true`) scale across open stages, enforce `≥ 18` windup ticks on heavy hits (`damageMultiplier ≥ 2`), enrage below `45%` HP (`BossEnrage.HealthFraction`, `RigOverlay.EnrageAura`), and drop boss catalysts/trophies. Minions a boss or monster calls stand only where their own species can, and join the fight against the caller's target:
+All bosses (`isBoss: true`) scale across open stages, enforce `≥ 18` windup ticks on heavy hits (`damageMultiplier ≥ 2`), enrage below `45%` HP (`BossEnrage.HealthFraction`; the art turns to its rage look, `RigOverlay.Rage`), and drop boss catalysts/trophies. Minions a boss or monster calls stand only where their own species can, and join the fight against the caller's target:
 
 | Boss (`archetypeId`) | Lair / Domain | Key Mechanics & Phases | Unique Catalyst / Trophy |
 | :--- | :--- | :--- | :--- |
@@ -95,6 +95,7 @@ A danger zone is read the same way for every attack: the fill meets the dashed r
 - **Stat curves**: `min(cap, (1 + perLevel × (level - 1)) ^ exponent)` with high-ceiling safety caps (`1,000,000,000×` HP, Damage and Armor, `1.3×` Speed).
 - **Night & Blood Moon ([ADR-068](adr/ADR-068-lunar-cycle-night-darkness-and-blood-moon.md))**: Night (`19:00–05:00`) raises HP/damage/armor `×1.3`, the monster budget `×1.5` (Blood Moon `×2`), and elite chance `2% → 12%` using `nightWeight` rosters; periodic **Blood Moon** nights amplify darkness, spawn pressure, and elite/champion encounters.
 - **Ranks & Champion affixes ([ADR-048](adr/ADR-048-race-skills-visual-evolution-and-elite-tiers.md))**: `Normal → Veteran → Elite → Champion → Mythic → Boss` scale stats, `ExperiencePool` (`SM`/`TN`), and bonus loot rolls. `Champion` rolls 1 and `Mythic` rolls 2 server-only `MonsterComponent.AffixMask` affixes (vampiric, frenzied, stoneskin, venomous).
+- **Rank and rage look**: worn on the body, not around it. The outline is inked blue (veteran), amber (elite), violet (champion) or crimson (mythic); elites keep the crown, champions grow two horns and mythics carry a ring of shards (no event hat on elite and above, `RigOverlayPainter.IsRankMarked`). Phase two turns eyes and cores amber, rage turns them red and adds cracks, spines and small flames at the feet (rig `phasePalettes`, see `resources/art/README.md`). A boss keeps its rage look while it falls, without flames. The Low preset shows phase and rank by palette and outline only, with neither flames, horns nor shards.
 
 ## 5. Where and when monsters appear ([ADR-118](adr/ADR-118-monster-spawning-by-budget.md))
 

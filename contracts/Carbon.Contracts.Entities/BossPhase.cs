@@ -3,7 +3,7 @@
 namespace Carbon.Contracts.Entities;
 
 /// <summary>
-/// Presentation phase of a boss, derived from replicated health (no wire field). The client tints the boss's aura and
+/// Presentation phase of a boss, derived from replicated health (no wire field). The client changes the boss's look and
 /// health bar per phase; the phase boundaries are visual only and do not mirror each boss's own server phase script.
 /// </summary>
 public static class BossPhase

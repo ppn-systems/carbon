@@ -106,6 +106,7 @@ internal static class RigShapePainter
     internal static void DrawPassShapes(
         GeometryBatch batch,
         CompiledVectorRig rig,
+        ReadOnlySpan<CompiledVectorShape> shapes,
         in Span<BonePose> bones,
         Vector2 origin,
         float sx,
@@ -117,9 +118,9 @@ internal static class RigShapePainter
         float hitFlash,
         CharacterPalette palette,
         bool supportsModularHuman,
-        byte alpha)
+        byte alpha,
+        RigOverlay overlays)
     {
-        CompiledVectorShape[] shapes = rig.Shapes;
         for (int i = 0; i < shapes.Length; i++)
         {
             ref readonly CompiledVectorShape shape = ref shapes[i];
@@ -147,7 +148,7 @@ internal static class RigShapePainter
 
             BonePose bonePose = bones[(int)shape.Bone];
             Vector2 bonePivot = rig.GetBonePivot(shape.Bone);
-            DrawSingleShape(batch, in shape, bonePivot, in bonePose, origin, sx, sy, hitFlash, palette, supportsModularHuman, alpha);
+            DrawSingleShape(batch, in shape, bonePivot, in bonePose, origin, sx, sy, hitFlash, palette, supportsModularHuman, alpha, rank: overlays);
         }
     }
 
@@ -163,7 +164,8 @@ internal static class RigShapePainter
         CharacterPalette palette = default,
         bool supportsModularHuman = false,
         byte alpha = 255,
-        in ItemArtTint tint = default)
+        in ItemArtTint tint = default,
+        RigOverlay rank = RigOverlay.None)
     {
         ColorRgba baseCol = palette.ColorOf(in s, supportsModularHuman);
         ColorRgba fill = HitFlash.Apply(baseCol, hitFlash);
@@ -177,7 +179,7 @@ internal static class RigShapePainter
             fill = new ColorRgba(fill.R, fill.G, fill.B, (byte)(fill.A * alpha / 255));
         }
 
-        ColorRgba outline = s.HasOutline ? HitFlash.Apply(s.OutlineColor, hitFlash * 0.45f) : default;
+        ColorRgba outline = s.HasOutline ? HitFlash.Apply(RigRankLook.InkOutline(s.OutlineColor, rank), hitFlash * 0.45f) : default;
         if (s.HasOutline && !tint.IsNone)
         {
             outline = tint.ApplyOutline(outline);

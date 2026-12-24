@@ -10,11 +10,24 @@ using Carbon.Graphics.Batching.Geometry;
 namespace Carbon.Desktop.VectorArt.Rendering;
 
 /// <summary>
-/// Rage, rank and status painted around and over a rig. Painted geometry only: never a scene light.
+/// Paints what rank, rage and night add to a monster rig: the mark above its head, glowing eyes and the flames of a rage.
+/// Painted geometry only: never a scene light.
 /// </summary>
 internal static class RigOverlayPainter
 {
-    /// <summary>Paints what lies behind the body: the rage, rank and night auras.</summary>
+    private static readonly ColorRgba s_horn = new(192, 132, 252, 255);
+    private static readonly ColorRgba s_shardLight = new(255, 138, 166, 255);
+    private static readonly ColorRgba s_flame = new(255, 59, 48, 255);
+    private static readonly ColorRgba s_flameEdge = new(179, 38, 30, 255);
+    private static readonly ColorRgba s_flameCore = new(255, 213, 160, 255);
+
+    /// <summary>Gets the phase the overlays ask for.</summary>
+    internal static RigPhase PhaseOf(RigOverlay overlays) =>
+        (overlays & RigOverlay.Rage) != 0 ? RigPhase.Rage
+        : (overlays & RigOverlay.BossPhaseTwo) != 0 ? RigPhase.Second
+        : RigPhase.Calm;
+
+    /// <summary>Paints what lies behind the whole figure: the night aura.</summary>
     internal static void DrawBehind(
         GeometryBatch batch,
         CompiledVectorRig rig,
@@ -26,24 +39,13 @@ internal static class RigOverlayPainter
         byte alpha,
         RigOverlay overlays)
     {
-        ref readonly BonePose body = ref bones[(int)VectorBoneId.Body];
-        if ((overlays & RigOverlay.EnrageAura) != 0)
-        {
-            DrawEnrageAura(batch, rig, in body, origin, sx, sy, time, alpha);
-        }
-
-        if ((overlays & (RigOverlay.BossPhaseOne | RigOverlay.BossPhaseTwo)) != 0)
-        {
-            DrawBossPhaseAura(batch, rig, in body, origin, sx, sy, time, alpha, (overlays & RigOverlay.BossPhaseTwo) != 0);
-        }
-
         if ((overlays & RigOverlay.NightGlow) != 0)
         {
-            DrawNightAura(batch, rig, in body, origin, sx, sy, time, alpha);
+            DrawNightAura(batch, rig, in bones[(int)VectorBoneId.Body], origin, sx, sy, time, alpha, GlowOf(rig, overlays));
         }
     }
 
-    /// <summary>Paints what lies over the body: glowing eyes, the elite crown and the rage embers.</summary>
+    /// <summary>Paints what lies over the body: glowing eyes and the mark of the rank.</summary>
     internal static void DrawInFront(
         GeometryBatch batch,
         CompiledVectorRig rig,
@@ -57,103 +59,88 @@ internal static class RigOverlayPainter
         byte alpha,
         RigOverlay overlays)
     {
+        ref readonly BonePose head = ref bones[(int)VectorBoneId.Head];
         if ((overlays & (RigOverlay.NightGlow | RigOverlay.HostileEyes)) != 0)
         {
-            DrawNightEyes(batch, rig, in bones[(int)VectorBoneId.Head], origin, sx, sy, isSide, isNorth, time, alpha);
+            DrawNightEyes(batch, rig, in head, origin, sx, sy, isSide, isNorth, time, alpha, GlowOf(rig, overlays));
         }
 
-        if ((overlays & RigOverlay.EliteCrown) != 0)
+        bool low = batch.MinLineThickness <= 0f;
+        bool still = low || (overlays & RigOverlay.Still) != 0;
+        Vector2 anchor = RigRankLook.MarkAnchor(rig.Markers.Crown, rig.DrawnTop);
+        switch (RigRankLook.HeadMark(overlays, low))
         {
-            DrawEliteCrown(batch, rig, in bones[(int)VectorBoneId.Head], origin, sx, sy, time, alpha);
-        }
-
-        if ((overlays & RigOverlay.EnrageAura) != 0)
-        {
-            DrawEnrageEmbers(batch, rig, in bones[(int)VectorBoneId.Body], origin, sx, sy, time, alpha);
+            case RigHeadMark.Shards:
+                DrawShards(batch, rig, in head, anchor + new Vector2(0f, RigRankLook.ShardBob(time, still)), origin, sx, sy, alpha);
+                break;
+            case RigHeadMark.Horns:
+                DrawHorns(batch, rig, in head, anchor, origin, sx, sy, alpha);
+                break;
+            case RigHeadMark.Crown:
+                DrawEliteCrown(batch, rig, in head, anchor, origin, sx, sy, still ? 0f : MathF.Sin(time * 3f) * 0.35f, alpha);
+                break;
+            case RigHeadMark.None:
+            default:
+                break;
         }
     }
 
-    // Enrage is painted behind the rig (scorch, aura, flame tongues) and in front of it (embers); never a scene light.
-    private static void DrawEnrageAura(GeometryBatch batch, CompiledVectorRig rig, in BonePose body, Vector2 origin, float sx, float sy, float time, byte alpha)
+    /// <summary>
+    /// Paints the flames of a rage between the ground shadow and the figure: square tongues standing on the ground line in
+    /// three clusters, a row of art pixels at a time. The Low preset has no pixel target and shows none.
+    /// </summary>
+    internal static void DrawFlames(GeometryBatch batch, CompiledVectorRig rig, Vector2 origin, float sx, bool isSide, float time, byte alpha, RigOverlay overlays)
     {
-        Vector2 pivot = rig.GetBonePivot(VectorBoneId.Body);
-        Vector2 center = RigSpace.Transform(pivot, pivot, in body, origin, sx, sy, 1f, 0f);
-        float unit = MathF.Abs(sy);
-        float pulse = 0.92f + (0.08f * MathF.Sin(time * 9f));
-        float radius = rig.DesignHeight * 0.6f * unit * pulse;
-
-        Span<Vector2> scorch = stackalloc Vector2[16];
-        for (int i = 0; i < scorch.Length; i++)
+        if (!RageFlames.Burns(overlays, batch.MinLineThickness <= 0f))
         {
-            float a = MathF.Tau * i / scorch.Length;
-            scorch[i] = origin + new Vector2(MathF.Cos(a) * radius * 1.05f, MathF.Sin(a) * radius * 0.3f);
+            return;
         }
 
-        batch.FillConvexPolygon(scorch, Fade(new ColorRgba(127, 29, 29, 90), alpha));
-        batch.FillCircle(center, radius, Fade(new ColorRgba(220, 38, 38, 30), alpha), 28);
-        batch.FillCircle(center, radius * 0.72f, Fade(new ColorRgba(249, 115, 22, 22), alpha), 24);
-
-        const int Tongues = 12;
-        for (int i = 0; i < Tongues; i++)
+        int frame = RageFlames.FrameAt(time, (overlays & RigOverlay.Still) != 0);
+        float px = batch.MinLineThickness;
+        Vector4 bounds = isSide ? rig.SidePortraitBounds : rig.SouthPortraitBounds;
+        float reach = (bounds.Z - bounds.X) * 0.45f * MathF.Abs(sx); // the side clusters peek out beside the figure
+        float ground = MathF.Floor((origin.Y / px) + 1f) * px;
+        ColorRgba edge = Fade(s_flameEdge, alpha);
+        ColorRgba flame = Fade(s_flame, alpha);
+        ColorRgba core = Fade(s_flameCore, alpha);
+        for (int i = 0; i < RageFlames.Count; i++)
         {
-            float angle = (MathF.Tau * i / Tongues) + (time * 0.6f);
-            Vector2 dir = new(MathF.Cos(angle), MathF.Sin(angle));
-            float flicker = 0.65f + (0.35f * MathF.Sin((time * 11f) + (i * 2.3f)));
-            Vector2 baseCenter = center + (dir * radius * 0.92f);
-            Vector2 side = new Vector2(-dir.Y, dir.X) * (radius * 0.13f);
-            Vector2 tip = baseCenter + (dir * radius * 0.22f * flicker) + new Vector2(0f, -radius * 0.42f * flicker);
-            batch.FillTriangle(baseCenter - side, baseCenter + side, tip, Fade(new ColorRgba(239, 68, 68, 150), alpha));
-            batch.FillTriangle(baseCenter - (side * 0.45f), baseCenter + (side * 0.45f), Vector2.Lerp(baseCenter, tip, 0.7f), Fade(new ColorRgba(253, 186, 116, 170), alpha));
-        }
-
-        batch.DrawCircle(center, radius, Fade(new ColorRgba(248, 113, 113, 150), alpha), 28, MathF.Max(1f, unit * 0.45f));
-    }
-
-    private static void DrawEnrageEmbers(GeometryBatch batch, CompiledVectorRig rig, in BonePose body, Vector2 origin, float sx, float sy, float time, byte alpha)
-    {
-        Vector2 pivot = rig.GetBonePivot(VectorBoneId.Body);
-        Vector2 center = RigSpace.Transform(pivot, pivot, in body, origin, sx, sy, 1f, 0f);
-        float unit = MathF.Abs(sy);
-        float span = rig.DesignHeight * unit;
-        const int Embers = 16;
-        for (int i = 0; i < Embers; i++)
-        {
-            float phase = ((time * 0.7f) + (i * 0.6180339f)) % 1f;
-            float x = center.X + (MathF.Sin((i * 12.9898f) + (time * 2f)) * span * 0.42f);
-            float y = origin.Y - (phase * span * 1.1f);
-            byte a = (byte)(220 * (1f - phase));
-            batch.FillCircle(new Vector2(x, y), MathF.Max(1.2f, unit * (1.3f - (phase * 0.7f))), Fade(new ColorRgba(253, 186, 116, a), alpha), 6);
-            batch.FillCircle(new Vector2(x, y), MathF.Max(0.6f, unit * (0.6f - (phase * 0.3f))), Fade(new ColorRgba(254, 249, 195, a), alpha), 6);
+            FlameTongue tongue = RageFlames.Tongue(i, frame);
+            float left = MathF.Floor(((origin.X + (tongue.Cluster * reach)) / px) + tongue.Offset) * px;
+            for (int row = 0; row < tongue.Height; row++)
+            {
+                int width = RageFlames.RowWidth(in tongue, row);
+                float x = left + ((tongue.Width - width) / 2 * px);
+                float y = ground - ((row + 1) * px);
+                batch.FillRectangle(new RectangleF(x, y, width * px, px), edge);
+                if (width > 2)
+                {
+                    batch.FillRectangle(new RectangleF(x + px, y, (width - 2) * px, px), row * 3 < tongue.Height ? core : flame);
+                }
+                else if (row < tongue.Height - 1)
+                {
+                    batch.FillRectangle(new RectangleF(x, y, px, px), flame);
+                }
+            }
         }
     }
 
-    // Boss phase tint: a cold violet aura above 70% health, amber below it (the crimson enrage aura takes over at 45%).
-    private static void DrawBossPhaseAura(GeometryBatch batch, CompiledVectorRig rig, in BonePose body, Vector2 origin, float sx, float sy, float time, byte alpha, bool second)
-    {
-        Vector2 pivot = rig.GetBonePivot(VectorBoneId.Body);
-        Vector2 center = RigSpace.Transform(pivot, pivot, in body, origin, sx, sy, 1f, 0f);
-        float unit = MathF.Abs(sy);
-        float pulse = 0.9f + (0.1f * MathF.Sin(time * (second ? 5f : 2.2f)));
-        float radius = rig.DesignHeight * 0.55f * unit * pulse;
-        (byte r, byte g, byte b) = second ? ((byte)245, (byte)158, (byte)11) : ((byte)150, (byte)90, (byte)230);
-        batch.FillCircle(center, radius, Fade(new ColorRgba(r, g, b, 26), alpha), 28);
-        batch.FillCircle(center, radius * 0.7f, Fade(new ColorRgba(r, g, b, 22), alpha), 24);
-        batch.DrawCircle(center, radius, Fade(new ColorRgba(r, g, b, 120), alpha), 28, MathF.Max(1f, unit * 0.4f));
-    }
+    private static ColorRgba GlowOf(CompiledVectorRig rig, RigOverlay overlays) =>
+        rig.ArtFor(PhaseOf(overlays))?.EyeGlow ?? rig.Markers.EyeGlow;
 
-    // Night / elite overlays are painted geometry on the rig only: they never register scene lights.
-    private static void DrawNightAura(GeometryBatch batch, CompiledVectorRig rig, in BonePose body, Vector2 origin, float sx, float sy, float time, byte alpha)
+    // Night overlays are painted geometry on the rig only: they never register scene lights.
+    private static void DrawNightAura(GeometryBatch batch, CompiledVectorRig rig, in BonePose body, Vector2 origin, float sx, float sy, float time, byte alpha, ColorRgba glow)
     {
         Vector2 pivot = rig.GetBonePivot(VectorBoneId.Body);
         Vector2 center = RigSpace.Transform(pivot, pivot, in body, origin, sx, sy, 1f, 0f);
         float unit = MathF.Abs(sy);
         float pulse = 0.85f + (0.15f * MathF.Sin(time * 2.4f));
-        ColorRgba glow = rig.Markers.EyeGlow;
         batch.FillCircle(center, rig.DesignHeight * 0.36f * unit * pulse, Fade(new ColorRgba(glow.R, glow.G, glow.B, 22), alpha), 20);
         batch.DrawCircle(center, rig.DesignHeight * 0.40f * unit * pulse, Fade(new ColorRgba(glow.R, glow.G, glow.B, 55), alpha), 20, MathF.Max(1f, unit * 0.35f));
     }
 
-    private static void DrawNightEyes(GeometryBatch batch, CompiledVectorRig rig, in BonePose head, Vector2 origin, float sx, float sy, bool isSide, bool isNorth, float time, byte alpha)
+    private static void DrawNightEyes(GeometryBatch batch, CompiledVectorRig rig, in BonePose head, Vector2 origin, float sx, float sy, bool isSide, bool isNorth, float time, byte alpha, ColorRgba glow)
     {
         ReadOnlySpan<Vector2> eyes = rig.Markers.EyesFor(isSide, isNorth);
         if (eyes.IsEmpty)
@@ -165,7 +152,6 @@ internal static class RigOverlayPainter
         float cos = MathF.Cos(head.RotRad);
         float sin = MathF.Sin(head.RotRad);
         float unit = MathF.Abs(sy);
-        ColorRgba glow = rig.Markers.EyeGlow;
         for (int i = 0; i < eyes.Length; i++)
         {
             Vector2 p = RigSpace.Transform(eyes[i], pivot, in head, origin, sx, sy, cos, sin);
@@ -176,13 +162,68 @@ internal static class RigOverlayPainter
         }
     }
 
-    private static void DrawEliteCrown(GeometryBatch batch, CompiledVectorRig rig, in BonePose head, Vector2 origin, float sx, float sy, float time, byte alpha)
+    private static void DrawHorns(GeometryBatch batch, CompiledVectorRig rig, in BonePose head, Vector2 anchor, Vector2 origin, float sx, float sy, byte alpha)
+    {
+        Vector2 pivot = rig.GetBonePivot(VectorBoneId.Head);
+        BonePose pose = head;
+        float cos = MathF.Cos(head.RotRad);
+        float sin = MathF.Sin(head.RotRad);
+        Vector2 P(float dx, float dy) => RigSpace.Transform(anchor + new Vector2(dx, dy), pivot, in pose, origin, sx, sy, cos, sin);
+
+        ColorRgba fill = Fade(s_horn, alpha);
+        ColorRgba ink = Fade(RigSpace.Outline, alpha);
+        float stroke = MathF.Max(1f, MathF.Abs(sy) * 0.5f);
+        Span<Vector2> horn = stackalloc Vector2[4];
+        for (int side = -1; side <= 1; side += 2)
+        {
+            horn[0] = P(side * 2f, 1f);
+            horn[1] = P(side * 4.8f, 0f);
+            horn[2] = P(side * 6f, -4f);
+            horn[3] = P(side * 3.6f, -2f);
+            batch.FillConvexPolygon(horn, fill);
+            for (int i = 0; i < horn.Length; i++)
+            {
+                batch.DrawLine(horn[i], horn[(i + 1) % horn.Length], ink, stroke);
+            }
+        }
+    }
+
+    private static void DrawShards(GeometryBatch batch, CompiledVectorRig rig, in BonePose head, Vector2 anchor, Vector2 origin, float sx, float sy, byte alpha)
+    {
+        Vector2 pivot = rig.GetBonePivot(VectorBoneId.Head);
+        BonePose pose = head;
+        float cos = MathF.Cos(head.RotRad);
+        float sin = MathF.Sin(head.RotRad);
+        Vector2 P(float dx, float dy) => RigSpace.Transform(anchor + new Vector2(dx, dy), pivot, in pose, origin, sx, sy, cos, sin);
+
+        ColorRgba fill = Fade(RigRankLook.MythicInk, alpha);
+        ColorRgba light = Fade(s_shardLight, alpha);
+        ColorRgba ink = Fade(RigSpace.Outline, alpha);
+        float stroke = MathF.Max(1f, MathF.Abs(sy) * 0.5f);
+        Span<Vector2> shard = stackalloc Vector2[4];
+        for (int i = -1; i <= 1; i++)
+        {
+            float x = i * 6f;
+            float y = i == 0 ? -5f : -2f;
+            shard[0] = P(x, y - 3f);
+            shard[1] = P(x + 1.8f, y);
+            shard[2] = P(x, y + 2.4f);
+            shard[3] = P(x - 1.8f, y);
+            batch.FillConvexPolygon(shard, fill);
+            batch.FillTriangle(shard[0], shard[3], P(x, y), light);
+            for (int k = 0; k < shard.Length; k++)
+            {
+                batch.DrawLine(shard[k], shard[(k + 1) % shard.Length], ink, stroke);
+            }
+        }
+    }
+
+    private static void DrawEliteCrown(GeometryBatch batch, CompiledVectorRig rig, in BonePose head, Vector2 anchor, Vector2 origin, float sx, float sy, float bob, byte alpha)
     {
         Vector2 pivot = rig.GetBonePivot(VectorBoneId.Head);
         float cos = MathF.Cos(head.RotRad);
         float sin = MathF.Sin(head.RotRad);
-        float bob = MathF.Sin(time * 3f) * 0.35f;
-        Vector2 a = rig.Markers.Crown + new Vector2(0f, -1.6f + bob);
+        Vector2 a = anchor + new Vector2(0f, -1.6f + bob);
         ColorRgba gold = Fade(new ColorRgba(250, 204, 21, 255), alpha);
         ColorRgba goldDark = Fade(new ColorRgba(161, 98, 7, 255), alpha);
         ColorRgba outline = Fade(new ColorRgba(66, 32, 6, 255), alpha);

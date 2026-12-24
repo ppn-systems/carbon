@@ -220,7 +220,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
                 palette,
                 loadout,
                 art,
-                overlays: (localVfx & ActorVisualEffectMask.WarHaste) != 0 ? RigOverlay.EnrageAura : RigOverlay.None,
+                overlays: (localVfx & ActorVisualEffectMask.WarHaste) != 0 ? RigOverlay.Rage | WorldActorRenderer.StillOverlay(feel) : RigOverlay.None,
                 overlayTime: animTime,
                 jumpPose: jumpPose,
                 layers: animStates.Update(LocalActorTrackKey, rig, clip, eval, isNorm, animTime) with
