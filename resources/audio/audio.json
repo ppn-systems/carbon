@@ -14,7 +14,9 @@
       "volumeJitter": 0.1,
       "maxInstances": 4,
       "cooldownMs": 60,
-      "priority": 60
+      "priority": 60,
+      "spatial": true,
+      "maxDistance": 720
     },
     {
       "id": "combat_swing_axe",
@@ -30,7 +32,9 @@
       "volumeJitter": 0.1,
       "maxInstances": 4,
       "cooldownMs": 60,
-      "priority": 60
+      "priority": 60,
+      "spatial": true,
+      "maxDistance": 720
     },
     {
       "id": "combat_swing_pickaxe",
@@ -46,7 +50,9 @@
       "volumeJitter": 0.1,
       "maxInstances": 4,
       "cooldownMs": 60,
-      "priority": 60
+      "priority": 60,
+      "spatial": true,
+      "maxDistance": 720
     },
     {
       "id": "combat_swing_punch",
@@ -62,7 +68,9 @@
       "volumeJitter": 0.1,
       "maxInstances": 4,
       "cooldownMs": 60,
-      "priority": 60
+      "priority": 60,
+      "spatial": true,
+      "maxDistance": 720
     },
     {
       "id": "combat_bow_shot",
@@ -77,7 +85,9 @@
       "volumeJitter": 0.1,
       "maxInstances": 4,
       "cooldownMs": 80,
-      "priority": 60
+      "priority": 60,
+      "spatial": true,
+      "maxDistance": 720
     },
     {
       "id": "combat_staff_cast",
@@ -92,7 +102,9 @@
       "volumeJitter": 0.1,
       "maxInstances": 4,
       "cooldownMs": 80,
-      "priority": 60
+      "priority": 60,
+      "spatial": true,
+      "maxDistance": 720
     },
     {
       "id": "combat_hit",
@@ -422,6 +434,1110 @@
       "cooldownMs": 0,
       "priority": 100,
       "duckDb": -8
+    },
+    {
+      "id": "creature_beast_windup",
+      "files": [
+        "sfx/creatures/beast_windup.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.55,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 50,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_beast_windup_boss",
+      "files": [
+        "sfx/creatures/beast_windup.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.75,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 75,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_beast_strike",
+      "files": [
+        "sfx/creatures/beast_strike.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.65,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 55,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_beast_strike_boss",
+      "files": [
+        "sfx/creatures/beast_strike.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.8500000000000001,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 80,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_beast_hurt",
+      "files": [
+        "sfx/creatures/beast_hurt_1.ogg",
+        "sfx/creatures/beast_hurt_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.55,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 45,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_beast_hurt_boss",
+      "files": [
+        "sfx/creatures/beast_hurt_1.ogg",
+        "sfx/creatures/beast_hurt_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.75,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 70,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_beast_death",
+      "files": [
+        "sfx/creatures/beast_death.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.65,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 60,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_beast_death_boss",
+      "files": [
+        "sfx/creatures/beast_death.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.8500000000000001,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 85,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_undead_windup",
+      "files": [
+        "sfx/creatures/undead_windup.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.55,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 50,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_undead_windup_boss",
+      "files": [
+        "sfx/creatures/undead_windup.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.75,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 75,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_undead_strike",
+      "files": [
+        "sfx/creatures/undead_strike.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.65,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 55,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_undead_strike_boss",
+      "files": [
+        "sfx/creatures/undead_strike.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.8500000000000001,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 80,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_undead_hurt",
+      "files": [
+        "sfx/creatures/undead_hurt_1.ogg",
+        "sfx/creatures/undead_hurt_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.55,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 45,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_undead_hurt_boss",
+      "files": [
+        "sfx/creatures/undead_hurt_1.ogg",
+        "sfx/creatures/undead_hurt_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.75,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 70,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_undead_death",
+      "files": [
+        "sfx/creatures/undead_death.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.65,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 60,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_undead_death_boss",
+      "files": [
+        "sfx/creatures/undead_death.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.8500000000000001,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 85,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_slime_windup",
+      "files": [
+        "sfx/creatures/slime_windup.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.55,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 50,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_slime_windup_boss",
+      "files": [
+        "sfx/creatures/slime_windup.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.75,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 75,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_slime_strike",
+      "files": [
+        "sfx/creatures/slime_strike.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.65,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 55,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_slime_strike_boss",
+      "files": [
+        "sfx/creatures/slime_strike.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.8500000000000001,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 80,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_slime_hurt",
+      "files": [
+        "sfx/creatures/slime_hurt_1.ogg",
+        "sfx/creatures/slime_hurt_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.55,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 45,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_slime_hurt_boss",
+      "files": [
+        "sfx/creatures/slime_hurt_1.ogg",
+        "sfx/creatures/slime_hurt_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.75,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 70,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_slime_death",
+      "files": [
+        "sfx/creatures/slime_death.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.65,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 60,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_slime_death_boss",
+      "files": [
+        "sfx/creatures/slime_death.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.8500000000000001,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 85,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_insect_windup",
+      "files": [
+        "sfx/creatures/insect_windup.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.55,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 50,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_insect_windup_boss",
+      "files": [
+        "sfx/creatures/insect_windup.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.75,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 75,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_insect_strike",
+      "files": [
+        "sfx/creatures/insect_strike.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.65,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 55,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_insect_strike_boss",
+      "files": [
+        "sfx/creatures/insect_strike.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.8500000000000001,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 80,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_insect_hurt",
+      "files": [
+        "sfx/creatures/insect_hurt_1.ogg",
+        "sfx/creatures/insect_hurt_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.55,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 45,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_insect_hurt_boss",
+      "files": [
+        "sfx/creatures/insect_hurt_1.ogg",
+        "sfx/creatures/insect_hurt_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.75,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 70,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_insect_death",
+      "files": [
+        "sfx/creatures/insect_death.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.65,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 60,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_insect_death_boss",
+      "files": [
+        "sfx/creatures/insect_death.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.8500000000000001,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 85,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_stone_windup",
+      "files": [
+        "sfx/creatures/stone_windup.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.55,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 50,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_stone_windup_boss",
+      "files": [
+        "sfx/creatures/stone_windup.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.75,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 75,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_stone_strike",
+      "files": [
+        "sfx/creatures/stone_strike.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.65,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 55,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_stone_strike_boss",
+      "files": [
+        "sfx/creatures/stone_strike.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.8500000000000001,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 80,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_stone_hurt",
+      "files": [
+        "sfx/creatures/stone_hurt_1.ogg",
+        "sfx/creatures/stone_hurt_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.55,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 45,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_stone_hurt_boss",
+      "files": [
+        "sfx/creatures/stone_hurt_1.ogg",
+        "sfx/creatures/stone_hurt_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.75,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 70,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_stone_death",
+      "files": [
+        "sfx/creatures/stone_death.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.65,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 60,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_stone_death_boss",
+      "files": [
+        "sfx/creatures/stone_death.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.8500000000000001,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 85,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_flying_windup",
+      "files": [
+        "sfx/creatures/flying_windup.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.55,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 50,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_flying_windup_boss",
+      "files": [
+        "sfx/creatures/flying_windup.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.75,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 75,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_flying_strike",
+      "files": [
+        "sfx/creatures/flying_strike.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.65,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 55,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_flying_strike_boss",
+      "files": [
+        "sfx/creatures/flying_strike.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.8500000000000001,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 80,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_flying_hurt",
+      "files": [
+        "sfx/creatures/flying_hurt_1.ogg",
+        "sfx/creatures/flying_hurt_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.55,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 45,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_flying_hurt_boss",
+      "files": [
+        "sfx/creatures/flying_hurt_1.ogg",
+        "sfx/creatures/flying_hurt_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.75,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 70,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_flying_death",
+      "files": [
+        "sfx/creatures/flying_death.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.65,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 60,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_flying_death_boss",
+      "files": [
+        "sfx/creatures/flying_death.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.8500000000000001,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 85,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_humanoid_windup",
+      "files": [
+        "sfx/creatures/humanoid_windup.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.55,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 50,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_humanoid_windup_boss",
+      "files": [
+        "sfx/creatures/humanoid_windup.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.75,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 75,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_humanoid_strike",
+      "files": [
+        "sfx/creatures/humanoid_strike.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.65,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 55,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_humanoid_strike_boss",
+      "files": [
+        "sfx/creatures/humanoid_strike.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.8500000000000001,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 80,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_humanoid_hurt",
+      "files": [
+        "sfx/creatures/humanoid_hurt_1.ogg",
+        "sfx/creatures/humanoid_hurt_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.55,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 45,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_humanoid_hurt_boss",
+      "files": [
+        "sfx/creatures/humanoid_hurt_1.ogg",
+        "sfx/creatures/humanoid_hurt_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.75,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 70,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_humanoid_death",
+      "files": [
+        "sfx/creatures/humanoid_death.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.65,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 60,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_humanoid_death_boss",
+      "files": [
+        "sfx/creatures/humanoid_death.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.8500000000000001,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 85,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_caster_windup",
+      "files": [
+        "sfx/creatures/caster_windup.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.55,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 50,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_caster_windup_boss",
+      "files": [
+        "sfx/creatures/caster_windup.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.75,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 75,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_caster_strike",
+      "files": [
+        "sfx/creatures/caster_strike.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.65,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 55,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_caster_strike_boss",
+      "files": [
+        "sfx/creatures/caster_strike.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.8500000000000001,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 80,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_caster_hurt",
+      "files": [
+        "sfx/creatures/caster_hurt_1.ogg",
+        "sfx/creatures/caster_hurt_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.55,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 45,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_caster_hurt_boss",
+      "files": [
+        "sfx/creatures/caster_hurt_1.ogg",
+        "sfx/creatures/caster_hurt_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.75,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 70,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_caster_death",
+      "files": [
+        "sfx/creatures/caster_death.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.65,
+      "pitchMin": 0.92,
+      "pitchMax": 1.08,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 60,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "creature_caster_death_boss",
+      "files": [
+        "sfx/creatures/caster_death.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.8500000000000001,
+      "pitchMin": 0.68,
+      "pitchMax": 0.74,
+      "volumeJitter": 0.1,
+      "maxInstances": 6,
+      "cooldownMs": 0,
+      "priority": 85,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "combat_player_hurt_other",
+      "files": [
+        "sfx/combat/player_hurt_1.ogg",
+        "sfx/combat/player_hurt_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.6,
+      "pitchMin": 0.9,
+      "pitchMax": 1.1,
+      "volumeJitter": 0.1,
+      "maxInstances": 3,
+      "cooldownMs": 80,
+      "priority": 45,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "thunder_crack",
+      "files": [
+        "sfx/world/thunder_crack_1.ogg",
+        "sfx/world/thunder_crack_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.9,
+      "pitchMin": 0.92,
+      "pitchMax": 1.05,
+      "volumeJitter": 0.1,
+      "maxInstances": 3,
+      "cooldownMs": 0,
+      "priority": 80,
+      "spatial": true,
+      "maxDistance": 3200
+    },
+    {
+      "id": "thunder_roll",
+      "files": [
+        "sfx/world/thunder_roll.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.9,
+      "pitchMin": 0.9,
+      "pitchMax": 1.05,
+      "volumeJitter": 0.1,
+      "maxInstances": 3,
+      "cooldownMs": 0,
+      "priority": 70,
+      "spatial": true,
+      "maxDistance": 3200
+    },
+    {
+      "id": "heartbeat",
+      "files": [
+        "sfx/systems/heartbeat.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.8,
+      "pitchMin": 1,
+      "pitchMax": 1,
+      "volumeJitter": 0,
+      "maxInstances": 3,
+      "cooldownMs": 0,
+      "priority": 85
     },
     {
       "id": "step_grass",

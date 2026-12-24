@@ -1,0 +1,478 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Numerics;
+using System.Text.Json;
+using Carbon.Combat.Statuses.Config;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Events;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.StatusEffects;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Audio;
+using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Maps.Biomes;
+using Carbon.Testing;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>Creature voices, thunder, the low-health warning and the steady biome bed.</summary>
+public sealed class SoundsOfTheWorldTests
+{
+    private const float Frame = 0.05f;
+    private const ushort Wolf = 103;
+    private const ushort Slime = 101;
+
+    private readonly NamedAudio _sound = NamedAudio.Create();
+    private readonly WorldSoundDirector _director;
+
+    public SoundsOfTheWorldTests() => _director = new WorldSoundDirector(_sound.Audio);
+
+    [Fact]
+    public void CreatureFamilies_EveryMonsterInTheConfigHasOne()
+    {
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, "monsters.json")));
+        List<string> without = [];
+        foreach (JsonElement monster in document.RootElement.GetProperty("monsters").EnumerateArray())
+        {
+            if (CreatureFamilies.Of(monster.GetProperty("archetypeId").GetUInt16()) is null)
+            {
+                without.Add(monster.GetProperty("id").GetString()!);
+            }
+        }
+
+        without.Should().BeEmpty("add the archetype to CreatureFamilies.Of");
+    }
+
+    [Theory]
+    [InlineData(AttackPhase.Travel)]
+    [InlineData(AttackPhase.Active)]
+    [InlineData(AttackPhase.Recovery)]
+    public void Creature_WindupThenRelease_IsHeardOnceEach(AttackPhase release)
+    {
+        this.Step(Monster(1, Wolf, 100f));
+        this.Step(Monster(1, Wolf, 100f, AttackPhase.Windup));
+        _sound.Started.Should().Equal("beast_windup");
+
+        this.Wait(0.3f, Monster(1, Wolf, 100f, AttackPhase.Windup));
+        _sound.Started.Should().HaveCount(1, "holding a phase is no new edge");
+
+        this.Step(Monster(1, Wolf, 100f, release));
+        _sound.Started.Should().Equal("beast_windup", "beast_strike");
+        this.Wait(0.3f, Monster(1, Wolf, 100f, release));
+        _sound.Started.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public void Creature_AttackWithoutWindup_StrikesOnce()
+    {
+        this.Step(Monster(1, Wolf, 100f));
+        this.Step(Monster(1, Wolf, 100f, AttackPhase.Active));
+
+        _sound.Started.Should().Equal("beast_strike");
+    }
+
+    [Fact]
+    public void Creature_AlreadyAttackingWhenItComesIntoView_IsSilent()
+    {
+        this.Step(Monster(1, Wolf, 100f, AttackPhase.Windup));
+        this.Step(Monster(1, Wolf, 100f, AttackPhase.Windup));
+        this.Wait(0.3f);
+        this.Step(Monster(1, Wolf, 100f, AttackPhase.Active));
+
+        _sound.Started.Should().BeEmpty("it left view and came back mid-attack");
+    }
+
+    [Fact]
+    public void Creature_SecondVoiceWithinAQuarterSecond_IsDropped()
+    {
+        this.Step(Monster(1, Wolf, 100f));
+        this.Step(Monster(1, Wolf, 100f, AttackPhase.Windup));
+        this.Wait(0.15f, Monster(1, Wolf, 100f, AttackPhase.Windup));
+        this.Step(Monster(1, Wolf, 100f, AttackPhase.Active));
+        _sound.Started.Should().Equal("beast_windup");
+
+        this.Step(Monster(1, Wolf, 100f));
+        this.Wait(0.3f, Monster(1, Wolf, 100f));
+        this.Step(Monster(1, Wolf, 100f, AttackPhase.Windup));
+        _sound.Started.Should().Equal("beast_windup", "beast_windup");
+    }
+
+    [Fact]
+    public void Creatures_MoreThanSix_TheNearestKeepTheVoices()
+    {
+        static RemoteEntityView[] Pack(AttackPhase phase, params float[] distances)
+        {
+            RemoteEntityView[] pack = new RemoteEntityView[distances.Length];
+            for (int i = 0; i < pack.Length; i++)
+            {
+                pack[i] = Monster((ulong)i + 1, Wolf, distances[i], phase);
+            }
+
+            return pack;
+        }
+
+        float[] six = [200f, 210f, 220f, 230f, 240f, 250f];
+        this.Step(Pack(AttackPhase.None, [.. six, 600f, 100f]));
+
+        // The first six windup together; the farther seventh finds no room, the nearer eighth takes one.
+        RemoteEntityView[] attacking = Pack(AttackPhase.Windup, [.. six, 600f, 100f]);
+        attacking[7] = attacking[7] with { Attack = default };
+        this.Step(attacking);
+        _sound.Started.Should().HaveCount(ActorVoices.MaxCreatureVoices);
+        _sound.VoicesStopped.Should().Be(0);
+
+        attacking[7] = Monster(8, Wolf, 100f, AttackPhase.Windup);
+        this.Step(attacking);
+        _sound.Started.Should().HaveCount(ActorVoices.MaxCreatureVoices + 1);
+        _sound.VoicesStopped.Should().Be(1, "the farthest of the six made room");
+    }
+
+    [Fact]
+    public void Creature_BeyondHearing_IsSilent()
+    {
+        this.Step(Monster(1, Wolf, 721f));
+        this.Step(Monster(1, Wolf, 721f, AttackPhase.Windup));
+
+        _sound.Started.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void OtherPlayer_SwingIsHeardOnItsRisingEdge()
+    {
+        RemoteEntityView idle = Player(9);
+        RemoteEntityView swinging = idle with { AttackAnimRemaining = 0.3f, ActiveActionKind = ActionAnimationKind.AxeChop };
+        this.Step(idle);
+        this.Step(swinging);
+        this.Step(swinging with { AttackAnimRemaining = 0.25f });
+
+        _sound.Count("swing_heavy").Should().Be(1);
+        _sound.Started.Should().HaveCount(1);
+    }
+
+    [Fact]
+    public void OtherPlayer_AlreadySwingingWhenSeen_IsSilent()
+    {
+        this.Step(Player(9) with { AttackAnimRemaining = 0.3f, ActiveActionKind = ActionAnimationKind.SwordSlash });
+
+        _sound.Started.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Impact_OnAnotherPlayer_HurtsLikeAPlayer()
+    {
+        this.Step(Player(9));
+        _director.OnStrikeContact(Hit(9, killed: false));
+
+        _sound.Count("player_hurt").Should().Be(1);
+        _sound.Count("monster").Should().Be(0);
+
+        _director.OnStrikeContact(Hit(9, killed: true, local: true));
+        _sound.Count("monster").Should().Be(0, "a player does not die like a monster");
+    }
+
+    [Fact]
+    public void Impact_OnACreature_UsesItsFamily_AlsoAfterItWasRemoved()
+    {
+        this.Step(Monster(1, Slime, 100f));
+        _director.OnStrikeContact(Hit(1, killed: false));
+        _sound.Started.Should().ContainSingle().Which.Should().StartWith("slime_hurt");
+
+        // The killing blow arrives after the despawn, inside the cooldown of the hurt: the death is still heard.
+        this.Step();
+        _director.OnStrikeContact(Hit(1, killed: true));
+
+        _sound.Started.Should().HaveCount(2).And.HaveElementAt(1, "slime_death");
+        _sound.VoicesStopped.Should().Be(1, "the death takes over the hurt");
+    }
+
+    [Fact]
+    public void Impact_KillsABoss_PitchedDownFamilyAndTheBossCue()
+    {
+        this.Step(Monster(1, 109, 100f) with { Rank = MonsterRank.Boss, CurrentHealth = 5f });
+        _sound.Started.Clear();
+        _sound.Pitches.Clear();
+        _director.OnStrikeContact(Hit(1, killed: true));
+
+        _sound.Started.Should().Equal("slime_death", "boss_death");
+        _sound.Pitches[0].Should().BeLessThan(0.8f);
+    }
+
+    [Fact]
+    public void Impact_OnAMonsterNobodySaw_UsesTheGeneralCues()
+    {
+        _director.OnStrikeContact(Hit(55, killed: true));
+
+        _sound.Count("monster_hurt").Should().Be(1);
+        _sound.Count("monster_death").Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(10f, "thunder_crack", 0.5f)]
+    [InlineData(12f, "thunder_crack", 0.6f)]
+    [InlineData(13f, "thunder_roll", 0.65f)]
+    [InlineData(100f, "thunder_roll", 3f)]
+    public void Lightning_IsHeardLaterTheFartherItFell(float tiles, string clip, float seconds)
+    {
+        WorldSoundFrame frame = Meadow();
+        _director.Update(frame, [], 0f);
+        frame.LandedStrikes = 1;
+        frame.StrikePosition = new Vector2(tiles * frame.TileSize, 0f);
+        // The hero hears from where they stand; the camera sits by the strike so that no distance cull hides a late clap.
+        frame.Listener = frame.StrikePosition;
+        _director.Update(frame, [], 0f);
+
+        _director.Update(frame, [], seconds - 0.02f);
+        _sound.Started.Should().BeEmpty("the sound is still on its way");
+        _director.Update(frame, [], 0.04f);
+        _sound.Started.Should().ContainSingle().Which.Should().StartWith(clip);
+    }
+
+    [Fact]
+    public void Heartbeat_StartsBelowAQuarterAndStopsAboveThirtyPercent()
+    {
+        this.Beats(25f).Should().Be(0, "a quarter is not below a quarter");
+        this.Beats(24f).Should().Be(3);
+        this.Beats(30f).Should().Be(3, "it stays on up to 30%");
+        this.Beats(31f).Should().Be(0);
+        this.Beats(29f).Should().Be(0, "and needs to fall below a quarter again");
+    }
+
+    [Fact]
+    public void Heartbeat_IsTwiceAsFastBelowTenPercent() => this.Beats(9f).Should().Be(6);
+
+    [Theory]
+    [InlineData(true, HudModalKind.None)]
+    [InlineData(false, HudModalKind.Settings)]
+    public void Heartbeat_StopsOnDeathAndInMenus(bool dead, HudModalKind modal)
+    {
+        this.Beats(5f).Should().BePositive();
+        _sound.Started.Clear();
+        WorldSoundFrame frame = Hurt(5f);
+        frame.Dead = dead;
+        frame.Modal = modal;
+        for (int i = 0; i < 40; i++)
+        {
+            _director.Update(frame, [], Frame);
+        }
+
+        _sound.Count("heartbeat").Should().Be(0);
+    }
+
+    [Fact]
+    public void Heartbeat_HoldsMusicFourDecibelsDown()
+    {
+        float Settled(float health)
+        {
+            WorldSoundFrame frame = Hurt(health);
+            for (int i = 0; i < 120; i++)
+            {
+                _director.Update(frame, [], Frame);
+                _sound.Audio.Update(Frame);
+            }
+
+            return _sound.MusicGain;
+        }
+
+        float healthy = Settled(100f);
+        (Settled(10f) / healthy).Should().BeApproximately(MathF.Pow(10f, -4f / 20f), 0.01f);
+        Settled(100f).Should().BeApproximately(healthy, 0.001f);
+    }
+
+    [Fact]
+    public void Vignette_LowHealth_BeatsOnceASecond_TwiceWhenNearlyDead()
+    {
+        DamageVignetteWidget widget = new();
+        float Alpha(float health, float time) => widget.Follow(Wounded(health), time, inMenu: false, reduceFlashes: false).Alpha;
+
+        Alpha(20f, 1f).Should().Be(140f);
+        Alpha(20f, 1.5f).Should().Be(40f);
+        Alpha(5f, 1.5f).Should().Be(140f);
+        Alpha(5f, 1.25f).Should().Be(40f);
+        widget.Follow(Wounded(20f), 1f, inMenu: true, reduceFlashes: false).Alpha.Should().Be(0f);
+        Alpha(28f, 1f).Should().Be(0f, "after a menu it starts again below a quarter only");
+    }
+
+    [Fact]
+    public void Vignette_ReducedFlashes_IsSteadyAndFaint()
+    {
+        DamageVignetteWidget widget = new();
+
+        widget.Follow(Wounded(5f), 1f, inMenu: false, reduceFlashes: true).Alpha.Should().Be(45f);
+        widget.Follow(Wounded(5f), 1.25f, inMenu: false, reduceFlashes: true).Alpha.Should().Be(45f);
+    }
+
+    [Theory]
+    [InlineData(0.45f, 0, 150f)]
+    [InlineData(0f, 1, -1f)]
+    [InlineData(0f, 2, -1f)]
+    [InlineData(0f, 14, -1f)]
+    public void Vignette_OtherEdges_OutrankLowHealth(float hit, int effect, float alpha)
+    {
+        LocalStatusEffect[] effects = effect == 0 ? [] : [new LocalStatusEffect((ushort)effect, 1, 5f, 10f, 0.5f, 1, 0)];
+        IWorldReadModel world = Wounded(5f);
+        world.LocalDamageVignetteTimer.Returns(hit);
+        world.LocalStatusEffects.Returns(effects);
+
+        (_, float drawn) = new DamageVignetteWidget().Follow(world, 0f, inMenu: false, reduceFlashes: false);
+
+        float withoutLowHealth = DamageVignetteWidget.Resolve(world, 0f).Alpha;
+        withoutLowHealth.Should().BePositive();
+        drawn.Should().Be(alpha < 0f ? withoutLowHealth : alpha);
+    }
+
+    [Fact]
+    public void Bed_AShortStepIntoAnotherBiome_ChangesNothing()
+    {
+        this.Stand(BiomeKind.LushPlains, 0.1f);
+        this.Stand(BiomeKind.DuneDesert, 1.9f);
+        this.Stand(BiomeKind.LushPlains, 0.1f);
+        this.Stand(BiomeKind.DuneDesert, 1.9f);
+        _director.DesiredAmbience.Should().Be("amb_plains_day");
+        _director.DesiredMusic.Should().Be("music_temperate_day");
+
+        this.Stand(BiomeKind.DuneDesert, 0.2f);
+        _director.DesiredAmbience.Should().Be("amb_desert");
+        _director.DesiredMusic.Should().Be("music_arid_day");
+    }
+
+    [Fact]
+    public void Bed_InlandWaterKeepsTheLand_TheSeaDoesNot()
+    {
+        this.Stand(BiomeKind.AncientForest, 0.1f);
+        this.Stand(BiomeKind.ShallowWater, 5f);
+        _director.DesiredAmbience.Should().Be("amb_forest_day", "a river is not the coast");
+
+        this.Stand(BiomeKind.DeepOcean, 3f);
+        this.Stand(BiomeKind.ShallowWater, 5f);
+        _director.DesiredAmbience.Should().Be("amb_beach");
+    }
+
+    [Fact]
+    public void Bed_TravelToAnotherWorld_ChangesAtOnce()
+    {
+        this.Stand(BiomeKind.LushPlains, 0.1f);
+        WorldSoundFrame frame = Meadow();
+        frame.WorldId = "rift";
+        frame.Biome = BiomeKind.FrozenTundra;
+        _director.Update(frame, [], Frame);
+
+        _director.DesiredAmbience.Should().Be("amb_snow");
+    }
+
+    [Fact]
+    public void Director_FightStormAndLowHealth_AllocatesNothing()
+    {
+        RemoteEntityView[][] frames =
+        [
+            [Monster(1, Wolf, 100f), Player(9)],
+            [Monster(1, Wolf, 100f, AttackPhase.Windup), Player(9) with { AttackAnimRemaining = 0.3f }],
+        ];
+        // NamedAudio records into lists, so this measures on an output that records nothing.
+        using GameAudio quiet = SilentAudio();
+        WorldSoundDirector measured = new(quiet);
+        WorldSoundFrame frame = Hurt(5f);
+
+        AllocationResult window = AllocationProbe.Measure(400, warmupIterations: 400, i =>
+        {
+            frame.LandedStrikes = (uint)(i / 8);
+            measured.Update(frame, frames[i / 8 % 2], Frame);
+            quiet.Update(Frame);
+        });
+
+        window.Bytes.Should().Be(0, $"the director runs every frame ({window})");
+    }
+
+    private static GameAudio SilentAudio()
+    {
+        Carbon.Graphics.Audio.Catalog.AudioCatalog catalog = Carbon.Graphics.Audio.Catalog.AudioCatalog.Parse(
+            File.ReadAllText(Path.Combine(RepositoryPaths.Root, "resources", "audio", "audio.json")));
+#pragma warning disable CA2000 // GameAudio owns the engine, the engine owns the backend; the caller disposes GameAudio.
+        GameAudio audio = GameAudio.FromEngine(new Carbon.Graphics.Audio.AudioEngine(
+            new CountingAudioBackend(), catalog, new Carbon.Graphics.Audio.Decoding.OggAssetSource(Path.Combine(RepositoryPaths.Root, "resources", "audio"))));
+#pragma warning restore CA2000
+        audio.Engine.LoadClips();
+        return audio;
+    }
+
+    private static WorldSoundFrame Meadow() => new()
+    {
+        WorldKind = WorldKind.Overworld,
+        WorldId = "overworld",
+        Biome = BiomeKind.LushPlains,
+        TileSize = 32f,
+        Health = 100f,
+        MaxHealth = 100f,
+        Action = ActionState.None,
+    };
+
+    private static WorldSoundFrame Hurt(float health)
+    {
+        WorldSoundFrame frame = Meadow();
+        frame.Health = health;
+        return frame;
+    }
+
+    // Heartbeats in 2.8 seconds at this health.
+    private int Beats(float health)
+    {
+        _sound.Started.Clear();
+        WorldSoundFrame frame = Hurt(health);
+        for (int i = 0; i < 56; i++)
+        {
+            _director.Update(frame, [], Frame);
+            _sound.Audio.Update(Frame);
+        }
+
+        return _sound.Count("heartbeat");
+    }
+
+    private static IWorldReadModel Wounded(float health)
+    {
+        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        world.LocalPlayerHealth.Returns(health);
+        world.LocalPlayerMaxHealth.Returns(100f);
+        world.LocalStatusEffects.Returns([]);
+        world.StatusEffectDefinitions.Returns(StatusEffectCatalog.LoadShippedDefaults());
+        world.LocalDeath.Returns((DeathView?)null);
+        return world;
+    }
+
+    private static RemoteEntityView Monster(ulong id, ushort archetype, float x, AttackPhase phase = AttackPhase.None) =>
+        new(id, EntityKind.Monster, "monster", new Vector2(x, 0f), Vector2.Zero, 8f, 50f, 50f, ArchetypeId: archetype,
+            Attack: new AttackPhaseView(default, phase, 0f, default, default, 0f, 0f, default));
+
+    private static RemoteEntityView Player(ulong id) =>
+        new(id, EntityKind.Player, "other", new Vector2(64f, 0f), Vector2.Zero, 8f, 100f, 100f);
+
+    private static StrikeImpactEvent Hit(ulong defender, bool killed, bool local = false) =>
+        new(2, defender, new Vector2(100f, 0f), 5f, 50f, false, killed, IsLocalAttacker: local, IsLocalVictim: false);
+
+    private void Step(params RemoteEntityView[] remotes) => _director.Update(Meadow(), remotes, Frame);
+
+    private void Wait(float seconds, params RemoteEntityView[] remotes)
+    {
+        for (float passed = 0f; passed < seconds; passed += Frame)
+        {
+            this.Step(remotes);
+        }
+    }
+
+    private void Stand(BiomeKind biome, float seconds)
+    {
+        WorldSoundFrame frame = Meadow();
+        frame.Biome = biome;
+        for (int i = 0; i < (int)MathF.Round(seconds / Frame); i++)
+        {
+            _director.Update(frame, [], Frame);
+        }
+    }
+}

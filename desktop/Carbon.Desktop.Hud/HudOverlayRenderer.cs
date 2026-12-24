@@ -566,7 +566,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         Vector2? bgMouse = _state.HasActiveModal ? null : mouseScreenPos;
 
         _resources.GeometryBatch.Begin(screenProj);
-        _vignette.DrawGeometry(_resources.GeometryBatch, world, viewportWidth, viewportHeight, _animTime);
+        _vignette.DrawGeometry(
+            _resources.GeometryBatch, world, viewportWidth, viewportHeight, _animTime, _state.HasActiveModal, this.Settings.ReduceFlashes);
         _resources.GeometryBatch.End();
 
         HudFrame frame = new(world, hudFonts, _resources.GeometryBatch, _resources.UiSkin, _art, _animTime, viewportWidth, viewportHeight, bgMouse, feedback, PlayerCanvasPos: playerCanvasPos);

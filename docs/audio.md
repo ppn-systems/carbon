@@ -11,6 +11,7 @@ How sound works in the desktop client (ADR-057). Audio is client-only. The serve
 | `OggAssetSource` | same | Decodes and streams `.ogg` with NVorbis. |
 | `GameAudio` | `desktop/Carbon.Desktop.Audio` | One per process: settings, window focus, output device, UI hover/click. |
 | `WorldSoundDirector` | same | Turns world state and events into cues, and picks music and ambience. |
+| `ActorVoices`, `ThunderQueue`, `BiomeBed` | same | The director's creature voices, delayed thunder and steady biome. |
 | `WorldSoundProbe` | `desktop/Carbon.Desktop/Gameplay/Audio` | Reads the per-frame `WorldSoundFrame` from the session. |
 
 ## Loading
@@ -34,6 +35,7 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 - **Music** off silences only the music bus.
 - **Mute in background** silences everything while the window has no focus. It is on by default.
 - **Ducking:** a cue with `duckDb` (negative) lowers the music and ambience by that many dB while its clip plays. The dip takes 50 ms to reach and 0.6 s to recover. Overlapping ducks use the deepest dip and the latest end. The shipped cues use it for level-up (−8), boss roar and enrage, forge and enchant success, and player death (−6), and for portal and airship travel (−4).
+- **Low health** holds music and ambience 4 dB down (`AudioEngine.HoldBedDuck`). A held dip ends by itself when the caller stops asking; under a deeper cue duck the deeper one wins.
 - **Combat music** off keeps exploration music during fights.
 - **Output** cycles from Default through each listed device. The change is applied live.
 
@@ -52,8 +54,12 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 | Group | Cues | Trigger |
 | :--- | :--- | :--- |
 | Swings | `combat_swing_sword/axe/pickaxe/punch`, `combat_bow_shot`, `combat_staff_cast` | The local action starts (by `ActionAnimationKind`). |
-| Hits | `combat_hit`, `combat_crit`, `combat_monster_hurt`, `combat_monster_death`, `combat_player_hurt` | A strike reaches contact (`ImpactPresenter`). |
+| Hits | `combat_hit`, `combat_crit`, `combat_player_hurt`, `combat_player_hurt_other` | A strike reaches contact (`ImpactPresenter`): the hero's own hit, the hero hurt, another player hurt. |
+| Creatures | `creature_<family>_windup/strike/hurt/death`, each with a `_boss` cue | See [Creature voices](#creature-voices). `combat_monster_hurt` and `combat_monster_death` remain for a monster without a family (a mod's) or one the hero never saw. |
+| Other players | the `combat_swing_*`, `combat_bow_shot` and `combat_staff_cast` cues, placed in the world | Another player's attack animation starts. |
 | Boss | `combat_boss_telegraph`, `combat_boss_roar`, `combat_boss_enrage`, `combat_boss_death` | Telegraph: warning or charge-up VFX. Roar: a wounded boss within 640 px. Enrage: the boss drops to 45 % HP or below. Death: the engaged boss is killed. |
+| Thunder | `thunder_crack`, `thunder_roll` | A warned lightning strike lands. See [Thunder and low health](#thunder-and-low-health). |
+| Low health | `heartbeat` | See [Thunder and low health](#thunder-and-low-health). |
 | Projectiles | `combat_projectile_launch`, `combat_projectile_impact` | A projectile entity appears or disappears. |
 | Skills | `combat_skill_fire/lightning/arcane/earth/shadow/guard/nature` | A local skill action, or a skill VFX from anyone. |
 | Player | `combat_player_death`, `combat_level_up`, `music_death_sting` | The hero dies; the level goes up. |
@@ -65,8 +71,35 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 | Forge | `forge_charge/hammer/success/no_change/crack/shatter` | `ForgeEnhancementVfx.SfxCue`. |
 | Systems | `furnace_loop`, `enchant_roll/success/fail`, `trade_buy/sell`, `repair`, `eat`, `drink`, `portal_travel`, `airship_travel` | Furnace lit; enchant and repair result serials change; gold changes while trading; consume action; world id changes (airship when Skyhaven is involved; the portal for the tower, the rift and the warfield). |
 | UI | `ui_click`, `ui_hover`, `ui_open`, `ui_close`, `ui_error`, `ui_notify` | Menu buttons, clicks inside modals, modal open/close, refusals (blocked harvest, failed repair), toasts. |
-| Ambience | `amb_plains_day/night`, `amb_forest_day/night`, `amb_jungle`, `amb_swamp`, `amb_desert`, `amb_beach`, `amb_snow`, `amb_volcanic`, `amb_sky` | Biome under the hero plus day/night; crossfades over 3 s. |
+| Ambience | `amb_plains_day/night`, `amb_forest_day/night`, `amb_jungle`, `amb_swamp`, `amb_desert`, `amb_beach`, `amb_snow`, `amb_volcanic`, `amb_sky` | Biome under the hero plus day/night, held as in [Biome changes](#biome-changes); crossfades over 3 s. |
 | Music | `music_menu`, `music_town`, `music_temperate/arid/cold_day/night`, `music_volcanic`, `music_calm_night` (dungeon), `music_combat`, `music_boss` | Menus; Skyhaven; overworld biome group by day/night; 8 s after the last local strike or hit; a boss engaged. |
+
+## Creature voices
+
+`CreatureFamilies` maps every monster archetype to one of eight families: beast, undead, slime, insect, stone, flying, humanoid and caster. A test fails for a monster in `monsters.json` without one, so a new monster adds its `archetypeId` there.
+
+| Sound | When |
+| :--- | :--- |
+| Windup | The attack phase goes from none to windup. |
+| Strike | The windup ends (travel, active or recovery), or an attack starts without one. |
+| Hurt | A hit lands on the creature, whoever dealt it. |
+| Death | The hit kills it. |
+
+- A boss uses its family's `_boss` cues, pitched down, beside the boss cues.
+- At most 6 creature voices play at once. A nearer creature takes the place of the farthest.
+- One actor is heard at most once in 250 ms. A death is the exception: it replaces the actor's voice.
+- Nothing is heard beyond 720 px from the camera.
+- An actor already attacking when it comes into view says nothing.
+
+## Thunder and low health
+
+Thunder follows a landed strike by one second per 20 tiles between the strike and the hero, 3 s at most. Within 12 tiles it is the crack, beyond that the roll. Both get quieter with distance from the camera.
+
+The low-health warning (`LowHealthWarning`) starts below 25 % health and stops above 30 %, on death and while a menu or window is open. The heartbeat beats once a second, twice below 10 %, and music and ambience go down by 4 dB. The red screen edge pulses at the same rate, not in step with the sound. With **reduce flashes** on, the edge is faint and steady. The hit, blind, poison and slow edges outrank it.
+
+## Biome changes
+
+Exploration music and ambience follow a new biome only after it has held for 2 s. Shallow water keeps the sound of the land the hero came from, so a river or lake is not a coast; coming from deep ocean, it counts as itself. Travel to another world changes at once. A track that is asked for again while it is still fading out rises from where it is.
 
 ## Music
 
@@ -102,6 +135,8 @@ Music is stereo Ogg Vorbis at 112 kbps and all of it together stays under 25 MB.
 To regenerate the shipped set from the sources, run `tools/audio/build_audio_assets.py`, then run the mastering pass below. It needs the sound effect pack named in the script and, in one folder, the file of every `MUSIC` entry (each entry names its page). The script also holds each track's loop points.
 
 ## Mastering
+
+The creature, thunder and heartbeat clips are synthesized, so `build_creatures()` in the build script rebuilds them without the downloaded packs.
 
 `tools/audio/master_audio.py` processes the shipped `.ogg` files in place. It needs numpy, scipy and ffmpeg with libvorbis. It tags each file it writes with `CARBON_MASTERED=1` and skips tagged files, so a second run changes nothing. A new or regenerated file is untagged and gets mastered on the next run. `--force` re-masters everything.
 
