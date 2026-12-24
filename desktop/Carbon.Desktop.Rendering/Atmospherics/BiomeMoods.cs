@@ -47,7 +47,7 @@ public static class BiomeMoods
         BiomeMoodGroup.Swamp => new BiomeMood(new Vector3(0.94f, 1.02f, 0.93f), new Vector3(0.95f, 1.25f, 0.90f), 0.86f, new Vector3(0.93f, 1.00f, 0.92f), new Vector3(0.58f, 0.70f, 0.52f), 1f),
         BiomeMoodGroup.Desert => new BiomeMood(new Vector3(1.07f, 1.01f, 0.93f), new Vector3(1.20f, 1.00f, 0.80f), 1.05f, new Vector3(1.04f, 0.99f, 0.92f), new Vector3(0.96f, 0.86f, 0.64f), 0.45f),
         BiomeMoodGroup.Cold => new BiomeMood(new Vector3(1.01f, 1.05f, 1.08f), new Vector3(0.85f, 1.00f, 1.30f), 0.90f, new Vector3(0.95f, 1.00f, 1.06f), Vector3.Zero, 0f),
-        BiomeMoodGroup.Ashland => new BiomeMood(new Vector3(0.98f, 0.93f, 0.92f), new Vector3(1.40f, 0.95f, 0.75f), 0.92f, new Vector3(0.95f, 0.86f, 0.82f), new Vector3(0.62f, 0.28f, 0.16f), 0.80f),
+        BiomeMoodGroup.Ashland => new BiomeMood(new Vector3(1.08f, 1.04f, 1.03f), new Vector3(1.40f, 0.95f, 0.75f), 0.92f, new Vector3(1.00f, 0.92f, 0.88f), new Vector3(0.62f, 0.28f, 0.16f), 0.80f),
         BiomeMoodGroup.Plains or _ => BiomeMood.Neutral,
     };
 

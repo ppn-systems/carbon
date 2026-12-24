@@ -79,7 +79,10 @@ public sealed class BiomeMoodTests
         (cold.Gain.X + cold.Gain.Y + cold.Gain.Z).Should().BeGreaterThan(3f, "and brighter");
 
         BiomeMood ash = BiomeMoods.For(BiomeMoodGroup.Ashland);
-        (ash.Gain.X + ash.Gain.Y + ash.Gain.Z).Should().BeLessThan(3f, "ashland is dark");
+        Vector3 ashLight = ash.Gain * ash.AmbientTint;
+        ashLight.X.Should().BeGreaterThan(ashLight.Y, "ashland is red-brown");
+        ashLight.Y.Should().BeGreaterThan(ashLight.Z);
+        Vector3.Dot(ashLight, new Vector3(0.2126f, 0.7152f, 0.0722f)).Should().BeInRange(0.95f, 1.02f, "by day the hero must not sink into the ground");
         ash.HazeColor.X.Should().BeGreaterThan(ash.HazeColor.Z, "ember haze");
 
         BiomeMood forest = BiomeMoods.For(BiomeMoodGroup.Forest);

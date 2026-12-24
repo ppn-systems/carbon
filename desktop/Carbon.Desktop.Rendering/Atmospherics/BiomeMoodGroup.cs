@@ -20,6 +20,6 @@ public enum BiomeMoodGroup : byte
     /// <summary>Tundra and alpine: cold blue, brighter.</summary>
     Cold = 4,
 
-    /// <summary>Volcanic ashland: red-brown and dark, ember haze.</summary>
+    /// <summary>Volcanic ashland: red-brown, ember haze.</summary>
     Ashland = 5,
 }
