@@ -108,7 +108,7 @@ public sealed class DeathGoldDropTests
                 () => economy.ItemRules,
                 this.AllocateLootId,
                 () => this.Tick,
-                (_, _) => { },
+                _ => { },
                 _ => 0UL);
             this.Inventory = new InventoryService(
                 this.Simulation,
