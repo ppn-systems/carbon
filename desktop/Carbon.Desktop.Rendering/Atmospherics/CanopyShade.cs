@@ -15,6 +15,7 @@ namespace Carbon.Desktop.Rendering.Atmospherics;
 /// </summary>
 internal static class CanopyShade
 {
+    private const int Steps = 5;
     private static readonly ColorRgba s_shade = new(10, 20, 28, 46);
 
     /// <summary>Gets how wide the shade is, half across: 1.1 times the drawn crown.</summary>
@@ -35,15 +36,14 @@ internal static class CanopyShade
         float ry = rx * 0.42f;
         Vector2 centre = tree.WorldPosition + new Vector2(0f, tree.Radius * 0.6f);
 
-        float step = 2f * pixel;
-        int rows = (int)MathF.Ceiling(ry / step);
-        float top = MathF.Round(centre.Y / pixel) * pixel;
-        for (int row = -rows; row < rows; row++)
+        // Five steps from top to bottom, each as wide as the ellipse is there.
+        Vector2 origin = WildPixels.Snap(centre, pixel);
+        int tall = Math.Max(1, (int)MathF.Round(ry * 2f / Steps / pixel));
+        for (int i = 0; i < Steps; i++)
         {
-            float mid = (row + 0.5f) / rows;
-            float half = MathF.Round(rx * MathF.Sqrt(MathF.Max(0f, 1f - (mid * mid))) / step) * step;
-            float left = MathF.Round((centre.X - half) / pixel) * pixel;
-            batch.FillRectangle(new RectangleF(left, top + (row * step), half * 2f, step), s_shade);
+            float mid = ((i + 0.5f) / Steps * 2f) - 1f;
+            int half = (int)MathF.Round(rx * MathF.Sqrt(1f - (mid * mid)) / pixel);
+            WildPixels.Block(batch, origin, -half, (i * tall) - (Steps * tall / 2), half * 2, tall, s_shade, pixel);
         }
 
         DrawLitter(batch, in tree, seed, centre, rx, ry, pixel);
@@ -107,17 +107,13 @@ internal static class CanopyShade
         ColorRgba outline = new(15, 23, 42, 220);
         ColorRgba dark = new(42, 92, 70);
         ColorRgba lit = new(108, 160, 86);
-        for (int side = -1; side <= 1; side++)
-        {
-            for (int k = 1; k <= 3; k++)
-            {
-                // Three fronds: each climbs and then droops at its tip.
-                Vector2 at = root + new Vector2(side * k * 2f, side == 0 ? -k * 2.4f : -(k == 3 ? 3.4f : k * 2f));
-                WildPixels.Box(batch, at + new Vector2(0f, pixel), 3f, 2f, outline, pixel);
-                WildPixels.Box(batch, at, 3f, 2f, side < 0 || k == 3 ? lit : dark, pixel);
-            }
-        }
+        Vector2 origin = WildPixels.Snap(root, pixel);
 
-        WildPixels.Box(batch, root, 4f, 2f, dark, pixel);
+        // Three fronds from one crown: the side ones arch over and droop at their tips.
+        WildPixels.Block(batch, origin, -4, -3, 9, 4, outline, pixel);
+        WildPixels.Block(batch, origin, -3, -2, 3, 1, lit, pixel);
+        WildPixels.Block(batch, origin, 1, -2, 3, 1, dark, pixel);
+        WildPixels.Block(batch, origin, 0, -5, 1, 5, lit, pixel);
+        WildPixels.Block(batch, origin, -1, 0, 3, 1, dark, pixel);
     }
 }

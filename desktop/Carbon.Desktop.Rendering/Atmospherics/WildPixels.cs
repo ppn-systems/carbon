@@ -19,6 +19,14 @@ internal static class WildPixels
     /// <summary>Snaps a length to whole art pixels, at least one.</summary>
     public static float Length(float length, float pixel) => MathF.Max(1f, MathF.Round(length / pixel)) * pixel;
 
+    /// <summary>Snaps a point to the grid.</summary>
+    public static Vector2 Snap(Vector2 point, float pixel) =>
+        new(MathF.Round(point.X / pixel) * pixel, MathF.Round(point.Y / pixel) * pixel);
+
+    /// <summary>Fills a block of art pixels counted from a snapped origin.</summary>
+    public static void Block(GeometryBatch batch, Vector2 origin, int column, int row, int columns, int rows, ColorRgba color, float pixel) =>
+        batch.FillRectangle(new RectangleF(origin.X + (column * pixel), origin.Y + (row * pixel), columns * pixel, rows * pixel), color);
+
     /// <summary>Fills a box of about <paramref name="width"/> by <paramref name="height"/> units centred on a point, on the grid.</summary>
     public static void Box(GeometryBatch batch, Vector2 centre, float width, float height, ColorRgba color, float pixel)
     {

@@ -90,7 +90,7 @@ internal sealed class Wilds
 
     private void SweepProps(GeometryBatch batch, ChunkWorld2D world, float tileSize, in WildsFrame frame)
     {
-        const float Margin = 96f;
+        const float Margin = 64f;
         foreach (Chunk2D chunk in world.ActiveChunks)
         {
             chunk.GetBounds(tileSize, out float cMinX, out float cMinY, out float cMaxX, out float cMaxY);

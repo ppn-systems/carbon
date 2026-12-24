@@ -30,13 +30,9 @@ internal sealed class FishLife
     private static readonly ColorRgba s_belly = new(214, 236, 240);
     private static readonly ColorRgba s_splash = new(226, 244, 250, 210);
 
-    // The fish's art pixels: how far along from its middle, and how far to the side.
-    private static readonly (sbyte Along, sbyte Side)[] s_fish =
-    [
-        (3, 0), (2, 0), (1, 0), (0, 0), (-1, 0), (-2, 0), (-3, 0),
-        (2, -1), (1, -1), (0, -1), (-1, -1), (2, 1), (1, 1), (0, 1), (-1, 1),
-        (-4, -1), (-4, 1),
-    ];
+    // The fish as runs of art pixels: where each starts along from its middle, how long it is and how far to the side.
+    private static readonly (sbyte Along, sbyte Length, sbyte Side)[] s_fish =
+        [(-3, 7, 0), (-1, 4, -1), (-1, 4, 1), (-4, 1, -1), (-4, 1, 1)];
 
     private readonly WildSpots _spots = new(Max);
     private readonly StartleMemory _startle = new();
@@ -186,16 +182,16 @@ internal sealed class FishLife
     private static void Silhouette(GeometryBatch batch, Vector2 at, Vector2 heading, ColorRgba back, ColorRgba belly, float flick, float pixel)
     {
         bool sideways = MathF.Abs(heading.X) >= MathF.Abs(heading.Y);
-        float sign = MathF.Sign(sideways ? heading.X : heading.Y);
-        Vector2 ahead = sideways ? new Vector2(sign, 0f) : new Vector2(0f, sign);
-        Vector2 across = sideways ? new Vector2(0f, 1f) : new Vector2(1f, 0f);
-        Vector2 origin = new(MathF.Round(at.X / pixel) * pixel, MathF.Round(at.Y / pixel) * pixel);
-        float wag = MathF.Round(flick);
-        foreach ((sbyte along, sbyte side) in s_fish)
+        bool forward = (sideways ? heading.X : heading.Y) >= 0f;
+        Vector2 origin = WildPixels.Snap(at, pixel);
+        int wag = (int)MathF.Round(flick);
+        foreach ((sbyte along, sbyte length, sbyte side) in s_fish)
         {
-            float shift = along <= -3 ? wag : 0f;
-            Vector2 cell = origin + (ahead * (along * pixel)) + (across * ((side + shift) * pixel));
-            batch.FillRectangle(new RectangleF(cell.X, cell.Y, pixel, pixel), side > 0 ? belly : back);
+            int from = forward ? along : 1 - along - length;
+            int across = side + (along <= -3 ? wag : 0);
+            ColorRgba color = side > 0 ? belly : back;
+            WildPixels.Block(
+                batch, origin, sideways ? from : across, sideways ? across : from, sideways ? length : 1, sideways ? 1 : length, color, pixel);
         }
     }
 

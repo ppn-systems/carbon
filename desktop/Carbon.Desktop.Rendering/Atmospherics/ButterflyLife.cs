@@ -24,10 +24,10 @@ internal sealed class ButterflyLife
     private const float Cell = 150f;
     private static readonly ColorRgba[] s_wings = [new(242, 201, 76), new(240, 138, 176), new(143, 208, 240)];
 
-    // One wing's art pixels, out from the body (column 1 is beside it): a broad fore wing over a smaller hind wing when
-    // open, the two half folded upward when the beat closes them.
-    private static readonly (sbyte Column, sbyte Row)[] s_open = [(1, -1), (2, -2), (3, -2), (2, -1), (3, -1), (1, 0), (2, 0), (1, 1)];
-    private static readonly (sbyte Column, sbyte Row)[] s_closed = [(2, -3), (1, -2), (2, -2), (1, -1), (1, 0)];
+    // Both wings as runs of art pixels about the body column 0: a broad fore wing over a smaller hind wing when open, the
+    // two half folded upward when the beat closes them.
+    private static readonly (sbyte Column, sbyte Row, sbyte Length)[] s_open = [(-3, -2, 2), (2, -2, 2), (-3, -1, 7), (-2, 0, 5), (-1, 1, 3)];
+    private static readonly (sbyte Column, sbyte Row, sbyte Length)[] s_closed = [(-2, -3, 1), (2, -3, 1), (-2, -2, 2), (1, -2, 2), (-1, -1, 3)];
 
     private readonly WildSpots _spots = new(Max);
     private readonly StartleMemory _startle = new();
@@ -98,25 +98,21 @@ internal sealed class ButterflyLife
         }
     }
 
-    private static void DrawBody(GeometryBatch batch, Vector2 at, (sbyte Column, sbyte Row)[] wing, ColorRgba color, ColorRgba ink, float pixel)
+    private static void DrawBody(GeometryBatch batch, Vector2 at, (sbyte Column, sbyte Row, sbyte Length)[] wings, ColorRgba color, ColorRgba ink, float pixel)
     {
-        float cx = MathF.Round(at.X / pixel) * pixel;
-        float cy = MathF.Round(at.Y / pixel) * pixel;
+        Vector2 origin = WildPixels.Snap(at, pixel);
 
-        // The outline first, one pixel around every wing pixel, then the colour over it.
-        for (int pass = 0; pass < 2; pass++)
+        // The outline first, one pixel around every run, then the colour over it.
+        foreach ((sbyte column, sbyte row, sbyte length) in wings)
         {
-            float grow = pass == 0 ? pixel : 0f;
-            ColorRgba fill = pass == 0 ? ink : color;
-            foreach ((sbyte column, sbyte row) in wing)
-            {
-                float y = cy + (row * pixel) - grow;
-                float size = pixel + (2f * grow);
-                batch.FillRectangle(new RectangleF(cx + (column * pixel) - grow, y, size, size), fill);
-                batch.FillRectangle(new RectangleF(cx - (column * pixel) - grow, y, size, size), fill);
-            }
+            WildPixels.Block(batch, origin, column - 1, row - 1, length + 2, 3, ink, pixel);
         }
 
-        batch.FillRectangle(new RectangleF(cx, cy - (2f * pixel), pixel, 4f * pixel), ink);
+        foreach ((sbyte column, sbyte row, sbyte length) in wings)
+        {
+            WildPixels.Block(batch, origin, column, row, length, 1, color, pixel);
+        }
+
+        WildPixels.Block(batch, origin, 0, -2, 1, 4, ink, pixel);
     }
 }
