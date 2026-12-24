@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using Carbon.Abstractions.Chat;
@@ -18,6 +19,7 @@ using Carbon.Maps.Networking;
 using Microsoft.Extensions.Logging;
 using Nalix.Abstractions;
 using Nalix.Abstractions.Networking;
+using Nalix.Codec.Options;
 using Nalix.Environment.Configuration;
 using Nalix.Environment.Options;
 using Nalix.Framework.Injection;
@@ -152,23 +154,33 @@ internal static class Startup
             manager.UpdateValue<DatagramEngineOptions>(nameof(DatagramEngineOptions.IdleTimeoutMs), 60_000);
             manager.UpdateValue<DatagramEngineOptions>(nameof(DatagramEngineOptions.UnreliableExpiryMs), 100);
 
-            _ = manager.Get<ConnectionGuardOptions>();
-            manager.UpdateValue<ConnectionGuardOptions>(nameof(ConnectionGuardOptions.MaxConnections), 2000);
-            manager.UpdateValue<ConnectionGuardOptions>(nameof(ConnectionGuardOptions.MaxPacketPerSecond), 240);
-            manager.UpdateValue<ConnectionGuardOptions>(nameof(ConnectionGuardOptions.MaxErrorThreshold), 50);
-            manager.UpdateValue<ConnectionGuardOptions>(nameof(ConnectionGuardOptions.EnableProgressiveBanning), true);
-
             _ = manager.Get<NetworkWebSocketOptions>();
             manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Host), "localhost");
             manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Port), (ushort)57206);
             manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Path), "/ws/");
             manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.MaxMessageSize), 128 * 1024);
+
+            NetworkLimitDefaults.Seed(manager);
+            _ = manager.Get<SecurityOptions>();
         }
 
         if (seeded)
         {
             manager.Flush();
+            WarnAboutPasswordHashing(manager.ConfigFilePath);
             manager.ReloadAll();
+        }
+    }
+
+    /// <summary>Says in the file what the package's own comment does not: what a change of the count costs.</summary>
+    private static void WarnAboutPasswordHashing(string filePath)
+    {
+        List<string> lines = [.. File.ReadAllLines(filePath)];
+        int header = lines.FindIndex(static line => line.AsSpan().Trim().SequenceEqual("[Security]"));
+        if (header >= 0)
+        {
+            lines.Insert(header + 1, "; Do not change Pbkdf2Iterations once accounts exist: the count is not stored with a password, so no account could sign in.");
+            File.WriteAllLines(filePath, lines);
         }
     }
 
