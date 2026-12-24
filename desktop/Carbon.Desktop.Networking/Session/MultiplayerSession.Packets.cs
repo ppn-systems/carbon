@@ -46,6 +46,8 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<MutationResult>(_refusals.OnResult));
         tcpSubs.Add(tcp.On<Directive>(_refusals.OnDirective));
         tcpSubs.Add(tcp.On<ChestStatus>(_chest.OnStatus));
+        tcpSubs.Add(tcp.On<NearbyStorage>(_chest.OnNearbyStorage));
+        tcpSubs.Add(tcp.On<QuickStackResult>(_chest.OnQuickStack));
         tcpSubs.Add(tcp.On<BountyStatusSync>(_bounties.OnStatus));
         tcpSubs.Add(tcp.On<CodexStatusSync>(_codex.OnStatus));
         tcpSubs.Add(tcp.On<CodexProgressSync>(_codex.OnProgress));
