@@ -25,9 +25,6 @@ namespace Carbon.Desktop.Networking.World;
 /// </summary>
 internal sealed class MapMutationApplier
 {
-    // The baked roof tint of a tile looks this far for a support, and a wall beside a roofed tile is tinted with it.
-    private const int RoofTintReach = RoomDetector.DefaultMaxRoofSpan + 1;
-
     private readonly List<(int ChunkX, int ChunkY)> _dirtyChunks;
     private readonly List<(int ChunkX, int ChunkY)> _meshChunks;
     private readonly List<(int X, int Y)> _roomTiles = new(64);
@@ -167,7 +164,7 @@ internal sealed class MapMutationApplier
     {
         bool boundaryChanged = wasBoundary != world.Buildings.IsRoomBoundaryAt(tileX, tileY);
         bool supportChanged = wasSupport != world.Buildings.SupportsRoofAt(tileX, tileY);
-        this.QueueMeshesAround(tileX, tileY, supportChanged ? RoofTintReach : 1);
+        this.QueueMeshesAround(tileX, tileY, supportChanged ? RoomDetector.RoofTintReach : 1);
         if (!boundaryChanged)
         {
             return;

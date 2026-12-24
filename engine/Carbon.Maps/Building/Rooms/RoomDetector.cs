@@ -23,6 +23,12 @@ public static class RoomDetector
     public const int DefaultMaxRoofSpan = 6;
 
     /// <summary>
+    /// How far a roof support changes the picture: the roofed state of a tile looks <see cref="DefaultMaxRoofSpan"/> for
+    /// one, and a wall beside a roofed tile is roofed with it.
+    /// </summary>
+    public const int RoofTintReach = DefaultMaxRoofSpan + 1;
+
+    /// <summary>
     /// Evaluates whether an interior tile is within the roof support radius of at least one supporting wall or pillar.
     /// By default, roofs can extend up to 6 tiles away from any support pillar or wall.
     /// </summary>
