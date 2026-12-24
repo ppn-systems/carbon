@@ -112,7 +112,8 @@ internal sealed class StaminaService
         return false;
     }
 
-    // The client predicts a steady drain, so the bar goes out at the regular rate, and at once only when it runs dry.
+    // The client predicts sprint and swim drain (not build work), so for those the bar goes out at the regular rate, and
+    // at once only when it runs dry.
     private void SyncIfDrainedEmpty(PlayerState state)
     {
         if (state.Stamina.IsExhausted)
@@ -169,7 +170,7 @@ internal sealed class StaminaService
 
         if (state.Stamina.TryDrain(this.Config.BuildWorkPerSecond * deltaSeconds, this.Config) && this.Config.BuildWorkPerSecond > 0f)
         {
-            this.SyncIfDrainedEmpty(state);
+            state.IsStatsDirty = true;
         }
     }
 

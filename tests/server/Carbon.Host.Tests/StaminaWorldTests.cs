@@ -53,6 +53,33 @@ public sealed class StaminaWorldTests
     }
 
     [Fact]
+    public async Task StepFixedTick_SprintRunningDry_SendsTheStatsAtOnce()
+    {
+        using StaminaWorld f = await StaminaWorld.CreateAsync(stamina: 2f).ConfigureAwait(true);
+        f.Sprint(3); // 0.5 a tick: the fourth tick, off the regular rate, empties the bar
+        f.Stamina().Should().BeGreaterThan(0f);
+        f.Sink.StatsSyncs.Clear();
+
+        f.Sprint(1);
+
+        f.Stamina().Should().Be(0f);
+        f.Sink.StatsSyncs.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task StepFixedTick_BuildWork_SendsTheStatsEveryTick()
+    {
+        using StaminaWorld f = await StaminaWorld.CreateAsync(stamina: 100f).ConfigureAwait(true);
+        _ = f.PlaceWall();
+        f.Step(1);
+        f.Sink.StatsSyncs.Clear();
+
+        f.Step(5);
+
+        f.Sink.StatsSyncs.Should().HaveCount(5, "the client does not predict the drain of build work");
+    }
+
+    [Fact]
     public async Task StepFixedTick_SprintedEmpty_ExhaustedBlocksSprintUntilTheRecoverFraction()
     {
         using StaminaWorld f = await StaminaWorld.CreateAsync(stamina: 15f).ConfigureAwait(true);
