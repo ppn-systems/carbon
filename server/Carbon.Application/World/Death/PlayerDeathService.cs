@@ -1,0 +1,268 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Application.World.Actors;
+using Carbon.Application.World.Commerce;
+using Carbon.Application.World.Duels;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Persistence;
+using Carbon.Application.World.Players;
+using Carbon.Application.World.Progression;
+using Carbon.Application.World.Replication;
+using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.StatusEffects;
+using Carbon.Application.World.Water;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
+using Carbon.Economy;
+using Carbon.Economy.Currency;
+using Carbon.Maps.Streaming;
+using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.Networking;
+using Carbon.Simulation.World;
+using Carbon.Survival.Events;
+using Carbon.Survival.Systems;
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Threading;
+
+namespace Carbon.Application.World.Death;
+
+/// <summary>
+/// Player death and respawn (ADR-031): a killed player stays dead at 0 HP where they fell, drops part of their gold, and
+/// refuses every action until they ask to respawn; the respawn moves them to the sanctuary with full vitals.
+/// </summary>
+internal sealed class PlayerDeathService
+{
+    private readonly Lock _gate;
+    private readonly PlayerRegistry _players;
+    private readonly WorldSimulation _simulation;
+    private readonly ChunkWorld2D _chunkWorld;
+    private readonly OutboundTickBuffer _outbound;
+    private readonly Func<GameEconomy?> _economy;
+    private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
+    private readonly StatusEffectService _statusEffects;
+    private readonly CharacterPersistenceService _persistence;
+    private readonly EconomyService _commerce;
+    private readonly CharacterProgressionService _progression;
+    private readonly DuelService _duels;
+    private readonly WorldKind _worldKind;
+    private readonly bool _isTowerWorld;
+    private readonly bool _isRiftWorld;
+    private readonly IWorldClock _clock;
+    private readonly ICharacterChanges _characters;
+    private readonly ISurvivalStates _survival;
+    private readonly IPlayerFates _fates;
+    private readonly IWarFallen _war;
+    private readonly IArenaFallen _arenas;
+
+    public PlayerDeathService(
+        Lock gate,
+        PlayerRegistry players,
+        WorldSimulation simulation,
+        ChunkWorld2D chunkWorld,
+        OutboundTickBuffer outbound,
+        Func<GameEconomy?> economy,
+        Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
+        StatusEffectService statusEffects,
+        CharacterPersistenceService persistence,
+        EconomyService commerce,
+        CharacterProgressionService progression,
+        DuelService duels,
+        WorldKind worldKind,
+        bool isTowerWorld,
+        bool isRiftWorld,
+        IWorldClock clock,
+        ICharacterChanges characters,
+        ISurvivalStates survival,
+        IPlayerFates fates,
+        IWarFallen war,
+        IArenaFallen arenas)
+    {
+        _gate = gate;
+        _players = players;
+        _simulation = simulation;
+        _chunkWorld = chunkWorld;
+        _outbound = outbound;
+        _economy = economy;
+        _actorsByNetworkId = actorsByNetworkId;
+        _statusEffects = statusEffects;
+        _persistence = persistence;
+        _commerce = commerce;
+        _progression = progression;
+        _duels = duels;
+        _worldKind = worldKind;
+        _isTowerWorld = isTowerWorld;
+        _isRiftWorld = isRiftWorld;
+        _clock = clock;
+        _characters = characters;
+        _survival = survival;
+        _fates = fates;
+        _war = war;
+        _arenas = arenas;
+    }
+
+    /// <summary>
+    /// Respawns a dead player at the sanctuary (free) or in-place (spending 1 diamond), with full health, mana, stamina
+    /// and refilled needs. Synchronous form used by the tick and tests; handlers queue it (ADR-017).
+    /// </summary>
+    /// <returns><see cref="OpStatus.Ok"/>, or <see cref="OpStatus.Forbidden"/> when alive, not in the world, or short on diamonds.</returns>
+    public OpStatus TryRespawn(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary)
+    {
+        if (!Enum.IsDefined(mode))
+        {
+            return OpStatus.Invalid;
+        }
+
+        lock (_gate)
+        {
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                !state.IsDead ||
+                _isRiftWorld || // ADR-106 D3: the run raises its fallen, never a request.
+                !_simulation.Entities.IsAlive(state.Entity))
+            {
+                return OpStatus.Forbidden;
+            }
+
+            if (mode == RespawnMode.InPlaceWithDiamond)
+            {
+                long diamondCost = _economy()?.Config.DeathPenalty.InPlaceReviveDiamonds ?? 1L;
+                if (diamondCost > 0L)
+                {
+                    if (!state.Wallet.TrySpend(CurrencyKind.Diamond, diamondCost, CurrencyReason.InPlaceRevive, _clock.CurrentTick).IsOk)
+                    {
+                        return OpStatus.Forbidden;
+                    }
+
+                    _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(
+                        state.Session.ConnectionId,
+                        state.Wallet.Gold,
+                        state.Wallet.Diamonds,
+                        state.Wallet.Sequence));
+                }
+            }
+
+            this.RespawnLocked(state, teleportToSanctuary: mode == RespawnMode.Sanctuary);
+            return OpStatus.Ok;
+        }
+    }
+
+    /// <summary>Gets whether the connection's player is dead and waiting to respawn.</summary>
+    public bool IsPlayerDead(ulong connectionId)
+    {
+        lock (_gate)
+        {
+            return _players.TryGetByConnection(connectionId, out PlayerState? state) && state.IsDead;
+        }
+    }
+
+    /// <summary>
+    /// Kills a player: health stays at 0, movement and queued actions stop, monsters drop them as a target, the death
+    /// penalty is dropped as gold piles at <paramref name="deathPos"/>, and the player is told who killed them.
+    /// </summary>
+    public void KillPlayerLocked(PlayerState victim, ulong killerNetworkId, Vector2 deathPos, DeathCause cause)
+    {
+        if (victim.IsDead)
+        {
+            return;
+        }
+
+        // ADR-097 D5: nobody dies on the guild war battlefield.
+        if (victim.Bout is War.WarFighter)
+        {
+            _war.Down(victim, byEnemy: false);
+            return;
+        }
+
+        // ADR-084: a death that is not the duel's (an admin command) calls the duel off and restores first.
+        _duels.CancelLocked(victim);
+        if (_isTowerWorld)
+        {
+            _arenas.DieInTower(victim);
+            return;
+        }
+
+        if (_isRiftWorld)
+        {
+            _arenas.DieInRift(victim);
+            return;
+        }
+
+        victim.IsDead = true;
+        HealthComponent hp = _simulation.Entities.GetHealth(victim.Entity);
+        _simulation.Entities.SetHealth(victim.Entity, new HealthComponent(0f, hp.Max));
+        _simulation.MarkDirty(victim.Entity, EntityDirtyMask.Health);
+        if (_simulation.Entities.HasVelocity(victim.Entity))
+        {
+            _simulation.Entities.SetVelocity(victim.Entity, new Velocity2D(0f, 0f, 5f));
+        }
+
+        if (_simulation.Entities.HasCollider(victim.Entity))
+        {
+            Collider2D col = _simulation.Entities.GetCollider(victim.Entity);
+            _simulation.Entities.SetCollider(victim.Entity, col with { IsTrigger = true });
+        }
+
+        victim.HasPendingInput = false;
+        victim.IsPendingJump = false;
+        victim.HasPendingAttack = false;
+        victim.PendingPickupLootId = 0UL;
+        _ = EatActionSystem.CancelEat(_simulation, victim.Entity, MealInterruptReason.Died);
+        victim.EatingSlot = -1;
+        victim.Build.Clear();
+        _survival.Wake(victim);
+        _fates.DropAggro(victim.Entity, deathPos);
+        _statusEffects.Clear(victim.Entity); // ADR-029: death clears every status effect
+
+        ushort killerArchetype = 0;
+        if (cause == DeathCause.Monster && _actorsByNetworkId.TryGetValue(killerNetworkId, out NpcActorProfile killer))
+        {
+            killerArchetype = killer.ArchetypeId;
+        }
+        else if (cause == DeathCause.Monster)
+        {
+            cause = DeathCause.Unknown;
+        }
+
+        // Gold on the ground while the victim's record is held by a vault commit, or owed by another world, would exist twice.
+        long goldDropped = _persistence.IsHeld(victim.SourceCharacter.Id) || _persistence.IsOwedElsewhere(victim.SourceCharacter.Id)
+            ? 0L
+            : _commerce.DropDeathGold(victim, deathPos, _progression.Config.GetEquivalentStage(victim.Power));
+        _outbound.Pending.PlayerDeaths.Add(new OutboundPlayerDeath(
+            victim.Session.ConnectionId,
+            new PlayerDeathSnapshot(cause, killerArchetype, cause == DeathCause.Unknown ? 0UL : killerNetworkId, goldDropped)));
+
+        victim.IsStatsDirty = true;
+        _characters.MarkDirty(victim, inventoryChanged: false);
+    }
+
+    /// <summary>Restores a dead player's health, mana, stamina and needs, optionally teleporting to the sanctuary spawn.</summary>
+    public void RespawnLocked(PlayerState state, bool teleportToSanctuary)
+    {
+        _simulation.Entities.SetHealth(state.Entity, new HealthComponent(state.Stats.MaxHealth, state.Stats.MaxHealth));
+        _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
+        if (teleportToSanctuary && _worldKind != WorldKind.Dungeon)
+        {
+            Vector2 sanctuaryPos = _chunkWorld.SpawnWorldPosition;
+            _simulation.EnqueueCommand(SimulationCommand.Teleport(state.Entity, sanctuaryPos));
+        }
+        if (_simulation.Entities.HasVelocity(state.Entity))
+        {
+            _simulation.Entities.SetVelocity(state.Entity, new Velocity2D(0f, 0f, 5f));
+        }
+
+        if (_simulation.Entities.HasCollider(state.Entity))
+        {
+            Collider2D col = _simulation.Entities.GetCollider(state.Entity);
+            _simulation.Entities.SetCollider(state.Entity, col with { IsTrigger = false });
+        }
+
+        state.IsDead = false;
+        OxygenService.RefillBreath(state); // a full breath at the sanctuary
+        _survival.ResetAfterDeath(state);
+        state.RefillVitals();
+        state.IsStatsDirty = true;
+        _characters.MarkDirty(state, inventoryChanged: false);
+    }
+}
