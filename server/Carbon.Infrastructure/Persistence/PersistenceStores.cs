@@ -140,6 +140,15 @@ public sealed class PersistenceStores : IDisposable
     /// <summary>Gets the store of the world's terrain settings (ADR-128).</summary>
     public IWorldSettingsStore WorldSettings { get; }
 
+    /// <summary>
+    /// The file backup of an SQLite database; <see langword="null"/> for PostgreSQL, which <c>pg_dump</c> backs up.
+    /// </summary>
+    /// <param name="directory">Where the backups go; <see langword="null"/> for <c>backups</c> beside the database.</param>
+    /// <param name="keep">How many to keep.</param>
+    /// <param name="time">Clock of the file names.</param>
+    public SqliteBackup? CreateSqliteBackup(string? directory, int keep, TimeProvider time) =>
+        _sqliteFactory is null ? null : new SqliteBackup(_sqliteFactory, directory, keep, time);
+
     /// <inheritdoc/>
     public void Dispose()
     {

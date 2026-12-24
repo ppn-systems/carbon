@@ -76,6 +76,12 @@ public static class CommandPermissions
     /// <summary>Permission node for <c>/stop</c>.</summary>
     public const string Stop = "command.stop";
 
+    /// <summary>Permission node for <c>/status</c>.</summary>
+    public const string Status = "command.status";
+
+    /// <summary>Permission node for <c>/backup</c>.</summary>
+    public const string Backup = "command.backup";
+
     /// <summary>Permission node for <c>/locate</c>.</summary>
     public const string Locate = "command.locate";
 

@@ -9,10 +9,8 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Simulation.Clock;
@@ -387,11 +385,6 @@ public sealed partial class AuthoritativeWorld
 
         float staminaRegenMult = _statusEffects.GetStaminaRegenMultiplier(state.Entity)
             * state.Enchants.StaminaRegenScale;
-        if (state.RestMode == RestMode.SleepingComfortable && this.IsBedroomCachedLocked(state))
-        {
-            staminaRegenMult *= 1.25f;
-        }
-
         StaminaTickOutcome staminaStep = state.IsCreative
             ? new StaminaTickOutcome(wantsSprint, IsSwimStroking: false, IsDrained: false)
             : _stamina.StepTick(
@@ -541,20 +534,6 @@ public sealed partial class AuthoritativeWorld
         {
             this.KillPlayerLocked(state, 0UL, pos, DeathCause.Monster);
         }
-    }
-
-    private bool IsBedroomCachedLocked(PlayerState state)
-    {
-        int rev = _chunkWorld.Buildings.Revision;
-        if (state.RestRoomRevision != rev || state.RestRoomBedX != state.RestBedTileX || state.RestRoomBedY != state.RestBedTileY)
-        {
-            state.RestIsBedroom = RoomRoleClassifier.Classify(_chunkWorld.Buildings, state.RestBedTileX, state.RestBedTileY).Role == RoomRole.Bedroom;
-            state.RestRoomRevision = rev;
-            state.RestRoomBedX = state.RestBedTileX;
-            state.RestRoomBedY = state.RestBedTileY;
-        }
-
-        return state.RestIsBedroom;
     }
 
     private void ProcessDespawnedEntitiesLocked()

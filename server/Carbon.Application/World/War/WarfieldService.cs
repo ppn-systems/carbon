@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using Carbon.Abstractions.World;
 using Carbon.Abstractions.Chat;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Persistence;
@@ -48,6 +49,8 @@ internal sealed class WarfieldService
     private readonly PlayerProtection _protection;
     private GuildWarService? _war;
     private Action<GuildWarMove>? _onWarMove;
+
+    public ShutdownDoors Doors { get; init; } = new();
 
     public WarfieldService(
         Lock gate,
@@ -97,6 +100,7 @@ internal sealed class WarfieldService
             _players, _simulation, _statusEffects, _tileSize, _tickRate, () => _clock.CurrentTick, _outbound, roster, store, _time, _logger, _protection)
         {
             Won = state => _deeds.RecordDeed(state, AchievementDeed.GuildWarWon),
+            Doors = this.Doors,
         };
         if (store is not null)
         {
@@ -170,6 +174,15 @@ internal sealed class WarfieldService
             this.RaiseWarOffer(war, offer);
         }
 
+        while (war.TryTakeRollCall(out GuildWarService.RollCall? call))
+        {
+            war.Check(call);
+            lock (_gate)
+            {
+                war.AnswerLocked(call);
+            }
+        }
+
         lock (_gate)
         {
             war.TakeMovesLocked(_warMoves);
@@ -188,6 +201,7 @@ internal sealed class WarfieldService
     {
         ulong target = offer.ConnectionId;
         GuildWarAction action = offer.OnAccept;
+        string challengerTag = offer.ChallengerTag;
         _ = _notices()?.Offer(
             target,
             offer.Kind,
@@ -197,7 +211,7 @@ internal sealed class WarfieldService
                 // Declining a sign-up is simply not signing up.
                 if (accept || action == GuildWarAction.Accept)
                 {
-                    _ = war.SubmitAsync(target, accept ? action : GuildWarAction.Decline, string.Empty).AsTask();
+                    _ = war.SubmitAsync(target, accept ? action : GuildWarAction.Decline, accept ? string.Empty : challengerTag).AsTask();
                 }
             },
             offer.GuildName);

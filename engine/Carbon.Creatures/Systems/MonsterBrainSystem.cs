@@ -139,7 +139,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             float dist = toTarget.Length();
 
             uint terrainMask = entities.HasCollider(entity) ? entities.GetCollider(entity).Mask : uint.MaxValue;
-            bool enraged = def.IsBoss && hpFraction <= BossEnrage.HealthFraction;
+            bool enraged = IsEnraged(def, hpFraction);
             float speedMult = (physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrainMask) : 1f) * statusSpeedScale * (enraged ? def.Enrage.SpeedMultiplier : 1f);
             float damageMult = (enraged ? def.Enrage.DamageMultiplier : 1f) * statusDamageScale;
             float speed = brain.MoveSpeed * speedMult;
@@ -270,6 +270,9 @@ public sealed class MonsterBrainSystem : ISimulationSystem
             world.SetLinearVelocity(entity, velocity);
         }
     }
+
+    /// <summary>Whether a boss of <paramref name="def"/> is enraged: it moves faster and hits harder.</summary>
+    internal static bool IsEnraged(MonsterDefinition def, float hpFraction) => def.IsBoss && hpFraction <= BossEnrage.HealthFraction;
 
     private static bool IsCrowded(
         WorldSimulation world,

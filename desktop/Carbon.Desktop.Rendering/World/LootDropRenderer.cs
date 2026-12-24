@@ -18,7 +18,7 @@ namespace Carbon.Desktop.Rendering.World;
 /// </summary>
 internal static class LootDropRenderer
 {
-    public static void Draw(GeometryBatch batch, IVectorArtLibrary? art, in RemoteEntityView remote, float animTime)
+    public static void Draw(GeometryBatch batch, IVectorArtLibrary? art, in RemoteEntityView remote, float animTime, bool reduceFlashes)
     {
         float bob = (MathF.Sin((animTime * 4.2f) + remote.NetworkId) * 2.8f) - 5f;
         byte alpha = remote.IsLootLocked ? (byte)105 : (byte)255;
@@ -59,7 +59,7 @@ internal static class LootDropRenderer
         EnchantGlow glow = remote.IsLootLocked ? EnchantGlow.None : EnchantGlow.Unpack(remote.WeaponEnchantLines);
         Vector2 orbit = new(size * 0.55f, size * 0.4f);
         EnchantAura.DrawBehind(batch, lootArt, at, size / 20f, 0f, glow, px, orbit, animTime, fx);
-        ForgeSheen.Draw(batch, lootArt, at, size / 20f, 0f, remote.WeaponUpgradeLevel, px, animTime, fx, alpha);
+        ForgeSheen.Draw(batch, lootArt, at, size / 20f, 0f, remote.WeaponUpgradeLevel, px, animTime, reduceFlashes ? GraphicsQuality.Low : fx, alpha, glow.Lines > 0);
         EnchantAura.DrawInFront(batch, at, glow, px, orbit, animTime, fx);
     }
 }

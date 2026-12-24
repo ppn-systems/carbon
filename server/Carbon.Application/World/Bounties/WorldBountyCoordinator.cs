@@ -44,6 +44,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     private readonly ushort _tickRate;
     private readonly float _tileSize;
     private readonly Func<ItemRules> _itemRules;
+    private readonly Func<ulong, long> _goldCap;
     private readonly Func<ulong, bool> _isBagLocked;
     private readonly OutboundTickBuffer _outbound;
     private readonly Action<PlayerState, bool> _markCharacterDirtyLocked;
@@ -74,6 +75,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         float tileSize,
         Func<ItemRules> itemRules,
         Func<ulong, bool> isBagLocked,
+        Func<ulong, long> goldCap,
         OutboundTickBuffer outbound,
         Action<PlayerState, bool> markCharacterDirtyLocked,
         Action<PlayerState, ulong> grantExperienceLocked,
@@ -92,6 +94,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         _tileSize = tileSize;
         _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
         _isBagLocked = isBagLocked ?? throw new ArgumentNullException(nameof(isBagLocked));
+        _goldCap = goldCap ?? throw new ArgumentNullException(nameof(goldCap));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _markCharacterDirtyLocked = markCharacterDirtyLocked ?? throw new ArgumentNullException(nameof(markCharacterDirtyLocked));
         _grantExperienceLocked = grantExperienceLocked ?? throw new ArgumentNullException(nameof(grantExperienceLocked));
@@ -302,7 +305,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                     status = OpStatus.Ok;
                     this.GrantBountyRewardsLocked(
                         state,
-                        template.RewardGold,
+                        (int)Math.Min(template.RewardGold, _goldCap(state.Power)),
                         template.RewardPotential,
                         template.RewardItemId,
                         template.RewardItemCount,
@@ -712,6 +715,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         ReadOnlySpan<BountyContractTemplate> templates = charState.Templates;
         BountyContractEntry[] entries = new BountyContractEntry[templates.Length];
         InventoryContainer inv = state.Inventory;
+        long goldCap = _goldCap(state.Power);
 
         for (byte i = 0; i < templates.Length; i++)
         {
@@ -745,7 +749,8 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
             ushort wireTarget = slotState == BountySlotState.Available ? (ushort)0 : t.TargetId;
             ushort wireRequired = slotState == BountySlotState.Available ? (ushort)0 : t.RequiredCount;
             ushort wireProgress = slotState == BountySlotState.Available ? (ushort)0 : progress;
-            int wireGold = slotState == BountySlotState.Claimed ? t.RewardGold : spec.MinGold;
+            // An open slot carries the most it can pay: the roll stays hidden until the claim.
+            int wireGold = (int)Math.Min(slotState == BountySlotState.Claimed ? t.RewardGold : spec.MaxGold, goldCap);
             int wireDiamonds = slotState == BountySlotState.Claimed ? t.RewardDiamonds : spec.MaxDiamonds;
             ushort wireItemId = slotState == BountySlotState.Claimed ? t.RewardItemId : (ushort)0;
             ushort wireItemCount = slotState == BountySlotState.Claimed ? t.RewardItemCount : (ushort)0;

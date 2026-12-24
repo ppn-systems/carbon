@@ -236,10 +236,13 @@ internal sealed class BountyBoardModalWidget
             }
 
             RectangleF rewardBox = BountyBoardLayout.GoldFrameRect(card);
-            string goldLine = _goldText[i].Format(
-                "bounty.reward_range",
-                new TextArg("min", PowerNumberFormatter.FormatCompact((ulong)spec.MinGold)),
-                new TextArg("max", PowerNumberFormatter.FormatCompact((ulong)spec.MaxGold)));
+            (int minGold, int maxGold) = GoldRange(in c);
+            string goldLine = minGold == maxGold
+                ? PowerNumberFormatter.FormatCompact((ulong)maxGold)
+                : _goldText[i].Format(
+                    "bounty.reward_range",
+                    new TextArg("min", PowerNumberFormatter.FormatCompact((ulong)minGold)),
+                    new TextArg("max", PowerNumberFormatter.FormatCompact((ulong)maxGold)));
             ColorRgba goldCol = dimmed ? UiPalette.TextMuted : new ColorRgba(248, 210, 104, 255);
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, goldLine, new Vector2(rewardBox.X + 19f, rewardBox.Y + 4f), 80f, goldCol, UiPalette.TextOutline, UiMetrics.CaptionScale);
 
@@ -271,6 +274,10 @@ internal sealed class BountyBoardModalWidget
 
         spriteBatch.End();
     }
+
+    /// <summary>The gold a card shows: the range of its rank, both ends held to the most the server says it pays.</summary>
+    internal static (int Min, int Max) GoldRange(in BountyContractView c) =>
+        (Math.Min(c.TierSpec.MinGold, c.RewardGold), Math.Min(c.TierSpec.MaxGold, c.RewardGold));
 
     /// <summary>Resolves what a card's action button does and whether it can be used.</summary>
     internal static (UiButtonKind Kind, bool Enabled) ResolveButton(BountyContractView c, bool hasActive, bool noTurnsLeft) => c.State switch

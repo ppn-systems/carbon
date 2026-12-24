@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Numerics;
@@ -10,6 +11,7 @@ using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Desktop.Hud.Bosses;
 using Carbon.Desktop.Hud.Clock;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Hud.Quests;
@@ -70,6 +72,9 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     private IVectorArtLibrary? _boundArt;
     private MinimapView _view;
 
+    /// <summary>Gets or sets the party pings marked on the radar (ADR-122).</summary>
+    public IReadOnlyList<PartyPingView> Pings { get; set; } = [];
+
     /// <summary>Gets or sets the party whose members are marked (ADR-101).</summary>
     public PartyView? Party { get; set; }
 
@@ -81,6 +86,11 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
 
     /// <summary>Re-bakes chunk <c>(chunkX, chunkY)</c> the next time it is visible (terrain changed).</summary>
     public void InvalidateChunk(int chunkX, int chunkY) => _cache.Invalidate(chunkX, chunkY);
+
+    /// <summary>Gets the tile under <paramref name="canvasPos"/> of the radar as last drawn.</summary>
+    public (int TileX, int TileY) TileAt(Vector2 canvasPos) =>
+        ((int)MathF.Floor(_view.MinTileX + ((canvasPos.X - _view.MapRect.X) / MathF.Max(0.001f, _view.PixelsPerTile))),
+         (int)MathF.Floor(_view.MinTileY + ((canvasPos.Y - _view.MapRect.Y) / MathF.Max(0.001f, _view.PixelsPerTile))));
 
     /// <summary>Returns whether <paramref name="mousePos"/> is over the map.</summary>
     public static bool ContainsPoint(Vector2 mousePos, int viewportWidth, float columnInset = 0f) => HudColumnLayout.GetMinimapMapRect(viewportWidth, columnInset).Contains(mousePos);
@@ -325,6 +335,13 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
             }
         }
 
+        for (int i = 0; i < this.Pings.Count; i++)
+        {
+            PartyPingView ping = this.Pings[i];
+            Vector2 at = _view.Project(ping.TileX + 0.5f, ping.TileY + 0.5f);
+            PartyPingMarkers.Draw(batch, MinimapIconCollector.ClampToRim(in _view, at), 5f, ping.Kind);
+        }
+
         if (archive is not null)
         {
             if (archive.LastDeathTile is (float dtx, float dty))
@@ -347,7 +364,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
                 }
             }
 
-            if (archive.TryGetActiveTarget(out MapNavigationTarget target))
+            if (archive.TryGetActiveTarget(out MapNavigationTarget target) && target.OtherWorldId is null)
             {
                 float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
                 Vector2 playerTile = world.LocalPlayerInterpolatedPosition / tileSize;
@@ -366,9 +383,16 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
             }
         }
 
-        if (world is IWorldQuestView quests && quests.TryGetQuestMarker(out int questX, out int questY))
+        if (world is IWorldQuestView quests && quests.TryGetQuestMarker(out QuestMarker quest))
         {
-            Vector2 goal = _view.Project(questX + 0.5f, questY + 0.5f);
+            Vector2 goal = _view.Project(quest.TileX + 0.5f, quest.TileY + 0.5f);
+            if (quest.Kind == QuestMarkerKind.Area)
+            {
+                float half = map.Width * 0.5f * 0.7f; // the square inside the round map
+                RectangleF plot = new(map.Center.X - half, map.Center.Y - half, half * 2f, half * 2f);
+                QuestGoalGlyph.DrawArea(batch, goal, QuestMarker.AreaRadiusTiles * _view.PixelsPerTile, in plot);
+            }
+
             if (!_view.IsInside(goal, 7f))
             {
                 Vector2 offset = goal - map.Center;
@@ -480,13 +504,16 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         ColorRgba pinColor = MapPinGlyphs.GetPinColor(target.Icon);
 
         RectangleF banner = GetNavigationBannerRect(viewportWidth, showMinimap, minTop);
-        MapPinGlyphs.DrawDirectionArrow(batch, new Vector2(banner.X + 16f, banner.Y + (banner.Height * 0.5f)), dir, 7.2f, pinColor);
+        if (target.OtherWorldId is null)
+        {
+            MapPinGlyphs.DrawDirectionArrow(batch, new Vector2(banner.X + 16f, banner.Y + (banner.Height * 0.5f)), dir, 7.2f, pinColor);
+        }
 
         RectangleF closeRect = GetNavigationCloseRect(viewportWidth, showMinimap, minTop);
         batch.DrawLine(new Vector2(closeRect.X + 5f, closeRect.Y + 6f), new Vector2(closeRect.Right - 5f, closeRect.Bottom - 6f), UiPalette.TextMuted, 1.4f);
         batch.DrawLine(new Vector2(closeRect.Right - 5f, closeRect.Y + 6f), new Vector2(closeRect.X + 5f, closeRect.Bottom - 6f), UiPalette.TextMuted, 1.4f);
 
-        if (playerCanvasPos is Vector2 pCanvas && deltaTiles.LengthSquared() > 25f)
+        if (target.OtherWorldId is null && playerCanvasPos is Vector2 pCanvas && deltaTiles.LengthSquared() > 25f)
         {
             float orbit = 54f + (2.5f * MathF.Sin(animTime * 4f));
             MapPinGlyphs.DrawDirectionArrow(batch, pCanvas + (dir * orbit), dir, 8f, pinColor with { A = 215 });
@@ -518,7 +545,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     }
 
     /// <summary>Draws the active route banner label and distance without per-frame heap allocations.</summary>
-    public static void DrawNavigationBannerText(
+    public void DrawNavigationBannerText(
         SpriteBatch spriteBatch,
         GameFontSet fonts,
         IWorldTerrainView world,
@@ -539,12 +566,32 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
 
         float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
         int distTiles = Math.Max(0, (int)MathF.Round(Vector2.Distance(world.LocalPlayerInterpolatedPosition / tileSize, new Vector2(target.TileX, target.TileY))));
-        Span<char> distBuf = stackalloc char[24];
-        ReadOnlySpan<char> distText = FormatDistance(distTiles, GameText.Get("world_map.distance_unit"), distBuf);
+        Span<char> distBuf = stackalloc char[48];
+        ReadOnlySpan<char> distText = this.DescribeRoute(in target, distTiles, distBuf);
         if (!distText.IsEmpty)
         {
             spriteBatch.DrawOutlinedString(fonts.NumericCaption, distText, new Vector2(banner.X + 30f, banner.Y + 18f), MapPinGlyphs.GetPinColor(target.Icon), outline, 1, 1f);
         }
+    }
+
+    private readonly CachedText _elsewhere = new();
+
+    /// <summary>Gets the banner's second line: the distance, or the world's name, then any loot countdown.</summary>
+    internal ReadOnlySpan<char> DescribeRoute(in MapNavigationTarget target, int distanceTiles, Span<char> buffer)
+    {
+        ReadOnlySpan<char> place = target.OtherWorldId is { } worldId
+            ? _elsewhere.Format("world_map.in_world", new TextArg("world", WorldNames.Get(worldId)))
+            : FormatDistance(distanceTiles, GameText.Get("world_map.distance_unit"), buffer);
+        if (target.SecondsLeft <= 0)
+        {
+            return place;
+        }
+
+        int length = Math.Min(place.Length, buffer.Length - 2 - DurationTextFormatter.ClockLength);
+        place[..length].CopyTo(buffer);
+        buffer[length++] = ' ';
+        buffer[length++] = ' ';
+        return buffer[..(length + DurationTextFormatter.FormatClock(target.SecondsLeft, buffer[length..]))];
     }
 
     /// <summary>Formats integer distance plus unit suffix into <paramref name="buffer"/> without allocating.</summary>

@@ -1,0 +1,84 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Graphics.Batching.Common;
+
+namespace Carbon.Desktop.Rendering.Effects.Skills;
+
+/// <summary>The strikes, casts and slams of monsters.</summary>
+internal static class MonsterAttackPainter
+{
+    private const float GroundSquash = 0.6f;
+    private const int Claws = 3;
+    private const int Debris = 6;
+
+    /// <summary>Paints the three claw marks of a monster's strike.</summary>
+    public static void Strike(ref PixelSurface surface, in CastFrame frame)
+    {
+        float progress = frame.Progress;
+        ColorRgba middle = new(248, 113, 113);
+        Span<ColorRgba> inks = [new ColorRgba(127, 29, 29), middle, surface.IsLow ? middle : new ColorRgba(254, 226, 226)];
+        Span<byte> grid = stackalloc byte[PixelShapes.GridBytes];
+        Vector2 centre = frame.Origin + new Vector2(0f, -4f);
+        PixelShapes shapes = new(grid, surface.Cell, centre + (frame.Aim * 18f), new Vector2(30f, 30f));
+        const float Span = 1.4f;
+        float start = frame.Angle - (Span * 0.5f);
+        float sweep = Span * Math.Clamp(progress * 1.5f, 0.25f, 1f);
+        for (int claw = 0; claw < Claws; claw++)
+        {
+            float radius = 20f + (claw * 6f);
+            shapes.Arc(centre, radius, start + sweep, -sweep, 3.5f, shapes.Block, 2);
+            shapes.Arc(centre, radius, start + sweep, -sweep * 0.45f, shapes.Block, shapes.Block, 3);
+        }
+
+        shapes.Shade(1);
+        shapes.Flush(ref surface, inks, frame.Opacity);
+    }
+
+    /// <summary>Paints a monster's spell leaving its hand.</summary>
+    public static void SpellCast(ref PixelSurface surface, in CastFrame frame)
+    {
+        float progress = frame.Progress;
+        ColorRgba middle = new(168, 85, 247);
+        Span<ColorRgba> inks = [new ColorRgba(88, 28, 135), middle, surface.IsLow ? middle : new ColorRgba(250, 232, 255), new ColorRgba(244, 63, 94)];
+        Span<byte> grid = stackalloc byte[PixelShapes.GridBytes];
+        Vector2 focus = frame.Origin + new Vector2(0f, -8f) + (frame.Aim * 14f);
+        PixelShapes shapes = new(grid, surface.Cell, focus, new Vector2(30f, 30f));
+        shapes.Ring(focus, 6f + (progress * 17f), shapes.Block, 4);
+        float core = 9f * (1f - (progress * 0.55f));
+        shapes.Square(focus, core + (shapes.Block * 2f), 2);
+        shapes.Square(focus, core * 0.6f, 3);
+        for (int i = 0; i < Debris; i++)
+        {
+            float angle = (i * MathF.Tau / Debris) + (frame.Step * 0.45f);
+            shapes.Square(focus + (new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * (8f + (progress * 18f))), 3f, 2);
+        }
+
+        shapes.Shade(1);
+        shapes.Flush(ref surface, inks, frame.Opacity);
+    }
+
+    /// <summary>Paints the ground ring and debris of a monster's slam.</summary>
+    public static void Slam(ref PixelSurface surface, in CastFrame frame)
+    {
+        float progress = frame.Progress;
+        ColorRgba middle = new(249, 115, 22);
+        Span<ColorRgba> inks = [new ColorRgba(124, 45, 18), middle, surface.IsLow ? middle : new ColorRgba(254, 240, 138)];
+        Span<byte> grid = stackalloc byte[PixelShapes.GridBytes];
+        Vector2 impact = frame.Origin + (frame.Aim * 16f);
+        PixelShapes shapes = new(grid, surface.Cell, impact, new Vector2(52f, 40f));
+        float radius = 12f + (progress * 30f);
+        shapes.Ring(impact, radius, 4.5f, 2, GroundSquash);
+        shapes.Ring(impact, radius - 3f, shapes.Block, 3, GroundSquash);
+        for (int i = 0; i < Debris; i++)
+        {
+            float angle = frame.Angle + (i * MathF.Tau / Debris) + 0.3f;
+            Vector2 way = new(MathF.Cos(angle), MathF.Sin(angle) * GroundSquash);
+            shapes.Square(impact + (way * (radius + 4f)) - new Vector2(0f, MathF.Sin(progress * MathF.PI) * 9f), 3f, 2);
+        }
+
+        shapes.Shade(1);
+        shapes.Flush(ref surface, inks, frame.Opacity);
+    }
+}

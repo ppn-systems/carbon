@@ -254,6 +254,10 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
 
         public void SendFurnaceStatus(ulong connectionId, in FurnaceStatusSnapshot status) => this.ProbeWorldLockReleased();
 
+        public void SendQuickStack(ulong connectionId, int moved) => this.ProbeWorldLockReleased();
+
+        public void SendNearbyStorage(ulong connectionId, ushort[] itemIds, int[] totals) => this.ProbeWorldLockReleased();
+
         public void SendChestStatus(ulong connectionId, in ChestStatusSnapshot status) => this.ProbeWorldLockReleased();
 
         public void SendPlayerTradeInvite(ulong connectionId, in PlayerTradeInviteSnapshot invite) => this.ProbeWorldLockReleased();

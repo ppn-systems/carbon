@@ -269,6 +269,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                 ArmorGlow(enchants, in feetSlot));
             VisualEquipmentLoadout loadout = new((ushort)headSlot.ItemId, (ushort)chestSlot.ItemId, (ushort)legsSlot.ItemId, (ushort)feetSlot.ItemId, (ushort)shownId, activeItem.UpgradeLevel, enchants.GetGlow(activeItem.Enchantments).Pack(), armorFx);
 
+            DrawBehindFigure(batch, entityPos, world.CurrentAction);
             VectorRigRenderer.DrawEntityRig(
                 batch,
                 rig,
@@ -294,7 +295,8 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                     HurtWeight = downed ? 0f : HurtLayerWeight(world.LocalHitFlashTimer, 1f),
                     CapeRadians = secondary.CapeRadians,
                     TailRadians = secondary.TailRadians,
-                });
+                },
+                reduceFlashes: feel.ReduceFlashes);
             if (!downed && (localVfx & (ActorVisualEffectMask.Stunned | ActorVisualEffectMask.Burning | ActorVisualEffectMask.Poisoned | ActorVisualEffectMask.Bleeding)) != 0)
             {
                 DrawActorStatusParticles(batch, footPos + jumpOffset, col.Radius, rig.WorldHeight, localVfx, animTime, 1UL);
@@ -350,13 +352,13 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
     {
         if (remote.Kind == EntityKind.Projectile)
         {
-            ProjectileRenderer.Draw(batch, in remote, lights);
+            ProjectileRenderer.Draw(batch, in remote, lights, animTime);
             return;
         }
 
         if (remote.Kind == EntityKind.LootDrop)
         {
-            LootDropRenderer.Draw(batch, art, in remote, animTime);
+            LootDropRenderer.Draw(batch, art, in remote, animTime, feel.ReduceFlashes);
             return;
         }
 
@@ -619,6 +621,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
 
                 float drawnHeight = ActorClipResolver.DrawnHeight(rig, in remote);
                 RigPoseLayers remoteSecondary = _animStates.StepSecondary(remote.NetworkId, rig, remoteDead ? 0f : ForwardSpeed(remote.Velocity, facing), animTime);
+                DrawBehindFigure(batch, remote.Position, in remoteAction);
                 VectorRigRenderer.DrawEntityRig(
                     batch,
                     rig,
@@ -646,7 +649,8 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                         HurtWeight = hurtWeight,
                         CapeRadians = remoteSecondary.CapeRadians,
                         TailRadians = remoteSecondary.TailRadians,
-                    });
+                    },
+                    reduceFlashes: feel.ReduceFlashes);
                 if (remoteAction.IsActive)
                 {
                     WeaponTrailRenderer.Draw(batch, rig, remoteWeapon, footPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink), dir8, in remoteAction, remote.WeaponUpgradeLevel);
@@ -693,6 +697,15 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
     private static float HurtLayerWeight(float hitFlashRemaining, float amplitude) =>
         hitFlashRemaining > 0f ? MonsterHurtPose.Weight(MonsterHurtPose.HitWindowSeconds - hitFlashRemaining) * amplitude : 0f;
 
+    // The far half of an effect that surrounds its caster; DrawActionTrails paints the rest over the figures.
+    private static void DrawBehindFigure(GeometryBatch batch, Vector2 position, in ActionState action)
+    {
+        if (action.IsActive && ActorClipResolver.ReleaseVfxProgress(action.Kind, action.ComboStep, action.Progress) is float progress)
+        {
+            ActionVfxRenderer.DrawBehind(batch, position, action.Kind, progress);
+        }
+    }
+
     public static void DrawActionTrails(GeometryBatch batch, IWorldTerrainView terrain, IWorldCombatView combat, Vector2 playerPos)
     {
         ActionState activeAction = combat.CurrentAction;
@@ -707,7 +720,8 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                     activeAction.AimDirection,
                     localVfx,
                     activeAction.ComboStep,
-                    activeAction.EquippedItemId);
+                    activeAction.EquippedItemId,
+                    activeAction.ImpactDistance);
             }
         }
         else if (combat.AttackSwingTimer > 0f)
@@ -740,7 +754,8 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                         r.FacingDirection,
                         remoteVfx,
                         r.ComboStep,
-                        r.EquippedWeaponId);
+                        r.EquippedWeaponId,
+                        r.ImpactDistance);
                 }
             }
         }

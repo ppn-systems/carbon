@@ -8,6 +8,7 @@ using System.Linq;
 using System.Text;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Graphics.Fonts.TrueType;
+using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using Xunit;
 
@@ -149,6 +150,9 @@ public sealed class LocalizationTests
             used.Add($"{reference.Text}.{PluralRules.One}");
             used.Add($"{reference.Text}.{PluralRules.Other}");
         }
+
+        // A structure may say what it does; GameText.StructureHint reads the key only where it exists (ADR-125).
+        used.UnionWith(Enum.GetValues<StructureKind>().Select(k => $"{GameText.StructureKey(k)}.hint"));
 
         string[] unused = [.. LocalizationStore.English.Keys.Where(k => !used.Contains(k)).Order(StringComparer.Ordinal)];
         unused.Should().BeEmpty("en.ini keys must be referenced by code or derived from a config id; delete stale keys from every locale");

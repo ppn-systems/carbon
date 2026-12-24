@@ -18,6 +18,7 @@ using Carbon.Infrastructure.Persistence;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Generators;
@@ -125,6 +126,49 @@ public sealed partial class TraderWorldTests
         restocked.Remaining.ToArray().Should().Equal(restocked.Stocked.ToArray());
         (await Run(restarted, BuyLine(restarted, merchant2, restocked, 0, 1, restocked.Epoch)))
             .Should().Be(restocked.UnitPrices.Span[0] > 10 ? OpStatus.Conflict : OpStatus.Ok, "a buyer who cannot afford it is refused");
+    }
+
+    [Fact]
+    public async Task Merchant_PricesConsumablesByTheStageOfThePower_InTheQuoteAndThePurchase()
+    {
+        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-bands-test-{Guid.NewGuid():N}.db");
+        try
+        {
+            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
+            ManualTime time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
+            (int fx, int fy) = MerchantFrontTile();
+            RecordingOutboundSink sink = new();
+            AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
+            await world.InitializeFromStoreAsync().ConfigureAwait(true);
+            world.TryEnterWorld(Conn, Character("Novice", fx, fy, gold: 0)).Status.Should().Be(OpStatus.Ok);
+            world.TryEnterWorld(Conn + 1, Character("Veteran", fx, fy, gold: 1_000_000) with { Power = 30_000_000UL }).Status.Should().Be(OpStatus.Ok);
+            Step(world, 12);
+            ulong merchant = sink.Spawns.First(s => s.Snapshot.Kind == EntityKind.Npc && s.Snapshot.ArchetypeId == WorldActorCatalog.VillageMerchant).Snapshot.NetworkId;
+
+            (await Run(world, world.Trade.SubmitTraderOpenAsync(Conn, merchant))).Should().Be(OpStatus.Ok);
+            (await Run(world, world.Trade.SubmitTraderOpenAsync(Conn + 1, merchant))).Should().Be(OpStatus.Ok);
+            TraderStockSnapshot novice = sink.TraderStocks.Last(t => t.ConnectionId == Conn).Stock;
+            TraderStockSnapshot veteran = sink.TraderStocks.Last(t => t.ConnectionId == Conn + 1).Stock;
+            GameEconomy economy = world.Economy!;
+            int slot = Enumerable.Range(0, veteran.ItemIds.Length).First(i =>
+                economy.Items.TryGet(veteran.ItemIds.Span[i], out ItemCatalogEntry? item) &&
+                item.Category == ItemCategory.Consumable && item.BasePrice >= 4 && veteran.Remaining.Span[i] >= 1);
+            int percent = economy.Config.GetConsumablePricePercent(100);
+            int quoted = veteran.UnitPrices.Span[slot];
+            quoted.Should().BeCloseTo(novice.UnitPrices.Span[slot] * percent / 100, (uint)percent / 50, "the last price band applies at stage 100 and above");
+
+            long total = quoted;
+            (await Run(world, world.Trade.SubmitTraderBuyBatchAsync(Conn + 1, merchant, veteran.Epoch, [(byte)slot], [veteran.ItemIds.Span[slot]], [1], total)))
+                .Should().Be(OpStatus.Ok);
+            sink.WalletSyncs.Last(w => w.ConnectionId == Conn + 1).Gold.Should().Be(1_000_000L - total, "the purchase charges what was quoted");
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            File.Delete(dbPath);
+        }
     }
 
     [Fact]
