@@ -130,7 +130,7 @@ internal static class ChatLineFormatter
             SystemNoticeKind.PartyLeaderChanged => GameText.Format("chat.notice.party_leader_changed", new TextArg("name", a0)),
             SystemNoticeKind.PartyDeclined => GameText.Format("chat.notice.party_declined", new TextArg("name", a0)),
             SystemNoticeKind.PartyDisbanded => GameText.Get("chat.notice.party_disbanded"),
-            SystemNoticeKind.PartyRefused => GameText.Get("chat.notice.party_refused"),
+            SystemNoticeKind.PartyRefused => GameText.Format("chat.notice.party_refused." + (a1.Length > 0 ? a1 : PartyRefusal.NoParty), new TextArg("name", a0)),
             SystemNoticeKind.RiftOffered => GameText.Format("chat.notice.rift_offered", new TextArg("name", a0)),
             SystemNoticeKind.RiftCancelled => GameText.Get("chat.notice.rift_cancelled"),
             SystemNoticeKind.RiftRewardSpent => GameText.Get("chat.notice.rift_reward_spent"),

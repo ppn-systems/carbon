@@ -10,6 +10,7 @@ only in the server's memory (a restart ends it) and reaches across worlds.
   or in the Social Hub's Invites tab,
   within 60 seconds.
 - Players who blocked each other cannot invite each other, and a player already in a party cannot be invited.
+- A refused request says why. A block and a party elsewhere read the same, so a block is not revealed.
 - The leader invites, removes, hands over the lead and disbands. When the leader leaves, the member who joined first
   takes over.
 - A member who disconnects keeps the seat for 5 minutes and is back in the party on return.

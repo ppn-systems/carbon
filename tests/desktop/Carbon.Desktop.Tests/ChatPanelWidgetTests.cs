@@ -306,6 +306,20 @@ public sealed class ChatPanelWidgetTests
         state.Log.Unread(ChatTab.World).Should().Be(0);
     }
 
+    [Fact]
+    public void FormatNotice_EachPartyRefusal_ReadsAsItsOwnSentence()
+    {
+        string[] reasons = [PartyRefusal.Unavailable, PartyRefusal.Full, PartyRefusal.NotLeader, PartyRefusal.NoParty, PartyRefusal.NotMember, PartyRefusal.Self];
+
+        string[] lines = [.. reasons.Select(static reason => ChatLineFormatter.FormatNotice(Refusal("Ann", reason)))];
+
+        lines.Should().OnlyHaveUniqueItems().And.NotContain(static l => l.Contains("party_refused", System.StringComparison.Ordinal));
+        ChatLineFormatter.FormatNotice(Refusal(string.Empty)).Should().Be(lines[3], "party chat from outside a party carries no reason");
+    }
+
+    private static ChatLine Refusal(params string[] args) =>
+        new() { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.PartyRefused, Args = args };
+
     private static ChatLine Whisper(string name, bool outgoing) =>
         new() { Channel = ChatChannel.Whisper, SenderName = name, Text = "hi", IsOutgoing = outgoing };
 
