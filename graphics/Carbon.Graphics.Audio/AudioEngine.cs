@@ -109,14 +109,8 @@ public sealed class AudioEngine : IDisposable
     /// <summary>Gets the current linear gain applied to music and ambience by ducking cues (1 when none plays).</summary>
     public float DuckLevel => _duck;
 
-    /// <summary>Gets the voice pool capacity.</summary>
-    public int VoiceCapacity => _pool.Capacity;
-
     /// <summary>Gets the current music cue id (null when none).</summary>
     public string? CurrentMusic => _music.Current?.Id;
-
-    /// <summary>Gets the current ambience cue id (null when none).</summary>
-    public string? CurrentAmbience => _ambience.Current?.Id;
 
     /// <summary>Decodes every non-streamed cue file and uploads it to the backend. Call once at startup.</summary>
     /// <returns>Number of clips decoded.</returns>

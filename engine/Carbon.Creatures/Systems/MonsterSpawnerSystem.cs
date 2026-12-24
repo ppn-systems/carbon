@@ -135,13 +135,6 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
         new((int)MathF.Floor(position.X / _config.CellSize), (int)MathF.Floor(position.Y / _config.CellSize));
 
     /// <summary>
-    /// Gets the number of live monsters owned by <paramref name="cell"/>.
-    /// </summary>
-    /// <param name="cell">Density cell.</param>
-    /// <returns>Live monster count.</returns>
-    public int GetLiveCount(CellCoord cell) => _cells.TryGetValue(cell, out CellState state) ? state.Alive : 0;
-
-    /// <summary>
     /// Gets the current per-cell cap (night-boosted and Blood Moon-boosted).
     /// </summary>
     /// <returns>Maximum live monsters per cell.</returns>

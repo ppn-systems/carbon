@@ -52,6 +52,22 @@ public sealed class Wallet
     public ulong Sequence { get; private set; }
 
     /// <summary>
+    /// Gets the gold room kept free under <see cref="GoldCap"/> for a request whose commit is not yet known; every
+    /// credit treats it as taken. Never saved and not a ledger event.
+    /// </summary>
+    public long ReservedGold { get; private set; }
+
+    /// <summary>
+    /// Keeps <paramref name="amount"/> of gold room free, replacing what was kept before; <c>0</c> releases it.
+    /// </summary>
+    /// <param name="amount">Non-negative amount.</param>
+    public void ReserveGold(long amount)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(amount);
+        this.ReservedGold = amount;
+    }
+
+    /// <summary>
     /// Gets the balance of <paramref name="currency"/>.
     /// </summary>
     /// <param name="currency">Currency.</param>
@@ -74,13 +90,15 @@ public sealed class Wallet
     public bool CanAfford(CurrencyKind currency, long amount) => amount >= 0 && this.GetBalance(currency) >= amount;
 
     /// <summary>
-    /// Checks whether <paramref name="amount"/> can be credited without exceeding the cap.
+    /// Checks whether <paramref name="amount"/> can be credited without exceeding the cap or the reserved gold room.
     /// </summary>
     /// <param name="currency">Currency.</param>
     /// <param name="amount">Non-negative amount.</param>
     /// <returns><see langword="true"/> when the credit fits.</returns>
     public bool CanReceive(CurrencyKind currency, long amount) =>
-        amount >= 0 && amount <= this.GetCap(currency) - this.GetBalance(currency);
+        amount >= 0 && amount <= Math.Max(
+            0L,
+            this.GetCap(currency) - this.GetBalance(currency) - (currency == CurrencyKind.Gold ? this.ReservedGold : 0L));
 
     /// <summary>
     /// Credits <paramref name="amount"/>. Rejected entirely (no partial credit) when it would exceed the cap.

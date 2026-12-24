@@ -295,9 +295,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _surface.Art = art;
     }
 
-    /// <summary>Gets the persistent exploration &amp; waypoint pin archive (tests and diagnostics).</summary>
-    internal ExploredMapArchive MapArchive => _exploration.Archive;
-
     /// <inheritdoc/>
     bool IInventoryInputHud.ShowPlayerModal
     {
@@ -408,16 +405,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         get => _forgeModal.EnchantMode;
         set => _forgeModal.EnchantMode = value;
     }
-
-    /// <summary>Gets or sets a value indicating whether the forge window shows its socket tab (ADR-093).</summary>
-    public bool ForgeSocketMode
-    {
-        get => _forgeModal.SocketMode;
-        set => _forgeModal.SocketMode = value;
-    }
-
-    /// <summary>Picks a socket and a gem on the socket tab (screenshot previews).</summary>
-    public void PickSocket(int socket, byte gemCode) => _forgeModal.Sockets.Pick(socket, new Carbon.Items.Sockets.Gem(gemCode));
 
     /// <summary>Picks a scroll choice on the Enchant tab (screenshot previews).</summary>
     public void PickEnchantScroll(int choice) => _forgeModal.Enchanting.Pick(choice);

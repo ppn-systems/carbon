@@ -63,8 +63,6 @@ internal sealed class LocalWorldForm
 
     public MenuButton CancelButton => _formCancelButton;
 
-    public bool IsGameModePickerEnabled => _gameModePicker.IsEnabled;
-
     /// <summary>Gets or sets the chosen world <see cref="GameMode"/> (ignored in Edit mode when Allow Cheats is unchecked).</summary>
     public GameMode SelectedGameMode
     {

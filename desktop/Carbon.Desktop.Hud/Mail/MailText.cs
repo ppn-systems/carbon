@@ -31,7 +31,6 @@ public static class MailText
         MailResultCode.OutOfReach => "mail.error.out_of_reach",
         MailResultCode.UnknownRecipient => "mail.error.unknown_recipient",
         MailResultCode.OwnName => "mail.error.own_name",
-        MailResultCode.Blocked => "mail.error.blocked",
         MailResultCode.Muted => "mail.error.muted",
         MailResultCode.DailyLimit => "mail.error.daily_limit",
         MailResultCode.InboxFull => "mail.error.inbox_full",
@@ -43,6 +42,6 @@ public static class MailText
         MailResultCode.MailGone => "mail.error.gone",
         MailResultCode.HasContents => "mail.error.has_contents",
         MailResultCode.StorageFailed => "mail.error.storage_failed",
-        MailResultCode.Ok or MailResultCode.Invalid or _ => "mail.error.invalid",
+        MailResultCode.Ok or MailResultCode.Invalid or MailResultCode.Blocked or _ => "mail.error.invalid",
     };
 }

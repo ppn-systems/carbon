@@ -5,7 +5,6 @@ using System.Globalization;
 using System.Numerics;
 using Carbon.Data.Registry;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
@@ -26,9 +25,7 @@ internal sealed class SkillBarWidget
     private const int SlotCount = HudLayout.SkillBarSlotCount;
     private const float SlotSize = HudLayout.SkillBarSlotSize;
 
-    private readonly DerivedTextCache _skillNames = new("skill.", ".name");
-    private readonly CachedText _tooltipTitle = new();
-    private readonly CachedText _tooltipDetail = new();
+    private readonly SkillTooltipBuilder _tooltip = new();
     private readonly ushort[] _slots = new ushort[SlotCount];
     private readonly int[] _visibleSlotIndices = new int[SlotCount];
     private readonly ushort[] _visibleSkillIds = new ushort[SlotCount];
@@ -204,13 +201,9 @@ internal sealed class SkillBarWidget
 
         if (hoveredDef is not null)
         {
-            const float tipW = 248f;
-            const float tipH = 56f;
-            float tipX = Math.Clamp(hoveredX + (SlotSize * 0.5f) - (tipW * 0.5f), HudLayout.EdgeMargin, viewportWidth - tipW - HudLayout.EdgeMargin);
-            float tipY = MathF.Max(12f, frame.Y - tipH - 8f);
-            RectangleF tipBox = new(tipX, tipY, tipW, tipH);
-            batch.FillRectangle(tipBox, UiPalette.WindowFill);
-            batch.DrawRectangle(tipBox, UiPalette.BorderOuter, 1.4f);
+            this.UpdateTooltip(world, hoveredDef);
+            RectangleF anchor = TooltipAnchor(in frame, hoveredX);
+            _tooltip.DrawPanel(batch, in anchor, default, viewportWidth, viewportHeight, keepClear: frame, minX: frame.X);
             return hoveredDef.Id;
         }
 
@@ -237,9 +230,8 @@ internal sealed class SkillBarWidget
             return;
         }
 
+        _tooltip.Fonts = fonts; // the panel is measured with them in the next geometry pass
         BitmapFont numericFont = fonts.Numeric;
-        BitmapFont arcaneFont = fonts.Arcane;
-        BitmapFont uiFont = fonts.Ui;
         RectangleF frame = HudLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, visibleCount);
         DefinitionRegistry<ushort, SkillDefinition> skills = ResolveSkills(world);
         ColorRgba black = UiPalette.TextOutline;
@@ -315,31 +307,17 @@ internal sealed class SkillBarWidget
 
         if (hoveredDef is not null)
         {
-            byte rank = world.GetSkillRank(hoveredDef.Id);
-            byte effectiveRank = rank > 0 ? rank : (byte)1;
-            SkillSpec hoveredSpec = hoveredDef.EvaluateRank(effectiveRank);
-            const float tipW = 248f;
-            const float tipH = 56f;
-            float tipX = Math.Clamp(hoveredX + (SlotSize * 0.5f) - (tipW * 0.5f), HudLayout.EdgeMargin, viewportWidth - tipW - HudLayout.EdgeMargin);
-            float tipY = MathF.Max(12f, frame.Y - tipH - 8f);
-
-            string skillName = _skillNames.Text(hoveredDef.Code, hoveredDef.DisplayName);
-            string title = NineSliceUiSkin.TruncateToWidth(
-                arcaneFont,
-                _tooltipTitle.Format("hud.skills.bar_title", new TextArg("name", skillName), new TextArg("rank", rank)),
-                tipW - 18f,
-                1f);
-            spriteBatch.DrawOutlinedString(arcaneFont, title, new Vector2(tipX + 9f, tipY + 8f), UiPalette.TextWarm, black, 1, 1f);
-            int mpPct = (int)MathF.Round(hoveredSpec.ManaCostPercent * 100f);
-            int staPct = (int)MathF.Round(hoveredSpec.StaminaCostPercent * 100f);
-            string costLine = _tooltipDetail.Format(
-                "hud.skills.cost_pct",
-                new TextArg("mp", mpPct),
-                new TextArg("sta", staPct),
-                new TextArg("cd", hoveredSpec.CooldownSeconds, decimals: 1));
-            spriteBatch.DrawOutlinedString(uiFont, NineSliceUiSkin.TruncateToWidth(uiFont, costLine, tipW - 18f, 1f), new Vector2(tipX + 9f, tipY + 30f), UiPalette.TextMuted, black, 1, 1f);
+            this.UpdateTooltip(world, hoveredDef);
+            RectangleF anchor = TooltipAnchor(in frame, hoveredX);
+            _tooltip.DrawLines(spriteBatch, fonts, in anchor, default, viewportWidth, viewportHeight, keepClear: frame, minX: frame.X);
         }
     }
+
+    // The hovered slot's column over the whole bar, so the tooltip goes above the bar and covers no other slot.
+    private static RectangleF TooltipAnchor(in RectangleF frame, float slotX) => new(slotX, frame.Y, SlotSize, frame.Height);
+
+    private void UpdateTooltip(IWorldCombatView world, SkillDefinition skill) =>
+        _ = _tooltip.Update(skill, world.GetSkillRank(skill.Id), world.LocalPlayerMaxMana, world.LocalPlayerMaxStamina, world.Progression?.Current);
 
     internal static int CountVisibleSlots(IWorldCombatView world, Span<ushort> buffer)
     {

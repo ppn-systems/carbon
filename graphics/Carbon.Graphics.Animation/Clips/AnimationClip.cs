@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Graphics.Animation.Atlas;
 
 namespace Carbon.Graphics.Animation.Clips;
 
@@ -150,59 +149,5 @@ public sealed class AnimationClip
         int index = this.GetFrameIndexAtTime(timeInSeconds);
         frame = _frames[index];
         return index;
-    }
-
-    /// <summary>
-    /// Creates a uniform animation clip where every frame has an equal duration.
-    /// </summary>
-    /// <param name="name">The clip name.</param>
-    /// <param name="regions">The sequence of atlas regions.</param>
-    /// <param name="frameDuration">The duration for every frame in seconds.</param>
-    /// <param name="playbackMode">The playback mode.</param>
-    /// <returns>A new <see cref="AnimationClip"/> instance.</returns>
-    public static AnimationClip CreateUniform(
-        string name,
-        IReadOnlyList<AtlasRegion> regions,
-        float frameDuration,
-        AnimationPlaybackMode playbackMode = AnimationPlaybackMode.Loop)
-    {
-        ArgumentNullException.ThrowIfNull(regions, nameof(regions));
-
-        AnimationFrame[] frames = new AnimationFrame[regions.Count];
-        for (int i = 0; i < regions.Count; i++)
-        {
-            frames[i] = new AnimationFrame(regions[i], frameDuration);
-        }
-
-        return new AnimationClip(name, frames, playbackMode);
-    }
-
-    /// <summary>
-    /// Creates a uniform animation clip from a sprite atlas by region names.
-    /// </summary>
-    /// <param name="name">The clip name.</param>
-    /// <param name="atlas">The sprite atlas containing the regions.</param>
-    /// <param name="regionNames">The names of the regions in sequential order.</param>
-    /// <param name="frameDuration">The duration for each frame in seconds.</param>
-    /// <param name="playbackMode">The playback mode.</param>
-    /// <returns>A new <see cref="AnimationClip"/> instance.</returns>
-    public static AnimationClip CreateFromAtlas(
-        string name,
-        SpriteAtlas atlas,
-        IReadOnlyList<string> regionNames,
-        float frameDuration,
-        AnimationPlaybackMode playbackMode = AnimationPlaybackMode.Loop)
-    {
-        ArgumentNullException.ThrowIfNull(atlas, nameof(atlas));
-        ArgumentNullException.ThrowIfNull(regionNames, nameof(regionNames));
-
-        AnimationFrame[] frames = new AnimationFrame[regionNames.Count];
-        for (int i = 0; i < regionNames.Count; i++)
-        {
-            AtlasRegion region = atlas.GetRegion(regionNames[i]);
-            frames[i] = new AnimationFrame(region, frameDuration);
-        }
-
-        return new AnimationClip(name, frames, playbackMode);
     }
 }

@@ -100,9 +100,6 @@ public sealed class ExploredMapArchive
     /// <summary>Monotonically increasing revision bumped whenever any chunk snapshot or pin changes.</summary>
     public int Revision { get; private set; }
 
-    /// <summary>Enumerates currently archived chunk keys.</summary>
-    internal Dictionary<long, ExploredChunkSnapshot>.ValueCollection ChunkSnapshots => _chunks.Values;
-
     /// <summary>Attempts to read an explored chunk snapshot by chunk coordinates.</summary>
     internal bool TryGetChunkSnapshot(int chunkX, int chunkY, out ExploredChunkSnapshot? snapshot) =>
         _chunks.TryGetValue(Chunk2D.PackKey(chunkX, chunkY), out snapshot);

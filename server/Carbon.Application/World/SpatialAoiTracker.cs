@@ -13,7 +13,7 @@ namespace Carbon.Application.World;
 /// <summary>
 /// Tracks Area of Interest (AoI) visibility sets per connected session and computes entered/exited/visible
 /// entity slices using reusable scratch buffers so tick synchronization stays allocation-free and $O(1)$ per lookup.
-/// An entity enters within <see cref="ViewRadius"/> but only leaves beyond <see cref="ExitRadius"/>, so one wandering
+/// An entity enters within <see cref="ViewRadius"/> but only leaves beyond that radius plus the exit margin, so one wandering
 /// along the view edge does not despawn and respawn on the client every few ticks.
 /// </summary>
 public sealed class SpatialAoiTracker
@@ -47,9 +47,6 @@ public sealed class SpatialAoiTracker
 
     /// <summary>Gets the configured Area of Interest radius in world units (the enter radius).</summary>
     public float ViewRadius => _viewRadius;
-
-    /// <summary>Gets the radius beyond which an already-visible entity leaves the view.</summary>
-    public float ExitRadius => _exitRadius;
 
     /// <summary>
     /// Registers or resets the visibility set for a session connection.

@@ -116,12 +116,6 @@ public static class GameFontLoader
         return bytes;
     }
 
-    /// <summary>
-    /// Loads a <see cref="BitmapFont"/> for a specific <see cref="GameFontRole"/> baked at <paramref name="uiScale"/>.
-    /// </summary>
-    public static BitmapFont LoadFont(IGraphicsDevice device, LocaleInfo? locale, GameFontRole role, float uiScale) =>
-        LoadFontCore(device, locale, role, uiScale, fileBytesCache: null);
-
     private static BitmapFont LoadFontCore(
         IGraphicsDevice device,
         LocaleInfo? locale,
@@ -290,8 +284,8 @@ public static class GameFontLoader
     public static (BitmapFont Font, Texture2D WhitePixel) Load(IGraphicsDevice device) => Load(device, uiScale: 1f);
 
     /// <summary>
-    /// Loads the game UI <see cref="BitmapFont"/> baked for <paramref name="uiScale"/> (see
-    /// <see cref="LoadFont(IGraphicsDevice, LocaleInfo?, GameFontRole, float)"/>) and the shared 1x1 white pixel texture.
+    /// Loads the game UI <see cref="BitmapFont"/> baked for <paramref name="uiScale"/>
+    /// and the shared 1x1 white pixel texture.
     /// </summary>
     /// <param name="device">Active OpenGL graphics device.</param>
     /// <param name="uiScale">Screen pixels per layout unit.</param>

@@ -8,7 +8,6 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Skills;
 
@@ -221,51 +220,6 @@ internal static class PlayerModalTabs
         mousePos.X <= layout.Ox + layout.PanelW &&
         mousePos.Y >= layout.Oy &&
         mousePos.Y <= layout.Oy + layout.PanelH;
-
-    public static void DrawWindowChromeSkin(
-        SpriteBatch spriteBatch,
-        NineSliceUiSkin skin,
-        in PlayerModalLayout layout) =>
-        skin.DrawWindow(
-            spriteBatch,
-            new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH),
-            UiPalette.BorderOuter,
-            bodyAlpha: 248);
-
-    public static void DrawWindowChromeText(
-        SpriteBatch spriteBatch,
-        BitmapFont font,
-        in PlayerModalLayout layout,
-        string headerTitle,
-        string? rightBadge = null,
-        bool highlightBadge = false,
-        float rightReservedWidth = 0f)
-    {
-        ColorRgba black = UiPalette.TextOutline;
-        spriteBatch.DrawOutlinedString(
-            font,
-            headerTitle,
-            new Vector2(layout.ContentX, layout.Oy + MathF.Round(10f * layout.Scale)),
-            UiPalette.TextWarm,
-            black,
-            1,
-            layout.TitleScale);
-
-        if (!string.IsNullOrEmpty(rightBadge))
-        {
-            TextMeasureOutcome badgeSize = font.MeasureString(rightBadge, TextLayoutOptions.Default, layout.TextScale);
-            float bx = layout.ContentX + layout.ContentW - rightReservedWidth - badgeSize.Width;
-            float by = layout.Oy + MathF.Round(13f * layout.Scale);
-            spriteBatch.DrawOutlinedString(
-                font,
-                rightBadge,
-                new Vector2(bx, by),
-                highlightBadge ? UiPalette.TextWarm : UiPalette.TextMuted,
-                black,
-                1,
-                layout.TextScale);
-        }
-    }
 
     /// <summary>The whole window of <paramref name="layout"/>, for the shared frame.</summary>
     public static RectangleF WindowRect(in PlayerModalLayout layout) => new(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH);
