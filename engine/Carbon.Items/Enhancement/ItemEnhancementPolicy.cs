@@ -4,6 +4,7 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 
 namespace Carbon.Items.Enhancement;
@@ -76,6 +77,45 @@ public static class ItemEnhancementPolicy
         return !slot.IsEmpty
             && IsEnhanceable(rules, slot.ItemId)
             && rules.Enhancement.TryGetStep(GetUpgradeLevel(in slot), GetItemTier(rules, slot.ItemId), out step);
+    }
+
+    /// <summary>
+    /// Checks the materials of <paramref name="step"/> and the scroll against <paramref name="slots"/>. A scroll that is
+    /// also a material of the step is spent twice, so it is needed on top.
+    /// </summary>
+    /// <param name="slots">Inventory slots the attempt spends from.</param>
+    /// <param name="step">The attempt row.</param>
+    /// <param name="protectionItemId">The picked scroll, or <c>0</c> for none.</param>
+    public static EnhancementStock CheckStock(ReadOnlySpan<ItemSlot> slots, EnhancementStep step, uint protectionItemId)
+    {
+        ArgumentNullException.ThrowIfNull(step);
+        ReadOnlySpan<RecipeIngredient> materials = step.MaterialSpan;
+        for (int i = 0; i < materials.Length; i++)
+        {
+            int needed = materials[i].Quantity + (materials[i].ItemId == protectionItemId ? 1 : 0);
+            if (InventoryContainer.CountItem(slots, materials[i].ItemId) < needed)
+            {
+                return EnhancementStock.MissingMaterial;
+            }
+        }
+
+        return protectionItemId != 0U && InventoryContainer.CountItem(slots, protectionItemId) < 1
+            ? EnhancementStock.MissingProtection
+            : EnhancementStock.Ok;
+    }
+
+    /// <summary>
+    /// Gets whether forging <paramref name="itemId"/> raises only its maximum durability: a tool that neither chops,
+    /// mines nor builds (mounts, boats, fishing rods, the watering can) has no stat the level multiplies.
+    /// </summary>
+    /// <param name="rules">Item rules.</param>
+    /// <param name="itemId">Item id.</param>
+    /// <param name="item">The item's definition when it is known.</param>
+    public static bool TryGetWearOnly(ItemRules rules, uint itemId, out ItemArchetype? item)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        return rules.Items.TryGet(itemId, out item) && item.Category == ItemCategory.Tool &&
+            (item.Capabilities & (ToolCapabilities.ChopFlora | ToolCapabilities.MineMineral | ToolCapabilities.Build)) == 0;
     }
 
     /// <summary>Returns the catalog tier of <paramref name="itemId"/> (<c>1</c> when unknown), which prices its forging.</summary>

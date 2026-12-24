@@ -102,7 +102,7 @@ public sealed class ForgeScrollAndLineTests : IDisposable
     {
         uint id = (uint)Enumerable.Range(1, 2000).First(i => _items.Rules.Items.TryGet((uint)i, out ItemArchetype? d) && d.Code == code);
 
-        ForgeAnvilModalWidget.TryGetWearOnly(_items.Rules, id, out _).Should().Be(wearOnly);
+        ItemEnhancementPolicy.TryGetWearOnly(_items.Rules, id, out _).Should().Be(wearOnly);
     }
 
     // An iron sword at the first level that can break, one scroll that guards it in the bag.
