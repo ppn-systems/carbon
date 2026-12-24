@@ -3,10 +3,10 @@
 using System;
 using System.Globalization;
 using Carbon.Contracts.Social;
-using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Chat.Autocomplete;
+using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Festivals;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Graphics.Batching.Common;
