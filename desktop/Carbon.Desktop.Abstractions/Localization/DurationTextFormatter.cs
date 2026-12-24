@@ -55,9 +55,30 @@ public static class DurationTextFormatter
     /// <returns>The formatted clock countdown.</returns>
     public static string FormatClock(int seconds)
     {
+        Span<char> buffer = stackalloc char[ClockLength];
+        return new string(buffer[..FormatClock(seconds, buffer)]);
+    }
+
+    /// <summary>The longest clock countdown <see cref="FormatClock(int, Span{char})"/> writes.</summary>
+    public const int ClockLength = 12;
+
+    /// <summary>Writes the countdown of <see cref="FormatClock(int)"/> into <paramref name="destination"/> without allocating.</summary>
+    /// <param name="seconds">Duration in seconds; a negative one counts as 0.</param>
+    /// <param name="destination">At least <see cref="ClockLength"/> long.</param>
+    /// <returns>The number of characters written.</returns>
+    public static int FormatClock(int seconds, Span<char> destination)
+    {
         int clamped = Math.Max(0, seconds);
-        return clamped >= 3600
-            ? string.Create(CultureInfo.InvariantCulture, $"{clamped / 3600}:{clamped / 60 % 60:00}:{clamped % 60:00}")
-            : string.Create(CultureInfo.InvariantCulture, $"{clamped / 60}:{clamped % 60:00}");
+        int length;
+        if (clamped >= 3600)
+        {
+            _ = destination.TryWrite(CultureInfo.InvariantCulture, $"{clamped / 3600}:{clamped / 60 % 60:00}:{clamped % 60:00}", out length);
+        }
+        else
+        {
+            _ = destination.TryWrite(CultureInfo.InvariantCulture, $"{clamped / 60}:{clamped % 60:00}", out length);
+        }
+
+        return length;
     }
 }

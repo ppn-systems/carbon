@@ -47,6 +47,8 @@ internal static class OneWayRequests
         MailCommand.StaticOpCode,
         ChestOpenRequest.StaticOpCode,
         ChestTransferRequest.StaticOpCode,
+        QuickStackRequest.StaticOpCode,
+        StorageWatchRequest.StaticOpCode,
         FurnaceOpenRequest.StaticOpCode,
         FurnaceTransferRequest.StaticOpCode,
         PlayerTradeRequest.StaticOpCode,

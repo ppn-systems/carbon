@@ -172,7 +172,7 @@ internal sealed class CliffBaker
         float tileSize,
         IVectorArtLibrary? art)
     {
-        this.BakeCornerFromWest(builder, lx, ly, x, y, in tile, tileSize, art);
+        this.BakeCornerFromWest(builder, lx, ly, wtx, wty, x, y, in tile, tileSize, art);
         if (tile.HeightLevel == 0)
         {
             return;
@@ -203,7 +203,7 @@ internal sealed class CliffBaker
         // (The mirrored corner lies in the eastern tile, which is baked later: that tile draws it, BakeCornerFromWest.)
         if (south && !isWater && !west && this.HasStraightSide(lx - 1, ly + 1, height, across: 1))
         {
-            BakeCorner(builder, x - SideWidth, y + s - FaceHeight, rock);
+            this.BakeCorner(builder, lx - 1, ly + 1, wtx - 1, wty + 1, x, y + s, isEast: true, art);
         }
 
         // Outer corners on a diagonal edge are chamfered: one slanted face replaces the south face and the
@@ -251,7 +251,7 @@ internal sealed class CliffBaker
             int across = east ? 1 : -1;
             if (!isWater && _around.TileAt(lx + across, ly - 1).HeightLevel < height)
             {
-                BakeCorner(builder, east ? x + s - SideWidth : x, y - FaceHeight, rock);
+                this.BakeCorner(builder, lx, ly - 1, wtx, wty, east ? x + s : x, y, isEast: east, art);
             }
 
             return;
@@ -282,7 +282,7 @@ internal sealed class CliffBaker
             }
             else
             {
-                BakeSide(builder, wtx, wty, x + s, y, sideHeight, isEast: true, rock);
+                BakeSide(builder, wtx, wty * 32, x + s, y, sideHeight, isEast: true, rock);
             }
         }
 
@@ -296,7 +296,7 @@ internal sealed class CliffBaker
             }
             else
             {
-                BakeSide(builder, wtx, wty, x, y, sideHeight, isEast: false, rock);
+                BakeSide(builder, wtx, wty * 32, x, y, sideHeight, isEast: false, rock);
             }
         }
     }
@@ -309,7 +309,7 @@ internal sealed class CliffBaker
         return own >= height && _around.TileAt(lx + across, ly).HeightLevel < own && !this.IsChamfered(lx, ly);
     }
 
-    private void BakeCornerFromWest(ChunkMeshBuilder builder, int lx, int ly, float x, float y, in MapTile tile, float s, IVectorArtLibrary? art)
+    private void BakeCornerFromWest(ChunkMeshBuilder builder, int lx, int ly, int wtx, int wty, float x, float y, in MapTile tile, float s, IVectorArtLibrary? art)
     {
         ref readonly MapTile westTile = ref _around.TileAt(lx - 1, ly);
         byte height = westTile.HeightLevel;
@@ -319,20 +319,28 @@ internal sealed class CliffBaker
             return;
         }
 
-        BakeCorner(builder, x, y + s - FaceHeight, RockFor(westTile.Biome, art));
+        this.BakeCorner(builder, lx, ly + 1, wtx, wty + 1, x, y + s, isEast: false, art);
+    }
+
+    // Where a ledge turns, the side of the tile (lx, ly) runs on across the height of the face it meets: from the foot of
+    // that face up, or down to it, `end` being the side of that span nearest the side's own tile.
+    private void BakeCorner(ChunkMeshBuilder builder, int lx, int ly, int wtx, int wty, float edge, float end, bool isEast, IVectorArtLibrary? art)
+    {
+        BiomeKind biome = _around.TileAt(lx, ly).Biome;
+        BakeSide(builder, wtx, (wty * 32) - (int)FaceHeight, edge, end - FaceHeight, FaceHeight, isEast, RockFor(biome, art));
     }
 
     // A ledge side seen from above: blocks of rock 8 to 18 units tall, their inner edge jagged. `edge` is the drop
-    // itself. The west side faces the light, the east side is in shade.
-    private static void BakeSide(ChunkMeshBuilder builder, int wtx, int wty, float edge, float y, float height, bool isEast, in CliffRock rock)
+    // itself and `from` the world row of its top: blocks lie on a world grid, so a strip drawn in pieces stays whole.
+    // The west side faces the light, the east side is in shade.
+    private static void BakeSide(ChunkMeshBuilder builder, int line, int from, float edge, float y, float height, bool isEast, in CliffRock rock)
     {
         uint salt = isEast ? 5u : 7u;
         float shade = isEast ? 0.9f : 1.06f;
-        int from = wty * 32;
-        for (int k = (from / ColumnPitch) - 2; ColumnStart(k, wtx, salt) < from + height; k++)
+        for (int k = (from / ColumnPitch) - 2; ColumnStart(k, line, salt) < from + height; k++)
         {
-            float start = ColumnStart(k, wtx, salt) - from;
-            float end = ColumnStart(k + 1, wtx, salt) - from;
+            float start = ColumnStart(k, line, salt) - from;
+            float end = ColumnStart(k + 1, line, salt) - from;
             float top = y + MathF.Max(start, 0f);
             float bottom = y + MathF.Min(end, height);
             if (bottom <= top)
@@ -340,52 +348,47 @@ internal sealed class CliffBaker
                 continue;
             }
 
-            uint chip = Hash(k, wtx, salt + 2u);
+            uint chip = Hash(k, line, salt + 2u);
             float width = SideWidth - (chip % 4u);
             float left = isEast ? edge - width : edge;
-            ColorRgba body = Scale(rock.Base, shade * ColumnValue(k, wtx, salt));
-            float notch = MathF.Min(2f, (bottom - top) * 0.25f);
+            ColorRgba body = Scale(rock.Base, shade * ColumnValue(k, line, salt));
+
+            // Corners are knocked off where a block ends, not where the strip is cut at a tile.
+            float head = start >= 0f ? MathF.Min(2f, bottom - top) : 0f;
+            float foot = end <= height ? MathF.Min(2f, bottom - top - head) : 0f;
             float inset = isEast ? left + 2f : left;
-            builder.AddRectangle(new RectangleF(inset, top, width - 2f, notch), body);
-            builder.AddRectangle(new RectangleF(left, top + notch, width, bottom - top - (2f * notch)), body);
-            builder.AddRectangle(new RectangleF(inset, bottom - notch, width - 2f, notch), Mix(body, rock.Seam, 0.45f));
-            if (start >= 0f)
+            builder.AddRectangle(new RectangleF(left, top + head, width, bottom - top - head - foot), body);
+            if (head > 0f)
             {
-                builder.AddRectangle(new RectangleF(left + 2f + ((chip >> 4) % 3u), top + 1f, 2f + ((chip >> 6) % 3u), 2f), Scale(rock.Lit, shade));
+                builder.AddRectangle(new RectangleF(inset, top, width - 2f, head), body);
+                builder.AddRectangle(new RectangleF(left + 2f + ((chip >> 4) % 3u), top + 1f, 2f + ((chip >> 6) % 3u), MathF.Min(2f, bottom - top - 1f)), Scale(rock.Lit, shade));
                 if (HasSeam(k))
                 {
                     builder.AddRectangle(new RectangleF(left, top - 1f, width, 1.5f), rock.Seam);
                 }
             }
 
-            // A broken ledge part way down the block.
-            float at = top + 3f + ((chip >> 9) % 6u);
-            if (at + 2f < bottom)
+            if (foot > 0f)
             {
-                float from2 = (chip >> 12) % 5u;
-                builder.AddRectangle(new RectangleF(left + from2, at, 3f + ((chip >> 15) % 4u), 1f), rock.Seam);
+                builder.AddRectangle(new RectangleF(inset, bottom - foot, width - 2f, foot), Mix(body, rock.Seam, 0.45f));
             }
 
-            // Grass of the upper ground creeps over the inner edge here and there.
-            if (chip % 3u == 0u)
+            // A broken ledge part way down the block.
+            float at = y + start + 3f + ((chip >> 9) % 6u);
+            if (at >= top && at + 2f < bottom)
             {
-                builder.AddRectangle(new RectangleF(isEast ? left - 1f : left + width - 2f, top + 2f, 3f, MathF.Min(4f + ((chip >> 20) % 4u), bottom - top - 2f)), rock.TuftLit);
+                builder.AddRectangle(new RectangleF(left + ((chip >> 12) % 5u), at, 3f + ((chip >> 15) % 4u), 1f), rock.Seam);
+            }
+
+            // Grass of the upper ground creeps over the inner edge here and there, along the side and never across it.
+            float tuft = MathF.Min(4f + ((chip >> 20) % 4u), bottom - top - 2f);
+            if (chip % 3u == 0u && start >= 0f && tuft > 0f)
+            {
+                builder.AddRectangle(new RectangleF(isEast ? left - 1f : left + width - 2f, top + 2f, 2f, tuft), rock.TuftLit);
             }
         }
 
         builder.AddRectangle(new RectangleF(isEast ? edge - 2f : edge, y, 2f, height), isEast ? rock.Seam : rock.Lit);
-    }
-
-    private static void BakeCorner(ChunkMeshBuilder builder, float x, float y, in CliffRock rock)
-    {
-        builder.AddRectangle(new RectangleF(x, y, SideWidth, FaceHeight), rock.Base);
-        builder.AddRectangle(new RectangleF(x, y, SideWidth, 1.5f), rock.TuftLit);
-        builder.AddRectangle(new RectangleF(x + 1f, y + 1.5f, 2f, 7f), rock.Lit);
-        builder.AddRectangle(new RectangleF(x + 3f, y + 1.5f, 4f, 2f), rock.Lit);
-        builder.AddRectangle(new RectangleF(x + SideWidth - 2f, y + 4f, 2f, FaceHeight - 4f), rock.Seam);
-        builder.AddRectangle(new RectangleF(x + 5f, y + 6f, 1.5f, 4f), rock.Seam);
-        builder.AddRectangle(new RectangleF(x, y + FaceHeight - 3f, 6f, 3f), Mix(rock.Base, rock.Seam, 0.5f));
-        builder.AddRectangle(new RectangleF(x + 6f, y + FaceHeight - 4f, SideWidth - 8f, 4f), Mix(rock.Base, rock.Seam, 0.5f));
     }
 
     // A cliff face (rock) or a waterfall curtain hanging under the edge a-b (a-b may be slanted).

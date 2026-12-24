@@ -336,6 +336,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             }
 
             _session.Update(dt, Vector2.Zero, sprint: false);
+            _hudRenderer.FollowDeath(_session);
             return;
         }
 
