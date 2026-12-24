@@ -459,7 +459,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         ProfileAvailability.NameTaken => GameText.Format("server_join.error.name_taken", new TextArg("name", profileName)),
         ProfileAvailability.InvalidName => GameText.Get("auth.invalid_name"),
         ProfileAvailability.ProtocolMismatch => GameText.Get("auth.version_mismatch"),
-        ProfileAvailability.Locked => GameText.Get("auth.banned"),
+        ProfileAvailability.Locked => GameText.Get("auth.locked"),
         ProfileAvailability.Available or ProfileAvailability.Registered or _ => string.Empty,
     };
 
@@ -467,7 +467,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
     {
         AuthStatus.InvalidCredentials => GameText.Get("auth.invalid_credentials"),
         AuthStatus.AccountExists => GameText.Get("auth.username_exists"),
-        AuthStatus.Locked => GameText.Get("auth.banned"),
+        AuthStatus.Locked => GameText.Get("auth.locked"),
         AuthStatus.InvalidInput => GameText.Get("auth.invalid_format"),
         AuthStatus.ProtocolMismatch => GameText.Get("auth.version_mismatch"),
         AuthStatus.Ok => GameText.Format("auth.error_status", new TextArg("status", status.ToString())),

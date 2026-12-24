@@ -29,6 +29,9 @@ public enum SettingsModalAction : byte
     /// <summary>Toggles singleplayer Survival/Creative mode when Allow Cheats is active (ADR-078).</summary>
     ToggleLocalGameMode = 7,
 
+    /// <summary>Forgets this server's saved login and returns to the title screen (ADR-037 D4).</summary>
+    SignOut = 9,
+
     /// <summary>Player clicked the locked GameMode toggle in a singleplayer world without Allow Cheats (ADR-078).</summary>
     LockedGameModeAttempt = 8,
 }

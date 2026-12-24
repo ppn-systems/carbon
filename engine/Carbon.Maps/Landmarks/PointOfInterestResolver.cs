@@ -55,10 +55,8 @@ public sealed class PointOfInterestResolver
     private readonly StructureCatalog _structures;
     private readonly ITileSource _tiles;
     private readonly IRiverDistanceSource _rivers;
-    private readonly ConcurrentDictionary<long, PointOfInterest> _sites = new();
-    private readonly ConcurrentQueue<long> _siteOrder = new();
-    private readonly ConcurrentDictionary<long, PointOfInterest> _candidates = new();
-    private readonly ConcurrentQueue<long> _candidateOrder = new();
+    private readonly SiteCache<PointOfInterest> _sites = new(MaxCachedSites);
+    private readonly SiteCache<PointOfInterest> _candidates = new(MaxCachedSites);
     private readonly ConcurrentDictionary<long, LandmarkLayout> _layouts = new();
     private readonly ConcurrentQueue<long> _layoutOrder = new();
 
@@ -75,24 +73,21 @@ public sealed class PointOfInterestResolver
         _rivers = rivers ?? throw new ArgumentNullException(nameof(rivers));
     }
 
+    /// <summary>Raised on the thread that is about to resolve a site's candidate (tests).</summary>
+    internal Action<int, int>? Resolving { get; set; }
+
     /// <summary>Gets the point of interest of a site, or one with <see cref="PointOfInterestKind.None"/>.</summary>
-    public PointOfInterest GetSite(int siteX, int siteY)
-    {
-        long key = ((long)siteX << 32) | (uint)siteY;
-        if (_sites.TryGetValue(key, out PointOfInterest cached))
-        {
-            return cached;
-        }
+    public PointOfInterest GetSite(int siteX, int siteY) =>
+        _sites.TryGet(siteX, siteY, out PointOfInterest cached)
+            ? cached
+            : this.ComputeSite(siteX, siteY);
 
-        TrimQueue(_sites, _siteOrder, MaxCachedSites);
-        PointOfInterest poi = this.Space(siteX, siteY);
-        if (_sites.TryAdd(key, poi))
-        {
-            _siteOrder.Enqueue(key);
-        }
+    /// <summary>Gets whether a site is cached or being computed.</summary>
+    internal bool HasSite(int siteX, int siteY) => _sites.Contains(siteX, siteY);
 
-        return _sites.TryGetValue(key, out PointOfInterest published) ? published : poi;
-    }
+    // Apart from GetSite so that its closure is allocated only on a miss.
+    private PointOfInterest ComputeSite(int siteX, int siteY) =>
+        _sites.GetOrCompute(siteX, siteY, () => this.Space(siteX, siteY));
 
     /// <summary>
     /// Finds the point of interest whose footprint covers a world tile.
@@ -238,26 +233,18 @@ public sealed class PointOfInterestResolver
     private uint Priority(int siteX, int siteY) =>
         siteX == 0 && siteY == 0 ? uint.MaxValue : SpatialHash.Hash32(_seed, siteX, siteY, 0x5BACE5D1UL) >> 1;
 
-    private PointOfInterest GetCandidate(int siteX, int siteY)
-    {
-        long key = ((long)siteX << 32) | (uint)siteY;
-        if (_candidates.TryGetValue(key, out PointOfInterest cached))
-        {
-            return cached;
-        }
+    private PointOfInterest GetCandidate(int siteX, int siteY) =>
+        _candidates.TryGet(siteX, siteY, out PointOfInterest cached)
+            ? cached
+            : this.ComputeCandidate(siteX, siteY);
 
-        TrimQueue(_candidates, _candidateOrder, MaxCachedSites);
-        PointOfInterest poi = this.Resolve(siteX, siteY);
-        if (_candidates.TryAdd(key, poi))
-        {
-            _candidateOrder.Enqueue(key);
-        }
-
-        return poi;
-    }
+    private PointOfInterest ComputeCandidate(int siteX, int siteY) =>
+        _candidates.GetOrCompute(siteX, siteY, () => this.Resolve(siteX, siteY));
 
     private PointOfInterest Resolve(int siteX, int siteY)
     {
+        this.Resolving?.Invoke(siteX, siteY);
+
         // Starter origin site (0, 0) always searches for a settlement; other sites settle at ~59% density.
         bool isStarterSite = siteX == 0 && siteY == 0;
         if (!isStarterSite && (SpatialHash.Hash(_seed ^ 0x9A0C5E17D2B4F863UL, siteX, siteY) & 0xFF) >= SettleChance)

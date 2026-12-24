@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 
@@ -14,11 +15,15 @@ namespace Carbon.Maps.Building.Rooms;
 public sealed class RoomCosinessIndex
 {
     private const int MaxRoomTiles = RoomDetector.DefaultMaxRoomTiles;
-    private const int CacheCapacity = 8192;
+
+    // 200 players standing apart on open ground each hold one scan of MaxRoomTiles tiles; the rest is room for walkers.
+    private const int TileCapacity = 1 << 17;
+    private const int RegionCapacity = 1 << 12;
 
     private readonly BuildingGrid _grid;
     private readonly ConstructionLedger _ledger;
-    private readonly Dictionary<(int X, int Y), Entry> _cache = new(CacheCapacity);
+    private readonly Dictionary<(int X, int Y), int> _regionByTile = new();
+    private readonly List<Region> _regions = new();
     private readonly HashSet<(int X, int Y)> _visited = new(MaxRoomTiles * 6);
     private readonly (int X, int Y)[] _queue = new (int X, int Y)[MaxRoomTiles + 1];
     private readonly int[] _tilesByKind = new int[byte.MaxValue + 1];
@@ -47,21 +52,45 @@ public sealed class RoomCosinessIndex
 
         if (!ReferenceEquals(catalog, _catalog))
         {
-            _cache.Clear();
+            this.Forget();
             _catalog = catalog;
         }
 
-        if (_cache.TryGetValue((tileX, tileY), out Entry cached) && cached.Stamp == this.StampOf(in cached))
+        if (_regionByTile.TryGetValue((tileX, tileY), out int id))
         {
-            return cached.Result;
+            ref Region region = ref CollectionsMarshal.AsSpan(_regions)[id];
+            if (this.IsCurrent(ref region))
+            {
+                return region.Result;
+            }
         }
 
         return this.Scan(tileX, tileY, catalog);
     }
 
-    private long StampOf(in Entry entry) => entry.Enclosed
-        ? _grid.LayoutStampOfCells(entry.MinCellX, entry.MinCellY, entry.MaxCellX, entry.MaxCellY)
-        : _grid.LayoutRevision;
+    private void Forget()
+    {
+        _regionByTile.Clear();
+        _regions.Clear();
+    }
+
+    private bool IsCurrent(ref Region region)
+    {
+        // Nothing anywhere changed since the last check: skip summing the cells.
+        int revision = _grid.LayoutRevision;
+        if (region.CheckedRevision == revision)
+        {
+            return true;
+        }
+
+        if (region.Stamp != _grid.LayoutStampOfCells(region.MinCellX, region.MinCellY, region.MaxCellX, region.MaxCellY))
+        {
+            return false;
+        }
+
+        region.CheckedRevision = revision;
+        return true;
+    }
 
     // Breadth-first over the tiles inside walls and doors. More than MaxRoomTiles means open ground.
     private RoomCosiness Scan(int startX, int startY, StructureCatalog catalog)
@@ -71,6 +100,7 @@ public sealed class RoomCosinessIndex
         Array.Clear(_tilesByKind);
         _ = _visited.Add((startX, startY));
         _queue[0] = (startX, startY);
+        int revision = _grid.LayoutRevision;
         int head = 0;
         int tail = 1;
         int minX = startX;
@@ -82,10 +112,12 @@ public sealed class RoomCosinessIndex
         while (head < tail && enclosed)
         {
             (int x, int y) = _queue[head++];
-            minX = Math.Min(minX, x);
-            maxX = Math.Max(maxX, x);
-            minY = Math.Min(minY, y);
-            maxY = Math.Max(maxY, y);
+
+            // The neighbours are examined too, walls included, so the area read is one tile wider than the queued tiles.
+            minX = Math.Min(minX, x - 1);
+            maxX = Math.Max(maxX, x + 1);
+            minY = Math.Min(minY, y - 1);
+            maxY = Math.Max(maxY, y + 1);
             if (_grid.TryGetStructure(x, y, out StructureTile tile) && tile.IsOccupied && !tile.IsDestroyed)
             {
                 _tilesByKind[(byte)tile.Type]++;
@@ -98,28 +130,30 @@ public sealed class RoomCosinessIndex
         }
 
         RoomCosiness result = enclosed ? this.Score(catalog, owner) : default;
-
-        // The walls sit one tile outside the interior, so their cells are part of what the result depends on.
-        Entry entry = new(
+        this.Remember(tail, new Region(
             result,
-            enclosed,
-            (minX - 1) >> BuildingGrid.LayoutCellShift,
-            (minY - 1) >> BuildingGrid.LayoutCellShift,
-            (maxX + 1) >> BuildingGrid.LayoutCellShift,
-            (maxY + 1) >> BuildingGrid.LayoutCellShift,
-            Stamp: 0);
-        entry = entry with { Stamp = this.StampOf(in entry) };
-        if (_cache.Count + tail > CacheCapacity)
-        {
-            _cache.Clear();
-        }
-
-        for (int i = 0; i < tail; i++)
-        {
-            _cache[_queue[i]] = entry;
-        }
-
+            minX >> BuildingGrid.LayoutCellShift,
+            minY >> BuildingGrid.LayoutCellShift,
+            maxX >> BuildingGrid.LayoutCellShift,
+            maxY >> BuildingGrid.LayoutCellShift,
+            revision));
         return result;
+    }
+
+    private void Remember(int tiles, Region region)
+    {
+        if (_regions.Count >= RegionCapacity || _regionByTile.Count + tiles > TileCapacity)
+        {
+            this.Forget();
+        }
+
+        region.Stamp = _grid.LayoutStampOfCells(region.MinCellX, region.MinCellY, region.MaxCellX, region.MaxCellY);
+        int id = _regions.Count;
+        _regions.Add(region);
+        for (int i = 0; i < tiles; i++)
+        {
+            _regionByTile[_queue[i]] = id;
+        }
     }
 
     private bool TryVisit(int x, int y, ref int tail, ref ulong owner)
@@ -167,5 +201,15 @@ public sealed class RoomCosinessIndex
         return new RoomCosiness(catalog.Rules.Cosiness.LevelOf(halfPoints), halfPoints, owner);
     }
 
-    private readonly record struct Entry(RoomCosiness Result, bool Enclosed, int MinCellX, int MinCellY, int MaxCellX, int MaxCellY, long Stamp);
+    // What one scan found, shared by every tile it queued, and the layout cells its answer depends on.
+    private struct Region(RoomCosiness result, int minCellX, int minCellY, int maxCellX, int maxCellY, int checkedRevision)
+    {
+        public readonly RoomCosiness Result = result;
+        public readonly int MinCellX = minCellX;
+        public readonly int MinCellY = minCellY;
+        public readonly int MaxCellX = maxCellX;
+        public readonly int MaxCellY = maxCellY;
+        public int CheckedRevision = checkedRevision;
+        public long Stamp;
+    }
 }

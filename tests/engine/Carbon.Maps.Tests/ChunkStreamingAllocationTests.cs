@@ -28,10 +28,10 @@ public sealed class ChunkStreamingAllocationTests(ITestOutputHelper output)
 
     /// <summary>
     /// Allowed average bytes per load step. Measured at 2,365 before ALLOC-12, when the resident snapshot was rebuilt for
-    /// every loaded chunk, and 535 after: one snapshot array per step and the dictionary nodes of the loaded chunks.
-    /// Lower this as allocations are removed; never raise it.
+    /// every loaded chunk, 535 with one snapshot per step, and 182 since a snapshot is built only when it is read: the
+    /// dictionary nodes of the loaded chunks. Lower this as allocations are removed; never raise it.
     /// </summary>
-    private const double MaxBytesPerLoadStep = 600;
+    private const double MaxBytesPerLoadStep = 250;
 
     [Fact]
     public void UpdateAroundPosition_WalkingAWarmStrip_StaysWithinTheLoadStepBudget()
@@ -48,7 +48,7 @@ public sealed class ChunkStreamingAllocationTests(ITestOutputHelper output)
         output.WriteLine($"{window.BytesPerIteration:F1} B per load step ({window})");
 
         window.BytesPerIteration.Should().BeLessThanOrEqualTo(MaxBytesPerLoadStep,
-            $"a streaming step rebuilds the resident snapshot once, not once per loaded chunk ({window})");
+            $"a streaming step nobody reads builds no resident snapshot ({window})");
     }
 
     [Fact]
@@ -104,6 +104,42 @@ public sealed class ChunkStreamingAllocationTests(ITestOutputHelper output)
         }
 
         return keys;
+    }
+
+    [Fact]
+    public void UpdateAroundPosition_NobodyReadsTheResidentSet_BuildsNoSnapshot()
+    {
+        // The server never reads ActiveChunks, so its streaming steps must not allocate and sort the whole resident set.
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), tileSize: 32f);
+        Walker walker = new(world);
+        walker.Pass();
+        walker.Pass();
+
+        world.SnapshotBuilds.Should().Be(0);
+        world.ActiveChunks.Length.Should().Be(world.LoadedChunkCount, "the first read builds it");
+        world.SnapshotBuilds.Should().Be(1);
+    }
+
+    [Fact]
+    public void UpdateAroundPosition_EvictingSeveralChunks_RaisesThemRowByRow()
+    {
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), tileSize: 32f);
+        Walker walker = new(world);
+        List<(int Y, int X)> evicted = [];
+        world.ChunkEvicted += key => evicted.Add(((int)key, (int)(key >> 32)));
+        walker.Pass();
+        walker.Pass();
+
+        int batches = 0;
+        for (int step = 0; step < StripChunks * 2; step++)
+        {
+            evicted.Clear();
+            walker.Step();
+            evicted.Should().BeInAscendingOrder($"step {step}");
+            batches += evicted.Count > 1 ? 1 : 0;
+        }
+
+        batches.Should().BeGreaterThan(0, "the walk evicts whole columns");
     }
 
     [Fact]
