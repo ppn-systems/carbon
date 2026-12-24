@@ -1,14 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Simulation.ECS;
 
-namespace Carbon.Creatures.Systems;
+namespace Carbon.Creatures.Spawning;
 
 /// <summary>One player as the spawner sees them during a scan.</summary>
 internal struct ScanAnchor
 {
-    /// <summary>The player's entity id, which keys their spawn rolls.</summary>
-    public uint Id;
+    /// <summary>The player, whose id keys their spawn rolls.</summary>
+    public Entity Player;
 
     /// <summary>Where the player stands.</summary>
     public Vector2 Position;

@@ -517,8 +517,8 @@ internal sealed class SocialModalWidget(SocialModalState state)
         spriteBatch.DrawOutlinedString(font, text.AsSpan(), new Vector2(box.X + 8f, box.Y + 6f), in wrap, UiPalette.TextPrimary, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
     }
 
-    public void DrawTopOverlayGeometry(GeometryBatch batch, int viewportWidth, int viewportHeight, Vector2? mousePos, bool pointerDown = false) =>
-        SocialConfirmDialog.DrawTopOverlayGeometry(batch, _state, viewportWidth, viewportHeight, mousePos, pointerDown);
+    public void DrawTopOverlayGeometry(GeometryBatch batch, int viewportWidth, int viewportHeight, Vector2? mousePos, bool pointerDown, bool softShadows) =>
+        SocialConfirmDialog.DrawTopOverlayGeometry(batch, _state, viewportWidth, viewportHeight, mousePos, pointerDown, softShadows);
 
     public void DrawTopOverlayText(SpriteBatch spriteBatch, GameFontSet fonts, int viewportWidth, int viewportHeight, Vector2? mousePos = null, bool pointerDown = false) =>
         SocialConfirmDialog.DrawTopOverlayText(spriteBatch, fonts, _state, viewportWidth, viewportHeight, mousePos, pointerDown);

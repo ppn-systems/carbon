@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 
-namespace Carbon.Creatures.Systems;
+namespace Carbon.Creatures.Spawning;
 
 /// <summary>
 /// The players of one scan by ground cell, so that asking who is near a point costs one lookup. Every player is listed in

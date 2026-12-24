@@ -5,14 +5,14 @@ Code: `desktop/Carbon.Desktop.Ui/Menu/`, `desktop/Carbon.Desktop/Scenes/`. Revie
 
 ## 1. Visual Language
 
-1. **Palette**: All colours come from `UiPalette` and `MenuPalette`. Text meets 4.5:1 contrast on fields/panels; focus ring meets 3:1 (`MenuPalette_TextColoursMeetWcagAaOnTheFieldAndPanelFills`).
-2. **Type scale**: 3 integer steps — title scale 3 (outline + drop shadow), headings/body scale 1.
+1. **Palette**: All colours come from `UiPalette` and `MenuPalette`, on the rules of [look.md](look.md). Text meets 4.5:1 contrast on fields/panels; focus ring meets 3:1 (`MenuPalette_TextColoursMeetWcagAaOnTheFieldAndPanelFills`).
+2. **Type scale**: 3 integer steps — title scale 3, headings/body scale 1. The game's name (`TitleWordmark`) is solid: a drop shadow, a dark ring, a lit face with a rim under it, over an ember line with a diamond. The first time the title screen shows, the name rises 10 units and fades in, and the buttons follow 60 ms apart; `CARBON_MENU_MOTION=0` or Reduce Motion leaves the entrance out.
 3. **Layouts**:
    - `StartScene` floats framelessly over the live world backdrop (`Language` globe left of `Options`, `Profile` skin icon right of `Quit Game`).
    - Browser/hub screens (`SingleplayerWorldScene`, `ServerSelectScene`, `LanguageScene`, `MenuSettingsScene`, `ModsScene`) use the full-viewport-width 3-band translucent scrim layout (`UseFullWidthBandLayout`).
    - `ProfileScene` renders the 4-direction hero turntable (`CharacterStagePreview`), Hero Name input (`CharacterNameRules`), and `races.json` appearance pickers ([ADR-042](../adr/ADR-042-data-driven-races-body-types-and-character-looks.md)).
    - `ServerJoinScene` renders an inline floating register/login/name-conflict dialog directly over the live world backdrop (`ShowGlobalTitle = false`), entering immediately with zero prompts when a valid Remember-Me token matches `[profile] character_name`.
-4. **Buttons (`desktop/Carbon.Desktop.Ui/Menu/Widgets/MenuButton.cs`)**: 6 states (`normal`, `hovered`, `pressed`, `focused`, `disabled`, `busy`), 2 px gold focus ring (`±15%` alpha pulse), and 8-dot busy spinner.
+4. **Buttons (`desktop/Carbon.Desktop.Ui/Menu/Widgets/MenuButton.cs`)**: 4 styles — primary (ember: Singleplayer, Save, Done), secondary (glass), quit (glass with red text, red under the pointer or focus) and danger (red: delete) — with the light and lip of `UiButton`. 6 states (`normal`, `hovered`, `pressed`, `focused`, `disabled`, `busy`), 2 px gold focus ring (`±15%` alpha pulse), and 8-dot busy spinner. A chosen list row has an ember bar on its left.
 5. **Fields & Icons (`MenuTextField`, `MenuIcons`)**: Vector-only (`GeometryBatch`, zero textures/allocations), state border + valid check, and single status/caps-lock/error line below.
 
 ## 2. Form & Navigation Behaviour

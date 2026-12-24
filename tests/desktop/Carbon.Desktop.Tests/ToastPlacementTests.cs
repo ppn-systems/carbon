@@ -42,20 +42,20 @@ public sealed class ToastPlacementTests
 
         (float right, float top) = hud.GetToastAnchor(Substitute.For<IWorldReadModel>(), width);
 
-        List<RectangleF> column = [HudLayout.GetClockRect(width, showMinimap)];
+        List<RectangleF> column = [HudColumnLayout.GetClockRect(width, showMinimap)];
         if (showMinimap)
         {
-            column.Add(HudLayout.GetMinimapFrameRect(width));
+            column.Add(HudColumnLayout.GetMinimapFrameRect(width));
         }
 
-        column.Add(HudLayout.GetStatusStripRect(width, showMinimap, rows: 2));
-        float cardTop = HudLayout.GetStackBottom(width, showMinimap, statusRows: 2) + HudLayout.Gap;
+        column.Add(HudColumnLayout.GetStatusStripRect(width, showMinimap, rows: 2));
+        float cardTop = HudColumnLayout.GetStackBottom(width, showMinimap, statusRows: 2) + HudColumnLayout.Gap;
         column.Add(TreasureTrackerWidget.Rect(width, cardTop));
-        cardTop += TreasureTrackerWidget.Height + HudLayout.Gap;
+        cardTop += TreasureTrackerWidget.Height + HudColumnLayout.Gap;
         column.Add(WorldBossWidget.Rect(width, cardTop));
-        cardTop += WorldBossWidget.Height + HudLayout.Gap;
+        cardTop += WorldBossWidget.Height + HudColumnLayout.Gap;
         column.Add(QuestTrackerWidget.Rect(width, cardTop));
-        cardTop += QuestTrackerWidget.Height + HudLayout.Gap;
+        cardTop += QuestTrackerWidget.Height + HudColumnLayout.Gap;
         for (int row = 0; row < 3; row++)
         {
             column.Add(BountyTrackerWidget.Rect(width, cardTop, row));
@@ -106,7 +106,7 @@ public sealed class ToastPlacementTests
     {
         using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap: true);
 
-        hud.GetToastAnchor(Substitute.For<IWorldReadModel>(), 1280).Top.Should().Be(HudLayout.ToastBesideCardsTop);
+        hud.GetToastAnchor(Substitute.For<IWorldReadModel>(), 1280).Top.Should().Be(HudColumnLayout.ToastBesideCardsTop);
     }
 
     [Fact]
@@ -116,8 +116,8 @@ public sealed class ToastPlacementTests
 
         (float right, float top) = hud.GetToastAnchor(Substitute.For<IWorldReadModel>(), 1280);
 
-        right.Should().Be(1280f - HudLayout.CardMargin);
-        top.Should().Be(HudLayout.GetToastTop(1280, showMinimap: true, statusRows: 0));
+        right.Should().Be(1280f - HudColumnLayout.CardMargin);
+        top.Should().Be(HudColumnLayout.GetToastTop(1280, showMinimap: true, statusRows: 0));
     }
 
     private static void AssertToastsClear(HudOverlayRenderer hud, IWorldReadModel world, int width, int height, params RectangleF[] banners)

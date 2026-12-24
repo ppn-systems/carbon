@@ -95,8 +95,8 @@ public sealed class PointOfInterestResolver
     /// </summary>
     public bool TryGetAt(int worldTileX, int worldTileY, out PointOfInterest poi)
     {
-        int sx = FloorDiv(worldTileX, SiteSize);
-        int sy = FloorDiv(worldTileY, SiteSize);
+        int sx = DeterministicMath.FloorDiv(worldTileX, SiteSize);
+        int sy = DeterministicMath.FloorDiv(worldTileY, SiteSize);
         PointOfInterest site = this.GetSite(sx, sy);
         if (site.Type != PointOfInterestKind.None && site.Contains(worldTileX, worldTileY))
         {
@@ -115,8 +115,8 @@ public sealed class PointOfInterestResolver
     public bool IsNearAny(int worldTileX, int worldTileY, int marginTiles)
     {
         int margin = Math.Max(0, marginTiles);
-        int sx = FloorDiv(worldTileX, SiteSize);
-        int sy = FloorDiv(worldTileY, SiteSize);
+        int sx = DeterministicMath.FloorDiv(worldTileX, SiteSize);
+        int sy = DeterministicMath.FloorDiv(worldTileY, SiteSize);
         if (this.IsWithinSiteMargin(sx, sy, worldTileX, worldTileY, margin))
         {
             return true;
@@ -354,6 +354,4 @@ public sealed class PointOfInterestResolver
         MapTile t = _tiles.SampleTile(x, y);
         return !t.IsSolid && t.HeightLevel == level && t.Biome is not (BiomeKind.ShallowWater or BiomeKind.DeepOcean);
     }
-
-    private static int FloorDiv(int a, int b) => a >= 0 ? a / b : ((a + 1) / b) - 1;
 }
