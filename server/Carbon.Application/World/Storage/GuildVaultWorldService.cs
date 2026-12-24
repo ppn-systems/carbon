@@ -213,6 +213,7 @@ internal sealed class GuildVaultWorldService
                     return GuildVaultResult.NotEnoughGold;
                 }
 
+                _settlement.KeepGoldRoom(state, ticket.Gold);
                 _settlement.QueueWallet(state);
                 break;
 

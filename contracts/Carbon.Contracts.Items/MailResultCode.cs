@@ -23,7 +23,7 @@ public enum MailResultCode : byte
     /// <summary>A letter to oneself.</summary>
     OwnName = 5,
 
-    /// <summary>The recipient blocked the sender.</summary>
+    /// <summary>Unused: the server answers a blocked sender with <see cref="InboxFull"/>, so a block stays hidden.</summary>
     Blocked = 6,
 
     /// <summary>A muted player sends no message.</summary>

@@ -130,7 +130,7 @@ public sealed partial class MailService : IMailService
 
             long now = await this.SweepAsync(config).ConfigureAwait(false);
             MailRecipient? to = await _store.FindRecipientAsync(name).ConfigureAwait(false);
-            MailResultCode refusal = await this.CheckRecipientAsync(who, to, message.Length > 0, now).ConfigureAwait(false);
+            (MailResultCode refusal, bool blocked) = await this.CheckRecipientAsync(who, to, message.Length > 0, now).ConfigureAwait(false);
             if (refusal != MailResultCode.Ok)
             {
                 this.Notice(connectionId, MailRequestKind.Send, refusal);
@@ -160,13 +160,16 @@ public sealed partial class MailService : IMailService
                     gold,
                     ticket.Moved,
                     at + (config.KeepDays * DayMs)),
-                config).ConfigureAwait(false);
+                config,
+                // A block answers as a full mailbox does, on the same path, so the sender cannot tell them apart.
+                blocked ? 0 : config.InboxSize).ConfigureAwait(false);
             if (result == MailResultCode.Ok)
             {
                 LogSent(_logger, ticket.CharacterId, to.CharacterId, id, ticket.Moved.Length, gold, ticket.Postage);
             }
 
-            await this.AnswerAsync(ticket, result, id).ConfigureAwait(false);
+            // A refused send names no letter.
+            await this.AnswerAsync(ticket, result, result == MailResultCode.Ok ? id : 0L).ConfigureAwait(false);
             if (result == MailResultCode.Ok)
             {
                 await this.TellRecipientAsync(to, id).ConfigureAwait(false);
@@ -224,7 +227,7 @@ public sealed partial class MailService : IMailService
                 Mail = mail,
                 Counterparty = mail.SenderId,
             };
-            MailResultCode result = await this.RunAsync(ticket, _ => mail, config).ConfigureAwait(false);
+            MailResultCode result = await this.RunAsync(ticket, _ => mail, config, config.InboxSize).ConfigureAwait(false);
             if (result == MailResultCode.Ok)
             {
                 LogClaimed(_logger, ticket.CharacterId, mailId, mail.Items.Length, mail.Gold);
@@ -265,36 +268,34 @@ public sealed partial class MailService : IMailService
         return now;
     }
 
-    private async Task<MailResultCode> CheckRecipientAsync(MailTicket sender, MailRecipient? to, bool hasText, long now)
+    private async Task<(MailResultCode Refusal, bool Blocked)> CheckRecipientAsync(MailTicket sender, MailRecipient? to, bool hasText, long now)
     {
         if (to is null)
         {
-            return MailResultCode.UnknownRecipient;
+            return (MailResultCode.UnknownRecipient, false);
         }
 
         if (to.CharacterId == sender.CharacterId)
         {
-            return MailResultCode.OwnName;
+            return (MailResultCode.OwnName, false);
         }
 
+        bool blocked = false;
         ChatModerationRecord? theirs = await _moderation.LoadAsync(to.CharacterId).ConfigureAwait(false);
         if (theirs is not null)
         {
             for (int i = 0; i < theirs.BlockedNames.Count; i++)
             {
-                if (string.Equals(theirs.BlockedNames[i], sender.CharacterName, StringComparison.OrdinalIgnoreCase))
-                {
-                    return MailResultCode.Blocked;
-                }
+                blocked |= string.Equals(theirs.BlockedNames[i], sender.CharacterName, StringComparison.OrdinalIgnoreCase);
             }
         }
 
         // A mute stops words, not parcels (D2).
         ChatModerationRecord? own = hasText ? await _moderation.LoadAsync(sender.CharacterId).ConfigureAwait(false) : null;
-        return own is not null && own.MutedUntilUtc.ToUnixTimeMilliseconds() > now ? MailResultCode.Muted : MailResultCode.Ok;
+        return (own is not null && own.MutedUntilUtc.ToUnixTimeMilliseconds() > now ? MailResultCode.Muted : MailResultCode.Ok, blocked);
     }
 
-    private async Task<MailResultCode> RunAsync(MailTicket ticket, Func<long, MailRecord> mail, MailConfig config)
+    private async Task<MailResultCode> RunAsync(MailTicket ticket, Func<long, MailRecord> mail, MailConfig config, int inboxSize)
     {
         await _world.PrepareMailAsync(ticket).ConfigureAwait(false);
         if (ticket.Result != MailResultCode.Ok)
@@ -308,7 +309,7 @@ public sealed partial class MailService : IMailService
             await ticket.PriorWrites.ConfigureAwait(false);
             long now = this.Now();
             MailCommit commit = new(
-                Guid.NewGuid(), ticket.Kind, ticket.Character!, mail(now), ticket.CharacterId, config.SendsPerDay, config.InboxSize, now);
+                Guid.NewGuid(), ticket.Kind, ticket.Character!, mail(now), ticket.CharacterId, config.SendsPerDay, inboxSize, now);
             result = await this.CommitAsync(commit).ConfigureAwait(false);
         }
         finally

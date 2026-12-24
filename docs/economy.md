@@ -16,6 +16,8 @@ Code: `engine/Carbon.Economy` (wallet, loot, vendor, fees), `engine/Carbon.Items
 
 Stored in `Wallet` (not inventory slots): **Gold** (cap `2,000,000,000`) and **Diamond** (cap `1,000,000`).
 - Balances are non-negative `long`; over-cap credits reject in full.
+- While a mail, auction house or guild vault request waits for its commit, the wallet reserves room for the gold the
+  request may bring in or give back, and credits see only the rest.
 - Every change increments gap-free `Sequence`, emits `CurrencyLedgerEntry`, and syncs via `WalletSync` (`0x1237`).
 
 ## 3. Loot, Gold & Diamond Faucets (`Carbon.Economy.Loot`)
