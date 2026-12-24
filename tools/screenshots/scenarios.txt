@@ -130,20 +130,16 @@ enchant_tooltip    | CARBON_DEBUG_SPAWN_TILE=-19,14 CARBON_DEBUG_START_HOUR=11 C
 # --- interact prompt: one "E" prompt over the nearest thing E acts on (a house door from its front step, the stall merchant) ---
 interact_door      | CARBON_DEBUG_SPAWN_POI=RiverVillage:House CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
 interact_trade     | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
-# --- classless start (ADR-030): the creator has no class choice, and new characters arrive empty-handed ---
-char_creator       | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=characters
-char_roster        | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=roster
-# --- account menus (ADR-037): start screen signed out and signed in, login, register, server ---
+# --- hero name and skin (ADR-074): the profile screen; new characters have no class and arrive empty-handed (ADR-030) ---
+char_creator       | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=profile
+# --- menus: the start screen, the join gate of a new and of a registered name (ADR-075), the server list ---
 menu_start_out     | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=start
-menu_start_in      | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=start CARBON_UI_PREVIEW=signed-in
 menu_login         | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=login
 menu_register      | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=register
 menu_server        | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=server
 menu_profile       | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=profile
 menu_options       | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=options
 menu_worlds        | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=singleplayer
-menu_login_errors  | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=login CARBON_UI_PREVIEW=form-feedback
-menu_register_errs | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=register CARBON_UI_PREVIEW=form-feedback
 
 # --- status effects (ADR-029): strip under the minimap and clock, hover tooltip, details panel, poison vignette ---
 status_strip       | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STATUS_EFFECTS=v2;poisoned:110000:2:2;bleeding:40000:1:3;slowed:90000:1:4;rested:540000:1:1 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=status-hover:2
@@ -172,7 +168,7 @@ water_abyss        | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=
 creatures_coast    | CARBON_WORLD_SEED=42 CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=958,-6000 CARBON_DEBUG_START_HOUR=11 | CARBON_SEED=42 CARBON_WEATHER=clear CARBON_MACRO_VIEW=1
 
 # --- ADR-032 D15 abyss boss: seed 42's lair at tile (1117,-5090); the diver waits 13 tiles off, inside its 40-tile activation radius and outside its aggro range; macro view to see past the abyss fog ---
-boss_lair          | CARBON_WORLD_SEED=42 CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=1130,-5090 CARBON_DEBUG_START_HOUR=11 | CARBON_SEED=42 CARBON_WEATHER=clear CARBON_MACRO_VIEW=1
+boss_lair          | CARBON_WORLD_SEED=42 CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=1130,-5090 CARBON_DEBUG_START_HOUR=11 | CARBON_SEED=42 CARBON_WEATHER=clear CARBON_MACRO_VIEW=1 CARBON_CAPTURE_SUBJECT=boss
 
 # --- tree growth stages (ADR-040): stumps, saplings and young trees next to mature ones; the sapling item ---
 tree_stages        | CARBON_DEBUG_SPAWN_BIOME=BlossomWoods CARBON_DEBUG_TREE_STAGES=1 CARBON_DEBUG_START_HOUR=11 | CARBON_FOCUS_BIOME=BlossomWoods CARBON_WEATHER=clear
@@ -195,9 +191,9 @@ body_swim_female   | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=
 body_dive_female   | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=-360,-12 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=dive CARBON_CHARACTER_BODY=female
 body_downed_male   | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=death CARBON_CHARACTER_BODY=male
 body_downed_female | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=death CARBON_CHARACTER_BODY=female
-# --- creator with race, body type and option rows (ADR-042): the male and the female human body ---
-creator_male       | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=characters CARBON_CHARACTER_BODY=male
-creator_female     | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=characters CARBON_CHARACTER_BODY=female
+# --- the profile screen with race, body type and option rows (ADR-042): the male and the female human body ---
+creator_male       | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=profile CARBON_CHARACTER_BODY=male
+creator_female     | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=profile CARBON_CHARACTER_BODY=female
 
 # --- furnace smelting (ADR-053): the window over a burning furnace with the ore ladder in the bag, and the lit furnace at night ---
 furnace_window     | CARBON_DEBUG_FURNACE=1 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=102x20,6x14,248x6,250x4,252x2,254x5,105x12,256x10,4x15,247x3,249x2,251x2,253x1,255x2 | CARBON_OPEN_FURNACE=1 CARBON_WEATHER=clear CARBON_CAPTURE_MOUSE=414,136
@@ -208,15 +204,12 @@ armour_fx_remote   | CARBON_DEBUG_SPAWN_OFFSET=16,28 CARBON_DEBUG_START_HOUR=11 
 armour_fx_plain    | CARBON_DEBUG_SPAWN_OFFSET=16,28 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=17,18,19,20 | CARBON_WEATHER=clear CARBON_COMPANION=1 CARBON_COMPANION_WALK=0,-1 CARBON_EQUIP_ARMOR=1
 
 # --- player-to-player trade (ADR-059): a companion asks the player to trade; the request notice on the minimap with the player target frame, then the trade window with both offers locked and the partner's +8 sword hovered ---
-p2p_req            | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBON_WEATHER=clear CARBON_COMPANION_TRADE=request CARBON_PLAYER_TRADE=target CARBON_CHARACTER=aria
+p2p_req            | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBON_WEATHER=clear CARBON_COMPANION_TRADE=request CARBON_PLAYER_TRADE=invite CARBON_CHARACTER=aria
 p2p_win            | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBON_WEATHER=clear CARBON_COMPANION_TRADE=request CARBON_PLAYER_TRADE=accept CARBON_CHARACTER=aria CARBON_CAPTURE_MOUSE=832,181
 
 # --- server link banner (CARBON_UI_PREVIEW=reconnecting|offline|signed-out: the banner state only; the session stays connected) ---
 link_reconnecting  | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=reconnecting
 link_signed_out    | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=signed-out
-# --- first-session hints (CARBON_UI_PREVIEW=onboarding:N: hint N of resources/ui/onboarding.json; screenshot runs otherwise show none) ---
-onboarding_move    | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=onboarding:0
-onboarding_bag     | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=onboarding:3
 # --- level-up banner (CARBON_UI_PREVIEW=level-up: held for the current level; level 25 has points to spend) ---
 levelup_banner     | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=25 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=level-up
 # --- settings pages (CARBON_CAPTURE_MODAL): the Controls page lists every key binding ---
@@ -264,11 +257,6 @@ mount_wolf         | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR
 mount_stag         | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=4x20,5x20,442   | CARBON_WEATHER=clear CARBON_AUTO_WALK=0,1
 mount_other        | CARBON_DEBUG_SPAWN_OFFSET=16,28 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=4x20,5x20,442 | CARBON_WEATHER=clear CARBON_COMPANION=1 CARBON_COMPANION_WALK=0,-1
 
-# --- mail (ADR-110): the companion mails the player, or stands there to be written to ---
-mail_inbox         | CARBON_DEBUG_SPAWN_TILE=-5,3 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBON_WEATHER=clear CARBON_CHARACTER=linhlan CARBON_COMPANION_MAIL=send CARBON_MAIL=inbox
-mail_write         | CARBON_DEBUG_SPAWN_TILE=-5,3 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBON_WEATHER=clear CARBON_CHARACTER=linhlan CARBON_COMPANION_MAIL=send CARBON_MAIL=write
-mail_claim         | CARBON_DEBUG_SPAWN_TILE=-5,3 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBON_WEATHER=clear CARBON_CHARACTER=linhlan CARBON_COMPANION_MAIL=send CARBON_MAIL=claim
-
 # --- seasonal events (ADR-109): Skyhaven beside the festival keeper, the shop, and a firework ---
 season_christmas   | CARBON_DEBUG_SPAWN_TILE=-2,4 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_SEASON=christmas | CARBON_WEATHER=clear
 season_tet         | CARBON_DEBUG_SPAWN_TILE=-2,4 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_SEASON=tet | CARBON_WEATHER=clear
@@ -301,7 +289,7 @@ social_offers      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI
 social_answer      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=social-answer
 war_offer          | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=war-offer
 party_confirm      | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=party-confirm
-target_actions     | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBON_WEATHER=clear CARBON_CAPTURE_MOUSE=70,66 CARBON_COMPANION_TRADE=request CARBON_PLAYER_TRADE=target CARBON_CHARACTER=aria
+target_actions     | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBON_WEATHER=clear CARBON_CAPTURE_MOUSE=70,66 CARBON_COMPANION_TRADE=request CARBON_PLAYER_TRADE=invite CARBON_CHARACTER=aria
 # --- crafting window and item tooltips (CARBON_CRAFTING_SEARCH selects a recipe; the Vietnamese names need --lang vi):
 #     at the Skyhaven blacksmith with materials, then away from any station; an accessory and worn-gear comparisons ---
 craft_fee          | CARBON_DEBUG_SPAWN_TILE=-19,14 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 CARBON_DEBUG_STARTER_ITEMS=104x30,111x18,4,106x15,151x30,141x12,205x3 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=crafting CARBON_CRAFTING_SEARCH=nguc
@@ -324,7 +312,16 @@ trade_sale_warn    | CARBON_DEBUG_SPAWN_POI=RiverVillage:Smithy CARBON_DEBUG_STA
 # --- long numbers and stacked top cards (prompt 102) ---
 auction_prices     | CARBON_DEBUG_SPAWN_TILE=4,4 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 CARBON_DEBUG_STARTER_ITEMS=4x40,5x12 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=auction CARBON_AUCTION_PRICE=123456
 attr_upgrade       | CARBON_DEBUG_START_LEVEL=100 CARBON_DEBUG_START_HOUR=11 | CARBON_OPEN_PANEL=character CARBON_WEATHER=clear CARBON_UI_PREVIEW=attribute-upgrade
-war_boss           | CARBON_WORLD_SEED=42 CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=1130,-5090 CARBON_DEBUG_START_HOUR=11 | CARBON_SEED=42 CARBON_WEATHER=clear CARBON_UI_PREVIEW=war-card
+war_boss           | CARBON_WORLD_SEED=42 CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=1130,-5090 CARBON_DEBUG_START_HOUR=11 | CARBON_SEED=42 CARBON_WEATHER=clear CARBON_MACRO_VIEW=1 CARBON_UI_PREVIEW=war-card CARBON_CAPTURE_SUBJECT=boss
+
+# --- the look of loot, low health and skills. Sample state where play would need luck or hours (visual only) ---
+loot_row           | CARBON_DEBUG_SPAWN_OFFSET=13,23 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=loot-row
+loot_row_night     | CARBON_DEBUG_SPAWN_OFFSET=13,23 CARBON_DEBUG_START_HOUR=23 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=loot-row
+vitals_low         | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=vitals-low
+skills_cooldown    | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=40 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=skills-cooldown
+skill_cast_day     | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=40 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=skill-cast CARBON_CAPTURE_FRAMES=1
+skill_cast_night   | CARBON_DEBUG_START_HOUR=23 CARBON_DEBUG_START_LEVEL=40 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=skill-cast CARBON_CAPTURE_FRAMES=1
+
 # --- house fronts from the south, by day and with lit windows (prompt 142) ---
 house_front        | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=-770,584 CARBON_DEBUG_START_HOUR=9  | CARBON_WEATHER=clear
 house_front_night  | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=-770,584 CARBON_DEBUG_START_HOUR=22 | CARBON_WEATHER=clear
