@@ -46,7 +46,13 @@ internal static class CaptureModalOpener
 
         if (string.Equals(modal, "elder", StringComparison.Ordinal))
         {
-            hud.State.OpenQuests(FindElder(world));
+            // Without the Elder in view the book stays shut, so the scenario fails.
+            ulong elder = FindElder(world);
+            if (elder != 0UL)
+            {
+                hud.State.OpenQuests(elder);
+            }
+
             return;
         }
 
@@ -96,7 +102,6 @@ internal static class CaptureModalOpener
             }
         }
 
-        Console.WriteLine("[Subject] MISSING elder");
         return 0UL;
     }
 }
