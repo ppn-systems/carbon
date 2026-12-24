@@ -467,6 +467,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _players,
             _simulation,
             _chunkWorld,
+            _construction.Permissions,
             this.TileSize,
             this.TickRate,
             () => _itemRules,
@@ -1155,6 +1156,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             // ADR-053: furnaces that were smelting when the world was saved carry on.
             _furnaces.RebuildLocked();
             _chests.RebuildLocked();
+            _doors.CloseAutoOpenedLocked();
         }
     }
 

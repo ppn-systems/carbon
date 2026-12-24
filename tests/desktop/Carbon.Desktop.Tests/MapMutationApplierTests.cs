@@ -7,6 +7,10 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.World;
+using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Graphics.Batching.Procedural;
+using Carbon.Graphics.Batching.Vertices;
+using Carbon.Maps.Building.Storage;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -34,6 +38,7 @@ public sealed class MapMutationApplierTests
     private const byte HotbarSlot = 0;
 
     private readonly List<(int ChunkX, int ChunkY)> _dirtyChunks = [];
+    private readonly List<(int ChunkX, int ChunkY)> _meshChunks = [];
     private readonly List<PropImpactEvent> _impacts = [];
     private readonly List<CombatFeedbackEvent> _combat = [];
     private readonly List<HudNotice> _hud = [];
@@ -46,7 +51,7 @@ public sealed class MapMutationApplierTests
     {
         _world = new ChunkWorld2D(new ProceduralWorldGenerator(1337UL));
         _world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 2, evictionRadius: 4);
-        _applier = new MapMutationApplier(_dirtyChunks, _impacts, _combat, _hud);
+        _applier = new MapMutationApplier(_dirtyChunks, _meshChunks, _impacts, _combat, _hud);
     }
 
     [Fact]
@@ -273,6 +278,111 @@ public sealed class MapMutationApplierTests
         _world.Buildings.TryGetStructure(x, y, out StructureTile door).Should().BeTrue();
         door.Category.Should().Be(StructureCategory.Door);
         door.DoorState.Should().Be(state);
+    }
+
+    // Each chunk listed for a mesh is baked once when next drawn, and no other chunk is.
+    [Fact]
+    public void ApplyPropChanged_FelledTree_ChangesTheMapAndBakesNoTerrain()
+    {
+        (int x, int y, _) = this.FindTree();
+
+        _applier.ApplyPropChanged(_world, x, y, 30f, isDestroyed: false, TreeGrowthStage.Stump, _inventory, HotbarSlot, _items);
+
+        _dirtyChunks.Should().Equal((Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y)));
+        _meshChunks.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(StructureKind.WoodWall, 16, 1)] // middle of the chunk
+    [InlineData(StructureKind.WoodWall, 31, 2)] // on its edge
+    [InlineData(StructureKind.WoodWall, 26, 2)] // inside, but its roof tint crosses the edge
+    [InlineData(StructureKind.WoodDoor, 26, 1)] // a door holds no roof up
+    [InlineData(StructureKind.WoodFloor, 26, 1)]
+    [InlineData(StructureKind.WoodFloor, 31, 2)]
+    public void ApplyStructureChanged_BakesOnlyTheChunksItsPictureReaches(StructureKind kind, int tileX, int bakes)
+    {
+        _applier.ApplyStructureChanged(_world, tileX, 16, (byte)kind, doorState: 0);
+
+        _meshChunks.Should().HaveCount(bakes).And.Contain((0, 0));
+        _meshChunks.Clear();
+        _applier.ApplyStructureChanged(_world, tileX, 16, structureType: 0, doorState: 0);
+        _meshChunks.Should().HaveCount(bakes);
+    }
+
+    [Fact]
+    public void ApplyStructureChanged_OpeningALongRoom_BakesTheFarEndThatLosesItsRoof()
+    {
+        for (int x = 4; x <= 45; x++)
+        {
+            _world.Buildings.ForcePlaceStructure(x, 10, StructureKind.WoodWall);
+            _world.Buildings.ForcePlaceStructure(x, 13, StructureKind.WoodWall);
+        }
+
+        for (int y = 11; y <= 12; y++)
+        {
+            _world.Buildings.ForcePlaceStructure(4, y, StructureKind.WoodWall);
+            _world.Buildings.ForcePlaceStructure(45, y, StructureKind.WoodWall);
+        }
+
+        _world.Buildings.IsRoofedAt(40, 11).Should().BeTrue();
+
+        _applier.ApplyStructureChanged(_world, 4, 11, structureType: 0, doorState: 0);
+
+        _world.Buildings.IsRoofedAt(40, 11).Should().BeFalse();
+        _meshChunks.Should().Contain((1, 0));
+        _meshChunks.Clear();
+
+        _applier.ApplyStructureChanged(_world, 4, 11, (byte)StructureKind.WoodWall, doorState: 0);
+        _meshChunks.Should().Contain((1, 0), "closing it tints the far end again");
+    }
+
+    [Fact]
+    public void ApplyStructureChanged_ChestThatRepairsARun_BakesTheHalfAcrossTheBorder()
+    {
+        _world.Buildings.ForcePlaceStructure(31, 16, StructureKind.WoodChest);
+        _world.Buildings.ForcePlaceStructure(32, 16, StructureKind.WoodChest);
+        ChestPairing.Resolve(_world.Buildings, 32, 16).IsDouble.Should().BeTrue();
+
+        _applier.ApplyStructureChanged(_world, 30, 16, (byte)StructureKind.WoodChest, doorState: 0);
+
+        ChestPairing.Resolve(_world.Buildings, 32, 16).IsDouble.Should().BeFalse();
+        _meshChunks.Should().Contain((1, 0));
+        _meshChunks.Clear();
+
+        _applier.ApplyStructureChanged(_world, 30, 16, structureType: 0, doorState: 0);
+
+        ChestPairing.Resolve(_world.Buildings, 32, 16).IsDouble.Should().BeTrue();
+        _meshChunks.Should().Contain((1, 0));
+    }
+
+    [Fact]
+    public void ApplyStructureChanged_BridgeThatTurnsAWideDeck_BakesTheFarTileAcrossTheBorder()
+    {
+        for (int y = 16; y <= 17; y++)
+        {
+            _world.Buildings.ForcePlaceStructure(31, y, StructureKind.WoodBridge);
+            _world.Buildings.ForcePlaceStructure(32, y, StructureKind.WoodBridge);
+        }
+
+        VertexColor[] before = this.BakeBridge(32, 16);
+
+        _applier.ApplyStructureChanged(_world, 30, 16, (byte)StructureKind.WoodBridge, doorState: 0);
+
+        this.BakeBridge(32, 16).Should().NotEqual(before, "the far tile turns with the longer run");
+        _meshChunks.Should().Contain((1, 0));
+        _meshChunks.Clear();
+
+        _applier.ApplyStructureChanged(_world, 30, 16, structureType: 0, doorState: 0);
+
+        this.BakeBridge(32, 16).Should().Equal(before);
+        _meshChunks.Should().Contain((1, 0));
+    }
+
+    private VertexColor[] BakeBridge(int x, int y)
+    {
+        ChunkMeshBuilder builder = new();
+        SmartStructureBaker.BakeFloor(builder, x, y, x * 32f, y * 32f, StructureKind.WoodBridge, _world, 32f);
+        return builder.Vertices.ToArray();
     }
 
     private void ApplyProp(int x, int y, float durability, bool isDestroyed) =>

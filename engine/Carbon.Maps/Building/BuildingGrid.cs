@@ -291,6 +291,28 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     }
 
     /// <summary>
+    /// Appends the tiles of every enclosed room on or beside the tile: those whose roof a wall or door there can open or
+    /// close, however far they reach.
+    /// </summary>
+    /// <param name="worldTileX">World tile X.</param>
+    /// <param name="worldTileY">World tile Y.</param>
+    /// <param name="tiles">Receives the tiles.</param>
+    public void CollectRoomsBeside(int worldTileX, int worldTileY, List<(int X, int Y)> tiles)
+    {
+        ArgumentNullException.ThrowIfNull(tiles);
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if (!tiles.Contains((worldTileX + dx, worldTileY + dy)))
+                {
+                    RoomDetector.CollectRoom(worldTileX + dx, worldTileY + dy, _isRoomBoundaryDelegate, tiles);
+                }
+            }
+        }
+    }
+
+    /// <summary>
     /// Evaluates whether a structure at (worldTileX, worldTileY) forms a room perimeter boundary (intact wall or door).
     /// </summary>
     public bool IsRoomBoundaryAt(int worldTileX, int worldTileY) =>
