@@ -3,6 +3,7 @@
 using Carbon.Progression.Characters;
 using System;
 using System.Numerics;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -12,11 +13,8 @@ using Carbon.Progression.Skills;
 namespace Carbon.Application.World.Actions;
 
 /// <summary>World-side effects of a player action that belong to other parts of the world.</summary>
-internal interface IPlayerActionContext
+internal interface IPlayerActionContext : ICharacterChanges, IWornGear
 {
-    /// <summary>Flags the character for saving.</summary>
-    void MarkCharacterDirty(PlayerState state, bool inventoryChanged);
-
     /// <summary>Stands a resting player up.</summary>
     void Wake(PlayerState state);
 
@@ -28,12 +26,6 @@ internal interface IPlayerActionContext
     float FireworkCooldownSeconds { get; }
 
     void UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype);
-
-    /// <summary>Recomputes the player's derived stats from level, gear and progression.</summary>
-    void RecomputeDerivedStats(PlayerState state);
-
-    /// <summary>Broadcasts the player's visible armor and held weapon to nearby players (after an item broke, ADR-035).</summary>
-    void BroadcastEquipment(PlayerState state);
 
     /// <summary>Applies self-targeted status cleanses or buffs from an active player skill (ADR-048).</summary>
     /// <summary>A duel strike on the attacker's opponent (ADR-084); <see langword="true"/> when damage was dealt.</summary>

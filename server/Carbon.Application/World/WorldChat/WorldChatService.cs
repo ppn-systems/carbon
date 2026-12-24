@@ -1,21 +1,25 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Players;
+using Carbon.Application.World.Progression;
+using Carbon.Application.World.Replication;
+using Carbon.Application.World.Replication.Messages;
+using Carbon.Contracts.Social;
+using Carbon.Economy.Currency;
+using Carbon.Simulation.World;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World;
-using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication.Messages;
-using Carbon.Contracts.Social;
-using Carbon.Economy.Currency;
-using Carbon.Abstractions.World.Commerce;
 
-namespace Carbon.Application.World;
+namespace Carbon.Application.World.WorldChat;
 
-// Chat (ADR-058): the world answers Nearby lookups and charges World-line diamond fees (and the guild founding gold, ADR-060) on the tick and stages the system lines the tick itself produces
-// (level up, boss spawned nearby). Chat routing lives in ChatService, outside the world lock.
-public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector
+/// <summary>
+/// Chat (ADR-058): answers Nearby lookups, charges World-line diamond fees (and the guild founding gold, ADR-060) on the
+/// tick and stages the system lines the tick itself produces. Chat routing lives in ChatService, outside the world lock.
+/// </summary>
+internal sealed class WorldChatService
 {
     /// <summary>Radius (world units) around a spawned boss whose players get a <see cref="SystemNoticeKind.BossSpawned"/> line.</summary>
     public const float BossNoticeRadius = 1600f;
@@ -24,7 +28,30 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFee
     private readonly ConcurrentQueue<FeeCharge> _feeCharges = new();
     private readonly Dictionary<string, string[]> _bossNoticeArgs = new(System.StringComparer.Ordinal);
 
-    /// <inheritdoc/>
+    private readonly PlayerRegistry _players;
+    private readonly WorldSimulation _simulation;
+    private readonly OutboundTickBuffer _outbound;
+    private readonly CharacterProgressionService _progression;
+    private readonly IWorldClock _clock;
+    private readonly IBagLocks _bags;
+
+    public WorldChatService(
+        PlayerRegistry players,
+        WorldSimulation simulation,
+        OutboundTickBuffer outbound,
+        CharacterProgressionService progression,
+        IWorldClock clock,
+        IBagLocks bags)
+    {
+        _players = players;
+        _simulation = simulation;
+        _outbound = outbound;
+        _progression = progression;
+        _clock = clock;
+        _bags = bags;
+    }
+
+    /// <summary>Asks the tick for the connections near a player.</summary>
     public ValueTask<bool> CollectNearbyPlayersAsync(ulong connectionId, float radius, List<ulong> output)
     {
         System.ArgumentNullException.ThrowIfNull(output);
@@ -33,7 +60,7 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFee
         return new ValueTask<bool>(lookup.Completion.Task);
     }
 
-    /// <inheritdoc/>
+    /// <summary>Asks the tick to take diamonds for a chat line.</summary>
     public ValueTask<bool> TryChargeDiamondsAsync(ulong connectionId, long diamonds)
     {
         System.ArgumentOutOfRangeException.ThrowIfNegativeOrZero(diamonds);
@@ -42,7 +69,7 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFee
         return new ValueTask<bool>(charge.Completion.Task);
     }
 
-    /// <inheritdoc/>
+    /// <summary>Asks the tick to take the gold that founds a guild.</summary>
     public ValueTask<bool> TryChargeGoldAsync(ulong connectionId, long gold)
     {
         System.ArgumentOutOfRangeException.ThrowIfNegativeOrZero(gold);
@@ -51,21 +78,15 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFee
         return new ValueTask<bool>(charge.Completion.Task);
     }
 
-    /// <summary>Gets the gold it costs to found a guild (<c>economy.json → guild.createGold</c>, ADR-060).</summary>
-    public long GuildCreateGold => _economy?.Config.Guild.CreateGold ?? new Carbon.Economy.Config.GuildConfig().CreateGold;
-
-    /// <summary>Gets the guild tunables (<c>economy.json → guild</c>).</summary>
-    public Carbon.Economy.Config.GuildConfig GuildConfig => _economy?.Config.Guild ?? new Carbon.Economy.Config.GuildConfig();
-
     /// <summary>Applies the queued diamond and gold fees, all or nothing each. Call on the tick, under the world lock.</summary>
-    private void DrainFeeChargesLocked()
+    public void DrainFeeChargesLocked()
     {
         while (_feeCharges.TryDequeue(out FeeCharge? charge))
         {
             // A guild is saved apart from the founder's gold; a diamond fee buys nothing that is saved.
             bool paid = _players.TryGetByConnection(charge.ConnectionId, out PlayerState? state) &&
-                (charge.Reason != CurrencyReason.GuildCreate || !this.IsBagLocked(charge.ConnectionId)) &&
-                state.Wallet.TrySpend(charge.Kind, charge.Amount, charge.Reason, _currentTick).IsOk;
+                (charge.Reason != CurrencyReason.GuildCreate || !_bags.IsBagLocked(charge.ConnectionId)) &&
+                state.Wallet.TrySpend(charge.Kind, charge.Amount, charge.Reason, _clock.CurrentTick).IsOk;
             if (paid)
             {
                 state!.IsPersistenceDirty = true;
@@ -77,7 +98,7 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFee
     }
 
     /// <summary>Answers the queued Nearby lookups. Call on the tick, under the world lock.</summary>
-    private void DrainNearbyLookupsLocked()
+    public void DrainNearbyLookupsLocked()
     {
         while (_nearbyLookups.TryDequeue(out NearbyLookup? lookup))
         {
@@ -94,7 +115,7 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFee
     }
 
     /// <summary>Fails every queued Nearby lookup (world shutting down).</summary>
-    private void FailNearbyLookups()
+    public void FailNearbyLookups()
     {
         while (_nearbyLookups.TryDequeue(out NearbyLookup? lookup))
         {
@@ -122,16 +143,16 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFee
     }
 
     /// <summary>Stages a Dark Fantasy realm breakthrough notice for a player. Under the world lock.</summary>
-    private void QueueLevelUpNoticeLocked(PlayerState state)
+    public void QueueLevelUpNoticeLocked(PlayerState state)
     {
         int offset = _outbound.Pending.Recipients.Count;
         _outbound.Pending.Recipients.Add(state.Session.ConnectionId);
-        string[] args = _progressionService.Config.PowerRealms.Resolve(state.Power).NoticeArgs;
-        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, 1, SystemNoticeKind.LevelUp, args, _currentTick));
+        string[] args = _progression.Config.PowerRealms.Resolve(state.Power).NoticeArgs;
+        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, 1, SystemNoticeKind.LevelUp, args, _clock.CurrentTick));
     }
 
     /// <summary>Stages a <see cref="SystemNoticeKind.BossSpawned"/> line for the players near a boss. Under the world lock.</summary>
-    private void QueueBossSpawnNoticeLocked(Vector2 position, string monsterId)
+    public void QueueBossSpawnNoticeLocked(Vector2 position, string monsterId)
     {
         List<ulong> recipients = _outbound.Pending.Recipients;
         int offset = recipients.Count;
@@ -145,7 +166,7 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFee
                 _bossNoticeArgs[monsterId] = args;
             }
 
-            _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, count, SystemNoticeKind.BossSpawned, args, _currentTick));
+            _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, count, SystemNoticeKind.BossSpawned, args, _clock.CurrentTick));
         }
     }
 
@@ -173,10 +194,10 @@ public sealed partial class AuthoritativeWorld : INearbyPlayerQuery, IDiamondFee
         public TaskCompletionSource<bool> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
-    private void QueueSystemNoticeLocked(ulong connectionId, SystemNoticeKind kind, string[] args)
+    public void QueueSystemNoticeLocked(ulong connectionId, SystemNoticeKind kind, string[] args)
     {
         int offset = _outbound.Pending.Recipients.Count;
         _outbound.Pending.Recipients.Add(connectionId);
-        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, 1, kind, args, _currentTick));
+        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, 1, kind, args, _clock.CurrentTick));
     }
 }

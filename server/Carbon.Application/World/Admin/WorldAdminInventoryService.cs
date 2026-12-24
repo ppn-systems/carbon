@@ -1,8 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Loot;
+using Carbon.Application.World.Replication;
+using Carbon.Simulation.World;
 using System;
 using System.Globalization;
 using System.Numerics;
+using Carbon.Abstractions.World.Admin;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
@@ -11,22 +16,49 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
-using Carbon.Abstractions.World.Admin;
 
 namespace Carbon.Application.World.Admin;
 
 /// <summary>
-/// Tick-locked inventory, wallet, equipment, and progression admin handler for <see cref="IWorldAdminContext"/> (ADR-065).
+/// Tick-locked inventory, wallet, equipment, and progression admin handler (ADR-065).
 /// </summary>
 internal sealed class WorldAdminInventoryService
 {
-    private readonly IWorldAdminContext _world;
+    private readonly WorldSimulation _simulation;
+    private readonly OutboundTickBuffer _outbound;
+    private readonly Func<ItemRules> _itemRules;
+    private readonly GroundLootService _groundLoot;
+    private readonly IAdminTargets _targets;
+    private readonly IWorldClock _clock;
+    private readonly ICharacterChanges _characters;
+    private readonly IWornGear _gear;
+    private readonly IPlayerGrowth _growth;
 
-    public WorldAdminInventoryService(IWorldAdminContext world) => _world = world;
+    public WorldAdminInventoryService(
+        WorldSimulation simulation,
+        OutboundTickBuffer outbound,
+        Func<ItemRules> itemRules,
+        GroundLootService groundLoot,
+        IAdminTargets targets,
+        IWorldClock clock,
+        ICharacterChanges characters,
+        IWornGear gear,
+        IPlayerGrowth growth)
+    {
+        _simulation = simulation;
+        _outbound = outbound;
+        _itemRules = itemRules;
+        _groundLoot = groundLoot;
+        _targets = targets;
+        _clock = clock;
+        _characters = characters;
+        _gear = gear;
+        _growth = growth;
+    }
 
     public WorldAdminOutcome GiveItemLocked(WorldAdminRequest req)
     {
-        PlayerState? target = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
         {
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
@@ -53,9 +85,9 @@ internal sealed class WorldAdminInventoryService
             remaining -= batch;
             if (overflow > 0)
             {
-                Vector2 pos = _world.Simulation.Entities.GetTransform(target.Entity).Position;
+                Vector2 pos = _simulation.Entities.GetTransform(target.Entity).Position;
                 ItemSlot drop = new(item.Id, overflow + Math.Max(0, remaining), 0UL, item.MaxDurability);
-                _world.SpawnGroundLootLocked(pos, in drop);
+                _groundLoot.Spawn(pos, in drop);
                 break;
             }
         }
@@ -70,7 +102,7 @@ internal sealed class WorldAdminInventoryService
 
     public WorldAdminOutcome ClearInventoryLocked(WorldAdminRequest req)
     {
-        PlayerState? target = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
         {
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
@@ -96,7 +128,7 @@ internal sealed class WorldAdminInventoryService
 
     public WorldAdminOutcome ModifyCurrencyLocked(WorldAdminRequest req, CurrencyKind kind)
     {
-        PlayerState? target = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
         {
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
@@ -104,15 +136,15 @@ internal sealed class WorldAdminInventoryService
 
         long delta = req.IntArg0;
         EconomyOutcome econ = delta >= 0L
-            ? target.Wallet.TryCredit(kind, delta, CurrencyReason.Admin, _world.CurrentTick)
-            : target.Wallet.TrySpend(kind, -delta, CurrencyReason.Admin, _world.CurrentTick);
+            ? target.Wallet.TryCredit(kind, delta, CurrencyReason.Admin, _clock.CurrentTick)
+            : target.Wallet.TrySpend(kind, -delta, CurrencyReason.Admin, _clock.CurrentTick);
         if (!econ.IsOk)
         {
             return WorldAdminOutcome.Failed(OpStatus.Conflict);
         }
 
         target.IsPersistenceDirty = true;
-        _world.Outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(
+        _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(
             target.Session.ConnectionId,
             target.Wallet.Gold,
             target.Wallet.Diamonds,
@@ -128,7 +160,7 @@ internal sealed class WorldAdminInventoryService
 
     public WorldAdminOutcome RepairAllLocked(WorldAdminRequest req)
     {
-        PlayerState? target = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
         {
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
@@ -142,7 +174,7 @@ internal sealed class WorldAdminInventoryService
         for (int i = 0; i < inv.Capacity; i++)
         {
             ItemSlot slot = inv.GetSlot(i);
-            if (!slot.IsEmpty && _world.ItemRules.Items.TryGet(slot.ItemId, out ItemArchetype? def) && def.MaxDurability > 0f && slot.Durability < def.MaxDurability)
+            if (!slot.IsEmpty && _itemRules().Items.TryGet(slot.ItemId, out ItemArchetype? def) && def.MaxDurability > 0f && slot.Durability < def.MaxDurability)
             {
                 inv.SetSlot(i, slot with { Durability = def.MaxDurability });
                 repairedCount++;
@@ -152,8 +184,8 @@ internal sealed class WorldAdminInventoryService
         if (repairedCount > 0)
         {
             this.StageAdminSlotDiffsLocked(target, before);
-            _world.RecomputeDerivedStatsLocked(target);
-            _world.EnqueueStatsSyncLocked(target, leveledUp: false);
+            _gear.RecomputeDerivedStats(target);
+            _growth.SyncStats(target, leveledUp: false);
         }
 
         return new WorldAdminOutcome(OpStatus.Ok, target.SourceCharacter.Name, repairedCount.ToString(CultureInfo.InvariantCulture));
@@ -161,7 +193,7 @@ internal sealed class WorldAdminInventoryService
 
     public WorldAdminOutcome EnchantHeldLocked(WorldAdminRequest req)
     {
-        PlayerState? target = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
         {
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
@@ -182,13 +214,13 @@ internal sealed class WorldAdminInventoryService
         EnchantDefinition? matched = null;
         string query = req.StringArg0.Trim();
         if (byte.TryParse(query, NumberStyles.Integer, CultureInfo.InvariantCulture, out byte numericEnchantId) &&
-            _world.ItemRules.Enchantments.TryGet(numericEnchantId, out EnchantDefinition? byId))
+            _itemRules().Enchantments.TryGet(numericEnchantId, out EnchantDefinition? byId))
         {
             matched = byId;
         }
         else
         {
-            ReadOnlySpan<EnchantDefinition> allEnchants = _world.ItemRules.Enchantments.All;
+            ReadOnlySpan<EnchantDefinition> allEnchants = _itemRules().Enchantments.All;
             for (int i = 0; i < allEnchants.Length; i++)
             {
                 if (string.Equals(allEnchants[i].Code, query, StringComparison.OrdinalIgnoreCase))
@@ -217,23 +249,23 @@ internal sealed class WorldAdminInventoryService
         inv.SetSlot(slotIdx, held with { Enchantments = updatedEnchants });
 
         this.StageAdminSlotDiffsLocked(target, before);
-        _world.RecomputeDerivedStatsLocked(target);
-        _world.EnqueueStatsSyncLocked(target, leveledUp: false);
-        _world.EnqueueEquipmentBroadcastLocked(target, _world.Simulation.Entities.GetTransform(target.Entity).Position);
+        _gear.RecomputeDerivedStats(target);
+        _growth.SyncStats(target, leveledUp: false);
+        _gear.BroadcastEquipment(target);
 
         return new WorldAdminOutcome(OpStatus.Ok, matched.Code, rank.ToString(CultureInfo.InvariantCulture));
     }
 
     public WorldAdminOutcome AddXpLocked(WorldAdminRequest req)
     {
-        PlayerState? target = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
         {
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
         }
 
         ulong amount = (ulong)Math.Clamp(req.IntArg0, 1L, long.MaxValue);
-        _world.GrantPowerAndPotentialLocked(target, amount);
+        _growth.GrantPowerAndPotential(target, amount);
         return new WorldAdminOutcome(
             OpStatus.Ok,
             amount.ToString(CultureInfo.InvariantCulture),
@@ -243,7 +275,7 @@ internal sealed class WorldAdminInventoryService
 
     public WorldAdminOutcome SetLevelLocked(WorldAdminRequest req)
     {
-        PlayerState? target = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
         {
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
@@ -253,18 +285,15 @@ internal sealed class WorldAdminInventoryService
         bool powerChanged = target.Power != desired;
         target.Power = desired;
         (float Health, float Mana, float Stamina) previousMax = VitalPools.Capture(target);
-        _world.RecomputeDerivedStatsLocked(target);
-        VitalPools.AddGrowth(_world.Simulation, target, previousMax);
+        _gear.RecomputeDerivedStats(target);
+        VitalPools.AddGrowth(_simulation, target, previousMax);
         target.IsStatsDirty = true;
-        _world.MarkCharacterDirtyLocked(target, inventoryChanged: false);
+        _characters.MarkDirty(target, inventoryChanged: false);
         if (powerChanged)
         {
-            _world.StageLevelChangeLocked(target);
+            _growth.StageLevelChange(target);
         }
-        if (_world.Simulation.Entities.HasTransform(target.Entity))
-        {
-            _world.EnqueueEquipmentBroadcastLocked(target, _world.Simulation.Entities.GetTransform(target.Entity).Position);
-        }
+        _gear.BroadcastEquipment(target);
 
         return new WorldAdminOutcome(OpStatus.Ok, target.SourceCharacter.Name, desired.ToString(CultureInfo.InvariantCulture));
     }
@@ -279,17 +308,17 @@ internal sealed class WorldAdminInventoryService
 
         string trimmed = query.Trim();
         if (uint.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint numericId) &&
-            _world.ItemRules.ItemCatalog.TryGet(numericId, out entry))
+            _itemRules().ItemCatalog.TryGet(numericId, out entry))
         {
             return true;
         }
 
-        if (_world.ItemRules.ItemCatalog.TryGetByCode(trimmed, out entry))
+        if (_itemRules().ItemCatalog.TryGetByCode(trimmed, out entry))
         {
             return true;
         }
 
-        ReadOnlySpan<ItemCatalogEntry> all = _world.ItemRules.ItemCatalog.All;
+        ReadOnlySpan<ItemCatalogEntry> all = _itemRules().ItemCatalog.All;
         for (int i = 0; i < all.Length; i++)
         {
             if (string.Equals(all[i].Code, trimmed, StringComparison.OrdinalIgnoreCase))
@@ -310,14 +339,14 @@ internal sealed class WorldAdminInventoryService
         {
             if (before[i] != after[i])
             {
-                _world.Outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, (ushort)i, after[i]));
+                _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, (ushort)i, after[i]));
                 changed = true;
             }
         }
 
         if (changed)
         {
-            _world.MarkCharacterDirtyLocked(state, inventoryChanged: true);
+            _characters.MarkDirty(state, inventoryChanged: true);
         }
     }
 }

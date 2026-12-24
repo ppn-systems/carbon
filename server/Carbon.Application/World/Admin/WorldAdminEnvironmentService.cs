@@ -1,14 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Replication;
 using System.Collections.Generic;
 using System.Globalization;
+using Carbon.Abstractions.World.Admin;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social;
-using Carbon.Abstractions.World.Snapshots;
-using Carbon.Abstractions.World.Admin;
 
 namespace Carbon.Application.World.Admin;
 
@@ -17,56 +19,72 @@ namespace Carbon.Application.World.Admin;
 /// </summary>
 internal sealed class WorldAdminEnvironmentService
 {
-    private readonly IWorldAdminContext _world;
+    private readonly ushort _tickRate;
+    private readonly WorldEnvironmentState _environment;
+    private readonly PlayerRegistry _players;
+    private readonly OutboundTickBuffer _outbound;
+    private readonly IWorldClock _clock;
 
-    public WorldAdminEnvironmentService(IWorldAdminContext world) => _world = world;
+    public WorldAdminEnvironmentService(
+        ushort tickRate,
+        WorldEnvironmentState environment,
+        PlayerRegistry players,
+        OutboundTickBuffer outbound,
+        IWorldClock clock)
+    {
+        _tickRate = tickRate;
+        _environment = environment;
+        _players = players;
+        _outbound = outbound;
+        _clock = clock;
+    }
 
     public WorldAdminOutcome SetTimeLocked(WorldAdminRequest req)
     {
-        _world.Environment.SetTimeOfDayHours(req.FloatArg0, _world.CurrentTick, _world.TickRate);
+        _environment.SetTimeOfDayHours(req.FloatArg0, _clock.CurrentTick, _tickRate);
         this.QueueEnvironmentSyncForAllPlayersLocked();
-        float hour = _world.Environment.ComputeTimeOfDayHours(_world.CurrentTick, _world.TickRate);
+        float hour = _environment.ComputeTimeOfDayHours(_clock.CurrentTick, _tickRate);
         return new WorldAdminOutcome(OpStatus.Ok, hour.ToString("0.0", CultureInfo.InvariantCulture));
     }
 
     public WorldAdminOutcome AddTimeLocked(WorldAdminRequest req)
     {
-        _world.Environment.AddTimeTicks(req.IntArg0, _world.TickRate);
+        _environment.AddTimeTicks(req.IntArg0, _tickRate);
         this.QueueEnvironmentSyncForAllPlayersLocked();
-        float hour = _world.Environment.ComputeTimeOfDayHours(_world.CurrentTick, _world.TickRate);
+        float hour = _environment.ComputeTimeOfDayHours(_clock.CurrentTick, _tickRate);
         return new WorldAdminOutcome(OpStatus.Ok, hour.ToString("0.0", CultureInfo.InvariantCulture));
     }
 
     public WorldAdminOutcome FreezeTimeLocked(WorldAdminRequest req)
     {
-        _world.Environment.SetFreeze(req.BoolArg, _world.CurrentTick, _world.TickRate);
+        _environment.SetFreeze(req.BoolArg, _clock.CurrentTick, _tickRate);
         this.QueueEnvironmentSyncForAllPlayersLocked();
-        float hour = _world.Environment.ComputeTimeOfDayHours(_world.CurrentTick, _world.TickRate);
-        return new WorldAdminOutcome(OpStatus.Ok, hour.ToString("0.0", CultureInfo.InvariantCulture), Flag: _world.Environment.IsTimeFrozen);
+        float hour = _environment.ComputeTimeOfDayHours(_clock.CurrentTick, _tickRate);
+        return new WorldAdminOutcome(OpStatus.Ok, hour.ToString("0.0", CultureInfo.InvariantCulture), Flag: _environment.IsTimeFrozen);
     }
 
     public WorldAdminOutcome QueryTimeLocked()
     {
-        float hour = _world.Environment.ComputeTimeOfDayHours(_world.CurrentTick, _world.TickRate);
+        float hour = _environment.ComputeTimeOfDayHours(_clock.CurrentTick, _tickRate);
         return new WorldAdminOutcome(
             OpStatus.Ok,
             hour.ToString("0.0", CultureInfo.InvariantCulture),
-            _world.Environment.Weather.ToString().ToLowerInvariant(),
-            Flag: _world.Environment.IsTimeFrozen);
+            _environment.Weather.ToString().ToLowerInvariant(),
+            Flag: _environment.IsTimeFrozen);
     }
 
     public WorldAdminOutcome SetWeatherLocked(WorldAdminRequest req)
     {
-        _world.Environment.SetWeather(req.Weather);
+        _environment.SetWeather(req.Weather);
         this.QueueEnvironmentSyncForAllPlayersLocked();
         return new WorldAdminOutcome(OpStatus.Ok, req.Weather.ToString().ToLowerInvariant());
     }
 
     public WorldAdminOutcome QueryMoonLocked()
     {
-        int day = _world.Environment.ComputeDayNumber(_world.CurrentTick, _world.TickRate);
-        MoonPhase moon = _world.Environment.ResolveMoonPhase(_world.CurrentTick, _world.TickRate);
-        bool isManual = WorldEnvironmentSync.TryDecodeMoonPhaseOverride(_world.Environment.MoonPhaseOverride, out _);
+        int day = _environment.ComputeDayNumber(_clock.CurrentTick, _tickRate);
+        MoonPhase moon = _environment.ResolveMoonPhase(_clock.CurrentTick, _tickRate);
+        bool isManual = WorldEnvironmentSync.TryDecodeMoonPhaseOverride(_environment.MoonPhaseOverride, out _);
         return new WorldAdminOutcome(
             OpStatus.Ok,
             day.ToString(CultureInfo.InvariantCulture),
@@ -77,10 +95,10 @@ internal sealed class WorldAdminEnvironmentService
     public WorldAdminOutcome SetMoonLocked(WorldAdminRequest req)
     {
         byte raw = req.IntArg0 is >= 1 and <= 8 ? (byte)req.IntArg0 : WorldEnvironmentSync.AutoMoonPhase;
-        _world.Environment.SetMoonPhaseOverride(raw);
+        _environment.SetMoonPhaseOverride(raw);
         this.QueueEnvironmentSyncForAllPlayersLocked();
-        MoonPhase moon = _world.Environment.ResolveMoonPhase(_world.CurrentTick, _world.TickRate);
-        bool isManual = WorldEnvironmentSync.TryDecodeMoonPhaseOverride(_world.Environment.MoonPhaseOverride, out _);
+        MoonPhase moon = _environment.ResolveMoonPhase(_clock.CurrentTick, _tickRate);
+        bool isManual = WorldEnvironmentSync.TryDecodeMoonPhaseOverride(_environment.MoonPhaseOverride, out _);
         return new WorldAdminOutcome(
             OpStatus.Ok,
             MoonToken(moon),
@@ -90,12 +108,12 @@ internal sealed class WorldAdminEnvironmentService
     public WorldAdminOutcome SetNightEventLocked(WorldAdminRequest req)
     {
         NightEventKind kind = req.IntArg0 == (long)NightEventKind.BloodMoon ? NightEventKind.BloodMoon : NightEventKind.None;
-        _world.Environment.SetNightEventManual(kind, _world.CurrentTick, _world.TickRate);
+        _environment.SetNightEventManual(kind, _clock.CurrentTick, _tickRate);
         this.QueueEnvironmentSyncForAllPlayersLocked();
-        string eventToken = _world.Environment.ActiveNightEvent == NightEventKind.BloodMoon
+        string eventToken = _environment.ActiveNightEvent == NightEventKind.BloodMoon
             ? CommandFeedbackTokens.BloodMoon
             : CommandFeedbackTokens.None;
-        string phaseToken = _world.Environment.NightEventPhase switch
+        string phaseToken = _environment.NightEventPhase switch
         {
             NightEventPhase.Warning => CommandFeedbackTokens.Warning,
             NightEventPhase.Active => CommandFeedbackTokens.Active,
@@ -119,10 +137,10 @@ internal sealed class WorldAdminEnvironmentService
 
     private void QueueEnvironmentSyncForAllPlayersLocked()
     {
-        WorldEnvironmentSnapshot snapshot = _world.Environment.Snapshot(_world.CurrentTick);
-        foreach (KeyValuePair<ulong, PlayerState> kvp in _world.Players)
+        WorldEnvironmentSnapshot snapshot = _environment.Snapshot(_clock.CurrentTick);
+        foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
         {
-            _world.Outbound.Pending.EnvironmentSyncs.Add((kvp.Key, snapshot));
+            _outbound.Pending.EnvironmentSyncs.Add((kvp.Key, snapshot));
         }
     }
 }
