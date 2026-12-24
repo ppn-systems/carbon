@@ -1,12 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Hud;
 
 /// <summary>
-/// The draw lists <see cref="HudOverlayRenderer"/> walks in Z order. When any full-screen modal is open,
+/// The orders the HUD is composed in: the draw lists <see cref="HudOverlayRenderer"/> walks in Z order. When any full-screen modal is open,
 /// <see cref="MainHud"/> is hidden completely to keep the player focused on the modal workspace.
+/// The <c>Window*Priority</c> lists say which open window is on top for each question, highest first.
 /// </summary>
 internal static class HudComposition
 {
@@ -64,6 +66,33 @@ internal static class HudComposition
     private static readonly HudElement[] s_connectionBanner = [HudElement.ConnectionBanner];
 
     private static readonly HudElement[] s_modAssetSyncBanner = [HudElement.ModAssetSyncBanner];
+
+    private static readonly HudModalKind[] s_windowDrawPriority =
+    [
+        HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Quests, HudModalKind.Rift, HudModalKind.Trade, HudModalKind.Repair,
+        HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.Pets, HudModalKind.WorldMap,
+    ];
+
+    // Settings and the player window close through their own chrome.
+    private static readonly HudModalKind[] s_windowClosePriority =
+    [
+        HudModalKind.Forge, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Quests, HudModalKind.Rift, HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.Pets, HudModalKind.PlayerTrade, HudModalKind.Social, HudModalKind.WorldMap, HudModalKind.Player,
+    ];
+
+    private static readonly HudModalKind[] s_windowContainsPriority =
+    [
+        HudModalKind.WorldMap, HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Quests, HudModalKind.Rift, HudModalKind.Forge,
+        HudModalKind.Trade, HudModalKind.Repair, HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.Pets, HudModalKind.PlayerTrade, HudModalKind.Social,
+    ];
+
+    /// <summary>Gets which open window is drawn and takes the keyboard.</summary>
+    internal static ReadOnlySpan<HudModalKind> WindowDrawPriority => s_windowDrawPriority;
+
+    /// <summary>Gets which open window's close button is hit-tested.</summary>
+    internal static ReadOnlySpan<HudModalKind> WindowClosePriority => s_windowClosePriority;
+
+    /// <summary>Gets which open window's surface is hit-tested.</summary>
+    internal static ReadOnlySpan<HudModalKind> WindowContainsPriority => s_windowContainsPriority;
 
     /// <summary>Gets the always-on HUD elements drawn over the world.</summary>
     internal static ReadOnlySpan<HudElement> MainHud => s_mainHud;

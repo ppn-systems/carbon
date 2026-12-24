@@ -45,14 +45,14 @@ internal sealed class WorldModalInputRouter(
         {
             if (input.ConfirmPressed)
             {
-                hud.Input.ConfirmWorldMapPinName();
+                hud.WorldMapWindow.ConfirmWorldMapPinName();
             }
 
             if (input.BackspacePressed)
             {
                 _backspaceHoldTime = 0f;
                 _backspaceRepeatTime = 0f;
-                _ = hud.Input.BackspaceWorldMapPinName();
+                _ = hud.WorldMapWindow.BackspaceWorldMapPinName();
             }
             else if (input.BackspaceDown)
             {
@@ -63,7 +63,7 @@ internal sealed class WorldModalInputRouter(
                     if (_backspaceRepeatTime >= 0.055f)
                     {
                         _backspaceRepeatTime = 0f;
-                        _ = hud.Input.BackspaceWorldMapPinName();
+                        _ = hud.WorldMapWindow.BackspaceWorldMapPinName();
                     }
                 }
             }
@@ -79,7 +79,7 @@ internal sealed class WorldModalInputRouter(
             _backspaceRepeatTime = 0f;
         }
 
-        _ = hud.Input.HandleWorldMapInput(
+        _ = hud.WorldMapWindow.HandleWorldMapInput(
             session,
             input.MouseScreenPosition,
             input.LeftClickPressed,
@@ -95,19 +95,19 @@ internal sealed class WorldModalInputRouter(
         {
             if (input.ChatTabPressed)
             {
-                _ = hud.Input.CycleSocialInputs();
+                _ = hud.SocialWindow.CycleSocialInputs();
             }
 
             if (input.ConfirmPressed)
             {
-                _ = hud.Input.HandleSocialEnter(session.Social, session.LocalPlayerGold);
+                _ = hud.SocialWindow.HandleSocialEnter(session.Social, session.LocalPlayerGold);
             }
 
             if (input.BackspacePressed)
             {
                 _backspaceHoldTime = 0f;
                 _backspaceRepeatTime = 0f;
-                _ = hud.Input.BackspaceSocialInput();
+                _ = hud.SocialWindow.BackspaceSocialInput();
             }
             else if (input.BackspaceDown)
             {
@@ -118,7 +118,7 @@ internal sealed class WorldModalInputRouter(
                     if (_backspaceRepeatTime >= 0.055f)
                     {
                         _backspaceRepeatTime = 0f;
-                        _ = hud.Input.BackspaceSocialInput();
+                        _ = hud.SocialWindow.BackspaceSocialInput();
                     }
                 }
             }
@@ -134,13 +134,13 @@ internal sealed class WorldModalInputRouter(
             _backspaceRepeatTime = 0f;
             if (input.ConfirmPressed)
             {
-                _ = hud.Input.HandleSocialEnter(session.Social, session.LocalPlayerGold);
+                _ = hud.SocialWindow.HandleSocialEnter(session.Social, session.LocalPlayerGold);
             }
         }
 
         if (input.LeftClickPressed)
         {
-            _ = hud.Input.HandleSocialClick(session.Social, input.MouseScreenPosition, windowWidth, windowHeight, session.Chat, session.LocalPlayerGold);
+            _ = hud.SocialWindow.HandleSocialClick(session.Social, input.MouseScreenPosition, windowWidth, windowHeight, session.Chat, session.LocalPlayerGold);
         }
     }
 
@@ -158,7 +158,7 @@ internal sealed class WorldModalInputRouter(
             return;
         }
 
-        SettingsModalAction act = hud.Input.HandleSettingsClick(mouseScreen, windowWidth, windowHeight);
+        SettingsModalAction act = hud.SettingsWindow.HandleSettingsClick(mouseScreen, windowWidth, windowHeight);
         if (act == SettingsModalAction.Resume)
         {
             hudState.ShowSettingsModal = false;
@@ -235,42 +235,42 @@ internal sealed class WorldModalInputRouter(
         }
         else if (hudState.ShowPlayerModal && hudState.ActivePlayerTab == PlayerModalTab.Crafting)
         {
-            hud.Input.ScrollCrafting(scrollSlotDelta);
+            hud.CraftingTab.ScrollCrafting(scrollSlotDelta);
         }
         else if (hudState.ShowPlayerModal && hudState.ActivePlayerTab == PlayerModalTab.Character)
         {
-            hud.Input.ScrollCharacterAttributes(scrollSlotDelta);
+            hud.CharacterTab.ScrollCharacterAttributes(scrollSlotDelta);
         }
         else if (hudState.ShowPlayerModal && hudState.ActivePlayerTab == PlayerModalTab.Inventory &&
-                 hud.Input.ScrollCreativeCatalog(scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight))
+                 hud.InventoryTab.ScrollCreativeCatalog(scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight))
         {
             // Creative catalog pane consumed wheel scroll.
         }
         else if (hudState.ShowForgeModal)
         {
-            hud.Input.ScrollForge(scrollSlotDelta);
+            hud.ForgeWindow.ScrollForge(scrollSlotDelta);
         }
         else if (hudState.Trader is { } trader)
         {
-            hud.Input.ScrollTradeStock(scrollSlotDelta, trader.ItemIds.Length);
+            hud.TradeWindow.ScrollTradeStock(scrollSlotDelta, trader.ItemIds.Length);
         }
         else if (hudState.ShowWorldMapModal)
         {
-            _ = hud.Input.HandleWorldMapScroll(-scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight);
+            _ = hud.WorldMapWindow.HandleWorldMapScroll(-scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight);
         }
         else if (hudState.ShowCodexModal)
         {
-            _ = hud.Input.HandleCodexScroll(session, scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight);
+            _ = hud.CodexWindow.HandleCodexScroll(session, scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight);
         }
         else if (hudState.ShowSocialModal)
         {
-            _ = hud.Input.HandleSocialScroll(scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight);
+            _ = hud.SocialWindow.HandleSocialScroll(scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight);
         }
-        else if (hud.Input.HandleChatScroll(scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight))
+        else if (hud.ChatPanel.HandleChatScroll(scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight))
         {
             // The wheel over the chat panel scrolls its history (ADR-058).
         }
-        else if (hud.Input.TryZoomMinimap(mouseScreenPosition, -scrollSlotDelta, windowWidth))
+        else if (hud.MinimapPanel.TryZoomMinimap(mouseScreenPosition, -scrollSlotDelta, windowWidth))
         {
             // The wheel over the minimap zooms it instead of cycling the hotbar.
         }
@@ -299,7 +299,7 @@ internal sealed class WorldModalInputRouter(
                 {
                     _backspaceHoldTime = 0f;
                     _backspaceRepeatTime = 0f;
-                    _ = hud.Input.BackspaceCreativeSearch();
+                    _ = hud.InventoryTab.BackspaceCreativeSearch();
                 }
                 else if (input.BackspaceDown)
                 {
@@ -310,7 +310,7 @@ internal sealed class WorldModalInputRouter(
                         if (_backspaceRepeatTime >= 0.055f)
                         {
                             _backspaceRepeatTime = 0f;
-                            _ = hud.Input.BackspaceCreativeSearch();
+                            _ = hud.InventoryTab.BackspaceCreativeSearch();
                         }
                     }
                 }
@@ -327,14 +327,14 @@ internal sealed class WorldModalInputRouter(
             }
 
             if (input.LeftClickPressed &&
-                hud.Input.TryHitTestInventoryCharacterDetailsButton(mouseScreen, windowWidth, windowHeight))
+                hud.InventoryTab.TryHitTestInventoryCharacterDetailsButton(mouseScreen, windowWidth, windowHeight))
             {
                 inventoryInput.ResetDragState();
                 hudState.ReturnToInventoryOnClose = true;
                 hudState.ActivePlayerTab = PlayerModalTab.Character;
             }
             else if (input.LeftClickPressed &&
-                     hud.Input.TryHitTestInventorySkillsButton(mouseScreen, windowWidth, windowHeight))
+                     hud.InventoryTab.TryHitTestInventorySkillsButton(mouseScreen, windowWidth, windowHeight))
             {
                 if (hudState.HasAccessibleClassSkills(session))
                 {
@@ -356,16 +356,16 @@ internal sealed class WorldModalInputRouter(
         {
             if (input.LeftClickPressed)
             {
-                if (hud.Input.IsCharacterRespecPopupOpen &&
-                    hud.Input.TryHitTestCharacterRespecPopup(mouseScreen, session, windowWidth, windowHeight, out bool confirmedRespec))
+                if (hud.CharacterTab.IsCharacterRespecPopupOpen &&
+                    hud.CharacterTab.TryHitTestCharacterRespecPopup(mouseScreen, session, windowWidth, windowHeight, out bool confirmedRespec))
                 {
                     if (confirmedRespec)
                     {
                         _ = session.TryRespecAttributes();
                     }
                 }
-                else if (hud.Input.IsCharacterUpgradePopupOpen &&
-                    hud.Input.TryHitTestCharacterUpgradePopup(mouseScreen, session, windowWidth, windowHeight, out PrimaryAttributeId popupAttr, out ushort amount))
+                else if (hud.CharacterTab.IsCharacterUpgradePopupOpen &&
+                    hud.CharacterTab.TryHitTestCharacterUpgradePopup(mouseScreen, session, windowWidth, windowHeight, out PrimaryAttributeId popupAttr, out ushort amount))
                 {
                     if (amount > 0)
                     {
@@ -374,29 +374,29 @@ internal sealed class WorldModalInputRouter(
                 }
                 else if (!hud.Input.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
                 {
-                    hud.Input.CloseCharacterRespecPopup();
-                    hud.Input.CloseCharacterUpgradePopup();
+                    hud.CharacterTab.CloseCharacterRespecPopup();
+                    hud.CharacterTab.CloseCharacterUpgradePopup();
                     CloseOrReturnFromPopupTab(hudState);
                 }
-                else if (hud.Input.TryHitTestCharacterBackToInventoryButton(mouseScreen, windowWidth, windowHeight))
+                else if (hud.CharacterTab.TryHitTestCharacterBackToInventoryButton(mouseScreen, windowWidth, windowHeight))
                 {
-                    hud.Input.CloseCharacterRespecPopup();
-                    hud.Input.CloseCharacterUpgradePopup();
+                    hud.CharacterTab.CloseCharacterRespecPopup();
+                    hud.CharacterTab.CloseCharacterUpgradePopup();
                     hudState.ReturnToInventoryOnClose = false;
                     hudState.ActivePlayerTab = PlayerModalTab.Inventory;
                 }
-                else if (hud.Input.TryHitTestCharacterRespecButton(mouseScreen, windowWidth, windowHeight))
+                else if (hud.CharacterTab.TryHitTestCharacterRespecButton(mouseScreen, windowWidth, windowHeight))
                 {
                     if (RespecConfirmPopupWidget.HasAllocatedSteps(session))
                     {
-                        hud.Input.OpenCharacterRespecPopup();
+                        hud.CharacterTab.OpenCharacterRespecPopup();
                     }
                 }
-                else if (hud.Input.TryHandleCharacterScrollbarClick(mouseScreen, windowWidth, windowHeight))
+                else if (hud.CharacterTab.TryHandleCharacterScrollbarClick(mouseScreen, windowWidth, windowHeight))
                 {
                     // Jumped attribute scroll offset along the track.
                 }
-                else if (hud.Input.TryHitTestCharacterStatPlus(mouseScreen, windowWidth, windowHeight, out PrimaryAttributeId statTarget) &&
+                else if (hud.CharacterTab.TryHitTestCharacterStatPlus(mouseScreen, windowWidth, windowHeight, out PrimaryAttributeId statTarget) &&
                          session.Progression.Current is { } progCfg)
                 {
                     Carbon.Progression.Config.AttributeCostConfig costCurve = progCfg.GetAttributeCost(statTarget);
@@ -408,7 +408,7 @@ internal sealed class WorldModalInputRouter(
                         ulong cost1 = costCurve.ComputeStepCost(steps);
                         if (choiceCount >= 2 && session.LocalPlayerPotential >= costCurve.ComputeBatchCost(steps, choices[1]))
                         {
-                            hud.Input.OpenCharacterUpgradePopup(statTarget);
+                            hud.CharacterTab.OpenCharacterUpgradePopup(statTarget);
                         }
                         else if (session.LocalPlayerPotential >= cost1)
                         {
@@ -426,23 +426,23 @@ internal sealed class WorldModalInputRouter(
                 {
                     CloseOrReturnFromPopupTab(hudState);
                 }
-                else if (hud.Input.TryHitTestSkillsBackToInventoryButton(mouseScreen, windowWidth, windowHeight))
+                else if (hud.SkillsTab.TryHitTestSkillsBackToInventoryButton(mouseScreen, windowWidth, windowHeight))
                 {
                     hudState.ReturnToInventoryOnClose = false;
                     hudState.ActivePlayerTab = PlayerModalTab.Inventory;
                 }
-                else if (hud.Input.TrySwitchSkillsModalTab(mouseScreen, windowWidth, windowHeight))
+                else if (hud.SkillsTab.TrySwitchSkillsModalTab(mouseScreen, windowWidth, windowHeight))
                 {
                     // Switched between Active and Passive tabs.
                 }
-                else if (hud.Input.TryHandleSkillBarAssignment(session, mouseScreen, windowWidth, windowHeight, isRightClick: false, out byte slotIndex, out ushort assignId))
+                else if (hud.SkillsTab.TryHandleSkillBarAssignment(session, mouseScreen, windowWidth, windowHeight, isRightClick: false, out byte slotIndex, out ushort assignId))
                 {
                     _ = session.TryEquipSkillSlot(slotIndex, assignId);
                 }
             }
             else if (input.RightClickPressed &&
                      hud.Input.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight) &&
-                     hud.Input.TryHandleSkillBarAssignment(session, mouseScreen, windowWidth, windowHeight, isRightClick: true, out byte clearSlot, out ushort clearId))
+                     hud.SkillsTab.TryHandleSkillBarAssignment(session, mouseScreen, windowWidth, windowHeight, isRightClick: true, out byte clearSlot, out ushort clearId))
             {
                 _ = session.TryEquipSkillSlot(clearSlot, clearId);
             }
@@ -455,7 +455,7 @@ internal sealed class WorldModalInputRouter(
                 {
                     hudState.ShowPlayerModal = false;
                 }
-                else if (hud.Input.TryHandleCraftingClick(mouseScreen, session, windowWidth, windowHeight, out ushort recId, out ushort recQty) &&
+                else if (hud.CraftingTab.TryHandleCraftingClick(mouseScreen, session, windowWidth, windowHeight, out ushort recId, out ushort recQty) &&
                          recId != 0 && recQty != 0)
                 {
                     _ = session.TryCraftRecipe(recId, recQty);
@@ -479,7 +479,7 @@ internal sealed class WorldModalInputRouter(
         {
             hudState.ShowForgeModal = false;
         }
-        else if (hud.Input.TryHandleForgeEnchantClick(mouseScreen, session, windowWidth, windowHeight, out EnchantRequest enchant))
+        else if (hud.ForgeWindow.TryHandleForgeEnchantClick(mouseScreen, session, windowWidth, windowHeight, out EnchantRequest enchant))
         {
             // The rune circle spins while the server rolls the line (ADR-052); the result effect plays when it arrives.
             if (enchant.IsValid && session.TryEnchantItem(enchant.SlotIndex, enchant.Action, enchant.ScrollItemId, enchant.LineIndex))
@@ -487,14 +487,14 @@ internal sealed class WorldModalInputRouter(
                 hud.BeginEnchantPending();
             }
         }
-        else if (hud.Input.TryHandleForgeSocketClick(mouseScreen, session, windowWidth, windowHeight, out SocketRequest socket))
+        else if (hud.ForgeWindow.TryHandleForgeSocketClick(mouseScreen, session, windowWidth, windowHeight, out SocketRequest socket))
         {
             if (socket.IsValid)
             {
                 _ = session.TrySocketItem(socket.Action, socket.SlotIndex, socket.SocketIndex, socket.GemSlotIndex);
             }
         }
-        else if (hud.Input.TryHitTestForgeAnvilButton(mouseScreen, windowWidth, windowHeight))
+        else if (hud.ForgeWindow.TryHitTestForgeAnvilButton(mouseScreen, windowWidth, windowHeight))
         {
             int targetGear = hud.ResolveForgeTargetSlot(session);
             if (targetGear >= 0 && !hud.ForgeVfx.IsActive &&
@@ -506,7 +506,7 @@ internal sealed class WorldModalInputRouter(
         }
         else
         {
-            _ = hud.Input.TrySelectForgeGear(mouseScreen, session, windowWidth, windowHeight);
+            _ = hud.ForgeWindow.TrySelectForgeGear(mouseScreen, session, windowWidth, windowHeight);
         }
     }
 
@@ -545,13 +545,13 @@ internal sealed class WorldModalInputRouter(
         int windowWidth,
         int windowHeight)
     {
-        if (hud.Input.TryScrubCreativeScrollbar(mouseScreen, windowWidth, windowHeight, input.LeftClickPressed, input.LeftMouseDown))
+        if (hud.InventoryTab.TryScrubCreativeScrollbar(mouseScreen, windowWidth, windowHeight, input.LeftClickPressed, input.LeftMouseDown))
         {
             return true;
         }
 
         if (input.LeftClickPressed &&
-            hud.Input.TryHitTestCreativeCategoryTab(mouseScreen, windowWidth, windowHeight, out int tabIndex))
+            hud.InventoryTab.TryHitTestCreativeCategoryTab(mouseScreen, windowWidth, windowHeight, out int tabIndex))
         {
             Carbon.Desktop.Hud.Inventory.CreativeCatalogCategory nextTab = (Carbon.Desktop.Hud.Inventory.CreativeCatalogCategory)tabIndex;
             hudState.CreativeCatalog.ActiveCategory = nextTab;
@@ -561,7 +561,7 @@ internal sealed class WorldModalInputRouter(
         }
 
         if (input.LeftClickPressed &&
-            hud.Input.TryHitTestCreativeTrashButton(mouseScreen, windowWidth, windowHeight))
+            hud.InventoryTab.TryHitTestCreativeTrashButton(mouseScreen, windowWidth, windowHeight))
         {
             if (inventoryInput.CarriedSlot >= 0)
             {
@@ -588,7 +588,7 @@ internal sealed class WorldModalInputRouter(
             {
                 if (input.LeftClickPressed)
                 {
-                    if (hud.Input.TryHitTestInventorySlot(mouseScreen, windowWidth, windowHeight, out ushort targetSlot))
+                    if (hud.InventoryTab.TryHitTestInventorySlot(mouseScreen, windowWidth, windowHeight, out ushort targetSlot))
                     {
                         _ = session.TryCreativeSpawnItem(
                             hudState.CreativeCatalog.CarriedItemId,
@@ -615,7 +615,7 @@ internal sealed class WorldModalInputRouter(
 
                 if (input.RightClickPressed)
                 {
-                    if (hud.Input.TryHitTestInventorySlot(mouseScreen, windowWidth, windowHeight, out ushort targetSlot))
+                    if (hud.InventoryTab.TryHitTestInventorySlot(mouseScreen, windowWidth, windowHeight, out ushort targetSlot))
                     {
                         _ = session.TryCreativeSpawnItem(
                             hudState.CreativeCatalog.CarriedItemId,
@@ -634,7 +634,7 @@ internal sealed class WorldModalInputRouter(
         }
 
         if (input.LeftClickPressed &&
-            hud.Input.TryHitTestCreativeSearchBox(mouseScreen, windowWidth, windowHeight, out bool clearClicked))
+            hud.InventoryTab.TryHitTestCreativeSearchBox(mouseScreen, windowWidth, windowHeight, out bool clearClicked))
         {
             hudState.CreativeCatalog.SearchInput.IsFocused = true;
             if (clearClicked)
@@ -652,7 +652,7 @@ internal sealed class WorldModalInputRouter(
         }
 
         if ((input.LeftClickPressed || input.RightClickPressed) &&
-            hud.Input.TryHitTestCreativeCatalogItem(session, mouseScreen, windowWidth, windowHeight, out ushort catItemId, out int maxStack))
+            hud.InventoryTab.TryHitTestCreativeCatalogItem(session, mouseScreen, windowWidth, windowHeight, out ushort catItemId, out int maxStack))
         {
             if (input.LeftClickPressed)
             {
@@ -704,7 +704,7 @@ internal sealed class WorldModalInputRouter(
         {
             if (input.LeftClickPressed)
             {
-                if (hud.Input.TryHitTestInventorySlot(mouseScreen, windowWidth, windowHeight, out ushort targetSlot))
+                if (hud.InventoryTab.TryHitTestInventorySlot(mouseScreen, windowWidth, windowHeight, out ushort targetSlot))
                 {
                     _ = session.TryCreativeSpawnItem(
                         hudState.CreativeCatalog.CarriedItemId,
@@ -731,7 +731,7 @@ internal sealed class WorldModalInputRouter(
 
             if (input.RightClickPressed)
             {
-                if (hud.Input.TryHitTestInventorySlot(mouseScreen, windowWidth, windowHeight, out ushort targetSlot))
+                if (hud.InventoryTab.TryHitTestInventorySlot(mouseScreen, windowWidth, windowHeight, out ushort targetSlot))
                 {
                     _ = session.TryCreativeSpawnItem(
                         hudState.CreativeCatalog.CarriedItemId,

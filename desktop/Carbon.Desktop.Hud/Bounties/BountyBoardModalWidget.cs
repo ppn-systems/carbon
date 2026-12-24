@@ -52,7 +52,7 @@ internal sealed class BountyBoardModalWidget
         ushort CurrentCount,
         ushort RequiredCount);
 
-    /// <summary>Draws the bounty board modal without drawing its own scrim (handled by <see cref="HudModalDispatcher"/>).</summary>
+    /// <summary>Draws the bounty board modal without drawing its own scrim (handled by the window).</summary>
     public void Render(
         SpriteBatch spriteBatch,
         GeometryBatch geometryBatch,

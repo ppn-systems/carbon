@@ -341,7 +341,7 @@ public sealed partial class WorldGameplayScene : GameScene
         _ = _interaction.Refresh();
         if (_hudState.ShowSettingsModal)
         {
-            _ = _hudRenderer.Input.HandleSettingsScroll(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
+            _ = _hudRenderer.SettingsWindow.HandleSettingsScroll(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
             _modalRouter!.HandleSettingsModalClick(in input, context.WindowWidth, context.WindowHeight);
 
             // Another window's key switches to it from the pause menu too; the HUD stays as it is under a menu.
@@ -404,7 +404,7 @@ public sealed partial class WorldGameplayScene : GameScene
                 _session.IsLocalPlayerCreative &&
                 !_hudState.CreativeCatalog.IsSurvivalTab &&
                 _hudRenderer is not null &&
-                _hudRenderer.Input.TryHitTestCreativeCatalogItem(_session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight, out ushort catItemId, out int maxStack))
+                _hudRenderer.InventoryTab.TryHitTestCreativeCatalogItem(_session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight, out ushort catItemId, out int maxStack))
             {
                 _ = _session.TryCreativeSpawnItem(
                     catItemId,
@@ -472,51 +472,57 @@ public sealed partial class WorldGameplayScene : GameScene
         {
             if (input.LeftClickPressed)
             {
-                _ = _hudRenderer?.Input.HandleSkillMasterClick(_session, _session, _session.Trading, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
+                _ = _hudRenderer?.Input.HandleWindowClick(HudModalKind.SkillMaster, _session, _session, _session.Trading, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
             }
         }
         else if (_hudState.ShowLuckyWheelModal)
         {
             if (input.LeftClickPressed)
             {
-                _ = _hudRenderer?.Input.HandleLuckyWheelClick(_session, _session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
+                _ = _hudRenderer?.Input.HandleWindowClick(HudModalKind.LuckyWheel, _session, _session, null, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
             }
         }
         else if (_hudState.ShowRiftModal)
         {
             if (input.LeftClickPressed)
             {
-                _ = _hudRenderer?.Input.HandleRiftClick(_session, _session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
+                _ = _hudRenderer?.Input.HandleWindowClick(HudModalKind.Rift, _session, _session, null, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
             }
         }
         else if (_hudState.ShowTowerModal)
         {
             if (input.LeftClickPressed)
             {
-                _ = _hudRenderer?.Input.HandleTowerClick(_session, _session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
+                _ = _hudRenderer?.Input.HandleWindowClick(HudModalKind.Tower, _session, _session, null, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
             }
         }
         else if (_hudState.ShowPetModal)
         {
-            _ = _hudRenderer?.Input.HandlePetClick(_session, _session, input.MouseScreenPosition, input.LeftClickPressed, context.WindowWidth, context.WindowHeight);
+            if (input.LeftClickPressed)
+            {
+                _ = _hudRenderer?.Input.HandleWindowClick(HudModalKind.Pets, _session, _session, null, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
+            }
         }
         else if (_hudState.ShowQuestModal)
         {
             if (input.LeftClickPressed)
             {
-                _ = _hudRenderer?.Input.HandleQuestClick(_session, _session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
+                _ = _hudRenderer?.Input.HandleWindowClick(HudModalKind.Quests, _session, _session, null, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
             }
         }
         else if (_hudState.ShowFestivalModal)
         {
             if (input.LeftClickPressed)
             {
-                _ = _hudRenderer?.Input.HandleFestivalClick(_session, _session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
+                _ = _hudRenderer?.Input.HandleWindowClick(HudModalKind.Festival, _session, _session, null, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
             }
         }
         else if (_hudState.ShowCodexModal)
         {
-            _ = _hudRenderer?.Input.HandleCodexClick(_session, input.MouseScreenPosition, input.LeftClickPressed, context.WindowWidth, context.WindowHeight);
+            if (input.LeftClickPressed)
+            {
+                _ = _hudRenderer?.Input.HandleWindowClick(HudModalKind.Codex, _session, _session, null, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
+            }
         }
         else if (!_hudState.IsSingleplayer && _hudState.PlayerTrade is not null)
         {
@@ -531,8 +537,8 @@ public sealed partial class WorldGameplayScene : GameScene
             _modalRouter.HandleSocialModalInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
         }
         else if (!_hudState.Chat.IsTyping && !chatUsedClick &&
-            !(input.LeftClickPressed && _hudRenderer?.Input.HandleRiftRunClick(_session, _session, input.MouseScreenPosition, context.WindowWidth) == true) &&
-            !(input.LeftClickPressed && _hudRenderer?.Input.HandleTowerRunClick(_session, _session, input.MouseScreenPosition, context.WindowWidth) == true) && (_hudState.IsSingleplayer ||
+            !(input.LeftClickPressed && _hudRenderer?.RiftRunDisplay.HandleRiftRunClick(_session, _session, input.MouseScreenPosition, context.WindowWidth) == true) &&
+            !(input.LeftClickPressed && _hudRenderer?.TowerRunDisplay.HandleTowerRunClick(_session, _session, input.MouseScreenPosition, context.WindowWidth) == true) && (_hudState.IsSingleplayer ||
             (_party?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true &&
             _guildWars?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true &&
             _duels?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true &&
@@ -870,7 +876,7 @@ public sealed partial class WorldGameplayScene : GameScene
     {
         if (_hudState.IsSocialInputCapturingText)
         {
-            _ = _hudRenderer?.Input.AppendSocialChar(ch);
+            _ = _hudRenderer?.SocialWindow.AppendSocialChar(ch);
         }
         else if (_hudState.IsMailInputCapturingText)
         {
@@ -882,11 +888,11 @@ public sealed partial class WorldGameplayScene : GameScene
         }
         else if (_hudState.IsCreativeSearchCapturingText)
         {
-            _ = _hudRenderer?.Input.AppendCreativeSearchChar(ch);
+            _ = _hudRenderer?.InventoryTab.AppendCreativeSearchChar(ch);
         }
         else if (_hudState.IsWorldMapInputCapturingText)
         {
-            _ = _hudRenderer?.Input.AppendWorldMapPinChar(ch);
+            _ = _hudRenderer?.WorldMapWindow.AppendWorldMapPinChar(ch);
         }
         else if (_hudState.Chat.IsTyping)
         {
@@ -922,7 +928,7 @@ public sealed partial class WorldGameplayScene : GameScene
         }
 
         bool usedClick = input.LeftClickPressed &&
-            _hudRenderer.Input.HandleChatClick(_session.Chat, input.MouseScreenPosition, windowWidth, windowHeight, _hudState.IsSingleplayer ? null : _session.Social, _hudState.IsSingleplayer ? null : _session.PlayerTrade);
+            _hudRenderer.ChatPanel.HandleChatClick(_session.Chat, input.MouseScreenPosition, windowWidth, windowHeight, _hudState.IsSingleplayer ? null : _session.Social, _hudState.IsSingleplayer ? null : _session.PlayerTrade);
         if (chat.IsTyping)
         {
             _hudRenderer.HandleChatTypingKeys(_session.Chat, input.ChatUpPressed, input.ChatDownPressed, input.ChatTabPressed, input.ShiftHeld);
@@ -956,7 +962,7 @@ public sealed partial class WorldGameplayScene : GameScene
             return;
         }
 
-        _hudRenderer.Input.ConsumeLuckyWheelAudio(
+        _hudRenderer.LuckyWheelWindow.ConsumeLuckyWheelAudio(
             out bool pegTick,
             out bool spinStarted,
             out bool spinLanded,

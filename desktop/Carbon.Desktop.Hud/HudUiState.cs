@@ -38,13 +38,6 @@ namespace Carbon.Desktop.Hud;
 /// </summary>
 public sealed class HudUiState
 {
-    // Draw priority of CurrentModalKind, highest first.
-    private static readonly HudModalKind[] s_drawPriority =
-    [
-        HudModalKind.Settings, HudModalKind.Player, HudModalKind.SkillMaster, HudModalKind.LuckyWheel, HudModalKind.Tower, HudModalKind.Festival, HudModalKind.Quests, HudModalKind.Rift, HudModalKind.Trade, HudModalKind.Repair,
-        HudModalKind.Furnace, HudModalKind.Chest, HudModalKind.GuildVault, HudModalKind.Auction, HudModalKind.Mail, HudModalKind.PlayerTrade, HudModalKind.Forge, HudModalKind.Social, HudModalKind.BountyBoard, HudModalKind.Codex, HudModalKind.Pets, HudModalKind.WorldMap,
-    ];
-
     private readonly List<SkillDefinition> _skillScratch = new(8);
 
     // The open modals, one bit per HudModalKind (Repair lives on RepairWindowState.IsOpen). Several can be open at once;
@@ -413,7 +406,7 @@ public sealed class HudUiState
     public RepairWindowState DisplayedRepair => this.Repair.IsOpen ? this.Repair : _repairSnapshot;
 
     /// <summary>Gets the highest-priority open modal kind, matching the dispatch's draw order.</summary>
-    public HudModalKind CurrentModalKind => this.FirstOpen(s_drawPriority);
+    public HudModalKind CurrentModalKind => this.FirstOpen(HudComposition.WindowDrawPriority);
 
     /// <summary>Gets whether the modal <paramref name="kind"/> is open.</summary>
     /// <param name="kind">The modal kind.</param>

@@ -302,7 +302,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
             DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0 });
             if (input.LeftClickPressed)
             {
-                _ = _hud.Input.HandleTowerClick(_fake, _fake, input.MouseScreenPosition, Width, Height);
+                _ = _hud.Input.HandleWindowClick(HudModalKind.Tower, _fake, _fake, null, input.MouseScreenPosition, Width, Height);
             }
         }
 
@@ -322,7 +322,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
             DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0 });
             if (input.LeftClickPressed)
             {
-                _ = _hud.Input.HandleRiftClick(_fake, _fake, input.MouseScreenPosition, Width, Height);
+                _ = _hud.Input.HandleWindowClick(HudModalKind.Rift, _fake, _fake, null, input.MouseScreenPosition, Width, Height);
             }
         }
 
@@ -379,7 +379,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         this.Open(HudModalKind.Social);
         _state.Social.OpenConfirm(kind, "Friend");
 
-        _ = _hud.Input.HandleSocialEnter(_fake.Inner.Social, localBalance: 0L);
+        _ = _hud.SocialWindow.HandleSocialEnter(_fake.Inner.Social, localBalance: 0L);
 
         _state.Social.HasConfirmDialog.Should().Be(!confirms);
     }

@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.VectorArt;
 
 namespace Carbon.Desktop.Hud.Elements;
 
@@ -13,6 +14,9 @@ internal sealed class HudSurface(HudUiState state, UiSettings settings, HudResou
     public UiSettings Settings { get; } = settings;
 
     public HudResourceSet Resources { get; } = resources;
+
+    /// <summary>Gets or sets the vector art the windows draw icons from.</summary>
+    public IVectorArtLibrary? Art { get; set; }
 
     /// <summary>Maps a window-pixel point and window size onto the UI-scale canvas.</summary>
     public (Vector2 Point, int Width, int Height) ToCanvas(Vector2 windowPoint, int windowWidth, int windowHeight) =>
