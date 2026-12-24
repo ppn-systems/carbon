@@ -6,6 +6,7 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Items;
 using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props;
@@ -24,6 +25,7 @@ internal static class CampScenery
     private const float Scale = 1f / WorldPerCell;
     private const uint IronSword = 3;
     private const uint IronLantern = 354;
+    private static readonly ColorRgba s_earth = new(48, 44, 52, 255);
 
     /// <summary>Draws the scenery; one unit of <paramref name="batch"/> is one cell.</summary>
     public static void Draw(GeometryBatch batch, IVectorArtLibrary art, SceneLayout layout)
@@ -36,7 +38,10 @@ internal static class CampScenery
         DrawProp(batch, art, MapPropKind.Bush, layout.TentX - 40, ground - 8, 0.85f);
         DrawCamp(batch, art, "camp_tent", layout.TentX, ground);
         DrawItem(batch, art, IronSword, new Vector2(layout.TentX + 32, ground - 4), 1.05f, MathF.PI * 0.75f);
-        DrawCamp(batch, art, "camp_pack", layout.TentX - 27, ground + 2);
+        // Earth heaped over the tip, so the sword stands in the ground and not on it.
+        batch.FillRectangle(new RectangleF(layout.TentX + 28, ground + 4, 9f, 3f), s_earth);
+        batch.FillRectangle(new RectangleF(layout.TentX + 30, ground + 3, 5f, 1f), s_earth);
+        DrawCamp(batch, art, "camp_pack", layout.TentX - 25, ground - 1);
         DrawCamp(batch, art, "camp_log", layout.LogX, ground - 1);
         DrawStructure(batch, art, StructureKind.Campfire, layout.FireX, ground + 8);
 
