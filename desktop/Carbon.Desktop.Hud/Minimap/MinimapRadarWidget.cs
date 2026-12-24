@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Desktop.Hud.Bosses;
 using Carbon.Desktop.Hud.Clock;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Hud.Quests;
@@ -347,7 +348,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
                 }
             }
 
-            if (archive.TryGetActiveTarget(out MapNavigationTarget target))
+            if (archive.TryGetActiveTarget(out MapNavigationTarget target) && target.OtherWorldId is null)
             {
                 float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
                 Vector2 playerTile = world.LocalPlayerInterpolatedPosition / tileSize;
@@ -480,13 +481,16 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         ColorRgba pinColor = MapPinGlyphs.GetPinColor(target.Icon);
 
         RectangleF banner = GetNavigationBannerRect(viewportWidth, showMinimap, minTop);
-        MapPinGlyphs.DrawDirectionArrow(batch, new Vector2(banner.X + 16f, banner.Y + (banner.Height * 0.5f)), dir, 7.2f, pinColor);
+        if (target.OtherWorldId is null)
+        {
+            MapPinGlyphs.DrawDirectionArrow(batch, new Vector2(banner.X + 16f, banner.Y + (banner.Height * 0.5f)), dir, 7.2f, pinColor);
+        }
 
         RectangleF closeRect = GetNavigationCloseRect(viewportWidth, showMinimap, minTop);
         batch.DrawLine(new Vector2(closeRect.X + 5f, closeRect.Y + 6f), new Vector2(closeRect.Right - 5f, closeRect.Bottom - 6f), UiPalette.TextMuted, 1.4f);
         batch.DrawLine(new Vector2(closeRect.Right - 5f, closeRect.Y + 6f), new Vector2(closeRect.X + 5f, closeRect.Bottom - 6f), UiPalette.TextMuted, 1.4f);
 
-        if (playerCanvasPos is Vector2 pCanvas && deltaTiles.LengthSquared() > 25f)
+        if (target.OtherWorldId is null && playerCanvasPos is Vector2 pCanvas && deltaTiles.LengthSquared() > 25f)
         {
             float orbit = 54f + (2.5f * MathF.Sin(animTime * 4f));
             MapPinGlyphs.DrawDirectionArrow(batch, pCanvas + (dir * orbit), dir, 8f, pinColor with { A = 215 });
@@ -518,7 +522,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     }
 
     /// <summary>Draws the active route banner label and distance without per-frame heap allocations.</summary>
-    public static void DrawNavigationBannerText(
+    public void DrawNavigationBannerText(
         SpriteBatch spriteBatch,
         GameFontSet fonts,
         IWorldTerrainView world,
@@ -539,12 +543,36 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
 
         float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
         int distTiles = Math.Max(0, (int)MathF.Round(Vector2.Distance(world.LocalPlayerInterpolatedPosition / tileSize, new Vector2(target.TileX, target.TileY))));
-        Span<char> distBuf = stackalloc char[24];
-        ReadOnlySpan<char> distText = FormatDistance(distTiles, GameText.Get("world_map.distance_unit"), distBuf);
+        Span<char> distBuf = stackalloc char[48];
+        ReadOnlySpan<char> distText = this.DescribeRoute(in target, distTiles, distBuf);
         if (!distText.IsEmpty)
         {
             spriteBatch.DrawOutlinedString(fonts.NumericCaption, distText, new Vector2(banner.X + 30f, banner.Y + 18f), MapPinGlyphs.GetPinColor(target.Icon), outline, 1, 1f);
         }
+    }
+
+    private readonly CachedText _elsewhere = new();
+
+    /// <summary>Gets the banner's second line: the distance, or the world's name, then any loot countdown.</summary>
+    internal ReadOnlySpan<char> DescribeRoute(in MapNavigationTarget target, int distanceTiles, Span<char> buffer)
+    {
+        ReadOnlySpan<char> place = target.OtherWorldId is { } worldId
+            ? _elsewhere.Format("world_map.in_world", new TextArg("world", WorldNames.Get(worldId)))
+            : FormatDistance(distanceTiles, GameText.Get("world_map.distance_unit"), buffer);
+        if (target.SecondsLeft <= 0)
+        {
+            return place;
+        }
+
+        int length = Math.Min(place.Length, buffer.Length - 10);
+        place[..length].CopyTo(buffer);
+        buffer[length++] = ' ';
+        buffer[length++] = ' ';
+        _ = (target.SecondsLeft / 60).TryFormat(buffer[length..], out int minutes, provider: CultureInfo.InvariantCulture);
+        length += minutes;
+        buffer[length++] = ':';
+        _ = (target.SecondsLeft % 60).TryFormat(buffer[length..], out int seconds, "00", CultureInfo.InvariantCulture);
+        return buffer[..(length + seconds)];
     }
 
     /// <summary>Formats integer distance plus unit suffix into <paramref name="buffer"/> without allocating.</summary>

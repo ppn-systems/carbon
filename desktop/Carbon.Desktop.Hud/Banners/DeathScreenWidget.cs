@@ -16,8 +16,8 @@ namespace Carbon.Desktop.Hud.Banners;
 
 /// <summary>
 /// The death screen (ADR-031): darkens and drains colour from the world, then shows the localized "You died" title,
-/// the killer or cause, and a Respawn button, centred over a red vignette (Enter also respawns). The gold the server drops at the death spot is not
-/// mentioned. The server alone decides the death and the respawn; this only draws <see cref="DeathView"/>.
+/// the killer or cause, the dropped gold with its countdown (ADR-122 D1), and a Respawn button, centred over a red vignette (Enter also respawns).
+/// The server alone decides the death and the respawn; this only draws <see cref="DeathView"/>.
 /// </summary>
 internal sealed class DeathScreenWidget
 {
@@ -25,7 +25,7 @@ internal sealed class DeathScreenWidget
     public const float PanelWidth = 560f;
 
     /// <summary>Panel height.</summary>
-    public const float PanelHeight = 208f;
+    public const float PanelHeight = 232f;
 
     private const float ButtonWidth = 240f;
     private const float ButtonHeight = 52f;
@@ -40,6 +40,9 @@ internal sealed class DeathScreenWidget
     private readonly CachedText _killedBy = new();
     private readonly CachedText _diamondsText = new();
     private readonly CachedText _spawnSubtext = new();
+    private readonly CachedText _lootText = new();
+    private string _lootTime = string.Empty;
+    private int _lootSeconds = -1;
 
     /// <summary>Returns the free Return to Spawn button rectangle for a viewport.</summary>
     public static RectangleF GetRespawnButtonRect(int viewportWidth, int viewportHeight)
@@ -87,6 +90,10 @@ internal sealed class DeathScreenWidget
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.Title, new RectangleF(x, y + 12f, PanelWidth, 42f), s_title, outline, 2f);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.Cause, new RectangleF(x, y + 60f, PanelWidth, 24f), UiPalette.TextPrimary, outline, 1f);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.DiamondsLine, new RectangleF(x, y + 90f, PanelWidth, 24f), diamonds >= 1L ? UiPalette.DiamondText : UiPalette.TextMuted, outline, 0.9f);
+        if (text.LootLine.Length > 0)
+        {
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.LootLine, new RectangleF(x, y + 114f, PanelWidth, 22f), UiPalette.TextWarm, outline, 0.9f);
+        }
 
         RectangleF spawnBtn = GetRespawnButtonRect(viewportWidth, viewportHeight);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, text.Button, new RectangleF(spawnBtn.X + 4f, spawnBtn.Y + 4f, spawnBtn.Width - 8f, 24f), UiPalette.TextPrimary, outline, 0.95f);
@@ -107,7 +114,25 @@ internal sealed class DeathScreenWidget
         _spawnSubtext.Format("death.respawn_free", new TextArg("key", GameText.Get(ControlBindings.Confirm.KeyLabel))),
         GameText.Get(pending ? "death.respawning" : "death.revive_here"),
         GameText.Get("death.revive_here_cost"),
-        diamonds >= 1L ? _diamondsText.Format("death.your_diamonds", new TextArg("count", diamonds)) : GameText.Get("death.no_diamonds"));
+        diamonds >= 1L ? _diamondsText.Format("death.your_diamonds", new TextArg("count", diamonds)) : GameText.Get("death.no_diamonds"),
+        this.DescribeLoot(in death));
+
+    // Formats a new string only when the second shown changes.
+    private string DescribeLoot(in DeathView death)
+    {
+        if (death.GoldDropped <= 0L || death.Loot?.SecondsLeft is not (int seconds and > 0))
+        {
+            return string.Empty;
+        }
+
+        if (seconds != _lootSeconds)
+        {
+            _lootSeconds = seconds;
+            _lootTime = LootTime.Format(seconds);
+        }
+
+        return _lootText.Format("death.gold_dropped", new TextArg("gold", death.GoldDropped), new TextArg("time", _lootTime));
+    }
 
     private static (float X, float Y) Origin(int viewportWidth, int viewportHeight) =>
         (MathF.Floor((viewportWidth - PanelWidth) * 0.5f), MathF.Floor((viewportHeight - PanelHeight) * 0.5f));

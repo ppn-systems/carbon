@@ -146,6 +146,7 @@ public sealed class PlayerDeathStateTests
         death.Cause.Should().Be(DeathCause.Monster);
         death.KillerArchetypeId.Should().Be(f.Killer.ArchetypeId, "the client names the killer from its archetype id");
         death.GoldDropped.Should().Be(0L, "this world runs without an economy");
+        death.LootLifetimeSeconds.Should().Be(0, "nothing dropped, so nothing expires");
     }
 
     [Fact]
@@ -157,6 +158,7 @@ public sealed class PlayerDeathStateTests
         f.World.Wallets.TryGetWalletBalances(VictimConn, out long gold, out _).Should().BeTrue();
         gold.Should().Be(4_500L, "10% of 5,000 at level 20");
         f.Sink.PlayerDeaths.Single().Death.GoldDropped.Should().Be(500L, "the death screen shows exactly the debit");
+        f.Sink.PlayerDeaths.Single().Death.LootLifetimeSeconds.Should().Be(300, "economy.json deathPenalty.lootLifetimeSeconds");
         long onGround = f.Sink.Spawns
             .Where(s => s.ConnectionId == VictimConn && s.Snapshot.Kind == EntityKind.LootDrop && s.Snapshot.LootCurrency == LootCurrency.Gold)
             .GroupBy(s => s.Snapshot.NetworkId)

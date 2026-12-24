@@ -54,7 +54,7 @@ public sealed class MinimapElement : HudElementView
             _minimap.DrawText(spriteBatch, f.Fonts, f.World, f.ViewportWidth);
         }
 
-        MinimapRadarWidget.DrawNavigationBannerText(spriteBatch, f.Fonts, f.World, _exploration.Archive, f.ViewportWidth, _surface.Settings.ShowMinimap, _surface.TopStack.SideTop);
+        _minimap.DrawNavigationBannerText(spriteBatch, f.Fonts, f.World, _exploration.Archive, f.ViewportWidth, _surface.Settings.ShowMinimap, _surface.TopStack.SideTop);
     }
 
     /// <summary>Handles clicking the active HUD navigation banner: <c>[X]</c> stops navigation; the banner body centers the World Map on the target.</summary>
@@ -76,7 +76,10 @@ public sealed class MinimapElement : HudElementView
         if (MinimapRadarWidget.GetNavigationBannerRect(viewportWidth, _surface.Settings.ShowMinimap, _surface.TopStack.SideTop).Contains(mousePos))
         {
             _worldMap.OpenWorldMapModal(world);
-            _surface.State.WorldMap.CenterOnTile(target.TileX, target.TileY);
+            if (target.OtherWorldId is null)
+            {
+                _surface.State.WorldMap.CenterOnTile(target.TileX, target.TileY);
+            }
             return true;
         }
 
