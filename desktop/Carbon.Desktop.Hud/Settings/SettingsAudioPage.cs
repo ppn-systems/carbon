@@ -54,6 +54,25 @@ internal static class SettingsAudioPage
         return true;
     }
 
+    /// <summary>Moves a volume slider by <paramref name="step"/> notches of 5 percent; returns whether it changed.</summary>
+    internal static bool StepSlider(int sliderIndex, int step, UiSettings settings)
+    {
+        if (sliderIndex is < 0 or >= AudioSliderCount)
+        {
+            return false;
+        }
+
+        int current = GetSliderValue(sliderIndex, settings);
+        int next = Math.Clamp(current + (step * 5), 0, 100);
+        if (next == current)
+        {
+            return false;
+        }
+
+        SetSliderValue(sliderIndex, settings, next);
+        return true;
+    }
+
     internal static SettingsModalAction HandleClick(
         Vector2 mousePos,
         UiSettings settings,

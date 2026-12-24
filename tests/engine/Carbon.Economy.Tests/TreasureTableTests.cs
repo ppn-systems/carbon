@@ -93,7 +93,7 @@ public sealed class TreasureTableTests(ITestOutputHelper output)
     // The best price any trader pays; a next-tier map is worth the treasure it leads to.
     private static double[] AverageValues(TreasureTable table)
     {
-        PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy);
+        PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy, ShippedConfig.CraftingFees);
         GameEconomy economy = GameEconomy.LoadFromDirectory(Path.Combine(AppContext.BaseDirectory, "config"));
         long Sale(uint itemId) => economy.Traders!.Profiles.Aggregate(
             prices.GetSellPrice(itemId), (best, trader) => Math.Max(best, prices.GetSellPrice(itemId, trader)));

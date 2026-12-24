@@ -23,7 +23,7 @@ public sealed class TraderTests
     private const long Now = 1_800_000_000L;
 
     private static readonly Lazy<TraderCatalog> s_catalog = new(() => TraderCatalog.LoadFromJson(ShippedConfig.Read("traders.json"), ShippedConfig.Items, ShippedConfig.Economy));
-    private static readonly Lazy<PriceBook> s_prices = new(() => new PriceBook(ShippedConfig.Items, ShippedConfig.Economy, s_catalog.Value));
+    private static readonly Lazy<PriceBook> s_prices = new(() => new PriceBook(ShippedConfig.Items, ShippedConfig.Economy, ShippedConfig.CraftingFees, s_catalog.Value));
 
     private static TraderCatalog Catalog => s_catalog.Value;
 

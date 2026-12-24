@@ -67,7 +67,7 @@ public sealed class HydrologyCacheTests
         Prewarm(network, RegionCentre(60), stream: 7UL);
         network.ReleaseStream(7UL);
 
-        for (int rx = 61; rx <= 100; rx++)
+        for (int rx = 61; rx <= 61 + RiverNetwork.PinMargin; rx++)
         {
             _ = network.GetDistance(RegionCentre(rx), RegionCentre(0));
         }
@@ -105,6 +105,24 @@ public sealed class HydrologyCacheTests
         builds.Should().Be(18);
         network.RegionBuilds.Should().Be(afterOthers, "none of the 18 pinned regions was trimmed");
         network.CachedRegions.Should().BeGreaterThanOrEqualTo(18);
+    }
+
+    [Fact]
+    public void Prewarm_PlayersSharingRegions_CountThemOnce()
+    {
+        // ADR-045 D7: ten players on the same 3 x 3 regions pin nine, not ninety.
+        RiverNetwork network = Create(maxCachedRegions: 3);
+        for (ulong stream = 1; stream <= 10; stream++)
+        {
+            Prewarm(network, RegionCentre(70), stream, RiverNetwork.RegionSize);
+        }
+
+        for (int rx = 100; rx < 110 + RiverNetwork.PinMargin; rx++)
+        {
+            _ = network.GetDistance(RegionCentre(rx), RegionCentre(0));
+        }
+
+        network.CachedRegions.Should().Be(9 + RiverNetwork.PinMargin, "the nine pinned regions plus the margin");
     }
 
     [Fact]

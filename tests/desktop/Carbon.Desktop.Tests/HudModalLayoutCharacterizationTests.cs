@@ -20,7 +20,7 @@ namespace Carbon.Desktop.Tests;
 public sealed class HudModalLayoutCharacterizationTests
 {
     [Fact]
-    public void CraftingModalLayout_At720pAnd1080p_MatchesThePreExtractionWidget()
+    public void CraftingModalLayout_At720pAnd1080p_IsPinned()
     {
         PlayerModalLayout small = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
         PlayerModalLayout large = PlayerModalTabs.ComputeCraftingLayout(1920, 1080);
@@ -37,14 +37,19 @@ public sealed class HudModalLayoutCharacterizationTests
         Expect(CraftingModalLayout.GetShowcaseCardRect(in small), 622f, 196f, 312f, 74f);
         Expect(CraftingModalLayout.GetOutputIconRect(in small), 631f, 205f, 56f, 56f);
         Expect(CraftingModalLayout.GetStatStripRect(in small), 622f, 278f, 312f, 28f);
-        Expect(CraftingModalLayout.GetScrollUpRect(in small), 574f, 192f, 18f, 22f);
+        Expect(CraftingModalLayout.GetScrollUpRect(in small), 574f, 226f, 18f, 22f);
         Expect(CraftingModalLayout.GetScrollDownRect(in small), 574f, 564f, 18f, 22f);
-        Expect(CraftingModalLayout.GetCraft1ButtonRect(in small), 622f, 544f, 170f, 38f);
-        Expect(CraftingModalLayout.GetCraft5ButtonRect(in small), 800f, 544f, 134f, 38f);
-        Expect(CraftingModalLayout.GetRecipeRowRect(in small, 0), 342f, 192f, 226f, 52f);
-        Expect(CraftingModalLayout.GetRecipeRowRect(in small, 6), 342f, 528f, 226f, 52f);
+        Expect(CraftingModalLayout.GetSearchRect(in small), 342f, 192f, 250f, 28f);
+        Expect(CraftingModalLayout.GetReasonRect(in small), 622f, 520f, 312f, 20f);
+        Expect(CraftingModalLayout.GetMinusRect(in small), 622f, 544f, 34f, 38f);
+        Expect(CraftingModalLayout.GetQuantityRect(in small), 660f, 544f, 40f, 38f);
+        Expect(CraftingModalLayout.GetPlusRect(in small), 704f, 544f, 34f, 38f);
+        Expect(CraftingModalLayout.GetMaxRect(in small), 742f, 544f, 64f, 38f);
+        Expect(CraftingModalLayout.GetCraftButtonRect(in small), 814f, 544f, 120f, 38f);
+        Expect(CraftingModalLayout.GetRecipeRowRect(in small, 0), 342f, 226f, 226f, 48f);
+        Expect(CraftingModalLayout.GetRecipeRowRect(in small, 6), 342f, 538f, 226f, 48f);
         Expect(CraftingModalLayout.GetIngredientRect(in small, 0, 3), 622f, 338f, 312f, 38f);
-        Expect(CraftingModalLayout.GetIngredientRect(in small, 5, 6), 622f, 503f, 312f, 27f);
+        Expect(CraftingModalLayout.GetIngredientRect(in small, 5, 6), 622f, 488f, 312f, 24f);
         Expect(CraftingModalLayout.GetFilterTabRect(in large, 0), 654f, 328f, 82f, 28f);
         Expect(CraftingModalLayout.GetFilterTabRect(in large, 1), 740f, 328f, 82f, 28f);
         Expect(CraftingModalLayout.GetFilterTabRect(in large, 2), 826f, 328f, 82f, 28f);
@@ -57,14 +62,19 @@ public sealed class HudModalLayoutCharacterizationTests
         Expect(CraftingModalLayout.GetShowcaseCardRect(in large), 942f, 376f, 312f, 74f);
         Expect(CraftingModalLayout.GetOutputIconRect(in large), 951f, 385f, 56f, 56f);
         Expect(CraftingModalLayout.GetStatStripRect(in large), 942f, 458f, 312f, 28f);
-        Expect(CraftingModalLayout.GetScrollUpRect(in large), 894f, 372f, 18f, 22f);
+        Expect(CraftingModalLayout.GetScrollUpRect(in large), 894f, 406f, 18f, 22f);
         Expect(CraftingModalLayout.GetScrollDownRect(in large), 894f, 744f, 18f, 22f);
-        Expect(CraftingModalLayout.GetCraft1ButtonRect(in large), 942f, 724f, 170f, 38f);
-        Expect(CraftingModalLayout.GetCraft5ButtonRect(in large), 1120f, 724f, 134f, 38f);
-        Expect(CraftingModalLayout.GetRecipeRowRect(in large, 0), 662f, 372f, 226f, 52f);
-        Expect(CraftingModalLayout.GetRecipeRowRect(in large, 6), 662f, 708f, 226f, 52f);
+        Expect(CraftingModalLayout.GetSearchRect(in large), 662f, 372f, 250f, 28f);
+        Expect(CraftingModalLayout.GetReasonRect(in large), 942f, 700f, 312f, 20f);
+        Expect(CraftingModalLayout.GetMinusRect(in large), 942f, 724f, 34f, 38f);
+        Expect(CraftingModalLayout.GetQuantityRect(in large), 980f, 724f, 40f, 38f);
+        Expect(CraftingModalLayout.GetPlusRect(in large), 1024f, 724f, 34f, 38f);
+        Expect(CraftingModalLayout.GetMaxRect(in large), 1062f, 724f, 64f, 38f);
+        Expect(CraftingModalLayout.GetCraftButtonRect(in large), 1134f, 724f, 120f, 38f);
+        Expect(CraftingModalLayout.GetRecipeRowRect(in large, 0), 662f, 406f, 226f, 48f);
+        Expect(CraftingModalLayout.GetRecipeRowRect(in large, 6), 662f, 718f, 226f, 48f);
         Expect(CraftingModalLayout.GetIngredientRect(in large, 0, 3), 942f, 518f, 312f, 38f);
-        Expect(CraftingModalLayout.GetIngredientRect(in large, 5, 6), 942f, 683f, 312f, 27f);
+        Expect(CraftingModalLayout.GetIngredientRect(in large, 5, 6), 942f, 668f, 312f, 24f);
     }
 
     [Fact]
@@ -180,7 +190,10 @@ public sealed class HudModalLayoutCharacterizationTests
         Expect(SettingsModalLayout.GetDoneButtonRect(10f, 20f, 660f, SettingsPage.Options), 210f, 430f, 260f, 40f);
         Expect(SettingsModalLayout.GetDoneButtonRect(10f, 20f, 660f, SettingsPage.Controls), 210f, 516f, 260f, 40f);
         Expect(SettingsModalLayout.GetDoneButtonRect(10f, 20f, 880f, SettingsPage.Mods), 320f, 476f, 260f, 40f);
-        SettingsModalLayout.Frame(SettingsPage.Menu, 1280, 720).Should().Be((410f, 192f, 460f, 336f));
+        // A server's menu has one row more, for Sign out; the single player menu keeps the old frame.
+        SettingsModalLayout.Frame(SettingsPage.Menu, 1280, 720).Should().Be((410f, 166f, 460f, 388f));
+        SettingsModalLayout.Frame(SettingsPage.Menu, 1280, 720, isSingleplayer: true).Should().Be((410f, 192f, 460f, 336f));
+        Expect(SettingsModalLayout.GetMenuSignOutRect(10f, 20f), 20f, 340f, 440f, 42f);
         SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720).Should().Be((310f, 123f, 660f, 474f));
         SettingsModalLayout.Frame(SettingsPage.Audio, 1280, 720).Should().Be((310f, 123f, 660f, 474f));
         SettingsModalLayout.Frame(SettingsPage.Controls, 1280, 720).Should().Be((310f, 86f, 660f, 548f));

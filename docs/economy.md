@@ -1,6 +1,6 @@
 # Carbon Economy Model
 
-Server-authoritative currencies, loot, crafting, and gold sinks. Tuning lives in `resources/config/{items,loot,recipes,economy,repair}.json` and is verified by `tests/engine/Carbon.Economy.Tests` and [`tools/balance-sim`](balance/README.md).
+Server-authoritative currencies, loot, crafting, and gold sinks. Tuning lives in `resources/config/{items,loot,recipes,economy,crafting_fees,repair}.json` and is verified by `tests/engine/Carbon.Economy.Tests` and [`tools/balance-sim`](balance/README.md).
 Code: `engine/Carbon.Economy` (wallet, loot, vendor, fees), `engine/Carbon.Items` (catalog, recipes, atomic crafting).
 
 ## 1. Core Invariants
@@ -73,11 +73,11 @@ Seasonal event tokens are a separate, non-gold currency: they drop from same-sta
 
 ## 5. Gold Sinks
 
-| Sink | Formula / Rule (`economy.json`, `repair.json`) |
+| Sink | Formula / Rule (`economy.json`, `crafting_fees.json`, `repair.json`) |
 | :--- | :--- |
 | **Vendor spread** | Buy `100%` (`consumablePriceBands`: `100%` L1–9, `135%` L10–14, `160%` L15–19, `210%` L20–24 → `790%` L95–100); sell `floor(25%)` (traders 30–35%). |
 | **Repair** | Blacksmith: `ceil(basePrice × 30% × rarity% × restored/max)`; player stations cost `0g` + `tier%` materials ([ADR-028](adr/ADR-028-material-repair-per-item.md)). Weapon combat wear scales by item tier (`repair.json -> weaponStrikeWearByTier`, [ADR-081](adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md)). Zero durability breaks items ([ADR-035](adr/ADR-035-items-break-at-zero-durability.md)). |
-| **Station fee** | `(flat + 10% outputs base value) × rarity%` (flat: hand/bench 0, stove 1, forge 2, alchemy 5; `rarity%`: 100/150/250/400/600). |
+| **Station fee** | `(flat + 10% outputs base value) × rarity%` (flat: hand/bench 0, stove 1, forge 2, alchemy 5; `rarity%`: 100/150/250/400/600). Tuned in `crafting_fees.json`, which clients receive so the crafting window shows the fee ([ADR-115](adr/ADR-115-synced-crafting-fees.md)). |
 | **Forge (`+1..+10`)** | `levelGold × tierMultiplier` + tier ingot + `+7..+10` rare catalyst ([enhancement.md](enhancement.md), [ADR-024](adr/ADR-024-forge-enhancement-outcomes.md)). |
 | **Enchanting** | `baseGoldByTier[tier] × 2.8^n` (cap `×200`, bases `530..3,000`) + scroll ([enchanting.md](enchanting.md), [ADR-052](adr/ADR-052-enchanting.md), [ADR-081](adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md)). |
 | **Wandering trader** | Rare wares at 2–3 times the list price, gold only, never bought back; a village is visited 15% of each 2 h window ([villages-and-traders.md](villages-and-traders.md), [ADR-089](adr/ADR-089-wandering-trader.md)). |

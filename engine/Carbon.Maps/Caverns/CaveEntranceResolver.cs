@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Concurrent;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -38,8 +37,7 @@ public sealed class CaveEntranceResolver
     private readonly ITileSource _tiles;
     private readonly IRiverDistanceSource _rivers;
     private readonly PointOfInterestResolver _landmarks;
-    private readonly ConcurrentDictionary<long, CaveEntranceSite> _cells = new();
-    private readonly ConcurrentQueue<long> _cellOrder = new();
+    private readonly SiteCache<CaveEntranceSite> _cells = new(MaxCachedCells);
 
     /// <summary>Initializes a new instance of the <see cref="CaveEntranceResolver"/> class.</summary>
     public CaveEntranceResolver(
@@ -63,23 +61,17 @@ public sealed class CaveEntranceResolver
         CellOfTile(chunkX * Chunk2D.Size, chunkY * Chunk2D.Size);
 
     /// <summary>Gets the cave entrance site for <paramref name="cellX"/>, <paramref name="cellY"/>.</summary>
-    public CaveEntranceSite GetCell(int cellX, int cellY)
-    {
-        long key = ((long)cellX << 32) | (uint)cellY;
-        if (_cells.TryGetValue(key, out CaveEntranceSite cached))
-        {
-            return cached;
-        }
+    public CaveEntranceSite GetCell(int cellX, int cellY) =>
+        _cells.TryGet(cellX, cellY, out CaveEntranceSite cached)
+            ? cached
+            : this.ComputeCell(cellX, cellY);
 
-        TrimQueue(_cells, _cellOrder, MaxCachedCells);
-        CaveEntranceSite site = this.ResolveCell(cellX, cellY);
-        if (_cells.TryAdd(key, site))
-        {
-            _cellOrder.Enqueue(key);
-        }
+    /// <summary>Gets whether a cell is cached or being computed.</summary>
+    internal bool HasCell(int cellX, int cellY) => _cells.Contains(cellX, cellY);
 
-        return _cells.TryGetValue(key, out CaveEntranceSite published) ? published : site;
-    }
+    // Apart from GetCell so that its closure is allocated only on a miss.
+    private CaveEntranceSite ComputeCell(int cellX, int cellY) =>
+        _cells.GetOrCompute(cellX, cellY, () => this.ResolveCell(cellX, cellY));
 
     /// <summary>
     /// Checks whether <paramref name="worldTileX"/>, <paramref name="worldTileY"/> lies within
@@ -245,16 +237,6 @@ public sealed class CaveEntranceResolver
 
     private static bool IsEligibleSurfaceBiome(BiomeKind biome) =>
         biome is not (BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.BeachSand or BiomeKind.SkyAbyss or BiomeKind.Cavern);
-
-    private static void TrimQueue(ConcurrentDictionary<long, CaveEntranceSite> dict, ConcurrentQueue<long> queue, int max)
-    {
-        int guard = 0;
-        while (dict.Count >= max && guard < 8 && queue.TryDequeue(out long oldest))
-        {
-            guard++;
-            _ = dict.TryRemove(oldest, out _);
-        }
-    }
 
     private static int FloorDiv(int a, int b) => a >= 0 ? a / b : ((a + 1) / b) - 1;
 }

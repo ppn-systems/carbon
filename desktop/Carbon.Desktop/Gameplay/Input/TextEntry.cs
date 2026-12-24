@@ -36,6 +36,10 @@ internal sealed class TextEntry(
         {
             _ = inventoryTab.AppendCreativeSearchChar(ch);
         }
+        else if (hudState.IsCraftingSearchCapturingText)
+        {
+            _ = hudState.CraftingSearch.AppendChar(ch);
+        }
         else if (hudState.IsWorldMapInputCapturingText)
         {
             _ = worldMapWindow.AppendWorldMapPinChar(ch);
