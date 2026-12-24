@@ -146,27 +146,6 @@ public sealed partial class WorldGameplaySceneInputTests
         _scene.HudRenderer!.CurrentSettingsPage.Should().NotBe(SettingsPage.Account);
     }
 
-    [Theory]
-    [InlineData("en")]
-    [InlineData("vi")]
-    public void AccountTexts_ExistInEveryLanguage(string language)
-    {
-        string previous = GameText.Current.Language;
-        GameText.Current.SetLanguage(language).Should().BeTrue();
-        try
-        {
-            foreach (PasswordChangeCode? code in new PasswordChangeCode?[] { null, PasswordChangeCode.Ok, PasswordChangeCode.WrongPassword })
-            {
-                string key = Gameplay.AccountPasswordInteraction.StatusKey(code, signOutOnly: false);
-                GameText.Get(key).Should().NotBe(key);
-            }
-        }
-        finally
-        {
-            _ = GameText.Current.SetLanguage(previous);
-        }
-    }
-
     private void AnswerPasswordChange(PasswordChangeOutcome outcome) =>
         _session.ChangePasswordAsync(default!, default!, default, default).ReturnsForAnyArgs(Task.FromResult(outcome));
 

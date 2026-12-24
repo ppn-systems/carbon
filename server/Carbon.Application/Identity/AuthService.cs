@@ -174,7 +174,7 @@ public sealed partial class AuthService : IAuthService, IDisposable
     }
 
     /// <inheritdoc/>
-    public async Task<AuthOutcome> RegisterAsync(string username, string password, ushort protocolVersion, CancellationToken ct = default)
+    public async Task<AuthOutcome> RegisterAsync(string username, string password, ushort protocolVersion, string? clientAddress, CancellationToken ct = default)
     {
         if (_singleplayer.Enabled)
         {
@@ -193,6 +193,18 @@ public sealed partial class AuthService : IAuthService, IDisposable
 
         string trimmed = username.Trim();
         string normalized = trimmed.ToUpperInvariant();
+        // A taken name is answered before the hash, so it costs no hashing time and none of the address's budget.
+        if (await _accounts.FindByUsernameAsync(normalized, ct).ConfigureAwait(false) is not null)
+        {
+            return new AuthOutcome(AuthStatus.AccountExists, Guid.Empty);
+        }
+
+        string? address = string.IsNullOrWhiteSpace(clientAddress) ? null : clientAddress;
+        if (!_throttle.TrySpendRegistration(address, _time.GetUtcNow()))
+        {
+            return new AuthOutcome(AuthStatus.Locked, Guid.Empty);
+        }
+
         (Bytes32 hash, byte[] salt) = await this.RunHashAsync(
             () =>
             {
@@ -263,9 +275,9 @@ public sealed partial class AuthService : IAuthService, IDisposable
             return new AuthOutcome(AuthStatus.Locked, Guid.Empty);
         }
 
-        if (_throttle.IsAccountLocked(existing.Id, now))
+        if (_throttle.IsAccountLocked(existing.Id, address, now))
         {
-            // Rejected before hashing, so brute force against a locked account costs the server nothing.
+            // Rejected before hashing, so brute force past the limit costs the server nothing.
             return new AuthOutcome(AuthStatus.Locked, Guid.Empty);
         }
 
@@ -274,7 +286,7 @@ public sealed partial class AuthService : IAuthService, IDisposable
         bool verified = await this.RunHashAsync(() => _hasher.Verify(password, expectedHash, salt), ct).ConfigureAwait(false);
         if (!verified)
         {
-            _throttle.RecordAccountFailure(existing.Id, now);
+            _throttle.RecordAccountFailure(existing.Id, address, now);
             _throttle.RecordAddressFailure(address, now);
             return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
         }
@@ -286,7 +298,7 @@ public sealed partial class AuthService : IAuthService, IDisposable
             return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
         }
 
-        _throttle.ClearAccount(existing.Id);
+        _throttle.ClearAccount(existing.Id, address);
         return this.RefuseKicked(new AuthOutcome(AuthStatus.Ok, existing.Id, existing.RoleId, existing.Username));
     }
 

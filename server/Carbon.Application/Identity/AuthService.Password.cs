@@ -47,7 +47,7 @@ public sealed partial class AuthService
 
         DateTimeOffset now = _time.GetUtcNow();
         string? address = string.IsNullOrWhiteSpace(clientAddress) ? null : clientAddress;
-        if (_throttle.IsAddressLocked(address, now) || _throttle.IsAccountLocked(accountId, now) || !_passwordTries.TryTake(accountId, now))
+        if (_throttle.IsAddressLocked(address, now) || _throttle.IsAccountLocked(accountId, address, now) || !_passwordTries.TryTake(accountId, now))
         {
             return PasswordChangeCode.TooManyTries;
         }
@@ -57,12 +57,12 @@ public sealed partial class AuthService
         bool verified = await this.RunHashAsync(() => _hasher.Verify(currentPassword, expectedHash, expectedSalt), ct).ConfigureAwait(false);
         if (!verified)
         {
-            _throttle.RecordAccountFailure(accountId, now);
+            _throttle.RecordAccountFailure(accountId, address, now);
             _throttle.RecordAddressFailure(address, now);
             return PasswordChangeCode.WrongPassword;
         }
 
-        _throttle.ClearAccount(accountId);
+        _throttle.ClearAccount(accountId, address);
         if (!changing)
         {
             // The other clients keep the password that still works and would sign in again within a second.

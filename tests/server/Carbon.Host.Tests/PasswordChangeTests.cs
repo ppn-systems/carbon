@@ -139,7 +139,7 @@ public sealed class PasswordChangeTests
             _ = await server.SignInAsync("wrong-one").ConfigureAwait(true);
         }
 
-        (await server.ChangeAsync(account, Old, New, "198.51.100.1").ConfigureAwait(true)).Should().Be(PasswordChangeCode.TooManyTries);
+        (await server.ChangeAsync(account, Old, New).ConfigureAwait(true)).Should().Be(PasswordChangeCode.TooManyTries, "the sign-ins came from the same unknown address");
     }
 
     [Fact]
@@ -272,7 +272,7 @@ public sealed class PasswordChangeTests
 
         public async Task<Guid> RegisterAsync()
         {
-            AuthOutcome registered = await this.Auth.RegisterAsync(Username, Old, WireProtocol.Version).ConfigureAwait(true);
+            AuthOutcome registered = await this.Auth.RegisterAsync(Username, Old, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
             registered.Status.Should().Be(AuthStatus.Ok);
             return registered.AccountId;
         }

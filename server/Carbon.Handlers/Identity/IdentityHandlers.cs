@@ -106,7 +106,7 @@ public sealed partial class IdentityHandlers
 
         ulong connectionId = _transports.ResolveLogicalConnectionId(connection);
         AuthOutcome outcome = await _authService
-            .RegisterAsync(req.Username, req.Password, req.ClientProtocolVersion, ct)
+            .RegisterAsync(req.Username, req.Password, req.ClientProtocolVersion, connection.NetworkEndpoint?.Address, ct)
             .ConfigureAwait(false);
 
         await this.CompleteSignInAsync(connection, sender, connectionId, outcome, ct).ConfigureAwait(false);

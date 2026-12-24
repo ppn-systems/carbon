@@ -109,10 +109,8 @@ public sealed class WorldDirectoryTransferTests
             toOverworld.GeneratorKind.Should().Be("procedural");
 
             // Now return from Overworld spawn balloon back to Skyhaven.
-            System.Numerics.Vector2 owPos = directory.ResolveForConnection(42UL).DefaultSpawnWorldPosition;
-            int ox = (int)MathF.Floor(owPos.X / 32f);
-            int oy = (int)MathF.Floor(owPos.Y / 32f);
-            WorldTransferOutcome backToSkyhaven = await directory.SubmitPortalInteractAsync(42UL, "skyhaven", ox + 4, oy);
+            (int bx, int by) = OverworldBalloon.WalkTo(directory.ResolveForConnection(42UL), 42UL);
+            WorldTransferOutcome backToSkyhaven = await directory.SubmitPortalInteractAsync(42UL, "skyhaven", bx, by);
             backToSkyhaven.Status.Should().Be(OpStatus.Ok);
             backToSkyhaven.WorldId.Should().Be("skyhaven");
             backToSkyhaven.WorldKind.Should().Be(WorldKind.TownHub);

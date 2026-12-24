@@ -159,6 +159,76 @@ public sealed class AuthServiceLoginThrottlingTests
             .Should().Be(AuthStatus.Locked);
     }
 
+    [Fact]
+    public async Task LoginAsync_FailuresFromOneAddress_LeaveTheAccountOpenToOthers()
+    {
+        Harness h = new();
+        using AuthService auth = h.CreateService();
+        const string attacker = "203.0.113.9";
+        for (int i = 0; i < LoginRateLimiter.MaxFailedLoginsPerWindow; i++)
+        {
+            _ = await auth.LoginAsync(Username, "wrong", WireProtocol.Version, attacker).ConfigureAwait(true);
+        }
+
+        (await auth.LoginAsync(Username, Password, WireProtocol.Version, attacker).ConfigureAwait(true)).Status
+            .Should().Be(AuthStatus.Locked, "the guessing address is refused for this account");
+        (await auth.LoginAsync(Username, Password, WireProtocol.Version, "198.51.100.3").ConfigureAwait(true)).Status
+            .Should().Be(AuthStatus.Ok, "knowing a name must not lock its owner out");
+    }
+
+    [Fact]
+    public async Task LoginAsync_FailuresFromManyAddresses_LockTheAccountAtTheCeiling()
+    {
+        Harness h = new();
+        using AuthService auth = h.CreateService();
+        for (int i = 0; i < LoginRateLimiter.MaxFailedLoginsPerAccountWindow; i++)
+        {
+            string address = $"198.51.100.{i / LoginRateLimiter.MaxFailedLoginsPerWindow}";
+            (await auth.LoginAsync(Username, "wrong", WireProtocol.Version, address).ConfigureAwait(true)).Status
+                .Should().Be(AuthStatus.InvalidCredentials);
+        }
+
+        (await auth.LoginAsync(Username, Password, WireProtocol.Version, "203.0.113.200").ConfigureAwait(true)).Status
+            .Should().Be(AuthStatus.Locked);
+        h.Hasher.VerifyCalls.Should().Be(LoginRateLimiter.MaxFailedLoginsPerAccountWindow);
+    }
+
+    [Fact]
+    public async Task RegisterAsync_PastTheAddressBudget_IsRefusedWithoutHashingUntilTheWindowEnds()
+    {
+        Harness h = new();
+        using AuthService auth = h.CreateService();
+        const string address = "203.0.113.10";
+        for (int i = 0; i < LoginRateLimiter.MaxRegistrationsPerAddressWindow; i++)
+        {
+            (await auth.RegisterAsync($"newcomer{i}", Password, WireProtocol.Version, address).ConfigureAwait(true)).Status
+                .Should().Be(AuthStatus.Ok);
+        }
+
+        (await auth.RegisterAsync("one_more", Password, WireProtocol.Version, address).ConfigureAwait(true)).Status
+            .Should().Be(AuthStatus.Locked);
+        h.Hasher.HashCalls.Should().Be(LoginRateLimiter.MaxRegistrationsPerAddressWindow);
+        (await auth.RegisterAsync("elsewhere", Password, WireProtocol.Version, "198.51.100.4").ConfigureAwait(true)).Status
+            .Should().Be(AuthStatus.Ok, "other addresses keep their own budget");
+
+        h.Time.Advance(LoginRateLimiter.RegistrationWindow);
+
+        (await auth.RegisterAsync("one_more", Password, WireProtocol.Version, address).ConfigureAwait(true)).Status
+            .Should().Be(AuthStatus.Ok);
+    }
+
+    [Fact]
+    public async Task RegisterAsync_TakenName_IsAnsweredWithoutHashing()
+    {
+        Harness h = new();
+        using AuthService auth = h.CreateService();
+
+        AuthOutcome outcome = await auth.RegisterAsync(Username, Password, WireProtocol.Version, "203.0.113.11").ConfigureAwait(true);
+
+        outcome.Status.Should().Be(AuthStatus.AccountExists);
+        h.Hasher.HashCalls.Should().Be(0);
+    }
+
     private sealed class Harness
     {
         public Harness()
@@ -173,6 +243,7 @@ public sealed class AuthServiceLoginThrottlingTests
                 IsBanned: false);
             this.Accounts.FindByUsernameAsync(Username.ToUpperInvariant(), Arg.Any<CancellationToken>())
                 .Returns(Task.FromResult<AccountRecord?>(account));
+            this.Accounts.TryCreateAsync(Arg.Any<AccountRecord>(), Arg.Any<CancellationToken>()).ReturnsForAnyArgs(Task.FromResult(true));
         }
 
         public IAccountStore Accounts { get; } = Substitute.For<IAccountStore>();
@@ -188,11 +259,15 @@ public sealed class AuthServiceLoginThrottlingTests
     private sealed class CountingHasher : IPasswordHasher
     {
         private int _verifyCalls;
+        private int _hashCalls;
+
+        public int HashCalls => Volatile.Read(ref _hashCalls);
 
         public int VerifyCalls => Volatile.Read(ref _verifyCalls);
 
         public void HashPassword(string password, out Bytes32 hash, out byte[] salt)
         {
+            _ = Interlocked.Increment(ref _hashCalls);
             hash = Bytes32.Zero;
             salt = [2];
         }
