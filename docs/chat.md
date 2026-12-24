@@ -32,7 +32,7 @@ shows sample lines; nothing is sent).
 **/** opens the input line, **Enter** sends, **Esc** cancels. On the **Whisper** tab **Enter** also opens it, aimed at
 the last player who whispered you, or the last one you whispered if that is newer. The target does not change while you
 type, and a line typed on that tab is only sent as a whisper unless a command names another channel; with nobody to
-answer it stays in the input line. While you type, movement and hotkeys are off. Clicking another tab while a whisper is typed shows that tab and keeps the line a whisper.
+answer it stays in the input line. While you type, movement and hotkeys are off. Clicking another tab while a whisper is typed shows that tab and keeps the line a whisper; picking another player or opening guild chat drops it, and the up key recalls a whisper as `/w name text`.
 Vietnamese works with any input method (Telex/VNI via the system IME): letters typed with separate tone marks are
 combined into the precomposed letter.
 

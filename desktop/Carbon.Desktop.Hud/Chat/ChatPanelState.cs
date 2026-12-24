@@ -158,13 +158,16 @@ public sealed class ChatPanelState
         this.Log.MarkRead(tab);
         this.ScrollRows = 0;
         // A typed whisper stays a whisper: the click shows the other tab and does not move the line to its channel.
-        if (!this.HoldsPrivateDraft && tab is ChatTab.World or ChatTab.Nearby or ChatTab.Guild)
+        if (!this.HoldsPrivateDraft)
         {
-            this.InputChannel = (ChatChannel)(byte)tab;
-        }
-        else if (tab == ChatTab.Whisper)
-        {
-            this.AimAtWhisper();
+            if (tab is ChatTab.World or ChatTab.Nearby or ChatTab.Guild)
+            {
+                this.InputChannel = (ChatChannel)(byte)tab;
+            }
+            else if (tab == ChatTab.Whisper)
+            {
+                this.AimAtWhisper();
+            }
         }
 
         this.Wake();
@@ -363,6 +366,12 @@ public sealed class ChatPanelState
     /// <param name="name">The target.</param>
     public void BeginWhisper(string name)
     {
+        // Words typed for one player are not carried to another.
+        if (this.HoldsPrivateDraft && this.WhisperTarget.Length > 0 && !string.Equals(this.WhisperTarget, name, StringComparison.OrdinalIgnoreCase))
+        {
+            this.CancelTyping();
+        }
+
         this.WhisperTarget = name ?? string.Empty;
         this.InputChannel = ChatChannel.Whisper;
         this.BeginTyping();

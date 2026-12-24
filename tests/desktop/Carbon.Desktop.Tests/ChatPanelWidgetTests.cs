@@ -302,6 +302,59 @@ public sealed class ChatPanelWidgetTests
         state.Input.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("a secret")]
+    [InlineData("/r a secret")]
+    [InlineData("/w Ann a secret")]
+    public void History_AWhisperRecalledOnAPublicTab_StillGoesToTheSamePlayer(string typed)
+    {
+        ChatPanelState state = new();
+        ChatPanelWidget widget = new(state);
+        RecordingChatSession session = new();
+        state.Add(Whisper("Ann", outgoing: false));
+        state.SelectTab(ChatTab.Whisper);
+        TypeOnTab(state, typed);
+        widget.Submit(session);
+        state.Add(Whisper("Cid", outgoing: false));
+        state.SelectTab(ChatTab.World);
+
+        state.BeginTyping();
+        _ = state.History.TryStepPrevious(state.Input, out string recalled);
+        state.SetInput(recalled);
+        widget.Submit(session);
+
+        session.Sent.Should().Equal((ChatChannel.Whisper, "Ann", "a secret"), (ChatChannel.Whisper, "Ann", "a secret"));
+    }
+
+    [Fact]
+    public void NameMenu_PickingAnotherPlayerWhileTyping_DropsTheWhisper()
+    {
+        ChatPanelState state = new();
+        state.Add(Whisper("Ann", outgoing: false));
+        state.SelectTab(ChatTab.Whisper);
+        TypeOnTab(state, "my secret");
+
+        state.BeginWhisper("Ann");
+        state.Input.Should().Be("my secret");
+        state.BeginWhisper("Cid");
+
+        state.WhisperTarget.Should().Be("Cid");
+        state.Input.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void WhisperTab_ClickingItAgainWithNobodyNamed_DoesNotAimTheTypedLine()
+    {
+        ChatPanelState state = new();
+        state.SelectTab(ChatTab.Whisper);
+        TypeOnTab(state, "my secret");
+        state.Add(Whisper("Cid", outgoing: false));
+
+        state.SelectTab(ChatTab.Whisper);
+
+        state.WhisperTarget.Should().BeEmpty();
+    }
+
     [Fact]
     public void Reply_AWhisperThatWasNotDelivered_DoesNotBecomeTheTarget()
     {

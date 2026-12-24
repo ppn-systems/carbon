@@ -186,7 +186,10 @@ internal sealed class ChatPanelWidget
         }
 
         _state.ScrollRows = 0;
-        _state.History.Record(typed);
+        // A whisper is recalled with its command, so the up key cannot put its words on another channel or person.
+        _state.History.Record(command.Kind == ChatCommandKind.Send && command.Channel == ChatChannel.Whisper
+            ? $"/w {command.TargetName} {command.Text}"
+            : typed);
         switch (command.Kind)
         {
             case ChatCommandKind.Send:
