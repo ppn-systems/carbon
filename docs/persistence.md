@@ -35,7 +35,7 @@ cp backups/carbon-backup-<UTC time>.db carbon_world.db
 
 ### PostgreSQL
 
-The server does not back up PostgreSQL; `/backup` says so. Schedule `pg_dump`. With the compose file, the `backup` profile writes one dump a day into `deploy/backups`; remove old ones yourself:
+The server does not back up PostgreSQL; `/backup` says so. Schedule `pg_dump`. With the compose file, the `backup` profile writes one dump a day into `deploy/backups`, the first once the server is healthy. A failed dump is tried again after 10 minutes. Remove old ones yourself:
 
 ```bash
 docker compose --profile backup up -d
