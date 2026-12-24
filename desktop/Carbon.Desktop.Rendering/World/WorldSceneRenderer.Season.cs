@@ -50,7 +50,7 @@ public sealed partial class WorldSceneRenderer
             CompiledVectorShape[] shapes = art.Shapes;
             for (int i = 0; i < shapes.Length; i++)
             {
-                VectorRigRenderer.DrawShapeAt(_geometryBatch, in shapes[i], in pose, origin, scale * 1.5f, scale * 1.5f, hitFlash: 0f, alpha: 255);
+                RigShapePainter.DrawShapeAt(_geometryBatch, in shapes[i], in pose, origin, scale * 1.5f, scale * 1.5f, hitFlash: 0f, alpha: 255);
             }
         }
     }

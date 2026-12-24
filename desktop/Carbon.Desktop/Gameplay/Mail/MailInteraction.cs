@@ -175,7 +175,7 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
             case MailTarget.Delete when opened is { HasContents: false }:
                 _ = _session.Mail.TryDelete(opened.Id);
                 break;
-            case MailTarget.Reply when opened is not null:
+            case MailTarget.Reply when opened is { Sender.Length: > 0 }:
                 this.View.Tab = MailTab.Write;
                 // A letter begun for somebody else must not go to the sender, goods or text.
                 string draftFor = this.View.Recipient.Text.Trim();

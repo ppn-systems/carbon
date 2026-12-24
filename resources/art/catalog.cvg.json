@@ -2845,6 +2845,14 @@
       "tier": 6,
       "accentColor": "#22D3EE",
       "file": "items/leviathan_tide_staff.cvg.json"
+    },
+    {
+      "itemId": 494,
+      "id": "rift_shard",
+      "displayName": "Rift Shard",
+      "tier": 3,
+      "accentColor": "#A855F7",
+      "file": "items/rift_shard.cvg.json"
     }
   ],
   "props": [

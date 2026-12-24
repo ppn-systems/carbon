@@ -29,6 +29,9 @@ public static class RiftStatusPackets
         packet.MaxTier = status.MaxTier;
         packet.RewardsToday = status.RewardsToday;
         packet.Gold = status.Gold;
+        packet.Shards = status.Shards;
+        packet.Scrolls = status.Scrolls;
+        packet.ItemsMailed = status.ItemsMailed;
         packet.SelfIndex = status.SelfIndex;
         packet.MemberCount = status.MemberCount;
         packet.AgreedMask = status.AgreedMask;

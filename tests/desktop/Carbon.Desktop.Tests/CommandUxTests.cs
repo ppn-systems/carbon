@@ -385,12 +385,10 @@ public sealed class CommandUxTests
     }
 
     [Fact]
-    public void ControlBindings_ChatUsesSlashAndConfirmRemainsEnter()
+    public void KeyBindings_ChatUsesSlashAndEnterStaysFixed()
     {
-        ControlBindings.Chat.KeyLabel.Should().Be("settings.key.chat");
-        ControlBindings.Confirm.KeyLabel.Should().Be("settings.key.confirm");
-        ControlBindings.Chat.Key.Should().Be(Silk.NET.Input.Key.Slash);
-        ControlBindings.Confirm.Key.Should().Be(Silk.NET.Input.Key.Enter);
+        KeyBindings.Default(GameAction.Chat).Should().Be(InputBinding.Of(InputKey.Slash));
+        InputBinding.IsReserved(InputKey.Enter).Should().BeTrue();
     }
 
     [Fact]

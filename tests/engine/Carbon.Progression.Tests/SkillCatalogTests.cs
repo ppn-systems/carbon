@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Data.Registry;
 using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Entities;
@@ -221,11 +222,11 @@ public sealed class SkillCatalogTests
         state.SetSkillRank(SkillCatalog.ArcaneFocusId, 5);
         state.SetSkillRank(SkillCatalog.BowMasteryId, 5);
 
-        MeleeMasteryBonus unarmed = SkillMasteryPolicy.EvaluateMelee(rules, Carbon.Items.Containers.ItemSlot.Empty, state);
+        MeleeMasteryBonus unarmed = SkillMasteryPolicy.EvaluateMelee(rules, SkillCatalog.Skills, Carbon.Items.Containers.ItemSlot.Empty, state);
         unarmed.DamageMultiplier.Should().BeApproximately(1.90f, 0.001f);
         unarmed.BonusCritChance.Should().BeApproximately(0.125f, 0.001f);
 
-        MeleeMasteryBonus sword = SkillMasteryPolicy.EvaluateMelee(rules, new Carbon.Items.Containers.ItemSlot(StarterGameCatalog.IronSword, 1), state);
+        MeleeMasteryBonus sword = SkillMasteryPolicy.EvaluateMelee(rules, SkillCatalog.Skills, new Carbon.Items.Containers.ItemSlot(StarterGameCatalog.IronSword, 1), state);
         sword.DamageMultiplier.Should().BeApproximately(1.60f, 0.001f);
         sword.BonusCritChance.Should().BeApproximately(0.125f, 0.001f);
 
@@ -258,9 +259,33 @@ public sealed class SkillCatalogTests
         }
 
         staffDef.Should().NotBeNull();
-        RangedMasteryBonus staffBonus = SkillMasteryPolicy.EvaluateRanged(staffDef!, state);
+        RangedMasteryBonus staffBonus = SkillMasteryPolicy.EvaluateRanged(staffDef!, SkillCatalog.Skills, state);
         staffBonus.UsesSpellPower.Should().BeTrue();
         staffBonus.DamageMultiplier.Should().BeApproximately(1.70f, 0.001f);
         staffBonus.ManaCostMultiplier.Should().BeApproximately(0.70f, 0.001f);
+    }
+
+    [Fact]
+    public void SkillMasteryPolicy_DamagePerRank_ComesFromTheGivenDefinitions()
+    {
+        ItemRules rules = ItemRules.LoadShippedDefaults();
+        CharacterProgressionState state = new();
+        state.SetSkillRank(SkillCatalog.UnarmedMasteryId, 4);
+        SkillCatalog.Skills.TryGet(SkillCatalog.UnarmedMasteryId, out SkillDefinition? shipped).Should().BeTrue();
+        DefinitionRegistry<ushort, SkillDefinition> edited = new(
+            [shipped! with { DamageBonusRatioPerRank = 0.5f, BaseDamageMultiplier = 9f }]);
+
+        SkillMasteryPolicy.EvaluateMelee(rules, edited, Carbon.Items.Containers.ItemSlot.Empty, state).DamageMultiplier
+            .Should().Be(3f, "1 + 4 ranks of 0.5; a passive ignores the base multiplier");
+    }
+
+    [Theory]
+    [InlineData(SkillCatalog.AxeMasteryId)]
+    [InlineData(SkillCatalog.PickaxeMasteryId)]
+    public void ToolMastery_ShippedConfig_GivesTenPercentCombatDamagePerRank(ushort skillId)
+    {
+        SkillCatalog.Skills.TryGet(skillId, out SkillDefinition? skill).Should().BeTrue();
+
+        SkillMasteryPolicy.DamageMultiplier(skill!, 7).Should().BeApproximately(1.7f, 0.001f);
     }
 }

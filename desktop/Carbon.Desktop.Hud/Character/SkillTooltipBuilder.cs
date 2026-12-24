@@ -246,7 +246,7 @@ internal sealed class SkillTooltipBuilder
 
     /// <summary>The damage percent a mastery adds at <paramref name="rank"/>; an unlearned one previews rank 1.</summary>
     internal static int MasteryBonusPercent(SkillDefinition skill, byte rank) =>
-        (int)MathF.Round((SkillMasteryPolicy.DamageMultiplier(skill.Id, Math.Clamp(rank, (byte)1, skill.MaxRank)) - 1f) * 100f);
+        (int)MathF.Round((SkillMasteryPolicy.DamageMultiplier(skill, Math.Clamp(rank, (byte)1, skill.MaxRank)) - 1f) * 100f);
 
     private static string FormatProgress(ProgressionConfig? progression, SkillDefinition skill, byte rank)
     {
