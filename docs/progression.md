@@ -51,7 +51,7 @@ Crossing a realm threshold (`PowerRealms.CrossedRealm`) triggers breakthrough ba
 
 ## 3. Nine Direct Attributes & `TN` Cost Curves
 
-Every attribute maps 1-to-1 to combat or mobility stats (`PrimaryAttributeId` `0..8`). Step `n` (`0`-indexed) costs `baseCost + linearCost × n + quadraticCost × n²` `TN` (evaluated with overflow-safe `UInt128` arithmetic for `+1` / `+10` / `+100` batch allocations):
+Every attribute maps 1-to-1 to combat or mobility stats (`PrimaryAttributeId` `0..8`). Step `n` (`0`-indexed) costs `baseCost + linearCost × n + quadraticCost × n²` `TN` (evaluated with overflow-safe `UInt128` arithmetic for `+1` / `+10` / `+100` batch allocations). `attributeCosts` must list all nine curves and `powerRealms.tiers` at least one realm; no default in code replaces a missing one:
 
 | ID | Attribute | Category | Gain per Step | `TN` Cost Curve (`base / linear / quad`) | Hard Cap |
 | ---: | :--- | :--- | :--- | :--- | :--- |

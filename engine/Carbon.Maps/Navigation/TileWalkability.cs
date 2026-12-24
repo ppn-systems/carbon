@@ -8,7 +8,7 @@ namespace Carbon.Maps.Navigation;
 public enum TileWalkability : byte
 {
     /// <summary>
-    /// Impassable barrier: Deep ocean, cliff wall without ramp, solid tree trunk, mineral rock, solid wall, closed door.
+    /// Impassable barrier: Deep ocean, cliff wall, solid tree trunk, mineral rock, solid wall, closed door.
     /// </summary>
     Impassable = 0,
 
@@ -25,10 +25,5 @@ public enum TileWalkability : byte
     /// <summary>
     /// Accelerated movement terrain: Constructed wood floor, stone pavers, cobble paths (Cost multiplier = 0.8f - 0.85f).
     /// </summary>
-    WalkableFast = 3,
-
-    /// <summary>
-    /// Sloped incline: Walkable ramp or stairs connecting different height levels (Cost multiplier = 1.2f).
-    /// </summary>
-    WalkableRamp = 4
+    WalkableFast = 3
 }

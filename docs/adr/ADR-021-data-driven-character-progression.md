@@ -17,3 +17,7 @@ Hardcoded linear XP (`100 + 75 * (level - 1)`) reached level 99 in ~2.6 hours, a
 - **D4 — Damage Kinds:** Monsters with any `Spell` attack deal magical damage on `Spell`/`Projectile`; `MagicFocus` scales with spell power.
 - **D5 — Deterministic Rolls:** Crits and dodges use `CombatRoll.Roll(chance, nonce, salt)` over per-character `CombatRollNonce`.
 - **D6 / D7 / D8 — Reset, Budget Safety & Persistence:** Added `PointAllocationKind.ResetAttributes = 2` on `EntityAllocatePoint` (`0x1204`, later retired by [ADR-034](ADR-034-retire-gold-attribute-reset.md)). Over-budget loads refund free; no DB migration required.
+
+## Amendment (2026-12-24): no unused settings and no defaults in code
+
+`progression.json` no longer has the attribute point brackets and milestones, the fallback `attributeCost`, the `respec` price or `experience.kill.eliteMultiplier` of D1: nothing paid them out. All nine curves of `attributeCosts` and the realm list of `powerRealms` must be in the file; no table in code fills a missing one. A file or mod that still has a removed key is refused as an unknown member.
