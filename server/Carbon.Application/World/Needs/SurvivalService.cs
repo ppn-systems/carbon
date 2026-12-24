@@ -1,47 +1,119 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Quests;
-using Carbon.Contracts.Items;
-using System.Collections.Generic;
-using System.Numerics;
-using System.Threading.Tasks;
-using System;
-using Carbon.Abstractions.World;
-using Carbon.Application.World.Commands;
+using Carbon.Application.World.Actions;
+using Carbon.Application.World.Codex;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Quests;
+using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Events;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Hydrology;
+using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.World;
 using Carbon.Survival.Components;
 using Carbon.Survival.Events;
 using Carbon.Survival.Systems;
-using Carbon.Maps.Building.Rooms;
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Threading;
 
-namespace Carbon.Application.World;
+namespace Carbon.Application.World.Needs;
 
 /// <summary>
 /// Survival needs integration: feeds player activity into <see cref="NeedsSystem"/>, starts timed meals for
 /// edible consumables, consumes the item when <see cref="EatActionSystem"/> completes the meal, applies the
 /// needs' speed/regen effects, and routes starvation death through the normal respawn path.
 /// </summary>
-public sealed partial class AuthoritativeWorld
+internal sealed class SurvivalService
 {
     private const float FightingWindowSeconds = 6f;
-    private const float SpoilageStepSeconds = 1f;
+
+    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _spoiledSlotsScratch = new(8);
+    private readonly Lock _gate;
+    private readonly PlayerRegistry _players;
+    private readonly WorldSimulation _simulation;
+    private readonly ChunkWorld2D _chunkWorld;
+    private readonly NeedsService _needs;
+    private readonly Func<ItemRules> _itemRules;
+    private readonly StatusEffectService _statusEffects;
+    private readonly OutboundTickBuffer _outbound;
+    private readonly WorldCodexCoordinator _codex;
+    private readonly PlayerActionService _actions;
+    private readonly RoomComfort _comfort;
+    private readonly float _tileSize;
+    private readonly ushort _tickRate;
+    private readonly bool _isArenaWorld;
+    private readonly IWorldClock _clock;
+    private readonly ICharacterChanges _characters;
+    private readonly IPlayerDeeds _deeds;
+    private readonly IPlayerFates _fates;
+    private readonly ICombatHits _hits;
+    private readonly IBoutDefeats _bouts;
+    private readonly ICasts _casts;
+
+    public SurvivalService(
+        Lock gate,
+        PlayerRegistry players,
+        WorldSimulation simulation,
+        ChunkWorld2D chunkWorld,
+        NeedsService needs,
+        Func<ItemRules> itemRules,
+        StatusEffectService statusEffects,
+        OutboundTickBuffer outbound,
+        WorldCodexCoordinator codex,
+        PlayerActionService actions,
+        RoomComfort comfort,
+        float tileSize,
+        ushort tickRate,
+        bool isArenaWorld,
+        IWorldClock clock,
+        ICharacterChanges characters,
+        IPlayerDeeds deeds,
+        IPlayerFates fates,
+        ICombatHits hits,
+        IBoutDefeats bouts,
+        ICasts casts)
+    {
+        _gate = gate;
+        _players = players;
+        _simulation = simulation;
+        _chunkWorld = chunkWorld;
+        _needs = needs;
+        _itemRules = itemRules;
+        _statusEffects = statusEffects;
+        _outbound = outbound;
+        _codex = codex;
+        _actions = actions;
+        _comfort = comfort;
+        _tileSize = tileSize;
+        _tickRate = tickRate;
+        _isArenaWorld = isArenaWorld;
+        _clock = clock;
+        _characters = characters;
+        _deeds = deeds;
+        _fates = fates;
+        _hits = hits;
+        _bouts = bouts;
+        _casts = casts;
+    }
 
     /// <summary>Gets whether the player's body moved last tick (drives needs activity and stamina regen).</summary>
-    private bool IsPlayerMovingLocked(PlayerState state) =>
+    public bool IsPlayerMovingLocked(PlayerState state) =>
         _simulation.Entities.HasVelocity(state.Entity) &&
         _simulation.Entities.GetVelocity(state.Entity).Linear.LengthSquared() > 1f;
 
-    private void PrepareNeedsForTickLocked(PlayerState state, bool isSprinting)
+    public void PrepareNeedsForTickLocked(PlayerState state, bool isSprinting)
     {
         if (!_simulation.Entities.HasComponent<NeedsComponent>(state.Entity))
         {
@@ -49,7 +121,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         bool isMoving = this.IsPlayerMovingLocked(state);
-        bool isFighting = state.IsInCombat(_currentTick, this.TickRate, FightingWindowSeconds);
+        bool isFighting = state.IsInCombat(_clock.CurrentTick, _tickRate, FightingWindowSeconds);
 
         // A sleeper whose bed was destroyed or deconstructed wakes up.
         if (state.RestMode is RestMode.Sleeping or RestMode.SleepingComfortable &&
@@ -61,7 +133,7 @@ public sealed partial class AuthoritativeWorld
         // Swimming and diving (ADR-032) tire and hunger like the swimming activity of needs.json.
         _needs.SetActivity(state.Entity, state.RestMode, isFighting, isSprinting, isMoving, isSwimming: state.SwimState >= SwimState.Swimming);
         _statusEffects.MirrorPoisonIntoNeeds(state.Entity);
-        this.ApplyRoomComfortLocked(state);
+        _comfort.ApplyRoomComfortLocked(state);
 
         // Cancel the meal if the food left its reserved slot (dropped, moved, traded) so nothing is eaten for free.
         if (state.EatingSlot >= 0 && EatActionSystem.IsEating(_simulation, state.Entity))
@@ -78,7 +150,7 @@ public sealed partial class AuthoritativeWorld
     /// Starts a meal when the active slot holds a food from <c>food.json</c>. The item code is resolved from the
     /// built-in catalog first, then from the data-driven economy catalog (<c>items.json</c>).
     /// </summary>
-    private bool TryBeginEatingActiveSlotLocked(PlayerState state, in ItemSlot activeSlot)
+    public bool TryBeginEatingActiveSlotLocked(PlayerState state, in ItemSlot activeSlot)
     {
         if (activeSlot.IsEmpty || activeSlot.Quantity <= 0)
         {
@@ -108,7 +180,7 @@ public sealed partial class AuthoritativeWorld
     /// the food's spoil time; spoiled stacks turn into their <c>spoilsInto</c> item. Only stamps and spoils are sent to
     /// the client (it counts down locally between them), so the steady state sends no packets.
     /// </summary>
-    private void AdvanceFoodSpoilageLocked(float elapsedSeconds)
+    public void AdvanceFoodSpoilageLocked(float elapsedSeconds)
     {
         foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
         {
@@ -123,12 +195,12 @@ public sealed partial class AuthoritativeWorld
 
             if (_spoiledSlotsScratch.Count > 0)
             {
-                this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
+                _characters.MarkDirty(state, inventoryChanged: true);
             }
         }
     }
 
-    private void ProcessSurvivalEventsLocked()
+    public void ProcessSurvivalEventsLocked()
     {
         ReadOnlySpan<MealCompletedEvent> meals = _simulation.ReadEvents<MealCompletedEvent>();
         for (int i = 0; i < meals.Length; i++)
@@ -161,7 +233,7 @@ public sealed partial class AuthoritativeWorld
             if (_players.TryGetByEntity(_simulation, changes[i].Entity, out PlayerState? state))
             {
                 state.IsStatsDirty = true;
-                this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
+                _characters.MarkDirty(state, inventoryChanged: false);
             }
         }
 
@@ -173,7 +245,7 @@ public sealed partial class AuthoritativeWorld
             if (hit.Attacker == hit.Target && _players.TryGetByEntity(_simulation, hit.Target, out PlayerState? state))
             {
                 state.IsStatsDirty = true;
-                this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
+                _characters.MarkDirty(state, inventoryChanged: false);
             }
         }
 
@@ -188,7 +260,7 @@ public sealed partial class AuthoritativeWorld
                 // ADR-084 D4: in a duel nobody dies; the fighter loses it. A duel that just restored them leaves them alive.
                 if (state.Bout is not null)
                 {
-                    this.DefeatFighterLocked(state, byEnemy: false);
+                    _bouts.Defeat(state, byEnemy: false);
                     continue;
                 }
 
@@ -199,8 +271,8 @@ public sealed partial class AuthoritativeWorld
 
                 // Starvation (health is already 0) enters the same dead state as a monster kill (ADR-031).
                 Vector2 deathPos = _simulation.Entities.GetTransform(state.Entity).Position;
-                this.KillPlayerLocked(state, 0UL, deathPos, DeathCause.Starvation);
-                this.QueueCombatHitLocked(deathPos, state.Session.PlayerNetworkId, state.Session.PlayerNetworkId, 0f, 0f, false, true);
+                _fates.Kill(state, 0UL, deathPos, DeathCause.Starvation);
+                _hits.QueueHit(deathPos, state.Session.PlayerNetworkId, state.Session.PlayerNetworkId, 0f, 0f, false, true);
             }
         }
 
@@ -227,15 +299,15 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
-        if (_itemRules.Items.TryGet(slot.ItemId, out ItemArchetype? def))
+        if (_itemRules().Items.TryGet(slot.ItemId, out ItemArchetype? def))
         {
             _codex.RecordItemDiscoveredLocked(state, slot.ItemId);
             float restoreScale = 1f;
             if (_simulation.Entities.HasTransform(state.Entity))
             {
                 Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
-                int tx = (int)MathF.Floor(pos.X / this.TileSize);
-                int ty = (int)MathF.Floor(pos.Y / this.TileSize);
+                int tx = (int)MathF.Floor(pos.X / _tileSize);
+                int ty = (int)MathF.Floor(pos.Y / _tileSize);
                 if (RoomRoleClassifier.Classify(_chunkWorld.Buildings, tx, ty).Role == RoomRole.Kitchen)
                 {
                     restoreScale = 1.15f;
@@ -247,23 +319,19 @@ public sealed partial class AuthoritativeWorld
 
         _ = state.Inventory.TryConsumeOne(slotIndex, out ItemSlot updated);
         _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, (ushort)slotIndex, updated));
-        this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
+        _characters.MarkDirty(state, inventoryChanged: true);
     }
 
-    private void InterruptMealOnDamageLocked(PlayerState victim)
+    public void InterruptMealOnDamageLocked(PlayerState victim)
     {
         _ = EatActionSystem.CancelEat(_simulation, victim.Entity, MealInterruptReason.Damaged);
-        this.EndFishingLocked(victim, FishingPhase.Cancelled);
+        _casts.CancelCast(victim);
         this.WakeLocked(victim);
     }
 
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSetRestingAsync(ulong connectionId, bool rest) =>
-        _commands.SubmitAsync(WorldCommandKind.SetResting, connectionId, rest ? (ushort)1 : (ushort)0);
-
     /// <summary>
     /// Starts resting (sleeping in a bed within reach, otherwise sitting) or stands the player up (ADR-018). Runs
-    /// synchronously; packet handlers go through <see cref="SubmitSetRestingAsync"/> so it executes inside the tick.
+    /// synchronously; packet handlers queue it so it executes inside the tick.
     /// </summary>
     /// <param name="connectionId">Requesting connection.</param>
     /// <param name="rest"><see langword="true"/> to rest, <see langword="false"/> to stand up.</param>
@@ -280,7 +348,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             // ADR-095 D3: resting does not refill a climber between floors.
-            if (rest && this.IsArenaWorld)
+            if (rest && _isArenaWorld)
             {
                 return OpStatus.Forbidden;
             }
@@ -297,7 +365,7 @@ public sealed partial class AuthoritativeWorld
                 state.RestMode = _needs.IsRoofed(bedX, bedY) ? RestMode.SleepingComfortable : RestMode.Sleeping;
                 state.RestBedTileX = bedX;
                 state.RestBedTileY = bedY;
-                this.OnPlayerDeedLocked(state, PlayerDeed.Sleep, 0U);
+                _deeds.RecordQuestDeed(state, PlayerDeed.Sleep, 0U);
             }
             else
             {
@@ -315,7 +383,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     /// <summary>Stands a resting player up (no-op when awake).</summary>
-    private void WakeLocked(PlayerState state)
+    public void WakeLocked(PlayerState state)
     {
         if (state.RestMode == RestMode.None)
         {
@@ -331,7 +399,7 @@ public sealed partial class AuthoritativeWorld
         state.IsStatsDirty = true;
     }
 
-    private void ResetNeedsAfterDeathLocked(PlayerState state)
+    public void ResetNeedsAfterDeathLocked(PlayerState state)
     {
         _ = EatActionSystem.CancelEat(_simulation, state.Entity, MealInterruptReason.Died);
         state.EatingSlot = -1;

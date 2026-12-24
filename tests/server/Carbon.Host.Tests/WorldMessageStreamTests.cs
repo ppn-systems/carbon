@@ -44,11 +44,12 @@ namespace Carbon.Host.Tests;
 
 /// <summary>
 /// One scripted run through rifts, the tower, treasure, fishing, the lucky wheel, weather, seasons and fast travel that
-/// writes every message, reply and saved character in order (ADR-111 D7). A refactor compares the text of two commits:
+/// writes every message, reply and saved character in order (ADR-111 D7), and then through the features of a player and
+/// a group (quests to admin commands, in <c>WorldMessageStreamTests.Players.cs</c>). A refactor compares the text of two commits:
 /// set <c>CARBON_TRANSCRIPT_OUT</c> to a file and run this test on both.
 /// </summary>
 [Collection(PacketRegistryTestGroup.Name)]
-public sealed class WorldMessageStreamTests
+public sealed partial class WorldMessageStreamTests
 {
     private const int TickRate = 30;
 
@@ -73,6 +74,7 @@ public sealed class WorldMessageStreamTests
                 "SendRiftStatus", "Phase=Ended;EndReason=Completed", "EndReason=TimedOut", "SendTowerStatus", "SendTreasureStatus",
                 "Guarded", "Found", "EndReason=PartyDisbanded", "SendFishingStatus", "Caught", "SendLightningWarning", "SendSeasonStatus", "spin Ok",
                 "exchange Ok", "switch Ok", "SendWorldZoneTransfer", "recalled to \"skyhaven\"", "saved",
+                .. s_playerFeatureMarks,
             ])
         {
             text.Contains(expected, StringComparison.Ordinal).Should().BeTrue($"the run must reach '{expected}'");
@@ -113,7 +115,7 @@ public sealed class WorldMessageStreamTests
         public void Tick() => this.Now += TimeSpan.FromTicks(TimeSpan.TicksPerSecond / TickRate);
     }
 
-    private sealed class Run
+    private sealed partial class Run
     {
         private static readonly Lazy<GameEconomy> s_economy = new(LoadScriptEconomy);
 
@@ -132,6 +134,7 @@ public sealed class WorldMessageStreamTests
             await this.PlayTownAsync().ConfigureAwait(true);
             await this.PlayTowerAsync().ConfigureAwait(true);
             await this.PlayRiftAsync().ConfigureAwait(true);
+            await this.PlayPlayerFeaturesAsync().ConfigureAwait(true);
         }
 
         // ---- shared -------------------------------------------------------------------------------------------------
