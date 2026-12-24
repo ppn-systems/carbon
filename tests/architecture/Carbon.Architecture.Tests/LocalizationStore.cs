@@ -10,7 +10,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using Carbon.Desktop.Abstractions.Configuration.Ini;
+using Carbon.Configuration.Ini;
 
 namespace Carbon.Architecture.Tests;
 

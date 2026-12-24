@@ -276,6 +276,17 @@ internal sealed class OutboundTickBuffer
             sink.SendChestStatus(chest.ConnectionId, in snapshot);
         }
 
+        for (int i = 0; i < batch.QuickStacks.Count; i++)
+        {
+            sink.SendQuickStack(batch.QuickStacks[i].ConnectionId, batch.QuickStacks[i].Moved);
+        }
+
+        for (int i = 0; i < batch.NearbyStorages.Count; i++)
+        {
+            OutboundNearbyStorage storage = batch.NearbyStorages[i];
+            sink.SendNearbyStorage(storage.ConnectionId, storage.ItemIds, storage.Totals);
+        }
+
         // After the slot changes and wallet syncs, so a completed trade window closes over the bag it filled (ADR-059).
         for (int i = 0; i < batch.PetStatuses.Count; i++)
         {

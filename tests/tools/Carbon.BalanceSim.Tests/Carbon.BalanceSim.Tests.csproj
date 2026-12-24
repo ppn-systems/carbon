@@ -5,6 +5,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\..\..\server\Carbon.Application\Carbon.Application.csproj" />
         <ProjectReference Include="..\..\..\tools\balance-sim\Carbon.BalanceSim\Carbon.BalanceSim.csproj" />
     </ItemGroup>
 </Project>

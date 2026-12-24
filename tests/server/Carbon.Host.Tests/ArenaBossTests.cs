@@ -6,6 +6,8 @@ using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using System.Threading.Tasks;
+using Carbon.AI.Components;
+using Carbon.AI.Threat;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Arenas;
@@ -138,7 +140,7 @@ public sealed class ArenaBossTests
             float expected = ArenaGrounds.StatsAt(def, Systems(f.Tower).Spawner.Scaling.Config.StatCurves, level).MaxHealth;
             minion.Profile.Level.Should().Be((ushort)level);
             simulation.Entities.GetHealth(minion.Entity).Max.Should().BeApproximately(expected, 0.01f);
-            simulation.Entities.GetComponent<Carbon.AI.Components.AiBrainComponent>(minion.Entity).LeashRadius
+            simulation.Entities.GetComponent<AiBrainComponent>(minion.Entity).LeashRadius
                 .Should().Be(TowerArenaLayout.ArenaSize * Tile * 1.5f);
         }
 
@@ -152,6 +154,31 @@ public sealed class ArenaBossTests
         f.LastStatus(climber).Floor.Should().Be((byte)floor);
         f.LastStatus(climber).Phase.Should().Be(Carbon.Contracts.Items.TowerPhase.Fighting);
         f.LastStatus(climber).MonstersLeft.Should().Be((byte)called.Count);
+    }
+
+    [Fact]
+    public async Task Summons_InAnArena_JoinTheirCallersFight()
+    {
+        using TowerWorldFixture f = new();
+        Climber climber = f.Join();
+        await f.EnterAsync(climber);
+        (_, Entity boss) = SpawnBoss(f, climber, "slime_king");
+        WorldSimulation simulation = Simulation(f.Tower);
+        Entity player = f.State(climber).Entity;
+        AiBrainComponent brain = simulation.Entities.GetComponent<AiBrainComponent>(boss);
+        simulation.Entities.SetComponent(boss, brain with { State = AiState.Chase, TargetEntity = player });
+        HashSet<ulong> before = [.. f.Monsters().Select(m => m.NetworkId)];
+
+        Call(f.Tower, boss);
+
+        Entity[] called = [.. f.Monsters().Where(m => !before.Contains(m.NetworkId)).Select(m => m.Entity)];
+        called.Should().NotBeEmpty("the boss calls minions");
+        foreach (Entity minion in called)
+        {
+            simulation.Entities.GetComponent<AiBrainComponent>(minion).TargetEntity.Should().Be(player);
+            simulation.Entities.GetAttachmentStore<ThreatTable>().TryGet(minion, out ThreatTable? threats).Should().BeTrue();
+            threats!.GetThreat(player).Should().BeGreaterThan(0f);
+        }
     }
 
     private static (ulong NetworkId, Entity Entity) SpawnBoss(TowerWorldFixture f, Climber climber, string bossId)

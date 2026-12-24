@@ -242,7 +242,7 @@ public sealed class AttackSystemTests
 
     private sealed class DirectCombatEffects : IAttackEffects
     {
-        public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, float damage) =>
+        public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, Vector2 origin, float damage) =>
             CombatDamage.Apply(world, attacker, victim, damage);
 
         public Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request) => Entity.Null;
@@ -254,7 +254,7 @@ public sealed class AttackSystemTests
 
         public List<ProjectileLaunchRequest> Launches { get; } = [];
 
-        public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, float damage)
+        public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, Vector2 origin, float damage)
         {
             this.Hits.Add((victim, damage));
             return true;

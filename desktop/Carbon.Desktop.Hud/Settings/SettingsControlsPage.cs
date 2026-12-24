@@ -30,7 +30,7 @@ internal sealed class SettingsControlsPage
         "settings.action.move_up", "settings.action.move_down", "settings.action.move_left", "settings.action.move_right",
         "settings.action.sprint", "settings.action.jump", "settings.action.attack", "settings.action.lock_target",
         "settings.action.interact", "settings.action.harvest", "settings.action.door", "settings.action.drop",
-        "settings.action.rest", "settings.action.chat", "settings.action.inventory", "settings.action.craft",
+        "settings.action.rest", "settings.action.chat", "settings.action.ping", "settings.action.inventory", "settings.action.craft",
         "settings.action.forge", "settings.action.repair", "settings.action.build", "settings.action.rotate",
         "settings.action.demolish", "settings.action.social", "settings.action.map", "settings.action.codex",
         "settings.action.quests", "settings.action.pets", "settings.action.hide_hud", "settings.action.screenshot", "settings.action.fullscreen",

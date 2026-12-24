@@ -60,7 +60,16 @@ public sealed partial class MultiplayerSession
     public bool IsQuestGoalNpc(ushort archetypeId) => _quests.IsGoalNpc(archetypeId);
 
     /// <inheritdoc/>
-    public bool TryGetQuestMarker(out int tileX, out int tileY) => _quests.TryGetMarker(this.GeneratorKind, out tileX, out tileY);
+    public bool TryGetQuestMarker(out QuestMarker marker)
+    {
+        if (_world.ChunkWorld is not { } world)
+        {
+            marker = default;
+            return false;
+        }
+
+        return _quests.TryGetMarker(world.Generator, this.LocalPlayerInterpolatedPosition / MathF.Max(1f, world.TileSize), out marker);
+    }
 
     /// <inheritdoc/>
     public bool TrySendQuestCommand(QuestAction action, ulong npcNetworkId, bool tracked) => _quests.TrySend(action, npcNetworkId, tracked);

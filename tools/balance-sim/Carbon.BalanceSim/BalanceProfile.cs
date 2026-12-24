@@ -19,6 +19,12 @@ internal sealed record BalanceProfile
     /// <summary>Gets the profile name.</summary>
     public string Name { get; init; } = "standard";
 
+    /// <summary>Gets the seconds a bounty costs beside its kills: taking it and claiming it at a board.</summary>
+    public double BountyTripSeconds { get; init; } = 120d;
+
+    /// <summary>Gets the seconds to reach a boss or elite a bounty names.</summary>
+    public double BossSearchSeconds { get; init; } = 600d;
+
     /// <summary>Gets the run key label: the same label always rolls the same game (the simulator's seed).</summary>
     public ulong RunKey { get; init; } = 22UL;
 

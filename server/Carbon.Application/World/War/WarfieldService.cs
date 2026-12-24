@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using Carbon.Abstractions.World;
 using Carbon.Abstractions.Chat;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Persistence;
@@ -48,6 +49,8 @@ internal sealed class WarfieldService
     private readonly PlayerProtection _protection;
     private GuildWarService? _war;
     private Action<GuildWarMove>? _onWarMove;
+
+    public ShutdownDoors Doors { get; init; } = new();
 
     public WarfieldService(
         Lock gate,
@@ -97,6 +100,7 @@ internal sealed class WarfieldService
             _players, _simulation, _statusEffects, _tileSize, _tickRate, () => _clock.CurrentTick, _outbound, roster, store, _time, _logger, _protection)
         {
             Won = state => _deeds.RecordDeed(state, AchievementDeed.GuildWarWon),
+            Doors = this.Doors,
         };
         if (store is not null)
         {
