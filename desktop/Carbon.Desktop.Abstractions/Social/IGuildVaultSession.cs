@@ -24,8 +24,9 @@ public interface IGuildVaultSession
     /// <param name="vaultSlot">Target slot, or 255 for any.</param>
     /// <param name="bagSlot">Source bag slot.</param>
     /// <param name="itemId">Item the player saw there.</param>
+    /// <param name="quantity">How many to put, or 0 for the whole stack.</param>
     /// <returns><see langword="true"/> when sent.</returns>
-    bool TryDeposit(byte vaultSlot, ushort bagSlot, ushort itemId);
+    bool TryDeposit(byte vaultSlot, ushort bagSlot, ushort itemId, ushort quantity = 0);
 
     /// <summary>Takes a vault stack.</summary>
     /// <param name="vaultSlot">Source slot.</param>

@@ -369,6 +369,37 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     }
 
     [Fact]
+    public void LeftClick_WithAnItemTheServerWouldRefuse_SendsNothing()
+    {
+        SyncedSkillCatalog skills = new();
+        _session.Skills.Returns(skills);
+        _session.Items.Returns(new SyncedItemCatalog());
+        _session.Foods.Returns(new SyncedFoodCatalog());
+        _session.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)7);
+        _fake.Inventory[0] = new ItemSlot(222U, 5);
+
+        this.Click(MouseButton.Left, new Vector2(640f, 300f));
+
+        _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default, out _);
+    }
+
+    [Fact]
+    public void SkillMasterWindow_ClosesOnceTheMasterIsOutOfReach()
+    {
+        List<RemoteEntityView> remotes = [Npc(9UL, 209, _player + new Vector2(100f, 0f))];
+        _session.RemoteEntities.Returns(remotes);
+        this.Hud.SkillMasterNpcNetworkId = 9UL;
+        this.Hud.ShowSkillMasterModal = true;
+        this.Frame();
+        this.Hud.ShowSkillMasterModal.Should().BeTrue("the master is in reach");
+
+        remotes[0] = Npc(9UL, 209, _player + new Vector2(300f, 0f));
+        this.Frame();
+
+        this.Hud.ShowSkillMasterModal.Should().BeFalse();
+    }
+
+    [Fact]
     public void LeftClick_OnAMonster_LocksItAndStrikes()
     {
         Vector2 cursor = new(640f, 300f);

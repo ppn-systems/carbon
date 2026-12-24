@@ -71,6 +71,7 @@ they are active.
 | `CARBON_AUTO_ATTACK=s` | Hold hotbar slot 1 and swing the primary action due east every `s` seconds without moving (combat frame stats; the `combat_*` scenarios). It sends real swings, so the server stays authoritative. |
 | `CARBON_CAPTURE_FRAMES=n` | Also capture `n` consecutive frames after the main capture. |
 | `CARBON_OPEN_PANEL=character` | Open the Character tab of the player panel on entry. |
+| `CARBON_CAPTURE_MODAL=chest\|auction\|sale_warning` | Place or open the storage chest, the auction house or a staged sale with ordinary requests before the capture. |
 | `CARBON_CAPTURE_MOUSE=x,y` | Pin the cursor at window pixel `x,y` so hover states (e.g. the stat preview) render. |
 | `CARBON_CAPTURE_SUBJECT=monster\|swim\|dive\|fallen` | Hold the capture (up to 900 frames, 6000 for `fallen`) until a monster is in the middle of the screen (`monster` also walks the player toward the nearest one, since monsters spawn at least 12 tiles away), the player swims or dives, or has lain fallen in a rift for two seconds (`rift_fallen`), then log `[Subject] … framed` or `[Subject] MISSING …`, which `capture.sh` echoes. Use it in scenarios whose subject a world or spawn change could move off screen. |
 | `CARBON_CAPTURE_MODAL=settings\|controls\|inventory\|character\|skills\|crafting\|map\|build\|quests\|elder` | Open the Settings window (Display or Controls tab), a player-window tab, the World Map (`map`) or the build palette (`build`) before the capture, to review localized UI. |

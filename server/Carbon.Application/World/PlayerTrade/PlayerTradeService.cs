@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Social;
+using Carbon.Abstractions.Chat;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -137,6 +139,30 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitTradeCommandAsync(ulong connectionId, uint sessionId, PlayerTradeAction action, uint revision) =>
         _commands.SubmitTargetedAsync(WorldCommandKind.PlayerTradeCommand, connectionId, sessionId, (byte)action, 0, unchecked((int)revision));
+
+    /// <summary>
+    /// ADR-059 D10: each trade request sent this tick also lands in the invited player's chat as an Accept/Decline line
+    /// (ADR-058 D9). Runs after the dispatch, outside the world lock; the answer is queued like a click on the notice.
+    /// </summary>
+    public void MirrorRequestsInChat(ISystemNoticeService? notices)
+    {
+        while (this.TakeChatOffer(out PlayerTradeService.ChatOffer offer))
+        {
+            if (notices is null)
+            {
+                continue;
+            }
+
+            ulong target = offer.TargetConnectionId;
+            ulong requester = offer.RequesterNetworkId;
+            _ = notices.Offer(
+                target,
+                SystemNoticeKind.TradeInvite,
+                TimeSpan.FromSeconds(PlayerTradeService.RequestTimeoutSeconds),
+                accept => _ = this.SubmitTradeRespondAsync(target, requester, accept).AsTask(),
+                offer.RequesterName);
+        }
+    }
 
     /// <summary>Takes the next trade request to mirror in chat (call outside the world lock, after the tick's dispatch).</summary>
     /// <param name="offer">The request.</param>

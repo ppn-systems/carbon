@@ -7,15 +7,18 @@ using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
 using Carbon.Contracts.Items;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Social;
+using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Windowing.Input;
 
 namespace Carbon.Desktop.Tests;
 
@@ -44,11 +47,12 @@ public sealed partial class WorldGameplaySceneInputTests
     }
 
     [Fact]
-    public void Enter_InAChest_MovesNothing()
+    public void Enter_InAChest_OnlyItsButtonsMoveItems()
     {
         ItemSlot[] slots = new ItemSlot[27];
         slots[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         _fake.Inventory[0] = slots[0];
+        _session.Items.Returns(new SyncedItemCatalog());
         _session.Storage.Active.Returns(new ChestView((int)(_player.X / _world.TileSize), (int)(_player.Y / _world.TileSize), 27, slots));
         this.Move(s_outside);
         this.Frame();
@@ -56,7 +60,35 @@ public sealed partial class WorldGameplaySceneInputTests
         this.EnterOnEveryControl(null, () => this.Hud.Chest is not null);
 
         _session.Storage.DidNotReceiveWithAnyArgs().TryPut(default, default, default, default);
-        _session.Storage.DidNotReceiveWithAnyArgs().TryTake(default, default, default, default);
+        _session.Storage.Received().TryTake(0, ushort.MaxValue, 0, (ushort)StarterGameCatalog.IronSword);
+    }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 5)]
+    public void RightClick_OnAChestStack_TakesOneOrHalf(bool shift, int quantity)
+    {
+        ItemSlot[] slots = new ItemSlot[27];
+        slots[0] = new ItemSlot(StarterGameCatalog.IronSword, 9);
+        _session.Storage.Active.Returns(new ChestView((int)(_player.X / _world.TileSize), (int)(_player.Y / _world.TileSize), 27, slots));
+        this.Frame();
+        (float ox, float oy) = ChestLayout.Origin(1280, 720, 27);
+        RectangleF cell = ChestLayout.ChestSlotRect(ox, oy, 0, 27);
+        Vector2 at = new(cell.X + (cell.Width * 0.5f), cell.Y + (cell.Height * 0.5f));
+        this.Move(at);
+        if (shift)
+        {
+            bool[] held = new bool[512];
+            held[(int)Key.ShiftLeft] = true;
+            _keyboard = new KeyboardSnapshot(held, held);
+        }
+
+        bool[] down = new bool[8];
+        down[(int)MouseButton.Right] = true;
+        _mouse = new MouseSnapshot(at, at, Vector2.Zero, down, new bool[8]);
+        this.Frame();
+
+        _session.Storage.Received(1).TryTake(0, ushort.MaxValue, (ushort)quantity, (ushort)StarterGameCatalog.IronSword);
     }
 
     [Fact]

@@ -20,6 +20,24 @@ internal sealed class SubstituteWorldSession : IWorldSession
     /// <summary>Gets the substitute every member except the inventory copy forwards to.</summary>
     public IWorldSession Inner { get; } = Substitute.For<IWorldSession>();
 
+    /// <summary>Gets the festival exchanges asked for: the member has a default body, which a substitute does not record.</summary>
+    public global::System.Collections.Generic.List<(ulong Keeper, ushort Item, ushort Quantity)> SeasonExchanges { get; } = [];
+
+    bool global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySeasonExchange(ulong keeperNetworkId, ushort itemId, ushort quantity)
+    {
+        this.SeasonExchanges.Add((keeperNetworkId, itemId, quantity));
+        return true;
+    }
+
+    /// <summary>Gets or sets the season shown: the member has a default body, so the substitute cannot serve it.</summary>
+    public global::Carbon.Desktop.Abstractions.World.Seasons.SeasonView Season { get; set; }
+
+    global::Carbon.Desktop.Abstractions.World.Seasons.SeasonView global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Season => this.Season;
+
+    /// <summary>Gets or sets what <c>Social</c> serves: a real session with no connection unless a test puts a substitute.</summary>
+    public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social { get; set; } =
+        new global::Carbon.Desktop.Networking.Social.SocialSession(() => null);
+
     /// <summary>Gets the inventory slots <c>CopyInventorySlots</c> serves.</summary>
     public ItemSlot[] Inventory { get; } = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
 
@@ -54,6 +72,8 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::System.Threading.Tasks.Task<(global::System.Boolean, global::System.String)> global::Carbon.Desktop.Abstractions.Identity.ICharacterRosterGateway.CreateCharacterAsync(global::System.String characterName, global::Carbon.Contracts.Identity.CharacterLook look, global::System.Threading.CancellationToken ct) => this.Inner.CreateCharacterAsync(characterName, look, ct);
 
     global::System.Threading.Tasks.Task<(global::System.Boolean, global::System.String)> global::Carbon.Desktop.Abstractions.Identity.ICharacterRosterGateway.EnterWorldAsync(global::System.Guid characterId, global::Carbon.Contracts.Identity.CharacterLook? look, global::System.Threading.CancellationToken ct) => this.Inner.EnterWorldAsync(characterId, look, ct);
+
+    global::System.Guid global::Carbon.Desktop.Abstractions.Identity.ICharacterProfile.ActiveCharacterId => this.Inner.ActiveCharacterId;
 
     global::System.String global::Carbon.Desktop.Abstractions.Identity.ICharacterProfile.ActiveCharacterName => this.Inner.ActiveCharacterName;
 
@@ -250,8 +270,7 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::Carbon.Desktop.Abstractions.Chat.IChatSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Chat => this.Inner.Chat;
 
     // A real, disconnected social session: a substitute would return a null snapshot (sealed record).
-    global::Carbon.Desktop.Abstractions.Social.ISocialSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Social { get; } =
-        new global::Carbon.Desktop.Networking.Social.SocialSession(() => null);
+    global::Carbon.Desktop.Abstractions.Social.ISocialSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Social => this.Social;
 
     global::Carbon.Desktop.Abstractions.World.Trading.ITraderSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Trading => this.Inner.Trading;
 

@@ -242,6 +242,7 @@ internal sealed class WorldEntrySession
             _statusEffects.Effects = [];
             _action.ResetCombo();
 
+            _avatar.CharacterId = characterId;
             _avatar.CharacterName = _signIn.TryGetCharacterName(characterId, out string? cachedName)
                 ? cachedName
                 : _fallbackCharacterName;
@@ -256,7 +257,6 @@ internal sealed class WorldEntrySession
                 initialPos);
         }
 
-        _avatar.CharacterId = characterId;
         _connection.OnEnteredWorld();
 
         await _inventory.FetchSnapshotAsync(tcp, reqOpts, ct).ConfigureAwait(false);

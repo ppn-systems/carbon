@@ -46,4 +46,7 @@ public enum MailTarget
 
     /// <summary>The send button.</summary>
     Send,
+
+    /// <summary>The reply button of the opened letter.</summary>
+    Reply,
 }

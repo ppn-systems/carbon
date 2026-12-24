@@ -3,6 +3,7 @@
 using System;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Hud.Social;
+using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Mail;
 
@@ -13,6 +14,7 @@ public sealed class MailViewState
     public const int MaxDigits = 9;
 
     private readonly int[] _attached = [-1, -1, -1, -1];
+    private readonly ItemSlot[] _pieces = new ItemSlot[MailLimits.MaxItems];
 
     /// <summary>Gets the window's cached strings.</summary>
     public MailLabels Labels { get; } = new();
@@ -47,8 +49,13 @@ public sealed class MailViewState
     /// <summary>Marks the cached strings as stale.</summary>
     public void Touch() => this.Revision++;
 
+    /// <summary>Gets whether something is attached.</summary>
+    public bool HasAttachments => _attached.AsSpan().ContainsAnyExcept(-1);
+
     /// <summary>Attaches a bag slot, or takes it off when it is attached; a fifth one is ignored.</summary>
-    public void Toggle(int bagSlot)
+    /// <param name="bagSlot">Bag slot.</param>
+    /// <param name="piece">What the slot holds now, remembered to tell whether it still does.</param>
+    public void Toggle(int bagSlot, in ItemSlot piece)
     {
         int free = -1;
         for (int i = 0; i < _attached.Length; i++)
@@ -68,11 +75,32 @@ public sealed class MailViewState
         if (free >= 0)
         {
             _attached[free] = bagSlot;
+            _pieces[free] = piece;
         }
     }
 
     /// <summary>Takes the stack of place <paramref name="index"/> off.</summary>
     public void Detach(int index) => _attached[index] = -1;
+
+    /// <summary>Takes off every place whose bag slot no longer holds the item that was attached; its amount may change.</summary>
+    /// <param name="bag">The bag as it is now.</param>
+    public void LetGo(ReadOnlySpan<ItemSlot> bag)
+    {
+        for (int i = 0; i < _attached.Length; i++)
+        {
+            int slot = _attached[i];
+            if (slot >= 0 && !SamePiece((uint)slot < (uint)bag.Length ? bag[slot] : ItemSlot.Empty, in _pieces[i]))
+            {
+                _attached[i] = -1;
+                this.ConfirmSend = false;
+                this.Touch();
+            }
+        }
+    }
+
+    private static bool SamePiece(in ItemSlot now, in ItemSlot then) =>
+        !now.IsEmpty && now.ItemId == then.ItemId && now.UpgradeLevel == then.UpgradeLevel && now.InstanceId == then.InstanceId &&
+        now.Enchantments == then.Enchantments && now.Sockets == then.Sockets;
 
     /// <summary>Lets go of the keyboard.</summary>
     public void Blur()
@@ -93,12 +121,13 @@ public sealed class MailViewState
         this.Touch();
     }
 
-    /// <summary>Back to the inbox with nothing written or pending.</summary>
+    /// <summary>Back to the inbox with nothing pending; the unsent letter stays.</summary>
     public void Reset()
     {
         this.Tab = MailTab.Inbox;
         this.Selected = 0UL;
         this.Blur();
-        this.ClearLetter();
+        this.ConfirmSend = false;
+        this.Touch();
     }
 }
