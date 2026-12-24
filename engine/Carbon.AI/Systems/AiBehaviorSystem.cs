@@ -29,12 +29,16 @@ public sealed class AiBehaviorSystem : ISimulationSystem
     private const int MaxAggroCandidates = 64;
     private const int MaxSeparationNeighbors = 16;
 
+    /// <summary>An unwatched actor that may slow down thinks once in this many ticks (ADR-112 D2).</summary>
+    public const int UnwatchedThinkIntervalTicks = 4;
+
     private static readonly AiTacticsComponent s_noTactics = new(PackId: 0);
 
     private readonly ITileWalkabilityGrid? _walkabilityGrid;
     private readonly AiNavigationSteerer _steerer;
     private readonly AiTargetSelector _targetSelector;
     private readonly AiStateMachine _stateMachine;
+    private readonly AiWatchers _watchers = new();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AiBehaviorSystem"/> class with direct line-of-sight steering.
@@ -111,6 +115,20 @@ public sealed class AiBehaviorSystem : ISimulationSystem
     /// </summary>
     public Func<Vector2, float>? GetDetectionScale { get; set; }
 
+    /// <summary>
+    /// Gets or sets how near a watcher must stand for an actor to think every tick. An actor with
+    /// <see cref="AiBrainComponent.SlowsWhenUnwatched"/> and no watcher that near, no target, no threat, full health and
+    /// nothing to march or return to thinks every <see cref="UnwatchedThinkIntervalTicks"/> ticks (ADR-112). Zero, the
+    /// default, keeps every actor on every tick.
+    /// </summary>
+    public float WatchRadius { get; set; }
+
+    /// <summary>Forgets the watchers of the last tick. The host calls it, then <see cref="AddWatcher"/>, before each tick.</summary>
+    public void ClearWatchers() => _watchers.Clear();
+
+    /// <summary>Adds the position of someone who can see actors, such as a living player.</summary>
+    public void AddWatcher(Vector2 position) => _watchers.Add(position);
+
     /// <inheritdoc/>
     public void Update(WorldSimulation world, FixedTickArgs tick)
     {
@@ -151,6 +169,18 @@ public sealed class AiBehaviorSystem : ISimulationSystem
                 continue;
             }
 
+            uint elapsedTicks = 1;
+            if (this.MayThinkLessOften(entities, threatStore, aiEntity, in brain))
+            {
+                // Actors take turns by entity id, so each tick runs about the same number of them.
+                if ((tick.TickIndex + (ulong)aiEntity.Id) % UnwatchedThinkIntervalTicks != 0)
+                {
+                    continue;
+                }
+
+                elapsedTicks = UnwatchedThinkIntervalTicks;
+            }
+
             AiActorTerrain terrain = AiActorTerrain.Resolve(entities, aiEntity, _walkabilityGrid);
             AiTacticsComponent tactics = entities.TryGetComponent(aiEntity, out AiTacticsComponent t) ? t : s_noTactics;
 
@@ -165,7 +195,7 @@ public sealed class AiBehaviorSystem : ISimulationSystem
                 in terrain,
                 in tactics,
                 tick.TickIndex,
-                tick.DeltaTime,
+                tick.DeltaTime * elapsedTicks,
                 this.IsNight,
                 aggroScratch,
                 neighborScratch,
@@ -173,10 +203,40 @@ public sealed class AiBehaviorSystem : ISimulationSystem
                 this.GetMoveSpeedScale,
                 this.OnFleeStarted,
                 this.NightAggroBonusMultiplier,
-                this.GetDetectionScale is { } detection ? detection(entities.GetTransform(aiEntity).Position) : 1f);
+                this.GetDetectionScale is { } detection ? detection(entities.GetTransform(aiEntity).Position) : 1f,
+                elapsedTicks);
         }
 
         this.PathSearchesLastTick = budget.SearchesUsed;
         this.PathSearchesDeferredLastTick = budget.SearchesDeferred;
+    }
+
+    // Read from this tick's state alone, so the rate changes in the tick someone comes near or the actor is hurt.
+    private bool MayThinkLessOften(
+        EntityRegistry entities,
+        EntityAttachmentStore<ThreatTable> threatStore,
+        Entity aiEntity,
+        in AiBrainComponent brain)
+    {
+        if (this.WatchRadius <= 0f ||
+            !brain.SlowsWhenUnwatched ||
+            brain.Marches ||
+            brain.State is not (AiState.Idle or AiState.Patrol) ||
+            brain.TargetEntity.IsValid ||
+            (threatStore.TryGet(aiEntity, out ThreatTable? threats) && threats.Count > 0))
+        {
+            return false;
+        }
+
+        if (entities.HasHealth(aiEntity))
+        {
+            HealthComponent health = entities.GetHealth(aiEntity);
+            if (health.Current < health.Max)
+            {
+                return false;
+            }
+        }
+
+        return !_watchers.AnyWithin(entities.GetTransform(aiEntity).Position, this.WatchRadius);
     }
 }

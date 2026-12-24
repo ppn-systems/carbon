@@ -53,11 +53,12 @@ internal sealed class AiStateMachine
         Func<EntityRegistry, Entity, float>? getMoveSpeedScale = null,
         Action<WorldSimulation, Entity>? onFleeStarted = null,
         float nightAggroBonus = 1f,
-        float detectionScale = 1f)
+        float detectionScale = 1f,
+        uint elapsedTicks = 1)
     {
         if (brain.RepathCooldownTicks > 0)
         {
-            brain = brain with { RepathCooldownTicks = brain.RepathCooldownTicks - 1 };
+            brain = brain with { RepathCooldownTicks = brain.RepathCooldownTicks - Math.Min(elapsedTicks, brain.RepathCooldownTicks) };
         }
 
         Vector2 pos = entities.GetTransform(aiEntity).Position;
@@ -85,6 +86,7 @@ internal sealed class AiStateMachine
             StatusSpeedScale = statusSpeedScale,
             TickIndex = tickIndex,
             DeltaTime = deltaTime,
+            ElapsedTicks = elapsedTicks,
             AggroScratch = aggroScratch,
             NeighborScratch = neighborScratch,
             Budget = ref budget,
@@ -181,7 +183,7 @@ internal sealed class AiStateMachine
         }
         else if (brain.State == AiState.Patrol && brain.PatrolRadius > 0f && brain.MoveSpeed > 0f)
         {
-            this.StepPatrol(world, context.Physics, aiEntity, pos, context.EntityRadius, context.StatusSpeedScale, ref brain, in terrain, tickIndex);
+            this.StepPatrol(in context, ref brain);
         }
         else
         {
@@ -189,28 +191,29 @@ internal sealed class AiStateMachine
         }
     }
 
-    private void StepPatrol(
-        WorldSimulation world,
-        IWorldPhysics2D? physics,
-        Entity aiEntity,
-        Vector2 pos,
-        float entityRadius,
-        float statusSpeedScale,
-        ref AiBrainComponent brain,
-        in AiActorTerrain terrain,
-        ulong tickIndex)
+    private void StepPatrol(in AiStepContext context, ref AiBrainComponent brain)
     {
+        WorldSimulation world = context.World;
+        Entity aiEntity = context.Entity;
+        Vector2 pos = context.Position;
+        float entityRadius = context.EntityRadius;
+        ref readonly AiActorTerrain terrain = ref context.Terrain;
         if (brain.PatrolWaitTicks > 0)
         {
             SetEntityVelocity(world, aiEntity, Vector2.Zero);
-            brain = brain with { PatrolWaitTicks = brain.PatrolWaitTicks - 1 };
+            brain = brain with { PatrolWaitTicks = brain.PatrolWaitTicks - Math.Min(context.ElapsedTicks, brain.PatrolWaitTicks) };
             return;
         }
 
-        if (_steerer.TryGetPatrolDirection(world, pos, entityRadius, brain.PatrolDestination, in terrain, out Vector2 moveDir))
+        float speedMult = (context.Physics is not null ? context.Physics.GetMoveSpeedMultiplier(pos, terrain.Mask) : 1f) * context.StatusSpeedScale;
+        float speed = brain.MoveSpeed * 0.6f * speedMult;
+
+        // An actor that thinks every few ticks walks on between them: closer than that step counts as arrived, or it
+        // would pass the waypoint and turn back for ever.
+        float arrivalRadius = context.ElapsedTicks > 1 ? MathF.Max(AiNavigationSteerer.PatrolArrivalRadius, speed * context.DeltaTime) : AiNavigationSteerer.PatrolArrivalRadius;
+        if (_steerer.TryGetPatrolDirection(world, pos, entityRadius, brain.PatrolDestination, arrivalRadius, in terrain, out Vector2 moveDir))
         {
-            float speedMult = (physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrain.Mask) : 1f) * statusSpeedScale;
-            this.ApplyMoveVelocity(world, aiEntity, pos, entityRadius, in terrain, moveDir * (brain.MoveSpeed * 0.6f * speedMult));
+            this.ApplyMoveVelocity(world, aiEntity, pos, entityRadius, in terrain, moveDir * speed);
             return;
         }
 
@@ -222,7 +225,7 @@ internal sealed class AiStateMachine
             brain.HomePosition,
             brain.PatrolRadius,
             in terrain,
-            tickIndex);
+            context.TickIndex);
         SetEntityVelocity(world, aiEntity, Vector2.Zero);
         brain = brain with
         {

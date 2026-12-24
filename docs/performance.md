@@ -15,8 +15,9 @@ CARBON_TICK_TIMING=1 CARBON_TICK_TIMING_FILE=$PWD/tick.txt \
 ```
 
 The test does nothing unless `CARBON_TICK_TIMING` is `1`. It runs 600 ticks to fill the world, then times 900.
-Players are god mode and stand still. "Spread" places them 3,072 units apart in rows of 15, "together" 32 units apart in
-rows of 10.
+Players are god mode and walk a small circle. "Spread" places them 3,072 units apart in rows of 15, "together" 32 units
+apart in rows of 10. The pet case gives each of 200 spread players one pet out; `--filter PetTickTests` times 200
+players standing together with and without pets.
 
 **Hot paths in isolation:** `tools/benchmarks` ([its README](../tools/benchmarks/README.md)). `WorldTickBenchmarks`
 runs the engine tick of a populated world, without replication and the other server systems.
@@ -31,12 +32,55 @@ Each scene prints one `[FrameStats]` line per 120 frames. Ignore the first line 
 
 ## Numbers
 
-Measured on a cloud container: 4 vCPU Intel Xeon at 2.80 GHz (KVM), 15 GB RAM, Linux, .NET SDK 10.0.405, software
-OpenGL (Mesa llvmpipe under Xvfb). Compare runs on one machine only; a desktop CPU and a GPU give different numbers.
-
 ### Server tick
 
-Three interleaved runs of each side, range across the runs, in milliseconds. A tick has 33.3 ms at 30 Hz.
+A tick has 33.3 ms at 30 Hz. Before and after monsters far from everybody started to think every fourth tick
+([ADR-112](adr/ADR-112-thinking-rate-of-distant-monsters.md)), measured on a cloud container: 4 vCPU Intel Xeon at
+2.10 GHz, 15 GB RAM, Linux, .NET SDK 10.0.405. Three interleaved runs of each side, range across the runs, in
+milliseconds. "Before" is `master` at `f3d3166` with the same test files.
+
+| Players | p50 before | p50 after | p99 before | p99 after | Mean before | Mean after | Bytes per tick before / after |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 0.16–0.17 | 0.12 | 0.22–0.33 | 0.15–0.24 | 0.17 | 0.12 | 82 / 82 |
+| 50 spread | 11.1–11.3 | 8.3–8.5 | 13.1–13.5 | 10.6–12.7 | 11.2–11.4 | 8.5–8.7 | 666 / 665 |
+| 50 together | 0.61–0.62 | 0.53–0.97 | 0.79–0.92 | 0.69–1.45 | 0.62–0.63 | 0.53–0.92 | 55 / 53 |
+| 200 spread | 18.8–19.9 | 16.0–16.5 | 21.4–35.4 | 19.4–20.1 | 19.0–21.1 | 16.1–16.5 | 622 / 616 |
+| 200 spread, pets | 19.0–21.5 | 16.2–16.8 | 21.6–29.5 | 18.9–22.0 | 19.1–21.8 | 16.3–17.1 | 620 / 614 |
+| 200 together | 3.3–3.4 | 3.2 | 4.3–6.3 | 4.0–4.2 | 3.3–3.5 | 3.2–3.3 | 42 / 40 |
+| 200 together, pets | 5.7–5.8 | 5.6–5.8 | 7.3–9.2 | 7.0–10.3 | 5.8–5.9 | 5.7–6.8 | 20 / 23 |
+
+With 200 spread players the p99 is inside the budget on this machine, before and after. The one `master` run at 35.4 ms
+is the only one above it. The rows with players together are within noise.
+
+Where the mean tick of 200 spread players goes, one instrumented run of each side, in milliseconds:
+
+| Part | Before | After |
+| :--- | ---: | ---: |
+| AI behaviour | 8.3 | 4.2 |
+| Movement | 4.6 | 3.7 |
+| Entity collision | 1.5 | 1.3 |
+| Replication | 1.1 | 0.9 |
+| Monster brain (attacks and positioning) | 0.24 | 0.17 |
+| Whole tick | 22.1 | 15.7 |
+
+The parts not listed are smaller than 0.1 ms or were not timed.
+
+ADR-112 changes where unseen monsters are, so the messages the server sends are not identical any more. Over 1,200
+ticks (1 player, 50 together, 50 spread, 8 walking):
+
+- With the rate switched off, every message was identical byte for byte to `master`.
+- With it on, 50 together was identical. In the other three some monsters differed: they or a neighbour had thought
+  less often while nobody was within 1,024 units. A difference reaches a monster that was never that far when a
+  neighbour stands somewhere else and no longer pushes it; this was traced for one pair, not for every monster.
+
+### Earlier measurements
+
+Everything below was measured on another cloud container: 4 vCPU Intel Xeon at 2.80 GHz (KVM), 15 GB RAM, Linux, .NET SDK 10.0.405, software
+OpenGL (Mesa llvmpipe under Xvfb). Compare runs on one machine only; a desktop CPU and a GPU give different numbers.
+
+#### Spatial lookups
+
+Three interleaved runs of each side, range across the runs, in milliseconds.
 
 | Players | p50 before | p50 after | p99 before | p99 after | Mean before | Mean after | Bytes per tick (both) |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -46,9 +90,9 @@ Three interleaved runs of each side, range across the runs, in milliseconds. A t
 | 200 spread | 97.9–116.4 | 35.9–43.3 | 152.5–154.9 | 59.4–73.9 | 100.5–112.0 | 36.8–44.3 | 623 |
 | 200 together | 9.76–10.37 | 5.75–8.56 | 12.69–13.40 | 10.04–12.50 | 9.08–9.94 | 6.53–7.99 | 42 |
 
-The 50-together rows are within noise: no gain there. 200 spread players still exceed the tick budget on this machine.
+The 50-together rows are within noise: no gain there. 200 spread players exceeded the tick budget on that machine.
 
-### Benchmarks
+#### Benchmarks
 
 Two interleaved rounds of each side with `--job short`, range of the two means. Short jobs are noisy: read them as sizes,
 not as exact figures. No benchmark allocates.
@@ -66,13 +110,13 @@ not as exact figures. No benchmark allocates.
 | `WorldTickBenchmarks`, 200 together | 0.96–1.71 ms | 0.45–0.51 ms |
 | `WorldTickBenchmarks`, 200 spread | 63–110 ms | 24.0–29.7 ms |
 
-### What the tick was spent on
+#### What the tick was spent on
 
 One instrumented run of 200 spread players before the changes (95–113 ms, about 3,550 entities and 3,350 AI brains):
 AI behaviour 52–56 ms (of it circle overlap queries 44 ms and raycasts 11 ms), replication 22 ms, movement 13–17 ms,
 entity collision 5–6 ms.
 
-### What changed
+#### What changed
 
 Mean tick at 200 spread players, each step added to the one before, same three interleaved runs:
 
@@ -95,7 +139,7 @@ The last step is inside the spread at 200 players. It is outside it at 1 player 
 Simulation results are unchanged: every message the server sent over 1,200 ticks (1 player, 50 together, 50 spread) was
 identical byte for byte before and after.
 
-### Client frame
+#### Client frame
 
 CPU time per frame (`cpu_ms`, update and render) at High quality, range across three interleaved runs of `master` and of
 this work; seven for the two villages. The client reports p50 and p95, not p99.
@@ -130,8 +174,9 @@ rendering work.
 | Candidate | Measured cost | Why not taken |
 | :--- | :--- | :--- |
 | Replication of players standing together (`SpatialAoiTracker`, `AuthoritativeWorld.TickAndAoi.cs`) | about 4 ms of a 7–9 ms tick at 200 together; 22 ms of the 200-spread tick before these changes | Server files outside the paths of this work |
-| Monster steering raycasts and navigation clearance | about 11 ms at 200 spread before these changes | Fewer rays would change monster behaviour; needs its own measurement and proof |
+| AI behaviour of the monsters that still think | 4.2 ms of a 15.7 ms tick at 200 spread | The budget is met |
+| Movement of every entity | 3.7 ms of the same tick | The budget is met |
+| Monster steering raycasts and navigation clearance | about 11 ms at 200 spread before the spatial changes | Fewer rays would change monster behaviour; needs its own measurement and proof |
 | Entity collision broadphase and pairs | 5–6 ms at 200 spread | Smaller than the three taken |
-| AI running every tick for monsters far from any player | most of the AI cost at 200 spread | Changes behaviour: needs a design decision |
 | GPU cost of the light map and composite passes | 6–18 ms of a frame on software OpenGL | Not measurable here as a GPU cost |
 | World tick on several threads | the tick uses one of the machine's cores | Changes the threading model: needs an ADR |
