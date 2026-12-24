@@ -14,7 +14,6 @@ using Carbon.Creatures;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Economy;
-using Carbon.Economy.Currency;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
@@ -22,16 +21,13 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS;
+using Carbon.Testing;
 using Carbon.Survival.Components;
-using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Reflection;
 using System.Threading.Tasks;
 
 namespace Carbon.Host.Tests;
@@ -56,23 +52,6 @@ public sealed partial class WorldMessageStreamTests
         private const ulong Ben = 42UL;
         private const ulong Cat = 43UL;
 
-        // The same steps a monster's gold takes: a pile spawned for anyone, then the picker's pickup.
-        private void DropAndPickUpGold(AuthoritativeWorld world, ulong picker, Vector2 at, long amount)
-        {
-            object loot = Field(world, "_groundLoot");
-            MethodInfo spawn = loot.GetType().GetMethod("SpawnCurrency")!;
-            object claim = Activator.CreateInstance(spawn.GetParameters()[3].ParameterType.GetElementType()!, Guid.Empty, 0UL, 0UL, 3_000UL)!;
-            IDictionary stacks = (IDictionary)loot.GetType().GetField("_byNetworkId", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(loot)!;
-            HashSet<ulong> before = [.. stacks.Keys.Cast<ulong>()];
-            _ = spawn.Invoke(loot, [at, CurrencyKind.Gold, amount, claim, CurrencyReason.MonsterLoot]);
-            object pickup = Field(world, "_lootPickup");
-            lock (Field(world, "_gate"))
-            {
-                _ = pickup.GetType().GetMethod("TryPickup")!.Invoke(
-                    pickup, [State(world, picker), stacks.Keys.Cast<ulong>().Single(id => !before.Contains(id)), 10_000f]);
-            }
-        }
-
         private async Task PlayPlayerFeaturesAsync()
         {
             CreatureContent creatures = TestCreatures.WithoutWanderers();
@@ -81,28 +60,19 @@ public sealed partial class WorldMessageStreamTests
             PartyService parties = new(new PartyRules(), new PartyFixture.FakeSink(), notices, time: _clock);
             static string Config(string file) => File.ReadAllText(Path.Combine(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!, file));
             Carbon.Survival.Config.NeedsConfig needsConfig = Carbon.Survival.Config.NeedsConfig.LoadFromJson(Config("needs.json"));
-            AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+            AuthoritativeWorld world = TestWorld.Create(this.Sink, d => d with
             {
-                WorldSeed = 1337UL,
-                TileSize = 32f,
-                Frequency = 0.0008f,
-                TickRate = TickRate,
-                ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
                 CharacterStore = _characters,
-                OutboundSink = this.Sink,
                 Economy = s_economy.Value,
                 Creatures = creatures,
                 NeedsConfig = needsConfig,
                 FoodCatalog = Carbon.Survival.Food.FoodCatalog.LoadFromJson(Config("food.json"), needsConfig.FoodMax),
                 Entropy = TestGameplayEntropy.Create(909UL),
                 Time = _clock,
-                Logger = NullLogger.Instance,
-            })
-            {
-                Achievements = achievements.Ledger,
-                Parties = parties,
-                Notices = notices,
-            };
+            });
+            world.Achievements = achievements.Ledger;
+            world.Parties = parties;
+            world.Notices = notices;
 
             void Step(int ticks)
             {
@@ -262,7 +232,7 @@ public sealed partial class WorldMessageStreamTests
             // A pile of monster gold split between the members beside the picker.
             Place(Ada, stand);
             Place(Ben, stand + new Vector2(0f, 40f));
-            this.DropAndPickUpGold(world, Ada, Position(world, Hero(Ada)), 91L);
+            WorldProbe.DropAndPickUpGold(world, State(world, Ada), Position(world, Hero(Ada)), 91L);
             Step(2);
 
             // Construction: the finished structure counts for its owner's quest and achievements.

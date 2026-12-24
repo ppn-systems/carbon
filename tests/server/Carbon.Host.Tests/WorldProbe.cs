@@ -1,0 +1,70 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using System.Reflection;
+using System.Threading;
+using Carbon.Application.World;
+using Carbon.Application.World.Actors;
+using Carbon.Application.World.Commands;
+using Carbon.Application.World.Loot;
+using Carbon.Application.World.Players;
+using Carbon.Contracts.Common;
+using Carbon.Economy.Currency;
+using Carbon.Simulation.ECS.Systems;
+
+namespace Carbon.Host.Tests;
+
+/// <summary>
+/// The only place that reads the private state of a world by name. A refactor of the world changes the names here and
+/// nowhere else in the tests.
+/// </summary>
+internal static class WorldProbe
+{
+    private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+
+    public static Dictionary<ulong, NpcActorProfile> Actors(AuthoritativeWorld world) =>
+        Field<Dictionary<ulong, NpcActorProfile>>(world, "_actorsByNetworkId");
+
+    /// <summary>A death by the world's own path, under the world lock as in a tick.</summary>
+    public static void Kill(AuthoritativeWorld world, PlayerState victim)
+    {
+        lock (Field<Lock>(world, "_gate"))
+        {
+            Vector2 at = world.Simulation.Entities.GetTransform(victim.Entity).Position;
+            _ = typeof(AuthoritativeWorld).GetMethod("KillPlayerLocked", Private)!.Invoke(world, [victim, 0UL, at, DeathCause.Unknown]);
+        }
+    }
+
+    /// <summary>A pile of monster gold that anyone may pick up, then the picker's own pickup.</summary>
+    public static void DropAndPickUpGold(AuthoritativeWorld world, PlayerState picker, Vector2 at, long amount)
+    {
+        IDictionary stacks = Field<IDictionary>(world.GroundLoot, "_byNetworkId");
+        HashSet<ulong> before = [.. stacks.Keys.Cast<ulong>()];
+        world.GroundLoot.SpawnCurrency(at, CurrencyKind.Gold, amount, new LootClaim(Guid.Empty, 0UL, 0UL, 3_000UL));
+        ulong pile = stacks.Keys.Cast<ulong>().Single(id => !before.Contains(id));
+        lock (Field<Lock>(world, "_gate"))
+        {
+            _ = Field<GroundLootPickupService>(world, "_lootPickup").TryPickup(picker, pile, 10_000f);
+        }
+    }
+
+    /// <summary>Whether the auction house, the mail or the guild vault has a step waiting for the next tick.</summary>
+    public static bool HasWaitingCommit(AuthoritativeWorld world) =>
+        HasWaiting(Field<object>(world, "_auction")) || HasWaiting(Field<object>(world, "_mail")) || HasWaiting(Field<object>(world, "_guildVault"));
+
+    /// <summary>The simulation systems in the order a tick runs them.</summary>
+    public static IEnumerable<ISimulationSystem> Systems(AuthoritativeWorld world) =>
+        Field<List<ISimulationSystem>>(world.Simulation, "_systems").OrderBy(s => s.Phase);
+
+    private static bool HasWaiting(object feature)
+    {
+        object queue = feature.GetType().GetProperty("Commits")!.GetValue(feature)!;
+        return Field<WorldCommandQueue>(queue, "_commands").Count > 0 || Field<ICollection>(queue, "_completions").Count > 0;
+    }
+
+    private static T Field<T>(object owner, string name) => (T)owner.GetType().GetField(name, Private)!.GetValue(owner)!;
+}

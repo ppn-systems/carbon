@@ -24,9 +24,10 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Weather;
-using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
 using NSubstitute;
+
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -241,16 +242,11 @@ public sealed partial class WorldMessageStreamTests
 
             AuthoritativeWorld Create()
             {
-                return new AuthoritativeWorld(new AuthoritativeWorldDependencies
+                AuthoritativeWorld created = TestWorld.Create(this.Sink, d => d with
                 {
-                    WorldSeed = 1337UL,
                     WorldKind = WorldKind.Overworld,
-                    TileSize = 32f,
-                    Frequency = 0.0008f,
-                    TickRate = TickRate,
                     ChunkDeltaStore = stores.ChunkDeltas,
                     CharacterStore = database.Characters,
-                    OutboundSink = this.Sink,
                     Economy = s_economy.Value,
                     Creatures = creatures,
                     Weather = weather,
@@ -259,11 +255,9 @@ public sealed partial class WorldMessageStreamTests
                     FarmingOdds = FarmingRules.LoadOdds(oddsJson),
                     Entropy = TestGameplayEntropy.Create(103UL),
                     Time = _clock,
-                    Logger = NullLogger.Instance,
-                })
-                {
-                    Notices = this.RecordingNotices(),
-                };
+                });
+                created.Notices = this.RecordingNotices();
+                return created;
             }
 
             AuthoritativeWorld world = Create();

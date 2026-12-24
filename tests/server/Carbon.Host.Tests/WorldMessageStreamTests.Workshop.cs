@@ -14,6 +14,7 @@ using Carbon.Contracts.Maps.S2C;
 using Carbon.Creatures;
 using Carbon.Items.Catalog;
 using Carbon.Simulation.ECS;
+using Carbon.Testing;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
@@ -23,8 +24,6 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
 
 namespace Carbon.Host.Tests;
 
@@ -77,20 +76,13 @@ public sealed partial class WorldMessageStreamTests
         private async Task PlayWorkshopAsync()
         {
             CreatureContent creatures = TestCreatures.WithoutWanderers();
-            AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+            AuthoritativeWorld world = TestWorld.Create(this.Sink, d => d with
             {
-                WorldSeed = 1337UL,
-                TileSize = 32f,
-                Frequency = 0.0008f,
-                TickRate = TickRate,
-                ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
                 CharacterStore = _characters,
-                OutboundSink = this.Sink,
                 Economy = s_economy.Value,
                 Creatures = creatures,
                 Entropy = TestGameplayEntropy.Create(91UL),
                 Time = _clock,
-                Logger = NullLogger.Instance,
             });
 
             void Step(int ticks)
@@ -255,7 +247,7 @@ public sealed partial class WorldMessageStreamTests
             List<ulong> found = [];
             for (ulong id = 1000UL; id < 1200UL; id++)
             {
-                if (!Actors(world).ContainsKey(id) && world.Simulation.TryGetEntityByNetworkId(id, out Entity entity) &&
+                if (!WorldProbe.Actors(world).ContainsKey(id) && world.Simulation.TryGetEntityByNetworkId(id, out Entity entity) &&
                     world.Simulation.Entities.IsAlive(entity) && world.Simulation.Entities.HasTransform(entity) &&
                     !world.Players.TryGetByNetworkId(id, out _))
                 {
@@ -383,7 +375,7 @@ public sealed partial class WorldMessageStreamTests
             this.Sink.Note("enter", directory.TryEnterWorld(Hero, this.Crafter(
                 "Patron", "skyhaven", new Vector2(16f, 80f), (0, Item("emberite_saber", wear: 0.3f)), (9, Item("emberite_ingot", 50)), (10, Item("iron_ingot", 50)))));
             Step(TickRate);
-            foreach (KeyValuePair<ulong, NpcActorProfile> npc in Actors(town).Where(a => a.Value.Kind == Carbon.Contracts.Entities.EntityKind.Npc).OrderBy(a => a.Key).ToArray())
+            foreach (KeyValuePair<ulong, NpcActorProfile> npc in WorldProbe.Actors(town).Where(a => a.Value.Kind == Carbon.Contracts.Entities.EntityKind.Npc).OrderBy(a => a.Key).ToArray())
             {
                 Move(town, State(town, Hero).Entity, NpcPosition(town, npc.Key));
                 WorldMutationOutcome repair = town.TryRepairItem(Hero, 0, (ushort)Id("emberite_saber"), 1, RepairVenue.Blacksmith);
