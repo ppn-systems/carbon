@@ -15,6 +15,10 @@ namespace Carbon.Desktop.Ui.Skin;
 /// </summary>
 public static class UiButton
 {
+    private const float LightHeight = 2f;
+    private const float LipHeight = 3f;
+    private const float PressShift = 2f;
+
     /// <summary>Resolves the state of the button at <paramref name="bounds"/>.</summary>
     public static UiButtonState Resolve(in RectangleF bounds, Vector2? mouse, bool pointerDown, bool enabled = true) =>
         !enabled ? UiButtonState.Disabled
@@ -50,9 +54,9 @@ public static class UiButton
     public static ColorRgba TextColor(UiButtonState state) =>
         state == UiButtonState.Disabled ? UiPalette.TextDisabled : UiPalette.TextPrimary;
 
-    /// <summary>Gets where the label of a button goes: one unit lower while held, so the state is not told by fill alone.</summary>
+    /// <summary>Gets where the label of a button goes: it moves down with the face while held.</summary>
     public static RectangleF LabelRect(in RectangleF bounds, UiButtonState state) =>
-        state == UiButtonState.Pressed ? new RectangleF(bounds.X, bounds.Y + 1f, bounds.Width, bounds.Height) : bounds;
+        state == UiButtonState.Pressed ? new RectangleF(bounds.X, bounds.Y + PressShift, bounds.Width, bounds.Height) : bounds;
 
     /// <summary>Draws the label centred on the button and cut to its width, in a window's text pass.</summary>
     public static void DrawLabel(SpriteBatch spriteBatch, BitmapFont font, ReadOnlySpan<char> label, in RectangleF bounds, UiButtonState state, float scale = UiMetrics.BodyScale)
@@ -62,16 +66,38 @@ public static class UiButton
     }
 
     /// <summary>Draws the button in a window's skin pass.</summary>
-    public static void Draw(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF bounds, UiButtonKind kind, UiButtonState state)
+    public static void Draw(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF bounds, UiButtonKind kind, UiButtonState state) =>
+        DrawFace(spriteBatch, skin, in bounds, Fill(kind, state), state == UiButtonState.Pressed ? 1f : 0f, state == UiButtonState.Disabled ? 0f : 1f);
+
+    /// <summary>
+    /// Draws a button face in any <paramref name="fill"/>: a lit top edge and a bottom lip that both go as the face is
+    /// pressed down (<paramref name="press"/> 0 to 1). <paramref name="relief"/> is 0 for a flat button.
+    /// </summary>
+    internal static void DrawFace(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF bounds, ColorRgba fill, float press, float relief)
     {
         ArgumentNullException.ThrowIfNull(skin);
-        skin.DrawFill(spriteBatch, in bounds, Fill(kind, state));
+        float drop = MathF.Round(PressShift * press);
+        RectangleF face = new(bounds.X, bounds.Y + drop, bounds.Width, bounds.Height - drop);
+        skin.DrawFill(spriteBatch, in face, fill);
+        float lit = relief * (1f - press);
+        if (lit > 0f)
+        {
+            skin.DrawFill(spriteBatch, new RectangleF(face.X, face.Y, face.Width, LightHeight), UiPalette.ButtonLight.WithAlphaFactor(lit));
+            skin.DrawFill(spriteBatch, new RectangleF(face.X, face.Bottom - LipHeight, face.Width, LipHeight), UiPalette.ButtonLip.WithAlphaFactor(lit));
+        }
     }
 
     /// <summary>Draws the button in a dialog's geometry pass.</summary>
     public static void Draw(GeometryBatch batch, in RectangleF bounds, UiButtonKind kind, UiButtonState state)
     {
         ArgumentNullException.ThrowIfNull(batch);
-        batch.FillRectangle(in bounds, Fill(kind, state));
+        float drop = state == UiButtonState.Pressed ? PressShift : 0f;
+        RectangleF face = new(bounds.X, bounds.Y + drop, bounds.Width, bounds.Height - drop);
+        batch.FillRectangle(in face, Fill(kind, state));
+        if (state is UiButtonState.Normal or UiButtonState.Hover)
+        {
+            batch.FillRectangle(new RectangleF(face.X, face.Y, face.Width, LightHeight), UiPalette.ButtonLight);
+            batch.FillRectangle(new RectangleF(face.X, face.Bottom - LipHeight, face.Width, LipHeight), UiPalette.ButtonLip);
+        }
     }
 }

@@ -429,6 +429,33 @@ public sealed class NineSliceUiSkin : IDisposable
         }
     }
 
+    /// <summary>Gets or sets whether windows cast a soft shadow; off on the Low preset.</summary>
+    public bool SoftShadows { get; set; } = true;
+
+    /// <summary>
+    /// Gets the area of the windows drawn since <see cref="ResetWindowArea"/> (empty when none), so the open and close
+    /// veil can cover what a window drew without knowing its layout.
+    /// </summary>
+    public RectangleF WindowArea { get; private set; }
+
+    /// <summary>Forgets <see cref="WindowArea"/>.</summary>
+    public void ResetWindowArea() => this.WindowArea = default;
+
+    internal void AddWindowArea(in RectangleF window)
+    {
+        if (this.WindowArea.Width <= 0f)
+        {
+            this.WindowArea = window;
+            return;
+        }
+
+        float left = MathF.Min(this.WindowArea.X, window.X);
+        float top = MathF.Min(this.WindowArea.Y, window.Y);
+        float right = MathF.Max(this.WindowArea.Right, window.Right);
+        float bottom = MathF.Max(this.WindowArea.Bottom, window.Bottom);
+        this.WindowArea = new RectangleF(left, top, right - left, bottom - top);
+    }
+
     /// <summary>Draws a flat rectangle from the skin atlas, so it stays in the panels' batch (no extra draw call).</summary>
     public void DrawFill(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba color)
     {
