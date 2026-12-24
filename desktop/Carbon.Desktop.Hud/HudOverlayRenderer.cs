@@ -278,9 +278,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Gets the 1x <see cref="GameFontSet"/> for world-space overlays (boss nameplates, relic loot, damage numbers).</summary>
     public GameFontSet WorldFontSet => _resources.WorldFontSet;
 
-    /// <summary>Gets the shared standardized 9-slice UI skin.</summary>
-    public NineSliceUiSkin UiSkin => _resources.UiSkin;
-
     /// <summary>
     /// Gets the UI scale the HUD shares with the menus (docs/art/menu-ui.md rule 21). Every method here takes the mouse and
     /// the viewport in window pixels and maps them onto the scale's canvas itself.

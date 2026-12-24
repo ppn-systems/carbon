@@ -30,9 +30,6 @@ public sealed class ScaledFontCache : IDisposable
     /// <summary>Gets the UI font baked last, or <see langword="null"/> before the first <see cref="Get(float)"/>.</summary>
     public BitmapFont? Font => _fontSet?.Ui;
 
-    /// <summary>Gets the full baked font set, or <see langword="null"/> before the first <see cref="Get(float)"/>.</summary>
-    public GameFontSet? FontSet => _fontSet;
-
     /// <summary>Gets the scale the current font was baked for.</summary>
     public float Scale { get; private set; }
 

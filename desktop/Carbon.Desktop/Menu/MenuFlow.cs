@@ -97,7 +97,7 @@ internal sealed class MenuFlow : IDisposable
     public IWorldSession Session { get; }
 
     /// <summary>Gets all localized title splash keys rolled randomly per app launch.</summary>
-    public static IReadOnlyList<string> TitleSplashKeys => s_titleSplashKeys;
+    internal static IReadOnlyList<string> TitleSplashKeys => s_titleSplashKeys;
 
     /// <summary>Gets the index of the splash line rolled for this app launch.</summary>
     public int TitleSplashIndex { get; }
@@ -307,7 +307,7 @@ internal sealed class MenuFlow : IDisposable
     }
 
     /// <summary>Logs out of the session and forgets the remembered account for the active server.</summary>
-    public async Task SignOutAsync()
+    internal async Task SignOutAsync()
     {
         if (this.IsSingleplayer)
         {

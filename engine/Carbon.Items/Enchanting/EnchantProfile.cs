@@ -32,7 +32,7 @@ public struct EnchantProfile
     public readonly float StaminaRegenScale => 1f + MathF.Min(MaxStaminaRegenBonus, this.Fraction(EnchantEffect.StaminaRegenPercent));
 
     /// <summary>Gets a value indicating whether no effect has a value.</summary>
-    public readonly bool IsEmpty
+    internal readonly bool IsEmpty
     {
         get
         {

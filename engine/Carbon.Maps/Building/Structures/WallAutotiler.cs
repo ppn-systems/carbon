@@ -47,14 +47,6 @@ public static class WallAutotiler
     }
 
     /// <summary>
-    /// Converts a connectivity bitmask into its corresponding 16-state autotiling shape.
-    /// </summary>
-    /// <param name="mask">The connectivity bitmask.</param>
-    /// <returns>The geometric connection shape.</returns>
-    public static WallConnectionShape ToShape(WallConnectivityMask mask) =>
-        (WallConnectionShape)(byte)mask;
-
-    /// <summary>
     /// Evaluates whether a structure category can naturally connect to adjacent walls.
     /// </summary>
     /// <param name="category">The structure category to test.</param>

@@ -13,4 +13,8 @@
         <ProjectReference Include="..\Carbon.AI\Carbon.AI.csproj" />
         <ProjectReference Include="..\Carbon.Combat\Carbon.Combat.csproj" />
     </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Creatures.Tests" />
+    </ItemGroup>
 </Project>

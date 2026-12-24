@@ -33,7 +33,7 @@ public readonly record struct ColorGrade(Vector3 Lift, Vector3 Gain, float Contr
     /// <summary>Applies the grade to a colour on the CPU (the shader's reference; vignette excluded).</summary>
     /// <param name="color">Linear 0..1 colour.</param>
     /// <returns>The graded colour, clamped to 0..1.</returns>
-    public Vector3 Apply(Vector3 color)
+    internal Vector3 Apply(Vector3 color)
     {
         Vector3 c = this.Lift + (color * (this.Gain - this.Lift));
         c = ((c - new Vector3(0.5f)) * this.Contrast) + new Vector3(0.5f);

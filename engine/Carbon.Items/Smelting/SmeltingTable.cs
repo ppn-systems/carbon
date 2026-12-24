@@ -27,9 +27,6 @@ public sealed class SmeltingTable
         _fuelSmelts = fuelSmelts;
     }
 
-    /// <summary>Gets an empty table (no furnace recipes, no fuels).</summary>
-    public static SmeltingTable Empty { get; } = new([], FrozenDictionary<uint, SmeltingRecipe>.Empty, FrozenDictionary<uint, ushort>.Empty);
-
     /// <summary>Gets every furnace recipe in file order.</summary>
     public ReadOnlySpan<SmeltingRecipe> Recipes => _recipes;
 

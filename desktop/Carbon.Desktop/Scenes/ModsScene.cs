@@ -123,8 +123,6 @@ internal sealed class ModsScene : MenuScene
 
     internal RectangleF DoneButtonBounds => _doneButton.Bounds;
 
-    internal RectangleF RefreshButtonBounds => _refreshButton.Bounds;
-
     /// <inheritdoc/>
     public override void Load(SceneContext context)
     {

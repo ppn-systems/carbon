@@ -185,14 +185,4 @@ public interface IWorldCombatView
 
     /// <summary>Copies the 9 active skill bar slot IDs into <paramref name="destination"/> (0 = empty).</summary>
     void CopyEquippedSkillSlots(System.Span<ushort> destination) => destination.Clear();
-
-    /// <summary>Returns the Skill Point cost to upgrade a skill from <paramref name="currentRank"/> to the next rank.</summary>
-    int GetSkillUpgradeCost(byte currentRank, bool isPassive = false) => 0;
-
-    /// <summary>Evaluates whether <paramref name="skill"/> can be unlocked or upgraded from <paramref name="currentRank"/>.</summary>
-    bool CanUpgradeSkill(Carbon.Progression.Skills.SkillDefinition skill, byte currentRank, out int cost)
-    {
-        cost = 0;
-        return false;
-    }
 }

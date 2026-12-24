@@ -4,10 +4,6 @@ using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using System.Text.Json.Serialization.Metadata;
-using Carbon.Data.Abstractions;
-using Carbon.Data.Registry;
-using Carbon.Data.Serialization;
 
 namespace Carbon.Configuration.Catalog;
 
@@ -45,12 +41,6 @@ public sealed class ConfigCatalog
     /// <summary>Gets the manifest version the documents belong to.</summary>
     public uint ManifestVersion { get; }
 
-    /// <summary>Gets the number of documents.</summary>
-    public int Count => _byName.Count;
-
-    /// <summary>Gets the document names.</summary>
-    public IReadOnlyCollection<string> Names => _byName.Keys;
-
     /// <summary>Determines whether the catalog holds <paramref name="name"/>.</summary>
     /// <param name="name">Document name.</param>
     /// <returns><see langword="true"/> when present.</returns>
@@ -75,22 +65,4 @@ public sealed class ConfigCatalog
     /// <param name="name">Document name.</param>
     /// <returns>The document bytes.</returns>
     public ReadOnlySpan<byte> GetUtf8(string name) => this.GetRequired(name).Utf8.Span;
-
-    /// <summary>
-    /// Loads a document whose root is a JSON array of definitions into a <see cref="DefinitionRegistry{TKey, TDef}"/>
-    /// through <see cref="JsonDefinitionLoader"/>.
-    /// </summary>
-    /// <typeparam name="TKey">Definition key type.</typeparam>
-    /// <typeparam name="TDef">Definition type.</typeparam>
-    /// <param name="name">Document name.</param>
-    /// <param name="jsonTypeInfo">Source-generated metadata for <typeparamref name="TDef"/>[].</param>
-    /// <param name="comparer">Optional key comparer.</param>
-    /// <returns>The populated registry.</returns>
-    public DefinitionRegistry<TKey, TDef> LoadRegistry<TKey, TDef>(
-        string name,
-        JsonTypeInfo<TDef[]> jsonTypeInfo,
-        IEqualityComparer<TKey>? comparer = null)
-        where TKey : notnull
-        where TDef : IDataDefinition<TKey> =>
-        JsonDefinitionLoader.LoadFromUtf8(this.GetUtf8(name), jsonTypeInfo, comparer);
 }

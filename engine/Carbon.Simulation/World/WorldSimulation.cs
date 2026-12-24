@@ -71,7 +71,7 @@ public sealed class WorldSimulation
     /// <summary>
     /// Gets the number of commands currently buffered in the incoming thread-safe command queue.
     /// </summary>
-    public int PendingCommandCount => _commands.PendingCount;
+    internal int PendingCommandCount => _commands.PendingCount;
 
     /// <summary>
     /// Gets or sets the optional static obstacle tile grid for terrain collisions and raycasting.
@@ -557,7 +557,7 @@ public sealed class WorldSimulation
     /// Clears all pending replication dirty flags on an entity.
     /// </summary>
     /// <param name="entity">Target entity handle.</param>
-    public void ClearDirtyFlags(Entity entity)
+    internal void ClearDirtyFlags(Entity entity)
     {
         if (_entities.IsAlive(entity))
         {

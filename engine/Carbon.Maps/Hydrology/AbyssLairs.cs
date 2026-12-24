@@ -50,7 +50,7 @@ public sealed class AbyssLairs
     /// <param name="worldTileX">World tile X.</param>
     /// <param name="worldTileY">World tile Y.</param>
     /// <returns>The cell.</returns>
-    public static (int X, int Y) CellOf(int worldTileX, int worldTileY) =>
+    internal static (int X, int Y) CellOf(int worldTileX, int worldTileY) =>
         (FloorDiv(worldTileX, CellTiles), FloorDiv(worldTileY, CellTiles));
 
     /// <summary>Finds the lair of a cell, if it has one. Deterministic; samples up to <see cref="Probes"/> sites.</summary>

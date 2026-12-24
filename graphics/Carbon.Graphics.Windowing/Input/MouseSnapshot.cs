@@ -26,11 +26,6 @@ public readonly struct MouseSnapshot : IEquatable<MouseSnapshot>
     public Vector2 PreviousPosition { get; }
 
     /// <summary>
-    /// Gets the relative cursor movement delta vector (Current - Previous).
-    /// </summary>
-    public Vector2 Delta => this.Position - this.PreviousPosition;
-
-    /// <summary>
     /// Gets the mouse scroll wheel delta tick vector for this frame.
     /// </summary>
     public Vector2 ScrollDelta { get; }
@@ -77,17 +72,6 @@ public readonly struct MouseSnapshot : IEquatable<MouseSnapshot>
     {
         int idx = (int)button;
         return idx >= 0 && idx < _currentButtons.Length && _currentButtons[idx] && !_previousButtons[idx];
-    }
-
-    /// <summary>
-    /// Determines whether the specified mouse button was newly released in this frame.
-    /// </summary>
-    /// <param name="button">The mouse button to test.</param>
-    /// <returns><see langword="true"/> if newly released; otherwise, <see langword="false"/>.</returns>
-    public bool IsButtonReleased(MouseButton button)
-    {
-        int idx = (int)button;
-        return idx >= 0 && idx < _currentButtons.Length && !_currentButtons[idx] && _previousButtons[idx];
     }
 
     /// <inheritdoc/>

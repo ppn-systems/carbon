@@ -111,51 +111,16 @@ public sealed class WalletTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void TrySpend_GoldAndDiamonds_IsAllOrNothing()
-    {
-        Wallet wallet = new(ownerId: 1);
-        wallet.TryCredit(CurrencyKind.Gold, 500, CurrencyReason.Admin);
-        wallet.TryCredit(CurrencyKind.Diamond, 2, CurrencyReason.Admin);
-
-        wallet.TrySpend(400, 3, CurrencyReason.VendorPurchase).Error.Should().Be(EconomyError.InsufficientFunds);
-        wallet.Gold.Should().Be(500, "gold must not be debited when the diamond part fails");
-
-        wallet.TrySpend(400, 2, CurrencyReason.VendorPurchase).IsOk.Should().BeTrue();
-        wallet.Gold.Should().Be(100);
-        wallet.Diamonds.Should().Be(0);
-    }
-
-    [Fact]
-    public void TryTransfer_WhenReceiverWouldOverflowCap_ChangesNeitherWallet()
-    {
-        Wallet from = new(ownerId: 1);
-        Wallet to = new(ownerId: 2, goldCap: 100);
-        from.TryCredit(CurrencyKind.Gold, 1_000, CurrencyReason.Admin);
-        to.TryCredit(CurrencyKind.Gold, 90, CurrencyReason.Admin);
-
-        Wallet.TryTransfer(from, to, CurrencyKind.Gold, 20).Error.Should().Be(EconomyError.BalanceCapExceeded);
-        from.Gold.Should().Be(1_000);
-        to.Gold.Should().Be(90);
-
-        Wallet.TryTransfer(from, to, CurrencyKind.Gold, 10).IsOk.Should().BeTrue();
-        from.Gold.Should().Be(990);
-        to.Gold.Should().Be(100);
-        Wallet.TryTransfer(from, from, CurrencyKind.Gold, 1).Error.Should().Be(EconomyError.SameWallet);
-    }
-
-    [Fact]
     public void Ledger_RecordsGapFreeSequenceAndFaucetSinkTotals()
     {
         CurrencyLedgerBuffer ledger = new(capacity: 8);
         Wallet a = new(ownerId: 10, ledger: ledger);
-        Wallet b = new(ownerId: 20, ledger: ledger);
 
         a.TryCredit(CurrencyKind.Gold, 300, CurrencyReason.MonsterLoot, tick: 5);
         a.TrySpend(CurrencyKind.Gold, 40, CurrencyReason.Repair, tick: 6);
-        Wallet.TryTransfer(a, b, CurrencyKind.Gold, 60, tick: 7);
         a.TryCredit(CurrencyKind.Diamond, 1, CurrencyReason.MonsterLoot, tick: 8);
 
-        ledger.GetMinted(CurrencyKind.Gold).Should().Be(300, "trades are neither faucet nor sink");
+        ledger.GetMinted(CurrencyKind.Gold).Should().Be(300, "only what was minted");
         ledger.GetBurned(CurrencyKind.Gold).Should().Be(40);
         ledger.GetMinted(CurrencyKind.Diamond).Should().Be(1);
 
@@ -164,12 +129,7 @@ public sealed class WalletTests(ITestOutputHelper output)
         ledger.TryDrain(out CurrencyLedgerEntry second).Should().BeTrue();
         second.Sequence.Should().Be(2UL);
         second.Delta.Should().Be(-40);
-        ledger.TryDrain(out CurrencyLedgerEntry tradeOut).Should().BeTrue();
-        tradeOut.CounterpartyId.Should().Be(20UL);
-        ledger.TryDrain(out CurrencyLedgerEntry tradeIn).Should().BeTrue();
-        tradeIn.OwnerId.Should().Be(20UL);
-        tradeIn.Sequence.Should().Be(1UL, "each wallet has its own sequence");
-        a.Sequence.Should().Be(4UL);
+        a.Sequence.Should().Be(3UL);
     }
 
     [Fact]

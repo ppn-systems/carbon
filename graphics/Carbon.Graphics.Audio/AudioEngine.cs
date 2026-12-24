@@ -89,28 +89,25 @@ public sealed class AudioEngine : IDisposable
     public AudioMix Mix { get; } = new();
 
     /// <summary>Gets the cue catalog.</summary>
-    public AudioCatalog Catalog => _catalog;
+    internal AudioCatalog Catalog => _catalog;
 
     /// <summary>Gets a value indicating whether a real output device is open.</summary>
-    public bool IsAvailable => _backend.IsAvailable;
-
-    /// <summary>Gets the opened output device name.</summary>
-    public string DeviceName => _backend.DeviceName;
+    internal bool IsAvailable => _backend.IsAvailable;
 
     /// <summary>Gets or sets the listener (camera centre) in world pixels.</summary>
     public Vector2 ListenerPosition { get; set; }
 
     /// <summary>Gets the number of voices in use.</summary>
-    public int ActiveVoiceCount => _pool.ActiveCount;
+    internal int ActiveVoiceCount => _pool.ActiveCount;
 
     /// <summary>Gets the factor applied to every SFX voice by the <see cref="MaxSfxLoad"/> cap (1 when under it).</summary>
-    public float SfxLoadScale => _sfxScale;
+    internal float SfxLoadScale => _sfxScale;
 
     /// <summary>Gets the current linear gain applied to music and ambience by ducking cues (1 when none plays).</summary>
-    public float DuckLevel => _duck;
+    internal float DuckLevel => _duck;
 
     /// <summary>Gets the current music cue id (null when none).</summary>
-    public string? CurrentMusic => _music.Current?.Id;
+    internal string? CurrentMusic => _music.Current?.Id;
 
     /// <summary>Decodes every non-streamed cue file and uploads it to the backend. Call once at startup.</summary>
     /// <returns>Number of clips decoded.</returns>

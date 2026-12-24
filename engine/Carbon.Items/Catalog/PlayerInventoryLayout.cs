@@ -62,26 +62,6 @@ public static class PlayerInventoryLayout
     public static bool IsAccessoryKind(EquipmentSlotKind kind) =>
         kind is EquipmentSlotKind.Accessory1 or EquipmentSlotKind.Accessory2;
 
-    /// <summary>
-    /// Returns the equipment slot index an item of <paramref name="kind"/> goes to on quick-equip: the matching armor
-    /// slot, or the first empty accessory slot (the first accessory slot when both are taken); <c>-1</c> otherwise.
-    /// </summary>
-    public static int GetQuickEquipSlotIndex(ReadOnlySpan<ItemSlot> slots, EquipmentSlotKind kind)
-    {
-        int armor = GetArmorSlotIndex(kind);
-        if (armor >= 0)
-        {
-            return armor < slots.Length ? armor : -1;
-        }
-
-        if (!IsAccessoryKind(kind) || Accessory2Slot >= slots.Length)
-        {
-            return -1;
-        }
-
-        return slots[Accessory1Slot].IsEmpty || !slots[Accessory2Slot].IsEmpty ? Accessory1Slot : Accessory2Slot;
-    }
-
     /// <summary>Returns the dedicated armor slot index for <paramref name="kind"/>, or <c>-1</c> if non-armor.</summary>
     public static int GetArmorSlotIndex(EquipmentSlotKind kind) => kind switch
     {
@@ -149,67 +129,6 @@ public static class PlayerInventoryLayout
 
         int maxStack = rules.GetMaxStackSize(source.ItemId);
         return inventory.TryMoveOrSwap(fromSlot, toSlot, maxStack);
-    }
-
-    /// <summary>
-    /// Quick-moves or equips an item on right-click (armor to/from dedicated armor slot, backpack to/from hotbar).
-    /// </summary>
-    public static bool TryQuickMove(ItemRules rules, InventoryContainer inventory, int slotIndex, ushort playerLevel, out int destinationSlot)
-    {
-        ArgumentNullException.ThrowIfNull(rules);
-        ArgumentNullException.ThrowIfNull(inventory);
-        destinationSlot = -1;
-        if ((uint)slotIndex >= (uint)inventory.Capacity)
-        {
-            return false;
-        }
-
-        ItemSlot source = inventory.GetSlot(slotIndex);
-        if (source.IsEmpty)
-        {
-            return false;
-        }
-
-        // 1. Armor piece or accessory inside bag -> equip directly into its equipment slot.
-        if (slotIndex < BagLimit &&
-            rules.Items.TryGet(source.ItemId, out ItemArchetype? def) &&
-            GetQuickEquipSlotIndex(inventory.Slots, def.EquipSlot) is int armorSlot &&
-            armorSlot >= 0 &&
-            TryMoveOrEquipSlot(rules, inventory, slotIndex, armorSlot, playerLevel))
-        {
-            destinationSlot = armorSlot;
-            return true;
-        }
-
-        // 2. From an equipment slot -> first open bag slot (9..35 then 0..8).
-        if (slotIndex >= BagLimit)
-        {
-            int targetBag = FindFirstEmptyOrMergeSlot(rules, inventory, in source, BackpackStart, Math.Min(BagLimit, inventory.Capacity));
-            if (targetBag < 0)
-            {
-                targetBag = FindFirstEmptyOrMergeSlot(rules, inventory, in source, 0, Math.Min(HotbarCount, inventory.Capacity));
-            }
-
-            if (targetBag >= 0 && TryMoveOrEquipSlot(rules, inventory, slotIndex, targetBag, playerLevel))
-            {
-                destinationSlot = targetBag;
-                return true;
-            }
-
-            return false;
-        }
-
-        // 3. Hotbar <-> Backpack
-        int start = slotIndex < HotbarCount ? BackpackStart : 0;
-        int end = slotIndex < HotbarCount ? Math.Min(BagLimit, inventory.Capacity) : Math.Min(HotbarCount, inventory.Capacity);
-        int target = FindFirstEmptyOrMergeSlot(rules, inventory, in source, start, end);
-        if (target >= 0 && TryMoveOrEquipSlot(rules, inventory, slotIndex, target, playerLevel))
-        {
-            destinationSlot = target;
-            return true;
-        }
-
-        return false;
     }
 
     /// <summary>
@@ -311,25 +230,6 @@ public static class PlayerInventoryLayout
         return true;
     }
 
-    /// <summary>
-    /// Crafts <paramref name="recipe"/> using only general bag/hotbar storage (<c>0..35</c>) on non-upgraded
-    /// slots (<c>UpgradeLevel == 0</c>) so outputs and deductions never touch equipped or enhanced gear.
-    /// </summary>
-    public static bool TryCraftInBag(InventoryContainer inventory, CraftingRecipe recipe, int maxOutputStackSize = 99)
-    {
-        ArgumentNullException.ThrowIfNull(inventory);
-        ArgumentNullException.ThrowIfNull(recipe);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxOutputStackSize);
-
-        // All-or-nothing: staged on a draft of the bag slots and committed only if every output fits.
-        return RecipeMatcher.TryCraft(
-            inventory,
-            recipe,
-            new FixedStackSizeProvider(maxOutputStackSize),
-            CraftContext.Unrestricted,
-            Math.Min(BagLimit, inventory.Capacity)).IsOk;
-    }
-
     /// <summary>Counts total un-upgraded stacked units of <paramref name="itemId"/> across bag storage slots (<c>0..BagLimit-1</c>).</summary>
     public static int CountItem(ReadOnlySpan<ItemSlot> slots, uint itemId)
     {
@@ -365,31 +265,5 @@ public static class PlayerInventoryLayout
         }
 
         return true;
-    }
-
-    private static int FindFirstEmptyOrMergeSlot(ItemRules rules, InventoryContainer inventory, in ItemSlot source, int startInclusive, int endExclusive)
-    {
-        if (source.IsStackable)
-        {
-            int maxStack = rules.GetMaxStackSize(source.ItemId);
-            for (int i = startInclusive; i < endExclusive; i++)
-            {
-                ItemSlot candidate = inventory.GetSlot(i);
-                if (candidate.ItemId == source.ItemId && candidate.IsStackable && candidate.Quantity < maxStack)
-                {
-                    return i;
-                }
-            }
-        }
-
-        for (int i = startInclusive; i < endExclusive; i++)
-        {
-            if (inventory.GetSlot(i).IsEmpty)
-            {
-                return i;
-            }
-        }
-
-        return -1;
     }
 }

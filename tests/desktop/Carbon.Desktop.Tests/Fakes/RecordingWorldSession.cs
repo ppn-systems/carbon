@@ -60,9 +60,6 @@ internal sealed class RecordingWorldSession : IWorldSession
 
     public event Action<SyncedServerModAssets>? ServerModAssetsChanged { add { } remove { } }
 
-    public Task<SyncedServerModAssets> WaitForServerModAssetsAsync(CancellationToken ct = default) =>
-        Task.FromResult(this.ServerModAssets);
-
     public ItemSlot this[int slot]
     {
         get => _slots[slot];
@@ -78,8 +75,6 @@ internal sealed class RecordingWorldSession : IWorldSession
     public bool TryDropInventoryItem(ushort slotIndex, int quantity) => this.Record($"Drop({slotIndex},{quantity})");
 
     public bool TrySplitInventorySlot(ushort fromSlot, int quantity) => this.Record($"Split({fromSlot},{quantity})");
-
-    public bool TrySortInventory() => this.Record("Sort()");
 
     public bool TryDestroyInventoryItem(ushort slotIndex, int quantity) => this.Record($"Destroy({slotIndex},{quantity})");
 
@@ -131,8 +126,6 @@ internal sealed class RecordingWorldSession : IWorldSession
 
     public bool TryToggleNoRoof(int tileX, int tileY, bool noRoof) => this.Record($"NoRoof({tileX},{tileY},{noRoof})");
 
-    public bool TryUpdateBuildPermission(string targetCharacterName, bool allow) => this.Record($"Perm({targetCharacterName},{allow})");
-
     public bool TryPickupLoot(ulong lootNetworkId) => this.Record($"PickUp({lootNetworkId})");
 
     private bool Record(string command)
@@ -147,15 +140,12 @@ internal sealed class RecordingWorldSession : IWorldSession
 
     // ---- Everything below is outside inventory input and deliberately unsupported. ----
     public bool IsConnected => Unused<bool>();
-    public bool IsUdpActive => Unused<bool>();
     public float BuildReachTiles => Unused<float>();
     public StructureCatalog? StructureDefinitions => Unused<StructureCatalog?>();
-    public string ConnectionLabel => Unused<string>();
     public SessionLinkState LinkState => Unused<SessionLinkState>();
     public string ActiveCharacterName => Unused<string>();
     public CharacterLook LocalPlayerLook => Unused<CharacterLook>();
     public SyncedRaceCatalog Races => Unused<SyncedRaceCatalog>();
-    public bool IsAuthenticated => Unused<bool>();
     public WorldSimulation Simulation => Unused<WorldSimulation>();
     public Entity LocalPlayer => Unused<Entity>();
     public float LocalPlayerHealth => Unused<float>();

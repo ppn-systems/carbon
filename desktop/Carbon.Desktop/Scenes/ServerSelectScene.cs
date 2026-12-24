@@ -100,12 +100,6 @@ internal sealed class ServerSelectScene : MenuScene
     /// <summary>Gets what the card of server <paramref name="index"/> shows (tests).</summary>
     internal ServerStatus StatusOf(int index) => _status[index];
 
-    internal RectangleF EditButtonBounds => _editButton.Bounds;
-
-    internal RectangleF DeleteButtonBounds => _deleteButton.Bounds;
-
-    internal RectangleF RefreshButtonBounds => _refreshButton.Bounds;
-
     /// <inheritdoc/>
     protected override bool UseFullWidthBandLayout => true;
 

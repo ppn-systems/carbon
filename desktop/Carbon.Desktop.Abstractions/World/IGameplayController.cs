@@ -120,9 +120,6 @@ public interface IGameplayController : IQuestActions
     /// <summary>Requests marking or clearing a no-roof zone at the tile.</summary>
     bool TryToggleNoRoof(int tileX, int tileY, bool noRoof) => false;
 
-    /// <summary>Requests granting or revoking shared build/door access for another character.</summary>
-    bool TryUpdateBuildPermission(string targetCharacterName, bool allow) => false;
-
     /// <summary>Casts active skill <paramref name="skillId"/> toward <paramref name="aimWorldPosition"/>.</summary>
     bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition);
 
@@ -160,9 +157,6 @@ public interface IGameplayController : IQuestActions
     /// empty bag slot (ADR-020).
     /// </summary>
     bool TrySplitInventorySlot(ushort fromSlot, int quantity);
-
-    /// <summary>Requests a server-side merge and sort of the backpack (ADR-020).</summary>
-    bool TrySortInventory();
 
     /// <summary>Requests destroying <paramref name="quantity"/> units (<c>&lt;= 0</c> = all) of <paramref name="slotIndex"/> permanently (ADR-020).</summary>
     bool TryDestroyInventoryItem(ushort slotIndex, int quantity);

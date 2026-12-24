@@ -15,4 +15,8 @@
     <ItemGroup>
         <EmbeddedResource Include="..\..\resources\config\festival.json" LogicalName="Carbon.Economy.Seasons.festival.json" Link="Seasons\festival.json" />
     </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Economy.Tests" />
+    </ItemGroup>
 </Project>

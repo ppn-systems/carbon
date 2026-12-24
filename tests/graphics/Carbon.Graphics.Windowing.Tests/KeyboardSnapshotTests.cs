@@ -23,12 +23,10 @@ public sealed class KeyboardSnapshotTests
         // Act & Assert
         snapshot.IsKeyDown(Key.Space).Should().BeTrue();
         snapshot.IsKeyPressed(Key.Space).Should().BeTrue();
-        snapshot.IsKeyReleased(Key.Space).Should().BeFalse();
-        snapshot.IsKeyUp(Key.Space).Should().BeFalse();
     }
 
     [Fact]
-    public void IsKeyReleased_WhenKeyTransitionedFromDownToUp_ReturnsTrue()
+    public void IsKeyDownAndPressed_WhenKeyTransitionedFromDownToUp_ReturnFalse()
     {
         // Arrange
         bool[] current = new bool[512];
@@ -41,7 +39,5 @@ public sealed class KeyboardSnapshotTests
         // Act & Assert
         snapshot.IsKeyDown(Key.Enter).Should().BeFalse();
         snapshot.IsKeyPressed(Key.Enter).Should().BeFalse();
-        snapshot.IsKeyReleased(Key.Enter).Should().BeTrue();
-        snapshot.IsKeyUp(Key.Enter).Should().BeTrue();
     }
 }

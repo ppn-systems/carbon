@@ -57,13 +57,6 @@ public sealed class StructureCatalog
     public bool TryGet(StructureKind type, out StructureDefinition definition) =>
         _byType.TryGetValue(type, out definition!);
 
-    /// <summary>Looks up a definition by its string id.</summary>
-    /// <param name="id">The structure id.</param>
-    /// <param name="definition">The definition, when found.</param>
-    /// <returns><c>true</c> when the id is defined.</returns>
-    public bool TryGet(string id, out StructureDefinition definition) =>
-        _byId.TryGetValue(id, out definition!);
-
     /// <summary>
     /// Loads the catalog compiled into this assembly from <c>resources/config/structures.json</c>, so the server and
     /// every client share identical definitions without locating files at runtime.
@@ -80,7 +73,7 @@ public sealed class StructureCatalog
     /// <summary>Loads a catalog from a JSON file.</summary>
     /// <param name="path">Path to <c>structures.json</c>.</param>
     /// <returns>The parsed catalog.</returns>
-    public static StructureCatalog LoadFromFile(string path)
+    internal static StructureCatalog LoadFromFile(string path)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);
         return Parse(File.ReadAllText(path));

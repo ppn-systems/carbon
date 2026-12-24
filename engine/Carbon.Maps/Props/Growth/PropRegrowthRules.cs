@@ -54,7 +54,7 @@ public sealed class PropRegrowthRules
     public ulong BlockedRetryTicks(int tickRate) => Math.Max(1UL, (ulong)MathF.Round(this.BlockedRetrySeconds * Math.Max(1, tickRate)));
 
     /// <summary>Gets the regrowth delay in seconds per prop type; a type that is not listed never comes back.</summary>
-    public IReadOnlyDictionary<MapPropKind, float> RegrowSeconds => _regrowSeconds;
+    internal IReadOnlyDictionary<MapPropKind, float> RegrowSeconds => _regrowSeconds;
 
     /// <summary>
     /// Gets the seconds until a prop of <paramref name="type"/> destroyed on a tile comes back, or 0 (never).

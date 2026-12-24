@@ -25,9 +25,6 @@ public static class SkillCatalog
     /// <summary>Self restoration + stamina surge burst skill identifier.</summary>
     public const ushort VitalSurgeId = 3;
 
-    /// <summary>Heavy ground-shatter leap slam causing stun.</summary>
-    public const ushort EarthshatterId = 4;
-
     /// <summary>High-speed directional dash cleave causing bleeding.</summary>
     public const ushort ShadowDashId = 5;
 

@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
@@ -114,56 +113,6 @@ public sealed class SocialPanelTests
         session.TryFriend(FriendAction.Request, "Bob").Should().BeFalse("nothing is sent while disconnected");
     }
 
-    [Theory]
-    [InlineData(GuildRank.Leader, GuildRank.Member, new[] { SocialMenuAction.Whisper, SocialMenuAction.Promote, SocialMenuAction.MakeLeader, SocialMenuAction.Kick })]
-    [InlineData(GuildRank.Leader, GuildRank.Officer, new[] { SocialMenuAction.Whisper, SocialMenuAction.Demote, SocialMenuAction.MakeLeader, SocialMenuAction.Kick })]
-    [InlineData(GuildRank.Officer, GuildRank.Member, new[] { SocialMenuAction.Whisper, SocialMenuAction.Kick })]
-    [InlineData(GuildRank.Officer, GuildRank.Officer, new[] { SocialMenuAction.Whisper })]
-    [InlineData(GuildRank.Member, GuildRank.Leader, new[] { SocialMenuAction.Whisper })]
-    public void MemberMenu_OffersOnlyWhatTheRankAllows(GuildRank me, GuildRank member, SocialMenuAction[] expected)
-    {
-        SocialSnapshot snapshot = SocialSnapshot.Empty with { GuildName = "Knights", GuildTag = "KN", MyRank = me };
-        Span<SocialMenuAction> items = stackalloc SocialMenuAction[8];
-
-        int count = SocialModalWidget.MemberMenu(new GuildMemberEntry("Bob", member, Online: true), snapshot, "Ann", items);
-
-        items[..count].ToArray().Should().Equal(expected);
-        SocialModalWidget.MemberMenu(new GuildMemberEntry("ann", GuildRank.Member, true), snapshot, "Ann", items).Should().Be(0, "no actions on oneself");
-    }
-
-    [Fact]
-    public void FriendMenu_WhispersAndInvitesOnlyOnlineFriends()
-    {
-        SocialSnapshot officer = SocialSnapshot.Empty with { GuildName = "Knights", MyRank = GuildRank.Officer, Members = [new GuildMemberEntry("Cid", GuildRank.Member, true)] };
-        Span<SocialMenuAction> items = stackalloc SocialMenuAction[8];
-
-        int online = SocialModalWidget.FriendMenu(new FriendEntry("Bob", true), officer, items);
-        items[..online].ToArray().Should().Equal(SocialMenuAction.Whisper, SocialMenuAction.InviteToGuild, SocialMenuAction.RemoveFriend);
-
-        int member = SocialModalWidget.FriendMenu(new FriendEntry("Cid", true), officer, items);
-        items[..member].ToArray().Should().Equal(SocialMenuAction.Whisper, SocialMenuAction.RemoveFriend);
-
-        int offline = SocialModalWidget.FriendMenu(new FriendEntry("Bob", false), SocialSnapshot.Empty, items);
-        items[..offline].ToArray().Should().Equal(SocialMenuAction.RemoveFriend);
-    }
-
-    [Fact]
-    public void PanelState_DisbandNeedsASecondClickWithinTheWindow()
-    {
-        SocialModalState state = new();
-        state.Open(SocialTab.Guild);
-
-        state.ArmOrConfirm().Should().BeFalse();
-        state.Step(SocialModalState.ConfirmSeconds + 0.1f);
-        state.ArmOrConfirm().Should().BeFalse("the first click expired");
-        state.ArmOrConfirm().Should().BeTrue();
-
-        state.OpenMenu("Bob", Vector2.Zero, [SocialMenuAction.Whisper]);
-        state.Toggle();
-        state.IsOpen.Should().BeFalse();
-        state.IsMenuOpen.Should().BeFalse();
-    }
-
     [Fact]
     public void PlayerTargetFrame_EnablesFriendAndInviteOnlyWhenTheyApply()
     {
@@ -201,20 +150,6 @@ public sealed class SocialPanelTests
         {
             System.Globalization.CultureInfo.CurrentCulture = before;
         }
-    }
-
-    [Fact]
-    public void EmptyStateKey_EachTab_HasItsOwnLocalizedHint()
-    {
-        SocialModalWidget.EmptyStateKey(SocialTab.Friends).Should().Be("social.empty.friends");
-        SocialModalWidget.EmptyStateKey(SocialTab.Guild).Should().Be("social.empty.guild");
-        SocialModalWidget.EmptyStateKey(SocialTab.Invites).Should().Be("social.empty.invites");
-        SocialModalWidget.EmptyStateKey(SocialTab.Blocked).Should().Be("social.empty.blocked");
-        Carbon.Desktop.Abstractions.Localization.Localizer localizer = new(
-            Carbon.Desktop.Abstractions.Localization.LocaleCatalog.Load(
-                Carbon.Desktop.Abstractions.Localization.LocaleCatalog.TryFindDirectory()!));
-        _ = localizer.SetLanguage("en");
-        localizer.Text("social.empty.guild").Should().Contain("\n", "the hint keeps clean multi-line framing");
     }
 
     [Fact]

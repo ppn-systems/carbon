@@ -77,9 +77,6 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
 
     public MinimapRadarWidget(IGraphicsDevice device) => _device = device ?? throw new ArgumentNullException(nameof(device));
 
-    /// <summary>Gets the terrain cache (tests and diagnostics).</summary>
-    internal MinimapTerrainCache Cache => _cache;
-
     /// <summary>Re-bakes chunk <c>(chunkX, chunkY)</c> the next time it is visible (terrain changed).</summary>
     public void InvalidateChunk(int chunkX, int chunkY) => _cache.Invalidate(chunkX, chunkY);
 

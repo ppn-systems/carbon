@@ -29,14 +29,6 @@ public interface IFontAtlas
     bool TryGetGlyph(char character, out FontGlyph glyph);
 
     /// <summary>
-    /// Attempts to retrieve the glyph for the specified Unicode code point.
-    /// </summary>
-    /// <param name="codePoint">The 32-bit Unicode code point.</param>
-    /// <param name="glyph">The output glyph structure if found; otherwise, empty glyph.</param>
-    /// <returns><see langword="true"/> if the glyph exists; otherwise, <see langword="false"/>.</returns>
-    bool TryGetGlyph(int codePoint, out FontGlyph glyph);
-
-    /// <summary>
     /// Retrieves the kerning spacing offset between two consecutive characters.
     /// </summary>
     /// <param name="first">The first character.</param>

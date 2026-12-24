@@ -32,7 +32,7 @@ public static class LootRoller
     /// <param name="context">Kill facts.</param>
     /// <param name="random">Deterministic random stream (advanced by the roll).</param>
     /// <param name="pity">Looter's bad-luck protection state (updated by the roll).</param>
-    /// <param name="output">Buffer receiving item stacks (duplicates are merged); size it with <see cref="LootTable.MaxDrops"/>.</param>
+    /// <param name="output">Buffer receiving item stacks (duplicates are merged); it must hold every stack the table can drop.</param>
     /// <returns>Item count written plus gold and diamonds to credit.</returns>
     public static LootRollOutcome Roll(
         LootTable table,

@@ -145,16 +145,6 @@ public static class WorldProgression
         return (MoonPhase)wrapped;
     }
 
-    /// <summary>Returns the normalized lunar illumination factor in <c>[0, 1]</c> for <paramref name="phase"/>.</summary>
-    public static float GetMoonIllumination(MoonPhase phase) => phase switch
-    {
-        MoonPhase.FullMoon => 1f,
-        MoonPhase.WaningGibbous or MoonPhase.WaxingGibbous => 0.75f,
-        MoonPhase.LastQuarter or MoonPhase.FirstQuarter => 0.50f,
-        MoonPhase.WaningCrescent or MoonPhase.WaxingCrescent => 0.25f,
-        MoonPhase.NewMoon or _ => 0f,
-    };
-
     /// <summary>
     /// Computes deterministic synchronized in-game hour (<c>[0, 24)</c>) from authoritative server tick.
     /// </summary>
@@ -193,21 +183,6 @@ public static class WorldProgression
         double hours = (startHour + (elapsedSeconds * 24.0 / dayLengthSeconds)) % 24.0;
         float result = hours < 0.0 ? (float)(hours + 24.0) : (float)hours;
         return result >= 24f ? 0f : result;
-    }
-
-    /// <summary>Computes the tick offset needed for <paramref name="currentTick"/> to display <paramref name="targetHour"/>.</summary>
-    public static long ComputeTimeOffsetTicksForHour(
-        float targetHour,
-        ulong currentTick,
-        ushort tickRate,
-        float startHour = DefaultStartHour,
-        float dayLengthSeconds = DefaultDayLengthSeconds)
-    {
-        float normalized = NormalizeHour(targetHour);
-        double desiredHoursAhead = normalized - startHour;
-        double ticksPerDay = dayLengthSeconds * tickRate;
-        long targetEffectiveTick = (long)Math.Round(desiredHoursAhead / 24.0 * ticksPerDay);
-        return targetEffectiveTick - unchecked((long)currentTick);
     }
 
     /// <summary>

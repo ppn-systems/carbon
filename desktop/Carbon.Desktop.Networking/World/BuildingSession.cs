@@ -298,18 +298,6 @@ internal sealed class BuildingSession
         return true;
     }
 
-    /// <inheritdoc/>
-    public bool TryUpdateBuildPermission(string targetCharacterName, bool allow)
-    {
-        if (!this.CanSend || string.IsNullOrWhiteSpace(targetCharacterName))
-        {
-            return false;
-        }
-
-        _ = _commands.SendBuildPermissionUpdateAsync(targetCharacterName, allow);
-        return true;
-    }
-
     /// <summary>
     /// Returns whether a placement aimed at <paramref name="aimWorldPosition"/> is within build reach, measured as the server
     /// measures it (<c>AuthoritativeWorld.IsWithinInteractRangeLocked</c>): player centre to the aimed tile's centre, at most

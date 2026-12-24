@@ -202,38 +202,6 @@ public sealed class IndexBuffer : IIndexBuffer
         }
     }
 
-    /// <summary>
-    /// Replaces the whole buffer with 32-bit <paramref name="indices"/>: the store is orphaned at their size and uploaded
-    /// in one call (see <see cref="VertexBuffer{TVertex}.ReplaceData"/>). A later partial upload must stay inside them.
-    /// </summary>
-    /// <param name="indices">The new contents.</param>
-    public unsafe void ReplaceData(ReadOnlySpan<uint> indices)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        if (this.IndexType != DrawElementsType.UnsignedInt)
-        {
-            throw new InvalidOperationException("Index buffer was configured for 16-bit unsigned shorts.");
-        }
-
-        if (indices.IsEmpty)
-        {
-            return;
-        }
-
-        if ((uint)indices.Length > this.IndexCount)
-        {
-            throw new ArgumentOutOfRangeException(nameof(indices), "Index data exceeds buffer capacity.");
-        }
-
-        this.Bind();
-        fixed (uint* ptr = indices)
-        {
-            nuint sizeBytes = checked((nuint)((ulong)(uint)indices.Length * sizeof(uint)));
-            _gl.BufferData(BufferTargetARB.ElementArrayBuffer, sizeBytes, ptr, ResolveGlUsage(this.Usage));
-            _storeBytes = sizeBytes;
-        }
-    }
-
     // ReplaceData sizes the store to its data; a later partial upload must stay inside it. to its data; a later partial upload must stay inside it.
     private static void EnsureStoreHolds(nuint storeBytes, nuint endBytes)
     {

@@ -109,13 +109,6 @@ internal sealed class SingleplayerWorldScene : MenuScene
     /// <summary>Gets whether the scene is currently showing Edit/Rename mode (tests).</summary>
     internal bool IsEditMode => _mode == WorldScreenMode.Edit;
 
-    /// <summary>Gets or sets the chosen world <see cref="GameMode"/> (ignored in Edit mode when Allow Cheats is unchecked).</summary>
-    internal GameMode SelectedGameMode
-    {
-        get => _form.SelectedGameMode;
-        set => _form.SelectedGameMode = value;
-    }
-
     /// <summary>Gets whether the scene is awaiting delete confirmation (tests).</summary>
     internal bool IsConfirmingDelete => _confirmingDelete;
 
@@ -132,8 +125,6 @@ internal sealed class SingleplayerWorldScene : MenuScene
     internal MenuTextField SeedField => _form.SeedField;
 
     internal RectangleF PlayButtonBounds => _playButton.Bounds;
-
-    internal RectangleF EditButtonBounds => _editButton.Bounds;
 
     internal RectangleF DeleteButtonBounds => _deleteButton.Bounds;
 

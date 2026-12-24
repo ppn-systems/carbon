@@ -47,32 +47,6 @@ public static class CliffAutotiler
     }
 
     /// <summary>
-    /// Computes the cardinal cliff drop mask for an elevated tile at (tileX, tileY).
-    /// Indicates which adjacent neighbors are at a strictly lower height level.
-    /// </summary>
-    /// <param name="tileX">Horizontal tile coordinate.</param>
-    /// <param name="tileY">Vertical tile coordinate.</param>
-    /// <param name="getHeightLevel">Delegate querying discrete height level [0..2] of a tile.</param>
-    /// <returns>Cliff drop bitmask flags.</returns>
-    public static CliffFaceMask ComputeCliffMask(int tileX, int tileY, Func<int, int, byte> getHeightLevel)
-    {
-        ArgumentNullException.ThrowIfNull(getHeightLevel);
-
-        byte currentHeight = getHeightLevel(tileX, tileY);
-        if (currentHeight == 0)
-        {
-            return CliffFaceMask.None;
-        }
-
-        return ComputeCliffMask(
-            currentHeight,
-            getHeightLevel(tileX, tileY - 1),
-            getHeightLevel(tileX + 1, tileY),
-            getHeightLevel(tileX, tileY + 1),
-            getHeightLevel(tileX - 1, tileY));
-    }
-
-    /// <summary>
     /// Evaluates whether an entity can physically step across a height transition between two adjacent tiles.
     /// Movement between differing height levels requires an aligned ramp incline.
     /// </summary>

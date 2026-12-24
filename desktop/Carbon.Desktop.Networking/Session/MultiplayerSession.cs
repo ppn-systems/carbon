@@ -543,9 +543,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public float ForgeFeedbackTimer => _anvil.Forge.FeedbackTimer;
 
     /// <inheritdoc/>
-    public bool LastForgeSucceeded => _anvil.Forge.LastSucceeded;
-
-    /// <inheritdoc/>
     public EnhancementOutcome LastForgeOutcome => _anvil.Forge.LastOutcome;
 
     /// <inheritdoc/>
@@ -578,11 +575,11 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     /// <inheritdoc/>
     public bool IsConnected => _connection.IsConnected;
 
-    /// <inheritdoc/>
-    public bool IsAuthenticated => _connection.IsAuthenticated;
+    /// <summary>Gets a value indicating whether the session has authenticated an account.</summary>
+    internal bool IsAuthenticated => _connection.IsAuthenticated;
 
-    /// <inheritdoc/>
-    public bool IsUdpActive => _connection.IsUdpActive;
+    /// <summary>Gets a value indicating whether the authenticated UDP fast channel is connected.</summary>
+    internal bool IsUdpActive => _connection.IsUdpActive;
 
     /// <inheritdoc/>
     public ChunkWorld2D? TryGetChunkWorld()
@@ -598,8 +595,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     /// <inheritdoc/>
     public CharacterLook LocalPlayerLook => _local.Look;
 
-    /// <inheritdoc/>
-    public string ConnectionLabel =>
+    /// <summary>Gets the localized, player-facing connection state; never a transport name.</summary>
+    internal string ConnectionLabel =>
         !this.IsConnected
             ? (_connection.IsTcpReconnectInFlight ? GameText.Get("net.status_reconnecting") : GameText.Get("net.status_offline"))
             : GameText.Get("net.status_online");

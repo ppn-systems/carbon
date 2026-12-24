@@ -18,9 +18,6 @@ internal sealed class CharacterAppearance
     private int _raceIndex;
     private int _bodyIndex;
 
-    /// <summary>Gets the catalog the editor is bound to, or <see langword="null"/> before the first sync.</summary>
-    public RaceCatalog? Catalog => _catalog;
-
     /// <summary>Gets the selected race, or <see langword="null"/> before the first sync.</summary>
     public RaceDefinition? Race => _catalog?.Races[_raceIndex];
 

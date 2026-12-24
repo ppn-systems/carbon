@@ -186,13 +186,11 @@ public sealed class DesktopInputControllerTests
 
         public bool IsKeyPressed(Key key) => this.Keyboard.IsKeyPressed(key);
 
-        public bool IsKeyReleased(Key key) => this.Keyboard.IsKeyReleased(key);
 
         public bool IsMouseButtonDown(MouseButton button) => this.Mouse.IsButtonDown(button);
 
         public bool IsMouseButtonPressed(MouseButton button) => this.Mouse.IsButtonPressed(button);
 
-        public bool IsMouseButtonReleased(MouseButton button) => this.Mouse.IsButtonReleased(button);
 
         private static MouseSnapshot IdleMouse() => new(Vector2.Zero, Vector2.Zero, Vector2.Zero, Buttons(), Buttons());
 
