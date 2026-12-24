@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
@@ -22,6 +21,7 @@ using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence.InMemory;
+using Carbon.Host.Tests.ScriptedRun;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -31,14 +31,14 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Weather;
-using Carbon.Maps.Worlds;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
+using Carbon.Testing;
 using Carbon.Simulation.ECS.Components;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
+using static Carbon.Testing.TestWorld;
 
 namespace Carbon.Host.Tests;
 
@@ -47,21 +47,22 @@ namespace Carbon.Host.Tests;
 /// prop regrowth, guild war, world boss, farming and base defence that writes every message, reply and saved character
 /// in order (ADR-111 D7), and then through the features of a player and a group (quests to admin commands, in
 /// <c>WorldMessageStreamTests.Players.cs</c>), and last
-/// through the workshop (inventory, forge, building) and a battle (monsters, projectiles, skills). A refactor compares the text of two commits:
-/// set <c>CARBON_TRANSCRIPT_OUT</c> to a file and run this test on both.
+/// through the workshop (inventory, forge, building) and a battle (monsters, projectiles, skills). The text starts with
+/// what the order of creation decides, and ends with the scenes of <c>ScriptedRun/</c>: the market, home, a journey and
+/// the life of the server. A refactor compares the text of two commits: set <c>CARBON_TRANSCRIPT_OUT</c> to a file and run
+/// this test on both.
 /// </summary>
 [Collection(PacketRegistryTestGroup.Name)]
 public sealed partial class WorldMessageStreamTests
 {
-    private const int TickRate = 30;
+    private static readonly Lazy<GameEconomy> s_economy = new(LoadScriptEconomy);
 
     [Fact]
     public async Task ScriptedRun_ThroughTheWorldFeatures_SendsTheSameStreamEveryTime()
     {
-        Run first = new();
-        await first.PlayAsync().ConfigureAwait(true);
-        Run second = new();
-        await second.PlayAsync().ConfigureAwait(true);
+        List<string> marks = [];
+        Run first = await PlayAsync(marks).ConfigureAwait(true);
+        Run second = await PlayAsync([]).ConfigureAwait(true);
 
         string text = first.Sink.Text;
         if (Environment.GetEnvironmentVariable("CARBON_TRANSCRIPT_OUT") is { Length: > 0 } path)
@@ -85,10 +86,37 @@ public sealed partial class WorldMessageStreamTests
                 "uninstall Ok", "door Ok", "no roof Ok", "permission Ok", "harvest Ok", "SendStructureChanged", "SendConstructionChanged",
                 "SendPropChanged", "SendEnhancementAnnouncement", "mended",
                 "SendEntityAttackPhase", "SendSkillCastBroadcast", "respawn", "fallen True",
+                .. marks,
             ])
         {
             text.Contains(expected, StringComparison.Ordinal).Should().BeTrue($"the run must reach '{expected}'");
         }
+    }
+
+    // The header, the run, then the scenes of ScriptedRun/, each of which names what proves it got where it was going.
+    private static async Task<Run> PlayAsync(List<string> marks)
+    {
+        ScriptClock clock = new();
+        Run run = new(clock);
+        await new WorldHeader(run.Sink, clock, s_economy.Value).WriteAsync(marks).ConfigureAwait(true);
+        await run.PlayAsync().ConfigureAwait(true);
+        await new MarketScene(run.Sink, clock, s_economy.Value).PlayAsync(marks).ConfigureAwait(true);
+        await new HomeScene(run.Sink, clock, s_economy.Value).PlayAsync(marks).ConfigureAwait(true);
+        await new JourneyScene(run.Sink, clock, s_economy.Value).PlayAsync(marks).ConfigureAwait(true);
+        await new LifecycleScene(run.Sink, clock).PlayAsync(marks).ConfigureAwait(true);
+        return run;
+    }
+
+    // The shipped config with treasure close by and maps and tokens often, so that a short run finds them.
+    private static GameEconomy LoadScriptEconomy()
+    {
+        using ScriptConfig config = new();
+        config.Edit("treasure.json", "\"minDistanceTiles\": 300", "\"minDistanceTiles\": 30");
+        config.Edit("treasure.json", "\"maxDistanceTiles\": 1200", "\"maxDistanceTiles\": 60");
+        config.Edit("treasure.json", "\"eliteMapChance\": 0.035", "\"eliteMapChance\": 1");
+        config.Edit("treasure.json", "\"fishingMapChance\": 0.0012", "\"fishingMapChance\": 0.5");
+        config.Edit("seasons.json", "\"tokenDropChance\": 0.", "\"tokenDropChance\": 0.9");
+        return GameEconomy.LoadFromDirectory(config.Folder);
     }
 
     // The transcript is many megabytes: only the first line that differs is worth printing.
@@ -116,20 +144,9 @@ public sealed partial class WorldMessageStreamTests
         return null;
     }
 
-    private sealed class Clock : TimeProvider
+    private sealed partial class Run(ScriptClock clock)
     {
-        public DateTimeOffset Now { get; set; } = new(2026, 12, 24, 5, 0, 0, TimeSpan.Zero);
-
-        public override DateTimeOffset GetUtcNow() => this.Now;
-
-        public void Tick() => this.Now += TimeSpan.FromTicks(TimeSpan.TicksPerSecond / TickRate);
-    }
-
-    private sealed partial class Run
-    {
-        private static readonly Lazy<GameEconomy> s_economy = new(LoadScriptEconomy);
-
-        private readonly Clock _clock = new();
+        private readonly ScriptClock _clock = clock;
         private readonly ICharacterStore _characters = Substitute.For<ICharacterStore>();
         private int _guid;
         private int _savedCalls;
@@ -190,12 +207,6 @@ public sealed partial class WorldMessageStreamTests
             }
         }
 
-        private static object Field(AuthoritativeWorld world, string name) =>
-            typeof(AuthoritativeWorld).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(world)!;
-
-        private static Dictionary<ulong, NpcActorProfile> Actors(AuthoritativeWorld world) =>
-            (Dictionary<ulong, NpcActorProfile>)Field(world, "_actorsByNetworkId");
-
         private static PlayerState State(AuthoritativeWorld world, ulong connection)
         {
             world.Players.TryGetByConnection(connection, out PlayerState? state).Should().BeTrue();
@@ -211,7 +222,7 @@ public sealed partial class WorldMessageStreamTests
             world.Simulation.Entities.SetHealth(entity, new HealthComponent(current, world.Simulation.Entities.GetHealth(entity).Max));
 
         private static ulong Npc(AuthoritativeWorld world, ushort archetype) =>
-            Actors(world).Where(a => a.Value.Kind == EntityKind.Npc && a.Value.ArchetypeId == archetype).Select(a => a.Key).FirstOrDefault();
+            WorldProbe.Actors(world).Where(a => a.Value.Kind == EntityKind.Npc && a.Value.ArchetypeId == archetype).Select(a => a.Key).FirstOrDefault();
 
         private static Vector2 NpcPosition(AuthoritativeWorld world, ulong networkId)
         {
@@ -222,7 +233,7 @@ public sealed partial class WorldMessageStreamTests
         private static List<Entity> Monsters(AuthoritativeWorld world)
         {
             List<Entity> monsters = [];
-            foreach (KeyValuePair<ulong, NpcActorProfile> actor in Actors(world).OrderBy(a => a.Key))
+            foreach (KeyValuePair<ulong, NpcActorProfile> actor in WorldProbe.Actors(world).OrderBy(a => a.Key))
             {
                 if (actor.Value.Kind == EntityKind.Monster && world.Simulation.TryGetEntityByNetworkId(actor.Key, out Entity entity) &&
                     world.Simulation.Entities.HasTransform(entity))
@@ -265,22 +276,15 @@ public sealed partial class WorldMessageStreamTests
                   "lightningMeanSeconds": 3, "lightningDamageFraction": 0.15, "lightningSpreadTiles": 1
                 }
                 """);
-            AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+            AuthoritativeWorld world = TestWorld.Create(this.Sink, d => d with
             {
-                WorldSeed = 1337UL,
-                TileSize = 32f,
-                Frequency = 0.0008f,
-                TickRate = TickRate,
-                ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
                 CharacterStore = _characters,
-                OutboundSink = this.Sink,
                 Economy = s_economy.Value,
                 Creatures = creatures,
                 Weather = weather,
                 TreasureStore = new InMemoryTreasureHuntStore(),
                 Entropy = TestGameplayEntropy.Create(77UL),
                 Time = _clock,
-                Logger = NullLogger.Instance,
             });
 
             void Step(int ticks)
@@ -510,24 +514,14 @@ public sealed partial class WorldMessageStreamTests
             PartyService service = new(new PartyRules(), new PartyFixture.FakeSink(), said, time: _clock);
             InMemoryRiftStore rifts = new();
             InMemoryTowerStore towers = new();
-            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+            WorldDirectory directory = TestWorld.CreateDirectory(this.Sink, d => d with
             {
-                WorldId = template.WorldId,
-                WorldKind = template.WorldKind,
-                GeneratorKind = template.GeneratorKind,
-                WorldSeed = template.WorldSeed,
-                TileSize = template.TileSize,
-                Frequency = template.Frequency,
-                TickRate = TickRate,
-                ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
                 CharacterStore = _characters,
-                OutboundSink = this.Sink,
                 Economy = s_economy.Value,
                 Entropy = TestGameplayEntropy.Create(111UL),
                 RiftStore = rifts,
                 TowerStore = towers,
                 Time = _clock,
-                Logger = NullLogger.Instance,
             });
             directory.AttachParties(service);
             _ = directory.TryGetWorld("rift", out AuthoritativeWorld? rift);
@@ -609,23 +603,13 @@ public sealed partial class WorldMessageStreamTests
             ToKeeper();
             await SendAsync(TowerAction.Enter, 6).ConfigureAwait(true);
             Step(TickRate);
-            this.Kill(tower!, Hero);
+            WorldProbe.Kill(tower!, State(tower!, Hero));
             Step(TickRate);
             this.Sink.Note("world", directory.ResolveForConnection(Hero).WorldId);
             await directory.FlushDirtyPersistenceAsync().ConfigureAwait(true);
             this.Sink.Note("leave", directory.LeaveWorld(Hero));
             await directory.FlushDirtyPersistenceAsync().ConfigureAwait(true);
             this.NoteSaved();
-        }
-
-        private void Kill(AuthoritativeWorld world, ulong connection)
-        {
-            PlayerState state = State(world, connection);
-            lock (Field(world, "_gate"))
-            {
-                _ = typeof(AuthoritativeWorld).GetMethod("KillPlayerLocked", BindingFlags.Instance | BindingFlags.NonPublic)!
-                    .Invoke(world, [state, 0UL, Position(world, state.Entity), DeathCause.Unknown]);
-            }
         }
 
         // ---- rifts -----------------------------------------------------------------------------------------------------
@@ -711,7 +695,7 @@ public sealed partial class WorldMessageStreamTests
                 SetHealth(rift, standing[1], rift.Simulation.Entities.GetHealth(standing[1]).Max / 2f);
                 Vector2 pool = Position(rift, State(rift, party[1]).Entity);
                 Step(3 * TickRate);
-                this.Kill(rift, party[2]);
+                WorldProbe.Kill(rift, State(rift, party[2]));
                 Step(12 * TickRate);
                 SetHealth(rift, State(rift, party[1]).Entity, 40f);
                 Move(rift, State(rift, party[1]).Entity, pool + new Vector2(96f, 0f));
@@ -765,32 +749,6 @@ public sealed partial class WorldMessageStreamTests
             this.Sink.Note("leave", directory.LeaveWorld(party[2]));
             await directory.FlushDirtyPersistenceAsync().ConfigureAwait(true);
             this.NoteSaved();
-        }
-
-        private static GameEconomy LoadScriptEconomy()
-        {
-            string source = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-            string copy = Path.Combine(Path.GetTempPath(), $"carbon-stream-config-{Guid.NewGuid():N}");
-            _ = System.IO.Directory.CreateDirectory(copy);
-            foreach (string file in System.IO.Directory.GetFiles(source))
-            {
-                File.Copy(file, Path.Combine(copy, Path.GetFileName(file)));
-            }
-
-            void Replace(string file, string from, string to)
-            {
-                string path = Path.Combine(copy, file);
-                File.WriteAllText(path, File.ReadAllText(path).Replace(from, to, StringComparison.Ordinal));
-            }
-
-            Replace("treasure.json", "\"minDistanceTiles\": 300", "\"minDistanceTiles\": 30");
-            Replace("treasure.json", "\"maxDistanceTiles\": 1200", "\"maxDistanceTiles\": 60");
-            Replace("treasure.json", "\"eliteMapChance\": 0.035", "\"eliteMapChance\": 1");
-            Replace("treasure.json", "\"fishingMapChance\": 0.0012", "\"fishingMapChance\": 0.5");
-            Replace("seasons.json", "\"tokenDropChance\": 0.", "\"tokenDropChance\": 0.9");
-            GameEconomy economy = GameEconomy.LoadFromDirectory(copy);
-            System.IO.Directory.Delete(copy, recursive: true);
-            return economy;
         }
     }
 }
