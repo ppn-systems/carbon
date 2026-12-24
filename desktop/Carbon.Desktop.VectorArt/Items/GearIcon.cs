@@ -41,12 +41,14 @@ internal static class GearIcon
         float scale = size / 20f;
         float px = MathF.Max(1f, MathF.Round(size / 40f));
         Vector2 orbit = new(MathF.Round(size * 0.5f), MathF.Round(size * 0.4f));
-        if (alpha == 255)
+        bool aura = alpha == 255 && glow.Lines > 0;
+        if (aura)
         {
             EnchantAura.DrawBehind(batch, item, center, scale, 0f, glow, px, orbit, time, quality);
         }
 
-        ForgeSheen.Draw(batch, item, center, scale, 0f, upgradeLevel, px, time, quality, alpha);
+        ForgeSheen.Draw(batch, item, center, scale, 0f, upgradeLevel, px, time, quality, alpha, aura);
+
         if (alpha == 255)
         {
             EnchantAura.DrawInFront(batch, center, glow, px, orbit, time, quality);

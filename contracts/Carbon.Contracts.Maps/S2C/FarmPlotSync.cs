@@ -10,7 +10,7 @@ namespace Carbon.Contracts.Maps.S2C;
 /// The state of farm plots (ADR-103 D8): the server pushes one plot to the players who can see it when it changes, and
 /// sends the plots of a chunk, at most <see cref="MaxPlots"/> per packet, when a player asks for the chunk. Nothing
 /// answers it. The arrays have the same length. Between packets the client counts growth itself: a plot grows while
-/// watered, or while it rains on a plot without <see cref="FlagRoofed"/>.
+/// watered, while it has <see cref="FlagSprinkled"/>, or while it rains on a plot without <see cref="FlagRoofed"/>.
 /// </summary>
 [Packet]
 [GenerateFormatter]
@@ -25,6 +25,9 @@ public sealed partial class FarmPlotSync : PacketBase<FarmPlotSync>, IPacketStat
 
     /// <summary>The plot is gone.</summary>
     public const byte FlagRemoved = 2;
+
+    /// <summary>A sprinkler waters the plot, so it stays wet (ADR-125).</summary>
+    public const byte FlagSprinkled = 4;
 
     /// <inheritdoc/>
     public static ushort StaticOpCode => MapOpCode.FarmPlotSync;

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -28,5 +29,27 @@ internal static class QuestGoalGlyph
         Vector2 bottom = c + new Vector2(0f, r);
         batch.FillTriangle(top, c + new Vector2(r, 0f), bottom, color);
         batch.FillTriangle(top, bottom, c + new Vector2(-r, 0f), color);
+    }
+
+    /// <summary>
+    /// Draws the dashed circle of a goal that is an area and not a point, keeping only what falls inside
+    /// <paramref name="plot"/>.
+    /// </summary>
+    internal static void DrawArea(GeometryBatch batch, Vector2 center, float radius, in RectangleF plot)
+    {
+        const int segments = 48;
+        for (int i = 0; i < segments; i += 2)
+        {
+            float from = MathF.Tau * i / segments;
+            float to = MathF.Tau * (i + 1) / segments;
+            Vector2 a = center + (new Vector2(MathF.Cos(from), MathF.Sin(from)) * radius);
+            Vector2 b = center + (new Vector2(MathF.Cos(to), MathF.Sin(to)) * radius);
+            if (a.X >= plot.X && a.X <= plot.Right && a.Y >= plot.Y && a.Y <= plot.Bottom &&
+                b.X >= plot.X && b.X <= plot.Right && b.Y >= plot.Y && b.Y <= plot.Bottom)
+            {
+                batch.DrawLine(a, b, s_outline, 4f);
+                batch.DrawLine(a, b, Color, 2f);
+            }
+        }
     }
 }

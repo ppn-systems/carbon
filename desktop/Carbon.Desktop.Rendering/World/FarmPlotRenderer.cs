@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Farming;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World;
@@ -41,13 +42,42 @@ internal static class FarmPlotRenderer
         {
             for (int x = (int)MathF.Floor(minX / tile); x <= lastX; x++)
             {
-                if (!chunks.Buildings.TryGetStructure(x, y, out StructureTile structure) || structure.IsDestroyed ||
-                    structure.Type != StructureKind.FarmPlot || !plots.TryGet(x, y, now, out FarmPlotView plot))
+                if (!chunks.Buildings.TryGetStructure(x, y, out StructureTile structure) || structure.IsDestroyed)
+                {
+                    continue;
+                }
+
+                if (FarmingRules.IsSprinkler(structure.Type))
+                {
+                    DrawSpray(batch, new Vector2((x + 0.5f) * tile, (y + 0.25f) * tile), plots.Rules?.SprinklerRadiusOf(structure.Type) ?? 1, tile, time);
+                    continue;
+                }
+
+                if (structure.Type != StructureKind.FarmPlot || !plots.TryGet(x, y, now, out FarmPlotView plot))
                 {
                     continue;
                 }
 
                 DrawPlot(batch, in plot, new Vector2(x * tile, y * tile), tile / 32f, time);
+            }
+        }
+    }
+
+    // Drops flying out from the head to the edge of the ground it waters.
+    private static void DrawSpray(GeometryBatch batch, Vector2 head, int radius, float tile, float time)
+    {
+        const int Jets = 8;
+        const int Drops = 3;
+        float reach = (radius + 0.4f) * tile;
+        for (int jet = 0; jet < Jets; jet++)
+        {
+            (float sin, float cos) = MathF.SinCos((jet * MathF.Tau / Jets) + (time * 0.5f));
+            for (int drop = 0; drop < Drops; drop++)
+            {
+                float t = ((time * 0.9f) + (drop / (float)Drops) + (jet * 0.13f)) % 1f;
+                float lift = 4f * t * (1f - t) * tile * 0.35f;
+                Vector2 at = head + new Vector2(cos * reach * t, (sin * reach * t) - lift);
+                batch.FillCircle(at, (1.6f - t) * tile / 32f, s_drop, 6);
             }
         }
     }

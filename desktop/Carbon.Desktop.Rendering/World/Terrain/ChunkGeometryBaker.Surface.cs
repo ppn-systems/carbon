@@ -33,6 +33,7 @@ internal sealed partial class ChunkGeometryBaker
     {
         _shore = new ShorelineBaker(_ground);
         _borders = new BiomeBorderBaker(_ground);
+        _cliffs = new CliffBaker(this, _waterfalls);
     }
 
     /// <summary>
@@ -205,9 +206,10 @@ internal sealed partial class ChunkGeometryBaker
                     builder.AddRectangle(new RectangleF(tileWorldX, tileWorldY, tileSize, tileSize), new ColorRgba(8, 10, 15, 165));
                 }
 
-                this.BakeTileCliffFoot(builder, lx, ly, tileWorldX, tileWorldY, in tile, tileSize);
-                this.BakeTileCliffFaces(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize, art);
-                this.BakeTileWaterfallSplash(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize);
+                // 2.5D cliff faces and drop shadows, the contact shade at the foot of a cliff to the north, waterfall foam.
+                _cliffs.BakeFoot(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize, art);
+                _cliffs.BakeFaces(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize, art);
+                _cliffs.BakeSplash(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize);
             }
         }
     }

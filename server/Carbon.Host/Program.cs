@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -12,6 +13,7 @@ using Carbon.Application.Identity;
 using Carbon.Application.Permissions;
 using Carbon.Application.Social;
 using Carbon.Application.World;
+using Carbon.Abstractions.World;
 using Carbon.Application.World.Entropy;
 using Carbon.Configuration.Catalog;
 using Carbon.Configuration.Modding;
@@ -65,8 +67,13 @@ public static class Program
             return 2;
         }
 
+        OperationsOptions operations = OperationsOptions.FromEnvironment(Environment.GetEnvironmentVariable);
         using ILoggerFactory loggerFactory = LoggerFactory.Create(b =>
-            b.SetMinimumLevel(LogLevel.Information).AddConsole());
+            b.SetMinimumLevel(operations.LogLevel).AddSimpleConsole(console =>
+            {
+                console.UseUtcTimestamp = true;
+                console.TimestampFormat = "yyyy-MM-dd'T'HH:mm:ss.fff'Z' ";
+            }));
 
         ILogger logger = loggerFactory.CreateLogger("Carbon.Host");
 
@@ -99,6 +106,19 @@ public static class Program
             return Carbon.Abstractions.Persistence.SchemaVersionException.ExitCode;
         }
 
+        // ADR-128: the stored chunks fit only the terrain they were made on. Checked before anything reads or writes the world.
+        Carbon.Abstractions.Persistence.WorldSettingsRecord terrain = new(options.WorldSeed, options.Frequency, options.TileSize);
+        try
+        {
+            Carbon.Abstractions.Persistence.WorldSettingsMismatchException.ThrowIfDifferent(
+                await stores.WorldSettings.GetOrCreateAsync(terrain).ConfigureAwait(false), terrain);
+        }
+        catch (Carbon.Abstractions.Persistence.WorldSettingsMismatchException refused)
+        {
+            await Console.Error.WriteLineAsync(refused.Message).ConfigureAwait(false);
+            return Carbon.Abstractions.Persistence.WorldSettingsMismatchException.ExitCode;
+        }
+
         // ADR-026: gameplay rolls use a server-only secret (persisted per world, or injected for tests and replays),
         // never the public world seed. The secret is never logged.
         GameplayEntropy entropy = await GameplayEntropy.LoadAsync(
@@ -126,6 +146,7 @@ public static class Program
             ? WorldTemplateCatalog.LoadFromJson(worldsEntry.Utf8.Span)
             : WorldTemplateCatalog.LoadFromFileOrEmbedded(System.IO.Path.Combine(config.Directory, "worlds.json"));
 
+        ShutdownDoors doors = new();
         WorldDirectory world = new(worldCatalog, template => new AuthoritativeWorldDependencies
         {
             WorldId = template.WorldId,
@@ -163,6 +184,7 @@ public static class Program
             Npcs = gameData.Npcs,
             Weather = gameData.Weather,
             Quests = gameData.Quests,
+            Doors = doors,
         });
         foreach (AuthoritativeWorld instance in world.Worlds)
         {
@@ -274,6 +296,7 @@ public static class Program
             stores.RememberTokens,
             () => world.DefaultWorld.Races, singleplayerAuth)
         {
+            Doors = doors,
             DebugKit = new DebugStarterKit
             {
                 ForgeKit = options.DebugOverrides.UseForgeKit,
@@ -318,7 +341,52 @@ public static class Program
             e.Cancel = true;
             cts.Cancel();
         };
-        using IDisposable terminationSignal = TerminationSignal.Register(cts, logger);
+        ServerTexts texts = ServerTexts.Load();
+        StopCountdown countdown = new(
+            line => chat.BroadcastAnnouncement(string.Empty, line),
+            cts.Cancel,
+            doors,
+            texts.Lines("server.stop_in"),
+            texts.Lines("server.stop_cancelled"),
+            TimeProvider.System);
+        using IDisposable terminationSignal = TerminationSignal.Register(cts, logger, () => countdown.TryTerminate(operations.StopNoticeSeconds));
+
+        TickStatistics statistics = new(options.TickRate, TimeProvider.System);
+        world.FlushObserver = statistics;
+        HeartbeatFile? heartbeat = options.Singleplayer
+            ? null
+            : new HeartbeatFile(statistics, HeartbeatFile.DefaultPath, logger, TimeProvider.System);
+        ServerStatusReporter status = new(
+            statistics,
+            () =>
+            {
+                List<Carbon.Abstractions.Commands.OnlinePlayerEntry> players = [];
+                chat.CollectOnlinePlayers(players);
+                return players.Count;
+            },
+            () => transportRegistry.ResolveHub()?.Count ?? 0,
+            () => world.PendingSaveCount + social.QueuedSaveCount,
+            logger,
+            TimeProvider.System);
+
+        Carbon.Infrastructure.Persistence.Sqlite.SqliteBackup? backup =
+            stores.CreateSqliteBackup(operations.BackupDirectory, operations.BackupKeep, TimeProvider.System);
+        if (backup is null && operations.BackupInterval > TimeSpan.Zero)
+        {
+            logger.LogWarning("CARBON_BACKUP_INTERVAL_MINUTES does nothing with PostgreSQL; schedule pg_dump instead (docs/persistence.md).");
+        }
+
+        DatabaseBackupService backups = new(
+            backup is null ? null : backup.WriteAsync,
+            async ct =>
+            {
+                await world.FlushDirtyPersistenceAsync(ct).ConfigureAwait(false);
+                await social.FlushAsync().ConfigureAwait(false);
+            },
+            texts,
+            logger,
+            operations.BackupInterval,
+            TimeProvider.System);
 
         // Hot reload swaps the served manifest and the running domains together (ServerGameConfig.BindHotReload).
         using ConfigHotReloadWatcher? configWatcher = options.ConfigHotReload ? new(config, logger) : null;
@@ -338,7 +406,10 @@ public static class Program
             cts,
             logger,
             modding,
-            authService.Kicked);
+            authService.Kicked,
+            countdown,
+            status,
+            backups);
         using ParentProcessWatchdog watchdogScope = parentWatchdog;
         HostModdingComposition.BindHotReload(config, modding, world, chat, commandDispatcher, options.TickRate, logger);
 
@@ -361,7 +432,10 @@ public static class Program
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 
         // Audit TS-5: a failed tick stops the network app too, and the process exits non-zero so its supervisor restarts it.
-        WorldTickRunner tickRunner = new(world, loggerFactory.CreateLogger<WorldTickRunner>(), cts.Cancel, social.FlushAsync, social.FlushAllAsync);
+        WorldTickRunner tickRunner = new(world, loggerFactory.CreateLogger<WorldTickRunner>(), cts.Cancel, social.FlushAsync, social.FlushAllAsync)
+        {
+            Statistics = statistics,
+        };
 
         ushort activeTcpPort = options.TcpPort ?? ConfigurationManager.Instance.Get<NetworkSocketOptions>().Port;
         if (logger.IsEnabled(LogLevel.Information))
@@ -391,7 +465,10 @@ public static class Program
             _ = new ServerConsoleCommandLoop(commandDispatcher, commandAuthorization, logger).StartBackground(cts.Token);
         }
 
-        return await HostLifetime.RunAsync(app.RunAsync, tickRunner, cts).ConfigureAwait(false);
+        Task operationsLoop = OperationsLoop.RunAsync(countdown, status, heartbeat, backups, logger, cts.Token);
+        int exitCode = await HostLifetime.RunAsync(app.RunAsync, tickRunner, cts).ConfigureAwait(false);
+        await operationsLoop.ConfigureAwait(false);
+        return exitCode;
     }
 
     /// <summary>

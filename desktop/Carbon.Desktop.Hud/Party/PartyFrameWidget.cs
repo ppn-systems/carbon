@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -154,16 +155,7 @@ internal sealed class PartyFrameWidget
 
         if (!string.Equals(member.WorldId, party.Self.WorldId, StringComparison.Ordinal))
         {
-            return GameText.Get(member.WorldId switch
-            {
-                "skyhaven" => "party.world.skyhaven",
-                "overworld" => "party.world.overworld",
-                "caverns" => "party.world.caverns",
-                "tower" => "party.world.tower",
-                "warfield" => "party.world.warfield",
-                "rift" => "party.world.rift",
-                _ => "party.world.elsewhere",
-            });
+            return WorldNames.Get(member.WorldId);
         }
 
         float tiles = Vector2.Distance(new Vector2(member.X, member.Y), new Vector2(party.Self.X, party.Self.Y)) / TileSize;

@@ -1,20 +1,28 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+# The build and runtime images are the same distribution: the Native AOT binary links against the glibc it was built with.
+FROM mcr.microsoft.com/dotnet/sdk:10.0-noble AS build
 RUN apt-get update && apt-get install -y --no-install-recommends clang zlib1g-dev && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 
-COPY global.json Directory.Build.props Directory.Packages.props ./
+COPY .editorconfig global.json Directory.Build.props Directory.Packages.props ./
 COPY contracts ./contracts
 COPY engine ./engine
 COPY server ./server
 COPY resources/config ./resources/config
+# Embedded into Carbon.Maps, and the host's icon.
+COPY resources/maps ./resources/maps
+COPY resources/ui/app_icon.ico ./resources/ui/app_icon.ico
+# Built into the host: the lines the server writes itself (stop notice, command answers).
+COPY resources/localization ./resources/localization
 
-RUN dotnet publish server/Carbon.Host/Carbon.Host.csproj -c Release -r linux-x64 -o /app/publish
+RUN dotnet publish server/Carbon.Host/Carbon.Host.csproj -c Release -r linux-x64 -o /app/publish && rm -f /app/publish/*.dbg
 
-FROM debian:bookworm-slim AS runtime
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
-WORKDIR /app
-COPY --from=build /app/publish/Carbon.Host /app/Carbon.Host
-COPY --from=build /app/publish/config /app/config
+FROM mcr.microsoft.com/dotnet/runtime-deps:10.0-noble AS runtime
+# The whole publish folder: the binary, config/ and the native SQLite library.
+COPY --from=build /app/publish /app
+# Whatever the server writes relative to where it runs, the SQLite database first, lands on the volume.
+RUN mkdir -p /data
+VOLUME /data
+WORKDIR /data
 
 ENV CARBON_TCP_PORT=57207
 ENV CARBON_UDP_PORT=57208

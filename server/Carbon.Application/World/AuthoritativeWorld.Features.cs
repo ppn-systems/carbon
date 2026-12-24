@@ -15,6 +15,7 @@ using Carbon.Abstractions.World.Commerce;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World;
+using Carbon.AI.Navigation;
 using Carbon.Application.Achievements;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Actors;
@@ -69,8 +70,11 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Building;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
+using Carbon.Maps.Navigation;
 using Carbon.Maps.Networking;
 using Carbon.Maps.Weather;
+using Carbon.Physics.Obstacles;
+using Carbon.Physics.Shapes;
 using Carbon.Progression.Achievements;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Skills;
@@ -884,11 +888,33 @@ public sealed partial class AuthoritativeWorld :
         _building.TryToggleNoRoof(connectionId, tileX, tileY, noRoof);
 
     /// <inheritdoc cref="Construction.BuildingService.TryUpdateBuildPermission"/>
-    public OpStatus TryUpdateBuildPermission(ulong connectionId, string targetCharacterName, bool allow) =>
-        _building.TryUpdateBuildPermission(connectionId, targetCharacterName, allow);
+    public OpStatus TryUpdateBuildPermission(ulong connectionId, string targetCharacterName, bool allow)
+    {
+        OpStatus status = _building.TryUpdateBuildPermission(connectionId, targetCharacterName, allow);
+        this.RefreshSprinklers(status);
+        return status;
+    }
 
-    internal OpStatus TryShareWithCharacter(ulong connectionId, Guid guestCharacterId, bool allow) =>
-        _building.TryShareWithCharacter(connectionId, guestCharacterId, allow);
+    internal OpStatus TryShareWithCharacter(ulong connectionId, Guid guestCharacterId, bool allow)
+    {
+        OpStatus status = _building.TryShareWithCharacter(connectionId, guestCharacterId, allow);
+        this.RefreshSprinklers(status);
+        return status;
+    }
+
+    /// <summary>Lets the sprinklers follow a change of who trusts whom (ADR-125 D2). Takes the world lock.</summary>
+    internal void RefreshSprinklers(OpStatus status)
+    {
+        if (status != OpStatus.Ok)
+        {
+            return;
+        }
+
+        lock (_gate)
+        {
+            _farming.RefreshSprinklersLocked();
+        }
+    }
 
     internal bool TryFindCharacter(string name, out Guid characterId) => _building.TryFindCharacter(name, out characterId);
 
@@ -900,7 +926,14 @@ public sealed partial class AuthoritativeWorld :
     internal StructureCatalog StructureCatalog => _construction.Catalog;
 
     /// <inheritdoc cref="Construction.BuildingService.LoadBuildPermissions"/>
-    public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants) => _building.LoadBuildPermissions(grants);
+    public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants)
+    {
+        _building.LoadBuildPermissions(grants);
+        lock (_gate)
+        {
+            _farming.RestoreSprinklersLocked();
+        }
+    }
 
     private void ReplicateFurnaceLitLocked(int tileX, int tileY, StructureTile updated) => _building.ReplicateFurnaceLit(tileX, tileY, updated);
 
@@ -980,6 +1013,25 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc/>
     public Task FlushDirtyPersistenceAsync(CancellationToken ct = default) => _saves.FlushAsync(ct);
 
+    /// <inheritdoc/>
+    public UnsavedWorldRows CountUnsaved()
+    {
+        HashSet<Guid> characters = [];
+        int chunks = this.AddUnsaved(characters);
+        return new UnsavedWorldRows(characters.Count, chunks);
+    }
+
+    /// <summary>Adds this world's unsaved characters and returns how many of its chunks are unsaved.</summary>
+    internal int AddUnsaved(HashSet<Guid> characters)
+    {
+        lock (_gate)
+        {
+            _persistence.AddUnsaved(_players.Values, characters);
+            characters.UnionWith(_farming.OwedCharacters);
+            return _flusher.CountUnsavedChunksLocked();
+        }
+    }
+
     private Task<List<Exception>?> SaveRowsGatedAsync(CancellationToken ct) => _saves.SaveRowsGatedAsync(ct);
 
     // Dispatch: what the tick staged goes out, outside the world lock.
@@ -1005,11 +1057,51 @@ public sealed partial class AuthoritativeWorld :
     /// </summary>
     private sealed class ServerAttackEffects(AuthoritativeWorld owner) : IAttackEffects
     {
-        public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, float damage) =>
-            owner._damage.ApplyMonsterHit(attacker, victim, damage);
+        public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, Vector2 origin, float damage) =>
+            this.Reaches(world, attacker, victim, origin) && owner._damage.ApplyMonsterHit(attacker, victim, damage);
 
         public Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request) =>
             owner._damage.LaunchMonsterProjectile(in request);
+
+        // Walls stop a blow as they stop a player's: nothing is hit through a closed house.
+        private bool Reaches(WorldSimulation world, Entity attacker, Entity victim, Vector2 origin)
+        {
+            EntityRegistry entities = world.Entities;
+            if (!entities.HasTransform(victim))
+            {
+                return false;
+            }
+
+            uint mask = entities.HasCollider(attacker) ? entities.GetCollider(attacker).Mask : uint.MaxValue;
+            ITileWalkabilityGrid? land = TerrainMask.IsWaterBound(mask) ? owner._chunkWorld.NavGrid : null;
+            ITileWalkabilityGrid? water = land?.ForTerrainMask(mask);
+
+            // An aim point the attacker cannot see, or one led into a wall, would hide everybody on the attacker's side
+            // of it: the blow then comes from the attacker.
+            if (entities.HasTransform(attacker))
+            {
+                Vector2 from = entities.GetTransform(attacker).Position;
+                if (origin != from && (!this.Sees(water, land, from, origin) || (water is null && IsInsideSolid(world, origin))))
+                {
+                    origin = from;
+                }
+            }
+
+            return this.Sees(water, land, origin, entities.GetTransform(victim).Position);
+        }
+
+        // Deep water is solid to the terrain raycast, so a water creature reads the grids, as it does for its sight.
+        private bool Sees(ITileWalkabilityGrid? water, ITileWalkabilityGrid? land, Vector2 from, Vector2 to) =>
+            water is not null
+                ? WaterSight.IsClear(water, land!, from, to, owner.TileSize)
+                : owner._combat.HasLineOfSight(from, to);
+
+        // The sight rule stops short of its end, so a point just inside a wall still looks seen.
+        private static bool IsInsideSolid(WorldSimulation world, Vector2 point)
+        {
+            Ray2D probe = new(point, Vector2.UnitX, 0.01f);
+            return world.Raycast(in probe, out _);
+        }
     }
 
     private sealed class ProjectileHits(AuthoritativeWorld owner) : IProjectileHitHandler
