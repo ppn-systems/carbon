@@ -226,6 +226,21 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     }
 
     [Fact]
+    public void Death_ThenRespawn_TracksTheDroppedGold()
+    {
+        _session.ActiveCharacterName.Returns("Hero");
+        _session.WorldId.Returns("overworld");
+        this.Frame();
+
+        _session.LocalDeath.Returns(new DeathView(Contracts.Common.DeathCause.Starvation, 0, null, 500L, new LootCountdown(TimeProvider.System, TimeProvider.System.GetTimestamp(), 300)));
+        this.Frame();
+        _session.LocalDeath.Returns((DeathView?)null);
+        this.Frame();
+
+        _scene.HudRenderer!.Explored.LootTrail.Should().NotBeNull();
+    }
+
+    [Fact]
     public void RepairKey_OpensTheStationRepairAndAgainClosesIt()
     {
         this.Press(Key.N);
@@ -481,9 +496,43 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     }
 
     [Fact]
+    public void AttackOnAKey_StrikesAtTheCursorAndTheLeftButtonDoesNot()
+    {
+        _ = _scene.Settings.Keys.Assign(GameAction.Attack, InputBinding.Of(InputKey.H));
+        Vector2 cursor = new(640f, 300f);
+
+        this.Click(MouseButton.Left, cursor);
+        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
+
+        this.Press(Key.H);
+        _session.Received(1).TryTriggerPrimaryAction(_camera.ScreenToWorld(in cursor), out Arg.Any<(int, int)>());
+    }
+
+    [Fact]
+    public void RightClick_WhenAnActionUsesTheButton_DemolishesNothing()
+    {
+        _ = _scene.Settings.Keys.Assign(GameAction.Harvest, InputBinding.Of(InputButton.Right));
+
+        this.Click(MouseButton.Right, new Vector2(640f, 300f));
+
+        _session.DidNotReceive().TryDemolishStructure(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
+        _session.Received(1).TryHarvestNearbyProp(out Arg.Any<(int, int)>());
+    }
+
+    [Fact]
+    public void ChatKey_Rebound_OpensTheCommandLine()
+    {
+        _ = _scene.Settings.Keys.Assign(GameAction.Chat, InputBinding.Of(InputKey.Y));
+
+        this.Press(Key.Y);
+
+        this.Hud.Chat.IsTyping.Should().BeTrue();
+    }
+
+    [Fact]
     public void SkillKey_CastsAtTheCursor()
     {
-        _scene.Settings.SkillKeybinds[0] = "Q";
+        _ = _scene.Settings.Keys.Assign(GameAction.Skill1, InputBinding.Of(InputKey.Q));
         _fake.EquippedSkills[0] = SkillCatalog.WhirlwindId;
         this.Move(new Vector2(640f, 300f));
 
@@ -536,7 +585,8 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     [Fact]
     public void BuildPaletteKey_OpensAndEscapeCloses_AndRKeyRotatesWithoutCastingSkillInBuildMode()
     {
-        _scene.Settings.SkillKeybinds[1] = "R";
+        // Only a hand-edited file can give one key to two actions: rotating still wins over the skill.
+        _scene.Settings.Keys.Load(GameAction.Skill2, InputBinding.Of(InputKey.R));
         _fake.EquippedSkills[1] = SkillCatalog.ArcaneNovaId;
         this.Press(Key.B);
         this.Hud.BuildPalette.IsOpen.Should().BeTrue();

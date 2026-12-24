@@ -13,7 +13,7 @@ tools/screenshots/capture.sh /tmp/shots '^(dune_desert|red_mesa)$'
 SKIP_BUILD=1 tools/screenshots/capture.sh /tmp/shots night    # reuse the last build
 ```
 
-Output: one `<scenario>.png` per scenario (`WIDTH`x`HEIGHT`, default 1280x720; the client window follows via `CARBON_WINDOW_SIZE`) and `contact_sheet.png`. The client log lines tagged
+Output: one `<scenario>.png` per scenario (`WIDTH`x`HEIGHT`, default 1280x720; the client window follows via `CARBON_WINDOW_SIZE`, which opens a window of that size whatever `settings.ini` says and writes nothing back) and `contact_sheet.png`. The client log lines tagged
 `[Focus]`, `[Biome]` and `[Terrain]` (chunk bake time and vertex count) are echoed per scenario.
 
 ## How it works
@@ -73,7 +73,7 @@ they are active.
 | `CARBON_OPEN_PANEL=character` | Open the Character tab of the player panel on entry. |
 | `CARBON_CAPTURE_MODAL=chest\|auction\|sale_warning` | Place or open the storage chest, the auction house or a staged sale with ordinary requests before the capture. |
 | `CARBON_CAPTURE_MOUSE=x,y` | Pin the cursor at window pixel `x,y` so hover states (e.g. the stat preview) render. |
-| `CARBON_CAPTURE_SUBJECT=monster\|swim\|dive\|fallen` | Hold the capture (up to 900 frames, 6000 for `fallen`) until a monster is in the middle of the screen (`monster` also walks the player toward the nearest one, since monsters spawn at least 12 tiles away), the player swims or dives, or has lain fallen in a rift for two seconds (`rift_fallen`), then log `[Subject] … framed` or `[Subject] MISSING …`, which `capture.sh` echoes. Use it in scenarios whose subject a world or spawn change could move off screen. |
+| `CARBON_CAPTURE_SUBJECT=monster\|swim\|dive\|fallen\|companion` | Hold the capture (up to 900 frames, 6000 for `fallen`) until a monster is in the middle of the screen (`monster` also walks the player toward the nearest one, since monsters spawn at least 12 tiles away), the player swims or dives, or has lain fallen in a rift for two seconds (`rift_fallen`), or another player is on screen (`companion`, with `CARBON_COMPANION=1`; `capture.sh` fails the scenario when none appears), then log `[Subject] … framed` or `[Subject] MISSING …`, which `capture.sh` echoes. Use it in scenarios whose subject a world or spawn change could move off screen. |
 | `CARBON_CAPTURE_MODAL=settings\|controls\|inventory\|character\|skills\|crafting\|map\|build\|quests\|elder` | Open the Settings window (Display or Controls tab), a player-window tab, the World Map (`map`) or the build palette (`build`) before the capture, to review localized UI. |
 | `CARBON_CRAFTING_SEARCH=<text>` | With `CARBON_CAPTURE_MODAL=crafting`: fill the recipe search, so the first match is selected. |
 | `CARBON_CAPTURE_SCENE=start\|login\|register\|server\|characters\|roster` | Capture a menu screen instead of the world (ADR-037). Every value needs `CARBON_AUTO_LOGIN=0` in the scenario. `start` is the first screen, `login`, `register` and `server` open those screens from it, and `characters` registers the scenario's fresh account and captures the character creator, and `roster` also creates two sample heroes and captures the hero roster. The script gives each scenario its own `CARBON_ACCOUNT_FILE`, so captures never read or write your remembered account. Run with `BASE_PORT=57207` to see the shipped server name instead of "Custom server". |
@@ -88,6 +88,7 @@ they are active.
 | `CARBON_COMPANION=1` | Log a second client into the same world at the same spawn, named `COMPANION_CHARACTER` (default `bartholomewvale`). It walks east, or in the `CARBON_COMPANION_WALK=x,y` direction, until something stops it, so pick a spawn with an obstacle where it should stand (the `armour_fx_*` scenarios). Read by `capture.sh`, as is `CARBON_COMPANION_WALK`. The script variable `COMPANION_ENV`, when set, replaces the walk with those client env words. |
 | `CARBON_EQUIP_ARMOR=1` | Equip the iron armour in the bag with real inventory requests before the capture (the companion does too), then wait for the pickup notices to fade. The `armour_fx_plain` scenario uses it. |
 | `CARBON_CAPTURE_STEPS=furnace-take\|craft:<recipeId>\|bag-full` | Send real requests before the capture so its notice shows: take ingots and ore out of the open furnace (with `CARBON_OPEN_FURNACE=1`), ask for a recipe, or drop the first bag stack and take the worn helmet off into its place. The `notice_*` scenarios use it. |
+| `CARBON_CAPTURE_CAST=<skillId>` | Use the skill scroll in the first hotbar slot (give it with `CARBON_DEBUG_STARTER_ITEMS`), cast that skill due east and capture from the cast on. The `cast_*` scenarios use it. |
 | `CARBON_COMPANION_TRADE=<mode>` | Log a second client into the same world, standing next to the player, with `CARBON_PLAYER_TRADE=<mode>` and the character name `COMPANION_CHARACTER` (default `bartholomewvale`, long enough to scroll in the request notice); give the player another `CARBON_CHARACTER` (the `p2p_*` scenarios). |
 | `CARBON_COMPANION_PARTY=<mode>` | Log a second client with `CARBON_PARTY=<mode>` (`invite:Name` or `accept`), so two real clients form a party (the `party_*` scenarios). The player's client takes `CARBON_PARTY=accept` and `CARBON_PARTY_SHOT` (`invite` holds the capture until the offer arrives, any other value until the party has formed). |
 | `CARBON_OPEN_TRADER=1` | Open the nearest trader's window once its stock arrives. The `trade_*` scenarios use it. |
@@ -99,7 +100,7 @@ they are active.
 `--lang <code>` (or `CARBON_LANG`) sets the client language for every scenario; the code must have a file in
 `resources/localization/` (`<code>.ini`, ADR-023). Capture `en` and `vi` into separate output directories to compare them.
 
-Script knobs: `SKIP_BUILD=1`, `COMPANION_HEAD_START` (seconds the companion gets before the captured client starts, default 6), `GRAPHICS_QUALITY` (adds `CARBON_GRAPHICS_QUALITY` to every scenario), `CARBON_SEED`, `BASE_PORT` (TCP; UDP is `BASE_PORT+1`), `WIDTH`/`HEIGHT`,
+Script knobs: `SKIP_BUILD=1`, `SERVER_ARTIFACTS` (artifacts tree of the Debug host, default `artifacts/`), `COMPANION_HEAD_START` (seconds the companion gets before the captured client starts, default 6), `GRAPHICS_QUALITY` (adds `CARBON_GRAPHICS_QUALITY` to every scenario), `CARBON_SEED`, `BASE_PORT` (TCP; UDP is `BASE_PORT+1`), `WIDTH`/`HEIGHT`,
 `CLIENT_TIMEOUT`, `SERVER_BOOT_TIMEOUT`, `SCENARIOS` (alternative scenario file).
 
 ## HUD before/after
@@ -124,7 +125,7 @@ minimap when it should not means its spawn override did not apply; check the hos
 
 ## Hero attack filmstrips
 
-`tools/screenshots/filmstrip.sh [out_dir]` runs the offline art showcase (`Carbon.Desktop --showcase`, no server) under
+`tools/screenshots/filmstrip.sh [out_dir]` runs the offline art showcase (`Carbon.ScreenshotTool --showcase`, no server) under
 xvfb. It writes its pages as PNG, including `hero_attacks.png`: one row per hero attack, sampled through the swing at
 world scale x2, with the same clip mapping, rig renderer and swing VFX as the world. `hero_impact.png` runs the real impact presenter for a
 whiff and a hit at a slime: the slime flashes only when the blade arrives, and the hit-stop frames are outlined in red. Run it on two commits to compare
@@ -132,5 +133,9 @@ attack animation before and after (`docs/art/combat-animation.md`). `SKIP_BUILD=
 
 ## Smoke test
 
-`tools/screenshots/smoke.sh` captures a single scenario and checks that the PNG exists and is not a flat
-image. It needs the same headless stack and takes well under a minute after the build, so it can run in CI.
+`tools/screenshots/smoke.sh [out_dir]` captures `lush_plains` and `smoke_pair` and fails when a capture is missing, when
+one colour covers more than 98% of its pixels (`check_frame.py`), or, in the second scene, when the companion client never
+appears on screen. No pixel is compared with a reference. CI runs it in the job "Debug build and drawn frame" when contracts,
+graphics, server, desktop or `tools/screenshots` change, after building the host in Debug into an artifacts tree of its own
+(`SERVER_ARTIFACTS`) and running `WorldDebugOverridesTests` there; the PNGs are kept as the run's `smoke-captures` artifact
+for 3 days.

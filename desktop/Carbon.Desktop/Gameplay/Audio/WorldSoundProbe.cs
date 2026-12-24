@@ -77,6 +77,9 @@ internal sealed class WorldSoundProbe
         {
             Listener = listener,
             PlayerPosition = player,
+            TileSize = tileSize,
+            Health = session.LocalPlayerHealth,
+            MaxHealth = session.LocalPlayerMaxHealth,
             Moving = move != Vector2.Zero,
             Sprinting = sprint,
             JumpHeight = session.LocalPlayerJumpHeight,
@@ -95,6 +98,7 @@ internal sealed class WorldSoundProbe
             Diamonds = session.LocalPlayerDiamonds,
             BagItemCount = bagCount,
             Modal = hud.CurrentModalKind,
+            PingSerial = session.Parties.PingSerial,
             FurnaceLit = session.Smelting.Active is { IsLit: true },
             EnchantSerial = session.EnchantResultSerial,
             EnchantSucceeded = session.LastEnchantResult.Succeeded,

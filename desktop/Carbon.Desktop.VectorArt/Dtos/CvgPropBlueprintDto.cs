@@ -20,5 +20,11 @@ internal sealed class CvgPropBlueprintDto
     public List<Dictionary<string, string>> PaletteVariants { get; set; } = [];
     public List<CvgShapeDto> GroundShapes { get; set; } = [];
     public List<CvgShapeDto> CanopyShapes { get; set; } = [];
+
+    /// <summary>Where the crown meets its trunk, in design units: a larger or smaller crown grows about this point.</summary>
+    public CvgPointDto CrownAnchor { get; set; } = new() { X = 0f, Y = -10f };
+
+    /// <summary>Other crowns a tree may wear besides <see cref="CanopyShapes"/>, one shape list each.</summary>
+    public List<List<CvgShapeDto>> CanopyVariants { get; set; } = [];
     public List<CvgShapeDto> RemnantShapes { get; set; } = [];
 }

@@ -64,6 +64,10 @@ internal sealed class WorldCommandExecutor
 
     private WorldMutationOutcome Run(WorldCommand command) => command.Kind switch
     {
+        WorldCommandKind.ShrinePray => new(_handlers.TryPray(command.ConnectionId, command.TileX, command.TileY), 0),
+        WorldCommandKind.WaystoneRename => command.Payload is string name
+            ? new(_handlers.TryRenameWaystone(command.ConnectionId, command.TileX, command.TileY, name), 0)
+            : new(OpStatus.Invalid, 0),
         WorldCommandKind.HarvestProp => _handlers.TryHarvestProp(command.ConnectionId, command.TileX, command.TileY),
         WorldCommandKind.PlaceStructure => _handlers.TryPlaceStructure(command.ConnectionId, command.TileX, command.TileY, command.StructureType, command.Rotation, requireBuildTool: true),
         WorldCommandKind.PlaceStructureBatch => command.Payload is (int X, int Y)[] tiles
@@ -134,7 +138,7 @@ internal sealed class WorldCommandExecutor
         // Furnaces run on FurnaceService's own queue (ADR-053).
         WorldCommandKind.FurnaceOpen or WorldCommandKind.FurnaceTransfer => new WorldMutationOutcome(OpStatus.Invalid, 0),
         // Chests run on ChestService's own queue (ADR-072).
-        WorldCommandKind.ChestOpen or WorldCommandKind.ChestTransfer => new WorldMutationOutcome(OpStatus.Invalid, 0),
+        WorldCommandKind.ChestOpen or WorldCommandKind.ChestTransfer or WorldCommandKind.QuickStack or WorldCommandKind.StorageWatch => new WorldMutationOutcome(OpStatus.Invalid, 0),
         // The guild vault runs on GuildVaultWorldService's own queue (ADR-085).
         WorldCommandKind.GuildVaultOpen or WorldCommandKind.GuildVaultDeposit or WorldCommandKind.GuildVaultWithdraw or
         WorldCommandKind.GuildVaultDonate => new WorldMutationOutcome(OpStatus.Invalid, 0),

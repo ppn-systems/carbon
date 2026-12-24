@@ -17,7 +17,7 @@ namespace Carbon.Desktop.Tests.Live;
 public sealed class PartyLiveTests
 {
     [Fact]
-    public async Task Party_BothSeeBothMembers_AndAKickByAMemberIsRefused()
+    public async Task Party_BothSeeBothMembers_AndPings_ButAKickByAMemberIsRefused()
     {
         LiveWorld live = await LiveWorld.StartAsync().ConfigureAwait(true);
         await using (live.ConfigureAwait(true))
@@ -36,12 +36,15 @@ public sealed class PartyLiveTests
             alice.Client.Parties.Current.IsLeader.Should().BeTrue();
             bob.Client.Parties.Current!.IsLeader.Should().BeFalse();
 
+            bob.Client.Parties.TryPing(x + 2, y, PartyPingKind.Go).Should().BeTrue();
+            await live.UntilAsync(() => alice.Client.Parties.Pings.Any(p => p.SenderName == "bob" && p.TileX == x + 2), "alice sees bob's ping").ConfigureAwait(true);
+
             bob.Client.Parties.TrySend(PartyAction.Kick, "alice").Should().BeTrue();
             await live.UntilAsync(() => bob.Lines.Any(IsPartyRefusal), "bob is refused").ConfigureAwait(true);
             ChatLineFormatter.FormatNotice(bob.Lines.Last(IsPartyRefusal)).Should().Be(GameText.Get("chat.notice.party_refused.not_leader"));
             bob.Client.Parties.Current!.Members.Count.Should().Be(2);
 
-            live.ShouldHaveSent(typeof(PartyCommand), typeof(SystemNoticeAnswer));
+            live.ShouldHaveSent(typeof(PartyCommand), typeof(PartyPing), typeof(SystemNoticeAnswer));
         }
     }
 

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.VectorArt;
@@ -17,13 +19,13 @@ using Carbon.Desktop.Rendering.World.Terrain;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>
-/// Shoreline foam (docs/art/graphics-quality.md, water): every water tile that touches land gets a lapping wave that
-/// rolls toward that land, out of step with its neighbours.
+/// Shoreline foam (docs/art/graphics-quality.md, water): every shore segment gets a wave that runs up to it, travelling
+/// along the coast.
 /// </summary>
 public sealed class ShorelineFoamTests
 {
     [Fact]
-    public void Bake_ShallowWaterByAShore_PointsEveryFoamSpotAtLand()
+    public void Bake_ShallowWaterByAShore_PutsFoamOnRealShoreSegments()
     {
         VectorArtLibrary art = VectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("resources/art is required");
         ProceduralWorldGenerator generator = new(1337UL);
@@ -37,97 +39,58 @@ public sealed class ShorelineFoamTests
 
         baker.Bake(new ChunkMeshBuilder(), chunk!, world, art);
 
-        int shore = 0;
-        foreach (ChunkTerrainRenderer.RippleSpot spot in baker.Ripples)
+        List<ChunkTerrainRenderer.RippleSpot> shore = [.. baker.Ripples.Where(spot => spot.IsShore)];
+        shore.Should().NotBeEmpty("a wading spot is framed by a shore");
+        foreach (ChunkTerrainRenderer.RippleSpot spot in shore)
         {
-            if (!spot.IsShore)
-            {
-                continue;
-            }
-
-            shore++;
             spot.ToShore.Length().Should().BeApproximately(1f, 1e-4f);
-            int tx = (int)MathF.Floor(spot.Centre.X / world.TileSize);
-            int ty = (int)MathF.Floor(spot.Centre.Y / world.TileSize);
-            TerrainSurface.IsWater(world.GetTileAtWorld(tx, ty).Biome).Should().BeTrue("foam sits on a water tile");
+            Vector2 middle = (spot.ShoreA + spot.ShoreB) * 0.5f;
 
-            // At least one side neighbour in the foam's direction is land.
-            int sideX = spot.ToShore.X > 0.3f ? 1 : spot.ToShore.X < -0.3f ? -1 : 0;
-            int sideY = spot.ToShore.Y > 0.3f ? 1 : spot.ToShore.Y < -0.3f ? -1 : 0;
-            bool landX = sideX != 0 && !TerrainSurface.IsWater(world.GetTileAtWorld(tx + sideX, ty).Biome);
-            bool landY = sideY != 0 && !TerrainSurface.IsWater(world.GetTileAtWorld(tx, ty + sideY).Biome);
-            (landX || landY).Should().BeTrue($"the wave at tile ({tx},{ty}) must roll toward land");
+            // Across the segment in the foam's direction is land.
+            Vector2 beyond = middle + (spot.ToShore * 3f);
+            TerrainSurface.IsWater(world.GetTileAtWorld(Tile(beyond.X), Tile(beyond.Y)).Biome)
+                .Should().BeFalse($"the wave at {middle} must roll toward land");
         }
 
-        shore.Should().BeGreaterThan(0, "a wading spot is framed by a shore");
+        shore.GroupBy(spot => (Tile(spot.Centre.X), Tile(spot.Centre.Y)))
+            .Should().OnlyContain(tile => tile.Sum(spot => spot.ShoreSquares) <= 4, "a tile draws at most four foam squares");
+
+        int Tile(float value) => (int)MathF.Floor(value / world.TileSize);
     }
 
     [Fact]
-    public void ShoreWave_OverOneCycle_RollsInThenFades()
+    public void Wave_OverOneCycle_RunsInThenFades()
     {
-        const uint Seed = 77u;
-        float previousCrest = -1f;
-        bool sawWash = false;
-        float start = FindCycleStart(Seed);
-        for (int i = 0; i < 120; i++)
+        float previousRun = -1f;
+        for (int i = 0; i <= 100; i++)
         {
-            (float crest, float alpha) = AmbientAnimator.ShoreWave(Seed, start + (i * 0.05f));
-            if (crest < 1f && sawWash)
-            {
-                break; // the next wave has started
-            }
-
-            if (crest < 1f)
-            {
-                crest.Should().BeGreaterThanOrEqualTo(previousCrest, "the crest only moves toward the shore while it rolls in");
-                previousCrest = crest;
-            }
-            else
-            {
-                sawWash = true;
-            }
-
+            (float run, float alpha) = ShoreFoamRenderer.Wave(i / 100f);
+            run.Should().BeGreaterThanOrEqualTo(previousRun, "the foam only moves toward the shore");
+            previousRun = run;
             alpha.Should().BeInRange(0f, 1f);
         }
 
-        previousCrest.Should().BeGreaterThan(0.5f, "the crest reaches most of the way in");
-        sawWash.Should().BeTrue("then the wash lingers at the waterline");
+        ShoreFoamRenderer.Wave(0f).Alpha.Should().Be(0f, "it starts unseen");
+        ShoreFoamRenderer.Wave(0.999f).Alpha.Should().BeLessThan(0.05f, "and dissolves before the next wave");
+        ShoreFoamRenderer.Wave(1.9f / 3.2f).Run.Should().BeApproximately(1f, 1e-4f, "it reaches the shore after 1.9 s");
     }
 
     [Fact]
-    public void ShoreWave_NeighbouringTiles_AreOutOfStep()
+    public void Phase_AlongTheCoast_TravelsWithXPlusY()
     {
-        int differ = 0;
-        for (uint seed = 1; seed <= 50; seed++)
-        {
-            float a = AmbientAnimator.ShoreWave(seed, 10f).Crest;
-            float b = AmbientAnimator.ShoreWave(seed + 1, 10f).Crest;
-            differ += MathF.Abs(a - b) > 0.1f ? 1 : 0;
-        }
+        const float Tile = 32f;
+        float here = ShoreFoamRenderer.Phase(10f, new Vector2(64f, 0f), Tile);
 
-        differ.Should().BeGreaterThan(25, "a coast should shimmer, not pulse in unison");
+        ShoreFoamRenderer.Phase(10f, new Vector2(0f, 64f), Tile).Should().BeApproximately(here, 1e-5f);
+        ShoreFoamRenderer.Phase(10f, new Vector2(128f, 0f), Tile).Should().NotBeApproximately(here, 0.05f);
     }
 
     [Fact]
-    public void ShoreWave_EveryFrame_AllocatesNothing()
+    public void Wave_EveryFrame_AllocatesNothing()
     {
         AllocationResult window = AllocationProbe.Measure(2000, warmupIterations: 2000, i =>
-            _ = AmbientAnimator.ShoreWave((uint)i, i * 0.016f));
+            _ = ShoreFoamRenderer.Wave(ShoreFoamRenderer.Phase(i * 0.016f, new Vector2(i, i), 32f)));
 
-        window.Bytes.Should().Be(0, $"every shoreline tile samples its wave every frame ({window})");
-    }
-
-    // A time at which the wave of this tile has just started rolling in (crest near 0).
-    private static float FindCycleStart(uint seed)
-    {
-        for (float t = 0f; t < 10f; t += 0.01f)
-        {
-            if (AmbientAnimator.ShoreWave(seed, t).Crest < 0.05f)
-            {
-                return t;
-            }
-        }
-
-        throw new InvalidOperationException("no wave start found");
+        window.Bytes.Should().Be(0, $"every shore segment samples its wave every frame ({window})");
     }
 }

@@ -173,11 +173,11 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
     }
 
     [Fact]
-    public void PressedButtonLabel_SitsOneUnitLower()
+    public void PressedButtonLabel_MovesTwoUnitsDownWithTheFace()
     {
         RectangleF button = new(10f, 20f, 100f, 30f);
 
-        UiButton.LabelRect(in button, UiButtonState.Pressed).Y.Should().Be(21f);
+        UiButton.LabelRect(in button, UiButtonState.Pressed).Y.Should().Be(22f);
         UiButton.LabelRect(in button, UiButtonState.Hover).Should().Be(button);
     }
 

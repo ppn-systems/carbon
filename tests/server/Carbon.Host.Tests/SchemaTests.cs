@@ -27,7 +27,7 @@ public sealed class SchemaTests
     private const string OtherProgramSql = "CREATE TABLE invoices (id INTEGER PRIMARY KEY);";
 
     private const string NewerBuildSql =
-        "CREATE TABLE schema_version (version INTEGER NOT NULL); INSERT INTO schema_version VALUES (2);";
+        "CREATE TABLE schema_version (version INTEGER NOT NULL); INSERT INTO schema_version VALUES (4);";
 
     /// <summary>
     /// The files under <c>Schema/</c> were first read from a database that the 45 migrations had built, less the
@@ -46,7 +46,7 @@ public sealed class SchemaTests
         string expected = Path.Combine(AppContext.BaseDirectory, "Schema", provider == DatabaseProvider.Sqlite ? "sqlite.txt" : "postgres.txt");
         (await SchemaDescription.ReadAsync(database).ConfigureAwait(true))
             .Should().Equal(await File.ReadAllLinesAsync(expected).ConfigureAwait(true));
-        (await database.ScalarAsync("SELECT COUNT(*) FROM schema_version WHERE version = 1;").ConfigureAwait(true)).Should().Be(1);
+        (await database.ScalarAsync("SELECT COUNT(*) FROM schema_version WHERE version = 3;").ConfigureAwait(true)).Should().Be(1);
         (await database.ScalarAsync("SELECT COUNT(*) FROM schema_version;").ConfigureAwait(true)).Should().Be(1);
     }
 
@@ -73,7 +73,7 @@ public sealed class SchemaTests
     [Theory]
     [OnEachProvider(OlderBuildSql, "no Carbon schema version")]
     [OnEachProvider(OtherProgramSql, "no Carbon schema version")]
-    [OnEachProvider(NewerBuildSql, "schema version 2")]
+    [OnEachProvider(NewerBuildSql, "schema version 4")]
     public async Task Ensure_DatabaseOfAnotherVersion_IsRefusedAndKept(DatabaseProvider provider, string made, string found)
     {
         using TestDatabase database = TestDatabase.Create(provider);

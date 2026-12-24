@@ -114,6 +114,25 @@ public sealed class PlayerTradeWorldTests
         f.Count(ConnB, f.Log).Should().Be(0);
     }
 
+    [Theory]
+    [InlineData(ConnB, "Alice")]
+    [InlineData(ConnA, "Bob")]
+    public async Task Request_WithABlockEitherWay_IsRefusedAsBusyAndReachesNoOne(ulong blocker, string blocked)
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        RecordingNotices notices = new() { World = f.World };
+        _ = notices.Blocked.Add((blocker, blocked));
+        f.World.Notices = notices;
+        await f.EnterAsync(ConnA, "Alice", 0).ConfigureAwait(true);
+        await f.EnterAsync(ConnB, "Bob", 0).ConfigureAwait(true);
+
+        (await f.RequestAsync(ConnA).ConfigureAwait(true)).Should().Be(PlayerTradeResult.Busy);
+
+        f.World.PlayerTrades.SessionCount.Should().Be(0);
+        notices.Offers.Should().BeEmpty();
+        f.Sink.PlayerTradeInvites.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task Request_IsMirroredInChat_AndAcceptingThereOpensTheTrade()
     {
@@ -271,6 +290,28 @@ public sealed class PlayerTradeWorldTests
     }
 
     [Fact]
+    public async Task QuitInCombat_LingeringPlayer_HasTheTradeCancelledAndGetsNoNewOne()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterAsync(ConnA, "Alice", 90).ConfigureAwait(true);
+        await f.EnterAsync(ConnB, "Bob", 40).ConfigureAwait(true);
+        _ = await f.OpenTradeAsync().ConfigureAwait(true);
+        PlayerState bob = f.Player(ConnB);
+        ulong bobNetworkId = bob.Session.PlayerNetworkId;
+        bob.LastCombatDamageTick = f.World.CurrentTick;
+
+        f.World.LeaveWorld(ConnB).Should().BeTrue();
+        f.Step(1);
+
+        bob.IsLingering.Should().BeTrue();
+        f.LastStatus(ConnA).Result.Should().Be(PlayerTradeResult.Disconnected);
+        f.World.PlayerTrades.SessionCount.Should().Be(0);
+        f.Step(6 * 30);
+        (await f.RunTradeAsync(f.World.PlayerTrade.SubmitTradeRequestAsync(ConnA, bobNetworkId)).ConfigureAwait(true))
+            .Should().Be(PlayerTradeResult.Busy);
+    }
+
+    [Fact]
     public async Task Disconnect_MidTrade_CancelsAndRollsBack()
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
@@ -351,15 +392,16 @@ public sealed class PlayerTradeWorldTests
         await f.OfferAsync(ConnA, id, 100, (0, f.Sword, 1)).ConfigureAwait(true);
         await f.OfferAsync(ConnB, id, 150, (2, f.Log, 30)).ConfigureAwait(true);
 
-        // B's gold drops after the checks and the item swap: B's spend fails after A's spend already went through.
-        f.World.PlayerTrades.BeforeGoldTransferForTest = (_, b) => b.Wallet.TrySpend(Carbon.Economy.Currency.CurrencyKind.Gold, 100, Carbon.Economy.Currency.CurrencyReason.Admin).IsOk.Should().BeTrue();
+        // Room kept free under A's cap after the checks' own arithmetic: A's credit is refused when both spends went through.
+        Carbon.Economy.Currency.Wallet walletA = f.Player(ConnA).Wallet;
+        walletA.ReserveGold(walletA.GoldCap - walletA.Gold);
         await f.LockBothAndConfirmAsync(id).ConfigureAwait(true);
 
         f.LastStatus(ConnA).Result.Should().Be(PlayerTradeResult.GoldLimit);
         f.Bag(ConnA).Should().Equal(bagA, "the sword went back to A");
         f.Bag(ConnB).Should().Equal(bagB, "the logs went back to B");
         f.Player(ConnA).Wallet.Gold.Should().Be(300, "A's spent gold was refunded");
-        f.Player(ConnB).Wallet.Gold.Should().Be(100, "B keeps what the test took, and nothing moved");
+        f.Player(ConnB).Wallet.Gold.Should().Be(200, "B's spent gold was refunded");
         f.World.PlayerTrades.SessionCount.Should().Be(0);
     }
 
@@ -461,9 +503,13 @@ public sealed class PlayerTradeWorldTests
         completed.Should().BeGreaterThan(0, "some rounds have no interference, so the swap itself is exercised");
     }
 
-    private sealed class RecordingNotices : Carbon.Abstractions.Chat.ISystemNoticeService
+    private sealed class RecordingNotices : Carbon.Abstractions.Chat.ISystemNoticeService, Carbon.Abstractions.Chat.IChatBlockList
     {
         public List<Entry> Offers { get; } = [];
+
+        public HashSet<(ulong ConnectionId, string Name)> Blocked { get; } = [];
+
+        public bool IsBlocking(ulong connectionId, string name) => this.Blocked.Contains((connectionId, name));
 
         public AuthoritativeWorld? World { get; init; }
 

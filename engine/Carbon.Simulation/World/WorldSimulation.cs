@@ -69,11 +69,6 @@ public sealed class WorldSimulation
     public SpatialHashGrid2D SpatialGrid => _spatialGrid;
 
     /// <summary>
-    /// Gets the number of commands currently buffered in the incoming thread-safe command queue.
-    /// </summary>
-    internal int PendingCommandCount => _commands.PendingCount;
-
-    /// <summary>
     /// Gets or sets the optional static obstacle tile grid for terrain collisions and raycasting.
     /// </summary>
     public TileObstacleGrid? ObstacleGrid
@@ -200,10 +195,8 @@ public sealed class WorldSimulation
         // 4. Custom Movement systems
         this.RunSystems(SimulationPhase.Movement, args);
 
-        // 5. Collision & Spatial System: broadphase query, solid separation, and trigger overlap events
-        SimulationEventBuffer<TriggerOverlapEvent> triggerBuffer = this.GetEventBuffer<TriggerOverlapEvent>();
-        triggerBuffer.Clear(); // Only the running tick's overlaps: nothing else would ever empty it.
-        EntityCollisionSystem.Update(_entities, _spatialGrid, triggerBuffer, _markDirtyCallback, physics);
+        // 5. Collision & Spatial System: broadphase query and solid separation
+        EntityCollisionSystem.Update(_entities, _spatialGrid, _markDirtyCallback, physics);
 
         // 6. Custom Physics & PostUpdate systems
         this.RunSystems(SimulationPhase.Physics, args);

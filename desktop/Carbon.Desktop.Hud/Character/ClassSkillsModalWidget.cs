@@ -26,7 +26,7 @@ internal sealed class ClassSkillsModalWidget
 
     private readonly List<SkillDefinition> _allSkills = new(16);
     private readonly List<SkillDefinition> _skills = new(12);
-    private readonly ushort[] _equippedSlots = new ushort[HudLayout.SkillBarSlotCount];
+    private readonly ushort[] _equippedSlots = new ushort[HudBarLayout.SkillBarSlotCount];
     private readonly DerivedTextCache _skillNames = new("skill.", ".name");
     private readonly DerivedTextCache _skillSummaries = new("skill.", ".summary");
     private readonly CachedText _points = new();
@@ -136,7 +136,7 @@ internal sealed class ClassSkillsModalWidget
             }
         }
 
-        for (int s = 0; s < HudLayout.SkillBarSlotCount; s++)
+        for (int s = 0; s < HudBarLayout.SkillBarSlotCount; s++)
         {
             RectangleF barRect = ClassSkillsLayout.GetBarSlotRect(in layout, s);
             if (!barRect.Contains(mousePos))
@@ -193,7 +193,6 @@ internal sealed class ClassSkillsModalWidget
             UiSurface.DrawSlot(spriteBatch, skin, in tabRect, empty: false, tabHover, activeTab ? UiPalette.Ember : default);
         }
 
-        float iconSize = MathF.Round(38f * s);
         for (int i = 0; i < _skills.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
         {
             SkillDefinition skill = _skills[i];
@@ -204,7 +203,7 @@ internal sealed class ClassSkillsModalWidget
             bool hover = rank > 0 && !_showPassives && mouseScreenPos.HasValue && cardRect.Contains(mouseScreenPos.Value);
             UiSurface.DrawSlot(spriteBatch, skin, in cardRect, empty: false, hover, isSelected ? UiPalette.Ember : isTraining ? UiPalette.GaugeFill : default);
 
-            RectangleF iconSocket = new(cardRect.X + MathF.Round(8f * s), cardRect.Y + MathF.Round(12f * s), iconSize, iconSize);
+            RectangleF iconSocket = ClassSkillsLayout.GetIconSocketRect(in layout, i);
             UiSurface.DrawSlot(spriteBatch, skin, in iconSocket, empty: rank == 0, hover: false);
 
             // A status badge, not a button: clicking it does nothing.
@@ -217,7 +216,7 @@ internal sealed class ClassSkillsModalWidget
         UiSurface.DrawCard(spriteBatch, skin, in strip);
         if (!_showPassives)
         {
-            for (int b = 0; b < HudLayout.SkillBarSlotCount; b++)
+            for (int b = 0; b < HudBarLayout.SkillBarSlotCount; b++)
             {
                 RectangleF slotRect = ClassSkillsLayout.GetBarSlotRect(in layout, b);
                 bool hover = mouseScreenPos.HasValue && slotRect.Contains(mouseScreenPos.Value);
@@ -242,18 +241,24 @@ internal sealed class ClassSkillsModalWidget
             byte rank = world.GetSkillRank(skill.Id);
             byte tier = SkillDefinition.ResolveTier(Math.Max((byte)1, rank));
             RectangleF cardRect = ClassSkillsLayout.GetCardRect(in layout, i);
-            Vector2 center = new(cardRect.X + MathF.Round(27f * s), cardRect.Y + MathF.Round(31f * s));
-            SkillGlyphRenderer.Draw(batch, skill.AnimArchetype, center, SkillGlyphRenderer.ResolveAccentColor(skill), rank > 0, tier, scale: 0.88f);
-            if (LacksPower(world, skill, rank))
+            RectangleF socket = ClassSkillsLayout.GetIconSocketRect(in layout, i);
+            Vector2 center = new(socket.X + (socket.Width * 0.5f), socket.Y + (socket.Height * 0.5f));
+            SkillGlyphRenderer.Draw(batch, skill.AnimArchetype, center, SkillGlyphRenderer.ResolveAccentColor(skill), rank > 0, tier, s);
+            float mark = MathF.Round(13f * s);
+            RectangleF corner = new(cardRect.X + MathF.Round(34f * s), cardRect.Y + MathF.Round(37f * s), mark, mark);
+            if (rank == 0)
             {
-                float mark = MathF.Round(13f * s);
-                UiGlyphs.DrawLacking(batch, new RectangleF(cardRect.X + MathF.Round(34f * s), cardRect.Y + MathF.Round(37f * s), mark, mark));
+                UiGlyphs.DrawLocked(batch, in corner);
+            }
+            else if (LacksPower(world, skill, rank))
+            {
+                UiGlyphs.DrawLacking(batch, corner);
             }
         }
 
         if (!_showPassives)
         {
-            for (int b = 0; b < HudLayout.SkillBarSlotCount; b++)
+            for (int b = 0; b < HudBarLayout.SkillBarSlotCount; b++)
             {
                 ushort eqId = _equippedSlots[b];
                 if (eqId == 0 || !SkillTooltipBuilder.TryFindSkill(_allSkills, eqId, out SkillDefinition? eqSkill))
@@ -437,7 +442,7 @@ internal sealed class ClassSkillsModalWidget
 
         if (!_showPassives)
         {
-            for (int b = 0; b < HudLayout.SkillBarSlotCount; b++)
+            for (int b = 0; b < HudBarLayout.SkillBarSlotCount; b++)
             {
                 RectangleF slotRect = ClassSkillsLayout.GetBarSlotRect(in layout, b);
                 spriteBatch.DrawOutlinedString(

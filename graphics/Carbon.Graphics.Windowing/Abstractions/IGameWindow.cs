@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Graphics.Windowing.Configuration;
 
 namespace Carbon.Graphics.Windowing.Abstractions;
 
@@ -42,6 +43,27 @@ public interface IGameWindow : IDisposable
     /// Gets or sets the title bar caption text.
     /// </summary>
     string Title { get; set; }
+
+    /// <summary>Gets the current display mode.</summary>
+    WindowDisplayMode DisplayMode { get; }
+
+    /// <summary>Gets the full mode the fullscreen shortcut enters from a window.</summary>
+    WindowDisplayMode LastFullMode { get; }
+
+    /// <summary>Gets the size the window has, or goes back to, when windowed.</summary>
+    (int Width, int Height) WindowedSize { get; }
+
+    /// <summary>Gets or sets whether presentation waits for the monitor.</summary>
+    bool IsVSyncEnabled { get; set; }
+
+    /// <summary>Gets or sets the frames per second cap used while VSync is off (0 for unlimited).</summary>
+    int FrameCap { get; set; }
+
+    /// <summary>Occurs after the display mode, VSync or the frame cap changed.</summary>
+    event Action<IGameWindow>? DisplayChanged;
+
+    /// <summary>Switches the display mode at once; a resize follows from the platform.</summary>
+    void SetDisplayMode(WindowDisplayMode mode);
 
     /// <summary>
     /// Requests the window to close and exit its presentation loop.

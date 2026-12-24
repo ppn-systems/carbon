@@ -170,8 +170,8 @@ internal sealed class SaveAtomicityFixture : IDisposable
         this.Step(4);
     }
 
-    /// <summary>An empty village chest one tile east of the town spawn.</summary>
-    public void PlaceChest()
+    /// <summary>An empty chest one tile east of the town spawn, a village's unless <paramref name="owner"/> says otherwise.</summary>
+    public void PlaceChest(ulong owner = StructureOwners.Village)
     {
         AuthoritativeWorld town = this.TownWorld;
         town.Chunks.Buildings.ForcePlaceStructure(this.ChestX, this.ChestY, StructureKind.WoodChest);
@@ -179,7 +179,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
         delta.SetStructureRecord(
             Chunk2D.ToLocalCoord(this.ChestX),
             Chunk2D.ToLocalCoord(this.ChestY),
-            new StructureRecord(StructureOwners.Village, 0, 0, StructureRotation.North, StructureKind.WoodFloor));
+            new StructureRecord(owner, 0, 0, StructureRotation.North, StructureKind.WoodFloor));
         town.Chunks.ImportDelta(delta);
     }
 

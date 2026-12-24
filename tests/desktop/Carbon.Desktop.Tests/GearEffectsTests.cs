@@ -70,12 +70,12 @@ public sealed class GearEffectsTests
         EnhancementTierStyle style = EnhancementTierStyles.Get(level);
 
         style.Tier.Should().Be(band);
-        (style.SheenAmount > 0f).Should().Be(sheen, "+1..+3 only light the edges; from +4 the metal itself changes colour");
+        (style.Sheen.A > 0).Should().Be(sheen, "+1..+3 only brighten the light parts; from +4 the metal itself changes colour");
         style.HasSweep.Should().Be(sweep, "a light sweep crosses the item from +7");
         style.Sparkles.Should().Be(sparkles, "only +10 sparkles");
         if (level > 0)
         {
-            style.EdgeAmount.Should().BeGreaterThan(0f, "every forged item gets a brighter edge");
+            style.EdgeAmount.Should().Be(0f, "the authored dark outline stays");
             style.Tint.IsNone.Should().BeFalse("forge changes the item itself");
         }
     }
@@ -254,14 +254,14 @@ public sealed class GearEffectsTests
         window.Bytes.Should().Be(0, $"worn armour runs this every frame for each of the four pieces ({window})");
         sink.Should().BeGreaterThan(0f);
         maxLines.Should().Be(ItemEnchantments.MaxLines, "the probe reaches a fully enchanted piece");
-        ModularCharacterOverlays.PieceOutline(0, enchants.GetGlow(byLines[3]).Pack(), 0f, 0f)
-            .Should().NotBe(ModularCharacterOverlays.PieceOutline(0, 0, 0f, 0f), "an enchanted piece is outlined in its aura colour");
+        ArmorFinish.PieceOutline(0, enchants.GetGlow(byLines[3]).Pack(), 0f, 0f)
+            .Should().NotBe(ArmorFinish.PieceOutline(0, 0, 0f, 0f), "an enchanted piece is outlined in its aura colour");
 
         static float Piece(byte level, byte glow, float t)
         {
             ItemLightSweep sweep = ForgeSheen.GetSweep(EnhancementTierStyles.Get(level), t);
-            ColorRgba body = ModularCharacterOverlays.PieceTint(level).WithBrighten(sweep.LiftAt(new Vector2(0f, -14f))).ApplyFill(new ColorRgba(180, 190, 200, 255));
-            ColorRgba outline = ModularCharacterOverlays.PieceOutline(level, glow, t, 0f);
+            ColorRgba body = ArmorFinish.PieceTint(level).WithBrighten(sweep.LiftAt(new Vector2(0f, -14f))).ApplyFill(new ColorRgba(180, 190, 200, 255));
+            ColorRgba outline = ArmorFinish.PieceOutline(level, glow, t, 0f);
             return body.R + outline.B;
         }
     }

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.Identity;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -8,13 +9,23 @@ using System.Threading;
 namespace Carbon.Application.Identity;
 
 /// <summary>
-/// Counts failed logins per account and per client address in fixed windows, and refuses a key once it reaches its
-/// limit until the window expires. Thread-safe; bounded by pruning expired (then oldest) entries.
+/// Counts failed logins (per account from one address, per account and per address) and registrations (per address) in
+/// fixed windows, and refuses a key once it reaches its limit until the window expires. Thread-safe; bounded by pruning
+/// expired entries, then any.
 /// </summary>
-internal sealed class LoginRateLimiter
+internal sealed class LoginRateLimiter(int maxRegistrationsPerAddress = RegistrationLimits.DefaultPerAddress)
 {
-    /// <summary>Failed logins allowed per account within <see cref="LoginFailureWindow"/> before it is locked.</summary>
+    /// <summary>
+    /// Failed logins allowed per account from one address within <see cref="LoginFailureWindow"/> before that address
+    /// is refused for that account. The account stays open to every other address, so knowing a name locks nobody out.
+    /// </summary>
     public const int MaxFailedLoginsPerWindow = 5;
+
+    /// <summary>
+    /// Failed logins allowed per account within <see cref="LoginFailureWindow"/> across all addresses before it is
+    /// locked: the ceiling on guessing one password from many addresses.
+    /// </summary>
+    public const int MaxFailedLoginsPerAccountWindow = 50;
 
     /// <summary>
     /// Failed logins allowed per client address within <see cref="LoginFailureWindow"/>, across all usernames, before
@@ -31,17 +42,23 @@ internal sealed class LoginRateLimiter
     /// <summary>Window over which failed logins are counted; a locked account unlocks when it expires.</summary>
     public static readonly TimeSpan LoginFailureWindow = TimeSpan.FromMinutes(5);
 
-    private readonly ConcurrentDictionary<Guid, LoginFailures> _loginFailures = new();
-    private readonly ConcurrentDictionary<string, LoginFailures> _addressFailures = new(StringComparer.Ordinal);
-    private readonly Lock _failurePruneGate = new();
+    /// <summary>Window over which registrations are counted.</summary>
+    public static readonly TimeSpan RegistrationWindow = TimeSpan.FromMinutes(10);
+
+    private readonly ConcurrentDictionary<Guid, Tally> _loginFailures = new();
+    private readonly ConcurrentDictionary<(Guid Account, string Address), Tally> _pairFailures = new();
+    private readonly ConcurrentDictionary<string, Tally> _addressFailures = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, Tally> _registrations = new(StringComparer.Ordinal);
+    private readonly Lock _pruneGate = new();
 
     /// <summary>Gets whether <paramref name="address"/> is refused (never when it is unknown).</summary>
     public bool IsAddressLocked(string? address, DateTimeOffset now) =>
-        address is not null && IsLockedOut(_addressFailures, address, MaxFailedLoginsPerAddressWindow, now);
+        address is not null && IsLockedOut(_addressFailures, address, MaxFailedLoginsPerAddressWindow, LoginFailureWindow, now);
 
-    /// <summary>Gets whether the account is locked.</summary>
-    public bool IsAccountLocked(Guid accountId, DateTimeOffset now) =>
-        IsLockedOut(_loginFailures, accountId, MaxFailedLoginsPerWindow, now);
+    /// <summary>Gets whether the account is refused to <paramref name="address"/>; unknown addresses count as one.</summary>
+    public bool IsAccountLocked(Guid accountId, string? address, DateTimeOffset now) =>
+        IsLockedOut(_pairFailures, (accountId, address ?? string.Empty), MaxFailedLoginsPerWindow, LoginFailureWindow, now) ||
+        IsLockedOut(_loginFailures, accountId, MaxFailedLoginsPerAccountWindow, LoginFailureWindow, now);
 
     /// <summary>Counts a failed login from <paramref name="address"/> (ignored when it is unknown).</summary>
     public void RecordAddressFailure(string? address, DateTimeOffset now)
@@ -51,84 +68,99 @@ internal sealed class LoginRateLimiter
             return;
         }
 
-        this.RecordBoundedFailure(_addressFailures, address, MaxTrackedAddresses, now);
+        _ = this.Count(_addressFailures, address, MaxTrackedAddresses, LoginFailureWindow, now);
     }
 
-    /// <summary>Counts a wrong password for the account.</summary>
-    public void RecordAccountFailure(Guid accountId, DateTimeOffset now) =>
-        this.RecordBoundedFailure(_loginFailures, accountId, MaxTrackedAccounts, now);
+    /// <summary>Counts a wrong password for the account from <paramref name="address"/>.</summary>
+    public void RecordAccountFailure(Guid accountId, string? address, DateTimeOffset now)
+    {
+        _ = this.Count(_pairFailures, (accountId, address ?? string.Empty), MaxTrackedAccounts, LoginFailureWindow, now);
+        _ = this.Count(_loginFailures, accountId, MaxTrackedAccounts, LoginFailureWindow, now);
+    }
 
-    /// <summary>Forgets the account's failures (a successful login).</summary>
-    public void ClearAccount(Guid accountId) => _ = _loginFailures.TryRemove(accountId, out _);
+    /// <summary>
+    /// Forgets the failures of this account from <paramref name="address"/> (a successful login). The account-wide count
+    /// stays, so signing in does not give other addresses a fresh set of guesses.
+    /// </summary>
+    public void ClearAccount(Guid accountId, string? address) => _ = _pairFailures.TryRemove((accountId, address ?? string.Empty), out _);
 
-    private static bool IsLockedOut<TKey>(ConcurrentDictionary<TKey, LoginFailures> failures, TKey key, int limit, DateTimeOffset now)
+    /// <summary>
+    /// Spends one registration of <paramref name="address"/> (unlimited when it is unknown or the limit is 0). Counting
+    /// and asking are one step, so requests sent at once cannot all pass.
+    /// </summary>
+    /// <returns><see langword="false"/> when the address has used up its window.</returns>
+    public bool TrySpendRegistration(string? address, DateTimeOffset now) =>
+        address is null || maxRegistrationsPerAddress == 0 ||
+        this.Count(_registrations, address, MaxTrackedAddresses, RegistrationWindow, now) <= maxRegistrationsPerAddress;
+
+    private static bool IsLockedOut<TKey>(ConcurrentDictionary<TKey, Tally> tallies, TKey key, int limit, TimeSpan window, DateTimeOffset now)
         where TKey : notnull
     {
-        if (!failures.TryGetValue(key, out LoginFailures entry))
+        if (!tallies.TryGetValue(key, out Tally entry))
         {
             return false;
         }
 
-        if (now - entry.WindowStart >= LoginFailureWindow)
+        if (now - entry.WindowStart >= window)
         {
-            _ = failures.TryRemove(new KeyValuePair<TKey, LoginFailures>(key, entry));
+            _ = tallies.TryRemove(new KeyValuePair<TKey, Tally>(key, entry));
             return false;
         }
 
         return entry.Count >= limit;
     }
 
-    private void RecordBoundedFailure<TKey>(ConcurrentDictionary<TKey, LoginFailures> failures, TKey key, int maxTracked, DateTimeOffset now)
+    private int Count<TKey>(ConcurrentDictionary<TKey, Tally> tallies, TKey key, int maxTracked, TimeSpan window, DateTimeOffset now)
         where TKey : notnull
     {
-        if (failures.Count >= maxTracked && !failures.ContainsKey(key))
+        if (tallies.Count >= maxTracked && !tallies.ContainsKey(key))
         {
-            this.PruneFailures(failures, maxTracked, now);
+            this.Prune(tallies, maxTracked, window, now);
         }
 
-        _ = failures.AddOrUpdate(
+        return tallies.AddOrUpdate(
             key,
-            static (_, at) => new LoginFailures(1, at),
-            static (_, current, at) => at - current.WindowStart >= LoginFailureWindow
-                ? new LoginFailures(1, at)
+            static (_, at) => new Tally(1, at.Now),
+            static (_, current, at) => at.Now - current.WindowStart >= at.Window
+                ? new Tally(1, at.Now)
                 : current with { Count = current.Count + 1 },
-            now);
+            (Now: now, Window: window)).Count;
     }
 
-    private void PruneFailures<TKey>(ConcurrentDictionary<TKey, LoginFailures> failures, int maxTracked, DateTimeOffset now)
+    private void Prune<TKey>(ConcurrentDictionary<TKey, Tally> tallies, int maxTracked, TimeSpan window, DateTimeOffset now)
         where TKey : notnull
     {
-        lock (_failurePruneGate)
+        lock (_pruneGate)
         {
-            if (failures.Count < maxTracked)
+            if (tallies.Count < maxTracked)
             {
                 return;
             }
 
-            foreach (KeyValuePair<TKey, LoginFailures> entry in failures)
+            foreach (KeyValuePair<TKey, Tally> entry in tallies)
             {
-                if (now - entry.Value.WindowStart >= LoginFailureWindow)
+                if (now - entry.Value.WindowStart >= window)
                 {
-                    _ = failures.TryRemove(entry);
+                    _ = tallies.TryRemove(entry);
                 }
             }
 
             int targetCount = maxTracked - Math.Max(1, maxTracked / 16);
-            if (failures.Count >= maxTracked)
+            if (tallies.Count >= maxTracked)
             {
-                foreach (KeyValuePair<TKey, LoginFailures> entry in failures)
+                foreach (KeyValuePair<TKey, Tally> entry in tallies)
                 {
-                    if (failures.Count <= targetCount)
+                    if (tallies.Count <= targetCount)
                     {
                         break;
                     }
 
-                    _ = failures.TryRemove(entry);
+                    _ = tallies.TryRemove(entry);
                 }
             }
         }
     }
 
-    /// <summary>Failed-login count for one key and when its counting window started.</summary>
-    private readonly record struct LoginFailures(int Count, DateTimeOffset WindowStart);
+    /// <summary>A count for one key and when its window started.</summary>
+    private readonly record struct Tally(int Count, DateTimeOffset WindowStart);
 }

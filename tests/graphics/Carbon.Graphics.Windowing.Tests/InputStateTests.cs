@@ -118,4 +118,64 @@ public sealed class InputStateTests
         Action act = input.Update;
         act.Should().Throw<ObjectDisposedException>();
     }
+
+    [Fact]
+    public void FullscreenShortcut_F11_IsAnOrdinaryKey()
+    {
+        (IInputContext context, IKeyboard keyboard, _) = CreateFakeInputContext();
+        using InputState input = new(context);
+        int raised = 0;
+        input.FullscreenShortcutPressed += () => raised++;
+
+        keyboard.KeyDown += Raise.Event<Action<IKeyboard, Key, int>>(keyboard, Key.F11, 0);
+        input.Update();
+
+        raised.Should().Be(0, "the game binds it");
+        input.Keyboard.IsKeyPressed(Key.F11).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(Key.AltLeft, Key.Enter)]
+    [InlineData(Key.AltRight, Key.KeypadEnter)]
+    public void FullscreenShortcut_AltEnter_RaisesAndHidesTheEnter(Key alt, Key enter)
+    {
+        (IInputContext context, IKeyboard keyboard, _) = CreateFakeInputContext();
+        using InputState input = new(context);
+        int raised = 0;
+        input.FullscreenShortcutPressed += () => raised++;
+
+        keyboard.KeyDown += Raise.Event<Action<IKeyboard, Key, int>>(keyboard, alt, 0);
+        keyboard.KeyDown += Raise.Event<Action<IKeyboard, Key, int>>(keyboard, enter, 0);
+        input.Update();
+
+        raised.Should().Be(1);
+        input.Keyboard.IsKeyPressed(enter).Should().BeFalse();
+        input.Keyboard.IsKeyDown(enter).Should().BeFalse();
+
+        // Letting Alt go first does not turn the still held Enter into a press.
+        keyboard.KeyUp += Raise.Event<Action<IKeyboard, Key, int>>(keyboard, alt, 0);
+        keyboard.KeyDown += Raise.Event<Action<IKeyboard, Key, int>>(keyboard, enter, 0);
+        input.Update();
+        input.Keyboard.IsKeyDown(enter).Should().BeFalse();
+
+        // The next Enter is an ordinary one.
+        keyboard.KeyUp += Raise.Event<Action<IKeyboard, Key, int>>(keyboard, enter, 0);
+        keyboard.KeyDown += Raise.Event<Action<IKeyboard, Key, int>>(keyboard, enter, 0);
+        input.Update();
+        input.Keyboard.IsKeyPressed(enter).Should().BeTrue();
+        raised.Should().Be(1);
+    }
+
+    [Fact]
+    public void RefreshMousePosition_ReadsTheCursorAgain()
+    {
+        (IInputContext context, _, IMouse mouse) = CreateFakeInputContext();
+        using InputState input = new(context);
+
+        mouse.Position.Returns(new Vector2(40f, 60f));
+        input.RefreshMousePosition();
+        input.Update();
+
+        input.Mouse.Position.Should().Be(new Vector2(40f, 60f));
+    }
 }

@@ -83,6 +83,9 @@ internal enum HudElement : byte
     /// <summary>The current quest of the chain (ADR-107).</summary>
     QuestTracker,
 
+    /// <summary>The pinned recipes, under the quest card.</summary>
+    PinnedRecipes,
+
     /// <summary>The running treasure hunt (ADR-088).</summary>
     TreasureTracker,
 
@@ -103,4 +106,7 @@ internal enum HudElement : byte
 
     /// <summary>The banner of an achievement just earned (ADR-108).</summary>
     AchievementBanner,
+
+    /// <summary>The arrows at the screen edge to the quest mark (ADR-122).</summary>
+    WayArrows,
 }

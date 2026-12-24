@@ -14,7 +14,10 @@ namespace Carbon.Desktop.VectorArt.Rendering;
 internal static class VectorMeshBaker
 {
     private const int EllipseSegments = 10;
-    private static readonly Vector2[] s_unitCircle = VectorRigRenderer.BuildUnitCircle(EllipseSegments);
+
+    // Vertices this close (in tile units) to the lowest point of a bending shape are its foot.
+    private const float FootTolerance = 0.5f;
+    private static readonly Vector2[] s_unitCircle = RigShapePainter.BuildUnitCircle(EllipseSegments);
 
     public static void StampTileShapes(
         ChunkMeshBuilder builder,
@@ -28,6 +31,7 @@ internal static class VectorMeshBaker
         for (int i = 0; i < shapes.Length; i++)
         {
             ref readonly CompiledVectorShape s = ref shapes[i];
+            int first = builder.VertexCount;
             switch (s.Kind)
             {
                 case VectorShapeKind.Rect:
@@ -56,6 +60,11 @@ internal static class VectorMeshBaker
 
                 default:
                     break;
+            }
+
+            if (s.Bend)
+            {
+                builder.BendAboveFoot(first, FootTolerance * scale);
             }
         }
     }

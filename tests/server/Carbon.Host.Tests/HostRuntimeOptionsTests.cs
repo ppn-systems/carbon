@@ -57,6 +57,49 @@ public sealed class HostRuntimeOptionsTests
     }
 
     [Theory]
+    [InlineData("CARBON_WORLD_SEED", "13O7")]
+    [InlineData("CARBON_WORLD_SEED", "-1")]
+    [InlineData("CARBON_WORLD_SEED", "18446744073709551616")]
+    [InlineData("CARBON_TICK_RATE", "0")]
+    [InlineData("CARBON_TICK_RATE", "30Hz")]
+    [InlineData("CARBON_TCP_PORT", "0")]
+    [InlineData("CARBON_TCP_PORT", "65536")]
+    [InlineData("CARBON_UDP_PORT", "57208/udp")]
+    [InlineData("CARBON_WS_PORT", "off")]
+    [InlineData("CARBON_GAMEPLAY_EPOCH_SECONDS", "0")]
+    [InlineData("CARBON_PARENT_PID", "abc")]
+    public void FromEnvironment_MalformedNumber_FailsFastNamingTheVariable(string variable, string value)
+    {
+        Action read = () => HostRuntimeOptions.FromEnvironment(Env((variable, value)));
+
+        read.Should().Throw<InvalidOperationException>().WithMessage($"{variable} must be a whole number*'{value}'*");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void FromEnvironment_BlankNumbers_KeepTheDefaults(string blank)
+    {
+        HostRuntimeOptions options = HostRuntimeOptions.FromEnvironment(Env(
+            ("CARBON_WORLD_SEED", blank), ("CARBON_TICK_RATE", blank), ("CARBON_UDP_PORT", blank)));
+
+        options.WorldSeed.Should().Be(1337UL);
+        options.TickRate.Should().Be(30);
+        options.UdpPort.Should().Be(57208);
+    }
+
+    [Fact]
+    public void FromEnvironment_NumbersAtTheirLimits_AreTaken()
+    {
+        HostRuntimeOptions options = HostRuntimeOptions.FromEnvironment(Env(
+            ("CARBON_WORLD_SEED", "18446744073709551615"), ("CARBON_TICK_RATE", " 20 "), ("CARBON_WS_PORT", "0")));
+
+        options.WorldSeed.Should().Be(ulong.MaxValue);
+        options.TickRate.Should().Be(20);
+        options.EnableWebSocket.Should().BeFalse("port 0 turns the listener off");
+    }
+
+    [Theory]
     [InlineData("mysql")]
     [InlineData("secret-provider")]
     [InlineData("banana")]
@@ -172,6 +215,34 @@ public sealed class HostRuntimeOptionsTests
             options.WorldSeed.Should().Be(4242UL);
             options.UdpPort.Should().Be(60010);
             options.GameplayEpochSeconds.Should().Be(900);
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(tempDir);
+        }
+    }
+
+    [Fact]
+    public void MaxRegistrationsPerAddress_IniThenEnvironment_OverridesTheDefaultAndRefusesANegative()
+    {
+        string tempDir = CreateTempDirectory();
+        try
+        {
+            string iniPath = Path.Combine(tempDir, "registrations.ini");
+            File.WriteAllText(iniPath, "[HostRuntime]\nMaxRegistrationsPerAddress = 40\n");
+
+            using IniConfig ini = new(iniPath);
+
+            new HostRuntimeOptions().MaxRegistrationsPerAddress.Should().Be(5);
+            HostRuntimeOptions.FromIni(ini).MaxRegistrationsPerAddress.Should().Be(40);
+            HostRuntimeOptions.FromIni(ini, Env(("CARBON_MAX_REGISTRATIONS_PER_ADDRESS", "0"))).MaxRegistrationsPerAddress
+                .Should().Be(0);
+            Action negative = () => HostRuntimeOptions.FromIni(ini, Env(("CARBON_MAX_REGISTRATIONS_PER_ADDRESS", "-1")));
+            negative.Should().Throw<InvalidOperationException>().WithMessage("*CARBON_MAX_REGISTRATIONS_PER_ADDRESS*");
+            File.WriteAllText(iniPath, "[HostRuntime]\nMaxRegistrationsPerAddress = -1\n");
+            using IniConfig broken = new(iniPath);
+            Action fromFile = () => HostRuntimeOptions.FromIni(broken);
+            fromFile.Should().Throw<InvalidOperationException>().WithMessage("*MaxRegistrationsPerAddress*");
         }
         finally
         {

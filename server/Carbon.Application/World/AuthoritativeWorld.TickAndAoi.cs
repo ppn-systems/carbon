@@ -9,10 +9,8 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Simulation.Clock;
@@ -90,6 +88,7 @@ public sealed partial class AuthoritativeWorld
 
             foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {
+                _protection.ExpireLocked(kvp.Value);
                 this.PreparePlayerForTickLocked(kvp.Value, dt);
             }
 
@@ -146,13 +145,9 @@ public sealed partial class AuthoritativeWorld
                 PlayerState state = kvp.Value;
                 if (state.HasPendingAttack)
                 {
-                    // ADR-029 D5: a stunned player's attack input is dropped.
-                    if (!_statusEffects.IsStunned(state.Entity))
-                    {
-                        _actions.Attack(state);
-                    }
-
-                    state.HasPendingAttack = false;
+                    // ADR-029 D5: a stunned player's attack input is dropped. One that came just before the swing cooldown
+                    // ends stays for the tick it ends on.
+                    state.HasPendingAttack = !_statusEffects.IsStunned(state.Entity) && _actions.Attack(state);
                 }
             }
 
@@ -200,6 +195,13 @@ public sealed partial class AuthoritativeWorld
                     this.PopulateWorldContentAroundLocked(obsPos);
                 }
 
+                // ADR-124 D5: nobody is there to be told anything, or to pick anything up.
+                if (observer.IsLingering)
+                {
+                    this.RegenerateHealthLocked(observer);
+                    continue;
+                }
+
                 EntityDirtyMask selfDirty = _replication.ReplicateTo(
                     observer.Session.ConnectionId,
                     observer.Session.PlayerNetworkId,
@@ -212,21 +214,7 @@ public sealed partial class AuthoritativeWorld
                     observer.IsPersistenceDirty = true;
                 }
 
-                // Out-of-combat HP regeneration (progression.json: flat + % of max HP per second) after 6 s without a hit.
-                if ((_currentTick % this.TickRate) == 0UL &&
-                    !observer.IsInCombat(_currentTick, this.TickRate) &&
-                    !_needs.IsHealthRegenBlocked(observer.Entity) &&
-                    _simulation.Entities.HasHealth(observer.Entity))
-                {
-                    HealthComponent php = _simulation.Entities.GetHealth(observer.Entity);
-                    if (php.Current > 0f && php.Current < php.Max)
-                    {
-                        float healAmount = MathF.Max(0f, observer.Stats.HealthRegenPerSecond) * _statusEffects.GetHealthRegenMultiplier(observer.Entity, _needs.Config);
-                        _simulation.Entities.SetHealth(observer.Entity, HealthMath.Heal(in php, healAmount));
-                        _simulation.MarkDirty(observer.Entity, EntityDirtyMask.Health);
-                        observer.IsPersistenceDirty = true;
-                    }
-                }
+                this.RegenerateHealthLocked(observer);
 
                 // Friendly NPCs near settlements slowly mend damaged tools, blades, and armor within 110px.
                 if ((_currentTick % (ulong)(this.TickRate * 2)) == 0UL &&
@@ -260,12 +248,36 @@ public sealed partial class AuthoritativeWorld
                 _stamina.QueueStatusIfChanged(observer);
             }
 
+            _shrines.StepLocked(); // after the loop above, which regenerates health
+
+            _linger.StepLocked();
             _replication.ClearDirtyFlags();
 
             this.SwapOutboundBuffersLocked();
         }
 
         this.DispatchPendingTickOutputs();
+    }
+
+    // Out-of-combat HP regeneration (progression.json: flat + % of max HP per second) after 6 s without a hit.
+    private void RegenerateHealthLocked(PlayerState observer)
+    {
+        if ((_currentTick % this.TickRate) != 0UL ||
+            observer.IsInCombat(_currentTick, this.TickRate) ||
+            _needs.IsHealthRegenBlocked(observer.Entity) ||
+            !_simulation.Entities.HasHealth(observer.Entity))
+        {
+            return;
+        }
+
+        HealthComponent php = _simulation.Entities.GetHealth(observer.Entity);
+        if (php.Current > 0f && php.Current < php.Max)
+        {
+            float healAmount = MathF.Max(0f, observer.Stats.HealthRegenPerSecond) * _statusEffects.GetHealthRegenMultiplier(observer.Entity, _needs.Config);
+            _simulation.Entities.SetHealth(observer.Entity, HealthMath.Heal(in php, healAmount));
+            _simulation.MarkDirty(observer.Entity, EntityDirtyMask.Health);
+            observer.IsPersistenceDirty = true;
+        }
     }
 
     // ADR-112 D1: a monster is distant when no living player is within the view radius plus eight tiles.
@@ -375,11 +387,6 @@ public sealed partial class AuthoritativeWorld
 
         float staminaRegenMult = _statusEffects.GetStaminaRegenMultiplier(state.Entity)
             * state.Enchants.StaminaRegenScale;
-        if (state.RestMode == RestMode.SleepingComfortable && this.IsBedroomCachedLocked(state))
-        {
-            staminaRegenMult *= 1.25f;
-        }
-
         StaminaTickOutcome staminaStep = state.IsCreative
             ? new StaminaTickOutcome(wantsSprint, IsSwimStroking: false, IsDrained: false)
             : _stamina.StepTick(
@@ -462,6 +469,7 @@ public sealed partial class AuthoritativeWorld
             state.IsDead ||
             state.IsGodMode ||
             state.IsCreative ||
+            state.IsProtected(_currentTick) ||
             !_simulation.Entities.HasTransform(state.Entity) ||
             !_simulation.Entities.HasHealth(state.Entity))
         {
@@ -528,20 +536,6 @@ public sealed partial class AuthoritativeWorld
         {
             this.KillPlayerLocked(state, 0UL, pos, DeathCause.Monster);
         }
-    }
-
-    private bool IsBedroomCachedLocked(PlayerState state)
-    {
-        int rev = _chunkWorld.Buildings.Revision;
-        if (state.RestRoomRevision != rev || state.RestRoomBedX != state.RestBedTileX || state.RestRoomBedY != state.RestBedTileY)
-        {
-            state.RestIsBedroom = RoomRoleClassifier.Classify(_chunkWorld.Buildings, state.RestBedTileX, state.RestBedTileY).Role == RoomRole.Bedroom;
-            state.RestRoomRevision = rev;
-            state.RestRoomBedX = state.RestBedTileX;
-            state.RestRoomBedY = state.RestBedTileY;
-        }
-
-        return state.RestIsBedroom;
     }
 
     private void ProcessDespawnedEntitiesLocked()

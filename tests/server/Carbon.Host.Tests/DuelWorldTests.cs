@@ -58,6 +58,23 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public async Task QuitInCombat_WithAnInvitationWaiting_DeclinesIt()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterPairAsync().ConfigureAwait(true);
+        (await f.CommandAsync(ConnA, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.None);
+        PlayerState bob = f.Player(ConnB);
+        bob.LastCombatDamageTick = f.World.CurrentTick;
+        f.Sink.DuelStatuses.Clear();
+
+        f.World.LeaveWorld(ConnB).Should().BeTrue();
+        f.Step(1);
+
+        bob.IsLingering.Should().BeTrue();
+        f.Sink.DuelStatuses.Should().Contain(s => s.ConnectionId == ConnA && s.Status.Result == DuelResult.Declined);
+    }
+
+    [Fact]
     public async Task ADuelist_WithAMount_IsOnFootUntilTheDuelEnds()
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
@@ -514,6 +531,23 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         }
 
         public uint Offer(ulong connectionId, Carbon.Contracts.Social.SystemNoticeKind kind, TimeSpan lifetime, Action<bool> onAnswer, params string[] args) => 0U;
+    }
+
+    [Fact]
+    public async Task ADuel_IsNotOfferedOrAccepted_WhileTheServerCloses()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterPairAsync().ConfigureAwait(true);
+        f.World.Doors.IsClosed = true;
+
+        (await f.CommandAsync(ConnA, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.Cancelled);
+        f.Player(ConnA).Bout.Should().BeNull();
+
+        f.World.Doors.IsClosed = false;
+        (await f.CommandAsync(ConnA, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.None);
+        f.World.Doors.IsClosed = true;
+        (await f.CommandAsync(ConnB, DuelAction.Accept, ConnA).ConfigureAwait(true)).Should().Be(DuelResult.Cancelled);
+        f.Player(ConnB).Bout.Should().BeNull("the invitation was not turned into a duel");
     }
 
     private sealed class Fixture : IDisposable

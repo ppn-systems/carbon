@@ -227,7 +227,10 @@ internal sealed class WorldEntrySession
         using CharacterEnterWorld enter = entered;
         if (enter.Status != OpStatus.Ok)
         {
-            return (false, GameText.Format("auth.enter_failed", new TextArg("status", enter.Status.ToString())));
+            // ADR-124 D6: another character of the account is still in the world, or a save is on its way.
+            return (false, enter.Status == OpStatus.Conflict
+                ? GameText.Get("auth.enter_busy")
+                : GameText.Format("auth.enter_failed", new TextArg("status", enter.Status.ToString())));
         }
 
         lock (_world.Gate)
@@ -301,6 +304,7 @@ internal sealed class WorldEntrySession
                 }
 
                 bool enteredWorld = false;
+                bool refused = false;
                 try
                 {
                     using CancellationTokenSource opCts = new(TimeSpan.FromSeconds(6));
@@ -323,6 +327,9 @@ internal sealed class WorldEntrySession
 
                     if (authRes.Status != AuthStatus.Ok)
                     {
+                        // The server answered and said not now. A transport resumed after that gets no reply to the next
+                        // sign-in, so the next try starts with a handshake.
+                        refused = true;
                         return;
                     }
 
@@ -374,7 +381,7 @@ internal sealed class WorldEntrySession
                     if (!enteredWorld)
                     {
                         _connection.IsSignedIn = false;
-                        await _connection.TearDownTransportsAsync(clearResumeState: false).ConfigureAwait(false);
+                        await _connection.TearDownTransportsAsync(clearResumeState: refused).ConfigureAwait(false);
                     }
                 }
             }
@@ -537,6 +544,7 @@ internal sealed class WorldEntrySession
         }
 
         _chest.Close();
+        _chest.ForgetWatch();
         _zone.RequestMissingChunkDeltasAround(evt.RejoinPosition);
     }
 }

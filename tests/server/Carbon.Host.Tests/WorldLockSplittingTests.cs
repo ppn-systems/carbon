@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps;
 using Carbon.Contracts.Items;
 using System;
 using System.IO;
@@ -226,6 +227,8 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
 
         public void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, Carbon.Abstractions.World.Snapshots.FarmPlotSnapshot plot) => this.ProbeWorldLockReleased();
 
+        public void SendShrineStatus(ulong connectionId, ShrinePhase phase, ushort blessingId, int day, int[] tileXs, int[] tileYs) => this.ProbeWorldLockReleased();
+
         public void SendQuestStatus(ulong connectionId, CharacterQuest quest) => this.ProbeWorldLockReleased();
 
         public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) => this.ProbeWorldLockReleased();
@@ -253,6 +256,10 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
         public void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock) => this.ProbeWorldLockReleased();
 
         public void SendFurnaceStatus(ulong connectionId, in FurnaceStatusSnapshot status) => this.ProbeWorldLockReleased();
+
+        public void SendQuickStack(ulong connectionId, int moved) => this.ProbeWorldLockReleased();
+
+        public void SendNearbyStorage(ulong connectionId, ushort[] itemIds, int[] totals) => this.ProbeWorldLockReleased();
 
         public void SendChestStatus(ulong connectionId, in ChestStatusSnapshot status) => this.ProbeWorldLockReleased();
 

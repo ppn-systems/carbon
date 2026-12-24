@@ -22,6 +22,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [enchanting.md](enchanting.md) — 29-line enchantment pool, category budgets, scrolls, and exponential gold sink ([ADR-052](adr/ADR-052-enchanting.md)).
 - [gem-sockets.md](gem-sockets.md) — Sockets on weapons and armour, five gems in three levels, forge actions ([ADR-093](adr/ADR-093-gem-sockets.md)).
 - [monsters.md](monsters.md) — Land, water, and cavern creatures (`101..145`), world/crypt bosses, 4-phase attack timelines, and open-ended `1..65,535` scaling.
+- [travel-and-shrines.md](travel-and-shrines.md) — Choosing a waystone destination, crypt chest refills and ancient shrine blessings ([ADR-126](adr/ADR-126-waystone-choice-crypt-refill-and-shrines.md)).
 - [monster-ai.md](monster-ai.md) — Deterministic tactical AI state machine, kiting, melee surrounding, and pack aggro.
 - [survival-needs.md](survival-needs.md) — Hunger, food spoilage, rest/beds, mood modifiers, and starvation rules.
 - [building.md](building.md) — Tile construction lifecycle, Builder's Hammer, smart autotiling, room bonuses, and permissions.
@@ -33,6 +34,8 @@ Active design specifications, architecture decision records, balance reports, an
 
 ## Multiplayer & Social
 
+- [server-settings.md](server-settings.md) — Server settings an operator changes: limits per client address.
+- [death-and-leaving.md](death-and-leaving.md) — Protection after standing up and staying in the world when quitting a fight ([ADR-124](adr/ADR-124-fair-fights.md)).
 - [chat.md](chat.md) — Always-on chat panel, channels, Diamond World fee, rate-limit mutes, and `ISystemNoticeService` ([ADR-058](adr/ADR-058-chat.md)).
 - [social.md](social.md) — Social & Guild Hub (`[O]`), Friends, Guild ranks, Guild Directory, and presence metadata ([ADR-060](adr/ADR-060-friends-guilds.md), [ADR-066](adr/ADR-066-social-hub-guild-directory-and-presence-metadata.md)).
 - [party.md](party.md) — Parties of five: invites, shared Power, gold and drops, the party frame and `/p` ([ADR-101](adr/ADR-101-party.md)).
@@ -45,12 +48,13 @@ Active design specifications, architecture decision records, balance reports, an
 
 - [audio.md](audio.md) — 5-bus OpenAL Soft client audio engine, 32-voice pool, ducking, and LUFS mastering ([ADR-057](adr/ADR-057-audio.md)).
 - Art & UI guides: [character-bodies.md](art/character-bodies.md) · [combat-animation.md](art/combat-animation.md) · [graphics-quality.md](art/graphics-quality.md) · [menu-ui.md](art/menu-ui.md) · [ui-audit.md](art/ui-audit.md) · [hud-ui.md](art/hud-ui.md).
-- [persistence.md](persistence.md) — SQLite and PostgreSQL, and how to run the store tests on PostgreSQL.
+- [persistence.md](persistence.md) — SQLite and PostgreSQL, backup and restore, and how to run the store tests on PostgreSQL.
+- [server-operations.md](server-operations.md) — status, health check and stopping a dedicated server.
 - [performance.md](performance.md) — How to measure the server tick and the client frame, current numbers, and next candidates.
 - [balance/README.md](balance/README.md) & [balance/balance-report.md](balance/balance-report.md) — Whole-game `Carbon.BalanceSim` simulation across all 12 Power Realms and 6 gear tiers.
 - [modding/README.md](modding/README.md) ([Tiếng Việt](modding/README.vi.md)) — 3-tier AOT-safe community modding platform, server resource sync, and `Carbon.ModTool`.
 
 ## Decisions & Archive
 
-- [`adr/`](adr/) — Sequential Architecture Decision Records (`ADR-001` through `ADR-117`).
+- [`adr/`](adr/) — Sequential Architecture Decision Records, one file per decision.
 - [`archive/`](archive/README.md) — Historical audit summaries ([2026-11-audits.md](archive/2026-11-audits.md)) and index of superseded ADR clauses. Never implement from archive.

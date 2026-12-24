@@ -17,7 +17,7 @@ namespace Carbon.Infrastructure.Persistence.Sqlite;
 public sealed class SqliteSchema : IDatabaseSchema
 {
     /// <summary>The version a database of this build carries.</summary>
-    public const int Version = 1;
+    public const int Version = 3;
 
     private const string SchemaSql = """
         CREATE TABLE schema_version (
@@ -74,7 +74,9 @@ public sealed class SqliteSchema : IDatabaseSchema
             quests_done          INTEGER NOT NULL DEFAULT 0, -- ADR-107 D8: in this row, so a reward commits with it
             quest_accepted       INTEGER NOT NULL DEFAULT 0,
             quest_progress       INTEGER NOT NULL DEFAULT 0,
-            quest_hidden         INTEGER NOT NULL DEFAULT 0
+            quest_hidden         INTEGER NOT NULL DEFAULT 0,
+            shrine_day           INTEGER NOT NULL DEFAULT 0, -- ADR-126 D12: the UTC day of the tiles
+            shrine_tiles         TEXT
         );
         CREATE INDEX ix_characters_account_id ON characters(account_id);
         CREATE UNIQUE INDEX ux_characters_lower_name ON characters(LOWER(name));
@@ -103,6 +105,15 @@ public sealed class SqliteSchema : IDatabaseSchema
         CREATE TABLE gameplay_secret (
             id                INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
             secret            BLOB    NOT NULL,
+            created_at_utc    INTEGER NOT NULL
+        );
+
+        -- ADR-128: what the terrain of this world grows from, one row written on the first boot.
+        CREATE TABLE world_settings (
+            id                INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+            seed              INTEGER NOT NULL,
+            frequency         REAL    NOT NULL,
+            tile_size         REAL    NOT NULL,
             created_at_utc    INTEGER NOT NULL
         );
 

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Localization;
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Hud.Rift;
@@ -12,6 +13,7 @@ using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Build;
@@ -55,6 +57,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly HudColumn _column;
     private readonly WorldExplorationTracker _exploration = new();
     private readonly HudWindowRegistry _windows = new();
+    private readonly ModalLayerRenderer _modalLayer;
     private IVectorArtLibrary? _art;
     private readonly MinimapRadarWidget _minimap;
     private readonly WorldMapModalWidget _worldMap;
@@ -104,11 +107,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     {
         ArgumentNullException.ThrowIfNull(device);
         this.Settings = uiSettings ?? UiSettings.LoadOrDefault();
+        GameText.UseKeys(this.Settings.Keys);
         bool ownsUi = uiScale is null;
         UiScaleState ui = uiScale ?? new UiScaleState(() => this.Settings.UiScaleChoice);
         ui.Choice = this.Settings.UiScaleChoice;
         _resources = new HudResourceSet(device, ui, ownsUi);
         _state = state ?? new HudUiState();
+        _modalLayer = new ModalLayerRenderer(_state, _windows);
         _chat = new ChatPanelWidget(_state.Chat);
         _social = new SocialModalWidget(_state.Social);
         _bagModal = new InventoryModalWidget(_state);
@@ -133,6 +138,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _ = _elements.Register(new ClockElement(_surface, _clock));
         _ = _elements.Register(new MailIconElement(_surface, _column));
         this.MinimapPanel = _elements.Register(new MinimapElement(_surface, _minimap, _exploration, this.WorldMapWindow));
+        _ = _elements.Register(new WayArrowsElement(_surface));
         _ = _elements.Register(new PetFrameElement(_surface, _playerTarget, _toasts.Feed));
         _ = _elements.Register(new TradeInviteElement(_surface));
         _ = _elements.Register(new DuelNoticeElement(_surface, _column));
@@ -141,6 +147,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _ = _elements.Register(new GuildWarElement(_surface));
         _ = _elements.Register(new QuestTrackerElement(_column));
         _ = _elements.Register(new PartyFrameElement(_surface));
+        _ = _elements.Register(new PinnedTrackerElement(_surface, _column, _toasts.Feed));
         this.Hotbar = _elements.Register(new HotbarElement(_surface, _hotbar));
         this.BuildPalette = _elements.Register(new BuildPaletteElement(_surface, _buildPalette));
         _ = _elements.Register(new OxygenBarElement());
@@ -175,6 +182,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.QuestWindow = _windows.Register(new QuestWindow(_surface));
         this.FestivalWindow = _windows.Register(new FestivalWindow(_surface));
         this.RiftWindow = _windows.Register(new RiftWindow(_surface));
+        this.WaystoneWindow = _windows.Register(new WaystoneWindow(_surface));
         _ = _windows.Register(new RepairWindow(_surface));
         _ = _windows.Register(new FurnaceWindow(_surface));
         _ = _windows.Register(new ChestWindow(_surface));
@@ -271,6 +279,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Gets the rift window.</summary>
     public RiftWindow RiftWindow { get; }
 
+    /// <summary>Gets the waystone window (ADR-126).</summary>
+    public WaystoneWindow WaystoneWindow { get; }
+
     /// <summary>Gets the HUD's hit-tests, clicks, scrolls and text input (window pixels in, mapped onto the canvas).</summary>
     public HudInput Input { get; }
 
@@ -327,6 +338,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public InventoryDialogState InventoryDialog => _bagModal.Dialog;
 
     /// <inheritdoc/>
+    public CharacterMarks Marks => _state.Marks;
+
+    /// <inheritdoc/>
     bool IInventoryInputHud.IsPointInActiveModal(Vector2 mousePos, int viewportWidth, int viewportHeight) =>
         // The inventory's close button counts as outside its window, so inventory input closes the window from it as
         // from any click outside. Not while an item is carried: a click outside drops that item.
@@ -344,6 +358,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     /// <summary>Gets the active page of the Settings modal (for tests).</summary>
     internal SettingsPage CurrentSettingsPage => _settingsModal.CurrentPage;
+
+    /// <summary>Gets or sets the game window the display settings act on; <see langword="null"/> in tests and tools.</summary>
+    public IGameWindow? Window
+    {
+        get => _surface.Window;
+        set => _surface.Window = value;
+    }
 
     /// <summary>Sets the audio output devices the Settings Audio page cycles through (ADR-057).</summary>
     public IReadOnlyList<string> AudioDevices
@@ -375,6 +396,16 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Updates chunk exploration history, last-death capture, arrival checks, and async disk save.</summary>
     public void UpdateExploration(IWorldReadModel world, float frameDt, int maxChunksToBake = 4) =>
         _exploration.UpdateExploration(world, _art, _toasts.Feed, frameDt, maxChunksToBake);
+
+    /// <summary>Follows the local player's death while the death screen holds the frame (ADR-122 D2).</summary>
+    public void FollowDeath(IWorldReadModel world)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        _exploration.FollowDeathInWorld(world);
+    }
+
+    /// <summary>Gets the explored map (tests).</summary>
+    internal ExploredMapArchive Explored => _exploration.Archive;
 
     /// <summary>Queues a brief fading notification toast on the right edge of the HUD.</summary>
     /// <param name="message">The localized line.</param>
@@ -469,6 +500,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         Vector2? aimedWorldPos = null)
     {
         ArgumentNullException.ThrowIfNull(world);
+        if (world.IsReady)
+        {
+            _state.Marks.Bind(this.Settings, world.ActiveCharacterId);
+        }
+
         if (!_state.IsVisible || !world.IsReady || windowWidth <= 0 || windowHeight <= 0)
         {
             return;
@@ -492,6 +528,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _state.FrameTime = DateTimeOffset.UtcNow;
         _column.ApplyInset();
 
+        _state.ModalTransition.ReduceMotion = this.Settings.ReduceMotion;
         _state.StepModalTransition(frameDt);
         HudStep layout = step with { BackgroundMouse = _state.HasActiveModal ? null : mouseScreenPos, Fonts = _resources.ActiveHudFontSet };
         _elements.Prepare(HudComposition.LayoutOrder, in layout);
@@ -561,12 +598,14 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
         Matrix4x4 screenProj = ScreenProjection.TopLeft(windowWidth / _resources.UiScale.Scale, windowHeight / _resources.UiScale.Scale);
         _resources.UiSkin.PixelScale = _resources.UiScale.Scale;
+        _resources.UiSkin.SoftShadows = this.Settings.EffectiveGraphicsQuality != GraphicsQuality.Low;
         GameFontSet hudFonts = _resources.ActiveHudFontSet;
         BitmapFont hudFont = hudFonts.Ui;
         Vector2? bgMouse = _state.HasActiveModal ? null : mouseScreenPos;
 
         _resources.GeometryBatch.Begin(screenProj);
-        _vignette.DrawGeometry(_resources.GeometryBatch, world, viewportWidth, viewportHeight, _animTime);
+        _vignette.DrawGeometry(
+            _resources.GeometryBatch, world, viewportWidth, viewportHeight, _animTime, _state.HasActiveModal, this.Settings.ReduceFlashes);
         _resources.GeometryBatch.End();
 
         HudFrame frame = new(world, hudFonts, _resources.GeometryBatch, _resources.UiSkin, _art, _animTime, viewportWidth, viewportHeight, bgMouse, feedback, PlayerCanvasPos: playerCanvasPos);
@@ -581,18 +620,10 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         }
 
         // Pass 2 & 3: Active Modal Window & Floating Tooltip/Drag Layer.
-        // The panel scales about the canvas centre during open/close; the scrim stays full-screen and its alpha follows the transition.
-        ModalTransition transition = _state.ModalTransition;
-        float canvasWidth = windowWidth / _resources.UiScale.Scale;
-        float canvasHeight = windowHeight / _resources.UiScale.Scale;
-        Matrix4x4 panelProj = Matrix4x4.CreateScale(transition.Scale, transition.Scale, 1f, new Vector3(canvasWidth * 0.5f, canvasHeight * 0.5f, 0f)) * screenProj;
-        if ((_state.HasActiveModal || transition.IsVisible) && _windows[_state.DisplayedModalKind] is HudWindow window)
-        {
-            HudWindowFrame windowFrame = new(
-                world, _art, spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFonts, screenProj, panelProj,
-                viewportWidth, viewportHeight, mouseScreenPos, _animTime, transition.Alpha);
-            window.Render(in windowFrame);
-        }
+        HudWindowFrame windowFrame = new(
+            world, _art, spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFonts, screenProj, screenProj,
+            viewportWidth, viewportHeight, mouseScreenPos, _animTime, TransitionAlpha: 1f);
+        _modalLayer.Render(in windowFrame);
 
         // The death screen covers everything else while the player is dead (ADR-031).
         if ((_state.DeathPreview ?? world.LocalDeath) is DeathView death)

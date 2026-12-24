@@ -24,8 +24,6 @@ public static class MountRenderer
     public const float SaddleLift = 11f;
 
     private const int OvalPoints = 14;
-    private const float StrideRadiansPerUnit = 0.11f;
-
     private static readonly ColorRgba s_outline = new(15, 23, 42, 255);
     private static readonly ColorRgba s_saddle = new(127, 29, 29, 255);
     private static readonly ColorRgba s_rein = new(68, 44, 24, 255);
@@ -98,8 +96,11 @@ public static class MountRenderer
             ? (facing.X < 0f ? -Vector2.UnitX : Vector2.UnitX)
             : (facing.Y < 0f ? -Vector2.UnitY : Vector2.UnitY);
 
-    /// <summary>Draws the parts of the animal behind the rider; call before the character.</summary>
-    public static void DrawBehind(GeometryBatch batch, Vector2 footPos, Breed breed, Vector2 facing, Vector2 velocity, float time)
+    /// <summary>
+    /// Draws the parts of the animal behind the rider; call before the character. <paramref name="phase"/> is the gait
+    /// phase of <see cref="ActorAnimationTracker.Gait"/>, 0 when standing.
+    /// </summary>
+    public static void DrawBehind(GeometryBatch batch, Vector2 footPos, Breed breed, Vector2 facing, float phase)
     {
         ArgumentNullException.ThrowIfNull(batch);
         if (breed == Breed.None)
@@ -109,7 +110,6 @@ public static class MountRenderer
 
         Coat coat = CoatOf(breed);
         Vector2 heading = Heading(facing);
-        float phase = Stride(footPos, velocity, time);
         batch.FillRadialGradient(footPos, 19f, new ColorRgba(0, 0, 0, 90), new ColorRgba(0, 0, 0, 0), 20, heading.X != 0f ? 0.4f : 0.55f);
 
         if (heading.X != 0f)
@@ -138,7 +138,7 @@ public static class MountRenderer
     }
 
     /// <summary>Draws the parts of the animal in front of the rider; call after the character.</summary>
-    public static void DrawFront(GeometryBatch batch, Vector2 footPos, Breed breed, Vector2 facing, Vector2 velocity, float time)
+    public static void DrawFront(GeometryBatch batch, Vector2 footPos, Breed breed, Vector2 facing, float phase)
     {
         ArgumentNullException.ThrowIfNull(batch);
         if (breed == Breed.None)
@@ -148,8 +148,7 @@ public static class MountRenderer
 
         Coat coat = CoatOf(breed);
         Vector2 heading = Heading(facing);
-        float phase = Stride(footPos, velocity, time);
-        float bob = velocity.LengthSquared() > 9f ? MathF.Abs(MathF.Sin(phase)) * 1.2f : 0f;
+        float bob = MathF.Abs(MathF.Sin(phase)) * 1.2f;
         Vector2 up = new(0f, -bob);
 
         if (heading.X != 0f)
@@ -201,10 +200,6 @@ public static class MountRenderer
         Breed.Stag => new(new(176, 122, 70, 255), new(128, 86, 48, 255), new(110, 74, 40, 255), new(238, 224, 196, 255)),
         Breed.None or Breed.Horse or _ => new(new(139, 82, 45, 255), new(100, 58, 32, 255), new(48, 28, 18, 255), new(190, 140, 100, 255)),
     };
-
-    // The legs step with the ground covered, so slow ground slows the gait.
-    private static float Stride(Vector2 footPos, Vector2 velocity, float time) =>
-        velocity.LengthSquared() > 9f ? (time * velocity.Length() * StrideRadiansPerUnit) + ((footPos.X + footPos.Y) * 0.001f) : 0f;
 
     private static void Leg(GeometryBatch batch, Vector2 hoof, ColorRgba color, float phase, float side)
     {

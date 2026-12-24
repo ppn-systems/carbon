@@ -526,6 +526,9 @@
       ],
       "healHealth": 55.0,
       "restoreStamina": 40.0,
+      "grantsStatusEffect": "focus",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Hearty Ration | Use: +55 HP & +40 Stamina"
     },
     {
@@ -544,6 +547,9 @@
       ],
       "healHealth": 30.0,
       "restoreMana": 60.0,
+      "grantsStatusEffect": "focus",
+      "grantsStatusDurationSeconds": 600.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Mystic Pastry | Use: +30 HP & +60 MP"
     },
     {
@@ -903,6 +909,9 @@
       ],
       "healHealth": 25.0,
       "restoreStamina": 20.0,
+      "grantsStatusEffect": "vigor",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Food | Use: +25 HP & +20 Stamina"
     },
     {
@@ -939,6 +948,9 @@
       ],
       "healHealth": 45.0,
       "restoreStamina": 45.0,
+      "grantsStatusEffect": "vigor",
+      "grantsStatusDurationSeconds": 600.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Hearty Food | Use: +45 HP & +45 Stamina"
     },
     {
@@ -1429,7 +1441,10 @@
       "tags": [
         "food",
         "slime"
-      ]
+      ],
+      "grantsStatusEffect": "vigor",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1
     },
     {
       "id": 205,
@@ -3539,7 +3554,7 @@
       "healHealth": 35.0,
       "restoreStamina": 30.0,
       "grantsStatusEffect": "hearty_meal",
-      "grantsStatusDurationSeconds": 240.0,
+      "grantsStatusDurationSeconds": 600.0,
       "grantsStatusLevel": 1,
       "actionHint": "Meal | +35 HP, +30 Stamina & Hearty Meal buff"
     },
@@ -3560,7 +3575,7 @@
       "healHealth": 65.0,
       "restoreStamina": 45.0,
       "grantsStatusEffect": "hearty_meal",
-      "grantsStatusDurationSeconds": 360.0,
+      "grantsStatusDurationSeconds": 900.0,
       "grantsStatusLevel": 2,
       "actionHint": "Meal | +65 HP, +45 Stamina & Strong Hearty Meal"
     },
@@ -3951,6 +3966,9 @@
       ],
       "healHealth": 22.0,
       "restoreStamina": 22.0,
+      "grantsStatusEffect": "second_wind",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Food | Use: +22 HP & +22 Stamina"
     },
     {
@@ -3969,6 +3987,9 @@
       ],
       "healHealth": 40.0,
       "restoreStamina": 45.0,
+      "grantsStatusEffect": "light_step",
+      "grantsStatusDurationSeconds": 600.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Hearty Food | Use: +40 HP & +45 Stamina"
     },
     {
@@ -4597,6 +4618,9 @@
       ],
       "healHealth": 18.0,
       "restoreStamina": 22.0,
+      "grantsStatusEffect": "second_wind",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Food | Use: +18 HP & +22 Stamina"
     },
     {
@@ -4615,6 +4639,9 @@
       ],
       "healHealth": 15.0,
       "restoreStamina": 22.0,
+      "grantsStatusEffect": "light_step",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Food | Use: +15 HP & +22 Stamina"
     },
     {
@@ -4633,6 +4660,9 @@
       ],
       "healHealth": 35.0,
       "restoreStamina": 35.0,
+      "grantsStatusEffect": "vigor",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Food | Use: +35 HP & +35 Stamina"
     },
     {
@@ -4651,6 +4681,9 @@
       ],
       "healHealth": 40.0,
       "restoreStamina": 40.0,
+      "grantsStatusEffect": "vigor",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Food | Use: +40 HP & +40 Stamina"
     },
     {
@@ -4669,6 +4702,9 @@
       ],
       "healHealth": 40.0,
       "restoreStamina": 40.0,
+      "grantsStatusEffect": "second_wind",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Food | Use: +40 HP & +40 Stamina"
     },
     {
@@ -4687,6 +4723,9 @@
       ],
       "healHealth": 45.0,
       "restoreStamina": 45.0,
+      "grantsStatusEffect": "second_wind",
+      "grantsStatusDurationSeconds": 600.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Food | Use: +45 HP & +45 Stamina"
     },
     {
@@ -4705,6 +4744,9 @@
       ],
       "healHealth": 30.0,
       "restoreMana": 40.0,
+      "grantsStatusEffect": "focus",
+      "grantsStatusDurationSeconds": 600.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Elixir | Use: +30 HP & +40 MP"
     },
     {
@@ -4966,6 +5008,9 @@
         "food",
         "festival"
       ],
+      "grantsStatusEffect": "vigor",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Festival food | Hold and use to eat"
     },
     {
@@ -4984,6 +5029,9 @@
         "food",
         "festival"
       ],
+      "grantsStatusEffect": "second_wind",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Festival food | Hold and use to eat"
     },
     {
@@ -5002,6 +5050,9 @@
         "food",
         "festival"
       ],
+      "grantsStatusEffect": "light_step",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Festival food | Hold and use to eat"
     },
     {
@@ -5020,6 +5071,9 @@
         "food",
         "festival"
       ],
+      "grantsStatusEffect": "second_wind",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Festival food | Hold and use to eat"
     },
     {
@@ -5038,6 +5092,9 @@
         "food",
         "festival"
       ],
+      "grantsStatusEffect": "vigor",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Festival food | Hold and use to eat"
     },
     {
@@ -5134,6 +5191,270 @@
       ],
       "firework": 5,
       "actionHint": "Firework | Use it for a show in the sky"
+    },
+    {
+      "id": 483,
+      "code": "warden_sigil",
+      "name": "Warden Sigil",
+      "category": "resource",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 20,
+      "basePrice": 400,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "skeleton",
+        "boss"
+      ],
+      "actionHint": "Boss Trophy | Forge the Grave Axe or a Greater Scroll [C]"
+    },
+    {
+      "id": 484,
+      "code": "warchief_fang_talisman",
+      "name": "Warchief's Fang Talisman",
+      "category": "accessory",
+      "rarity": "epic",
+      "tier": 4,
+      "requiredLevel": 35,
+      "maxStack": 1,
+      "basePrice": 4400,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast"
+      ],
+      "equipSlot": "Accessory1",
+      "armorDefense": 4.0,
+      "bonusHealth": 8.0,
+      "bonusMana": 26.0,
+      "actionHint": "Accessory | +4 DEF, +8 HP, +26 MP"
+    },
+    {
+      "id": 485,
+      "code": "hydra_scale_pendant",
+      "name": "Hydra Scale Pendant",
+      "category": "accessory",
+      "rarity": "epic",
+      "tier": 4,
+      "requiredLevel": 35,
+      "maxStack": 1,
+      "basePrice": 4400,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "beast"
+      ],
+      "equipSlot": "Accessory1",
+      "bonusHealth": 14.0,
+      "bonusMana": 36.0,
+      "actionHint": "Accessory | +14 HP, +36 MP"
+    },
+    {
+      "id": 486,
+      "code": "sun_scarab_brooch",
+      "name": "Sun Scarab Brooch",
+      "category": "accessory",
+      "rarity": "epic",
+      "tier": 4,
+      "requiredLevel": 35,
+      "maxStack": 1,
+      "basePrice": 4600,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "scorpion"
+      ],
+      "equipSlot": "Accessory1",
+      "armorDefense": 6.0,
+      "bonusMana": 26.0,
+      "actionHint": "Accessory | +6 DEF, +26 MP"
+    },
+    {
+      "id": 487,
+      "code": "rootwarden_seed_charm",
+      "name": "Rootwarden Seed Charm",
+      "category": "accessory",
+      "rarity": "epic",
+      "tier": 5,
+      "requiredLevel": 55,
+      "maxStack": 1,
+      "basePrice": 4750,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "treant"
+      ],
+      "equipSlot": "Accessory1",
+      "armorDefense": 10.0,
+      "bonusHealth": 27.0,
+      "actionHint": "Accessory | +10 DEF, +27 HP"
+    },
+    {
+      "id": 488,
+      "code": "matriarch_venom_locket",
+      "name": "Matriarch's Venom Locket",
+      "category": "accessory",
+      "rarity": "epic",
+      "tier": 5,
+      "requiredLevel": 55,
+      "maxStack": 1,
+      "basePrice": 4750,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "lurker"
+      ],
+      "equipSlot": "Accessory1",
+      "armorDefense": 12.0,
+      "bonusMana": 18.0,
+      "actionHint": "Accessory | +12 DEF, +18 MP"
+    },
+    {
+      "id": 489,
+      "code": "titan_frost_signet",
+      "name": "Titan's Frost Signet",
+      "category": "accessory",
+      "rarity": "epic",
+      "tier": 5,
+      "requiredLevel": 55,
+      "maxStack": 1,
+      "basePrice": 4750,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "water"
+      ],
+      "equipSlot": "Accessory1",
+      "armorDefense": 13.0,
+      "bonusHealth": 14.0,
+      "actionHint": "Accessory | +13 DEF, +14 HP"
+    },
+    {
+      "id": 490,
+      "code": "warden_grave_axe",
+      "name": "Warden's Grave Axe",
+      "category": "weapon",
+      "rarity": "epic",
+      "tier": 5,
+      "requiredLevel": 55,
+      "maxStack": 1,
+      "basePrice": 6350,
+      "maxDurability": 380,
+      "vendorBuyable": false,
+      "tags": [
+        "skeleton",
+        "weapon"
+      ],
+      "equipSlot": "MainHand",
+      "baseDamage": 75.0,
+      "critChance": 0.25,
+      "attackSpeedBonus": 0.08,
+      "floraHarvestDamage": 30.0,
+      "mineralHarvestDamage": 12.0,
+      "attackRange": 62.0,
+      "actionHint": "Melee | 75 dmg, +8% attack speed",
+      "capabilities": "MeleeWeapon"
+    },
+    {
+      "id": 491,
+      "code": "overlord_bloodblade",
+      "name": "Overlord Bloodblade",
+      "category": "weapon",
+      "rarity": "legendary",
+      "tier": 6,
+      "requiredLevel": 75,
+      "maxStack": 1,
+      "basePrice": 7050,
+      "maxDurability": 420,
+      "vendorBuyable": false,
+      "tags": [
+        "demon",
+        "weapon"
+      ],
+      "equipSlot": "MainHand",
+      "baseDamage": 96.0,
+      "critChance": 0.26,
+      "attackSpeedBonus": 0.07,
+      "floraHarvestDamage": 26.0,
+      "mineralHarvestDamage": 14.0,
+      "attackRange": 68.0,
+      "actionHint": "Melee | 96 dmg, +7% attack speed",
+      "capabilities": "MeleeWeapon"
+    },
+    {
+      "id": 492,
+      "code": "roc_galeforce_bow",
+      "name": "Roc Galeforce Bow",
+      "category": "weapon",
+      "rarity": "legendary",
+      "tier": 6,
+      "requiredLevel": 75,
+      "maxStack": 1,
+      "basePrice": 7700,
+      "maxDurability": 400,
+      "vendorBuyable": false,
+      "tags": [
+        "harpy",
+        "weapon"
+      ],
+      "equipSlot": "MainHand",
+      "baseDamage": 89.0,
+      "critChance": 0.28,
+      "attackSpeedBonus": 0.06,
+      "floraHarvestDamage": 14.0,
+      "mineralHarvestDamage": 0.0,
+      "attackRange": 350.0,
+      "projectileSpeed": 640.0,
+      "projectileArchetype": 3,
+      "actionHint": "Bow | 89 dmg, +6% attack speed",
+      "capabilities": "RangedBow"
+    },
+    {
+      "id": 493,
+      "code": "leviathan_tide_staff",
+      "name": "Leviathan Tide Staff",
+      "category": "weapon",
+      "rarity": "legendary",
+      "tier": 6,
+      "requiredLevel": 75,
+      "maxStack": 1,
+      "basePrice": 7500,
+      "maxDurability": 400,
+      "vendorBuyable": false,
+      "tags": [
+        "water",
+        "weapon"
+      ],
+      "equipSlot": "MainHand",
+      "baseDamage": 90.0,
+      "critChance": 0.24,
+      "attackSpeedBonus": 0.07,
+      "floraHarvestDamage": 12.0,
+      "mineralHarvestDamage": 0.0,
+      "bonusMana": 80.0,
+      "attackRange": 320.0,
+      "projectileSpeed": 540.0,
+      "projectileArchetype": 2,
+      "attackManaCost": 8.0,
+      "actionHint": "Staff | 90 dmg, 8 MP, +80 MaxMP, +7% attack speed",
+      "capabilities": "MagicFocus"
+    },
+    {
+      "id": 494,
+      "code": "rift_shard",
+      "name": "Rift Shard",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 3,
+      "maxStack": 999,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "rift"
+      ],
+      "actionHint": "Rift Material | Exchange at an alchemy table"
     }
   ]
 }

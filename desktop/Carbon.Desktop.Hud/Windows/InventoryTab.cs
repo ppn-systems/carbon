@@ -10,6 +10,7 @@ using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Desktop.VectorArt.Items;
 
 namespace Carbon.Desktop.Hud.Windows;
 
@@ -34,7 +35,7 @@ public sealed class InventoryTab : HudPlayerTab
         f.SpriteBatch.End();
 
         f.Geometry.Begin(f.ScreenProj);
-        int hoveredSlot = _widget.DrawGeometry(f.Geometry, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.Mouse, f.AnimTime, _surface.Settings.EffectiveGraphicsQuality, f.Font);
+        int hoveredSlot = _widget.DrawGeometry(f.Geometry, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.Mouse, f.AnimTime, ForgeSheen.QualityFor(_surface.Settings), f.Font);
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
@@ -42,7 +43,7 @@ public sealed class InventoryTab : HudPlayerTab
         f.SpriteBatch.End();
 
         f.Geometry.Begin(f.ScreenProj);
-        _widget.DrawTopOverlayGeometry(f.Geometry, f.Fonts, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.Mouse, hoveredSlot);
+        _widget.DrawTopOverlayGeometry(f.Geometry, f.Fonts, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.Mouse, hoveredSlot, f.Skin.SoftShadows);
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
@@ -67,6 +68,14 @@ public sealed class InventoryTab : HudPlayerTab
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
         return _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Inventory &&
             _widget.TryHitTestCharacterDetailsButton(mousePos, viewportWidth, viewportHeight);
+    }
+
+    /// <summary>Hit-tests the inventory's quick stack button.</summary>
+    public bool TryHitTestInventoryQuickStackButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Inventory &&
+            _widget.TryHitTestQuickStackButton(mousePos, viewportWidth, viewportHeight);
     }
 
     /// <summary>Hit-tests the inventory's sort button.</summary>

@@ -56,3 +56,7 @@ TraderOpenRequest
 TraderSellBatchRequest
 TreasureDig
 UpgradeInventoryItem
+# One hero's own, with nothing for a second to see:
+ShrinePray
+StorageWatchRequest
+WaystoneCommand

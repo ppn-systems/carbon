@@ -21,6 +21,7 @@ using Carbon.Desktop.Networking.Singleplayer;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Camera;
+using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Progression.Races;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 
@@ -112,6 +113,9 @@ internal sealed class MenuFlow : IDisposable
             ? splash
             : GameText.Get("login.subtitle");
 
+    /// <summary>Gets or sets whether the title screen has been shown once; its entrance plays only the first time.</summary>
+    public bool TitleShown { get; set; }
+
     public DesktopOptions Options { get; }
 
     public Camera2D Camera { get; }
@@ -163,6 +167,9 @@ internal sealed class MenuFlow : IDisposable
 
     /// <summary>Gets or sets the client audio service (ADR-057); <see langword="null"/> in tests and tools.</summary>
     public GameAudio? Audio { get; set; }
+
+    /// <summary>Gets or sets the game window the display settings act on; <see langword="null"/> in tests and tools.</summary>
+    public IGameWindow? Window { get; set; }
 
     /// <summary>Gets or sets the optional automated screenshot session hook; <see langword="null"/> in play.</summary>
     public ICaptureSession? Capture { get; init; }

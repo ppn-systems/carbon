@@ -12,9 +12,83 @@ Each engine has one statement that builds the whole schema, and one version numb
 
 A chunk delta also carries the generator version of its world. When that number rises, the server skips the stored chunks of the earlier generator and logs one warning, and those chunks grow from the seed again. What players built or stored in them, buildings and chests included, does not come back (ADR-119).
 
+## The terrain of a world
+
+The database keeps the world seed, the frequency and the tile size it was first started with ([ADR-128](adr/ADR-128-server-keeps-its-terrain-and-its-last-save.md)). A server started with others stops with exit code 5 and a message that names both values; nothing is changed. A numeric `CARBON_*` variable that is set and cannot be read stops the start too, instead of leaving the default in its place.
+
+## The last save
+
+At shutdown the server tries to save up to four times within 15 seconds. A periodic save still running is waited for at most 5 of them. If that fails, the log says how many characters and chunks were not saved and the exit code is 6. Keep the container's stop timeout well above 15 seconds; `deploy/docker-compose.yml` gives 30.
+
+## Exit codes
+
+| Code | Meaning |
+| :--- | :--- |
+| 0 | Orderly stop, the world saved. A friend, guild, codex, achievement, tower or rift row that could not be written is only logged |
+| 1 | A world tick failed |
+| 2 | Singleplayer mode without a secret |
+| 3 | The local world is open in another game |
+| 4 | The database has another schema version |
+| 5 | The database holds a world with another seed, frequency or tile size |
+| 6 | The final save failed |
+
+## Docker
+
+`deploy/docker-compose.yml` runs the server with PostgreSQL. The image works in `/data`, a volume: `server.ini`, the server's handshake key and, without `CARBON_DB_PROVIDER`, the SQLite database are written there.
+
+```bash
+docker compose -f deploy/docker-compose.yml up --build
+```
+
+## Backup
+
+A backup holds everything the server keeps, the gameplay secret included ([ADR-026](adr/ADR-026-gameplay-entropy-and-server-only-data.md)): treat it like the database itself. It also holds the terrain it was built on, so restore it on a server with the same seed, frequency and tile size (a local world keeps its seed in `world.ini` beside the database): others are refused, see [The terrain of a world](#the-terrain-of-a-world).
+
+### SQLite
+
+`/backup` (the owner and the console) saves the world, then copies the database into `carbon-backup-<UTC time>.db` with `VACUUM INTO`, while the server runs. One backup is written at a time, under a temporary name until it is whole. A local world is backed up the same way: the host saves what it holds in memory into its one database file before the copy.
+
+| Variable | Default | Meaning |
+| :--- | :--- | :--- |
+| `CARBON_BACKUP_DIR` | `backups` beside the database | Where the backups go. |
+| `CARBON_BACKUP_INTERVAL_MINUTES` | `0` (off) | Writes one by itself this often. |
+| `CARBON_BACKUP_KEEP` | `14` | How many are kept. Only files with the name pattern above are ever deleted. |
+
+To restore: stop the server, move the database file and its `-wal` and `-shm` files aside, copy the backup to the database's name, and check it with the same environment before you open the server again:
+
+```bash
+cp backups/carbon-backup-<UTC time>.db carbon_world.db
+./Carbon.Host --verify-boot
+```
+
+### PostgreSQL
+
+The server does not back up PostgreSQL; `/backup` says so. Schedule `pg_dump`. With the compose file, the `backup` profile writes one dump a day into a `backups` folder beside the compose file, the first once the server is healthy. A failed dump is tried again after 10 minutes. Remove old ones yourself:
+
+```bash
+docker compose --profile backup up -d
+```
+
+Without compose, a cron line does the same (the password comes from `~/.pgpass`):
+
+```cron
+15 3 * * * pg_dump -Fc -h 127.0.0.1 -U carbon -f /var/backups/carbon-$(date -u +\%Y\%m\%d).dump carbon
+```
+
+To restore, stop the server, load the dump into a new, empty database and check it before you open the server again. Keep the old database until the check passes:
+
+```bash
+docker compose stop carbon-host
+docker compose exec postgres psql -U carbon -d postgres -c 'ALTER DATABASE carbon RENAME TO carbon_before_restore'
+docker compose exec postgres createdb -U carbon carbon
+docker compose exec -T postgres pg_restore -U carbon -d carbon < backups/carbon-<UTC time>.dump
+docker compose run --rm carbon-host --verify-boot
+docker compose start carbon-host
+```
+
 ## Running the tests on PostgreSQL
 
-Without `CARBON_TEST_POSTGRES` the store tests run on SQLite only. With it they run on both providers.
+Without `CARBON_TEST_POSTGRES` the store tests run on SQLite only. With it they run on both providers. CI runs the PostgreSQL cases alone in the job "Test PostgreSQL stores" when server paths change; their SQLite cases run in the server shards.
 
 1. Start a PostgreSQL server. On Debian or Ubuntu the `postgresql` package is enough.
 2. Create a login that may create databases: `createuser --createdb --pwprompt carbon_test`.
@@ -25,7 +99,9 @@ export CARBON_TEST_POSTGRES='Host=127.0.0.1;Port=5432;Username=carbon_test;Passw
 dotnet test tests/Carbon.Host.Tests.slnx -c Release
 ```
 
-Each test creates a database named `carbon_test_<id>` and drops it when it ends. A run that is killed can leave some behind. Do not commit the connection string.
+Each test creates a database named `carbon_test_<id>` and drops it when it ends. A test that opens its database with the schema gets a copy of a template, `carbon_test_template_<id>`, which a run builds once and drops when its process ends; any other test starts from an empty database. A run that is killed can leave some behind. Do not commit the connection string.
+
+On a throwaway server, `fsync`, `full_page_writes` and `synchronous_commit` off make the run much faster, as CI does. Never on a server that holds data.
 
 ## Writing a store test
 

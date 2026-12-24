@@ -42,7 +42,10 @@ internal static class HostCommandComposition
         CancellationTokenSource shutdownCts,
         ILogger logger,
         HostModdingRuntime? modding = null,
-        KickedAccounts? kicked = null)
+        KickedAccounts? kicked = null,
+        StopCountdown? countdown = null,
+        IServerStatusPort? status = null,
+        IServerBackupPort? backup = null)
     {
         ServerLifecyclePort lifecycle = new(authorization, config, rolesConfigPath, shutdownCts, logger);
         CommandDispatcher commandDispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
@@ -60,6 +63,9 @@ internal static class HostCommandComposition
             DisconnectPort = transportRegistry,
             Kicked = kicked,
             ServerLifecycle = lifecycle,
+            StopCountdown = countdown,
+            ServerStatus = status,
+            ServerBackup = backup,
             ModCatalog = modding?.ModCatalog ?? config,
             ModScripts = modding?.Scripts,
             ModScriptContext = modding?.Context,

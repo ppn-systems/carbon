@@ -155,7 +155,7 @@
   "decals": [
     {
       "id": "grave_litter",
-      "chance": 0.05,
+      "chance": 0.01,
       "maxCount": 1,
       "placement": "dry",
       "jitter": true,
@@ -185,16 +185,16 @@
       ]
     },
     {
-      "id": "grass",
-      "chance": 0.6,
-      "maxCount": 2,
+      "id": "grass", "field": "flora",
+      "chance": 0.42,
+      "maxCount": 3,
       "placement": "any",
       "jitter": true,
       "variants": [
         {
           "shapes": [
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   13.8,
@@ -212,7 +212,7 @@
               "color": "#2F6634"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   16.8,
@@ -230,7 +230,7 @@
               "color": "#2F6634"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   15.1,
@@ -252,7 +252,7 @@
         {
           "shapes": [
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   13.8,
@@ -270,7 +270,7 @@
               "color": "#2D6232"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   16.8,
@@ -288,7 +288,7 @@
               "color": "#2D6232"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   15.1,
@@ -310,7 +310,7 @@
         {
           "shapes": [
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   10.8,
@@ -328,7 +328,7 @@
               "color": "#336D37"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   13.8,
@@ -346,7 +346,7 @@
               "color": "#336D37"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   12.1,
@@ -364,7 +364,7 @@
               "color": "#74B158"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   17.24,
@@ -382,7 +382,7 @@
               "color": "#336D37"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   19.64,
@@ -400,7 +400,7 @@
               "color": "#336D37"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   18.28,
@@ -422,8 +422,8 @@
       ]
     },
     {
-      "id": "flowers",
-      "chance": 0.1,
+      "id": "flowers", "field": "flora",
+      "chance": 0.085,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -431,7 +431,7 @@
         {
           "shapes": [
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 11.7,
               "y": 13.7,
               "w": 2.6,
@@ -440,7 +440,7 @@
               "rotDeg": 45
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 12.5,
               "y": 14.5,
               "w": 1.0,
@@ -448,7 +448,7 @@
               "color": "#B45309"
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 15.7,
               "y": 16.7,
               "w": 2.6,
@@ -457,7 +457,7 @@
               "rotDeg": 45
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 16.5,
               "y": 17.5,
               "w": 1.0,
@@ -465,7 +465,7 @@
               "color": "#B45309"
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 13.7,
               "y": 19.7,
               "w": 2.6,
@@ -474,7 +474,7 @@
               "rotDeg": 45
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 14.5,
               "y": 20.5,
               "w": 1.0,
@@ -486,7 +486,7 @@
         {
           "shapes": [
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 10.7,
               "y": 15.7,
               "w": 2.6,
@@ -495,7 +495,7 @@
               "rotDeg": 45
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 11.5,
               "y": 16.5,
               "w": 1.0,
@@ -503,7 +503,7 @@
               "color": "#FACC15"
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 14.7,
               "y": 12.7,
               "w": 2.6,
@@ -512,7 +512,7 @@
               "rotDeg": 45
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 15.5,
               "y": 13.5,
               "w": 1.0,
@@ -520,7 +520,7 @@
               "color": "#FACC15"
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 17.7,
               "y": 17.7,
               "w": 2.6,
@@ -529,7 +529,7 @@
               "rotDeg": 45
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 18.5,
               "y": 18.5,
               "w": 1.0,
@@ -541,7 +541,7 @@
         {
           "shapes": [
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 12.7,
               "y": 14.7,
               "w": 2.6,
@@ -550,7 +550,7 @@
               "rotDeg": 45
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 13.5,
               "y": 15.5,
               "w": 1.0,
@@ -558,7 +558,7 @@
               "color": "#FDE68A"
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 16.7,
               "y": 17.7,
               "w": 2.6,
@@ -567,7 +567,7 @@
               "rotDeg": 45
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 17.5,
               "y": 18.5,
               "w": 1.0,
@@ -579,7 +579,7 @@
         {
           "shapes": [
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 13.7,
               "y": 13.7,
               "w": 2.6,
@@ -588,7 +588,7 @@
               "rotDeg": 45
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 14.5,
               "y": 14.5,
               "w": 1.0,
@@ -596,7 +596,7 @@
               "color": "#FDE68A"
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 11.7,
               "y": 18.7,
               "w": 2.6,
@@ -605,7 +605,7 @@
               "rotDeg": 45
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 12.5,
               "y": 19.5,
               "w": 1.0,
@@ -613,7 +613,7 @@
               "color": "#FDE68A"
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 17.7,
               "y": 15.7,
               "w": 2.6,
@@ -622,7 +622,7 @@
               "rotDeg": 45
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 18.5,
               "y": 16.5,
               "w": 1.0,
@@ -634,8 +634,8 @@
       ]
     },
     {
-      "id": "clover",
-      "chance": 0.06,
+      "id": "clover", "field": "flora",
+      "chance": 0.05,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -719,7 +719,7 @@
       ]
     },
     {
-      "id": "pebble",
+      "id": "pebble", "field": "litter",
       "chance": 0.025,
       "maxCount": 1,
       "placement": "dry",

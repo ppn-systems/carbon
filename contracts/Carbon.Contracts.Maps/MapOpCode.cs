@@ -59,9 +59,18 @@ public static class MapOpCode
     /// <summary>Plant, water, harvest or clear a farm plot (ADR-103).</summary>
     public const ushort FarmAction = 0x110D;
 
+    /// <summary>List the destinations of a waystone or rename it (ADR-126).</summary>
+    public const ushort WaystoneCommand = 0x110E;
+
+    /// <summary>Pray at a shrine prop (ADR-126).</summary>
+    public const ushort ShrinePray = 0x110F;
+
     // ── S2C: Server → Client request-response (0x1110–0x111F) ───────────────
 
     // 0x1110 was WorldInfo, the answer to WorldInfoRequest, retired by ADR-038: never reuse it.
+
+    /// <summary>Destinations of the waystone used, the answer to <see cref="WaystoneCommand"/> (ADR-126).</summary>
+    public const ushort WaystoneList = 0x1111;
 
     // ── S2C: Server → Client stream (0x1120–0x112F) ─────────────────────────
 
@@ -98,4 +107,7 @@ public static class MapOpCode
 
     /// <summary>Server pushes the running seasonal event (ADR-109).</summary>
     public const ushort SeasonStatus = 0x1139;
+
+    /// <summary>A player's prayer state and the shrines they used today (ADR-126).</summary>
+    public const ushort ShrineStatus = 0x113A;
 }

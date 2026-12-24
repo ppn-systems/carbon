@@ -13,7 +13,7 @@ against the ADRs before deleting or moving anything.
 | `find_duplicate_rules.py` | Identical method bodies (`bodies`), the same gameplay constant in several files (`consts`), `resources/` walk-up loops (`walkup`) | `python3 -I tools/audit/find_duplicate_rules.py consts` |
 | `field_clusters.py` | Per class: which members read and write which private fields; hub fields; clusters of members that share fields | `python3 -I tools/audit/field_clusters.py MultiplayerSession desktop/Carbon.Desktop.Networking/Session/MultiplayerSession*.cs` |
 | `project_graph.py` | Project, package, `HintPath` and `using` edges checked against the AGENTS.md layer rules | `python3 -I tools/audit/project_graph.py` |
-| `stale_doc_refs.py` | Backticked paths and symbols in AGENTS.md, README, `docs/` and the skills that no longer exist | `python3 -I tools/audit/stale_doc_refs.py` |
+| `stale_doc_refs.py` | Backticked paths and symbols in AGENTS.md, README, `docs/` and the skills that no longer exist; old names in accepted ADRs, execution prompts and the archive are listed apart as history | `python3 -I tools/audit/stale_doc_refs.py` |
 | `stale_doc_refs.py --instructions` | Strict check of AGENTS.md and the skills only, exit code 1 on any finding: paths, links, names, files in commands, front matter, and the skill table | `python3 -I tools/audit/stale_doc_refs.py --instructions` |
 | `naming.py` | Namespace ↔ folder ↔ project drift, vague suffixes (`Manager`, `Helper`), abbreviations, Hungarian names, interface prefix, `Async` suffix, boolean property phrasing, files with several top-level types or a mismatched name, non-English identifiers, dumping-ground folders, duplicate type names ([archive](../../docs/archive/2026-11-audits.md)) | `python3 -I tools/audit/naming.py [check ...]` |
 | `data_naming.py` | JSON keys that are not camelCase, id value shapes, locale key segments, art file stems, C# JSON naming policies | `python3 -I tools/audit/data_naming.py [json jsonid i18n art policy]` |
@@ -32,3 +32,5 @@ Known blind spots:
 `DeadCode/` has its own `Directory.Build.props` and `Directory.Packages.props`, so the Roslyn workspace packages never
 reach the product's central package list. `WireAudit/` and `wire-audit.sh` inspect live packet opcodes and field coverage
 ([archived Nov 2026 wire audit](../../docs/archive/2026-11-audits.md)).
+`dotnet artifacts/bin/WireAudit/release/WireAudit.dll --self-test` checks how it classifies an expression and how it
+spreads sides and reachability over callers; `--reverse` reads the sources backwards, and the report must not change.

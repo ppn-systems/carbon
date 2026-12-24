@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Entities;
@@ -17,8 +16,8 @@ using Carbon.Items.Enchanting;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Simulation.ECS;
-using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
+using Carbon.Testing;
+using static Carbon.Testing.TestWorld;
 
 namespace Carbon.Host.Tests;
 
@@ -32,20 +31,13 @@ public sealed partial class WorldMessageStreamTests
             const ulong Fighter = 61UL;
             const ulong Watcher = 62UL;
             CreatureContent creatures = TestCreatures.WithoutWanderers();
-            AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+            AuthoritativeWorld world = TestWorld.Create(this.Sink, d => d with
             {
-                WorldSeed = 1337UL,
-                TileSize = 32f,
-                Frequency = 0.0008f,
-                TickRate = TickRate,
-                ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
                 CharacterStore = _characters,
-                OutboundSink = this.Sink,
                 Economy = s_economy.Value,
                 Creatures = creatures,
                 Entropy = TestGameplayEntropy.Create(131UL),
                 Time = _clock,
-                Logger = NullLogger.Instance,
             });
 
             void Step(int ticks)

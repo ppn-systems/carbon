@@ -80,6 +80,12 @@ internal sealed class WorldModalInputRouter(
             _backspaceRepeatTime = 0f;
         }
 
+        if ((input.MiddleClickPressed || input.PingPressed) &&
+            hud.WorldMapWindow.TryGetTileAt(input.MouseScreenPosition, windowWidth, windowHeight, out int pingX, out int pingY))
+        {
+            _ = session.Parties.TryPing(pingX, pingY, input.PingKind);
+        }
+
         _ = hud.WorldMapWindow.HandleWorldMapInput(
             session,
             input.MouseScreenPosition,
@@ -384,6 +390,12 @@ internal sealed class WorldModalInputRouter(
                 inventoryInput.ResetDragState();
                 _ = session.TrySortInventory();
             }
+            else if (input.LeftClickPressed &&
+                     hud.InventoryTab.TryHitTestInventoryQuickStackButton(mouseScreen, windowWidth, windowHeight))
+            {
+                inventoryInput.ResetDragState();
+                inventoryInput.RequestQuickStack();
+            }
             else
             {
                 inventoryInput.HandleTabInput(in input, windowWidth, windowHeight);
@@ -642,7 +654,7 @@ internal sealed class WorldModalInputRouter(
             {
                 ushort slot = (ushort)inventoryInput.CarriedSlot;
                 inventoryInput.ResetDragState();
-                _ = session.TryDestroyInventoryItem(slot, 0);
+                inventoryInput.RequestDestroy(slot);
             }
             else if (hudState.CreativeCatalog.CarriedItemId != 0)
             {
@@ -650,8 +662,7 @@ internal sealed class WorldModalInputRouter(
             }
             else if (input.ShiftHeld)
             {
-                _ = session.TryCreativeSpawnItem(0, 0, 0, Carbon.Contracts.Items.CreativeInventoryOp.ClearBackpack);
-                hud.PushNotification(GameText.Get("creative.bag_cleared"), NoticeTone.Info);
+                inventoryInput.RequestClearBag();
             }
 
             return true;
@@ -735,7 +746,7 @@ internal sealed class WorldModalInputRouter(
                 {
                     ushort slot = (ushort)inventoryInput.CarriedSlot;
                     inventoryInput.ResetDragState();
-                    _ = session.TryDestroyInventoryItem(slot, 0);
+                    inventoryInput.RequestDestroy(slot);
                 }
                 else if (input.ShiftHeld)
                 {

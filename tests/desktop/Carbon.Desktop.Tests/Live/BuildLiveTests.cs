@@ -24,7 +24,9 @@ public sealed class BuildLiveTests
         {
             uint hammer = live.Item("wood_hammer");
             uint log = live.Item("wood_log");
-            (int x, int y) = live.SpawnTile(LiveWorld.Overworld);
+            // Past the ground around the spawn, which is closed to building.
+            (int x, int spawnY) = live.SpawnTile(LiveWorld.Overworld);
+            int y = spawnY + 14;
             (int wallX, int wallY) = (x + 2, y);
             LiveHeroClient alice = await live.JoinAsync("alice", new HeroSeed
             {

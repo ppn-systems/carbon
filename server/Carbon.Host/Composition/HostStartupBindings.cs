@@ -96,11 +96,6 @@ internal static class HostStartupBindings
             builder = builder.MapHandlers(() => new PartyHandlers(party, transportRegistry));
         }
 
-        if (mail is not null)
-        {
-            builder = builder.MapHandlers(() => new MailHandlers(mail, transportRegistry));
-        }
-
         if (auction is not null)
         {
             builder = builder.MapHandlers(() => new AuctionHandlers(auction, transportRegistry));

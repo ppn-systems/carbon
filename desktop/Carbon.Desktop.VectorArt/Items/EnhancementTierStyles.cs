@@ -17,17 +17,40 @@ internal static class EnhancementTierStyles
     private static readonly EnhancementTierStyle s_none = new(0, 0, 0, string.Empty, new ColorRgba(224, 202, 152, 255), default, 0f, default, 0f, 0f, 0);
 
     /// <summary>
-    /// Band rows in ascending level order (data, not scattered constants): +1..+3 a subtle bright edge, +4..+6 a cool
-    /// steel-blue sheen, +7..+8 a violet sheen with a slow light sweep, +9 amber, +10 radiant gold with a quicker shine
-    /// sweep and three sparkle pixels.
+    /// Band rows in ascending level order (data, not scattered constants): +1..+3 only brighten the light parts of the
+    /// metal, +4..+6 are tempered steel blue, +7..+8 violet with a rim and a slow light sweep, +9 amber, +10 gold with a
+    /// breathing rim, a quicker sweep and three sparkle pixels. Outlines stay as authored in every band.
     /// </summary>
     private static readonly EnhancementTierStyle[] s_tiers =
     [
-        new(1, 1, 3, "enhancement.tier.honed", new ColorRgba(214, 224, 238, 255), default, 0f, new ColorRgba(248, 252, 255, 255), 0.8f, 0f, 0),
-        new(2, 4, 6, "enhancement.tier.tempered", new ColorRgba(128, 182, 255, 255), new ColorRgba(146, 192, 255, 255), 0.5f, new ColorRgba(196, 224, 255, 255), 0.6f, 0f, 0),
-        new(3, 7, 8, "enhancement.tier.runed", new ColorRgba(196, 140, 255, 255), new ColorRgba(184, 136, 255, 255), 0.58f, new ColorRgba(226, 200, 255, 255), 0.65f, 3.4f, 0),
-        new(4, 9, 9, "enhancement.tier.exalted", new ColorRgba(255, 178, 72, 255), new ColorRgba(255, 166, 72, 255), 0.6f, new ColorRgba(255, 216, 150, 255), 0.7f, 2.8f, 0),
-        new(5, 10, 10, "enhancement.tier.mythic", new ColorRgba(255, 216, 96, 255), new ColorRgba(255, 210, 96, 255), 0.72f, new ColorRgba(255, 246, 200, 255), 0.8f, 2.2f, 3),
+        new(1, 1, 3, "enhancement.tier.honed", new ColorRgba(214, 224, 238, 255), default, 1f, default, 0f, 0f, 0)
+        {
+            Light = new ColorRgba(248, 252, 255, 255),
+        },
+        new(2, 4, 6, "enhancement.tier.tempered", new ColorRgba(128, 182, 255, 255), new ColorRgba(111, 160, 232, 255), 1f, default, 0f, 0f, 0)
+        {
+            Shade = new ColorRgba(46, 74, 120, 255),
+            Light = new ColorRgba(214, 232, 255, 255),
+        },
+        new(3, 7, 8, "enhancement.tier.runed", new ColorRgba(196, 140, 255, 255), new ColorRgba(154, 107, 224, 255), 1f, default, 0f, 3.4f, 0)
+        {
+            Shade = new ColorRgba(63, 42, 107, 255),
+            Light = new ColorRgba(234, 217, 255, 255),
+            RimAlpha = 140,
+        },
+        new(4, 9, 9, "enhancement.tier.exalted", new ColorRgba(255, 178, 72, 255), new ColorRgba(224, 138, 44, 255), 1f, default, 0f, 2.8f, 0)
+        {
+            Shade = new ColorRgba(107, 52, 16, 255),
+            Light = new ColorRgba(255, 224, 168, 255),
+            RimAlpha = 190,
+        },
+        new(5, 10, 10, "enhancement.tier.mythic", new ColorRgba(255, 216, 96, 255), new ColorRgba(242, 190, 58, 255), 1f, default, 0f, 2.2f, 3)
+        {
+            Shade = new ColorRgba(110, 74, 10, 255),
+            Light = new ColorRgba(255, 246, 200, 255),
+            RimAlpha = 230,
+            RimBreathSeconds = 1.6f,
+        },
     ];
 
     private static readonly string[] s_badges = CreateBadges();

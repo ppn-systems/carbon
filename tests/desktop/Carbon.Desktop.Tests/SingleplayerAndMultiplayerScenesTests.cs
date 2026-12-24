@@ -35,7 +35,7 @@ using Carbon.Desktop.Ui.Menu;
 using Carbon.Graphics.Scenes.Transitions;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Desktop.Abstractions.Configuration.Ini;
+using Carbon.Configuration.Ini;
 
 namespace Carbon.Desktop.Tests;
 
@@ -600,11 +600,10 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
 
             SettingsModalWidget modal = new();
             modal.SelectTab(SettingsPage.Options);
-            RectangleF gfxOption = SettingsModalLayout.GetOptionButtonRect(
+            RectangleF gfxOption = SettingsModalLayout.GetDisplayOptionRect(
                 SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720).Ox,
                 SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720).Oy,
-                5 / 2,
-                5 % 2);
+                (int)SettingsOptionId.GraphicsQuality);
             modal.HandleClick(CenterOf(gfxOption), reloaded, 1280, 720).Should().Be(SettingsModalAction.SettingChanged);
             reloaded.GraphicsQuality.Should().Be(GraphicsQuality.Medium);
             reloaded.EffectiveGraphicsQuality.Should().Be(GraphicsQuality.Medium);

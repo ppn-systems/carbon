@@ -26,6 +26,7 @@ internal sealed class RiftModalWidget
     private readonly CachedLabel<(int Tier, int Level, int Seconds, int Version)> _offer = new();
     private readonly CachedLabel<(string Name, int State, int Version)>[] _members = CachedLabel<(string Name, int State, int Version)>.Rows(RiftWindowLayout.MemberRows);
     private readonly CachedLabel<(int Gold, int Version)> _gold = new();
+    private readonly CachedLabel<(int Shards, int Scrolls, int Version)> _items = new();
 
     /// <summary>The tier the keeper's view opens: the chosen one, kept inside what the player may open.</summary>
     public static int ChosenTier(in RiftView view, int chosen)
@@ -235,6 +236,13 @@ internal sealed class RiftModalWidget
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("rift.decline"), in decline, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
     }
 
+    /// <summary>What the result says about the items of the run, or null when there were none.</summary>
+    internal string? ItemLine(in RiftView view, int version) => view.Shards == 0 && view.Scrolls == 0
+        ? null
+        : _items.Get(
+            (view.Shards, view.Scrolls, version),
+            static k => GameText.Format(k.Scrolls > 0 ? "rift.reward_items_scroll" : "rift.reward_items", new TextArg("shards", k.Shards)));
+
     private void DrawResult(SpriteBatch spriteBatch, BitmapFont font, in RiftView view, in RectangleF panel, int version)
     {
         ColorRgba outline = UiPalette.TextOutline;
@@ -247,6 +255,16 @@ internal sealed class RiftModalWidget
                 ? _gold.Get((view.Gold, version), static k => GameText.Format("rift.reward", new TextArg("gold", k.Gold)))
                 : GameText.Get("rift.reward_spent");
             NineSliceUiSkin.DrawCenteredText(spriteBatch, font, gold, in body, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
+            if (this.ItemLine(in view, version) is { } items)
+            {
+                RectangleF row = new(body.X, body.Y + 34f, body.Width, body.Height);
+                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, items, in row, UiPalette.TextWarm, outline, UiMetrics.BodyScale);
+                if (view.ItemsMailed)
+                {
+                    RectangleF second = new(row.X, row.Y + 28f, row.Width, row.Height);
+                    NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("rift.reward_mailed"), in second, UiPalette.TextMuted, outline, UiMetrics.BodyScale);
+                }
+            }
         }
         else
         {

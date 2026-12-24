@@ -20,10 +20,19 @@ namespace Carbon.Host.Tests;
 /// One empty database of a test, on the provider the test was given: a SQLite file, or a database of its own on the
 /// server that <c>CARBON_TEST_POSTGRES</c> names (a connection string whose user may create databases). Disposing
 /// removes it. Every store test takes its provider from <see cref="Providers"/>.
+/// <para>
+/// A PostgreSQL database is created at its first use. One first used by <see cref="OpenWithSchemaAsync"/> is a copy of
+/// a template that holds the schema, which a run builds once; any other first use gets an empty database.
+/// </para>
 /// </summary>
 internal sealed class TestDatabase : IDisposable
 {
+    // One template for the run, dropped when the test process ends.
+    private static readonly Lazy<Task<string>> s_template = new(CreateTemplateAsync);
+
     private readonly string _name;
+    private readonly string _connectionString;
+    private bool _created;
     private SqliteConnectionFactory? _sqlite;
     private NpgsqlDataSource? _postgres;
 
@@ -31,7 +40,7 @@ internal sealed class TestDatabase : IDisposable
     {
         this.Provider = provider;
         _name = name;
-        this.ConnectionString = connectionString;
+        _connectionString = connectionString;
     }
 
     /// <summary>SQLite, and PostgreSQL when <c>CARBON_TEST_POSTGRES</c> is set.</summary>
@@ -58,7 +67,14 @@ internal sealed class TestDatabase : IDisposable
 
     public DatabaseProvider Provider { get; }
 
-    public string ConnectionString { get; }
+    public string ConnectionString
+    {
+        get
+        {
+            this.EnsureCreated(template: null);
+            return _connectionString;
+        }
+    }
 
     /// <summary>The database file (SQLite only).</summary>
     public string File => _name;
@@ -77,8 +93,7 @@ internal sealed class TestDatabase : IDisposable
         }
 
         string name = $"carbon_test_{Guid.NewGuid():N}";
-        Admin($"CREATE DATABASE {name};");
-        return new TestDatabase(provider, name, new NpgsqlConnectionStringBuilder(PostgresServer) { Database = name }.ConnectionString);
+        return new TestDatabase(provider, name, ConnectionStringTo(name));
     }
 
     /// <summary>The stores of a server on this database; a second call reads past the caches of the first.</summary>
@@ -87,6 +102,11 @@ internal sealed class TestDatabase : IDisposable
     /// <summary><see cref="Open"/>, after the schema a server creates at start.</summary>
     public async Task<PersistenceStores> OpenWithSchemaAsync()
     {
+        if (this.Provider == DatabaseProvider.Postgres && !_created)
+        {
+            this.EnsureCreated(await s_template.Value.ConfigureAwait(true));
+        }
+
         PersistenceStores stores = this.Open();
         await stores.Schema.EnsureAsync().ConfigureAwait(true);
         return stores;
@@ -154,7 +174,39 @@ internal sealed class TestDatabase : IDisposable
             return;
         }
 
-        Admin($"DROP DATABASE IF EXISTS {_name} WITH (FORCE);");
+        if (_created)
+        {
+            Drop(_name);
+        }
+    }
+
+    private static string ConnectionStringTo(string database) =>
+        new NpgsqlConnectionStringBuilder(PostgresServer) { Database = database }.ConnectionString;
+
+    private static async Task<string> CreateTemplateAsync()
+    {
+        string name = $"carbon_test_template_{Guid.NewGuid():N}";
+        Admin($"CREATE DATABASE {name};");
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => Drop(name);
+
+        // PostgreSQL copies only a database that nothing is connected to, so no connection of this one is pooled.
+        string unpooled = new NpgsqlConnectionStringBuilder(ConnectionStringTo(name)) { Pooling = false }.ConnectionString;
+        using PersistenceStores stores = PersistenceStoreFactory.Create(DatabaseProvider.Postgres, unpooled);
+        await stores.Schema.EnsureAsync().ConfigureAwait(false);
+        return name;
+    }
+
+    private static void Drop(string database) => Admin($"DROP DATABASE IF EXISTS {database} WITH (FORCE);");
+
+    private void EnsureCreated(string? template)
+    {
+        if (_created || this.Provider != DatabaseProvider.Postgres)
+        {
+            return;
+        }
+
+        Admin(template is null ? $"CREATE DATABASE {_name};" : $"CREATE DATABASE {_name} TEMPLATE {template};");
+        _created = true;
     }
 
     private static void Admin(string sql)

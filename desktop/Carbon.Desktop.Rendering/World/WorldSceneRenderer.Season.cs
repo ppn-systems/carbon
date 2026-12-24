@@ -10,6 +10,7 @@ using Carbon.Economy.Seasons;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Desktop.Rendering.World.Actors;
 
@@ -49,7 +50,7 @@ public sealed partial class WorldSceneRenderer
             CompiledVectorShape[] shapes = art.Shapes;
             for (int i = 0; i < shapes.Length; i++)
             {
-                VectorRigRenderer.DrawShapeAt(_geometryBatch, in shapes[i], in pose, origin, scale * 1.5f, scale * 1.5f, hitFlash: 0f, alpha: 255);
+                RigShapePainter.DrawShapeAt(_geometryBatch, in shapes[i], in pose, origin, scale * 1.5f, scale * 1.5f, hitFlash: 0f, alpha: 255);
             }
         }
     }
@@ -65,7 +66,8 @@ public sealed partial class WorldSceneRenderer
             return;
         }
 
-        float height = ActorClipResolver.ResolveMonsterRankHeight(rig, remote.Rank);
+        (_, float spawnScale) = MonsterSpawnPose.Sample(remote.SpawnAgeSeconds);
+        float height = ActorClipResolver.DrawnHeight(rig, in remote) * spawnScale;
         float radius = remote.Radius > 0f ? remote.Radius : 7f;
         Vector2 brim = new(remote.Position.X, remote.Position.Y + radius - remote.JumpHeight - (height * 0.82f));
         this.DrawFestivalHat(season, brim, Math.Max(1f, height / 34f));

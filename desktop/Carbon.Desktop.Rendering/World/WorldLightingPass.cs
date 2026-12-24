@@ -43,18 +43,18 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, Atmosphere atmos
         return _post;
     }
 
-    public void Draw(GeometryBatch geometry, in PostPassPlan plan, WorldPostPipeline? post, SpriteBatch? spriteBatch, in Matrix4x4 viewProj, Vector2 playerPos, in PlayerLightProfile playerLightProfile, float minX, float minY, float maxX, float maxY, int viewportWidth, int viewportHeight, int pixelScale)
+    public void Draw(GeometryBatch geometry, in PostPassPlan plan, WorldPostPipeline? post, SpriteBatch? spriteBatch, in Matrix4x4 viewProj, Vector2 playerPos, in PlayerLightProfile playerLightProfile, float minX, float minY, float maxX, float maxY, int viewportWidth, int viewportHeight, int pixelScale, in BiomeMood mood)
     {
         // Pass 5: Day/night lighting, weather overlay & interior dimming.
         atmosphere.CollectPlayerLantern(lights, playerPos, in playerLightProfile);
         if (post is not null)
         {
             // ADR-041: lights into the half-res light map (cleared to the ambient), then one composite to the back buffer.
-            atmosphere.CollectFireflyLights(lights, playerPos);
+            atmosphere.CollectFireflyLights(lights);
             bool hasLights = atmosphere.HasLightMapLights(lights);
             if (hasLights)
             {
-                post.BeginLightMap(atmosphere.Ambient);
+                post.BeginLightMap(atmosphere.SceneAmbient);
                 if (spriteBatch is not null && _radialGlowTexture is not null)
                 {
                     spriteBatch.Begin(DepthSortMode.Immediate, BlendState.Additive, transformMatrix: viewProj);
@@ -71,13 +71,13 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, Atmosphere atmos
 
             post.Composite(
                 in plan,
-                TimeOfDayGrading.Sample(
+                mood.Apply(TimeOfDayGrading.Sample(
                     atmosphere.Hour,
                     atmosphere.Rain,
                     atmosphere.EffectiveMoonIllumination,
                     atmosphere.BloodMoonStrength,
-                    atmosphere.BloodWarningStrength),
-                atmosphere.Ambient,
+                    atmosphere.BloodWarningStrength)),
+                atmosphere.SceneAmbient,
                 viewportWidth,
                 viewportHeight,
                 pixelScale,

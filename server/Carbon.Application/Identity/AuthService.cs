@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
+using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Items.Catalog;
@@ -32,7 +33,7 @@ public sealed class AuthService : IAuthService, IDisposable
     private readonly ICharacterStore _characters;
     private readonly IPasswordHasher _hasher;
     private readonly TimeProvider _time;
-    private readonly LoginRateLimiter _throttle = new();
+    private readonly LoginRateLimiter _throttle;
     private readonly RememberTokenIssuer _rememberTokens;
     private readonly CharacterCreator _creator;
     private readonly Func<RaceCatalog> _races;
@@ -50,6 +51,9 @@ public sealed class AuthService : IAuthService, IDisposable
     /// (screenshot review); <see cref="DebugStarterKit.None"/> otherwise.
     /// </summary>
     public DebugStarterKit DebugKit { get; init; } = DebugStarterKit.None;
+
+    /// <summary>Gets the doors a stopping server closes; while closed, nobody new signs in.</summary>
+    public ShutdownDoors Doors { get; init; } = new();
 
     /// <summary>Gets the accounts <c>/kick</c> keeps out; neither a password nor a remembered token signs them in.</summary>
     public KickedAccounts Kicked { get; }
@@ -72,6 +76,9 @@ public sealed class AuthService : IAuthService, IDisposable
     /// </param>
     /// <param name="races">Returns the world's current race catalog; defaults to the shipped <c>races.json</c> (ADR-042).</param>
     /// <param name="singleplayer">Optional singleplayer host authentication isolation settings (ADR-064).</param>
+    /// <param name="maxRegistrationsPerAddress">
+    /// Accounts one client address may register in ten minutes; 0 sets no limit.
+    /// </param>
     public AuthService(
         IAccountStore accounts,
         ICharacterStore characters,
@@ -81,12 +88,15 @@ public sealed class AuthService : IAuthService, IDisposable
         Func<ProgressionConfig>? progression = null,
         IRememberTokenStore? rememberTokens = null,
         Func<RaceCatalog>? races = null,
-        SingleplayerAuthOptions? singleplayer = null)
+        SingleplayerAuthOptions? singleplayer = null,
+        int maxRegistrationsPerAddress = RegistrationLimits.DefaultPerAddress)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(maxRegistrationsPerAddress);
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _characters = characters ?? throw new ArgumentNullException(nameof(characters));
         _hasher = hasher ?? throw new ArgumentNullException(nameof(hasher));
         _time = time ?? TimeProvider.System;
+        _throttle = new LoginRateLimiter(maxRegistrationsPerAddress);
         _singleplayer = singleplayer ?? SingleplayerAuthOptions.Disabled;
         this.Kicked = new KickedAccounts(_time);
         _rememberTokens = new RememberTokenIssuer(rememberTokens ?? NullRememberTokenStore.Instance, _accounts, _time);
@@ -165,7 +175,7 @@ public sealed class AuthService : IAuthService, IDisposable
     }
 
     /// <inheritdoc/>
-    public async Task<AuthOutcome> RegisterAsync(string username, string password, ushort protocolVersion, CancellationToken ct = default)
+    public async Task<AuthOutcome> RegisterAsync(string username, string password, ushort protocolVersion, string? clientAddress, CancellationToken ct = default)
     {
         if (_singleplayer.Enabled)
         {
@@ -177,6 +187,11 @@ public sealed class AuthService : IAuthService, IDisposable
             return new AuthOutcome(AuthStatus.ProtocolMismatch, Guid.Empty);
         }
 
+        if (this.Doors.IsClosed)
+        {
+            return new AuthOutcome(AuthStatus.ServerClosing, Guid.Empty);
+        }
+
         if (!IsValidIdentifier(username, CharacterNameRules.MinLength, 24) || string.IsNullOrEmpty(password) || password.Length < 6 || password.Length > MaxPasswordLength)
         {
             return new AuthOutcome(AuthStatus.InvalidInput, Guid.Empty);
@@ -184,6 +199,18 @@ public sealed class AuthService : IAuthService, IDisposable
 
         string trimmed = username.Trim();
         string normalized = trimmed.ToUpperInvariant();
+        // A taken name is answered before the hash, so it costs no hashing time and none of the address's budget.
+        if (await _accounts.FindByUsernameAsync(normalized, ct).ConfigureAwait(false) is not null)
+        {
+            return new AuthOutcome(AuthStatus.AccountExists, Guid.Empty);
+        }
+
+        string? address = string.IsNullOrWhiteSpace(clientAddress) ? null : clientAddress;
+        if (!_throttle.TrySpendRegistration(address, _time.GetUtcNow()))
+        {
+            return new AuthOutcome(AuthStatus.Locked, Guid.Empty);
+        }
+
         (Bytes32 hash, byte[] salt) = await this.RunHashAsync(
             () =>
             {
@@ -213,6 +240,11 @@ public sealed class AuthService : IAuthService, IDisposable
         if (protocolVersion != WireProtocol.Version)
         {
             return new AuthOutcome(AuthStatus.ProtocolMismatch, Guid.Empty);
+        }
+
+        if (this.Doors.IsClosed)
+        {
+            return new AuthOutcome(AuthStatus.ServerClosing, Guid.Empty);
         }
 
         if (_singleplayer.Enabled)
@@ -254,9 +286,9 @@ public sealed class AuthService : IAuthService, IDisposable
             return new AuthOutcome(AuthStatus.Locked, Guid.Empty);
         }
 
-        if (_throttle.IsAccountLocked(existing.Id, now))
+        if (_throttle.IsAccountLocked(existing.Id, address, now))
         {
-            // Rejected before hashing, so brute force against a locked account costs the server nothing.
+            // Rejected before hashing, so brute force past the limit costs the server nothing.
             return new AuthOutcome(AuthStatus.Locked, Guid.Empty);
         }
 
@@ -265,12 +297,12 @@ public sealed class AuthService : IAuthService, IDisposable
         bool verified = await this.RunHashAsync(() => _hasher.Verify(password, expectedHash, salt), ct).ConfigureAwait(false);
         if (!verified)
         {
-            _throttle.RecordAccountFailure(existing.Id, now);
+            _throttle.RecordAccountFailure(existing.Id, address, now);
             _throttle.RecordAddressFailure(address, now);
             return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
         }
 
-        _throttle.ClearAccount(existing.Id);
+        _throttle.ClearAccount(existing.Id, address);
         return this.RefuseKicked(new AuthOutcome(AuthStatus.Ok, existing.Id, existing.RoleId, existing.Username));
     }
 
@@ -286,7 +318,9 @@ public sealed class AuthService : IAuthService, IDisposable
             ? Task.FromResult(new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty))
             : protocolVersion != WireProtocol.Version
                 ? Task.FromResult(new AuthOutcome(AuthStatus.ProtocolMismatch, Guid.Empty))
-                : this.LoginWithStoredTokenAsync(token, ct);
+                : this.Doors.IsClosed
+                    ? Task.FromResult(new AuthOutcome(AuthStatus.ServerClosing, Guid.Empty))
+                    : this.LoginWithStoredTokenAsync(token, ct);
 
     private async Task<AuthOutcome> LoginWithStoredTokenAsync(Bytes32 token, CancellationToken ct) =>
         this.RefuseKicked(await _rememberTokens.LoginAsync(token, ct).ConfigureAwait(false));

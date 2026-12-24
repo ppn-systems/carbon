@@ -22,7 +22,7 @@ Thư mục này chứa toàn bộ bản vẽ vector 2D khai báo bằng JSON (`.
 - `npcs/*.cvg.json`: 4 NPC kèm animation.
 - `items/*.cvg.json`: 32 vật phẩm, công cụ, vũ khí, tài nguyên và trang bị.
 - `props/*.cvg.json`: 24 cây cối, bụi rậm (kể cả bụi khô sa mạc `dry_bush` và cỏ đụn cát `dune_grass`), xương rồng, nấm (kèm biến thể phát quang hiếm), mỏ khoáng sản, tinh thể và đền cổ (`groundShapes`, `canopyShapes`, `remnantShapes`, `paletteVariants`, `light`). Gốc tọa độ `(0, 0)` tại chân prop.
-- `biomes/*.cvg.json`: 14 biome chuẩn hóa `displayName` tiếng Anh sạch đẹp, bảng màu mặt đất/minimap/vách đá 4 sắc độ (`cliffBase`, `cliffStrata`, `cliffHighlight`, `cliffShadow`) và 3 biến thể chi tiết bề mặt `detailVariants` trong không gian tile `[0..32]`. Khối `surface` mô tả trường màu mặt đất liên tục (`pattern`: `patches`, `dunes`, `strata`, `drifts`, `peat`, `rock`, `water`; `colors`, `accent`, `variation`, `grain`) và danh sách `decals` (lớp trang trí rải ngẫu nhiên trong tile: `chance`, `maxCount`, `placement` = `any`/`dry`/`shore`, `jitter`, `variants`); tất cả được bake tĩnh vào mesh chunk.
+- `biomes/*.cvg.json`: 14 biome chuẩn hóa `displayName` tiếng Anh sạch đẹp, bảng màu mặt đất/minimap/vách đá 4 sắc độ (`cliffBase`, `cliffStrata`, `cliffHighlight`, `cliffShadow`) và 3 biến thể chi tiết bề mặt `detailVariants` trong không gian tile `[0..32]`. Khối `surface` mô tả trường màu mặt đất liên tục (`pattern`: `patches`, `dunes`, `strata`, `drifts`, `peat`, `rock`, `water`; `colors`, `accent`, `variation`, `grain`) và danh sách `decals` (lớp trang trí rải ngẫu nhiên trong tile: `chance`, `maxCount`, `placement` = `any`/`dry`/`shore`, `jitter`, `variants`; `field` = `flora`/`litter`/`drift` gom lớp thành từng cụm theo một trường nhiễu, mặc định rải đều), shape có `bend: true` thì phần trên đung đưa theo gió (cỏ, lau, đầu hoa); tất cả được bake tĩnh vào mesh chunk.
 - `structures/*.cvg.json`: 8 công trình xây dựng (`WoodWall`, `StoneWall`, `WoodDoor`, `StoneDoor`, `WoodFloor`, `StoneFloor`, `RoofPillar`, `ForgeAnvil`) trong không gian tile `[0..32]`, hỗ trợ riêng `openShapes` cho trạng thái cửa mở.
 
 ## Quy ước & Kiểm tra
@@ -50,5 +50,10 @@ Icon được vẽ trong hộp thiết kế `[-10..10]` (20 đơn vị, `VectorR
 | bone | `#E6DCC2` | `#FFFFFF` | `#C1A868` |
 | leather | `#8B5A34` | `#CB9A74` | `#4C321D` |
 | cloth | `#D9CBB0` | `#FFFFFF` | `#B0925A` |
+
+7. **Một hình, một món:** hai file không dùng chung hình học, trừ các họ chỉ khác màu (bậc bản đồ, da, hạt giống, thỏi, cuộn kỹ năng...) được liệt kê trong `ItemArtShapeTests`; danh sách đó chỉ được ngắn đi. Silhouette phải phân biệt được khi tô đen.
+8. **Đồ rèn:** không vẽ màu cấp rèn vào file. `ForgeSheen` chỉ đổi phần kim loại (saturation < 0.35) theo luminance gốc, nên giữ ba mức rõ ràng: shade < 0.6, nền 0.6–0.87, highlight ≥ 0.87 (`docs/enhancement.md` §4).
+
+Icon kỹ năng không nằm ở đây: mỗi loại hoạt ảnh kỹ năng có một bảng 16×16 ô trong `desktop/Carbon.Desktop.Hud/Character/SkillIconPixels.cs` (viền `#0F172A`, ba mức sáng theo hue của kỹ năng, tối đa 60 run).
 
 Ô inventory/hotbar vẽ thêm nền radial theo `accentColor` cho vật phẩm `tier ≥ 2` (`Hud/Inventory/ItemTierBackdrop.cs`). `tests/desktop/Carbon.Desktop.Tests/ItemArtQualityTests.cs` kiểm tra số shape, độ phủ bounding box và grip/scale so với baseline.

@@ -187,7 +187,7 @@ internal sealed class ForgeAnvilModalWidget
             return true;
         }
 
-        if (CountItemInSpan(slots, scroll.ItemId) <= 0)
+        if (InventoryContainer.CountItem(slots, scroll.ItemId) <= 0)
         {
             return false;
         }
@@ -198,11 +198,11 @@ internal sealed class ForgeAnvilModalWidget
 
     /// <summary>Returns the odds the server rolls for <paramref name="step"/>: with the picked scroll, when it applies and is carried.</summary>
     internal (int Success, int NoChange, int Downgrade, int Destroy) Odds(EnhancementTable table, EnhancementStep step, ReadOnlySpan<ItemSlot> slots) =>
-        EnhancementTable.GetOdds(step, this.PickedScroll(table, step) is { } scroll && CountItemInSpan(slots, scroll.ItemId) > 0 ? scroll : null);
+        EnhancementTable.GetOdds(step, this.PickedScroll(table, step) is { } scroll && InventoryContainer.CountItem(slots, scroll.ItemId) > 0 ? scroll : null);
 
     /// <summary>Gets whether the picked scroll applies to <paramref name="step"/> and none is carried.</summary>
     internal bool IsScrollMissing(EnhancementTable table, EnhancementStep step, ReadOnlySpan<ItemSlot> slots) =>
-        this.PickedScroll(table, step) is { } scroll && CountItemInSpan(slots, scroll.ItemId) <= 0;
+        this.PickedScroll(table, step) is { } scroll && InventoryContainer.CountItem(slots, scroll.ItemId) <= 0;
 
     private EnhancementProtection? PickedScroll(EnhancementTable table, EnhancementStep step) =>
         _protectionChoice >= 0 && _protectionChoice < table.Protections.Length && table.Protections[_protectionChoice].AppliesTo(step)
@@ -289,7 +289,7 @@ internal sealed class ForgeAnvilModalWidget
         _selectedSlot = -1;
         _picked = false;
         _maySuggest = true;
-        this.Enchanting.ClearLine();
+        this.Enchanting.Show(-1);
     }
 
     /// <summary>
@@ -305,7 +305,7 @@ internal sealed class ForgeAnvilModalWidget
         if (_selectedSlot >= 0 && !this.IsStillThere(slots))
         {
             _selectedSlot = -1;
-            this.Enchanting.ClearLine();
+            this.Enchanting.Show(-1);
         }
 
         if (_selectedSlot < 0 && _maySuggest && _eligibleScratch.Count > 0)
@@ -330,20 +330,12 @@ internal sealed class ForgeAnvilModalWidget
         return _selectedSlot >= 0 && _eligibleScratch.Contains((ushort)_selectedSlot) ? _selectedSlot : -1;
     }
 
-    /// <summary>
-    /// Gets whether forging <paramref name="itemId"/> raises only its maximum durability: a tool that neither chops,
-    /// mines nor builds (mounts, boats, fishing rods, the watering can) has no stat the level multiplies.
-    /// </summary>
-    internal static bool TryGetWearOnly(ItemRules rules, uint itemId, out ItemArchetype? item) =>
-        rules.Items.TryGet(itemId, out item) && item.Category == ItemCategory.Tool &&
-        (item.Capabilities & (ToolCapabilities.ChopFlora | ToolCapabilities.MineMineral | ToolCapabilities.Build)) == 0;
-
     private void Choose(int slot, ReadOnlySpan<ItemSlot> slots)
     {
         ItemIdentity item = ItemIdentity.Of(in slots[slot]);
         if (slot != _selectedSlot || item != _selectedItem)
         {
-            this.Enchanting.ClearLine();
+            this.Enchanting.Show(slot);
         }
 
         _selectedSlot = slot;
@@ -482,14 +474,14 @@ internal sealed class ForgeAnvilModalWidget
     private bool IsProtectionPicked(int index) => index == _protectionChoice || (index < 0 && _protectionChoice < 0);
 
     private static UiButtonState ProtectionState(EnhancementTable table, EnhancementStep step, ReadOnlySpan<ItemSlot> slots, int index, in RectangleF button, Vector2? mouse, bool pointerDown) =>
-        UiButton.Resolve(in button, mouse, pointerDown, index < 0 || (table.Protections[index].AppliesTo(step) && CountItemInSpan(slots, table.Protections[index].ItemId) > 0));
+        UiButton.Resolve(in button, mouse, pointerDown, index < 0 || (table.Protections[index].AppliesTo(step) && InventoryContainer.CountItem(slots, table.Protections[index].ItemId) > 0));
 
     private UiButtonState ForgeState(EnhancementTable table, IWorldEconomyView economy, ReadOnlySpan<ItemSlot> slots, EnhancementStep? step, in RectangleF button, Vector2? mouse, bool pointerDown) =>
         UiButton.Resolve(
             in button,
             mouse,
             pointerDown,
-            !this.Vfx.IsActive && step is not null && HasMaterials(slots, step) && !this.IsScrollMissing(table, step, slots) && economy.LocalPlayerGold >= step.Gold && economy.IsNearForgeStation());
+            !this.Vfx.IsActive && step is not null && ItemEnhancementPolicy.CheckStock(slots, step, this.PickedScroll(table, step)?.ItemId ?? 0U) == EnhancementStock.Ok && economy.LocalPlayerGold >= step.Gold && economy.IsNearForgeStation());
 
     public void DrawGeometry(
         GeometryBatch batch,
@@ -553,7 +545,7 @@ internal sealed class ForgeAnvilModalWidget
             CompiledVectorShape[] shapes = anvilArt.Shapes;
             for (int s = 0; s < shapes.Length; s++)
             {
-                VectorRigRenderer.DrawShapeAt(batch, in shapes[s], in pose, origin, scale, scale, hitFlash: 0f, alpha: 255);
+                RigShapePainter.DrawShapeAt(batch, in shapes[s], in pose, origin, scale, scale, hitFlash: 0f, alpha: 255);
             }
         }
 
@@ -569,6 +561,7 @@ internal sealed class ForgeAnvilModalWidget
         if (ItemEnhancementPolicy.TryGetStep(world.Items.Rules, in target, out EnhancementStep? step))
         {
             ReadOnlySpan<RecipeIngredient> materials = step.MaterialSpan;
+            uint scrollItemId = this.PickedScroll(world.Items.Rules.Enhancement, step)?.ItemId ?? 0U;
             for (int i = 0; i < materials.Length && i < ForgeAnvilLayout.MaxMaterialRows; i++)
             {
                 if (art is not null && art.TryGetItem(materials[i].ItemId, out CompiledItemVectorArt? matArt))
@@ -576,7 +569,7 @@ internal sealed class ForgeAnvilModalWidget
                     VectorRigRenderer.DrawItemIcon(batch, matArt, new Vector2(ox + ForgeAnvilLayout.ColumnX + 14f, oy + ForgeAnvilLayout.MaterialRowY + 8f + (i * ForgeAnvilLayout.MaterialRowH)), 18f);
                 }
 
-                if (CountItemInSpan(slots, materials[i].ItemId) < materials[i].Quantity)
+                if (InventoryContainer.CountItem(slots, materials[i].ItemId) < ItemEnhancementPolicy.NeededQuantity(materials[i], scrollItemId))
                 {
                     UiGlyphs.DrawLacking(batch, new RectangleF(ox + ForgeAnvilLayout.ColumnX + 18f, oy + ForgeAnvilLayout.MaterialRowY + 8f + (i * ForgeAnvilLayout.MaterialRowH), 10f, 10f));
                 }
@@ -756,7 +749,7 @@ internal sealed class ForgeAnvilModalWidget
 
         if (ItemEnhancementPolicy.TryGetStep(inventory.Items.Rules, in target, out EnhancementStep? step))
         {
-            bool wearOnly = TryGetWearOnly(inventory.Items.Rules, target.ItemId, out ItemArchetype? gear);
+            bool wearOnly = ItemEnhancementPolicy.TryGetWearOnly(inventory.Items.Rules, target.ItemId, out ItemArchetype? gear);
             float multNow = ItemEnhancementPolicy.GetStatMultiplier(inventory.Items.Rules, curLv);
             float multNext = ItemEnhancementPolicy.GetStatMultiplier(inventory.Items.Rules, (byte)(curLv + 1));
             NineSliceUiSkin.DrawTruncatedOutlinedString(
@@ -789,16 +782,18 @@ internal sealed class ForgeAnvilModalWidget
 
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, GameText.Get("forge.materials"), new Vector2(ox + ForgeAnvilLayout.ColumnX, oy + ForgeAnvilLayout.MaterialRowY - 22f), ForgeAnvilLayout.ColumnW, UiPalette.TextWarm, black, UiMetrics.BodyScale);
             ReadOnlySpan<RecipeIngredient> materials = step.MaterialSpan;
+            uint scrollItemId = this.PickedScroll(inventory.Items.Rules.Enhancement, step)?.ItemId ?? 0U;
             for (int i = 0; i < materials.Length && i < ForgeAnvilLayout.MaxMaterialRows; i++)
             {
-                int have = CountItemInSpan(slots, materials[i].ItemId);
+                int have = InventoryContainer.CountItem(slots, materials[i].ItemId);
+                int need = ItemEnhancementPolicy.NeededQuantity(materials[i], scrollItemId);
                 NineSliceUiSkin.DrawTruncatedOutlinedString(
                     spriteBatch,
                     font,
-                    _materialLabels[i].Get((inventory.Items.GetDisplayName(materials[i].ItemId), have, materials[i].Quantity), static k => $"{k.Name}: {k.Have}/{k.Need}"),
+                    _materialLabels[i].Get((inventory.Items.GetDisplayName(materials[i].ItemId), have, need), static k => $"{k.Name}: {k.Have}/{k.Need}"),
                     new Vector2(ox + ForgeAnvilLayout.ColumnX + 34f, oy + ForgeAnvilLayout.MaterialRowY + (i * ForgeAnvilLayout.MaterialRowH)),
                     ForgeAnvilLayout.ColumnW - 34f,
-                    have >= materials[i].Quantity ? UiPalette.SuccessText : UiPalette.DangerText,
+                    have >= need ? UiPalette.SuccessText : UiPalette.DangerText,
                     black,
                     UiMetrics.BodyScale);
             }
@@ -859,7 +854,7 @@ internal sealed class ForgeAnvilModalWidget
             for (int i = -1; i < table.Protections.Length; i++)
             {
                 RectangleF btn = ForgeAnvilLayout.GetProtectionRect(ox, oy, i, table.Protections.Length);
-                int protCount = i < 0 ? 0 : CountItemInSpan(slots, table.Protections[i].ItemId);
+                int protCount = i < 0 ? 0 : InventoryContainer.CountItem(slots, table.Protections[i].ItemId);
                 string label = i < 0
                     ? GameText.Get("forge.scroll.none")
                     : (i < _scrollChoices.Length
@@ -912,20 +907,6 @@ internal sealed class ForgeAnvilModalWidget
         }
     }
 
-    private static bool HasMaterials(ReadOnlySpan<ItemSlot> slots, EnhancementStep step)
-    {
-        ReadOnlySpan<RecipeIngredient> materials = step.MaterialSpan;
-        for (int i = 0; i < materials.Length; i++)
-        {
-            if (CountItemInSpan(slots, materials[i].ItemId) < materials[i].Quantity)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
     private void CollectEligibleSlots(ItemRules rules, ReadOnlySpan<ItemSlot> slots)
     {
         _eligibleScratch.Clear();
@@ -966,25 +947,6 @@ internal sealed class ForgeAnvilModalWidget
             : _enchantMode
             ? rules.Items.TryGet(slot.ItemId, out ItemArchetype? item) && EnchantmentCatalog.GetTargetKind(item) != EnchantTargets.None
             : ItemEnhancementPolicy.IsEnhanceable(rules, slot.ItemId));
-
-    private static int CountItemInSpan(ReadOnlySpan<ItemSlot> slots, uint itemId)
-    {
-        if (itemId == 0U)
-        {
-            return 0;
-        }
-
-        int total = 0;
-        for (int i = 0; i < slots.Length; i++)
-        {
-            if (slots[i].ItemId == itemId)
-            {
-                total += slots[i].Quantity;
-            }
-        }
-
-        return total;
-    }
 
     private void ClampScrollOffset()
     {

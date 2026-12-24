@@ -21,6 +21,15 @@ public struct WorldSoundFrame
     /// <summary>Gets or sets the listener (camera centre) in world pixels.</summary>
     public Vector2 Listener { get; set; }
 
+    /// <summary>Gets or sets the size of a map tile in world pixels.</summary>
+    public float TileSize { get; set; }
+
+    /// <summary>Gets or sets the hero's health.</summary>
+    public float Health { get; set; }
+
+    /// <summary>Gets or sets the hero's maximum health (0 while unknown).</summary>
+    public float MaxHealth { get; set; }
+
     /// <summary>Gets or sets the local hero position.</summary>
     public Vector2 PlayerPosition { get; set; }
 
@@ -74,6 +83,9 @@ public struct WorldSoundFrame
 
     /// <summary>Gets or sets the total item count in the bag.</summary>
     public int BagItemCount { get; set; }
+
+    /// <summary>Gets or sets the count of party pings received (ADR-122).</summary>
+    public uint PingSerial { get; set; }
 
     /// <summary>Gets or sets the open modal.</summary>
     public HudModalKind Modal { get; set; }

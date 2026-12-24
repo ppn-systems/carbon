@@ -120,10 +120,8 @@ public sealed class WorldSimulationTests
         world.Entities.SetVelocity(player, new Velocity2D(0f, 0f, drag: 0f));
         world.EnqueueCommand(SimulationCommand.MoveInput(player, new Vector2(1f, 0f), baseSpeed: 200f));
 
-        world.PendingCommandCount.Should().Be(1);
         _ = world.Update(0.05);
 
-        world.PendingCommandCount.Should().Be(0);
         Vector2 pos = world.Entities.GetTransform(player).Position;
         pos.X.Should().BeApproximately(5f, 0.001f); // 200 * 0.5 * 0.05 = 5
     }
@@ -144,7 +142,6 @@ public sealed class WorldSimulationTests
 
         _ = world.Update(0.05);
 
-        world.PendingCommandCount.Should().Be(0);
         for (int i = 0; i < count; i++)
         {
             world.Entities.GetTransform(entities[i]).Position.Y.Should().BeApproximately(42f, 0.001f);
@@ -189,7 +186,7 @@ public sealed class WorldSimulationTests
     }
 
     [Fact]
-    public void EntityCollision_TriggerOverlap_EmitsEventWithoutDisplacementAndClearsOnNextUpdate()
+    public void EntityCollision_TriggerOverlap_PushesNobody()
     {
         WorldSimulation world = new(tickRate: 20);
         Entity zone = world.SpawnEntity(new Vector2(0f, 0f), radius: 20f);
@@ -197,18 +194,14 @@ public sealed class WorldSimulationTests
 
         Entity visitor = world.SpawnEntity(new Vector2(10f, 0f), radius: 5f);
 
+        Entity lateZone = world.SpawnEntity(new Vector2(12f, 0f), radius: 20f); // Spawned after the visitor: the other side of the pair.
+        world.Entities.SetCollider(lateZone, Collider2D.CreateCircle(20f, isTrigger: true));
+
         _ = world.Update(0.05);
 
-        ReadOnlySpan<TriggerOverlapEvent> events = world.ReadEvents<TriggerOverlapEvent>();
-        events.Length.Should().Be(1);
-        events[0].TriggerEntity.Should().Be(zone);
-        events[0].OtherEntity.Should().Be(visitor);
         world.Entities.GetTransform(visitor).Position.Should().Be(new Vector2(10f, 0f));
-
-        // Move visitor outside and advance another frame: old events must clear
-        world.EnqueueCommand(SimulationCommand.Teleport(visitor, new Vector2(100f, 0f)));
-        _ = world.Update(0.05);
-        world.ReadEvents<TriggerOverlapEvent>().Length.Should().Be(0);
+        world.Entities.GetTransform(zone).Position.Should().Be(new Vector2(0f, 0f));
+        world.Entities.GetTransform(lateZone).Position.Should().Be(new Vector2(12f, 0f));
     }
 
     [Fact]
@@ -477,28 +470,5 @@ public sealed class WorldSimulationTests
         MovementSystem.ApplyMoveInput(Vector2.Zero, baseSpeed: 100f, Vector2.Zero, drag: 0f, grid, ref velocity)
             .Should().BeTrue();
         velocity.Should().Be(Vector2.Zero);
-    }
-
-    [Fact]
-    public void Tick_KeepsOnlyTheTriggerOverlapsOfThatTick()
-    {
-        WorldSimulation sim = new(tickRate: 20);
-        ulong tick = 0UL;
-        void Step() => sim.Tick(new FixedTickArgs(++tick, 0.05f, tick * 0.05f)); // What the server calls.
-        Entity zone = sim.SpawnEntity(new Vector2(0f, 0f), radius: 20f);
-        sim.Entities.SetCollider(zone, Collider2D.CreateCircle(20f, isTrigger: true));
-        Entity visitor = sim.SpawnEntity(new Vector2(5f, 0f), radius: 10f);
-
-        Step();
-        int first = sim.ReadEvents<TriggerOverlapEvent>().Length;
-        Step();
-        Step();
-
-        first.Should().BePositive();
-        sim.ReadEvents<TriggerOverlapEvent>().Length.Should().Be(first, "the buffer does not grow while the overlap lasts");
-
-        sim.EnqueueCommand(SimulationCommand.Teleport(visitor, new Vector2(500f, 0f)));
-        Step();
-        sim.ReadEvents<TriggerOverlapEvent>().Length.Should().Be(0);
     }
 }

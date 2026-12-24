@@ -51,7 +51,7 @@ Crossing a realm threshold (`PowerRealms.CrossedRealm`) triggers breakthrough ba
 
 ## 3. Nine Direct Attributes & `TN` Cost Curves
 
-Every attribute maps 1-to-1 to combat or mobility stats (`PrimaryAttributeId` `0..8`). Step `n` (`0`-indexed) costs `baseCost + linearCost × n + quadraticCost × n²` `TN` (evaluated with overflow-safe `UInt128` arithmetic for `+1` / `+10` / `+100` batch allocations):
+Every attribute maps 1-to-1 to combat or mobility stats (`PrimaryAttributeId` `0..8`). Step `n` (`0`-indexed) costs `baseCost + linearCost × n + quadraticCost × n²` `TN` (evaluated with overflow-safe `UInt128` arithmetic for `+1` / `+10` / `+100` batch allocations). `attributeCosts` must list all nine curves and `powerRealms.tiers` at least one realm; no default in code replaces a missing one:
 
 | ID | Attribute | Category | Gain per Step | `TN` Cost Curve (`base / linear / quad`) | Hard Cap |
 | ---: | :--- | :--- | :--- | :--- | :--- |
@@ -67,7 +67,7 @@ Every attribute maps 1-to-1 to combat or mobility stats (`PrimaryAttributeId` `0
 
 ### Attribute Respec (`marrow_cleansing_elixir`, [ADR-081](adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md))
 
-Consuming **Marrow-Cleansing Elixir** (*Tẩy Tủy Đan*, item `370`, crafted at an Alchemy Bench via `refine_marrow_cleansing_elixir`, looted from subterranean Boss Crypts and World Bosses, or purchased at `scroll_merchant` for `25` Diamonds) — either from the hotbar or via the **Respec** confirmation dialog inside Character Info (`[C]` / Details, `CharacterRespecRequest` `0x120A`) — resets all 9 direct attributes (`0..8`) to `0` and refunds **100% of spent `Potential (TN)`** (`ProgressionConfig.ComputeTotalSpentPotential`). `Power (SM)`, `PowerRealm`, learned `SkillRanks`, `EquippedSkillSlots`, and active `TrainingSkillId` are preserved; `Health`, `Mana`, and `Stamina` clamp cleanly to the updated maxima, and attempts with `0` allocated steps are refused without consuming an item.
+Consuming **Marrow-Cleansing Elixir** (*Tẩy Tủy Đan*, item `370`, crafted at an Alchemy Bench via `refine_marrow_cleansing_elixir`, looted from subterranean Boss Crypts and World Bosses, or purchased at `scroll_merchant` for `25` Diamonds) — either from the hotbar or via the **Respec** confirmation dialog inside Character Info (`[C]` / Details, `CharacterRespecRequest` `0x120A`) — resets all 9 direct attributes (`0..8`) to `0` and refunds **100% of spent `Potential (TN)`** (`ProgressionConfig.ComputeTotalSpentPotential`). `Power (SM)`, the Power Realm, learned `SkillRanks`, the equipped skill slots, and active `TrainingSkillId` are preserved; `Health`, `Mana`, and `Stamina` clamp cleanly to the updated maxima, and attempts with `0` allocated steps are refused without consuming an item.
 
 ---
 
@@ -85,6 +85,8 @@ Consuming **Marrow-Cleansing Elixir** (*Tẩy Tủy Đan*, item `370`, crafted a
 | Evasion Rating | 0 | 30% dodge | `dodge = min(30%, evasion / (evasion + 100 + 2 × attackerLevel))` |
 | HP / MP Regen | 3/s / 6/s | — | Out-of-combat HP regen adds `+1.75%` Max HP/s |
 
+- **Critical chance** is one roll. A melee swing adds blade or unarmed mastery to the derived chance and the `50%` cap holds for the sum; the bonus of a skill tier (`+10%` at tier 2, `+20%` at tier 3) comes on top of the cap.
+- **Attack speed** counts below a whole tick: the part of a tick a swing cooldown cannot hold goes to the next swing, so the average interval is exactly `0.5s / speed`. An attack that arrives within `0.45s` of the end of the cooldown waits for it, so a held button swings at that interval.
 - **Physical & Magical Mitigation**: `reduction = min(75%, rating / (rating + 50 + 5 × attackerLevel))`; `damage = max(1, raw × (1 − reduction))`. Monsters with `Spell` attacks deal magical damage on `Spell` and `Projectile` hits.
 
 ### Armor set bonuses ([ADR-087](adr/ADR-087-armour-set-bonuses.md), [ADR-098](adr/ADR-098-armour-set-values.md))
@@ -122,6 +124,10 @@ A finished training is announced once, also at the next login: the server only c
 | Cấp 5 | 30,000,000 | 30,000,000 | 3d (`259,200s`) | 90 | 30 |
 | Cấp 6 | 150,000,000 | 150,000,000 | 5d (`432,000s`) | 160 | 60 |
 | Cấp 7 | 800,000,000 | 600,000,000 | 7d (`604,800s`) | 250 | 100 |
+
+**Passive mastery damage** is `1 + rank × damageBonusRatioPerRank` of its entry in [`skills.json`](../resources/config/skills.json). The masteries' crit, mana, projectile speed and harvest bonuses are fixed in `SkillMasteryPolicy`.
+
+**Cooldowns outlive leaving.** A relog, portal, waystone or recall keeps the running skill and potion cooldowns, less the time away. The server holds them in memory only and forgets a character once all of theirs are over, so a restart clears them.
 
 ---
 

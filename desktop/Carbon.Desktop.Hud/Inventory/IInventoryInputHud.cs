@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Hud.Inventory;
@@ -19,6 +20,9 @@ public interface IInventoryInputHud
 
     /// <summary>Gets the inventory split/confirm dialog state (ADR-020).</summary>
     InventoryDialogState InventoryDialog { get; }
+
+    /// <summary>Gets the active character's favourite items.</summary>
+    CharacterMarks Marks { get; }
 
     /// <summary>Queues a notification toast.</summary>
     void PushNotification(string message, NoticeTone tone = NoticeTone.Info);

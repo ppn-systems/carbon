@@ -53,7 +53,7 @@ internal sealed class HudTopStack
         _sideBottom = 0f;
         this.Bottom = 0f;
         _reach = sideReach;
-        _ = this.Place(cards.War, HudLayout.TopMargin);
+        _ = this.Place(cards.War, HudColumnLayout.TopMargin);
         this.Connection = this.Place(cards.Connection, ConnectionTop);
         this.ModSync = this.Place(cards.ModSync, ConnectionTop);
         this.Target = this.Place(cards.Target, TargetTop);

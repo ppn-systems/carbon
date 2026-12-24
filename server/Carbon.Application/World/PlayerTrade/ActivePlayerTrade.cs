@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Contracts.Items;
-using Carbon.Abstractions.World.Commerce;
+using Carbon.Items.Containers;
 
 namespace Carbon.Application.World.PlayerTrade;
 

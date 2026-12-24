@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -13,70 +14,109 @@ using static Carbon.Desktop.Hud.Settings.SettingsModalLayout;
 namespace Carbon.Desktop.Hud.Settings;
 
 /// <summary>
-/// Controls reference tab page of <see cref="SettingsModalWidget"/>: two framed keycap + action columns.
+/// Controls tab page of <see cref="SettingsModalWidget"/>: one keycap + action row per <see cref="GameAction"/>; a click
+/// on a row waits for its new key (<see cref="KeyCapture"/>).
 /// </summary>
-internal static class SettingsControlsPage
+internal sealed class SettingsControlsPage
 {
-    internal static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, float ox, float oy)
+    private static readonly string[] s_sectionKeys =
+    [
+        "settings.section.acting", "settings.section.windows", "settings.section.hotbar", "settings.section.skills",
+    ];
+
+    // One entry per GameAction, in order. Written out so the locale guard sees every key in use.
+    private static readonly string[] s_labelKeys =
+    [
+        "settings.action.move_up", "settings.action.move_down", "settings.action.move_left", "settings.action.move_right",
+        "settings.action.sprint", "settings.action.jump", "settings.action.attack", "settings.action.lock_target",
+        "settings.action.interact", "settings.action.harvest", "settings.action.door", "settings.action.drop",
+        "settings.action.rest", "settings.action.chat", "settings.action.ping", "settings.action.inventory", "settings.action.craft",
+        "settings.action.forge", "settings.action.repair", "settings.action.build", "settings.action.rotate",
+        "settings.action.demolish", "settings.action.social", "settings.action.map", "settings.action.codex",
+        "settings.action.quests", "settings.action.pets", "settings.action.hide_hud", "settings.action.screenshot", "settings.action.fullscreen",
+        "settings.action.hotbar", "settings.action.hotbar", "settings.action.hotbar",
+        "settings.action.hotbar", "settings.action.hotbar", "settings.action.hotbar",
+        "settings.action.hotbar", "settings.action.hotbar", "settings.action.hotbar",
+        "settings.action.skill_slot", "settings.action.skill_slot", "settings.action.skill_slot",
+        "settings.action.skill_slot", "settings.action.skill_slot", "settings.action.skill_slot",
+        "settings.action.skill_slot", "settings.action.skill_slot", "settings.action.skill_slot",
+    ];
+
+    private readonly CachedText[] _numbered = CachedText.CreateArray(KeyBindings.ActionCount);
+    private readonly CachedText _status = new();
+
+    /// <summary>Gets the localized name of <paramref name="action"/> as its row shows it.</summary>
+    internal string Label(GameAction action)
+    {
+        int slot = action is >= GameAction.Hotbar1 and <= GameAction.Hotbar9
+            ? action - GameAction.Hotbar1 + 1
+            : action >= GameAction.Skill1 ? action - GameAction.Skill1 + 1 : 0;
+        return slot == 0
+            ? GameText.Get(s_labelKeys[(int)action])
+            : _numbered[(int)action].Format(s_labelKeys[(int)action], new TextArg("slot", slot));
+    }
+
+    internal static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, KeyCapture capture, float ox, float oy, Vector2? mouse)
     {
         skin.DrawCard(spriteBatch, new RectangleF(ox + 10f, oy + 52f, ControlsPanelW - 20f, ControlsCardHeight), UiPalette.BorderSubtle, bodyAlpha: 215);
-        DrawKeycapColumn(spriteBatch, skin, ox + 28f, oy, 112f, ControlBindings.Gameplay.Length);
-        DrawKeycapColumn(spriteBatch, skin, ox + 344f, oy, 68f, ControlBindings.Menus.Length);
-    }
-
-    internal static void DrawText(SpriteBatch spriteBatch, BitmapFont font, float ox, float oy, ColorRgba outline)
-    {
-        spriteBatch.DrawOutlinedString(font, GameText.Get("settings.section.combat"), new Vector2(ox + 28f, oy + 64f), UiPalette.TextWarm, outline, 1, 1f);
-        spriteBatch.DrawOutlinedString(font, GameText.Get("settings.section.menus"), new Vector2(ox + 344f, oy + 64f), UiPalette.TextWarm, outline, 1, 1f);
-
-        DrawControlColumnText(spriteBatch, font, outline, ox + 28f, oy, 112f, 180f, ControlBindings.Gameplay);
-        DrawControlColumnText(spriteBatch, font, outline, ox + 344f, oy, 68f, 204f, ControlBindings.Menus);
-    }
-
-    private static void DrawKeycapColumn(SpriteBatch spriteBatch, NineSliceUiSkin skin, float colX, float oy, float keyW, int rowCount)
-    {
-        for (int i = 0; i < rowCount; i++)
+        for (int i = 0; i < KeyBindings.ActionCount; i++)
         {
-            RectangleF cap = GetControlCapRect(colX, oy, keyW, i, rowCount);
-            skin.DrawInset(spriteBatch, in cap, UiPalette.SlotFill, UiPalette.BorderSubtle);
+            GameAction action = (GameAction)i;
+            RectangleF cap = GetControlCapRect(ox, oy, action);
+            bool marked = capture.Action == action || (capture.Swapped is { } swapped && (swapped == action || capture.Rebound == action));
+            bool hover = mouse is { } point && GetControlRowRect(ox, oy, action).Contains(point);
+            skin.DrawInset(
+                spriteBatch,
+                in cap,
+                marked ? UiPalette.SlotSelectedFill : UiPalette.SlotFill,
+                marked || hover ? UiPalette.BorderActive : UiPalette.BorderSubtle);
         }
+
+        RectangleF reset = GetControlsResetRect(ox, oy);
+        bool hoverReset = mouse is { } over && reset.Contains(over);
+        skin.DrawButton(spriteBatch, in reset, hoverReset ? UiPalette.SlotSelectedFill : UiPalette.SlotFill, UiPalette.BorderSubtle);
     }
 
-    private static void DrawControlColumnText(
-        SpriteBatch spriteBatch,
-        BitmapFont font,
-        ColorRgba outline,
-        float colX,
-        float oy,
-        float keyW,
-        float actionW,
-        ReadOnlySpan<ControlBinding> rows)
+    internal void DrawText(SpriteBatch spriteBatch, BitmapFont font, KeyCapture capture, KeyBindings keys, float ox, float oy, ColorRgba outline)
     {
-        float actionX = colX + keyW + 10f;
-        Span<char> scratch = stackalloc char[256];
-        for (int i = 0; i < rows.Length; i++)
+        // Hints and rows name keys from one table; the call is free while it has not changed.
+        GameText.UseKeys(keys);
+        for (int column = 0; column < s_sectionKeys.Length; column++)
         {
-            RectangleF cap = GetControlCapRect(colX, oy, keyW, i, rows.Length);
-            float y = cap.Y;
+            RectangleF first = GetControlRowRect(ox, oy, FirstInColumn(column));
+            spriteBatch.DrawOutlinedString(font, GameText.Get(s_sectionKeys[column]), new Vector2(first.X, oy + 64f), UiPalette.TextWarm, outline, 1, 1f);
+        }
+
+        Span<char> scratch = stackalloc char[256];
+        for (int i = 0; i < KeyBindings.ActionCount; i++)
+        {
+            GameAction action = (GameAction)i;
+            RectangleF row = GetControlRowRect(ox, oy, action);
+            RectangleF cap = GetControlCapRect(ox, oy, action);
             NineSliceUiSkin.DrawCenteredTruncatedText(
                 spriteBatch,
                 font,
-                GameText.Get(rows[i].KeyLabel),
+                capture.Action == action ? "..." : GameText.KeyName(action),
                 in cap,
-                keyW - 8f,
+                cap.Width - 6f,
                 UiPalette.TextWarm,
                 outline,
                 0.90f);
 
-            ReadOnlySpan<char> actionText = NineSliceUiSkin.TruncateToWidth(font, GameText.Get(rows[i].ActionLabel).AsSpan(), actionW, scratch, out TextMeasureOutcome actionMeasure, 1f);
-            spriteBatch.DrawOutlinedString(
-                font,
-                actionText,
-                new Vector2(actionX, y + MathF.Floor((24f - actionMeasure.Height) * 0.5f)),
-                UiPalette.TextPrimary,
-                outline,
-                1,
-                1f);
+            float actionX = cap.Right + 8f;
+            ReadOnlySpan<char> label = NineSliceUiSkin.TruncateToWidth(font, this.Label(action).AsSpan(), row.Right - actionX - 4f, scratch, out TextMeasureOutcome measure, 1f);
+            spriteBatch.DrawOutlinedString(font, label, new Vector2(actionX, row.Y + MathF.Floor((row.Height - measure.Height) * 0.5f)), UiPalette.TextPrimary, outline, 1, 1f);
         }
+
+        string status = capture.Action is { } waiting
+            ? _status.Format("settings.controls.waiting", new TextArg("action", this.Label(waiting)))
+            : capture.Swapped is { } other
+                ? _status.Format("settings.controls.swapped", new TextArg("action", this.Label(capture.Rebound)), new TextArg("other", this.Label(other)))
+                : GameText.Get("settings.controls.hint");
+        RectangleF line = new(ox + 20f, oy + 460f, ControlsPanelW - 40f, 22f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, status, in line, UiPalette.TextWarm, outline, 0.9f);
+
+        RectangleF reset = GetControlsResetRect(ox, oy);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.controls.reset"), in reset, UiPalette.TextPrimary, outline, 1f);
     }
 }

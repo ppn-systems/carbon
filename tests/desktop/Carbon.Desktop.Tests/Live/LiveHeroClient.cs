@@ -6,12 +6,14 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using FluentAssertions;
 
 namespace Carbon.Desktop.Tests.Live;
 
@@ -27,6 +29,15 @@ internal sealed class LiveHeroClient(string name, MultiplayerSession client) : I
 
     /// <summary>Gets every chat line so far.</summary>
     public List<ChatLine> Lines { get; } = [];
+
+    /// <summary>Registers an account and creates its one character.</summary>
+    public static async Task<Guid> CreateCharacterAsync(MultiplayerSession client, ushort port, string account, string name)
+    {
+        (await client.RegisterAsync("127.0.0.1", port, account, "password123").ConfigureAwait(true)).Succeeded.Should().BeTrue();
+        (bool created, string message) = await client.CreateCharacterAsync(name, new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(true);
+        created.Should().BeTrue(message);
+        return (await client.ListCharactersAsync().ConfigureAwait(true))[0].CharacterId;
+    }
 
     public ValueTask DisposeAsync() => this.Client.DisposeAsync();
 

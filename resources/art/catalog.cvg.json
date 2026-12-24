@@ -2757,6 +2757,102 @@
       "tier": 1,
       "accentColor": "#22C55E",
       "file": "items/firework_christmas.cvg.json"
+    },
+    {
+      "itemId": 483,
+      "id": "warden_sigil",
+      "displayName": "Warden Sigil",
+      "tier": 5,
+      "accentColor": "#A5B4FC",
+      "file": "items/warden_sigil.cvg.json"
+    },
+    {
+      "itemId": 484,
+      "id": "warchief_fang_talisman",
+      "displayName": "Warchief's Fang Talisman",
+      "tier": 4,
+      "accentColor": "#F59E0B",
+      "file": "items/warchief_fang_talisman.cvg.json"
+    },
+    {
+      "itemId": 485,
+      "id": "hydra_scale_pendant",
+      "displayName": "Hydra Scale Pendant",
+      "tier": 4,
+      "accentColor": "#14B8A6",
+      "file": "items/hydra_scale_pendant.cvg.json"
+    },
+    {
+      "itemId": 486,
+      "id": "sun_scarab_brooch",
+      "displayName": "Sun Scarab Brooch",
+      "tier": 4,
+      "accentColor": "#FACC15",
+      "file": "items/sun_scarab_brooch.cvg.json"
+    },
+    {
+      "itemId": 487,
+      "id": "rootwarden_seed_charm",
+      "displayName": "Rootwarden Seed Charm",
+      "tier": 5,
+      "accentColor": "#84CC16",
+      "file": "items/rootwarden_seed_charm.cvg.json"
+    },
+    {
+      "itemId": 488,
+      "id": "matriarch_venom_locket",
+      "displayName": "Matriarch's Venom Locket",
+      "tier": 5,
+      "accentColor": "#A855F7",
+      "file": "items/matriarch_venom_locket.cvg.json"
+    },
+    {
+      "itemId": 489,
+      "id": "titan_frost_signet",
+      "displayName": "Titan's Frost Signet",
+      "tier": 5,
+      "accentColor": "#38BDF8",
+      "file": "items/titan_frost_signet.cvg.json"
+    },
+    {
+      "itemId": 490,
+      "id": "warden_grave_axe",
+      "displayName": "Warden's Grave Axe",
+      "tier": 5,
+      "accentColor": "#A5B4FC",
+      "file": "items/warden_grave_axe.cvg.json"
+    },
+    {
+      "itemId": 491,
+      "id": "overlord_bloodblade",
+      "displayName": "Overlord Bloodblade",
+      "tier": 6,
+      "accentColor": "#EF4444",
+      "file": "items/overlord_bloodblade.cvg.json"
+    },
+    {
+      "itemId": 492,
+      "id": "roc_galeforce_bow",
+      "displayName": "Roc Galeforce Bow",
+      "tier": 6,
+      "accentColor": "#34D399",
+      "file": "items/roc_galeforce_bow.cvg.json"
+    },
+    {
+      "itemId": 493,
+      "id": "leviathan_tide_staff",
+      "displayName": "Leviathan Tide Staff",
+      "tier": 6,
+      "accentColor": "#22D3EE",
+      "file": "items/leviathan_tide_staff.cvg.json"
+    },
+    {
+      "itemId": 494,
+      "id": "rift_shard",
+      "displayName": "Rift Shard",
+      "tier": 3,
+      "accentColor": "#A855F7",
+      "file": "items/rift_shard.cvg.json"
     }
   ],
   "props": [
@@ -3411,6 +3507,18 @@
       "id": "mailbox",
       "displayName": "Mailbox",
       "file": "structures/mailbox.cvg.json"
+    },
+    {
+      "structureType": 59,
+      "id": "sprinkler",
+      "displayName": "Sprinkler",
+      "file": "structures/sprinkler.cvg.json"
+    },
+    {
+      "structureType": 60,
+      "id": "steel_sprinkler",
+      "displayName": "Steel Sprinkler",
+      "file": "structures/steel_sprinkler.cvg.json"
     }
   ],
   "uiIcons": [
@@ -3503,8 +3611,28 @@
       "file": "ui/status_hearty_meal.cvg.json"
     },
     {
+      "id": "status_vigor",
+      "file": "ui/status_vigor.cvg.json"
+    },
+    {
+      "id": "status_second_wind",
+      "file": "ui/status_second_wind.cvg.json"
+    },
+    {
+      "id": "status_light_step",
+      "file": "ui/status_light_step.cvg.json"
+    },
+    {
+      "id": "status_focus",
+      "file": "ui/status_focus.cvg.json"
+    },
+    {
       "id": "status_unsaddled",
       "file": "ui/status_unsaddled.cvg.json"
+    },
+    {
+      "id": "status_protected",
+      "file": "ui/status_protected.cvg.json"
     },
     {
       "id": "repair",

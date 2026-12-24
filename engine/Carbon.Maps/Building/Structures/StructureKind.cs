@@ -300,5 +300,11 @@ public enum StructureKind : byte
     /// <summary>
     /// The Skyhaven mailbox letters are sent and read at (ADR-110 D1); players cannot build it.
     /// </summary>
-    Mailbox = 58
+    Mailbox = 58,
+
+    /// <summary>Waters the 8 farm plots around it (ADR-125).</summary>
+    Sprinkler = 59,
+
+    /// <summary>Waters the farm plots of the 5x5 area around it (ADR-125).</summary>
+    SteelSprinkler = 60
 }

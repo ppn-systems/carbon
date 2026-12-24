@@ -23,7 +23,7 @@ namespace Carbon.Architecture.Tests;
 
 /// <summary>
 /// The rules of the two-client live scenarios (<c>tests/desktop/Carbon.Desktop.Tests/Live</c>): which client packets no
-/// scenario sends, that they never run beside each other or wait a fixed time, and that CI runs them in their own shard.
+/// scenario sends, that they never run beside each other or wait a fixed time, and that CI runs them in a step of their own.
 /// </summary>
 /// <remarks>
 /// A packet counts as sent when a test names it in <c>ShouldHaveSent(typeof(…))</c>, which the live host checks as the
@@ -91,12 +91,24 @@ public sealed partial class LiveTestRulesTests
     }
 
     [Fact]
-    public void CiWorkflow_RunsTheLiveScenariosInAShardOfTheirOwnUnderThreeMinutes()
+    public void CiWorkflow_RunsTheLiveScenariosInAThreeMinuteStepOfTheDesktopJob()
     {
-        string workflow = File.ReadAllText(Path.Combine(RepositoryLayout.Root, ".github", "workflows", "ci.yml"));
+        const string Run = "run: dotnet test tests/Carbon.Desktop.Tests.slnx -c Release --no-build --filter ";
+        string workflow = File.ReadAllText(Path.Combine(RepositoryLayout.Root, ".github", "workflows", "ci.yml")).ReplaceLineEndings("\n");
+        int start = workflow.IndexOf("\n  test-desktop:\n", StringComparison.Ordinal);
+        string job = workflow[start..workflow.IndexOf("\n  test-host:\n", start, StringComparison.Ordinal)];
+        string[] steps = job.Split("\n      - ");
+        int rest = Array.FindIndex(steps, static s => s.StartsWith("name: Test desktop\n", StringComparison.Ordinal));
 
-        workflow.Should().Contain("{\"name\": \"live\", \"filter\": \"FullyQualifiedName~Carbon.Desktop.Tests.Live.\", \"minutes\": 3}")
-            .And.Contain("\"filter\": \"FullyQualifiedName!~Carbon.Desktop.Tests.Live.\"", "the other shard takes exactly the rest");
+        job.Should().NotContain("matrix:", "parallel jobs are what CI waits for, so the desktop tests are one job");
+        steps[rest].Should().Contain(Run + "\"FullyQualifiedName!~Carbon.Desktop.Tests.Live.\"");
+        steps[rest + 1].Should().StartWith("name: Test two live clients\n")
+            .And.Contain(Run + "\"FullyQualifiedName~Carbon.Desktop.Tests.Live.\"")
+            .And.Contain("timeout-minutes: 3\n")
+            .And.Contain("if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}", "it runs when the step before it failed");
+        steps[rest + 2].Should().Contain("tools/ci/trx.py check")
+            .And.Contain("=${{ steps.test.outcome }}")
+            .And.Contain("=${{ steps.live.outcome }}");
     }
 
     private static HashSet<string> ClaimedSends(IEnumerable<SyntaxTree> trees) =>

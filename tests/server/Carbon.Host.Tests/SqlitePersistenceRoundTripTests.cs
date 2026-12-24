@@ -36,11 +36,11 @@ public sealed class SqlitePersistenceRoundTripTests
         Pbkdf2PasswordHasher hasher = new();
         using AuthService auth = new(accounts, characters, hasher);
 
-        AuthOutcome registered = await auth.RegisterAsync("alice", "secret-pass", WireProtocol.Version).ConfigureAwait(true);
+        AuthOutcome registered = await auth.RegisterAsync("alice", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
         registered.Status.Should().Be(AuthStatus.Ok);
         registered.AccountId.Should().NotBe(Guid.Empty);
 
-        AuthOutcome duplicate = await auth.RegisterAsync("alice", "secret-pass", WireProtocol.Version).ConfigureAwait(true);
+        AuthOutcome duplicate = await auth.RegisterAsync("alice", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
         duplicate.Status.Should().Be(AuthStatus.AccountExists);
 
         AuthOutcome badPass = await auth.LoginAsync("alice", "wrong-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);

@@ -66,7 +66,7 @@ internal sealed class LiveHero : IAsyncDisposable
         SqliteCharacterStore characters = new(database);
         AuthService auth = new(new SqliteAccountStore(database), characters, new Pbkdf2PasswordHasher());
         SessionTransportRegistry transports = new();
-        ushort tcpPort = LiveWorld.FreeTcpPort();
+        ushort tcpPort = LiveServer.FreeTcpPort();
         HostRuntimeOptions options = new()
         {
             WorldSeed = 1337UL,
@@ -75,7 +75,7 @@ internal sealed class LiveHero : IAsyncDisposable
             TickRate = 30,
             WebSocketPort = 0,
             TcpPort = tcpPort,
-            UdpPort = LiveWorld.FreeUdpPort(),
+            UdpPort = LiveServer.FreeUdpPort(),
         };
         string config = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
         GameConfigStore gameConfig = GameConfigStore.Load(config);
@@ -103,7 +103,7 @@ internal sealed class LiveHero : IAsyncDisposable
 
         MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" });
         LiveHero hero = new(dbPath, database, auth, world, app, client);
-        Guid id = await LiveWorld.CreateCharacterAsync(client, tcpPort, "player", "hero").ConfigureAwait(true);
+        Guid id = await LiveHeroClient.CreateCharacterAsync(client, tcpPort, "player", "hero").ConfigureAwait(true);
 
         CharacterRecord record = (await characters.FindByIdAsync(id).ConfigureAwait(true))!;
         InventoryContainer items = new(PlayerInventoryLayout.TotalCapacity);

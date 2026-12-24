@@ -63,6 +63,9 @@ internal sealed class PropHarvestService
     /// <summary>Gets or sets who hears a prop broken by a player outside Creative Mode (ADR-108).</summary>
     public Action<PlayerState>? Harvested { get; set; }
 
+    /// <summary>Gets or sets the harvest yield multiplier of a harvester (ADR-126 D11).</summary>
+    public Func<PlayerState, float> YieldMultiplier { get; set; } = static _ => 1f;
+
     /// <summary>Initializes a new instance of the <see cref="PropHarvestService"/> class.</summary>
     public PropHarvestService(
         WorldSimulation simulation,
@@ -205,6 +208,7 @@ internal sealed class PropHarvestService
             ItemSlot drop = PropHarvestDropResolver.ResolveDrop(rules, harvest, updated.Type, out uint propXp);
             if (!drop.IsEmpty)
             {
+                drop = drop with { Quantity = this.BlessedQuantity(state, drop.Quantity, tileX, tileY) };
                 Vector2 propDropPos = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
                 _groundLoot.Spawn(propDropPos, in drop, fromProp: true);
                 this.RollEnchantYield(state, rules, propDropPos, drop.ItemId, tileX, tileY);
@@ -387,7 +391,7 @@ internal sealed class PropHarvestService
         Vector2 dropPos = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
         PropHarvestTable harvest = _harvest();
         _ = harvest.TryGet(existing.Type, out PropHarvestRule rule);
-        this.SpawnDrop(rules, dropPos, rule.ItemCode, trees.YieldOf(stage));
+        this.SpawnDrop(rules, dropPos, rule.ItemCode, this.BlessedQuantity(state, trees.YieldOf(stage), tileX, tileY));
         this.SpawnDrop(rules, dropPos + new Vector2(6f, 4f), SaplingCode, saplings);
         if (trees.YieldOf(stage) > 0 && rule.ItemCode is not null && rules.ItemCatalog.TryGetByCode(rule.ItemCode, out ItemCatalogEntry? wood))
         {
@@ -436,6 +440,23 @@ internal sealed class PropHarvestService
         {
             this.SpawnDrop(rules, position + new Vector2(0f, -6f), ArcaneDustCode, 1);
         }
+    }
+
+    // A blessed harvest is worth more by a share: the whole part always, the rest by a secret roll.
+    private int BlessedQuantity(PlayerState state, int quantity, int tileX, int tileY)
+    {
+        float multiplier = this.YieldMultiplier(state);
+        if (multiplier <= 1f || quantity <= 0)
+        {
+            return quantity;
+        }
+
+        float extra = quantity * (multiplier - 1f);
+        int whole = (int)extra;
+        ulong tick = _currentTick();
+        DeterministicRandom random = _entropy.KeyAt(tick).CreateRandom(
+            GameplayDomain.ShrineYield, tick, state.Session.PlayerNetworkId, ((ulong)(uint)tileX << 32) | (uint)tileY);
+        return quantity + whole + (random.NextFloat() < extra - whole ? 1 : 0);
     }
 
     private void SpawnDrop(ItemRules rules, Vector2 position, string? code, int quantity)

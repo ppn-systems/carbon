@@ -71,6 +71,9 @@ internal sealed class CharacterPersistenceService
         _time = time ?? throw new ArgumentNullException(nameof(time));
     }
 
+    /// <summary>Records queued or being written. Read under the world lock.</summary>
+    public int PendingCount => _dirty.Count + _inFlight.Count;
+
     /// <summary>
     /// Loads the record's inventory into <paramref name="inventory"/>; a record without a readable inventory gets the
     /// starter loadout of its class (nothing for a classless character, ADR-030) and is returned flagged
@@ -211,6 +214,7 @@ internal sealed class CharacterPersistenceService
             StatusEffects = _statusEffects.Serialize(state.Entity),
             LastOnlineUtcMs = now.ToUnixTimeMilliseconds(),
             Quest = state.Quest,
+            Shrines = state.Shrines,
             Pets = state.Pets.Serialize(),
         };
 
@@ -228,11 +232,7 @@ internal sealed class CharacterPersistenceService
         ArgumentNullException.ThrowIfNull(batch);
         foreach (PlayerState state in players)
         {
-            bool movedSinceSave = _simulation.Entities.IsAlive(state.Entity) &&
-                _simulation.Entities.HasTransform(state.Entity) &&
-                Vector2.DistanceSquared(_simulation.Entities.GetTransform(state.Entity).Position, state.LastSavedPosition) >= 16f;
-
-            if (state.IsPersistenceDirty || state.IsInventoryDirty || movedSinceSave)
+            if (this.NeedsSnapshot(state))
             {
                 this.Snapshot(state, state.IsInventoryDirty);
                 state.IsPersistenceDirty = false;
@@ -260,6 +260,23 @@ internal sealed class CharacterPersistenceService
                 _ = _dirty.Remove(kvp.Key);
             }
         }
+    }
+
+    /// <summary>Adds to <paramref name="unsaved"/> the characters whose newest state the store does not hold yet.</summary>
+    public void AddUnsaved(Dictionary<ulong, PlayerState>.ValueCollection players, HashSet<Guid> unsaved)
+    {
+        ArgumentNullException.ThrowIfNull(players);
+        ArgumentNullException.ThrowIfNull(unsaved);
+        foreach (PlayerState state in players)
+        {
+            if (this.NeedsSnapshot(state))
+            {
+                _ = unsaved.Add(state.SourceCharacter.Id);
+            }
+        }
+
+        unsaved.UnionWith(_dirty.Keys);
+        unsaved.UnionWith(_inFlight.Keys);
     }
 
     /// <summary>Drops the in-flight entries of a finished save. An entry replaced by a newer flush meanwhile is kept.</summary>
@@ -398,6 +415,12 @@ internal sealed class CharacterPersistenceService
         _ = _exchanged.Remove(characterId);
         _ = _exchangeSaving.Remove(characterId);
     }
+
+    private bool NeedsSnapshot(PlayerState state) =>
+        state.IsPersistenceDirty || state.IsInventoryDirty ||
+        (_simulation.Entities.IsAlive(state.Entity) &&
+            _simulation.Entities.HasTransform(state.Entity) &&
+            Vector2.DistanceSquared(_simulation.Entities.GetTransform(state.Entity).Position, state.LastSavedPosition) >= 16f);
 
     private void Snapshot(PlayerState state, bool serializeInventory)
     {

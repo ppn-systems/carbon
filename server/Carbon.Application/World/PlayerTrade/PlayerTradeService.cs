@@ -14,7 +14,7 @@ using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
-using Carbon.Economy.Currency;
+using Carbon.Economy.Trading;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Simulation.World;
@@ -68,6 +68,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     private readonly Action<PlayerState> _onTraded;
     private readonly ILogger _logger;
     private readonly Func<PlayerState, bool> _isHeld;
+    private readonly Func<IChatBlockList?> _blocks;
     private readonly System.Collections.Concurrent.ConcurrentQueue<ChatOffer> _chatOffers = new();
     private readonly Dictionary<ulong, ActivePlayerTrade> _byConnection = new(8);
     private readonly Dictionary<ulong, ActivePlayerTrade> _pendingByTarget = new(8);
@@ -93,6 +94,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     /// <param name="onTraded">Called for each player after a swap changed their bag and wallet (stats, saving, broadcast).</param>
     /// <param name="logger">Audit log.</param>
     /// <param name="isHeld">Whether a vault commit holds the player's saves (ADR-085).</param>
+    /// <param name="blocks">The chat block lists, or <see langword="null"/> in a world without chat.</param>
     public PlayerTradeService(
         PlayerRegistry players,
         WorldSimulation simulation,
@@ -103,7 +105,8 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         OutboundTickBuffer outbound,
         Action<PlayerState> onTraded,
         ILogger logger,
-        Func<PlayerState, bool> isHeld)
+        Func<PlayerState, bool> isHeld,
+        Func<IChatBlockList?> blocks)
     {
         _players = players ?? throw new ArgumentNullException(nameof(players));
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
@@ -115,14 +118,12 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         _onTraded = onTraded ?? throw new ArgumentNullException(nameof(onTraded));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _isHeld = isHeld ?? throw new ArgumentNullException(nameof(isHeld));
+        _blocks = blocks ?? throw new ArgumentNullException(nameof(blocks));
         _execute = this.Execute;
     }
 
     /// <summary>Gets the number of running trades and requests.</summary>
     internal int SessionCount => _sessions.Count;
-
-    /// <summary>Test seam: runs between the item swap and the gold transfer (to change a balance after the checks).</summary>
-    internal Action<PlayerState, PlayerState>? BeforeGoldTransferForTest { get; set; }
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitTradeRequestAsync(ulong connectionId, ulong targetNetworkId) =>
@@ -262,6 +263,8 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
                 : ReferenceEquals(target, requester) ? PlayerTradeResult.Invalid
                 : _byConnection.ContainsKey(connectionId) || _pendingByTarget.ContainsKey(connectionId) ? PlayerTradeResult.Busy
                 : _byConnection.ContainsKey(target.Session.ConnectionId) || _pendingByTarget.ContainsKey(target.Session.ConnectionId) ? PlayerTradeResult.Busy
+                // Neutral, as for parties: a blocked player is not told.
+                : this.IsBlockedBetween(requester, target) ? PlayerTradeResult.Busy
                 : _declineUntil.TryGetValue((requester.Session.CharacterId, target.Session.CharacterId), out ulong until) && now < until ? PlayerTradeResult.Cooldown
                 : this.CheckPair(requester, target, now);
         }
@@ -286,6 +289,11 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         this.QueueStatus(session, 0, PlayerTradeResult.None);
         return PlayerTradeResult.None;
     }
+
+    private bool IsBlockedBetween(PlayerState requester, PlayerState target) =>
+        _blocks() is { } blocks &&
+        (blocks.IsBlocking(target.Session.ConnectionId, requester.Session.CharacterName) ||
+            blocks.IsBlocking(requester.Session.ConnectionId, target.Session.CharacterName));
 
     /// <summary>Accepts or declines a request (synchronous form for the tick and tests). Call under the world lock.</summary>
     /// <param name="connectionId">Answering player connection.</param>
@@ -441,10 +449,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         return PlayerTradeResult.None;
     }
 
-    /// <summary>
-    /// Re-checks both offers, both balances and both bags, then swaps everything at once. On any failure both bags are put
-    /// back exactly as they were and no gold moves.
-    /// </summary>
+    /// <summary>Checks the pair once more and has both offers swapped, then tells both players what changed.</summary>
     private PlayerTradeResult ExecuteSwap(ActivePlayerTrade session, ulong now)
     {
         if (!_players.TryGetByConnection(session.Requester, out PlayerState? a) || !_players.TryGetByConnection(session.Target, out PlayerState? b))
@@ -460,179 +465,35 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
 
         PlayerTradeOfferBook offerA = session.Offers[0];
         PlayerTradeOfferBook offerB = session.Offers[1];
-        if (!StillHolds(a.Inventory, offerA) || !StillHolds(b.Inventory, offerB))
+        Span<ItemSlot> beforeA = Scratch(a.Inventory, ref _beforeA);
+        Span<ItemSlot> beforeB = Scratch(b.Inventory, ref _beforeB);
+        PlayerTradeExchangeSide sideA = new(a.Inventory, a.Wallet, a.Session.PlayerNetworkId, offerA.Lines, offerA.Gold);
+        PlayerTradeExchangeSide sideB = new(b.Inventory, b.Wallet, b.Session.PlayerNetworkId, offerB.Lines, offerB.Gold);
+        switch (PlayerTradeExchange.Swap(in sideA, in sideB, beforeA, beforeB, _itemRules(), now))
         {
-            return PlayerTradeResult.OfferChanged;
+            case PlayerTradeExchangeResult.OfferChanged:
+                return PlayerTradeResult.OfferChanged;
+            case PlayerTradeExchangeResult.GoldLimit:
+                return PlayerTradeResult.GoldLimit;
+            case PlayerTradeExchangeResult.NoSpace:
+                return PlayerTradeResult.NoSpace;
+            case PlayerTradeExchangeResult.Done:
+            default:
+                this.Publish(a, beforeA, offerA.Gold != 0 || offerB.Gold != 0);
+                this.Publish(b, beforeB, offerA.Gold != 0 || offerB.Gold != 0);
+                this.Audit(session, a, b);
+                return PlayerTradeResult.Completed;
         }
-
-        if (!GoldFits(a.Wallet, offerA.Gold, offerB.Gold) || !GoldFits(b.Wallet, offerB.Gold, offerA.Gold))
-        {
-            return PlayerTradeResult.GoldLimit;
-        }
-
-        ItemRules rules = _itemRules();
-        InventoryContainer bagA = a.Inventory;
-        InventoryContainer bagB = b.Inventory;
-        Span<ItemSlot> beforeA = Snapshot(bagA, ref _beforeA);
-        Span<ItemSlot> beforeB = Snapshot(bagB, ref _beforeB);
-
-        // Take every offered unit out of its bag first, so a player can receive into the slots they gave away.
-        Span<ItemSlot> movingA = stackalloc ItemSlot[MaxLines];
-        Span<ItemSlot> movingB = stackalloc ItemSlot[MaxLines];
-        TakeOffer(bagA, offerA, movingA);
-        TakeOffer(bagB, offerB, movingB);
-        if (!GiveAll(bagB, movingA[..offerA.Lines.Count], rules) || !GiveAll(bagA, movingB[..offerB.Lines.Count], rules))
-        {
-            Restore(bagA, beforeA);
-            Restore(bagB, beforeB);
-            return PlayerTradeResult.NoSpace;
-        }
-
-        // Gold last: if any step fails (a balance changed after the check), every gold step already taken is reversed and
-        // both bags go back exactly as they were, so the trade moves everything or nothing.
-        this.BeforeGoldTransferForTest?.Invoke(a, b);
-        if (!TryTransferGold(a, b, offerA.Gold, offerB.Gold, now))
-        {
-            Restore(bagA, beforeA);
-            Restore(bagB, beforeB);
-            return PlayerTradeResult.GoldLimit;
-        }
-
-        this.Publish(a, beforeA, offerA.Gold != 0 || offerB.Gold != 0);
-        this.Publish(b, beforeB, offerA.Gold != 0 || offerB.Gold != 0);
-        this.Audit(session, a, b);
-        return PlayerTradeResult.Completed;
     }
 
-    /// <summary>
-    /// Spends both sides, then credits both (<see cref="CurrencyReason.Trade"/>, each with the other character as
-    /// counterparty). On a failed step, the steps already taken are reversed with <see cref="CurrencyReason.Refund"/> (a
-    /// refund of a spend always fits under the cap, and taking back a credit is always affordable) and nothing has moved.
-    /// </summary>
-    private static bool TryTransferGold(PlayerState a, PlayerState b, long goldA, long goldB, ulong now)
-    {
-        ulong idA = a.Session.PlayerNetworkId;
-        ulong idB = b.Session.PlayerNetworkId;
-        int done = 0;
-        (Wallet Wallet, long Delta, ulong Counterparty)[] steps =
-        [
-            (a.Wallet, -goldA, idB),
-            (b.Wallet, -goldB, idA),
-            (a.Wallet, goldB, idB),
-            (b.Wallet, goldA, idA),
-        ];
-        for (; done < steps.Length; done++)
-        {
-            (Wallet wallet, long delta, ulong counterparty) = steps[done];
-            bool ok = delta == 0 ||
-                (delta < 0
-                    ? wallet.TrySpend(CurrencyKind.Gold, -delta, CurrencyReason.Trade, now, counterparty).IsOk
-                    : wallet.TryCredit(CurrencyKind.Gold, delta, CurrencyReason.Trade, now, counterparty).IsOk);
-            if (!ok)
-            {
-                break;
-            }
-        }
-
-        if (done == steps.Length)
-        {
-            return true;
-        }
-
-        for (int i = done - 1; i >= 0; i--)
-        {
-            (Wallet wallet, long delta, ulong counterparty) = steps[i];
-            if (delta < 0)
-            {
-                _ = wallet.TryCredit(CurrencyKind.Gold, -delta, CurrencyReason.Refund, now, counterparty);
-            }
-            else if (delta > 0)
-            {
-                _ = wallet.TrySpend(CurrencyKind.Gold, delta, CurrencyReason.Refund, now, counterparty);
-            }
-        }
-
-        return false;
-    }
-
-    private static bool StillHolds(InventoryContainer bag, PlayerTradeOfferBook offer)
-    {
-        for (int i = 0; i < offer.Lines.Count; i++)
-        {
-            PlayerTradeLine line = offer.Lines[i];
-            if (line.BagSlot >= bag.Capacity)
-            {
-                return false;
-            }
-
-            ItemSlot live = bag.GetSlot(line.BagSlot);
-            ItemSlot offered = line.Item;
-            if (live.IsEmpty ||
-                live.ItemId != offered.ItemId ||
-                live.InstanceId != offered.InstanceId ||
-                live.UpgradeLevel != offered.UpgradeLevel ||
-                live.Durability != offered.Durability ||
-                live.Enchantments != offered.Enchantments ||
-                live.Sockets != offered.Sockets ||
-                live.Quantity < offered.Quantity)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private static bool GoldFits(Wallet wallet, long gives, long receives) =>
-        gives >= 0 && receives >= 0 && gives <= wallet.Gold && receives <= wallet.GoldCap - (wallet.Gold - gives);
-
-    private static Span<ItemSlot> Snapshot(InventoryContainer bag, ref ItemSlot[] scratch)
+    private static Span<ItemSlot> Scratch(InventoryContainer bag, ref ItemSlot[] scratch)
     {
         if (scratch.Length < bag.Capacity)
         {
             scratch = new ItemSlot[bag.Capacity];
         }
 
-        Span<ItemSlot> copy = scratch.AsSpan(0, bag.Capacity);
-        bag.Slots.CopyTo(copy);
-        return copy;
-    }
-
-    private static void Restore(InventoryContainer bag, ReadOnlySpan<ItemSlot> before)
-    {
-        for (int i = 0; i < before.Length; i++)
-        {
-            bag.SetSlot(i, before[i]);
-        }
-    }
-
-    private static void TakeOffer(InventoryContainer bag, PlayerTradeOfferBook offer, Span<ItemSlot> moving)
-    {
-        for (int i = 0; i < offer.Lines.Count; i++)
-        {
-            PlayerTradeLine line = offer.Lines[i];
-            ItemSlot live = bag.GetSlot(line.BagSlot);
-            int units = line.Item.Quantity;
-            int left = live.Quantity - units;
-            bag.SetSlot(line.BagSlot, left > 0 ? live with { Quantity = left } : ItemSlot.Empty);
-
-            // The live item (current freshness included) changes hands, with the offered count.
-            moving[i] = live with { Quantity = units };
-        }
-    }
-
-    private static bool GiveAll(InventoryContainer bag, ReadOnlySpan<ItemSlot> incoming, ItemRules rules)
-    {
-        for (int i = 0; i < incoming.Length; i++)
-        {
-            ItemSlot item = incoming[i];
-            if (PlayerInventoryLayout.TryAddBagItem(bag, in item, rules.GetMaxStackSize(item.ItemId)) > 0)
-            {
-                return false;
-            }
-        }
-
-        return true;
+        return scratch.AsSpan(0, bag.Capacity);
     }
 
     private void Publish(PlayerState state, ReadOnlySpan<ItemSlot> before, bool walletChanged)
@@ -724,7 +585,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     private PlayerTradeResult CheckPair(PlayerState a, PlayerState b, ulong now)
     {
         // A held character (ADR-085) is not saved with its partner, which ADR-059 D4 needs.
-        if (a.IsDead || b.IsDead || a.Bout is not null || b.Bout is not null || _isHeld(a) || _isHeld(b) || !_simulation.Entities.HasTransform(a.Entity) || !_simulation.Entities.HasTransform(b.Entity))
+        if (a.IsDead || b.IsDead || a.Bout is not null || b.Bout is not null || a.IsLingering || b.IsLingering || _isHeld(a) || _isHeld(b) || !_simulation.Entities.HasTransform(a.Entity) || !_simulation.Entities.HasTransform(b.Entity))
         {
             return PlayerTradeResult.Busy;
         }

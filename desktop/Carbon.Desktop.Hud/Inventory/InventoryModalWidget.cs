@@ -45,7 +45,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
     private readonly ItemCard _card = new();
     private readonly CharacterStatsPreview _statsPreview = new();
-    private readonly InventoryConfirmDialog _dialog = new();
+    private readonly InventoryConfirmDialog _dialog = new(state.Marks);
     private readonly CreativeCatalogPanel _creativePanel = new(state);
     private readonly List<SkillDefinition> _skillScratch = new(8);
     private readonly CachedLabel<int>[] _slotQuantities = CachedLabel<int>.Rows(PlayerInventoryLayout.TotalCapacity);
@@ -116,6 +116,18 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         PlayerModalLayout layout = this.ComputeCurrentLayout(viewportWidth, viewportHeight);
         return InventoryModalLayout.GetSortButtonRect(in layout).Contains(mousePos);
+    }
+
+    /// <summary>Gets whether the quick stack button was hit; the creative catalog pages have none.</summary>
+    public bool TryHitTestQuickStackButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        if (state.IsCreativeMode && !state.CreativeCatalog.IsSurvivalTab)
+        {
+            return false;
+        }
+
+        PlayerModalLayout layout = this.ComputeCurrentLayout(viewportWidth, viewportHeight);
+        return InventoryModalLayout.GetQuickStackButtonRect(in layout).Contains(mousePos);
     }
 
     public bool TryHitTestSkillsButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
@@ -197,6 +209,9 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
             RectangleF sortBtn = InventoryModalLayout.GetSortButtonRect(in layout);
             this.DrawSummaryActionSkin(spriteBatch, skin, in sortBtn, highlighted: false, enabled: true, mouseScreenPos);
+
+            RectangleF stackBtn = InventoryModalLayout.GetQuickStackButtonRect(in layout);
+            this.DrawSummaryActionSkin(spriteBatch, skin, in stackBtn, highlighted: false, enabled: true, mouseScreenPos);
 
             RectangleF skillsBtn = InventoryModalLayout.GetSkillsButtonRect(in layout);
             bool hasClassSkills = PlayerModalTabs.HasClassSkills(world, _skillScratch);
@@ -327,6 +342,11 @@ internal sealed class InventoryModalWidget(HudUiState state)
                 }
 
                 EnhancementSlotOverlay.DrawFrame(batch, in rect, tierLevel, s);
+
+                if (state.Marks.IsFavorite(item.ItemId))
+                {
+                    UiGlyphs.DrawStar(batch, new Vector2(rect.X + MathF.Round(8f * s), rect.Y + MathF.Round(8f * s)), MathF.Round(6f * s), UiPalette.TextWarm);
+                }
 
                 if (world.Items.Rules.Items.TryGet(item.ItemId, out ItemArchetype? def) && def.MaxDurability > 0f)
                 {
@@ -489,6 +509,8 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         RectangleF sortBtn = InventoryModalLayout.GetSortButtonRect(in layout);
         this.DrawSummaryActionText(spriteBatch, uiFont, in sortBtn, GameText.Get("inventory.sort"), enabled: true, mouse, s, ts);
+        RectangleF stackBtn = InventoryModalLayout.GetQuickStackButtonRect(in layout);
+        this.DrawSummaryActionText(spriteBatch, uiFont, in stackBtn, GameText.Get("inventory.quick_stack"), enabled: true, mouse, s, ts);
 
         RectangleF skillsBtn = InventoryModalLayout.GetSkillsButtonRect(in layout);
         bool hasClassSkills = PlayerModalTabs.HasClassSkills(world, _skillScratch);
@@ -546,7 +568,8 @@ internal sealed class InventoryModalWidget(HudUiState state)
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos,
-        int hoveredSlot)
+        int hoveredSlot,
+        bool softShadows)
     {
         PlayerModalLayout layout = this.ComputeCurrentLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
@@ -555,7 +578,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         if (this.Dialog.IsOpen)
         {
-            _dialog.DrawGeometry(batch, world, art, in layout, mouseScreenPos, state.PointerDown);
+            _dialog.DrawGeometry(batch, world, art, in layout, mouseScreenPos, state.PointerDown, softShadows);
             return;
         }
 
@@ -581,7 +604,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         if (hoveredSlot >= 0 && hoveredSlot < slots.Length && !slots[hoveredSlot].IsEmpty && mouseScreenPos.HasValue)
         {
-            _ = _card.Fill(world, in slots[hoveredSlot], hoveredSlot);
+            _ = _card.Fill(world, in slots[hoveredSlot], hoveredSlot, state.Marks.IsFavorite(slots[hoveredSlot].ItemId));
             RectangleF tip = ComputeTooltipRect(_card.Lines, fonts, in layout, InventoryModalLayout.GetSlotRect(in layout, hoveredSlot), viewportWidth, viewportHeight);
             ItemCard.DrawPanel(batch, world, slots[hoveredSlot].ItemId, in tip, s);
         }
@@ -638,7 +661,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         if (hoveredSlot >= 0 && mouseScreenPos.HasValue && hoveredSlot < slots.Length && !slots[hoveredSlot].IsEmpty)
         {
-            _ = _card.Fill(world, in slots[hoveredSlot], hoveredSlot);
+            _ = _card.Fill(world, in slots[hoveredSlot], hoveredSlot, state.Marks.IsFavorite(slots[hoveredSlot].ItemId));
             RectangleF tip = ComputeTooltipRect(_card.Lines, fonts, in layout, InventoryModalLayout.GetSlotRect(in layout, hoveredSlot), viewportWidth, viewportHeight);
             TooltipRenderer.DrawLines(spriteBatch, fonts, _card.Lines, in tip, layout.Scale, layout.TextScale);
         }
