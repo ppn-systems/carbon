@@ -48,7 +48,7 @@ public sealed class RiverNetworkFingerprintTests
         {
             const int Radius = (Step * PointsPerSide / 2) + 1;
             network.Prewarm(Origin + Radius, Origin + Radius, Radius, stream: 1UL);
-            System.Threading.SpinWait.SpinUntil(() => network.PendingBuilds == 0, TimeSpan.FromSeconds(60)).Should().BeTrue();
+            System.Threading.SpinWait.SpinUntil(() => network.Regions.PendingBuilds == 0, TimeSpan.FromSeconds(60)).Should().BeTrue();
         }
 
         float[] values = new float[PointsPerSide * PointsPerSide * 3];

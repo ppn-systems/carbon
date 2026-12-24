@@ -1,11 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
-using Carbon.Maps.Noise;
 using Carbon.Primitives.Math;
 
 namespace Carbon.Maps.Hydrology.Rivers;
@@ -20,7 +15,7 @@ namespace Carbon.Maps.Hydrology.Rivers;
 /// with the number of springs upstream, are as deep as they are wide, and always end in the sea, in a lake or in
 /// another river.
 /// </remarks>
-internal sealed partial class RiverNetwork : IRiverDistanceSource
+internal sealed class RiverNetwork : IRiverDistanceSource
 {
     /// <summary>Region edge in tiles.</summary>
     public const int RegionSize = 512;
@@ -45,59 +40,9 @@ internal sealed partial class RiverNetwork : IRiverDistanceSource
 
     internal const int CoastCellsPerSide = (RegionSize / Cell) + 2;
 
-    private const byte FarAway = 255;
     private const int MaxCachedRegions = 128;
 
-    // Regions held beyond the pinned ones for unpinned lookups: sites resolved ahead of the players (ADR-114), villages
-    // whose residents keep sampling tiles after everyone left, searches and admin commands.
-    internal const int PinMargin = 64;
-    private const int MaxCachedBlocks = 640;
-
-    private const int EstuaryCells = 3;
-
-    // Polyline pieces per cell-to-cell stretch of river.
-    private const int CurveSteps = 6;
-
-    private const int FillApron = 384;
-    private const int BlockCells = 64;
-
-    // Any cell the priority flood raised (by at least one FillEpsilon) is under the basin's spill level.
-    private const float FloodedDepth = RiverNetworkRouting.FillEpsilon * 0.5f;
-
-    // How many cells of a lake basin's shallow rim join the lake.
-    private const int LakeRimCells = 2;
-    private const int MaxLakeRadiusCells = 24;
-
-    private readonly record struct RegionData(byte[] DistanceField, byte[] DepthField, float[] CoastDistance);
-
-    private readonly record struct CacheKey(int X, int Y);
-
-    // A stream's latest prewarm rectangle, in regions (ADR-045 D7).
-    private readonly record struct PinRect(int X0, int Y0, int X1, int Y1);
-
-    // ADR-045 D7: the caches belong to this network, so to one world. Two worlds never trim each other's regions.
-    private readonly ConcurrentDictionary<CacheKey, Lazy<RegionData>> _regions = new();
-    private readonly ConcurrentQueue<CacheKey> _regionOrder = new();
-    private readonly ConcurrentDictionary<CacheKey, Lazy<float[]>> _blocks = new();
-    private readonly ConcurrentQueue<CacheKey> _blockOrder = new();
-
-    // Regions within a stream's latest prewarm rectangle are pinned: trimming skips them, and the bound grows to hold them.
-    private readonly Lock _pinGate = new();
-    private readonly Dictionary<ulong, PinRect> _pins = [];
-
-    // How many streams pin each region: the bound counts a region shared by several players once.
-    private readonly Dictionary<CacheKey, int> _pinCounts = [];
-    private int _pinnedRegions;
-
-    // ADR-045 D10: background builds started by Prewarm, each observed; StopBackgroundBuilds waits for them.
-    private readonly ConcurrentDictionary<Task, byte> _builds = new();
-    private int _stopped;
-
-    private readonly ulong _seed;
-    private readonly int _maxCachedRegions;
-    private int _regionBuilds;
-    private readonly IRoutingTerrain _relief;
-    private readonly SimplexNoise2D _shoreWarp;
+    private readonly RiverRegionCache _regions;
 
     /// <summary>Initializes a new instance of the <see cref="RiverNetwork"/> class.</summary>
     /// <param name="seed">World seed.</param>
@@ -108,22 +53,11 @@ internal sealed partial class RiverNetwork : IRiverDistanceSource
     }
 
     /// <summary>Initializes a new instance with a region bound of <paramref name="maxCachedRegions"/> (tests).</summary>
-    internal RiverNetwork(ulong seed, IRoutingTerrain relief, int maxCachedRegions)
-    {
-        _maxCachedRegions = maxCachedRegions;
-        _seed = seed;
-        _relief = relief ?? throw new ArgumentNullException(nameof(relief));
-        _shoreWarp = new SimplexNoise2D(seed ^ 0x6C8E9CF570932BD5UL);
-    }
+    internal RiverNetwork(ulong seed, IRoutingTerrain relief, int maxCachedRegions) =>
+        _regions = new RiverRegionCache(new RiverRegionBuilder(seed, new RoutingReliefBlocks(relief)), maxCachedRegions);
 
-    /// <summary>Gets the number of regions this network has built (tests: a cache hit builds none).</summary>
-    internal int RegionBuilds => Volatile.Read(ref _regionBuilds);
-
-    /// <summary>Gets the number of regions cached (tests: the bound and the pins).</summary>
-    internal int CachedRegions => _regions.Count;
-
-    /// <summary>Gets the number of background builds not finished yet (tests).</summary>
-    internal int PendingBuilds => _builds.Count;
+    /// <summary>Gets the cache of built regions (tests: builds, bound, pins and background builds).</summary>
+    internal RiverRegionCache Regions => _regions;
 
     /// <inheritdoc/>
     public float GetDistance(int worldX, int worldY) =>
@@ -134,10 +68,10 @@ internal sealed partial class RiverNetwork : IRiverDistanceSource
     {
         int rx = DeterministicMath.FloorDiv(worldX, RegionSize);
         int ry = DeterministicMath.FloorDiv(worldY, RegionSize);
-        RegionData data = this.GetRegion(rx, ry);
+        RiverRegion data = _regions.Get(rx, ry);
         int index = ((worldY - (ry * RegionSize)) * RegionSize) + (worldX - (rx * RegionSize));
         byte q = data.DistanceField[index];
-        float distance = q == FarAway ? float.MaxValue : q / RiverNetworkStamper.Quantum;
+        float distance = q == RiverRegion.FarAway ? float.MaxValue : q / RiverNetworkStamper.Quantum;
         waterDepth = distance <= WorldConstants.RiverChannel
             ? MathF.Max(data.DepthField[index] * (WaterDepth.MaxInlandDepth / 255f), WaterDepth.MinDepth)
             : 0f;
@@ -149,7 +83,7 @@ internal sealed partial class RiverNetwork : IRiverDistanceSource
     {
         int rx = DeterministicMath.FloorDiv(worldX, RegionSize);
         int ry = DeterministicMath.FloorDiv(worldY, RegionSize);
-        float[] coast = this.GetRegion(rx, ry).CoastDistance;
+        float[] coast = _regions.Get(rx, ry).CoastDistance;
 
         // Cell c (relative to the region, starting one cell before it) is centred on tile (c - 1) * Cell + Cell / 2.
         float u = ((worldX - (rx * RegionSize) + 0.5f - (Cell * 0.5f)) / Cell) + 1f;
@@ -177,42 +111,11 @@ internal sealed partial class RiverNetwork : IRiverDistanceSource
         int rx1 = DeterministicMath.FloorDiv(worldX + radiusTiles, RegionSize);
         int ry0 = DeterministicMath.FloorDiv(worldY - radiusTiles, RegionSize);
         int ry1 = DeterministicMath.FloorDiv(worldY + radiusTiles, RegionSize);
-        this.Pin(stream, new PinRect(rx0, ry0, rx1, ry1));
-        if (Volatile.Read(ref _stopped) != 0)
-        {
-            return;
-        }
-
-        for (int ry = ry0; ry <= ry1; ry++)
-        {
-            for (int rx = rx0; rx <= rx1; rx++)
-            {
-                CacheKey key = new(rx, ry);
-                if (_regions.ContainsKey(key))
-                {
-                    continue;
-                }
-
-                Lazy<RegionData> lazy = this.GetOrRegisterRegionLazy(key, rx, ry);
-                if (!lazy.IsValueCreated)
-                {
-                    this.StartBuild(lazy);
-                }
-            }
-        }
+        _regions.Prewarm(rx0, ry0, rx1, ry1, stream);
     }
 
     /// <summary>Unpins the regions of <paramref name="stream"/> (a player left the world).</summary>
-    public void ReleaseStream(ulong stream)
-    {
-        lock (_pinGate)
-        {
-            if (_pins.Remove(stream, out PinRect old))
-            {
-                this.CountPinsLocked(old, -1);
-            }
-        }
-    }
+    public void ReleaseStream(ulong stream) => _regions.ReleaseStream(stream);
 
     /// <summary>
     /// ADR-045 D10: stops background builds on shutdown. Builds not started yet are skipped, running ones stop at their
@@ -220,26 +123,5 @@ internal sealed partial class RiverNetwork : IRiverDistanceSource
     /// </summary>
     /// <param name="timeout">How long to wait for running builds.</param>
     /// <returns><see langword="true"/> if every build finished within <paramref name="timeout"/>.</returns>
-    public bool StopBackgroundBuilds(TimeSpan timeout)
-    {
-        _ = Interlocked.Exchange(ref _stopped, 1);
-        Task[] pending = [.. _builds.Keys];
-        try
-        {
-            return Task.WaitAll(pending, timeout);
-        }
-        catch (AggregateException)
-        {
-            // A cancelled or failed build already ran its observing continuation; nothing is left unobserved.
-            return true;
-        }
-    }
-
-    private void ThrowIfStopped()
-    {
-        if (Volatile.Read(ref _stopped) != 0)
-        {
-            throw new OperationCanceledException("The river network was stopped.");
-        }
-    }
+    public bool StopBackgroundBuilds(TimeSpan timeout) => _regions.StopBackgroundBuilds(timeout);
 }
