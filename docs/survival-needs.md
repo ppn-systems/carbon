@@ -18,7 +18,7 @@ Food is `0..100`, draining at `1.6667 × activityMultiplier` per minute:
 ## 3. Rest ([ADR-018](adr/ADR-018-rest-need-sleep-and-sit.md)) & Mood
 
 Rest is `0..100`, draining at `0.8333 × multiplier` per minute (idle `0.8`, walk `1.0` = 120 min, sprint/fight/swim `1.5`).
-- **Modes (`T` key)**: Sitting `+3/min` · Bed (`wood_bed`) `+10/min` · Enclosed roofed bed `+15/min`. Moving, combat, or damage wakes the player; eating does not.
+- **Modes (`T` key)**: Sitting `+3/min` · Bed (`wood_bed`) `+10/min` · Enclosed roofed bed `+15/min`. Moving, combat, or damage wakes the player; eating does not. Nobody rests while swimming (medium water or deeper), aboard a boat or holding a ridden mount: the request is refused, and a resting player is stood up when one of those begins. Leaving the world stands the player up first, so a sleeper keeps the Rested buff.
 - **Decorated rooms ([ADR-092](adr/ADR-092-home-decoration.md), [building.md](building.md))**: in a closed room, *warm* / *cosy* / *luxurious* speed up sitting and sleeping recovery by **5 / 10 / 15 %** and add **+2 / +4 / +6** mood while the player stands inside (`cosiness` in `structures.json`). Both end on leaving the room or opening a wall; no combat number or income changes.
 - **Thresholds**: Rested `≥28%` · Tired `<28%` (−6 mood) · VeryTired `<14%` (−12 mood, ×0.93 speed) · Exhausted `0` (−18 mood, ×0.85 speed, **regen blocked**).
 - **Mood**: `50 + hunger + rest + poison + up to 4 timed food memories`. Speed penalties stack multiplicatively (starving + exhausted + poisoned ≈ ×0.47).
@@ -27,5 +27,5 @@ Rest is `0..100`, draining at `0.8333 × multiplier` per minute (idle `0.8`, wal
 
 - **Server (`SurvivalService`)**: Runs `EatActionSystem` + `NeedsSystem`. Syncs via `PlayerStatsSync` (serialize orders 18–24) on threshold/meal changes and every 10 ticks. Persists via `0006_character_needs` ([ADR-015](adr/ADR-015-survival-needs-persistence.md)) and `0007_character_rest`; pauses offline. Death resets malnutrition/poison and clamps food ≥50%.
 - **Refusals said by the client** (`ItemUseRules`; the server decides and sends no reason): a meal is *still eating* or *too full* (the synced `fullThreshold`); a potion is held back only when it would change nothing (nothing below its maximum, no granted status, no cleansable effect active). Hunger has no say in a potion.
-- **Potion cooldown**: `ConsumableCooldown.PotionSeconds` (1.5 s) on server and client. The hotbar veils the waiting slots, and a click during the wait neither plays nor sends. Meals and fireworks do not wait.
+- **Potion cooldown**: `ConsumableCooldown.PotionSeconds` (1.5 s) on server and client. The hotbar veils the waiting slots, and a click during the wait neither plays nor sends. Meals and fireworks do not wait. The wait survives leaving the world ([progression.md](progression.md)), and the server sends it in `PlayerStatsSync`.
 - **Client**: `HotbarWidget` renders hunger (4th bar) and rest (5th bar) in `VitalsClusterWidget`.

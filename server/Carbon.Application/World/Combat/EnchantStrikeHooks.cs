@@ -109,11 +109,11 @@ internal sealed class EnchantStrikeHooks
         return percent > 0f ? damage * (1f + (percent * 0.01f)) : damage;
     }
 
-    /// <summary>Applies life thirst, mana siphon and bleed rune after a weapon hit dealt <paramref name="dealt"/>.</summary>
+    /// <summary>Applies life thirst, mana siphon and bleed rune after a weapon hit took <paramref name="dealt"/> health.</summary>
     /// <param name="attacker">Attacking player.</param>
     /// <param name="target">Target entity (may have died).</param>
     /// <param name="targetNetworkId">Target network id.</param>
-    /// <param name="dealt">Damage dealt after armor.</param>
+    /// <param name="dealt">Health the hit took, never more than the target had left.</param>
     /// <param name="killed">Whether the hit killed the target.</param>
     public void OnHit(PlayerState attacker, Entity target, ulong targetNetworkId, float dealt, bool killed)
     {

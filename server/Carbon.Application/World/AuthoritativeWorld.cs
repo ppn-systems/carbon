@@ -302,6 +302,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _npcReach = new Actors.NpcReach(_simulation, _actorsByNetworkId, _npcs, WorldLayers.Npc);
         _occupancy = new Construction.TileOccupancy(_players, _simulation, _actorsByNetworkId, this.TileSize);
         _cooldowns = new Combat.AbilityCooldowns(_simulation, this);
+        _cooldownLedger = dependencies.SharedCooldowns ?? new Combat.CooldownLedger();
         CreatureContent creatureContent = dependencies.Creatures ?? CreatureContent.LoadDefault();
         if (this.WorldKind == WorldKind.TownHub)
         {
@@ -646,7 +647,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _survival = new Needs.SurvivalService(
             _gate, _players, _simulation, _chunkWorld, _needs, () => _itemRules, _statusEffects, _outbound, _codex, _actions,
             new Needs.RoomComfort(_simulation, _chunkWorld, _construction, _needs, this.TileSize), this.TileSize, this.TickRate,
-            this.IsArenaWorld, this, this, this, this, this, this, this);
+            this.IsArenaWorld, this, this, this, this, this, this, this, this);
 
         _death = new Death.PlayerDeathService(
             _gate, _players, _simulation, _chunkWorld, _outbound, () => _economy, _actorsByNetworkId, _statusEffects, _persistence,
@@ -1337,6 +1338,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             bool completedTraining = _progressionService.TickSkillTraining(playerState, _time.GetUtcNow().ToUnixTimeMilliseconds());
             this.EnforceEntryGameModeLocked(connectionId, playerState);
             character = playerState.SourceCharacter;
+            _cooldowns.Restore(_cooldownLedger, character.Id, entity, this.TickRate, _time.GetUtcNow());
+            playerState.IsStatsDirty = true;
             float startHp = _simulation.Entities.GetHealth(entity).Current;
             int spawnTileX = (int)MathF.Floor(spawnPos.X / this.TileSize);
             int spawnTileY = (int)MathF.Floor(spawnPos.Y / this.TileSize);
@@ -1516,6 +1519,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
             state.PendingAttackFireworkOnly = safeZone;
             state.HasPendingAttack = true;
+            state.HeldAttackSlot = -1;
             state.PendingAttackTargetId = targetNetworkId;
             state.PendingAttackAim = aimWorldPosition;
             state.PendingAttackAbility = abilitySlot;
@@ -1818,6 +1822,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             return false;
         }
 
+        // Leaving stands the player up first, so a sleeper's Rested buff is in the record.
+        this.WakeLocked(state);
+        _cooldowns.Keep(_cooldownLedger, state.SourceCharacter.Id, state.Entity, this.TickRate, _time.GetUtcNow());
         _persistence.SnapshotOnLeave(state);
         _farming.ReplaceOwedLocked(state.SourceCharacter);
         // After the snapshot: it must hold the values from before the war (ADR-097).

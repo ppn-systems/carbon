@@ -45,6 +45,15 @@ internal sealed class PlayerState(
     public uint LastClientTick { get; set; }
     public bool HasPendingInput { get; set; }
     public bool HasPendingAttack { get; set; }
+
+    /// <summary>The hotbar slot of an attack that waits for the swing cooldown; -1 for an input not yet looked at.</summary>
+    public int HeldAttackSlot { get; set; } = -1;
+
+    /// <summary>The share of a tick the swing cooldowns so far still owe, so attack speed counts below a whole tick.</summary>
+    public float AttackCooldownCarry { get; set; }
+
+    /// <summary>Thorns damage not yet reflected, under one point.</summary>
+    public float ThornsCarry { get; set; }
     public ulong PendingAttackTargetId { get; set; }
     public Vector2 PendingAttackAim { get; set; }
     public byte PendingAttackAbility { get; set; }

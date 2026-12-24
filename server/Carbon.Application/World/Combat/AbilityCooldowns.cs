@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Application.World.Hosting;
 using Carbon.Combat.Cooldowns;
 using Carbon.Simulation.ECS;
@@ -24,6 +25,24 @@ internal sealed class AbilityCooldowns
     public bool IsReady(Entity entity, uint abilityId) =>
         !_simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(entity, out CooldownTracker? tracker) ||
         tracker.IsReady(abilityId, _clock.CurrentTick);
+
+    /// <summary>Remembers the entity's skill and potion cooldowns under the character who leaves it.</summary>
+    public void Keep(CooldownLedger ledger, Guid characterId, Entity entity, int tickRate, DateTimeOffset now)
+    {
+        if (_simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(entity, out CooldownTracker? tracker))
+        {
+            ledger.Keep(characterId, tracker, _clock.CurrentTick, tickRate, now);
+        }
+    }
+
+    /// <summary>Puts the character's remembered cooldowns back on their new entity.</summary>
+    public void Restore(CooldownLedger ledger, Guid characterId, Entity entity, int tickRate, DateTimeOffset now) =>
+        ledger.Restore(
+            characterId,
+            _simulation.Entities.GetAttachmentStore<CooldownTracker>().GetOrAdd(entity, static () => new CooldownTracker()),
+            _clock.CurrentTick,
+            tickRate,
+            now);
 
     /// <summary>Starts the ability's cooldown from this tick.</summary>
     public void Start(Entity entity, uint abilityId, uint durationTicks) =>

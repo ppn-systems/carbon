@@ -130,7 +130,7 @@ internal sealed class BoutService
         defender.IsStatsDirty = true;
         if (weaponStrike)
         {
-            _enchantHooks.OnHit(attacker, target, targetId, dealt, killed: false);
+            _enchantHooks.OnHit(attacker, target, targetId, hp.Current - remaining, killed: false);
         }
 
         if (!finishing && knockbackSpeed > 0f && _simulation.Entities.HasVelocity(target))

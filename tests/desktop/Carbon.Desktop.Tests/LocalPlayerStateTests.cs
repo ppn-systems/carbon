@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Identity.S2C;
@@ -56,6 +57,28 @@ public sealed class LocalPlayerStateTests
         local.HungerState.Should().Be(0);
         local.RestMode.Should().Be(RestMode.None);
         local.SkillCooldowns.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(0f, 1.2f, 1.2f)]
+    [InlineData(1.5f, 1.2f, 1.5f)]
+    public void ApplyStatsSync_PotionWaitFromTheServer_ShowsTheLongerOfItAndTheClientsOwn(float own, float pushed, float shown)
+    {
+        LocalPlayerState local = new();
+        if (own > 0f)
+        {
+            local.SkillCooldowns[ItemUseRules.PotionWaitId] = own;
+        }
+
+        using PlayerStatsSync sync = new()
+        {
+            CooldownSkillIds = new[] { AbilityInputEncoding.PotionCooldownId },
+            CooldownRemainingSeconds = new[] { pushed },
+        };
+
+        _ = local.ApplyStatsSync(sync);
+
+        local.SkillCooldowns[ItemUseRules.PotionWaitId].Should().Be(shown);
     }
 
     [Fact]
