@@ -5134,6 +5134,22 @@
       ],
       "firework": 5,
       "actionHint": "Firework | Use it for a show in the sky"
+    },
+    {
+      "id": 483,
+      "code": "rift_shard",
+      "name": "Rift Shard",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 3,
+      "maxStack": 999,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "rift"
+      ],
+      "actionHint": "Rift Material | Exchange at an alchemy table"
     }
   ]
 }

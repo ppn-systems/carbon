@@ -815,6 +815,14 @@
       "file": "items/rough_gem.cvg.json"
     },
     {
+      "itemId": 483,
+      "id": "rift_shard",
+      "displayName": "Rift Shard",
+      "tier": 3,
+      "accentColor": "#A855F7",
+      "file": "items/rift_shard.cvg.json"
+    },
+    {
       "itemId": 110,
       "id": "rope",
       "displayName": "Rope",

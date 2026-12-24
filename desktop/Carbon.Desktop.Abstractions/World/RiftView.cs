@@ -55,6 +55,15 @@ public readonly record struct RiftView
     /// <summary>Gets the gold paid by the finished run.</summary>
     public int Gold { get; init; }
 
+    /// <summary>Gets the rift shards given by the finished run.</summary>
+    public byte Shards { get; init; }
+
+    /// <summary>Gets the ancient scrolls given by the finished run.</summary>
+    public byte Scrolls { get; init; }
+
+    /// <summary>Gets whether those items went by mail.</summary>
+    public bool ItemsMailed { get; init; }
+
     /// <summary>Gets the player's place in the member list.</summary>
     public byte SelfIndex { get; init; }
 

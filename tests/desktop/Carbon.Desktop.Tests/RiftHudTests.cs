@@ -44,6 +44,19 @@ public sealed class RiftHudTests
     }
 
     [Fact]
+    public void Status_ACompletedRun_CarriesItsItems_AndTheNextOfferDoesNot()
+    {
+        RiftView view = Apply(default, p => Offer(p, seconds: 30));
+        view = Apply(view, p => { p.Phase = RiftPhase.Run; p.Room = 1; });
+
+        view = Apply(view, p => { p.Phase = RiftPhase.Ended; p.EndReason = RiftEndReason.Completed; p.Shards = 5; p.Scrolls = 1; p.ItemsMailed = true; });
+
+        (view.Shards, view.Scrolls, view.ItemsMailed).Should().Be(((byte)5, (byte)1, true));
+        view = Apply(view, p => Offer(p, seconds: 30));
+        (view.Shards, view.Scrolls, view.ItemsMailed).Should().Be(((byte)0, (byte)0, false));
+    }
+
+    [Fact]
     public void Status_ARefusal_KeepsTheOfferOnScreen()
     {
         RiftView view = Apply(default, p => Offer(p, seconds: 30));

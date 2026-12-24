@@ -24,6 +24,7 @@ using Carbon.Contracts.Items;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Rift;
 using Carbon.Items.Rift;
+using Carbon.Progression.Achievements;
 using Carbon.Maps.Rift;
 using Carbon.Simulation.World;
 using Carbon.Primitives.Random;
@@ -46,6 +47,8 @@ internal sealed class RiftService
     private readonly RiftRun?[] _riftRuns = new RiftRun?[RiftArenaLayout.ZoneCount];
     private RiftLedger? _riftLedger;
     private readonly RiftPayouts _payouts;
+    private readonly RiftItemRewards _rewards;
+    private readonly IPlayerDeeds _deeds;
     private ulong _riftRollOrdinal;
     private ulong _riftWaveOrdinal;
     private readonly Lock _gate;
@@ -94,8 +97,12 @@ internal sealed class RiftService
         IBagLocks bags,
         IPlayerFates fates,
         ISystemNotices notices,
-        RiftPayouts payouts)
+        RiftPayouts payouts,
+        RiftItemRewards rewards,
+        IPlayerDeeds deeds)
     {
+        _deeds = deeds;
+        _rewards = rewards;
         _payouts = payouts;
         _gate = gate;
         _players = players;
@@ -308,7 +315,7 @@ internal sealed class RiftService
 
         member.IsGone = true;
         member.GoneReason = RiftEndReason.Left;
-        this.QueueRiftEndLocked(run!, member, RiftEndReason.Left, gold: 0);
+        this.QueueRiftEndLocked(run!, member, RiftEndReason.Left, reward: default);
         if (run!.ActiveCount == 0)
         {
             this.FreeRiftZoneLocked(run);
@@ -801,11 +808,13 @@ internal sealed class RiftService
                 // Inside the time to come back: the tier and the day's reward now, the gold when they are here again.
                 ledger.Release(member.CharacterId);
                 _grounds.RequestProgressSave();
-                if (ledger.RecordClear(member.CharacterId, run.Tier, day, table.DailyRewards))
+                RiftClear away = ledger.RecordClear(member.CharacterId, run.Tier, day, table.DailyRewards);
+                if (away.Paid)
                 {
                     _payouts.Owe(member.CharacterId, gold);
                 }
 
+                _ = this.GiveItemsLocked(run, member, state: null, away);
                 this.RemoveRiftMemberLocked(run, member, RiftEndReason.Completed);
                 continue;
             }
@@ -813,33 +822,52 @@ internal sealed class RiftService
             ledger.Release(member.CharacterId);
             _grounds.RequestProgressSave();
             long paid = 0L;
+            RiftClear clear;
             if (!state.Wallet.CanReceive(CurrencyKind.Gold, gold))
             {
-                _ = ledger.RecordClear(member.CharacterId, run.Tier, day, dailyLimit: 0);
-            }
-            else if (ledger.RecordClear(member.CharacterId, run.Tier, day, table.DailyRewards) &&
-                     state.Wallet.TryCredit(CurrencyKind.Gold, gold, CurrencyReason.Rift, _clock.CurrentTick).IsOk)
-            {
-                paid = gold;
-                _characters.MarkDirty(state, inventoryChanged: true);
-                _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(member.ConnectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
+                clear = ledger.RecordClear(member.CharacterId, run.Tier, day, dailyLimit: 0);
             }
             else
             {
-                _notices.Queue(member.ConnectionId, Carbon.Contracts.Social.SystemNoticeKind.RiftRewardSpent, []);
+                clear = ledger.RecordClear(member.CharacterId, run.Tier, day, table.DailyRewards);
+                if (clear.Paid && state.Wallet.TryCredit(CurrencyKind.Gold, gold, CurrencyReason.Rift, _clock.CurrentTick).IsOk)
+                {
+                    paid = gold;
+                    _characters.MarkDirty(state, inventoryChanged: true);
+                    _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(member.ConnectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
+                }
+                else
+                {
+                    _notices.Queue(member.ConnectionId, Carbon.Contracts.Social.SystemNoticeKind.RiftRewardSpent, []);
+                }
             }
 
-            this.RemoveRiftMemberLocked(run, member, RiftEndReason.Completed, (int)Math.Min(paid, int.MaxValue));
+            (int shards, int scrolls, bool mailed) = this.GiveItemsLocked(run, member, state, clear);
+            this.RemoveRiftMemberLocked(run, member, RiftEndReason.Completed, new RiftReward((int)Math.Min(paid, int.MaxValue), shards, scrolls, mailed));
         }
 
         this.EndRiftLocked(run, RiftEndReason.Disconnected);
     }
 
-    private void RemoveRiftMemberLocked(RiftRun run, RiftMember member, RiftEndReason reason, int gold = 0)
+    // ADR-120 D1, D2: the paid clear's shards, and the first clear's on top, the day's limit or not.
+    private (int Shards, int Scrolls, bool Mailed) GiveItemsLocked(RiftRun run, RiftMember member, PlayerState? state, RiftClear clear)
+    {
+        if (clear.First)
+        {
+            _deeds.ReachCounter(member.CharacterId, AchievementCounter.RiftTier, (uint)run.Tier);
+        }
+
+        int shards = (clear.Paid ? RiftRules.ShardsFor(run.Tier) : 0) + (clear.First ? RiftRules.FirstClearShards : 0);
+        int scrolls = clear.First ? RiftRules.FirstClearScrolls(run.Tier) : 0;
+        bool mailed = _rewards.GiveLocked(state, member.ConnectionId, member.CharacterId, member.Name, shards, scrolls);
+        return (shards, scrolls, mailed);
+    }
+
+    private void RemoveRiftMemberLocked(RiftRun run, RiftMember member, RiftEndReason reason, RiftReward reward = default)
     {
         member.IsGone = true;
         member.GoneReason = reason;
-        this.QueueRiftEndLocked(run, member, reason, gold);
+        this.QueueRiftEndLocked(run, member, reason, reward);
         if (member.ConnectionId != 0UL && _players.TryGetByConnection(member.ConnectionId, out PlayerState? state))
         {
             this.RestoreFromRiftLocked(state);
@@ -923,7 +951,7 @@ internal sealed class RiftService
         }
     }
 
-    private void QueueRiftEndLocked(RiftRun run, RiftMember member, RiftEndReason reason, int gold)
+    private void QueueRiftEndLocked(RiftRun run, RiftMember member, RiftEndReason reason, RiftReward reward)
     {
         if (member.ConnectionId != 0UL)
         {
@@ -931,18 +959,61 @@ internal sealed class RiftService
             {
                 Phase = RiftPhase.Ended,
                 EndReason = reason,
-                Gold = gold,
+                Gold = reward.Gold,
+                Shards = (byte)Math.Min(reward.Shards, byte.MaxValue),
+                Scrolls = (byte)reward.Scrolls,
+                ItemsMailed = reward.Mailed,
                 RespawnSeconds = 0,
             }));
         }
     }
 
+    public ISystemMail? Mail
+    {
+        get => _rewards.Mail;
+        set => _rewards.Mail = value;
+    }
+
     public void SaveRiftProgress() => _ = this.SaveRiftProgressAsync(System.Threading.CancellationToken.None);
 
-    // The day's count is stored before the wallet it paid into (the flush and the move home both await this first): a
-    // crash between the two loses that one reward, never pays a sixth.
-    public Task SaveRiftProgressAsync(System.Threading.CancellationToken ct) =>
-        _riftLedger is { HasUnsaved: true } ledger ? ledger.SaveAsync(this.LogRiftStoreFailure, ct) : Task.CompletedTask;
+    // The day's count and the best tier are stored before the wallet and the bag they paid into (the flush and the move
+    // home both await this first), and before a reward letter is sent: a crash between the two loses that one reward,
+    // never pays it twice.
+    public async Task SaveRiftProgressAsync(System.Threading.CancellationToken ct)
+    {
+        if (_riftLedger is not { } ledger)
+        {
+            return;
+        }
+
+        if (ledger.HasUnsaved)
+        {
+            await ledger.SaveAsync(this.LogRiftStoreFailure, ct).ConfigureAwait(false);
+        }
+
+        await _rewards.SendAsync(ledger, this.LogRiftMailFailure, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Gets whether a character of <paramref name="records"/> has progress that could not be stored.</summary>
+    public bool OwesRiftProgress(List<CharacterRecord> records)
+    {
+        if (_riftLedger is not { } ledger)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < records.Count; i++)
+        {
+            if (ledger.IsUnsaved(records[i].Id))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void LogRiftMailFailure(Exception ex) => _logger.StoreFailed(ex, "Rift reward mail");
 
     public void LogRiftStoreFailure(Exception ex) => _logger.StoreFailed(ex, "Rift progress");
 }

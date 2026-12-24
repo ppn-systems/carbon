@@ -127,13 +127,13 @@ internal static class BalanceReportWriter
         Line(md, $"");
         Line(md, $"## Party rifts: a reward vs 20 minutes of hunting (ADR-106)");
         Line(md, $"");
-        Line(md, $"Gold per member without the clock bonus, at most five times a day. Fighting is two members of that stage under the pair of rules that fights longest. The clock column also charges the deaths they would take with no potion, food or dodging, under the worst pair: an upper bound, checked on tier 1 only.");
+        Line(md, $"Gold per member without the clock bonus, at most five times a day. Fighting is two members of that stage under the pair of rules that fights longest. The clock column also charges the deaths they would take with no potion, food or dodging, under the worst pair: an upper bound, checked on tier 1 only. Shard value is what a paid run's rift shards sell for through the recipe that pays most (ADR-120: at most 60% of the gold).");
         Line(md, $"");
-        Line(md, $"| Tier | Level | Gold | Hunting value | Share | Worst pair | Fighting (s) | Clock with deaths (s) | Limit (s) |");
-        Line(md, $"| ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: |");
+        Line(md, $"| Tier | Level | Gold | Hunting value | Share | Worst pair | Fighting (s) | Clock with deaths (s) | Limit (s) | Shard value |");
+        Line(md, $"| ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |");
         foreach (RiftRow r in data.Rifts)
         {
-            Line(md, $"| {r.Tier} | {r.Level} | {r.Gold:N0} | {r.HuntingValue:N0} | {r.Share:P0} | {r.First} + {r.Second} | {r.FightSeconds:0} | {r.WorstSeconds:0} | {r.LimitSeconds} |");
+            Line(md, $"| {r.Tier} | {r.Level} | {r.Gold:N0} | {r.HuntingValue:N0} | {r.Share:P0} | {r.First} + {r.Second} | {r.FightSeconds:0} | {r.WorstSeconds:0} | {r.LimitSeconds} | {r.ShardValue:N0} |");
         }
 
         Line(md, $"");
