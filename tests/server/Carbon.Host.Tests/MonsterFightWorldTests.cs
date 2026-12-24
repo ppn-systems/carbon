@@ -57,9 +57,10 @@ public sealed class MonsterFightWorldTests
     }
 
     [Theory]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    public void Attack_ByAWaterCreatureOnASwimmer_LooksThroughItsWaterButNotThroughWalls(bool walled, bool hit)
+    [InlineData(false, 0, true)]
+    [InlineData(true, 0, true)] // aimed beyond the wall: it bursts on the swimmer's side
+    [InlineData(true, 2, false)] // aimed on the eel's side: the wall shields the swimmer
+    public void Attack_ByAWaterCreatureOnASwimmer_LooksThroughItsWaterButNotThroughWalls(bool walled, int aimColumn, bool hit)
     {
         Fight fight = new();
         fight.Flood(-6, 6, WaterDepthTier.Abyss);
@@ -69,7 +70,7 @@ public sealed class MonsterFightWorldTests
         }
 
         Entity eel = fight.Spawn("abyss_eel", fight.At(2));
-        fight.Attack(eel, "abyss_leviathan", AttackKind.Spell, fight.At(0)).Should().Be(hit);
+        fight.Attack(eel, "abyss_leviathan", AttackKind.Spell, fight.At(aimColumn)).Should().Be(hit);
     }
 
     [Theory]

@@ -70,6 +70,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Building;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
+using Carbon.Maps.Navigation;
 using Carbon.Maps.Networking;
 using Carbon.Maps.Weather;
 using Carbon.Physics.Obstacles;
@@ -1018,22 +1019,33 @@ public sealed partial class AuthoritativeWorld :
                 return false;
             }
 
+            uint mask = entities.HasCollider(attacker) ? entities.GetCollider(attacker).Mask : uint.MaxValue;
+            ITileWalkabilityGrid? land = TerrainMask.IsWaterBound(mask) ? owner._chunkWorld.NavGrid : null;
+            ITileWalkabilityGrid? water = land?.ForTerrainMask(mask);
+
             // An aim point led into a wall would hide everybody, the one leaning on that wall included: the blow then
             // comes from the attacker.
-            if (IsInsideSolid(world, origin) && entities.HasTransform(attacker))
+            if (entities.HasTransform(attacker) && this.IsInsideWall(world, origin, water, land))
             {
                 origin = entities.GetTransform(attacker).Position;
             }
 
             Vector2 at = entities.GetTransform(victim).Position;
-            uint mask = entities.HasCollider(attacker) ? entities.GetCollider(attacker).Mask : uint.MaxValue;
-            return TerrainMask.IsWaterBound(mask) && owner._chunkWorld.NavGrid is { } land
-                ? WaterSight.IsClear(land.ForTerrainMask(mask), land, origin, at, owner.TileSize)
+            return water is not null
+                ? WaterSight.IsClear(water, land!, origin, at, owner.TileSize)
                 : owner._combat.HasLineOfSight(origin, at);
         }
 
-        private static bool IsInsideSolid(WorldSimulation world, Vector2 point)
+        // Deep water is solid to the terrain raycast, so a water creature reads the grids, as it does for its sight.
+        private bool IsInsideWall(WorldSimulation world, Vector2 point, ITileWalkabilityGrid? water, ITileWalkabilityGrid? land)
         {
+            if (water is not null)
+            {
+                int x = (int)MathF.Floor(point.X / owner.TileSize);
+                int y = (int)MathF.Floor(point.Y / owner.TileSize);
+                return !water.IsWalkable(x, y) && !land!.IsWalkable(x, y);
+            }
+
             Ray2D probe = new(point, Vector2.UnitX, 0.01f);
             return world.Raycast(in probe, out _);
         }
