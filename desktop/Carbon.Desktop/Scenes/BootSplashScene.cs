@@ -145,7 +145,7 @@ internal sealed class BootSplashScene : GameScene
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: proj);
         ColorRgba black = UiPalette.TextOutline;
-        BitmapFont displayFont = _flow.Ui.FontSet?.DisplayTitle ?? _flow.Ui.GetFont(GameFontRole.Display) ?? font;
+        BitmapFont displayFont = _flow.Ui.FontSet?.Wordmark ?? font;
         string title = GameText.Get("login.title");
         TextMeasureOutcome titleMeasure = displayFont.MeasureString(title, TextLayoutOptions.Default, 3.2f);
         Vector2 titlePos = new(MathF.Floor((cw - titleMeasure.Width) * 0.5f), MathF.Floor((ch * 0.36f) - (titleMeasure.Height * 0.5f)));
