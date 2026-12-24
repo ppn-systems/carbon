@@ -23,12 +23,6 @@ using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Storage;
 
-/// <summary>One chest found in reach.</summary>
-internal readonly record struct ReachedChest(int DistanceSquared, int TileX, int TileY);
-
-/// <summary>The chests found for one player, nearest first, in a list the caller owns.</summary>
-internal readonly record struct ChestReach(PlayerState Owner, List<ReachedChest> Chests);
-
 /// <summary>
 /// The chests a player draws from without opening them, for crafting, building and quick stack (ADR-123). Runs under the
 /// world lock.
