@@ -31,6 +31,9 @@ public static class CommandPermissions
     /// <summary>Permission node for <c>/bounty</c> (ADR-077).</summary>
     public const string Bounty = "command.bounty";
 
+    /// <summary>Permission node for <c>/report</c>.</summary>
+    public const string Report = "command.report";
+
     /// <summary>Permission node for <c>/time set</c>.</summary>
     public const string TimeSet = "command.time.set";
 

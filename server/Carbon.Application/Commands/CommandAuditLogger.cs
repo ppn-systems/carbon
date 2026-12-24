@@ -32,11 +32,11 @@ public sealed class CommandAuditLogger
             caller.AccountId,
             caller.Role.Id,
             caller.IsConsole,
-            rawCommand,
+            LogText.Escape(rawCommand),
             code);
     }
 
     /// <summary>Logs an unhandled exception thrown while running a command handler.</summary>
     public void LogFailure(Exception ex, string rawCommand, string callerName) =>
-        _logger?.LogError(ex, "[CommandAudit] Unhandled failure running '{Command}' for {Caller}", rawCommand, callerName);
+        _logger?.LogError(ex, "[CommandAudit] Unhandled failure running '{Command}' for {Caller}", LogText.Escape(rawCommand), callerName);
 }

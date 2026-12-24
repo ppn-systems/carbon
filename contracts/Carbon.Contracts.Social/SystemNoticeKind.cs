@@ -253,4 +253,7 @@ public enum SystemNoticeKind : byte
 
     /// <summary>The seasonal event ended (ADR-109). Args: the season's code.</summary>
     SeasonEnded = 103,
+
+    /// <summary>A player was reported; sent to those who may mute. Args: the reporter, the reported player, the reason.</summary>
+    PlayerReported = 104,
 }

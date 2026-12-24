@@ -46,6 +46,12 @@ public sealed class BuiltInCommandDependencies
     /// <summary>Gets the remember-token store revoked on account bans.</summary>
     public required IRememberTokenStore RememberTokens { get; init; }
 
+    /// <summary>Gets the recent chat lines <c>/report</c> writes; without them or <see cref="Notices"/> there is no <c>/report</c>.</summary>
+    public IChatEvidence? ChatEvidence { get; init; }
+
+    /// <summary>Gets the system lines <c>/report</c> sends to moderators.</summary>
+    public ISystemNoticeService? Notices { get; init; }
+
     /// <summary>Gets optional logger for command audit entries.</summary>
     public ILogger? Logger { get; init; }
 

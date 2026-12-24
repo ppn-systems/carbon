@@ -26,6 +26,12 @@ internal sealed class ChatMember(ulong connectionId, Guid characterId, string na
 
     public HashSet<string> Blocked { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Gets or sets the account, or empty when the server does not say.</summary>
+    public Guid AccountId { get; set; }
+
+    /// <summary>Gets or sets the lines kept for <c>/report</c>. Lock <see cref="Gate"/>.</summary>
+    public RecentChatLines Lines { get; set; } = new();
+
     /// <summary>Gets or sets whether the saved moderation row was applied (or the load finished without one).</summary>
     public bool IsModerationLoaded { get; set; }
 

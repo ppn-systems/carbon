@@ -1,0 +1,42 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using Carbon.Abstractions.Chat;
+using Carbon.Contracts.Social;
+
+namespace Carbon.Application.Chat;
+
+/// <summary>The last <see cref="Capacity"/> lines one player sent. Not thread-safe: the owner locks.</summary>
+internal sealed class RecentChatLines
+{
+    public const int Capacity = 10;
+
+    private readonly (ReportedChatLine Line, Guid WhisperTo)[] _ring = new (ReportedChatLine, Guid)[Capacity];
+    private int _next;
+    private int _count;
+
+    /// <summary>Keeps a line. <paramref name="whisperTo"/> is the character a whisper reached, else empty.</summary>
+    public void Add(in ReportedChatLine line, Guid whisperTo)
+    {
+        _ring[_next] = (line, whisperTo);
+        _next = (_next + 1) % Capacity;
+        _count = Math.Min(_count + 1, Capacity);
+    }
+
+    /// <summary>Gets the lines <paramref name="reporterCharacterId"/> may show as evidence, oldest first.</summary>
+    public List<ReportedChatLine> CollectFor(Guid reporterCharacterId)
+    {
+        List<ReportedChatLine> lines = new(_count);
+        for (int i = 0; i < _count; i++)
+        {
+            (ReportedChatLine line, Guid whisperTo) = _ring[(_next - _count + i + Capacity) % Capacity];
+            if (line.Channel != ChatChannel.Whisper || whisperTo == reporterCharacterId)
+            {
+                lines.Add(line);
+            }
+        }
+
+        return lines;
+    }
+}

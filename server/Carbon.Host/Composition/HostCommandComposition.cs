@@ -51,6 +51,8 @@ internal static class HostCommandComposition
             ZoneTransfer = world,
             Roster = chat,
             ChatModeration = chat,
+            ChatEvidence = chat,
+            Notices = chat,
             OutboundSink = outboundSink,
             Authorization = authorization,
             RoleTracker = roleTracker,

@@ -319,6 +319,8 @@ public static class Program
         };
         using IDisposable terminationSignal = TerminationSignal.Register(cts, logger);
 
+        chat.AccountOfConnection = connectionId =>
+            roleTracker.TryGetCaller(connectionId, string.Empty, out Carbon.Abstractions.Permissions.CommandCaller? caller) ? caller!.AccountId : Guid.Empty;
         // Hot reload swaps the served manifest and the running domains together (ServerGameConfig.BindHotReload).
         using ConfigHotReloadWatcher? configWatcher = options.ConfigHotReload ? new(config, logger) : null;
         string rolesConfigPath = System.IO.Path.Combine(config.Directory, "roles.json");

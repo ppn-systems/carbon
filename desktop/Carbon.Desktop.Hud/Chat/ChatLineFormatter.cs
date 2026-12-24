@@ -116,6 +116,8 @@ internal static class ChatLineFormatter
             SystemNoticeKind.SeasonRunning => GameText.Format("chat.notice.season_running", new TextArg("season", SeasonNames.Of(a0))),
             SystemNoticeKind.SeasonEnded => GameText.Format("chat.notice.season_ended", new TextArg("season", SeasonNames.Of(a0))),
             SystemNoticeKind.Announcement => GameText.Format("chat.notice.announcement", new TextArg("text", a0)),
+            SystemNoticeKind.PlayerReported => GameText.Format(
+                "chat.notice.player_reported", new TextArg("reporter", a0), new TextArg("player", a1), new TextArg("reason", a2)),
             SystemNoticeKind.PlayerNotFound => GameText.Format("chat.notice.player_not_found", new TextArg("name", a0)),
             SystemNoticeKind.FarmPlotLimit => GameText.Format("chat.notice.farm_plot_limit", new TextArg("limit", a0)),
             SystemNoticeKind.FarmGroundUnsuitable => GameText.Get("chat.notice.farm_ground_unsuitable"),

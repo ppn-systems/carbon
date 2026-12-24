@@ -27,9 +27,14 @@ namespace Carbon.Application.Chat;
 /// system-line API of other features. Runs on network threads and never takes the world lock; the roster is concurrent
 /// and each member's state is locked on its own gate.
 /// </summary>
-public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPresenceObserver, IChatBlockList, IOnlinePlayerRoster, IChatModerationService
+public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPresenceObserver, IChatBlockList, IOnlinePlayerRoster, IChatModerationService, IChatEvidence
 {
     private const int MaxPendingOffers = 4096;
+
+    /// <summary>How long the lines of a player who left stay in memory.</summary>
+    private static readonly TimeSpan s_departedRetention = TimeSpan.FromMinutes(10);
+
+    private static readonly TimeSpan s_departedSweep = TimeSpan.FromMinutes(1);
 
     private readonly ChatRules _rules;
     private readonly ChatProfanityMask _mask;
@@ -43,6 +48,8 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
     private readonly ConcurrentDictionary<ulong, ChatMember> _byConnection = new();
     private readonly ConcurrentDictionary<string, ChatMember> _byName = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<uint, PendingOffer> _offers = new();
+    private readonly ConcurrentDictionary<string, DepartedMember> _departed = new(StringComparer.OrdinalIgnoreCase);
+    private long _nextSweepTicks;
     private int _nextOfferId;
 
     /// <summary>Initializes a new instance of the <see cref="ChatService"/> class.</summary>
@@ -84,6 +91,12 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
     /// <summary>Gets or sets the Party channel's recipients (ADR-101); without one a Party line is refused.</summary>
     public IPartyService? Parties { get; set; }
 
+    /// <summary>Gets or sets how a connection's account is found, for the reports kept after the player leaves.</summary>
+    public Func<ulong, Guid>? AccountOfConnection { get; set; }
+
+    /// <summary>Gets the number of players who left and whose lines are still kept.</summary>
+    internal int DepartedCount => _departed.Count;
+
     /// <summary>Gets the number of players in the chat roster.</summary>
     internal int OnlineCount => _byConnection.Count;
 
@@ -109,6 +122,37 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         }
 
         player = default;
+        return false;
+    }
+
+    /// <inheritdoc/>
+    public bool TryGetReportSubject(string name, Guid reporterCharacterId, out ReportSubject subject)
+    {
+        this.SweepDeparted(force: true);
+        string cleaned = ShortName(name);
+        if (cleaned.Length > 0 && _byName.TryGetValue(cleaned, out ChatMember? member))
+        {
+            lock (member.Gate)
+            {
+                subject = new ReportSubject(
+                    member.ConnectionId, member.CharacterId, member.AccountId, member.Name, member.Lines.CollectFor(reporterCharacterId));
+            }
+
+            return true;
+        }
+
+        if (cleaned.Length > 0 && _departed.TryGetValue(cleaned, out DepartedMember? gone))
+        {
+            ChatMember left = gone.Member;
+            lock (left.Gate)
+            {
+                subject = new ReportSubject(0UL, left.CharacterId, left.AccountId, left.Name, left.Lines.CollectFor(reporterCharacterId));
+            }
+
+            return true;
+        }
+
+        subject = default;
         return false;
     }
 
@@ -221,7 +265,16 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         }
 
         this.OnPlayerLeft(connectionId);
-        ChatMember member = new(connectionId, characterId, characterName, networkId);
+        this.SweepDeparted(force: true);
+        ChatMember member = new(connectionId, characterId, characterName, networkId)
+        {
+            AccountId = this.AccountOfConnection?.Invoke(connectionId) ?? Guid.Empty,
+        };
+        if (_departed.TryRemove(characterName, out DepartedMember? gone) && gone.Member.CharacterId == characterId)
+        {
+            member.Lines = gone.Member.Lines; // back within ten minutes: the lines were never dropped
+        }
+
         _byConnection[connectionId] = member;
         _byName[characterName] = member;
         _sink.SendChatSettings(connectionId, (ushort)this.WorldFee);
@@ -240,7 +293,10 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         if (_byConnection.TryRemove(connectionId, out ChatMember? member))
         {
             _ = _byName.TryRemove(new KeyValuePair<string, ChatMember>(member.Name, member));
+            _departed[member.Name] = new DepartedMember(member, _time.GetUtcNow());
         }
+
+        this.SweepDeparted(force: true);
     }
 
     /// <inheritdoc/>
@@ -302,6 +358,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
             return;
         }
 
+        this.SweepDeparted(force: false);
         string line = _mask.Apply(clean);
         ulong tick = _currentTick();
         if (channel == ChatChannel.World)
@@ -314,11 +371,14 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
                 return;
             }
 
+            this.Keep(sender, channel, clean, Guid.Empty);
             this.SendToAll(sender, line, tick);
         }
         else if (channel == ChatChannel.Whisper)
         {
-            if (!target!.IsBlocking(sender.Name))
+            bool delivered = !target!.IsBlocking(sender.Name);
+            this.Keep(sender, channel, clean, delivered ? target.CharacterId : Guid.Empty);
+            if (delivered)
             {
                 _sink.SendChatMessage([target.ConnectionId], ChatChannel.Whisper, sender.NetworkId, sender.Name, line, tick, isOutgoing: false);
             }
@@ -327,11 +387,12 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         }
         else if (channel is ChatChannel.Guild or ChatChannel.Party)
         {
+            this.Keep(sender, channel, clean, Guid.Empty);
             this.SendToGroup(channel, sender, guildRecipients!, line, tick);
         }
         else
         {
-            await this.SendNearbyAsync(sender, line, tick).ConfigureAwait(false);
+            await this.SendNearbyAsync(sender, clean, line, tick).ConfigureAwait(false);
         }
     }
 
@@ -567,7 +628,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         _sink.SendChatMessage(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(recipients), channel, sender.NetworkId, sender.Name, line, tick, isOutgoing: false);
     }
 
-    private async ValueTask SendNearbyAsync(ChatMember sender, string line, ulong tick)
+    private async ValueTask SendNearbyAsync(ChatMember sender, string typed, string line, ulong tick)
     {
         List<ulong> nearby = new(16);
         if (!await _nearby.CollectNearbyPlayersAsync(sender.ConnectionId, _rules.NearbyRadius, nearby).ConfigureAwait(false))
@@ -589,7 +650,41 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
             }
         }
 
+        this.Keep(sender, ChatChannel.Nearby, typed, Guid.Empty);
         _sink.SendChatMessage(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(nearby), ChatChannel.Nearby, sender.NetworkId, sender.Name, line, tick, isOutgoing: false);
+    }
+
+    private void Keep(ChatMember sender, ChatChannel channel, string text, Guid whisperTo)
+    {
+        ReportedChatLine line = new(_time.GetUtcNow(), channel, text);
+        lock (sender.Gate)
+        {
+            sender.Lines.Add(in line, whisperTo);
+        }
+    }
+
+    // Runs on network threads when players come, go, talk or are reported; never on the tick.
+    private void SweepDeparted(bool force)
+    {
+        if (_departed.IsEmpty)
+        {
+            return;
+        }
+
+        DateTimeOffset now = _time.GetUtcNow();
+        if (!force && now.UtcTicks < Interlocked.Read(ref _nextSweepTicks))
+        {
+            return;
+        }
+
+        _ = Interlocked.Exchange(ref _nextSweepTicks, (now + s_departedSweep).UtcTicks);
+        foreach (KeyValuePair<string, DepartedMember> kvp in _departed)
+        {
+            if (now - kvp.Value.LeftAtUtc >= s_departedRetention)
+            {
+                _ = _departed.TryRemove(kvp);
+            }
+        }
     }
 
     private void NotifyMember(ChatMember member, SystemNoticeKind kind, params string[] args) =>
@@ -713,6 +808,8 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
             logger.LogWarning(ex, "System notice answer handler failed ({Kind}).", kind);
         }
     }
+
+    private sealed record DepartedMember(ChatMember Member, DateTimeOffset LeftAtUtc);
 
     private sealed record PendingOffer(ulong ConnectionId, SystemNoticeKind Kind, DateTimeOffset ExpiresAt, Action<bool> OnAnswer);
 }

@@ -271,7 +271,14 @@ internal sealed class ChatPanelWidget
             int item = this.HitMenuItem(mouse, viewportWidth, viewportHeight);
             string name = _state.MenuName;
             ulong senderId = _state.MenuSenderId;
+            int report = _state.MenuItemCount - 1;
             _state.CloseMenu();
+            if (item == report)
+            {
+                _state.BeginReport(name);
+                return true;
+            }
+
             switch (item)
             {
                 case 0:
@@ -576,7 +583,7 @@ internal sealed class ChatPanelWidget
         for (int i = 0; i < _state.MenuItemCount; i++)
         {
             RectangleF item = new(menu.X, menu.Y + 2f + (i * MenuItemHeight), menu.Width, MenuItemHeight);
-            string key = i switch
+            string key = i == _state.MenuItemCount - 1 ? "chat.menu.report" : i switch
             {
                 0 => "chat.menu.whisper",
                 1 => "chat.menu.block",
@@ -585,7 +592,7 @@ internal sealed class ChatPanelWidget
                 4 => "party.icon",
                 _ => "social.menu.invite",
             };
-            ColorRgba color = i == 1 ? s_blockDanger : UiPalette.TextPrimary;
+            ColorRgba color = i == 1 || i == _state.MenuItemCount - 1 ? s_blockDanger : UiPalette.TextPrimary;
             NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(key), in item, color, UiPalette.TextOutline, TabScale);
         }
 
