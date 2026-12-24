@@ -29,7 +29,9 @@ public sealed class RigDetailTests
     // The biome signature rigs (archetypes 118-125, prompt #12) and the world boss rigs (126-128, prompt #14) were captured
     // when they were added. The round 4 animation pass (ADR-063: stride lengths, gaits, attack body mechanics, new clips)
     // re-captured Keyframes and Clips on purpose; bones and sizes are unchanged.
-    // The round 4 monsters and bosses (archetypes 129-140) borrow the clips of the rig they were drawn from (animationsFrom).
+    // The round 4 monsters and bosses (archetypes 129-140) borrow the clips of the rig they were drawn from (animationsFrom),
+    // except the seven that prompt 150 redrew as species of their own: hydra, siren (which gained a cape bone for her
+    // hair), yeti, pharaoh and the three gnolls have their own clips.
     private static readonly Dictionary<string, RigBaseline> s_baseline = new(StringComparer.Ordinal)
     {
         ["monsters/abyss_eel.cvg.json"] = new("root@0,0 tail@-4,-5 body@0,-6 head@6,-8 headgear@6,-13 aura@4.6,-19.4", "attack attack_leap idle walk", "22/26", "462D39F5921C424E"),
@@ -63,15 +65,15 @@ public sealed class RigDetailTests
         ["monsters/tide_reaver.cvg.json"] = new("root@0,0 tail@-10,-6 legLeft@-7,-4.5 legRight@-5,-4.5 body@0,-6.5 armBack@5,-4.5 armFront@7,-4.5 head@8,-7.5 headgear@8,-11", "<bog_lurker.cvg.json", "20/25.2", "-"),
         ["monsters/sand_crawler_hatchling.cvg.json"] = new("root@0,0 legLeft@0,-4 body@0,-6 armBack@-8,-6 armFront@8,-6 head@0,-11 headgear@0,-18 aura@0,-8", "<shore_crab.cvg.json", "20/17.6", "-"),
         ["monsters/plains_stalker_hound.cvg.json"] = new("root@0,0 tail@-8.8,-13 legLeft@-6.5,-10 legRight@5.5,-10 body@0,-13.5 armBack@-4.2,-10 armFront@4.2,-10 head@3,-17.5 headgear@3,-23", "<frost_wolf.cvg.json", "32/31.5", "-"),
-        ["monsters/gnoll_raider.cvg.json"] = new("root@0,0 cape@0,-20 legLeft@-3.2,-9.5 legRight@3.2,-9.5 body@0,-14.8 armBack@-6.2,-18.5 armFront@6.4,-18.5 head@0,-22.8 headgear@0,-28 aura@0,-22.5", "<orc_warlord.cvg.json", "33/46", "-"),
-        ["monsters/gnoll_trapper.cvg.json"] = new("root@0,0 cape@0,-20 legLeft@-3.2,-9.5 legRight@3.2,-9.5 body@0,-14.8 armBack@-6.2,-18.5 armFront@6.4,-18.5 head@0,-22.8 headgear@0,-28 aura@0,-22.5", "<orc_shaman.cvg.json", "33/33.2", "-"),
+        ["monsters/gnoll_raider.cvg.json"] = new("root@0,0 cape@0,-20 legLeft@-3.2,-9.5 legRight@3.2,-9.5 body@0,-14.8 armBack@-6.2,-18.5 armFront@6.4,-18.5 head@0,-22.8 headgear@0,-28 aura@0,-22.5", "attack attack_leap attack_slam idle walk", "33/46", "2C5C4050498726D8"),
+        ["monsters/gnoll_trapper.cvg.json"] = new("root@0,0 cape@0,-20 legLeft@-3.2,-9.5 legRight@3.2,-9.5 body@0,-14.8 armBack@-6.2,-18.5 armFront@6.4,-18.5 head@0,-22.8 headgear@0,-28 aura@0,-22.5", "attack attack_cast attack_spell idle walk", "33/33.2", "F5FB273D009FC577"),
         ["monsters/dust_djinn.cvg.json"] = new("root@0,0 cape@0,-20 body@0,-18 armBack@-8,-22 armFront@8,-22 head@0,-29 headgear@0,-33 aura@0,-16", "<ash_wraith.cvg.json", "38/44.1", "-"),
         ["monsters/sand_wyrm.cvg.json"] = new("root@0,0 tail@-4,-5 body@0,-6 head@6,-8 headgear@6,-13 aura@4.6,-19.4", "<abyss_eel.cvg.json", "22/41.6", "-"),
-        ["monsters/tundra_yeti.cvg.json"] = new("root@0,0 legLeft@-4,-10 legRight@4,-10 body@0,-18 armBack@-8.5,-26 armFront@8.5,-26 head@0,-30 headgear@0,-35 aura@0,-19", "<moss_warden.cvg.json", "42/46", "-"),
-        ["monsters/reef_siren.cvg.json"] = new("root@0,0 tail@0,-12 body@0,-15 armBack@-1.5,-17 armFront@1.5,-17 head@0,-20 headgear@0,-23 aura@0,-15", "<bloom_moth.cvg.json", "31/30", "-"),
-        ["monsters/sun_scarab_pharaoh.cvg.json"] = new("root@0,0 cape@0,-28 legLeft@-5.4,-13.5 legRight@5.4,-13.5 body@0,-22 armBack@-11.5,-29 armFront@11.5,-29 head@0,-34 headgear@0,-39 aura@0,-26", "<crimson_overlord.cvg.json", "48/62", "-"),
-        ["monsters/tidecaller_hydra.cvg.json"] = new("root@0,0 cape@0,-30 tail@19,-17.5 legLeft@-15,-9 legRight@15,-9 body@0,-17 armBack@-10,-9 armFront@10,-9 head@0,-25 headgear@0,-31 aura@0,-18", "<mire_matriarch.cvg.json", "44/60", "-"),
-        ["monsters/gnoll_warchief.cvg.json"] = new("root@0,0 cape@0,-20 legLeft@-3.2,-9.5 legRight@3.2,-9.5 body@0,-14.8 armBack@-6.2,-18.5 armFront@6.4,-18.5 head@0,-22.8 headgear@0,-28 aura@0,-22.5", "<orc_warlord.cvg.json", "33/62.1", "-"),
+        ["monsters/tundra_yeti.cvg.json"] = new("root@0,0 legLeft@-4,-10 legRight@4,-10 body@0,-18 armBack@-8.5,-26 armFront@8.5,-26 head@0,-30 headgear@0,-35 aura@0,-19", "attack attack_spell idle walk", "42/46", "E19461D9A21E6BE7"),
+        ["monsters/reef_siren.cvg.json"] = new("root@0,0 tail@0,-12 body@0,-15 armBack@-1.5,-17 armFront@1.5,-17 head@0,-20 headgear@0,-23 aura@0,-15 cape@0,-24", "attack attack_cast attack_spell idle walk", "31/30", "7594048CC445C2C4"),
+        ["monsters/sun_scarab_pharaoh.cvg.json"] = new("root@0,0 cape@0,-28 legLeft@-5.4,-13.5 legRight@5.4,-13.5 body@0,-22 armBack@-11.5,-29 armFront@11.5,-29 head@0,-34 headgear@0,-39 aura@0,-26", "attack attack_leap attack_slam attack_spell idle walk", "48/62", "04FCD351D92FF44A"),
+        ["monsters/tidecaller_hydra.cvg.json"] = new("root@0,0 cape@0,-30 tail@19,-17.5 legLeft@-15,-9 legRight@15,-9 body@0,-17 armBack@-10,-9 armFront@10,-9 head@0,-25 headgear@0,-31 aura@0,-18", "attack attack_leap attack_spell idle walk", "44/60", "2721F762864F4FDE"),
+        ["monsters/gnoll_warchief.cvg.json"] = new("root@0,0 cape@0,-20 legLeft@-3.2,-9.5 legRight@3.2,-9.5 body@0,-14.8 armBack@-6.2,-18.5 armFront@6.4,-18.5 head@0,-22.8 headgear@0,-28 aura@0,-22.5", "attack attack_leap attack_slam idle walk", "33/62.1", "2C5C4050498726D8"),
         ["monsters/blood_bat.cvg.json"] = new("root@0,0 tail@0,-12 body@0,-15 armBack@-1.5,-17 armFront@1.5,-17 head@0,-20 headgear@0,-23 aura@0,-15", "<bloom_moth.cvg.json", "31/26", "-"),
         ["monsters/crypt_spider.cvg.json"] = new("root@0,0 legLeft@0,-4 body@0,-6 armBack@-8,-6 armFront@8,-6 head@0,-11 headgear@0,-18 aura@0,-8", "<shore_crab.cvg.json", "20/25", "-"),
         ["monsters/bone_stalker.cvg.json"] = new("root@0,0 cape@0,-20 legLeft@-3.2,-9.5 legRight@3.2,-9.5 body@0,-14.8 armBack@-6.2,-18.5 armFront@6.4,-18.5 head@0,-22.8 headgear@0,-28 aura@0,-22.5", "<orc_warlord.cvg.json", "33/39", "-"),

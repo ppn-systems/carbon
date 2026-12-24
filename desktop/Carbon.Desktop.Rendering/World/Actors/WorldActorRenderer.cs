@@ -683,7 +683,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
     private static RigOverlay BossPhaseOverlay(MonsterRank rank, float currentHealth, float maxHealth) =>
         BossPhase.Resolve(rank, currentHealth, maxHealth) == 2 ? RigOverlay.BossPhaseTwo : RigOverlay.None;
 
-    private static RigOverlay StillOverlay(ImpactFeelOptions feel) =>
+    internal static RigOverlay StillOverlay(ImpactFeelOptions feel) =>
         feel.ReduceFlashes || feel.ReduceMotion ? RigOverlay.Still : RigOverlay.None;
 
     private static float ForwardSpeed(Vector2 velocity, Vector2 facing) => facing.X < 0f ? -velocity.X : velocity.X;
