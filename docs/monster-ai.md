@@ -4,7 +4,7 @@ Data-driven tactical AI (`engine/Carbon.AI`, `engine/Carbon.Creatures`). Attack 
 
 ## 1. Pipeline & State Machine
 
-- `AiBehaviorSystem` (`Carbon.AI`): `Idle/Patrol → Chase → Attack → Flee → ReturnHome` (leash + 12.5% HP/s regen while walking home, full heal on arrival).
+- `AiBehaviorSystem` (`Carbon.AI`): `Idle/Patrol → Chase → Attack → Flee → ReturnHome` (leash + 12.5% HP/s regen while walking home, full heal on arrival). A chase that makes no progress for 160 ticks gives up and walks home; only a walk home that itself stalls for 120 ticks teleports.
 - `MonsterBrainSystem` (`Carbon.Creatures`): Owns positioning and attack selection while in `Attack` (`ExternalAttackControl`).
 - `AttackSystem` (`Carbon.Combat`) & `CombatService`: Resolves timelines and adds player-hit threat + pack alerts.
 
@@ -27,5 +27,8 @@ Data-driven tactical AI (`engine/Carbon.AI`, `engine/Carbon.Creatures`). Attack 
 - **Kiting & Steering**: Below `retreatRange` monsters back off at 80% speed using `AiSteering.TryFindOpenDirection` (0°, ±45°, ±90° wall-sliding).
 - **Thinking Rate** ([ADR-112](adr/ADR-112-thinking-rate-of-distant-monsters.md)): a monster with no living player within the view radius plus 8 tiles thinks every 4th tick, in turns by entity id, with four ticks of time and timers. It stays on every tick while it has a target or threat, is hurt, returns or marches, and always when it is a boss, a tower, rift or defence monster, or a treasure guard. Pets and village NPCs never slow down.
 - **Melee Surround**: `AiSteering.ComputeSurroundPoint` spreads chasers around the target; ties break by entity id.
-- **Pathing Budget**: `MaxPathSearchesPerTick` (8) and `MaxPathNodesPerSearch` (768) time-slice A* across ticks.
+- **Pathing Budget**: `MaxPathSearchesPerTick` (8) and `MaxPathNodesPerSearch` (768) time-slice A* across ticks. A chase searches every 10 ticks and a walk home every 15; a search that finds no path waits twice that, unless the goal has moved more than 4 tiles. A chaser stuck for 35 ticks, and every 35 after, searches at once.
+- **Knockback**: a hit moves a monster at the full speed of the weapon or skill for 5 ticks; elite, champion and mythic monsters at half; bosses and rooted monsters not at all, nor a monster winding up or making a leap, which lands where it announced. Walls stop it, and a water creature stays in its water.
+- **Walls**: monster melee, cone, circle and leap damage needs the line of sight a player's strike needs. It is taken from the monster, or from the targeted point for a ground circle (from the monster when it cannot see that point, or the point is inside a wall). A water creature sees through its own water.
+- **Enrage**: a boss at or below 45% health is faster while chasing as well as while attacking.
 - **Constraints**: Bit-identical determinism (no `System.Random` or trig), zero steady-state allocations (`stackalloc` + reused buffers), ~4.6 ms/tick for 500 monsters + 50 players, simulation-only (`AiState` not replicated). Verified by `tests/engine/Carbon.Creatures.Tests/MonsterTacticsTests.cs`.
