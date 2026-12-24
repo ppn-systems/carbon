@@ -89,8 +89,8 @@ internal sealed class LuckyWheelModalWidget
 
     private readonly LuckyWheelSpin _spin = new();
 
-    private int _ownedTickets;
-    private bool _creative;
+    private bool _lacksSingle;
+    private bool _lacksMulti;
 
     /// <summary>Gets whether the wheel is currently playing a spin deceleration animation.</summary>
     public bool IsSpinning => _spin.IsSpinning;
@@ -169,51 +169,37 @@ internal sealed class LuckyWheelModalWidget
             return ActionKind.None;
         }
 
-        int ownedTickets = CountTickets(world, table.TicketItemId);
-        int freeSlots = CountFreeBagSlots(world);
-        bool creative = world.IsLocalPlayerCreative;
-
         if (GetSingleSpinButtonRect(ox, oy).Contains(mousePos))
         {
-            if (!creative && ownedTickets < table.SingleSpinCost)
-            {
-                _spin.Refuse(LuckyWheelError.InsufficientTickets, table.SingleSpinCost);
-                return ActionKind.None;
-            }
-
-            if (freeSlots < 1 && (creative || !WillFreeTicketSlot(world, table.TicketItemId, table.SingleSpinCost)))
-            {
-                _spin.Refuse(LuckyWheelError.InventoryFull, 1);
-                return ActionKind.None;
-            }
-
-            _spin.ClearForRequest();
-            requestedSpinCount = 1;
-            return ActionKind.SpinSingle;
+            return this.RequestSpin(world, table, table.SingleSpinCost, 1, ActionKind.SpinSingle, out requestedSpinCount);
         }
 
         if (GetMultiSpinButtonRect(ox, oy).Contains(mousePos))
         {
             byte multi = (byte)Math.Clamp(table.MultiSpinCount, 2, 32);
-            if (!creative && ownedTickets < table.MultiSpinCost)
-            {
-                _spin.Refuse(LuckyWheelError.InsufficientTickets, table.MultiSpinCost);
-                return ActionKind.None;
-            }
-
-            int freed = creative ? 0 : CountSlotsFreedByRemoving(world, table.TicketItemId, table.MultiSpinCost);
-            if (freeSlots + freed < multi)
-            {
-                _spin.Refuse(LuckyWheelError.InventoryFull, multi);
-                return ActionKind.None;
-            }
-
-            _spin.ClearForRequest();
-            requestedSpinCount = multi;
-            return ActionKind.SpinMulti;
+            return this.RequestSpin(world, table, table.MultiSpinCost, multi, ActionKind.SpinMulti, out requestedSpinCount);
         }
 
         return ActionKind.None;
+    }
+
+    private ActionKind RequestSpin(IWorldReadModel world, LuckyWheelTable table, int cost, byte spins, ActionKind kind, out byte requestedSpinCount)
+    {
+        requestedSpinCount = 0;
+        switch (CheckSpin(world, table, cost, spins))
+        {
+            case LuckyWheelSpinCheck.MissingTickets:
+                _spin.Refuse(LuckyWheelError.InsufficientTickets, cost);
+                return ActionKind.None;
+            case LuckyWheelSpinCheck.BagFull:
+                _spin.Refuse(LuckyWheelError.InventoryFull, spins);
+                return ActionKind.None;
+            case LuckyWheelSpinCheck.Ok:
+            default:
+                _spin.ClearForRequest();
+                requestedSpinCount = spins;
+                return kind;
+        }
     }
 
     public void Render(
@@ -243,12 +229,12 @@ internal sealed class LuckyWheelModalWidget
         BitmapFont font = hudFonts.Ui;
         int ownedTickets = CountTickets(world, table.TicketItemId);
         bool creative = world.IsLocalPlayerCreative;
-        _ownedTickets = ownedTickets;
-        _creative = creative;
+        _lacksSingle = CheckSpin(world, table, table.SingleSpinCost, 1) == LuckyWheelSpinCheck.MissingTickets;
+        _lacksMulti = CheckSpin(world, table, table.MultiSpinCost, table.MultiSpinCount) == LuckyWheelSpinCheck.MissingTickets;
 
         // Pass 1: Nine-slice window chrome, inner card, resource strip, status bar, and spin buttons.
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        this.DrawSkinPass(spriteBatch, uiSkin, table, ox, oy, ownedTickets, creative, world.IsLuckyWheelSpinPending, mouseScreenPos, pointerDown);
+        this.DrawSkinPass(spriteBatch, uiSkin, table, ox, oy, world.IsLuckyWheelSpinPending, mouseScreenPos, pointerDown);
         spriteBatch.End();
 
         // Pass 2: Procedural 16-wedge radial wheel, marquee lights, icons, flapper, and reward showcase cards.
@@ -319,8 +305,6 @@ internal sealed class LuckyWheelModalWidget
         LuckyWheelTable table,
         float ox,
         float oy,
-        int ownedTickets,
-        bool creative,
         bool pending,
         Vector2? mouse,
         bool pointerDown)
@@ -343,11 +327,11 @@ internal sealed class LuckyWheelModalWidget
         else
         {
             RectangleF singleRect = GetSingleSpinButtonRect(ox, oy);
-            bool canSpinOne = table.IsConfigured && !pending && (creative || ownedTickets >= table.SingleSpinCost);
+            bool canSpinOne = table.IsConfigured && !pending && !_lacksSingle;
             UiButton.Draw(spriteBatch, skin, in singleRect, UiButtonKind.Primary, UiButton.Resolve(in singleRect, mouse, pointerDown, canSpinOne));
 
             RectangleF multiRect = GetMultiSpinButtonRect(ox, oy);
-            bool canSpinMulti = table.IsConfigured && !pending && (creative || ownedTickets >= table.MultiSpinCost);
+            bool canSpinMulti = table.IsConfigured && !pending && !_lacksMulti;
             UiButton.Draw(spriteBatch, skin, in multiRect, UiButtonKind.Primary, UiButton.Resolve(in multiRect, mouse, pointerDown, canSpinMulti));
         }
     }
@@ -478,14 +462,14 @@ internal sealed class LuckyWheelModalWidget
 
         RectangleF panel = new(ox, oy, PanelW, PanelH);
         UiWindowFrame.DrawCloseGlyph(batch, in panel);
-        if (!_spin.IsSpinning && table.IsConfigured && !_creative)
+        if (!_spin.IsSpinning && table.IsConfigured)
         {
-            if (_ownedTickets < table.SingleSpinCost)
+            if (_lacksSingle)
             {
                 UiGlyphs.DrawLacking(batch, LackingRect(GetSingleSpinButtonRect(ox, oy)));
             }
 
-            if (_ownedTickets < table.MultiSpinCost)
+            if (_lacksMulti)
             {
                 UiGlyphs.DrawLacking(batch, LackingRect(GetMultiSpinButtonRect(ox, oy)));
             }
@@ -665,14 +649,14 @@ internal sealed class LuckyWheelModalWidget
         else
         {
             RectangleF singleRect = GetSingleSpinButtonRect(ox, oy);
-            bool canOne = table.IsConfigured && !pending && (creative || ownedTickets >= table.SingleSpinCost);
+            bool canOne = table.IsConfigured && !pending && !_lacksSingle;
             string spinOne = _spinOneLabel.Get(
                 (table.SingleSpinCost, localeVer),
                 k => _spinOneText.Format("lucky_wheel.spin_one", new TextArg("cost", k.Cost)));
             UiButton.DrawLabel(spriteBatch, font, spinOne, in singleRect, UiButton.Resolve(in singleRect, mouse, pointerDown, canOne));
 
             RectangleF multiRect = GetMultiSpinButtonRect(ox, oy);
-            bool canMulti = table.IsConfigured && !pending && (creative || ownedTickets >= table.MultiSpinCost);
+            bool canMulti = table.IsConfigured && !pending && !_lacksMulti;
             string spinMulti = _spinMultiLabel.Get(
                 (table.MultiSpinCount, table.MultiSpinCost, localeVer),
                 k => _spinMultiText.Format("lucky_wheel.spin_multi", new TextArg("count", k.Count), new TextArg("cost", k.Cost)));
@@ -908,80 +892,20 @@ internal sealed class LuckyWheelModalWidget
         return idx >= 0 && idx < wedgeCount ? idx : -1;
     }
 
+    private static LuckyWheelSpinCheck CheckSpin(IWorldReadModel world, LuckyWheelTable table, int cost, int spins)
+    {
+        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        Span<ItemSlot> staged = stackalloc ItemSlot[PlayerInventoryLayout.BagLimit];
+        world.CopyInventorySlots(slots);
+        InventoryDraft bag = InventoryDraft.Begin(slots[..PlayerInventoryLayout.BagLimit], staged);
+        return table.CheckSpin(in bag, cost, spins, world.IsLocalPlayerCreative);
+    }
+
     private static int CountTickets(IWorldReadModel world, uint ticketItemId)
     {
-        if (ticketItemId == 0U)
-        {
-            return 0;
-        }
-
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
-        int total = 0;
-        int limit = Math.Min(PlayerInventoryLayout.BagLimit, slots.Length);
-        for (int i = 0; i < limit; i++)
-        {
-            if (slots[i].ItemId == ticketItemId && slots[i].Quantity > 0 && slots[i].UpgradeLevel == 0)
-            {
-                total += slots[i].Quantity;
-            }
-        }
-
-        return total;
-    }
-
-    private static int CountFreeBagSlots(IWorldReadModel world)
-    {
-        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
-        int free = 0;
-        int limit = Math.Min(PlayerInventoryLayout.BagLimit, slots.Length);
-        for (int i = 0; i < limit; i++)
-        {
-            if (slots[i].IsEmpty)
-            {
-                free++;
-            }
-        }
-
-        return free;
-    }
-
-    private static bool WillFreeTicketSlot(IWorldReadModel world, uint ticketItemId, int cost) =>
-        CountSlotsFreedByRemoving(world, ticketItemId, cost) > 0;
-
-    private static int CountSlotsFreedByRemoving(IWorldReadModel world, uint ticketItemId, int cost)
-    {
-        if (ticketItemId == 0U || cost <= 0)
-        {
-            return 0;
-        }
-
-        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
-        int needed = cost;
-        int freed = 0;
-        int limit = Math.Min(PlayerInventoryLayout.BagLimit, slots.Length);
-        for (int i = 0; i < limit && needed > 0; i++)
-        {
-            ItemSlot s = slots[i];
-            if (s.ItemId != ticketItemId || s.Quantity <= 0 || s.UpgradeLevel != 0)
-            {
-                continue;
-            }
-
-            if (s.Quantity <= needed)
-            {
-                freed++;
-                needed -= s.Quantity;
-            }
-            else
-            {
-                needed = 0;
-            }
-        }
-
-        return freed;
+        return InventoryDraft.Begin(slots[..PlayerInventoryLayout.BagLimit], stackalloc ItemSlot[PlayerInventoryLayout.BagLimit]).Count(ticketItemId);
     }
 
     public static RectangleF GetResourceStripRect(float ox, float oy) =>
