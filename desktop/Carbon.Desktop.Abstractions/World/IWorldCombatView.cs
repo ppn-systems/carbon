@@ -180,6 +180,9 @@ public interface IWorldCombatView
     /// <summary>Gets the seconds left on the red damage vignette (&gt; 0 just after the local player took damage).</summary>
     float LocalDamageVignetteTimer => 0f;
 
+    /// <summary>Seconds the red frame of a hit lasts: the timer starts here and the frame fades over it.</summary>
+    const float HitVignetteFadeSeconds = 0.45f;
+
     /// <summary>Gets the local character's race ID from <c>races.json</c> (ADR-042 / ADR-048).</summary>
     ushort LocalPlayerRaceId => 1;
 

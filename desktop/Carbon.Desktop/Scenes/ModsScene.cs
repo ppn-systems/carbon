@@ -63,8 +63,8 @@ internal sealed class ModsScene : MenuScene
     private readonly CachedText _availHeaderText = new();
     private readonly CachedText _selHeaderText = new();
     private readonly CachedText _searchEmptyText = new();
-    private readonly CachedText[] _availVersionTexts = CreateCachedTexts(VisibleRows);
-    private readonly CachedText[] _selVersionTexts = CreateCachedTexts(VisibleRows);
+    private readonly CachedText[] _availVersionTexts = CachedText.CreateArray(VisibleRows);
+    private readonly CachedText[] _selVersionTexts = CachedText.CreateArray(VisibleRows);
 
     private readonly MenuTextField _searchField = new(
         string.Empty,
@@ -94,17 +94,6 @@ internal sealed class ModsScene : MenuScene
     private Vector2 _lastMousePos = new(-1000f, -1000f);
     private string? _lastSearchQuery;
     private int _lastLocaleVersion = -1;
-
-    private static CachedText[] CreateCachedTexts(int count)
-    {
-        CachedText[] array = new CachedText[count];
-        for (int i = 0; i < count; i++)
-        {
-            array[i] = new CachedText();
-        }
-
-        return array;
-    }
 
     public ModsScene(MenuFlow flow, Func<GameScene>? back = null, UiSettings? settings = null)
         : base(nameof(ModsScene), flow, "mods")

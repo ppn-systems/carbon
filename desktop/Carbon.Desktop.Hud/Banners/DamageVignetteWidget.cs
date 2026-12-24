@@ -19,7 +19,6 @@ internal sealed class DamageVignetteWidget
 {
     private const int Bands = 8;
     private const float BandThickness = 9f;
-    private const float HitSeconds = 0.45f;
 
     private static readonly ColorRgba s_hit = new(200, 24, 24, 255);
     private static readonly ColorRgba s_poison = new(96, 190, 40, 255);
@@ -30,7 +29,7 @@ internal sealed class DamageVignetteWidget
     internal static (ColorRgba Color, float Alpha) Resolve(IWorldCombatView world, float animTime)
     {
         ArgumentNullException.ThrowIfNull(world);
-        float hit = Math.Clamp(world.LocalDamageVignetteTimer / HitSeconds, 0f, 1f);
+        float hit = Math.Clamp(world.LocalDamageVignetteTimer / IWorldCombatView.HitVignetteFadeSeconds, 0f, 1f);
         if (hit > 0f)
         {
             return (s_hit, 150f * hit);

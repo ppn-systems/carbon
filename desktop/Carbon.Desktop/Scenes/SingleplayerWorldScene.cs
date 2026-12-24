@@ -34,7 +34,6 @@ internal sealed class SingleplayerWorldScene : MenuScene
     private const float RowHeight = 74f;
     private const float ListWidth = 720f;
     private const float FooterWidth = 720f;
-    private const float DoubleClickSeconds = 0.40f;
     private static readonly ColorRgba s_selectedRowFill = new(24, 31, 45, 248);
     private static readonly ColorRgba s_selectedBrassWash = new(212, 186, 130, 26);
     private static readonly ColorRgba s_selectedBrassGlow = new(245, 224, 172, 68);
@@ -85,8 +84,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
     private int _scrollOffset;
     private bool _confirmingDelete;
     private string _lastQuery = string.Empty;
-    private int _lastClickedIndex = -1;
-    private float _lastClickTime = -10f;
+    private DoubleClickTracker _clicks;
     private LocalWorldEntry? _pendingLaunchWorld;
     private RectangleF _emptyBox;
     private RectangleF _scrollTrack;
@@ -339,9 +337,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
             {
                 bool wasSelected = _selectedIndex == worldIdx;
                 bool clickedPlay = wasSelected && mousePos.X >= _rowButtons[i].Bounds.Right - 48f;
-                bool isDoubleClick = _lastClickedIndex == worldIdx && (this.Elapsed - _lastClickTime) <= DoubleClickSeconds;
-                _lastClickedIndex = worldIdx;
-                _lastClickTime = this.Elapsed;
+                bool isDoubleClick = _clicks.Click(worldIdx, this.Elapsed);
                 _selectedIndex = worldIdx;
                 if (isDoubleClick || clickedPlay)
                 {
