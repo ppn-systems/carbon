@@ -171,12 +171,6 @@ internal abstract class MenuScene : GameScene
     {
         this.DetachInput();
         this.Flow.Backdrop.Pause();
-        if (this.EnteringWorld)
-        {
-            // No menu draws the backdrop again until the player comes back; free its meshes for the world.
-            this.Flow.Backdrop.ReleaseGpu();
-        }
-
         base.Leave(context);
     }
 
@@ -246,7 +240,7 @@ internal abstract class MenuScene : GameScene
         bool showStatus = this.StatusMessage.Length > 0;
 
         bool mergeOverlay = this.UseFullWidthBandLayout || this.BackdropScrim.A > 0;
-        this.Flow.Backdrop.Render(context.Device, geometry, width, height, endBatch: !mergeOverlay);
+        this.Flow.Backdrop.Render(geometry, width, height, endBatch: !mergeOverlay);
 
         if (this.UseFullWidthBandLayout)
         {
@@ -347,7 +341,7 @@ internal abstract class MenuScene : GameScene
         }
 
         base.Render(context, spriteBatch, dt);
-        _capture?.AfterRender(context, this.ReadyForCapture && _transition.IsDone && this.Flow.Backdrop.IsSettled(expectWorld: this.Flow.Session.GameConfig is not null));
+        _capture?.AfterRender(context, this.ReadyForCapture && _transition.IsDone);
     }
 
     /// <summary>Gets the canvas width in layout units (the window width divided by <see cref="UiScale"/>).</summary>

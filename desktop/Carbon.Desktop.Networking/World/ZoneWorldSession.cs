@@ -102,7 +102,7 @@ internal sealed class ZoneWorldSession : IDisposable
     /// <summary>
     /// Gets the local world generator for <paramref name="seed"/>, creating it the first time. Villages are planned from
     /// <c>structures.json</c> footprints, so the generator takes the server's synced catalog; entering the world waits for
-    /// the config sync. The same seed and catalog return the same generator (the backdrop's, for the world it shows).
+    /// the config sync. The same seed and catalog return the same generator.
     /// </summary>
     /// <exception cref="InvalidOperationException">Thrown before the first config sync.</exception>
     public ProceduralWorldGenerator CreateWorldGenerator(ulong seed)
@@ -120,10 +120,6 @@ internal sealed class ZoneWorldSession : IDisposable
             return _generator;
         }
     }
-
-    /// <summary>Gets the generator, or <see langword="null"/> before the first config sync.</summary>
-    public ProceduralWorldGenerator? TryCreateWorldGenerator(ulong seed) =>
-        _structures.Current is null ? null : this.CreateWorldGenerator(seed);
 
     public Carbon.Maps.Generators.IWorldGenerator CreateZoneGenerator(string generatorKind, ulong seed, float frequency, float tileSize)
     {

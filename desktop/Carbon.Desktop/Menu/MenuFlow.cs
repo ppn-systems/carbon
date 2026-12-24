@@ -95,7 +95,7 @@ internal sealed class MenuFlow : IDisposable
         this.SelectedServer = servers.Find(options.ServerHost, options.ServerTcpPort)
             ?? (options.AutoLogin ? new GameServer(ServerDirectory.CustomId, string.Empty, options.ServerHost, options.ServerTcpPort) : servers.Servers[0]);
         _vectorArt = new SharedVectorArt(this.ModAssets.Art);
-        this.Backdrop = new MenuBackdrop(options.Seed, options.MenuMotion, session.TryCreateWorldGenerator, _vectorArt);
+        this.Backdrop = new MenuBackdrop(options.MenuMotion);
         session.ServerModAssetsChanged += this.OnServerModAssetsChanged;
     }
 
@@ -151,7 +151,7 @@ internal sealed class MenuFlow : IDisposable
     /// </summary>
     public UiScaleState Ui { get; }
 
-    /// <summary>Gets the living world behind the menus; shared so it keeps panning across screen changes.</summary>
+    /// <summary>Gets the backdrop of the menus; shared so it keeps its time across screen changes.</summary>
     public MenuBackdrop Backdrop { get; }
 
     /// <summary>Gets or sets the server Login, Register and Continue connect to.</summary>
@@ -175,8 +175,8 @@ internal sealed class MenuFlow : IDisposable
     public ICaptureSession? Capture { get; init; }
 
     /// <summary>
-    /// Returns the compiled declarative vector-art repository for the current <see cref="ModAssetsVersion"/>, the same
-    /// one the menu backdrop draws with, so the blueprints are parsed once per version.
+    /// Returns the compiled declarative vector-art repository for the current <see cref="ModAssetsVersion"/>, so the
+    /// blueprints are parsed once per version.
     /// </summary>
     public IVectorArtLibrary? GetOrLoadVectorArt() => _vectorArt.Value;
 
@@ -449,6 +449,5 @@ internal sealed class MenuFlow : IDisposable
         _disposed = true;
         this.Session.ServerModAssetsChanged -= this.OnServerModAssetsChanged;
         this.Ui.Dispose();
-        this.Backdrop.Dispose();
     }
 }
