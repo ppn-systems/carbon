@@ -274,7 +274,7 @@ public sealed partial class AuthoritativeWorld
 
                 // Friendly NPCs near settlements slowly mend damaged tools, blades, and armor within 110px.
                 if ((_currentTick % (ulong)(this.TickRate * 2)) == 0UL &&
-                    this.HasNearbyFriendlyNpcLocked(obsPos, 110f * 110f))
+                    _npcReach.HasFriendlyNpcNear(obsPos, 110f * 110f))
                 {
                     _ = _inventory.MendNearbyEquipment(observer);
                 }

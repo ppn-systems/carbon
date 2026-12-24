@@ -11,6 +11,11 @@ using Carbon.Economy.Rift;
 using Carbon.Maps.Generators;
 using Carbon.Progression.Achievements;
 using System;
+using Carbon.Maps.Building;
+using Carbon.Economy.Config;
+using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Mail;
+using Carbon.Abstractions.Auction;
 using Carbon.Application.World.Rift;
 using Carbon.Application.World.Tower;
 using Carbon.Application.World.Arenas;
@@ -49,7 +54,8 @@ public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
     INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
     IPlayerFates, ISystemNotices, IPowerAwards,
-    IRiders, ISaplingPlanting, IReservedGround
+    IRiders, ISaplingPlanting, IReservedGround,
+    IAuctionWorld, IMailWorld, IGuildVaultWorld
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
@@ -59,6 +65,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly ArenaGrounds _arenas;
     private readonly TowerService _tower;
     private readonly RiftService _rift;
+    private readonly Actors.NpcReach _npcReach;
     private readonly Construction.TileOccupancy _occupancy;
     private readonly Combat.AbilityCooldowns _cooldowns;
     private readonly Construction.TileReach _reach;
@@ -691,4 +698,55 @@ public sealed partial class AuthoritativeWorld :
 
     bool IReservedGround.IsReserved(int tileX, int tileY, StructureKind type, StructureRotation rotation) =>
         this.IsWorldBossGroundLocked(tileX, tileY, type, rotation);
+
+    // The auction house (ADR-086): the rules live in AuctionWorldService.
+
+    /// <summary>Gets the auction house terms of the active economy.</summary>
+    public AuctionConfig AuctionTerms => _economy?.Config.Auction ?? new AuctionConfig();
+
+    /// <inheritdoc/>
+    public ValueTask PrepareAuctionAsync(AuctionTicket ticket)
+    {
+        ArgumentNullException.ThrowIfNull(ticket);
+        ticket.Origin = this;
+        return _auction.PrepareAsync(ticket);
+    }
+
+    /// <inheritdoc/>
+    public ValueTask CompleteAuctionAsync(AuctionTicket ticket, bool committed) => _auction.CompleteAsync(ticket, committed);
+
+    private bool IsPerishableFoodLocked(uint itemId) =>
+        _needs.TryGetFoodCode(itemId, out string code) && _needs.Food.TryGetIndex(code, out int index) && _needs.Food.Get(index).IsPerishable;
+
+    // Mail (ADR-110): the rules live in MailWorldService.
+
+    /// <summary>Gets the mail terms of the active economy.</summary>
+    public MailConfig MailTerms => _economy?.Config.Mail ?? new MailConfig();
+
+    /// <inheritdoc/>
+    public ValueTask PrepareMailAsync(MailTicket ticket)
+    {
+        ArgumentNullException.ThrowIfNull(ticket);
+        ticket.Origin = this;
+        return _mail.PrepareAsync(ticket);
+    }
+
+    /// <inheritdoc/>
+    public ValueTask CompleteMailAsync(MailTicket ticket, bool committed) => _mail.CompleteAsync(ticket, committed);
+
+    private bool IsNearMailboxLocked(Vector2 position) => StationReach.IsNearStructure(
+        _chunkWorld.Buildings, position, _chunkWorld.TileSize, StructureKind.Mailbox, StructureKind.Mailbox, StationReach.MailboxTiles);
+
+    // The guild vault (ADR-085): the rules live in GuildVaultWorldService.
+
+    /// <inheritdoc/>
+    public ValueTask PrepareVaultAsync(GuildVaultTicket ticket)
+    {
+        System.ArgumentNullException.ThrowIfNull(ticket);
+        ticket.Origin = this;
+        return _guildVault.PrepareAsync(ticket);
+    }
+
+    /// <inheritdoc/>
+    public ValueTask CompleteVaultAsync(GuildVaultTicket ticket, bool committed) => _guildVault.CompleteAsync(ticket, committed);
 }

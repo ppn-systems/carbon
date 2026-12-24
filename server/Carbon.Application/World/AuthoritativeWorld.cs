@@ -247,6 +247,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             WorldPhysics = _chunkWorld,
         };
         _area = new AreaOfInterest(_players, _simulation, _outbound, this.TileSize * 24f, this.TileSize);
+        _npcReach = new Actors.NpcReach(_simulation, _actorsByNetworkId, _npcs, NpcLayer);
         _occupancy = new Construction.TileOccupancy(_players, _simulation, _actorsByNetworkId, this.TileSize);
         _cooldowns = new Combat.AbilityCooldowns(_simulation, this);
         CreatureContent creatureContent = dependencies.Creatures ?? CreatureContent.LoadDefault();
@@ -297,7 +298,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             () => _itemRules,
             () => _economy,
             () => _currentTick,
-            this.HasNearbyNpcWithCapabilityLocked,
+            _npcReach.HasCapableNpcNear,
             _groundLoot,
             _outbound,
             state => this.MarkCharacterDirtyLocked(state, inventoryChanged: true),
@@ -448,7 +449,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _players, _simulation, _persistence, characterWrites, _outbound, _groundLoot, () => _itemRules,
             s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true), () => _currentTick);
         _auction = new Auction.AuctionWorldService(
-            _players, _simulation, _persistence, settlement, () => _itemRules, () => _economy, this.IsNearAuctioneerLocked,
+            _players, _simulation, _persistence, settlement, () => _itemRules, () => _economy, _npcReach.IsNearAuctioneer,
             this.IsPerishableFoodLocked, s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true), this.IsBagLocked, () => _currentTick);
         _mail = new Mail.MailWorldService(
             _players, _simulation, _persistence, settlement, () => _itemRules, this.IsNearMailboxLocked,
