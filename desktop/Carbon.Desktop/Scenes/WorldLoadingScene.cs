@@ -59,7 +59,7 @@ internal sealed class WorldLoadingScene : MenuScene
     private readonly float[] _cellThresholds = new float[GridDimension * GridDimension];
     private readonly byte[] _cellVariants = new byte[GridDimension * GridDimension];
     private readonly CachedText _percentText = new();
-    private readonly MenuButton _backButton = new(GameText.Get("login.back"), MenuButtonStyle.NeutralSlate);
+    private readonly MenuButton _backButton = new(GameText.Get("login.back"), MenuButtonStyle.Secondary);
     private readonly CancellationTokenSource _cts = new();
 
     private Task<LaunchOutcome>? _launchTask;

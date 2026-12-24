@@ -113,6 +113,9 @@ internal sealed class MenuFlow : IDisposable
             ? splash
             : GameText.Get("login.subtitle");
 
+    /// <summary>Gets or sets whether the title screen has been shown once; its entrance plays only the first time.</summary>
+    public bool TitleShown { get; set; }
+
     public DesktopOptions Options { get; }
 
     public Camera2D Camera { get; }

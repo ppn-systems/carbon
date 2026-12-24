@@ -161,7 +161,7 @@ public sealed class WindowPreferencesTests : IDisposable
     {
         IGameWindow window = Window(current, (1280, 720));
 
-        this.ClickOption(11, window);
+        this.ClickOption((int)SettingsOptionId.WindowMode, window);
 
         window.Received(1).SetDisplayMode(next);
     }
@@ -173,8 +173,8 @@ public sealed class WindowPreferencesTests : IDisposable
         window.IsVSyncEnabled.Returns(true);
         window.FrameCap.Returns(144);
 
-        this.ClickOption(12, window);
-        this.ClickOption(13, window);
+        this.ClickOption((int)SettingsOptionId.VSync, window);
+        this.ClickOption((int)SettingsOptionId.FrameCap, window);
 
         window.Received(1).IsVSyncEnabled = false;
         window.Received(1).FrameCap = 0;
@@ -187,12 +187,27 @@ public sealed class WindowPreferencesTests : IDisposable
     {
         (_, float top, _, float height) = SettingsModalLayout.Frame(SettingsPage.Options, 960, 540, singleplayer);
         RectangleF done = SettingsModalLayout.GetDoneButtonRect(0f, top, 660f, SettingsPage.Options, singleplayer);
-        int lastIndex = singleplayer ? 15 : SettingsOptionsPage.OptionCount - 1;
+        int lastIndex = singleplayer ? 17 : SettingsOptionsPage.OptionCount - 1;
 
         top.Should().BeGreaterThanOrEqualTo(0f);
         (top + height).Should().BeLessThanOrEqualTo(540f);
         done.Bottom.Should().BeLessThanOrEqualTo(top + height);
         SettingsModalLayout.GetDisplayOptionRect(0f, top, lastIndex).Bottom.Should().BeLessThanOrEqualTo(done.Y);
+    }
+
+    [Fact]
+    public void OptionsPage_ReduceMotionTile_SitsAfterReduceFlashesAndToggles()
+    {
+        ((int)SettingsOptionId.ReduceMotion).Should().Be((int)SettingsOptionId.ReduceFlashes + 1);
+        SettingsModalWidget widget = new();
+        widget.SelectTab(SettingsPage.Options);
+        (float ox, float oy, _, _) = SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720);
+        RectangleF tile = SettingsModalLayout.GetDisplayOptionRect(ox, oy, (int)SettingsOptionId.ReduceMotion);
+        UiSettings settings = UiSettings.LoadOrDefault(_path);
+
+        _ = widget.HandleClick(new Vector2(tile.X + 4f, tile.Y + 4f), settings, 1280, 720);
+
+        settings.ReduceMotion.Should().BeTrue();
     }
 
     private static IGameWindow Window(WindowDisplayMode mode, (int Width, int Height) windowedSize)

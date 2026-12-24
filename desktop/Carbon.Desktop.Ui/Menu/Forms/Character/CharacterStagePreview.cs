@@ -37,8 +37,8 @@ internal sealed class CharacterStagePreview(bool enableMotion)
     private static readonly ColorRgba s_footShadow = new(0, 0, 0, 120);
 
     private readonly CharacterTurntable _turntable = new(enableMotion);
-    private readonly MenuButton _turnLeftBtn = new(GameText.Get("character.turn_left"), MenuButtonStyle.NeutralSlate);
-    private readonly MenuButton _turnRightBtn = new(GameText.Get("character.turn_right"), MenuButtonStyle.NeutralSlate);
+    private readonly MenuButton _turnLeftBtn = new(GameText.Get("character.turn_left"), MenuButtonStyle.Secondary);
+    private readonly MenuButton _turnRightBtn = new(GameText.Get("character.turn_right"), MenuButtonStyle.Secondary);
 
     public int TurnIndex => _turntable.Index;
 

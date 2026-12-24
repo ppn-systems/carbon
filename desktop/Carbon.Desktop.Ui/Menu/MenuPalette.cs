@@ -30,10 +30,13 @@ internal static class MenuPalette
     /// <summary>The hover border of a field that is not focused.</summary>
     public static readonly ColorRgba HoverBorder = new(140, 152, 172, 240);
 
+    /// <summary>Glass under a secondary button, so its faint face reads over the world behind the menus.</summary>
+    public static readonly ColorRgba ButtonGlass = new(11, 15, 24, 214);
+
     /// <summary>Fill of a disabled button.</summary>
     public static readonly ColorRgba DisabledFill = new(24, 29, 39, 200);
 
-    /// <summary>Border of a disabled button.</summary>
+    /// <summary>Border of a disabled switch.</summary>
     public static readonly ColorRgba DisabledBorder = new(64, 72, 88, 190);
 
     /// <summary>Label text of a disabled button (still readable, clearly dimmer).</summary>
@@ -46,7 +49,7 @@ internal static class MenuPalette
     public static readonly ColorRgba Divider = new(212, 186, 130, 120);
 
     /// <summary>The empty track of the password strength meter.</summary>
-    public static readonly ColorRgba MeterTrack = new(34, 40, 54, 255);
+    public static readonly ColorRgba MeterTrack = new(255, 255, 255, 36);
 
     /// <summary>Gets the field fill the text colours are checked against.</summary>
     internal static ColorRgba FieldFill => UiPalette.SlotFill;

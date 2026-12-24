@@ -11,7 +11,7 @@ namespace Carbon.ScreenshotTool;
 
 /// <summary>
 /// Opens the HUD window named by <c>CARBON_CAPTURE_MODAL</c> before a headless capture (ADR-023 D8):
-/// <c>settings</c>, <c>controls</c>, <c>inventory</c>, <c>character</c>, <c>skills</c>, <c>crafting</c>, <c>map</c> (the World Map), <c>build</c> (the Architect build palette), <c>pets</c>, <c>quests</c> (the quest book) or
+/// <c>settings</c>, <c>options</c>, <c>controls</c>, <c>inventory</c>, <c>character</c>, <c>skills</c>, <c>crafting</c>, <c>map</c> (the World Map), <c>build</c> (the Architect build palette), <c>pets</c>, <c>quests</c> (the quest book) or
 /// <c>elder</c> (the quest book opened by talking to the Elder).
 /// </summary>
 internal static class CaptureModalOpener
@@ -88,6 +88,7 @@ internal static class CaptureModalOpener
         hud.OpenSettings(
             string.Equals(modal, "controls", StringComparison.Ordinal) ? SettingsPage.Controls
             : string.Equals(modal, "audio", StringComparison.Ordinal) ? SettingsPage.Audio
+            : string.Equals(modal, "options", StringComparison.Ordinal) ? SettingsPage.Options
             : SettingsPage.Menu);
     }
 

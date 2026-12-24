@@ -77,6 +77,9 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
 
     private sealed class WorldCaptureAdapter(IWorldSession session, HudOverlayRenderer hud, DesktopOptions options) : IWorldSceneCapture
     {
+        private const int ModalOpenFrame = 15;
+        private const int ModalSettleFrames = 45;
+
         private readonly ScreenshotAids _aids = new(options);
         private readonly AutoCapture _capture = new(options);
         private readonly CaptureSubject _subject = new(options.CaptureSubject);
@@ -132,7 +135,9 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
         {
             bool shopWaiting = options.CaptureModal == "festival" && !this.OpenFestivalShop(remotes);
             _commerce.Update(frame, remotes);
-            if (frame == 15 && options.CaptureModal.Length > 0 && options.CaptureModal != "festival" && !CommerceCaptureDriver.Opens(options.CaptureModal))
+            // A window rises into place over ModalTransition's open time; the capture waits until it has settled.
+            bool windowArriving = options.CaptureModal.Length > 0 && frame < ModalOpenFrame + ModalSettleFrames;
+            if (frame == ModalOpenFrame && options.CaptureModal.Length > 0 && options.CaptureModal != "festival" && !CommerceCaptureDriver.Opens(options.CaptureModal))
             {
                 CaptureModalOpener.Open(hud, session, options.CaptureModal);
             }
@@ -142,6 +147,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
                 frame,
                 otherInteractionsWaiting ||
                 shopWaiting ||
+                windowArriving ||
                 _enchant.IsCaptureWaiting(frame) ||
                 _equip.IsCaptureWaiting(frame) ||
                 _commerce.IsCaptureWaiting(frame) ||

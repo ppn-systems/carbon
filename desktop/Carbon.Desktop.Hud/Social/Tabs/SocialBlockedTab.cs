@@ -48,8 +48,8 @@ internal sealed class SocialBlockedTab
             int visible = Math.Max(1, (int)(listRect.Height / rowH));
             int offset = Math.Clamp(state.ScrollRows, 0, Math.Max(0, blocked.Count - visible));
             float rowW = blocked.Count > visible ? listRect.Width - MathF.Round(10f * scale) : listRect.Width;
-            int idx = offset + (int)((mouse.Y - listRect.Y) / rowH);
-            if ((uint)idx < (uint)blocked.Count)
+            int idx = SocialModalLayout.RowAt(mouse.Y, listRect.Y, rowH, offset, visible, blocked.Count);
+            if (idx >= 0)
             {
                 RectangleF rowRect = new(listRect.X, listRect.Y + ((idx - offset) * rowH), rowW, rowH - 2f);
                 if (UnblockRect(rowRect, scale).Contains(mouse) && chatSession is not null)
@@ -75,7 +75,7 @@ internal sealed class SocialBlockedTab
         int count = social.Snapshot.BlockedPlayersOrEmpty.Count;
         float rowH = MathF.Round(SocialModalLayout.RowHeight * scale);
         int visible = Math.Max(1, (int)(listRect.Height / rowH));
-        state.ScrollRows = MenuListScrollbar.StepWheel(state.ScrollRows, delta, count, visible);
+        state.ScrollRows = MenuListScrollbar.StepWheel(wheelDeltaY: -delta, totalCount: count, visibleRows: visible, scrollOffset: state.ScrollRows);
         return true;
     }
 
