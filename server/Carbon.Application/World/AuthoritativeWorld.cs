@@ -394,11 +394,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             () => _progressionService.Config);
         _oxygen = new OxygenService(_simulation, _chunkWorld, _statusEffects, _outbound, this.IsAboardLocked);
         _playerEntry = new PlayerEntryService(_simulation, () => _itemRules, () => _economy, () => _races, _progressionService, _needs, _statusEffects, _inventory, _commerce);
-        this.ConfigureAccessPolicy(
-            dependencies.SingleplayerMode,
-            dependencies.SingleplayerDefaultGameMode,
-            dependencies.SingleplayerCheatsOverride,
-            dependencies.RoleTracker);
         _weatherRules = dependencies.Weather;
         this.ConfigureFarming(dependencies);
         _creatures.Ai.GetDetectionScale = this.DetectionScaleAt;
@@ -578,6 +573,15 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _bouts = new Bouts.BoutService(
             _simulation, _combat, _statusEffects, _enchantHooks, _progressionService, _duels, () => this.Notices, this, this, this, this, this);
+
+        _creative = new Creative.CreativeModeService(
+            _gate, _players, _simulation, () => _itemRules, _playerTrade, _outbound, _outboundSink, _statsSnapshots, _codex, _progressionService,
+            DefaultEntityRadius, PlayerLayer, this, this, _achievementRecorder, this, this, this);
+        this.ConfigureAccessPolicy(
+            dependencies.SingleplayerMode,
+            dependencies.SingleplayerDefaultGameMode,
+            dependencies.SingleplayerCheatsOverride,
+            dependencies.RoleTracker);
 
         this.PrepareWorldBossSites();
     }

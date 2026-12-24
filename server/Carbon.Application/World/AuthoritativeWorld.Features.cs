@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Creative;
+using Carbon.Abstractions.Permissions;
 using Carbon.Application.World.Duels;
 using Carbon.Progression.Characters;
 using Carbon.Application.World.StatusEffects;
@@ -61,7 +63,7 @@ public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
     INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
     IPlayerFates, ISystemNotices,
-    IPlayerGrowth, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICombatHits, IBoutDefeats, ICasts, ISurvivalStates, IWarFallen, IArenaFallen, IBoutPulses, IMonsterPulses, IMealInterrupts, IRiders
+    IPlayerGrowth, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICombatHits, IBoutDefeats, ICasts, ISurvivalStates, IWarFallen, IArenaFallen, IBoutPulses, IMonsterPulses, IMealInterrupts, IRiders, IWornGear
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
@@ -97,6 +99,8 @@ public sealed partial class AuthoritativeWorld :
     private readonly StatusPulseService _statusPulses;
 
     private readonly BoutService _bouts;
+
+    private readonly CreativeModeService _creative;
 
     /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
     private readonly TreasureHuntLedger _treasureLedger;
@@ -747,4 +751,69 @@ public sealed partial class AuthoritativeWorld :
             return false;
         }
     }
+
+    void IWornGear.RecomputeDerivedStats(PlayerState state) => this.RecomputeDerivedStatsLocked(state);
+
+    void IWornGear.BroadcastEquipment(PlayerState state)
+    {
+        if (_simulation.Entities.HasTransform(state.Entity))
+        {
+            this.EnqueueEquipmentBroadcastLocked(state, _simulation.Entities.GetTransform(state.Entity).Position);
+        }
+    }
+
+    // Creative mode.
+
+    /// <inheritdoc cref="CreativeModeService.ConfigureAccessPolicy"/>
+    public void ConfigureAccessPolicy(
+        bool singleplayerMode,
+        GameMode singleplayerDefaultGameMode,
+        ISingleplayerCheatsOverride? cheatsOverride,
+        IConnectionRoleTracker? roleTracker) =>
+        _creative.ConfigureAccessPolicy(singleplayerMode, singleplayerDefaultGameMode, cheatsOverride, roleTracker);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitCreativeSpawnItemAsync(
+        ulong connectionId,
+        ushort itemId,
+        ushort quantity,
+        ushort targetSlot,
+        CreativeInventoryOp operation) =>
+        _commands.SubmitAsync(
+            WorldCommandKind.CreativeSpawnItem,
+            connectionId,
+            arg0: itemId,
+            arg1: targetSlot,
+            arg2: quantity,
+            arg3: (ushort)operation);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitCreativeFlightAsync(ulong connectionId, bool isFlying) =>
+        _commands.SubmitAsync(
+            WorldCommandKind.CreativeFlight,
+            connectionId,
+            arg0: isFlying ? (ushort)1 : (ushort)0,
+            arg1: 0,
+            arg2: 0,
+            arg3: 0);
+
+    /// <inheritdoc/>
+    public OpStatus EnforceSingleplayerGameModePolicy(bool allowCheats, GameMode defaultMode, GameMode? requestedMode = null) =>
+        _creative.EnforceSingleplayerGameModePolicy(allowCheats, defaultMode, requestedMode);
+
+    /// <inheritdoc cref="CreativeModeService.TryCreativeSpawnItem"/>
+    public OpStatus TryCreativeSpawnItem(
+        ulong connectionId,
+        ushort itemId,
+        ushort quantity,
+        ushort targetSlot,
+        CreativeInventoryOp operation) =>
+        _creative.TryCreativeSpawnItem(connectionId, itemId, quantity, targetSlot, operation);
+
+    /// <inheritdoc cref="CreativeModeService.TrySetCreativeFlight"/>
+    public OpStatus TrySetCreativeFlight(ulong connectionId, bool isFlying) => _creative.TrySetCreativeFlight(connectionId, isFlying);
+
+    internal void SetPlayerCreativeModeLocked(PlayerState state, bool creative) => _creative.SetPlayerCreativeModeLocked(state, creative);
+
+    private void EnforceEntryGameModeLocked(ulong connectionId, PlayerState state) => _creative.EnforceEntryGameModeLocked(connectionId, state);
 }
