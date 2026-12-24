@@ -52,7 +52,7 @@ internal static class HudComposition
     private static readonly HudElement[] s_stepOrder =
     [
         HudElement.PlayerFrame, HudElement.PetFrame, HudElement.Toasts, HudElement.WorldEventBanner, HudElement.ConnectionBanner,
-        HudElement.ModAssetSyncBanner, HudElement.LevelUpBanner, HudElement.AchievementBanner, HudElement.PinnedRecipes,
+        HudElement.ModAssetSyncBanner, HudElement.LevelUpBanner, HudElement.AchievementBanner, HudElement.PinnedRecipes, HudElement.DeathScreen,
     ];
 
     private static readonly HudElement[] s_worldReadOrder = [HudElement.TargetFrame, HudElement.PlayerTargetFrame];

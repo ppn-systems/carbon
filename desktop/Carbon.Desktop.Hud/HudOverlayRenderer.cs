@@ -162,7 +162,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.ChatPanel = _elements.Register(new ChatElement(_surface, _chat));
         this.StatusStrip = _elements.Register(new StatusEffectsElement(_surface, _statusStrip));
         _modSync = _elements.Register(new ModAssetSyncBannerElement(_surface));
-        _ = _elements.Register(new DeathVeilElement());
+        _ = _elements.Register(new DeathVeilElement(_surface));
         this.DeathScreenPanel = _elements.Register(new DeathScreenElement(_surface));
 
         // Every window is registered here, once, under its HudModalKind; HudComposition says which one is on top.
