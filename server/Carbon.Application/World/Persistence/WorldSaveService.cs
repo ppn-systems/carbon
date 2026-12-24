@@ -16,6 +16,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Rift;
 using Carbon.Application.World.Tower;
 using Carbon.Application.World.Treasure;
+using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.Persistence;
 
@@ -36,6 +37,7 @@ internal sealed class WorldSaveService
     private readonly IWorldClock _clock;
     private readonly TimeProvider _time;
     private readonly Func<Task?> _warSaves;
+    private readonly ILogger _logger;
 
     /// <summary>Initializes a new instance of the <see cref="WorldSaveService"/> class.</summary>
     public WorldSaveService(
@@ -52,7 +54,8 @@ internal sealed class WorldSaveService
         FarmingService farming,
         IWorldClock clock,
         TimeProvider time,
-        Func<Task?> warSaves)
+        Func<Task?> warSaves,
+        ILogger logger)
     {
         _gate = gate;
         _players = players;
@@ -68,6 +71,7 @@ internal sealed class WorldSaveService
         _clock = clock;
         _time = time;
         _warSaves = warSaves;
+        _logger = logger;
     }
 
     /// <summary>Saves trader sales, hunts, characters, chunks and plots. Call with the treasure ledger's gate held.</summary>
@@ -89,16 +93,6 @@ internal sealed class WorldSaveService
         {
             sales = _trade.DrainDirtyLocked();
             hunts = _treasureLedger.CollectLocked();
-            foreach (PlayerState state in _players.Values)
-            {
-                // Read before the characters are collected, which clears the mark.
-                Guid id = state.SourceCharacter.Id;
-                if (hunts.HasHuntOf(id) && _persistence.HasTraded(id))
-                {
-                    traded.Add(id);
-                }
-            }
-
             // A record left by a save that failed after its character moved on is older than the owed one.
             foreach (Guid id in _farming.OwedCharacters)
             {
@@ -109,6 +103,16 @@ internal sealed class WorldSaveService
             }
 
             batch = _flusher.CollectLocked(_persistence, _players.Values, _clock.CurrentTick, _time.GetUtcNow());
+
+            // Leavers included: a hunt that is not saved holds back a whole exchange.
+            foreach (CharacterRecord record in batch.Characters)
+            {
+                if (hunts.HasHuntOf(record.Id) && _persistence.OwesExchange(record.Id))
+                {
+                    traded.Add(record.Id);
+                }
+            }
+
             _farming.PlotsSaving = batch.Farm is not null;
         }
 
@@ -154,6 +158,10 @@ internal sealed class WorldSaveService
                 }
 
                 _flusher.HoldBackPlotsLocked(batch, held);
+                if (traded.Count > 0)
+                {
+                    _flusher.HoldBackChunksLocked(batch);
+                }
             }
         }
 
@@ -186,6 +194,33 @@ internal sealed class WorldSaveService
 
         return failures;
     }
+
+    /// <summary>
+    /// Saves characters, chunks and plots now, off the calling thread, for a commit that may not write a bag ahead of
+    /// what it exchanged items with. Never faults; the caller checks what is still owed.
+    /// </summary>
+    public Task SaveExchangesAsync() => Task.Run(async () =>
+    {
+        try
+        {
+            await _treasureLedger.EnterAsync(CancellationToken.None).ConfigureAwait(false);
+            try
+            {
+                if (await this.SaveRowsGatedAsync(CancellationToken.None).ConfigureAwait(false) is { } failures)
+                {
+                    _logger.LogWarning(new AggregateException(failures), "Saving before a commit failed; the next flush retries.");
+                }
+            }
+            finally
+            {
+                _treasureLedger.Exit();
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _logger.LogWarning(ex, "Saving before a commit failed; the next flush retries.");
+        }
+    });
 
     /// <summary>Writes everything of the world that is not yet saved.</summary>
     /// <remarks>

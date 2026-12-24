@@ -701,6 +701,10 @@ public sealed class PlayerActionServiceTests
 
         public int EquipmentBroadcasts { get; private set; }
 
+        public void MarkExchanged(PlayerState state)
+        {
+        }
+
         public void MarkDirty(PlayerState state, bool inventoryChanged)
         {
             if (inventoryChanged)

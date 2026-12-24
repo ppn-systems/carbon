@@ -115,6 +115,7 @@ internal sealed class PlayerMaterialSource : IMaterialSource
         if (changed)
         {
             _changes.MarkDirty(state, inventoryChanged: true);
+            _changes.MarkExchanged(state);
         }
     }
 }

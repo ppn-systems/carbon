@@ -14,6 +14,9 @@ public sealed class CodexTransferCache
 {
     private readonly ConcurrentDictionary<Guid, CharacterCodexRecord> _records = new();
 
+    /// <summary>Gets what was found while a codex could not be read, waiting to be added to the stored one.</summary>
+    internal CodexUnsaved Unsaved { get; } = new();
+
     /// <summary>Stores the latest Codex snapshot for <see cref="CharacterCodexRecord.CharacterId"/>.</summary>
     public void Store(CharacterCodexRecord record)
     {

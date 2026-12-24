@@ -348,8 +348,15 @@ public sealed class FarmingWorldTests
         };
 
         ValueTask prepared = f.World.PrepareMailAsync(claim);
-        f.World.StepFixedTick();
-        await prepared.ConfigureAwait(true);
+        // The commit saves the harvest first and then asks again, which takes another tick.
+        Task answered = prepared.AsTask();
+        for (int i = 0; i < 4000 && !answered.IsCompleted; i++)
+        {
+            f.World.StepFixedTick();
+            _ = await Task.WhenAny(answered, Task.Delay(2)).ConfigureAwait(true);
+        }
+
+        await answered.ConfigureAwait(true);
         claim.Result.Should().Be(MailResultCode.Ok);
         await claim.PriorWrites.ConfigureAwait(true);
 

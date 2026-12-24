@@ -122,12 +122,14 @@ internal sealed class WorldPersistenceFlusher
     public async Task SaveAsync(FlushBatch batch, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(batch);
-        if (batch.Farm is { } farm)
+        // A bag and the chest, furnace or plot it exchanged items with are one transaction, plots or not.
+        bool together = _farmStore is not null && (batch.Farm is not null || (batch.Chunks.Count > 0 && batch.Characters.Count > 0));
+        if (together)
         {
-            await this.SaveFarmAsync(batch, farm, ct).ConfigureAwait(false);
+            await this.SaveFarmAsync(batch, batch.Farm, ct).ConfigureAwait(false);
         }
 
-        if (batch.Farm is null && batch.Chunks.Count > 0)
+        if (!together && batch.Chunks.Count > 0)
         {
             try
             {
@@ -140,7 +142,7 @@ internal sealed class WorldPersistenceFlusher
             }
         }
 
-        if (batch.Farm is null && batch.Characters.Count > 0)
+        if (!together && batch.Characters.Count > 0)
         {
             try
             {
@@ -181,17 +183,17 @@ internal sealed class WorldPersistenceFlusher
     }
 
     // ADR-103 D9: the plots, the chunks holding them and the bags that paid or gained are one transaction.
-    private async Task SaveFarmAsync(FlushBatch batch, FarmPlotBatch farm, CancellationToken ct)
+    private async Task SaveFarmAsync(FlushBatch batch, FarmPlotBatch? farm, CancellationToken ct)
     {
         try
         {
-            await _farmStore!.CommitAsync(new FarmCommit(_worldId, farm.Plots, farm.Removed, batch.Chunks, batch.Characters), ct).ConfigureAwait(false);
+            await _farmStore!.CommitAsync(new FarmCommit(_worldId, farm?.Plots ?? [], farm?.Removed ?? [], batch.Chunks, batch.Characters), ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             batch.HasChunkFailure = true;
             batch.HasCharacterFailure = true;
-            batch.HasFarmFailure = true;
+            batch.HasFarmFailure = farm is not null;
             batch.Failures.Add(ex);
         }
     }
@@ -225,6 +227,18 @@ internal sealed class WorldPersistenceFlusher
         {
             _farm!.HoldBack(farm, characters);
         }
+    }
+
+    /// <summary>Keeps the chunk rows out of the batch, for the next flush. Call under the world lock.</summary>
+    public void HoldBackChunksLocked(FlushBatch batch)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        foreach (ChunkDeltaRecord chunk in batch.Chunks)
+        {
+            _ = _dirtyChunks.Add(Chunk2D.PackKey(chunk.ChunkX, chunk.ChunkY));
+        }
+
+        batch.Chunks.Clear();
     }
 
     /// <summary>Releases the saved characters and puts the rows of every failed store back. Call under the world lock.</summary>

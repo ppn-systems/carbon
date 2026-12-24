@@ -84,9 +84,28 @@ internal sealed class GuildVaultWorldService
     {
         ArgumentNullException.ThrowIfNull(ticket);
         WorldCommandKind kind = WorldCommandKind.GuildVaultOpen + (byte)ticket.Action;
-        if (!await _queue.PrepareAsync(kind, ticket.ConnectionId, ticket).ConfigureAwait(false))
+        // A save the tick asks for runs here, off the tick, and the request is prepared again (twice at most).
+        for (int attempt = 0; ; attempt++)
         {
-            ticket.Result = GuildVaultResult.Unavailable;
+            ticket.SaveFirst = null;
+            if (!await _queue.PrepareAsync(kind, ticket.ConnectionId, ticket).ConfigureAwait(false))
+            {
+                ticket.Result = GuildVaultResult.Unavailable;
+                return;
+            }
+
+            if (ticket.SaveFirst is not { } save)
+            {
+                return;
+            }
+
+            if (attempt == 2)
+            {
+                ticket.Result = GuildVaultResult.Unavailable;
+                return;
+            }
+
+            await save.ConfigureAwait(false);
         }
     }
 
@@ -145,6 +164,12 @@ internal sealed class GuildVaultWorldService
         if (_isBagLocked(ticket.ConnectionId) || _persistence.OwesSave(ticket.CharacterId))
         {
             return GuildVaultResult.Unavailable;
+        }
+
+        if (_settlement.SaveExchangesFirstAsync(ticket.CharacterId) is { } saveFirst)
+        {
+            ticket.SaveFirst = saveFirst;
+            return GuildVaultResult.Ok;
         }
 
         InventoryContainer bag = state.Inventory;

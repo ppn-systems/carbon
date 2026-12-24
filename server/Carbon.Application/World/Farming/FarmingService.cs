@@ -272,6 +272,7 @@ internal sealed class FarmingService
             _book.Touch(plot, state.SourceCharacter.Id);
             this.QueueFarmPlotLocked(plot, removed: false);
             this.StageBagChangesLocked(state, before);
+            _persistence.MarkExchanged(state.SourceCharacter.Id);
             if (action == FarmActionKind.Harvest)
             {
                 this.RequestHarvestSaveLocked(state.SourceCharacter.Id);
@@ -705,11 +706,11 @@ internal sealed class FarmingService
         }
     }
 
-    // A character that leaves while plots are unsaved is saved with them, as in a flush: its bag never runs ahead of them.
-    // Until then no other world saves it.
-    public void OweUnsavedPlotsLocked(CharacterRecord character)
+    // A character that leaves while plots are unsaved, or before what it exchanged items with is saved, is saved with
+    // them, as in a flush: its bag never runs ahead of them. Until then no other world saves it.
+    public void OweUnsavedPlotsLocked(CharacterRecord character, bool exchanged = false)
     {
-        if (_farmStore is not null && (_book.HasChanges || _plotsSaving))
+        if (exchanged || (_farmStore is not null && (_book.HasChanges || _plotsSaving)))
         {
             _owedTransfers[character.Id] = character;
             _persistence.Owe(character.Id);

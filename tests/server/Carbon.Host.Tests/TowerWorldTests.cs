@@ -226,6 +226,8 @@ public sealed class TowerWorldTests
         await f.EnterAsync(hero);
         (await f.Directory.SubmitPortalInteractAsync(hero.Connection, "skyhaven", 0, 0)).Status.Should().NotBe(OpStatus.Ok, "an arena has no portal");
         f.Directory.LeaveWorld(hero.Connection).Should().BeTrue();
+        // Once nothing is waiting to be saved, the record offered is the one the character enters with.
+        await f.Directory.FlushDirtyPersistenceAsync();
         f.Directory.TryEnterWorld(hero.Connection, hero.Record).Status.Should().Be(OpStatus.Ok);
         f.WorldOf(hero).Should().BeSameAs(f.Town);
     }
