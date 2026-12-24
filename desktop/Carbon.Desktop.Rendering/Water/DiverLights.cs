@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
@@ -34,30 +35,36 @@ internal sealed class DiverLights
     /// <param name="lights">The frame's light list.</param>
     /// <param name="water">The local player's water view.</param>
     /// <param name="player">The local player's position.</param>
-    /// <param name="others">The remote entities.</param>
-    /// <param name="world">The terrain the others' depth is read from.</param>
+    /// <param name="world">The other entities, their held items and the terrain their depth is read from.</param>
     /// <param name="view">The visible world rectangle.</param>
     /// <param name="frameDt">Frame time in seconds.</param>
+    /// <param name="lit">Whether it is dark enough for lamps to show; the fade runs either way.</param>
     public void Collect(
         List<PointLight> lights,
         in WaterView water,
         Vector2 player,
-        IReadOnlyList<RemoteEntityView> others,
-        ChunkWorld2D world,
+        IWorldReadModel world,
         in RectangleF view,
-        float frameDt)
+        float frameDt,
+        bool lit)
     {
         ArgumentNullException.ThrowIfNull(lights);
-        ArgumentNullException.ThrowIfNull(others);
         ArgumentNullException.ThrowIfNull(world);
 
         bool diving = water.SwimState == SwimState.Diving;
         _fade = diving ? MathF.Min(1f, _fade + (frameDt / FadeSeconds)) : 0f;
+        if (!lit)
+        {
+            return;
+        }
+
         if (diving)
         {
             lights.Add(new PointLight(player + s_chest, Radius, s_color, OwnIntensity * _fade));
         }
 
+        IReadOnlyList<RemoteEntityView> others = world.RemoteEntities;
+        ChunkWorld2D terrain = world.ChunkWorld;
         int added = 0;
         for (int i = 0; i < others.Count && added < MaxOthers; i++)
         {
@@ -65,7 +72,8 @@ internal sealed class DiverLights
             if (other.Kind != EntityKind.Player ||
                 (other.MaxHealth > 0f && other.CurrentHealth <= 0f) ||
                 !Reaches(in view, other.Position, Radius) ||
-                world.GetWaterDepthAt(other.Position) < WaterDepth.DeepFrom)
+                terrain.GetWaterDepthAt(other.Position) < WaterDepth.DeepFrom ||
+                BoatRenderer.Resolve(world, in other).IsAboard)
             {
                 continue;
             }

@@ -9,6 +9,8 @@ using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.Water;
@@ -55,8 +57,8 @@ internal static class CreatureLights
 
             float scale = ActorClipResolver.DrawnHeight(rig, in creature) / rig.DesignHeight;
             Vector2 foot = creature.Position + new Vector2(0f, creature.Radius);
-            float facingX = creature.Attack.IsActive && creature.Attack.Direction.X != 0f ? creature.Attack.Direction.X : creature.FacingDirection.X;
-            float side = facingX < -0.38f ? -scale : scale; // the octants the renderer mirrors the rig in
+            Direction8 drawn = DirectionExtensions.FromVector(ActorClipResolver.Facing(in creature), Direction8.South);
+            float side = VectorRigRenderer.IsMirrored(drawn) ? -scale : scale;
             bool windingUp = creature.Attack.Phase == AttackPhase.Windup;
             CompiledRigLight[] carried = rig.Lights;
             for (int k = 0; k < carried.Length && added < MaxLights; k++)

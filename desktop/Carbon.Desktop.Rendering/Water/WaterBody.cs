@@ -11,10 +11,10 @@ using Carbon.Maps.Streaming;
 namespace Carbon.Desktop.Rendering.Water;
 
 /// <summary>
-/// The body of the water a diver looks through at the bed: a blue laid over the water tiles, under everything that
+/// The body of the water a diver looks through at the bed: a blue laid over the deep tiles, under everything that
 /// stands in them. The deep floor's own texture is nearly black, and light can only multiply what is there; this gives
 /// the light something to show and every creature a ground to stand out against. It is lit like the rest of the scene,
-/// so <see cref="DepthLight"/> still decides how dark a depth is. Banks and land keep their own colours.
+/// so <see cref="DepthLight"/> still decides how dark a depth is. Shallows, banks and land keep their own colours.
 /// </summary>
 internal static class WaterBody
 {
@@ -30,8 +30,9 @@ internal static class WaterBody
     /// <summary>Gets the colour laid over the water's bed; transparent unless diving.</summary>
     /// <param name="water">The local player's water view.</param>
     /// <param name="night">How far into the night it is: 0 by day, 1 at midnight.</param>
+    /// <param name="nightVision">Night vision holds the light up, so the night's colours are used: the day's would pale the abyss.</param>
     /// <returns>The colour.</returns>
-    public static ColorRgba ColorFor(in WaterView water, float night)
+    public static ColorRgba ColorFor(in WaterView water, float night, bool nightVision)
     {
         if (water.SwimState != SwimState.Diving)
         {
@@ -43,21 +44,25 @@ internal static class WaterBody
         Vector3 day = Vector3.Lerp(s_deepDay, s_abyssDay, down * down);
         Vector3 dusk = Vector3.Lerp(s_deepNight, s_abyssNight, down);
         // The night's blue has taken over well before midnight: dusk's light is already too weak for the day's to fall.
-        Vector3 color = Vector3.Lerp(day, dusk, Math.Clamp(night * 2f, 0f, 1f));
+        Vector3 color = Vector3.Lerp(day, dusk, nightVision ? 1f : Math.Clamp(night * 2f, 0f, 1f));
         return new ColorRgba((byte)MathF.Round(color.X), (byte)MathF.Round(color.Y), (byte)MathF.Round(color.Z), Opacity);
     }
 
-    /// <summary>Lays the water over the wet tiles in view; nothing unless diving.</summary>
+    /// <summary>
+    /// Lays the water over the tiles in view that are themselves deep; nothing unless diving. Shallower water keeps its
+    /// own colour, so nothing jumps at the border when the diver crosses it.
+    /// </summary>
     /// <param name="batch">The world geometry batch, between the terrain and what stands on it.</param>
     /// <param name="water">The local player's water view.</param>
     /// <param name="night">How far into the night it is.</param>
+    /// <param name="nightVision">Whether night vision is active.</param>
     /// <param name="world">The terrain.</param>
     /// <param name="view">The visible world rectangle.</param>
-    public static void Draw(GeometryBatch batch, in WaterView water, float night, ChunkWorld2D world, in RectangleF view)
+    public static void Draw(GeometryBatch batch, in WaterView water, float night, bool nightVision, ChunkWorld2D world, in RectangleF view)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(world);
-        ColorRgba color = ColorFor(in water, night);
+        ColorRgba color = ColorFor(in water, night, nightVision);
         if (color.A == 0)
         {
             return;
@@ -69,11 +74,11 @@ internal static class WaterBody
         int lastY = (int)MathF.Floor(view.Bottom / tile);
         for (int y = (int)MathF.Floor(view.Y / tile); y <= lastY; y++)
         {
-            // One rectangle per run of wet tiles in a row, so open water costs one per row.
+            // One rectangle per run of deep tiles in a row, so open water costs one per row.
             int start = firstX;
             for (int x = firstX; x <= lastX + 1; x++)
             {
-                if (x <= lastX && world.GetWaterDepthAt(new Vector2((x + 0.5f) * tile, (y + 0.5f) * tile)) > 0f)
+                if (x <= lastX && world.GetWaterDepthAt(new Vector2((x + 0.5f) * tile, (y + 0.5f) * tile)) >= WaterDepth.DeepFrom)
                 {
                     continue;
                 }

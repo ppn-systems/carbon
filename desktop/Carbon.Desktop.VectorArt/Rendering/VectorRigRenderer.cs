@@ -22,6 +22,9 @@ public static class VectorRigRenderer
 {
     private const float MaxRunLeanRadians = 0.14f;
 
+    /// <summary>Returns whether a rig facing <paramref name="direction"/> is drawn mirrored: the westward octants.</summary>
+    public static bool IsMirrored(Direction8 direction) => direction is Direction8.West or Direction8.NorthWest or Direction8.SouthWest;
+
     /// <summary>
     /// Draws a declarative articulated vector entity rig at <paramref name="footPosition"/> with directional visibility,
     /// bone keyframe evaluation, hit flash tinting, modular face/hair/skin customization, layered equipped armor,
@@ -58,7 +61,7 @@ public static class VectorRigRenderer
 
         float drawHeight = targetHeightOverride > 0f ? targetHeightOverride : rig.WorldHeight;
         float uniformScale = drawHeight / rig.DesignHeight;
-        bool mirrorX = direction is Direction8.West or Direction8.NorthWest or Direction8.SouthWest;
+        bool mirrorX = IsMirrored(direction);
         Vector2 stretch = jumpPose.IsActive ? JumpPoseCompositor.ComputeStretchScale(in jumpPose) : Vector2.One;
         if (extraStretch is Vector2 extra)
         {

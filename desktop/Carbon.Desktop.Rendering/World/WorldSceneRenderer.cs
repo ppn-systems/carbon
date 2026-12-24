@@ -172,6 +172,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
     /// <summary>Gets the current night darkness factor <c>[0..1]</c> from the atmospheric cycle.</summary>
     public float NightFactor => _atmosphere.Night;
 
+    /// <summary>Gets how far into the night it is, 0 by day and 1 at midnight, whatever the moon.</summary>
+    public float NightDepth => _atmosphere.NightDepth;
+
     /// <summary>Gets the current rain intensity <c>[0..1]</c> from the atmospheric cycle.</summary>
     public float RainIntensity => _atmosphere.Rain;
 
@@ -431,6 +434,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 _atmosphere.Rain);
         }
 
+        // Under the ripples and the waterfalls, which lie on the water.
+        WaterBody.Draw(_geometryBatch, in water, _atmosphere.NightDepth, _atmosphere.NightVisionActive, chunkWorld, new RectangleF(minX, minY, maxX - minX, maxY - minY));
+
         ColorRgba sky = AmbientAnimator.SkyTint(_atmosphere.Hour, _atmosphere.BloodMoonStrength);
         foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
         {
@@ -443,8 +449,6 @@ public sealed partial class WorldSceneRenderer : IDisposable
             AmbientAnimator.DrawRipples(_geometryBatch, _terrainRenderer.GetRipples(chunk.Key), _animTime, tileSize, sky, minX, maxX, minY, maxY);
             AmbientAnimator.DrawWaterfalls(_geometryBatch, _terrainRenderer.GetWaterfalls(chunk.Key), _animTime, minX, maxX, minY, maxY);
         }
-
-        WaterBody.Draw(_geometryBatch, in water, _atmosphere.NightDepth, chunkWorld, new RectangleF(minX, minY, maxX - minX, maxY - minY));
 
         bool isDungeon = world.WorldKind == Contracts.Common.WorldKind.Dungeon;
         if (!isDungeon)
@@ -566,10 +570,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _animTime,
             _atmosphere.Night,
             _atmosphere.Rain);
-        if (_atmosphere.Gloom > 0.02f)
-        {
-            this.CollectDeepLights(world, chunkWorld, new RectangleF(minX, minY, maxX - minX, maxY - minY), playerPos, frameDt);
-        }
+        this.CollectDeepLights(world, new RectangleF(minX, minY, maxX - minX, maxY - minY), playerPos, frameDt, collectLights);
 
         FishingLineRenderer.Draw(_geometryBatch, world.LocalFishing, playerPos, tileSize, _animTime);
 
@@ -962,11 +963,14 @@ public sealed partial class WorldSceneRenderer : IDisposable
     }
 
     // The diver's own light, other divers' and what glows on the creatures in view.
-    private void CollectDeepLights(IWorldReadModel world, ChunkWorld2D chunkWorld, in RectangleF view, Vector2 playerPos, float frameDt)
+    private void CollectDeepLights(IWorldReadModel world, in RectangleF view, Vector2 playerPos, float frameDt, bool lit)
     {
         WaterView water = world.LocalWater;
-        _diverLights.Collect(_lights, in water, playerPos, world.RemoteEntities, chunkWorld, in view, frameDt);
-        CreatureLights.Collect(_lights, _art, world.RemoteEntities, in view, _animTime, this.Feel.ReduceFlashes || this.Quality == GraphicsQuality.Low);
+        _diverLights.Collect(_lights, in water, playerPos, world, in view, frameDt, lit);
+        if (lit)
+        {
+            CreatureLights.Collect(_lights, _art, world.RemoteEntities, in view, _animTime, this.Feel.ReduceFlashes || this.Quality == GraphicsQuality.Low);
+        }
     }
 
     // Clouds, rain, splashes and fireflies, and the interior dimming around the room the player stands in.

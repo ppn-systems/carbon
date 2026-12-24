@@ -533,7 +533,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             playerScreen,
             _worldRenderer.TimeOfDayHour,
             _worldRenderer.NightFactor,
-            _worldRenderer.RainIntensity);
+            _worldRenderer.RainIntensity,
+            _worldRenderer.NightDepth);
         LuckyWheelSounds.Play(_hudRenderer.LuckyWheelWindow, _flow.Audio);
 
         base.Render(context, spriteBatch, dt);

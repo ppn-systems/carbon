@@ -7,18 +7,22 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Water;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Vertices;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
+using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -40,11 +44,11 @@ public sealed class DeepLightTests
     {
         DiverLights divers = new();
         List<PointLight> lights = [];
-        ChunkWorld2D world = CreateSea();
+        IWorldReadModel world = Sea();
 
-        divers.Collect(lights, Water(SwimState.Diving), default, [], world, in s_view, 0.2f);
-        divers.Collect(lights, Water(SwimState.Diving), default, [], world, in s_view, 0.2f);
-        divers.Collect(lights, Water(SwimState.Diving), default, [], world, in s_view, 1f);
+        divers.Collect(lights, Water(SwimState.Diving), default, world, in s_view, 0.2f, lit: true);
+        divers.Collect(lights, Water(SwimState.Diving), default, world, in s_view, 0.2f, lit: true);
+        divers.Collect(lights, Water(SwimState.Diving), default, world, in s_view, 1f, lit: true);
 
         lights.Should().HaveCount(3);
         lights[0].Intensity.Should().BeApproximately(0.275f, 0.001f);
@@ -58,12 +62,12 @@ public sealed class DeepLightTests
     {
         DiverLights divers = new();
         List<PointLight> lights = [];
-        ChunkWorld2D world = CreateSea();
-        divers.Collect(lights, Water(SwimState.Diving), default, [], world, in s_view, 1f);
+        IWorldReadModel world = Sea();
+        divers.Collect(lights, Water(SwimState.Diving), default, world, in s_view, 1f, lit: true);
         lights.Clear();
 
-        divers.Collect(lights, Water(SwimState.Swimming), default, [], world, in s_view, 1f);
-        divers.Collect(lights, Water(SwimState.Diving), default, [], world, in s_view, 0.1f);
+        divers.Collect(lights, Water(SwimState.Swimming), default, world, in s_view, 1f, lit: true);
+        divers.Collect(lights, Water(SwimState.Diving), default, world, in s_view, 0.1f, lit: true);
 
         lights.Should().ContainSingle().Which.Intensity.Should().BeApproximately(0.1375f, 0.001f);
     }
@@ -79,7 +83,7 @@ public sealed class DeepLightTests
         others.AddRange(Enumerable.Range(3, 12).Select(i => Player((ulong)i, new Vector2(10f * Tile, 8f * Tile))));
         List<PointLight> lights = [];
 
-        new DiverLights().Collect(lights, Water(SwimState.Diving), default, others, CreateSea(), in s_view, 1f);
+        new DiverLights().Collect(lights, Water(SwimState.Diving), default, Sea([.. others]), in s_view, 1f, lit: true);
 
         lights.Should().HaveCount(1 + DiverLights.MaxOthers);
         lights.Skip(1).Should().OnlyContain(l => l.Intensity == 0.35f && l.Position.X == 10f * Tile);
@@ -191,6 +195,98 @@ public sealed class DeepLightTests
         }
     }
 
+    [Fact]
+    public void Collect_WhileTooBrightForLamps_StillRunsTheFadeButAddsNothing()
+    {
+        DiverLights divers = new();
+        List<PointLight> lights = [];
+        IWorldReadModel world = Sea();
+        divers.Collect(lights, Water(SwimState.Diving), default, world, in s_view, 1f, lit: true);
+        lights.Clear();
+
+        divers.Collect(lights, Water(SwimState.Swimming), default, world, in s_view, 1f, lit: false);
+        divers.Collect(lights, Water(SwimState.Diving), default, world, in s_view, 0.1f, lit: false);
+        lights.Should().BeEmpty();
+        divers.Collect(lights, Water(SwimState.Diving), default, world, in s_view, 0.1f, lit: true);
+
+        lights.Should().ContainSingle().Which.Intensity.Should().BeApproximately(0.275f, 0.001f, "surfacing restarted the fade, and it ran on unseen");
+    }
+
+    [Fact]
+    public void Collect_SailorOverDeepWater_CarriesNoDiversLight()
+    {
+        SyncedItemCatalog items = new();
+        ushort boat = (ushort)items.Rules.ItemCatalog.ResolveId("wood_boat");
+        Vector2 sea = new(10f * Tile, 8f * Tile);
+        IWorldReadModel world = Sea(Player(1, sea) with { EquippedWeaponId = boat }, Player(2, sea));
+        world.Items.Returns(items);
+        List<PointLight> lights = [];
+
+        new DiverLights().Collect(lights, Water(SwimState.Swimming), default, world, in s_view, 1f, lit: true);
+
+        lights.Should().ContainSingle("only the swimmer without a boat dives");
+    }
+
+    [Theory]
+    [InlineData(-1f, 0f, 0f, 0f, true)] // facing west
+    [InlineData(-1f, 0f, 0f, -1f, false)] // facing west, striking straight up: the body is drawn facing north
+    [InlineData(0f, 0f, 0f, 0f, false)] // no facing and at rest
+    public void Collect_Creature_MirrorsItsLightsAsItsBodyIsDrawn(float facingX, float facingY, float aimX, float aimY, bool mirrored)
+    {
+        RemoteEntityView creature = Monster(1, Leviathan, new Vector2(facingX, facingY));
+        if (aimX != 0f || aimY != 0f)
+        {
+            creature = creature with { Attack = new AttackPhaseView(AttackKind.Melee, AttackPhase.Windup, 0.5f, default, new Vector2(aimX, aimY), 40f, 0f, default) };
+        }
+
+        AssertMirrored(creature, mirrored);
+    }
+
+    [Fact]
+    public void Collect_CreatureWithNoFacingMovingWest_MirrorsItsLights() =>
+        AssertMirrored(Monster(1, Leviathan, default) with { Velocity = new Vector2(-30f, 0f) }, mirrored: true);
+
+    [Fact]
+    public void Draw_DivingOverDeepWaterNextToShallows_PaintsOnlyTheDeepTiles()
+    {
+        using GeometryCapture capture = new();
+        ChunkWorld2D world = CreateSea(shallow: 0.05f);
+        RectangleF view = new(3f * Tile, 8f * Tile, 10f * Tile, Tile / 2f);
+
+        IReadOnlyList<VertexColor> drawn = capture.Draw(batch => WaterBody.Draw(batch, Water(SwimState.Diving), 0f, nightVision: false, world, in view));
+
+        drawn.Should().NotBeEmpty();
+        drawn.Min(v => v.Position.X).Should().Be(9f * Tile, "the shallows from x = 6 keep their own colour");
+    }
+
+    [Fact]
+    public void ColorFor_NightVisionAtNoon_IsTheNightsBlue()
+    {
+        WaterView water = Water(SwimState.Diving);
+
+        WaterBody.ColorFor(in water, 0f, nightVision: true).Should().Be(WaterBody.ColorFor(in water, 1f, nightVision: false));
+        WaterBody.ColorFor(in water, 0f, nightVision: true).Should().NotBe(WaterBody.ColorFor(in water, 0f, nightVision: false));
+    }
+
+    private static void AssertMirrored(RemoteEntityView creature, bool mirrored)
+    {
+        List<PointLight> drawn = [];
+        List<PointLight> east = [];
+        CreatureLights.Collect(drawn, s_art, [creature], in s_view, 0f, steady: true);
+        CreatureLights.Collect(east, s_art, [Monster(1, Leviathan, new Vector2(1f, 0f))], in s_view, 0f, steady: true);
+
+        drawn.Select(l => l.Position.X).Should().Equal(east.Select(l => mirrored ? -l.Position.X : l.Position.X));
+    }
+
+    private static IWorldReadModel Sea(params RemoteEntityView[] others)
+    {
+        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        world.ChunkWorld.Returns(CreateSea());
+        world.RemoteEntities.Returns(others);
+        world.Items.Returns(new SyncedItemCatalog());
+        return world;
+    }
+
     private static WaterView Water(SwimState state) => new(state, WaterDepthTier.Deep, 0.15f, 20f, 30f);
 
     private static RemoteEntityView Player(ulong id, Vector2 position, float health = 100f) =>
@@ -211,7 +307,7 @@ public sealed class DeepLightTests
     }
 
     // Land to x = 5, deep water from x = 9.
-    private static ChunkWorld2D CreateSea()
+    private static ChunkWorld2D CreateSea(float shallow = 0.15f)
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(99UL), tileSize: Tile);
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
@@ -221,7 +317,7 @@ public sealed class DeepLightTests
         {
             for (int x = 2; x <= 15; x++)
             {
-                float depth = x <= 5 ? 0f : 0.15f;
+                float depth = x <= 5 ? 0f : x <= 8 ? shallow : 0.15f;
                 BiomeKind biome = depth > 0f ? WaterDepth.BiomeFor(WaterDepth.TierOf(depth)) : BiomeKind.LushPlains;
                 float elevation = depth > 0f ? WaterDepth.ToElevation(depth) : 0.5f;
                 chunk.SetTile(x, y, new MapTile(biome, elevation, 0.5f, 0.5f, BiomeProperties.Get(biome).IsSolid, Variant: 0));

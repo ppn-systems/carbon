@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Linq;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Hud.Elements;
 using System;
 using System.IO;
 using System.Numerics;
@@ -101,12 +104,15 @@ public sealed class UnderwaterViewTests
     // middle of the view and at the fogged edge. Each dive step must be darker than the one above at every hour, and no
     // light may fall below the floor of the deep.
     [Theory]
-    [InlineData(MoonPhase.FullMoon)]
-    [InlineData(MoonPhase.NewMoon)]
-    public void ShownLuminance_AtEveryHour_FallsWithDepthAndTheLightNeverGoesUnderTheFloor(MoonPhase moon)
+    [InlineData(MoonPhase.FullMoon, false)]
+    [InlineData(MoonPhase.NewMoon, false)]
+    [InlineData(MoonPhase.FullMoon, true)]
+    [InlineData(MoonPhase.NewMoon, true)]
+    public void ShownLuminance_AtEveryHour_FallsWithDepthAndTheLightNeverGoesUnderTheFloor(MoonPhase moon, bool nightVision)
     {
         Atmosphere atmosphere = new(12f, 600f, forcedRain: false);
         atmosphere.SyncLunarAndEvent(moon, NightEventKind.None, NightEventPhase.None);
+        atmosphere.SetNightVision(nightVision);
         for (int hour = 0; hour < 24; hour++)
         {
             atmosphere.SyncToHour(hour);
@@ -125,7 +131,7 @@ public sealed class UnderwaterViewTests
                 UnderwaterLook look = UnderwaterLook.For(in water, night);
 
                 // The bed of the deep as the terrain draws it, under the water laid over it.
-                Vector3 bed = Over(new Vector3(10f, 28f, 47f), WaterBody.ColorFor(in water, night));
+                Vector3 bed = Over(new Vector3(10f, 28f, 47f), WaterBody.ColorFor(in water, night, nightVision));
                 Vector3 centre = Over(bed * Vector3.Min(light, Vector3.One), look.Tint);
                 Vector3 edge = Over(centre, look.Fog);
 
@@ -142,6 +148,22 @@ public sealed class UnderwaterViewTests
 
             previousCentre.Should().BeLessThan(topCentre - 1f, $"the abyss floor at {hour} h is darker than the top of deep water");
         }
+    }
+
+    [Fact]
+    public void Veil_TakesTheDepthOfTheNightFromTheScene_NotFromTheServersHour()
+    {
+        using GeometryCapture capture = new();
+        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        world.LocalWater.Returns(Diving(0.15f));
+        world.AuthoritativeTimeHour.Returns(12f);
+        UnderwaterVeilElement veil = new(new HudSurface(new HudUiState(), new UiSettings(), null!));
+        HudFrame frame = new(world, null!, capture.Batch, null!, null, 0f, 1280, 720, null, null);
+
+        uint[] day = [.. capture.Draw(_ => veil.DrawGeometry(frame)).Select(v => v.Color)];
+        uint[] night = [.. capture.Draw(_ => veil.DrawGeometry(frame with { NightDepth = 1f })).Select(v => v.Color)];
+
+        night.Should().NotEqual(day);
     }
 
     [Fact]
