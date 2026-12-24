@@ -34,7 +34,7 @@ public interface ITileWalkabilityGrid
 
     /// <summary>
     /// Evaluates whether an entity can step from (fromX, fromY) to adjacent (toX, toY),
-    /// respecting obstacles, walls, cliffs, ramp alignments, and corner cutting.
+    /// respecting obstacles, walls, cliffs, and corner cutting.
     /// </summary>
     bool CanTraverse(int fromX, int fromY, int toX, int toY);
 

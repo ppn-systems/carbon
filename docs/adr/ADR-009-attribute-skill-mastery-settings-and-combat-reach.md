@@ -11,7 +11,7 @@ Gameplay testing and screenshot audits revealed five structural and UX gaps:
 2. **Oversized Harvest & Melee Reach**: `DefaultInteractRangeTiles = 5.5f` (`176px`) allowed axes and pickaxes to chop trees or mine boulders up to 6 tiles away.
 3. **Progression Agency & Non-Free Skills**: Leveling up passively scaled vitals without player choice, while all three combat skills (`Whirlwind`, `Arcane Nova`, `Vital Surge`) unlocked automatically at Level 1.
 4. **HUD Clutter & Missing Settings/Guide**: Bottom skill bar, static yellow action-hint strip, and permanent keybind banner stacked vertically over the screen, with no `[ESC]` Settings & Controls Guide modal to toggle Minimap (`[M]`), Floating Combat Numbers, Telemetry, or Camera Zoom.
-5. **Visual & Animation Fidelity**: Hero overlays (`ModularCharacterOverlays.cs`), early tools, flat bushes, and linear swing curves needed richer silhouettes, anticipation/follow-through easing, dynamic bowstring draw, and additional RPG monsters/items.
+5. **Visual & Animation Fidelity**: Hero overlays (the modular character overlays), early tools, flat bushes, and linear swing curves needed richer silhouettes, anticipation/follow-through easing, dynamic bowstring draw, and additional RPG monsters/items.
 
 ## Decision
 

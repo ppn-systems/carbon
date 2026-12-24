@@ -221,7 +221,7 @@ internal sealed class SocketPanel
         _socket = Math.Clamp(_socket, 0, Math.Max(0, sockets - 1));
         for (byte code = 1; code <= Gem.MaxCode; code++)
         {
-            int owned = this.CountInBag(new Gem(code).ItemId);
+            int owned = InventoryContainer.CountItem(_slots.AsSpan(0, PlayerInventoryLayout.BagLimit), new Gem(code).ItemId);
             _countText[code] = owned > 0 ? owned.ToString(CultureInfo.InvariantCulture) : string.Empty;
         }
 
@@ -276,7 +276,7 @@ internal sealed class SocketPanel
         else
         {
             Gem loose = Gem.FromItem(target.ItemId);
-            int held = this.CountInBag(target.ItemId);
+            int held = InventoryContainer.CountItem(_slots.AsSpan(0, PlayerInventoryLayout.BagLimit), target.ItemId);
             if (loose.IsValid)
             {
                 action = SocketAction.Combine;
@@ -304,17 +304,6 @@ internal sealed class SocketPanel
 
         _hint = hint;
         _state = new State(target, sockets, action, enabled, gemSlot);
-    }
-
-    private int CountInBag(uint itemId)
-    {
-        int total = 0;
-        for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
-        {
-            total += !_slots[i].IsEmpty && _slots[i].ItemId == itemId ? _slots[i].Quantity : 0;
-        }
-
-        return total;
     }
 
     private int FindInBag(uint itemId)

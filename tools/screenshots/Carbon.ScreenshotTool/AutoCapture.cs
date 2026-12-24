@@ -23,18 +23,34 @@ internal sealed class AutoCapture(DesktopOptions options)
 
     private readonly DesktopOptions _options = options ?? throw new ArgumentNullException(nameof(options));
     private int _capturedAtFrame = -1;
+    private bool _failed;
 
     /// <summary>Runs after each rendered frame: captures, captures the frame sequence, or closes the window when done.</summary>
     /// <param name="context">Scene context.</param>
     /// <param name="frame">Frames rendered so far.</param>
     /// <param name="waiting">Whether the scene still waits for something the capture should show.</param>
-    public void AfterFrame(SceneContext context, int frame, bool waiting)
+    /// <param name="missing">Asked once, when the shot is due: what the scene does not show, or <see langword="null"/>.</param>
+    public void AfterFrame(SceneContext context, int frame, bool waiting, Func<string?> missing)
     {
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(missing);
+        if (_failed)
+        {
+            return;
+        }
+
         if (_capturedAtFrame < 0)
         {
             if (frame >= FirstFrame && !waiting)
             {
+                if (missing() is { } reason)
+                {
+                    _failed = true;
+                    MissingScene.Report(_options, reason);
+                    context.Window.Close();
+                    return;
+                }
+
                 _capturedAtFrame = frame;
                 Capture(context.Window, _options.ScreenshotPath);
             }

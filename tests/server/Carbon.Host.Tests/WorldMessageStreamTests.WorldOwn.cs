@@ -22,9 +22,9 @@ using Carbon.Items.Containers;
 using Carbon.Maps.Props;
 using Carbon.Maps.War;
 using Carbon.Simulation.ECS;
+using Carbon.Testing;
 using Carbon.Simulation.ECS.Components;
-using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
+using static Carbon.Testing.TestWorld;
 
 namespace Carbon.Host.Tests;
 
@@ -40,22 +40,15 @@ public sealed partial class WorldMessageStreamTests
             return new ItemSlot(id, count, Durability: durability);
         }
 
-        private AuthoritativeWorld Wild(CreatureContent creatures, Carbon.Maps.Props.Growth.PropRegrowthRules? regrowth = null) => new(new AuthoritativeWorldDependencies
+        private AuthoritativeWorld Wild(CreatureContent creatures, Carbon.Maps.Props.Growth.PropRegrowthRules? regrowth = null) => TestWorld.Create(this.Sink, d => d with
         {
-            WorldSeed = 1337UL,
             WorldKind = Carbon.Contracts.Common.WorldKind.Overworld,
-            TileSize = 32f,
-            Frequency = 0.0008f,
-            TickRate = TickRate,
-            ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
             CharacterStore = _characters,
-            OutboundSink = this.Sink,
             Economy = s_economy.Value,
             Creatures = creatures,
             PropRegrowth = regrowth,
             Entropy = TestGameplayEntropy.Create(104UL),
             Time = _clock,
-            Logger = NullLogger.Instance,
         });
 
         private Action<int> Stepper(Action tick) => ticks =>
@@ -257,7 +250,7 @@ public sealed partial class WorldMessageStreamTests
             this.Sink.Note("summon", world.TryPetCommand(Hero, PetAction.Summon, 0, 0));
             step(2 * TickRate);
             hero.IsGodMode = false;
-            this.Kill(world, Hero);
+            WorldProbe.Kill(world, State(world, Hero));
             this.Sink.Note("dead", world.TryPetCommand(Hero, PetAction.Dismiss, 0, 0));
             step(TickRate);
             this.Sink.Note("leave", world.LeaveWorld(Hero));
@@ -449,7 +442,7 @@ public sealed partial class WorldMessageStreamTests
                 SetHealth(field, State(field, second).Entity, 1f);
                 this.Sink.Note("swing", field.EnqueueAttackInput(first, 0UL, Position(field, State(field, second).Entity), 0));
                 step(15 * TickRate);
-                this.Kill(field, guilds[1][1]);
+                WorldProbe.Kill(field, State(field, guilds[1][1]));
                 step(15 * TickRate);
                 await CommandAsync(guilds[0][1], GuildWarAction.Leave).ConfigureAwait(true);
                 step(8 * TickRate);

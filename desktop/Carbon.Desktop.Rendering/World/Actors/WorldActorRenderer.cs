@@ -584,6 +584,11 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                 }
             }
 
+            if (!norm && remote.Kind is EntityKind.Monster or EntityKind.Npc)
+            {
+                eval = IdleTime(feel, clip, eval);
+            }
+
             float remoteRunLean = 0f;
             if (rig is not null && !norm && clip == WalkClip)
             {
@@ -684,6 +689,10 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
 
     internal static RigOverlay StillOverlay(ImpactFeelOptions feel) =>
         feel.ReduceFlashes || feel.ReduceMotion ? RigOverlay.Still : RigOverlay.None;
+
+    /// <summary>Gets the time an idle clip is sampled at: held on its first pose with reduced motion.</summary>
+    internal static float IdleTime(ImpactFeelOptions feel, string clip, float time) =>
+        feel.ReduceMotion && clip == "idle" ? 0f : time;
 
     // Speed along the screen-horizontal facing: the rigs draw side views mirrored, so the spring lag follows the facing
     // side, and backing off (kiting) swings the cape the other way.

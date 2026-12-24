@@ -5,7 +5,6 @@ using Carbon.Contracts.Items;
 using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;
-using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Host.Tests;
 

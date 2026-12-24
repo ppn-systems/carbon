@@ -45,14 +45,9 @@ if [[ "${SKIP_BUILD:-0}" != "1" ]]; then
 fi
 [[ -f "$SERVER_DLL" && -f "$CLIENT_DLL" ]] || { echo "capture.sh: build outputs missing (run without SKIP_BUILD)" >&2; exit 2; }
 
-# The client's GLFW comes from the Ultz.Native.GLFW NuGet package. Silk.NET does not look in the runtimes/ folder the
-# build puts it in, so add that folder to the loader path; no system libglfw3 is needed.
-case "$(uname -m)" in
-    aarch64|arm64) NATIVE_RID=linux-arm64 ;;
-    armv7l) NATIVE_RID=linux-arm ;;
-    *) NATIVE_RID=linux-x64 ;;
-esac
-CLIENT_LIBRARY_PATH="$(dirname "$CLIENT_DLL")/runtimes/$NATIVE_RID/native${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+# shellcheck source=client_libs.sh
+source "$TOOL_DIR/client_libs.sh"
+CLIENT_LIBRARY_PATH="$(client_library_path "$CLIENT_DLL")"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/carbon-shots.XXXXXX")"
 SERVER_PID=""
@@ -189,19 +184,20 @@ while IFS= read -r line <&3 || [[ -n "$line" ]]; do
     fi
 
     if ! run_client "$name" "$client_env" || [[ ! -f "$OUT_DIR/$name.bmp" ]]; then
-        echo "[capture] $name: client produced no capture, last log lines:" >&2
-        tail -n 15 "$WORK/$name.client.log" >&2
+        # A scene that was not reached says so itself; anything else shows the end of the client log.
+        if ! grep -E "^\[Scene\] MISSING" "$WORK/$name.client.log" >&2; then
+            echo "[capture] $name: client produced no capture, last log lines:" >&2
+            tail -n 15 "$WORK/$name.client.log" >&2
+        fi
+        # A companion that never entered says why in its own log.
+        if [[ "$client_env" == *CARBON_CAPTURE_SUBJECT=companion* ]]; then
+            echo "[capture] $name: the companion's last log lines:" >&2
+            tail -n 15 "$WORK/${name}_b.client.log" >&2 || true
+        fi
         failed+=("$name")
     else
         grep -E "^\[(Focus|Terrain|Biome|FrameStats|Subject|Equip)\]" "$WORK/$name.client.log" | sed "s/^/    /" || true
-        # A scene whose subject is the companion proves that a second client entered the world.
-        if [[ "$client_env" == *CARBON_CAPTURE_SUBJECT=companion* ]] && ! grep -q "^\[Subject\] companion framed" "$WORK/$name.client.log"; then
-            echo "[capture] $name: the companion never entered, its last log lines:" >&2
-            tail -n 15 "$WORK/${name}_b.client.log" >&2
-            failed+=("$name")
-        else
-            captured=$((captured + 1))
-        fi
+        captured=$((captured + 1))
     fi
 
     if [[ -n "$COMPANION_PID" ]]; then
