@@ -155,17 +155,8 @@ public sealed class TargetSelectorTests
             CommandCaller modCaller = new(101UL, modId, "ModHero", modRole);
             CommandCaller consoleCaller = CommandCaller.CreateConsole(ownerRole);
 
-            async Task<CommandOutcome> RunWithTicksAsync(CommandCaller caller, string cmd)
-            {
-                Task<CommandOutcome> task = dispatcher.ExecuteAsync(caller, cmd);
-                for (int i = 0; i < 10 && !task.IsCompleted; i++)
-                {
-                    world.StepFixedTick();
-                    await Task.Delay(5).ConfigureAwait(true);
-                }
-
-                return await task.ConfigureAwait(true);
-            }
+            Task<CommandOutcome> RunWithTicksAsync(CommandCaller caller, string cmd) =>
+                TickPump.AnswerAsync(dispatcher.ExecuteAsync(caller, cmd), world.StepFixedTick);
 
             // 1. /tp ~5 ~-3 resolves relative to ModHero's current tile (10, 10) -> (15, 7).
             CommandOutcome tpRes = await RunWithTicksAsync(new CommandCaller(101UL, modId, "ModHero", ownerRole), "/tp ~5 ~-3").ConfigureAwait(true);
