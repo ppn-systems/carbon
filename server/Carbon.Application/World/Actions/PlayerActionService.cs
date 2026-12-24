@@ -118,7 +118,7 @@ internal sealed class PlayerActionService
         _stamina = stamina ?? throw new ArgumentNullException(nameof(stamina));
         _host = host ?? throw new ArgumentNullException(nameof(host));
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
-        _wear = new EquipmentWearService(_itemRules, _outbound, _host);
+        _wear = new EquipmentWearService(_itemRules, _outbound, _host, _host);
         _skills = skills ?? (static () => SkillBookCatalog.Embedded);
         _statusEffects = statusEffects;
         _progression = progression ?? (static () => Carbon.Progression.Config.ProgressionConfig.LoadShippedDefaults());
@@ -180,7 +180,7 @@ internal sealed class PlayerActionService
             _host.RecomputeDerivedStats(state);
             _host.BroadcastEquipment(state);
             state.IsStatsDirty = true;
-            _host.MarkCharacterDirty(state, inventoryChanged: false);
+            _host.MarkDirty(state, inventoryChanged: false);
         }
 
         ItemSlot activeSlot = ToolUsagePolicy.GetWieldable(
@@ -577,7 +577,7 @@ internal sealed class PlayerActionService
         }
 
         _host.RecordItemDiscovered(state, def.Id);
-        _host.MarkCharacterDirty(state, inventoryChanged: !state.IsCreative || !def.ResetsAttributes);
+        _host.MarkDirty(state, inventoryChanged: !state.IsCreative || !def.ResetsAttributes);
         return true;
     }
 
@@ -593,7 +593,7 @@ internal sealed class PlayerActionService
         this.StartCooldown(state.Entity, FireworkAbilityId, (uint)Math.Ceiling(_tickRate * _host.FireworkCooldownSeconds));
         _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, state.Session.SelectedHotbarSlot, updated));
         _host.RecordItemDiscovered(state, def.Id);
-        _host.MarkCharacterDirty(state, inventoryChanged: true);
+        _host.MarkDirty(state, inventoryChanged: true);
         _combat.QueueSkillCast(
             _simulation.Entities.GetTransform(state.Entity).Position,
             -Vector2.UnitY,
@@ -733,7 +733,7 @@ internal sealed class PlayerActionService
 
         this.StartCooldown(state.Entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * 0.75f)));
         _host.RecordItemDiscovered(state, def.Id);
-        _host.MarkCharacterDirty(state, inventoryChanged: !state.IsCreative);
+        _host.MarkDirty(state, inventoryChanged: !state.IsCreative);
 
         if (_simulation.Entities.HasTransform(state.Entity))
         {
@@ -845,7 +845,7 @@ internal sealed class PlayerActionService
             }
 
             _host.ApplySkillSelfStatus(state, skillDef, in spec);
-            _host.MarkCharacterDirty(state, inventoryChanged: false);
+            _host.MarkDirty(state, inventoryChanged: false);
             return;
         }
 
@@ -897,7 +897,7 @@ internal sealed class PlayerActionService
                     damageKind: skillDef.ScalingMode == SkillScalingMode.ArcaneSpell ? DamageKind.Magical : DamageKind.Physical);
             }
 
-            _host.MarkCharacterDirty(state, inventoryChanged: false);
+            _host.MarkDirty(state, inventoryChanged: false);
             return;
         }
 
@@ -919,7 +919,7 @@ internal sealed class PlayerActionService
                 }
             }
 
-            _host.MarkCharacterDirty(state, inventoryChanged: false);
+            _host.MarkDirty(state, inventoryChanged: false);
             return;
         }
 
@@ -936,7 +936,7 @@ internal sealed class PlayerActionService
             }
         }
 
-        _host.MarkCharacterDirty(state, inventoryChanged: false);
+        _host.MarkDirty(state, inventoryChanged: false);
     }
 
     /// <summary>

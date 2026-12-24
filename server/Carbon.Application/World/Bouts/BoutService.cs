@@ -1,31 +1,67 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
-using System.Numerics;
 using Carbon.Abstractions.Chat;
-using Carbon.Abstractions.World;
-using Carbon.Application.World.Bouts;
+using Carbon.Application.World.Combat;
 using Carbon.Application.World.Duels;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Progression;
+using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Social;
 using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
+using Carbon.Simulation.World;
+using System;
+using System.Numerics;
 
-namespace Carbon.Application.World;
+namespace Carbon.Application.World.Bouts;
 
-/// <summary>Duels (ADR-084): the damage between two fighters and what the rest of the world needs from <see cref="DuelService"/>.</summary>
-public sealed partial class AuthoritativeWorld
+/// <summary>Bouts (ADR-084, ADR-097): the damage between two fighters, their defeat, and the duel invitations mirrored in chat.</summary>
+internal sealed class BoutService
 {
-    /// <inheritdoc/>
-    public IWorldDuelService Duels => _duels;
+    private readonly WorldSimulation _simulation;
+    private readonly CombatService _combat;
+    private readonly StatusEffectService _statusEffects;
+    private readonly EnchantStrikeHooks _enchantHooks;
+    private readonly CharacterProgressionService _progression;
+    private readonly DuelService _duels;
+    private readonly Func<ISystemNoticeService?> _notices;
+    private readonly IWorldClock _clock;
+    private readonly ICombatHits _hits;
+    private readonly IWarFallen _war;
+    private readonly IMealInterrupts _meals;
+    private readonly IRiders _riders;
 
-    internal DuelService DuelRules => _duels;
-
-    /// <inheritdoc/>
-    public bool IsDueling(ulong connectionId) => _players.TryGetByConnection(connectionId, out PlayerState? state) && state.Bout is not null;
+    public BoutService(
+        WorldSimulation simulation,
+        CombatService combat,
+        StatusEffectService statusEffects,
+        EnchantStrikeHooks enchantHooks,
+        CharacterProgressionService progression,
+        DuelService duels,
+        Func<ISystemNoticeService?> notices,
+        IWorldClock clock,
+        ICombatHits hits,
+        IWarFallen war,
+        IMealInterrupts meals,
+        IRiders riders)
+    {
+        _simulation = simulation;
+        _combat = combat;
+        _statusEffects = statusEffects;
+        _enchantHooks = enchantHooks;
+        _progression = progression;
+        _duels = duels;
+        _notices = notices;
+        _clock = clock;
+        _hits = hits;
+        _war = war;
+        _meals = meals;
+        _riders = riders;
+    }
 
     /// <summary>
     /// A fighter's melee swing, skill or projectile reaching the opponent: the rules of a hit on a monster for the
@@ -33,7 +69,7 @@ public sealed partial class AuthoritativeWorld
     /// threat or reward. The finishing hit leaves 1 HP and ends the duel.
     /// </summary>
     /// <returns><see langword="true"/> when damage was dealt.</returns>
-    private bool StrikeOpponentLocked(
+    public bool StrikeOpponentLocked(
         PlayerState attacker,
         PlayerState defender,
         Vector2 attackerPos,
@@ -74,11 +110,11 @@ public sealed partial class AuthoritativeWorld
         }
 
         HealthComponent hp = _simulation.Entities.GetHealth(target);
-        float dealt = _progressionService.ResolveIncomingDamage(
-            defender, damage, kind, _progressionService.Config.GetEquivalentStage(attacker.Power), out bool avoided);
+        float dealt = _progression.ResolveIncomingDamage(
+            defender, damage, kind, _progression.Config.GetEquivalentStage(attacker.Power), out bool avoided);
         if (avoided)
         {
-            this.QueueCombatHitLocked(targetPos, attackerId, targetId, 0f, hp.Current, false, false);
+            _hits.QueueHit(targetPos, attackerId, targetId, 0f, hp.Current, false, false);
             return false;
         }
 
@@ -89,8 +125,8 @@ public sealed partial class AuthoritativeWorld
 
         _simulation.Entities.SetHealth(target, new HealthComponent(remaining, hp.Max));
         _simulation.MarkDirty(target, EntityDirtyMask.Health);
-        attacker.LastCombatDamageTick = _currentTick;
-        defender.LastCombatDamageTick = _currentTick;
+        attacker.LastCombatDamageTick = _clock.CurrentTick;
+        defender.LastCombatDamageTick = _clock.CurrentTick;
         defender.IsStatsDirty = true;
         if (weaponStrike)
         {
@@ -104,7 +140,7 @@ public sealed partial class AuthoritativeWorld
             _simulation.MarkDirty(target, EntityDirtyMask.Velocity);
         }
 
-        this.QueueCombatHitLocked(targetPos, attackerId, targetId, dealt, remaining, isCritical, false);
+        _hits.QueueHit(targetPos, attackerId, targetId, dealt, remaining, isCritical, false);
         if (finishing)
         {
             this.DefeatFighterLocked(defender, byEnemy: true);
@@ -114,7 +150,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     /// <summary>ADR-084 D4 and D6 for a damage pulse on a fighter, already applied by the status system.</summary>
-    private void SettleBoutPulseLocked(PlayerState state, BoutFighter fighter, in StatusPulseEvent pulse)
+    public void SettleBoutPulseLocked(PlayerState state, BoutFighter fighter, in StatusPulseEvent pulse)
     {
         HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);
 
@@ -132,7 +168,7 @@ public sealed partial class AuthoritativeWorld
             _simulation.Entities.SetHealth(state.Entity, hp);
         }
 
-        this.QueueCombatHitLocked(
+        _hits.QueueHit(
             _simulation.Entities.GetTransform(state.Entity).Position,
             _simulation.TryGetNetworkIdentity(pulse.Caster, out NetworkIdentity caster)
                 ? caster.NetworkId
@@ -157,7 +193,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     /// <summary>A fighter was brought down: a duel is lost, a guild war fighter goes down for a while.</summary>
-    private void DefeatFighterLocked(PlayerState state, bool byEnemy)
+    public void DefeatFighterLocked(PlayerState state, bool byEnemy)
     {
         if (state.Bout is DuelFighter)
         {
@@ -165,23 +201,23 @@ public sealed partial class AuthoritativeWorld
         }
         else
         {
-            _war?.DownLocked(state, byEnemy);
+            _war.Down(state, byEnemy);
         }
     }
 
     /// <summary>A fighter stands up and drops any meal, cast and pickup: a duel allows neither consumables, fishing nor loot.</summary>
-    private void OnDuelStartedLocked(PlayerState state)
+    public void OnDuelStartedLocked(PlayerState state)
     {
-        this.InterruptMealOnDamageLocked(state);
+        _meals.InterruptOnDamage(state);
         state.PendingPickupLootId = 0UL;
         state.HasPendingAttack = false;
-        this.UnsaddleForDuelLocked(state);
+        _riders.UnsaddleForDuel(state);
     }
 
     // ADR-084 D1: like a trade request, an invitation also lands in chat as an Accept/Decline line.
-    private void MirrorDuelInvitesInChat()
+    public void MirrorDuelInvitesInChat()
     {
-        ISystemNoticeService? notices = this.Notices;
+        ISystemNoticeService? notices = _notices();
         while (_duels.TakeChatOffer(out DuelService.ChatOffer offer))
         {
             if (notices is null)
