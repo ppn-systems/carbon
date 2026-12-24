@@ -66,6 +66,7 @@ public sealed class CommandPacketTests
             ActiveNightEvent = NightEventKind.BloodMoon,
             NightEventPhase = NightEventPhase.Warning,
             MoonPhaseOverride = WorldEnvironmentSync.EncodeMoonPhaseOverride(MoonPhase.NewMoon),
+            ScheduleRains = true,
         };
         using WorldEnvironmentSync copy = WorldEnvironmentSync.Deserialize(env.Serialize());
 
@@ -78,6 +79,7 @@ public sealed class CommandPacketTests
         Assert.Equal(NightEventKind.BloodMoon, copy.ActiveNightEvent);
         Assert.Equal(NightEventPhase.Warning, copy.NightEventPhase);
         Assert.Equal(WorldEnvironmentSync.EncodeMoonPhaseOverride(MoonPhase.NewMoon), copy.MoonPhaseOverride);
+        Assert.True(copy.ScheduleRains);
         Assert.True(WorldEnvironmentSync.TryDecodeMoonPhaseOverride(copy.MoonPhaseOverride, out MoonPhase decoded));
         Assert.Equal(MoonPhase.NewMoon, decoded);
     }

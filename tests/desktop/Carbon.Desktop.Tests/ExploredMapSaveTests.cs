@@ -2,9 +2,11 @@
 
 using System;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
@@ -111,6 +113,73 @@ public sealed class ExploredMapSaveTests : IDisposable
         archive.ExploredChunkCount.Should().Be(9);
     }
 
+    [Fact]
+    public async Task BindWorld_WorkerIsHeldBack_ReturnsBeforeTheMapIsWrittenOrRead()
+    {
+        this.Explore().TrySave(force: true);
+        ExploredMapArchive archive = this.Explore();
+        archive.SetActivePin(0);
+        Task journey;
+        lock (archive.FileWriteGate)
+        {
+            archive.BindWorld(Seed + 1, "Aria");
+            archive.BindWorld(Seed, "Aria");
+
+            journey = archive.PendingLoad!;
+            journey.IsCompleted.Should().BeFalse();
+            archive.ExploredChunkCount.Should().Be(0, "the map of the new world is not read yet");
+        }
+
+        await journey.WaitAsync(TimeSpan.FromSeconds(10));
+        archive.RecordAroundPlayer(_world, null, new Vector2(100_000f, 100_000f), 0f, exploreRadiusChunks: 1);
+
+        archive.PendingLoad.Should().BeNull();
+        archive.ExploredChunkCount.Should().Be(9);
+    }
+
+    [Fact]
+    public void BindWorld_TwoQuickJourneys_KeepsEveryMapAsItWasLeft()
+    {
+        ExploredMapArchive archive = this.Explore();
+        byte[] first = Pixels(archive, 0, 0);
+        archive.BindWorld(Seed, "Aria", "other");
+        archive.TakeLoadedMap(wait: true);
+        archive.RecordAroundPlayer(_world, null, Vector2.Zero, 0f, exploreRadiusChunks: 1);
+
+        // Back and away again before either map is read.
+        archive.BindWorld(Seed, "Aria");
+        archive.BindWorld(Seed, "Aria", "other");
+        archive.BindWorld(Seed, "Aria");
+        archive.TakeLoadedMap(wait: true);
+
+        archive.ExploredChunkCount.Should().Be(9);
+        Pixels(archive, 0, 0).Should().Equal(first);
+    }
+
+    [Fact]
+    public void BindWorld_LeftBeforeTheMapIsRead_AddsWhatWasSeenToTheSavedMap()
+    {
+        ExploredMapArchive earlier = this.Explore();
+        earlier.AddPin(1f, 2f, MapPinIconKind.Home, "Home");
+        earlier.TrySave(force: true);
+
+        ExploredMapArchive archive = new(_directory);
+        lock (archive.FileWriteGate)
+        {
+            archive.BindWorld(Seed, "Aria");
+            archive.AddPin(3f, 4f, MapPinIconKind.Star, "Seen");
+            archive.BindWorld(Seed, "Aria", "other");
+        }
+
+        // Quitting right after the journey waits for what was left behind.
+        archive.TrySave(force: true);
+        ExploredMapArchive saved = this.Load();
+
+        saved.ExploredChunkCount.Should().Be(9);
+        saved.Pins.Select(p => p.Name).Should().Equal("Home", "Seen");
+        saved.FindPin(saved.ActivePinId)!.Name.Should().Be("Seen");
+    }
+
     private static byte[] Pixels(ExploredMapArchive archive, int chunkX, int chunkY)
     {
         archive.TryGetChunkSnapshot(chunkX, chunkY, out ExploredChunkSnapshot? snapshot).Should().BeTrue();
@@ -122,6 +191,7 @@ public sealed class ExploredMapSaveTests : IDisposable
         _world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 2, evictionRadius: 4);
         ExploredMapArchive archive = new(_directory);
         archive.BindWorld(Seed, "Aria");
+        archive.TakeLoadedMap(wait: true);
         archive.RecordAroundPlayer(_world, null, Vector2.Zero, 0f, exploreRadiusChunks: 1);
         return archive;
     }
@@ -130,6 +200,7 @@ public sealed class ExploredMapSaveTests : IDisposable
     {
         ExploredMapArchive archive = new(_directory);
         archive.BindWorld(Seed, "Aria");
+        archive.TakeLoadedMap(wait: true);
         return archive;
     }
 

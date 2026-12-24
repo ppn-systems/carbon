@@ -17,4 +17,5 @@ public readonly record struct WorldEnvironmentSnapshot(
     ulong ServerTick,
     NightEventKind ActiveNightEvent = NightEventKind.None,
     NightEventPhase NightEventPhase = NightEventPhase.None,
-    byte MoonPhaseOverride = WorldEnvironmentSync.AutoMoonPhase);
+    byte MoonPhaseOverride = WorldEnvironmentSync.AutoMoonPhase,
+    bool ScheduleRains = false);

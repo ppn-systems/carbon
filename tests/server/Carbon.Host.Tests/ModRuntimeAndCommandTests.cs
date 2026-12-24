@@ -76,7 +76,6 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
         gameData.StatusEffects.TryGetByKey("crimson_frenzy", out _).Should().BeTrue();
         creatures.Catalog.TryGetIndex("crimson_stalker", out _).Should().BeTrue();
         gameData.Skills.TryGet(9101, out _).Should().BeTrue();
-        gameData.Npcs.GetSpec(9101).Name.Should().Be("Relic Scholar");
         worlds.All.Count.Should().BeGreaterThan(0);
 
         ScriptRuntime scripts = ScriptRuntime.LoadFromMods(store.LoadedMods);

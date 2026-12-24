@@ -2083,6 +2083,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
         public List<(ulong ConnectionId, ushort SlotIndex, uint ItemId, int Quantity)> SlotChanges { get; } = [];
         public List<(ulong EntityNetworkId, ushort ChestId, ushort WeaponId, ulong Power)> EquipmentChanges { get; } = [];
 
+        public List<(ulong[] Recipients, ulong EntityNetworkId, float MaxHealth)> MaxHealthChanges { get; } = [];
+
         public List<(ulong EntityNetworkId, ArmorVfxSnapshot ArmorFx)> ArmorFxChanges { get; } = [];
         public List<(ulong ConnectionId, ulong Power, ulong Potential, float Defense, ushort VitPoints, byte Skill1Rank)> StatsSyncs { get; } = [];
         public List<(ulong CasterNetworkId, byte AbilitySlot)> SkillCasts { get; } = [];
@@ -2291,6 +2293,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         public void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ulong power, float maxHealth = 0f, byte weaponEnchantLines = 0, ArmorVfxSnapshot armorFx = default)
         {
             this.EquipmentChanges.Add((entityNetworkId, chestId, weaponId, power));
+            this.MaxHealthChanges.Add((recipientConnectionIds.ToArray(), entityNetworkId, maxHealth));
             this.ArmorFxChanges.Add((entityNetworkId, armorFx));
         }
 

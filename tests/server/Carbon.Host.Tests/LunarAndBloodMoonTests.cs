@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
@@ -9,6 +10,7 @@ using Carbon.Application.Chat;
 using Carbon.Application.Commands;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
+using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
@@ -16,6 +18,7 @@ using Carbon.Contracts.Social;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Maps.Generators;
+using Carbon.Primitives.Random;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -27,6 +30,37 @@ public sealed class LunarAndBloodMoonTests
     private const ushort TickRate = 30;
     private const ulong TicksPerDay = (ulong)(WorldProgression.DefaultDayLengthSeconds * TickRate);
     private const ulong TicksPerHour = TicksPerDay / 24UL;
+    private static readonly GameplayEntropy s_entropy = new(GameplayKey.FromBytes("fixed-test-key!!"u8), bootSalt: 1UL, tickRate: TickRate);
+
+    [Fact]
+    public void BloodMoonNights_ComeFromTheServersSecret_AndDifferBetweenRuns()
+    {
+        BloodMoonConfig config = new() { MinDayNumber = 0, CooldownDays = 0, PityMaxDays = 1000, FullMoonChance = 0.5f, OtherMoonChance = 0.5f };
+
+        List<int> first = Nights(bootSalt: 1UL);
+
+        first.Should().NotBeEmpty();
+        Nights(bootSalt: 1UL).Should().Equal(first, "the same secret and salt give the same nights");
+        Nights(bootSalt: 2UL).Should().NotEqual(first, "a restart takes a new salt");
+
+        List<int> Nights(ulong bootSalt)
+        {
+            GameplayEntropy entropy = new(GameplayKey.FromBytes("fixed-test-key!!"u8), bootSalt, TickRate);
+            WorldEnvironmentState state = new();
+            List<int> nights = [];
+            for (int day = 0; day < 60; day++)
+            {
+                state.SetNightEventManual(NightEventKind.None, (ulong)day * TicksPerDay, TickRate);
+                state.StepLunarEvents(((ulong)day * TicksPerDay) + (TicksPerHour * 11UL), TickRate, isOverworld: true, config, entropy, out bool red);
+                if (red)
+                {
+                    nights.Add(day);
+                }
+            }
+
+            return nights;
+        }
+    }
 
     [Fact]
     public void WorldEnvironmentState_BloodMoonScheduler_RespectsMinDayCooldownPityAndOverworldOnly()
@@ -45,7 +79,7 @@ public sealed class LunarAndBloodMoonTests
         for (int day = 0; day <= 10; day++)
         {
             ulong noonTick = ((ulong)day * TicksPerDay) + (TicksPerHour * 3UL);
-            hub.StepLunarEvents(noonTick, TickRate, isOverworld: false, config, worldSeed: 42UL, out _);
+            hub.StepLunarEvents(noonTick, TickRate, isOverworld: false, config, s_entropy, out _);
             hub.ActiveNightEvent.Should().Be(NightEventKind.None);
         }
 
@@ -61,7 +95,7 @@ public sealed class LunarAndBloodMoonTests
         {
             ulong dayBase = (ulong)lunarDay * TicksPerDay;
             ulong duskWarningTick = dayBase + (TicksPerHour * 8UL); // 10:00 + 8h = 18:00
-            overworld.StepLunarEvents(duskWarningTick, TickRate, isOverworld: true, config, worldSeed: 42UL, out bool warnChanged);
+            overworld.StepLunarEvents(duskWarningTick, TickRate, isOverworld: true, config, s_entropy, out bool warnChanged);
             if (lunarDay < 6)
             {
                 overworld.ActiveNightEvent.Should().Be(NightEventKind.None);
@@ -73,14 +107,14 @@ public sealed class LunarAndBloodMoonTests
             }
 
             ulong nightTick = dayBase + (TicksPerHour * 10UL); // 10:00 + 10h = 20:00
-            overworld.StepLunarEvents(nightTick, TickRate, isOverworld: true, config, worldSeed: 42UL, out _);
+            overworld.StepLunarEvents(nightTick, TickRate, isOverworld: true, config, s_entropy, out _);
             if (overworld.ActiveNightEvent == NightEventKind.BloodMoon && overworld.NightEventPhase == NightEventPhase.Active)
             {
                 activeObserved = true;
             }
 
             ulong dawnTick = dayBase + (TicksPerHour * 20UL); // 10:00 + 20h = 06:00 next day
-            overworld.StepLunarEvents(dawnTick, TickRate, isOverworld: true, config, worldSeed: 42UL, out _);
+            overworld.StepLunarEvents(dawnTick, TickRate, isOverworld: true, config, s_entropy, out _);
             if (activeObserved && overworld.ActiveNightEvent == NightEventKind.None)
             {
                 endedObserved = true;

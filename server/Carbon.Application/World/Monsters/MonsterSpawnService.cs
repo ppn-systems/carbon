@@ -320,7 +320,7 @@ internal sealed class MonsterSpawnService
                         }
                     }
 
-                    _ = MonsterFactory.Spawn(
+                    Entity minion = MonsterFactory.Spawn(
                         _simulation,
                         _creatureCatalog,
                         summonIndex,
@@ -330,6 +330,7 @@ internal sealed class MonsterSpawnService
                         _playerLayer,
                         rankOverride: MonsterRank.Normal,
                         traits: traits);
+                    _creatures.Spawner.TrackCalled(minion);
                 }
             }
 
