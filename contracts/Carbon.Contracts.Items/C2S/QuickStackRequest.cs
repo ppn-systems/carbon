@@ -1,0 +1,24 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Abstractions.Serialization;
+using Nalix.Codec.DataFrames;
+
+namespace Carbon.Contracts.Items.C2S;
+
+/// <summary>
+/// Client asks to move its bag stacks (never the hotbar) into the chests in reach that already hold the item
+/// (ADR-123). Answered with <see cref="S2C.QuickStackResult"/>; a refusal is a <see cref="Common.MutationResult"/>.
+/// </summary>
+[Packet]
+[GenerateFormatter]
+[SerializePackable(SerializeLayout.Explicit)]
+public sealed partial class QuickStackRequest : PacketBase<QuickStackRequest>, IPacketStaticOpcode
+{
+    /// <inheritdoc/>
+    public static ushort StaticOpCode => ItemOpCode.QuickStack;
+
+    /// <summary>Bit <c>n</c> set keeps inventory slot <c>n</c> where it is (favourites).</summary>
+    [SerializeOrder(0)]
+    public ulong ExcludedSlots { get; set; }
+}

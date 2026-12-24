@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading.Tasks;
+using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
@@ -282,6 +283,33 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator
         TileSample sample = default;
         this.Synthesize(ref sample, worldX, worldY, frequency ?? this.Settings.Frequency);
         return sample.Tile;
+    }
+
+    // The biome without river shaping: cheap enough to scan thousands of tiles, as no river region is built. Below sea
+    // level is water.
+    internal BiomeKind SampleClimateBiome(int worldX, int worldY)
+    {
+        TileSample sample = default;
+        sample.WorldX = worldX;
+        sample.WorldY = worldY;
+        sample.Fx = worldX * this.Settings.Frequency;
+        sample.Fy = worldY * this.Settings.Frequency;
+        for (int i = 0; i < _tileStages.Length; i++)
+        {
+            if (_tileStages[i] is HydrologyStage)
+            {
+                if (sample.Elevation < WorldConstants.SeaLevel)
+                {
+                    return BiomeKind.ShallowWater;
+                }
+            }
+            else if (!_tileStages[i].Apply(ref sample))
+            {
+                break;
+            }
+        }
+
+        return sample.Tile.Biome;
     }
 
     /// <inheritdoc/>

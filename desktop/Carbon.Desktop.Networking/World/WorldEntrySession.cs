@@ -540,6 +540,7 @@ internal sealed class WorldEntrySession
         }
 
         _chest.Close();
+        _chest.ForgetWatch();
         _zone.RequestMissingChunkDeltasAround(evt.RejoinPosition);
     }
 }

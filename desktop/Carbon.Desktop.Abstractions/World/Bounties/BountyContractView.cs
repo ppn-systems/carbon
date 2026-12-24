@@ -13,7 +13,7 @@ namespace Carbon.Desktop.Abstractions.World.Bounties;
 /// <param name="TargetId">Monster archetype id or item id.</param>
 /// <param name="RequiredCount">Required kills or delivered item count.</param>
 /// <param name="CurrentCount">Current kill or delivery progress.</param>
-/// <param name="RewardGold">Gold reward granted on claim.</param>
+/// <param name="RewardGold">Gold paid for a claimed slot; the most an open slot can pay this character.</param>
 /// <param name="RewardPotential">Power and Potential reward granted on claim (ADR-080).</param>
 /// <param name="RewardItemId">Bonus reward item id (0 if none).</param>
 /// <param name="RewardItemCount">Bonus reward item stack count.</param>

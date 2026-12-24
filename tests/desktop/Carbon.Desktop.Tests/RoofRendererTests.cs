@@ -85,7 +85,7 @@ public sealed class RoofRendererTests
         (RoofRenderer roofs, float tile) = NewVillage();
         List<PointLight> lights = new();
 
-        roofs.CollectLights(lights, 0f, 0f, 40f * tile, 30f * tile, 0f);
+        roofs.CollectLights(lights, 0f, 0f, 40f * tile, 30f * tile, 0f, night: 0f);
 
         Vector2 eastRoom = Centre(23, 12, tile);
         lights.Should().Contain(l => Vector2.Distance(l.Position, eastRoom) < tile, "the east house's room glows from its centre");
@@ -101,7 +101,7 @@ public sealed class RoofRendererTests
         (RoofRenderer roofs, float tile) = NewVillage();
         List<PointLight> lights = new();
 
-        roofs.CollectLights(lights, 200f * tile, 200f * tile, 240f * tile, 230f * tile, 0f);
+        roofs.CollectLights(lights, 200f * tile, 200f * tile, 240f * tile, 230f * tile, 0f, night: 0f);
 
         lights.Should().BeEmpty("rooms far outside the view light nothing on screen");
     }
@@ -112,7 +112,7 @@ public sealed class RoofRendererTests
         (RoofRenderer roofs, float tile) = NewVillage(smithy: true);
         List<PointLight> lights = new();
 
-        roofs.CollectLights(lights, 0f, 0f, 40f * tile, 30f * tile, 0f);
+        roofs.CollectLights(lights, 0f, 0f, 40f * tile, 30f * tile, 0f, night: 0f);
 
         Vector2 stove = Centre(24, 11, tile);
         lights.Should().Contain(

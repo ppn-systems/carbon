@@ -116,6 +116,12 @@ internal sealed class TranscriptSink : IWorldOutboundSink
     public void SendFurnaceStatus(ulong connectionId, in FurnaceStatusSnapshot status) =>
         this.Record(nameof(SendFurnaceStatus), connectionId, status);
 
+    public void SendQuickStack(ulong connectionId, int moved) =>
+        this.Record(nameof(SendQuickStack), connectionId, moved);
+
+    public void SendNearbyStorage(ulong connectionId, ushort[] itemIds, int[] totals) =>
+        this.Record(nameof(SendNearbyStorage), connectionId, itemIds, totals);
+
     public void SendChestStatus(ulong connectionId, in ChestStatusSnapshot status) =>
         this.Record(nameof(SendChestStatus), connectionId, status);
 
