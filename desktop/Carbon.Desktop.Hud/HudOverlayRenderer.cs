@@ -117,8 +117,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _toasts = _elements.Register(new ToastsElement(_surface, _column));
         _playerTarget = _elements.Register(new PlayerTargetElement(_surface));
         _connection = _elements.Register(new ConnectionBannerElement(_surface));
-        BountyTrackerElement bountyTracker = _elements.Register(new BountyTrackerElement(_column));
-        _levelUp = _elements.Register(new LevelUpBannerElement(bountyTracker));
+        _ = _elements.Register(new BountyTrackerElement(_column));
+        _levelUp = _elements.Register(new LevelUpBannerElement());
         _achievement = _elements.Register(new AchievementBannerElement());
         this.SkillBar = _elements.Register(new SkillBarElement(_surface, _skillBar, _column));
         _ = _elements.Register(new UnderwaterVeilElement());
