@@ -45,7 +45,7 @@ internal sealed class EnchantingPanel
     private float _resultTimer;
     private float _time;
     private readonly CachedText _wallet = new();
-    private readonly CachedLabel<(ushort EnchantId, byte Rank, int Version)>[] _lineNames = CachedLabel<(ushort EnchantId, byte Rank, int Version)>.Rows(ItemEnchantments.MaxLines);
+    private readonly CachedLabel<(EnchantDefinition Def, byte Rank, int Version)>[] _lineNames = CachedLabel<(EnchantDefinition Def, byte Rank, int Version)>.Rows(ItemEnchantments.MaxLines);
     private long _walletGold = -1;
     private string _walletGoldText = string.Empty;
     private EnchantOutcomeView _result;
@@ -427,7 +427,7 @@ internal sealed class EnchantingPanel
                 continue;
             }
 
-            string lineName = _lineNames[i].Get((lines[i].EnchantId, lines[i].Rank, GameText.Current.Version), _ => EnchantLineText.Name(def, lines[i].Rank));
+            string lineName = _lineNames[i].Get((def, lines[i].Rank, GameText.Current.Version), static k => EnchantLineText.Name(k.Def, k.Rank));
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, lineName, new Vector2(row.X + 8f, row.Y + 4f), row.Width - 16f, RankColor(lines[i].Rank), black, UiMetrics.BodyScale);
         }
 

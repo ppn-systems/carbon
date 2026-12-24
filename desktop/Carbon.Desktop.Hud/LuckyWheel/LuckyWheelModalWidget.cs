@@ -78,11 +78,8 @@ internal sealed class LuckyWheelModalWidget
     private int _cachedCurrencyTipWedge = -1;
     private int _cachedCurrencyTipLocale = -1;
 
-    private readonly CachedText _ticketsText = new();
     private readonly CachedLabel<(int Count, bool Creative, int Version)> _ticketsLabel = new();
-    private readonly CachedText _spinOneText = new();
     private readonly CachedLabel<(int Cost, int Version)> _spinOneLabel = new();
-    private readonly CachedText _spinMultiText = new();
     private readonly CachedLabel<(int Count, int Cost, int Version)> _spinMultiLabel = new();
     private readonly CachedText _statusText = new();
     private readonly CachedText _showcaseTitleText = new();
@@ -595,9 +592,9 @@ internal sealed class LuckyWheelModalWidget
         float stripTextY = strip.Y + 6f;
         string ticketsStr = _ticketsLabel.Get(
             (ownedTickets, creative, localeVer),
-            k => k.Creative
+            static k => k.Creative
                 ? GameText.Get("lucky_wheel.tickets_creative")
-                : _ticketsText.Format("lucky_wheel.tickets_owned", new TextArg("count", k.Count)));
+                : GameText.Format("lucky_wheel.tickets_owned", new TextArg("count", k.Count)));
         NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, ticketsStr, new Vector2(strip.X + 32f, stripTextY), 160f, UiPalette.GoldText, outline, UiMetrics.BodyScale);
 
         Span<char> numBuf = stackalloc char[32];
@@ -652,14 +649,14 @@ internal sealed class LuckyWheelModalWidget
             bool canOne = table.IsConfigured && !pending && !_lacksSingle;
             string spinOne = _spinOneLabel.Get(
                 (table.SingleSpinCost, localeVer),
-                k => _spinOneText.Format("lucky_wheel.spin_one", new TextArg("cost", k.Cost)));
+                static k => GameText.Format("lucky_wheel.spin_one", new TextArg("cost", k.Cost)));
             UiButton.DrawLabel(spriteBatch, font, spinOne, in singleRect, UiButton.Resolve(in singleRect, mouse, pointerDown, canOne));
 
             RectangleF multiRect = GetMultiSpinButtonRect(ox, oy);
             bool canMulti = table.IsConfigured && !pending && !_lacksMulti;
             string spinMulti = _spinMultiLabel.Get(
                 (table.MultiSpinCount, table.MultiSpinCost, localeVer),
-                k => _spinMultiText.Format("lucky_wheel.spin_multi", new TextArg("count", k.Count), new TextArg("cost", k.Cost)));
+                static k => GameText.Format("lucky_wheel.spin_multi", new TextArg("count", k.Count), new TextArg("cost", k.Cost)));
             UiButton.DrawLabel(spriteBatch, font, spinMulti, in multiRect, UiButton.Resolve(in multiRect, mouse, pointerDown, canMulti));
         }
 
