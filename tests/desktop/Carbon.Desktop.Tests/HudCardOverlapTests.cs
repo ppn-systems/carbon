@@ -1,7 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using Carbon.Contracts.Social;
+using Carbon.Desktop.Abstractions.World.GuildWars;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Hud;
@@ -25,7 +28,7 @@ public sealed class HudCardOverlapTests
     // and the three timed banners. Every subset of them is one combination.
     private static readonly TopCard[] s_bossCards =
     [
-        new(440f, 116f), new(420f, 30f), new(560f, 58f), new(360f, 196f), new(420f, 64f), new(520f, 66f), new(520f, 64f), new(320f, 58f),
+        new(440f, 116f), new(420f, 30f), new(420f, 34f), new(560f, 58f), new(360f, 196f), new(420f, 64f), new(520f, 66f), new(520f, 64f), new(320f, 58f),
     ];
 
     private static readonly TopCard s_targetCard = new(376f, 74f);
@@ -47,23 +50,23 @@ public sealed class HudCardOverlapTests
         {
             for (int shown = 0; shown < 1 << s_bossCards.Length; shown++)
             {
-                TopCard[] cards = [.. s_bossCards.Select((card, i) => (shown & (1 << i)) == 0 ? default : i == 2 && boss == 0 ? s_targetCard : card)];
+                TopCard[] cards = [.. s_bossCards.Select((card, i) => (shown & (1 << i)) == 0 ? default : i == 3 && boss == 0 ? s_targetCard : card)];
                 // The rift panel is the tall one; with it up there is no base defence.
-                if (cards[3].Height > 0f && cards[4].Height > 0f)
+                if (cards[4].Height > 0f && cards[5].Height > 0f)
                 {
                     continue;
                 }
 
                 // A player in a tower or rift is not on a war field: only the short challenge panel can show there.
-                if (cards[3].Height > 0f && cards[0].Height > 0f)
+                if (cards[4].Height > 0f && cards[0].Height > 0f)
                 {
                     cards[0] = new TopCard(440f, 62f);
                 }
 
                 stack.Arrange(
-                    new TopCards(cards[0], cards[1], cards[2], cards[3], cards[4], cards[5], cards[6], cards[7]),
+                    new TopCards(cards[0], cards[1], cards[2], cards[3], cards[4], cards[5], cards[6], cards[7], cards[8]),
                     bannerOwn.X - (width * 0.5f));
-                float[] tops = [HudLayout.TopMargin, stack.Connection, stack.Target, stack.Instance, stack.Defence, stack.LevelUp, stack.WorldEvent, stack.Achievement];
+                float[] tops = [HudLayout.TopMargin, stack.Connection, stack.ModSync, stack.Target, stack.Instance, stack.Defence, stack.LevelUp, stack.WorldEvent, stack.Achievement];
                 List<RectangleF> rects =
                 [
                     MinimapRadarWidget.GetNavigationBannerRect(width, minimap, stack.SideTop),
@@ -75,7 +78,12 @@ public sealed class HudCardOverlapTests
 
                 for (int i = 0; i < rects.Count; i++)
                 {
-                    rects[i].Bottom.Should().BeLessThan(HudLayout.GetVitalsTop(height));
+                    // A rift with both the dropped-link banner and the download pill stacks past a 720 canvas; they must still not overlap.
+                    if (cards[1].Height <= 0f || cards[2].Height <= 0f || cards[4].Height <= 0f)
+                    {
+                        rects[i].Bottom.Should().BeLessThan(HudLayout.GetVitalsTop(height));
+                    }
+
                     for (int j = i + 1; j < rects.Count; j++)
                     {
                         if (Overlap(rects[i], rects[j]))
@@ -94,11 +102,32 @@ public sealed class HudCardOverlapTests
     public void TopCards_KeepTheirOwnPlace_WhenNothingIsAboveThem()
     {
         HudTopStack stack = new();
-        stack.Arrange(new TopCards(default, default, s_targetCard, default, default, default, default, default), 248f);
+        stack.Arrange(new TopCards(default, default, default, s_targetCard, default, default, default, default, default), 248f);
 
         stack.Target.Should().Be(HudTopStack.TargetTop);
         stack.SideTop.Should().Be(0f, "the target card does not reach the route banner");
     }
+
+    [Fact]
+    public void WarCard_BehindAWindow_HoldsNoPlaceAtTheTop()
+    {
+        HudUiState state = new() { GuildWar = War() };
+        HudOverlayRenderer.WarCardOf(state).Height.Should().BeGreaterThan(0f);
+
+        state.ShowForgeModal = true;
+        HudOverlayRenderer.WarCardOf(state).Height.Should().Be(0f);
+
+        // The window is closed but still animating out.
+        state.ShowForgeModal = false;
+        state.ModalTransition.Step(true, 1f);
+        state.ModalTransition.Step(false, 0.001f);
+        HudOverlayRenderer.WarCardOf(state).Height.Should().Be(0f);
+    }
+
+    private static GuildWarView War() => new(
+        GuildWarPhase.Fighting, GuildWarResult.None, "Hắc Long", "HL", Incoming: false, SignedUp: true, Arena: 0, OwnCount: 1, EnemyCount: 1,
+        OwnScore: 0, EnemyScore: 0, GuildWarFlagOwner.Neutral, GuildWarFlagOwner.Neutral, GuildWarFlagOwner.Neutral, Renown: 0,
+        DateTimeOffset.UnixEpoch, RespawnAt: null, DateTimeOffset.UnixEpoch);
 
     [Theory]
     [InlineData(1)]

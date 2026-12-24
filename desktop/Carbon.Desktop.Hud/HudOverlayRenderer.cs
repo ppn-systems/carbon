@@ -78,6 +78,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly ConnectionBannerElement _connection;
     private readonly LevelUpBannerElement _levelUp;
     private readonly TargetFrameElement _target;
+    private readonly ModAssetSyncBannerElement _modSync;
     private readonly WorldEventBannerElement _worldEvent;
     private readonly AchievementBannerElement _achievement;
 
@@ -149,7 +150,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _ = _elements.Register(new DefenceBannerElement(_surface));
         this.ChatPanel = _elements.Register(new ChatElement(_surface, _chat));
         this.StatusStrip = _elements.Register(new StatusEffectsElement(_surface, _statusStrip));
-        _ = _elements.Register(new ModAssetSyncBannerElement(_surface, _connection));
+        _modSync = _elements.Register(new ModAssetSyncBannerElement(_surface));
         _ = _elements.Register(new DeathVeilElement());
         this.DeathScreenPanel = _elements.Register(new DeathScreenElement(_surface));
 
@@ -489,16 +490,22 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.ArrangeTopStack(world, viewportWidth);
     }
 
+    // The war card is not drawn behind a window, so it holds no place there.
+    internal static TopCard WarCardOf(HudUiState state) =>
+        !state.IsSingleplayer && state.GuildWar is { } war && !state.HasActiveModal && !state.ModalTransition.IsVisible
+            ? GuildWarWidget.CardOf(war)
+            : default;
+
     // Heights of the cards centred at the top, so none covers another.
     private void ArrangeTopStack(IWorldReadModel world, int viewportWidth)
     {
-        bool online = !_state.IsSingleplayer;
         TowerView tower = world.Tower;
         RiftView rift = world.Rift;
         BitmapFont font = _resources.ActiveHudFontSet.Ui;
         TopCards cards = new(
-            War: online && _state.GuildWar is { } war ? GuildWarWidget.CardOf(war) : default,
+            War: WarCardOf(_state),
             Connection: _connection.CardOf(font, viewportWidth),
+            ModSync: _modSync.CardOf(font, viewportWidth),
             Target: _target.Card,
             Instance: tower.IsRunning ? TowerRunWidget.CardOf(in tower) : RiftRunWidget.CardOf(in rift),
             Defence: DefenceBannerWidget.CardOf(world.LocalDefence),

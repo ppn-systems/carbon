@@ -14,12 +14,10 @@ namespace Carbon.Desktop.Hud.Banners;
 
 /// <summary>
 /// Top-centre pill displaying live server resource-pack download progress or transient transfer faults (ADR-071).
-/// Automatically offsets downward when <see cref="ConnectionBannerWidget"/> is visible.
+/// <see cref="HudTopStack"/> places it under the war card and the connection banner.
 /// </summary>
 internal sealed class ModAssetSyncBannerWidget
 {
-    private const float BaseTop = 8f;
-    private const float OffsetTopWhenConnectionVisible = 44f;
     private const float Height = 34f;
     private const float PaddingX = 18f;
     private const float BarHeight = 4f;
@@ -29,20 +27,22 @@ internal sealed class ModAssetSyncBannerWidget
 
     private readonly CachedText _text = new();
     private ModAssetSyncProgress _progress;
-    private bool _connectionBannerVisible;
     private float _faultTimer;
     private string? _lastFaultReason;
 
     /// <summary>Gets whether the sync progress or fault notice is visible this frame.</summary>
     public bool IsVisible => _progress.IsSyncing || _faultTimer > 0f;
 
-    /// <summary>Gets current vertical offset from the top of the canvas.</summary>
-    internal float TopOffset => _connectionBannerVisible ? OffsetTopWhenConnectionVisible : BaseTop;
+    /// <summary>Gets or sets where the pill starts this frame.</summary>
+    public float Top { get; set; } = HudTopStack.ConnectionTop;
+
+    /// <summary>Gets the pill's place in the top stack.</summary>
+    public TopCard CardOf(BitmapFont font, int viewportWidth) =>
+        this.IsVisible ? new TopCard(this.Box(font, viewportWidth).Width, Height) : default;
 
     /// <summary>Updates progress snapshot and transient fault timer.</summary>
-    public void Update(ModAssetSyncProgress progress, bool connectionBannerVisible, float frameDt)
+    public void Update(ModAssetSyncProgress progress, float frameDt)
     {
-        _connectionBannerVisible = connectionBannerVisible;
         _progress = progress;
 
         if (!string.IsNullOrEmpty(progress.FaultReason))
@@ -134,6 +134,6 @@ internal sealed class ModAssetSyncBannerWidget
         ArgumentNullException.ThrowIfNull(font);
         float textWidth = font.MeasureString(this.Text, TextLayoutOptions.Default, 0.92f).Width;
         float width = MathF.Min(MathF.Max(260f, textWidth + (PaddingX * 2f)), viewportWidth - 24f);
-        return new RectangleF(MathF.Floor((viewportWidth - width) * 0.5f), this.TopOffset, width, Height);
+        return new RectangleF(MathF.Floor((viewportWidth - width) * 0.5f), this.Top, width, Height);
     }
 }

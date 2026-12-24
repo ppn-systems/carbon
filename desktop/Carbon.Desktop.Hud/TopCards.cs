@@ -6,6 +6,7 @@ namespace Carbon.Desktop.Hud;
 internal readonly record struct TopCards(
     TopCard War,
     TopCard Connection,
+    TopCard ModSync,
     TopCard Target,
     TopCard Instance,
     TopCard Defence,

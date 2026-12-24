@@ -26,6 +26,8 @@ internal sealed class HudTopStack
 
     public float Connection { get; private set; } = ConnectionTop;
 
+    public float ModSync { get; private set; } = ConnectionTop;
+
     public float Target { get; private set; } = TargetTop;
 
     public float Instance { get; private set; } = InstanceTop;
@@ -49,6 +51,7 @@ internal sealed class HudTopStack
         _reach = sideReach;
         _ = this.Place(cards.War, HudLayout.TopMargin);
         this.Connection = this.Place(cards.Connection, ConnectionTop);
+        this.ModSync = this.Place(cards.ModSync, ConnectionTop);
         this.Target = this.Place(cards.Target, TargetTop);
         this.Instance = this.Place(cards.Instance, InstanceTop);
         this.Defence = this.Place(cards.Defence, DefenceTop);
