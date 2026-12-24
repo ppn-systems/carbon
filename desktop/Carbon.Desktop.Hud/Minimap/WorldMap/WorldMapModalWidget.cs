@@ -15,7 +15,6 @@ using Carbon.Desktop.Hud.Bosses;
 using Carbon.Desktop.Hud.Treasure;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -547,7 +546,6 @@ internal sealed class WorldMapModalWidget : IDisposable
         IWorldTerrainView world,
         ExploredMapArchive archive,
         WorldMapUiState state,
-        IVectorArtLibrary? art,
         int viewportWidth,
         int viewportHeight)
     {
@@ -679,22 +677,20 @@ internal sealed class WorldMapModalWidget : IDisposable
             byte zone = isProc ? Math.Min(world.GetZoneTier(itx, ity), (byte)(s_zoneKeys.Length - 1)) : (byte)0;
             cursorInfo = _cursorReadoutLabel.Get(
                 (itx, ity, (byte)biome, zone, exploredBiome, isProc, GameText.Current.Version),
-                _ =>
+                static k =>
                 {
-                    string biomeText = exploredBiome
-                        ? (art?.GetBiomeDisplayName((byte)biome) ?? biome.ToString())
-                        : GameText.Get("world_map.unexplored");
-                    return isProc
+                    string biomeText = k.Explored ? GameText.Get(GameText.BiomeKey((BiomeKind)k.Biome)) : GameText.Get("world_map.unexplored");
+                    return k.IsProc
                         ? GameText.Format(
                             "world_map.cursor_readout_zone",
-                            new TextArg("x", itx),
-                            new TextArg("y", ity),
+                            new TextArg("x", k.X),
+                            new TextArg("y", k.Y),
                             new TextArg("biome", biomeText),
-                            new TextArg("zone", GameText.Get(s_zoneKeys[zone])))
+                            new TextArg("zone", GameText.Get(s_zoneKeys[k.Zone])))
                         : GameText.Format(
                             "world_map.cursor_readout",
-                            new TextArg("x", itx),
-                            new TextArg("y", ity),
+                            new TextArg("x", k.X),
+                            new TextArg("y", k.Y),
                             new TextArg("biome", biomeText));
                 });
             if (exploredBiome)
