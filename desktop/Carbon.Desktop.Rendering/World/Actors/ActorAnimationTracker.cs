@@ -34,6 +34,12 @@ internal sealed class ActorAnimationTracker
     // Exponential smoothing rate of the speed (per second); remote velocities are estimated and noisy.
     private const float MotionSmoothingRate = 12f;
 
+    /// <summary>Gait phase a mount's legs advance per world unit moved.</summary>
+    internal const float GaitRadiansPerUnit = 0.11f;
+
+    // Two leg cycles: the tail sways at half the leg phase, so wrapping after one would make it jump.
+    private const float GaitWrap = 2f * MathF.Tau;
+
     private const string WalkClip = "walk";
     private const string RunClip = "run";
 
@@ -57,6 +63,9 @@ internal sealed class ActorAnimationTracker
         public float SecondaryTime;
         public SecondaryMotion.SpringState Cape;
         public SecondaryMotion.SpringState Tail;
+        public bool HasGait;
+        public float GaitPhase;
+        public float GaitTime;
     }
 
     private readonly Dictionary<ulong, ActorAnimState> _states = new(64);
@@ -168,6 +177,36 @@ internal sealed class ActorAnimationTracker
             ? Math.Clamp(((state.SmoothedSpeed / walkSpeed) - RunStrideRatio) / RunLeanRamp, 0f, 1f)
             : 0f;
         return new LocomotionSample(clipName, state.Phase * clip.Duration, lean);
+    }
+
+    /// <summary>
+    /// Advances the gait phase of the animal under <paramref name="actorKey"/> by the distance moved since its last
+    /// sample, so a changing speed changes the cadence without moving the legs.
+    /// </summary>
+    /// <param name="actorKey">Network id (or a reserved key for the local player).</param>
+    /// <param name="velocity">Actor velocity in world units per second.</param>
+    /// <param name="animTime">Render clock in seconds.</param>
+    /// <returns>The phase in radians, or 0 when the actor stands.</returns>
+    public float Gait(ulong actorKey, Vector2 velocity, float animTime)
+    {
+        ref ActorAnimState state = ref CollectionsMarshal.GetValueRefOrAddDefault(_states, actorKey, out _);
+        if (!state.HasGait)
+        {
+            state.HasGait = true;
+            state.GaitPhase = actorKey % 7 * 0.9f; // neighbours do not step in lockstep
+            state.GaitTime = animTime;
+        }
+
+        float dt = Math.Clamp(animTime - state.GaitTime, 0f, 0.1f);
+        state.GaitTime = animTime;
+        state.LastSeen = animTime;
+        bool moving = velocity.LengthSquared() > 9f;
+        if (moving)
+        {
+            state.GaitPhase = (state.GaitPhase + (velocity.Length() * dt * GaitRadiansPerUnit)) % GaitWrap;
+        }
+
+        return moving ? state.GaitPhase : 0f;
     }
 
     /// <summary>
