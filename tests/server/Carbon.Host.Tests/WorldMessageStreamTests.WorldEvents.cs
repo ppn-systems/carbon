@@ -60,8 +60,7 @@ public sealed partial class WorldMessageStreamTests
 
         private async Task PlayWorldBossAsync()
         {
-            CreatureContent creatures = CreatureContent.LoadDefault();
-            creatures.Spawning.BaseCellCap = 0;
+            CreatureContent creatures = TestCreatures.WithoutWanderers();
             AuthoritativeWorld world = this.Wild(creatures);
             world.Notices = this.RecordingNotices();
             Action<int> step = this.Stepper(world.StepFixedTick);
@@ -235,8 +234,7 @@ public sealed partial class WorldMessageStreamTests
             using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
             using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
             RecordingPlotStore plots = new(stores.FarmPlots, this.Sink);
-            CreatureContent creatures = CreatureContent.LoadDefault();
-            creatures.Spawning.BaseCellCap = 0;
+            CreatureContent creatures = TestCreatures.WithoutWanderers();
             WeatherRules weather = WeatherRules.LoadFromJson(await File.ReadAllTextAsync(Path.Combine(config, "weather.json")).ConfigureAwait(true));
             string farmingJson = await File.ReadAllTextAsync(Path.Combine(config, "farming.json")).ConfigureAwait(true);
             string oddsJson = await File.ReadAllTextAsync(Path.Combine(config, "farming_odds.json")).ConfigureAwait(true);
