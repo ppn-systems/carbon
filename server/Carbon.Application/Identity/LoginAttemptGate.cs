@@ -58,16 +58,13 @@ internal sealed class LoginAttemptGate(LoginRateLimiter limiter, TimeProvider ti
 
     private bool HasRoom(Guid? accountId, string? address, DateTimeOffset now)
     {
-        if (address is not null &&
-            limiter.AddressFailures(address, now) + _byAddress.GetValueOrDefault(address) >= LoginRateLimiter.MaxFailedLoginsPerAddressWindow)
+        if (address is not null && limiter.IsAddressLocked(address, now, _byAddress.GetValueOrDefault(address)))
         {
             return false;
         }
 
-        return accountId is not Guid account ||
-            (limiter.PairFailures(account, address, now) + _byPair.GetValueOrDefault((account, address ?? string.Empty)) <
-                LoginRateLimiter.MaxFailedLoginsPerWindow &&
-             limiter.AccountFailures(account, now) + _byAccount.GetValueOrDefault(account) < LoginRateLimiter.MaxFailedLoginsPerAccountWindow);
+        return accountId is not Guid account || !limiter.IsAccountLocked(
+            account, address, now, _byPair.GetValueOrDefault((account, address ?? string.Empty)), _byAccount.GetValueOrDefault(account));
     }
 
     private void Change(Guid? accountId, string? address, int by)

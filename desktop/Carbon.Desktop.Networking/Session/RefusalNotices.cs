@@ -13,7 +13,6 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Items.Containers;
-using Nalix.Abstractions.Networking.Protocols;
 using Nalix.Codec.ProtocolFrames;
 
 namespace Carbon.Desktop.Networking.Session;
@@ -114,7 +113,7 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
     public void OnDirective(Directive directive)
     {
         ArgumentNullException.ThrowIfNull(directive);
-        if (directive.Reason is ProtocolReason.RATE_LIMITED or ProtocolReason.THROTTLED &&
+        if (RequestRejections.IsForRate(directive.Reason) &&
             OneWayRequests.Includes((ushort)directive.Arg0))
         {
             this.Show(RequestRejections.TooFastKey);

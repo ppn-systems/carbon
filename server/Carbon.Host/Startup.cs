@@ -127,49 +127,44 @@ internal static class Startup
     internal static void SeedDefaultNetworkOptions(ConfigurationManager manager)
     {
         ArgumentNullException.ThrowIfNull(manager);
-        bool seeded = false;
-
-        if (!ContainsSection(manager.ConfigFilePath, "[HostRuntime]"))
+        if (ContainsSection(manager.ConfigFilePath, "[HostRuntime]"))
         {
-            seeded = true;
-
-            _ = manager.Get<HostRuntimeOptions>();
-
-            _ = manager.Get<ConnectionHubOptions>();
-            manager.UpdateValue<ConnectionHubOptions>(nameof(ConnectionHubOptions.IsEnableLatency), false);
-
-            _ = manager.Get<NetworkSocketOptions>();
-            manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.Port), (ushort)57207);
-            manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.NoDelay), true);
-            manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.KeepAlive), true);
-            manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.MaxParallel), 4);
-
-            _ = manager.Get<DatagramOptions>();
-            manager.UpdateValue<DatagramOptions>(nameof(DatagramOptions.MaxSessions), 2000);
-            manager.UpdateValue<DatagramOptions>(nameof(DatagramOptions.TicketLifetimeSeconds), 30);
-            manager.UpdateValue<DatagramOptions>(nameof(DatagramOptions.ReceiveWorkers), 2);
-
-            _ = manager.Get<DatagramEngineOptions>();
-            manager.UpdateValue<DatagramEngineOptions>(nameof(DatagramEngineOptions.ChannelCount), 8);
-            manager.UpdateValue<DatagramEngineOptions>(nameof(DatagramEngineOptions.IdleTimeoutMs), 60_000);
-            manager.UpdateValue<DatagramEngineOptions>(nameof(DatagramEngineOptions.UnreliableExpiryMs), 100);
-
-            _ = manager.Get<NetworkWebSocketOptions>();
-            manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Host), "localhost");
-            manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Port), (ushort)57206);
-            manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Path), "/ws/");
-            manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.MaxMessageSize), 128 * 1024);
-
-            NetworkLimitDefaults.Seed(manager);
-            _ = manager.Get<SecurityOptions>();
+            return;
         }
 
-        if (seeded)
-        {
-            manager.Flush();
-            WarnAboutPasswordHashing(manager.ConfigFilePath);
-            manager.ReloadAll();
-        }
+        _ = manager.Get<HostRuntimeOptions>();
+
+        _ = manager.Get<ConnectionHubOptions>();
+        manager.UpdateValue<ConnectionHubOptions>(nameof(ConnectionHubOptions.IsEnableLatency), false);
+
+        _ = manager.Get<NetworkSocketOptions>();
+        manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.Port), (ushort)57207);
+        manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.NoDelay), true);
+        manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.KeepAlive), true);
+        manager.UpdateValue<NetworkSocketOptions>(nameof(NetworkSocketOptions.MaxParallel), 4);
+
+        _ = manager.Get<DatagramOptions>();
+        manager.UpdateValue<DatagramOptions>(nameof(DatagramOptions.MaxSessions), 2000);
+        manager.UpdateValue<DatagramOptions>(nameof(DatagramOptions.TicketLifetimeSeconds), 30);
+        manager.UpdateValue<DatagramOptions>(nameof(DatagramOptions.ReceiveWorkers), 2);
+
+        _ = manager.Get<DatagramEngineOptions>();
+        manager.UpdateValue<DatagramEngineOptions>(nameof(DatagramEngineOptions.ChannelCount), 8);
+        manager.UpdateValue<DatagramEngineOptions>(nameof(DatagramEngineOptions.IdleTimeoutMs), 60_000);
+        manager.UpdateValue<DatagramEngineOptions>(nameof(DatagramEngineOptions.UnreliableExpiryMs), 100);
+
+        _ = manager.Get<NetworkWebSocketOptions>();
+        manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Host), "localhost");
+        manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Port), (ushort)57206);
+        manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Path), "/ws/");
+        manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.MaxMessageSize), 128 * 1024);
+
+        NetworkLimitDefaults.Seed(manager);
+        _ = manager.Get<SecurityOptions>();
+
+        manager.Flush();
+        WarnAboutPasswordHashing(manager.ConfigFilePath);
+        manager.ReloadAll();
     }
 
     /// <summary>Says in the file what the package's own comment does not: what a change of the count costs.</summary>

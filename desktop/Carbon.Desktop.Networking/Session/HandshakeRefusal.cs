@@ -45,7 +45,7 @@ internal static class HandshakeRefusal
     /// <see langword="null"/> for any other directive.
     /// </summary>
     public static TimeSpan? RetryAfter(Directive directive) =>
-        directive.Type == ControlType.FAIL && directive.Reason is ProtocolReason.RATE_LIMITED or ProtocolReason.THROTTLED
+        directive.Type == ControlType.FAIL && RequestRejections.IsForRate(directive.Reason)
             ? TimeSpan.FromMilliseconds(directive.Arg1)
             : null;
 }

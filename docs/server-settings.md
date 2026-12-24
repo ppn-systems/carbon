@@ -37,8 +37,9 @@ and 20 in all per 5 minutes, and 5 registrations per 10 minutes. Attempts sent a
 connections, count one by one.
 
 **An existing `server.ini` keeps its old values.** The server writes these limits on the first run only. To take them,
-stop the server, delete the file and start it again, or set the values by hand. `Partition = Endpoint` there means all
-players of one address still share one budget.
+stop the server and set the values by hand, or delete the whole file and start again. Deleting only the three sections
+is not enough: they come back with the network package's own defaults. `Partition = Endpoint` there means all players
+of one address still share one budget.
 
 ## Password hashing
 
