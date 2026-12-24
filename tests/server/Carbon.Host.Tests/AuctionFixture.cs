@@ -22,7 +22,6 @@ using Carbon.Maps.Worlds;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
 
@@ -33,13 +32,14 @@ internal sealed class AuctionFixture : IDisposable
 {
     private readonly bool _ownsDatabase;
 
-    private AuctionFixture(string path, bool ownsDatabase)
+    private AuctionFixture(TestDatabase database, bool ownsDatabase)
     {
-        this.DatabasePath = path;
+        this.Database = database;
         _ownsDatabase = ownsDatabase;
     }
 
-    public string DatabasePath { get; }
+    /// <summary>The database, for the next server.</summary>
+    public TestDatabase Database { get; }
 
     public PersistenceStores Stores { get; private set; } = null!;
 
@@ -64,14 +64,14 @@ internal sealed class AuctionFixture : IDisposable
 
     public uint Log => this.Economy.Items.ResolveId("wood_log");
 
-    public static async Task<AuctionFixture> CreateAsync(string? path = null, GuildVaultFixture.Clock? time = null)
+    public static async Task<AuctionFixture> CreateAsync(
+        DatabaseProvider provider, TestDatabase? database = null, GuildVaultFixture.Clock? time = null)
     {
-        AuctionFixture f = new(path ?? Path.Combine(Path.GetTempPath(), $"carbon-auction-{Guid.NewGuid():N}.db"), path is null)
+        AuctionFixture f = new(database ?? TestDatabase.Create(provider), database is null)
         {
             Time = time ?? new GuildVaultFixture.Clock(),
         };
-        f.Stores = PersistenceStoreFactory.Create(DatabaseProvider.Sqlite, $"Data Source={f.DatabasePath}");
-        await f.Stores.Migrator.MigrateAsync().ConfigureAwait(true);
+        f.Stores = await f.Database.OpenMigratedAsync().ConfigureAwait(true);
         f.Characters = new GuildVaultFixture.GateCharacterStore(f.Stores.Characters);
         f.World = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
         {
@@ -217,7 +217,7 @@ internal sealed class AuctionFixture : IDisposable
     /// <summary>Reads the saved row past every cache.</summary>
     public async Task<(Dictionary<int, ItemSlot> Bag, long Gold)> SavedAsync(Guid characterId)
     {
-        using PersistenceStores fresh = PersistenceStoreFactory.Create(DatabaseProvider.Sqlite, $"Data Source={this.DatabasePath}");
+        using PersistenceStores fresh = this.Database.Open();
         CharacterRecord record = (await fresh.Characters.FindByIdAsync(characterId).ConfigureAwait(true))!;
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         InventoryBinaryCodec.TryDeserializeInto(record.InventoryBlob, bag).Should().BeTrue();
@@ -233,34 +233,16 @@ internal sealed class AuctionFixture : IDisposable
         return (slots, record.Gold);
     }
 
-    public async Task<long> ScalarAsync(string sql)
-    {
-        using SqliteConnection connection = new($"Data Source={this.DatabasePath}");
-        await connection.OpenAsync().ConfigureAwait(true);
-        using SqliteCommand command = connection.CreateCommand();
-        command.CommandText = sql;
-        return Convert.ToInt64(await command.ExecuteScalarAsync().ConfigureAwait(true), System.Globalization.CultureInfo.InvariantCulture);
-    }
+    public Task<long> ScalarAsync(string sql) => this.Database.ScalarAsync(sql);
 
-    public async Task ExecuteSqlAsync(string sql)
-    {
-        using SqliteConnection connection = new($"Data Source={this.DatabasePath}");
-        await connection.OpenAsync().ConfigureAwait(true);
-        using SqliteCommand command = connection.CreateCommand();
-        command.CommandText = sql;
-        _ = await command.ExecuteNonQueryAsync().ConfigureAwait(true);
-    }
+    public Task ExecuteSqlAsync(string sql) => this.Database.ExecuteAsync(sql);
 
     public void Dispose()
     {
         this.Stores.Dispose();
         if (_ownsDatabase)
         {
-            SqliteConnection.ClearAllPools();
-            foreach (string file in new[] { this.DatabasePath, this.DatabasePath + "-wal", this.DatabasePath + "-shm" })
-            {
-                File.Delete(file);
-            }
+            this.Database.Dispose();
         }
     }
 

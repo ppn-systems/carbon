@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.Persistence;
 using System.Threading.Tasks;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
@@ -54,12 +55,14 @@ public sealed class PropRegrowthWorldTests
         (await achievements.CountAsync(forager!.SourceCharacter.Id, AchievementCounter.Harvested).ConfigureAwait(true)).Should().Be(1U);
     }
 
-    [Fact]
-    public async Task InitializeFromStoreAsync_ServerRestartsWhileFloraRegrows_ItStillComesBack()
+    [Theory]
+    [OnEachProvider]
+    public async Task InitializeFromStoreAsync_ServerRestartsWhileFloraRegrows_ItStillComesBack(DatabaseProvider provider)
     {
+        using TestDatabase database = TestDatabase.Create(provider);
         (int x, int y) = RegrowthWorldFixture.FindProp(p => p.Type == MapPropKind.Bush, outsideClearing: true);
         using RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(
-            RegrowthWorldFixture.Rules(forageSeconds: 30, bushSeconds: 30), x, y, ItemSlot.Empty).ConfigureAwait(true);
+            RegrowthWorldFixture.Rules(forageSeconds: 30, bushSeconds: 30), x, y, ItemSlot.Empty, database: database).ConfigureAwait(true);
         f.StrikeUntilGone(x, y);
         await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
 
@@ -74,11 +77,13 @@ public sealed class PropRegrowthWorldTests
         RegrowthWorldFixture.IsDestroyed(restarted, x, y).Should().BeFalse("the respawn timer was saved with the chunk and survived the restart");
     }
 
-    [Fact]
-    public async Task InitializeFromStoreAsync_ServerRestartsWhileATreeIsAStump_ItStillGrowsBack()
+    [Theory]
+    [OnEachProvider]
+    public async Task InitializeFromStoreAsync_ServerRestartsWhileATreeIsAStump_ItStillGrowsBack(DatabaseProvider provider)
     {
+        using TestDatabase database = TestDatabase.Create(provider);
         (int x, int y) = RegrowthWorldFixture.FindProp(p => p.Type == MapPropKind.OakTree, outsideClearing: true);
-        using RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(RegrowthWorldFixture.Rules(), x, y, ItemSlot.Empty).ConfigureAwait(true);
+        using RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(RegrowthWorldFixture.Rules(), x, y, ItemSlot.Empty, database: database).ConfigureAwait(true);
         _ = f.StrikeUntil(x, y, p => p.Stage == TreeGrowthStage.Stump);
         await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
 

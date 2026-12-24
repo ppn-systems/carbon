@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
@@ -11,7 +10,7 @@ using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Storage;
 using Carbon.Contracts.Common;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -25,7 +24,6 @@ using Carbon.Maps.Settlements.Buildings;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
 using Xunit;
 
@@ -199,130 +197,118 @@ public sealed class VillageChestLootTests
         shrineChest.IsEmpty.Should().BeFalse();
     }
 
-    [Fact]
-    public async Task AuthoritativeWorld_VillageMaterialization_SeedsChestsOnceAndDoesNotRefillAfterRestart()
+    [Theory]
+    [OnEachProvider]
+    public async Task AuthoritativeWorld_VillageMaterialization_SeedsChestsOnceAndDoesNotRefillAfterRestart(DatabaseProvider provider)
     {
-        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-village-chest-loot-{Guid.NewGuid():N}.db");
-        try
+        using TestDatabase database = TestDatabase.Create(provider);
+        (int X, int Y) emptiedChest = default;
+        Dictionary<(int X, int Y), StoredItemSlot[]> baselineSnapshots = [];
+
+        using (Fixture first = await Fixture.CreateAsync(database).ConfigureAwait(true))
         {
-            (int X, int Y) emptiedChest = default;
-            Dictionary<(int X, int Y), StoredItemSlot[]> baselineSnapshots = [];
+            List<List<(int X, int Y)>> candidateVillages = first.FindVillageChestSites();
+            candidateVillages.Should().NotBeEmpty();
 
-            using (Fixture first = await Fixture.CreateAsync(dbPath).ConfigureAwait(true))
+            foreach (List<(int X, int Y)> siteChests in candidateVillages)
             {
-                List<List<(int X, int Y)>> candidateVillages = first.FindVillageChestSites();
-                candidateVillages.Should().NotBeEmpty();
+                await first.EnterAtAsync(siteChests[0].X, siteChests[0].Y).ConfigureAwait(true);
 
-                foreach (List<(int X, int Y)> siteChests in candidateVillages)
+                Dictionary<(int X, int Y), StoredItemSlot[]> snapshots = [];
+                foreach ((int tx, int ty) in siteChests)
                 {
-                    await first.EnterAtAsync(siteChests[0].X, siteChests[0].Y).ConfigureAwait(true);
-
-                    Dictionary<(int X, int Y), StoredItemSlot[]> snapshots = [];
-                    foreach ((int tx, int ty) in siteChests)
+                    if (first.TryReadChest(tx, ty, out ChestState? state) && state is not null && !state.IsEmpty)
                     {
-                        if (first.TryReadChest(tx, ty, out ChestState? state) && state is not null && !state.IsEmpty)
-                        {
-                            snapshots[(tx, ty)] = state.Slots.ToArray();
-                        }
+                        snapshots[(tx, ty)] = state.Slots.ToArray();
                     }
+                }
 
-                    snapshots.Count.Should().BeLessThanOrEqualTo(VillageChestLootRoller.MaxStockedChestsPerVillage);
-                    if (snapshots.Count > 0)
+                snapshots.Count.Should().BeLessThanOrEqualTo(VillageChestLootRoller.MaxStockedChestsPerVillage);
+                if (snapshots.Count > 0)
+                {
+                    baselineSnapshots = snapshots;
+                    foreach ((int X, int Y) key in snapshots.Keys)
                     {
-                        baselineSnapshots = snapshots;
-                        foreach ((int X, int Y) key in snapshots.Keys)
-                        {
-                            emptiedChest = key;
-                            break;
-                        }
-
+                        emptiedChest = key;
                         break;
                     }
+
+                    break;
                 }
-
-                baselineSnapshots.Should().NotBeEmpty("at least one nearby village site rolls stocked chests");
-                await first.EnterAtAsync(emptiedChest.X, emptiedChest.Y).ConfigureAwait(true);
-
-                // Empty the chosen chest via queued ChestTransferAsync calls.
-                ChestState toEmpty = first.ReadChest(emptiedChest.X, emptiedChest.Y)!;
-                StoredItemSlot[] initialSlots = toEmpty.Slots.ToArray();
-                for (byte s = 0; s < ChestState.SlotCount; s++)
-                {
-                    if (!initialSlots[s].IsEmpty)
-                    {
-                        OpStatus takeStatus = await first.TakeAsync(emptiedChest.X, emptiedChest.Y, s, initialSlots[s].ItemId).ConfigureAwait(true);
-                        takeStatus.Should().Be(OpStatus.Ok);
-                    }
-                }
-
-                ChestState? afterEmptying = first.ReadChest(emptiedChest.X, emptiedChest.Y);
-                (afterEmptying is null || afterEmptying.IsEmpty).Should().BeTrue();
-                await first.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
             }
 
-            // Boot a fresh world backed by the same SQLite DB and re-enter at the village:
-            // emptied chest stays empty; untouched chests preserve their original rolled loot.
-            using Fixture second = await Fixture.CreateAsync(dbPath).ConfigureAwait(true);
-            await second.EnterAtAsync(emptiedChest.X, emptiedChest.Y).ConfigureAwait(true);
+            baselineSnapshots.Should().NotBeEmpty("at least one nearby village site rolls stocked chests");
+            await first.EnterAtAsync(emptiedChest.X, emptiedChest.Y).ConfigureAwait(true);
 
-            ChestState? reloadedEmptied = second.ReadChest(emptiedChest.X, emptiedChest.Y);
-            (reloadedEmptied is null || reloadedEmptied.IsEmpty).Should().BeTrue("emptied village chest must not refill on restart");
-
-            foreach (KeyValuePair<(int X, int Y), StoredItemSlot[]> kvp in baselineSnapshots)
+            // Empty the chosen chest via queued ChestTransferAsync calls.
+            ChestState toEmpty = first.ReadChest(emptiedChest.X, emptiedChest.Y)!;
+            StoredItemSlot[] initialSlots = toEmpty.Slots.ToArray();
+            for (byte s = 0; s < ChestState.SlotCount; s++)
             {
-                if (kvp.Key == emptiedChest)
+                if (!initialSlots[s].IsEmpty)
                 {
-                    continue;
+                    OpStatus takeStatus = await first.TakeAsync(emptiedChest.X, emptiedChest.Y, s, initialSlots[s].ItemId).ConfigureAwait(true);
+                    takeStatus.Should().Be(OpStatus.Ok);
                 }
-
-                second.TryReadChest(kvp.Key.X, kvp.Key.Y, out ChestState? reloadedOther).Should().BeTrue();
-                reloadedOther!.Slots.ToArray().Should().Equal(kvp.Value, "untouched chests keep exact persisted loot");
             }
+
+            ChestState? afterEmptying = first.ReadChest(emptiedChest.X, emptiedChest.Y);
+            (afterEmptying is null || afterEmptying.IsEmpty).Should().BeTrue();
+            await first.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
         }
-        finally
+
+        // Boot a fresh world backed by the same database and re-enter at the village:
+        // emptied chest stays empty; untouched chests preserve their original rolled loot.
+        using Fixture second = await Fixture.CreateAsync(database).ConfigureAwait(true);
+        await second.EnterAtAsync(emptiedChest.X, emptiedChest.Y).ConfigureAwait(true);
+
+        ChestState? reloadedEmptied = second.ReadChest(emptiedChest.X, emptiedChest.Y);
+        (reloadedEmptied is null || reloadedEmptied.IsEmpty).Should().BeTrue("emptied village chest must not refill on restart");
+
+        foreach (KeyValuePair<(int X, int Y), StoredItemSlot[]> kvp in baselineSnapshots)
         {
-            SqliteConnection.ClearAllPools();
-            if (File.Exists(dbPath))
+            if (kvp.Key == emptiedChest)
             {
-                File.Delete(dbPath);
+                continue;
             }
+
+            second.TryReadChest(kvp.Key.X, kvp.Key.Y, out ChestState? reloadedOther).Should().BeTrue();
+            reloadedOther!.Slots.ToArray().Should().Equal(kvp.Value, "untouched chests keep exact persisted loot");
         }
     }
 
     private sealed class Fixture : IDisposable
     {
         private readonly Guid _accountId = Guid.NewGuid();
-        private readonly SqliteAccountStore _accounts;
+        private readonly IAccountStore _accounts;
+        private readonly PersistenceStores _stores;
 
-        private Fixture(SqliteConnectionFactory factory, GameEconomy economy)
+        private Fixture(TestDatabase database, PersistenceStores stores, GameEconomy economy)
         {
-            this.Factory = factory;
-            this.Characters = new SqliteCharacterStore(factory);
-            _accounts = new SqliteAccountStore(factory);
+            _stores = stores;
+            this.Characters = database.Characters;
+            _accounts = database.Accounts;
             this.World = new AuthoritativeWorld(
                 1337UL,
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaStore(factory),
+                stores.ChunkDeltas,
                 this.Characters,
                 new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
                 economy: economy,
                 entropy: TestGameplayEntropy.Create(1337UL));
         }
 
-        public SqliteConnectionFactory Factory { get; }
-
-        public SqliteCharacterStore Characters { get; }
+        public ICharacterStore Characters { get; }
 
         public AuthoritativeWorld World { get; }
 
-        public static async Task<Fixture> CreateAsync(string dbPath)
+        public static async Task<Fixture> CreateAsync(TestDatabase database)
         {
-            SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
-            Fixture fixture = new(factory, economy);
+            Fixture fixture = new(database, stores, economy);
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);
             return fixture;
         }
@@ -369,7 +355,7 @@ public sealed class VillageChestLootTests
         {
             if (await _accounts.FindByIdAsync(_accountId).ConfigureAwait(true) is null)
             {
-                string user = $"looter_{_accountId:N}";
+                string user = $"looter_{_accountId:N}"[..24];
                 (await _accounts.TryCreateAsync(new AccountRecord(_accountId, user, user.ToUpperInvariant(), Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
                     .Should().BeTrue();
             }
@@ -428,10 +414,6 @@ public sealed class VillageChestLootTests
             return (await pending.ConfigureAwait(true)).Status;
         }
 
-        public void Dispose()
-        {
-            this.Factory.Dispose();
-            SqliteConnection.ClearAllPools();
-        }
+        public void Dispose() => _stores.Dispose();
     }
 }
