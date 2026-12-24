@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Carbon.Host.Tests;
 
-/// <summary>Migration <c>0037_tower_progress</c> and the tower store (ADR-095 D8).</summary>
+/// <summary>The tower progress table and store (ADR-095 D8).</summary>
 public sealed class TowerStoreTests
 {
     [Theory]
@@ -19,7 +19,7 @@ public sealed class TowerStoreTests
     {
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = database.Open();
-        await stores.Migrator.MigrateAsync().ConfigureAwait(true);
+        await stores.Schema.EnsureAsync().ConfigureAwait(true);
         ITowerStore store = stores.Tower;
         Guid character = Guid.NewGuid();
 

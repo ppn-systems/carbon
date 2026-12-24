@@ -80,7 +80,7 @@ internal sealed class GuildVaultFixture : IDisposable
             Time = time ?? new Clock(),
             _duelsAtTheVault = duelsAtTheVault,
         };
-        f.Stores = await f._database.OpenMigratedAsync().ConfigureAwait(true);
+        f.Stores = await f._database.OpenWithSchemaAsync().ConfigureAwait(true);
         f.Characters = new GateCharacterStore(f.Stores.Characters);
         f.Vault = new GateVaultStore(f.Stores.GuildVault);
         f.World = f.NewDirectory();

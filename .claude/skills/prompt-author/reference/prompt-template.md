@@ -13,7 +13,7 @@ Copy the block into `docs/execution/<N>-<slug>.md` and fill every placeholder. A
 
 ## Context
 
-<Why this is needed, in a few sentences. Name the ADRs it touches by number, and any opcode, ADR or migration number reserved for it.>
+<Why this is needed, in a few sentences. Name the ADRs it touches by number, and any opcode, ADR or schema version number reserved for it.>
 
 ## Findings
 

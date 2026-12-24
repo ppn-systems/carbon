@@ -444,90 +444,9 @@ public sealed class ChunkDelta
 
     /// <summary>
     /// Gets the generator version the delta was recorded against. Edits only line up with the world they were
-    /// made in: see <see cref="MigrateTo"/>.
+    /// made in: a delta of another version is not applied (<see cref="ChunkWorld2D.ImportDelta"/>).
     /// </summary>
     public ushort GeneratorVersion { get; private set; } = ProceduralWorldGenerator.GeneratorVersion;
-
-    /// <summary>
-    /// Returns this delta carried over to another generator version. Tile edits and constructed structures are kept:
-    /// they are what players placed or dug and stay meaningful on any terrain. Natural prop states (chopped trees,
-    /// mined ores) are dropped: the new generator may put different props on those tiles, so the old states would
-    /// damage the wrong objects; resources simply grow back. Planted trees go with them (ADR-040): the new generator may
-    /// put a prop on their tile. Faction-owned structures (generated villages) are dropped too and rebuilt from the new
-    /// layout.
-    /// </summary>
-    /// <param name="generatorVersion">The target version.</param>
-    /// <returns>This delta when the version already matches, otherwise a migrated copy.</returns>
-    public ChunkDelta MigrateTo(ushort generatorVersion)
-    {
-        if (generatorVersion == this.GeneratorVersion)
-        {
-            return this;
-        }
-
-        ChunkDelta migrated = new(this.ChunkX, this.ChunkY) { GeneratorVersion = generatorVersion };
-        foreach (KeyValuePair<int, MapTile> kvp in _tiles)
-        {
-            migrated._tiles[kvp.Key] = kvp.Value;
-        }
-
-        // Faction-owned structures (generated villages, ADR-025) are world content of the old generator: they are dropped
-        // so the new generator's layout is materialized in their place.
-        foreach (KeyValuePair<int, StructureTile> kvp in _structures)
-        {
-            if (!(_records.TryGetValue(kvp.Key, out StructureRecord owner) && StructureOwners.IsFaction(owner.OwnerId)))
-            {
-                migrated._structures[kvp.Key] = kvp.Value;
-            }
-        }
-
-        foreach (KeyValuePair<int, ConstructionSite> kvp in _sites)
-        {
-            migrated._sites[kvp.Key] = kvp.Value.Clone();
-        }
-
-        foreach (KeyValuePair<int, StructureRecord> kvp in _records)
-        {
-            if (!StructureOwners.IsFaction(kvp.Value.OwnerId))
-            {
-                migrated._records[kvp.Key] = kvp.Value;
-            }
-        }
-
-        foreach (int key in _noRoof)
-        {
-            _ = migrated._noRoof.Add(key);
-        }
-
-        foreach (KeyValuePair<int, FurnaceState> kvp in _furnaces)
-        {
-            if (migrated._structures.ContainsKey(kvp.Key))
-            {
-                migrated._furnaces[kvp.Key] = kvp.Value;
-            }
-        }
-
-        foreach (KeyValuePair<int, ChestState> kvp in _chests)
-        {
-            if (migrated._structures.ContainsKey(kvp.Key))
-            {
-                migrated._chests[kvp.Key] = kvp.Value.Clone();
-            }
-        }
-
-        foreach (KeyValuePair<int, DefenceRuin> kvp in _ruins)
-        {
-            migrated._ruins[kvp.Key] = kvp.Value;
-        }
-
-        foreach (KeyValuePair<(int Index, ulong OwnerId), DefenceMark> kvp in _marks)
-        {
-            migrated._marks[kvp.Key] = kvp.Value;
-        }
-
-        migrated.Revision = this.Revision + 1;
-        return migrated;
-    }
 
     internal Dictionary<int, MapTile> RawTiles => _tiles;
 

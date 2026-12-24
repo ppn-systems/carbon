@@ -47,7 +47,7 @@ public sealed partial class TraderWorldTests
     public async Task Wanderer_Visit_TellsEachPlayerOnce_SellsOnly_KeepsSalesAndLeaves(DatabaseProvider provider)
     {
         using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         await SeedGameplaySecretAsync(stores.GameplaySecrets).ConfigureAwait(true);
         (int fx, int fy) = MerchantFrontTile();
         PointOfInterest village = VillageNear(fx, fy);
@@ -138,7 +138,7 @@ public sealed partial class TraderWorldTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             (int fx, int fy) = MerchantFrontTile();
             PointOfInterest village = VillageNear(fx, fy);

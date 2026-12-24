@@ -26,11 +26,11 @@ public sealed class CodexAndWardrobeServerTests
 {
     [Theory]
     [OnEachProvider]
-    public async Task CodexStore_0033Migration_RoundTripsKillsBiomesItemsAndWardrobe(DatabaseProvider provider)
+    public async Task CodexStore_RoundTripsKillsBiomesItemsAndWardrobe(DatabaseProvider provider)
     {
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = database.Open();
-        await stores.Migrator.MigrateAsync();
+        await stores.Schema.EnsureAsync();
 
         ICodexStore store = stores.Codex;
         Guid charId = Guid.NewGuid();
@@ -56,7 +56,7 @@ public sealed class CodexAndWardrobeServerTests
     {
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = database.Open();
-        await stores.Migrator.MigrateAsync();
+        await stores.Schema.EnsureAsync();
 
         IAccountStore accounts = database.Accounts;
         ICharacterStore characters = database.Characters;

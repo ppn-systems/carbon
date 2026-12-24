@@ -168,7 +168,7 @@ internal sealed class PlacementValidator
             return false;
         }
 
-        // Structures without a record (world-generated, legacy) are unowned single tiles.
+        // Structures without a record (world-generated) are unowned single tiles.
         bool hasRecord = _ledger.TryGetRecord(worldTileX, worldTileY, out StructureRecord record);
         StructureDefinition? definition = _catalog.TryGet(tile.Type, out StructureDefinition def) ? def : null;
         (int width, int height) = definition is not null && hasRecord ? definition.GetFootprint(record.Rotation) : (1, 1);

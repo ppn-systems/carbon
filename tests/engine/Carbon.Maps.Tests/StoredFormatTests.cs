@@ -1,0 +1,55 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Items.Containers;
+using Carbon.Items.Serialization;
+using Carbon.Maps.Streaming;
+using Carbon.Progression.Characters;
+using Carbon.Progression.Serialization;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Maps.Tests;
+
+/// <summary>
+/// Stored blobs written by the codecs as they were before the readers of older formats went (ADR-119): each loads and
+/// writes back byte for byte. A format change replaces these bytes and raises the schema version.
+/// </summary>
+public sealed class StoredFormatTests
+{
+    private const string Progression = "0205000000000000000101000300020068E5CF8B010000000700000001000309000000000100000000000000000000000000";
+    private const string Inventory = "0228000100050001000000010000004D000000000000000000344300000000000000000000000000000000";
+    private const string Chunk =
+        "02010003000000FCFFFFFF0000000000000000000000000000000000000000010024010111950101000000B168DE3A000000000080984208000000000102030500000000040000";
+
+    [Fact]
+    public void Progression_StoredBlob_LoadsAndWritesBackUnchanged()
+    {
+        CharacterProgressionState state = new();
+
+        CharacterProgressionBinaryCodec.TryDeserializeInto(Convert.FromHexString(Progression), state).Should().BeTrue();
+
+        state.GetSkillRank(1).Should().Be(3);
+        state.GetEquippedSkill(2).Should().Be(1);
+        CharacterProgressionBinaryCodec.Serialize(state).Should().Equal(Convert.FromHexString(Progression));
+    }
+
+    [Fact]
+    public void Inventory_StoredBlob_LoadsAndWritesBackUnchanged()
+    {
+        InventoryContainer bag = new(40);
+
+        InventoryBinaryCodec.TryDeserializeInto(Convert.FromHexString(Inventory), bag).Should().BeTrue();
+
+        InventoryBinaryCodec.Serialize(bag).Should().Equal(Convert.FromHexString(Inventory));
+    }
+
+    [Fact]
+    public void Chunk_StoredBlob_LoadsAndWritesBackUnchanged()
+    {
+        ChunkDelta delta = ChunkDeltaCodec.Deserialize(Convert.FromHexString(Chunk), currentTick: 100UL);
+
+        delta.TryGetChest(4, 9, out _).Should().BeTrue();
+        ChunkDeltaCodec.Serialize(delta, currentTick: 100UL).Should().Equal(Convert.FromHexString(Chunk));
+    }
+}

@@ -45,7 +45,7 @@ public static class Program
     /// </summary>
     internal static readonly string[] ServerOnlyDocuments = ["chat", "economy", "farming_odds", "fishing", "loot", "lucky_wheel_odds", "pets", "rift", "roles", "seasons", "spawning", "tower", "traders", "treasure", "weather", "world_boss"];
 
-    /// <summary>Boots migrations, initializes the authoritative world, and runs listeners until shutdown.</summary>
+    /// <summary>Checks the database schema, initializes the authoritative world, and runs listeners until shutdown.</summary>
     public static async Task<int> Main(string[] args)
     {
         ArgumentNullException.ThrowIfNull(args);
@@ -88,7 +88,16 @@ public static class Program
         }
 
         using PersistenceStores stores = PersistenceStoreFactory.Create(options.Provider, options.ConnectionString);
-        await stores.Migrator.MigrateAsync().ConfigureAwait(false);
+        try
+        {
+            await stores.Schema.EnsureAsync().ConfigureAwait(false);
+        }
+        catch (Carbon.Abstractions.Persistence.SchemaVersionException refused)
+        {
+            // ADR-119 D2: the operator's data is never changed or deleted to make room.
+            await Console.Error.WriteLineAsync(refused.Message).ConfigureAwait(false);
+            return Carbon.Abstractions.Persistence.SchemaVersionException.ExitCode;
+        }
 
         // ADR-026: gameplay rolls use a server-only secret (persisted per world, or injected for tests and replays),
         // never the public world seed. The secret is never logged.

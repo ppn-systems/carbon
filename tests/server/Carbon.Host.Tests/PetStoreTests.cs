@@ -11,7 +11,7 @@ using Xunit;
 
 namespace Carbon.Host.Tests;
 
-/// <summary>The pets column of the character record (ADR-104 D8, migration 0041) through the SQLite store.</summary>
+/// <summary>The pets column of the character record (ADR-104 D8) through the SQLite store.</summary>
 public sealed class PetStoreTests
 {
     [Theory]
@@ -20,7 +20,7 @@ public sealed class PetStoreTests
     {
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = database.Open();
-        await stores.Migrator.MigrateAsync();
+        await stores.Schema.EnsureAsync();
         IAccountStore accounts = database.Accounts;
         ICharacterStore characters = database.Characters;
         Guid accountId = Guid.NewGuid();

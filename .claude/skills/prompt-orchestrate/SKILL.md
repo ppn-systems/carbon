@@ -23,7 +23,7 @@ You coordinate; workers execute and review. You decide technical blockers and fi
 
 1. **Triage** the goal into single-concern tasks, read-only.
 2. **Author** each prompt with `prompt-author` and push its branch; the executor continues it. Settle a needed ADR first.
-3. **Schedule.** Prompts with overlapping paths or shared files run one after another, each after the previous merge; the rest run in parallel. Assign opcodes, ADR numbers and migration ids yourself.
+3. **Schedule.** Prompts with overlapping paths or shared files run one after another, each after the previous merge; the rest run in parallel. Assign opcodes, ADR numbers and schema version numbers yourself.
 4. **Dispatch** one executor per ready prompt and keep its session id.
 5. **Wait without polling.** Subscribe to the PR, schedule a check-in and end your turn.
 6. **Review.** When the draft PR is open and the executor idle, start one reviewer.

@@ -28,7 +28,7 @@ public static class FoodSpoilage
             return new SpoilageStep(SpoilageOutcome.Unchanged, slot);
         }
 
-        // A stack the server has not stamped yet (fresh loot, a craft or a legacy save) starts its countdown now.
+        // A stack the server has not stamped yet (fresh loot or a craft) starts its countdown now.
         if (!slot.IsPerishable)
         {
             return new SpoilageStep(SpoilageOutcome.Stamped, slot with { FreshnessSeconds = food.SpoilSeconds });

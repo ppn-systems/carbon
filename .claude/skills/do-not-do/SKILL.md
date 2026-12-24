@@ -22,5 +22,6 @@ If your plan matches a row, take the alternative. An exception needs the owner's
 | Allocate on a hot path | Spans and pools |
 | Use a pooled object after returning it | Copy first |
 | Add static mutable state | Inject an owned instance |
-| Edit a migration on `master`, a prebuilt binary or a generated file | Add a migration; change the source |
+| Edit a prebuilt binary or a generated file | Change the source |
+| Change the schema and keep its version number, or read an old format | Raise the version; refuse the old data (ADR-119) |
 | Commit a secret, a local database or licensed art | Environment variables; ignored folders |

@@ -57,6 +57,6 @@ Twenty tiers, monsters from level 10 to level 100. Each character has its own be
 ## Data
 
 - `resources/config/rift.json` is server-only: the clock, the waits, the daily limit, the gold of each tier and the monsters of each band of five tiers.
-- Migration `0042_rift_progress` keeps, per character, the best tier and the day's reward count. Offers and runs are not stored.
+- Table `rift_progress` keeps, per character, the best tier and the day's reward count. Offers and runs are not stored.
 - Packets: `RiftCommand` (`0x4084`, client) and `RiftStatus` (`0x4085`, server).
 - Balance: the "Party rifts" table of [the balance report](balance/balance-report.md).

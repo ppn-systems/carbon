@@ -214,7 +214,7 @@ public sealed class GemSocketWorldTests
         {
             bool ownsDatabase = database is null;
             database ??= TestDatabase.Create(DatabaseProvider.Sqlite);
-            PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+            PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             Fixture fixture = new(database, ownsDatabase, stores, economy);
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);

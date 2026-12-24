@@ -4,7 +4,6 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Items;
 using Carbon.Infrastructure.Persistence;
@@ -27,7 +26,7 @@ public sealed class StoreRoundTripTests
     public async Task AccountStore_BanAndRole_AreReadBack(DatabaseProvider provider)
     {
         using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         AccountRecord account = Account("Mixed");
 
         (await stores.Accounts.TryCreateAsync(account).ConfigureAwait(true)).Should().BeTrue();
@@ -45,7 +44,7 @@ public sealed class StoreRoundTripTests
     public async Task CharacterStore_EveryField_IsReadBack(DatabaseProvider provider)
     {
         using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         AccountRecord account = Account("owner");
         _ = await stores.Accounts.TryCreateAsync(account).ConfigureAwait(true);
         CharacterRecord created = new(
@@ -69,7 +68,6 @@ public sealed class StoreRoundTripTests
             MaxStamina = 4f,
             Class = HeroArchetypeClass.Ranger,
             Flags = (CharacterTraits)ulong.MaxValue,
-            UnlockedSkills = (CharacterSkillMask)ulong.MaxValue,
             ProgressionBlob = [7, 0, 7],
             Gold = long.MaxValue,
             Diamonds = long.MaxValue - 1,
@@ -77,7 +75,6 @@ public sealed class StoreRoundTripTests
             DiamondPity = int.MaxValue,
             NeedsFood = 11f,
             NeedsMalnutrition = 12f,
-            NeedsPoisonSeconds = 13f,
             NeedsRest = 14f,
             StatusEffects = "poison:3;'quoted' – Việt",
             WorldId = "skyhaven",
@@ -102,7 +99,7 @@ public sealed class StoreRoundTripTests
     public async Task ChunkDeltaStore_SavedTwice_KeepsTheLatestOfEachWorld(DatabaseProvider provider)
     {
         using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         ChunkDeltaRecord first = new(int.MinValue, int.MaxValue, 1U, 1, [1], s_time);
         ChunkDeltaRecord second = first with { Revision = uint.MaxValue, GeneratorVersion = ushort.MaxValue, Payload = [], UpdatedAtUtc = s_time.AddDays(1) };
         ChunkDeltaRecord elsewhere = first with { WorldId = "skyhaven" };
@@ -120,7 +117,7 @@ public sealed class StoreRoundTripTests
     public async Task TraderStockStore_SavedTwice_KeepsTheLatest(DatabaseProvider provider)
     {
         using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         TraderStockRecord latest = new(long.MinValue, long.MaxValue, [9, 0]);
 
         await stores.TraderStocks.SaveBatchAsync([new TraderStockRecord(long.MinValue, 1L, [1]), new TraderStockRecord(2L, 2L, [])])
@@ -137,7 +134,7 @@ public sealed class StoreRoundTripTests
     public async Task BuildPermissionStore_GrantAndRevoke_AreReadBack(DatabaseProvider provider)
     {
         using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
 
         await stores.BuildPermissions.GrantAsync(ulong.MaxValue, 2UL).ConfigureAwait(true);
         await stores.BuildPermissions.GrantAsync(ulong.MaxValue, 2UL).ConfigureAwait(true);
@@ -154,7 +151,7 @@ public sealed class StoreRoundTripTests
     public async Task BountyStore_UpsertAndExpiry_AreReadBack(DatabaseProvider provider)
     {
         using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         Guid character = await CharacterAsync(stores).ConfigureAwait(true);
         BountyProgressRecord latest = new(character, 20, 2, BountySlotState.Accepted, ushort.MaxValue);
 
@@ -173,7 +170,7 @@ public sealed class StoreRoundTripTests
     public async Task TreasureHuntStore_UpsertAndDelete_AreReadBack(DatabaseProvider provider)
     {
         using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         Guid character = await CharacterAsync(stores).ConfigureAwait(true);
         TreasureHuntRecord latest = new(character, byte.MaxValue, "skyhaven", int.MinValue, int.MaxValue, -1, 1);
 

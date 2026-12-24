@@ -59,8 +59,6 @@ internal sealed class SkillTrainingService
             skillDef,
             state.SourceCharacter.Look.RaceId,
             1,
-            state.SourceCharacter.Class,
-            state.SourceCharacter.Flags,
             prog.UnlockedSkillMask))
         {
             return OpStatus.Forbidden;

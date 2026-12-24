@@ -431,7 +431,7 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
             }
         }
 
-        // ADR-108 D2: friends and a guild from before count, without a notice.
+        // ADR-108 D2: friends and a guild the character already has count, without a notice.
         _state.Achievements?.Seed(member.CharacterId, AchievementCounter.Friends, (uint)friends.Count);
         _state.Achievements?.Seed(member.CharacterId, AchievementCounter.GuildJoined, ownTag.Length > 0 ? 1U : 0U);
         _sink.SendFriendList(member.ConnectionId, friendListView);

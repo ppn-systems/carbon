@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Carbon.Host.Tests;
 
-/// <summary>Chat block lists and mutes survive a restart (<c>0028_chat_moderation</c>, ADR-058).</summary>
+/// <summary>Chat block lists and mutes survive a restart (ADR-058).</summary>
 public sealed class ChatModerationStoreTests
 {
     [Theory]
@@ -19,8 +19,8 @@ public sealed class ChatModerationStoreTests
     {
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = database.Open();
-        await stores.Migrator.MigrateAsync().ConfigureAwait(true);
-        await stores.Migrator.MigrateAsync().ConfigureAwait(true);
+        await stores.Schema.EnsureAsync().ConfigureAwait(true);
+        await stores.Schema.EnsureAsync().ConfigureAwait(true);
         IChatModerationStore store = stores.ChatModeration;
         Guid characterId = Guid.NewGuid();
         DateTimeOffset mutedUntil = DateTimeOffset.FromUnixTimeMilliseconds(1_900_000_000_000);

@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Identity;
 using Carbon.Data.Abstractions;
 
 namespace Carbon.Progression.Skills;
@@ -18,7 +17,6 @@ public sealed record SkillDefinition(
     string DefaultKeyLabel,
     string Summary,
     string AccentHex,
-    HeroArchetypeClass RequiredClass,
     SkillEffectKind EffectKind,
     SkillScalingMode ScalingMode,
     SkillAnimationArchetype AnimArchetype,

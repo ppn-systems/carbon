@@ -12,8 +12,7 @@ using Carbon.Contracts.Social;
 namespace Carbon.Infrastructure.Persistence;
 
 /// <summary>
-/// Friend lists and guilds over plain ADO.NET (ADR-060; tables <c>friends</c>, <c>guilds</c>, <c>guild_members</c>,
-/// migration <c>0029_friends_guilds</c>). The SQL is the same on SQLite and PostgreSQL; the providers differ only in
+/// Friend lists and guilds over plain ADO.NET (ADR-060; tables <c>friends</c>, <c>guilds</c>, <c>guild_members</c>). The SQL is the same on SQLite and PostgreSQL; the providers differ only in
 /// how a connection opens and how a character id is stored.
 /// </summary>
 public abstract class SqlSocialStore : ISocialStore

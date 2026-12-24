@@ -7,7 +7,7 @@ using Carbon.Contracts.Items;
 
 namespace Carbon.Abstractions.Mail;
 
-/// <summary>Saves mail (ADR-110 D8; migration <c>0045_mail</c>).</summary>
+/// <summary>Saves mail (ADR-110 D8).</summary>
 public interface IMailStore
 {
     /// <summary>

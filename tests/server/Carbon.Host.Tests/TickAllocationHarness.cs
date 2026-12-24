@@ -65,7 +65,7 @@ internal sealed class TickAllocationHarness : IDisposable
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-tick-alloc-{Guid.NewGuid():N}.db");
         SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-        new SqliteSchemaMigrator(factory).MigrateAsync().GetAwaiter().GetResult();
+        new SqliteSchema(factory).EnsureAsync().GetAwaiter().GetResult();
         SqliteCharacterStore characters = new(factory);
         SqliteAccountStore accounts = new(factory);
         AuthoritativeWorld world = new(new AuthoritativeWorldDependencies

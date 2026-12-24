@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Identity;
 
 namespace Carbon.Progression.Skills;
 
@@ -25,9 +24,6 @@ public sealed class SkillDefinitionDto
 
     /// <summary>UI accent color hex.</summary>
     public string AccentHex { get; set; } = "#FFFFFF";
-
-    /// <summary>Legacy archetype class gate.</summary>
-    public HeroArchetypeClass RequiredClass { get; set; }
 
     /// <summary>Skill execution category.</summary>
     public SkillEffectKind EffectKind { get; set; }

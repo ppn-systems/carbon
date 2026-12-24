@@ -33,8 +33,8 @@ public sealed class WorldDirectoryTransferTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            SqliteSchemaMigrator migrator = new(factory);
-            await migrator.MigrateAsync();
+            SqliteSchema schema = new(factory);
+            await schema.EnsureAsync();
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
@@ -134,7 +134,7 @@ public sealed class WorldDirectoryTransferTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync();
+            await new SqliteSchema(factory).EnsureAsync();
 
             // Mirrors Program.cs: CARBON_WORLD_SEED replaces the overworld template seed.
             WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
@@ -174,7 +174,7 @@ public sealed class WorldDirectoryTransferTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync();
+            await new SqliteSchema(factory).EnsureAsync();
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
@@ -333,7 +333,7 @@ public sealed class WorldDirectoryTransferTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync();
+            await new SqliteSchema(factory).EnsureAsync();
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);

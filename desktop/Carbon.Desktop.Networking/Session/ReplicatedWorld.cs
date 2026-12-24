@@ -109,7 +109,7 @@ internal sealed class ReplicatedWorld
 
                         if (this.ChunkWorld is not null && evt.Delta is not null)
                         {
-                            this.ChunkWorld.ImportDelta(evt.Delta);
+                            _ = this.ChunkWorld.ImportDelta(evt.Delta);
                             handler.OnChunkDeltaImportedLocked(evt.Delta);
                         }
 

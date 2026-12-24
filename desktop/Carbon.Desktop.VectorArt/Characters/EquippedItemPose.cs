@@ -29,7 +29,7 @@ internal static class EquippedItemPose
     /// <param name="mirrorX">Whether the rig is mirrored (facing west).</param>
     /// <param name="frontArmPose">Evaluated front-arm bone.</param>
     /// <param name="action">Active action.</param>
-    /// <param name="swingTimer">Legacy swing seconds when no action is active.</param>
+    /// <param name="swingTimer">Swing seconds when no action is active.</param>
     /// <param name="stretchX">Horizontal squash-and-stretch multiplier.</param>
     /// <param name="stretchY">Vertical squash-and-stretch multiplier.</param>
     /// <returns>The held item pose.</returns>

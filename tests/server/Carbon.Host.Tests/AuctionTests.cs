@@ -433,24 +433,6 @@ public sealed class AuctionTests
 
     [Theory]
     [OnEachProvider]
-    public async Task Migration0035_RunsTwice_AndUpgradesAnOlderDatabase(DatabaseProvider provider)
-    {
-        using AuctionFixture f = await AuctionFixture.CreateAsync(provider).ConfigureAwait(true);
-        await f.ExecuteSqlAsync("""
-            DROP TABLE auction_listings;
-            DROP TABLE auction_claims;
-            ALTER TABLE guild_vault_slots DROP COLUMN sockets;
-            DELETE FROM schema_migrations WHERE id IN ('0035_auction_house', '0039_gem_sockets');
-            """).ConfigureAwait(true);
-
-        await f.Stores.Migrator.MigrateAsync().ConfigureAwait(true);
-        await f.Stores.Migrator.MigrateAsync().ConfigureAwait(true);
-
-        (await f.Stores.Auction.SearchAsync(AuctionFixture.Everything(), 0L).ConfigureAwait(true)).Total.Should().Be(0);
-    }
-
-    [Theory]
-    [OnEachProvider]
     public async Task Search_Over20000Listings_PagesFiltersAndSorts_OffTheTickThread(DatabaseProvider provider)
     {
         using AuctionFixture f = await AuctionFixture.CreateAsync(provider).ConfigureAwait(true);

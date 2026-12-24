@@ -33,7 +33,7 @@ public sealed class EconomyServiceTests
     }
 
     [Fact]
-    public void TryRollLoot_WithoutAnEconomy_FallsBackToLegacyDrops()
+    public void TryRollLoot_WithoutAnEconomy_RollsNothing()
     {
         Harness h = new(economy: null);
 

@@ -228,7 +228,7 @@ public sealed class StaminaWorldTests
         {
             string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-stamina-{Guid.NewGuid():N}.db");
             SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(false);
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(false);
             AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
             AuthoritativeWorld world = new(
                 Seed,

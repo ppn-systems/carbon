@@ -56,7 +56,7 @@ Selling what 64 plots grow, raw or cooked, earns at most 40 % of hunting at leve
 
 ## Saving
 
-Table `farm_plots` (migration `0040_farm_plots`). Plots, the chunks that hold their structures and the characters' bags are saved in one transaction.
+Table `farm_plots`. Plots, the chunks that hold their structures and the characters' bags are saved in one transaction.
 
 A harvest is saved at once, and after that harvest saves start at most once a second, each carrying every harvest since the last one. A guild vault, auction or mail commit that writes the harvester's bag waits for that save first, and is refused if it fails.
 

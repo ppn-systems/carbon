@@ -31,7 +31,7 @@ public sealed class RoomComfortTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             SqliteCharacterStore characters = new(factory);
             AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
             AuthoritativeWorld world = new(

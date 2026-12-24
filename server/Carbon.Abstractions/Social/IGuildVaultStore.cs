@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 
 namespace Carbon.Abstractions.Social;
 
-/// <summary>Saves guild vaults (ADR-085 D10; migration <c>0034_guild_vault</c>).</summary>
+/// <summary>Saves guild vaults (ADR-085 D10).</summary>
 public interface IGuildVaultStore
 {
     /// <summary>Loads a guild's level, gold and slots.</summary>

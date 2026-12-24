@@ -146,10 +146,10 @@ public sealed class RememberTokenTests
 
     [Theory]
     [OnEachProvider]
-    public async Task RememberTokenStore_IssueSignInRevoke_RoundTripsThroughMigration0020(DatabaseProvider provider)
+    public async Task RememberTokenStore_IssueSignInRevoke_RoundTripsThroughTheDatabase(DatabaseProvider provider)
     {
         using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         Bytes32 tokenCopy;
         {
             IRememberTokenStore tokens = database.RememberTokens;
@@ -189,7 +189,7 @@ public sealed class RememberTokenTests
     {
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = database.Open();
-        await stores.Migrator.MigrateAsync().ConfigureAwait(true);
+        await stores.Schema.EnsureAsync().ConfigureAwait(true);
         using AuthService auth = new(database.Accounts, database.Characters, new Pbkdf2PasswordHasher(), rememberTokens: database.RememberTokens);
         AuthOutcome registered = await auth.RegisterAsync("many_devices", "secret-pass", WireProtocol.Version).ConfigureAwait(true);
         RememberTokenIssue oldest = await auth.IssueRememberTokenAsync(registered.AccountId).ConfigureAwait(true);

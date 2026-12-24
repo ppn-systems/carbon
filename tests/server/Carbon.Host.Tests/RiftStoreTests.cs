@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Carbon.Host.Tests;
 
-/// <summary>The durable half of the rift's level and daily limits (ADR-106 D9, migration 0042).</summary>
+/// <summary>The durable half of the rift's level and daily limits (ADR-106 D9).</summary>
 public sealed class RiftStoreTests
 {
     [Theory]
@@ -18,7 +18,7 @@ public sealed class RiftStoreTests
     {
         Guid id = Guid.NewGuid();
         using TestDatabase database = TestDatabase.Create(provider);
-        using (PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true))
+        using (PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true))
         {
             IRiftStore store = stores.Rift;
             (await store.LoadAsync(id).ConfigureAwait(true)).Should().Be(default(RiftProgressRecord));
@@ -26,7 +26,7 @@ public sealed class RiftStoreTests
             await store.SaveAsync(id, new RiftProgressRecord(2, 100, 3)).ConfigureAwait(true);
         }
 
-        using PersistenceStores reopened = await database.OpenMigratedAsync().ConfigureAwait(true);
+        using PersistenceStores reopened = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         IRiftStore again = reopened.Rift;
         (await again.LoadAsync(id).ConfigureAwait(true)).Should().Be(new RiftProgressRecord(4, 100, 5));
 

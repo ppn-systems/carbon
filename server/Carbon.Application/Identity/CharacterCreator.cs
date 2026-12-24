@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -100,7 +99,6 @@ internal sealed class CharacterCreator
             MaxStamina: stats.MaxStamina,
             Class: HeroArchetypeClass.None,
             Flags: CharacterTraits.StarterLoadoutGranted,
-            UnlockedSkills: CharacterSkillMask.None,
             ProgressionBlob: [],
             Gold: kit.StartingGold,
             Pets: kit.StartingPets);

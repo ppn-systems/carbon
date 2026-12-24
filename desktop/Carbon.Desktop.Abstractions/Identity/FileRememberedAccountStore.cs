@@ -164,8 +164,7 @@ public sealed class FileRememberedAccountStore : IRememberedAccountStore
 
             foreach (string section in doc.Sections)
             {
-                if (!string.Equals(section, "account", StringComparison.Ordinal) &&
-                    !section.StartsWith("account.", StringComparison.Ordinal))
+                if (!section.StartsWith("account.", StringComparison.Ordinal))
                 {
                     continue;
                 }

@@ -6,7 +6,6 @@ using FluentAssertions;
 using NSubstitute;
 using Xunit;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.ScreenshotTool;
@@ -107,10 +106,9 @@ public sealed class HudUiStateRulesTests : IDisposable
     }
 
     [Fact]
-    public void OpenOrTogglePlayerTab_SkillsWithoutClassSkills_IsRefusedAndChangesNothing()
+    public void OpenOrTogglePlayerTab_SkillsWithoutRaceSkills_IsRefusedAndChangesNothing()
     {
         _world.LocalPlayerRaceId.Returns((ushort)99);
-        _world.LocalCharacterTraits.Returns(CharacterTraits.None);
         _state.ShowForgeModal = true;
 
         _state.OpenOrTogglePlayerTab(_world, PlayerModalTab.Skills).Should().BeFalse();
@@ -120,10 +118,9 @@ public sealed class HudUiStateRulesTests : IDisposable
     }
 
     [Fact]
-    public void OpenOrTogglePlayerTab_SkillsWithClassSkills_Opens()
+    public void OpenOrTogglePlayerTab_SkillsWithRaceSkills_Opens()
     {
-        _world.LocalPlayerClass.Returns(HeroArchetypeClass.Vanguard);
-        _world.LocalCharacterTraits.Returns(CharacterTraits.ClassAdvanced);
+        _world.LocalPlayerRaceId.Returns((ushort)1);
 
         _state.OpenOrTogglePlayerTab(_world, PlayerModalTab.Skills).Should().BeTrue();
 

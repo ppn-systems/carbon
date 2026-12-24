@@ -66,7 +66,7 @@ public sealed class EntityDeltaDatagramTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={database}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             using AuthService auth = new(new SqliteAccountStore(factory), new SqliteCharacterStore(factory), new Pbkdf2PasswordHasher());
 
             SessionTransportRegistry registry = new();

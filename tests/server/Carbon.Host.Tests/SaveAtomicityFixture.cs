@@ -78,7 +78,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
     public static async Task<SaveAtomicityFixture> CreateAsync()
     {
         TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
-        SaveAtomicityFixture fixture = new(database, await database.OpenMigratedAsync().ConfigureAwait(true));
+        SaveAtomicityFixture fixture = new(database, await database.OpenWithSchemaAsync().ConfigureAwait(true));
         await fixture.World.InitializeAllFromStoreAsync().ConfigureAwait(true);
         return fixture;
     }

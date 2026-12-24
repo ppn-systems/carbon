@@ -82,7 +82,7 @@ internal sealed class DefenceWorldFixture : IDisposable
     {
         bool ownsDatabase = database is null;
         database ??= TestDatabase.Create(DatabaseProvider.Sqlite);
-        PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(false);
+        PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(false);
         DefenceWorldFixture fixture = new(database, ownsDatabase, stores, GameEconomy.LoadFromDirectory(s_configDir), kind, sink);
         await fixture.World.InitializeFromStoreAsync().ConfigureAwait(false);
         return fixture;

@@ -47,7 +47,7 @@ a recipient who is online.
 ## Server
 
 Opcodes `0x4094–0x4096` (client) and `0x4098–0x4099` (server). Send and claim hold the character, wait for older saves,
-and commit the letter, bag and wallet in one database transaction (migration `0045_mail`) on the same path as the guild
+and commit the letter, bag and wallet in one database transaction on the same path as the guild
 vault. A claim is one conditional update, so two claims cannot both succeed. When the answer to a commit is lost, the
 operation id is looked up before anything is given back. Database work runs outside the world lock. Each completed send
 or claim writes one log line with ids and amounts, never text or names. Expiry is settled from the stored time when mail

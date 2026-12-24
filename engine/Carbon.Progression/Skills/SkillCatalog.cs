@@ -2,9 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Identity;
 using Carbon.Data.Registry;
 using Carbon.Progression.Characters;
 
@@ -100,37 +98,23 @@ public static class SkillCatalog
 
     /// <summary>
     /// Returns <see langword="true"/> when a character of <paramref name="raceId"/> at <paramref name="level"/>
-    /// (or with legacy class traits / unlocked mask) may learn and cast <paramref name="skill"/> (ADR-048).
+    /// (or who has already unlocked it) may learn and cast <paramref name="skill"/> (ADR-048).
     /// </summary>
     public static bool CanRaceAccessSkill(
         SkillDefinition skill,
         ushort raceId,
         ushort level,
-        HeroArchetypeClass heroClass,
-        CharacterTraits traits,
         CharacterSkillMask unlockedMask)
     {
         ArgumentNullException.ThrowIfNull(skill);
         _ = level;
-        if (CharacterSkillMasks.HasSkill(unlockedMask, skill.Id))
-        {
-            return true;
-        }
-
-        if (skill.IsAllowedForRace(raceId))
-        {
-            return true;
-        }
-
-        return (traits & CharacterTraits.ClassAdvanced) != 0 && skill.RequiredClass == heroClass;
+        return CharacterSkillMasks.HasSkill(unlockedMask, skill.Id) || skill.IsAllowedForRace(raceId);
     }
 
     /// <summary>
     /// Collects every skill visible in the character's race skill book (sorted by <see cref="SkillDefinition.MinLevel"/>, then <see cref="SkillDefinition.Id"/>).
     /// </summary>
     public static void CollectCharacterSkills(
-        HeroArchetypeClass heroClass,
-        CharacterTraits traits,
         CharacterSkillMask unlockedMask,
         List<SkillDefinition> destination,
         ushort raceId = 1,
@@ -143,9 +127,7 @@ public static class SkillCatalog
         for (int i = 0; i < all.Length; i++)
         {
             SkillDefinition skill = all[i];
-            if (skill.IsAllowedForRace(raceId) ||
-                CharacterSkillMasks.HasSkill(unlockedMask, skill.Id) ||
-                ((traits & CharacterTraits.ClassAdvanced) != 0 && skill.RequiredClass == heroClass))
+            if (skill.IsAllowedForRace(raceId) || CharacterSkillMasks.HasSkill(unlockedMask, skill.Id))
             {
                 destination.Add(skill);
             }
