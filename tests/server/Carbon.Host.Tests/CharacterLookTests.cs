@@ -216,7 +216,7 @@ public sealed class CharacterLookTests : IDisposable
 
     private static async Task<Guid> RegisterAsync(AuthService auth, string username)
     {
-        AuthOutcome registered = await auth.RegisterAsync(username, "secret-pass", WireProtocol.Version).ConfigureAwait(true);
+        AuthOutcome registered = await auth.RegisterAsync(username, "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
         registered.Status.Should().Be(AuthStatus.Ok);
         return registered.AccountId;
     }

@@ -89,6 +89,46 @@ sfx/combat/swing_heavy_3.ogg | original, Carbon (procedural, tools/audio/build_a
 sfx/combat/swing_sword_1.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_wpn_sword1.wav
 sfx/combat/swing_sword_2.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_wpn_sword2.wav
 sfx/combat/swing_sword_3.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_wpn_sword3.wav
+sfx/creatures/beast_death.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/beast_hurt_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/beast_hurt_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/beast_strike.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/beast_windup.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/caster_death.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/caster_hurt_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/caster_hurt_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/caster_strike.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/caster_windup.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/flying_death.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/flying_hurt_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/flying_hurt_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/flying_strike.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/flying_windup.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/humanoid_death.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/humanoid_hurt_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/humanoid_hurt_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/humanoid_strike.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/humanoid_windup.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/insect_death.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/insect_hurt_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/insect_hurt_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/insect_strike.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/insect_windup.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/slime_death.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/slime_hurt_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/slime_hurt_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/slime_strike.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/slime_windup.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/stone_death.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/stone_hurt_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/stone_hurt_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/stone_strike.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/stone_windup.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/undead_death.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/undead_hurt_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/undead_hurt_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/undead_strike.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/creatures/undead_windup.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/systems/airship.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_movement_portal5.wav
 sfx/systems/drink_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/systems/eat_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
@@ -104,6 +144,7 @@ sfx/systems/forge_hammer_2.ogg | original, Carbon (procedural, tools/audio/build
 sfx/systems/forge_shatter.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_exp_various1.wav
 sfx/systems/forge_success_chime.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/systems/furnace_loop.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized seamless loop
+sfx/systems/heartbeat.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/systems/portal.ogg | Juhani Junkala | https://opengameart.org/content/512-sound-effects-8-bit-style | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | The Essential Retro Video Game Sound Effects Collection: sfx_movement_portal4.wav
 sfx/systems/repair_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/systems/repair_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
@@ -174,3 +215,6 @@ sfx/world/step_wood_3.ogg | original, Carbon (procedural, tools/audio/build_audi
 sfx/world/step_wood_4.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/world/swim_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
 sfx/world/swim_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/thunder_crack_1.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/thunder_crack_2.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized
+sfx/world/thunder_roll.ogg | original, Carbon (procedural, tools/audio/build_audio_assets.py) | - | CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) | synthesized

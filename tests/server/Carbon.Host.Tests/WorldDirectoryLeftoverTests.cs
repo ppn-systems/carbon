@@ -336,8 +336,8 @@ public sealed class WorldDirectoryLeftoverTests
         public async Task TravelToTownAsync(ulong connection)
         {
             AuthoritativeWorld overworld = this.World("overworld");
-            (int sx, int sy) = SpawnTile(overworld);
-            WorldTransferOutcome outcome = await _directory.SubmitPortalInteractAsync(connection, "skyhaven", sx + 4, sy).ConfigureAwait(false);
+            (int bx, int by) = OverworldBalloon.WalkTo(overworld, connection);
+            WorldTransferOutcome outcome = await _directory.SubmitPortalInteractAsync(connection, "skyhaven", bx, by).ConfigureAwait(false);
             outcome.Status.Should().Be(OpStatus.Ok);
         }
 
