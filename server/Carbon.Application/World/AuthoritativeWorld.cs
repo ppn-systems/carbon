@@ -984,8 +984,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this.PopulateWorldContentAroundLocked(originSpawn);
 
             // ADR-096 D8: a restart cancels battles; what broke is built again before the furnaces are counted.
-            this.CancelSavedDefenceLocked();
-            this.ImportFarmPlotsLocked(plots);
+            this.ImportFarmPlotsLocked(plots, this.CancelSavedDefenceLocked());
 
             // ADR-053: furnaces that were smelting when the world was saved carry on.
             _furnaces.RebuildLocked();
@@ -1587,8 +1586,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 return false;
             }
 
-            // A vault commit in flight (ADR-085) holds this world's record; the player moves on once it is known.
-            if (_persistence.IsHeld(state.SourceCharacter.Id))
+            // A vault commit in flight (ADR-085) holds this world's record; the player moves on once it is known. So does
+            // a world that still has to save them with their plots.
+            if (_persistence.IsHeld(state.SourceCharacter.Id) || _persistence.IsOwedElsewhere(state.SourceCharacter.Id))
             {
                 snapshot = null;
                 leaveX = 0f;
@@ -1623,6 +1623,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
             _ = _persistence.TryGetPending(_players.Values, charId, out snapshot);
             _persistence.DiscardPending(charId);
+            if (snapshot is not null)
+            {
+                this.OweUnsavedPlotsLocked(snapshot);
+            }
+
             return snapshot is not null;
         }
     }
@@ -1646,6 +1651,20 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     internal async Task FlushTransferredPlayerAsync(CharacterRecord transferredRecord, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(transferredRecord);
+
+        // Before the first await: a save that fails must leave the record to be retried with the plots.
+        lock (_gate)
+        {
+            if (_owedTransfers.ContainsKey(transferredRecord.Id))
+            {
+                _owedTransfers[transferredRecord.Id] = transferredRecord;
+            }
+            else
+            {
+                this.OweUnsavedPlotsLocked(transferredRecord);
+            }
+        }
+
         await this.FlushTreasureAsync(ct).ConfigureAwait(false);
         await this.SaveRiftProgressAsync(ct).ConfigureAwait(false); // Before the wallet it paid into.
         await this.SaveTransferredCharacterAsync(transferredRecord, ct).ConfigureAwait(false);
@@ -1778,7 +1797,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// </summary>
     public bool IsBagLocked(ulong connectionId) =>
         _playerTrade.IsBagFrozen(connectionId) ||
-        (_players.TryGetByConnection(connectionId, out PlayerState? state) && (state.Bout is not null || _persistence.IsHeld(state.SourceCharacter.Id)));
+        (_players.TryGetByConnection(connectionId, out PlayerState? state) && (state.Bout is not null || _persistence.IsHeld(state.SourceCharacter.Id) ||
+            _persistence.IsOwedElsewhere(state.SourceCharacter.Id)));
 
     private void EnqueueEquipmentBroadcastLocked(PlayerState state, Vector2 worldPos)
     {

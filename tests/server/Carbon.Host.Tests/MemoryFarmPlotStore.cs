@@ -27,7 +27,7 @@ internal sealed class MemoryFarmPlotStore : IFarmPlotStore
             throw new IOException("the disk is gone");
         }
 
-        this.Commits.Add(commit);
+        this.Commits.Add(commit with { Characters = [.. commit.Characters] }); // The world reuses the list.
         foreach ((int x, int y) in commit.Removed)
         {
             _ = this.Rows.Remove((x, y));
