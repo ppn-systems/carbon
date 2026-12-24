@@ -250,7 +250,7 @@ public sealed class CreatureRedrawTests
     [InlineData(false, true, RigOverlay.Still)]
     public void ReducedFlashesOrMotion_HoldFlamesAndShardsStill(bool reduceFlashes, bool reduceMotion, object expected)
     {
-        ImpactFeelOptions feel = new() { ReduceFlashes = reduceFlashes, ReduceMotion = reduceMotion };
+        ImpactFeelOptions feel = new(ScreenShake: true, reduceFlashes, reduceMotion);
 
         WorldActorRenderer.StillOverlay(feel).Should().Be((RigOverlay)expected);
     }
