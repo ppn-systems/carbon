@@ -178,6 +178,9 @@ jobs:
                     desktop/*|tools/screenshots/*)
                       desktop=true; architecture=true; smoke=true
                       ;;
+                    tools/load-bots/*|tests/tools/Carbon.LoadBots.Tests/*)
+                      desktop=true; architecture=true
+                      ;;
                     resources/*)
                       engine=true; server=true; desktop=true; architecture=true
                       ;;
@@ -416,6 +419,11 @@ jobs:
         run: |
           dotnet build tests/Carbon.Desktop.Tests.slnx -c Release -p:EnableSourceControlManagerQueries=false
 
+      - name: Build load bots test solution
+        if: needs.changes.outputs.desktop == 'true'
+        run: |
+          dotnet build tests/Carbon.LoadBots.Tests.slnx -c Release -p:EnableSourceControlManagerQueries=false
+
       - name: Build architecture test solution
         if: needs.changes.outputs.architecture == 'true'
         run: |
@@ -629,6 +637,36 @@ jobs:
         run: dotnet restore tests/Carbon.Desktop.Tests.slnx
       - name: Test desktop
         run: dotnet test tests/Carbon.Desktop.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/desktop
+      # On its own: it runs a real server and clients against the clock, and times out beside a busy test run.
+      - name: Restore load bots test dependencies
+        run: dotnet restore tests/Carbon.LoadBots.Tests.slnx
+      - name: Test load bots
+        run: dotnet test tests/Carbon.LoadBots.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/load-bots
+      - name: Assert load bot tests actually ran
+        run: |
+          python3 - <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          files = sorted(glob.glob("artifacts/test-results/load-bots/**/*.trx", recursive=True))
+          if not files:
+              sys.exit("::error::No .trx produced for Carbon.LoadBots.Tests")
+          ns = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
+          total = 0
+          for f in files:
+              counters = ET.parse(f).getroot().find(".//t:Counters", ns)
+              total += int(counters.attrib.get("total", "0")) if counters is not None else 0
+          print(f"total={total}")
+          if total <= 0:
+              sys.exit("::error::Carbon.LoadBots.Tests executed 0 tests")
+          PY
+      - name: Upload load bot test results
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-load-bots
+          path: artifacts/test-results/load-bots
+          if-no-files-found: ignore
+          retention-days: 1
       - name: Assert tests actually ran
         run: |
           python3 - <<'PY'

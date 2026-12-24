@@ -9,6 +9,7 @@
     <ItemGroup>
         <InternalsVisibleTo Include="Carbon.Desktop.Tests" />
         <InternalsVisibleTo Include="Carbon.ScreenshotTool" />
+        <InternalsVisibleTo Include="Carbon.LoadBots" />
     </ItemGroup>
 
     <ItemGroup>
