@@ -37,8 +37,16 @@ public sealed class CraftingCheckout
     /// <param name="context">Crafter state.</param>
     /// <param name="tick">Simulation tick.</param>
     /// <param name="slotLimit">Only the first <paramref name="slotLimit"/> slots are used (e.g. the bag, not equipped armor).</param>
+    /// <param name="fromInventory">What the inventory pays when something else pays part of the ingredients (ADR-123); the fee stays <paramref name="recipe"/>'s.</param>
     /// <returns>The craft result; on failure nothing changed.</returns>
-    public CraftOutcome TryCraft(Wallet wallet, InventoryContainer inventory, CraftingRecipe recipe, in CraftContext context, ulong tick = 0, int slotLimit = int.MaxValue)
+    public CraftOutcome TryCraft(
+        Wallet wallet,
+        InventoryContainer inventory,
+        CraftingRecipe recipe,
+        in CraftContext context,
+        ulong tick = 0,
+        int slotLimit = int.MaxValue,
+        CraftingRecipe? fromInventory = null)
     {
         ArgumentNullException.ThrowIfNull(wallet);
         long fee = this.Prices.GetCraftingFee(recipe);
@@ -48,7 +56,7 @@ public sealed class CraftingCheckout
             return requirements.IsOk ? CraftOutcome.Fail(CraftError.InsufficientFunds) : requirements;
         }
 
-        CraftOutcome result = RecipeMatcher.TryCraft(inventory, recipe, this.Prices.Items, context, slotLimit);
+        CraftOutcome result = RecipeMatcher.TryCraft(inventory, fromInventory ?? recipe, this.Prices.Items, context, slotLimit);
         if (result.IsOk)
         {
             _ = wallet.TrySpend(CurrencyKind.Gold, fee, CurrencyReason.CraftingFee, tick);

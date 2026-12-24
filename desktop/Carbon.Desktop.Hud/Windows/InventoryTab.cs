@@ -69,6 +69,14 @@ public sealed class InventoryTab : HudPlayerTab
             _widget.TryHitTestCharacterDetailsButton(mousePos, viewportWidth, viewportHeight);
     }
 
+    /// <summary>Hit-tests the inventory's quick stack button.</summary>
+    public bool TryHitTestInventoryQuickStackButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Inventory &&
+            _widget.TryHitTestQuickStackButton(mousePos, viewportWidth, viewportHeight);
+    }
+
     /// <summary>Hit-tests the inventory's sort button.</summary>
     public bool TryHitTestInventorySortButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {

@@ -107,6 +107,14 @@ internal static class InventoryModalLayout
         return new RectangleF(close.X - MathF.Round(8f * s) - width, close.Y, width, close.Height);
     }
 
+    /// <summary>Gets the quick stack button, left of the sort button.</summary>
+    internal static RectangleF GetQuickStackButtonRect(in PlayerModalLayout layout)
+    {
+        RectangleF sort = GetSortButtonRect(in layout);
+        float width = MathF.Round(132f * layout.Scale);
+        return new RectangleF(sort.X - MathF.Round(8f * layout.Scale) - width, sort.Y, width, sort.Height);
+    }
+
     internal static RectangleF GetCharacterDetailsButtonRect(in PlayerModalLayout layout) =>
         GetBottomButtonRect(in layout, rightHalf: false);
 

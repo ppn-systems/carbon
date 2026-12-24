@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
 
 namespace Carbon.Desktop.Abstractions.World.Storage;
 
@@ -27,4 +28,18 @@ public interface IChestSession
 
     /// <summary>Takes and clears any pending chest-open failure status (e.g. <see cref="OpStatus.Forbidden"/>).</summary>
     OpStatus TryTakeOpenFailure() => OpStatus.Ok;
+
+    /// <summary>
+    /// Asks the server for the totals of the chests in reach while a crafting or build window is open (ADR-123). Safe to
+    /// call every frame: only a change is sent.
+    /// </summary>
+    void WatchStorage(StorageWatchPurpose purpose)
+    {
+    }
+
+    /// <summary>Moves bag stacks into the chests in reach that hold the item, keeping the slots set in <paramref name="excludedSlots"/> (ADR-123).</summary>
+    bool TryQuickStack(ulong excludedSlots) => false;
+
+    /// <summary>Takes the outcome of the last quick stack: how many items moved, or <see langword="null"/> when none is waiting.</summary>
+    int? TryTakeQuickStack() => null;
 }
