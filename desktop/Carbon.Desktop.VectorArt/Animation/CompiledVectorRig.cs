@@ -140,6 +140,9 @@ public sealed class CompiledVectorRig
     /// <summary>Gets how a killed monster with this rig leaves the world (<c>deathStyle</c>).</summary>
     public MonsterDeathStyle DeathStyle { get; init; }
 
+    /// <summary>Gets what the rig is made of when it is struck (<c>impactMaterial</c>).</summary>
+    public ImpactMaterial ImpactMaterial { get; init; }
+
     /// <summary>Gets the rig-local anchors for night eye-glow and the elite crown.</summary>
     public RigMarkers Markers { get; init; } = RigMarkers.Empty;
 

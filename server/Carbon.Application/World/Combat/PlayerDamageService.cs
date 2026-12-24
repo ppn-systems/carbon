@@ -171,6 +171,7 @@ internal sealed class PlayerDamageService
             victim?.IsDead == true ||
             (victim is not null && _reactions.Spares(victim)) ||
             victim?.IsGodMode == true ||
+            victim?.IsProtected(_clock.CurrentTick) == true ||
             victim?.IsCreative == true)
         {
             return 0f;
@@ -331,7 +332,11 @@ internal sealed class PlayerDamageService
             return;
         }
 
-        float reflect = MathF.Min(taken * share, _simulation.Entities.HasHealth(attacker) ? _simulation.Entities.GetHealth(attacker).Current - 1f : 0f);
+        // A small share of one hit is under a point: it adds up until whole points can be reflected.
+        float owed = victim.ThornsCarry + (taken * share);
+        float whole = MathF.Floor(owed);
+        victim.ThornsCarry = owed - whole;
+        float reflect = MathF.Min(whole, _simulation.Entities.HasHealth(attacker) ? _simulation.Entities.GetHealth(attacker).Current - 1f : 0f);
         if (reflect < 1f)
         {
             return;

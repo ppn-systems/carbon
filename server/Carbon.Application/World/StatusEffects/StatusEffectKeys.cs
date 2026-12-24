@@ -26,6 +26,9 @@ internal static class StatusEffectKeys
     /// <summary>Attack power reduction effect.</summary>
     public const string Weakness = "weakness";
 
+    /// <summary>The buff of the protection after standing up (ADR-124).</summary>
+    public const string Protected = "protected";
+
     /// <summary>Subterranean ward buff halving debuff durations.</summary>
     public const string DungeonWard = "dungeon_ward";
 }

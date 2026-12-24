@@ -67,6 +67,24 @@ public static class RiftRules
     /// <summary>Swarming: monster count multiplier, rounded up.</summary>
     public const float SwarmingCount = 1.4f;
 
+    /// <summary>Item code of the material a rift pays (ADR-120).</summary>
+    public const string ShardItem = "rift_shard";
+
+    /// <summary>Item code of the scroll some first clears pay.</summary>
+    public const string ScrollItem = "enchant_scroll_ancient";
+
+    /// <summary>Shards added by the first clear of a tier.</summary>
+    public const int FirstClearShards = 3;
+
+    /// <summary>Every tier that is a multiple of this pays a scroll on its first clear.</summary>
+    public const int ScrollEveryTiers = 5;
+
+    /// <summary>Gets the shards of a paid clear.</summary>
+    public static int ShardsFor(int tier) => 1 + (tier / 5);
+
+    /// <summary>Gets the scrolls of the first clear of a tier.</summary>
+    public static int FirstClearScrolls(int tier) => tier % ScrollEveryTiers == 0 ? 1 : 0;
+
     /// <summary>Gets the monster level of a tier, rising evenly from the first to the last.</summary>
     public static int LevelOf(int tier)
     {

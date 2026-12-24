@@ -1,0 +1,8 @@
+# The build context is the repository root; keep local output, data and secrets out of it.
+.git
+artifacts
+**/bin
+**/obj
+**/*.db
+**/*.db-*
+**/.env

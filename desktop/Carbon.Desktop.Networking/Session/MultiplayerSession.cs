@@ -518,6 +518,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public ItemSlot GetInventorySlot(int slotIndex) => _inventory.GetSlot(slotIndex);
 
     /// <inheritdoc/>
+    public bool IsInventoryLoaded => _inventory.Loaded;
+
+    /// <inheritdoc/>
     public void CopyInventorySlots(Span<ItemSlot> destination) => _inventory.CopySlots(destination);
 
     /// <inheritdoc/>
