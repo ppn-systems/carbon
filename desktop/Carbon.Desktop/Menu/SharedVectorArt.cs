@@ -45,7 +45,7 @@ internal sealed class SharedVectorArt
     /// <summary>
     /// Compiles on a worker thread. A failure stays in the task and is thrown again to whoever reads <see cref="Value"/>.
     /// </summary>
-    public Task Warm()
+    public Task WarmAsync()
     {
         Lazy<IVectorArtLibrary?> art = Volatile.Read(ref _current);
         return Task.Run(() => art.Value);

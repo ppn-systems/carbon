@@ -23,7 +23,7 @@ public sealed class SharedVectorArtTests
             return VectorArtLibrary.LoadOrDefault();
         });
 
-        await Task.WhenAll(art.Warm(), art.Warm(), Task.Run(() => art.Value));
+        await Task.WhenAll(art.WarmAsync(), art.WarmAsync(), Task.Run(() => art.Value));
         IVectorArtLibrary? first = art.Value;
 
         compiled.Should().Be(1);
@@ -44,7 +44,7 @@ public sealed class SharedVectorArtTests
     {
         SharedVectorArt art = new(compile: static _ => throw new InvalidDataException("damaged"));
 
-        Func<Task> warm = art.Warm;
+        Func<Task> warm = art.WarmAsync;
         Action read = () => _ = art.Value;
 
         await warm.Should().ThrowAsync<InvalidDataException>();

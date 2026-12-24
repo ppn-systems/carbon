@@ -162,7 +162,7 @@ internal sealed class MenuFlow : IDisposable
     public IVectorArtLibrary? GetOrLoadVectorArt() => _vectorArt.Value;
 
     /// <summary>Starts compiling the vector art on a worker thread, so entering the world does not wait for it.</summary>
-    public void WarmVectorArt() => _ = _vectorArt.Warm();
+    public void WarmVectorArt() => _ = _vectorArt.WarmAsync();
 
     /// <summary>Starts the title music and fades out world ambience (every menu screen).</summary>
     public void PlayMenuMusic()

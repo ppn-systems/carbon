@@ -171,7 +171,7 @@ internal sealed class MenuBackdrop : IDisposable
         else if (_warming != _art.Version)
         {
             _warming = _art.Version;
-            _ = _art.Warm();
+            _ = _art.WarmAsync();
         }
     }
 
