@@ -50,7 +50,7 @@ public sealed partial class AuthoritativeWorld
 
         // The pet fights what its owner strikes, the event boss included.
         this.NotePetOwnerTargetLocked(attacker, monsterNetworkId);
-        if (this.TryRecordWorldBossBlowLocked(attacker, monsterNetworkId, effectiveDamage))
+        if (_worldBoss.TryRecordBlowLocked(attacker, monsterNetworkId, effectiveDamage))
         {
             return;
         }
@@ -105,7 +105,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         // ADR-102: the event boss pays through its own path.
-        if (this.TryTakeKilledWorldBossLocked(monsterNetworkId))
+        if (_worldBoss.TryTakeKilledLocked(monsterNetworkId))
         {
             return;
         }
@@ -540,7 +540,7 @@ public sealed partial class AuthoritativeWorld
 
         public bool TryRequestHomeRecall(PlayerState state) => owner.QueueHomeRecallLocked(state);
 
-        public bool TryStartDefence(PlayerState state) => owner.TryStartDefenceLocked(state);
+        public bool TryStartDefence(PlayerState state) => owner._baseDefence.TryStartDefenceLocked(state);
 
         public bool TryResetAttributesFromConsumable(PlayerState state)
         {

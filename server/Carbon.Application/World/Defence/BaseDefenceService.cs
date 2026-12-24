@@ -6,11 +6,20 @@ using System.Numerics;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.AI.Components;
 using Carbon.Application.World.Actors;
-using Carbon.Application.World.Defence;
+using Carbon.Application.World.Commerce;
+using Carbon.Application.World.Construction;
+using Carbon.Application.World.Entropy;
+using Carbon.Application.World.Farming;
+using Carbon.Application.World.Smelting;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Progression;
+using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
+using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
@@ -25,19 +34,45 @@ using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.World;
 
-namespace Carbon.Application.World;
+namespace Carbon.Application.World.Defence;
 
 /// <summary>
-/// Base defence (ADR-096): a war horn beside a guard post calls five waves at the plot. The world owns the waves, the
-/// siege, the outcome and the reward; <see cref="DefenceGrounds"/> owns what breaks and comes back.
+/// Base defence (ADR-096): a war horn beside a guard post calls five waves at the plot. This class owns the waves, the
+/// siege, the outcome and the reward; <see cref="DefenceGrounds"/> owns what breaks and comes back. Call under the world
+/// lock.
 /// </summary>
-public sealed partial class AuthoritativeWorld
+internal sealed class BaseDefenceService : IBaseDefenders
 {
     private const string WarHornCode = "war_horn";
 
+    private readonly PlayerRegistry _players;
+    private readonly WorldSimulation _simulation;
+    private readonly ChunkWorld2D _chunkWorld;
+    private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
+    private readonly CreatureSystems _creatures;
+    private readonly MonsterCatalog _creatureCatalog;
+    private readonly ConstructionService _construction;
     private readonly DefenceGrounds _defence;
+    private readonly FurnaceService _furnaces;
+    private readonly FarmingService _farming;
+    private readonly CharacterProgressionService _progressionService;
+    private readonly WorldPersistenceFlusher _flusher;
+    private readonly EconomyService _commerce;
+    private readonly Func<ItemRules> _itemRules;
+    private readonly GameplayEntropy _entropy;
+    private readonly OutboundTickBuffer _outbound;
+    private readonly WorldKind _worldKind;
     private readonly int _villageSafeMarginTiles;
+    private readonly float _tileSize;
+    private readonly ushort _tickRate;
+    private readonly uint _monsterLayer;
+    private readonly uint _playerLayer;
+    private readonly IWorldClock _clock;
+    private readonly ICharacterChanges _changes;
+    private readonly IBagLocks _bags;
+    private readonly IPlayerDeeds _deeds;
 
     // Battle marks of guard post tiles by owner, mirroring the chunk deltas so lookups never scan them.
     private readonly Dictionary<(int X, int Y, ulong OwnerId), DefenceMark> _defenceMarks = new();
@@ -45,70 +80,65 @@ public sealed partial class AuthoritativeWorld
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _hornSlots = new(4);
     private ItemSlot[] _hornBefore = [];
 
+    public BaseDefenceService(
+        PlayerRegistry players,
+        WorldSimulation simulation,
+        ChunkWorld2D chunkWorld,
+        Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
+        CreatureSystems creatures,
+        MonsterCatalog creatureCatalog,
+        ConstructionService construction,
+        DefenceGrounds defence,
+        FurnaceService furnaces,
+        FarmingService farming,
+        CharacterProgressionService progressionService,
+        WorldPersistenceFlusher flusher,
+        EconomyService commerce,
+        Func<ItemRules> itemRules,
+        GameplayEntropy entropy,
+        OutboundTickBuffer outbound,
+        WorldKind worldKind,
+        int villageSafeMarginTiles,
+        float tileSize,
+        ushort tickRate,
+        uint monsterLayer,
+        uint playerLayer,
+        IWorldClock clock,
+        ICharacterChanges changes,
+        IBagLocks bags,
+        IPlayerDeeds deeds)
+    {
+        _players = players;
+        _simulation = simulation;
+        _chunkWorld = chunkWorld;
+        _actorsByNetworkId = actorsByNetworkId;
+        _creatures = creatures;
+        _creatureCatalog = creatureCatalog;
+        _construction = construction;
+        _defence = defence;
+        _furnaces = furnaces;
+        _farming = farming;
+        _progressionService = progressionService;
+        _flusher = flusher;
+        _commerce = commerce;
+        _itemRules = itemRules;
+        _entropy = entropy;
+        _outbound = outbound;
+        _worldKind = worldKind;
+        _villageSafeMarginTiles = villageSafeMarginTiles;
+        _tileSize = tileSize;
+        _tickRate = tickRate;
+        _monsterLayer = monsterLayer;
+        _playerLayer = playerLayer;
+        _clock = clock;
+        _changes = changes;
+        _bags = bags;
+        _deeds = deeds;
+    }
+
     private DefenceRules DefenceRules => _construction.Catalog.Rules.Defence;
 
-    /// <summary>Gets the running battles (test seam).</summary>
-    internal IReadOnlyList<DefenceBattle> DefenceBattles => _defence.Battles;
-
-    /// <summary>Gets the combat power of the player of a connection (test seam).</summary>
-    internal ulong PowerOf(ulong connectionId) => _players.TryGetByConnection(connectionId, out PlayerState? player) ? player.Power : 0UL;
-
-    /// <summary>Gets the equivalent monster stage of a combat power (test seam).</summary>
-    internal int EquivalentStage(ulong power) => _progressionService.Config.GetEquivalentStage(power);
-
-    /// <summary>Holds or releases the saves of a character, as a guild vault commit does (test seam).</summary>
-    internal void HoldSaves(Guid characterId, bool hold)
-    {
-        lock (_gate)
-        {
-            if (hold)
-            {
-                _persistence.Hold(characterId);
-            }
-            else
-            {
-                _persistence.Unhold(characterId);
-            }
-        }
-    }
-
-    /// <summary>Places a finished structure owned by a character, without materials (test seam).</summary>
-    internal BuildOutcomeCode PlaceOwnedStructure(Guid characterId, int tileX, int tileY, StructureKind type, StructureRotation rotation)
-    {
-        lock (_gate)
-        {
-            BuildActor actor = new(StructureOwners.OwnerIdOf(characterId), tileX, tileY, byte.MaxValue);
-            return _construction.PlaceCreativeInstant(in actor, tileX, tileY, type, rotation).Code;
-        }
-    }
-
-    /// <summary>Kills every battle monster through the kill path, as the player of a connection would (test seam).</summary>
-    internal void SlayBattleMonsters(ulong connectionId)
-    {
-        lock (_gate)
-        {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? player))
-            {
-                return;
-            }
-
-            foreach (DefenceBattle battle in _defence.Battles)
-            {
-                foreach (Entity monster in battle.Monsters)
-                {
-                    if (!_simulation.Entities.IsAlive(monster) || !_simulation.TryGetNetworkIdentity(monster, out NetworkIdentity identity))
-                    {
-                        continue;
-                    }
-
-                    this.OnMonsterKilledLocked(player, identity.NetworkId, _simulation.Entities.GetTransform(monster).Position);
-                    _simulation.DespawnEntity(monster);
-                }
-            }
-        }
-    }
-
-    private bool IsBattleMonsterLocked(Entity entity)
+    public bool IsBattleMonsterLocked(Entity entity)
     {
         foreach (DefenceBattle battle in _defence.Battles)
         {
@@ -122,7 +152,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     /// <summary>Starts a battle at the guard post beside the player; a refusal is told to them and costs nothing.</summary>
-    private bool TryStartDefenceLocked(PlayerState state)
+    public bool TryStartDefenceLocked(PlayerState state)
     {
         if (state.IsDead || !_simulation.Entities.IsAlive(state.Entity) || !_simulation.Entities.HasTransform(state.Entity))
         {
@@ -130,10 +160,10 @@ public sealed partial class AuthoritativeWorld
         }
 
         Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
-        int tileX = (int)MathF.Floor(position.X / this.TileSize);
-        int tileY = (int)MathF.Floor(position.Y / this.TileSize);
+        int tileX = (int)MathF.Floor(position.X / _tileSize);
+        int tileY = (int)MathF.Floor(position.Y / _tileSize);
         ulong connectionId = state.Session.ConnectionId;
-        if (this.WorldKind != WorldKind.Overworld ||
+        if (_worldKind != WorldKind.Overworld ||
             _chunkWorld.Generator.Landmarks?.IsNearAny(tileX, tileY, _villageSafeMarginTiles) == true)
         {
             return this.RefuseDefenceLocked(connectionId, DefencePhase.Forbidden, tileX, tileY);
@@ -156,7 +186,7 @@ public sealed partial class AuthoritativeWorld
             return this.RefuseDefenceLocked(connectionId, DefencePhase.NoRights, postX, postY);
         }
 
-        if (this.IsBagLocked(connectionId))
+        if (_bags.IsBagLocked(connectionId))
         {
             return this.RefuseDefenceLocked(connectionId, DefencePhase.BagLocked, postX, postY);
         }
@@ -180,10 +210,10 @@ public sealed partial class AuthoritativeWorld
 
         foreach (KeyValuePair<(int X, int Y, ulong OwnerId), DefenceMark> mark in _defenceMarks)
         {
-            if (mark.Value.CooldownUntilTick > _currentTick && _defence.AreLinked(mark.Key.OwnerId, ownerId) &&
+            if (mark.Value.CooldownUntilTick > _clock.CurrentTick && _defence.AreLinked(mark.Key.OwnerId, ownerId) &&
                 Math.Abs(mark.Key.X - postX) <= samePlot && Math.Abs(mark.Key.Y - postY) <= samePlot)
             {
-                ulong seconds = (mark.Value.CooldownUntilTick - _currentTick) / this.TickRate;
+                ulong seconds = (mark.Value.CooldownUntilTick - _clock.CurrentTick) / _tickRate;
                 return this.RefuseDefenceLocked(connectionId, DefencePhase.Cooldown, postX, postY, (ushort)Math.Min(seconds, ushort.MaxValue));
             }
         }
@@ -246,6 +276,21 @@ public sealed partial class AuthoritativeWorld
         tile.Type == StructureKind.GuardPost &&
         !tile.IsDestroyed;
 
+    // ADR-096: whoever is holding a base against a running battle stays there.
+    public bool IsDefendingLocked(PlayerState state)
+    {
+        for (int i = 0; i < _defence.Battles.Count; i++)
+        {
+            DefenceBattle battle = _defence.Battles[i];
+            if (this.IsDefenderNearLocked(state, battle.OwnerId, battle.PostX, battle.PostY))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private bool IsDefenderNearLocked(PlayerState player, ulong ownerId, int postX, int postY)
     {
         if (player.IsDead || !_simulation.Entities.IsAlive(player.Entity) || !_simulation.Entities.HasTransform(player.Entity) ||
@@ -256,13 +301,13 @@ public sealed partial class AuthoritativeWorld
 
         Vector2 position = _simulation.Entities.GetTransform(player.Entity).Position;
         int radius = this.DefenceRules.PresenceRadiusTiles;
-        return Math.Abs((int)MathF.Floor(position.X / this.TileSize) - postX) <= radius &&
-            Math.Abs((int)MathF.Floor(position.Y / this.TileSize) - postY) <= radius;
+        return Math.Abs((int)MathF.Floor(position.X / _tileSize) - postX) <= radius &&
+            Math.Abs((int)MathF.Floor(position.Y / _tileSize) - postY) <= radius;
     }
 
-    private void StepDefenceLocked()
+    public void StepDefenceLocked()
     {
-        if (_owedHorns.Count > 0 && _currentTick % this.TickRate == 0UL)
+        if (_owedHorns.Count > 0 && _clock.CurrentTick % _tickRate == 0UL)
         {
             this.ReturnOwedHornsLocked();
         }
@@ -276,7 +321,7 @@ public sealed partial class AuthoritativeWorld
                 continue;
             }
 
-            if (++battle.Ticks % this.TickRate != 0UL)
+            if (++battle.Ticks % _tickRate != 0UL)
             {
                 continue;
             }
@@ -339,9 +384,9 @@ public sealed partial class AuthoritativeWorld
         battle.WaveSeconds = 0;
         int size = rules.WaveSizes[wave];
         bool isLast = wave == rules.WaveSizes.Count - 1;
-        Vector2 post = new((battle.PostX + 0.5f) * this.TileSize, (battle.PostY + 0.5f) * this.TileSize);
+        Vector2 post = new((battle.PostX + 0.5f) * _tileSize, (battle.PostY + 0.5f) * _tileSize);
         ulong stream = ((ulong)(uint)battle.PostX << 32) | (uint)battle.PostY;
-        DeterministicRandom random = _entropy.KeyAt(_currentTick).CreateRandom(GameplayDomain.Defence, _currentTick, stream);
+        DeterministicRandom random = _entropy.KeyAt(_clock.CurrentTick).CreateRandom(GameplayDomain.Defence, _clock.CurrentTick, stream);
         for (int i = 0; i < size; i++)
         {
             bool isElite = isLast && i == size - 1;
@@ -360,8 +405,8 @@ public sealed partial class AuthoritativeWorld
                 index,
                 at,
                 in stats,
-                MonsterLayer,
-                PlayerLayer,
+                _monsterLayer,
+                _playerLayer,
                 rankOverride: isElite ? MonsterRank.Elite : MonsterRank.Normal);
 
             // ADR-096 D2: they walk on the post, fight who stands in the way, and never give up or run.
@@ -370,7 +415,7 @@ public sealed partial class AuthoritativeWorld
             {
                 State = AiState.Idle,
                 HomePosition = post,
-                LeashRadius = rules.SpawnMaxTiles * 2 * this.TileSize,
+                LeashRadius = rules.SpawnMaxTiles * 2 * _tileSize,
                 PatrolRadius = 0f,
                 Marches = true,
             });
@@ -397,7 +442,7 @@ public sealed partial class AuthoritativeWorld
             }
         }
 
-        return new Vector2((tileX + 0.5f) * this.TileSize, (tileY + 0.5f) * this.TileSize);
+        return new Vector2((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
     }
 
     /// <summary>Once a second each battle monster strikes the plot structure in its way, or the post beside it.</summary>
@@ -414,8 +459,8 @@ public sealed partial class AuthoritativeWorld
             }
 
             Vector2 position = _simulation.Entities.GetTransform(monster).Position;
-            int tileX = (int)MathF.Floor(position.X / this.TileSize);
-            int tileY = (int)MathF.Floor(position.Y / this.TileSize);
+            int tileX = (int)MathF.Floor(position.X / _tileSize);
+            int tileY = (int)MathF.Floor(position.Y / _tileSize);
             float damage = MathF.Max(10f, meta.AttackDamage);
             if (Math.Abs(tileX - battle.PostX) <= 1 && Math.Abs(tileY - battle.PostY) <= 1)
             {
@@ -423,7 +468,7 @@ public sealed partial class AuthoritativeWorld
                 continue;
             }
 
-            Vector2 goal = new((battle.PostX + 0.5f) * this.TileSize, (battle.PostY + 0.5f) * this.TileSize);
+            Vector2 goal = new((battle.PostX + 0.5f) * _tileSize, (battle.PostY + 0.5f) * _tileSize);
             AiBrainComponent brain = _simulation.Entities.GetComponent<AiBrainComponent>(monster);
             if (brain.State == AiState.Chase && brain.TargetEntity.IsValid && _simulation.Entities.IsAlive(brain.TargetEntity) &&
                 _simulation.Entities.HasTransform(brain.TargetEntity))
@@ -475,11 +520,11 @@ public sealed partial class AuthoritativeWorld
             _ = this.RestoreRuinLocked(x, y);
         }
 
-        ulong cooldown = (ulong)this.DefenceRules.CooldownSeconds * this.TickRate;
+        ulong cooldown = (ulong)this.DefenceRules.CooldownSeconds * _tickRate;
         this.SetDefenceMarkLocked(
             battle.PostX,
             battle.PostY,
-            new DefenceMark(battle.OwnerId, battle.CharacterId, IsActive: false, IsHornOwed: false, _currentTick + cooldown));
+            new DefenceMark(battle.OwnerId, battle.CharacterId, IsActive: false, IsHornOwed: false, _clock.CurrentTick + cooldown));
         this.PushDefenceStatusLocked(battle, outcome);
         if (outcome == DefencePhase.Won)
         {
@@ -501,12 +546,9 @@ public sealed partial class AuthoritativeWorld
             Carbon.Maps.Building.Furnaces.FurnaceState furnace = ruin.Furnace;
             _furnaces.RestoreLocked(anchorX, anchorY, in furnace);
         }
-        else if (_farm.TryGet(anchorX, anchorY, out Farming.FarmPlot plot) && plot.IsBroken)
+        else
         {
-            // ADR-113 D3: the tile was taken, so the crop goes with the ruin.
-            _farm.Remove(plot);
-            this.QueueFarmPlotLocked(plot, removed: true);
-            this.ReconcilePlotsLocked(anchorX, anchorY, 1, 1);
+            _farming.DropBrokenPlotLocked(anchorX, anchorY);
         }
 
         return restored;
@@ -532,8 +574,8 @@ public sealed partial class AuthoritativeWorld
 
         if (claimant is not null)
         {
-            Vector2 post = new((battle.PostX + 0.5f) * this.TileSize, (battle.PostY + 0.5f) * this.TileSize);
-            this.OnAchievementDeedLocked(claimant, AchievementDeed.DefenceWon);
+            Vector2 post = new((battle.PostX + 0.5f) * _tileSize, (battle.PostY + 0.5f) * _tileSize);
+            _deeds.RecordDeed(claimant, AchievementDeed.DefenceWon);
             _commerce.DropDefenceReward(claimant, battle.Level, ((ulong)(uint)battle.PostX << 32) | (uint)battle.PostY, post);
         }
     }
@@ -577,7 +619,7 @@ public sealed partial class AuthoritativeWorld
     /// After boot (ADR-096 D8): every structure a saved battle broke is built again, and a battle that was running is
     /// cancelled with its war horn owed to the blower. Returns the tiles of the farm plots built again.
     /// </summary>
-    private List<(int X, int Y)> CancelSavedDefenceLocked()
+    public List<(int X, int Y)> CancelSavedDefenceLocked()
     {
         List<(int X, int Y)> ruins = [];
         List<(int X, int Y, DefenceMark Mark)> marks = [];
@@ -631,7 +673,7 @@ public sealed partial class AuthoritativeWorld
     /// <summary>Gives each owed war horn back once its blower is in the world with room in a bag that is not locked.</summary>
     private void ReturnOwedHornsLocked()
     {
-        if (!_itemRules.ItemCatalog.TryGetByCode(WarHornCode, out ItemCatalogEntry? horn))
+        if (!_itemRules().ItemCatalog.TryGetByCode(WarHornCode, out ItemCatalogEntry? horn))
         {
             return;
         }
@@ -649,7 +691,7 @@ public sealed partial class AuthoritativeWorld
             foreach (KeyValuePair<ulong, PlayerState> entry in _players)
             {
                 PlayerState state = entry.Value;
-                if (state.SourceCharacter.Id != mark.CharacterId || this.IsBagLocked(state.Session.ConnectionId))
+                if (state.SourceCharacter.Id != mark.CharacterId || _bags.IsBagLocked(state.Session.ConnectionId))
                 {
                     continue;
                 }
@@ -672,7 +714,7 @@ public sealed partial class AuthoritativeWorld
                     _outbound.Pending.SlotChanges.Add(new(state.Session.ConnectionId, slot, item));
                 }
 
-                this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
+                _changes.MarkDirty(state, inventoryChanged: true);
                 this.SetDefenceMarkLocked(x, y, mark with { IsHornOwed = false });
                 _owedHorns.RemoveAt(i);
                 _outbound.Pending.DefenceStatuses.Add(new(

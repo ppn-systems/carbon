@@ -3,15 +3,21 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Threading.Tasks;
+using System.Threading;
 using Carbon.Abstractions.Social;
-using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
-using Carbon.Application.World.Commands;
-using Carbon.Application.World.Pets;
+using Carbon.Application.World.Combat;
+using Carbon.Application.World.Entropy;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Loot;
+using Carbon.Application.World.Parties;
+using Carbon.Application.World.StatusEffects;
+using System.Collections.Frozen;
+using Carbon.Items.Catalog;
+using Carbon.Maps.Streaming;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
@@ -33,13 +39,14 @@ using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Carbon.Maps.Hydrology;
 
-namespace Carbon.Application.World;
+namespace Carbon.Application.World.Pets;
 
 /// <summary>
 /// Pets (ADR-104). A pet is its own entity on a layer nothing strikes, so players, monsters' attacks and area effects
-/// never find it; what it takes and deals is settled here. Its bites are the owner's hits. Called under the world lock.
+/// never find it; what it takes and deals is settled here. Its bites are the owner's hits. Call under the world lock,
+/// except <see cref="TryPetCommand"/>, which takes it.
 /// </summary>
-public sealed partial class AuthoritativeWorld
+internal sealed class PetService
 {
     private const uint PetLayer = 32U;
     private const float PetBiteReachPx = 40f;
@@ -54,10 +61,103 @@ public sealed partial class AuthoritativeWorld
     private readonly Entity[] _petBiteTarget = new Entity[1];
     private readonly List<ulong> _petFetchScratch = new(8);
     private readonly PetRules? _petRules;
+    private readonly Lock _gate;
+    private readonly PlayerRegistry _players;
+    private readonly WorldSimulation _simulation;
+    private readonly ChunkWorld2D _chunkWorld;
+    private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
+    private readonly CombatService _combat;
+    private readonly StatusEffectService _statusEffects;
+    private readonly GroundLootService _groundLoot;
+    private readonly GroundLootPickupService _lootPickup;
+    private readonly PartyShare _partyShare;
+    private readonly MonsterCatalog _creatureCatalog;
+    private readonly FrozenDictionary<ushort, string> _monsterIdByArchetype;
+    private readonly Func<ItemRules> _itemRules;
+    private readonly Func<ulong> _nextNetworkId;
+    private readonly GameplayEntropy _entropy;
+    private readonly OutboundTickBuffer _outbound;
+    private readonly TimeProvider _time;
+    private readonly bool _isArenaWorld;
+    private readonly float _tileSize;
+    private readonly ushort _tickRate;
+    private readonly uint _monsterLayer;
+    private readonly float _entityRadius;
+    private readonly IWorldClock _clock;
+    private readonly ICharacterChanges _changes;
+    private readonly IBagLocks _bags;
+    private readonly IEventBoss _boss;
+    private readonly IGuardedMonsters _guards;
+    private readonly IPlayerVehicles _vehicles;
 
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitPetCommandAsync(ulong connectionId, PetAction action, byte slot, byte bagSlot) =>
-        _commands.SubmitAsync(WorldCommandKind.PetCommand, connectionId, (ushort)action, slot, bagSlot);
+    public PetService(
+        Lock gate,
+        PlayerRegistry players,
+        WorldSimulation simulation,
+        ChunkWorld2D chunkWorld,
+        Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
+        CombatService combat,
+        StatusEffectService statusEffects,
+        GroundLootService groundLoot,
+        GroundLootPickupService lootPickup,
+        PartyShare partyShare,
+        MonsterCatalog creatureCatalog,
+        FrozenDictionary<ushort, string> monsterIdByArchetype,
+        PetRules? petRules,
+        Func<ItemRules> itemRules,
+        Func<ulong> nextNetworkId,
+        GameplayEntropy entropy,
+        OutboundTickBuffer outbound,
+        TimeProvider time,
+        bool isArenaWorld,
+        float tileSize,
+        ushort tickRate,
+        uint monsterLayer,
+        float entityRadius,
+        IWorldClock clock,
+        ICharacterChanges changes,
+        IBagLocks bags,
+        IEventBoss boss,
+        IGuardedMonsters guards,
+        IPlayerVehicles vehicles)
+    {
+        _gate = gate;
+        _players = players;
+        _simulation = simulation;
+        _chunkWorld = chunkWorld;
+        _actorsByNetworkId = actorsByNetworkId;
+        _combat = combat;
+        _statusEffects = statusEffects;
+        _groundLoot = groundLoot;
+        _lootPickup = lootPickup;
+        _partyShare = partyShare;
+        _creatureCatalog = creatureCatalog;
+        _monsterIdByArchetype = monsterIdByArchetype;
+        _petRules = petRules;
+        _itemRules = itemRules;
+        _nextNetworkId = nextNetworkId;
+        _entropy = entropy;
+        _outbound = outbound;
+        _time = time;
+        _isArenaWorld = isArenaWorld;
+        _tileSize = tileSize;
+        _tickRate = tickRate;
+        _monsterLayer = monsterLayer;
+        _entityRadius = entityRadius;
+        _clock = clock;
+        _changes = changes;
+        _bags = bags;
+        _boss = boss;
+        _guards = guards;
+        _vehicles = vehicles;
+    }
+
+    /// <summary>Gives a player entering the world the stable saved with their character.</summary>
+    public static void AdmitLocked(PlayerState state, byte[]? stable)
+    {
+        state.Pets = PetRoster.Deserialize(stable);
+        state.Companion.IsDirty = !state.Pets.IsEmpty;
+    }
 
     /// <summary>Summons, dismisses, feeds or releases a pet. Synchronous form used by the tick and tests.</summary>
     /// <returns><see cref="OpStatus.Ok"/> once a <c>PetStatus</c> is queued; <see cref="OpStatus.Forbidden"/> when not in the world.</returns>
@@ -95,7 +195,7 @@ public sealed partial class AuthoritativeWorld
 
             if (companion.Result != PetResult.Refused)
             {
-                this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
+                _changes.MarkDirty(state, inventoryChanged: false);
             }
 
             companion.IsDirty = true;
@@ -105,7 +205,7 @@ public sealed partial class AuthoritativeWorld
 
     private PetResult FeedPetLocked(PlayerState state, PetRecord pet, byte bagSlot)
     {
-        if (this.IsBagFrozen(state.Session.ConnectionId) || this.IsBagLocked(state.Session.ConnectionId) ||
+        if (_bags.IsBagLocked(state.Session.ConnectionId) ||
             bagSlot >= state.Inventory.Capacity)
         {
             return PetResult.Refused;
@@ -120,7 +220,7 @@ public sealed partial class AuthoritativeWorld
 
         pet.Fullness = MathF.Min(100f, pet.Fullness + rules.Settings.FoodFullness);
         _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, bagSlot, left));
-        this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
+        _changes.MarkDirty(state, inventoryChanged: true);
         return PetResult.Fed;
     }
 
@@ -129,7 +229,7 @@ public sealed partial class AuthoritativeWorld
     /// the chance is rolled.
     /// </summary>
     /// <returns>Whether <paramref name="itemId"/> is the taming bait.</returns>
-    private bool TryUseTamingTreatLocked(PlayerState state, uint itemId)
+    public bool TryUseTamingTreatLocked(PlayerState state, uint itemId)
     {
         if (_petRules is not { } rules || itemId != rules.Settings.TreatItem)
         {
@@ -139,8 +239,7 @@ public sealed partial class AuthoritativeWorld
         PetCompanion companion = state.Companion;
         companion.IsDirty = true;
         int bagSlot = state.Session.SelectedHotbarSlot;
-        if (this.IsArenaWorld || state.Bout is not null || this.IsBagFrozen(state.Session.ConnectionId) ||
-            this.IsBagLocked(state.Session.ConnectionId))
+        if (_isArenaWorld || state.Bout is not null || _bags.IsBagLocked(state.Session.ConnectionId))
         {
             companion.Result = PetResult.NotHere;
             return true;
@@ -166,7 +265,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, (byte)bagSlot, left));
-        DeterministicRandom rng = _entropy.KeyAt(_currentTick).CreateRandom(GameplayDomain.PetTaming, _currentTick, state.Session.PlayerNetworkId);
+        DeterministicRandom rng = _entropy.KeyAt(_clock.CurrentTick).CreateRandom(GameplayDomain.PetTaming, _clock.CurrentTick, state.Session.PlayerNetworkId);
         if (rng.NextFloat() < rules.TameChance(state.Pets.MissesOf(species)) && state.Pets.TryAdd(species))
         {
             // A tamed monster leaves no loot, no experience and no kill behind.
@@ -180,12 +279,12 @@ public sealed partial class AuthoritativeWorld
             companion.Result = PetResult.Missed;
         }
 
-        this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
+        _changes.MarkDirty(state, inventoryChanged: true);
         return true;
     }
 
     // What one blow records for taming, without the blow (tests).
-    internal void NoteTameDamage(PlayerState attacker, ulong monsterNetworkId, float damage)
+    public void NoteTameDamage(PlayerState attacker, ulong monsterNetworkId, float damage)
     {
         if (_actorsByNetworkId.TryGetValue(monsterNetworkId, out NpcActorProfile meta))
         {
@@ -194,7 +293,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     // Only a tameable beast keeps count; a hit that found it unhurt starts a new fight.
-    private NpcActorProfile NoteTameDamageLocked(PlayerState attacker, ulong monsterNetworkId, NpcActorProfile meta, float damage)
+    public NpcActorProfile NoteTameDamageLocked(PlayerState attacker, ulong monsterNetworkId, NpcActorProfile meta, float damage)
     {
         if (damage <= 0f || meta.Rank >= MonsterRank.Elite || _petRules is not { } rules || !rules.TryGetTrait(meta.ArchetypeId, out _) ||
             !_simulation.TryGetEntityByNetworkId(monsterNetworkId, out Entity monster) || !_simulation.Entities.HasHealth(monster))
@@ -223,7 +322,7 @@ public sealed partial class AuthoritativeWorld
         species = 0;
         networkId = 0UL;
         Vector2 origin = _simulation.Entities.GetTransform(state.Entity).Position;
-        _simulation.OverlapCircle(origin, rules.Settings.TameReachTiles * this.TileSize, _petScratch, out int count, MonsterLayer);
+        _simulation.OverlapCircle(origin, rules.Settings.TameReachTiles * _tileSize, _petScratch, out int count, _monsterLayer);
         Span<PartyMemberRef> party = stackalloc PartyMemberRef[PartyRewardSplit.MaxMembers];
         party = party[..(_partyShare.Roster?.CopyMembers(state.Session.CharacterId, party) ?? 0)];
         Entity best = Entity.Null;
@@ -234,7 +333,7 @@ public sealed partial class AuthoritativeWorld
             if (!this.IsLivingMonster(candidate) ||
                 !_simulation.TryGetNetworkIdentity(candidate, out NetworkIdentity identity) ||
                 !_actorsByNetworkId.TryGetValue(identity.NetworkId, out NpcActorProfile meta) ||
-                meta.Rank >= MonsterRank.Elite || meta.IsBattleMonster || this.IsTreasureGuardLocked(identity.NetworkId) ||
+                meta.Rank >= MonsterRank.Elite || meta.IsBattleMonster || _guards.IsTreasureGuardLocked(identity.NetworkId) ||
                 !rules.TryGetTrait(meta.ArchetypeId, out _) ||
                 (_simulation.Entities.GetComponent<MonsterComponent>(candidate).Traits & MonsterTraits.Summoned) != 0)
             {
@@ -270,31 +369,29 @@ public sealed partial class AuthoritativeWorld
         return best;
     }
 
-    private bool IsEventBoss(Entity monster) => _bossEntity.IsValid && monster == _bossEntity;
-
     private bool IsLivingMonster(Entity entity) =>
         entity.IsValid && _simulation.Entities.IsAlive(entity) && _simulation.Entities.HasTransform(entity) &&
         _simulation.Entities.HasComponent<MonsterComponent>(entity) && _simulation.Entities.HasHealth(entity) &&
         !_simulation.Entities.GetHealth(entity).IsDead;
 
     // The owner hit this monster; the pet's own bite does not renew it.
-    private void NotePetOwnerTargetLocked(PlayerState owner, ulong monsterNetworkId)
+    public void NotePetOwnerTargetLocked(PlayerState owner, ulong monsterNetworkId)
     {
         if (!owner.Companion.IsBiting && _simulation.TryGetEntityByNetworkId(monsterNetworkId, out Entity monster))
         {
             owner.Companion.OwnerTarget = monster;
-            owner.Companion.OwnerTargetUntil = _currentTick + (this.TickRate * 6UL);
+            owner.Companion.OwnerTargetUntil = _clock.CurrentTick + (_tickRate * 6UL);
         }
     }
 
-    private void NotePetOwnerAttackerLocked(PlayerState owner, Entity attacker)
+    public void NotePetOwnerAttackerLocked(PlayerState owner, Entity attacker)
     {
         owner.Companion.Attacker = attacker;
-        owner.Companion.AttackerUntil = _currentTick + (this.TickRate * 6UL);
+        owner.Companion.AttackerUntil = _clock.CurrentTick + (_tickRate * 6UL);
     }
 
     // A kill credited to the owner, by either of them, teaches the following pet; the owner's share is untouched.
-    private void GrowPetLocked(PlayerState owner, int monsterLevel)
+    public void GrowPetLocked(PlayerState owner, int monsterLevel)
     {
         PetCompanion companion = owner.Companion;
         if (_petRules is not { } rules || owner.Pets.Active is not { Fullness: > 0f } pet || companion.Presence != PetPresence.Following)
@@ -308,14 +405,14 @@ public sealed partial class AuthoritativeWorld
         }
 
         companion.IsDirty = true;
-        this.MarkCharacterDirtyLocked(owner, inventoryChanged: false);
+        _changes.MarkDirty(owner, inventoryChanged: false);
     }
 
-    private bool IsPetHiddenLocked(PlayerState state) =>
-        state.IsDead || state.Bout is not null || this.IsArenaWorld || state.SwimState != SwimState.Walking || this.IsAboardLocked(state) ||
-        this.IsRidingLocked(state);
+    public bool IsPetHiddenLocked(PlayerState state) =>
+        state.IsDead || state.Bout is not null || _isArenaWorld || state.SwimState != SwimState.Walking || _vehicles.IsAboard(state) ||
+        _vehicles.IsRiding(state);
 
-    private void StepPetsLocked(float dt)
+    public void StepPetsLocked(float dt)
     {
         if (_petRules is not { } rules)
         {
@@ -346,7 +443,7 @@ public sealed partial class AuthoritativeWorld
                 pet.Health = 1f;
                 companion.Result = PetResult.Recovered;
                 companion.IsDirty = true;
-                this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
+                _changes.MarkDirty(state, inventoryChanged: false);
             }
 
             presence = pet.KnockedOutUntilMs > 0L ? PetPresence.KnockedOut
@@ -386,10 +483,10 @@ public sealed partial class AuthoritativeWorld
     {
         PetCompanion companion = state.Companion;
         Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position + new Vector2(-26f, 14f);
-        ulong networkId = ++_nextNetworkId;
+        ulong networkId = _nextNetworkId();
         _petOwners[networkId] = state;
-        Entity entity = _simulation.SpawnNetworkEntity(networkId, position, DefaultEntityRadius);
-        _simulation.Entities.SetCollider(entity, new Collider2D(ColliderKind.Circle, DefaultEntityRadius, default, false, PetLayer, 0U));
+        Entity entity = _simulation.SpawnNetworkEntity(networkId, position, _entityRadius);
+        _simulation.Entities.SetCollider(entity, new Collider2D(ColliderKind.Circle, _entityRadius, default, false, PetLayer, 0U));
         _simulation.Entities.SetVelocity(entity, new Velocity2D(Vector2.Zero));
         float max = rules.MaxHealth(pet.Level);
         _simulation.Entities.SetHealth(entity, new HealthComponent(max * pet.Health, max));
@@ -417,12 +514,12 @@ public sealed partial class AuthoritativeWorld
     // The monster the owner is fighting, else the one fighting the owner; only inside the owner's own reach and sight.
     private Entity PickPetTargetLocked(PetCompanion companion, PetRules rules, Vector2 ownerPos)
     {
-        if (companion.OwnerTargetUntil > _currentTick && this.IsInPetReach(companion.OwnerTarget, rules, ownerPos))
+        if (companion.OwnerTargetUntil > _clock.CurrentTick && this.IsInPetReach(companion.OwnerTarget, rules, ownerPos))
         {
             return companion.OwnerTarget;
         }
 
-        return companion.AttackerUntil > _currentTick && this.IsInPetReach(companion.Attacker, rules, ownerPos)
+        return companion.AttackerUntil > _clock.CurrentTick && this.IsInPetReach(companion.Attacker, rules, ownerPos)
             ? companion.Attacker
             : Entity.Null;
     }
@@ -434,7 +531,7 @@ public sealed partial class AuthoritativeWorld
             return false;
         }
 
-        float reach = rules.Settings.EngageTiles * this.TileSize;
+        float reach = rules.Settings.EngageTiles * _tileSize;
         Vector2 position = _simulation.Entities.GetTransform(monster).Position;
         return Vector2.DistanceSquared(ownerPos, position) <= reach * reach && _combat.HasLineOfSight(ownerPos, position);
     }
@@ -451,7 +548,7 @@ public sealed partial class AuthoritativeWorld
         if (target != companion.Engaged)
         {
             companion.Engaged = target;
-            companion.NextHurtTick = _currentTick + (ulong)(rules.Settings.BiteSeconds * this.TickRate);
+            companion.NextHurtTick = _clock.CurrentTick + (ulong)(rules.Settings.BiteSeconds * _tickRate);
         }
 
         Vector2 goal = target.IsValid ? _simulation.Entities.GetTransform(target).Position : ownerPos + new Vector2(-26f, 14f);
@@ -478,7 +575,7 @@ public sealed partial class AuthoritativeWorld
         {
             this.FightPetLocked(state, rules, pet, target, ownerPos);
         }
-        else if (!target.IsValid && pet.Health < 1f && (_currentTick % this.TickRate) == 0UL)
+        else if (!target.IsValid && pet.Health < 1f && (_clock.CurrentTick % _tickRate) == 0UL)
         {
             this.SetPetHealthLocked(state, rules, pet, MathF.Min(1f, pet.Health + (1f / 60f)));
         }
@@ -488,7 +585,7 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
-        if (companion.Distracted.IsValid && _currentTick >= companion.DistractedUntil)
+        if (companion.Distracted.IsValid && _clock.CurrentTick >= companion.DistractedUntil)
         {
             this.EndDistractionLocked(companion, state.Entity);
         }
@@ -508,17 +605,17 @@ public sealed partial class AuthoritativeWorld
         if ((int)MathF.Ceiling(pet.Fullness / 10f) != before)
         {
             state.Companion.IsDirty = true;
-            this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
+            _changes.MarkDirty(state, inventoryChanged: false);
         }
     }
 
     private void FightPetLocked(PlayerState state, PetRules rules, PetRecord pet, Entity target, Vector2 ownerPos)
     {
         PetCompanion companion = state.Companion;
-        if (_currentTick >= companion.NextHurtTick && !this.IsEventBoss(target) &&
+        if (_clock.CurrentTick >= companion.NextHurtTick && !_boss.IsEventBoss(target) &&
             _simulation.Entities.TryGetComponent(target, out MonsterComponent monster))
         {
-            companion.NextHurtTick = _currentTick + (ulong)(rules.Settings.BiteSeconds * this.TickRate);
+            companion.NextHurtTick = _clock.CurrentTick + (ulong)(rules.Settings.BiteSeconds * _tickRate);
             float taken = monster.Damage * rules.Settings.DamageTakenFraction / rules.MaxHealth(pet.Level);
             this.SetPetHealthLocked(state, rules, pet, MathF.Max(0f, pet.Health - taken));
             if (pet.Health <= 0f)
@@ -531,17 +628,17 @@ public sealed partial class AuthoritativeWorld
             }
         }
 
-        if (_currentTick < companion.NextBiteTick)
+        if (_clock.CurrentTick < companion.NextBiteTick)
         {
             return;
         }
 
-        companion.NextBiteTick = _currentTick + (ulong)(rules.Settings.BiteSeconds * this.TickRate);
+        companion.NextBiteTick = _clock.CurrentTick + (ulong)(rules.Settings.BiteSeconds * _tickRate);
         ItemSlot held = state.Session.SelectedHotbarSlot < state.Inventory.Capacity
             ? state.Inventory.GetSlot(state.Session.SelectedHotbarSlot)
             : ItemSlot.Empty;
-        ItemSlot wielded = ToolUsagePolicy.GetWieldable(_itemRules, held, ushort.MaxValue);
-        float strike = ToolUsagePolicy.EvaluateCombatStrike(_itemRules, in wielded, state.Stats.DamageBonus).Damage * state.Stats.AttackMultiplier;
+        ItemSlot wielded = ToolUsagePolicy.GetWieldable(_itemRules(), held, ushort.MaxValue);
+        float strike = ToolUsagePolicy.EvaluateCombatStrike(_itemRules(), in wielded, state.Stats.DamageBonus).Damage * state.Stats.AttackMultiplier;
         _petBiteTarget[0] = target;
         companion.IsBiting = true;
         _ = _combat.ApplyMonsterHits(
@@ -549,7 +646,7 @@ public sealed partial class AuthoritativeWorld
             strikerNetworkId: companion.NetworkId);
         companion.IsBiting = false;
 
-        if (rules.TryGetTrait(pet.Species, out PetTrait trait) && trait == PetTrait.Slow && this.IsLivingMonster(target) && !this.IsEventBoss(target) &&
+        if (rules.TryGetTrait(pet.Species, out PetTrait trait) && trait == PetTrait.Slow && this.IsLivingMonster(target) && !_boss.IsEventBoss(target) &&
             _statusEffects.Catalog.TryGetByKey("slowed", out StatusEffectDefinition slow))
         {
             _ = _statusEffects.Attach(target);
@@ -564,7 +661,7 @@ public sealed partial class AuthoritativeWorld
         _simulation.Entities.SetHealth(state.Companion.Entity, new HealthComponent(max * fraction, max));
         _simulation.MarkDirty(state.Companion.Entity, EntityDirtyMask.Health);
         state.Companion.IsDirty = true;
-        this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
+        _changes.MarkDirty(state, inventoryChanged: false);
     }
 
     // A moment only, then the monster goes back to the owner: a pet is never a shield.
@@ -600,28 +697,28 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
-        bool second = (_currentTick % this.TickRate) == 0UL;
+        bool second = (_clock.CurrentTick % _tickRate) == 0UL;
         switch (trait)
         {
             case PetTrait.Fetch when second && state.Bout is null:
-                _groundLoot.CollectOwnedWithin(state.Session.CharacterId, ownerPos, PetFetchTiles * this.TileSize, _petFetchScratch);
+                _groundLoot.CollectOwnedWithin(state.Session.CharacterId, ownerPos, PetFetchTiles * _tileSize, _petFetchScratch);
                 for (int i = 0; i < _petFetchScratch.Count; i++)
                 {
-                    float reach = (PetFetchTiles * this.TileSize) + DefaultEntityRadius;
+                    float reach = (PetFetchTiles * _tileSize) + _entityRadius;
                     _ = _lootPickup.TryPickup(state, _petFetchScratch[i], reach * reach);
                 }
 
                 break;
             case PetTrait.Warn when second:
-                this.SetPetHintLocked(companion, this.FindNearestMonsterLocked(ownerPos, PetWarnTiles * this.TileSize));
+                this.SetPetHintLocked(companion, this.FindNearestMonsterLocked(ownerPos, PetWarnTiles * _tileSize));
                 break;
-            case PetTrait.Prospect when (_currentTick % (this.TickRate * 3UL)) == 0UL:
+            case PetTrait.Prospect when (_clock.CurrentTick % (_tickRate * 3UL)) == 0UL:
                 this.SetPetHintLocked(companion, this.FindNearestOreLocked(ownerPos));
                 break;
-            case PetTrait.Distract when companion.Engaged.IsValid && _currentTick >= companion.NextDistractTick && this.IsLivingMonster(companion.Engaged) &&
-                !this.IsEventBoss(companion.Engaged):
-                companion.NextDistractTick = _currentTick + (this.TickRate * 15UL);
-                companion.DistractedUntil = _currentTick + (this.TickRate * 2UL);
+            case PetTrait.Distract when companion.Engaged.IsValid && _clock.CurrentTick >= companion.NextDistractTick && this.IsLivingMonster(companion.Engaged) &&
+                !_boss.IsEventBoss(companion.Engaged):
+                companion.NextDistractTick = _clock.CurrentTick + (_tickRate * 15UL);
+                companion.DistractedUntil = _clock.CurrentTick + (_tickRate * 2UL);
                 companion.Distracted = companion.Engaged;
                 _simulation.Entities.GetAttachmentStore<ThreatTable>()
                     .GetOrAdd(companion.Engaged, static () => new ThreatTable())
@@ -637,7 +734,7 @@ public sealed partial class AuthoritativeWorld
     {
         // A hint that only drifted within a tile is the same hint.
         bool same = hint is { } next && companion.Hint is { } last
-            ? Vector2.DistanceSquared(next, last) <= this.TileSize * this.TileSize
+            ? Vector2.DistanceSquared(next, last) <= _tileSize * _tileSize
             : hint is null && companion.Hint is null;
         if (!same)
         {
@@ -648,7 +745,7 @@ public sealed partial class AuthoritativeWorld
 
     private Vector2? FindNearestMonsterLocked(Vector2 from, float radius)
     {
-        _simulation.OverlapCircle(from, radius, _petScratch, out int count, MonsterLayer);
+        _simulation.OverlapCircle(from, radius, _petScratch, out int count, _monsterLayer);
         Vector2? best = null;
         float bestSq = float.MaxValue;
         for (int i = 0; i < count; i++)
@@ -673,8 +770,8 @@ public sealed partial class AuthoritativeWorld
 
     private Vector2? FindNearestOreLocked(Vector2 from)
     {
-        int centerX = (int)MathF.Floor(from.X / this.TileSize);
-        int centerY = (int)MathF.Floor(from.Y / this.TileSize);
+        int centerX = (int)MathF.Floor(from.X / _tileSize);
+        int centerY = (int)MathF.Floor(from.Y / _tileSize);
         Vector2? best = null;
         int bestSq = int.MaxValue;
         for (int dy = -PetProspectTiles; dy <= PetProspectTiles; dy++)
@@ -685,7 +782,7 @@ public sealed partial class AuthoritativeWorld
                 if (distanceSq < bestSq && _chunkWorld.TryPeekPropAt(centerX + dx, centerY + dy, out MapProp prop) && IsOre(prop.Type))
                 {
                     bestSq = distanceSq;
-                    best = new Vector2((centerX + dx + 0.5f) * this.TileSize, (centerY + dy + 0.5f) * this.TileSize);
+                    best = new Vector2((centerX + dx + 0.5f) * _tileSize, (centerY + dy + 0.5f) * _tileSize);
                 }
             }
         }
@@ -730,7 +827,7 @@ public sealed partial class AuthoritativeWorld
         companion.IsDirty = false;
     }
 
-    private void RemovePetLocked(PlayerState state)
+    public void RemovePetLocked(PlayerState state)
     {
         if (state.Companion.Spawned is not null)
         {
@@ -738,7 +835,7 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
-    private bool TryResolvePetIdentity(ulong networkId, out SpawnIdentity identity)
+    public bool TryResolvePetIdentity(ulong networkId, out SpawnIdentity identity)
     {
         if (!_petOwners.TryGetValue(networkId, out PlayerState? owner) || owner.Companion.Spawned is not { } pet ||
             !_monsterIdByArchetype.TryGetValue(pet.Species, out string? monsterId) ||

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Simulation.ECS.Components;
 using Carbon.Application.World.Admin;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Abstractions.World.Sinks;
@@ -30,6 +31,8 @@ using Carbon.Progression.Achievements;
 using System;
 using Carbon.Application.World.Rift;
 using Carbon.Application.World.Tower;
+using Carbon.Application.World.War;
+using Carbon.Application.World.Defence;
 using Carbon.Application.World.Arenas;
 using System.Collections.Generic;
 using System.Numerics;
@@ -43,15 +46,22 @@ using Carbon.Application.World.Fishing;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.LuckyWheel;
+using Carbon.Application.World.Pets;
+using Carbon.Application.World.Props;
 using Carbon.Application.World.Weather;
 using Carbon.Maps.Weather;
 using Carbon.Simulation.ECS;
 using Carbon.Application.World.Players;
+using Carbon.Maps.Building.Placement;
+using Carbon.Application.World.Farming;
+using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.S2C;
+using Carbon.Application.World.WorldBoss;
 using Carbon.Application.World.Quests;
 using Carbon.Application.World.Treasure;
 using Carbon.Contracts.Common;
+using Carbon.Application.World.Replication;
 using Carbon.Contracts.Items;
-using Carbon.Contracts.Maps;
 using Carbon.Items.Containers;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Building.Structures;
@@ -65,7 +75,7 @@ namespace Carbon.Application.World;
 public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
     INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
-    IPlayerFates, ISystemNotices,
+    IPlayerFates, ISystemNotices, IPlayerVehicles, IPowerRewards, IGatedSaves,
     IPlayerGrowth, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICombatHits, IBoutDefeats, ICasts, ISurvivalStates, IWarFallen, IArenaFallen, IBoutPulses, IMonsterPulses, IMealInterrupts, IRiders, IWornGear, IBoutExits, IWorldPopulation
 {
     private readonly FastTravelService _fastTravel;
@@ -76,6 +86,15 @@ public sealed partial class AuthoritativeWorld :
     private readonly ArenaGrounds _arenas;
     private readonly TowerService _tower;
     private readonly RiftService _rift;
+    private readonly PetService _pets;
+    private readonly PropRegrowthService _propRegrowth;
+    private readonly WarfieldService _warfield;
+    private readonly WorldBossService _worldBoss;
+    private readonly FarmingService _farming;
+    private readonly BaseDefenceService _baseDefence;
+
+    /// <summary>What breaks and comes back. Construction, farming and replication read it too.</summary>
+    private readonly DefenceGrounds _defence;
 
     private readonly AchievementRecorder _achievementRecorder;
 
@@ -140,6 +159,16 @@ public sealed partial class AuthoritativeWorld :
     }
 
     bool IEventBoss.IsEventBoss(Entity monster) => this.IsEventBoss(monster);
+
+    void IPowerRewards.Grant(PlayerState state, ulong amount) => this.GrantPowerAndPotentialLocked(state, amount);
+
+    bool IPlayerVehicles.IsAboard(PlayerState state) => this.IsAboardLocked(state);
+
+    bool IPlayerVehicles.IsRiding(PlayerState state) => this.IsRidingLocked(state);
+
+    private bool IsEventBoss(Entity monster) => _worldBoss.IsEventBoss(monster);
+
+    Task<List<Exception>?> IGatedSaves.SaveRowsGatedAsync(CancellationToken ct) => this.SaveRowsGatedAsync(ct);
 
     void IPlayerDeeds.RecordDeed(PlayerState state, AchievementDeed deed, uint subject, uint amount) =>
         this.OnAchievementDeedLocked(state, deed, subject, amount);
@@ -451,6 +480,254 @@ public sealed partial class AuthoritativeWorld :
     private bool QueueHomeRecallLocked(PlayerState state) => _fastTravel.QueueHomeRecallLocked(state);
 
     private void DispatchHomeRecalls() => _fastTravel.Dispatch();
+    // Pets.
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitPetCommandAsync(ulong connectionId, PetAction action, byte slot, byte bagSlot) =>
+        _commands.SubmitAsync(WorldCommandKind.PetCommand, connectionId, (ushort)action, slot, bagSlot);
+
+    /// <inheritdoc cref="PetService.TryPetCommand"/>
+    public OpStatus TryPetCommand(ulong connectionId, PetAction action, byte slot, byte bagSlot) =>
+        _pets.TryPetCommand(connectionId, action, slot, bagSlot);
+
+    // What one blow records for taming, without the blow (tests).
+    internal void NoteTameDamage(PlayerState attacker, ulong monsterNetworkId, float damage) => _pets.NoteTameDamage(attacker, monsterNetworkId, damage);
+
+    private bool TryUseTamingTreatLocked(PlayerState state, uint itemId) => _pets.TryUseTamingTreatLocked(state, itemId);
+
+    private NpcActorProfile NoteTameDamageLocked(PlayerState attacker, ulong monsterNetworkId, NpcActorProfile meta, float damage) =>
+        _pets.NoteTameDamageLocked(attacker, monsterNetworkId, meta, damage);
+
+    private void NotePetOwnerTargetLocked(PlayerState owner, ulong monsterNetworkId) => _pets.NotePetOwnerTargetLocked(owner, monsterNetworkId);
+
+    private void NotePetOwnerAttackerLocked(PlayerState owner, Entity attacker) => _pets.NotePetOwnerAttackerLocked(owner, attacker);
+
+    private void GrowPetLocked(PlayerState owner, int monsterLevel) => _pets.GrowPetLocked(owner, monsterLevel);
+
+    private void StepPetsLocked(float dt) => _pets.StepPetsLocked(dt);
+
+    private void RemovePetLocked(PlayerState state) => _pets.RemovePetLocked(state);
+
+    private bool TryResolvePetIdentity(ulong networkId, out SpawnIdentity identity) => _pets.TryResolvePetIdentity(networkId, out identity);
+
+    // Prop regrowth.
+
+    /// <summary>
+    /// Plants the sapling in the player's active hotbar slot on a tile within build reach (ADR-040 D1). Synchronous form
+    /// for tests; players plant with the primary action while holding a sapling.
+    /// </summary>
+    /// <inheritdoc cref="PropRegrowthService.TryPlantSapling"/>
+    public OpStatus TryPlantSapling(ulong connectionId, int tileX, int tileY) =>
+        this.IsBuildingForbidden ? OpStatus.Forbidden : _propRegrowth.TryPlantSapling(connectionId, tileX, tileY);
+
+    private OpStatus PlantSaplingLocked(PlayerState state, int tileX, int tileY) => _propRegrowth.PlantSaplingLocked(state, tileX, tileY);
+
+    private void StepPropRegrowthLocked() => _propRegrowth.StepLocked();
+
+    private int StageTreesAroundLocked(int spawnX, int spawnY) => _propRegrowth.StageTreesAroundLocked(spawnX, spawnY);
+
+    private int PlantGroveLocked(int spawnX, int spawnY) => _propRegrowth.PlantGroveLocked(spawnX, spawnY);
+
+    // Guild war.
+
+    /// <summary>Gets whether this world is the guild war battlefield.</summary>
+    public bool IsWarWorld => string.Equals(this.GeneratorKind, WorldGeneratorFactory.WarfieldKind, StringComparison.OrdinalIgnoreCase);
+
+    internal GuildWarService? War => _warfield.War;
+
+    /// <inheritdoc cref="WarfieldService.AttachGuildWarAsync"/>
+    internal Task AttachGuildWarAsync(IGuildWarRoster roster, IGuildWarStore? store, Action<GuildWarMove> onMove) =>
+        _warfield.AttachGuildWarAsync(roster, store, onMove);
+
+    /// <inheritdoc cref="WarfieldService.ExpectWarFighter"/>
+    internal void ExpectWarFighter(CharacterRecord home, uint matchId) => _warfield.ExpectWarFighter(home, matchId);
+
+    /// <inheritdoc cref="WarfieldService.WarArrivalFailed"/>
+    internal void WarArrivalFailed(uint matchId, Guid characterId, ulong connectionId) =>
+        _warfield.WarArrivalFailed(matchId, characterId, connectionId);
+
+    /// <inheritdoc cref="WarfieldService.IsFreeForWar"/>
+    internal bool IsFreeForWar(ulong connectionId) => _warfield.IsFreeForWar(connectionId);
+
+    private void AttachWarFighterLocked(PlayerState state) => _warfield.AttachWarFighterLocked(state);
+
+    private void DispatchGuildWar() => _warfield.DispatchGuildWar();
+
+    // World boss.
+
+    internal BossClaimBoard BossClaims
+    {
+        get => _worldBoss.BossClaims;
+        set => _worldBoss.BossClaims = value;
+    }
+
+    /// <summary>Sends a line to every player of every world; without it only this world hears.</summary>
+    internal Action<SystemNoticeKind, string[]>? WorldBossNotices
+    {
+        set => _worldBoss.Broadcast = value;
+    }
+
+    /// <summary>Test seams.</summary>
+    internal WorldBossPhase WorldBossPhase => _worldBoss.WorldBossPhase;
+
+    internal bool WorldBossSearching => _worldBoss.WorldBossSearching;
+
+    internal Entity WorldBossEntity => _worldBoss.WorldBossEntity;
+
+    internal BossContribution WorldBossShareOf(Guid characterId) => _worldBoss.WorldBossShareOf(characterId);
+
+    internal Vector2 WorldBossSpot => _worldBoss.WorldBossSpot;
+
+    internal ushort WorldBossArchetype => _worldBoss.WorldBossArchetype;
+
+    internal int WorldBossLevel => _worldBoss.WorldBossLevel;
+
+    internal float WorldBossLairHealth => _worldBoss.WorldBossLairHealth;
+
+    internal void AfflictWorldBoss(ulong connectionId, string effectKey) => _worldBoss.AfflictWorldBoss(connectionId, effectKey);
+
+    internal void MeasureWorldBossTick() => _worldBoss.MeasureWorldBossTick();
+
+    /// <summary>Test seam: a blow on the boss through the same hooks a real hit calls.</summary>
+    internal void LandBlowOnWorldBoss(ulong connectionId, float damage)
+    {
+        lock (_gate)
+        {
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) || !_worldBoss.WorldBossEntity.IsValid ||
+                !_simulation.TryGetNetworkIdentity(_worldBoss.WorldBossEntity, out NetworkIdentity boss))
+            {
+                return;
+            }
+
+            Entity target = _worldBoss.WorldBossEntity;
+            if (_statusEffects.TryGetBuffer(target, out Carbon.Combat.Statuses.StatusEffectBuffer struck))
+            {
+                struck.LastBlow = damage;
+            }
+
+            HealthComponent hp = _simulation.Entities.GetHealth(target);
+            float left = MathF.Max(0f, hp.Current - damage);
+            _simulation.Entities.SetHealth(target, new HealthComponent(left, hp.Max));
+            this.OnMonsterDamagedLocked(state, boss.NetworkId, hp.Current - left, left <= 0f);
+            if (left <= 0f)
+            {
+                Vector2 at = _simulation.Entities.GetTransform(target).Position;
+                this.OnMonsterKilledLocked(state, boss.NetworkId, at);
+                _simulation.DespawnEntity(target);
+            }
+        }
+    }
+
+    /// <summary>Test seam: a hit through the combat path every swing, shot and skill takes.</summary>
+    internal void StrikeWorldBoss(ulong connectionId, float damage)
+    {
+        lock (_gate)
+        {
+            if (_players.TryGetByConnection(connectionId, out PlayerState? state))
+            {
+                _combatHitScratch[0] = _worldBoss.WorldBossEntity;
+                _ = this.ApplyMonsterHitsFromScratchLocked(
+                    state, _simulation.Entities.GetTransform(_worldBoss.WorldBossEntity).Position, Vector2.UnitX, 1, damage, false, 0f);
+            }
+        }
+    }
+
+    internal void CollectConnections(List<ulong> into)
+    {
+        lock (_gate)
+        {
+            foreach (KeyValuePair<ulong, PlayerState> pair in _players)
+            {
+                into.Add(pair.Key);
+            }
+        }
+    }
+
+    // Farming.
+
+    /// <summary>Gets whether a character that left this world still has to be saved here with the plots.</summary>
+    internal bool OwesCharacterSaves => _farming.OwesCharacterSaves;
+
+    /// <summary>Gets the save started by the latest harvest.</summary>
+    internal Task HarvestSave => _farming.HarvestSave;
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitFarmActionAsync(ulong connectionId, FarmActionKind action, int tileX, int tileY) =>
+        _farming.SubmitFarmActionAsync(connectionId, action, tileX, tileY);
+
+    /// <summary>
+    /// Plants, waters, harvests or clears the plot with the held item. Synchronous form used by the tick and tests;
+    /// handlers use <see cref="SubmitFarmActionAsync"/>. A refused request changes nothing.
+    /// </summary>
+    public OpStatus TryFarmAction(ulong connectionId, FarmActionKind action, int tileX, int tileY) =>
+        _farming.TryFarmAction(connectionId, action, tileX, tileY);
+
+    /// <inheritdoc/>
+    public bool TryPopulateFarmPlotSync(ulong connectionId, int chunkX, int chunkY, int start, FarmPlotSync packet) =>
+        _farming.TryPopulateFarmPlotSync(connectionId, chunkX, chunkY, start, packet);
+
+    // Base defence.
+
+    /// <summary>Gets the running battles (test seam).</summary>
+    internal IReadOnlyList<DefenceBattle> DefenceBattles => _defence.Battles;
+
+    /// <summary>Gets the combat power of the player of a connection (test seam).</summary>
+    internal ulong PowerOf(ulong connectionId) => _players.TryGetByConnection(connectionId, out PlayerState? player) ? player.Power : 0UL;
+
+    /// <summary>Gets the equivalent monster stage of a combat power (test seam).</summary>
+    internal int EquivalentStage(ulong power) => _progressionService.Config.GetEquivalentStage(power);
+
+    /// <summary>Holds or releases the saves of a character, as a guild vault commit does (test seam).</summary>
+    internal void HoldSaves(Guid characterId, bool hold)
+    {
+        lock (_gate)
+        {
+            if (hold)
+            {
+                _persistence.Hold(characterId);
+            }
+            else
+            {
+                _persistence.Unhold(characterId);
+            }
+        }
+    }
+
+    /// <summary>Places a finished structure owned by a character, without materials (test seam).</summary>
+    internal BuildOutcomeCode PlaceOwnedStructure(Guid characterId, int tileX, int tileY, StructureKind type, StructureRotation rotation)
+    {
+        lock (_gate)
+        {
+            BuildActor actor = new(StructureOwners.OwnerIdOf(characterId), tileX, tileY, byte.MaxValue);
+            return _construction.PlaceCreativeInstant(in actor, tileX, tileY, type, rotation).Code;
+        }
+    }
+
+    /// <summary>Kills every battle monster through the kill path, as the player of a connection would (test seam).</summary>
+    internal void SlayBattleMonsters(ulong connectionId)
+    {
+        lock (_gate)
+        {
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? player))
+            {
+                return;
+            }
+
+            foreach (DefenceBattle battle in _defence.Battles)
+            {
+                foreach (Entity monster in battle.Monsters)
+                {
+                    if (!_simulation.Entities.IsAlive(monster) || !_simulation.TryGetNetworkIdentity(monster, out NetworkIdentity identity))
+                    {
+                        continue;
+                    }
+
+                    this.OnMonsterKilledLocked(player, identity.NetworkId, _simulation.Entities.GetTransform(monster).Position);
+                    _simulation.DespawnEntity(monster);
+                }
+            }
+        }
+    }
 
     // Achievements.
 
@@ -643,7 +920,7 @@ public sealed partial class AuthoritativeWorld :
 
     void ISurvivalStates.ResetAfterDeath(PlayerState state) => this.ResetNeedsAfterDeathLocked(state);
 
-    void IWarFallen.Down(PlayerState state, bool byEnemy) => _war?.DownLocked(state, byEnemy);
+    void IWarFallen.Down(PlayerState state, bool byEnemy) => this.War?.DownLocked(state, byEnemy);
 
     void IArenaFallen.DieInTower(PlayerState victim) => this.DieInTowerLocked(victim);
 
@@ -672,7 +949,7 @@ public sealed partial class AuthoritativeWorld :
     void IMonsterPulses.Hurt(PlayerState caster, ulong monsterNetworkId, float damage, bool killed)
     {
         // The event boss counts its damage apart (ADR-102).
-        if (!this.TryRecordWorldBossPulseLocked(caster, monsterNetworkId, damage))
+        if (!_worldBoss.TryRecordPulseLocked(caster, monsterNetworkId, damage))
         {
             this.OnMonsterDamagedLocked(caster, monsterNetworkId, damage, killed);
         }
@@ -830,7 +1107,7 @@ public sealed partial class AuthoritativeWorld :
         // ADR-097: an admin act on a fighter sends them home first.
         if (state.Bout is War.WarFighter fighter)
         {
-            _war!.LeaveLocked(fighter);
+            this.War!.LeaveLocked(fighter);
         }
     }
 
