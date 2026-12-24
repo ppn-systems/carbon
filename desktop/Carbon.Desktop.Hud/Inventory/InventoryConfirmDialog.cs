@@ -63,12 +63,12 @@ internal sealed class InventoryConfirmDialog(CharacterMarks marks)
         return GetDialogRect(in layout).Contains(mousePos) ? InventoryDialogButton.Body : InventoryDialogButton.None;
     }
 
-    public void DrawGeometry(GeometryBatch batch, IWorldInventoryView world, IVectorArtLibrary? art, in PlayerModalLayout layout, Vector2? mouse, bool pointerDown)
+    public void DrawGeometry(GeometryBatch batch, IWorldInventoryView world, IVectorArtLibrary? art, in PlayerModalLayout layout, Vector2? mouse, bool pointerDown, bool softShadows)
     {
         float s = layout.Scale;
         batch.FillRectangle(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), UiPalette.Scrim);
         RectangleF box = GetDialogRect(in layout);
-        UiWindowFrame.DrawDialog(batch, in box);
+        UiWindowFrame.DrawDialog(batch, in box, softShadows);
 
         RectangleF iconRect = GetDialogIconRect(in layout);
         ItemRarity rarity = ItemRarityColors.GetRarity(world.Items.Rules, this.State.Item.ItemId);

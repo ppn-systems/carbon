@@ -236,7 +236,7 @@ internal sealed class LuckyWheelModalWidget
 
         // Pass 2: Procedural 16-wedge radial wheel, marquee lights, icons, flapper, and reward showcase cards.
         geometryBatch.Begin(screenProj);
-        int hoveredWedgeIndex = this.DrawGeometryPass(geometryBatch, art, table, ox, oy, animTime, mouseScreenPos, pointerDown);
+        int hoveredWedgeIndex = this.DrawGeometryPass(geometryBatch, art, table, ox, oy, animTime, mouseScreenPos, pointerDown, uiSkin.SoftShadows);
         geometryBatch.End();
 
         // Pass 3: Outlined typography for header, resource strip, wheel quantities, buttons, and showcase.
@@ -341,7 +341,8 @@ internal sealed class LuckyWheelModalWidget
         float oy,
         float animTime,
         Vector2? mouse,
-        bool pointerDown)
+        bool pointerDown,
+        bool softShadows)
     {
         int hoveredWedgeIndex = -1;
 
@@ -475,7 +476,7 @@ internal sealed class LuckyWheelModalWidget
         // Celebratory post-spin reward showcase overlay over the wheel pane.
         if (_spin.IsShowcaseOpen && _spin.Wedges.Length > 0 && table.IsConfigured)
         {
-            int showcaseHover = this.DrawShowcaseGeometry(batch, art, table, ox, oy, mouse, pointerDown);
+            int showcaseHover = this.DrawShowcaseGeometry(batch, art, table, ox, oy, mouse, pointerDown, softShadows);
             if (showcaseHover >= 0)
             {
                 hoveredWedgeIndex = showcaseHover;
@@ -492,12 +493,13 @@ internal sealed class LuckyWheelModalWidget
         float ox,
         float oy,
         Vector2? mouse,
-        bool pointerDown)
+        bool pointerDown,
+        bool softShadows)
     {
         int hoveredWedgeIndex = -1;
 
         RectangleF card = GetShowcaseCardRect(ox, oy);
-        UiWindowFrame.DrawDialog(batch, in card);
+        UiWindowFrame.DrawDialog(batch, in card, softShadows);
 
         if (_spin.Wedges.Length == 1)
         {

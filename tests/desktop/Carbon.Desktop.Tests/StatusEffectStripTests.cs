@@ -35,9 +35,9 @@ public sealed class StatusEffectStripTests
 
         panel.Y.Should().Be(expectedTop, "the panel opens level with the strip, below the target card only when they would meet");
         Overlaps(panel, targetCard).Should().BeFalse("the locked target stays readable");
-        Overlaps(panel, HudLayout.GetClockRect(width, showMinimap)).Should().BeFalse("the clock stays readable while the details are open");
-        Overlaps(panel, HudLayout.GetMinimapFrameRect(width)).Should().BeFalse("so does the minimap");
-        Overlaps(panel, HudLayout.GetStatusStripRect(width, showMinimap, StatusEffectStripLayout.MaxRows)).Should().BeFalse("and every icon row");
+        Overlaps(panel, HudColumnLayout.GetClockRect(width, showMinimap)).Should().BeFalse("the clock stays readable while the details are open");
+        Overlaps(panel, HudColumnLayout.GetMinimapFrameRect(width)).Should().BeFalse("so does the minimap");
+        Overlaps(panel, HudColumnLayout.GetStatusStripRect(width, showMinimap, StatusEffectStripLayout.MaxRows)).Should().BeFalse("and every icon row");
     }
 
     [Theory]
@@ -49,12 +49,12 @@ public sealed class StatusEffectStripTests
     {
         RectangleF tooltip = StatusEffectStripLayout.Tooltip(120f, hovered, width, showMinimap: true);
         RectangleF icon = StatusEffectStripLayout.Icon(hovered, width, showMinimap: true);
-        RectangleF strip = HudLayout.GetStatusStripRect(width, showMinimap: true, StatusEffectStripLayout.MaxRows);
+        RectangleF strip = HudColumnLayout.GetStatusStripRect(width, showMinimap: true, StatusEffectStripLayout.MaxRows);
 
         (tooltip.X + tooltip.Width).Should().Be(strip.X - 8f);
         (tooltip.Y + (tooltip.Height * 0.5f)).Should().Be(icon.Y + (icon.Height * 0.5f), "the tooltip is level with the hovered icon");
-        Overlaps(tooltip, HudLayout.GetClockRect(width, showMinimap: true)).Should().BeFalse("the clock's text would draw over the tooltip");
-        Overlaps(tooltip, HudLayout.GetMinimapFrameRect(width)).Should().BeFalse("the tooltip never covers the minimap");
+        Overlaps(tooltip, HudColumnLayout.GetClockRect(width, showMinimap: true)).Should().BeFalse("the clock's text would draw over the tooltip");
+        Overlaps(tooltip, HudColumnLayout.GetMinimapFrameRect(width)).Should().BeFalse("the tooltip never covers the minimap");
         Overlaps(tooltip, strip).Should().BeFalse("nor the other icons");
     }
 

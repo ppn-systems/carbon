@@ -59,6 +59,9 @@ public sealed class UiSettings
     /// <summary>Gets or sets whether hit flashes are softened to a gentle tint (off by default; accessibility).</summary>
     public bool ReduceFlashes { get; set; }
 
+    /// <summary>Gets or sets whether slides, scaling, bounce and camera kicks stop and only fades stay (off by default; accessibility).</summary>
+    public bool ReduceMotion { get; set; }
+
     /// <summary>Gets or sets discrete camera zoom preset (<c>0</c>=Wide, <c>1</c>=Standard, <c>2</c>=Close).</summary>
     public int CameraZoomPreset { get; set; } = 2;
 
@@ -244,6 +247,7 @@ public sealed class UiSettings
         $"show_realm_titles = {Bool(this.ShowRealmTitles)}",
         $"screen_shake = {Bool(this.ScreenShake)}",
         $"reduce_flashes = {Bool(this.ReduceFlashes)}",
+        $"reduce_motion = {Bool(this.ReduceMotion)}",
         $"camera_zoom = {this.CameraZoomPreset.ToString(CultureInfo.InvariantCulture)}",
         $"graphics_quality = {(this.GraphicsQuality is { } quality ? GraphicsQualityPolicy.ToSettingValue(quality) : "auto")}",
         $"pixel_art = {Bool(this.PixelArtMode)}",
@@ -471,6 +475,9 @@ public sealed class UiSettings
                 break;
             case "reduce_flashes" when isBool:
                 this.ReduceFlashes = flag;
+                break;
+            case "reduce_motion" when isBool:
+                this.ReduceMotion = flag;
                 break;
             case "camera_zoom" when int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int zoom):
                 this.CameraZoomPreset = Math.Clamp(zoom, 0, 2);

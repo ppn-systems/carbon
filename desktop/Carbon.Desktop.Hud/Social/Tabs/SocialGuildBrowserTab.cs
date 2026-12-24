@@ -234,8 +234,8 @@ internal sealed class SocialGuildBrowserTab
             float rowH = MathF.Round(SocialModalLayout.DirectoryRowHeight * scale);
             int visible = Math.Max(1, (int)(listRect.Height / rowH));
             state.ScrollRows = Math.Clamp(state.ScrollRows, 0, Math.Max(0, dir.Entries.Count - visible));
-            int rowIdx = state.ScrollRows + (int)((mouse.Y - listRect.Y) / rowH);
-            if ((uint)rowIdx < (uint)dir.Entries.Count)
+            int rowIdx = SocialModalLayout.RowAt(mouse.Y, listRect.Y, rowH, state.ScrollRows, visible, dir.Entries.Count);
+            if (rowIdx >= 0)
             {
                 state.SelectedDirectoryTag = dir.Entries[rowIdx].Tag;
             }
@@ -307,7 +307,7 @@ internal sealed class SocialGuildBrowserTab
         int count = social.Snapshot.DirectoryOrEmpty.Entries.Count;
         float rowH = MathF.Round(SocialModalLayout.DirectoryRowHeight * scale);
         int visible = Math.Max(1, (int)(listRect.Height / rowH));
-        state.ScrollRows = MenuListScrollbar.StepWheel(state.ScrollRows, delta, count, visible);
+        state.ScrollRows = MenuListScrollbar.StepWheel(wheelDeltaY: -delta, totalCount: count, visibleRows: visible, scrollOffset: state.ScrollRows);
         return true;
     }
 

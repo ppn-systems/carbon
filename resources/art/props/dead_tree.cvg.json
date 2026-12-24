@@ -13,13 +13,18 @@
   "paletteVariants": [
     {
       "bark": "#6B5E53",
-      "barkDark": "#3D352E",
-      "barkHi": "#8A7B6E"
+      "barkDark": "#332D31",
+      "barkHi": "#9A8A72"
     },
     {
-      "bark": "#5E5855",
-      "barkDark": "#363230",
-      "barkHi": "#7A726F"
+      "bark": "#8A8580",
+      "barkDark": "#484455",
+      "barkHi": "#BCB39C"
+    },
+    {
+      "bark": "#54424A",
+      "barkDark": "#2A2233",
+      "barkHi": "#80685C"
     }
   ],
   "groundShapes": [

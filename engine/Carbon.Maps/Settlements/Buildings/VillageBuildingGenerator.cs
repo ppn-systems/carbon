@@ -41,24 +41,26 @@ public static class VillageBuildingGenerator
     private static VillageBuildingTemplate GenerateCompound(VillageBuildingRole role, ulong seed, StructureCatalog structures, bool compact)
     {
         DeterministicRandom rng = new(seed);
-        VillageBuildingBuilder b = Shape(role, compact, structures, ref rng);
-        b.MinEntranceRoom = role == VillageBuildingRole.House ? 8 : 14;
-        int rooms = TargetRooms(role, b, ref rng);
+        VillageBuildingShell shell = Shape(role, compact, ref rng);
+        VillageRoomPlan plan = new(shell, role == VillageBuildingRole.House ? 8 : 14);
+        int rooms = TargetRooms(role, shell, ref rng);
         for (int i = 1; i < rooms; i++)
         {
-            if (!b.TrySplit(ref rng))
+            if (!plan.TrySplit(ref rng))
             {
                 break;
             }
         }
 
-        b.LabelRooms();
-        VillageBuildingFurnisher.Furnish(role, b, ref rng);
-        string id = $"{role.ToString().ToLowerInvariant()}-{b.Width}x{b.BodyHeight}-{(b.IsLShaped ? "l" : "rect")}-{b.RoomCount}r";
-        return new VillageBuildingTemplate(id, role, b.Width, b.Height, b.Cells, b.Furniture.AsReadOnly(), b.Npc, b.RoomCount);
+        plan.LabelRooms();
+        VillageFurniturePlacer placer = new(shell, plan, structures);
+        VillageBuildingFurnisher.Furnish(role, plan, placer, ref rng);
+        string id = $"{role.ToString().ToLowerInvariant()}-{shell.Width}x{shell.BodyHeight}-{(shell.IsLShaped ? "l" : "rect")}-{plan.RoomCount}r";
+        return new VillageBuildingTemplate(
+            id, role, shell.Width, shell.Height, shell.ToCells(), placer.Furniture.AsReadOnly(), placer.Npc, plan.RoomCount);
     }
 
-    private static VillageBuildingBuilder Shape(VillageBuildingRole role, bool compact, StructureCatalog structures, ref DeterministicRandom rng)
+    private static VillageBuildingShell Shape(VillageBuildingRole role, bool compact, ref DeterministicRandom rng)
     {
         // Sizes include the walls: a 3x4 bedroom needs a 5x6 shell. Aprons: homes get a porch row,
         // the store a two-row paved frontage, the smithy a three-row work yard with roof pillars at its outer corners.
@@ -80,10 +82,10 @@ public static class VillageBuildingGenerator
 
         int w = rng.NextInt(minW, maxW + 1);
         int bodyH = rng.NextInt(minH, maxH + 1);
-        VillageBuildingBuilder b = new(w, bodyH, apronRows, apronCell, structures);
+        VillageBuildingShell shell = new(w, bodyH, apronRows, apronCell);
         if (role == VillageBuildingRole.Smithy)
         {
-            b.SetPillars();
+            shell.SetPillars();
         }
 
         if (w >= 7 && bodyH >= 6 && rng.NextBool(lChance))
@@ -92,17 +94,17 @@ public static class VillageBuildingGenerator
             int nw = rng.NextInt(3, w - 3);
             int nh = rng.NextInt(2, bodyH - 3);
             bool left = rng.NextBool();
-            b.CutNotch(left ? 0 : w - nw, 0, nw, nh);
+            shell.CutNotch(left ? 0 : w - nw, 0, nw, nh);
         }
 
-        b.BuildWalls();
-        b.PlaceEntrance(ref rng);
-        return b;
+        shell.BuildWalls();
+        shell.PlaceEntrance(ref rng);
+        return shell;
     }
 
-    private static int TargetRooms(VillageBuildingRole role, VillageBuildingBuilder b, ref DeterministicRandom rng)
+    private static int TargetRooms(VillageBuildingRole role, VillageBuildingShell shell, ref DeterministicRandom rng)
     {
-        int floor = b.FloorCount;
+        int floor = shell.FloorCount;
         int max = floor >= 30 ? 3 : floor >= 15 ? 2 : 1;
         float roll = rng.NextFloat();
         int rooms = role == VillageBuildingRole.House
