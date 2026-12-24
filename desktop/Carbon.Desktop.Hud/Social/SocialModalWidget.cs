@@ -50,8 +50,6 @@ internal sealed class SocialModalWidget(SocialModalState state)
     private string _selfName = string.Empty;
     private DateTimeOffset _nowUtc = DateTimeOffset.UtcNow;
 
-    public bool HasOpenMenu => _state.IsOpen && (_state.IsMenuOpen || _state.HasConfirmDialog);
-
     public void Update(
         ISocialSession social,
         string selfName,

@@ -20,12 +20,6 @@ public sealed class SkyhavenGenerator : IWorldGenerator
 
     private readonly HandCraftedMapTemplate _map;
 
-    /// <summary>Tile X of the South Airship Balloon dock in Skyhaven.</summary>
-    public static int BalloonDockTileX => HandCraftedMapCatalog.Skyhaven.BalloonDockTile.X;
-
-    /// <summary>Tile Y of the South Airship Balloon dock in Skyhaven.</summary>
-    public static int BalloonDockTileY => HandCraftedMapCatalog.Skyhaven.BalloonDockTile.Y;
-
     /// <inheritdoc/>
     public ulong Seed { get; }
 

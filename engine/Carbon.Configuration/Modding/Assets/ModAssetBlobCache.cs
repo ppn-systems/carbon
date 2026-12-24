@@ -31,9 +31,6 @@ public sealed class ModAssetBlobCache
         _sessionsDirectory = Path.Combine(_cacheRoot, SessionsFolderName);
     }
 
-    /// <summary>Gets the root cache directory.</summary>
-    public string CacheDirectory => _cacheRoot;
-
     /// <summary>Tries to read a verified blob matching <paramref name="contentHash"/> and <paramref name="expectedLength"/>.</summary>
     public bool TryReadVerified(ulong contentHash, int expectedLength, [NotNullWhen(true)] out byte[]? bytes)
     {

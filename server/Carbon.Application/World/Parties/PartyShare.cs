@@ -27,7 +27,10 @@ internal sealed class PartyShare
 
     public void Add(PlayerState member) => _members[this.Count++] = member;
 
+    /// <summary>Gets whether anyone but <paramref name="killer"/> alone is rewarded.</summary>
+    public bool IsShared(PlayerState killer) => this.Count > 1 || (this.Count == 1 && _members[0] != killer);
+
     /// <summary>Whose turn the next item drop is; <paramref name="killer"/> when nothing is shared.</summary>
     public PlayerState NextLootOwner(PlayerState killer) =>
-        this.Count < 2 || this.Roster is null ? killer : _members[this.Roster.TakeLootTurn(killer.Session.CharacterId) % this.Count];
+        !this.IsShared(killer) || this.Roster is null ? killer : _members[this.Roster.TakeLootTurn(killer.Session.CharacterId) % this.Count];
 }

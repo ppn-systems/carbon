@@ -75,9 +75,6 @@ public readonly struct RepairQuote
     /// <summary>Gets the lowest station tier that can do the repair.</summary>
     public int RequiredStationTier => _family?.StationTier ?? 0;
 
-    /// <summary>Gets the repair family id.</summary>
-    public string FamilyId => _family?.Id ?? string.Empty;
-
     /// <summary>Gets how many different materials the repair needs.</summary>
     public int MaterialCount => _family is null ? 0 : _family.Materials.Length;
 

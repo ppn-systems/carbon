@@ -106,6 +106,9 @@ def strip_comments(text: str) -> str:
 LITERAL_RE = re.compile(r'(\$@|@\$|\$|@)?"((?:[^"\\\n]|\\.)*)"')
 
 
+NESTED_KEY_RE = re.compile(r'(?<=\()"([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)*\.?)"')
+
+
 def literals(text: str):
     """Yield (line, value, is_interpolated, start, end). Interpolation holes become ``{}``."""
     for m in LITERAL_RE.finditer(text):
@@ -115,6 +118,9 @@ def literals(text: str):
             value = re.sub(r"\{\{|\}\}", "", value)
             value = re.sub(r"\{[^{}]*\}", "{}", value)
         yield text.count("\n", 0, m.start()) + 1, value, interp, m.start(), m.end()
+    # A lookup nested in an interpolation hole, $"{GameText.Get("a.b")}", falls between two outer matches.
+    for m in NESTED_KEY_RE.finditer(text):
+        yield text.count("\n", 0, m.start()) + 1, m.group(1), False, m.start(), m.end()
 
 
 def load_sources(root: str) -> dict[str, str]:
@@ -148,6 +154,16 @@ def main() -> int:
     exact: dict[str, list[str]] = {}
     exact_lines: dict[str, list[tuple[str, int]]] = {}
     patterns: list[tuple[re.Pattern[str], str, str]] = []  # (regex, human pattern, where)
+    # Content names its own text ("nameKey": "race.human" in races.json), and the client looks that value up.
+    config = os.path.join(args.root, "resources", "config")
+    for name in sorted(os.listdir(config)):
+        if name.endswith(".json"):
+            with open(os.path.join(config, name), encoding="utf-8-sig") as fh:
+                for value in re.findall(r'"nameKey"\s*:\s*"([^"]+)"', fh.read()):
+                    exact.setdefault(value, []).append(f"resources/config/{name}")
+    with open(os.path.join(config, "quests.json"), encoding="utf-8-sig") as fh:
+        for chapter in re.findall(r'"chapter"\s*:\s*(\d+)', fh.read()):
+            exact.setdefault(f"quest.chapter.{chapter}", []).append("resources/config/quests.json")
     for rel, text in sources.items():
         lines = text.split("\n")
         lits = list(literals(text))

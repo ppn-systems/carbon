@@ -27,9 +27,6 @@ public sealed class TraderBook
     /// <param name="stockKey">Secret trader stock key (server-only, never the world seed).</param>
     public TraderBook(GameplayKey stockKey) => _stockKey = stockKey;
 
-    /// <summary>Gets the number of traders with sales recorded.</summary>
-    public int TrackedTraders => _sales.Count;
-
     /// <summary>
     /// Writes the trader's current offers for a buyer and returns how many were written.
     /// </summary>
