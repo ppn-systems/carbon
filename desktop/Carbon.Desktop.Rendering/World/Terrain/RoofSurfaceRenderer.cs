@@ -12,16 +12,17 @@ namespace Carbon.Desktop.Rendering.World.Terrain;
 
 /// <summary>
 /// The roof seen from above: two shingled slopes under a ridge cap (the lit one faces north or west), or a flat clay
-/// roof with a parapet, and the chimney over the stove. Shingle rows are a shade line each; the joints between shingles
-/// come in clusters, as many as the quad budget of the house leaves.
+/// roof with a parapet, and the chimney over the stove. Shingles are a shade line per row and staggered joints in
+/// clusters; a roof too large for its quad budget draws larger shingles, never bare patches.
 /// </summary>
 internal sealed class RoofSurfaceRenderer
 {
     /// <summary>UI: height of one shingle row in world pixels (larger on very deep roofs).</summary>
     internal const float RowHeight = 6f;
 
-    private const int MaxRows = 22;
     private const float ShingleWidth = 8f;
+    private const int Cluster = 3;          // joints are drawn or left out in clusters of this many
+    private const float DrawnShare = 0.66f; // joints and highlights per shingle, rounded up for the budget
     private const float Lift = 7f;   // the roof floats above the wall tops (2.5D)
     private const float Eave = 3f;   // overhang past the walls
     private const float SmokeSeconds = 2.2f;
@@ -32,7 +33,7 @@ internal sealed class RoofSurfaceRenderer
 
     // The roof of each irregular room as horizontal runs of tiles, laid out once per grid revision.
     private readonly List<(int X0, int X1, int Row, bool Front)> _runs = [];
-    private readonly List<(int Start, int Count)> _rooms = [];
+    private readonly List<(int Start, int Count, bool RidgeX, float Mid)> _rooms = [];
     private readonly List<(int Y, int X)> _cells = [];
     private readonly HashSet<(int X, int Y)> _seen = [];
 
@@ -41,13 +42,13 @@ internal sealed class RoofSurfaceRenderer
     public RoofSurfaceRenderer(float tileSize) => _tileSize = tileSize;
 
     /// <summary>Draws the roof of a rectangular room, spending at most <paramref name="budget"/> quads.</summary>
-    public void DrawRect(GeometryBatch batch, in RoofRoom room, float x0, float y0, float x1, float y1, float time, float alpha, int budget)
+    public void DrawRect(GeometryBatch batch, in RoofRoom room, float x0, float y0, float x1, float y1, float time, float alpha, int budget, bool joints)
     {
         RoofPalette p = RoofPalette.For(room.Style).Faded(alpha);
         float left = x0 - Eave;
         float right = x1 + Eave;
         float top = y0 - Lift - Eave;
-        float bottom = y1 - FacadeRenderer.Height;
+        float bottom = y1 - HouseFrontLayout.Height;
         float w = right - left;
         float h = bottom - top;
         budget -= 10; // edge, outline and ridge
@@ -67,7 +68,7 @@ internal sealed class RoofSurfaceRenderer
         }
         else
         {
-            DrawGable(batch, in room, in p, left, top, w, h, budget, alpha);
+            DrawGable(batch, in room, in p, left, top, w, h, budget, alpha, joints);
         }
 
         // The eave edge and the outline.
@@ -100,7 +101,7 @@ internal sealed class RoofSurfaceRenderer
     /// <param name="room">The room.</param>
     /// <param name="floor">The room's floor tiles.</param>
     /// <param name="fronts">The south walls that show a front.</param>
-    public void AddRoom(BuildingGrid grid, in RoofRoom room, ReadOnlySpan<(int X, int Y)> floor, ReadOnlySpan<FacadeRenderer.Span> fronts)
+    public void AddRoom(BuildingGrid grid, in RoofRoom room, ReadOnlySpan<(int X, int Y)> floor, ReadOnlySpan<HouseFrontLayout.Span> fronts)
     {
         int start = _runs.Count;
         if (!room.IsRectangular)
@@ -139,32 +140,58 @@ internal sealed class RoofSurfaceRenderer
             }
         }
 
-        _rooms.Add((start, _runs.Count - start));
+        // The ridge of an irregular roof runs along the long side of its bounds.
+        bool ridgeX = room.MaxX - room.MinX >= room.MaxY - room.MinY;
+        float mid = ridgeX
+            ? ((room.MinY + room.MaxY + 1) * _tileSize * 0.5f) - Lift
+            : (room.MinX + room.MaxX + 1) * _tileSize * 0.5f;
+        _rooms.Add((start, _runs.Count - start, ridgeX, mid));
     }
 
-    /// <summary>Draws the roof of an irregular room, spending at most <paramref name="budget"/> quads on its rows.</summary>
-    public void DrawRuns(GeometryBatch batch, int room, RoofStyle style, float alpha, int budget)
+    /// <summary>Draws the roof of an irregular room, spending at most <paramref name="budget"/> quads.</summary>
+    public void DrawRuns(GeometryBatch batch, int room, RoofStyle style, float alpha, int budget, bool joints)
     {
         RoofPalette p = RoofPalette.For(style).Faded(alpha);
-        (int start, int count) = _rooms[room];
-        int lines = count == 0 ? 0 : Math.Clamp((budget / count) - 1, 0, (int)(_tileSize / RowHeight));
+        (int start, int count, bool ridgeX, float mid) = _rooms[room];
+        float area = 0f;
+        float height = 0f;
+        for (int i = start; i < start + count; i++)
+        {
+            float tall = _runs[i].Front ? _tileSize + Lift - 1f - HouseFrontLayout.Height : _tileSize;
+            area += (_runs[i].X1 - _runs[i].X0) * _tileSize * tall;
+            height += tall;
+        }
+
+        budget -= count * 4; // two halves and two ridge quads at most
+        (float rowHeight, float shingle) = ShingleSize(area, height, budget, joints);
         for (int i = start; i < start + count; i++)
         {
             (int x0, int x1, int row, bool front) = _runs[i];
-            float height = front ? _tileSize + Lift - 1f - FacadeRenderer.Height : _tileSize;
+            float tall = front ? _tileSize + Lift - 1f - HouseFrontLayout.Height : _tileSize;
             float x = x0 * _tileSize;
             float width = (x1 - x0) * _tileSize;
             float y = (row * _tileSize) - Lift + 1f;
-            batch.FillRectangle(new RectangleF(x, y, width, height), (row & 1) == 0 ? p.Light : p.Dark);
-            float step = MathF.Max(RowHeight, _tileSize / (lines + 1));
-            for (int line = 1; line <= lines && line * step <= height; line++)
+            float lit = Math.Clamp(ridgeX ? mid - y : mid - x, 0f, ridgeX ? tall : width);
+            if (lit > 0f)
             {
-                batch.FillRectangle(new RectangleF(x, y + (line * step) - 1f, width, 1f), p.Line);
+                Fill(batch, x, y, ridgeX ? width : lit, ridgeX ? lit : tall, p.Light);
+            }
+
+            if (lit < (ridgeX ? tall : width))
+            {
+                Fill(batch, ridgeX ? x : x + lit, ridgeX ? y + lit : y, ridgeX ? width : width - lit, ridgeX ? tall - lit : tall, p.Dark);
+            }
+
+            Shingles(batch, new RectangleF(x, y, width, tall), rowHeight, shingle, joints, style == RoofStyle.Thatch, in p, ref budget);
+            if (ridgeX ? mid >= y && mid < y + tall : mid > x && mid < x + width)
+            {
+                Fill(batch, ridgeX ? x : mid - 2f, ridgeX ? mid - 2f : y, ridgeX ? width : 2f, ridgeX ? 2f : tall, p.Ridge);
+                Fill(batch, ridgeX ? x : mid, ridgeX ? mid : y, ridgeX ? width : 2f, ridgeX ? 2f : tall, p.Fascia);
             }
         }
     }
 
-    private static bool IsFront(ReadOnlySpan<FacadeRenderer.Span> fronts, int x, int y)
+    private static bool IsFront(ReadOnlySpan<HouseFrontLayout.Span> fronts, int x, int y)
     {
         for (int i = 0; i < fronts.Length; i++)
         {
@@ -221,137 +248,180 @@ internal sealed class RoofSurfaceRenderer
         }
     }
 
-    private static void DrawGable(GeometryBatch batch, in RoofRoom room, in RoofPalette p, float left, float top, float w, float h, int budget, float alpha)
+    private static void DrawGable(GeometryBatch batch, in RoofRoom room, in RoofPalette p, float left, float top, float w, float h, int budget, float alpha, bool joints)
     {
         // The ridge runs along the long side; the slope facing north or west is lit, the other in shade. Shingle rows
         // run across the screen on every roof: vertical rows read as stripes.
         bool ridgeX = w >= h;
+        float half = MathF.Floor((ridgeX ? h : w) * 0.5f);
         if (ridgeX)
         {
-            float half = MathF.Floor(h * 0.5f);
             Fill(batch, left, top, w, half, p.Light);
             Fill(batch, left, top + half, w, h - half, p.Dark);
         }
         else
         {
-            float half = MathF.Floor(w * 0.5f);
             Fill(batch, left, top, half, h, p.Light);
             Fill(batch, left + half, top, w - half, h, p.Dark);
         }
 
+        // Snow lies on the lit slope of a long roof; a tall one holds it across the top, deeper on the lit side.
         bool snow = room.Style == RoofStyle.SnowSlate;
-        int lumps = snow ? Math.Min((int)(w / 20f), 8) : 0;
-
-        // A row costs up to two quads: a house with much on its front draws wider rows rather than more quads.
-        int rows = Math.Clamp((budget - (snow ? lumps + 8 : 0)) / 2, 1, MaxRows);
-        float rowHeight = MathF.Max(RowHeight, MathF.Ceiling(h / rows));
-
-        // Snow lies on the lit slope of a long roof down to a lumpy edge, and caps the ridge of the other.
-        float snowDepth = snow && ridgeX ? MathF.Floor(h * 0.4f) : 0f;
-        ColorRgba rowLight = p.Ridge.WithAlphaFactor(0.3f);
-        for (float at = rowHeight; at < h - 2f; at += rowHeight)
-        {
-            Fill(batch, left, top + at - 1f, w, 1f, p.Line);
-            budget--;
-            if (at >= snowDepth && at + 1f < h - 2f)
-            {
-                Fill(batch, left, top + at, w, 1f, rowLight);
-                budget--;
-            }
-        }
-
+        float depth = snow ? MathF.Floor(h * (ridgeX ? 0.4f : 0.3f)) : 0f;
+        float shadeDepth = ridgeX ? depth : MathF.Floor(depth * 0.6f);
         if (snow)
         {
-            // A long roof holds snow on its lit slope; a tall one holds it across the top, deeper on the lit side.
-            float depth = ridgeX ? snowDepth : MathF.Floor(h * 0.3f);
-            Fill(batch, left, top, ridgeX ? w : MathF.Floor(w * 0.5f), depth, p.Snow);
-            if (!ridgeX)
-            {
-                Fill(batch, left + MathF.Floor(w * 0.5f), top, w - MathF.Floor(w * 0.5f), MathF.Floor(depth * 0.6f), p.Snow);
-            }
-
-            for (int i = 0; i < lumps; i++)
-            {
-                float at = (i * w / lumps) + (i * 7 % 9);
-                float edge = ridgeX || at < (w * 0.5f) - 12f ? depth : MathF.Floor(depth * 0.6f);
-                Fill(batch, left + at, top + edge, 8f + (i * 5 % 7), 2f + (i % 3), p.Snow);
-            }
-
-            // Blue shade in the drifts keeps a wide cap from reading as blank paper.
-            ColorRgba drift = new ColorRgba(184, 196, 226, 255).WithAlphaFactor(alpha);
-            for (int i = 0; i < 3; i++)
-            {
-                float x = left + (w * (0.1f + (0.3f * i)));
-                float y = top + (depth * (i == 1 ? 0.45f : 0.2f));
-                Fill(batch, x, y, 16f, 2f, drift);
-                Fill(batch, x + 6f, y + 2f, 16f, 2f, drift);
-            }
-
-            budget -= lumps + 8;
+            budget -= DrawSnow(batch, in p, left, top, w, depth, shadeDepth, ridgeX, alpha);
         }
 
-        Joints(batch, in room, in p, left, top, w, h, rowHeight, ridgeX ? snowDepth + 6f : 0f, budget);
+        bool thatch = room.Style == RoofStyle.Thatch;
+        (float row, float shingle) = ShingleSize(w * (h - depth), h - depth, budget, joints);
+        if (ridgeX)
+        {
+            Shingles(batch, new RectangleF(left, top + depth, w, h - depth - 2f), row, shingle, joints, thatch, in p, ref budget);
+        }
+        else
+        {
+            Shingles(batch, new RectangleF(left, top + depth, half, h - depth - 2f), row, shingle, joints, thatch, in p, ref budget);
+            Shingles(batch, new RectangleF(left + half, top + shadeDepth, w - half, h - shadeDepth - 2f), row, shingle, joints, thatch, in p, ref budget);
+        }
 
         // Ridge cap: a lit side and a dark one.
-        ColorRgba shadeSide = p.Fascia.WithAlphaFactor(alpha);
+        ColorRgba shadeSide = p.Fascia;
         ColorRgba litSide = snow ? p.Snow : p.Ridge;
         if (ridgeX)
         {
-            float half = MathF.Floor(h * 0.5f);
             Fill(batch, left, top + half - 2f, w, 2f, litSide);
             Fill(batch, left, top + half, w, 2f, shadeSide);
         }
         else
         {
-            float half = MathF.Floor(w * 0.5f);
             Fill(batch, left + half - 2f, top, 2f, h, litSide);
             Fill(batch, left + half, top, 2f, h, shadeSide);
+        }
+    }
+
+    private static int DrawSnow(GeometryBatch batch, in RoofPalette p, float left, float top, float w, float depth, float shadeDepth, bool ridgeX, float alpha)
+    {
+        float lit = ridgeX ? w : MathF.Floor(w * 0.5f);
+        Fill(batch, left, top, lit, depth, p.Snow);
+        if (!ridgeX)
+        {
+            Fill(batch, left + lit, top, w - lit, shadeDepth, p.Snow);
+        }
+
+        int lumps = Math.Min((int)(w / 20f), 8);
+        for (int i = 0; i < lumps; i++)
+        {
+            float at = (i * w / lumps) + (i * 7 % 9);
+            Fill(batch, left + at, top + (at < lit - 12f ? depth : shadeDepth), 8f + (i * 5 % 7), 2f + (i % 3), p.Snow);
+        }
+
+        // Blue shade in the drifts keeps a wide cap from reading as blank paper.
+        ColorRgba drift = new ColorRgba(184, 196, 226, 255).WithAlphaFactor(alpha);
+        for (int i = 0; i < 3; i++)
+        {
+            float x = left + (w * (0.1f + (0.3f * i)));
+            float y = top + (depth * (i == 1 ? 0.45f : 0.2f));
+            Fill(batch, x, y, 16f, 2f, drift);
+            Fill(batch, x + 6f, y + 2f, 16f, 2f, drift);
+        }
+
+        return lumps + 8;
+    }
+
+    // The shingle of a roof of `area` square pixels and `height` rows of pixels: the smallest one the budget pays for.
+    private static (float Row, float Shingle) ShingleSize(float area, float height, int budget, bool joints)
+    {
+        float scale = 1f;
+        while (scale < 6f)
+        {
+            float row = MathF.Ceiling(RowHeight * scale);
+            float shingle = MathF.Ceiling(ShingleWidth * scale);
+            float cost = (height / row) + (joints ? DrawnShare * area / (row * shingle) : 0f);
+            if (cost <= budget)
+            {
+                break;
+            }
+
+            scale *= 1.1f;
+        }
+
+        return (MathF.Ceiling(RowHeight * scale), MathF.Ceiling(ShingleWidth * scale));
+    }
+
+    // Rows and joints lie on a grid of the world, so the runs of one roof line up. Every second row is shifted by half a
+    // shingle. About six joint clusters in ten are drawn, and no column of clusters stays bare for more than three rows.
+    private static void Shingles(
+        GeometryBatch batch, RectangleF area, float row, float shingle, bool joints, bool thatch, in RoofPalette p, ref int budget)
+    {
+        float right = area.X + area.Width;
+        float bottom = area.Y + area.Height;
+        ColorRgba highlight = p.Ridge.WithAlphaFactor(0.4f);
+        for (int r = (int)MathF.Floor(area.Y / row); r * row < bottom && budget > 0; r++)
+        {
+            float y = MathF.Max(r * row, area.Y);
+            if (r * row > area.Y)
+            {
+                Fill(batch, area.X, y - 1f, area.Width, 1f, p.Line);
+                budget--;
+            }
+
+            float depth = MathF.Min((r * row) + (thatch ? row + 3f : row - 1f), bottom) - y;
+            if (!joints || depth < 2f)
+            {
+                continue;
+            }
+
+            float shift = (r & 1) * MathF.Floor(shingle * 0.5f);
+            int first = (int)MathF.Ceiling((area.X + 2f - shift) / shingle);
+            int last = (int)MathF.Floor((right - 3f - shift) / shingle);
+            for (int c = first; c <= last && budget > 0; c++)
+            {
+                int cluster = (int)MathF.Floor(c / (float)Cluster);
+
+                // A cluster cut down to one joint by the roof's edge would be a loose tick.
+                int inRange = Math.Min(last, (cluster * Cluster) + Cluster - 1) - Math.Max(first, cluster * Cluster) + 1;
+                if (inRange < 2 || !Drawn(cluster, r))
+                {
+                    continue;
+                }
+
+                float x = (c * shingle) + shift;
+                Fill(batch, x, y, 1f, depth, p.Line);
+                budget--;
+                if (c == cluster * Cluster && Mix(cluster, r) % 11u == 0u && budget > 0)
+                {
+                    Fill(batch, x + 1f, y, shingle - 1f, depth, highlight);
+                    budget--;
+                }
+            }
+        }
+    }
+
+    private static bool Drawn(int cluster, int row) =>
+        ((row + (int)(Mix(cluster, 0) % 4u)) & 3) == 0 || Mix(cluster, row) % 100u < 47u;
+
+    private static uint Mix(int x, int y)
+    {
+        unchecked
+        {
+            uint h = ((uint)x * 0x9E3779B1u) ^ ((uint)y * 0x85EBCA77u);
+            h = (h ^ (h >> 15)) * 0x2C1B3C6Du;
+            return h ^ (h >> 13);
         }
     }
 
     private static void Fill(GeometryBatch batch, float x, float y, float width, float height, ColorRgba color) =>
         batch.FillRectangle(new RectangleF(x, y, width, height), color);
 
-    // Clusters of shingle joints: three in one row and two in the next, shifted by half a shingle. Thatch gets straw.
-    private static void Joints(GeometryBatch batch, in RoofRoom room, in RoofPalette p, float left, float top, float w, float h, float rowHeight, float fromTop, int budget)
-    {
-        int rows = (int)((h - fromTop) / rowHeight) - 1;
-        int columns = (int)(w / ShingleWidth) - 4;
-        if (rows < 1 || columns < 1)
-        {
-            return;
-        }
-
-        uint hash = unchecked((uint)((room.MinX * 73856093) ^ (room.MinY * 19349663)));
-        int firstRow = (int)MathF.Ceiling(fromTop / rowHeight);
-        int clusters = budget / 6;
-        for (int i = 0; i < clusters; i++)
-        {
-            hash = unchecked((hash ^ (hash >> 13)) * 0x5BD1E995u);
-
-            // Spread the clusters evenly over the rows, and by hash along them.
-            int row = firstRow + (((i * rows) + (int)((hash >> 4) % (uint)rows)) / clusters % rows);
-            int column = (int)((hash >> 12) % (uint)columns);
-            for (int j = 0; j < 5; j++)
-            {
-                int r = row + (j / 3);
-                float at = ((column + (j % 3)) * ShingleWidth) + ((r & 1) * ShingleWidth * 0.5f) + 3f;
-                float depth = room.Style == RoofStyle.Thatch ? rowHeight + 3f : rowHeight - 1f;
-                Fill(batch, left + at, top + (r * rowHeight), 1f, MathF.Min(depth, h - (r * rowHeight)), p.Line);
-            }
-
-            // One new shingle in the cluster catches the light.
-            Fill(batch, left + ((column + 3) * ShingleWidth) + ((row & 1) * ShingleWidth * 0.5f) + 4f, top + (row * rowHeight), ShingleWidth - 1f, rowHeight - 1f, p.Ridge.WithAlphaFactor(0.4f));
-        }
-    }
-
     private void DrawChimney(GeometryBatch batch, in RoofRoom room, in RoofPalette p, float time, float alpha)
     {
         float cx = ((room.StoveX + 0.5f) * _tileSize) - 6f;
         float cy = (room.StoveY * _tileSize) - Lift - 6f;
         batch.FillRectangle(new RectangleF(cx - 1f, cy - 1f, 14f, 16f), p.Outline);
-        batch.FillRectangle(new RectangleF(cx, cy + 3f, 8f, 11f), new ColorRgba(140, 144, 154, 255).WithAlphaFactor(alpha));
-        batch.FillRectangle(new RectangleF(cx + 8f, cy + 3f, 4f, 11f), new ColorRgba(98, 102, 111, 255).WithAlphaFactor(alpha));
+        batch.FillRectangle(new RectangleF(cx, cy + 3f, 8f, 11f), FacadeRenderer.Stone.WithAlphaFactor(alpha));
+        batch.FillRectangle(new RectangleF(cx + 8f, cy + 3f, 4f, 11f), FacadeRenderer.StoneShade.WithAlphaFactor(alpha));
         batch.FillRectangle(new RectangleF(cx - 1f, cy - 1f, 14f, 4f), new ColorRgba(176, 180, 190, 255).WithAlphaFactor(alpha));
         batch.FillRectangle(new RectangleF(cx + 3f, cy, 6f, 2f), p.Outline);
 
@@ -371,8 +441,8 @@ internal sealed class RoofSurfaceRenderer
         float tx = room.DoorX * _tileSize;
         float ty = room.DoorY * _tileSize;
         float s = _tileSize;
-        ColorRgba door = new ColorRgba(122, 74, 36, 255).WithAlphaFactor(alpha);
-        ColorRgba frame = new ColorRgba(62, 39, 22, 255).WithAlphaFactor(alpha);
+        ColorRgba door = FacadeRenderer.WoodDoor.WithAlphaFactor(alpha);
+        ColorRgba frame = FacadeRenderer.Frame.WithAlphaFactor(alpha);
         if (room.DoorX == room.MinX || room.DoorX == room.MaxX)
         {
             // West or east wall: the door leaf seen edge-on under a little lean-to roof.

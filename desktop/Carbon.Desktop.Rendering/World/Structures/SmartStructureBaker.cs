@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Procedural;
@@ -43,8 +44,8 @@ internal static partial class SmartStructureBaker
     }
 
     // The shade under things that stand: the shared shadow colour of the look (#121628) in two steps.
-    private static readonly ColorRgba s_contactNear = new(18, 22, 40, 90);
-    private static readonly ColorRgba s_contactFar = new(18, 22, 40, 45);
+    private static readonly ColorRgba s_contactNear = SunShadow.Shade(90);
+    private static readonly ColorRgba s_contactFar = SunShadow.Shade(45);
 
     /// <summary>
     /// Bakes the stepped contact shade under a standing thing of a footprint, 0.9 of its width: draw it before the thing.

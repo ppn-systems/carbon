@@ -37,6 +37,18 @@ public sealed class CliffBakerTests
         }
     }
 
+    // A one-tile rim under higher ground has a straight foot though both its ends are open.
+    [Fact]
+    public void BakeFoot_UnderAThinRim_LaysShadeAndStones()
+    {
+        Plateau rim = new(0b000_010_000); // one upper tile with nothing north of it
+        ChunkMeshBuilder builder = new();
+
+        new CliffBaker(rim, []).BakeFoot(builder, 1, 2, 1, 2, Tile, 2 * Tile, in rim.TileAt(1, 2), Tile, art: null);
+
+        builder.Vertices.Length.Should().BeGreaterThan(8, "two shade bands and at least two stones");
+    }
+
     private static List<(Vector2, Vector2, Vector2)> Bake(Plateau plateau)
     {
         ChunkMeshBuilder builder = new();

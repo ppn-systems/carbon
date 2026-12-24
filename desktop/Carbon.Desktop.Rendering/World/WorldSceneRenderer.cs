@@ -504,6 +504,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         bool trample = this.Quality != GraphicsQuality.Low;
         _trample.BeginFrame(_animTime);
 
+        this.DrawHouseShadows(chunkWorld, playerPos, minX, minY, maxX, maxY);
         this.DrawFestivalDecorations(world, tileSize);
         this.DrawYSortedPass(world, tileSize, trample);
 
@@ -716,6 +717,12 @@ public sealed partial class WorldSceneRenderer : IDisposable
                     break;
             }
         }
+    }
+
+    private void DrawHouseShadows(ChunkWorld2D chunkWorld, Vector2 playerPos, float minX, float minY, float maxX, float maxY)
+    {
+        _roofs?.Refresh(chunkWorld.Buildings, minX, minY, maxX, maxY);
+        _roofs?.DrawShadows(_geometryBatch, chunkWorld.Buildings, playerPos, minX, minY, maxX, maxY, this.Quality == GraphicsQuality.Low ? default : _sun);
     }
 
     private void DrawRoofs(ChunkWorld2D chunkWorld, Vector2 playerPos, float minX, float minY, float maxX, float maxY)

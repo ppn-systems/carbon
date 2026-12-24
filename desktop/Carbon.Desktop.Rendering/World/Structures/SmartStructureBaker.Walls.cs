@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Building.Structures;
@@ -10,8 +11,8 @@ namespace Carbon.Desktop.Rendering.World.Structures;
 
 internal static partial class SmartStructureBaker
 {
-    private static readonly ColorRgba s_wallShadeNear = new(18, 22, 40, 70);
-    private static readonly ColorRgba s_wallShadeFar = new(18, 22, 40, 35);
+    private static readonly ColorRgba s_wallShadeNear = SunShadow.Shade(70);
+    private static readonly ColorRgba s_wallShadeFar = SunShadow.Shade(35);
 
     /// <summary>Bakes a seamless 16-state autotiled wall into <paramref name="builder"/>.</summary>
     public static void BakeWall(

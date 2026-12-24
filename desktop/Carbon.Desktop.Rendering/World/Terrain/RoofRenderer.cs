@@ -32,7 +32,7 @@ internal sealed partial class RoofRenderer
     internal const float NearAlpha = 0.3f;
 
     /// <summary>UI: most quads one visible house may cost.</summary>
-    internal const int MaxQuadsPerHouse = 150;
+    internal const int MaxQuadsPerHouse = 500;
 
     private const int ScanMargin = 12;
     private const float OpenDoorEntryThresholdPx = 5.5f;
@@ -54,6 +54,8 @@ internal sealed partial class RoofRenderer
     private readonly HashSet<(int X, int Y)> _visited = new(MaxRoomTiles * 2);
     private readonly RoofSurfaceRenderer _surface;
     private readonly FacadeRenderer _facade;
+    private readonly HouseFrontLayout _layout;
+    private readonly List<int> _roomsInBuilding = new(32);
     private int _cachedRevision = -1;
     private int _lastActiveBuilding = -1;
     private int _cutAway = -1;
@@ -65,14 +67,15 @@ internal sealed partial class RoofRenderer
     {
         _tileSize = tileSize;
         _surface = new RoofSurfaceRenderer(tileSize);
-        _facade = new FacadeRenderer(tileSize);
+        _layout = new HouseFrontLayout(tileSize);
+        _facade = new FacadeRenderer(tileSize, _layout);
     }
 
     /// <summary>Gets or sets whether motion is reduced: chimney smoke stands still.</summary>
     public bool ReduceMotion { get; set; }
 
     /// <summary>Gets the fronts of the rooms of the last <see cref="Refresh"/>.</summary>
-    internal FacadeRenderer Fronts => _facade;
+    internal HouseFrontLayout Fronts => _layout;
 
     /// <summary>Gets whether the tile (<paramref name="tx"/>, <paramref name="ty"/>) is under a detected roof.</summary>
     public bool IsRoofedTile(int tx, int ty) => _tileToRoom.ContainsKey((tx, ty));
@@ -246,14 +249,26 @@ internal sealed partial class RoofRenderer
 
     private void LayOutFronts(BuildingGrid grid)
     {
-        _facade.Clear();
+        _layout.Clear();
         _surface.Clear();
+        _roomsInBuilding.Clear();
+        for (int i = 0; i < _buildings.Count; i++)
+        {
+            _roomsInBuilding.Add(0);
+        }
+
         for (int i = 0; i < _rooms.Count; i++)
         {
             RoofRoom room = _rooms[i];
-            ReadOnlySpan<(int X, int Y)> floor = CollectionsMarshal.AsSpan(_roomTiles).Slice(room.TileStart, room.TileCount);
-            _facade.AddRoom(grid, in room, floor, _tileToRoom);
-            _surface.AddRoom(grid, in room, floor, _facade.SpansOf(i));
+            _roomsInBuilding[_buildingOf[i]]++;
+            _layout.AddRoom(grid, in room, CollectionsMarshal.AsSpan(_roomTiles).Slice(room.TileStart, room.TileCount), _tileToRoom);
+        }
+
+        // Every front first: an irregular roof must leave a neighbour's front open too.
+        for (int i = 0; i < _rooms.Count; i++)
+        {
+            RoofRoom room = _rooms[i];
+            _surface.AddRoom(grid, in room, CollectionsMarshal.AsSpan(_roomTiles).Slice(room.TileStart, room.TileCount), _layout.AllSpans);
         }
     }
 

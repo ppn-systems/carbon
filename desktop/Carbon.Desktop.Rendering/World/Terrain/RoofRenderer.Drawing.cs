@@ -12,7 +12,25 @@ namespace Carbon.Desktop.Rendering.World.Terrain;
 internal sealed partial class RoofRenderer
 {
     /// <summary>
-    /// Draws every visible house (shadow, front and roof), cut away over the player's building and faded near it
+    /// Draws the ground shadows of the visible houses, before anything that stands on the ground is drawn. A default
+    /// <paramref name="sun"/> draws the static strip of the Low preset.
+    /// </summary>
+    public void DrawShadows(GeometryBatch batch, BuildingGrid grid, Vector2 playerWorld, float minX, float minY, float maxX, float maxY, in SunShadow.State sun)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        ArgumentNullException.ThrowIfNull(grid);
+        int playerBuilding = this.PlayerBuilding(grid, playerWorld);
+        for (int i = 0; i < _rooms.Count; i++)
+        {
+            if (this.TryGetVisible(i, playerWorld, playerBuilding, minX, minY, maxX, maxY, out float alpha))
+            {
+                _facade.DrawShadow(batch, i, in sun, alpha);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Draws every visible house (front and roof), cut away over the player's building and faded near it
     /// (<see cref="RoofAlphaAt"/>). Windows light up above <see cref="FacadeRenderer.LitAt"/> of
     /// <paramref name="night"/>; a default <paramref name="sun"/> draws the static look of the Low preset.
     /// </summary>
@@ -27,15 +45,8 @@ internal sealed partial class RoofRenderer
         }
 
         _cutAway = playerBuilding;
-        for (int i = 0; i < _rooms.Count; i++)
-        {
-            if (this.TryGetVisible(i, playerWorld, playerBuilding, minX, minY, maxX, maxY, out float alpha))
-            {
-                _facade.DrawShadow(batch, i, in sun, alpha);
-            }
-        }
-
-        float smokeTime = this.ReduceMotion || sun.Length <= 0f ? 0f : time;
+        bool moving = sun.Length > 0f; // no sun state is the Low preset: no smoke motion, no shingle joints
+        float smokeTime = this.ReduceMotion || !moving ? 0f : time;
         for (int i = 0; i < _rooms.Count; i++)
         {
             if (!this.TryGetVisible(i, playerWorld, playerBuilding, minX, minY, maxX, maxY, out float alpha))
@@ -44,16 +55,19 @@ internal sealed partial class RoofRenderer
             }
 
             RoofRoom room = _rooms[i];
+
+            // The rooms of one house share its quad budget.
+            int share = MaxQuadsPerHouse / _roomsInBuilding[_buildingOf[i]];
             int used = _facade.DrawFront(batch, grid, i, in room, night, alpha);
             if (room.IsRectangular)
             {
                 _surface.DrawRect(
                     batch, in room, room.MinX * _tileSize, room.MinY * _tileSize, (room.MaxX + 1) * _tileSize, (room.MaxY + 1) * _tileSize,
-                    smokeTime, alpha, MaxQuadsPerHouse - used - 2);
+                    smokeTime, alpha, share - used - 2, joints: moving);
             }
             else
             {
-                _surface.DrawRuns(batch, i, room.Style, alpha, MaxQuadsPerHouse - used - 2);
+                _surface.DrawRuns(batch, i, room.Style, alpha, share - used - 2, joints: moving);
             }
         }
     }

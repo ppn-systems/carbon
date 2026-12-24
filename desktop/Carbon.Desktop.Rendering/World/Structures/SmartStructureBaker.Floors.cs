@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Biomes;
@@ -150,12 +151,12 @@ internal static partial class SmartStructureBaker
 
     private static readonly ColorRgba s_stone = new(142, 147, 156, 255); // #8E939C
     private static readonly ColorRgba s_slabLight = new(255, 250, 235, 62);
-    private static readonly ColorRgba s_slabShade = new(18, 22, 40, 86);
+    private static readonly ColorRgba s_slabShade = SunShadow.Shade(86);
     private static readonly ColorRgba s_crack = new(92, 97, 107, 255);
     private static readonly ColorRgba s_moss = new(86, 112, 74, 255);
     private static readonly ColorRgba s_mossLight = new(112, 140, 90, 255);
     private static readonly ColorRgba s_curb = new(92, 96, 107, 255);
-    private static readonly ColorRgba s_curbLight = new(196, 200, 210, 255);
+    private static readonly ColorRgba s_curbLight = new(124, 131, 145, 255); // #7C8391
     private static readonly ColorRgba s_tuft = new(79, 138, 69, 255);
     private static readonly ColorRgba s_tuftTip = new(123, 184, 92, 255);
 
@@ -264,7 +265,7 @@ internal static partial class SmartStructureBaker
 
                 if (slab.X == cx && slab.Y == cy)
                 {
-                    BakeSlabWear(in t, px, py, u, slab);
+                    BakeSlabWear(in t, px, py, u, slab, world.PeekTileAtWorld(wtx, wty).Biome);
                 }
             }
         }
@@ -288,9 +289,10 @@ internal static partial class SmartStructureBaker
             255);
     }
 
-    // A crack on 6 % of the slabs, moss on 5 %, both inside the slab's first cell.
-    private static void BakeSlabWear(in SurfaceTarget t, float px, float py, float u, in Slab slab)
+    // A crack on 6 % of the slabs, and moss where the ground is green (5 %) or wet (18 %), inside the slab's first cell.
+    private static void BakeSlabWear(in SurfaceTarget t, float px, float py, float u, in Slab slab, BiomeKind ground)
     {
+        uint moss = ground == BiomeKind.MistySwamp ? 18u : IsGreen(ground) ? 5u : 0u;
         uint roll = (slab.Hash >> 12) % 100u;
         if (roll < 6u)
         {
@@ -305,7 +307,7 @@ internal static partial class SmartStructureBaker
                 t.Rect(sx + (lean > 0f ? u : -u), sy + (2.6f * u), 1.4f * u, u, s_crack);
             }
         }
-        else if (roll < 11u)
+        else if (roll < 6u + moss)
         {
             float mx = px + (((slab.Hash >> 20) & 1u) == 0 ? 1f * u : 7f * u);
             float my = py + (((slab.Hash >> 21) & 1u) == 0 ? 1f * u : 9f * u);
@@ -376,27 +378,42 @@ internal static partial class SmartStructureBaker
         }
     }
 
-    private static bool IsGrass(ChunkWorld2D world, int tx, int ty) => world.PeekTileAtWorld(tx, ty).Biome is
+    private static bool IsGreen(BiomeKind biome) => biome is
         BiomeKind.LushPlains or BiomeKind.AncientForest or BiomeKind.BlossomWoods or BiomeKind.TropicalJungle or
         BiomeKind.MistySwamp or BiomeKind.Savanna;
 
-    // Two to four tufts along an edge that starts at (x, y) and runs along (ax, ay); (ix, iy) points into the paving.
-    // Each tuft is three blades reaching 2 to 6 units over the slab.
+    private static bool IsGrass(ChunkWorld2D world, int tx, int ty) => IsGreen(world.PeekTileAtWorld(tx, ty).Biome);
+
+    // Grass in clumps along an edge that starts at (x, y) and runs along (ax, ay); (ix, iy) points into the paving.
+    // Bare curb of 2 to 5 units, or a longer stretch now and then, then blades of uneven length that reach both over
+    // the slab and back over the ground.
     private static void BakeTufts(in SurfaceTarget t, uint hash, float x, float y, float s, float u, float ax, float ay, float ix, float iy)
     {
-        int tufts = 2 + (int)(hash % 3u);
-        float slot = s / tufts;
-        for (int i = 0; i < tufts; i++)
+        float end = s / u;
+        float at = hash % 4u;
+        for (int i = 0; at < end - 3f; i++)
         {
             uint roll = TileHash((int)(hash >> 3), i);
-            float along = (i * slot) + (roll % 5u * u);
-            for (int blade = 0; blade < 3; blade++)
+            if (roll % 4u == 0u)
             {
-                float length = (2f + ((roll >> (4 + (blade * 3))) % 3u) + (blade == 1 ? 2f : 0f)) * u;
-                float at = along + (blade * 1.5f * u);
-                Blade(in t, x + (ax * at), y + (ay * at), ax, ay, ix, iy, 0f, length, 1.5f * u, s_tuft);
-                Blade(in t, x + (ax * at), y + (ay * at), ax, ay, ix, iy, length - (1.5f * u), 1.5f * u, 1.5f * u, s_tuftTip);
+                at += 6f + ((roll >> 4) % 6u);
+                continue;
             }
+
+            int blades = 2 + (int)((roll >> 8) % 4u);
+            for (int blade = 0; blade < blades && at < end - 1f; blade++)
+            {
+                uint bit = roll >> (10 + (blade * 3));
+                float reach = (1f + (bit % 4u) + (blade == blades / 2 ? 2f : 0f)) * u;
+                float back = (1f + ((bit >> 2) % 3u)) * u;
+                float px = x + (ax * at * u);
+                float py = y + (ay * at * u);
+                Blade(in t, px, py, ax, ay, ix, iy, -back, back + reach, 1.6f * u, s_tuft);
+                Blade(in t, px, py, ax, ay, ix, iy, reach - (1.5f * u), 1.5f * u, 1.6f * u, s_tuftTip);
+                at += 1.5f;
+            }
+
+            at += 2f + ((roll >> 5) % 4u);
         }
     }
 

@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Graphics.Batching.Common;
@@ -32,21 +33,21 @@ internal sealed class CliffBaker
     /// <summary>UI: width of a ledge side seen from above, before its inner edge is jagged.</summary>
     internal const float SideWidth = 11f;
 
+    private const int ColumnPitch = 13;
     private const float FootShadeNear = 6f;
     private const float FootShadeFar = 6f;
 
-    // Soil-coloured blueprint cliffs read as fence rails: pull the face a third of the way towards stone.
-    private const float StoneInTheRock = 0.3f;
+    // Soil-coloured blueprint cliffs read as timber: pull the face most of the way towards stone.
+    private const float StoneInTheRock = 0.6f;
 
-    private static readonly ColorRgba s_lip = new(255, 255, 240, 70);
-    private static readonly ColorRgba s_footNear = new(18, 22, 40, 90);
-    private static readonly ColorRgba s_footFar = new(18, 22, 40, 40);
+    private static readonly ColorRgba s_footNear = SunShadow.Shade(90);
+    private static readonly ColorRgba s_footFar = SunShadow.Shade(40);
     private static readonly ColorRgba s_foam = new(255, 255, 255, 235);
     private static readonly ColorRgba s_foamSoft = new(224, 242, 254, 170);
     private static readonly ColorRgba s_curtainTop = new(110, 205, 245, 235);
     private static readonly ColorRgba s_curtainBottom = new(40, 150, 210, 235);
     private static readonly ColorRgba s_streak = new(200, 236, 252, 220);
-    private static readonly ColorRgba s_dropShade = new(18, 22, 40, 80);
+    private static readonly ColorRgba s_dropShade = SunShadow.Shade(80);
 
     // Without art every ledge is the same neutral stone; with art the biome blueprint colours it.
     private static readonly CliffRock s_stone = CliffRock.From(
@@ -89,8 +90,15 @@ internal sealed class CliffBaker
         }
     }
 
-    // Where the column or segment k of a tile's 4 starts, in units of the 32-unit tile: each is 6 to 10 wide.
-    private static float Cut(uint hash, int k) => k is 0 or 4 ? k * 8f : (k * 8f) + (int)((hash >> (k * 4)) % 3u) - 1f;
+    // Rock columns lie on a grid of the world, so they run across tiles: column k starts here, 8 to 18 units wide.
+    private static float ColumnStart(int k, int line, uint salt) => (k * ColumnPitch) + (int)(Hash(k, line, salt) % 6u) - 2;
+
+    // Neighbours differ by 6 to 10 % in value.
+    private static float ColumnValue(int k, int line, uint salt) =>
+        ((k & 1) == 0 ? 1.03f : 0.95f) + (Hash(k, line, salt + 1u) % 3u * 0.005f);
+
+    // A dark seam opens only every second or third column.
+    private static bool HasSeam(int k) => (((k % 5) + 5) % 5) is 0 or 2;
 
     // A quad between the edge a-b (from fraction t0 to t1 of it), offset down by `top`, `height` tall.
     private static void Slab(ChunkMeshBuilder builder, Vector2 a, Vector2 b, float t0, float t1, float top, float height, ColorRgba color)
@@ -115,9 +123,7 @@ internal sealed class CliffBaker
         }
 
         // A chamfered (diagonal) corner has no straight foot: its face draws its own.
-        bool westLower = _around.TileAt(lx - 1, ly - 1).HeightLevel < north.HeightLevel;
-        bool eastLower = _around.TileAt(lx + 1, ly - 1).HeightLevel < north.HeightLevel;
-        if (westLower ^ eastLower)
+        if (this.IsChamfered(lx, ly - 1))
         {
             return;
         }
@@ -133,11 +139,24 @@ internal sealed class CliffBaker
         {
             uint sh = Hash(wtx, wty, 20u + (uint)i);
             float sx = x + (i * slot) + (int)(sh % (uint)(slot - 5f));
-            float sy = y + 1f + (int)((sh >> 8) % 4u);
-            builder.AddRectangle(new RectangleF(sx - 1f, sy + 1f, 6f, 3f), s_dropShade);
-            builder.AddRectangle(new RectangleF(sx, sy, 4f, 3f), rock.Base);
-            builder.AddRectangle(new RectangleF(sx, sy, 3f, 1f), rock.Lit);
+            BakeStone(builder, sx, y + 1f + (int)((sh >> 8) % 4u), in rock);
         }
+    }
+
+    private static void BakeStone(ChunkMeshBuilder builder, float x, float y, in CliffRock rock)
+    {
+        builder.AddRectangle(new RectangleF(x - 1f, y + 1f, 6f, 3f), s_dropShade);
+        builder.AddRectangle(new RectangleF(x, y, 4f, 3f), rock.Base);
+        builder.AddRectangle(new RectangleF(x, y, 3f, 1f), rock.Lit);
+    }
+
+    // Whether the drop of (lx, ly) is one slanted face: an outer corner of a ledge that goes on to the north.
+    private bool IsChamfered(int lx, int ly)
+    {
+        byte own = _around.TileAt(lx, ly).HeightLevel;
+        return _around.TileAt(lx, ly + 1).HeightLevel < own &&
+               (_around.TileAt(lx + 1, ly).HeightLevel < own) != (_around.TileAt(lx - 1, ly).HeightLevel < own) &&
+               _around.TileAt(lx, ly - 1).HeightLevel == own;
     }
 
     /// <summary>Bakes the drop faces and sides of an elevated tile.</summary>
@@ -190,7 +209,7 @@ internal sealed class CliffBaker
         // Outer corners on a diagonal edge are chamfered: one slanted face replaces the south face and the
         // side face, and the lower ground fills the cut-away triangle. Only apply when the northern neighbour shares
         // this tile's height, so 1-tile-thin rims below a higher cliff never draw sawtooth triangles above their roof.
-        if (south && (east ^ west) && _around.TileAt(lx, ly - 1).HeightLevel == height)
+        if (this.IsChamfered(lx, ly))
         {
             ref readonly MapTile below = ref _around.TileAt(lx, ly + 1);
             ColorRgba nw = _around.CornerColorAt(lx, ly, in below, art);
@@ -215,6 +234,18 @@ internal sealed class CliffBaker
             }
 
             this.AddFace(builder, a, b, isWater, wtx, wty, in rock, ground);
+
+            // Fallen stones along the foot of the slope, inside the cut-away triangle.
+            if (!isWater)
+            {
+                for (int i = 0; i < 2; i++)
+                {
+                    uint sh = Hash(wtx, wty, 20u + (uint)i);
+                    float t = 0.3f + (0.35f * i) + (sh % 4u / 32f);
+                    Vector2 foot = Vector2.Lerp(a, b, t) + new Vector2(0f, FaceHeight + 1f);
+                    BakeStone(builder, foot.X - 2f, MathF.Min(foot.Y, y + s - 4f), in rock);
+                }
+            }
 
             // The side of the tile above runs into the top of this slope: a block of rock carries it round.
             int across = east ? 1 : -1;
@@ -275,15 +306,7 @@ internal sealed class CliffBaker
     private bool HasStraightSide(int lx, int ly, byte height, int across)
     {
         byte own = _around.TileAt(lx, ly).HeightLevel;
-        if (own < height || _around.TileAt(lx + across, ly).HeightLevel >= own)
-        {
-            return false;
-        }
-
-        bool chamfered = _around.TileAt(lx, ly + 1).HeightLevel < own &&
-                         _around.TileAt(lx - across, ly).HeightLevel >= own &&
-                         _around.TileAt(lx, ly - 1).HeightLevel == own;
-        return !chamfered;
+        return own >= height && _around.TileAt(lx + across, ly).HeightLevel < own && !this.IsChamfered(lx, ly);
     }
 
     private void BakeCornerFromWest(ChunkMeshBuilder builder, int lx, int ly, float x, float y, in MapTile tile, float s, IVectorArtLibrary? art)
@@ -299,38 +322,55 @@ internal sealed class CliffBaker
         BakeCorner(builder, x, y + s - FaceHeight, RockFor(westTile.Biome, art));
     }
 
-    // A ledge side seen from above: segments of rock 6 to 10 units tall, their inner edge jagged by 2. `edge` is the
-    // drop itself. The west side faces the light, the east side is in shade.
+    // A ledge side seen from above: blocks of rock 8 to 18 units tall, their inner edge jagged. `edge` is the drop
+    // itself. The west side faces the light, the east side is in shade.
     private static void BakeSide(ChunkMeshBuilder builder, int wtx, int wty, float edge, float y, float height, bool isEast, in CliffRock rock)
     {
-        uint h = Hash(wtx, wty, isEast ? 5u : 7u);
+        uint salt = isEast ? 5u : 7u;
         float shade = isEast ? 0.9f : 1.06f;
-        for (int k = 0; k < 4; k++)
+        int from = wty * 32;
+        for (int k = (from / ColumnPitch) - 2; ColumnStart(k, wtx, salt) < from + height; k++)
         {
-            float top = y + Cut(h, k);
-            float bottom = MathF.Min(y + Cut(h, k + 1), y + height);
+            float start = ColumnStart(k, wtx, salt) - from;
+            float end = ColumnStart(k + 1, wtx, salt) - from;
+            float top = y + MathF.Max(start, 0f);
+            float bottom = y + MathF.Min(end, height);
             if (bottom <= top)
             {
-                break;
+                continue;
             }
 
-            float width = SideWidth - ((h >> (16 + (k * 3))) % 3u);
+            uint chip = Hash(k, wtx, salt + 2u);
+            float width = SideWidth - (chip % 4u);
             float left = isEast ? edge - width : edge;
-            builder.AddRectangle(new RectangleF(left, top, width, bottom - top), Scale((k & 1) == 0 ? rock.Base : rock.Alt, shade));
-            // Chipped rock: a lit chip on its upper left, a ragged seam under it and a crack.
-            uint chip = Hash(wtx, wty, 40u + (uint)k);
-            float chipWidth = 3f + (chip % 3u);
-            builder.AddRectangle(new RectangleF(left + 1f + ((chip >> 4) % 2u), top + 0.5f, chipWidth, 2f), Scale(rock.Lit, shade));
-            if (bottom - top > 5f)
+            ColorRgba body = Scale(rock.Base, shade * ColumnValue(k, wtx, salt));
+            float notch = MathF.Min(2f, (bottom - top) * 0.25f);
+            float inset = isEast ? left + 2f : left;
+            builder.AddRectangle(new RectangleF(inset, top, width - 2f, notch), body);
+            builder.AddRectangle(new RectangleF(left, top + notch, width, bottom - top - (2f * notch)), body);
+            builder.AddRectangle(new RectangleF(inset, bottom - notch, width - 2f, notch), Mix(body, rock.Seam, 0.45f));
+            if (start >= 0f)
             {
-                float split = 2f + ((chip >> 8) % 4u);
-                builder.AddRectangle(new RectangleF(left, bottom - 1.5f, split + 2f, 1.5f), rock.Seam);
-                builder.AddRectangle(new RectangleF(left + split + 2f, bottom - 2.5f, width - split - 2f, 1.5f), rock.Seam);
-                builder.AddRectangle(new RectangleF(left + split, top + 3f + ((chip >> 12) % 2u), 1.5f, 3f), Mix(rock.Base, rock.Seam, 0.6f));
+                builder.AddRectangle(new RectangleF(left + 2f + ((chip >> 4) % 3u), top + 1f, 2f + ((chip >> 6) % 3u), 2f), Scale(rock.Lit, shade));
+                if (HasSeam(k))
+                {
+                    builder.AddRectangle(new RectangleF(left, top - 1f, width, 1.5f), rock.Seam);
+                }
             }
 
-            // The lip of the upper ground along the inner edge, then the drop line.
-            builder.AddRectangle(new RectangleF(isEast ? left : left + width - 1.5f, top, 1.5f, bottom - top), s_lip);
+            // A broken ledge part way down the block.
+            float at = top + 3f + ((chip >> 9) % 6u);
+            if (at + 2f < bottom)
+            {
+                float from2 = (chip >> 12) % 5u;
+                builder.AddRectangle(new RectangleF(left + from2, at, 3f + ((chip >> 15) % 4u), 1f), rock.Seam);
+            }
+
+            // Grass of the upper ground creeps over the inner edge here and there.
+            if (chip % 3u == 0u)
+            {
+                builder.AddRectangle(new RectangleF(isEast ? left - 1f : left + width - 2f, top + 2f, 3f, MathF.Min(4f + ((chip >> 20) % 4u), bottom - top - 2f)), rock.TuftLit);
+            }
         }
 
         builder.AddRectangle(new RectangleF(isEast ? edge - 2f : edge, y, 2f, height), isEast ? rock.Seam : rock.Lit);
@@ -359,49 +399,73 @@ internal sealed class CliffBaker
         }
 
         float span = b.X - a.X;
-        uint h = Hash(wtx, wty, 1);
-        Slab(builder, a, b, 0f, 1f, 0f, H, rock.Seam); // shows where a column stops short of the foot
-        for (int k = 0; k < 4; k++)
+        int from = wtx * 32;
+        Slab(builder, a, b, 0f, 1f, 0f, H - 6f, rock.Base);
+        for (int k = (from / ColumnPitch) - 2; ColumnStart(k, wty, 1) < from + 32f; k++)
         {
-            float t0 = Cut(h, k) / 32f;
-            float t1 = Cut(h, k + 1) / 32f;
-            float lit = 2f / span;
-            float depth = H - ((h >> (18 + (k * 3))) % 3u);
-            float crown = (h >> (19 + (k * 2))) % 4u;
-            ColorRgba body = (k & 1) == 0 ? rock.Base : rock.Alt;
-            Slab(builder, a, b, t0, t1, 0f, depth, body);
-            Slab(builder, a, b, t0, t0 + lit, crown, depth - crown - 4f, rock.Lit);
-            Slab(builder, a, b, t1 - lit, t1, 3f - crown, depth - 3f + crown, rock.Seam);
-            Slab(builder, a, b, t0, t1 - lit, depth - 3f, 3f, Mix(body, rock.Seam, 0.5f));
-            // A short ledge on two of the four columns, a crack on the other two.
-            if (((h >> 16) & 1u) != (uint)(k >> 1))
+            float start = ColumnStart(k, wty, 1) - from;
+            float end = ColumnStart(k + 1, wty, 1) - from;
+            float t0 = MathF.Max(start, 0f) / 32f;
+            float t1 = MathF.Min(end, 32f) / 32f;
+            if (t1 <= t0)
             {
-                float x = t0 + (lit * (1.5f + ((h >> (24 + k)) & 1u)));
-                Slab(builder, a, b, x, x + (lit * 0.6f), 3f + crown, 4f, rock.Seam);
+                continue;
             }
-            else
+
+            // Each column is a boulder: its foot higher or lower than the next, its corners knocked off.
+            uint h = Hash(k, wty, 3);
+            float depth = H - 5f + (h % 7u);
+            float corner = 2f / span;
+            ColorRgba body = Scale(rock.Base, ColumnValue(k, wty, 1));
+            ColorRgba under = Mix(body, rock.Seam, 0.45f);
+            Slab(builder, a, b, t0, t1, 0f, depth - 2f, body);
+            Slab(builder, a, b, MathF.Min(t0 + corner, t1), MathF.Max(t1 - corner, t0), depth - 2f, 2f, under);
+            Slab(builder, a, b, t0, t1, depth - 5f, 3f, under);
+            if (start >= 0f)
             {
-                float at = 4f + (int)((Hash(wtx, wty, 30u + (uint)k) >> 3) % 5u);
-                Slab(builder, a, b, t0 + (0.5f * lit), t1 - lit, at, 1f, rock.Lit);
-                Slab(builder, a, b, t0 + (0.5f * lit), t1 - lit, at + 1f, 1f, rock.Seam);
+                float crown = 2f + ((h >> 4) % 3u);
+                Slab(builder, a, b, MathF.Min(t0 + (corner * 0.5f), t1), MathF.Min(t0 + (corner * (2f + ((h >> 6) % 3u))), t1), crown, 2f, rock.Lit);
+                Slab(builder, a, b, MathF.Min(t0 + (corner * 0.5f), t1), MathF.Min(t0 + (corner * 1.5f), t1), crown + 2f, 2f + ((h >> 8) % 3u), rock.Lit);
+                if (HasSeam(k))
+                {
+                    Slab(builder, a, b, t0, MathF.Min(t0 + (corner * 0.75f), t1), (h >> 10) % 4u, depth - 3f, rock.Seam);
+                }
+            }
+
+            // Short shelves at uneven heights lie level, on slopes too: a lip catching the light over its shadow.
+            uint ledge = h >> 12;
+            if (ledge % 3u != 0u)
+            {
+                float left = MathF.Max(start + ((ledge >> 2) % 5u), 0f) / 32f;
+                float width = MathF.Min(4f + ((ledge >> 5) % 5u), (t1 - left) * 32f);
+                if (width >= 3f)
+                {
+                    Vector2 at = Vector2.Lerp(a, b, left) + new Vector2(0f, 4f + ((ledge >> 8) % 5u));
+                    builder.AddRectangle(new RectangleF(at.X, at.Y, width, 1.5f), rock.Lit);
+                    builder.AddRectangle(new RectangleF(at.X + 1f, at.Y + 1.5f, width - 1f, 1.5f), rock.Seam);
+                }
             }
         }
 
-        Slab(builder, a, b, 0f, 1f, H - 1f, 1f, rock.Seam);
-
-        // The lip: the upper ground runs to the edge and hangs over it in clumps.
-        Slab(builder, a, b, 0f, 1f, -1.5f, 1.5f, s_lip);
-        Slab(builder, a, b, 0f, 1f, 0f, 1.5f, rock.TuftLit);
+        // The lip: the upper ground runs to the edge and hangs over it in uneven groups, or not at all.
+        Slab(builder, a, b, 0f, 1f, -1f, 2f, Scale(ground, 0.86f));
         uint lip = Hash(wtx, wty, 2);
-        int clump = (int)(lip % 5u) * 4;
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < 2; i++)
         {
-            int gap = i == 2 ? 6 + ((int)((lip >> 8) % 3u) * 2) : 0;
-            float at = (clump + (i * 4) + gap) % 28;
-            float length = 2f + ((lip >> (12 + (i * 4))) % 5u);
-            float t0 = at / 32f;
-            Slab(builder, a, b, t0, t0 + (4f / span), 0f, length, Scale(ground, 0.86f));
-            Slab(builder, a, b, t0, t0 + (2f / span), -1f, length - 1f, Scale(ground, 1.08f));
+            float bump = ((i * 16) + ((lip >> (i * 6)) % 9u)) / 32f;
+            Slab(builder, a, b, bump, bump + ((3f + ((lip >> (20 + i)) % 5u)) / span), 0f, 2f, rock.TuftLit);
+        }
+
+        int tufts = (int)(lip % 4u);
+        float x = 1f + ((lip >> 4) % 14u);
+        for (int i = 0; i < tufts && x < 27f; i++)
+        {
+            float width = 3f + ((lip >> (8 + (i * 5))) % 3u);
+            float length = 2f + ((lip >> (10 + (i * 5))) % 6u);
+            float t0 = x / 32f;
+            Slab(builder, a, b, t0, t0 + (width / span), 0f, length, Scale(ground, 0.86f));
+            Slab(builder, a, b, t0, t0 + (width * 0.5f / span), -1f, length - 1f, Scale(ground, 1.08f));
+            x += width + ((lip >> (13 + (i * 5))) % 3u);
         }
     }
 
@@ -463,12 +527,11 @@ internal sealed class CliffBaker
         }
     }
 
-    // The rock of one biome: two column values, the lit edge, the seam and the grass-coloured lip.
-    private readonly record struct CliffRock(ColorRgba Base, ColorRgba Alt, ColorRgba Lit, ColorRgba Seam, ColorRgba TuftLit)
+    // The rock of one biome: the face, the lit edge, the seam and the grass-coloured lip.
+    private readonly record struct CliffRock(ColorRgba Base, ColorRgba Lit, ColorRgba Seam, ColorRgba TuftLit)
     {
         public static CliffRock From(ColorRgba face, ColorRgba shadow, ColorRgba highlight) => new(
             face,
-            Scale(face, 0.85f),
             Mix(face, new ColorRgba(255, 232, 188, 255), 0.2f),
             Mix(shadow, new ColorRgba(32, 30, 62, 255), 0.18f),
             new ColorRgba(highlight.R, highlight.G, highlight.B, 255));
