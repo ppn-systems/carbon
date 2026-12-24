@@ -43,7 +43,7 @@ public sealed class SpawningConfig
     /// Gets how many wandering monsters all players of a world share (ADR-118 D9). When their budgets ask for more,
     /// every budget is scaled by the same factor. <c>0</c> means no total.
     /// </summary>
-    public int WorldBudget { get; set; }
+    public int WorldBudget { get; set; } = 3000;
 
     /// <summary>
     /// Gets the radius around a player in which monsters spawn and count for their budget, and in which another player

@@ -490,6 +490,34 @@ public sealed class MonsterSpawnerTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Update_RestingMonsterThatIsDamaged_Wakes()
+    {
+        SpawnRun run = new(seed: 27UL);
+        _ = run.AddPlayer(Frontier);
+        run.Step(300);
+        Entity resting = run.Monsters().Find(run.World.Entities.HasComponent<Dormant>);
+        float max = run.World.Entities.GetHealth(resting).Max;
+
+        run.World.Entities.SetHealth(resting, new HealthComponent(max - 1f, max));
+        run.Step((int)run.Config.ScanIntervalTicks * 9);
+
+        run.World.Entities.HasComponent<Dormant>(resting).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(800f, 2400f, "*spawnRadius*")]
+    [InlineData(1792f, 1500f, "*despawnFarDistance*")]
+    public void Validate_DistancesThatCannotWork_AreRefused(float spawnRadius, float despawnFar, string message)
+    {
+        SpawningConfig config = CreatureTestData.LoadSpawning();
+        config.SpawnRadius = spawnRadius;
+        config.DespawnNearDistance = 1000f;
+        config.DespawnFarDistance = despawnFar;
+
+        config.Invoking(c => c.Validate()).Should().Throw<ArgumentException>().WithMessage(message);
+    }
+
+    [Fact]
     public void Update_WorldTotal_IsSharedEvenly_HoweverLateAPlayerArrives()
     {
         SpawningConfig config = CreatureTestData.LoadSpawning();

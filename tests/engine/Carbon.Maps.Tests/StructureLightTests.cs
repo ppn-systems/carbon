@@ -31,6 +31,19 @@ public sealed class StructureLightTests
     }
 
     [Fact]
+    public void IsInLight_HostsOwnCatalog_DecidesTheRadius()
+    {
+        using System.IO.Stream stream = typeof(StructureCatalog).Assembly.GetManifestResourceStream(StructureCatalog.EmbeddedResourceName)!;
+        using System.IO.StreamReader reader = new(stream);
+        string edited = reader.ReadToEnd().Replace("\"lightRadius\": 8", "\"lightRadius\": 20", System.StringComparison.Ordinal);
+        BuildingGrid grid = new(StructureCatalog.Parse(edited));
+
+        grid.ForcePlaceStructure(0, 0, StructureKind.StandingTorch);
+
+        grid.IsInLight(20, 0).Should().BeTrue();
+    }
+
+    [Fact]
     public void IsInLight_Furnace_ShinesOnlyWhileItBurns()
     {
         BuildingGrid grid = new();

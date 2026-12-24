@@ -5,6 +5,7 @@
   "playerBudget": 70,
   "groupBudgetShare": 0.5,
   "groupBudgetMaxMultiplier": 3,
+  "worldBudget": 3000,
   "spawnRadius": 1792,
   "firstFillMinDistance": 384,
   "fillHalfTicks": 300,

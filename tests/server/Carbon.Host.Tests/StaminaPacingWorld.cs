@@ -10,6 +10,10 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures;
+using Carbon.Creatures.Definitions;
+using Carbon.Creatures.Scaling;
+using Carbon.Creatures.Spawning;
+using Carbon.Simulation.ECS;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Progression.Characters;
@@ -120,44 +124,69 @@ internal sealed class StaminaPacingWorld
     }
 
     /// <summary>
-    /// Creates the world, walks scouts out from spawn (monster level grows with the distance, <c>spawning.json</c>) until
-    /// one sees a monster of <paramref name="archetype"/> (0: any non-elite) at <paramref name="level"/>, and puts the hero
-    /// next to it in that same world.
+    /// Creates the world, places a monster of <paramref name="archetype"/> (0: the first common land one) at
+    /// <paramref name="level"/> on open ground at that area level, and puts the hero next to it. Placing it, not searching
+    /// a seed for one, keeps the measurement free of the spawner's rolls.
     /// </summary>
     public static StaminaPacingWorld CreateNextToMonster(HeroBuild build, ushort archetype, int level, out EntitySpawnSnapshot monster, float startDistance = 0f)
     {
-        CreatureContent creatures = CreatureContent.LoadDefault();
+        CreatureContent creatures = TestCreatures.WithoutWanderers();
         (AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink) = NewWorld(creatures);
+        ushort index = FindSpecies(creatures, archetype, level);
+        MonsterScaling scaling = new(creatures.Spawning);
         Vector2 spawn = world.DefaultSpawnWorldPosition;
         ulong probe = 9000UL;
-        for (int step = 1; step <= 120; step++)
+        for (int step = 1; step <= 4000; step++)
         {
             foreach (Vector2 dir in new[] { Vector2.UnitX, Vector2.UnitY, -Vector2.UnitX, -Vector2.UnitY })
             {
+                Vector2 at = spawn + (dir * (startDistance + (step * 64f)));
+                float originDistance = Vector2.Distance(at, spawn);
+                if ((int)MathF.Floor(scaling.EvaluateLevel(originDistance, out _)) != level)
+                {
+                    continue;
+                }
+
                 probe++;
-                Vector2 at = spawn + (dir * (startDistance + (step * 512f)));
                 CharacterRecord scout = new(Guid.NewGuid(), Guid.NewGuid(), "Scout", 1, default, at.X, at.Y, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
                 world.TryEnterWorld(probe, scout).Status.Should().Be(OpStatus.Ok);
+                world.StepFixedTick(); // loads the ground
+                ScaledMonsterStats stats = scaling.Compute(originDistance, isNight: false, creatures.Catalog.GetDefinition(index), isBloodMoon: false);
+                Entity placed = MonsterFactory.Spawn(
+                    world.Simulation, creatures.Catalog, index, at, in stats, creatures.Spawning.MonsterLayer, creatures.Spawning.TargetLayerMask);
                 world.StepFixedTick();
                 EntitySpawnSnapshot? mob = sink.Spawns
-                    .Where(s => s.ConnectionId == probe && s.Snapshot.Kind == EntityKind.Monster && s.Snapshot.Level == level &&
-                        (archetype == 0 ? !s.Snapshot.Name.Contains("King", StringComparison.Ordinal) : s.Snapshot.ArchetypeId == archetype) && TestGround.IsFightable(world, s.Snapshot))
+                    .Where(s => s.ConnectionId == probe && s.Snapshot.Kind == EntityKind.Monster && TestGround.IsFightable(world, s.Snapshot))
                     .Select(s => (EntitySpawnSnapshot?)s.Snapshot)
                     .FirstOrDefault();
                 if (mob is not null)
                 {
                     monster = mob.Value;
-                    TestCreatures.Isolate(world, creatures, monster.NetworkId); // a one-on-one fight
                     StaminaPacingWorld pacing = Enter(world, sink, build, new Vector2(monster.PositionX + 30f, monster.PositionY));
                     _ = world.LeaveWorld(probe);
                     return pacing;
                 }
 
+                world.Simulation.DespawnEntity(placed);
                 _ = world.LeaveWorld(probe);
             }
         }
 
-        throw new InvalidOperationException($"No level-{level} monster {archetype} found for seed {Seed}.");
+        throw new InvalidOperationException($"No open ground at area level {level} for seed {Seed}.");
+    }
+
+    private static ushort FindSpecies(CreatureContent creatures, ushort archetype, int level)
+    {
+        for (ushort i = 0; i < creatures.Catalog.Count; i++)
+        {
+            MonsterDefinition def = creatures.Catalog.GetDefinition(i);
+            if (archetype == 0 ? !def.IsElite && !def.IsBoss && def.Habitat is null && def.IsSpawnableAt(level) : def.ArchetypeId == archetype)
+            {
+                return i;
+            }
+        }
+
+        throw new InvalidOperationException($"No monster {archetype} for level {level}.");
     }
 
     public float Stamina()
