@@ -15,6 +15,7 @@ using Carbon.Desktop.Hud.Trade;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Maps.Building;
 
 namespace Carbon.Desktop.Gameplay.Trade;
 
@@ -30,13 +31,24 @@ namespace Carbon.Desktop.Gameplay.Trade;
 /// <param name="isTrader">Identifies trader NPCs.</param>
 /// <param name="openForge">Opens the forge enhancement window (ADR-024): the blacksmith's Enhance button hands off to it.</param>
 /// <param name="openRepair">Opens the repair window at the blacksmith (ADR-028): the blacksmith's Repair button hands off to it.</param>
-internal sealed class TradeInteraction(IWorldSession session, HudOverlayRenderer hud, DesktopOptions options, TraderFilter isTrader, Func<bool> openForge, Action openRepair)
+/// <param name="time">Clock of the restock countdown and its retry; the system clock when <see langword="null"/>.</param>
+internal sealed class TradeInteraction(
+    IWorldSession session,
+    HudOverlayRenderer hud,
+    DesktopOptions options,
+    TraderFilter isTrader,
+    Func<bool> openForge,
+    Action openRepair,
+    TimeProvider? time = null)
 {
     /// <summary>UI: distance in world pixels beyond which an open trade window closes.</summary>
     private const float WindowRadius = 190f;
 
     /// <summary>UI: a click on an NPC within this many world pixels of it talks to it.</summary>
     private const float ClickRadius = 24f;
+
+    /// <summary>UI: how long a request for new stock may go unanswered before it is sent again.</summary>
+    private static readonly TimeSpan s_restockRetry = TimeSpan.FromSeconds(5);
 
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
@@ -48,8 +60,11 @@ internal sealed class TradeInteraction(IWorldSession session, HudOverlayRenderer
     private bool _shown;
     private bool _previewed;
 
-    // The stock whose restock time has passed and was asked for again, so the server is asked once.
-    private TraderView? _restockAsked;
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
+
+    // Who was last asked for new stock, and when: an unanswered request is repeated, but not on every frame.
+    private ulong _restockAskedOf;
+    private long _restockAskedAt;
 
     /// <summary>Gets whether a screenshot should wait for the trader window (up to <paramref name="frame"/> 150).</summary>
     public bool IsCaptureWaiting(int frame) => _options.OpenTrader && _session.Trading.ActiveTrader is null && frame < 150;
@@ -64,7 +79,7 @@ internal sealed class TradeInteraction(IWorldSession session, HudOverlayRenderer
         ITraderSession trading = _session.Trading;
         TraderView? active = trading.ActiveTrader;
         if (active is not null &&
-            ((_shown && _hud.State.Trader is null) || _hud.State.ShowPlayerModal || _hud.State.ShowForgeModal || _hud.State.Repair.IsOpen || !this.IsNear(active.TraderNetworkId)))
+            ((_shown && _hud.State.Trader is null) || _hud.State.ShowPlayerModal || _hud.State.ShowForgeModal || _hud.State.Repair.IsOpen || !this.IsNear(active.TraderNetworkId, WindowRadius)))
         {
             trading.Close();
             active = null;
@@ -99,13 +114,22 @@ internal sealed class TradeInteraction(IWorldSession session, HudOverlayRenderer
         }
     }
 
-    // The server sends stock only when asked. A wandering trader does not restock: its window counts to its departure.
+    // The server sends stock only when asked, and answers only within its reach, which is shorter than the window's.
+    // A wandering trader does not restock: its window counts to its departure.
     private void AskForRestock(ITraderSession trading, TraderView active)
     {
-        if (TradeModalWidget.BuysFromPlayers(active) && !ReferenceEquals(active, _restockAsked) &&
-            active.SecondsUntilRestock(DateTimeOffset.UtcNow) == 0 && trading.TryOpen(active.TraderNetworkId))
+        ulong trader = active.TraderNetworkId;
+        if (!TradeModalWidget.BuysFromPlayers(active) || active.SecondsUntilRestock(_time.GetUtcNow()) != 0 ||
+            !this.IsNear(trader, StationReach.NpcPx))
         {
-            _restockAsked = active;
+            return;
+        }
+
+        bool justAsked = trader == _restockAskedOf && _time.GetElapsedTime(_restockAskedAt) < s_restockRetry;
+        if (!justAsked && trading.TryOpen(trader))
+        {
+            _restockAskedOf = trader;
+            _restockAskedAt = _time.GetTimestamp();
         }
     }
 
@@ -231,7 +255,7 @@ internal sealed class TradeInteraction(IWorldSession session, HudOverlayRenderer
         return networkId != 0UL;
     }
 
-    private bool IsNear(ulong traderNetworkId)
+    private bool IsNear(ulong traderNetworkId, float reach)
     {
         IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
         Vector2 me = _session.LocalPlayerInterpolatedPosition;
@@ -239,7 +263,7 @@ internal sealed class TradeInteraction(IWorldSession session, HudOverlayRenderer
         {
             if (remotes[i].NetworkId == traderNetworkId)
             {
-                return Vector2.DistanceSquared(me, remotes[i].Position) <= WindowRadius * WindowRadius;
+                return Vector2.DistanceSquared(me, remotes[i].Position) <= reach * reach;
             }
         }
 
