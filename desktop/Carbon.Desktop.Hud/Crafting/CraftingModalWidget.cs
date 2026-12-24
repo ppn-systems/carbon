@@ -60,7 +60,7 @@ internal sealed class CraftingModalWidget
     private readonly CachedLabel<int> _quantityLabel = new();
     private (uint Item, ItemRules? Rules, FoodCatalog? Foods, int Language) _summaryKey;
     private string _summary = string.Empty;
-    private readonly ItemTooltipBuilder _tooltip = new();
+    private readonly ItemCard _card = new();
     private bool _tooltipShown;
     private RectangleF _tooltipRect;
 
@@ -609,12 +609,10 @@ internal sealed class CraftingModalWidget
         float durability = rules.Items.TryGet(itemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
         ItemSlot output = new(itemId, recipe.Output.Quantity, Durability: durability);
 
-        // A negative slot index: the output is nowhere in the inventory, so it compares with what is worn.
-        _ = _tooltip.Update(world.Items, -2, in output, ushort.MaxValue, world.Foods, slots, world.SelectedHotbarSlot);
-        _tooltipRect = TooltipRenderer.Place(_tooltip.Lines, fonts, in anchor, WindowRect(in layout), viewportWidth, viewportHeight, layout.Scale, layout.TextScale);
+        _ = _card.Fill(world, in output);
+        _tooltipRect = TooltipRenderer.Place(_card.Lines, fonts, in anchor, WindowRect(in layout), viewportWidth, viewportHeight, layout.Scale, layout.TextScale);
         _tooltipShown = true;
-        ItemRarity rarity = ItemRarityColors.GetRarity(rules, itemId);
-        TooltipRenderer.DrawPanel(batch, in _tooltipRect, rarity == ItemRarity.Common ? UiPalette.BorderOuter : ItemRarityColors.GetBorder(rarity), layout.Scale);
+        ItemCard.DrawPanel(batch, world, itemId, in _tooltipRect, layout.Scale);
     }
 
     /// <summary>Writes the lines of the tooltip <see cref="DrawTooltipPanel"/> drew this frame.</summary>
@@ -626,7 +624,7 @@ internal sealed class CraftingModalWidget
         }
 
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(viewportWidth, viewportHeight);
-        TooltipRenderer.DrawLines(spriteBatch, fonts, _tooltip.Lines, in _tooltipRect, layout.Scale, layout.TextScale);
+        TooltipRenderer.DrawLines(spriteBatch, fonts, _card.Lines, in _tooltipRect, layout.Scale, layout.TextScale);
     }
 
     private bool TryGetHovered(

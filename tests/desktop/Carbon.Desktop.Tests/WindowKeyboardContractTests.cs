@@ -388,7 +388,8 @@ public sealed class WindowKeyboardContractTests : IDisposable
         IAuctionSession auction = Substitute.For<IAuctionSession>();
         _fake.Inner.Auction.Returns(auction);
         _fake.Inner.LocalPlayerGold.Returns(50L);
-        AuctionInteraction interaction = new(_fake, _hud);
+        ManualClock clock = new();
+        AuctionInteraction interaction = new(_fake, _hud, clock);
         _state.Auction = new AuctionContents(
             new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 1,
             [new AuctionEntry(9UL, 50L, 60, "Seller", false, new ItemSlot(StarterGameCatalog.IronSword, 1))], [], []);
@@ -402,6 +403,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         this.PressEnter(interaction);
         auction.DidNotReceiveWithAnyArgs().TryBuy(default, default);
 
+        clock.Advance(0.5);
         this.PressEnter(interaction);
         auction.Received(1).TryBuy(9UL, 50L);
     }

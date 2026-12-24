@@ -194,7 +194,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public HeroArchetypeClass LocalPlayerClass => Unused<HeroArchetypeClass>();
     public CharacterTraits LocalCharacterTraits => Unused<CharacterTraits>();
     public CharacterSkillMask LocalUnlockedSkillMask => Unused<CharacterSkillMask>();
-    public byte SelectedHotbarSlot => this.FarmPlots is null ? Unused<byte>() : (byte)0;
+    public byte SelectedHotbarSlot => 0;
     public InventoryContainer Inventory => Unused<InventoryContainer>();
     public Vector2 LastAttackDirection => Unused<Vector2>();
     public float AttackSwingTimer => Unused<float>();

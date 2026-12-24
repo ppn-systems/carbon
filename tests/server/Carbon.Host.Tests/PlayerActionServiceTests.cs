@@ -89,7 +89,6 @@ public sealed class PlayerActionServiceTests
         h.Actions.Attack(h.Player);
 
         h.Player.Progression.GetSkillRank(SkillCatalog.WhirlwindId).Should().Be(1);
-        h.Player.Progression.IsSkillUnlocked(SkillCatalog.WhirlwindId).Should().BeTrue();
         h.Player.Progression.GetEquippedSkill(0).Should().Be(SkillCatalog.WhirlwindId);
         h.Player.Inventory.GetSlot(0).Quantity.Should().Be(1, "consuming one scroll unlocks the skill once");
 

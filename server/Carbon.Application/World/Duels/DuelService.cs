@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Social;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -41,7 +42,7 @@ internal sealed class DuelService : IWorldDuelService
     public Action<PlayerState>? Won { get; set; }
 
     /// <summary>Seconds an invitation waits.</summary>
-    public const int InviteSeconds = 20;
+    public const int InviteSeconds = OfferLifetimes.DuelSeconds;
 
     /// <summary>Seconds of countdown.</summary>
     public const int CountdownSeconds = 3;
