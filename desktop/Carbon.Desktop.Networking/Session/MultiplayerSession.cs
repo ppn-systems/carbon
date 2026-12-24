@@ -118,6 +118,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly TowerSession _tower;
     private readonly RiftSession _rift;
     private readonly LocalPlayerState _local = new();
+    private readonly ActionSession _actions;
+    private readonly GrowthSession _growth;
     private readonly EnvironmentSession _sky;
     private readonly LocalStatsSession _stats;
     private readonly LocalActionState _action = new();
@@ -290,6 +292,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             () => _remotes.Views, () => _worldBoss.View);
         _sky = new EnvironmentSession(_clock, _farming, () => this.IsReady && _connection.IsConnected);
         _stats = new LocalStatsSession(_world, _avatar, _local, _gameData.Items, _inventory, _locomotion, _feedback);
+        _actions = new ActionSession(
+            _world, _avatar, _local, _gameData.Items, _gameData.Skills, _inventory, _locomotion, _remotes, _action, _fishing,
+            _connection, _commands, _feedback, () => this.BuildReachTiles);
+        _growth = new GrowthSession(_world, _avatar, _local, _gameData.Progression, _inventory, _connection, _commands, _feedback);
         _stations = new StationSession(_world, _avatar, _gameData.Items, _gameData.Npcs);
         _anvil = new AnvilSession(_world, _avatar, _local, _gameData.Items, _connection, _inventory, _feedback);
         _tower = new TowerSession(() => _connection.Tcp, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
@@ -478,7 +484,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     }
 
     /// <inheritdoc/>
-    public ushort LocalPlayerRaceId => _local.Look.RaceId == 0 ? (ushort)1 : _local.Look.RaceId;
+    public ushort LocalPlayerRaceId => _local.RaceId;
 
     /// <inheritdoc/>
     public void CopyEquippedSkillSlots(Span<ushort> destination)
