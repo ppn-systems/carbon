@@ -6,7 +6,6 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Maps.C2S;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Combat;
@@ -15,7 +14,6 @@ using Carbon.Desktop.Networking.Replication;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Progression.Characters;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Desktop.Abstractions.Hud;
@@ -232,20 +230,6 @@ public sealed partial class MultiplayerSession
     /// </summary>
     internal static bool IsToolStrikeInReach(Vector2 playerPos, Vector2 aimWorldPosition, float tileSize) =>
         ToolReach.IsWithin(playerPos, (int)MathF.Floor(aimWorldPosition.X / tileSize), (int)MathF.Floor(aimWorldPosition.Y / tileSize), tileSize);
-
-    /// <summary>
-    /// Returns whether a placement aimed at <paramref name="aimWorldPosition"/> is within build reach, measured as the server
-    /// measures it (<c>AuthoritativeWorld.IsWithinInteractRangeLocked</c>): player centre to the aimed tile's centre, at most
-    /// <paramref name="reachTiles"/> tiles (<c>structures.json → placementReachTiles</c>).
-    /// </summary>
-    internal static bool IsPlacementInReach(Vector2 playerPos, Vector2 aimWorldPosition, float tileSize, float reachTiles)
-    {
-        Vector2 tileCentre = new(
-            (MathF.Floor(aimWorldPosition.X / tileSize) + 0.5f) * tileSize,
-            (MathF.Floor(aimWorldPosition.Y / tileSize) + 0.5f) * tileSize);
-        float maxDist = reachTiles * tileSize;
-        return Vector2.DistanceSquared(playerPos, tileCentre) <= maxDist * maxDist;
-    }
 
     /// <inheritdoc/>
     public bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition)
@@ -530,45 +514,6 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc/>
-    public bool TryDemolishStructure(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) modifiedChunk)
-    {
-        modifiedChunk = default;
-        if (!this.IsReady || _world.ChunkWorld is null)
-        {
-            return false;
-        }
-
-        int tx = (int)MathF.Floor(aimWorldPosition.X / _avatar.TileSize);
-        int ty = (int)MathF.Floor(aimWorldPosition.Y / _avatar.TileSize);
-        bool hasStructure = _world.ChunkWorld.Buildings.TryGetStructure(tx, ty, out StructureTile existing) &&
-            existing.Type != StructureKind.None;
-
-        // A blueprint / frame (synced through chunk deltas) is cancelled by the same request.
-        if (!hasStructure && !_world.ChunkWorld.Construction.IsReserved(tx, ty))
-        {
-            return false;
-        }
-
-        modifiedChunk = (Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty));
-        if (_connection.IsConnected)
-        {
-            _ = _commands.SendStructureDemolishAsync(tx, ty);
-            return true;
-        }
-
-        lock (_world.Gate)
-        {
-            if (_world.ChunkWorld.Buildings.TryDemolishStructure(tx, ty))
-            {
-                _world.DirtyChunks.Add(modifiedChunk);
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <inheritdoc/>
     public bool TryAllocateCharacterPoint(PointAllocationKind kind, ushort targetId, ushort amount = 1)
     {
         if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || amount == 0)
@@ -772,138 +717,6 @@ public sealed partial class MultiplayerSession
 
         _ = _commands.SendPropHarvestAsync(bestWx, bestWy);
         modifiedChunk = (Chunk2D.ToChunkCoord(bestWx), Chunk2D.ToChunkCoord(bestWy));
-        return true;
-    }
-
-    /// <inheritdoc/>
-    public bool TryPlaceStructure(int tileX, int tileY, StructureKind structureType, StructureRotation rotation = StructureRotation.North)
-    {
-        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || structureType == StructureKind.None)
-        {
-            return false;
-        }
-
-        if (_gameData.Structures.Current is not { } catalog || !catalog.TryGet(structureType, out StructureDefinition def))
-        {
-            return false;
-        }
-
-        lock (_world.Gate)
-        {
-            if (!_gameData.Items.Rules.HasBuildToolForTier(_inventory.Container.Slots, def.ToolTier))
-            {
-                return false;
-            }
-        }
-
-        if (this.IsRefusedByWorldBoss([(tileX, tileY)]))
-        {
-            return false;
-        }
-
-        _ = _commands.SendStructurePlaceAsync(tileX, tileY, structureType, rotation);
-        return true;
-    }
-
-    /// <inheritdoc/>
-    public bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, StructureKind structureType, StructureRotation rotation = StructureRotation.North)
-    {
-        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || structureType == StructureKind.None ||
-            tiles.IsEmpty || tiles.Length > MapStructurePlaceBatch.MaxTiles)
-        {
-            return false;
-        }
-
-        if (_gameData.Structures.Current is not { } catalog || !catalog.TryGet(structureType, out StructureDefinition def))
-        {
-            return false;
-        }
-
-        lock (_world.Gate)
-        {
-            if (!_gameData.Items.Rules.HasBuildToolForTier(_inventory.Container.Slots, def.ToolTier))
-            {
-                return false;
-            }
-        }
-
-        if (this.IsRefusedByWorldBoss(tiles))
-        {
-            return false;
-        }
-
-        int[] xs = new int[tiles.Length];
-        int[] ys = new int[tiles.Length];
-        for (int i = 0; i < tiles.Length; i++)
-        {
-            xs[i] = tiles[i].X;
-            ys[i] = tiles[i].Y;
-        }
-
-        _ = _commands.SendStructurePlaceBatchAsync(xs, ys, structureType, rotation);
-        return true;
-    }
-
-    /// <inheritdoc/>
-    public bool TryToggleDoor(int tileX, int tileY)
-    {
-        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } ||
-            !_world.ChunkWorld!.Buildings.TryGetStructure(tileX, tileY, out StructureTile st) || st.Category != StructureCategory.Door)
-        {
-            return false;
-        }
-
-        _ = _commands.SendDoorToggleAsync(tileX, tileY);
-        return true;
-    }
-
-    /// <inheritdoc/>
-    public bool TryRepairStructure(int tileX, int tileY)
-    {
-        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || _world.ChunkWorld is null ||
-            !_world.ChunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile st) || !st.IsOccupied)
-        {
-            return false;
-        }
-
-        _ = _commands.SendStructureRepairAsync(tileX, tileY);
-        return true;
-    }
-
-    /// <inheritdoc/>
-    public bool TryUninstallStructure(int tileX, int tileY)
-    {
-        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || _world.ChunkWorld is null ||
-            !_world.ChunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile st) || !st.IsOccupied)
-        {
-            return false;
-        }
-
-        _ = _commands.SendStructureUninstallAsync(tileX, tileY);
-        return true;
-    }
-
-    /// <inheritdoc/>
-    public bool TryToggleNoRoof(int tileX, int tileY, bool noRoof)
-    {
-        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || _world.ChunkWorld is null)
-        {
-            return false;
-        }
-
-        _ = _commands.SendRoofToggleAsync(tileX, tileY, noRoof);
-        return true;
-    }
-
-    /// <inheritdoc/>
-    public bool TryUpdateBuildPermission(string targetCharacterName, bool allow)
-    {
-        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || string.IsNullOrWhiteSpace(targetCharacterName))
-        {
-            return false;
-        }
-
-        _ = _commands.SendBuildPermissionUpdateAsync(targetCharacterName, allow);
         return true;
     }
 

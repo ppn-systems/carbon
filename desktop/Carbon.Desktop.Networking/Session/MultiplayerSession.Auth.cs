@@ -154,7 +154,7 @@ public sealed partial class MultiplayerSession
                 : _options.CharacterName;
 
             Vector2 initialPos = new(enter.PositionX, enter.PositionY);
-            this.InitializeZoneWorldLocked(
+            _zone.InitializeZoneWorldLocked(
                 enter.WorldId,
                 enter.WorldKind,
                 enter.GeneratorKind,
@@ -167,7 +167,7 @@ public sealed partial class MultiplayerSession
         _connection.OnEnteredWorld();
 
         await _inventory.FetchSnapshotAsync(tcp, reqOpts, ct).ConfigureAwait(false);
-        this.RequestMissingChunkDeltasAround(new Vector2(enter.PositionX, enter.PositionY));
+        _zone.RequestMissingChunkDeltasAround(new Vector2(enter.PositionX, enter.PositionY));
         _ = _bounties.TryQuery();
         _connection.ScheduleUdpReconnect(1.5f);
         await _connection.TryOpenAuthenticatedUdpAsync(tcp, ct).ConfigureAwait(false);

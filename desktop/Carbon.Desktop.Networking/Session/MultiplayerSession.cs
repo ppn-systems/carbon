@@ -57,7 +57,6 @@ using Carbon.Desktop.Networking.Storage;
 using Carbon.Desktop.Networking.World;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
-using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Prediction.Reconciliation;
 using Carbon.Prediction.Remote;
@@ -82,11 +81,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 {
     private const double InterpolationDelaySeconds = 0.065;
     private const float IdleKeepAliveSeconds = 2.5f;
-    private const int MaxConcurrentChunkSyncs = 4;
 
     private readonly DesktopOptions _options;
     private readonly GameConfigSession _gameData;
-    private readonly ChunkDeltaRequests _chunkRequests = new();
     private readonly RemoteViewBuffer _remoteViewsA = new();
     private readonly RemoteViewBuffer _remoteViewsB = new();
     private readonly SessionFeedback _feedback;
@@ -94,7 +91,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly SignInSession _signIn;
     private readonly ServerClock _clock = new();
     private int _signedOutFlag;
-    private readonly MapMutationApplier _mapMutations;
     private readonly TraderSession _trading;
     private readonly DeathSession _death;
     private readonly FishingSession _fishing;
@@ -126,15 +122,16 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly TowerSession _tower;
     private readonly RiftSession _rift;
     private readonly LocalPlayerState _local = new();
+    private readonly ZoneWorldSession _zone;
+    private readonly BuildingSession _building;
     private readonly LocomotionSession _locomotion;
     private readonly StationSession _stations;
     private readonly AnvilSession _anvil;
     private readonly StatusEffectState _statusEffects = new();
     private readonly InventorySession _inventory;
     private readonly PredictionReconciler _reconciler = new(128);
-    private readonly SemaphoreSlim _chunkSyncGate = new(MaxConcurrentChunkSyncs, MaxConcurrentChunkSyncs);
     private readonly CancellationTokenSource _disposeCts = new();
-    internal ChunkDeltaRequests ChunkRequests => _chunkRequests;
+    internal ChunkDeltaRequests ChunkRequests => _zone.ChunkRequests;
 
     internal ReplicatedWorld ReplicatedWorld => _world;
 
@@ -147,11 +144,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private IReadOnlyList<RemoteEntityView> _cachedRemoteViews = [];
     private bool _remoteViewsDirty = true;
     private int _remoteViewsTextVersion;
-    private ChunkWorld2D? _lastStreamedChunkWorld;
-    private int _lastStreamedChunkX;
-    private int _lastStreamedChunkY;
-    private Carbon.Maps.Caverns.CavePortalStreamer? _cavePortals;
-    private readonly HashSet<long> _touchedCaveChunksScratch = new(4);
 
 
     private uint _clientTick;
@@ -271,7 +263,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _feedback = new SessionFeedback(_world.Gate);
         _avatar = new LocalAvatar(_world);
         _signIn = new SignInSession(_connection, this.ClearWorldState, look => _local.Look = look);
-        _mapMutations = new MapMutationApplier(_world.DirtyChunks, _feedback.PropImpacts, _feedback.Combat, _feedback.Notices);
         _trading = new TraderSession(() => this.IsReady ? _connection.Tcp : null, text => { _feedback.Notify(HudNotice.Info(text)); });
         TcpSession? Tcp() => _connection.Tcp;
         TcpSession? ReadyTcp() => this.IsReady ? _connection.Tcp : null;
@@ -306,6 +297,13 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             _world, _avatar, _local, _gameData.Items, _inventory, _statusEffects, _feedback,
             () => this.LocalDeath is not null,
             () => _duels.Current is { Phase: DuelPhase.Countdown or DuelPhase.Fighting });
+        ConstructionSession construction = new();
+        _zone = new ZoneWorldSession(
+            _world, _avatar, _clock, _gameData.Structures, _gameData.Items, _inventory, _locomotion, construction, _connection, _feedback,
+            _disposeCts.Token);
+        _building = new BuildingSession(
+            _world, _avatar, _gameData.Structures, _gameData.Items, _inventory, construction, _connection, _commands, _feedback,
+            () => this.RemoteEntities, () => _worldBoss.View);
         _stations = new StationSession(_world, _avatar, _gameData.Items, _gameData.Npcs);
         _anvil = new AnvilSession(_world, _avatar, _local, _gameData.Items, _connection, _inventory, _feedback);
         _tower = new TowerSession(() => _connection.Tcp, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
@@ -1092,15 +1090,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             }
 
             Vector2 pos = _world.Simulation.Entities.GetTransform(_avatar.Entity).Position;
-            ChunkWorld2D chunkWorld = _world.ChunkWorld!;
-            int chunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.X / _avatar.TileSize));
-            int chunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.Y / _avatar.TileSize));
-            if (!ReferenceEquals(_lastStreamedChunkWorld, chunkWorld) || _lastStreamedChunkX != chunkX || _lastStreamedChunkY != chunkY)
-            {
-                this.StreamAndMaterializeAroundLocked(chunkWorld, pos, chunkRadius: 4, evictionRadius: 7);
-            }
-
-            this.RequestMissingChunkDeltasAround(pos);
+            _zone.FollowLocked(pos);
         }
     }
 
@@ -1176,7 +1166,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         }
 
         await _connection.DisposeAsync().ConfigureAwait(false);
-        _chunkSyncGate.Dispose();
+        _zone.Dispose();
         _disposeCts.Dispose();
     }
 
@@ -1200,15 +1190,13 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             _ = _world.AdvanceGeneration();
 
             _world.ClearEntities();
-            _chunkRequests.Reset();
+            _zone.ResetLocked();
             _feedback.ClearLocked();
             _world.DirtyChunks.Clear();
-            _cavePortals = null;
-            _lastStreamedChunkWorld = null;
             _inventory.ResetLocked();
             _reconciler.Clear();
             _world.ChunkWorld = null;
-            _construction.ClearLocked();
+            _building.ClearLocked();
             _world.Simulation = null;
             _avatar.LeaveWorldLocked();
             _world.Seed = 0UL;

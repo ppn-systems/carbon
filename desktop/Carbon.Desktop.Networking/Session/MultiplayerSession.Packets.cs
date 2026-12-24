@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Threading;
@@ -15,7 +14,6 @@ using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.C2S;
 using Carbon.Contracts.Identity.S2C;
 using Carbon.Contracts.Items.S2C;
-using Carbon.Contracts.Maps.C2S;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Events;
@@ -27,13 +25,8 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Identity;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
-using Carbon.Desktop.Networking.World;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Networking;
-using Carbon.Maps.Props.Growth;
-using Carbon.Maps.Streaming;
 using Carbon.Progression.Actors;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Skills;
@@ -118,9 +111,9 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<EnhancementAnnouncement>(this.OnEnhancementAnnouncement));
         tcpSubs.Add(tcp.On<SkillCastBroadcast>(this.OnSkillCastBroadcast));
         tcpSubs.Add(tcp.On<EntityAttackPhase>(this.OnEntityAttackPhase));
-        tcpSubs.Add(tcp.On<MapPropChanged>(this.OnMapPropChanged));
-        tcpSubs.Add(tcp.On<MapStructureChanged>(this.OnMapStructureChanged));
-        tcpSubs.Add(tcp.On<MapConstructionChanged>(this.OnMapConstructionChanged));
+        tcpSubs.Add(tcp.On<MapPropChanged>(_zone.OnMapPropChanged));
+        tcpSubs.Add(tcp.On<MapStructureChanged>(_zone.OnMapStructureChanged));
+        tcpSubs.Add(tcp.On<MapConstructionChanged>(_building.OnMapConstructionChanged));
         tcpSubs.Add(tcp.On<WorldZoneTransfer>(this.OnWorldZoneTransfer));
     }
 
@@ -259,7 +252,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                         // Inventory snapshot sync will retry on next mutation if needed.
                     }
 
-                    this.RequestMissingChunkDeltasAround(rejoinPos);
+                    _zone.RequestMissingChunkDeltasAround(rejoinPos);
                     _ = _bounties.TryQuery();
                     _connection.ScheduleUdpReconnect(1.5f);
                 }
@@ -300,7 +293,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         _ = _world.RemoteEntities.TryRemove(enter.PlayerNetworkId, out _);
         _world.MonsterDeaths.Clear();
         _ = _world.AdvanceGeneration();
-        _chunkRequests.Reset();
+        _zone.ResetRequests();
         _world.DirtyChunks.Clear();
         _reconciler.Clear();
         _clientTick = 0U;
@@ -358,11 +351,11 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 _world.Simulation.BindNetworkIdentity(_avatar.Entity, _avatar.NetworkId);
                 _world.Simulation.Entities.GetTransform(_avatar.Entity).Position = rejoinPos;
                 _world.Simulation.EnqueueCommand(SimulationCommand.Teleport(_avatar.Entity, rejoinPos));
-                this.StreamAndMaterializeAroundLocked(_world.ChunkWorld, rejoinPos, chunkRadius: 4, evictionRadius: 8);
+                _zone.RecentreLocked(rejoinPos);
             }
             else
             {
-                this.InitializeZoneWorldLocked(_world.Id, _world.Kind, _world.GeneratorKind, worldSeed, frequency, rejoinPos);
+                _zone.InitializeZoneWorldLocked(_world.Id, _world.Kind, _world.GeneratorKind, worldSeed, frequency, rejoinPos);
             }
         }
     }
@@ -443,7 +436,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
             _cachedRemoteViews = [];
             _remoteViewsDirty = true;
-            _chunkRequests.Reset();
+            _zone.ResetRequests();
             _world.DirtyChunks.Clear();
             _pendingServerReconcile = Vector2.Zero;
             _pendingServerVelocity = Vector2.Zero;
@@ -457,7 +450,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 _environment = null;
             }
 
-            this.InitializeZoneWorldLocked(
+            _zone.InitializeZoneWorldLocked(
                 evt.WorldId ?? "skyhaven",
                 evt.WorldKind,
                 evt.GeneratorKind ?? "skyhaven",
@@ -467,7 +460,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         }
 
         _chest.Close();
-        this.RequestMissingChunkDeltasAround(evt.RejoinPosition);
+        _zone.RequestMissingChunkDeltasAround(evt.RejoinPosition);
     }
 
     private ValueTask SendGameplayPacketAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(
@@ -487,118 +480,6 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     /// <inheritdoc/>
     ValueTask IGameplayPacketTransport.SendGameplayAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TPacket packet, DeliveryMethod deliveryMethod, byte channel) =>
         this.SendGameplayPacketAsync(packet, deliveryMethod, channel);
-
-    private void RequestMissingChunkDeltasAround(Vector2 pos)
-    {
-        if (_connection.Tcp is not { IsConnected: true } || _world.ChunkWorld is null)
-        {
-            return;
-        }
-
-        int cx0 = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.X / _avatar.TileSize));
-        int cy0 = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.Y / _avatar.TileSize));
-        Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
-        int count = _chunkRequests.Collect(cx0, cy0, NowSeconds(), keys);
-        for (int i = 0; i < count; i++)
-        {
-            (int cx, int cy) = Chunk2D.UnpackKey(keys[i]);
-            _ = this.SyncChunkDeltaAsync(cx, cy);
-        }
-    }
-
-    private static double NowSeconds() => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
-
-    private async Task SyncChunkDeltaAsync(int cx, int cy)
-    {
-        long key = Chunk2D.PackKey(cx, cy);
-        int generation = _world.Generation;
-        bool gateAcquired = false;
-        try
-        {
-            await _chunkSyncGate.WaitAsync(_disposeCts.Token).ConfigureAwait(false);
-            gateAcquired = true;
-            if (_world.Generation != generation)
-            {
-                return;
-            }
-
-            if (ReferenceEquals(_lastStreamedChunkWorld, _world.ChunkWorld))
-            {
-                int curCx = Volatile.Read(ref _lastStreamedChunkX);
-                int curCy = Volatile.Read(ref _lastStreamedChunkY);
-                if (Math.Abs(cx - curCx) > ChunkDeltaRequests.Radius || Math.Abs(cy - curCy) > ChunkDeltaRequests.Radius)
-                {
-                    _chunkRequests.Completed(key, ChunkRequestOutcome.NoDelta, NowSeconds());
-                    return;
-                }
-            }
-
-            TcpSession? tcp = _connection.Tcp;
-            if (tcp is null || !tcp.IsConnected)
-            {
-                if (_world.Generation == generation)
-                {
-                    _chunkRequests.Completed(key, ChunkRequestOutcome.Failed, NowSeconds());
-                }
-
-                return;
-            }
-
-            bool receivedDelta = false;
-            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(1500).WithEncrypt(tcp.State.EncryptionEnabled);
-            using PacketScope<MapChunkRequest> reqLease = PacketFactory<MapChunkRequest>.Acquire();
-            reqLease.Value.ChunkX = cx;
-            reqLease.Value.ChunkY = cy;
-            reqLease.Value.KnownRevision = 0U;
-
-            await foreach (MapChunkDelta packet in tcp.StreamAsync<MapChunkDelta>(
-                reqLease.Value,
-                reqOpts,
-                _disposeCts.Token).ConfigureAwait(false))
-            {
-                if (packet.IsTerminator)
-                {
-                    continue;
-                }
-
-                if (_world.Generation != generation)
-                {
-                    return;
-                }
-
-                ChunkDelta domainDelta = ChunkDeltaPacketMapper.FromPacket(packet);
-                receivedDelta = true;
-
-                // Imported on the main thread so the renderer never reads a chunk mid-import (audit TS-2).
-                this.PostWorldMutation(WorldInboxEvent.ForChunkDelta(cx, cy, domainDelta, generation));
-            }
-
-            if (_world.Generation == generation)
-            {
-                _chunkRequests.Completed(key, receivedDelta ? ChunkRequestOutcome.Delta : ChunkRequestOutcome.NoDelta, NowSeconds());
-            }
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            if (_world.Generation == generation)
-            {
-                _chunkRequests.Completed(key, ChunkRequestOutcome.Failed, NowSeconds());
-            }
-        }
-        finally
-        {
-            if (gateAcquired)
-            {
-                try
-                {
-                    _ = _chunkSyncGate.Release();
-                }
-                catch (ObjectDisposedException)
-                {
-                }
-            }
-        }
-    }
 
     internal void OnEntitySpawn(EntitySpawn pkt)
     {
@@ -994,61 +875,6 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             }
 
             _statusEffects.Effects = effects;
-        }
-    }
-
-    private void OnMapPropChanged(MapPropChanged pkt)
-    {
-        // Copy out of the (possibly pooled) packet; the mutation runs later on the main thread (audit TS-2).
-        int tileX = pkt.TileX;
-        int tileY = pkt.TileY;
-        float durability = pkt.Durability;
-        bool isDestroyed = pkt.IsDestroyed;
-        TreeGrowthStage stage = pkt.GrowthStage <= (byte)TreeGrowthStage.Young ? (TreeGrowthStage)pkt.GrowthStage : TreeGrowthStage.Mature;
-        this.PostWorldMutation(WorldInboxEvent.ForPropChanged(tileX, tileY, durability, isDestroyed, stage));
-    }
-
-    void IWorldInboxSink.ApplyMapPropChanged(int tileX, int tileY, float durability, bool isDestroyed, TreeGrowthStage stage)
-    {
-        lock (_world.Gate)
-        {
-            if (_world.ChunkWorld is null)
-            {
-                return;
-            }
-
-            if (!_world.ChunkWorld.TryGetPropAt(tileX, tileY, out _))
-            {
-                // A prop the client does not have yet: a tree a player just planted (ADR-040). Its chunk delta carries it.
-                _ = this.SyncChunkDeltaAsync(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY));
-                return;
-            }
-
-            _mapMutations.ApplyPropChanged(_world.ChunkWorld, tileX, tileY, durability, isDestroyed, stage, _inventory.Container, _inventory.SelectedSlot, _gameData.Items);
-        }
-    }
-
-    private void OnMapStructureChanged(MapStructureChanged pkt)
-    {
-        // Copy out of the (possibly pooled) packet; the mutation runs later on the main thread (audit TS-2).
-        int tileX = pkt.TileX;
-        int tileY = pkt.TileY;
-        byte structureType = pkt.StructureType;
-        byte doorState = pkt.DoorState;
-        bool isDamaged = pkt.IsDamaged;
-        this.PostWorldMutation(WorldInboxEvent.ForStructureChanged(tileX, tileY, structureType, doorState, isDamaged));
-    }
-
-    void IWorldInboxSink.ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged)
-    {
-        lock (_world.Gate)
-        {
-            if (_world.ChunkWorld is null)
-            {
-                return;
-            }
-
-            _mapMutations.ApplyStructureChanged(_world.ChunkWorld, tileX, tileY, structureType, doorState, isDamaged);
         }
     }
 
