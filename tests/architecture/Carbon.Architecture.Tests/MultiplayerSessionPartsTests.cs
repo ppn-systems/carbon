@@ -1,0 +1,74 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Architecture.Tests;
+
+/// <summary>
+/// <c>MultiplayerSession</c> keeps the connection, the lifecycle, the packet subscriptions and the forwarding its
+/// interfaces need; a feature is a class that owns its fields (ADR-111 D6, D8). This holds the files it may still
+/// be written in, so it cannot grow back one partial file at a time.
+/// </summary>
+public sealed partial class MultiplayerSessionPartsTests
+{
+    private const string Folder = "desktop/Carbon.Desktop.Networking/Session/";
+
+    /// <summary>The files that may declare a part of <c>MultiplayerSession</c>. The list only shrinks: do NOT add entries.</summary>
+    private static readonly HashSet<string> s_parts = new(StringComparer.Ordinal)
+    {
+        Folder + "MultiplayerSession.cs",
+        Folder + "MultiplayerSession.Actions.cs",
+        Folder + "MultiplayerSession.Auth.cs",
+        Folder + "MultiplayerSession.Config.cs",
+        Folder + "MultiplayerSession.Construction.cs",
+        Folder + "MultiplayerSession.Features.cs",
+        Folder + "MultiplayerSession.Packets.cs",
+    };
+
+    [Fact]
+    public void MultiplayerSession_ShouldNotGainAPartialFile()
+    {
+        Violations.ShouldBeEmpty(
+            FindParts(DesktopSources()).Where(path => !s_parts.Contains(path)),
+            "give the feature a class of its own that owns its fields (ADR-111 D6), e.g. <Area>Session, and keep at most " +
+            "a forwarding member in an existing MultiplayerSession file");
+    }
+
+    [Fact]
+    public void Parts_ShouldNotContainStaleEntries()
+    {
+        HashSet<string> found = [.. FindParts(DesktopSources())];
+        Violations.ShouldBeEmpty(s_parts.Where(path => !found.Contains(path)), "a removed part must leave the list, so it cannot come back");
+    }
+
+    [Theory]
+    [InlineData("public sealed partial class MultiplayerSession\n{\n}", true)]
+    [InlineData("namespace X;\n\ninternal partial class MultiplayerSession : IDisposable { }", true)]
+    [InlineData("partial class MultiplayerSession { }", true)]
+    [InlineData("public sealed partial class MultiplayerSessionExtensions { }", false)]
+    [InlineData("// a partial class MultiplayerSession must not come back", false)]
+    public void FindParts_ReportsADeclarationByItsFile(string text, bool isPart)
+    {
+        string[] found = [.. FindParts([("New.cs", text)])];
+
+        found.Should().Equal(isPart ? ["New.cs"] : []);
+    }
+
+    private static IEnumerable<string> FindParts(IEnumerable<(string Path, string Text)> sources) =>
+        sources.Where(s => PartRegex().IsMatch(s.Text)).Select(s => s.Path);
+
+    private static IEnumerable<(string Path, string Text)> DesktopSources() =>
+        RepositoryLayout.Projects
+            .Where(p => p.Layer == "desktop")
+            .SelectMany(RepositoryLayout.SourceFiles)
+            .Select(path => (RepositoryLayout.Relative(path), File.ReadAllText(path)));
+
+    [GeneratedRegex(@"^\s*(?:(?:public|internal|sealed|unsafe)\s+)*partial\s+class\s+MultiplayerSession\b", RegexOptions.Multiline)]
+    private static partial Regex PartRegex();
+}

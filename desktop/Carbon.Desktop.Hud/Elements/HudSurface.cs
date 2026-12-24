@@ -1,0 +1,28 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.VectorArt;
+
+namespace Carbon.Desktop.Hud.Elements;
+
+/// <summary>What every part of the HUD that takes the mouse shares: the window state, the settings and the canvas mapping.</summary>
+internal sealed class HudSurface(HudUiState state, UiSettings settings, HudResourceSet resources)
+{
+    public HudUiState State { get; } = state;
+
+    public UiSettings Settings { get; } = settings;
+
+    public HudResourceSet Resources { get; } = resources;
+
+    /// <summary>Gets or sets the vector art the windows draw icons from.</summary>
+    public IVectorArtLibrary? Art { get; set; }
+
+    /// <summary>Maps a window-pixel point and window size onto the UI-scale canvas.</summary>
+    public (Vector2 Point, int Width, int Height) ToCanvas(Vector2 windowPoint, int windowWidth, int windowHeight) =>
+        this.Resources.ToCanvas(windowPoint, windowWidth, windowHeight);
+
+    /// <summary>Maps a window-pixel point and window width onto the canvas, with the window height last seen (width-only callers).</summary>
+    public (Vector2 Point, int Width) ToCanvas(Vector2 windowPoint, int windowWidth) =>
+        this.Resources.ToCanvas(windowPoint, windowWidth);
+}

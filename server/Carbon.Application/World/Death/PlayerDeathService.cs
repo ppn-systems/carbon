@@ -225,8 +225,8 @@ internal sealed class PlayerDeathService
             cause = DeathCause.Unknown;
         }
 
-        // Gold on the ground while the victim's record is held by a vault commit would exist twice.
-        long goldDropped = _persistence.IsHeld(victim.SourceCharacter.Id)
+        // Gold on the ground while the victim's record is held by a vault commit, or owed by another world, would exist twice.
+        long goldDropped = _persistence.IsHeld(victim.SourceCharacter.Id) || _persistence.IsOwedElsewhere(victim.SourceCharacter.Id)
             ? 0L
             : _commerce.DropDeathGold(victim, deathPos, _progression.Config.GetEquivalentStage(victim.Power));
         _outbound.Pending.PlayerDeaths.Add(new OutboundPlayerDeath(

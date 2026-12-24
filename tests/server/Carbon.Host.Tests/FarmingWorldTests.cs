@@ -26,7 +26,6 @@ using Carbon.Maps.Farming;
 using Carbon.Maps.Weather;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using NSubstitute;
 using Xunit;
 
@@ -122,31 +121,23 @@ public sealed class FarmingWorldTests
         f.Sync(Owner, x, y).Crop.Should().Be(CropKind.Wheat);
     }
 
-    [Fact]
-    public async Task SqliteStore_SavesLoadsAndDeletesAPlotWithItsChunkAndCharacter()
+    [Theory]
+    [OnEachProvider]
+    public async Task Store_SavesLoadsAndDeletesAPlotWithItsChunkAndCharacter(DatabaseProvider provider)
     {
-        string path = Path.Combine(Path.GetTempPath(), $"carbon-farm-{Guid.NewGuid():N}.db");
-        try
-        {
-            using PersistenceStores stores = PersistenceStoreFactory.Create(DatabaseProvider.Sqlite, $"Data Source={path}");
-            await stores.Migrator.MigrateAsync().ConfigureAwait(true);
-            Fixture f = new(stores: stores);
-            (int x, int y) = f.PlotWithWheat();
-            await f.Flush().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+        Fixture f = new(stores: stores);
+        (int x, int y) = f.PlotWithWheat();
+        await f.Flush().ConfigureAwait(true);
 
-            (await stores.FarmPlots.LoadAsync(f.World.WorldId).ConfigureAwait(true)).Should().ContainSingle(p => p.TileX == x && p.TileY == y && p.Crop == (byte)CropKind.Wheat);
-            await f.Restart().ConfigureAwait(true);
-            f.Sync(Owner, x, y).Crop.Should().Be(CropKind.Wheat);
+        (await stores.FarmPlots.LoadAsync(f.World.WorldId).ConfigureAwait(true)).Should().ContainSingle(p => p.TileX == x && p.TileY == y && p.Crop == (byte)CropKind.Wheat);
+        await f.Restart().ConfigureAwait(true);
+        f.Sync(Owner, x, y).Crop.Should().Be(CropKind.Wheat);
 
-            f.Demolish(x, y);
-            await f.Flush().ConfigureAwait(true);
-            (await stores.FarmPlots.LoadAsync(f.World.WorldId).ConfigureAwait(true)).Should().BeEmpty();
-        }
-        finally
-        {
-            SqliteConnection.ClearAllPools();
-            File.Delete(path);
-        }
+        f.Demolish(x, y);
+        await f.Flush().ConfigureAwait(true);
+        (await stores.FarmPlots.LoadAsync(f.World.WorldId).ConfigureAwait(true)).Should().BeEmpty();
     }
 
     [Fact]

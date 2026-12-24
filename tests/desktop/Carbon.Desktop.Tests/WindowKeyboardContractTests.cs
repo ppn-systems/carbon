@@ -288,6 +288,10 @@ public sealed class WindowKeyboardContractTests : IDisposable
         trade.Calls.Should().Equal("offer 0x1");
     }
 
+    // What the scene does with a click while a pointer-only window is open.
+    private bool RouteWindowClick(in DesktopInputFrame input) =>
+        _hud.Input.RouteWindowClick(_fake, _fake, Substitute.For<Carbon.Desktop.Abstractions.World.Trading.ITraderSession>(), input.MouseScreenPosition, input.LeftClickPressed, Width, Height);
+
     [Fact]
     public void Enter_InTheTower_StartsTheFocusedFloorOnce()
     {
@@ -302,7 +306,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
             DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0 });
             if (input.LeftClickPressed)
             {
-                _ = _hud.Input.HandleTowerClick(_fake, _fake, input.MouseScreenPosition, Width, Height);
+                _ = this.RouteWindowClick(in input);
             }
         }
 
@@ -322,7 +326,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
             DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0 });
             if (input.LeftClickPressed)
             {
-                _ = _hud.Input.HandleRiftClick(_fake, _fake, input.MouseScreenPosition, Width, Height);
+                _ = this.RouteWindowClick(in input);
             }
         }
 
@@ -379,7 +383,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         this.Open(HudModalKind.Social);
         _state.Social.OpenConfirm(kind, "Friend");
 
-        _ = _hud.Input.HandleSocialEnter(_fake.Inner.Social, localBalance: 0L);
+        _ = _hud.SocialWindow.HandleSocialEnter(_fake.Inner.Social, localBalance: 0L);
 
         _state.Social.HasConfirmDialog.Should().Be(!confirms);
     }

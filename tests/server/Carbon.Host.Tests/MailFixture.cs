@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -22,9 +21,7 @@ using Carbon.Maps.Worlds;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
-using Npgsql;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -41,31 +38,15 @@ internal sealed class MailFixture : IDisposable
     private readonly Dictionary<string, ulong> _online = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, CharacterRecord> _records = new(StringComparer.Ordinal);
     private bool _ownsDatabase;
+    private TestDatabase _database = null!;
 
     private MailFixture()
     {
     }
 
-    public static TheoryData<DatabaseProvider> Providers
-    {
-        get
-        {
-            TheoryData<DatabaseProvider> providers = new() { DatabaseProvider.Sqlite };
-            if (PostgresServer is not null)
-            {
-                providers.Add(DatabaseProvider.Postgres);
-            }
+    public static TheoryData<DatabaseProvider> Providers => TestDatabase.Providers;
 
-            return providers;
-        }
-    }
-
-    private static string? PostgresServer => Environment.GetEnvironmentVariable("CARBON_TEST_POSTGRES") is { Length: > 0 } value ? value : null;
-
-    public DatabaseProvider Provider { get; private set; }
-
-    /// <summary>The SQLite file, or the name of the PostgreSQL database.</summary>
-    public string Database { get; private set; } = null!;
+    public DatabaseProvider Provider => _database.Provider;
 
     public PersistenceStores Stores { get; private set; } = null!;
 
@@ -87,35 +68,17 @@ internal sealed class MailFixture : IDisposable
 
     public uint Wood => this.Economy.Items.ResolveId("wood_log");
 
-    private string ConnectionString => this.Provider == DatabaseProvider.Sqlite
-        ? $"Data Source={this.Database}"
-        : new NpgsqlConnectionStringBuilder(PostgresServer) { Database = this.Database, Pooling = false }.ConnectionString;
-
     /// <summary>Starts a server; <paramref name="previous"/> gives it the database and clock of a stopped one.</summary>
     public static async Task<MailFixture> CreateAsync(DatabaseProvider provider = DatabaseProvider.Sqlite, MailFixture? previous = null)
     {
         MailFixture f = new()
         {
-            Provider = provider,
             Time = previous?.Time ?? new GuildVaultFixture.Clock(),
             _ownsDatabase = previous is null,
+            _database = previous?._database ?? TestDatabase.Create(provider),
         };
-        if (previous is not null)
-        {
-            f.Database = previous.Database;
-        }
-        else if (provider == DatabaseProvider.Sqlite)
-        {
-            f.Database = Path.Combine(Path.GetTempPath(), $"carbon-mail-{Guid.NewGuid():N}.db");
-        }
-        else
-        {
-            f.Database = $"carbon_mail_{Guid.NewGuid():N}";
-            await AdminAsync($"CREATE DATABASE {f.Database};").ConfigureAwait(true);
-        }
 
-        f.Stores = PersistenceStoreFactory.Create(provider, f.ConnectionString);
-        await f.Stores.Migrator.MigrateAsync().ConfigureAwait(true);
+        f.Stores = await f._database.OpenMigratedAsync().ConfigureAwait(true);
         f.World = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
         {
             WorldId = template.WorldId,
@@ -252,7 +215,7 @@ internal sealed class MailFixture : IDisposable
     /// <summary>Reads the saved row past every cache.</summary>
     public async Task<(Dictionary<int, ItemSlot> Bag, long Gold)> SavedAsync(Guid characterId)
     {
-        using PersistenceStores fresh = PersistenceStoreFactory.Create(this.Provider, this.ConnectionString);
+        using PersistenceStores fresh = _database.Open();
         CharacterRecord record = (await fresh.Characters.FindByIdAsync(characterId).ConfigureAwait(true))!;
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         InventoryBinaryCodec.TryDeserializeInto(record.InventoryBlob, bag).Should().BeTrue();
@@ -269,77 +232,21 @@ internal sealed class MailFixture : IDisposable
     }
 
     /// <summary>Makes the database refuse one kind of write to one table, until <see cref="RepairAsync"/>.</summary>
-    public async Task BreakAsync(string table, string operation)
-    {
-        if (this.Provider == DatabaseProvider.Sqlite)
-        {
-            await this.SqlAsync($"CREATE TRIGGER broken BEFORE {operation} ON {table} BEGIN SELECT RAISE(ABORT, 'broken'); END;")
-                .ConfigureAwait(true);
-            return;
-        }
+    public Task BreakAsync(string table, string operation) => _database.BreakAsync(table, operation);
 
-        await this.SqlAsync(
-            "CREATE OR REPLACE FUNCTION broken() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'broken'; END $$; " +
-            $"CREATE TRIGGER broken BEFORE {operation} ON {table} FOR EACH ROW EXECUTE FUNCTION broken();").ConfigureAwait(true);
-    }
+    public Task RepairAsync(string table) => _database.RepairAsync(table);
 
-    public Task RepairAsync(string table) => this.SqlAsync(
-        this.Provider == DatabaseProvider.Sqlite ? "DROP TRIGGER broken;" : $"DROP TRIGGER broken ON {table};");
+    public Task<long> ScalarAsync(string sql) => _database.ScalarAsync(sql);
 
-    public async Task<long> ScalarAsync(string sql)
-    {
-        using System.Data.Common.DbConnection connection = await this.OpenAsync().ConfigureAwait(true);
-        using System.Data.Common.DbCommand command = connection.CreateCommand();
-        command.CommandText = sql;
-        return Convert.ToInt64(await command.ExecuteScalarAsync().ConfigureAwait(true), CultureInfo.InvariantCulture);
-    }
-
-    public async Task SqlAsync(string sql)
-    {
-        using System.Data.Common.DbConnection connection = await this.OpenAsync().ConfigureAwait(true);
-        using System.Data.Common.DbCommand command = connection.CreateCommand();
-        command.CommandText = sql;
-        _ = await command.ExecuteNonQueryAsync().ConfigureAwait(true);
-    }
+    public Task SqlAsync(string sql) => _database.ExecuteAsync(sql);
 
     public void Dispose()
     {
         this.Stores.Dispose();
-        if (!_ownsDatabase)
+        if (_ownsDatabase)
         {
-            return;
+            _database.Dispose();
         }
-
-        if (this.Provider == DatabaseProvider.Sqlite)
-        {
-            SqliteConnection.ClearAllPools();
-            foreach (string file in new[] { this.Database, this.Database + "-wal", this.Database + "-shm" })
-            {
-                File.Delete(file);
-            }
-
-            return;
-        }
-
-        AdminAsync($"DROP DATABASE IF EXISTS {this.Database} WITH (FORCE);").GetAwaiter().GetResult();
-    }
-
-    private static async Task AdminAsync(string sql)
-    {
-        using NpgsqlConnection connection = new(PostgresServer);
-        await connection.OpenAsync().ConfigureAwait(false);
-        using NpgsqlCommand command = connection.CreateCommand();
-        command.CommandText = sql;
-        _ = await command.ExecuteNonQueryAsync().ConfigureAwait(false);
-    }
-
-    private async Task<System.Data.Common.DbConnection> OpenAsync()
-    {
-        System.Data.Common.DbConnection connection = this.Provider == DatabaseProvider.Sqlite
-            ? new SqliteConnection(this.ConnectionString)
-            : new NpgsqlConnection(this.ConnectionString);
-        await connection.OpenAsync().ConfigureAwait(true);
-        return connection;
     }
 
     internal sealed class MailSink : IMailOutboundSink

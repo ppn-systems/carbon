@@ -2,16 +2,15 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Infrastructure.Persistence;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.C2S;
 using Carbon.Handlers.Maps;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
@@ -20,7 +19,6 @@ using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
@@ -41,60 +39,50 @@ public sealed class ConstructionPhase3BuildTests
     private static readonly Guid s_ownerId = Guid.Parse("11111111-2222-3333-4444-555555555555");
     private static readonly Guid s_guestId = Guid.Parse("66666666-7777-8888-9999-aaaaaaaaaaaa");
 
-    [Fact]
-    public async Task SqliteBuildPermissionStore_PersistsGrantsAcrossReload_AndGatesDemolish()
+    [Theory]
+    [OnEachProvider]
+    public async Task BuildPermissionStore_PersistsGrantsAcrossReload_AndGatesDemolish(DatabaseProvider provider)
     {
-        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-perm-{Guid.NewGuid():N}.db");
-        try
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = database.Open();
+        await stores.Migrator.MigrateAsync().ConfigureAwait(true);
+        IBuildPermissionStore repo = stores.BuildPermissions;
+
+        RecordingOutboundSink sink1 = new();
+        AuthoritativeWorld world1 = CreateWorld(sink1, repo);
+        Vector2 spawn = world1.DefaultSpawnWorldPosition;
+        EnterPlayer(world1, OwnerConn, s_ownerId, "OwnerHero", spawn);
+        EnterPlayer(world1, GuestConn, s_guestId, "GuestHero", spawn);
+
+        world1.TryUpdateBuildPermission(OwnerConn, "GuestHero", allow: true).Should().Be(OpStatus.Ok);
+        await world1.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+
+        // Boot a fresh world backed by the same SQLite database and verify GuestHero can modify OwnerHero's wall.
+        IReadOnlyList<(ulong OwnerId, ulong GuestId)> persisted = await repo.LoadAllAsync().ConfigureAwait(true);
+        persisted.Should().HaveCount(1);
+
+        RecordingOutboundSink sink2 = new();
+        AuthoritativeWorld world2 = CreateWorld(sink2, repo);
+        world2.LoadBuildPermissions(persisted);
+
+        int originX = (int)MathF.Floor(spawn.X / TileSize);
+        int originY = (int)MathF.Floor(spawn.Y / TileSize);
+        (int wallX, int wallY) = FindValidTile(world2, originX, originY, StructureKind.WoodWall);
+        EnterPlayer(world2, OwnerConn, s_ownerId, "OwnerHero", spawn,
+            new ItemSlot(StarterGameCatalog.WoodHammer, 1, 0UL, 120f),
+            new ItemSlot(StarterGameCatalog.WoodLog, 10));
+        EnterPlayer(world2, GuestConn, s_guestId, "GuestHero", spawn,
+            new ItemSlot(StarterGameCatalog.StonePickaxe, 1));
+
+        world2.TryPlaceStructure(OwnerConn, wallX, wallY, StructureKind.WoodWall).Status.Should().Be(OpStatus.Ok);
+        for (int i = 0; i < 200; i++)
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
-            SqliteBuildPermissionStore repo = new(factory);
-
-            RecordingOutboundSink sink1 = new();
-            AuthoritativeWorld world1 = CreateWorld(sink1, repo);
-            Vector2 spawn = world1.DefaultSpawnWorldPosition;
-            EnterPlayer(world1, OwnerConn, s_ownerId, "OwnerHero", spawn);
-            EnterPlayer(world1, GuestConn, s_guestId, "GuestHero", spawn);
-
-            world1.TryUpdateBuildPermission(OwnerConn, "GuestHero", allow: true).Should().Be(OpStatus.Ok);
-            await world1.FlushDirtyPersistenceAsync().ConfigureAwait(true);
-
-            // Boot a fresh world backed by the same SQLite database and verify GuestHero can modify OwnerHero's wall.
-            IReadOnlyList<(ulong OwnerId, ulong GuestId)> persisted = await repo.LoadAllAsync().ConfigureAwait(true);
-            persisted.Should().HaveCount(1);
-
-            RecordingOutboundSink sink2 = new();
-            AuthoritativeWorld world2 = CreateWorld(sink2, repo);
-            world2.LoadBuildPermissions(persisted);
-
-            int originX = (int)MathF.Floor(spawn.X / TileSize);
-            int originY = (int)MathF.Floor(spawn.Y / TileSize);
-            (int wallX, int wallY) = FindValidTile(world2, originX, originY, StructureKind.WoodWall);
-            EnterPlayer(world2, OwnerConn, s_ownerId, "OwnerHero", spawn,
-                new ItemSlot(StarterGameCatalog.WoodHammer, 1, 0UL, 120f),
-                new ItemSlot(StarterGameCatalog.WoodLog, 10));
-            EnterPlayer(world2, GuestConn, s_guestId, "GuestHero", spawn,
-                new ItemSlot(StarterGameCatalog.StonePickaxe, 1));
-
-            world2.TryPlaceStructure(OwnerConn, wallX, wallY, StructureKind.WoodWall).Status.Should().Be(OpStatus.Ok);
-            for (int i = 0; i < 200; i++)
-            {
-                world2.StepFixedTick();
-            }
-
-            world2.Chunks.Buildings.TryGetStructure(wallX, wallY, out _).Should().BeTrue();
-            world2.TryDemolishStructure(GuestConn, wallX, wallY).Status.Should().Be(OpStatus.Ok,
-                "guest permission persisted in SQLite survives reload");
+            world2.StepFixedTick();
         }
-        finally
-        {
-            SqliteConnection.ClearAllPools();
-            if (File.Exists(dbPath))
-            {
-                File.Delete(dbPath);
-            }
-        }
+
+        world2.Chunks.Buildings.TryGetStructure(wallX, wallY, out _).Should().BeTrue();
+        world2.TryDemolishStructure(GuestConn, wallX, wallY).Status.Should().Be(OpStatus.Ok,
+            "guest permission persisted in SQLite survives reload");
     }
 
     [Fact]

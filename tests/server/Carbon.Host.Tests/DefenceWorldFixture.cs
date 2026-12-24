@@ -17,17 +17,17 @@ using Carbon.Contracts.Items;
 using Carbon.Creatures.Components;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Data;
+using Carbon.Maps.Farming;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
 
 namespace Carbon.Host.Tests;
@@ -43,14 +43,16 @@ internal sealed class DefenceWorldFixture : IDisposable
     private static readonly string s_configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
 
     private readonly IWorldOutboundSink? _quietSink;
-    private readonly string _dbPath;
-    private readonly SqliteConnectionFactory _factory;
+    private readonly TestDatabase _database;
+    private readonly PersistenceStores _stores;
+    private readonly bool _ownsDatabase;
     private readonly Dictionary<ulong, CharacterRecord> _records = [];
 
-    private DefenceWorldFixture(string dbPath, SqliteConnectionFactory factory, GameEconomy economy, WorldKind kind, IWorldOutboundSink? sink)
+    private DefenceWorldFixture(TestDatabase database, bool ownsDatabase, PersistenceStores stores, GameEconomy economy, WorldKind kind, IWorldOutboundSink? sink)
     {
-        _dbPath = dbPath;
-        _factory = factory;
+        _database = database;
+        _ownsDatabase = ownsDatabase;
+        _stores = stores;
         this.Economy = economy;
         _quietSink = sink;
         this.World = this.CreateWorld(kind);
@@ -61,6 +63,9 @@ internal sealed class DefenceWorldFixture : IDisposable
     public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; private set; } = new();
 
     public GameEconomy Economy { get; }
+
+    /// <summary>Gets the clock the farm plots grow by.</summary>
+    public FarmClock Clock { get; } = new();
 
     public int SpawnX => (int)MathF.Floor(this.World.DefaultSpawnWorldPosition.X / TileSize);
 
@@ -73,12 +78,12 @@ internal sealed class DefenceWorldFixture : IDisposable
 
     public DefenceBattle Battle => this.World.DefenceBattles.Single();
 
-    public static async Task<DefenceWorldFixture> CreateAsync(WorldKind kind = WorldKind.Overworld, IWorldOutboundSink? sink = null)
+    public static async Task<DefenceWorldFixture> CreateAsync(WorldKind kind = WorldKind.Overworld, IWorldOutboundSink? sink = null, TestDatabase? database = null)
     {
-        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-defence-{Guid.NewGuid():N}.db");
-        SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-        await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(false);
-        DefenceWorldFixture fixture = new(dbPath, factory, GameEconomy.LoadFromDirectory(s_configDir), kind, sink);
+        bool ownsDatabase = database is null;
+        database ??= TestDatabase.Create(DatabaseProvider.Sqlite);
+        PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(false);
+        DefenceWorldFixture fixture = new(database, ownsDatabase, stores, GameEconomy.LoadFromDirectory(s_configDir), kind, sink);
         await fixture.World.InitializeFromStoreAsync().ConfigureAwait(false);
         return fixture;
     }
@@ -87,7 +92,7 @@ internal sealed class DefenceWorldFixture : IDisposable
     public async Task<Guid> EnterAsync(ulong connectionId, Vector2? position = null, int horns = 3, ulong power = 100UL)
     {
         Guid accountId = Guid.NewGuid();
-        SqliteAccountStore accounts = new(_factory);
+        IAccountStore accounts = _database.Accounts;
         _ = await accounts.TryCreateAsync(new AccountRecord(accountId, $"d{connectionId}", $"D{connectionId}", Bytes32.Zero, [3], DateTimeOffset.UtcNow, false)).ConfigureAwait(false);
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         if (horns > 0)
@@ -110,7 +115,7 @@ internal sealed class DefenceWorldFixture : IDisposable
             InventoryBlob: InventoryBinaryCodec.Serialize(bag),
             UpdatedAtUtc: DateTimeOffset.UtcNow,
             Flags: CharacterTraits.StarterLoadoutGranted);
-        (await new SqliteCharacterStore(_factory).TryCreateAsync(hero).ConfigureAwait(false)).Should().BeTrue();
+        (await _database.Characters.TryCreateAsync(hero).ConfigureAwait(false)).Should().BeTrue();
         _records[connectionId] = hero;
         this.World.TryEnterWorld(connectionId, hero).Status.Should().Be(OpStatus.Ok);
         this.Step(2);
@@ -308,11 +313,10 @@ internal sealed class DefenceWorldFixture : IDisposable
 
     public void Dispose()
     {
-        _factory.Dispose();
-        SqliteConnection.ClearAllPools();
-        if (File.Exists(_dbPath))
+        _stores.Dispose();
+        if (_ownsDatabase)
         {
-            File.Delete(_dbPath);
+            _database.Dispose();
         }
     }
 
@@ -323,10 +327,21 @@ internal sealed class DefenceWorldFixture : IDisposable
         Frequency = 0.0008f,
         TickRate = TickRate,
         WorldKind = kind,
-        ChunkDeltaStore = new SqliteChunkDeltaStore(_factory),
-        CharacterStore = new SqliteCharacterStore(_factory),
+        ChunkDeltaStore = _stores.ChunkDeltas,
+        CharacterStore = _database.Characters,
         OutboundSink = _quietSink ?? this.Sink,
         Economy = this.Economy,
         Entropy = TestGameplayEntropy.Create(Seed),
+        Time = this.Clock,
+        FarmPlots = _stores.FarmPlots,
+        Farming = FarmingRules.LoadFromJson(File.ReadAllText(Path.Combine(s_configDir, "farming.json"))),
+        FarmingOdds = FarmingRules.LoadOdds(File.ReadAllText(Path.Combine(s_configDir, "farming_odds.json"))),
     });
+
+    public sealed class FarmClock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow() => this.Now;
+    }
 }

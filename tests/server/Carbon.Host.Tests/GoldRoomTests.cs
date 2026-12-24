@@ -32,13 +32,13 @@ public sealed class GoldRoomTests
     }
 
     [Theory]
-    [InlineData(false, Away.Online)]
-    [InlineData(false, Away.Offline)]
-    [InlineData(false, Away.EnteredAgain)]
-    [InlineData(true, Away.Online)]
-    public async Task MailSend_WhoseWalletFillsWhileHeld_KeepsRoomForWhatAFailureGivesBack(bool commit, Away away)
+    [OnEachProvider(false, Away.Online)]
+    [OnEachProvider(false, Away.Offline)]
+    [OnEachProvider(false, Away.EnteredAgain)]
+    [OnEachProvider(true, Away.Online)]
+    public async Task MailSend_WhoseWalletFillsWhileHeld_KeepsRoomForWhatAFailureGivesBack(DatabaseProvider provider, bool commit, Away away)
     {
-        using MailFixture f = await MailFixture.CreateAsync().ConfigureAwait(true);
+        using MailFixture f = await MailFixture.CreateAsync(provider).ConfigureAwait(true);
         CharacterRecord ann = await f.JoinAsync(Ann, "Ann", Gold).ConfigureAwait(true);
         await f.JoinAsync(Bob, "Bob").ConfigureAwait(true);
         if (!commit)
@@ -61,12 +61,12 @@ public sealed class GoldRoomTests
     }
 
     [Theory]
-    [InlineData(Away.Online)]
-    [InlineData(Away.Offline)]
-    [InlineData(Away.EnteredAgain)]
-    public async Task MailClaim_WhoseWalletFillsWhileHeld_KeepsRoomForTheLettersGold(Away away)
+    [OnEachProvider(Away.Online)]
+    [OnEachProvider(Away.Offline)]
+    [OnEachProvider(Away.EnteredAgain)]
+    public async Task MailClaim_WhoseWalletFillsWhileHeld_KeepsRoomForTheLettersGold(DatabaseProvider provider, Away away)
     {
-        using MailFixture f = await MailFixture.CreateAsync().ConfigureAwait(true);
+        using MailFixture f = await MailFixture.CreateAsync(provider).ConfigureAwait(true);
         await f.JoinAsync(Ann, "Ann", Gold).ConfigureAwait(true);
         CharacterRecord bob = await f.JoinAsync(Bob, "Bob", 5L).ConfigureAwait(true);
         (await f.SendAsync(Ann, "Bob", 100L).ConfigureAwait(true)).Should().Be(MailResultCode.Ok);
@@ -84,11 +84,11 @@ public sealed class GoldRoomTests
     }
 
     [Theory]
-    [InlineData(AuctionRequestKind.Create)]
-    [InlineData(AuctionRequestKind.Buy)]
-    public async Task Auction_WhoseWalletFillsBeforeAFailedCommit_GetsTheFeeOrThePriceBack(AuctionRequestKind kind)
+    [OnEachProvider(AuctionRequestKind.Create)]
+    [OnEachProvider(AuctionRequestKind.Buy)]
+    public async Task Auction_WhoseWalletFillsBeforeAFailedCommit_GetsTheFeeOrThePriceBack(DatabaseProvider provider, AuctionRequestKind kind)
     {
-        using AuctionFixture f = await AuctionFixture.CreateAsync().ConfigureAwait(true);
+        using AuctionFixture f = await AuctionFixture.CreateAsync(provider).ConfigureAwait(true);
         CharacterRecord ann = await f.JoinAsync(Ann, "Ann", Gold, (0, new ItemSlot(f.Sword, 1, 7UL, 5f))).ConfigureAwait(true);
         CharacterRecord bob = await f.JoinAsync(Bob, "Bob", Gold).ConfigureAwait(true);
         long id = 0L;
@@ -98,7 +98,7 @@ public sealed class GoldRoomTests
             id = f.Sink.Own(Ann).Listings.Single().ListingId;
         }
 
-        await f.ExecuteSqlAsync("CREATE TRIGGER fail BEFORE UPDATE ON characters BEGIN SELECT RAISE(ABORT, 'injected'); END;")
+        await f.Database.BreakAsync("characters", "UPDATE")
             .ConfigureAwait(true);
         (ulong actor, CharacterRecord record, long taken) = kind == AuctionRequestKind.Buy ? (Bob, bob, 100L) : (Ann, ann, 20L);
         (Task entered, TaskCompletionSource release) = f.Store.HoldNextCommit();
@@ -108,17 +108,17 @@ public sealed class GoldRoomTests
         release.SetResult();
         await f.PumpAsync(pending).ConfigureAwait(true);
         f.Sink.Last(actor).Result.Should().Be(AuctionResultCode.StorageFailed);
-        await f.ExecuteSqlAsync("DROP TRIGGER fail;").ConfigureAwait(true);
+        await f.Database.RepairAsync("characters").ConfigureAwait(true);
 
         await AssertSettled(f.World, record.Id, Away.Online, cap, f.PumpAsync, f.SavedAsync).ConfigureAwait(true);
     }
 
     [Theory]
-    [InlineData(Away.Online)]
-    [InlineData(Away.Offline)]
-    public async Task AuctionClaim_WhoseWalletFillsWhileHeld_KeepsRoomForTheProceeds(Away away)
+    [OnEachProvider(Away.Online)]
+    [OnEachProvider(Away.Offline)]
+    public async Task AuctionClaim_WhoseWalletFillsWhileHeld_KeepsRoomForTheProceeds(DatabaseProvider provider, Away away)
     {
-        using AuctionFixture f = await AuctionFixture.CreateAsync().ConfigureAwait(true);
+        using AuctionFixture f = await AuctionFixture.CreateAsync(provider).ConfigureAwait(true);
         CharacterRecord ann = await f.JoinAsync(Ann, "Ann", Gold, (0, new ItemSlot(f.Sword, 1, 7UL, 5f))).ConfigureAwait(true);
         await f.JoinAsync(Bob, "Bob", Gold).ConfigureAwait(true);
         (await f.ListAsync(Ann, 0, 1_000L).ConfigureAwait(true)).Should().Be(AuctionResultCode.Ok);
@@ -139,19 +139,19 @@ public sealed class GoldRoomTests
     }
 
     [Theory]
-    [InlineData(false, Away.Online)]
-    [InlineData(false, Away.Offline)]
-    [InlineData(true, Away.Online)]
-    public async Task GuildDonation_WhoseWalletFillsWhileHeld_KeepsRoomForWhatAFailureGivesBack(bool commit, Away away)
+    [OnEachProvider(false, Away.Online)]
+    [OnEachProvider(false, Away.Offline)]
+    [OnEachProvider(true, Away.Online)]
+    public async Task GuildDonation_WhoseWalletFillsWhileHeld_KeepsRoomForWhatAFailureGivesBack(DatabaseProvider provider, bool commit, Away away)
     {
-        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync().ConfigureAwait(true);
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
         CharacterRecord ann = await f.JoinWorldAsync(Ann, "Ann", Gold).ConfigureAwait(true);
         await f.FoundAsync(Ann).ConfigureAwait(true);
         await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
         long before = f.Gold(Ann);
         if (!commit)
         {
-            await f.ExecuteSqlAsync("CREATE TRIGGER fail BEFORE UPDATE ON guilds BEGIN SELECT RAISE(ABORT, 'injected'); END;")
+            await f.Database.BreakAsync("guilds", "UPDATE")
                 .ConfigureAwait(true);
         }
 
@@ -163,7 +163,7 @@ public sealed class GoldRoomTests
         await f.PumpAsync(pending).ConfigureAwait(true);
         if (!commit)
         {
-            await f.ExecuteSqlAsync("DROP TRIGGER fail;").ConfigureAwait(true);
+            await f.Database.RepairAsync("guilds").ConfigureAwait(true);
         }
 
         long expected = commit ? cap - 200L : away == Away.Offline ? before : cap;

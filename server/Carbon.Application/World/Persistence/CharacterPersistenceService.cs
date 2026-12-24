@@ -247,7 +247,7 @@ internal sealed class CharacterPersistenceService
         {
             foreach (KeyValuePair<Guid, CharacterRecord> kvp in _dirty)
             {
-                if (_held.Contains(kvp.Key))
+                if (_held.Contains(kvp.Key) || this.IsOwedElsewhere(kvp.Key))
                 {
                     continue;
                 }
@@ -320,6 +320,15 @@ internal sealed class CharacterPersistenceService
         character = null;
         return false;
     }
+
+    /// <summary>This world alone may save the character, with its plots, until <see cref="Settle"/>.</summary>
+    public void Owe(Guid characterId) => _writes.Owe(characterId, this);
+
+    /// <summary>The owed save is committed.</summary>
+    public void Settle(Guid characterId) => _writes.Settle(characterId);
+
+    /// <summary>Gets whether another world has to save the character first.</summary>
+    public bool IsOwedElsewhere(Guid characterId) => _writes.IsOwedElsewhere(characterId, this);
 
     /// <summary>Stops handing this character to the store until <see cref="Unhold"/>.</summary>
     public void Hold(Guid characterId) => _ = _held.Add(characterId);

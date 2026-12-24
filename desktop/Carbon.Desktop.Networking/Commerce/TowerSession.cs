@@ -6,6 +6,8 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
@@ -118,6 +120,20 @@ internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason>
         {
             _view = default;
         }
+    }
+
+    /// <summary>The notice that says why a run ended.</summary>
+    public static HudNotice NoticeFor(TowerEndReason reason)
+    {
+        string key = reason switch
+        {
+            TowerEndReason.Completed => "tower.end.completed",
+            TowerEndReason.Died => "tower.end.died",
+            TowerEndReason.TimedOut => "tower.end.timed_out",
+            TowerEndReason.Disconnected => "tower.end.disconnected",
+            TowerEndReason.Left or TowerEndReason.None or _ => "tower.end.left",
+        };
+        return reason == TowerEndReason.Completed ? HudNotice.Success(GameText.Get(key)) : HudNotice.Info(GameText.Get(key));
     }
 
     private static async Task SendAsync(TcpSession session, TowerAction action, ulong npcNetworkId, byte floor)

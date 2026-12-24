@@ -14,6 +14,9 @@ namespace Carbon.Application.Permissions;
 /// </summary>
 public static class RoleCatalogCompiler
 {
+    // The width of accounts.role_id on PostgreSQL; SQLite does not enforce one, so the limit is applied here.
+    private const int MaxRoleIdLength = 32;
+
     /// <summary>Parses, validates, and flattens a <c>roles.json</c> document without reflection.</summary>
     public static RoleCatalog CompileFromJson(string json)
     {
@@ -48,6 +51,11 @@ public static class RoleCatalogCompiler
             if (id.Length == 0 || prop.Value.ValueKind != JsonValueKind.Object)
             {
                 throw new InvalidDataException($"Invalid role entry '{prop.Name}'.");
+            }
+
+            if (id.Length > MaxRoleIdLength)
+            {
+                throw new InvalidDataException($"Role id '{id}' is longer than {MaxRoleIdLength} characters.");
             }
 
             int priority = prop.Value.TryGetProperty("priority", out JsonElement prioElem) && prioElem.TryGetInt32(out int p)

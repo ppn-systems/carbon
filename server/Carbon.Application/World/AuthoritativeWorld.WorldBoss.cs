@@ -40,7 +40,7 @@ using Microsoft.Extensions.Logging;
 namespace Carbon.Application.World;
 
 /// <summary>
-/// The scheduled world boss (ADR-102), Overworld only. The schedule reads the wall clock and the secret key, so it needs
+/// The scheduled world boss (ADR-102). The boss lives in the Overworld only; its claims are paid wherever the player is. The schedule reads the wall clock and the secret key, so it needs
 /// no storage; a restart drops the running turn. The boss pays only through this file, never through the ordinary kill
 /// path, and nothing about a turn leaves the server before its announcement.
 /// </summary>
@@ -60,7 +60,6 @@ public sealed partial class AuthoritativeWorld
     private const int BossGroundSteps = ((2 * BossOpenTiles) + BossGroundRowsPerStep) / BossGroundRowsPerStep;
 
     private readonly Dictionary<Guid, BossContribution> _bossFighters = new(64);
-    private readonly List<BossClaim> _bossClaims = new(64);
     private readonly List<(SystemNoticeKind Kind, string[] Args)> _bossNotices = new(2);
     private WorldBossPhase _bossPhase;
     private long _bossTurn = long.MinValue;
@@ -81,6 +80,9 @@ public sealed partial class AuthoritativeWorld
     private ulong _bossNetworkId;
     private float _bossLairHealth;
     private int _bossLevel;
+
+    /// <summary>The unpaid claims; the directory gives all its worlds the same board.</summary>
+    internal BossClaimBoard BossClaims { get; set; } = new();
 
     /// <summary>Sends a line to every player of every world; without it only this world hears.</summary>
     internal Action<SystemNoticeKind, string[]>? WorldBossNotices { get; set; }
@@ -183,8 +185,19 @@ public sealed partial class AuthoritativeWorld
 
     private void StepWorldBossLocked()
     {
-        if (this.WorldKind != WorldKind.Overworld || _economy?.WorldBoss is not { } table)
+        if (_economy?.WorldBoss is not { } table)
         {
+            return;
+        }
+
+        if (this.WorldKind != WorldKind.Overworld)
+        {
+            // The tower, a rift and the war field hold a claim; it is paid once the player has left.
+            if (_currentTick % this.TickRate == 0UL)
+            {
+                this.PayWorldBossClaimsLocked(table);
+            }
+
             return;
         }
 
@@ -660,11 +673,19 @@ public sealed partial class AuthoritativeWorld
         if (outcome == WorldBossPhase.Defeated)
         {
             long expires = _time.GetUtcNow().ToUnixTimeSeconds() + settings.OfflineClaimSeconds;
+
+            // ADR-102 D6: no more experience than an ordinary lair boss of that level gives.
+            ulong experience = _progressionService.Config.ComputeRankedKillReward(
+                _bossLairHealth, _bossLevel, MonsterRankPolicy.GetExperienceMultiplier(_creatures.Spawner.Ranks, MonsterRank.Boss), isNight: false);
             foreach (KeyValuePair<Guid, BossContribution> fighter in _bossFighters)
             {
                 if (WorldBossRules.Qualifies(settings, fighter.Value.Damage, max, fighter.Value.Hits, fighter.Value.NearSeconds))
                 {
-                    _bossClaims.Add(new BossClaim(fighter.Key, _bossTurn, expires));
+                    lock (this.BossClaims.Gate)
+                    {
+                        this.BossClaims.Claims.Add(new BossClaim(
+                            fighter.Key, _bossTurn, expires, _bossSpecies, _bossArchetype, _bossLevel, experience));
+                    }
                 }
             }
         }
@@ -683,35 +704,40 @@ public sealed partial class AuthoritativeWorld
             [settings.Species[_bossSpecies].Monster]));
     }
 
-    // Once per character and turn. A player who is here but cannot receive yet keeps the claim; an absent one has the
-    // offline window to come back.
+    // Once per character and turn. A player who is in any world keeps the claim until one can pay; only an absent one runs
+    // out of the offline window, which the Overworld watches.
     private void PayWorldBossClaimsLocked(WorldBossTable table)
     {
-        if (_bossClaims.Count == 0)
+        lock (this.BossClaims.Gate)
         {
-            return;
-        }
+            List<BossClaim> claims = this.BossClaims.Claims;
+            if (claims.Count == 0)
+            {
+                return;
+            }
 
-        long now = _time.GetUtcNow().ToUnixTimeSeconds();
-        for (int i = _bossClaims.Count - 1; i >= 0; i--)
-        {
-            BossClaim claim = _bossClaims[i];
-            PlayerState? state = this.FindPlayerByCharacterLocked(claim.CharacterId);
-            if (state is null || !_simulation.Entities.HasTransform(state.Entity))
+            long now = _time.GetUtcNow().ToUnixTimeSeconds();
+            bool pays = !this.IsArenaWorld && !this.IsWarWorld;
+            for (int i = claims.Count - 1; i >= 0; i--)
             {
-                if (now > claim.ExpiresUnixSeconds)
+                BossClaim claim = claims[i];
+                PlayerState? state = this.FindPlayerByCharacterLocked(claim.CharacterId);
+                if (state is null)
                 {
-                    _bossClaims.RemoveAt(i);
+                    if (this.WorldKind == WorldKind.Overworld && now > claim.ExpiresUnixSeconds)
+                    {
+                        claims.RemoveAt(i);
+                    }
                 }
-            }
-            else if (this.IsBagLocked(state.Session.ConnectionId))
-            {
-                _bossClaims[i] = claim with { ExpiresUnixSeconds = now + table.Settings.OfflineClaimSeconds };
-            }
-            else
-            {
-                _bossClaims.RemoveAt(i);
-                this.PayWorldBossShareLocked(table, state, claim);
+                else if (!pays || !_simulation.Entities.HasTransform(state.Entity) || this.IsBagLocked(state.Session.ConnectionId))
+                {
+                    claims[i] = claim with { ExpiresUnixSeconds = now + table.Settings.OfflineClaimSeconds };
+                }
+                else
+                {
+                    claims.RemoveAt(i);
+                    this.PayWorldBossShareLocked(table, state, claim);
+                }
             }
         }
     }
@@ -727,7 +753,7 @@ public sealed partial class AuthoritativeWorld
         double budget = _economy.EstimateBandKillGoldPerHour(stage, stage) * table.Settings.RewardHuntingHours;
         DeterministicRandom random = _entropy.KeyAt(_currentTick)
             .CreateRandom(GameplayDomain.WorldBoss, _currentTick, state.Session.PlayerNetworkId);
-        WorldBossReward reward = table.Roll(_bossSpecies, stage, budget, _economy.Prices, ref random);
+        WorldBossReward reward = table.Roll(claim.Species, stage, budget, _economy.Prices, ref random);
 
         ulong connectionId = state.Session.ConnectionId;
         int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
@@ -755,13 +781,10 @@ public sealed partial class AuthoritativeWorld
             _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
         }
 
-        // ADR-102 D6: no more experience than an ordinary lair boss of that level gives.
-        ulong experience = _progressionService.Config.ComputeRankedKillReward(
-            _bossLairHealth, _bossLevel, MonsterRankPolicy.GetExperienceMultiplier(_creatures.Spawner.Ranks, MonsterRank.Boss), isNight: false);
-        this.GrantPowerAndPotentialLocked(state, _progressionService.Config.ScaleKillReward(experience, _bossLevel, stage));
+        this.GrantPowerAndPotentialLocked(state, _progressionService.Config.ScaleKillReward(claim.Experience, claim.Level, stage));
         // It is a monster kill for quests and achievements, for those who qualified only. No season token (ADR-109).
-        this.OnAchievementDeedLocked(state, AchievementDeed.MonsterKilled, _bossArchetype);
-        this.OnPlayerDeedLocked(state, PlayerDeed.Kill, _bossArchetype);
+        this.OnAchievementDeedLocked(state, AchievementDeed.MonsterKilled, claim.Archetype);
+        this.OnPlayerDeedLocked(state, PlayerDeed.Kill, claim.Archetype);
         this.MarkCharacterDirtyLocked(state, inventoryChanged: _mutationSlotScratch.Count > 0);
 
         if (claim.Turn == _bossTurn)

@@ -2,6 +2,7 @@
 
 using System.Linq;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Duels;
@@ -23,19 +24,21 @@ public sealed class AuctionBusyBagTests
     private const ulong Seller = 1UL;
     private const ulong Partner = 2UL;
 
-    [Fact]
-    public async Task Create_DuringATrade_IsRefused()
+    [Theory]
+    [OnEachProvider]
+    public async Task Create_DuringATrade_IsRefused(DatabaseProvider provider)
     {
-        using AuctionFixture f = await JoinTwoAsync().ConfigureAwait(true);
+        using AuctionFixture f = await JoinTwoAsync(provider).ConfigureAwait(true);
         await OpenTradeAsync(f).ConfigureAwait(true);
 
         await AssertRefusedAsync(f).ConfigureAwait(true);
     }
 
-    [Fact]
-    public async Task Create_DuringADuel_IsRefused()
+    [Theory]
+    [OnEachProvider]
+    public async Task Create_DuringADuel_IsRefused(DatabaseProvider provider)
     {
-        using AuctionFixture f = await JoinTwoAsync().ConfigureAwait(true);
+        using AuctionFixture f = await JoinTwoAsync(provider).ConfigureAwait(true);
 
         // Skyhaven allows no duel, so the fighter is placed on the player directly: the check reads only that.
         PlayerState seller = Player(f, Seller);
@@ -44,10 +47,11 @@ public sealed class AuctionBusyBagTests
         await AssertRefusedAsync(f).ConfigureAwait(true);
     }
 
-    [Fact]
-    public async Task Create_WhileAGuildVaultCommitHoldsTheCharacter_IsRefused()
+    [Theory]
+    [OnEachProvider]
+    public async Task Create_WhileAGuildVaultCommitHoldsTheCharacter_IsRefused(DatabaseProvider provider)
     {
-        using AuctionFixture f = await JoinTwoAsync().ConfigureAwait(true);
+        using AuctionFixture f = await JoinTwoAsync(provider).ConfigureAwait(true);
         GuildVaultTicket vault = new()
         {
             ConnectionId = Seller,
@@ -66,10 +70,11 @@ public sealed class AuctionBusyBagTests
         (await f.ListAsync(Seller, 0, 100L).ConfigureAwait(true)).Should().Be(AuctionResultCode.Ok, "the bag is free again");
     }
 
-    [Fact]
-    public async Task Create_RightAfterATradeThatIsNotSavedYet_IsRefused()
+    [Theory]
+    [OnEachProvider]
+    public async Task Create_RightAfterATradeThatIsNotSavedYet_IsRefused(DatabaseProvider provider)
     {
-        using AuctionFixture f = await JoinTwoAsync().ConfigureAwait(true);
+        using AuctionFixture f = await JoinTwoAsync(provider).ConfigureAwait(true);
         await OpenTradeAsync(f).ConfigureAwait(true);
         await TradeAsync(f, f.World.PlayerTrade.SubmitTradeOfferAsync(Seller, SessionId(f), 0L, [1], [(ushort)f.Log], [5])).ConfigureAwait(true);
         await CommandBothAsync(f, PlayerTradeAction.Lock).ConfigureAwait(true);
@@ -81,9 +86,9 @@ public sealed class AuctionBusyBagTests
         await AssertRefusedAsync(f).ConfigureAwait(true);
     }
 
-    private static async Task<AuctionFixture> JoinTwoAsync()
+    private static async Task<AuctionFixture> JoinTwoAsync(DatabaseProvider provider)
     {
-        AuctionFixture f = await AuctionFixture.CreateAsync().ConfigureAwait(true);
+        AuctionFixture f = await AuctionFixture.CreateAsync(provider).ConfigureAwait(true);
         _ = await f.JoinAsync(Seller, "Seller", 1_000L, (0, new ItemSlot(f.Sword, 1)), (1, new ItemSlot(f.Log, 5))).ConfigureAwait(true);
         _ = await f.JoinAsync(Partner, "Partner").ConfigureAwait(true);
         return f;

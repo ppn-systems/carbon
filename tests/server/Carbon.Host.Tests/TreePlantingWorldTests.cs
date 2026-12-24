@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.Persistence;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -105,11 +106,13 @@ public sealed class TreePlantingWorldTests
         HeldSaplings(f.World).Should().Be(2);
     }
 
-    [Fact]
-    public async Task InitializeFromStoreAsync_PlantedSapling_IsStillThereAfterARestart()
+    [Theory]
+    [OnEachProvider]
+    public async Task InitializeFromStoreAsync_PlantedSapling_IsStillThereAfterARestart(DatabaseProvider provider)
     {
+        using TestDatabase database = TestDatabase.Create(provider);
         (int x, int y) = FindOpenGround();
-        using RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(RegrowthWorldFixture.Rules(), x, y, Saplings(1)).ConfigureAwait(true);
+        using RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(RegrowthWorldFixture.Rules(), x, y, Saplings(1), database: database).ConfigureAwait(true);
         f.World.TryPlantSapling(RegrowthWorldFixture.Conn, x, y).Should().Be(OpStatus.Ok);
         await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
 
