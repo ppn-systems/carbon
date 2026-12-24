@@ -103,7 +103,7 @@ public static class BiomeLocator
     /// <param name="x">World tile X.</param>
     /// <param name="y">World tile Y.</param>
     /// <returns><c>true</c> when the tile qualifies.</returns>
-    public static bool IsRepresentative(ProceduralWorldGenerator generator, BiomeKind biome, int x, int y)
+    internal static bool IsRepresentative(ProceduralWorldGenerator generator, BiomeKind biome, int x, int y)
     {
         ArgumentNullException.ThrowIfNull(generator);
         return Score(generator, biome, x, y) == InteriorScoreMax;

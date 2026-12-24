@@ -61,7 +61,7 @@ public readonly struct RepairQuote
     public int Steps { get; }
 
     /// <summary>Gets whether this quote restores the item to full.</summary>
-    public bool IsFull => this.Steps >= this.StepsNeeded;
+    internal bool IsFull => this.Steps >= this.StepsNeeded;
 
     /// <summary>Gets the durability the repair adds.</summary>
     public float RestoredDurability { get; }

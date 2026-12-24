@@ -18,11 +18,6 @@ public static class VolumeMath
     /// <returns>Linear gain.</returns>
     public static float DecibelsToLinear(float decibels) => MathF.Pow(10f, decibels / 20f);
 
-    /// <summary>Converts linear gain to decibels; non-positive gain returns <see cref="float.NegativeInfinity"/>.</summary>
-    /// <param name="linear">Linear gain.</param>
-    /// <returns>Level in dB.</returns>
-    public static float LinearToDecibels(float linear) => linear <= 0f ? float.NegativeInfinity : 20f * MathF.Log10(linear);
-
     /// <summary>Maps a slider percentage (clamped to <c>0..100</c>) to linear gain: 0 is silent, 100 is unity.</summary>
     /// <param name="percent">Slider value.</param>
     /// <returns>Linear gain in <c>0..1</c>.</returns>

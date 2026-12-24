@@ -35,13 +35,13 @@ public sealed class RepairModalWidget
     private static readonly ColorRgba s_barGain = new(74, 222, 128, 150);
     private static readonly ColorRgba s_barFlash = new(240, 253, 244, 255);
 
-    private readonly CachedText[] _rowSlotTags = NewTagCaches(RepairLayout.MaxRows);
+    private readonly CachedText[] _rowSlotTags = CachedText.CreateArray(RepairLayout.MaxRows);
     private readonly CachedLabel<(string Tag, long Durability, long Max)>[] _rowDurability = CachedLabel<(string Tag, long Durability, long Max)>.Rows(RepairLayout.MaxRows);
     private readonly CachedText _listCountText = new();
     private readonly CachedText _durabilityText = new();
     private readonly CachedText _restoresText = new();
     private readonly CachedText _partialBtnText = new();
-    private readonly CachedText[] _reqTexts = NewTagCaches(3);
+    private readonly CachedText[] _reqTexts = CachedText.CreateArray(3);
 
     /// <summary>Gets whether <paramref name="mouse"/> is inside the window.</summary>
     public static bool ContainsPoint(Vector2 mouse, int viewportWidth, int viewportHeight)
@@ -415,17 +415,6 @@ public sealed class RepairModalWidget
         table.TryQuote(in item, 1, RepairVenue.Station, out RepairQuote quote) == RepairError.None ? quote.MaxDurability : 0f;
 
     private static long Whole(float value) => (long)MathF.Round(value);
-
-    private static CachedText[] NewTagCaches(int count)
-    {
-        CachedText[] caches = new CachedText[count];
-        for (int i = 0; i < count; i++)
-        {
-            caches[i] = new CachedText();
-        }
-
-        return caches;
-    }
 
     private static void DrawAnvilStructureIcon(GeometryBatch batch, IVectorArtLibrary? art, Vector2 center, float sizePx)
     {

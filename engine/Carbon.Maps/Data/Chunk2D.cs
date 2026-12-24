@@ -7,7 +7,6 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Props;
-using Carbon.Physics.Obstacles;
 
 namespace Carbon.Maps.Data;
 
@@ -62,7 +61,7 @@ public sealed class Chunk2D
     public ReadOnlyCollection<MapProp> Props => _propsView;
 
     /// <summary>Gets only props with active physical collision in this chunk (subset of <see cref="Props"/>).</summary>
-    public ReadOnlyCollection<MapProp> SolidProps => _solidPropsView;
+    internal ReadOnlyCollection<MapProp> SolidProps => _solidPropsView;
 
     /// <summary>Gets the collision circle of each of <see cref="SolidProps"/>, in the same order.</summary>
     internal ReadOnlySpan<PropCircle> SolidCircles => CollectionsMarshal.AsSpan(_solidCircles);
@@ -278,7 +277,7 @@ public sealed class Chunk2D
     /// <summary>
     /// Clears all props from this chunk.
     /// </summary>
-    public void ClearProps()
+    internal void ClearProps()
     {
         _props.Clear();
         _solidProps.Clear();
@@ -348,39 +347,6 @@ public sealed class Chunk2D
             Volatile.Write(ref _solidPropMask[i], nextSolidMask[i]);
             Volatile.Write(ref _activePropMask[i], nextActiveMask[i]);
         }
-    }
-
-    /// <summary>
-    /// Generates a local <see cref="TileObstacleGrid"/> from the solid tiles and physical props within this chunk.
-    /// </summary>
-    /// <param name="tileSize">Dimension of each tile in world units (e.g. 32f).</param>
-    /// <returns>A populated obstacle grid.</returns>
-    public TileObstacleGrid ToObstacleGrid(float tileSize = 32f)
-    {
-        TileObstacleGrid grid = new(Size, Size, tileSize);
-        for (int y = 0; y < Size; y++)
-        {
-            for (int x = 0; x < Size; x++)
-            {
-                if (_tiles[(y * Size) + x].IsSolid)
-                {
-                    grid.SetSolid(x, y, true);
-                }
-            }
-        }
-
-        for (int i = 0; i < _props.Count; i++)
-        {
-            MapProp p = _props[i];
-            if (p.HasCollision)
-            {
-                int px = Math.Clamp(p.LocalTileX, 0, Size - 1);
-                int py = Math.Clamp(p.LocalTileY, 0, Size - 1);
-                grid.SetSolid(px, py, true);
-            }
-        }
-
-        return grid;
     }
 
     private static void EnsureInBounds(int localX, int localY)

@@ -54,7 +54,7 @@ public sealed class EnhancementTable
     public byte MaxLevel => (byte)_tierSteps[0].Length;
 
     /// <summary>Gets the number of item tiers with their own costs; higher item tiers use the last one.</summary>
-    public int TierCount => _tierSteps.Length;
+    internal int TierCount => _tierSteps.Length;
 
     /// <summary>Gets the lowest current level from which a failure may drop a level.</summary>
     public byte DowngradeMinLevel { get; }

@@ -6,7 +6,7 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.Desktop.Hud.Elements;
 
 /// <summary>The level-up banner at the top centre with the points to spend.</summary>
-internal sealed class LevelUpBannerElement(BountyTrackerElement bountyTracker) : HudElementView
+internal sealed class LevelUpBannerElement : HudElementView
 {
     private readonly LevelUpBannerWidget _widget = new();
     private byte _lastSeenRealmTier;
@@ -31,10 +31,6 @@ internal sealed class LevelUpBannerElement(BountyTrackerElement bountyTracker) :
     }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) => _widget.DrawSkin(spriteBatch, f.Skin, f.Font, f.ViewportWidth, 0, 0);
-
-    // Kept from the old dispatch, whose LevelUpBanner case fell through to the bounty tracker: this element's geometry
-    // pass draws the tracker's geometry a second time. Draw calls and pixels stay as they were (ADR-111 D7).
-    internal override void DrawGeometry(in HudFrame f) => bountyTracker.DrawGeometry(in f);
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) => _widget.DrawText(spriteBatch, f.Font, f.ViewportWidth, 0, 0);
 }

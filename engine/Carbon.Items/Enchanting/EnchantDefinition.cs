@@ -72,9 +72,6 @@ public sealed class EnchantDefinition
     /// <summary>Gets the lowest item tier it may roll on.</summary>
     public int MinItemTier { get; }
 
-    /// <summary>Gets the per-rank values (index 0 = rank I).</summary>
-    public ReadOnlySpan<float> Values => _values;
-
     /// <summary>Gets the effect value at <paramref name="rank"/> (clamped to <c>1..MaxRank</c>).</summary>
     /// <param name="rank">Rank.</param>
     /// <returns>The value.</returns>

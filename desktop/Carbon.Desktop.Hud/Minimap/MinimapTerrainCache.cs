@@ -58,7 +58,7 @@ internal sealed class MinimapTerrainCache
     }
 
     /// <summary>Returns whether chunk <c>(chunkX, chunkY)</c> is cached and waiting for a re-bake.</summary>
-    public bool IsDirty(int chunkX, int chunkY)
+    internal bool IsDirty(int chunkX, int chunkY)
     {
         int slot = SlotIndex(chunkX, chunkY);
         return _slotKeys[slot] == Chunk2D.PackKey(chunkX, chunkY) && _slotDirty[slot];

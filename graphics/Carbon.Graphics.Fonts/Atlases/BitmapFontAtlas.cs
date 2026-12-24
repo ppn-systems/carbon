@@ -74,7 +74,7 @@ public sealed class BitmapFontAtlas : IFontAtlas
     /// <param name="first">The first character.</param>
     /// <param name="second">The second character.</param>
     /// <param name="amount">The kerning offset in pixels.</param>
-    public void AddKerning(char first, char second, float amount)
+    internal void AddKerning(char first, char second, float amount)
     {
         long key = ((long)first << 32) | second;
         _kerningMap[key] = amount;
@@ -92,32 +92,6 @@ public sealed class BitmapFontAtlas : IFontAtlas
             }
         }
         else if (_unicodeGlyphs.TryGetValue(character, out glyph))
-        {
-            return true;
-        }
-
-        if (this.FallbackGlyph.IsValid)
-        {
-            glyph = this.FallbackGlyph;
-            return true;
-        }
-
-        glyph = FontGlyph.Empty;
-        return false;
-    }
-
-    /// <inheritdoc/>
-    public bool TryGetGlyph(int codePoint, out FontGlyph glyph)
-    {
-        if (codePoint >= 0 && codePoint < 128)
-        {
-            glyph = _asciiTable[codePoint];
-            if (glyph.IsValid)
-            {
-                return true;
-            }
-        }
-        else if (_unicodeGlyphs.TryGetValue(codePoint, out glyph))
         {
             return true;
         }

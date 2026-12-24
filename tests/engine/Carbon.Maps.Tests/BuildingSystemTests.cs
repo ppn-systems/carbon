@@ -75,40 +75,6 @@ public sealed class BuildingSystemTests
     }
 
     [Fact]
-    public void WallAutotiler_Computes16CardinalCornerShapes()
-    {
-        // Isolated
-        Assert.Equal(WallConnectionShape.Isolated, WallAutotiler.ToShape(WallConnectivityMask.None));
-
-        // End caps
-        Assert.Equal(WallConnectionShape.EndNorth, WallAutotiler.ToShape(WallConnectivityMask.North));
-        Assert.Equal(WallConnectionShape.EndEast, WallAutotiler.ToShape(WallConnectivityMask.East));
-        Assert.Equal(WallConnectionShape.EndSouth, WallAutotiler.ToShape(WallConnectivityMask.South));
-        Assert.Equal(WallConnectionShape.EndWest, WallAutotiler.ToShape(WallConnectivityMask.West));
-
-        // Straight corridors
-        Assert.Equal(WallConnectionShape.StraightVertical, WallAutotiler.ToShape(WallConnectivityMask.North | WallConnectivityMask.South));
-        Assert.Equal(WallConnectionShape.StraightHorizontal, WallAutotiler.ToShape(WallConnectivityMask.East | WallConnectivityMask.West));
-
-        // Corners (L-junctions)
-        Assert.Equal(WallConnectionShape.CornerNorthEast, WallAutotiler.ToShape(WallConnectivityMask.North | WallConnectivityMask.East));
-        Assert.Equal(WallConnectionShape.CornerEastSouth, WallAutotiler.ToShape(WallConnectivityMask.East | WallConnectivityMask.South));
-        Assert.Equal(WallConnectionShape.CornerSouthWest, WallAutotiler.ToShape(WallConnectivityMask.South | WallConnectivityMask.West));
-        Assert.Equal(WallConnectionShape.CornerWestNorth, WallAutotiler.ToShape(WallConnectivityMask.West | WallConnectivityMask.North));
-
-        // T-junctions
-        Assert.Equal(WallConnectionShape.TJunctionNES, WallAutotiler.ToShape(WallConnectivityMask.North | WallConnectivityMask.East | WallConnectivityMask.South));
-        Assert.Equal(WallConnectionShape.TJunctionESW, WallAutotiler.ToShape(WallConnectivityMask.East | WallConnectivityMask.South | WallConnectivityMask.West));
-        Assert.Equal(WallConnectionShape.TJunctionSWN, WallAutotiler.ToShape(WallConnectivityMask.South | WallConnectivityMask.West | WallConnectivityMask.North));
-        Assert.Equal(WallConnectionShape.TJunctionWNE, WallAutotiler.ToShape(WallConnectivityMask.West | WallConnectivityMask.North | WallConnectivityMask.East));
-
-        // 4-way crossroad
-        Assert.Equal(
-            WallConnectionShape.CrossIntersection,
-            WallAutotiler.ToShape(WallConnectivityMask.North | WallConnectivityMask.East | WallConnectivityMask.South | WallConnectivityMask.West));
-    }
-
-    [Fact]
     public void BuildingGrid_PlacesWallsAndUpdatesNeighborConnectivity()
     {
         BuildingGrid grid = new();
@@ -116,35 +82,35 @@ public sealed class BuildingSystemTests
         // 1. Place central wall at (10, 10)
         PlacementValidationOutcome res1 = grid.TryPlaceStructure(10, 10, StructureKind.WoodWall, BiomeKind.LushPlains, false, out StructureTile center);
         Assert.Equal(PlacementValidationOutcome.Success, res1);
-        Assert.Equal(WallConnectionShape.Isolated, center.ConnectionShape);
+        Assert.Equal(WallConnectivityMask.None, center.Connectivity);
 
         // 2. Place South neighbor at (10, 11) -> Center becomes EndSouth
         _ = grid.TryPlaceStructure(10, 11, StructureKind.WoodWall, BiomeKind.LushPlains, false, out StructureTile south);
-        Assert.Equal(WallConnectionShape.EndNorth, south.ConnectionShape);
+        Assert.Equal(WallConnectivityMask.North, south.Connectivity);
 
         Assert.True(grid.TryGetStructure(10, 10, out center));
-        Assert.Equal(WallConnectionShape.EndSouth, center.ConnectionShape);
+        Assert.Equal(WallConnectivityMask.South, center.Connectivity);
 
         // 3. Place East neighbor at (11, 10) -> Center becomes CornerEastSouth
         _ = grid.TryPlaceStructure(11, 10, StructureKind.WoodWall, BiomeKind.LushPlains, false, out _);
         Assert.True(grid.TryGetStructure(10, 10, out center));
-        Assert.Equal(WallConnectionShape.CornerEastSouth, center.ConnectionShape);
+        Assert.Equal(WallConnectivityMask.East | WallConnectivityMask.South, center.Connectivity);
 
         // 4. Place North neighbor at (10, 9) -> Center becomes TJunctionNES
         _ = grid.TryPlaceStructure(10, 9, StructureKind.WoodWall, BiomeKind.LushPlains, false, out _);
         Assert.True(grid.TryGetStructure(10, 10, out center));
-        Assert.Equal(WallConnectionShape.TJunctionNES, center.ConnectionShape);
+        Assert.Equal(WallConnectivityMask.North | WallConnectivityMask.East | WallConnectivityMask.South, center.Connectivity);
 
         // 5. Place West neighbor at (9, 10) -> Center becomes CrossIntersection
         _ = grid.TryPlaceStructure(9, 10, StructureKind.WoodWall, BiomeKind.LushPlains, false, out _);
         Assert.True(grid.TryGetStructure(10, 10, out center));
-        Assert.Equal(WallConnectionShape.CrossIntersection, center.ConnectionShape);
+        Assert.Equal(WallConnectivityMask.North | WallConnectivityMask.East | WallConnectivityMask.South | WallConnectivityMask.West, center.Connectivity);
 
         // 6. Demolish West neighbor -> Center reverts to TJunctionNES
         bool demolished = grid.TryDemolishStructure(9, 10);
         Assert.True(demolished);
         Assert.True(grid.TryGetStructure(10, 10, out center));
-        Assert.Equal(WallConnectionShape.TJunctionNES, center.ConnectionShape);
+        Assert.Equal(WallConnectivityMask.North | WallConnectivityMask.East | WallConnectivityMask.South, center.Connectivity);
     }
 
     [Fact]
@@ -175,7 +141,7 @@ public sealed class BuildingSystemTests
 
         // Adjacent wall at (5, 5) automatically disconnects from the collapsed wall
         Assert.True(grid.TryGetStructure(5, 5, out StructureTile wall1));
-        Assert.Equal(WallConnectionShape.Isolated, wall1.ConnectionShape);
+        Assert.Equal(WallConnectivityMask.None, wall1.Connectivity);
     }
 
     [Fact]
@@ -201,7 +167,7 @@ public sealed class BuildingSystemTests
     }
 
     [Fact]
-    public void RoomDetector_IdentifiesEnclosedRoomAndRoofSupport()
+    public void RoomDetector_WalledRoom_IsRoofSupported()
     {
         BuildingGrid grid = new();
 
@@ -223,22 +189,10 @@ public sealed class BuildingSystemTests
             _ = grid.TryPlaceStructure(3, y, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _);
         }
 
-        // Test room detection from interior point (1, 1)
-        RoomEnclosure room = RoomDetector.DetectRoom(1, 1, grid.IsSolidAt, maxRoomTiles: 50);
-
-        Assert.True(room.IsEnclosed);
-        Assert.Equal(4, room.TileCount); // 2x2 interior = 4 tiles
-        Assert.True(room.ContainsTile(1, 1));
-        Assert.True(room.ContainsTile(2, 2));
-        Assert.False(room.ContainsTile(0, 0)); // Wall itself is not an interior floor
-
         // All interior tiles are within 6 tiles of walls, so they are roofed
         Assert.True(RoomDetector.IsTileRoofed(1, 1, grid.SupportsRoofAt));
         Assert.True(grid.IsRoofedAt(1, 1));
 
-        // Test unroofed / outdoors: wilderness starting point far away
-        RoomEnclosure outdoors = RoomDetector.DetectRoom(50, 50, grid.IsSolidAt, maxRoomTiles: 20);
-        Assert.False(outdoors.IsEnclosed);
     }
 
     [Fact]

@@ -8,6 +8,7 @@ using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Mail;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
@@ -28,7 +29,7 @@ public sealed class MailSession(Func<TcpSession?> tcp) : IMailSession
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
     private readonly Lock _gate = new();
     private MailContents? _active;
-    private MailReply? _reply;
+    private ReplySlot<MailReply> _reply;
     private int _unread;
     private int _page;
     private bool _wanted;
@@ -48,7 +49,7 @@ public sealed class MailSession(Func<TcpSession?> tcp) : IMailSession
         lock (_gate)
         {
             _wanted = true;
-            _reply = null;
+            _reply.Clear();
             _page = 0;
         }
 
@@ -61,7 +62,7 @@ public sealed class MailSession(Func<TcpSession?> tcp) : IMailSession
         lock (_gate)
         {
             _wanted = false;
-            _reply = null;
+            _reply.Clear();
             Volatile.Write(ref _active, null);
         }
     }
@@ -104,10 +105,7 @@ public sealed class MailSession(Func<TcpSession?> tcp) : IMailSession
     {
         lock (_gate)
         {
-            reply = _reply ?? default;
-            bool any = _reply.HasValue;
-            _reply = null;
-            return any;
+            return _reply.TryTake(out reply);
         }
     }
 
@@ -155,11 +153,11 @@ public sealed class MailSession(Func<TcpSession?> tcp) : IMailSession
 
                 // The window never opened.
                 _wanted = false;
-                _reply = new MailReply(pkt.Request, pkt.Result);
+                _reply.Put(new MailReply(pkt.Request, pkt.Result));
                 return;
             }
 
-            _reply = new MailReply(pkt.Request, pkt.Result);
+            _reply.Put(new MailReply(pkt.Request, pkt.Result));
             if (pkt.Result == MailResultCode.OutOfReach)
             {
                 _wanted = false;

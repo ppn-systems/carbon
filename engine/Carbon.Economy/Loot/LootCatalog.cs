@@ -20,7 +20,7 @@ namespace Carbon.Economy.Loot;
 public sealed class LootCatalog
 {
     /// <summary>Theme tag of items any table may drop.</summary>
-    public const string GenericTag = "generic";
+    internal const string GenericTag = "generic";
 
     private const int MaxGoldBase = 1_000_000;
 

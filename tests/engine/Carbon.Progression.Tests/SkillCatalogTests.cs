@@ -27,7 +27,6 @@ public sealed class SkillCatalogTests
     {
         SkillCatalog.Skills.All.Length.Should().Be(15);
         SkillCatalog.TotalLearnableRanks.Should().Be(105);
-        CharacterProgressionPolicy.GetUpgradeCost(0, isPassive: true).Should().Be(1);
 
         int activeCount = 0;
         int passiveCount = 0;

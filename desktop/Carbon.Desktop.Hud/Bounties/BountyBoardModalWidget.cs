@@ -28,12 +28,12 @@ internal sealed class BountyBoardModalWidget
     private readonly CachedText _turnsLeft = new();
     private readonly CachedText _activeLimit = new();
     private readonly CachedText _exhaustedBanner = new();
-    private readonly CachedText[] _objectives = CreateCachedTextArray(BountyBoardLayout.MaxSlots);
+    private readonly CachedText[] _objectives = CachedText.CreateArray(BountyBoardLayout.MaxSlots);
     private readonly ObjectiveKey[] _objectiveKeys = new ObjectiveKey[BountyBoardLayout.MaxSlots];
     private readonly string[] _objectiveLines = CreateEmptyStringArray(BountyBoardLayout.MaxSlots);
-    private readonly CachedText[] _goldText = CreateCachedTextArray(BountyBoardLayout.MaxSlots);
-    private readonly CachedText[] _diaText = CreateCachedTextArray(BountyBoardLayout.MaxSlots);
-    private readonly CachedText[] _ticketText = CreateCachedTextArray(BountyBoardLayout.MaxSlots);
+    private readonly CachedText[] _goldText = CachedText.CreateArray(BountyBoardLayout.MaxSlots);
+    private readonly CachedText[] _diaText = CachedText.CreateArray(BountyBoardLayout.MaxSlots);
+    private readonly CachedText[] _ticketText = CachedText.CreateArray(BountyBoardLayout.MaxSlots);
     private readonly CachedText _acceptLabel = new();
     private readonly CachedText _lockedLabel = new();
     private readonly CachedText _noTurnsLabel = new();
@@ -277,17 +277,6 @@ internal sealed class BountyBoardModalWidget
         BountySlotState.Accepted => _abandonLabel.Format("bounty.abandon"),
         BountySlotState.Claimed or _ => _claimedLabel.Format("bounty.claimed"),
     };
-
-    private static CachedText[] CreateCachedTextArray(int count)
-    {
-        CachedText[] arr = new CachedText[count];
-        for (int i = 0; i < count; i++)
-        {
-            arr[i] = new CachedText();
-        }
-
-        return arr;
-    }
 
     private static string[] CreateEmptyStringArray(int count)
     {

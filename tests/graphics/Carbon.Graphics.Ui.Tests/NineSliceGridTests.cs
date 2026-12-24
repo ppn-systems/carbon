@@ -18,7 +18,7 @@ public sealed class NineSliceGridTests
         RectangleF dest = new(100f, 100f, 100f, 80f);
 
         // Act
-        NineSliceGrid grid = NineSliceGrid.Create(source, margins, dest);
+        NineSliceGrid grid = NineSliceGrid.Create(source, margins, dest, 1f);
 
         // Assert: Corners preserve margin dimensions (10x10)
         grid.DestTopLeft.Width.Should().Be(10f);
@@ -38,7 +38,7 @@ public sealed class NineSliceGridTests
         uniform.Should().Be(margins);
         uniform.GetHashCode().Should().Be(margins.GetHashCode());
 
-        NineSliceGrid copy = NineSliceGrid.Create(source, margins, dest);
+        NineSliceGrid copy = NineSliceGrid.Create(source, margins, dest, 1f);
         grid.Should().Be(copy);
         (grid == copy).Should().BeTrue();
         grid.GetHashCode().Should().Be(copy.GetHashCode());

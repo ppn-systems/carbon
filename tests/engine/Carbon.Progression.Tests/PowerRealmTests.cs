@@ -42,7 +42,6 @@ public sealed class PowerRealmTests
         entered.Code.Should().Be("ash_initiate");
 
         s_config.PowerRealms.CrossedRealm(200_000_000_000UL, 500_000_000_000UL, out _).Should().BeFalse();
-        s_config.PowerRealms.ResolveNext(200_000_000_000UL).Should().BeNull();
     }
 
     [Fact]

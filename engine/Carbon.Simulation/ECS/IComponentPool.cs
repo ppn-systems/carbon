@@ -12,6 +12,4 @@ internal interface IComponentPool
     void RemoveBySlot(int slotId);
 
     void GrowEntityCapacity(int newEntityCapacity);
-
-    void Clear();
 }

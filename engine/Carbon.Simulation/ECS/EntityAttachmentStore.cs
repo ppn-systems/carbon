@@ -12,7 +12,7 @@ namespace Carbon.Simulation.ECS;
 /// </summary>
 /// <remarks>
 /// ADR-044: when <typeparamref name="T"/> is an <see cref="IReusableAttachment"/>, an instance released by a despawn, a
-/// <see cref="Remove"/> or a replacing <see cref="Set"/> is reset and kept, and <see cref="GetOrAdd"/> hands it to the next
+/// a removal or a replacing <see cref="Set"/> is reset and kept, and <see cref="GetOrAdd"/> hands it to the next
 /// entity before calling its factory.
 /// </remarks>
 /// <typeparam name="T">Managed reference type stored per entity.</typeparam>
@@ -113,24 +113,8 @@ public sealed class EntityAttachmentStore<T> : IAttachmentStore where T : class
     /// <summary>
     /// Determines whether <paramref name="entity"/> is alive and owns a <typeparamref name="T"/> attachment.
     /// </summary>
-    public bool Has(Entity entity) =>
+    internal bool Has(Entity entity) =>
         _manager.IsAlive(entity) && entity.Id < _items.Length && _items[entity.Id] is not null;
-
-    /// <summary>
-    /// Removes the attachment owned by <paramref name="entity"/>, if present. A reusable instance is released for reuse.
-    /// </summary>
-    /// <returns><see langword="true"/> if removed; otherwise, <see langword="false"/>.</returns>
-    public bool Remove(Entity entity)
-    {
-        if (!_manager.IsAlive(entity) || entity.Id >= _items.Length || _items[entity.Id] is not T removed)
-        {
-            return false;
-        }
-
-        _items[entity.Id] = null;
-        this.Release(removed);
-        return true;
-    }
 
     void IAttachmentStore.RemoveBySlot(int entityId)
     {
@@ -147,12 +131,6 @@ public sealed class EntityAttachmentStore<T> : IAttachmentStore where T : class
         {
             Array.Resize(ref _items, newCapacity + 1);
         }
-    }
-
-    void IAttachmentStore.Clear()
-    {
-        Array.Clear(_items);
-        _released?.Clear();
     }
 
     private void Release(T instance)

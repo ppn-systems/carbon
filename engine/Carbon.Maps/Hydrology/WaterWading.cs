@@ -25,9 +25,6 @@ public static class WaterWading
     /// <summary>Movement speed multiplier at the waterline (ankle-deep).</summary>
     public const float ShoreSpeedMultiplier = 0.75f;
 
-    /// <summary>Movement speed multiplier at full wading depth (waist-deep).</summary>
-    public const float DeepSpeedMultiplier = 0.40f;
-
     /// <summary>
     /// Gets whether <paramref name="biome"/> is water of any depth.
     /// </summary>
@@ -48,16 +45,5 @@ public static class WaterWading
 
         // Smoothstep: the shelf drops gently at the waterline and flattens out at full depth.
         return depth * depth * (3f - (2f * depth));
-    }
-
-    /// <summary>
-    /// Gets the movement speed multiplier for wading at <paramref name="depth"/>.
-    /// </summary>
-    /// <param name="depth">Normalized wading depth in [0, 1].</param>
-    /// <returns>A multiplier between <see cref="DeepSpeedMultiplier"/> and <see cref="ShoreSpeedMultiplier"/>.</returns>
-    public static float SpeedMultiplier(float depth)
-    {
-        float d = Math.Clamp(depth, 0f, 1f);
-        return ShoreSpeedMultiplier + ((DeepSpeedMultiplier - ShoreSpeedMultiplier) * d);
     }
 }

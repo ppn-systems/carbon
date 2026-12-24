@@ -52,7 +52,6 @@ public sealed class ItemsModuleTests
             Ingredients: [new RecipeIngredient(1, 10), new RecipeIngredient(2, 3)],
             Output: new ItemSlot(20, 2));
 
-        RecipeMatcher.CanCraft(bag, wallRecipe).Should().BeTrue();
         RecipeMatcher.TryCraft(bag, wallRecipe, new FixedStackSizeProvider(20), CraftContext.Unrestricted).IsOk.Should().BeTrue();
 
         bag.CountItem(1).Should().Be(0);

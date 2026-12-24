@@ -34,5 +34,5 @@ public static class UiMetrics
     /// <summary>Returns <paramref name="scale"/> raised to <see cref="CaptionScale"/> so no text drops below 12 px.</summary>
     /// <param name="scale">The requested text scale.</param>
     /// <returns>The readable text scale.</returns>
-    public static float Readable(float scale) => MathF.Max(scale, CaptionScale);
+    internal static float Readable(float scale) => MathF.Max(scale, CaptionScale);
 }

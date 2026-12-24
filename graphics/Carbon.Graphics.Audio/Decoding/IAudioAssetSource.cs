@@ -5,7 +5,7 @@ namespace Carbon.Graphics.Audio.Decoding;
 /// <summary>Resolves catalog file names to decoded clips and streams.</summary>
 public interface IAudioAssetSource
 {
-    /// <summary>Decodes a whole file.</summary>
+    /// <summary>Decodes a whole file. Called from several worker threads at once.</summary>
     /// <param name="file">File path relative to the audio root.</param>
     /// <param name="clip">The decoded clip.</param>
     /// <returns><see langword="true"/> on success.</returns>

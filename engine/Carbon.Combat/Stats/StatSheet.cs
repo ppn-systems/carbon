@@ -48,39 +48,6 @@ public sealed class StatSheet : IReusableAttachment
     public float GetBase(StatKind stat) => _baseValues[ValidateIndex(stat)];
 
     /// <summary>
-    /// Appends a modifier and marks its target stat dirty.
-    /// </summary>
-    /// <param name="modifier">Modifier to apply.</param>
-    public void AddModifier(in StatModifier modifier)
-    {
-        int idx = ValidateIndex(modifier.Stat);
-        _modifiers.Add(modifier);
-        _dirtyMask |= 1UL << idx;
-    }
-
-    /// <summary>
-    /// Removes all modifiers originating from <paramref name="sourceId"/> and invalidates affected stats.
-    /// </summary>
-    /// <param name="sourceId">Owning source identifier.</param>
-    /// <returns>Number of modifiers removed.</returns>
-    public int RemoveModifiersFromSource(uint sourceId)
-    {
-        int removed = 0;
-        for (int i = _modifiers.Count - 1; i >= 0; i--)
-        {
-            if (_modifiers[i].SourceId == sourceId)
-            {
-                int idx = ValidateIndex(_modifiers[i].Stat);
-                _dirtyMask |= 1UL << idx;
-                _modifiers.RemoveAt(i);
-                removed++;
-            }
-        }
-
-        return removed;
-    }
-
-    /// <summary>
     /// Gets the effective aggregated value for <paramref name="stat"/>, recomputing if dirty.
     /// </summary>
     /// <param name="stat">Target stat.</param>
