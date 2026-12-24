@@ -177,11 +177,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _mutationSlotScratch = new(8);
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _spoiledSlotsScratch = new(8);
     private readonly List<CooldownEntry> _immediateCooldownScratch = new(16);
-    private readonly List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)> _respawnedPropsScratch = new(16);
     private readonly List<ulong> _killedByTrapScratch = new(4);
-    private readonly Func<int, int, bool> _isPropTileBlocked;
-    private readonly Func<int, int, bool> _isPropTileWatched;
-    private PropRegrowthRules _propRegrowth;
     private PropHarvestTable _propHarvest = PropHarvestTable.LoadEmbedded();
     private RaceCatalog _races = RaceCatalog.LoadShippedDefaults();
     private readonly WorldEnvironmentState _environment = new();
@@ -223,7 +219,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         ArgumentNullException.ThrowIfNull(dependencies.OutboundSink);
 
         _logger = dependencies.Logger ?? NullLogger.Instance;
-        _propRegrowth = dependencies.PropRegrowth ?? PropRegrowthRules.LoadEmbedded();
         _npcs = dependencies.Npcs ?? NpcCatalog.Embedded;
         _skills = dependencies.Skills ?? SkillBookCatalog.Embedded;
         this.LifecycleObserver = dependencies.LifecycleObserver;
@@ -332,14 +327,15 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _enchantHooks = new EnchantStrikeHooks(_simulation, () => _statusEffects!, _entropy, () => _currentTick, this.ResolveMonsterArchetypeLocked);
         _enchantHooks.Configure(_itemRules, BuildArchetypeByMonsterId(_creatureCatalog));
         _combat = new CombatService(_simulation, _chunkWorld, MonsterLayer, _outbound, this.CollectNearbyConnectionsAroundWorldLocked, this.OnMonsterKilledLocked, () => _currentTick, _enchantHooks, this.OnMonsterDamagedLocked);
-        _isPropTileBlocked = this.IsPropTileBlockedLocked;
-        _isPropTileWatched = this.IsPropTileWatchedLocked;
+        _propRegrowth = new PropRegrowthService(
+            _gate, _players, _simulation, _chunkWorld, dependencies.PropRegrowth ?? PropRegrowthRules.LoadEmbedded(), this.TileSize, this.TickRate,
+            () => _itemRules, _outbound, _flusher.MarkTileDirty, this.AppendTileRecipientsLocked, this.IsWithinInteractRangeLocked, this, this);
         _props = new PropHarvestService(
             _simulation,
             _chunkWorld,
             this.TileSize,
-            this.PropRegrowDelayTicksLocked,
-            () => _propRegrowth.Trees,
+            _propRegrowth.PropRegrowDelayTicksLocked,
+            () => _propRegrowth.Rules.Trees,
             () => _propHarvest,
             this.TickRate,
             _entropy,
@@ -746,7 +742,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
             if (propRegrowth is not null)
             {
-                _propRegrowth = propRegrowth;
+                _propRegrowth.Rules = propRegrowth;
             }
 
             if (propHarvest is not null)
@@ -777,7 +773,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             lock (_gate)
             {
-                return _propRegrowth;
+                return _propRegrowth.Rules;
             }
         }
     }

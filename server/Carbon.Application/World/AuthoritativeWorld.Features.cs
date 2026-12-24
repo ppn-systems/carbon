@@ -23,6 +23,7 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.LuckyWheel;
 using Carbon.Application.World.Pets;
+using Carbon.Application.World.Props;
 using Carbon.Application.World.Weather;
 using Carbon.Maps.Weather;
 using Carbon.Simulation.ECS;
@@ -58,6 +59,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly TowerService _tower;
     private readonly RiftService _rift;
     private readonly PetService _pets;
+    private readonly PropRegrowthService _propRegrowth;
 
     /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
     private readonly TreasureHuntLedger _treasureLedger;
@@ -437,4 +439,22 @@ public sealed partial class AuthoritativeWorld :
     private void RemovePetLocked(PlayerState state) => _pets.RemovePetLocked(state);
 
     private bool TryResolvePetIdentity(ulong networkId, out SpawnIdentity identity) => _pets.TryResolvePetIdentity(networkId, out identity);
+
+    // Prop regrowth.
+
+    /// <summary>
+    /// Plants the sapling in the player's active hotbar slot on a tile within build reach (ADR-040 D1). Synchronous form
+    /// for tests; players plant with the primary action while holding a sapling.
+    /// </summary>
+    /// <inheritdoc cref="PropRegrowthService.TryPlantSapling"/>
+    public OpStatus TryPlantSapling(ulong connectionId, int tileX, int tileY) =>
+        this.IsBuildingForbidden ? OpStatus.Forbidden : _propRegrowth.TryPlantSapling(connectionId, tileX, tileY);
+
+    private OpStatus PlantSaplingLocked(PlayerState state, int tileX, int tileY) => _propRegrowth.PlantSaplingLocked(state, tileX, tileY);
+
+    private void StepPropRegrowthLocked() => _propRegrowth.StepLocked();
+
+    private int StageTreesAroundLocked(int spawnX, int spawnY) => _propRegrowth.StageTreesAroundLocked(spawnX, spawnY);
+
+    private int PlantGroveLocked(int spawnX, int spawnY) => _propRegrowth.PlantGroveLocked(spawnX, spawnY);
 }

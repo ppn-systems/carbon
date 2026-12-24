@@ -20,7 +20,6 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Items.Enchanting;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -42,7 +41,6 @@ using Carbon.Simulation.World;
 using Carbon.Survival.Components;
 using Carbon.Survival.Stamina;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Building.Rooms;
 
 namespace Carbon.Application.World;
@@ -188,30 +186,7 @@ public sealed partial class AuthoritativeWorld
             this.StepTowerLocked();
             this.StepRiftLocked();
 
-            if ((_currentTick % this.TickRate) == 0UL)
-            {
-                _respawnedPropsScratch.Clear();
-                if (_chunkWorld.ProcessPropRespawns(_currentTick, _propRegrowth, this.TickRate, _isPropTileBlocked, _isPropTileWatched, _respawnedPropsScratch) > 0)
-                {
-                    for (int i = 0; i < _respawnedPropsScratch.Count; i++)
-                    {
-                        (int rtx, int rty, _, float durability, TreeGrowthStage stage) = _respawnedPropsScratch[i];
-                        _flusher.MarkTileDirty(rtx, rty);
-                        (int offset, int count) = this.AppendTileRecipientsLocked(rtx, rty);
-                        if (count > 0)
-                        {
-                            _outbound.Pending.PropChanges.Add(new OutboundPropChange(
-                                offset,
-                                count,
-                                rtx,
-                                rty,
-                                durability,
-                                IsDestroyed: false,
-                                stage));
-                        }
-                    }
-                }
-            }
+            this.StepPropRegrowthLocked();
 
             foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {
