@@ -23,6 +23,7 @@ public sealed class CaptureSubjectTests
 
         subject.IsCaptureWaiting(30, world, s_dry, p => p, 1280, 720).Should().BeTrue("the only monster is off screen");
         subject.IsCaptureWaiting(900, world, s_dry, p => p, 1280, 720).Should().BeFalse("the wait runs out");
+        subject.Failure.Should().Contain("monster", "the scenario saves no picture and names what is missing");
     }
 
     [Fact]
@@ -32,6 +33,7 @@ public sealed class CaptureSubjectTests
         List<RemoteEntityView> world = [Monster(new Vector2(640f, 360f))];
 
         subject.IsCaptureWaiting(30, world, s_dry, p => p, 1280, 720).Should().BeFalse("the monster is framed");
+        subject.Failure.Should().BeNull();
     }
 
     [Fact]
@@ -40,6 +42,18 @@ public sealed class CaptureSubjectTests
         CaptureSubject subject = new("monster");
 
         subject.IsCaptureWaiting(30, [Monster(new Vector2(5000f, 0f))], s_dry, p => p, 1280, 720, playerDead: true).Should().BeFalse("a death ends the wait");
+        subject.Failure.Should().Contain("died");
+    }
+
+    [Fact]
+    public void IsCaptureWaiting_BossSubject_IgnoresOtherMonsters()
+    {
+        CaptureSubject subject = new("boss");
+        RemoteEntityView monster = Monster(new Vector2(640f, 360f));
+
+        subject.IsCaptureWaiting(30, [monster], s_dry, p => p, 1280, 720).Should().BeTrue("an eel is not the boss");
+        subject.IsCaptureWaiting(31, [monster, monster with { Rank = MonsterRank.Boss }], s_dry, p => p, 1280, 720).Should().BeFalse();
+        subject.Failure.Should().BeNull();
     }
 
     [Fact]
