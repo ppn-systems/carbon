@@ -9,6 +9,9 @@ using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World.Admin;
+using Carbon.Contracts.Maps;
+using Carbon.Maps.Weather;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Treasure;
@@ -163,6 +166,43 @@ public sealed class TreasureWorldTests
 
         f.Hunt!.Guards.Select(g => f.World.Simulation.Entities.GetComponent<AiBrainComponent>(g).SlowsWhenUnwatched)
             .Should().NotBeEmpty().And.AllBeEquivalentTo(false);
+    }
+
+    [Fact]
+    public async Task Lightning_LeavesAGuardOneHealth_SoTheFightIsNotTakenForLeft()
+    {
+        WeatherRules storm = WeatherRules.LoadFromJson("""
+            {
+              "version": 1, "periodSeconds": 600, "clearPercent": 100, "rainPercent": 0, "thunderPercent": 0,
+              "rainFishingWaitMultiplier": 0.8, "rainMonsterDetectionMultiplier": 0.85,
+              "lightningMeanSeconds": 1, "lightningDamageFraction": 0.15, "lightningSpreadTiles": 0
+            }
+            """);
+        Fixture f = new(weather: storm);
+        await f.RaiseGuardsAsync().ConfigureAwait(true);
+        _ = f.World.SubmitAdminActionAsync(new WorldAdminRequest(WorldAdminActionKind.SetWeather, Conn, Weather: WeatherKind.Thunder)).AsTask();
+        Entity[] guards = [.. f.Hunt!.Guards];
+        for (int i = 0; i < 5 * TickRate && f.Sink.LightningWarnings.Count == 0; i++)
+        {
+            f.SetHealth(100f);
+            f.Step(1);
+        }
+
+        (ulong _, float x, float y, ulong _) = f.Sink.LightningWarnings[0];
+        float max = f.World.Simulation.Entities.GetHealth(guards[0]).Max;
+        f.World.Simulation.Entities.SetHealth(guards[0], new HealthComponent(1.5f, max));
+        for (int i = 0; i < 45; i++)
+        {
+            // Held in the ring: a guard walks.
+            ref Transform2D transform = ref f.World.Simulation.Entities.GetTransform(guards[0]);
+            transform = transform with { Position = new Vector2(x, y) };
+            f.SetHealth(100f);
+            f.Step(1);
+        }
+
+        f.World.Simulation.Entities.IsAlive(guards[0]).Should().BeTrue();
+        f.World.Simulation.Entities.GetHealth(guards[0]).Current.Should().Be(1f);
+        f.Hunt!.Guards.Should().BeEquivalentTo(guards);
     }
 
     [Theory]
@@ -483,7 +523,7 @@ public sealed class TreasureWorldTests
 
     private sealed class Fixture
     {
-        public Fixture(ITreasureHuntStore? store = null, CharacterRecord? character = null, int guardAwaySeconds = 300, bool certainMaps = false, ICharacterStore? characters = null)
+        public Fixture(ITreasureHuntStore? store = null, CharacterRecord? character = null, int guardAwaySeconds = 300, bool certainMaps = false, ICharacterStore? characters = null, WeatherRules? weather = null)
         {
             static string Read(string file) => File.ReadAllText(Path.Combine(s_configDir, file));
 
@@ -527,6 +567,7 @@ public sealed class TreasureWorldTests
                 Economy = economy,
                 Creatures = creatures,
                 TreasureStore = this.Store,
+                Weather = weather,
                 Entropy = TestGameplayEntropy.Create(88UL),
             });
 

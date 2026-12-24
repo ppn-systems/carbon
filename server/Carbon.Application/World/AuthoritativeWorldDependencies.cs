@@ -154,6 +154,9 @@ public sealed record AuthoritativeWorldDependencies
     /// <summary>Gets the optional shared daily bounty service (ADR-077).</summary>
     public Carbon.Application.Bounties.BountyService? SharedBountyService { get; init; }
 
+    /// <summary>The bounty progress in memory, shared by the worlds that share <see cref="SharedBountyService"/>.</summary>
+    internal Bounties.BountyProgressBook? SharedBountyProgress { get; init; }
+
     /// <summary>Gets whether this host runs in singleplayer mode (ADR-078).</summary>
     public bool SingleplayerMode { get; init; }
 

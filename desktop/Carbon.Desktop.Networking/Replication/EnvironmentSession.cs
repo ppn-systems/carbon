@@ -157,7 +157,8 @@ internal sealed class EnvironmentSession(ServerClock clock, FarmingSession farmi
             pkt.ActiveNightEvent,
             pkt.NightEventPhase,
             pkt.MoonPhaseOverride);
-        _farming.OnWeather(pkt.Weather);
+        // ADR-117: the plots grow by the schedule, also while the sky shows the weather somebody set.
+        _farming.OnSchedule(pkt.ScheduleRains);
     }
 
     private sealed record State(

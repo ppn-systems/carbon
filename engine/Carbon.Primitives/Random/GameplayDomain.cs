@@ -100,4 +100,7 @@ public static class GameplayDomain
 
     /// <summary>The two modifiers of a rift offer (ADR-106 D5).</summary>
     public const ulong Rift = 0x544649525F4B47UL; // "GK_RIFT"
+
+    /// <summary>Whether a lunar day brings a Blood Moon (ADR-068).</summary>
+    public const ulong NightEvent = 0x54494E5F4B47UL; // "GK_NIT"
 }

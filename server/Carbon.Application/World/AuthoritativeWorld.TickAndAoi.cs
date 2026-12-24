@@ -96,7 +96,7 @@ public sealed partial class AuthoritativeWorld
                 this.TickRate,
                 this.WorldKind == WorldKind.Overworld,
                 _creatures.Spawner.BloodMoon,
-                this.WorldSeed,
+                _entropy,
                 out bool envChanged);
             if (envChanged)
             {

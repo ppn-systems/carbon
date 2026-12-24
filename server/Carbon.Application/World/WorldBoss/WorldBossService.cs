@@ -103,6 +103,8 @@ internal sealed class WorldBossService : IEventBoss
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
     private readonly Dictionary<Guid, BossContribution> _bossFighters = new(64);
     private readonly List<(SystemNoticeKind Kind, string[] Args)> _bossNotices = new(2);
+    private readonly INearbyViewers _viewers;
+    private readonly List<ulong> _viewersScratch = new(64);
     private WorldBossPhase _bossPhase;
     private long _bossTurn = long.MinValue;
     private long _bossAppearUnix;
@@ -153,8 +155,10 @@ internal sealed class WorldBossService : IEventBoss
         IBagLocks bags,
         IPlayerDeeds deeds,
         IPowerRewards power,
-        Func<ISystemNoticeService?> notices)
+        Func<ISystemNoticeService?> notices,
+        INearbyViewers viewers)
     {
+        _viewers = viewers;
         _gate = gate;
         _players = players;
         _simulation = simulation;
@@ -640,6 +644,7 @@ internal sealed class WorldBossService : IEventBoss
 
             _bossMaxHealth = max;
             _simulation.MarkDirty(_bossEntity, EntityDirtyMask.Health);
+            this.QueueBossMaxHealthLocked();
         }
 
         float leash = settings.LeashTiles * _tileSize;
@@ -657,6 +662,39 @@ internal sealed class WorldBossService : IEventBoss
             _simulation.Entities.SetComponent(_bossEntity, brain with { State = AiState.Idle, TargetEntity = default });
             _simulation.MarkDirty(_bossEntity, EntityDirtyMask.Transform);
         }
+    }
+
+    // A health update carries no maximum, and those who already see the boss get no new spawn: the equipment broadcast
+    // carries one and leaves their target lock alone. It repeats the boss's look, which it would otherwise replace.
+    private void QueueBossMaxHealthLocked()
+    {
+        if (!_actorsByNetworkId.TryGetValue(_bossNetworkId, out NpcActorProfile meta))
+        {
+            return;
+        }
+
+        _viewers.CollectViewers(_simulation.Entities.GetTransform(_bossEntity).Position, _viewersScratch);
+        if (_viewersScratch.Count == 0)
+        {
+            return;
+        }
+
+        int offset = _outbound.Pending.Recipients.Count;
+        _outbound.Pending.Recipients.AddRange(_viewersScratch);
+        _outbound.Pending.EquipmentChanges.Add(new OutboundEquipmentChange(
+            offset,
+            _viewersScratch.Count,
+            _bossNetworkId,
+            meta.HeadId,
+            meta.ChestId,
+            meta.LegsId,
+            meta.FeetId,
+            meta.WeaponId,
+            meta.WeaponUpgrade,
+            Power: 0UL,
+            meta.MaxHealth,
+            WeaponEnchantLines: 0,
+            ArmorFx: default));
     }
 
     private void CountWorldBossNearLocked(WorldBossDocument settings)

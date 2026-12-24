@@ -57,6 +57,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     private readonly WorldDirectoryBountyRouter _bountyRouter;
     private readonly WorldFastTravelRouter _fastTravelRouter;
     private readonly BountyService? _sharedBounties;
+    private readonly Bounties.BountyProgressBook _sharedBountyProgress = new();
     private readonly CodexTransferCache _sharedCodexCache = new();
     private readonly Seasons.SeasonSwitch _sharedSeasonSwitch = new();
     private readonly Persistence.FlushTurns _flushes = new();
@@ -119,7 +120,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
             AuthoritativeWorldDependencies deps = allDeps[i] with { SharedCodexCache = _sharedCodexCache };
             if (_sharedBounties is not null)
             {
-                deps = deps with { SharedBountyService = _sharedBounties };
+                deps = deps with { SharedBountyService = _sharedBounties, SharedBountyProgress = _sharedBountyProgress };
             }
 
             AuthoritativeWorld world = new(deps);
@@ -144,6 +145,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
             deps = deps with
             {
                 SharedBountyService = _sharedBounties,
+                SharedBountyProgress = _sharedBounties is null ? null : _sharedBountyProgress,
                 SharedCaveResolver = sharedCaves,
                 SharedCodexCache = _sharedCodexCache,
             };
