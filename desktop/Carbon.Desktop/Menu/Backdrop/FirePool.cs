@@ -6,8 +6,8 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.Desktop.Menu.Backdrop;
 
 /// <summary>
-/// The warm light of the campfire and the lantern, in flat steps that flicker a little. It is added to what lies under it,
-/// so it lights the ground, the tent and the hero.
+/// The warm light of the campfire, the lantern and the waystone on the ground, in flat steps that flicker a little. It is
+/// added under the things of the camp, so none of them is veiled.
 /// </summary>
 internal sealed class FirePool : IScenePart
 {

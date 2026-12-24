@@ -65,13 +65,18 @@ internal sealed class SkyPainter(bool dusk) : IScenePainting
                 this.PaintRow(canvas, layout, top + y, from, mirrored, 0f);
             }
 
-            // The two rows before the next band carry it in a quarter and then half of their cells.
+            // The rows before the next band carry it in a growing share of their cells. The warm colours of dusk
+            // differ more, so more rows join them.
             int next = mirrored ? from - 1 : from + 1;
             if (next is >= 0 and < Bands)
             {
-                for (int k = 0; k < 2 && end - 2 + k >= start; k++)
+                int rows = !dusk ? 2 : Math.Max(from, next) >= 4 ? 6 : 3;
+                for (int k = 0; k < rows; k++)
                 {
-                    this.PaintRow(canvas, layout, top + end - 2 + k, next, mirrored, 0.25f * (k + 1));
+                    if (end - rows + k >= start)
+                    {
+                        this.PaintRow(canvas, layout, top + end - rows + k, next, mirrored, 0.5f * (k + 1) / rows);
+                    }
                 }
             }
 

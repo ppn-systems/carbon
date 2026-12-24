@@ -48,15 +48,13 @@ internal sealed class CampFigures
             return;
         }
 
-        Vector2 feet = new(layout.HeroX, layout.Ground + 2);
-        batch.FillCircle(feet + new Vector2(1f, 0f), 2f, s_shadow, 8);
-        batch.FillRectangle(new RectangleF(feet.X - 7f, feet.Y - 1f, 16f, 3f), s_shadow);
+        Vector2 feet = new(layout.HeroX, layout.Ground + 1);
         VectorRigRenderer.DrawEntityRig(
             batch,
             rig,
             feet,
             Direction8.West,
-            "idle",
+            "sit",
             time,
             isNormalized: false,
             targetHeightOverride: rig.WorldHeight / CampScenery.WorldPerCell,
@@ -67,6 +65,17 @@ internal sealed class CampFigures
             palette: palette,
             equipment: default,
             art: art);
+    }
+
+    /// <summary>Gets the colour of the fire on the hero's side.</summary>
+    public static ColorRgba RimLight => new(255, 182, 104, 255);
+
+    /// <summary>Draws the hero's shadow; one unit of <paramref name="batch"/> is one cell.</summary>
+    public static void DrawShadow(GeometryBatch batch, SceneLayout layout)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        ArgumentNullException.ThrowIfNull(layout);
+        batch.FillRectangle(new RectangleF(layout.HeroX - 7f, layout.Ground, 16f, 3f), s_shadow);
     }
 
     /// <summary>Gets the thinnest line of the flame: one cell, in world units.</summary>
@@ -82,11 +91,11 @@ internal sealed class CampFigures
     }
 
     /// <summary>Draws the flame in world units; see <see cref="FlamePlacement"/>.</summary>
-    public void DrawFlame(GeometryBatch batch, float time, bool steadyGlow)
+    public void DrawFlame(GeometryBatch batch, float time)
     {
         ArgumentNullException.ThrowIfNull(batch);
         _lights.Clear();
         CampfireRenderer.DrawVisibleCampfires(
-            batch, _fire, _lights, FireTile, 0f, FireTile, 0f, FireTile, time, collectLights: false, steadyGlow);
+            batch, _fire, _lights, FireTile, 0f, FireTile, 0f, FireTile, time, collectLights: false, drawGlow: false);
     }
 }

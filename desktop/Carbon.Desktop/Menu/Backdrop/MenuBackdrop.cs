@@ -152,7 +152,7 @@ internal sealed class MenuBackdrop : IDisposable
         {
             // On the low preset the hero holds still; the flame moves.
             float heroTime = _low ? still.Time : moment.Time;
-            surfaces.PaintFigures(_layout, art, _figures, heroTime, moment.Time, moment.SteadyLight);
+            surfaces.PaintFigures(_layout, art, _figures, heroTime);
         }
 
         surfaces.BeginFrame(grid);
@@ -184,6 +184,11 @@ internal sealed class MenuBackdrop : IDisposable
             if (layer.Part is not { } part)
             {
                 surfaces.Compose(layer, offset, layer.Kind == SceneLayerKind.DuskStill ? moment.Dusk : 1f);
+                if (layer.Kind == SceneLayerKind.Figures && surfaces.ArtVersion >= 0)
+                {
+                    surfaces.DrawFlame(_layout!, _figures, offset, moment.Time);
+                }
+
                 continue;
             }
 

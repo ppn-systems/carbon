@@ -101,7 +101,8 @@ internal sealed class StarSky : IScenePainting
                     continue;
                 }
 
-                float density = (1f - (MathF.Abs(dy) / (half + 1f))) * 0.22f;
+                // Thick over the upper left and thinning toward the moon.
+                float density = (1f - (MathF.Abs(dy) / (half + 1f))) * (0.40f - (0.32f * Math.Clamp(t, 0f, 1f)));
                 if (SceneHash.Value(x, y) < density)
                 {
                     canvas.Dot(x, y, SceneHash.Value(y, x) > 0.86f ? s_dustCore : s_dust);

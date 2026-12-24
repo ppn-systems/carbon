@@ -49,7 +49,7 @@ internal sealed class SceneLayout(CellGrid grid)
 
     public int FireX => this.TentX + 49;
 
-    public int HeroX => this.FireX + 20;
+    public int HeroX => this.FireX + 24;
 
     public int LogX => this.FireX + 29;
 

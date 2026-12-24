@@ -28,6 +28,14 @@ internal sealed class SceneSurfaces : IDisposable
     private static readonly BlendState s_blit = new(
         BlendingFactor.One, BlendingFactor.OneMinusSrcAlpha, BlendingFactor.One, BlendingFactor.OneMinusSrcAlpha);
 
+    // Gives what is already painted the colour drawn over it, and leaves clear cells clear.
+    private static readonly BlendState s_recolour = new(
+        BlendingFactor.DstAlpha, BlendingFactor.Zero, BlendingFactor.Zero, BlendingFactor.One);
+
+    // Paints behind what is already there.
+    private static readonly BlendState s_under = new(
+        BlendingFactor.OneMinusDstAlpha, BlendingFactor.One, BlendingFactor.OneMinusDstAlpha, BlendingFactor.One);
+
     private readonly IGraphicsDevice _device;
     private readonly SpriteBatch _sprites;
     private readonly GeometryBatch _painter;
@@ -91,9 +99,8 @@ internal sealed class SceneSurfaces : IDisposable
         _device.StateCache.BindFramebuffer(0);
     }
 
-    /// <summary>Paints this frame's hero and flame.</summary>
-    public void PaintFigures(
-        SceneLayout layout, IVectorArtLibrary art, CampFigures figures, float heroTime, float flameTime, bool steadyGlow)
+    /// <summary>Paints this frame's hero, with the light of the fire along the side that faces it.</summary>
+    public void PaintFigures(SceneLayout layout, IVectorArtLibrary art, CampFigures figures, float time)
     {
         CellGrid grid = layout.Grid;
         if (_figures is null || _figures.Width != grid.LayerColumns || _figures.Height != grid.Rows)
@@ -102,19 +109,39 @@ internal sealed class SceneSurfaces : IDisposable
             _figures = this.Create(grid);
         }
 
-        RenderTarget2D target = _figures;
-        this.BeginTarget(target);
+        this.BeginTarget(_figures);
         Matrix4x4 margin = Matrix4x4.CreateTranslation(CellGrid.Margin, 0f, 0f);
-        _painter.Begin(Projection(grid.LayerColumns, grid.Rows, margin), PaintBlend);
-        figures.DrawHero(_painter, art, layout, heroTime);
+
+        // The hero's shape one cell toward the fire, filled with its colour: what the hero then leaves of it is the rim.
+        Matrix4x4 rim = Matrix4x4.CreateTranslation(CellGrid.Margin - 1, 0f, 0f);
+        _painter.Begin(Projection(grid.LayerColumns, grid.Rows, rim), PaintBlend);
+        figures.DrawHero(_painter, art, layout, time);
+        _painter.End();
+        _painter.Begin(Projection(grid.LayerColumns, grid.Rows, margin), s_recolour);
+        _painter.FillRectangle(new RectangleF(layout.Left, 0f, grid.LayerColumns, grid.Rows), CampFigures.RimLight);
         _painter.End();
 
+        _painter.Begin(Projection(grid.LayerColumns, grid.Rows, margin), PaintBlend);
+        figures.DrawHero(_painter, art, layout, time);
+        _painter.End();
+
+        // Added last and only where nothing is painted, so the shadow lies under the hero and takes no rim.
+        _painter.Begin(Projection(grid.LayerColumns, grid.Rows, margin), s_under);
+        CampFigures.DrawShadow(_painter, layout);
+        _painter.End();
+        _device.StateCache.BindFramebuffer(0);
+    }
+
+    /// <summary>Draws the flame straight into the frame: it gives light and takes none of the night's tint.</summary>
+    public void DrawFlame(SceneLayout layout, CampFigures figures, int offset, float time)
+    {
+        CellGrid grid = layout.Grid;
         _painter.MinLineThickness = CampFigures.FlameLineThickness;
-        _painter.Begin(Projection(grid.LayerColumns, grid.Rows, CampFigures.FlamePlacement(layout) * margin), PaintBlend);
-        figures.DrawFlame(_painter, flameTime, steadyGlow);
+        Matrix4x4 place = CampFigures.FlamePlacement(layout) * Matrix4x4.CreateTranslation(offset, 0f, 0f);
+        _painter.Begin(Projection(grid.Columns, grid.Rows, place), PaintBlend);
+        figures.DrawFlame(_painter, time);
         _painter.End();
         _painter.MinLineThickness = 1f;
-        _device.StateCache.BindFramebuffer(0);
     }
 
     /// <summary>Starts this frame's picture, one pixel a cell; the layers are composed into it from the back.</summary>
