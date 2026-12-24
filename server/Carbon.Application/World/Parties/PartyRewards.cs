@@ -1,26 +1,60 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
-using System.Numerics;
 using Carbon.Abstractions.Social;
 using Carbon.Application.Parties;
-using Carbon.Application.World.Parties;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Progression;
+using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Economy.Currency;
 using Carbon.Progression.Rewards;
+using Carbon.Simulation.World;
+using System;
+using System.Numerics;
+using System.Threading;
 
-namespace Carbon.Application.World;
+namespace Carbon.Application.World.Parties;
 
 /// <summary>What a party changes in this world (ADR-101 D3 to D7): who shares a kill, its SM/TN and its gold.</summary>
-public sealed partial class AuthoritativeWorld
+internal sealed class PartyRewards
 {
-    private readonly PartyShare _partyShare = new();
+    private readonly Lock _gate;
+    private readonly PlayerRegistry _players;
+    private readonly WorldSimulation _simulation;
+    private readonly OutboundTickBuffer _outbound;
+    private readonly PartyShare _partyShare;
+    private readonly CharacterProgressionService _progression;
+    private readonly string _worldId;
+    private readonly float _tileSize;
+    private readonly IWorldClock _clock;
+    private readonly ICharacterChanges _characters;
+    private readonly IPlayerGrowth _growth;
 
-    internal IPartyRoster? Parties
+    public PartyRewards(
+        Lock gate,
+        PlayerRegistry players,
+        WorldSimulation simulation,
+        OutboundTickBuffer outbound,
+        PartyShare partyShare,
+        CharacterProgressionService progression,
+        string worldId,
+        float tileSize,
+        IWorldClock clock,
+        ICharacterChanges characters,
+        IPlayerGrowth growth)
     {
-        get => _partyShare.Roster;
-        set => _partyShare.Roster = value;
+        _gate = gate;
+        _players = players;
+        _simulation = simulation;
+        _outbound = outbound;
+        _partyShare = partyShare;
+        _progression = progression;
+        _worldId = worldId;
+        _tileSize = tileSize;
+        _clock = clock;
+        _characters = characters;
+        _growth = growth;
     }
 
     /// <summary>
@@ -28,12 +62,12 @@ public sealed partial class AuthoritativeWorld
     /// sharing range to <paramref name="centre"/>. When nobody qualifies the share is the actor alone, who is then
     /// rewarded as a lone player (see <see cref="PartyShare.IsShared"/>).
     /// </summary>
-    private PartyShare CollectPartyShareLocked(PlayerState actor, Vector2 centre)
+    public PartyShare CollectPartyShareLocked(PlayerState actor, Vector2 centre)
     {
         _partyShare.Clear();
         Span<PartyMemberRef> members = stackalloc PartyMemberRef[PartyRewardSplit.MaxMembers];
         int count = _partyShare.Roster?.CopyMembers(actor.Session.CharacterId, members) ?? 0;
-        float range = PartyRules.ShareRangeTiles * this.TileSize;
+        float range = PartyRules.ShareRangeTiles * _tileSize;
         for (int i = 0; i < count; i++)
         {
             PlayerState? member = actor;
@@ -57,7 +91,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     /// <summary>Splits <paramref name="basePoints"/> of a monster's pool between the members (ADR-101 D4).</summary>
-    private void GrantPartyRewardLocked(PartyShare share, ulong basePoints, ushort monsterLevel)
+    public void GrantPartyRewardLocked(PartyShare share, ulong basePoints, ushort monsterLevel)
     {
         if (basePoints == 0UL)
         {
@@ -70,13 +104,13 @@ public sealed partial class AuthoritativeWorld
             PlayerState member = share[i];
             double carry = member.PartyRewardCarry;
             ulong reward = PartyRewardSplit.Pay(
-                _progressionService.Config,
+                _progression.Config,
                 units,
                 monsterLevel,
-                _progressionService.Config.GetEquivalentStage(member.Power),
+                _progression.Config.GetEquivalentStage(member.Power),
                 ref carry);
             member.PartyRewardCarry = carry;
-            this.GrantPowerAndPotentialLocked(member, reward);
+            _growth.GrantPowerAndPotential(member, reward);
         }
     }
 
@@ -84,7 +118,7 @@ public sealed partial class AuthoritativeWorld
     /// Splits a picked-up monster gold pile with the members near it (ADR-101 D5): equal parts, the remainder to the
     /// picker. Returns what the picker is to be credited; a member whose wallet cannot take a part leaves it to the picker.
     /// </summary>
-    private long ShareGoldLocked(PlayerState picker, Vector2 position, long amount)
+    public long ShareGoldLocked(PlayerState picker, Vector2 position, long amount)
     {
         PartyShare share = this.CollectPartyShareLocked(picker, position);
         if (share.Count < 2)
@@ -102,13 +136,13 @@ public sealed partial class AuthoritativeWorld
         for (int i = 0; i < share.Count; i++)
         {
             PlayerState member = share[i];
-            if (member == picker || !member.Wallet.TryCredit(CurrencyKind.Gold, part, CurrencyReason.PartyShare, _currentTick).IsOk)
+            if (member == picker || !member.Wallet.TryCredit(CurrencyKind.Gold, part, CurrencyReason.PartyShare, _clock.CurrentTick).IsOk)
             {
                 continue;
             }
 
             kept -= part;
-            this.MarkCharacterDirtyLocked(member, inventoryChanged: true);
+            _characters.MarkDirty(member, inventoryChanged: true);
             _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(member.Session.ConnectionId, member.Wallet.Gold, member.Wallet.Diamonds, member.Wallet.Sequence));
         }
 
@@ -139,7 +173,7 @@ public sealed partial class AuthoritativeWorld
                 state.Power,
                 (int)position.X,
                 (int)position.Y,
-                this.WorldId,
+                _worldId,
                 state.IsDead);
             return true;
         }

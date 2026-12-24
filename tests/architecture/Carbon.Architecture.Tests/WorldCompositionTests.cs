@@ -44,7 +44,6 @@ public sealed class WorldCompositionTests
         "AuthoritativeWorld.InventoryAndLoot.cs",
         "AuthoritativeWorld.Mail.cs",
         "AuthoritativeWorld.Mounts.cs",
-        "AuthoritativeWorld.Parties.cs",
         "AuthoritativeWorld.Pets.cs",
         "AuthoritativeWorld.PropRegrowth.cs",
         "AuthoritativeWorld.Sockets.cs",

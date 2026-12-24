@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Parties;
+using Carbon.Abstractions.Social;
 using Carbon.Application.World.WorldChat;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Achievements;
@@ -68,6 +70,9 @@ public sealed partial class AuthoritativeWorld :
     private readonly QuestService _questService;
 
     private readonly WorldChatService _chat;
+
+    private readonly PartyShare _partyShare = new();
+    private readonly PartyRewards _partyRewards;
 
     /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
     private readonly TreasureHuntLedger _treasureLedger;
@@ -513,4 +518,22 @@ public sealed partial class AuthoritativeWorld :
 
     private void QueueSystemNoticeLocked(ulong connectionId, SystemNoticeKind kind, string[] args) =>
         _chat.QueueSystemNoticeLocked(connectionId, kind, args);
+
+    // Parties.
+
+    internal IPartyRoster? Parties
+    {
+        get => _partyShare.Roster;
+        set => _partyShare.Roster = value;
+    }
+
+    /// <inheritdoc cref="PartyRewards.TryReadPartyVitals"/>
+    internal bool TryReadPartyVitals(ulong connectionId, out PartyVitalsSnapshot vitals) => _partyRewards.TryReadPartyVitals(connectionId, out vitals);
+
+    private PartyShare CollectPartyShareLocked(PlayerState actor, Vector2 centre) => _partyRewards.CollectPartyShareLocked(actor, centre);
+
+    private void GrantPartyRewardLocked(PartyShare share, ulong basePoints, ushort monsterLevel) =>
+        _partyRewards.GrantPartyRewardLocked(share, basePoints, monsterLevel);
+
+    private long ShareGoldLocked(PlayerState picker, Vector2 position, long amount) => _partyRewards.ShareGoldLocked(picker, position, amount);
 }

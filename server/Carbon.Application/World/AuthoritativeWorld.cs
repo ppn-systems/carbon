@@ -557,6 +557,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _chat = new WorldChat.WorldChatService(_players, _simulation, _outbound, _progressionService, this, this);
 
+        _partyRewards = new Parties.PartyRewards(
+            _gate, _players, _simulation, _outbound, _partyShare, _progressionService, this.WorldId, this.TileSize, this, this, this);
+
         this.PrepareWorldBossSites();
     }
 
