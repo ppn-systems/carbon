@@ -268,7 +268,9 @@ internal sealed class LiveWorld : IAsyncDisposable
         GameConfigStore config = GameConfigStore.Load(configDir, Carbon.Host.Program.ServerOnlyDocuments);
         ServerGameConfig data = ServerGameConfig.Load(config.Catalog);
         this.Economy = data.Economy;
+        // No wandering monsters: a scenario is about what two players see, and one beside a hero takes their actions.
         CreatureContent creatures = data.Creatures;
+        creatures.Spawning.PlayerBudget = 0;
         WorldTemplateCatalog templates = WorldTemplateCatalog.LoadFromFileOrEmbedded(Path.Combine(configDir, "worlds.json"));
         this.Worlds = new WorldDirectory(templates, template => new AuthoritativeWorldDependencies
         {
