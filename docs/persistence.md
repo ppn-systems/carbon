@@ -12,6 +12,34 @@ Each engine has one statement that builds the whole schema, and one version numb
 
 A chunk delta also carries the generator version of its world. When that number rises, the server skips the stored chunks of the earlier generator and logs one warning, and those chunks grow from the seed again. What players built or stored in them, buildings and chests included, does not come back (ADR-119).
 
+## The terrain of a world
+
+The database keeps the world seed, the frequency and the tile size it was first started with ([ADR-128](adr/ADR-128-server-keeps-its-terrain-and-its-last-save.md)). A server started with others stops with exit code 5 and a message that names both values; nothing is changed. A numeric `CARBON_*` variable that is set and cannot be read stops the start too, instead of leaving the default in its place.
+
+## The last save
+
+At shutdown the server tries to save up to four times within 15 seconds. If that fails, the log says how many characters and chunks were not saved and the exit code is 6. Keep the container's stop timeout well above 15 seconds; `deploy/docker-compose.yml` gives 30.
+
+## Exit codes
+
+| Code | Meaning |
+| :--- | :--- |
+| 0 | Orderly stop, everything saved |
+| 1 | A world tick failed |
+| 2 | Singleplayer mode without a secret |
+| 3 | The local world is open in another game |
+| 4 | The database has another schema version |
+| 5 | The database holds a world with another seed, frequency or tile size |
+| 6 | The final save failed |
+
+## Docker
+
+`deploy/docker-compose.yml` runs the server with PostgreSQL. The image works in `/data`, a volume: `server.ini`, the server's handshake key and, without `CARBON_DB_PROVIDER`, the SQLite database are written there.
+
+```bash
+docker compose -f deploy/docker-compose.yml up --build
+```
+
 ## Running the tests on PostgreSQL
 
 Without `CARBON_TEST_POSTGRES` the store tests run on SQLite only. With it they run on both providers.
