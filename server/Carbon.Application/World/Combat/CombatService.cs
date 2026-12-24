@@ -173,7 +173,7 @@ internal sealed class CombatService
                 struck.LastBlow = dealt;
             }
 
-            enchants?.OnHit(attacker, target, targetIdentity.NetworkId, dealt, killed);
+            enchants?.OnHit(attacker, target, targetIdentity.NetworkId, effectiveDamage, killed);
             _onMonsterDamaged?.Invoke(attacker, targetIdentity.NetworkId, effectiveDamage, killed);
 
             if (!killed)

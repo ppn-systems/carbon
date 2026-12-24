@@ -283,14 +283,14 @@ internal sealed class WorldInteractionInput
                         int clickTileY = (int)MathF.Floor(aimWorld.Y / tileSize);
                         _ = _session.TryPlaceStructure(clickTileX, clickTileY, heldStructure, this.RotationFor(palette, heldStructure));
                     }
-                    else
+                    else if (input.AttackPressed)
                     {
                         this.Strike(aimWorld);
                     }
                 }
             }
         }
-        else if (input.LeftMouseDown && !_session.CurrentAction.IsActive && !palette.HasActiveTool)
+        else if (input.AttackDown && !input.AttackPressed && !_session.CurrentAction.IsActive && !palette.HasActiveTool)
         {
             Vector2 mouseScreen = input.MouseScreenPosition;
             if (!hudShown ||
@@ -313,10 +313,16 @@ internal sealed class WorldInteractionInput
                 }
             }
         }
-        else if (input.RightClickPressed && hudShown &&
+        else if (input.RightClickPressed && !input.RightButtonBound && hudShown &&
                  _hud.Hotbar.TryHitTestHotbar(input.MouseScreenPosition, width, height, out byte quickSlot))
         {
             _ = _session.TryQuickMoveInventorySlot(quickSlot);
+        }
+
+        // An attack bound away from the left button strikes on its own press; the click above is then only a click.
+        if (input.AttackPressed && !input.LeftClickPressed && !palette.HasActiveTool)
+        {
+            this.Strike(mouseWorld);
         }
 
         if (!rotatedThisFrame && input.SkillSlotPressed is byte slotIdx)
@@ -379,15 +385,17 @@ internal sealed class WorldInteractionInput
             _ = _interaction.TryToggleNearestDoor();
         }
 
+        // The right button demolishes on its own unless an action is bound to it.
+        bool rightClick = input.RightClickPressed && !input.RightButtonBound;
         if (input.DemolishStructurePressed ||
-            (input.RightClickPressed &&
+            (rightClick &&
              !(hudShown && _hud.Hotbar.TryHitTestHotbar(input.MouseScreenPosition, width, height, out _))))
         {
-            if (palette.HasActiveTool && input.RightClickPressed)
+            if (palette.HasActiveTool && rightClick)
             {
                 palette.ClearTool();
             }
-            else if (input.RightClickPressed && IsHoldingBuildHammer(_session) && !palette.IsOpen)
+            else if (rightClick && IsHoldingBuildHammer(_session) && !palette.IsOpen)
             {
                 palette.IsOpen = true;
             }

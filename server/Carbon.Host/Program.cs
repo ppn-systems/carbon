@@ -241,6 +241,7 @@ public static class Program
             () => world.DefaultWorld.MailTerms,
             name => chat.TryFindOnlinePlayer(name, out Carbon.Abstractions.Commands.OnlinePlayerEntry found) ? found.ConnectionId : 0UL,
             logger);
+        world.AttachSystemMail(mail);
 
         world.Notices = chat;
         chat.GuildChannel = social;

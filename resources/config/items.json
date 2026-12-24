@@ -5382,6 +5382,22 @@
       "attackManaCost": 8.0,
       "actionHint": "Staff | 90 dmg, 8 MP, +80 MaxMP, +7% attack speed",
       "capabilities": "MagicFocus"
+    },
+    {
+      "id": 494,
+      "code": "rift_shard",
+      "name": "Rift Shard",
+      "category": "resource",
+      "rarity": "rare",
+      "tier": 3,
+      "maxStack": 999,
+      "basePrice": 0,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "rift"
+      ],
+      "actionHint": "Rift Material | Exchange at an alchemy table"
     }
   ]
 }
