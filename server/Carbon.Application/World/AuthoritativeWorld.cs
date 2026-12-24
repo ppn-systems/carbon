@@ -120,6 +120,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly GuildVaultWorldService _guildVault;
     private readonly Auction.AuctionWorldService _auction;
     private readonly Mail.MailWorldService _mail;
+    private readonly HeldCharacterSettlement _settlement;
     private readonly CavernCryptCoordinator _crypts;
     private readonly WorldBountyCoordinator _worldBounties;
     private readonly WorldCodexCoordinator _codex;
@@ -444,7 +445,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             () => _currentTick,
             (tx, ty) => _crypts!.IsCryptChestBossLocked(tx, ty),
             (tx, ty) => _guildVault!.IsGuildChest(tx, ty));
-        HeldCharacterSettlement settlement = new(
+        HeldCharacterSettlement settlement = _settlement = new(
             _players, _simulation, _persistence, characterWrites, _outbound, _groundLoot, () => _itemRules,
             s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true), () => _currentTick);
         _auction = new Auction.AuctionWorldService(
@@ -1084,6 +1085,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             playerState.Pets = PetRoster.Deserialize(character.Pets);
             playerState.Companion.IsDirty = !playerState.Pets.IsEmpty;
             _players.Add(playerState);
+            _settlement.RestoreGoldRoom(playerState);
             this.Achievements?.SetCreative(character.Id, playerState.IsCreative);
             this.AttachWarFighterLocked(playerState);
             _replication.Track(connectionId);

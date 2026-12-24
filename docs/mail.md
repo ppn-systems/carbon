@@ -17,9 +17,12 @@ a recipient who is online.
 - **Postage.** `20 + 30 × stacks + 2% of the attached gold`, destroyed and never refunded. Tunables are in
   `economy.json → mail`.
 - **Limits.** 20 letters sent per UTC day; 50 letters in the recipient's mailbox.
-- **Refused:** your own name, an unknown name, a recipient who blocked you, and a muted sender's letter *with text*
-  (a mute stops words, not parcels). Food that can spoil cannot be mailed, as at the auction house. Equipped items
+- **Refused:** your own name, an unknown name, and a muted sender's letter *with text* (a mute stops words, not parcels).
+  A recipient who blocked you answers exactly as one whose mailbox is full, so a block is never revealed; `Blocked` is
+  never sent. Food that can spoil cannot be mailed, as at the auction house. Equipped items
   cannot be sent.
+- **Gold room.** While a send or claim waits for its commit, the wallet keeps room for the gold it may give back or
+  bring in; other income that would fill that room is refused as at the cap.
 - **Claim.** All attachments or none: a full bag or wallet leaves the letter as it was. Items keep their forge level,
   durability, enchantments and gems.
 - **Expiry.** A letter with attachments not claimed within 30 days goes back to the sender, who has another 30 days;
