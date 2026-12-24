@@ -24,6 +24,7 @@ namespace Carbon.Desktop.Abstractions.Configuration;
 /// pixel_scale = auto
 /// ui_scale = auto
 /// </code>
+/// The file also has a <c>[window]</c> section, written by <see cref="WindowPreferences"/> alone.
 /// <c>CARBON_LANG</c> overrides <c>[general] language</c> at startup.
 /// </summary>
 public sealed class UiSettings

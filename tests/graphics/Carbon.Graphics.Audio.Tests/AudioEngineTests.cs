@@ -259,6 +259,44 @@ public sealed class AudioEngineTests
     }
 
     [Fact]
+    public void HoldBedDuck_LowersMusicUntilTheCallerStops()
+    {
+        using FakeAudioBackend backend = new();
+        using AudioEngine engine = new(backend, Catalog(), new FakeAssetSource());
+        engine.LoadClips();
+        engine.HoldBedDuck(-4f, 0.25f);
+        engine.Update(0.1f);
+        engine.DuckLevel.Should().BeApproximately(VolumeMath.DecibelsToLinear(-4f), 1e-4f);
+
+        engine.Update(0.25f);
+        engine.Update(AudioEngine.DuckReleaseSeconds);
+        engine.DuckLevel.Should().Be(1f);
+    }
+
+    [Fact]
+    public void PlayMusic_BackToATrackStillFadingOut_DoesNotOpenItAgain()
+    {
+        using FakeAudioBackend backend = new();
+        FakeAssetSource assets = new();
+        using AudioEngine engine = new(backend, Catalog(), assets);
+        engine.Mix.SetVolumePercent(AudioBus.Music, 100);
+        engine.PlayMusic("music_a", 1f);
+        engine.Update(0.25f);
+        engine.Update(0.25f);
+        engine.Update(0.25f);
+        engine.Update(0.25f);
+        engine.PlayMusic("amb", 1f);
+        engine.Update(0.25f);
+
+        engine.PlayMusic("music_a", 1f);
+
+        assets.Opened.Should().HaveCount(2, "one open per track; the first one is still there");
+        engine.CurrentMusic.Should().Be("music_a");
+        engine.Update(0.1f);
+        backend.StreamGain[0].Should().BeApproximately(0.85f, 0.01f, "it rises from where it had faded to");
+    }
+
+    [Fact]
     public void Play_CueWithoutDuck_LeavesMusicAlone()
     {
         using FakeAudioBackend backend = new();
