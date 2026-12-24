@@ -56,7 +56,7 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 | Swings | `combat_swing_sword/axe/pickaxe/punch`, `combat_bow_shot`, `combat_staff_cast` | The local action starts (by `ActionAnimationKind`). |
 | Hits | `combat_hit`, `combat_crit`, `combat_player_hurt`, `combat_player_hurt_other` | A strike reaches contact (`ImpactPresenter`): the hero's own hit, the hero hurt, another player hurt. |
 | Creatures | `creature_<family>_windup/strike/hurt/death`, each with a `_boss` cue | See [Creature voices](#creature-voices). `combat_monster_hurt` and `combat_monster_death` remain for a monster without a family (a mod's) or one the hero never saw. |
-| Other players | the `combat_swing_*`, `combat_bow_shot` and `combat_staff_cast` cues, placed in the world | Another player's attack animation starts. |
+| Other players | `combat_swing_*_other`, `combat_bow_shot_other`, `combat_staff_cast_other`: the hero's files, placed in the world | Another player's weapon swing starts. Their skills and other actions add no sound. |
 | Boss | `combat_boss_telegraph`, `combat_boss_roar`, `combat_boss_enrage`, `combat_boss_death` | Telegraph: warning or charge-up VFX. Roar: a wounded boss within 640 px. Enrage: the boss drops to 45 % HP or below. Death: the engaged boss is killed. |
 | Thunder | `thunder_crack`, `thunder_roll` | A warned lightning strike lands. See [Thunder and low health](#thunder-and-low-health). |
 | Low health | `heartbeat` | See [Thunder and low health](#thunder-and-low-health). |

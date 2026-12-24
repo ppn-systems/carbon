@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Graphics.Audio.Voices;
 
 namespace Carbon.Desktop.Audio;
@@ -86,9 +85,11 @@ internal sealed class ActorVoices
 
         if (entity.Kind == EntityKind.Player)
         {
-            if (entity.AttackAnimRemaining > swingBefore && _now >= actor.ReadyAt)
+            // Skills, meals and building are heard through their own effects or not at all: only weapon swings here.
+            if (entity.AttackAnimRemaining > swingBefore && _now >= actor.ReadyAt &&
+                WorldSoundCues.OtherSwingCue(entity.ActiveActionKind) is { } swing)
             {
-                actor.Voice = _audio.Start(SwingCue(entity.ActiveActionKind), entity.Position);
+                actor.Voice = _audio.Start(swing, entity.Position);
                 actor.ReadyAt = _now + ActorQuietSeconds;
             }
 
@@ -129,19 +130,6 @@ internal sealed class ActorVoices
         this.Speak(ref actor, killed ? CreatureSound.Death : CreatureSound.Hurt, position);
         return DefenderVoice.Creature;
     }
-
-    // A player's skills, meals and building are heard through their own effects or not at all: only the weapon swings.
-    private static string SwingCue(ActionAnimationKind kind) => kind switch
-    {
-        ActionAnimationKind.SwordSlash or ActionAnimationKind.SpinSlash or ActionAnimationKind.AxeChop or
-        ActionAnimationKind.PickaxeMine or ActionAnimationKind.BowShot or ActionAnimationKind.VolleyShot or
-        ActionAnimationKind.StaffCast => WorldSoundCues.ActionCue(kind, consumableIsDrink: false)!,
-        ActionAnimationKind.None or ActionAnimationKind.MonsterStrike or ActionAnimationKind.ConsumeItem or
-        ActionAnimationKind.PlaceStructure or ActionAnimationKind.ArcaneWave or ActionAnimationKind.SelfAura or
-        ActionAnimationKind.MonsterBowShot or ActionAnimationKind.MonsterSpellCast or ActionAnimationKind.MonsterHeavySlam or
-        ActionAnimationKind.Punch or ActionAnimationKind.EarthSlam or ActionAnimationKind.ShadowDash or ActionAnimationKind.FlameBurst or
-        ActionAnimationKind.LightningStrike or ActionAnimationKind.GuardAegis or _ => WorldSoundCues.ActionCue(ActionAnimationKind.Punch, consumableIsDrink: false)!,
-    };
 
     private bool IsAudible(Vector2 position) =>
         Vector2.DistanceSquared(position, _audio.Engine.ListenerPosition) < HearingDistance * HearingDistance;

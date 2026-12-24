@@ -62,6 +62,25 @@ internal static class WorldSoundCues
         ActionAnimationKind.None or ActionAnimationKind.MonsterStrike or ActionAnimationKind.MonsterBowShot or ActionAnimationKind.MonsterSpellCast or ActionAnimationKind.MonsterHeavySlam or _ => null,
     };
 
+    /// <summary>
+    /// Cue for another player's weapon swing, placed in the world. Its ids are not the hero's, so that others never use up
+    /// the hero's cooldown or instances.
+    /// </summary>
+    public static string? OtherSwingCue(ActionAnimationKind kind) => kind switch
+    {
+        ActionAnimationKind.SwordSlash or ActionAnimationKind.SpinSlash => "combat_swing_sword_other",
+        ActionAnimationKind.AxeChop => "combat_swing_axe_other",
+        ActionAnimationKind.PickaxeMine => "combat_swing_pickaxe_other",
+        ActionAnimationKind.Punch => "combat_swing_punch_other",
+        ActionAnimationKind.BowShot or ActionAnimationKind.VolleyShot => "combat_bow_shot_other",
+        ActionAnimationKind.StaffCast => "combat_staff_cast_other",
+        ActionAnimationKind.None or ActionAnimationKind.MonsterStrike or ActionAnimationKind.ConsumeItem or
+        ActionAnimationKind.PlaceStructure or ActionAnimationKind.ArcaneWave or ActionAnimationKind.SelfAura or
+        ActionAnimationKind.MonsterBowShot or ActionAnimationKind.MonsterSpellCast or ActionAnimationKind.MonsterHeavySlam or
+        ActionAnimationKind.EarthSlam or ActionAnimationKind.ShadowDash or ActionAnimationKind.FlameBurst or
+        ActionAnimationKind.LightningStrike or ActionAnimationKind.GuardAegis or _ => null,
+    };
+
     /// <summary>Cue for a spawned VFX: boss telegraphs and remote skill casts by element. Plain impacts are silent.</summary>
     public static string? VfxCue(VfxClipId clip) => clip switch
     {

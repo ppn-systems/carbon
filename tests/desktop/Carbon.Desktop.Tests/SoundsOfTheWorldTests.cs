@@ -158,6 +158,35 @@ public sealed class SoundsOfTheWorldTests
         _sound.Started.Should().HaveCount(1);
     }
 
+    [Theory]
+    [InlineData(ActionAnimationKind.SelfAura)]
+    [InlineData(ActionAnimationKind.FlameBurst)]
+    [InlineData(ActionAnimationKind.None)]
+    public void OtherPlayer_ActionWithoutAWeapon_IsSilentAndDoesNotHoldBackTheNextSwing(ActionAnimationKind kind)
+    {
+        RemoteEntityView idle = Player(9);
+        this.Step(idle);
+        this.Step(idle with { AttackAnimRemaining = 0.3f, ActiveActionKind = kind });
+        _sound.Started.Should().BeEmpty();
+
+        this.Step(idle);
+        this.Step(idle with { AttackAnimRemaining = 0.3f, ActiveActionKind = ActionAnimationKind.Punch });
+        _sound.Count("punch").Should().Be(1);
+    }
+
+    [Fact]
+    public void OtherPlayer_Swing_DoesNotUseUpTheHerosCue()
+    {
+        RemoteEntityView idle = Player(9);
+        this.Step(idle);
+        this.Step(idle with { AttackAnimRemaining = 0.3f, ActiveActionKind = ActionAnimationKind.SwordSlash });
+
+        // The engine's clock has not moved: a shared id would still be cooling down.
+        _sound.Audio.Play(WorldSoundCues.ActionCue(ActionAnimationKind.SwordSlash, consumableIsDrink: false)!);
+
+        _sound.Count("swing_sword").Should().Be(2);
+    }
+
     [Fact]
     public void OtherPlayer_AlreadySwingingWhenSeen_IsSilent()
     {

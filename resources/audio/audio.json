@@ -14,9 +14,7 @@
       "volumeJitter": 0.1,
       "maxInstances": 4,
       "cooldownMs": 60,
-      "priority": 60,
-      "spatial": true,
-      "maxDistance": 720
+      "priority": 60
     },
     {
       "id": "combat_swing_axe",
@@ -32,9 +30,7 @@
       "volumeJitter": 0.1,
       "maxInstances": 4,
       "cooldownMs": 60,
-      "priority": 60,
-      "spatial": true,
-      "maxDistance": 720
+      "priority": 60
     },
     {
       "id": "combat_swing_pickaxe",
@@ -50,9 +46,7 @@
       "volumeJitter": 0.1,
       "maxInstances": 4,
       "cooldownMs": 60,
-      "priority": 60,
-      "spatial": true,
-      "maxDistance": 720
+      "priority": 60
     },
     {
       "id": "combat_swing_punch",
@@ -68,9 +62,7 @@
       "volumeJitter": 0.1,
       "maxInstances": 4,
       "cooldownMs": 60,
-      "priority": 60,
-      "spatial": true,
-      "maxDistance": 720
+      "priority": 60
     },
     {
       "id": "combat_bow_shot",
@@ -85,9 +77,7 @@
       "volumeJitter": 0.1,
       "maxInstances": 4,
       "cooldownMs": 80,
-      "priority": 60,
-      "spatial": true,
-      "maxDistance": 720
+      "priority": 60
     },
     {
       "id": "combat_staff_cast",
@@ -102,9 +92,7 @@
       "volumeJitter": 0.1,
       "maxInstances": 4,
       "cooldownMs": 80,
-      "priority": 60,
-      "spatial": true,
-      "maxDistance": 720
+      "priority": 60
     },
     {
       "id": "combat_hit",
@@ -1538,6 +1526,112 @@
       "maxInstances": 3,
       "cooldownMs": 0,
       "priority": 85
+    },
+    {
+      "id": "combat_swing_sword_other",
+      "files": [
+        "sfx/combat/swing_sword_1.ogg",
+        "sfx/combat/swing_sword_2.ogg",
+        "sfx/combat/swing_sword_3.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.7,
+      "pitchMin": 0.95,
+      "pitchMax": 1.05,
+      "volumeJitter": 0.1,
+      "maxInstances": 4,
+      "cooldownMs": 60,
+      "priority": 60,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "combat_swing_axe_other",
+      "files": [
+        "sfx/combat/swing_heavy_1.ogg",
+        "sfx/combat/swing_heavy_2.ogg",
+        "sfx/combat/swing_heavy_3.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.75,
+      "pitchMin": 0.85,
+      "pitchMax": 0.95,
+      "volumeJitter": 0.1,
+      "maxInstances": 4,
+      "cooldownMs": 60,
+      "priority": 60,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "combat_swing_pickaxe_other",
+      "files": [
+        "sfx/combat/swing_heavy_1.ogg",
+        "sfx/combat/swing_heavy_2.ogg",
+        "sfx/combat/swing_heavy_3.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.7,
+      "pitchMin": 0.75,
+      "pitchMax": 0.85,
+      "volumeJitter": 0.1,
+      "maxInstances": 4,
+      "cooldownMs": 60,
+      "priority": 60,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "combat_swing_punch_other",
+      "files": [
+        "sfx/combat/punch_1.ogg",
+        "sfx/combat/punch_2.ogg",
+        "sfx/combat/punch_3.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.6,
+      "pitchMin": 0.95,
+      "pitchMax": 1.05,
+      "volumeJitter": 0.1,
+      "maxInstances": 4,
+      "cooldownMs": 60,
+      "priority": 60,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "combat_bow_shot_other",
+      "files": [
+        "sfx/combat/bow_twang_1.ogg",
+        "sfx/combat/bow_twang_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.7,
+      "pitchMin": 0.95,
+      "pitchMax": 1.05,
+      "volumeJitter": 0.1,
+      "maxInstances": 4,
+      "cooldownMs": 80,
+      "priority": 60,
+      "spatial": true,
+      "maxDistance": 720
+    },
+    {
+      "id": "combat_staff_cast_other",
+      "files": [
+        "sfx/combat/staff_cast_1.ogg",
+        "sfx/combat/staff_cast_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.5,
+      "pitchMin": 0.9,
+      "pitchMax": 1.05,
+      "volumeJitter": 0.1,
+      "maxInstances": 4,
+      "cooldownMs": 80,
+      "priority": 60,
+      "spatial": true,
+      "maxDistance": 720
     },
     {
       "id": "step_grass",

@@ -241,7 +241,9 @@ public sealed class AudioSettingsAndDirectorTests
         // Another player's swing and hurt are placed in the world.
         foreach (ActionAnimationKind kind in new[] { ActionAnimationKind.SwordSlash, ActionAnimationKind.AxeChop, ActionAnimationKind.PickaxeMine, ActionAnimationKind.Punch, ActionAnimationKind.BowShot, ActionAnimationKind.StaffCast })
         {
-            catalog.TryGet(WorldSoundCues.ActionCue(kind, consumableIsDrink: false)!, out AudioCue swing).Should().BeTrue();
+            string other = WorldSoundCues.OtherSwingCue(kind)!;
+            other.Should().NotBe(WorldSoundCues.ActionCue(kind, consumableIsDrink: false), "others must not use up the hero's cue");
+            catalog.TryGet(other, out AudioCue swing).Should().BeTrue();
             swing.Spatial.Should().BeTrue($"'{swing.Id}' pans and fades for others");
         }
 
