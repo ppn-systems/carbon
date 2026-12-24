@@ -1311,6 +1311,13 @@ public sealed partial class AuthoritativeWorld :
         }
     }
 
+    /// <summary>Gets or sets the post that carries what a rift could not put in a bag (ADR-120).</summary>
+    public Rift.ISystemMail? SystemMail
+    {
+        get => _rift.Mail;
+        set => _rift.Mail = value;
+    }
+
     // Achievements.
 
     /// <summary>Gets or sets the achievement ledger shared by every world; <see langword="null"/> turns it off.</summary>

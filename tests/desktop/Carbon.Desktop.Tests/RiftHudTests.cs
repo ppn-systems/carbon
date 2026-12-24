@@ -51,9 +51,9 @@ public sealed class RiftHudTests
 
         view = Apply(view, p => { p.Phase = RiftPhase.Ended; p.EndReason = RiftEndReason.Completed; p.Shards = 5; p.Scrolls = 1; p.ItemsMailed = true; });
 
-        (view.Shards, view.Scrolls, view.ItemsMailed).Should().Be(((byte)5, (byte)1, true));
+        (view.Shards, view.Scrolls, view.ItemsMailed).Should().Be((5, 1, true));
         view = Apply(view, p => Offer(p, seconds: 30));
-        (view.Shards, view.Scrolls, view.ItemsMailed).Should().Be(((byte)0, (byte)0, false));
+        (view.Shards, view.Scrolls, view.ItemsMailed).Should().Be((0, 0, false));
     }
 
     [Fact]
