@@ -144,7 +144,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
 
         tracker.Lines(0).Ready.Should().BeTrue();
         toasts.Count.Should().Be(1);
-        toasts.DisplayText(0).Should().NotContain("(");
+        toasts.DisplayText(0).Should().NotContain("×", "a repeat would be counted on the toast");
         title.Should().NotBeEmpty();
     }
 
