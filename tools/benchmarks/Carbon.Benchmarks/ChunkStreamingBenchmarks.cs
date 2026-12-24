@@ -68,8 +68,6 @@ public class ChunkStreamingBenchmarks
 
         public (int X, int Y) SpawnTile => (0, 0);
 
-        public Chunk2D GenerateChunk(int chunkX, int chunkY, float? frequency = null, float? tileSize = null) => new(chunkX, chunkY);
-
         public void PopulateChunk(Chunk2D chunk, int chunkX, int chunkY, float? frequency = null, float? tileSize = null) =>
             chunk.Reset(chunkX, chunkY);
 

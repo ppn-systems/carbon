@@ -31,6 +31,7 @@ internal sealed class LanguageScene : MenuScene
 
     private readonly Func<GameScene> _returnFactory;
     private readonly UiSettings _settings;
+    private readonly bool _isFirstStart;
     private readonly List<LocaleInfo> _filtered = [];
     private readonly List<MenuButton> _rowButtons = [];
     private readonly MenuTextField _searchField = new(
@@ -45,14 +46,23 @@ internal sealed class LanguageScene : MenuScene
     private readonly MenuButton _doneButton = new(GameText.Get("settings.done"), MenuButtonStyle.SecondaryEmerald);
 
     private int _selectedIndex;
+    private Focus _focus = Focus.List;
     private int _scrollOffset;
     private string _lastQuery = string.Empty;
 
-    public LanguageScene(MenuFlow flow, Func<GameScene>? returnFactory = null, UiSettings? settings = null)
+    private enum Focus
+    {
+        Search,
+        List,
+        Done,
+    }
+
+    public LanguageScene(MenuFlow flow, Func<GameScene>? returnFactory = null, UiSettings? settings = null, bool isFirstStart = false)
         : base(nameof(LanguageScene), flow, "language")
     {
         _returnFactory = returnFactory ?? (() => new StartScene(this.Flow));
         _settings = settings ?? UiSettings.LoadOrDefault();
+        _isFirstStart = isFirstStart;
         for (int i = 0; i < VisibleRows; i++)
         {
             _rowButtons.Add(new MenuButton(string.Empty));
@@ -97,6 +107,7 @@ internal sealed class LanguageScene : MenuScene
 
         this.RebuildFilteredList();
         _searchField.IsFocused = false;
+        _focus = Focus.List;
     }
 
     /// <inheritdoc/>
@@ -141,15 +152,23 @@ internal sealed class LanguageScene : MenuScene
         bool leftPressed = mouse.IsButtonPressed(MouseButton.Left);
         Vector2 mousePos = this.PointerPosition(in mouse);
 
-        if (kb.IsKeyPressed(Key.Escape) || _doneButton.Update(mousePos, leftDown, leftPressed, dt))
+        bool enter = kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter);
+        _doneButton.IsFocused = _focus == Focus.Done;
+        if (kb.IsKeyPressed(Key.Escape) || _doneButton.Update(mousePos, leftDown, leftPressed, dt) || (enter && _focus == Focus.Done))
         {
-            ChangeTo(context, _returnFactory);
+            this.Close(context, _returnFactory);
             return;
         }
 
         if (leftPressed)
         {
             _searchField.IsFocused = _searchField.Bounds.Contains(mousePos);
+            _focus = _searchField.IsFocused ? Focus.Search : Focus.List;
+        }
+
+        if (kb.IsKeyPressed(Key.Tab))
+        {
+            this.Tab(reverse: kb.IsKeyDown(Key.ShiftLeft) || kb.IsKeyDown(Key.ShiftRight));
         }
 
         _searchField.Update(dt, mousePos, leftPressed: false);
@@ -182,7 +201,7 @@ internal sealed class LanguageScene : MenuScene
         for (int i = 0; i < visibleCount; i++)
         {
             int idx = _scrollOffset + i;
-            _rowButtons[i].IsFocused = idx == _selectedIndex;
+            _rowButtons[i].IsFocused = _focus == Focus.List && idx == _selectedIndex;
             if (_rowButtons[i].Update(mousePos, leftDown, leftPressed, dt))
             {
                 _selectedIndex = idx;
@@ -191,7 +210,7 @@ internal sealed class LanguageScene : MenuScene
             }
         }
 
-        if (_filtered.Count > 0 && (kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter)))
+        if (_filtered.Count > 0 && enter)
         {
             if (!_searchField.IsFocused && _selectedIndex >= 0 && _selectedIndex < _filtered.Count)
             {
@@ -202,6 +221,39 @@ internal sealed class LanguageScene : MenuScene
                 this.SelectLocale(_filtered[0]);
             }
         }
+    }
+
+    // Search box, every listed language, Done, and round again.
+    private void Tab(bool reverse)
+    {
+        int last = _filtered.Count - 1;
+        int stops = _filtered.Count + 2;
+        int current = _focus switch
+        {
+            Focus.Search => 0,
+            Focus.Done => stops - 1,
+            Focus.List or _ => Math.Clamp(_selectedIndex, 0, Math.Max(0, last)) + 1,
+        };
+        int next = (current + (reverse ? stops - 1 : 1)) % stops;
+        _focus = next == 0 ? Focus.Search : next == stops - 1 ? Focus.Done : Focus.List;
+        _searchField.IsFocused = _focus == Focus.Search;
+        if (_focus == Focus.List)
+        {
+            _selectedIndex = next - 1;
+            this.EnsureSelectedVisible();
+        }
+    }
+
+    // The first start asks once: leaving saves what is shown, picked or not.
+    private void Close(SceneContext context, Func<GameScene> next)
+    {
+        if (_isFirstStart && _settings.Language.Length == 0)
+        {
+            _settings.Language = GameText.Current.Language;
+            _settings.Save();
+        }
+
+        ChangeTo(context, next);
     }
 
     /// <summary>Applies <paramref name="locale"/> immediately and persists the player's language preference (tests &amp; UI).</summary>
