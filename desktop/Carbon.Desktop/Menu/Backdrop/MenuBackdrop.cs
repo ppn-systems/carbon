@@ -1,12 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -48,13 +46,15 @@ internal sealed class MenuBackdrop : IDisposable
 
     private readonly ulong _seed;
     private readonly Func<ulong, ProceduralWorldGenerator?> _createGenerator;
-    private readonly IReadOnlyList<string>? _artOverlayDirectories;
+    private readonly SharedVectorArt _art;
     private readonly Camera2D _camera = new(1280f, 720f);
     private Task<Prepared?>? _preparing;
     private long _retryAt;
     private bool _noCatalogYet;
     private Prepared? _prepared;
     private ChunkTerrainRenderer? _terrain;
+    private int _terrainArtVersion;
+    private int _warming;
     private int _baked;
     private float _fade;
     private bool _failureLogged;
@@ -64,12 +64,12 @@ internal sealed class MenuBackdrop : IDisposable
         ulong seed,
         bool animate,
         Func<ulong, ProceduralWorldGenerator?> createGenerator,
-        IReadOnlyList<string>? artOverlayDirectories = null)
+        SharedVectorArt? art = null)
     {
         ArgumentNullException.ThrowIfNull(createGenerator);
         _seed = seed;
         _createGenerator = createGenerator;
-        _artOverlayDirectories = artOverlayDirectories;
+        _art = art ?? new SharedVectorArt();
         this.Clock = new MenuBackdropClock(Vector2.Zero, animate);
     }
 
@@ -91,8 +91,8 @@ internal sealed class MenuBackdrop : IDisposable
         {
             Func<ulong, ProceduralWorldGenerator?> create = _createGenerator;
             ulong seed = _seed;
-            IReadOnlyList<string>? overlays = _artOverlayDirectories;
-            _preparing = Task.Run(() => Prepare(create, seed, overlays));
+            SharedVectorArt art = _art;
+            _preparing = Task.Run(() => Prepare(create, seed, art));
         }
     }
 
@@ -129,6 +129,7 @@ internal sealed class MenuBackdrop : IDisposable
 
         this.EnsureStarted();
         this.TakePrepared();
+        this.FollowArtVersion();
         Matrix4x4 screen = Matrix4x4.CreateOrthographicOffCenter(0f, width, height, 0f, -1f, 1f);
         float time = this.Clock.Time;
         if (_prepared is { } world && _fade > 0f)
@@ -153,6 +154,31 @@ internal sealed class MenuBackdrop : IDisposable
         {
             geometry.End();
         }
+    }
+
+    // After a mod changed the assets the meshes are stale: compile the new art off this thread, then bake again.
+    private void FollowArtVersion()
+    {
+        if (_terrain is null || _terrainArtVersion == _art.Version)
+        {
+            return;
+        }
+
+        if (_art.IsReady)
+        {
+            this.ReleaseGpu();
+        }
+        else if (_warming != _art.Version)
+        {
+            _warming = _art.Version;
+            _ = _art.Warm();
+        }
+    }
+
+    private ChunkTerrainRenderer CreateTerrain(IGraphicsDevice device)
+    {
+        _terrainArtVersion = _art.Version;
+        return new ChunkTerrainRenderer(device, _art.Value);
     }
 
     /// <summary>Releases the GPU meshes (entering the world); the generated chunks stay for a return to the menus.</summary>
@@ -180,7 +206,7 @@ internal sealed class MenuBackdrop : IDisposable
     private static Prepared? Prepare(
         Func<ulong, ProceduralWorldGenerator?> create,
         ulong seed,
-        IReadOnlyList<string>? artOverlayDirectories)
+        SharedVectorArt art)
     {
         if (create(seed) is not { } generator)
         {
@@ -203,7 +229,8 @@ internal sealed class MenuBackdrop : IDisposable
             }
         }
 
-        return new Prepared(world, chunks, centre, VectorArtLibrary.LoadOrDefault(overlayDirectories: artOverlayDirectories));
+        _ = art.Value; // Compiled here, so the first bake on the render thread does not.
+        return new Prepared(world, chunks, centre);
     }
 
     private static void DrawGrade(GeometryBatch geometry, int width, int height, float night, float worldAlpha)
@@ -263,7 +290,7 @@ internal sealed class MenuBackdrop : IDisposable
         }
 
         // Rendering a chunk bakes and caches its mesh; one per frame keeps any hitch short. The sky is drawn over it.
-        ChunkTerrainRenderer terrain = _terrain ??= new ChunkTerrainRenderer(device, world.Art);
+        ChunkTerrainRenderer terrain = _terrain ??= this.CreateTerrain(device);
         Matrix4x4 viewProj = this.ViewProjection(1, 1);
         terrain.Begin(in viewProj);
         terrain.RenderChunk(world.Chunks[_baked], world.World);
@@ -273,7 +300,7 @@ internal sealed class MenuBackdrop : IDisposable
 
     private void DrawWorld(IGraphicsDevice device, Prepared world, int width, int height)
     {
-        ChunkTerrainRenderer terrain = _terrain ??= new ChunkTerrainRenderer(device, world.Art);
+        ChunkTerrainRenderer terrain = _terrain ??= this.CreateTerrain(device);
         Matrix4x4 viewProj = this.ViewProjection(width, height);
         RectangleF visible = _camera.GetVisibleBounds();
         float tileSize = world.World.TileSize;
@@ -303,5 +330,5 @@ internal sealed class MenuBackdrop : IDisposable
         return maxX >= view.X && minX <= view.Right && maxY >= view.Y && minY <= view.Bottom;
     }
 
-    private sealed record Prepared(ChunkWorld2D World, Chunk2D[] Chunks, Vector2 Centre, IVectorArtLibrary? Art);
+    private sealed record Prepared(ChunkWorld2D World, Chunk2D[] Chunks, Vector2 Centre);
 }

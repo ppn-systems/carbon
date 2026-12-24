@@ -56,8 +56,7 @@ internal sealed class MenuFlow : IDisposable
     private SyncedServerModAssets _serverModAssets;
     private SyncedServerModAssets? _pendingServerAssets;
     private int _pendingServerAssetsDirty;
-    private VectorArtLibrary? _cachedVectorArt;
-    private int _cachedVectorArtVersion = -1;
+    private readonly SharedVectorArt _vectorArt;
 
     public MenuFlow(
         IWorldSession session,
@@ -90,7 +89,8 @@ internal sealed class MenuFlow : IDisposable
         _serverModAssets = session.ServerModAssets ?? SyncedServerModAssets.Empty;
         this.ModAssets = ModAssetRoots.Compose(_serverModAssets, _localModAssets);
         this.SelectedServer = servers.Find(options.ServerHost, options.ServerTcpPort) ?? servers.Servers[0];
-        this.Backdrop = new MenuBackdrop(options.Seed, options.MenuMotion, session.TryCreateWorldGenerator, this.ModAssets.Art);
+        _vectorArt = new SharedVectorArt(this.ModAssets.Art);
+        this.Backdrop = new MenuBackdrop(options.Seed, options.MenuMotion, session.TryCreateWorldGenerator, _vectorArt);
         session.ServerModAssetsChanged += this.OnServerModAssetsChanged;
     }
 
@@ -156,19 +156,13 @@ internal sealed class MenuFlow : IDisposable
     public ICaptureSession? Capture { get; init; }
 
     /// <summary>
-    /// Returns the compiled declarative vector-art repository for the current <see cref="ModAssetsVersion"/>,
-    /// caching it across menu and world scene transitions so 330+ blueprints are not parsed repeatedly.
+    /// Returns the compiled declarative vector-art repository for the current <see cref="ModAssetsVersion"/>, the same
+    /// one the menu backdrop draws with, so the blueprints are parsed once per version.
     /// </summary>
-    public IVectorArtLibrary? GetOrLoadVectorArt()
-    {
-        if (_cachedVectorArtVersion != this.ModAssetsVersion)
-        {
-            _cachedVectorArt = VectorArtLibrary.LoadOrDefault(overlayDirectories: this.ModAssets.Art);
-            _cachedVectorArtVersion = this.ModAssetsVersion;
-        }
+    public IVectorArtLibrary? GetOrLoadVectorArt() => _vectorArt.Value;
 
-        return _cachedVectorArt;
-    }
+    /// <summary>Starts compiling the vector art on a worker thread, so entering the world does not wait for it.</summary>
+    public void WarmVectorArt() => _ = _vectorArt.Warm();
 
     /// <summary>Starts the title music and fades out world ambience (every menu screen).</summary>
     public void PlayMenuMusic()
@@ -356,8 +350,7 @@ internal sealed class MenuFlow : IDisposable
         _ = GameText.Initialize(GameText.Current.Language, effective.Localization);
         this.Ui.ResetFonts();
         this.Audio?.ReloadOverlays(effective.Audio, UiSettings.LoadOrDefault());
-        _cachedVectorArt = null;
-        _cachedVectorArtVersion = -1;
+        _vectorArt.Reset(effective.Art);
         this.ModAssetsVersion++;
     }
 

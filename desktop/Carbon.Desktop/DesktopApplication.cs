@@ -101,6 +101,7 @@ internal static class DesktopApplication
                     Audio = audio,
                     Capture = capture,
                 };
+                menuFlow.WarmVectorArt();
                 sceneDirector.ChangeScene(
                     options.AutoLogin || capture?.SkipSplash == true
                         ? new StartScene(menuFlow)
