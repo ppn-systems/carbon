@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 1,
+  "itemId": 483,
+  "id": "warden_sigil",
+  "displayName": "Warden Sigil",
+  "tier": 5,
+  "categoryLabel": "Boss Trophy",
+  "accentColor": "#A5B4FC",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.0,
+          -9.4
+        ],
+        [
+          8.0,
+          -6.0
+        ],
+        [
+          7.0,
+          3.6
+        ],
+        [
+          0.0,
+          9.6
+        ],
+        [
+          -7.0,
+          3.6
+        ],
+        [
+          -8.0,
+          -6.0
+        ]
+      ],
+      "color": "#64748B",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -0.4,
+          -8.3
+        ],
+        [
+          -6.8,
+          -5.4
+        ],
+        [
+          -6.0,
+          2.6
+        ]
+      ],
+      "color": "#A8B5C8"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          6.8,
+          -5.3
+        ],
+        [
+          6.0,
+          2.8
+        ],
+        [
+          0.4,
+          8.0
+        ]
+      ],
+      "color": "#334155"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": -2.0,
+      "rx": 3.6,
+      "ry": 3.4,
+      "color": "#E6DCC2",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -2.0,
+          0.6
+        ],
+        [
+          2.0,
+          0.6
+        ],
+        [
+          1.6,
+          3.4
+        ],
+        [
+          -1.6,
+          3.4
+        ]
+      ],
+      "color": "#E6DCC2",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.4,
+      "y": -2.0,
+      "rx": 0.9,
+      "ry": 1.0,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 1.4,
+      "y": -2.0,
+      "rx": 0.9,
+      "ry": 1.0,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 1.2,
+      "x2": 0.0,
+      "y2": 3.2,
+      "thickness": 0.5,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -5.0,
+      "y": -5.6,
+      "rx": 0.55,
+      "ry": 0.55,
+      "color": "#FFFFFF"
+    }
+  ]
+}

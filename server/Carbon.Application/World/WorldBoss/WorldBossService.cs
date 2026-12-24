@@ -864,6 +864,7 @@ internal sealed class WorldBossService : IEventBoss
         LootClaim owner = new(claim.CharacterId, state.Session.PlayerNetworkId, _clock.CurrentTick + lifetime, lifetime);
         this.GiveWorldBossItemLocked(ref draft, reward.MaterialId, reward.MaterialCount, feet, in owner);
         this.GiveWorldBossItemLocked(ref draft, reward.BossMaterialId, reward.BossMaterialId == 0U ? 0 : 1, feet, in owner);
+        this.GiveWorldBossItemLocked(ref draft, reward.SignatureId, reward.SignatureId == 0U ? 0 : 1, feet, in owner);
         draft.CommitTo(state.Inventory);
         _slotScratch.Clear();
         InventorySlotRules.CollectModifiedSlots(before, state.Inventory.Slots, _slotScratch);
@@ -890,7 +891,7 @@ internal sealed class WorldBossService : IEventBoss
         {
             ref BossContribution fighter = ref CollectionsMarshal.GetValueRefOrAddDefault(_bossFighters, claim.CharacterId, out _);
             fighter.Gold = reward.Gold;
-            fighter.Items = reward.MaterialCount + (reward.BossMaterialId == 0U ? 0 : 1);
+            fighter.Items = reward.MaterialCount + (reward.BossMaterialId == 0U ? 0 : 1) + (reward.SignatureId == 0U ? 0 : 1);
         }
     }
 
