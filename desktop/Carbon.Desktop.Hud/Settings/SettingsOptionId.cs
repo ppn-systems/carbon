@@ -18,4 +18,7 @@ internal enum SettingsOptionId
     PixelArt = 8,
     PixelScale = 9,
     RealmTitles = 10,
+    WindowMode = 11,
+    VSync = 12,
+    FrameCap = 13,
 }

@@ -56,7 +56,7 @@ public sealed class ProfileStatusTests : IDisposable
         fresh.Should().Be(ProfileAvailability.Available);
 
         AuthOutcome registered = await auth
-            .RegisterAsync("kestrel", "secret-pass", WireProtocol.Version)
+            .RegisterAsync("kestrel", "secret-pass", WireProtocol.Version, clientAddress: null)
             .ConfigureAwait(true);
         registered.Status.Should().Be(AuthStatus.Ok);
 
@@ -71,7 +71,7 @@ public sealed class ProfileStatusTests : IDisposable
         online.Should().Be(ProfileAvailability.Online);
 
         AuthOutcome other = await auth
-            .RegisterAsync("altaccount", "secret-pass", WireProtocol.Version)
+            .RegisterAsync("altaccount", "secret-pass", WireProtocol.Version, clientAddress: null)
             .ConfigureAwait(true);
         other.Status.Should().Be(AuthStatus.Ok);
         CharacterCreateOutcome hero = await auth
@@ -97,7 +97,7 @@ public sealed class ProfileStatusTests : IDisposable
         (await auth.CheckProfileStatusAsync("kestrel", WireProtocol.Version + 1, "127.0.0.1", _ => false).ConfigureAwait(true))
             .Should().Be(ProfileAvailability.ProtocolMismatch);
 
-        AuthOutcome bannedAcc = await auth.RegisterAsync("banned1", "secret-pass", WireProtocol.Version).ConfigureAwait(true);
+        AuthOutcome bannedAcc = await auth.RegisterAsync("banned1", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
         (await _accounts.SetBannedAsync(bannedAcc.AccountId, true, CancellationToken.None).ConfigureAwait(true)).Should().BeTrue();
 
         (await auth.CheckProfileStatusAsync("banned1", WireProtocol.Version, "127.0.0.1", _ => false).ConfigureAwait(true))
@@ -109,7 +109,7 @@ public sealed class ProfileStatusTests : IDisposable
     {
         using AuthService auth = this.CreateAuth();
 
-        AuthOutcome outcome = await auth.RegisterAsync("bo", "secret-pass", WireProtocol.Version).ConfigureAwait(true);
+        AuthOutcome outcome = await auth.RegisterAsync("bo", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
 
         outcome.Status.Should().Be(AuthStatus.Ok);
     }

@@ -12,6 +12,7 @@ using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Build;
@@ -345,6 +346,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Gets the active page of the Settings modal (for tests).</summary>
     internal SettingsPage CurrentSettingsPage => _settingsModal.CurrentPage;
 
+    /// <summary>Gets or sets the game window the display settings act on; <see langword="null"/> in tests and tools.</summary>
+    public IGameWindow? Window
+    {
+        get => _surface.Window;
+        set => _surface.Window = value;
+    }
+
     /// <summary>Sets the audio output devices the Settings Audio page cycles through (ADR-057).</summary>
     public IReadOnlyList<string> AudioDevices
     {
@@ -566,7 +574,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         Vector2? bgMouse = _state.HasActiveModal ? null : mouseScreenPos;
 
         _resources.GeometryBatch.Begin(screenProj);
-        _vignette.DrawGeometry(_resources.GeometryBatch, world, viewportWidth, viewportHeight, _animTime);
+        _vignette.DrawGeometry(
+            _resources.GeometryBatch, world, viewportWidth, viewportHeight, _animTime, _state.HasActiveModal, this.Settings.ReduceFlashes);
         _resources.GeometryBatch.End();
 
         HudFrame frame = new(world, hudFonts, _resources.GeometryBatch, _resources.UiSkin, _art, _animTime, viewportWidth, viewportHeight, bgMouse, feedback, PlayerCanvasPos: playerCanvasPos);

@@ -63,6 +63,8 @@ internal static class BalanceAnalysis
         WorldBossRewardModel.Check(worldBoss, violations);
         IReadOnlyList<RiftRow> rifts = RiftRewardModel.Measure(content, simulator.Combat, search, ladder, run);
         RiftRewardModel.Check(rifts, violations);
+        IReadOnlyList<SignatureRow> signatures = SignatureItemModel.Measure(content, simulator.Combat, search, ladder);
+        SignatureItemModel.Check(signatures, violations);
         CheckGearTiming(run, violations);
         CheckRealms(realms, violations);
         CheckInflation(content.Economy.Config, run, violations);
@@ -92,6 +94,7 @@ internal static class BalanceAnalysis
             Wheel = wheel,
             Income = income,
             Rifts = rifts,
+            Signatures = signatures,
         };
     }
 
@@ -535,6 +538,9 @@ internal sealed record BalanceReportData(
 
     /// <summary>Gets one spin of the lucky wheel against its stake.</summary>
     public IReadOnlyList<LuckyWheelRow> Wheel { get; init; } = [];
+
+    /// <summary>Gets the boss signature items.</summary>
+    public IReadOnlyList<SignatureRow> Signatures { get; init; } = [];
 
     /// <summary>Gets the critical violations.</summary>
     public IEnumerable<Violation> Critical => this.Violations.Where(v => v.Severity == Severity.Critical);
