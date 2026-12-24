@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-    <!-- Wire-protocol audit (docs/archive/2026-11-audits.md). Run: tools/audit/wire-audit.sh; rules: --self-test -->
+    <!-- Wire-protocol audit (docs/archive/2026-11-audits.md). Run: tools/audit/wire-audit.sh -->
     <PropertyGroup>
         <OutputType>Exe</OutputType>
         <IsAotCompatible>false</IsAotCompatible>

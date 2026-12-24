@@ -9,7 +9,7 @@ Code: `desktop/Carbon.Desktop.Ui/Menu/`, `desktop/Carbon.Desktop/Scenes/`. Revie
 2. **Type scale**: 3 integer steps — title scale 3 (outline + drop shadow), headings/body scale 1.
 3. **Layouts**:
    - `StartScene` floats framelessly over the live world backdrop (`Language` globe left of `Options`, `Profile` skin icon right of `Quit Game`).
-   - Browser/hub screens (`SingleplayerWorldScene`, `ServerSelectScene`, `LanguageScene`, `MenuSettingsScene`, `ModsMenuScene`) use the full-viewport-width 3-band translucent scrim layout (`UseFullWidthBandLayout`).
+   - Browser/hub screens (`SingleplayerWorldScene`, `ServerSelectScene`, `LanguageScene`, `MenuSettingsScene`, `ModsScene`) use the full-viewport-width 3-band translucent scrim layout (`UseFullWidthBandLayout`).
    - `ProfileScene` renders the 4-direction hero turntable (`CharacterStagePreview`), Hero Name input (`CharacterNameRules`), and `races.json` appearance pickers ([ADR-042](../adr/ADR-042-data-driven-races-body-types-and-character-looks.md)).
    - `ServerJoinScene` renders an inline floating register/login/name-conflict dialog directly over the live world backdrop (`ShowGlobalTitle = false`), entering immediately with zero prompts when a valid Remember-Me token matches `[profile] character_name`.
 4. **Buttons (`desktop/Carbon.Desktop.Ui/Menu/Widgets/MenuButton.cs`)**: 6 states (`normal`, `hovered`, `pressed`, `focused`, `disabled`, `busy`), 2 px gold focus ring (`±15%` alpha pulse), and 8-dot busy spinner.

@@ -3,7 +3,7 @@
 - **Date**: 2026-11-26
 - **Status**: Accepted
 - **Scope**: `server/Carbon.Abstractions/World`, `server/Carbon.Application/World`, `server/Carbon.Handlers`, `tests/`
-- **Audit**: TS-1 in `docs/audit/2026-11-codebase-audit.md`
+- **Audit**: TS-1 in `docs/archive/2026-11-audits.md`
 
 ## Context
 
