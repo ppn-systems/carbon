@@ -7,7 +7,8 @@ namespace Carbon.Desktop.Hud.Minimap;
 
 /// <summary>
 /// Compact terrain snapshot (<c>Chunk2D.Size * Chunk2D.Size</c> RGBA pixels + biome IDs) retained after a chunk leaves
-/// active streaming memory so the World Map continues showing everywhere the player has explored.
+/// active streaming memory so the World Map continues showing everywhere the player has explored. Immutable: a re-bake
+/// makes a new snapshot, so a save in flight can read the old one while the frame goes on.
 /// </summary>
 internal sealed class ExploredChunkSnapshot
 {
@@ -42,6 +43,6 @@ internal sealed class ExploredChunkSnapshot
 
     public byte[] Biomes { get; }
 
-    /// <summary>Incremented each time this chunk's terrain pixels are re-baked so the GPU atlas detects updates.</summary>
-    public int BakeVersion { get; set; } = 1;
+    /// <summary>One more than the snapshot this one re-baked, so the GPU atlas detects updates.</summary>
+    public int BakeVersion { get; init; } = 1;
 }

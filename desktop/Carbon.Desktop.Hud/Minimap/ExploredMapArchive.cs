@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -48,6 +49,13 @@ public sealed class ExploredMapArchive
     private readonly ReadOnlyCollection<MapPinEntry> _pinsReadOnly;
     private readonly Lock _fileWriteGate = new();
     private readonly string? _customDirectory;
+
+    // What one save writes, taken on the frame and read by the worker; reused, so only one save runs at a time.
+    private byte[] _saveHeader = [];
+    private int _saveHeaderLength;
+    private readonly byte[] _saveRecord = new byte[(2 * sizeof(int)) + ExploredChunkSnapshot.PixelByteCount + ExploredChunkSnapshot.BiomeByteCount];
+    private ExploredChunkSnapshot[] _saveChunks = [];
+    private int _saveChunkCount;
 
     private ulong _boundSeed;
     private string _boundWorldId = "overworld";
@@ -99,6 +107,12 @@ public sealed class ExploredMapArchive
 
     /// <summary>Monotonically increasing revision bumped whenever any chunk snapshot or pin changes.</summary>
     public int Revision { get; private set; }
+
+    /// <summary>Gets the lock the file is written under (tests hold it to change the map while a save is in flight).</summary>
+    internal Lock FileWriteGate => _fileWriteGate;
+
+    /// <summary>Gets the last background save, if one was started.</summary>
+    internal Task? PendingSave => _pendingSaveTask;
 
     /// <summary>Attempts to read an explored chunk snapshot by chunk coordinates.</summary>
     internal bool TryGetChunkSnapshot(int chunkX, int chunkY, out ExploredChunkSnapshot? snapshot) =>
@@ -206,18 +220,10 @@ public sealed class ExploredMapArchive
                     _ = _dirtyChunks.Remove(key);
                 }
 
-                if (existing is null)
-                {
-                    byte[] pixels = new byte[ExploredChunkSnapshot.PixelByteCount];
-                    byte[] biomes = new byte[ExploredChunkSnapshot.BiomeByteCount];
-                    MinimapPalette.BakeChunk(chunk, world, art, pixels, biomes);
-                    _chunks[key] = new ExploredChunkSnapshot(cx, cy, pixels, biomes);
-                }
-                else
-                {
-                    MinimapPalette.BakeChunk(chunk, world, art, existing.RgbaPixels, existing.Biomes);
-                    existing.BakeVersion++;
-                }
+                byte[] pixels = new byte[ExploredChunkSnapshot.PixelByteCount];
+                byte[] biomes = new byte[ExploredChunkSnapshot.BiomeByteCount];
+                MinimapPalette.BakeChunk(chunk, world, art, pixels, biomes);
+                _chunks[key] = new ExploredChunkSnapshot(cx, cy, pixels, biomes) { BakeVersion = (existing?.BakeVersion ?? 0) + 1 };
 
                 this.RecordChunkPois(chunk, world);
                 capturedAny = true;
@@ -519,80 +525,83 @@ public sealed class ExploredMapArchive
             return;
         }
 
-        ArraySegment<byte> rawPayload = this.BuildBinaryPayload();
+        this.TakeSaveSnapshot();
         _dirty = false;
         _pinDirty = false;
         _saveCooldown = AutoSaveIntervalSeconds;
 
         if (force)
         {
-            WriteCompressedFile(filePath, rawPayload, _fileWriteGate);
+            this.WriteSnapshot(filePath);
         }
         else
         {
-            Lock writeGate = _fileWriteGate;
-            _pendingSaveTask = Task.Run(() => WriteCompressedFile(filePath, rawPayload, writeGate));
+            _pendingSaveTask = Task.Run(() => this.WriteSnapshot(filePath));
         }
     }
 
-    private ArraySegment<byte> BuildBinaryPayload()
+    // On the frame: the header (small) is serialized here; the chunks are immutable, so their references are enough.
+    private void TakeSaveSnapshot()
     {
-        using MemoryStream ms = new(Math.Max(256, (_chunks.Count * 5120) + 256));
-        using (BinaryWriter bw = new(ms, Encoding.UTF8, leaveOpen: true))
+        // The most the header can take: the fixed fields, 9 bytes a landmark and, a pin, its fields and name.
+        int headerBound = 64 + (_pois.Count * 9) + (MaxPins * (32 + Encoding.UTF8.GetMaxByteCount(24)));
+        if (_saveHeader.Length < headerBound)
         {
-            bw.Write(FileMagic);
-            bw.Write(FileVersion);
-            bw.Write(_boundSeed);
-            bw.Write(_nextPinId);
-            bw.Write(_activePinId);
-            bw.Write(_lastDeathTile.HasValue);
-            if (_lastDeathTile is (float dx, float dy))
-            {
-                bw.Write(dx);
-                bw.Write(dy);
-            }
-
-            bw.Write(_trackDeath);
-
-            bw.Write(_pois.Count);
-            for (int i = 0; i < _pois.Count; i++)
-            {
-                MapLandmark poi = _pois[i];
-                bw.Write(poi.TileX);
-                bw.Write(poi.TileY);
-                bw.Write((byte)poi.Type);
-            }
-
-            bw.Write(_pins.Count);
-            for (int i = 0; i < _pins.Count; i++)
-            {
-                MapPinEntry pin = _pins[i];
-                bw.Write(pin.Id);
-                bw.Write(pin.TileX);
-                bw.Write(pin.TileY);
-                bw.Write((byte)pin.Icon);
-                bw.Write(pin.Name);
-            }
-
-            bw.Write(_chunks.Count);
-            foreach (ExploredChunkSnapshot chunk in _chunks.Values)
-            {
-                bw.Write(chunk.ChunkX);
-                bw.Write(chunk.ChunkY);
-                bw.Write(chunk.RgbaPixels);
-                bw.Write(chunk.Biomes);
-            }
+            _saveHeader = new byte[headerBound];
         }
 
-        // Reuse the MemoryStream backing buffer directly instead of allocating a second LOH copy with ms.ToArray().
-        return ms.TryGetBuffer(out ArraySegment<byte> segment)
-            ? segment
-            : new ArraySegment<byte>(ms.ToArray());
+        using MemoryStream header = new(_saveHeader);
+        using BinaryWriter bw = new(header, Encoding.UTF8);
+        bw.Write(FileMagic);
+        bw.Write(FileVersion);
+        bw.Write(_boundSeed);
+        bw.Write(_nextPinId);
+        bw.Write(_activePinId);
+        bw.Write(_lastDeathTile.HasValue);
+        if (_lastDeathTile is (float dx, float dy))
+        {
+            bw.Write(dx);
+            bw.Write(dy);
+        }
+
+        bw.Write(_trackDeath);
+
+        bw.Write(_pois.Count);
+        for (int i = 0; i < _pois.Count; i++)
+        {
+            MapLandmark poi = _pois[i];
+            bw.Write(poi.TileX);
+            bw.Write(poi.TileY);
+            bw.Write((byte)poi.Type);
+        }
+
+        bw.Write(_pins.Count);
+        for (int i = 0; i < _pins.Count; i++)
+        {
+            MapPinEntry pin = _pins[i];
+            bw.Write(pin.Id);
+            bw.Write(pin.TileX);
+            bw.Write(pin.TileY);
+            bw.Write((byte)pin.Icon);
+            bw.Write(pin.Name);
+        }
+
+        bw.Write(_chunks.Count);
+        bw.Flush();
+        _saveHeaderLength = (int)header.Position;
+
+        if (_saveChunks.Length < _chunks.Count)
+        {
+            _saveChunks = new ExploredChunkSnapshot[_chunks.Count + (_chunks.Count / 2)];
+        }
+
+        _chunks.Values.CopyTo(_saveChunks, 0);
+        _saveChunkCount = _chunks.Count;
     }
 
-    private static void WriteCompressedFile(string filePath, ArraySegment<byte> rawPayload, Lock writeGate)
+    private void WriteSnapshot(string filePath)
     {
-        lock (writeGate)
+        lock (_fileWriteGate)
         {
             try
             {
@@ -606,7 +615,17 @@ public sealed class ExploredMapArchive
                 using (FileStream fs = new(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
                 using (DeflateStream deflate = new(fs, CompressionLevel.Fastest, leaveOpen: true))
                 {
-                    deflate.Write(rawPayload.Array!, rawPayload.Offset, rawPayload.Count);
+                    deflate.Write(_saveHeader, 0, _saveHeaderLength);
+                    Span<byte> record = _saveRecord;
+                    for (int i = 0; i < _saveChunkCount; i++)
+                    {
+                        ExploredChunkSnapshot chunk = _saveChunks[i];
+                        BinaryPrimitives.WriteInt32LittleEndian(record, chunk.ChunkX);
+                        BinaryPrimitives.WriteInt32LittleEndian(record[sizeof(int)..], chunk.ChunkY);
+                        chunk.RgbaPixels.CopyTo(record[(2 * sizeof(int))..]);
+                        chunk.Biomes.CopyTo(record[((2 * sizeof(int)) + ExploredChunkSnapshot.PixelByteCount)..]);
+                        deflate.Write(record);
+                    }
                 }
 
                 File.Move(tempPath, filePath, overwrite: true);
@@ -614,6 +633,10 @@ public sealed class ExploredMapArchive
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 // Ignore disk write failure on restricted environments.
+            }
+            finally
+            {
+                Array.Clear(_saveChunks, 0, _saveChunkCount);
             }
         }
     }
