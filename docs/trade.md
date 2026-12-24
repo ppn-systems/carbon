@@ -22,7 +22,7 @@ A request is refused when:
 | :--- | :--- |
 | Too far | The players are more than **4 tiles** apart. |
 | In combat | Either player dealt or took a hit in the last **5 s**. |
-| Busy | Either player is dead, in a trade, has sent a request, or already has one waiting. |
+| Busy | Either player is dead, in a trade, has sent a request, or already has one waiting; also when one of the two blocks the other (neither is told which). |
 | Too many requests | More than **3 sent requests in a minute** (refused ones do not count). |
 | Wait before asking again | The player declined you less than **30 s** ago. |
 

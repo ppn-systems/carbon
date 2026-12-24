@@ -114,6 +114,25 @@ public sealed class PlayerTradeWorldTests
         f.Count(ConnB, f.Log).Should().Be(0);
     }
 
+    [Theory]
+    [InlineData(ConnB, "Alice")]
+    [InlineData(ConnA, "Bob")]
+    public async Task Request_WithABlockEitherWay_IsRefusedAsBusyAndReachesNoOne(ulong blocker, string blocked)
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        RecordingNotices notices = new() { World = f.World };
+        _ = notices.Blocked.Add((blocker, blocked));
+        f.World.Notices = notices;
+        await f.EnterAsync(ConnA, "Alice", 0).ConfigureAwait(true);
+        await f.EnterAsync(ConnB, "Bob", 0).ConfigureAwait(true);
+
+        (await f.RequestAsync(ConnA).ConfigureAwait(true)).Should().Be(PlayerTradeResult.Busy);
+
+        f.World.PlayerTrades.SessionCount.Should().Be(0);
+        notices.Offers.Should().BeEmpty();
+        f.Sink.PlayerTradeInvites.Should().BeEmpty();
+    }
+
     [Fact]
     public async Task Request_IsMirroredInChat_AndAcceptingThereOpensTheTrade()
     {
@@ -483,9 +502,13 @@ public sealed class PlayerTradeWorldTests
         completed.Should().BeGreaterThan(0, "some rounds have no interference, so the swap itself is exercised");
     }
 
-    private sealed class RecordingNotices : Carbon.Abstractions.Chat.ISystemNoticeService
+    private sealed class RecordingNotices : Carbon.Abstractions.Chat.ISystemNoticeService, Carbon.Abstractions.Chat.IChatBlockList
     {
         public List<Entry> Offers { get; } = [];
+
+        public HashSet<(ulong ConnectionId, string Name)> Blocked { get; } = [];
+
+        public bool IsBlocking(ulong connectionId, string name) => this.Blocked.Contains((connectionId, name));
 
         public AuthoritativeWorld? World { get; init; }
 
