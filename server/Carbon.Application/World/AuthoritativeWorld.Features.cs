@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Actors;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Fishing;
@@ -75,6 +76,31 @@ public sealed partial class AuthoritativeWorld :
     void IToolWear.WearHeldItem(PlayerState state, in ItemSlot held, float loss) => _ = this.DegradeActiveSlotDurabilityLocked(state, in held, loss, out _);
 
     void IFishedMaps.TryFishUpMap(PlayerState state, Vector2 position) => this.TryFishUpTreasureMapLocked(state, position);
+
+    // Seasons.
+
+    internal Seasons.SeasonService Seasons => _seasons;
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSeasonExchangeAsync(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
+        _commands.SubmitEntityCommandAsync(WorldCommandKind.SeasonExchange, connectionId, keeperNetworkId, itemId, quantity);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSeasonSwitchAsync(ulong connectionId, SeasonKind? season) =>
+        _commands.SubmitAsync(
+            WorldCommandKind.SeasonSwitch, connectionId, arg0: season is { } forced ? (ushort)forced : Application.World.Seasons.SeasonService.FollowsCalendar);
+
+    /// <inheritdoc cref="Application.World.Seasons.SeasonService.TrySwitch"/>
+    public OpStatus TrySeasonSwitch(ushort season) => _seasons.TrySwitch(season);
+
+    /// <inheritdoc cref="Application.World.Seasons.SeasonService.TryExchange"/>
+    public OpStatus TrySeasonExchange(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
+        _seasons.TryExchange(connectionId, keeperNetworkId, itemId, quantity);
+
+    internal void TryDropSeasonTokenLocked(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position) =>
+        _seasons.TryDropTokenLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
+
+    private bool IsHoldingFireworkLocked(PlayerState state, byte hotbarSlot) => _seasons.IsHoldingFireworkLocked(state, hotbarSlot);
 
     // Fishing.
 
