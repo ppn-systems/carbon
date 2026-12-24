@@ -234,6 +234,9 @@ public static class UiPalette
     /// <summary>Ember accent: the line on top of a window and the selection bar.</summary>
     public static readonly ColorRgba Ember = new(214, 122, 62, 255);
 
+    /// <summary>The night glass of a plate over the living world: HUD cards and the glass under a translucent menu button.</summary>
+    public static readonly ColorRgba PlateGlass = new(11, 15, 24, 214);
+
     /// <summary>Secondary button.</summary>
     public static readonly ColorRgba ButtonFill = new(255, 255, 255, 26);
 
