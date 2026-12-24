@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Boats;
 using Carbon.Application.World.Parties;
 using Carbon.Abstractions.Social;
 using Carbon.Application.World.WorldChat;
@@ -51,7 +52,7 @@ public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
     INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
     IPlayerFates, ISystemNotices,
-    IPlayerGrowth, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector
+    IPlayerGrowth, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
@@ -73,6 +74,8 @@ public sealed partial class AuthoritativeWorld :
 
     private readonly PartyShare _partyShare = new();
     private readonly PartyRewards _partyRewards;
+
+    private readonly BoatService _boats;
 
     /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
     private readonly TreasureHuntLedger _treasureLedger;
@@ -536,4 +539,17 @@ public sealed partial class AuthoritativeWorld :
         _partyRewards.GrantPartyRewardLocked(share, basePoints, monsterLevel);
 
     private long ShareGoldLocked(PlayerState picker, Vector2 position, long amount) => _partyRewards.ShareGoldLocked(picker, position, amount);
+
+    bool IHeldItemWear.TryWearHeldItem(PlayerState state, in ItemSlot held, float loss, out ItemSlot updated) =>
+        this.DegradeActiveSlotDurabilityLocked(state, in held, loss, out updated);
+
+    // Boats.
+
+    private float HullSpeedLocked(PlayerState state) => _boats.HullSpeedLocked(state);
+
+    private bool IsAboardLocked(PlayerState state) => _boats.IsAboardLocked(state);
+
+    private void StepBoatWearLocked(PlayerState state, float dt) => _boats.StepBoatWearLocked(state, dt);
+
+    private void WearBoatLocked(PlayerState state, float loss) => _boats.WearBoatLocked(state, loss);
 }
