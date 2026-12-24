@@ -66,11 +66,6 @@ public sealed class AudioMix
         }
     }
 
-    /// <summary>Gets the slider value (<c>0..100</c>) of <paramref name="bus"/>.</summary>
-    /// <param name="bus">Mixer bus.</param>
-    /// <returns>Slider percentage.</returns>
-    public int GetVolumePercent(AudioBus bus) => _percent[Index(bus)];
-
     /// <summary>Sets the slider value of <paramref name="bus"/> (clamped to <c>0..100</c>).</summary>
     /// <param name="bus">Mixer bus.</param>
     /// <param name="percent">Slider percentage.</param>

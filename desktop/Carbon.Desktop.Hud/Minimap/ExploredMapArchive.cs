@@ -263,7 +263,7 @@ public sealed class ExploredMapArchive
     }
 
     /// <summary>Returns whether chunk <c>(chunkX, chunkY)</c> has been explored.</summary>
-    public bool IsChunkExplored(int chunkX, int chunkY) => _chunks.ContainsKey(Chunk2D.PackKey(chunkX, chunkY));
+    internal bool IsChunkExplored(int chunkX, int chunkY) => _chunks.ContainsKey(Chunk2D.PackKey(chunkX, chunkY));
 
     /// <summary>Adds a new custom pin, enforcing <see cref="MaxPins"/> (returns <see langword="null"/> when full).</summary>
     public MapPinEntry? AddPin(float tileX, float tileY, MapPinIconKind icon, string? name, bool activateNavigation = true)

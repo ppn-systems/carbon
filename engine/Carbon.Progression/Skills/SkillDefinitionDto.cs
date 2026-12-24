@@ -168,6 +168,6 @@ public sealed class SkillDefinitionDto
     public byte TrainingTier { get; set; } = 1;
 
     /// <summary>Materializes a validated immutable <see cref="SkillDefinition"/>.</summary>
-    public SkillDefinition ToDefinition() =>
+    internal SkillDefinition ToDefinition() =>
         SkillDefinitionMapper.MapAndValidate(this, 0);
 }

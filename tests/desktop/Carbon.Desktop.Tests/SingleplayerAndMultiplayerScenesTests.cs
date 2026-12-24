@@ -504,11 +504,11 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         thumb.Height.Should().Be(150f);
         thumb.Y.Should().BeApproximately(200f, 0.01f);
 
-        SettingsModalWidget.NextCameraZoomPreset(0).Should().Be(1);
-        SettingsModalWidget.NextCameraZoomPreset(2).Should().Be(0);
-        SettingsModalWidget.ZoomLabelKey(99).Should().Be("settings.zoom.close");
-        SettingsModalWidget.NextGraphicsQuality(GraphicsQuality.High).Should().Be(GraphicsQuality.Low);
-        SettingsModalWidget.GraphicsQualityLabelKey(GraphicsQuality.Medium).Should().Be("settings.quality.medium");
+        UiSettings.NextCameraZoomPreset(0).Should().Be(1);
+        UiSettings.NextCameraZoomPreset(2).Should().Be(0);
+        SettingsOptionLabels.ZoomLabelKey(99).Should().Be("settings.zoom.close");
+        UiSettings.NextGraphicsQuality(GraphicsQuality.High).Should().Be(GraphicsQuality.Low);
+        SettingsOptionLabels.GraphicsQualityLabelKey(GraphicsQuality.Medium).Should().Be("settings.quality.medium");
     }
 
     [Fact]

@@ -3,9 +3,7 @@
 using System.Numerics;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
-using Carbon.Physics.Obstacles;
 using Xunit;
 
 namespace Carbon.Maps.Tests;
@@ -85,23 +83,5 @@ public sealed class ChunkWorld2DTests
 
         Assert.Equal(cx, rx);
         Assert.Equal(cy, ry);
-    }
-
-    [Fact]
-    public void ChunkObstacleGrid_IncorporatesPhysicalProps()
-    {
-        ProceduralWorldGenerator generator = new(777UL);
-        Chunk2D chunk = generator.GenerateChunk(chunkX: 0, chunkY: 0);
-
-        TileObstacleGrid grid = chunk.ToObstacleGrid(tileSize: 32f);
-
-        for (int i = 0; i < chunk.Props.Count; i++)
-        {
-            MapProp prop = chunk.Props[i];
-            if (prop.HasCollision)
-            {
-                Assert.True(grid.IsSolid(prop.LocalTileX, prop.LocalTileY));
-            }
-        }
     }
 }

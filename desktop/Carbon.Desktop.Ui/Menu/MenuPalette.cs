@@ -49,7 +49,7 @@ internal static class MenuPalette
     public static readonly ColorRgba MeterTrack = new(34, 40, 54, 255);
 
     /// <summary>Gets the field fill the text colours are checked against.</summary>
-    public static ColorRgba FieldFill => UiPalette.SlotFill;
+    internal static ColorRgba FieldFill => UiPalette.SlotFill;
 
     /// <summary>Linear blend of two colours; <paramref name="t"/> is clamped to [0, 1].</summary>
     public static ColorRgba Lerp(ColorRgba a, ColorRgba b, float t)
@@ -63,7 +63,7 @@ internal static class MenuPalette
     }
 
     /// <summary>WCAG 2.x contrast ratio of two opaque colours (1..21).</summary>
-    public static double ContrastRatio(ColorRgba a, ColorRgba b)
+    internal static double ContrastRatio(ColorRgba a, ColorRgba b)
     {
         double la = RelativeLuminance(a);
         double lb = RelativeLuminance(b);

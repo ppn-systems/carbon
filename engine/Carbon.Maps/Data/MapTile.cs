@@ -19,11 +19,6 @@ public readonly record struct MapTile(
     byte HeightLevel = 0)
 {
     /// <summary>
-    /// Gets the visual RGBA hex color for zero-asset procedural rendering.
-    /// </summary>
-    public uint ColorRgba => BiomeProperties.Get(this.Biome).ColorRgba;
-
-    /// <summary>
     /// Gets the entity movement speed multiplier across this terrain tile.
     /// </summary>
     public float MoveSpeedMultiplier => BiomeProperties.Get(this.Biome).MoveSpeedMultiplier;

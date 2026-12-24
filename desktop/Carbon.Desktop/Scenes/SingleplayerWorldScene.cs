@@ -34,7 +34,6 @@ internal sealed class SingleplayerWorldScene : MenuScene
     private const float RowHeight = 74f;
     private const float ListWidth = 720f;
     private const float FooterWidth = 720f;
-    private const float DoubleClickSeconds = 0.40f;
     private static readonly ColorRgba s_selectedRowFill = new(24, 31, 45, 248);
     private static readonly ColorRgba s_selectedBrassWash = new(212, 186, 130, 26);
     private static readonly ColorRgba s_selectedBrassGlow = new(245, 224, 172, 68);
@@ -107,8 +106,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
     private bool _confirmingDelete;
     private ListFocus _focus = ListFocus.List;
     private string _lastQuery = string.Empty;
-    private int _lastClickedIndex = -1;
-    private float _lastClickTime = -10f;
+    private DoubleClickTracker _clicks;
     private LocalWorldEntry? _pendingLaunchWorld;
     private RectangleF _emptyBox;
     private RectangleF _scrollTrack;
@@ -131,12 +129,8 @@ internal sealed class SingleplayerWorldScene : MenuScene
     /// <summary>Gets whether the scene is currently showing Edit/Rename mode (tests).</summary>
     internal bool IsEditMode => _mode == WorldScreenMode.Edit;
 
-    /// <summary>Gets or sets the chosen world <see cref="GameMode"/> (ignored in Edit mode when Allow Cheats is unchecked).</summary>
-    internal GameMode SelectedGameMode
-    {
-        get => _form.SelectedGameMode;
-        set => _form.SelectedGameMode = value;
-    }
+    /// <summary>Gets the game mode chosen in the world form (tests).</summary>
+    internal GameMode SelectedGameMode => _form.SelectedGameMode;
 
     /// <summary>Gets whether the scene is awaiting delete confirmation (tests).</summary>
     internal bool IsConfirmingDelete => _confirmingDelete;
@@ -154,8 +148,6 @@ internal sealed class SingleplayerWorldScene : MenuScene
     internal MenuTextField SeedField => _form.SeedField;
 
     internal RectangleF PlayButtonBounds => _playButton.Bounds;
-
-    internal RectangleF EditButtonBounds => _editButton.Bounds;
 
     internal RectangleF DeleteButtonBounds => _deleteButton.Bounds;
 
@@ -381,9 +373,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
             {
                 bool wasSelected = _selectedIndex == worldIdx;
                 bool clickedPlay = wasSelected && mousePos.X >= _rowButtons[i].Bounds.Right - 48f;
-                bool isDoubleClick = _lastClickedIndex == worldIdx && (this.Elapsed - _lastClickTime) <= DoubleClickSeconds;
-                _lastClickedIndex = worldIdx;
-                _lastClickTime = this.Elapsed;
+                bool isDoubleClick = _clicks.Click(worldIdx, this.Elapsed);
                 _selectedIndex = worldIdx;
                 _focus = ListFocus.List;
                 if (isDoubleClick || clickedPlay)

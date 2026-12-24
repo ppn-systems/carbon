@@ -62,14 +62,6 @@ public sealed class SkyhavenGenerator : IWorldGenerator
     }
 
     /// <inheritdoc/>
-    public Chunk2D GenerateChunk(int chunkX, int chunkY, float? frequency = null, float? tileSize = null)
-    {
-        Chunk2D chunk = new(chunkX, chunkY);
-        this.PopulateChunk(chunk, chunkX, chunkY, frequency, tileSize);
-        return chunk;
-    }
-
-    /// <inheritdoc/>
     public void PopulateChunk(Chunk2D chunk, int chunkX, int chunkY, float? frequency = null, float? tileSize = null)
     {
         ArgumentNullException.ThrowIfNull(chunk, nameof(chunk));

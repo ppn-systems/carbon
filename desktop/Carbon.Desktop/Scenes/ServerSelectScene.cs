@@ -34,7 +34,6 @@ internal sealed class ServerSelectScene : MenuScene
     private const float RowPitch = 68f;
     private const float ListWidth = 680f;
     private const float FooterWidth = 660f;
-    private const float DoubleClickSeconds = 0.40f;
 
     // Focus is a card index, or the server count for Back, or the server count plus one of these.
     private const int JoinSlot = 1;
@@ -102,8 +101,7 @@ internal sealed class ServerSelectScene : MenuScene
     private BrowserMode _mode = BrowserMode.List;
     private GameServer? _editingServer;
     private int _formFieldFocus;
-    private int _lastClickedIndex = -1;
-    private float _lastClickTime = -10f;
+    private DoubleClickTracker _clicks;
     private RectangleF _scrollTrack;
     private RectangleF _scrollThumb;
 
@@ -123,11 +121,7 @@ internal sealed class ServerSelectScene : MenuScene
     /// <summary>Gets whether the scene is awaiting delete confirmation (tests).</summary>
     internal bool IsConfirmingDelete => _deletingServer is not null;
 
-    internal RectangleF EditButtonBounds => _editButton.Bounds;
-
     internal RectangleF DeleteButtonBounds => _deleteButton.Bounds;
-
-    internal RectangleF RefreshButtonBounds => _refreshButton.Bounds;
 
     /// <inheritdoc/>
     protected override bool UseFullWidthBandLayout => true;
@@ -329,9 +323,7 @@ internal sealed class ServerSelectScene : MenuScene
             _cards[i].IsFocused = _focus == i;
             if (i >= _scrollOffset && i < _scrollOffset + VisibleRows && _cards[i].Update(mousePos, leftDown, leftPressed, dt))
             {
-                bool isDoubleClick = _lastClickedIndex == i && (this.Elapsed - _lastClickTime) <= DoubleClickSeconds;
-                _lastClickedIndex = i;
-                _lastClickTime = this.Elapsed;
+                bool isDoubleClick = _clicks.Click(i, this.Elapsed);
                 _focus = i;
                 this.Flow.SelectedServer = _servers[i];
                 if (isDoubleClick)

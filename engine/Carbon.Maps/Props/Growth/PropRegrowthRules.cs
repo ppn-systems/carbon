@@ -5,7 +5,7 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
-using Carbon.Maps.Hydrology;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Maps.Props.Growth;
 
@@ -54,7 +54,7 @@ public sealed class PropRegrowthRules
     public ulong BlockedRetryTicks(int tickRate) => Math.Max(1UL, (ulong)MathF.Round(this.BlockedRetrySeconds * Math.Max(1, tickRate)));
 
     /// <summary>Gets the regrowth delay in seconds per prop type; a type that is not listed never comes back.</summary>
-    public IReadOnlyDictionary<MapPropKind, float> RegrowSeconds => _regrowSeconds;
+    internal IReadOnlyDictionary<MapPropKind, float> RegrowSeconds => _regrowSeconds;
 
     /// <summary>
     /// Gets the seconds until a prop of <paramref name="type"/> destroyed on a tile comes back, or 0 (never).
@@ -179,5 +179,5 @@ public sealed class PropRegrowthRules
             : throw new InvalidDataException($"props.json is missing '{name}'.");
 
     private static void Range(float value, float min, float max, string name) =>
-        WaterRules.Range(value, min, max, name, "props.json");
+        ConfigRange.Require(value, min, max, "props.json", name);
 }

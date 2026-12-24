@@ -117,8 +117,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _toasts = _elements.Register(new ToastsElement(_surface, _column));
         _playerTarget = _elements.Register(new PlayerTargetElement(_surface));
         _connection = _elements.Register(new ConnectionBannerElement(_surface));
-        BountyTrackerElement bountyTracker = _elements.Register(new BountyTrackerElement(_column));
-        _levelUp = _elements.Register(new LevelUpBannerElement(bountyTracker));
+        _ = _elements.Register(new BountyTrackerElement(_column));
+        _levelUp = _elements.Register(new LevelUpBannerElement());
         _achievement = _elements.Register(new AchievementBannerElement());
         this.SkillBar = _elements.Register(new SkillBarElement(_surface, _skillBar, _column));
         _ = _elements.Register(new UnderwaterVeilElement());
@@ -277,9 +277,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     /// <summary>Gets the 1x <see cref="GameFontSet"/> for world-space overlays (boss nameplates, relic loot, damage numbers).</summary>
     public GameFontSet WorldFontSet => _resources.WorldFontSet;
-
-    /// <summary>Gets the shared standardized 9-slice UI skin.</summary>
-    public NineSliceUiSkin UiSkin => _resources.UiSkin;
 
     /// <summary>
     /// Gets the UI scale the HUD shares with the menus (docs/art/menu-ui.md rule 21). Every method here takes the mouse and

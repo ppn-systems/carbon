@@ -5,6 +5,7 @@ using System.IO;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Pets;
 using Carbon.Creatures.Spawning.Config;
+using Carbon.Primitives.IO;
 
 namespace Carbon.Creatures;
 
@@ -55,26 +56,8 @@ public sealed record CreatureContent(MonsterCatalog Catalog, SpawningConfig Spaw
     /// </summary>
     /// <param name="startDirectory">Directory to start from (usually <see cref="AppContext.BaseDirectory"/>).</param>
     /// <returns>The config directory, or <see langword="null"/> when none was found.</returns>
-    public static string? FindConfigDirectory(string startDirectory)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(startDirectory);
-        for (DirectoryInfo? dir = new(startDirectory); dir is not null; dir = dir.Parent)
-        {
-            string published = Path.Combine(dir.FullName, "config");
-            if (File.Exists(Path.Combine(published, MonstersFileName)))
-            {
-                return published;
-            }
-
-            string repo = Path.Combine(dir.FullName, "resources", "config");
-            if (File.Exists(Path.Combine(repo, MonstersFileName)))
-            {
-                return repo;
-            }
-        }
-
-        return null;
-    }
+    public static string? FindConfigDirectory(string startDirectory) =>
+        ConfigDirectoryLocator.Find(startDirectory, MonstersFileName);
 
     /// <summary>
     /// Loads from the first <c>config</c> or <c>resources/config</c> directory containing <c>monsters.json</c>

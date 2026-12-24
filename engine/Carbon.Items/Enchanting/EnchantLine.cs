@@ -7,6 +7,4 @@ namespace Carbon.Items.Enchanting;
 /// <param name="Rank">Rank <c>1..5</c>.</param>
 public readonly record struct EnchantLine(byte EnchantId, byte Rank)
 {
-    /// <summary>Gets a value indicating whether this is an empty line.</summary>
-    public bool IsEmpty => this.EnchantId == 0;
 }

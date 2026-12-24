@@ -22,4 +22,9 @@
         <EmbeddedResource Include="..\..\resources\config\achievements.json" LogicalName="Carbon.Progression.Config.achievements.json" />
         <EmbeddedResource Include="..\..\resources\config\quests.json" LogicalName="Carbon.Progression.Config.quests.json" />
     </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Items.Tests" />
+        <InternalsVisibleTo Include="Carbon.Progression.Tests" />
+    </ItemGroup>
 </Project>

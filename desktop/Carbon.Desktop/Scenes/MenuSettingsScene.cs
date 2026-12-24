@@ -89,9 +89,6 @@ internal sealed class MenuSettingsScene : MenuScene
     /// <summary>Gets bounds of hub button <paramref name="index"/> (0..7) for testing.</summary>
     internal RectangleF HubButtonBounds(int index) => _hubButtons[index].Bounds;
 
-    /// <summary>Gets Done button bounds on Hub view for testing.</summary>
-    internal RectangleF DoneButtonBounds => _doneButton.Bounds;
-
     /// <inheritdoc/>
     protected override bool UseFullWidthBandLayout => true;
 

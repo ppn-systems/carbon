@@ -14,8 +14,6 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Networking.Replication;
-using Carbon.Progression.Characters;
-using Carbon.Progression.Skills;
 using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
@@ -139,16 +137,6 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             _remotes.ResetLocked();
             _feedback.Notices.Add(HudNotice.Error(GameText.Get("net.connection_lost")));
         }
-    }
-
-    /// <inheritdoc />
-    public int GetSkillUpgradeCost(byte currentRank, bool isPassive = false) => CharacterProgressionPolicy.GetUpgradeCost(currentRank, isPassive);
-
-    /// <inheritdoc/>
-    public bool CanUpgradeSkill(SkillDefinition skill, byte currentRank, out int cost)
-    {
-        cost = 0;
-        return false;
     }
 
     internal void OnWorldZoneTransfer(WorldZoneTransfer transfer) => _entry.OnWorldZoneTransfer(transfer);

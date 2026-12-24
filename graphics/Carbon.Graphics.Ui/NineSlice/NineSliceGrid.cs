@@ -102,19 +102,6 @@ public readonly record struct NineSliceGrid
     public RectangleF DestBottomRight { get; }
 
     /// <summary>
-    /// Computes the 9-slice grid slices from source texture bounds, border margins, and target destination rectangle.
-    /// </summary>
-    /// <param name="source">The bounding box on the source texture.</param>
-    /// <param name="margins">The border margins.</param>
-    /// <param name="destination">The destination rectangle on screen.</param>
-    /// <returns>A populated <see cref="NineSliceGrid"/> instance.</returns>
-    public static NineSliceGrid Create(
-        in RectangleF source,
-        in NineSliceMargins margins,
-        in RectangleF destination) =>
-        Create(source, margins, destination, cornerScale: 1f);
-
-    /// <summary>
     /// Computes the 9-slice grid with the destination corners and border strips <paramref name="cornerScale"/> units per
     /// source texel.
     /// </summary>

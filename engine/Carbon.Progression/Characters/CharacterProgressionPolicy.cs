@@ -3,8 +3,6 @@
 using System;
 using Carbon.Data.Registry;
 using Carbon.Progression.Skills;
-using Carbon.Progression.Actors;
-using Carbon.Progression.Config;
 
 namespace Carbon.Progression.Characters;
 
@@ -15,12 +13,6 @@ namespace Carbon.Progression.Characters;
 /// </summary>
 public static class CharacterProgressionPolicy
 {
-    /// <summary>
-    /// Level clamp for the legacy <see cref="WorldActorCatalog"/> tables. The character level cap comes from
-    /// <c>progression.json</c> (<see cref="ProgressionConfig.MaxLevel"/>).
-    /// </summary>
-    public const ushort MaxLevel = 99;
-
     /// <summary>
     /// Returns the skill points required to upgrade a skill from <paramref name="currentRank"/> to the next rank
     /// (<c>1-&gt;2: 1 SP</c>, <c>2-&gt;3: 2 SP</c>, <c>3-&gt;4: 3 SP</c>, <c>4-&gt;5: 5 SP</c>).
@@ -34,10 +26,6 @@ public static class CharacterProgressionPolicy
         4 => 5,
         _ => 0,
     };
-
-    /// <summary>Returns skill points required to advance <paramref name="currentRank"/>, including <c>0-&gt;1: 1 SP</c> for passives.</summary>
-    public static int GetUpgradeCost(byte currentRank, bool isPassive) =>
-        currentRank == 0 ? (isPassive ? 1 : 0) : GetUpgradeCost(currentRank);
 
     /// <summary>Returns cumulative skill points spent to reach <paramref name="rank"/> from Rank <c>1</c>.</summary>
     public static int GetCumulativeUpgradeCost(byte rank) => rank switch
@@ -68,7 +56,7 @@ public static class CharacterProgressionPolicy
     }
 
     /// <summary>Computes unspent skill points remaining for <paramref name="level"/> after <paramref name="state"/>.</summary>
-    public static ushort GetUnspentSkillPoints(
+    internal static ushort GetUnspentSkillPoints(
         ushort level,
         CharacterProgressionState state,
         DefinitionRegistry<ushort, SkillDefinition>? skills = null)
@@ -79,7 +67,7 @@ public static class CharacterProgressionPolicy
     }
 
     /// <summary>Resolves rank-scaled combat &amp; resource specs for <paramref name="skillId"/> via <paramref name="skills"/> or <see cref="SkillCatalog.Skills"/>.</summary>
-    public static bool TryGetSkillSpec(
+    internal static bool TryGetSkillSpec(
         ushort skillId,
         byte rank,
         out SkillSpec spec,
@@ -93,33 +81,5 @@ public static class CharacterProgressionPolicy
 
         spec = def.EvaluateRank(rank);
         return true;
-    }
-
-    /// <summary>
-    /// Evaluates whether <paramref name="skill"/> can be advanced from <paramref name="currentRank"/>,
-    /// checking only <see cref="SkillDefinition.MaxRank"/> and <paramref name="unspentSkillPoints"/> (ADR-080).
-    /// </summary>
-    public static bool CanUpgradeSkill(
-        SkillDefinition skill,
-        byte currentRank,
-        ushort playerLevel,
-        ushort unspentSkillPoints,
-        out int cost)
-    {
-        ArgumentNullException.ThrowIfNull(skill);
-        _ = playerLevel;
-        cost = 0;
-        if (currentRank >= skill.MaxRank)
-        {
-            return false;
-        }
-
-        if (currentRank == 0 && !skill.IsPassive)
-        {
-            return false;
-        }
-
-        cost = GetUpgradeCost(currentRank, skill.IsPassive);
-        return cost > 0 && unspentSkillPoints >= cost;
     }
 }

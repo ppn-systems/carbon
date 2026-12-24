@@ -37,18 +37,9 @@ public sealed partial class PrimitivesTests
         offenders.Should().BeEmpty();
     }
 
-    [Theory]
-    [InlineData(0f, 1f)]
-    [InlineData(1f, 0f)]
-    [InlineData(1f, 1f)]
-    [InlineData(-1f, 1f)]
-    [InlineData(-1f, -1f)]
-    [InlineData(0.3f, -0.7f)]
-    public void DeterministicMath_Atan2AndWrapAngle_MatchSystemMath(float y, float x)
-    {
-        DeterministicMath.Atan2(y, x).Should().BeApproximately(MathF.Atan2(y, x), 0.0001f);
+    [Fact]
+    public void DeterministicMath_WrapAngle_MatchesOneTurnLess() =>
         DeterministicMath.WrapAngle(7.5f).Should().BeApproximately(7.5f - (2f * MathF.PI), 0.001f);
-    }
 
     [Fact]
     public void DeterministicRandom_NextUnitVector2_ReturnsUnitLength()

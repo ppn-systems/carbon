@@ -100,7 +100,7 @@ internal sealed class MenuFlow : IDisposable
     public IWorldSession Session { get; }
 
     /// <summary>Gets all localized title splash keys rolled randomly per app launch.</summary>
-    public static IReadOnlyList<string> TitleSplashKeys => s_titleSplashKeys;
+    internal static IReadOnlyList<string> TitleSplashKeys => s_titleSplashKeys;
 
     /// <summary>Gets the index of the splash line rolled for this app launch.</summary>
     public int TitleSplashIndex { get; }

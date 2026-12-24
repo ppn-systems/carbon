@@ -18,11 +18,6 @@ public readonly record struct Aabb2D(Vector2 Min, Vector2 Max)
     public Vector2 Center => (this.Min + this.Max) * 0.5f;
 
     /// <summary>
-    /// Gets the half-dimensions (extents) of the bounding box.
-    /// </summary>
-    public Vector2 Extents => (this.Max - this.Min) * 0.5f;
-
-    /// <summary>
     /// Gets the width of the bounding box.
     /// </summary>
     public float Width => this.Max.X - this.Min.X;
@@ -31,15 +26,6 @@ public readonly record struct Aabb2D(Vector2 Min, Vector2 Max)
     /// Gets the height of the bounding box.
     /// </summary>
     public float Height => this.Max.Y - this.Min.Y;
-
-    /// <summary>
-    /// Determines whether this bounding box overlaps with another AABB.
-    /// </summary>
-    /// <param name="other">The other AABB to test.</param>
-    /// <returns><see langword="true"/> if overlapping; otherwise, <see langword="false"/>.</returns>
-    public bool Overlaps(in Aabb2D other) =>
-        this.Min.X <= other.Max.X && this.Max.X >= other.Min.X &&
-        this.Min.Y <= other.Max.Y && this.Max.Y >= other.Min.Y;
 
     /// <summary>
     /// Determines whether a point lies within this bounding box.

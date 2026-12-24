@@ -46,7 +46,7 @@ internal sealed class CharacterSheetModalWidget
 
     public bool IsRespecPopupOpen => _respecPopup.IsOpen;
 
-    public int ScrollOffset => _scrollOffset;
+    internal int ScrollOffset => _scrollOffset;
 
     public void OpenUpgradePopup(PrimaryAttributeId attribute)
     {

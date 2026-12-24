@@ -5,7 +5,7 @@ using System;
 namespace Carbon.Desktop.Abstractions.Chat;
 
 /// <summary>
-/// Chat scrollback (ADR-058): a fixed-size ring buffer of the newest <see cref="Capacity"/> lines, oldest first, plus
+/// Chat scrollback (ADR-058): a fixed-size ring buffer of the newest lines, oldest first, plus
 /// unread counts per tab. Adding a line past capacity drops the oldest without allocating. UI thread only.
 /// </summary>
 public sealed class ChatLog
@@ -25,9 +25,6 @@ public sealed class ChatLog
         ArgumentOutOfRangeException.ThrowIfLessThan(capacity, 1);
         _lines = new ChatLine[capacity];
     }
-
-    /// <summary>Gets the number of lines kept.</summary>
-    public int Capacity => _lines.Length;
 
     /// <summary>Gets the number of lines held.</summary>
     public int Count => _count;

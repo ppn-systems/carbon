@@ -30,9 +30,9 @@ internal sealed class ClassSkillsModalWidget
     private readonly DerivedTextCache _skillNames = new("skill.", ".name");
     private readonly DerivedTextCache _skillSummaries = new("skill.", ".summary");
     private readonly CachedText _points = new();
-    private readonly CachedText[] _rankLines = CreateCachedTextArray(ClassSkillsLayout.MaxRenderedCards);
-    private readonly CachedText[] _details = CreateCachedTextArray(ClassSkillsLayout.MaxRenderedCards);
-    private readonly CachedText[] _actionButtons = CreateCachedTextArray(ClassSkillsLayout.MaxRenderedCards);
+    private readonly CachedText[] _rankLines = CachedText.CreateArray(ClassSkillsLayout.MaxRenderedCards);
+    private readonly CachedText[] _details = CachedText.CreateArray(ClassSkillsLayout.MaxRenderedCards);
+    private readonly CachedText[] _actionButtons = CachedText.CreateArray(ClassSkillsLayout.MaxRenderedCards);
     private readonly SkillTooltipBuilder _tooltip = new();
 
     private ushort _selectedSkillForBar;
@@ -494,17 +494,6 @@ internal sealed class ClassSkillsModalWidget
         }
 
         return 0;
-    }
-
-    private static CachedText[] CreateCachedTextArray(int count)
-    {
-        CachedText[] arr = new CachedText[count];
-        for (int i = 0; i < count; i++)
-        {
-            arr[i] = new CachedText();
-        }
-
-        return arr;
     }
 
     private static void ResolveCardActionButton(IWorldCombatView world, SkillDefinition skill, byte rank, CachedText cache, out string text, out bool actionable)

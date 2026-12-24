@@ -33,9 +33,6 @@ public interface IWorldGenerator : ITileSource
     /// <summary>Gets the default world spawn coordinate in tile units.</summary>
     (int X, int Y) SpawnTile { get; }
 
-    /// <summary>Generates a new populated <see cref="Chunk2D"/> at the given chunk coordinates.</summary>
-    Chunk2D GenerateChunk(int chunkX, int chunkY, float? frequency = null, float? tileSize = null);
-
     /// <summary>Populates an existing or pooled <see cref="Chunk2D"/> in-place.</summary>
     void PopulateChunk(Chunk2D chunk, int chunkX, int chunkY, float? frequency = null, float? tileSize = null);
 

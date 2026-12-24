@@ -7,4 +7,8 @@
     <ItemGroup>
         <PackageReference Include="Silk.NET.OpenGL" />
     </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Graphics.OpenGL.Tests" />
+    </ItemGroup>
 </Project>

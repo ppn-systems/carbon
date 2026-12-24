@@ -22,9 +22,6 @@ public sealed class CurrencyLedgerBuffer : ICurrencyLedger
     /// <param name="capacity">Number of recent entries retained (rounded up to a power of two).</param>
     public CurrencyLedgerBuffer(int capacity = 1024) => _entries = new RingBuffer<CurrencyLedgerEntry>(capacity);
 
-    /// <summary>Gets the number of retained entries.</summary>
-    public int Count => _entries.Count;
-
     /// <summary>Gets the total number of entries ever recorded.</summary>
     public long TotalRecorded { get; private set; }
 

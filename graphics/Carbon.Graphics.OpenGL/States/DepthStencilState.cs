@@ -26,7 +26,7 @@ public readonly record struct DepthStencilState(
     /// <summary>
     /// Depth testing enabled with depth write disabled (common for transparent or alpha-tested 2.5D sprites).
     /// </summary>
-    public static readonly DepthStencilState DepthRead = new(
+    internal static readonly DepthStencilState DepthRead = new(
         DepthTestEnabled: true,
         DepthWriteEnabled: false,
         DepthFunction: DepthFunction.Lequal);
@@ -34,7 +34,7 @@ public readonly record struct DepthStencilState(
     /// <summary>
     /// Depth testing enabled with depth writing enabled (standard for solid terrain, walls, and 2.5D height geometries).
     /// </summary>
-    public static readonly DepthStencilState DepthReadWrite = new(
+    internal static readonly DepthStencilState DepthReadWrite = new(
         DepthTestEnabled: true,
         DepthWriteEnabled: true,
         DepthFunction: DepthFunction.Lequal);

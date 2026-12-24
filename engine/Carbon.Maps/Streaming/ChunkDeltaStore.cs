@@ -22,9 +22,6 @@ public sealed class ChunkDeltaStore
     /// <summary>Gets a zero-allocation read-only span over every recorded delta.</summary>
     public ReadOnlySpan<ChunkDelta> All => Volatile.Read(ref _snapshot);
 
-    /// <summary>Gets the number of edited chunks.</summary>
-    public int Count => _deltas.Count;
-
     /// <summary>Gets the delta of a chunk.</summary>
     /// <param name="chunkX">Chunk X.</param>
     /// <param name="chunkY">Chunk Y.</param>

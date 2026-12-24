@@ -90,9 +90,4 @@ public sealed class SnapshotInterpolationBuffer
             latest.Rotation,
             latest.JumpHeight);
     }
-
-    /// <summary>
-    /// Clears all buffered snapshots.
-    /// </summary>
-    public void Clear() => _snapshots.Clear();
 }

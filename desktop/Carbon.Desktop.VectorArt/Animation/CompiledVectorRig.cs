@@ -144,7 +144,7 @@ public sealed class CompiledVectorRig
     public RigMarkers Markers { get; init; } = RigMarkers.Empty;
 
     /// <summary>Available animation clip names.</summary>
-    public IEnumerable<string> ClipNames => _animations.Keys;
+    internal IEnumerable<string> ClipNames => _animations.Keys;
 
     /// <summary>
     /// Looks up a compiled clip by name (case-insensitive).

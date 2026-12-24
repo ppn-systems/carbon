@@ -12,11 +12,12 @@ using Carbon.Economy.Fishing;
 using Carbon.Economy.Loot;
 using Carbon.Economy.LuckyWheel;
 using Carbon.Economy.Rift;
+using Carbon.Economy.Seasons;
 using Carbon.Economy.Tower;
-using Carbon.Economy.Treasure;
-using Carbon.Economy.WorldBoss;
 using Carbon.Economy.Trading;
+using Carbon.Economy.Treasure;
 using Carbon.Economy.Vendor;
+using Carbon.Economy.WorldBoss;
 using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;
 using Carbon.Items.Enchanting;
@@ -25,7 +26,7 @@ using Carbon.Items.LuckyWheel;
 using Carbon.Items.Repair;
 using Carbon.Items.Sets;
 using Carbon.Items.Sockets;
-using Carbon.Economy.Seasons;
+using Carbon.Primitives.IO;
 
 namespace Carbon.Economy;
 
@@ -376,26 +377,8 @@ public sealed class GameEconomy
     /// </summary>
     /// <param name="startDirectory">Directory to start from (usually <see cref="AppContext.BaseDirectory"/>).</param>
     /// <returns>The config directory, or <see langword="null"/> when none was found.</returns>
-    public static string? FindConfigDirectory(string startDirectory)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(startDirectory);
-        for (DirectoryInfo? dir = new(startDirectory); dir is not null; dir = dir.Parent)
-        {
-            string copied = Path.Combine(dir.FullName, "config");
-            if (File.Exists(Path.Combine(copied, EconomyFile)))
-            {
-                return copied;
-            }
-
-            string repo = Path.Combine(dir.FullName, "resources", "config");
-            if (File.Exists(Path.Combine(repo, EconomyFile)))
-            {
-                return repo;
-            }
-        }
-
-        return null;
-    }
+    public static string? FindConfigDirectory(string startDirectory) =>
+        ConfigDirectoryLocator.Find(startDirectory, EconomyFile);
 
     private static string Read(ConfigCatalog config, string fileName) =>
         Encoding.UTF8.GetString(config.GetUtf8(Path.GetFileNameWithoutExtension(fileName)));

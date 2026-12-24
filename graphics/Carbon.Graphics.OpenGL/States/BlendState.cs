@@ -24,7 +24,7 @@ public readonly record struct BlendState(
     /// <summary>
     /// Standard alpha blending state with pre-multiplied alpha.
     /// </summary>
-    public static readonly BlendState AlphaBlend = new(
+    internal static readonly BlendState AlphaBlend = new(
         BlendingFactor.One,
         BlendingFactor.OneMinusSrcAlpha,
         BlendingFactor.One,

@@ -7,19 +7,15 @@ namespace Carbon.Desktop.Ui.Menu.Forms;
 
 /// <summary>
 /// Client-side copies of the server's account and hero naming rules (<c>AuthService</c>, <see cref="CharacterNameRules"/>),
-/// so the player sees a mistake before sending. The server stays authoritative.
+/// so the player sees a mistake before sending. The server stays authoritative. The account's user name is the
+/// hero name, and <see cref="CharacterNameRules"/> is stricter than the server's user name check, so there is no rule of its own here.
 /// </summary>
 internal static class AccountRules
 {
     public const int MinUsername = 3;
-    public const int MaxUsername = 24;
     public const int MinPassword = 6;
     public const int MaxPassword = 128;
-    public const int MinCharacterName = CharacterNameRules.MinLength;
     public const int MaxCharacterName = CharacterNameRules.MaxLength;
-
-    /// <summary>Returns whether <paramref name="ch"/> may appear in a username (ASCII letters, digits, underscore).</summary>
-    public static bool IsUsernameChar(char ch) => char.IsAsciiLetterOrDigit(ch) || ch == '_';
 
     /// <summary>Normalizes typed character name input (ASCII <c>A-Z</c> -> <c>a-z</c>; other characters unchanged).</summary>
     public static char NormalizeCharacterNameChar(char ch) => CharacterNameRules.NormalizeInputChar(ch);

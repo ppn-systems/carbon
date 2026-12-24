@@ -8,10 +8,10 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Input;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
@@ -173,7 +173,7 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
             case MailTarget.Next:
                 this.Turn(contents, 1);
                 break;
-            case MailTarget.BagSlot when !this.BagItem(index).IsEmpty:
+            case MailTarget.BagSlot when !BagSlots.Read(_session, index).IsEmpty:
                 this.View.Toggle(index);
                 break;
             case MailTarget.Attached:
@@ -220,7 +220,7 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
         for (int i = 0; i < this.View.Attached.Length; i++)
         {
             int slot = this.View.Attached[i];
-            ItemSlot item = slot < 0 ? ItemSlot.Empty : this.BagItem(slot);
+            ItemSlot item = slot < 0 ? ItemSlot.Empty : BagSlots.Read(_session, slot);
             if (!item.IsEmpty)
             {
                 (slots[count], ids[count], quantities[count]) = ((ushort)slot, (ushort)item.ItemId, item.Quantity);
@@ -247,13 +247,6 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
         {
             _ = _session.Mail.TryPage(page);
         }
-    }
-
-    private ItemSlot BagItem(int slot)
-    {
-        Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        _session.CopyInventorySlots(bag);
-        return (uint)slot < PlayerInventoryLayout.BagLimit ? bag[slot] : ItemSlot.Empty;
     }
 
     private bool IsNear() => StationReach.IsNearStructure(

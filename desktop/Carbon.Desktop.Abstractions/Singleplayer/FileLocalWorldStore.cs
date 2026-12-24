@@ -39,7 +39,7 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
     }
 
     /// <summary>Gets the root worlds directory path.</summary>
-    public string RootDirectory => _rootDirectory;
+    internal string RootDirectory => _rootDirectory;
 
     /// <inheritdoc/>
     public IReadOnlyList<LocalWorldEntry> List()
@@ -109,13 +109,6 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
     /// <inheritdoc/>
     public LocalWorldEntry TouchLastPlayed(string id) =>
         this.UpdateEntry(id, existing => existing with { LastPlayedUtc = _time.GetUtcNow() });
-
-    /// <inheritdoc/>
-    public LocalWorldEntry Rename(string id, string newName)
-    {
-        string trimmedName = NormalizeName(newName);
-        return this.UpdateEntry(id, existing => existing with { Name = trimmedName });
-    }
 
     /// <inheritdoc/>
     public LocalWorldEntry Update(string id, string newName, bool allowCheats, GameMode? defaultGameMode = null)

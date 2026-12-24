@@ -78,7 +78,7 @@ internal sealed class SessionModAssetSync
     }
 
     /// <summary>Completes once the current server connection finishes syncing its mod assets.</summary>
-    public Task<SyncedServerModAssets> WaitForAssetsAsync(CancellationToken ct)
+    internal Task<SyncedServerModAssets> WaitForAssetsAsync(CancellationToken ct)
     {
         Task<SyncedServerModAssets> task;
         lock (_gate)

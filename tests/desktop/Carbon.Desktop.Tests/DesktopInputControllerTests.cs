@@ -3,13 +3,14 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Input;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
 using Silk.NET.Input;
 using Xunit;
-using Carbon.Desktop.Hud.Settings;
 
 namespace Carbon.Desktop.Tests;
 
@@ -143,6 +144,21 @@ public sealed class DesktopInputControllerTests
     }
 
     [Fact]
+    public void ControlsPage_EveryRow_IsInsideTheCardAndAboveTheDoneButton()
+    {
+        (float ox, float oy, float width, _) = SettingsModalLayout.Frame(SettingsPage.Controls, 1280, 720);
+        RectangleF done = SettingsModalLayout.GetDoneButtonRect(ox, oy, width, SettingsPage.Controls);
+        float cardBottom = oy + 52f + SettingsModalLayout.ControlsCardHeight;
+
+        foreach (int rows in new[] { ControlBindings.Gameplay.Length, ControlBindings.Menus.Length })
+        {
+            RectangleF last = SettingsModalLayout.GetControlCapRect(ox, oy, 68f, rows - 1, rows);
+            last.Bottom.Should().BeLessThanOrEqualTo(cardBottom, $"a column of {rows} rows fits the card");
+            last.Bottom.Should().BeLessThan(done.Y, "the Done button must cover no binding");
+        }
+    }
+
+    [Fact]
     public void ControlBindings_ControlsPage_ListsEverySingleKeyOnce()
     {
         ControlBinding[] all = [.. ControlBindings.Gameplay, .. ControlBindings.Menus];
@@ -186,13 +202,11 @@ public sealed class DesktopInputControllerTests
 
         public bool IsKeyPressed(Key key) => this.Keyboard.IsKeyPressed(key);
 
-        public bool IsKeyReleased(Key key) => this.Keyboard.IsKeyReleased(key);
 
         public bool IsMouseButtonDown(MouseButton button) => this.Mouse.IsButtonDown(button);
 
         public bool IsMouseButtonPressed(MouseButton button) => this.Mouse.IsButtonPressed(button);
 
-        public bool IsMouseButtonReleased(MouseButton button) => this.Mouse.IsButtonReleased(button);
 
         private static MouseSnapshot IdleMouse() => new(Vector2.Zero, Vector2.Zero, Vector2.Zero, Buttons(), Buttons());
 
