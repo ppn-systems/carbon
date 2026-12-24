@@ -17,7 +17,11 @@ namespace Carbon.Desktop.Tests;
 /// <summary>A screenshot scenario names only scenes the tool can reach, and fails when its scene is not on screen.</summary>
 public sealed class CaptureSceneTests
 {
-    public static TheoryData<string, string> Knobs(string knob)
+    public static TheoryData<string, string> MenuScenes => Knobs("CARBON_CAPTURE_SCENE");
+
+    public static TheoryData<string, string> Previews => Knobs("CARBON_UI_PREVIEW");
+
+    private static TheoryData<string, string> Knobs(string knob)
     {
         TheoryData<string, string> data = [];
         foreach ((string name, string client) in Scenarios())
@@ -35,12 +39,12 @@ public sealed class CaptureSceneTests
     }
 
     [Theory]
-    [MemberData(nameof(Knobs), "CARBON_CAPTURE_SCENE")]
+    [MemberData(nameof(MenuScenes))]
     public void Scenario_MenuScene_IsOneTheToolCanOpen(string scenario, string scene) =>
         MenuCaptureScenes.Knows(scene).Should().BeTrue($"{scenario} names it");
 
     [Theory]
-    [MemberData(nameof(Knobs), "CARBON_UI_PREVIEW")]
+    [MemberData(nameof(Previews))]
     public void Scenario_UiPreview_IsOneTheClientDraws(string scenario, string preview) =>
         UiPreviews.Knows(preview).Should().BeTrue($"{scenario} names it");
 
@@ -56,6 +60,19 @@ public sealed class CaptureSceneTests
     [InlineData("characters")]
     [InlineData("roster")]
     public void Knows_RetiredScreen_IsFalse(string scene) => MenuCaptureScenes.Knows(scene).Should().BeFalse();
+
+    [Theory]
+    [InlineData("login")]
+    [InlineData("register")]
+    public void Shows_JoinScreenBeforeTheGate_IsFalse(string scene) => MenuCaptureScenes.Shows(scene, current: null).Should().BeFalse();
+
+    [Theory]
+    [InlineData(SampleStatePreview.LootRow)]
+    [InlineData(SampleStatePreview.VitalsLow)]
+    [InlineData(SampleStatePreview.SkillsCooldown)]
+    [InlineData(SampleStatePreview.SkillCast)]
+    public void Failure_SampleThatNeverReachedTheSession_NamesIt(string preview) =>
+        new SampleStatePreview(Substitute.For<IWorldSession>(), preview).Failure.Should().Contain(preview);
 
     [Fact]
     public void Missing_PlainWorldScenario_IsReached() => Missing(new DesktopOptions()).Should().BeNull();
