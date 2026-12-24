@@ -1,16 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Audio;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Windows;
 
 namespace Carbon.Desktop.Gameplay.Input;
 
 /// <summary>Plays the cues the Lucky Wheel window raised while it drew (ADR-082).</summary>
 internal static class LuckyWheelSounds
 {
-    public static void Play(HudOverlayRenderer hud, GameAudio? audio)
+    public static void Play(LuckyWheelWindow wheel, GameAudio? audio)
     {
-        hud.LuckyWheelWindow.ConsumeLuckyWheelAudio(
+        wheel.ConsumeLuckyWheelAudio(
             out bool pegTick,
             out bool spinStarted,
             out bool spinLanded,

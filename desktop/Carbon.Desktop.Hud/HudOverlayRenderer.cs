@@ -5,12 +5,10 @@ using System.Collections.Generic;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Windows;
 using System.Numerics;
-using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Build;
@@ -160,7 +158,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.TradeWindow = _windows.Register(new TradeWindow(_surface));
         this.ForgeWindow = _windows.Register(new ForgeWindow(_surface, _forgeModal));
         _ = _windows.Register(this.WorldMapWindow);
-        this.SocialWindow = _windows.Register(new SocialWindow(_surface, _social));
+        this.SocialWindow = _windows.Register(new SocialWindow(_surface, _social, _playerTarget));
         this.CodexWindow = _windows.Register(new CodexWindow(_surface));
         this.PetsWindow = _windows.Register(new PetsWindow(_surface));
         this.SkillMasterWindow = _windows.Register(new SkillMasterWindow(_surface));
@@ -362,75 +360,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     /// <summary>Accepts the newest unanswered chat offer (<c>CARBON_PARTY=accept</c>).</summary>
     public bool AcceptOpenChatOffer(IChatSession session) => _chat.AcceptOpenOffer(session);
-
-    /// <summary>Drains pushed chat lines and advances the chat panel's idle fade (ADR-058).</summary>
-    /// <param name="session">Chat session.</param>
-    /// <param name="frameDt">Frame seconds.</param>
-    /// <param name="mouseWindowPos">Mouse in window pixels, if any.</param>
-    /// <param name="windowWidth">Window width.</param>
-    /// <param name="windowHeight">Window height.</param>
-    /// <param name="world">Optional live world read model for player and catalog command completions.</param>
-    /// <param name="social">Optional social session for online friend/guild player command completions.</param>
-    public void UpdateChat(
-        IChatSession session,
-        float frameDt,
-        Vector2? mouseWindowPos,
-        int windowWidth,
-        int windowHeight,
-        IWorldReadModel? world = null,
-        ISocialSession? social = null)
-    {
-        (Vector2 mouse, int width, int height) = this.ToCanvas(mouseWindowPos ?? Vector2.Zero, windowWidth, windowHeight);
-        bool mouseOverHud = mouseWindowPos is not null && _state.IsVisible && !_state.HasActiveModal && !_state.IsBuildPaletteShown;
-        _chat.Update(session, frameDt, mouseOverHud ? mouse : null, width, height, world, social);
-    }
-
-    /// <summary>
-    /// Takes the latest friends and guild (ADR-060): the Social panel's rows and hover, the chat name menu's guild entry,
-    /// the dimmed Guild chat tab and the usable icons of the player target frame.
-    /// </summary>
-    /// <param name="social">Friends and guilds.</param>
-    /// <param name="selfName">The local character's name.</param>
-    /// <param name="frameDt">Frame seconds.</param>
-    /// <param name="mouseWindowPos">Mouse in window pixels, if any.</param>
-    /// <param name="windowWidth">Window width.</param>
-    /// <param name="windowHeight">Window height.</param>
-    /// <param name="chatSession">Optional chat session for accepting/declining offers or unblocking players.</param>
-    /// <param name="localBalance">Local player's current gold balance for founding-cost checks.</param>
-    public void UpdateSocial(
-        ISocialSession social,
-        string selfName,
-        float frameDt,
-        Vector2? mouseWindowPos,
-        int windowWidth,
-        int windowHeight,
-        IChatSession? chatSession = null,
-        long localBalance = 0L)
-    {
-        ArgumentNullException.ThrowIfNull(social);
-        (Vector2 mouse, _, _) = this.ToCanvas(mouseWindowPos ?? Vector2.Zero, windowWidth, windowHeight);
-        bool mouseOverModal = mouseWindowPos is not null && _state.IsVisible && _state.CurrentModalKind == HudModalKind.Social;
-        _social.Update(social, selfName, frameDt, mouseOverModal ? mouse : null, chatSession, localBalance);
-
-        SocialSnapshot snapshot = social.Snapshot;
-        _state.Chat.InGuild = snapshot.InGuild;
-        _state.Chat.CanInviteToGuild = snapshot.MyRank >= GuildRank.Officer;
-        _playerTarget.UpdateActions(social);
-    }
-
-    /// <summary>Sends or runs the typed chat line (ADR-058).</summary>
-    /// <param name="session">Chat session.</param>
-    /// <param name="diamonds">The player's diamond balance (for the World fee).</param>
-    /// <param name="social">Friends and guilds, for <c>/friend</c>, <c>/gcreate</c> and the other social commands (ADR-060).</param>
-    /// <param name="duel">Challenges the named player, for <c>/duel</c> (ADR-084).</param>
-    /// <param name="war">Challenges the guild with the tag, for <c>/war</c> (ADR-097).</param>
-    /// <param name="party">Sends a party request, for <c>/invite</c> and the other party commands (ADR-101).</param>
-    public void SubmitChat(IChatSession session, long diamonds, ISocialSession? social = null, Action<string>? duel = null, Action<string>? war = null, Action<PartyAction, string>? party = null) =>
-        _chat.Submit(session, diamonds, social, duel, war, party);
-
-    /// <summary>Processes Up/Down history &amp; autocomplete selection plus Tab completion while typing (ADR-065).</summary>
-    public void HandleChatTypingKeys(IChatSession session, bool upPressed, bool downPressed, bool tabPressed, bool shiftHeld) =>
-        _chat.HandleTypingKeys(session, upPressed, downPressed, tabPressed, shiftHeld);
 
     /// <summary>Updates chunk exploration history, last-death capture, arrival checks, and async disk save.</summary>
     public void UpdateExploration(IWorldReadModel world, float frameDt, int maxChunksToBake = 4) =>

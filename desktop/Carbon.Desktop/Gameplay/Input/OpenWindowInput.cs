@@ -21,7 +21,7 @@ namespace Carbon.Desktop.Gameplay.Input;
 /// </summary>
 internal sealed class OpenWindowInput(
     IWorldSession session,
-    HudOverlayRenderer hud,
+    HudInput hudInput,
     HudUiState hudState,
     WorldModalInputRouter modalRouter,
     TradeInteraction trade,
@@ -77,7 +77,7 @@ internal sealed class OpenWindowInput(
         {
             bountyBoard.HandleWindowInput(in input, windowWidth, windowHeight);
         }
-        else if (hud.Input.RouteWindowClick(session, session, session.Trading, input.MouseScreenPosition, input.LeftClickPressed, windowWidth, windowHeight))
+        else if (hudInput.RouteWindowClick(session, session, session.Trading, input.MouseScreenPosition, input.LeftClickPressed, windowWidth, windowHeight))
         {
             // A pointer-only window is open: it has had the click.
         }

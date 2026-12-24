@@ -4,17 +4,25 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.Auction;
 using Carbon.Desktop.Gameplay.Mail;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Windows;
 
 namespace Carbon.Desktop.Gameplay.Input;
 
 /// <summary>Sends a typed character to the one text field that is capturing, or starts a chat command on <c>/</c>.</summary>
-internal sealed class TextEntry(IWorldSession session, HudOverlayRenderer hud, HudUiState hudState, MailInteraction mail, AuctionInteraction auction)
+internal sealed class TextEntry(
+    IWorldSession session,
+    HudUiState hudState,
+    SocialWindow socialWindow,
+    InventoryTab inventoryTab,
+    WorldMapWindow worldMapWindow,
+    MailInteraction mail,
+    AuctionInteraction auction)
 {
     public void Receive(char ch)
     {
         if (hudState.IsSocialInputCapturingText)
         {
-            _ = hud.SocialWindow.AppendSocialChar(ch);
+            _ = socialWindow.AppendSocialChar(ch);
         }
         else if (hudState.IsMailInputCapturingText)
         {
@@ -26,11 +34,11 @@ internal sealed class TextEntry(IWorldSession session, HudOverlayRenderer hud, H
         }
         else if (hudState.IsCreativeSearchCapturingText)
         {
-            _ = hud.InventoryTab.AppendCreativeSearchChar(ch);
+            _ = inventoryTab.AppendCreativeSearchChar(ch);
         }
         else if (hudState.IsWorldMapInputCapturingText)
         {
-            _ = hud.WorldMapWindow.AppendWorldMapPinChar(ch);
+            _ = worldMapWindow.AppendWorldMapPinChar(ch);
         }
         else if (hudState.Chat.IsTyping)
         {

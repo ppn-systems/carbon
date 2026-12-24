@@ -6,6 +6,8 @@ using Carbon.Desktop.Gameplay.GuildWars;
 using Carbon.Desktop.Gameplay.Parties;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Input;
 
 namespace Carbon.Desktop.Gameplay.Input;
@@ -13,7 +15,8 @@ namespace Carbon.Desktop.Gameplay.Input;
 /// <summary>The chat panel's and the Social panel's per-frame input.</summary>
 internal sealed class ChatInput(
     IWorldSession session,
-    HudOverlayRenderer hud,
+    ChatElement chatPanel,
+    SocialWindow socialWindow,
     HudUiState hudState,
     DuelInteraction duels,
     GuildWarInteraction guildWars,
@@ -30,10 +33,10 @@ internal sealed class ChatInput(
     public bool Route(in DesktopInputFrame input, int windowWidth, int windowHeight, float dt)
     {
         ChatPanelState chat = hudState.Chat;
-        hud.UpdateChat(session.Chat, dt, input.MouseScreenPosition, windowWidth, windowHeight, session, hudState.IsSingleplayer ? null : session.Social);
+        chatPanel.Update(session.Chat, dt, input.MouseScreenPosition, windowWidth, windowHeight, session, hudState.IsSingleplayer ? null : session.Social);
         if (!hudState.IsSingleplayer)
         {
-            hud.UpdateSocial(
+            socialWindow.Update(
                 session.Social,
                 session.ActiveCharacterName,
                 dt,
@@ -45,13 +48,13 @@ internal sealed class ChatInput(
         }
 
         bool usedClick = input.LeftClickPressed &&
-            hud.ChatPanel.HandleChatClick(session.Chat, input.MouseScreenPosition, windowWidth, windowHeight, hudState.IsSingleplayer ? null : session.Social, hudState.IsSingleplayer ? null : session.PlayerTrade);
+            chatPanel.HandleChatClick(session.Chat, input.MouseScreenPosition, windowWidth, windowHeight, hudState.IsSingleplayer ? null : session.Social, hudState.IsSingleplayer ? null : session.PlayerTrade);
         if (chat.IsTyping)
         {
-            hud.HandleChatTypingKeys(session.Chat, input.ChatUpPressed, input.ChatDownPressed, input.ChatTabPressed, input.ShiftHeld);
+            chatPanel.HandleTypingKeys(session.Chat, input.ChatUpPressed, input.ChatDownPressed, input.ChatTabPressed, input.ShiftHeld);
             if (input.ConfirmPressed)
             {
-                hud.SubmitChat(session.Chat, session.LocalPlayerDiamonds, hudState.IsSingleplayer ? null : session.Social, hudState.IsSingleplayer || duels is null ? null : duels.InviteByName, hudState.IsSingleplayer || guildWars is null ? null : guildWars.Challenge, hudState.IsSingleplayer || party is null ? null : party.Send);
+                chatPanel.Submit(session.Chat, session.LocalPlayerDiamonds, hudState.IsSingleplayer ? null : session.Social, hudState.IsSingleplayer || duels is null ? null : duels.InviteByName, hudState.IsSingleplayer || guildWars is null ? null : guildWars.Challenge, hudState.IsSingleplayer || party is null ? null : party.Send);
             }
             else if (input.BackspacePressed)
             {

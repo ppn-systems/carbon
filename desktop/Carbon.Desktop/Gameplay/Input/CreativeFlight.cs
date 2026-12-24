@@ -11,7 +11,7 @@ using Carbon.Desktop.Input;
 namespace Carbon.Desktop.Gameplay.Input;
 
 /// <summary>The jump key, whose double press toggles flight in creative mode.</summary>
-internal sealed class CreativeFlight(IWorldSession session, HudOverlayRenderer hud, HudUiState hudState, DesktopOptions options)
+internal sealed class CreativeFlight(IWorldSession session, Action<string, NoticeTone> notify, HudUiState hudState, DesktopOptions options)
 {
     private float _sinceLastPress = 999f;
 
@@ -28,7 +28,7 @@ internal sealed class CreativeFlight(IWorldSession session, HudOverlayRenderer h
             {
                 bool nextFlight = !session.IsLocalPlayerCreativeFlying;
                 _ = session.TrySetCreativeFlight(nextFlight);
-                hud.PushNotification(
+                notify(
                     GameText.Get(nextFlight ? "creative.flight_enabled" : "creative.flight_disabled"),
                     NoticeTone.Info);
                 _sinceLastPress = 999f;

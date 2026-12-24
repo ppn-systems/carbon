@@ -188,7 +188,7 @@ public sealed class WorldGameplayScene : GameScene
         _riftAutomation = new RiftAutomation(_session, _hudRenderer, _options);
         _worldCapture = _flow.Capture?.CreateWorldCapture(_session, _hudRenderer, _options);
         _trade = new TradeInteraction(_session, _hudRenderer, _options, this.IsTraderNpc, this.OpenForgeWindow, () => _repair.Open(RepairVenue.Blacksmith));
-        _forge = new ForgeStation(_session, _hudRenderer, _hudState, _inventoryInput, _options);
+        _forge = new ForgeStation(_session, _hudRenderer.PushNotification, _hudRenderer.ForgeVfx, _hudState, _inventoryInput, _options);
         _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _repair, _forge.Toggle);
         _worldInput = new WorldInteractionInput(_session, _hudRenderer, _inventoryInput, _interaction, _trade, _camera, this.OpenForgeWindow, _bountyBoard.Open);
         _modalRouter = new WorldModalInputRouter(
@@ -200,12 +200,12 @@ public sealed class WorldGameplayScene : GameScene
             _flow,
             this.ApplyZoomPreset,
             task => _pendingLogoutTask = task);
-        _windowInput = new OpenWindowInput(_session, _hudRenderer, _hudState, _modalRouter, _trade, _repair, _furnace, _chest, _guildVault, _auction, _mail, _bountyBoard, _playerTrade);
-        _hotbarKeys = new HotbarKeys(_session, _hudRenderer, _hudState, _inventoryInput);
+        _windowInput = new OpenWindowInput(_session, _hudRenderer.Input, _hudState, _modalRouter, _trade, _repair, _furnace, _chest, _guildVault, _auction, _mail, _bountyBoard, _playerTrade);
+        _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState, _inventoryInput);
         _windowReach = new WindowReach(_session, _hudState, _options);
-        _chatInput = new ChatInput(_session, _hudRenderer, _hudState, _duels, _guildWars, _party);
-        _textEntry = new TextEntry(_session, _hudRenderer, _hudState, _mail, _auction);
-        _flight = new CreativeFlight(_session, _hudRenderer, _hudState, _options);
+        _chatInput = new ChatInput(_session, _hudRenderer.ChatPanel, _hudRenderer.SocialWindow, _hudState, _duels, _guildWars, _party);
+        _textEntry = new TextEntry(_session, _hudState, _hudRenderer.SocialWindow, _hudRenderer.InventoryTab, _hudRenderer.WorldMapWindow, _mail, _auction);
+        _flight = new CreativeFlight(_session, _hudRenderer.PushNotification, _hudState, _options);
         if (!_options.MacroView)
         {
             this.ApplyZoomPreset(_hudRenderer.Settings.CameraZoomPreset);
@@ -507,7 +507,7 @@ public sealed class WorldGameplayScene : GameScene
             _worldRenderer.TimeOfDayHour,
             _worldRenderer.NightFactor,
             _worldRenderer.RainIntensity);
-        LuckyWheelSounds.Play(_hudRenderer, _flow.Audio);
+        LuckyWheelSounds.Play(_hudRenderer.LuckyWheelWindow, _flow.Audio);
 
         base.Render(context, spriteBatch, dt);
 

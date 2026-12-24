@@ -8,13 +8,15 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.Rendering.Effects;
 
 namespace Carbon.Desktop.Gameplay.Input;
 
 /// <summary>Opens and closes the forge window, which needs a forge station in reach (ADR-024).</summary>
 internal sealed class ForgeStation(
     IWorldSession session,
-    HudOverlayRenderer hud,
+    Action<string, NoticeTone> notify,
+    ForgeEnhancementVfx forgeVfx,
     HudUiState hudState,
     InventoryInputController inventoryInput,
     DesktopOptions options)
@@ -32,7 +34,7 @@ internal sealed class ForgeStation(
     {
         if (!session.IsNearForgeStation())
         {
-            hud.PushNotification(GameText.Get("forge.need_station"), NoticeTone.Warning);
+            notify(GameText.Get("forge.need_station"), NoticeTone.Warning);
             return false;
         }
 
@@ -77,7 +79,7 @@ internal sealed class ForgeStation(
         float seconds = 0f;
         bool frozen = parts.Length == 2 && float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out seconds);
         hudState.ShowForgeModal = true;
-        hud.ForgeVfx.Preview(outcome, seconds, frozen);
+        forgeVfx.Preview(outcome, seconds, frozen);
         Console.WriteLine($"[ForgePreview] {outcome} {(frozen ? $"frozen at {seconds.ToString(CultureInfo.InvariantCulture)} s" : "playing")}");
     }
 }
