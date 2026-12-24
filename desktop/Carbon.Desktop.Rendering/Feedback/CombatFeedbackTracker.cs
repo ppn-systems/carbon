@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.StatusEffects;
+using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -293,8 +294,8 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     }
 
     /// <inheritdoc/>
-    public void SpawnStrikeBurst(Vector2 position, Vector2 direction, ImpactMaterial material, float intensity) =>
-        _debris.SpawnStrikeBurst(position, direction, material, intensity);
+    public void SpawnStrikeBurst(Vector2 position, Vector2 direction, ImpactMaterial material, float intensity, bool reducedFlashes = false) =>
+        _debris.SpawnStrikeBurst(position, direction, material, intensity, reducedFlashes);
 
     /// <summary>Draws active debris particles onto <paramref name="batch"/> in world space.</summary>
     public void DrawDebrisParticles(GeometryBatch batch)

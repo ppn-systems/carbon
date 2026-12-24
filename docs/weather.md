@@ -24,6 +24,8 @@ Both, outdoors only:
 
 ## Lightning
 
+A strike that lands lights the view for a moment and shakes the camera when it is near; `Reduce Flashes` and `Screen Shake` apply ([graphics quality](art/graphics-quality.md)).
+
 In a thunderstorm each player outdoors has on average one strike near them every 45 seconds.
 
 1. A ring shows on the ground for 1.5 seconds. Only players who can see the spot are told.
