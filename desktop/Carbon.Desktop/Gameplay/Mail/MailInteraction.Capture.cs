@@ -25,6 +25,17 @@ internal sealed partial class MailInteraction
     /// <param name="frame">The scene's frame count.</param>
     public bool IsCaptureWaiting(int frame) => options?.MailAuto is "inbox" or "write" or "claim" && frame < 2400 && _autoSettled < 30;
 
+    /// <summary>
+    /// Gets whether what <paramref name="mode"/> names is in the mail <paramref name="window"/>: the window (<c>write</c>),
+    /// an open letter (<c>inbox</c>), or an open letter with nothing left to claim (<c>claim</c>). Other modes name nothing.
+    /// </summary>
+    internal static bool IsSceneShown(string? mode, MailContents? window, MailViewState view) => mode switch
+    {
+        "write" => window is not null,
+        "inbox" or "claim" => window is not null && MailLabels.Opened(window, view) is { } letter && (mode == "inbox" || !letter.HasContents),
+        _ => true,
+    };
+
     /// <summary>Takes the next step of the <c>CARBON_MAIL</c> mode.</summary>
     /// <param name="frame">The scene's frame count.</param>
     public void Automate(int frame)
@@ -38,9 +49,7 @@ internal sealed partial class MailInteraction
         MailContents? active = _session.Mail.Active;
         if (_autoDone)
         {
-            MailEntry? opened = active is null ? null : MailLabels.Opened(active, this.View);
-            bool shown = mode == "write" || (opened is not null && (mode != "claim" || !opened.HasContents));
-            _autoSettled = shown ? _autoSettled + 1 : 0;
+            _autoSettled = IsSceneShown(mode, active, this.View) ? _autoSettled + 1 : 0;
             return;
         }
 

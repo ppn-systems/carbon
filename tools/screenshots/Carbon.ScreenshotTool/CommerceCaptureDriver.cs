@@ -68,7 +68,12 @@ internal sealed class CommerceCaptureDriver(IWorldSession session, HudOverlayRen
     }
 
     /// <summary>Gets whether the capture should still wait for the window.</summary>
-    public bool IsCaptureWaiting(int frame) => (_chest || _auction || _sale) && !_ready && frame < LastFrame;
+    public bool IsCaptureWaiting(int frame) => this.IsUnfinished && frame < LastFrame;
+
+    /// <summary>Gets what the driver was asked to stage and has not, or <see langword="null"/>.</summary>
+    public string? Failure => this.IsUnfinished ? "the chest, auction or sale window" : null;
+
+    private bool IsUnfinished => (_chest || _auction || _sale) && !_ready;
 
     private void StepChest()
     {

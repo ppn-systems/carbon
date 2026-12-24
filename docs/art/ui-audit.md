@@ -79,7 +79,7 @@ Window: build palette.
 
 ![Chat tabs and input on top of the palette's brush row](ui-audit/p04-palette-over-chat.png)
 
-- Cause: `IsBuildPaletteVisible` in `desktop/Carbon.Desktop.Hud/HudOverlayRenderer.cs:375` hides the hotbar and skill bar but not the chat.
+- Cause: the build palette check in `desktop/Carbon.Desktop.Hud/HudOverlayRenderer.cs` hides the hotbar and skill bar but not the chat.
 - Fix: hide or lift the chat while the palette is open, as is done for the bars.
 
 ### 5. Buy looks ready when the player cannot afford the basket
@@ -183,7 +183,7 @@ Chest, bounty board, lucky wheel, skill master, codex tabs, social tabs, setting
 
 Not captured, so not audited: status-effect strip, tooltip and details; boss health bar; monster target card; boot splash; world loading; the menu mods scene; creative catalog; respec popup; local-cheats confirm; bounty tracker; world-event and mod-sync banners; guild browser detail for a member.
 
-The `menu_register` and `menu_login_errors` scenarios in `tools/screenshots` produce no image (those screens were removed by ADR-075), and `char_creator` and `char_roster` show only the world.
+In `tools/screenshots`, `menu_login` and `menu_register` show the join gate (ADR-075) and `char_creator` the profile screen (ADR-074); a scenario that does not reach what it names now fails instead of saving a picture.
 
 ## Proposed implementation
 

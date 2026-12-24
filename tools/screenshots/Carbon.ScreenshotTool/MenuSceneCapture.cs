@@ -9,7 +9,7 @@ using Carbon.Graphics.Scenes.Director;
 namespace Carbon.ScreenshotTool;
 
 /// <summary>
-/// Headless capture of a menu scene for UI review (<c>CARBON_CAPTURE_SCENE=login|characters</c>, ADR-023 D8):
+/// Headless capture of a menu scene for UI review (<c>CARBON_CAPTURE_SCENE</c>, ADR-023 D8; the screens are listed in <see cref="MenuCaptureScenes"/>):
 /// once the scene is ready it renders a few frames, saves <see cref="DesktopOptions.ScreenshotPath"/>, then closes
 /// the window when <see cref="DesktopOptions.AutoExit"/> is set.
 /// </summary>
@@ -23,24 +23,27 @@ internal sealed class MenuSceneCapture
 
     /// <summary>Initializes a new instance of the <see cref="MenuSceneCapture"/> class.</summary>
     /// <param name="options">Desktop options.</param>
-    /// <param name="sceneName">The <c>CARBON_CAPTURE_SCENE</c> value this scene answers to.</param>
+    /// <param name="sceneName">The name of the menu scene this hook is attached to.</param>
     public MenuSceneCapture(DesktopOptions options, string sceneName)
     {
         ArgumentNullException.ThrowIfNull(options);
         _options = options;
-        _enabled = string.Equals(options.CaptureScene, sceneName, StringComparison.Ordinal);
+        _enabled = string.Equals(MenuCaptureScenes.SceneNameFor(options.CaptureScene), sceneName, StringComparison.Ordinal);
     }
 
     /// <summary>Gets whether this scene is the capture target.</summary>
     public bool IsEnabled => _enabled;
 
+    /// <summary>Gets whether the picture was taken.</summary>
+    public bool IsCaptured => _captured;
+
     /// <summary>Call at the end of <c>Render</c>, after everything is drawn.</summary>
     /// <param name="context">The scene context.</param>
-    /// <param name="ready">Whether the scene shows its final content (e.g. roster loaded).</param>
+    /// <param name="ready">Whether the scene shows its final content (e.g. the server list answered).</param>
     public void AfterRender(SceneContext context, bool ready)
     {
         ArgumentNullException.ThrowIfNull(context);
-        if (!_enabled || !ready)
+        if (!_enabled || !ready || !MenuCaptureScenes.Shows(_options.CaptureScene, (context.Scenes as SceneDirector)?.CurrentScene))
         {
             return;
         }
