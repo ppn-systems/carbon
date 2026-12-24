@@ -108,14 +108,14 @@ internal static class SkyCloudRenderer
     }
 
     private const int PetalCellSize = 176;
-    private const float PetalWindSpeed = 16f;
+    private const float PetalDriftPerSecond = 16f;
 
     /// <summary>
     /// Advances how far the wind has carried the petals, wrapped to their cell. It is integrated per frame, so a change
     /// in wind changes their speed without moving them.
     /// </summary>
     public static float AdvancePetalDrift(float drift, float windStrength, float dt) =>
-        (drift + (PetalWindSpeed * windStrength * dt)) % PetalCellSize;
+        (drift + (PetalDriftPerSecond * windStrength * dt)) % PetalCellSize;
 
     /// <summary>
     /// Draws Pass 4 foreground sky life OVER canopies and roofs: fluttering sakura petals, golden sun-motes,
