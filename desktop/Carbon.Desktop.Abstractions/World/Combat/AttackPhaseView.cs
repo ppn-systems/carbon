@@ -19,6 +19,8 @@ namespace Carbon.Desktop.Abstractions.World.Combat;
 /// <param name="Shape">Telegraph shape (<see cref="AttackAreaShape"/>).</param>
 /// <param name="VisualVfxId">Optional Gigapack <see cref="VfxClipId"/> byte on phase start.</param>
 /// <param name="PhaseSeconds">How long the current phase lasts as the server announced it; 0 when unknown.</param>
+/// <param name="StrikeSeconds">How long ago the strike of this attack began, still counting once the phase has moved on;
+/// <see langword="null"/> before it.</param>
 public readonly record struct AttackPhaseView(
     AttackKind AttackKind,
     AttackPhase Phase,
@@ -29,7 +31,8 @@ public readonly record struct AttackPhaseView(
     float HalfAngleRadians,
     AttackAreaShape Shape,
     byte VisualVfxId = 0,
-    float PhaseSeconds = 0f)
+    float PhaseSeconds = 0f,
+    float? StrikeSeconds = null)
 {
     /// <summary>Gets a value indicating whether an attack is in progress.</summary>
     public bool IsActive => this.Phase != AttackPhase.None;

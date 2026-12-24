@@ -12,20 +12,9 @@ namespace Carbon.Desktop.Hud.Inventory;
 /// <summary>Rarity colours for slot borders and tooltip titles (common keeps the neutral UI border).</summary>
 internal static class ItemRarityColors
 {
-    public static readonly ColorRgba Uncommon = RarityPalette.Uncommon;
-    public static readonly ColorRgba Rare = RarityPalette.Rare;
-    public static readonly ColorRgba Epic = RarityPalette.Epic;
-    public static readonly ColorRgba Legendary = RarityPalette.Legendary;
-
     /// <summary>Gets the border colour of a slot holding an item of <paramref name="rarity"/>.</summary>
-    public static ColorRgba GetBorder(ItemRarity rarity) => rarity switch
-    {
-        ItemRarity.Uncommon => Uncommon,
-        ItemRarity.Rare => Rare,
-        ItemRarity.Epic => Epic,
-        ItemRarity.Legendary => Legendary,
-        ItemRarity.Common or _ => UiPalette.BorderSubtle,
-    };
+    public static ColorRgba GetBorder(ItemRarity rarity) =>
+        rarity == ItemRarity.Common ? UiPalette.BorderSubtle : RarityPalette.Of(rarity);
 
     /// <summary>Gets the tooltip title colour of an item of <paramref name="rarity"/>.</summary>
     public static ColorRgba GetTitle(ItemRarity rarity) =>

@@ -13,7 +13,7 @@ namespace Carbon.Desktop.Rendering.Effects;
 
 /// <summary>
 /// Draws the danger zones of monster attacks on the ground from the server's <see cref="AttackPhaseView"/>: a dashed rim
-/// where the blow reaches, a fill that grows toward it while the attack winds up, a white rim in the last moments and a
+/// where the blow reaches, a fill that grows toward it as the blow comes, a white rim in the last moments and a
 /// white flash on the strike. When the fill meets the rim, the blow lands. Zero allocation.
 /// </summary>
 public static class AttackTelegraphRenderer
@@ -27,6 +27,7 @@ public static class AttackTelegraphRenderer
     private const float DashCells = 6f;
     private const float GapCells = 3f;
     private const float DriftCellsPerSecond = 12f;
+    private const float WindupFillShare = 0.75f; // the rest of the zone fills while the blow travels
     private const byte RimAlpha = 230;
     private const float FillStartAlpha = 40f;
     private const float FillEndAlpha = 90f;
@@ -52,7 +53,8 @@ public static class AttackTelegraphRenderer
     public static void Draw(GeometryBatch batch, Vector2 attackerPos, in AttackPhaseView attack, float animTime, ColorRgba? effectTint = null, ImpactFeelOptions feel = default, bool plain = false)
     {
         ArgumentNullException.ThrowIfNull(batch);
-        if (!attack.IsActive || attack.Phase == AttackPhase.Recovery)
+        bool striking = attack.StrikeSeconds is >= 0f and < StrikeFlashSeconds;
+        if (!striking && (!attack.IsActive || attack.Phase is AttackPhase.Active or AttackPhase.Recovery))
         {
             return;
         }
@@ -60,21 +62,23 @@ public static class AttackTelegraphRenderer
         float progress = Math.Clamp(attack.PhaseProgress, 0f, 1f);
         Vector2 direction = attack.Direction.LengthSquared() > 1e-4f ? Vector2.Normalize(attack.Direction) : Vector2.UnitX;
         float drift = feel.ReduceMotion || plain ? 0f : animTime * DriftCellsPerSecond;
+        if (striking)
+        {
+            DrawFlash(batch, attackerPos, direction, in attack, feel);
+            return;
+        }
+
         switch (attack.AttackKind)
         {
             case AttackKind.Melee:
-                DrawArea(batch, Area.Wedge(attackerPos, direction, attack.AreaRadius, attack.HalfAngleRadians), in attack, progress, effectTint ?? s_meleeColor, drift, feel, plain, Warns(in attack, progress));
-                break;
-
             case AttackKind.Spell:
-                Area area = attack.Shape == AttackAreaShape.Cone
-                    ? Area.Wedge(attackerPos, direction, attack.AreaRadius, attack.HalfAngleRadians)
-                    : Area.Circle(attack.Target, attack.AreaRadius);
-                DrawArea(batch, area, in attack, progress, effectTint ?? s_spellColor, drift, feel, plain, Warns(in attack, progress));
+                float fill = attack.Phase == AttackPhase.Windup ? WindupFillShare * progress : WindupFillShare + ((1f - WindupFillShare) * progress);
+                ColorRgba color = effectTint ?? (attack.AttackKind == AttackKind.Melee ? s_meleeColor : s_spellColor);
+                DrawArea(batch, ZoneOf(attackerPos, direction, in attack), fill, color, drift, plain, Warns(in attack, progress));
                 break;
 
             case AttackKind.Leap:
-                DrawLeap(batch, attackerPos, in attack, progress, effectTint ?? s_leapColor, drift, feel, plain);
+                DrawLeap(batch, attackerPos, in attack, progress, effectTint ?? s_leapColor, drift, plain);
                 break;
 
             case AttackKind.Projectile:
@@ -86,49 +90,45 @@ public static class AttackTelegraphRenderer
         }
     }
 
-    // The blow is about to land: the phase that ends in it has almost run out.
+    // Where the blow reaches: the wedge before a swing or a cone, else the circle it lands on.
+    private static Area ZoneOf(Vector2 attackerPos, Vector2 direction, in AttackPhaseView attack) =>
+        attack.AttackKind == AttackKind.Melee || (attack.AttackKind == AttackKind.Spell && attack.Shape == AttackAreaShape.Cone)
+            ? Area.Wedge(attackerPos, direction, attack.AreaRadius, attack.HalfAngleRadians)
+            : Area.Circle(attack.Target, attack.AreaRadius);
+
+    // The last moments before the hit. Only Travel ends in it: a wind-up cannot tell whether a flight still follows.
     private static bool Warns(in AttackPhaseView attack, float progress) =>
-        attack.Phase is AttackPhase.Windup or AttackPhase.Travel
+        attack.Phase == AttackPhase.Travel
         && attack.PhaseSeconds > 0f
         && (1f - progress) * attack.PhaseSeconds <= WarningSeconds;
 
-    private static void DrawLeap(GeometryBatch batch, Vector2 attackerPos, in AttackPhaseView attack, float progress, ColorRgba color, float drift, ImpactFeelOptions feel, bool plain)
+    private static void DrawLeap(GeometryBatch batch, Vector2 attackerPos, in AttackPhaseView attack, float progress, ColorRgba color, float drift, bool plain)
     {
         // A leap strikes where it lands, after the flight: the fill and the shadow grow in flight, not in the crouch.
-        float flight = attack.Phase switch
-        {
-            AttackPhase.Windup => 0f,
-            AttackPhase.Travel => progress,
-            AttackPhase.None or AttackPhase.Active or AttackPhase.Recovery or _ => 1f,
-        };
-        if (attack.Phase != AttackPhase.Active)
-        {
-            float grow = 0.3f + (0.7f * flight);
-            PixelGround.Disk(batch, attack.Target, attack.AreaRadius * grow, attack.AreaRadius * grow * PixelGround.Flatten, s_landingShadow);
-            Dashes(batch, attackerPos, attack.Target, color.WithAlpha(100), drift);
-        }
-
-        DrawArea(batch, Area.Circle(attack.Target, attack.AreaRadius), in attack, flight, color, drift, feel, plain, attack.Phase == AttackPhase.Travel && Warns(in attack, progress));
+        float flight = attack.Phase == AttackPhase.Travel ? progress : 0f;
+        float grow = 0.3f + (0.7f * flight);
+        PixelGround.Disk(batch, attack.Target, attack.AreaRadius * grow, attack.AreaRadius * grow * PixelGround.Flatten, s_landingShadow);
+        Dashes(batch, attackerPos, attack.Target, color.WithAlpha(100), drift);
+        DrawArea(batch, Area.Circle(attack.Target, attack.AreaRadius), flight, color, drift, plain, Warns(in attack, progress));
     }
 
-    private static void DrawArea(GeometryBatch batch, in Area area, in AttackPhaseView attack, float progress, ColorRgba color, float drift, ImpactFeelOptions feel, bool plain, bool warning)
+    private static void DrawFlash(GeometryBatch batch, Vector2 attackerPos, Vector2 direction, in AttackPhaseView attack, ImpactFeelOptions feel)
     {
-        float px = PixelGround.Pixel(batch);
-        if (attack.Phase == AttackPhase.Active)
+        if (attack.AttackKind == AttackKind.Projectile)
         {
-            float age = Math.Clamp(attack.PhaseProgress, 0f, 1f) * attack.PhaseSeconds;
-            float left = 1f - (age / StrikeFlashSeconds);
-            if (left > 0f)
-            {
-                float strength = feel.ReduceFlashes ? ImpactFeelOptions.ReducedFlashScale : 1f;
-                area.Fill(batch, px, area.Radius, ColorRgba.White.WithAlpha((byte)(FlashAlpha * left * strength)));
-            }
-
             return;
         }
 
-        // Fill meets rim is the hit. While a phase after the wind-up runs, the fill has already met it.
-        float fill = attack.AttackKind != AttackKind.Leap && attack.Phase != AttackPhase.Windup ? 1f : progress;
+        float left = 1f - (attack.StrikeSeconds.GetValueOrDefault() / StrikeFlashSeconds);
+        float strength = feel.ReduceFlashes ? ImpactFeelOptions.ReducedFlashScale : 1f;
+        Area area = ZoneOf(attackerPos, direction, in attack);
+        area.Fill(batch, PixelGround.Pixel(batch), area.Radius, ColorRgba.White.WithAlpha((byte)(FlashAlpha * left * strength)));
+    }
+
+    // Fill meets rim is the hit.
+    private static void DrawArea(GeometryBatch batch, in Area area, float fill, ColorRgba color, float drift, bool plain, bool warning)
+    {
+        float px = PixelGround.Pixel(batch);
         if (fill > 0f)
         {
             float radius = area.Radius * fill;

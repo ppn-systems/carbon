@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
@@ -17,4 +20,14 @@ internal readonly record struct LootLook(
     float Time,
     bool ReduceFlashes = false,
     bool ReduceMotion = false,
-    bool Plain = false);
+    bool Plain = false)
+{
+    /// <summary>The look of the drop <paramref name="remote"/> this frame.</summary>
+    public static LootLook Of(ItemRules rules, in RemoteEntityView remote, LootDropTracker tracker, float time, ImpactFeelOptions feel, bool plain) => new(
+        LootDropRenderer.RarityOf(rules, in remote),
+        tracker.Pose(remote.NetworkId, time, feel.ReduceMotion),
+        time,
+        feel.ReduceFlashes,
+        feel.ReduceMotion,
+        plain);
+}

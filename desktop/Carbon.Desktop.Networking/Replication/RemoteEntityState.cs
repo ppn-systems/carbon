@@ -65,6 +65,9 @@ internal sealed class RemoteEntityState
     public AttackPhase AttackPhase { get; set; }
     public float AttackPhaseElapsed { get; set; }
     public float AttackPhaseDuration { get; set; }
+
+    /// <summary>Gets or sets how long ago the running attack struck; <see langword="null"/> before it has.</summary>
+    public float? AttackStrikeSeconds { get; set; }
     public Vector2 AttackTarget { get; set; }
     public Vector2 AttackDirection { get; set; }
     public float AttackAreaRadius { get; set; }
@@ -161,13 +164,24 @@ internal sealed class RemoteEntityState
             this.FacingDir = Vector2.Normalize(dir);
         }
 
+        // A phase that follows one already shown starts from its beginning: Progress counts through the whole attack.
+        bool followsOn = this.AttackPhase != AttackPhase.None && pkt.Phase > this.AttackPhase;
+
         this.AttackKind = pkt.AttackKind;
         this.AttackPhase = pkt.Phase > AttackPhase.Recovery ? AttackPhase.None : pkt.Phase;
         this.AttackPhaseDuration = pkt.PhaseDurationTicks / (float)Math.Max((ushort)1, tickRate);
 
         // A phase that was already under way when it was sent starts the local clock there, so the telegraph lines up
         // with the server's (ADR-013 D2).
-        this.AttackPhaseElapsed = float.IsFinite(pkt.Progress) ? Math.Clamp(pkt.Progress, 0f, 1f) * this.AttackPhaseDuration : 0f;
+        this.AttackPhaseElapsed = !followsOn && float.IsFinite(pkt.Progress) ? Math.Clamp(pkt.Progress, 0f, 1f) * this.AttackPhaseDuration : 0f;
+
+        // The strike is timed from here on by itself: its phase may be over after a single tick.
+        this.AttackStrikeSeconds = this.AttackPhase switch
+        {
+            AttackPhase.Active => this.AttackPhaseElapsed,
+            AttackPhase.Windup or AttackPhase.Travel => null,
+            AttackPhase.None or AttackPhase.Recovery or _ => this.AttackStrikeSeconds,
+        };
         this.AttackTarget = float.IsFinite(pkt.TargetX) && float.IsFinite(pkt.TargetY)
             ? new Vector2(pkt.TargetX, pkt.TargetY)
             : this.Position;
@@ -241,5 +255,6 @@ internal sealed class RemoteEntityState
         this.AttackHalfAngle,
         this.AttackShape,
         this.AttackVisualVfxId,
-        this.AttackPhaseDuration);
+        this.AttackPhaseDuration,
+        this.AttackStrikeSeconds);
 }

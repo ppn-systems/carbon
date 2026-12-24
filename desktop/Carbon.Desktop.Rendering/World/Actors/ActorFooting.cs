@@ -93,17 +93,9 @@ internal readonly record struct ActorFooting(
         float radius = remote.Radius > 0f ? remote.Radius : 7f;
         float jump = MathF.Max(0f, remote.JumpHeight);
         float height = DefaultHeight;
-        if (art is not null)
+        if (art is not null && TryRig(world, in remote, art, out CompiledVectorRig? rig, out _))
         {
-            CompiledVectorRig? rig = null;
-            bool found = remote.Kind switch
-            {
-                EntityKind.Player => CharacterLookResolver.TryResolve(art, world.Races.Current, remote.Look, out rig, out _),
-                EntityKind.Npc => art.TryGetNpc(remote.ArchetypeId, out rig),
-                EntityKind.Monster or EntityKind.Pet => art.TryGetMonster(remote.ArchetypeId, out rig),
-                EntityKind.Projectile or EntityKind.LootDrop or _ => false,
-            };
-            height = found && rig is not null ? rig.WorldHeight : height;
+            height = rig!.WorldHeight;
         }
 
         bool alivePlayer = remote.Kind == EntityKind.Player && (remote.MaxHealth <= 0f || remote.CurrentHealth > 0f);
@@ -115,5 +107,19 @@ internal readonly record struct ActorFooting(
             ? MountRenderer.Resolve(world.ChunkWorld, world.WorldKind, world.WorldId, ActorMotion.HeldDefinition(world, remote.EquippedWeaponId), remote.VisualEffects, remote.Position)
             : MountRenderer.Breed.None;
         return new ActorFooting(new Vector2(remote.Position.X, remote.Position.Y + radius), radius, height, jump, hull, wade, mount, RestMode.None);
+    }
+
+    /// <summary>The rig a replicated actor is drawn with, and the colours of a player's look.</summary>
+    public static bool TryRig(IWorldReadModel world, in RemoteEntityView remote, IVectorArtLibrary art, out CompiledVectorRig? rig, out CharacterPalette palette)
+    {
+        rig = null;
+        palette = CharacterPalette.Default;
+        return remote.Kind switch
+        {
+            EntityKind.Player => CharacterLookResolver.TryResolve(art, world.Races.Current, remote.Look, out rig, out palette),
+            EntityKind.Npc => art.TryGetNpc(remote.ArchetypeId, out rig),
+            EntityKind.Monster or EntityKind.Pet => art.TryGetMonster(remote.ArchetypeId, out rig),
+            EntityKind.Projectile or EntityKind.LootDrop or _ => false,
+        };
     }
 }

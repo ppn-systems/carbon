@@ -42,6 +42,8 @@ internal sealed class LootDropTracker
     private readonly float[] _deathTimes = new float[MaxDeaths];
     private int _nextDeath;
     private float _since = float.NaN;
+    private Vector2 _lastPlayer;
+    private bool _overflowed;
 
     /// <summary>Forgets everything, as on entering another world.</summary>
     public void Reset()
@@ -49,6 +51,7 @@ internal sealed class LootDropTracker
         Array.Clear(_ids);
         Array.Clear(_deathIds);
         _since = float.NaN;
+        _overflowed = false;
     }
 
     /// <summary>Notes a monster dying at <paramref name="position"/>; repeated notes of the same one change nothing.</summary>
@@ -68,7 +71,17 @@ internal sealed class LootDropTracker
     /// <summary>Takes this frame's drops: remembers the new ones and forgets those that are gone.</summary>
     public void Observe(IReadOnlyList<RemoteEntityView> remotes, Vector2 playerPos, float time)
     {
-        _since = float.IsNaN(_since) ? time : _since;
+        // A new world, or a jump across this one: what comes into view now was already lying there.
+        if (float.IsNaN(_since) || Vector2.DistanceSquared(playerPos, _lastPlayer) > PlayerNearness * PlayerNearness)
+        {
+            _since = time;
+        }
+
+        _lastPlayer = playerPos;
+
+        // A drop that found the table full may be an old one by the time a slot frees.
+        bool wasFull = _overflowed;
+        _overflowed = false;
         Array.Clear(_seen);
         for (int i = 0; i < remotes.Count; i++)
         {
@@ -84,12 +97,13 @@ internal sealed class LootDropTracker
                 slot = Array.IndexOf(_ids, 0UL);
                 if (slot < 0)
                 {
+                    _overflowed = true;
                     continue;
                 }
 
                 _ids[slot] = remote.NetworkId;
                 _firstSeen[slot] = time;
-                _thrown[slot] = this.WasThrown(remote.Position, playerPos, time);
+                _thrown[slot] = this.WasThrown(remote.Position, playerPos, time, wasFull);
             }
 
             _seen[slot] = true;
@@ -113,7 +127,7 @@ internal sealed class LootDropTracker
             : LootMotion.Sample(time - _firstSeen[slot], ((networkId * 2654435761UL) & 0x100UL) == 0UL ? -1f : 1f);
     }
 
-    private bool WasThrown(Vector2 position, Vector2 playerPos, float time)
+    private bool WasThrown(Vector2 position, Vector2 playerPos, float time, bool wasFull)
     {
         for (int i = 0; i < MaxDeaths; i++)
         {
@@ -123,6 +137,6 @@ internal sealed class LootDropTracker
             }
         }
 
-        return time - _since >= LoadingSeconds && Vector2.DistanceSquared(position, playerPos) <= PlayerNearness * PlayerNearness;
+        return !wasFull && time - _since >= LoadingSeconds && Vector2.DistanceSquared(position, playerPos) <= PlayerNearness * PlayerNearness;
     }
 }

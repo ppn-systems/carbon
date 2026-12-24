@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Graphics.Batching.Common;
+using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
 
@@ -18,4 +19,14 @@ public static class RarityPalette
 
     /// <summary>Legendary: amber.</summary>
     public static readonly ColorRgba Legendary = new(238, 160, 52, 255);
+
+    /// <summary>The colour of <paramref name="rarity"/>; common has none.</summary>
+    public static ColorRgba Of(ItemRarity rarity) => rarity switch
+    {
+        ItemRarity.Uncommon => Uncommon,
+        ItemRarity.Rare => Rare,
+        ItemRarity.Epic => Epic,
+        ItemRarity.Legendary => Legendary,
+        ItemRarity.Common or _ => default,
+    };
 }

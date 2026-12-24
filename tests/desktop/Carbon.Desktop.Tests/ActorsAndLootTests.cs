@@ -7,7 +7,9 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Contracts.Entities.S2C;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World;
@@ -162,11 +164,12 @@ public sealed class ActorsAndLootTests
     }
 
     [Theory]
-    [InlineData(0.5f, false)]
-    [InlineData(0.9f, true)]
-    public void DangerZone_TurnsItsRimWhiteOnlyInTheLastMoment(float progress, bool warns)
+    [InlineData(AttackPhase.Travel, 0.5f, false)]
+    [InlineData(AttackPhase.Travel, 0.9f, true)]
+    [InlineData(AttackPhase.Windup, 1f, false)]
+    public void DangerZone_TurnsItsRimWhiteOnlyInTheLastMomentBeforeTheHit(AttackPhase phase, float progress, bool warns)
     {
-        AttackPhaseView spell = new(AttackKind.Spell, AttackPhase.Windup, progress, new Vector2(100f, 100f), Vector2.UnitX, 30f, 0f, AttackAreaShape.Circle, PhaseSeconds: 0.6f);
+        AttackPhaseView spell = new(AttackKind.Spell, phase, progress, new Vector2(100f, 100f), Vector2.UnitX, 30f, 0f, AttackAreaShape.Circle, PhaseSeconds: 0.6f);
 
         IReadOnlyList<VertexColor> drawn = Zone(spell, default);
 
@@ -176,10 +179,11 @@ public sealed class ActorsAndLootTests
     [Theory]
     [InlineData(0f, false, 140)]
     [InlineData(0f, true, 49)]
-    [InlineData(0.5f, false, 0)]
-    public void Strike_FlashesWhiteForNinetyMilliseconds_FaintWithReducedFlashes(float progress, bool reduceFlashes, int alpha)
+    [InlineData(0.045f, false, 70)]
+    [InlineData(0.09f, false, 0)]
+    public void Strike_FlashesWhiteForNinetyMilliseconds_FaintWithReducedFlashes(float age, bool reduceFlashes, int alpha)
     {
-        AttackPhaseView strike = new(AttackKind.Spell, AttackPhase.Active, progress, new Vector2(100f, 100f), Vector2.UnitX, 30f, 0f, AttackAreaShape.Circle, PhaseSeconds: 0.3f);
+        AttackPhaseView strike = new(AttackKind.Spell, AttackPhase.Recovery, 0f, new Vector2(100f, 100f), Vector2.UnitX, 30f, 0f, AttackAreaShape.Circle, PhaseSeconds: 0.3f, StrikeSeconds: age);
 
         IReadOnlyList<VertexColor> drawn = Zone(strike, new ImpactFeelOptions(ReduceFlashes: reduceFlashes));
 
@@ -191,6 +195,97 @@ public sealed class ActorsAndLootTests
         {
             drawn.Should().NotBeEmpty().And.OnlyContain(v => v.Color == GeometryCapture.Packed(ColorRgba.White.WithAlpha((byte)alpha)));
         }
+    }
+
+    // One spell with a one-tick strike, stepped as the client does: the packets carry the share of the whole attack.
+    [Fact]
+    public void Attack_WalkedFromWindupToStrike_FillsWithoutGoingBack_TurnsWhiteOnce_AndFlashesPastItsPhase()
+    {
+        const ushort TickRate = 20;
+        const float Frame = 0.01f;
+        RemoteEntityState state = new() { Position = Vector2.Zero };
+        List<float> reach = [];
+        int whites = 0;
+        bool white = false;
+        float flashed = 0f;
+
+        foreach ((AttackPhase phase, ushort ticks, float total) in new[]
+        {
+            (AttackPhase.Windup, (ushort)12, 0f), (AttackPhase.Travel, (ushort)8, 0.48f), (AttackPhase.Active, (ushort)1, 0.8f), (AttackPhase.Recovery, (ushort)4, 0.84f),
+        })
+        {
+            using EntityAttackPhase pkt = new()
+            {
+                AttackKind = AttackKind.Spell,
+                Phase = phase,
+                PhaseDurationTicks = ticks,
+                Progress = total,
+                TargetX = 100f,
+                TargetY = 100f,
+                DirectionX = 1f,
+                AreaRadius = 40f,
+                Shape = AttackAreaShape.Circle,
+            };
+            state.ApplyAttackPhase(pkt, TickRate);
+            for (float t = 0f; t < (ticks / (float)TickRate) - (Frame * 0.5f); t += Frame)
+            {
+                IReadOnlyList<VertexColor> drawn = Zone(state.BuildAttackView(), default, plain: true);
+                bool isWhite = drawn.Any(v => v.Color == GeometryCapture.Packed(new ColorRgba(255, 247, 214, 245)));
+                whites += isWhite && !white ? 1 : 0;
+                white = isWhite;
+                if (phase is AttackPhase.Windup or AttackPhase.Travel)
+                {
+                    reach.Add(FillReach(drawn));
+                }
+                else if (drawn.Count > 0)
+                {
+                    flashed += Frame;
+                }
+
+                state.AttackPhaseElapsed = MathF.Min(state.AttackPhaseDuration, state.AttackPhaseElapsed + Frame);
+                state.AttackStrikeSeconds += Frame;
+            }
+        }
+
+        reach.Zip(reach.Skip(1), (a, b) => b - a).Should().OnlyContain(step => step >= 0f && step < 3f);
+        reach[^1].Should().BeApproximately(40f, 2f, "the fill meets the rim at the hit");
+        whites.Should().Be(1);
+        flashed.Should().BeApproximately(AttackTelegraphRenderer.StrikeFlashSeconds, Frame * 1.5f);
+    }
+
+    // How far from the centre the fill reaches: the plain preset draws it in the only colours that faint.
+    private static float FillReach(IReadOnlyList<VertexColor> drawn) =>
+        drawn.Where(v => v.Color >> 24 <= 90).Select(v => v.Position.X - 100f).DefaultIfEmpty(0f).Max();
+
+    [Fact]
+    public void LootThatComesIntoViewAfterATeleport_LiesStill()
+    {
+        LootDropTracker tracker = new();
+        Vector2 there = new(5000f, 0f);
+        tracker.Observe([], Vector2.Zero, 0f);
+        tracker.Observe([], Vector2.Zero, 5f);
+
+        tracker.Observe([Drop(1, there)], there, 5.1f);
+        tracker.Observe([Drop(1, there), Drop(2, there)], there, 7f);
+
+        tracker.Pose(1, 5.15f, reduceMotion: false).Should().Be(LootPose.Lying);
+        tracker.Pose(2, 7.05f, reduceMotion: false).Landed.Should().BeFalse("loading is over again");
+    }
+
+    [Fact]
+    public void ADropThatFoundTheTableFull_LiesStillWhenASlotFrees()
+    {
+        LootDropTracker tracker = new();
+        List<RemoteEntityView> drops = [.. Enumerable.Range(1, LootDropTracker.Capacity).Select(i => Drop((ulong)i, new Vector2(1000f, i)))];
+        drops.Add(Drop(999, new Vector2(20f, 0f)));
+        tracker.Observe([], Vector2.Zero, 0f);
+        tracker.Observe(drops, Vector2.Zero, 5f);
+
+        drops.RemoveAt(0);
+        tracker.Observe(drops, Vector2.Zero, 5.1f);
+        tracker.Observe(drops, Vector2.Zero, 5.2f);
+
+        tracker.Pose(999, 5.25f, reduceMotion: false).Should().Be(LootPose.Lying);
     }
 
     [Fact]

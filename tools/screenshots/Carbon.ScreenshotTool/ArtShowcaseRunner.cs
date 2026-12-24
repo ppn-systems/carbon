@@ -473,7 +473,8 @@ internal static class ArtShowcaseRunner
                 Vector2 foot = new(FirstColX + (col * ColWidth), footY);
                 Vector2 target = kind == AttackKind.Projectile ? foot + new Vector2(62f, -4f) : foot + new Vector2(MathF.Min(46f, radius + 10f), 0f);
                 float seconds = phase == AttackPhase.Windup ? 0.6f : 0.3f; // typical phase lengths, so the strike flash and the warning rim show
-                AttackPhaseView view = new(kind, phase, progress, target, Vector2.UnitX, radius, halfDeg * (MathF.PI / 180f), shape, PhaseSeconds: seconds);
+                AttackPhaseView view = new(kind, phase, progress, target, Vector2.UnitX, radius, halfDeg * (MathF.PI / 180f), shape, PhaseSeconds: seconds,
+                    StrikeSeconds: phase == AttackPhase.Active ? progress * seconds : null);
                 AttackTelegraphRenderer.Draw(geom, foot, view, 0.2f + (col * 0.37f));
                 geom.FillCircle(foot, 9f, new ColorRgba(0, 0, 0, 90), 14);
                 VectorRigRenderer.DrawEntityRig(

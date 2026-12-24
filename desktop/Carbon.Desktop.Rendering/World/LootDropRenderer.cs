@@ -54,16 +54,6 @@ internal static class LootDropRenderer
         ItemRarity.Common or ItemRarity.Uncommon or _ => (0f, 0f),
     };
 
-    /// <summary>The colour of a rarity above common.</summary>
-    public static ColorRgba ColorOf(ItemRarity rarity) => rarity switch
-    {
-        ItemRarity.Uncommon => RarityPalette.Uncommon,
-        ItemRarity.Rare => RarityPalette.Rare,
-        ItemRarity.Epic => RarityPalette.Epic,
-        ItemRarity.Legendary => RarityPalette.Legendary,
-        ItemRarity.Common or _ => default,
-    };
-
     /// <summary>The marks on the ground under a drop: its shadow, the ring of its rarity and the legendary star.</summary>
     public static void DrawGround(GeometryBatch batch, in RemoteEntityView remote, in LootLook look)
     {
@@ -88,7 +78,7 @@ internal static class LootDropRenderer
             return;
         }
 
-        ColorRgba color = ColorOf(look.Rarity);
+        ColorRgba color = RarityPalette.Of(look.Rarity);
         PixelGround.Disk(batch, ground, RingRadius, RingRadius * PixelGround.Flatten, color.WithAlpha(45));
         PixelGround.Ring(batch, ground, RingRadius, RingRadius * PixelGround.Flatten, color.WithAlpha(225));
         if (look.Rarity == ItemRarity.Legendary && !look.Plain)
@@ -148,7 +138,7 @@ internal static class LootDropRenderer
 
     private static void DrawBeam(GeometryBatch batch, float px, Vector2 foot, float width, float height, in LootLook look)
     {
-        ColorRgba color = ColorOf(look.Rarity);
+        ColorRgba color = RarityPalette.Of(look.Rarity);
         int columns = Math.Max(2, (int)MathF.Round(width / px));
         int rows = Math.Max(1, (int)MathF.Round(height / px));
         int left = (int)MathF.Round((foot.X / px) - (columns * 0.5f));
@@ -184,7 +174,7 @@ internal static class LootDropRenderer
             ItemRarity.Legendary => 6,
             ItemRarity.Common or ItemRarity.Uncommon or ItemRarity.Rare or _ => 0,
         };
-        ColorRgba color = look.Rarity == ItemRarity.Legendary ? s_legendaryCore : ColorOf(look.Rarity);
+        ColorRgba color = look.Rarity == ItemRarity.Legendary ? s_legendaryCore : RarityPalette.Of(look.Rarity);
         float time = look.ReduceMotion ? 0f : look.Time;
         for (int i = 0; i < count; i++)
         {

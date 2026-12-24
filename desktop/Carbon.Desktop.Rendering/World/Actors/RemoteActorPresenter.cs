@@ -67,13 +67,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
 
         CompiledVectorRig? rig = null;
         CharacterPalette palette = CharacterPalette.Default;
-        bool hasRig = art is not null && remote.Kind switch
-        {
-            EntityKind.Player => CharacterLookResolver.TryResolve(art, world.Races.Current, remote.Look, out rig, out palette),
-            EntityKind.Npc => art.TryGetNpc(remote.ArchetypeId, out rig),
-            EntityKind.Monster or EntityKind.Pet => art.TryGetMonster(remote.ArchetypeId, out rig),
-            EntityKind.Projectile or EntityKind.LootDrop or _ => false,
-        };
+        bool hasRig = art is not null && ActorFooting.TryRig(world, in remote, art, out rig, out palette);
         uint wadeSeed = (uint)remote.NetworkId;
         BoatRenderer.Hull hull = footing.Hull;
         WadingRenderer.Wade wade = footing.Wade;
@@ -324,20 +318,14 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
     // The item, its beam and what glints around it; the marks under it are on the ground already.
     private void DrawLoot(GeometryBatch batch, IWorldReadModel world, in RemoteEntityView remote, List<PointLight> lights, ImpactFeelOptions feel, bool plain, float animTime)
     {
-        LootLook look = new(
-            LootDropRenderer.RarityOf(world.Items.Rules, in remote),
-            loot.Pose(remote.NetworkId, animTime, feel.ReduceMotion),
-            animTime,
-            feel.ReduceFlashes,
-            feel.ReduceMotion,
-            plain);
+        LootLook look = LootLook.Of(world.Items.Rules, in remote, loot, animTime, feel, plain);
         LootDropRenderer.Draw(batch, art, in remote, in look);
 
         // A rare beam lights the ground around it at night.
         (float _, float height) = LootDropRenderer.BeamOf(look.Rarity);
         if (height > 0f && !remote.IsLootLocked && look.Pose.Beam > 0f)
         {
-            ColorRgba glow = LootDropRenderer.ColorOf(look.Rarity);
+            ColorRgba glow = RarityPalette.Of(look.Rarity);
             lights.Add(new PointLight(remote.Position + new Vector2(0f, -height * 0.25f), height * 1.6f * look.Pose.Beam, glow, 0.35f));
         }
     }

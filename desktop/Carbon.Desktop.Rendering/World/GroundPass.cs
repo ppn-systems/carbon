@@ -29,9 +29,6 @@ internal sealed class GroundPass(LootDropTracker loot)
     private readonly MonsterEffectTints _monsterTints = new();
     private float _trailTime;
 
-    /// <summary>The fade of the villagers' markers (tests).</summary>
-    internal GroundMarkerRenderer Markers => _markers;
-
     /// <summary>The sun shadow of a tree, from the trunk's foot, as long as its crown is high.</summary>
     public static void DrawTreeShadow(GeometryBatch batch, in SunShadow.State sun, in MapProp tree) =>
         SunShadow.Draw(batch, in sun, new Vector2(tree.WorldPositionX, tree.WorldPositionY + (10f * tree.Scale)), tree.CanopyRadius * 0.75f, -2f * tree.CanopyOffsetY, 62f);
@@ -83,13 +80,7 @@ internal sealed class GroundPass(LootDropTracker loot)
 
             if (remote.Kind == EntityKind.LootDrop)
             {
-                LootLook look = new(
-                    LootDropRenderer.RarityOf(world.Items.Rules, in remote),
-                    loot.Pose(remote.NetworkId, animTime, feel.ReduceMotion),
-                    animTime,
-                    feel.ReduceFlashes,
-                    feel.ReduceMotion,
-                    plain);
+                LootLook look = LootLook.Of(world.Items.Rules, in remote, loot, animTime, feel, plain);
                 LootDropRenderer.DrawGround(batch, in remote, in look);
                 continue;
             }
@@ -116,11 +107,11 @@ internal sealed class GroundPass(LootDropTracker loot)
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView remote = remotes[i];
-            if (remote.Kind is EntityKind.Monster or EntityKind.Pet && remote.Attack.IsActive)
+            if (remote.Kind is EntityKind.Monster or EntityKind.Pet && (remote.Attack.IsActive || remote.Attack.StrikeSeconds < AttackTelegraphRenderer.StrikeFlashSeconds))
             {
-                float radius = remote.Radius > 0f ? remote.Radius : 7f;
+                Vector2 foot = ActorFooting.Remote(world, in remote, art).Foot;
                 // ADR-036 D10: the zone takes the colour of the effect the monster can apply (green for poison).
-                AttackTelegraphRenderer.Draw(batch, new Vector2(remote.Position.X, remote.Position.Y + radius), remote.Attack, animTime, _monsterTints.Resolve(world, remote.ArchetypeId), feel, plain);
+                AttackTelegraphRenderer.Draw(batch, foot, remote.Attack, animTime, _monsterTints.Resolve(world, remote.ArchetypeId), feel, plain);
             }
         }
     }
