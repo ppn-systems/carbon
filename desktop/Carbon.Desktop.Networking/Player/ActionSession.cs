@@ -219,10 +219,15 @@ internal sealed class ActionSession
     {
         if (!this.CanSend ||
             _locomotion.IsAboardNow() ||
-            _locomotion.IsRidingNow() ||
             !_skills.Current.TryGet(skillId, out SkillDefinition? skillDef) ||
             skillDef is null)
         {
+            return false;
+        }
+
+        if (_locomotion.IsRidingNow())
+        {
+            _feedback.Notify(HudNotice.Warning(GameText.Get("hud.skills.no_cast_riding")));
             return false;
         }
 

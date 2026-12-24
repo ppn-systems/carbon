@@ -82,6 +82,26 @@ public sealed class ConsumableUseLiveTests
         }
     }
 
+    [Fact]
+    public async Task SkillKey_WhileRiding_SaysSkillsCannotBeUsed()
+    {
+        LiveHero hero = await LiveHero.EnterAsync(
+            bag => bag.SetSlot(0, new ItemSlot(Id("forest_stag"), 1, InstanceId: 1, Durability: 800f)),
+            progression => progression.SetSkillRank(Whirlwind, 1)).ConfigureAwait(true);
+        await using (hero.ConfigureAwait(true))
+        {
+            await hero.StepAsync(30).ConfigureAwait(true);
+            List<HudNotice> notices = [];
+            hero.Client.DrainHudNotifications(notices);
+            notices.Clear();
+
+            hero.Client.TryCastSkill(Whirlwind, hero.Client.LocalPlayerInterpolatedPosition).Should().BeFalse();
+
+            hero.Client.DrainHudNotifications(notices);
+            notices.Should().Contain(HudNotice.Warning(GameText.Get("hud.skills.no_cast_riding")));
+        }
+    }
+
     private static uint Id(string code) => ItemRules.LoadShippedDefaults().ItemCatalog.ResolveId(code);
 }
 
