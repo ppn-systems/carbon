@@ -10,6 +10,7 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>What the client shows for the quest chain: the first night's words, the level and the skip button (ADR-121).</summary>
+[Collection("GameText")]
 public sealed class QuestChapterUiTests
 {
     [Theory]
