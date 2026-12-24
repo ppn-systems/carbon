@@ -2,8 +2,10 @@
 
 using System;
 using System.Numerics;
+using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
+using Carbon.Creatures;
 using Carbon.Creatures.Components;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
@@ -27,9 +29,8 @@ namespace Carbon.Host.Tests;
 public sealed class KillRewardAllocationTests(ITestOutputHelper output)
 {
     /// <summary>
-    /// Ticks between kill rounds. A kill's cell respawns its monster 1800 ticks later, so after the warm-up each round
-    /// kills about as many monsters as have respawned since the last (about 4), and respawns, pickups and loot expiry
-    /// all land inside the rounds.
+    /// Ticks between kill rounds. The spawner refills a group of eight by about ten monsters in that time (ADR-118), so
+    /// each round finds its victims, and refills, pickups and loot expiry all land inside the rounds.
     /// </summary>
     private const int RoundTicks = 240;
 
@@ -37,10 +38,12 @@ public sealed class KillRewardAllocationTests(ITestOutputHelper output)
     private const byte SwordSlot = 2;
 
     /// <summary>
-    /// Rounds per window (warm-up, measured, repeat). The warm-up grows the loot, entity and replication capacities to the
+    /// Rounds per window (measured, repeat); the warm-up is four times as long. It grows the loot, entity and replication capacities to the
     /// peak number of stacks on the ground, and tiers up the swing and pickup code.
     /// </summary>
     private const int Rounds = 24;
+
+    private const int WarmupRounds = 4 * Rounds;
 
     [Fact]
     public void MonsterKill_SteadyState_AllocatesNothingPerKill()
@@ -50,8 +53,13 @@ public sealed class KillRewardAllocationTests(ITestOutputHelper output)
         // Every player holds the starter sword (hotbar slot 2), so the swing takes the same path from the first round.
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         StarterGameCatalog.GrantStarterLoadout(bag);
+        CreatureContent creatures = CreatureContent.LoadDefault();
+        creatures.Spawning.PlayerBudget = 8;
         using TickAllocationHarness harness = TickAllocationHarness.Create(
             players: 8,
+            creatures: creatures,
+            // At night from the start, so the warm-up reaches the largest spawn budget (ADR-118).
+            overrides: new WorldDebugOverrides { StartHour = 19f },
             economy: GameEconomy.LoadFromDirectory(configDir),
             inventoryBlob: InventoryBinaryCodec.Serialize(bag));
         for (int i = 0; i < 900; i++)
@@ -60,9 +68,9 @@ public sealed class KillRewardAllocationTests(ITestOutputHelper output)
         }
 
         Killer killer = new(harness);
-        AllocationResult window = AllocationProbe.Measure(Rounds, warmupIterations: Rounds, _ => killer.Round());
-        int kills = killer.Kills(from: Rounds, count: Rounds); // the rounds after the warm-up: the first window
-        int repeatKills = killer.Kills(from: 2 * Rounds, count: Rounds);
+        AllocationResult window = AllocationProbe.Measure(Rounds, warmupIterations: WarmupRounds, _ => killer.Round());
+        int kills = killer.Kills(from: WarmupRounds, count: Rounds); // the rounds after the warm-up: the first window
+        int repeatKills = killer.Kills(from: WarmupRounds + Rounds, count: Rounds);
         output.WriteLine($"{(double)window.Bytes / Math.Max(1, kills):F1} B per kill over {kills} kills, " +
             $"{(double)window.RepeatBytes!.Value / Math.Max(1, repeatKills):F1} over {repeatKills} in the repeat window ({window})");
 
@@ -77,7 +85,7 @@ public sealed class KillRewardAllocationTests(ITestOutputHelper output)
     /// </summary>
     private sealed class Killer(TickAllocationHarness harness)
     {
-        private readonly int[] _killsByRound = new int[3 * Rounds];
+        private readonly int[] _killsByRound = new int[WarmupRounds + (2 * Rounds)];
         private int _round;
 
         public int Kills(int from, int count)

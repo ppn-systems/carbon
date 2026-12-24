@@ -32,6 +32,7 @@ public class WorldTickBenchmarks
     private const int WarmupTicks = 600;
 
     private WorldSimulation _world = null!;
+    private CreatureSystems _creatures = null!;
     private ulong _tick;
 
     /// <summary>Number of players.</summary>
@@ -56,7 +57,6 @@ public class WorldTickBenchmarks
             new ChunkWorldSpawnSurface(
                 chunks,
                 content.Spawning.VillageSafeMarginTiles,
-                content.Spawning.CampfireSafeMarginTiles,
                 content.Spawning.Dungeon?.ExitSafeMarginTiles ?? 8),
             chunks.SpawnWorldPosition,
             new FixedEntropy(),
@@ -76,6 +76,7 @@ public class WorldTickBenchmarks
             _world.Entities.SetComponent(player, default(SpawnAnchorComponent));
         }
 
+        _creatures = creatures;
         creatures.Spawner.RequestScan();
         for (int i = 0; i < WarmupTicks; i++)
         {
@@ -96,6 +97,17 @@ public class WorldTickBenchmarks
     {
         _tick++;
         _world.Tick(new FixedTickArgs(_tick, 1f / TickRate, _tick / (double)TickRate));
+        _world.ClearAllEvents();
+        _world.ClearAllDirtyFlags();
+    }
+
+    /// <summary>Runs one scan of the monster spawner alone, half a second of game time after the last.</summary>
+    [Benchmark]
+    public void SpawnerScan()
+    {
+        _tick += 15;
+        _creatures.Spawner.RequestScan();
+        _creatures.Spawner.Update(_world, new FixedTickArgs(_tick, 1f / TickRate, _tick / (double)TickRate));
         _world.ClearAllEvents();
         _world.ClearAllDirtyFlags();
     }
