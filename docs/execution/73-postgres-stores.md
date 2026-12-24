@@ -7,6 +7,7 @@
 > - `server/Carbon.Infrastructure/**`
 > - `tests/server/**`
 > - `docs/persistence.md` (new), `docs/README.md`, `deploy/**`
+> - `server/Carbon.Application/Permissions/RoleCatalogCompiler.cs` (added by the coordinator for #387)
 
 ## Context
 
