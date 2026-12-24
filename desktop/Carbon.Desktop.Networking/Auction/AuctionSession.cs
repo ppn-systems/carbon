@@ -9,6 +9,7 @@ using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Auction;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
@@ -33,7 +34,7 @@ public sealed class AuctionSession(Func<TcpSession?> tcp) : IAuctionSession
     private AuctionEntry[] _found = [];
     private int _page;
     private int _total;
-    private AuctionReply? _reply;
+    private ReplySlot<AuctionReply> _reply;
     private bool _wanted;
 
     /// <inheritdoc/>
@@ -45,7 +46,7 @@ public sealed class AuctionSession(Func<TcpSession?> tcp) : IAuctionSession
         lock (_gate)
         {
             _wanted = true;
-            _reply = null;
+            _reply.Clear();
             _search = AuctionSearch.All;
             _found = [];
             _page = 0;
@@ -61,7 +62,7 @@ public sealed class AuctionSession(Func<TcpSession?> tcp) : IAuctionSession
         lock (_gate)
         {
             _wanted = false;
-            _reply = null;
+            _reply.Clear();
             Volatile.Write(ref _active, null);
         }
     }
@@ -110,10 +111,7 @@ public sealed class AuctionSession(Func<TcpSession?> tcp) : IAuctionSession
     {
         lock (_gate)
         {
-            reply = _reply ?? default;
-            bool any = _reply.HasValue;
-            _reply = null;
-            return any;
+            return _reply.TryTake(out reply);
         }
     }
 
@@ -190,7 +188,7 @@ public sealed class AuctionSession(Func<TcpSession?> tcp) : IAuctionSession
                 return;
             }
 
-            _reply = new AuctionReply(pkt.Request, pkt.Result);
+            _reply.Put(new AuctionReply(pkt.Request, pkt.Result));
             if (pkt.Result == AuctionResultCode.OutOfReach || _active is null)
             {
                 // It never opened, or the player walked away from the auctioneer.

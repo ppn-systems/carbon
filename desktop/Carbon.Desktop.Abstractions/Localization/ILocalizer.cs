@@ -26,9 +26,6 @@ public interface ILocalizer
     /// </summary>
     int Version { get; }
 
-    /// <summary>Raised after the active language changed.</summary>
-    event Action? LanguageChanged;
-
     /// <summary>Returns the text of <paramref name="key"/>; allocation-free (returns the string stored at load).</summary>
     /// <param name="key">Localization key, e.g. <c>hud.not_enough_mana</c>.</param>
     /// <returns>The localized text, the English fallback, or the key itself.</returns>

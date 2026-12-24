@@ -154,7 +154,7 @@ public sealed class PriceBook
     /// </summary>
     /// <param name="recipe">Recipe.</param>
     /// <returns>Sum of <c>basePrice × quantity</c>.</returns>
-    public long GetIngredientValue(CraftingRecipe recipe)
+    internal long GetIngredientValue(CraftingRecipe recipe)
     {
         ArgumentNullException.ThrowIfNull(recipe);
         long total = 0;

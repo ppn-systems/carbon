@@ -35,7 +35,7 @@ internal sealed class ChunkDeltaRequests
     /// Collects missing or retry-ready chunk keys around (<paramref name="centerChunkX"/>, <paramref name="centerChunkY"/>)
     /// nearest-first into <paramref name="output"/> without considering timed retries.
     /// </summary>
-    public int Collect(int centerChunkX, int centerChunkY, Span<long> output) =>
+    internal int Collect(int centerChunkX, int centerChunkY, Span<long> output) =>
         this.Collect(centerChunkX, centerChunkY, nowSeconds: 0d, output);
 
     /// <summary>
@@ -108,7 +108,7 @@ internal sealed class ChunkDeltaRequests
     /// <summary>
     /// Records completion of a chunk delta request at time zero.
     /// </summary>
-    public void Completed(long key, ChunkRequestOutcome outcome) =>
+    internal void Completed(long key, ChunkRequestOutcome outcome) =>
         this.Completed(key, outcome, nowSeconds: 0d);
 
     /// <summary>

@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using System.Numerics;
 using System.Reflection;
 using Carbon.Contracts.Common;
@@ -319,6 +320,34 @@ public sealed class AudioSettingsAndDirectorTests
         if (id is not null)
         {
             list.Add(id);
+        }
+    }
+
+    [Fact]
+    public void GameAudio_ReloadOverlaysWhileLoading_NewEngineLoadsEveryClip()
+    {
+        string overlay = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        _ = Directory.CreateDirectory(overlay);
+        try
+        {
+            using GameAudio audio = GameAudio.Create(s_audioRoot, new UiSettings(), static _ => { });
+            AudioEngine first = audio.Engine;
+
+            audio.ReloadOverlays([overlay], new UiSettings());
+
+            audio.Engine.Should().NotBeSameAs(first);
+            SpinWait.SpinUntil(
+                () =>
+                {
+                    audio.Update(0.016f);
+                    return !audio.Engine.IsLoading;
+                },
+                TimeSpan.FromSeconds(60)).Should().BeTrue();
+            audio.Engine.LoadedClipCount.Should().BeGreaterThan(100);
+        }
+        finally
+        {
+            Directory.Delete(overlay, recursive: true);
         }
     }
 

@@ -73,6 +73,66 @@ ticks (1 player, 50 together, 50 spread, 8 walking):
   less often while nobody was within 1,024 units. A difference reaches a monster that was never that far when a
   neighbour stands somewhere else and no longer pushes it; this was traced for one pair, not for every monster.
 
+### Exploring and standing outdoors
+
+What the tick pays when players travel or stand outdoors, which `TickTimingReport` does not show. Three interleaved runs
+of each side, range across the runs, on a cloud container with 4 vCPU. "Before" is `master` at `6a1dc9d`. Everything
+except the two benchmarks was timed with a throwaway console harness, not with a test in the tree.
+
+| Case | Before | After |
+| :--- | ---: | ---: |
+| Room comfort, 200 players standing apart on open ground, per tick | 2.5–3.8 ms, 200 scans | 0.022–0.030 ms, 0 scans |
+| The same with a wall placed far away every tick | 3.2–4.7 ms, 200 scans | 0.095–0.13 ms, 0 scans |
+| One player walking into new land, per chunk crossing, median | 7.8–7.9 ms | 7.7–8.1 ms |
+| The same, p95 | 32–33 ms | 15–16 ms |
+| The same, worst of 100 | 57–89 ms | 24–31 ms |
+| One crossing with 200 others resident (9,884 chunks, no terrain generation) | 3.0–3.9 ms, 68 KB | 0.16–0.17 ms, 0.3 KB |
+| River cache after 200 players in one square and 160 lookups far away | 105–106 MB | 79 MB |
+| Importing 20,000 stored deltas | 3.1–3.6 s, 1,558 MB allocated | 46–54 ms, 31 MB |
+
+| Benchmark (`--job short`, range of three means) | Before | After |
+| :--- | ---: | ---: |
+| `ChunkGenerationBenchmarks.PopulateChunk` | 0.80–1.00 ms, 0 B | 0.88–1.03 ms, 0 B |
+| `ChunkStreamingBenchmarks.CrossOneChunk` | 2.9–4.5 ms, 68.48 KB | 0.20–0.25 ms, 294 B |
+
+- `PopulateChunk` and the median crossing did not change: the ranges overlap.
+- Of a crossing with 200 others, building the resident snapshot only when it is read saved about 1 ms and 68 KB, and the
+  keeper hint about 1.8 ms.
+- Sites are resolved on the thread pool ahead of the player ([ADR-114](adr/ADR-114-landmark-sites-ahead-of-the-player.md)),
+  so the background work costs CPU that the tick no longer does.
+- The river cache now counts a region shared by several players once. The price: a region that no player is near, but
+  that something still samples (a village's residents), can be trimmed and built again on the tick. In the river case
+  above, 0–2 of 80 such samples rebuilt a region (none before).
+
+### Client start
+
+Before (`master` at `6a1dc9d`) and after the client stopped decoding sounds, compiling vector art and building its
+session in front of the window. Release, not AOT-published, on a cloud container (4 vCPU Intel Xeon, software OpenGL
+under Xvfb, OpenAL on its null device). Three interleaved runs of each side, range across the runs, in milliseconds from
+process start. Timing lines were added for the runs and are not in the tree. "Menu" starts normally; "world" signs in
+automatically against a local server.
+
+| Point | Before | After |
+| :--- | ---: | ---: |
+| First frame, menu (boot splash) | 1,660–1,789 | 809–1,021 |
+| Title screen, menu (after the splash) | 1,800–1,836 | 1,392–1,438 |
+| First frame, world (title screen) | 1,727–2,116 | 1,067–1,205 |
+| Longest frame on the first world entry | 731–788 | 518–581 |
+
+What took the time before, on `master` (three runs):
+
+| Part | Time | Thread before | Now |
+| :--- | ---: | :--- | :--- |
+| Runtime start to `Main` | 123–153 | main | unchanged |
+| `Main` to the load event: session (about 340), window and OpenGL | 520–610 | main | session on a worker |
+| Sound effects decoded and uploaded (130 clips) | 746–819 | main | decoded on workers |
+| World entry: vector art compiled | 231–306 | main | on a worker from start |
+| World entry: rest of the scene load | about 130 | main | unchanged |
+| World entry: first rendered frame | 399–438 | main | unchanged |
+
+The first rendered world frame is now the largest part of world entry. It is in `desktop/Carbon.Desktop.Rendering`.
+All sounds are in about 1.1–1.4 s after process start; a sound asked for earlier is silent.
+
 ### Earlier measurements
 
 Everything below was measured on another cloud container: 4 vCPU Intel Xeon at 2.80 GHz (KVM), 15 GB RAM, Linux, .NET SDK 10.0.405, software

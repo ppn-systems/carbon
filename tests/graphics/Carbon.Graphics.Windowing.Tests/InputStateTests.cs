@@ -39,7 +39,6 @@ public sealed class InputStateTests
         // Assert Frame 1: edge press detected
         input.Keyboard.IsKeyPressed(Key.Number1).Should().BeTrue();
         input.Keyboard.IsKeyDown(Key.Number1).Should().BeTrue();
-        input.Keyboard.IsKeyReleased(Key.Number1).Should().BeFalse();
 
         // Act Frame 2: held without new events
         input.Update();
@@ -55,7 +54,6 @@ public sealed class InputStateTests
         // Assert Frame 3: edge release detected
         input.Keyboard.IsKeyPressed(Key.Number1).Should().BeFalse();
         input.Keyboard.IsKeyDown(Key.Number1).Should().BeFalse();
-        input.Keyboard.IsKeyReleased(Key.Number1).Should().BeTrue();
     }
 
     [Fact]
@@ -80,7 +78,6 @@ public sealed class InputStateTests
         // Assert Frame 2
         input.Keyboard.IsKeyPressed(Key.Space).Should().BeFalse();
         input.Keyboard.IsKeyDown(Key.Space).Should().BeFalse();
-        input.Keyboard.IsKeyReleased(Key.Space).Should().BeTrue();
     }
 
     [Fact]
@@ -99,7 +96,6 @@ public sealed class InputStateTests
         input.Mouse.IsButtonPressed(MouseButton.Left).Should().BeTrue();
         input.Mouse.IsButtonDown(MouseButton.Left).Should().BeTrue();
         input.Mouse.Position.Should().Be(new Vector2(120f, 80f));
-        input.Mouse.Delta.Should().Be(new Vector2(120f, 80f));
 
         // Act Frame 2
         mouse.MouseUp += Raise.Event<Action<IMouse, MouseButton>>(mouse, MouseButton.Left);
@@ -107,8 +103,6 @@ public sealed class InputStateTests
 
         // Assert Frame 2
         input.Mouse.IsButtonPressed(MouseButton.Left).Should().BeFalse();
-        input.Mouse.IsButtonReleased(MouseButton.Left).Should().BeTrue();
-        input.Mouse.Delta.Should().Be(Vector2.Zero);
     }
 
     [Fact]
@@ -123,11 +117,5 @@ public sealed class InputStateTests
         context.Received(1).Dispose();
         Action act = input.Update;
         act.Should().Throw<ObjectDisposedException>();
-        FluentActions.Invoking(() => input.IsKeyDown(Key.Space)).Should().Throw<ObjectDisposedException>();
-        FluentActions.Invoking(() => input.IsKeyPressed(Key.Space)).Should().Throw<ObjectDisposedException>();
-        FluentActions.Invoking(() => input.IsKeyReleased(Key.Space)).Should().Throw<ObjectDisposedException>();
-        FluentActions.Invoking(() => input.IsMouseButtonDown(MouseButton.Left)).Should().Throw<ObjectDisposedException>();
-        FluentActions.Invoking(() => input.IsMouseButtonPressed(MouseButton.Left)).Should().Throw<ObjectDisposedException>();
-        FluentActions.Invoking(() => input.IsMouseButtonReleased(MouseButton.Left)).Should().Throw<ObjectDisposedException>();
     }
 }

@@ -133,7 +133,6 @@ public sealed class LootRollerTests
         }
 
         truncated.Should().BeTrue();
-        orc.MaxDrops(new LootContext(30, IsBoss: true)).Should().Be(1 + 2 + 3, "guaranteed + rolls + boss extra rolls");
     }
 
     [Fact]

@@ -241,7 +241,7 @@ internal sealed class CharacterStatsPreview
     /// <summary>Gets whether stat line <paramref name="index"/> would change with the previewed point.</summary>
     /// <param name="index">Line index.</param>
     /// <returns><see langword="true"/> when the preview differs.</returns>
-    public bool PreviewChanges(int index) =>
+    internal bool PreviewChanges(int index) =>
         this.PreviewAttribute is not null &&
         !string.Equals(this.FormatStat(index, this.Current), this.FormatStat(index, this.Preview), StringComparison.Ordinal);
 

@@ -11,12 +11,6 @@ public interface IConnectionStatus
     /// <summary>Gets a value indicating whether the reliable TCP control channel is connected.</summary>
     bool IsConnected { get; }
 
-    /// <summary>Gets a value indicating whether the authenticated UDP fast channel is connected.</summary>
-    bool IsUdpActive { get; }
-
-    /// <summary>Gets the localized, player-facing connection state (online, reconnecting or offline); never a transport name.</summary>
-    string ConnectionLabel { get; }
-
-    /// <summary>Gets the player-facing link state behind <see cref="ConnectionLabel"/>, including a refused reconnect sign-in.</summary>
+    /// <summary>Gets the player-facing link state of the session, including a refused reconnect sign-in.</summary>
     SessionLinkState LinkState { get; }
 }

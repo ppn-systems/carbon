@@ -146,7 +146,7 @@ public sealed class InteractionTargetingTests
                 prompt!.Value.Kind.Should().Be(target.Kind, "the prompt shows what E does");
                 string expected = target.Kind switch
                 {
-                    InteractionKind.PickUp => $"PickUp({target.NetworkId})",
+                    InteractionKind.PickUp or InteractionKind.PickUpFull => $"PickUp({target.NetworkId})",
                     InteractionKind.Trade or InteractionKind.SkillMaster => $"Trade({target.NetworkId})",
                     InteractionKind.OpenDoor or InteractionKind.CloseDoor => $"Door({target.TileX},{target.TileY})",
                     InteractionKind.Forge or InteractionKind.Portal or InteractionKind.Furnace or InteractionKind.Chest or InteractionKind.EnterCave or InteractionKind.ExitCave or InteractionKind.Waystone or InteractionKind.BountyBoard or InteractionKind.LuckyWheel or InteractionKind.GuildVault or InteractionKind.Tower or InteractionKind.Rift or InteractionKind.Auction or InteractionKind.Mailbox or InteractionKind.FarmPlant or InteractionKind.FarmWater or InteractionKind.FarmFill or InteractionKind.FarmHarvest or InteractionKind.FarmClear or InteractionKind.Festival or InteractionKind.Quest or InteractionKind.None => string.Empty,

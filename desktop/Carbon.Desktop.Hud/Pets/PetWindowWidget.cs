@@ -43,9 +43,6 @@ internal sealed class PetWindowWidget
     private int _selected;
     private bool _releaseArmed;
 
-    /// <summary>Gets the selected stable row.</summary>
-    public int Selected => _selected;
-
     /// <summary>Gets whether the next press on release lets the pet go.</summary>
     public bool IsReleaseArmed => _releaseArmed;
 

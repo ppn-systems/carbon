@@ -3,4 +3,8 @@
         <RootNamespace>Carbon.Primitives</RootNamespace>
         <AssemblyName>Carbon.Primitives</AssemblyName>
     </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Primitives.Tests" />
+    </ItemGroup>
 </Project>

@@ -9,4 +9,8 @@
         <ProjectReference Include="..\Carbon.Primitives\Carbon.Primitives.csproj" />
         <ProjectReference Include="..\Carbon.Data\Carbon.Data.csproj" />
     </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Configuration.Tests" />
+    </ItemGroup>
 </Project>

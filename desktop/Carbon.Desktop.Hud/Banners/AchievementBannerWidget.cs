@@ -36,7 +36,7 @@ internal sealed class AchievementBannerWidget
     public bool IsVisible => _remaining > 0f || _held;
 
     /// <summary>Gets the id shown.</summary>
-    public string AchievementId => _id;
+    internal string AchievementId => _id;
 
     /// <summary>Shows the banner of <paramref name="achievementId"/>.</summary>
     public void Show(string achievementId, bool hold = false)

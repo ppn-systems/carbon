@@ -14,7 +14,7 @@ public sealed class MemoryConfigCacheStore : IConfigCacheStore
     private readonly Lock _gate = new();
 
     /// <summary>Gets the number of cached documents.</summary>
-    public int Count
+    internal int Count
     {
         get
         {

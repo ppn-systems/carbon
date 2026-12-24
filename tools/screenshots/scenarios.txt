@@ -289,3 +289,8 @@ skill_tooltip      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CA
 # --- target frame: the localized kind of a monster (cursor on it) and of a villager (prompt 81), captured with --lang vi ---
 target_monster     | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster CARBON_CAPTURE_MOUSE=320,440
 target_villager    | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=3,-1 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
+
+# --- notices: why an action was refused, what was gained, why the furnace stopped (real requests) ---
+notice_furnace     | CARBON_DEBUG_FURNACE=1 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=102x20,6x14,248x6,250x4,252x2,254x5,105x12,256x10,4x15,247x3,249x2,251x2,253x1,255x2 | CARBON_OPEN_FURNACE=1 CARBON_WEATHER=clear CARBON_CAPTURE_STEPS=furnace-take
+notice_craft       | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=20 CARBON_DEBUG_STARTER_ITEMS=104x5 | CARBON_WEATHER=clear CARBON_CAPTURE_STEPS=craft:30
+notice_bag_full    | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_ARMOR_FX=1:0 CARBON_DEBUG_STARTER_ITEMS=3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3 | CARBON_WEATHER=clear CARBON_CAPTURE_STEPS=bag-full

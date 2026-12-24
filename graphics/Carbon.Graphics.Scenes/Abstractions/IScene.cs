@@ -12,11 +12,6 @@ namespace Carbon.Graphics.Scenes.Abstractions;
 public interface IScene : IDisposable
 {
     /// <summary>
-    /// Gets the human-readable identifier name for this scene.
-    /// </summary>
-    string Name { get; }
-
-    /// <summary>
     /// Gets a value indicating whether scene assets and objects have been loaded.
     /// </summary>
     bool IsLoaded { get; }

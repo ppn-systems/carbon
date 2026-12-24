@@ -26,6 +26,7 @@ internal sealed class InteractionPromptWidget
     internal static string? LabelKey(InteractionKind kind) => kind switch
     {
         InteractionKind.PickUp => "interact.pick_up",
+        InteractionKind.PickUpFull => "interact.bag_full",
         InteractionKind.Trade => "interact.trade",
         InteractionKind.OpenDoor => "interact.open_door",
         InteractionKind.CloseDoor => "interact.close_door",

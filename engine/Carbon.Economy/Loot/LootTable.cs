@@ -97,13 +97,6 @@ public sealed class LootTable
     public ReadOnlySpan<LootEntry> Weighted => _weighted;
 
     /// <summary>
-    /// Gets the upper bound of distinct stacks a roll can emit (size the output buffer with it).
-    /// </summary>
-    /// <param name="context">Roll context.</param>
-    /// <returns>Maximum number of distinct item stacks.</returns>
-    public int MaxDrops(in LootContext context) => _guaranteed.Length + this.GetRollCount(context);
-
-    /// <summary>
     /// Gets the mean gold (before multipliers and drop chance) at <paramref name="level"/>.
     /// </summary>
     /// <param name="level">Monster level (clamped to <c>[1, maxLevel]</c>).</param>

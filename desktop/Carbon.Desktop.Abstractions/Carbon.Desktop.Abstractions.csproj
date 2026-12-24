@@ -24,4 +24,7 @@
         <ProjectReference Include="..\..\engine\Carbon.Survival\Carbon.Survival.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Desktop.Tests" />
+    </ItemGroup>
 </Project>

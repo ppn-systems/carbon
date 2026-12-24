@@ -47,17 +47,6 @@ public static class DirectionExtensions
     }
 
     /// <summary>
-    /// Converts a 2D vector into the closest cardinal <see cref="Direction4"/>.
-    /// </summary>
-    /// <param name="vector">The movement or facing vector.</param>
-    /// <param name="fallback">The fallback direction returned if the vector magnitude is near zero.</param>
-    /// <returns>The closest 4-way directional heading.</returns>
-    public static Direction4 FromVector4(Vector2 vector, Direction4 fallback = Direction4.South) =>
-        vector.LengthSquared() < 0.0001f
-            ? fallback
-            : ToDirection4(FromVector(vector));
-
-    /// <summary>
     /// Returns a normalized 2D unit vector representing the specified <see cref="Direction8"/>.
     /// </summary>
     /// <param name="direction">The direction enum value.</param>
@@ -74,39 +63,5 @@ public static class DirectionExtensions
             Direction8.West => new Vector2(-1f, 0f),
             Direction8.SouthWest => new Vector2(-InvSqrt2, InvSqrt2),
             _ => new Vector2(0f, 1f)
-        };
-
-    /// <summary>
-    /// Returns a normalized 2D unit vector representing the specified <see cref="Direction4"/>.
-    /// </summary>
-    /// <param name="direction">The direction enum value.</param>
-    /// <returns>A normalized unit vector.</returns>
-    public static Vector2 ToVector(this Direction4 direction) =>
-        direction switch
-        {
-            Direction4.South => new Vector2(0f, 1f),
-            Direction4.West => new Vector2(-1f, 0f),
-            Direction4.East => new Vector2(1f, 0f),
-            Direction4.North => new Vector2(0f, -1f),
-            _ => new Vector2(0f, 1f)
-        };
-
-    /// <summary>
-    /// Maps an 8-way direction to the closest 4-way cardinal direction.
-    /// </summary>
-    /// <param name="direction">The 8-way direction.</param>
-    /// <returns>The nearest cardinal <see cref="Direction4"/>.</returns>
-    public static Direction4 ToDirection4(this Direction8 direction) =>
-        direction switch
-        {
-            Direction8.South => Direction4.South,
-            Direction8.SouthEast => Direction4.East,
-            Direction8.East => Direction4.East,
-            Direction8.NorthEast => Direction4.North,
-            Direction8.North => Direction4.North,
-            Direction8.NorthWest => Direction4.North,
-            Direction8.West => Direction4.West,
-            Direction8.SouthWest => Direction4.South,
-            _ => Direction4.South
         };
 }

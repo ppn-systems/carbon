@@ -36,6 +36,9 @@ Build a furnace from the build palette: 10 stone bricks and 6 stone, tool tier 1
 In the window, click a bag item to load it into the slot it belongs in (ore on top, fuel below), drag it onto a slot,
 or click a furnace slot to take the stack back into the bag.
 
+The window says what each slot takes. When a cold furnace cannot work it says why (nothing to smelt, out of fuel, ingot
+slot full or holding other ingots), and a transfer that cannot happen says why instead of doing nothing.
+
 ## Fuel
 
 Fuel is counted in **fuel units**. Each ingot burns a number of units that grows with the ore's tier, so one coal (8 units)

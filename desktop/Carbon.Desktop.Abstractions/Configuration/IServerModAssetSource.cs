@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Threading;
-using System.Threading.Tasks;
 using Carbon.Configuration.Modding.Assets;
 
 namespace Carbon.Desktop.Abstractions.Configuration;
@@ -20,7 +18,4 @@ public interface IServerModAssetSource
 
     /// <summary>Raised on the network thread when server-synced mod assets update or clear.</summary>
     event Action<SyncedServerModAssets>? ServerModAssetsChanged;
-
-    /// <summary>Completes once the current server connection finishes verifying its mod asset manifest.</summary>
-    Task<SyncedServerModAssets> WaitForServerModAssetsAsync(CancellationToken ct = default);
 }

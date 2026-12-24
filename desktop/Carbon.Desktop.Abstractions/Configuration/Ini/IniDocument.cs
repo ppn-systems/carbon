@@ -30,7 +30,7 @@ public sealed class IniDocument
     }
 
     /// <summary>Gets the entries in file order.</summary>
-    public IReadOnlyList<IniEntry> Entries => _entries;
+    internal IReadOnlyList<IniEntry> Entries => _entries;
 
     /// <summary>Gets the section names in file order.</summary>
     public IReadOnlyList<string> Sections { get; }

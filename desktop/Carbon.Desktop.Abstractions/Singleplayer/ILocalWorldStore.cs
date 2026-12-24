@@ -19,9 +19,6 @@ public interface ILocalWorldStore
     /// <summary>Updates <see cref="LocalWorldEntry.LastPlayedUtc"/> to now and returns the updated entry.</summary>
     LocalWorldEntry TouchLastPlayed(string id);
 
-    /// <summary>Renames the display name of the local world identified by <paramref name="id"/>.</summary>
-    LocalWorldEntry Rename(string id, string newName);
-
     /// <summary>Updates editable metadata (name, cheat allowance, and optionally default game mode) for the local world identified by <paramref name="id"/>.</summary>
     LocalWorldEntry Update(string id, string newName, bool allowCheats, GameMode? defaultGameMode = null);
 

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Concurrent;
 using System.Numerics;
 using Carbon.Contracts.Entities;
@@ -65,6 +66,56 @@ public sealed class EntitySnapshotApplierTests
         wolf.Position.Should().Be(new Vector2(30f, 40f));
         wolf.CurrentHealth.Should().Be(12f);
         _remotes.Should().NotContainKey(77UL, "a delta never creates an entity; only a spawn does");
+    }
+
+    // The server cuts a crowd's delta into several batches of one tick; the own row can be in any of them.
+    [Fact]
+    public void ApplyDeltaBatch_SeveralSlicesOfOneTick_AppliesEveryRow()
+    {
+        const int Rows = 200;
+        const int RowsPerSlice = 32;
+        for (int i = 0; i < Rows; i++)
+        {
+            EntitySnapshotApplier.ApplySpawn(Spawned((ulong)i + 2, Vector2.Zero), 0.0, _remotes);
+        }
+
+        for (int start = 0; start <= Rows; start += RowsPerSlice)
+        {
+            int length = Math.Min(RowsPerSlice, Rows + 1 - start);
+            ulong[] ids = new ulong[length];
+            float[] positions = new float[length];
+            float[] velocities = new float[length];
+            float[] healths = new float[length];
+            for (int i = 0; i < length; i++)
+            {
+                // The last row of the tick is the local player's.
+                int row = start + i;
+                ids[i] = row == Rows ? LocalId : (ulong)row + 2;
+                positions[i] = row + 1;
+                healths[i] = row == Rows ? 55f : 12f;
+            }
+
+            using EntityDeltaBatch slice = new()
+            {
+                ServerTick = 120UL,
+                NetworkIds = ids,
+                PositionsX = positions,
+                PositionsY = positions,
+                VelocitiesX = velocities,
+                VelocitiesY = velocities,
+                CurrentHealths = healths,
+            };
+
+            EntitySnapshotApplier.ApplyDeltaBatch(slice, snapshotTime: 4.0, LocalId, _local, _remotes);
+        }
+
+        _local.Health.Should().Be(55f);
+        for (int i = 0; i < Rows; i++)
+        {
+            RemoteEntityState remote = _remotes[(ulong)i + 2];
+            remote.Position.Should().Be(new Vector2(i + 1, i + 1), "a later slice of the same tick does not replace an earlier one");
+            remote.CurrentHealth.Should().Be(12f);
+        }
     }
 
     private static RemoteEntityState Spawned(ulong networkId, Vector2 position)

@@ -208,7 +208,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// <param name="damage">Damage amount.</param>
     /// <param name="updated">The prop after damage.</param>
     /// <returns><c>true</c> when a prop exists on the tile.</returns>
-    public bool TryDamagePropAt(int worldTileX, int worldTileY, float damage, out MapProp updated) =>
+    internal bool TryDamagePropAt(int worldTileX, int worldTileY, float damage, out MapProp updated) =>
         this.TryDamagePropAt(worldTileX, worldTileY, damage, byte.MaxValue, out updated);
 
     /// <summary>
@@ -271,7 +271,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// <param name="previous">Prop snapshot prior to applying this state update.</param>
     /// <param name="updated">Updated prop snapshot.</param>
     /// <returns><see langword="true"/> if a matching prop exists on the tile; otherwise <see langword="false"/>.</returns>
-    public bool TrySetPropStateAt(
+    internal bool TrySetPropStateAt(
         int worldTileX,
         int worldTileY,
         float currentDurability,
@@ -438,6 +438,9 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
             (centerChunkY * Chunk2D.Size) + (Chunk2D.Size / 2),
             (chunkRadius + 8) * Chunk2D.Size,
             stream);
+
+        // And resolve the landmark sites those chunks will ask for (ADR-114).
+        (_generator as ProceduralWorldGenerator)?.PrewarmSites(centerChunkX, centerChunkY, chunkRadius, stream);
 
         // 1. Load the chunks in range; recycle those far away (their edits stay in the delta store).
         // A chunk another stream (player) still keeps is not evicted by this one.

@@ -20,7 +20,7 @@ public sealed class SpawnClearingStage : IChunkStage
     /// <param name="tileX">World tile X.</param>
     /// <param name="tileY">World tile Y.</param>
     /// <returns><see langword="true"/> within <see cref="Radius"/> tiles of the spawn tile.</returns>
-    public static bool IsInClearing((int X, int Y) spawn, int tileX, int tileY)
+    internal static bool IsInClearing((int X, int Y) spawn, int tileX, int tileY)
     {
         long dx = (long)tileX - spawn.X;
         long dy = (long)tileY - spawn.Y;

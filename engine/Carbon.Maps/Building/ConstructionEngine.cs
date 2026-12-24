@@ -83,12 +83,6 @@ public sealed class ConstructionEngine
         _validator.ValidatePlacement(worldTileX, worldTileY, type, rotation, actorId: null, out _);
 
     /// <summary>
-    /// Validates a placement for a specific acting player (enforcing replace-in-place ownership), without mutating state.
-    /// </summary>
-    public BuildOutcomeCode ValidatePlacement(ulong actorId, int worldTileX, int worldTileY, StructureKind type, StructureRotation rotation) =>
-        _validator.ValidatePlacement(worldTileX, worldTileY, type, rotation, actorId, out _);
-
-    /// <summary>
     /// Places a validated blueprint owned by the actor. No materials are consumed yet.
     /// </summary>
     /// <param name="actor">Server-resolved acting player.</param>
