@@ -7,6 +7,7 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology.Rivers;
 using Carbon.Maps.Landmarks;
 using Carbon.Primitives.Hashing;
+using Carbon.Primitives.Math;
 
 namespace Carbon.Maps.Caverns;
 
@@ -54,7 +55,7 @@ public sealed class CaveEntranceResolver
 
     /// <summary>Computes the owning cell coordinates for a world tile.</summary>
     public static (int CellX, int CellY) CellOfTile(int worldTileX, int worldTileY) =>
-        (FloorDiv(worldTileX, CellSize), FloorDiv(worldTileY, CellSize));
+        (DeterministicMath.FloorDiv(worldTileX, CellSize), DeterministicMath.FloorDiv(worldTileY, CellSize));
 
     /// <summary>Computes the owning cell coordinates for a chunk origin.</summary>
     public static (int CellX, int CellY) CellOfChunk(int chunkX, int chunkY) =>
@@ -237,6 +238,4 @@ public sealed class CaveEntranceResolver
 
     private static bool IsEligibleSurfaceBiome(BiomeKind biome) =>
         biome is not (BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.BeachSand or BiomeKind.SkyAbyss or BiomeKind.Cavern);
-
-    private static int FloorDiv(int a, int b) => a >= 0 ? a / b : ((a + 1) / b) - 1;
 }
