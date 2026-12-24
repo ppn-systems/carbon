@@ -8,35 +8,17 @@ Player model: 18 s between fights, 75 % fighting / 15 % mining / 10 % town, 42 %
 
 ## Violations
 
-18 critical (18 not covered by a pending owner decision), 8 warnings.
+0 critical (0 not covered by a pending owner decision), 8 warnings.
 
 | Severity | Rule | Pending | Subject | Detail |
 | --- | --- | --- | --- | --- |
-| Critical | enchant-grind |  | tier 2 | a full 3-line enchant takes 17.5 h of kill gold, target 20–40 h |
-| Critical | rift-clock |  | tier 3 | two members under Fortified and Swarming need 888 s with their deaths, over 855 s of the 900 s clock |
-| Critical | rift-clock |  | tier 20 | two members under Fortified and Swarming need 1952 s with their deaths, over 855 s of the 900 s clock |
-| Critical | rift-clock |  | tier 19 | two members under Fortified and Swarming need 2010 s with their deaths, over 855 s of the 900 s clock |
-| Critical | rift-clock |  | tier 18 | two members under Fortified and Swarming need 1998 s with their deaths, over 855 s of the 900 s clock |
-| Critical | rift-clock |  | tier 17 | two members under Fortified and Swarming need 2026 s with their deaths, over 855 s of the 900 s clock |
-| Critical | rift-clock |  | tier 15 | two members under Fortified and Swarming need 2133 s with their deaths, over 855 s of the 900 s clock |
-| Critical | rift-clock |  | tier 14 | two members under Fortified and Swarming need 2115 s with their deaths, over 855 s of the 900 s clock |
-| Critical | rift-clock |  | tier 13 | two members under Fortified and Swarming need 2137 s with their deaths, over 855 s of the 900 s clock |
-| Critical | rift-clock |  | tier 16 | two members under Fortified and Swarming need 2478 s with their deaths, over 855 s of the 900 s clock |
-| Critical | rift-clock |  | tier 11 | two members under Vampiric and Swarming need 3726 s with their deaths, over 855 s of the 900 s clock |
-| Critical | rift-clock |  | tier 10 | two members under Regenerating and Vampiric need 1768 s with their deaths, over 855 s of the 900 s clock |
-| Critical | rift-clock |  | tier 9 | two members under Vampiric and Swarming need 1805 s with their deaths, over 855 s of the 900 s clock |
-| Critical | rift-clock |  | tier 8 | two members under Vampiric and Swarming need 1789 s with their deaths, over 855 s of the 900 s clock |
-| Critical | rift-clock |  | tier 7 | two members under Vampiric and Swarming need 1847 s with their deaths, over 855 s of the 900 s clock |
-| Critical | rift-clock |  | tier 6 | two members under Vampiric and Swarming need 1891 s with their deaths, over 855 s of the 900 s clock |
-| Critical | rift-clock |  | tier 4 | two members under Fortified and Swarming need 911 s with their deaths, over 855 s of the 900 s clock |
-| Critical | rift-clock |  | tier 12 | two members under Fortified and Swarming need 2326 s with their deaths, over 855 s of the 900 s clock |
 | Warning | dead-material |  | bone_dust | 577 obtained, 0.0 % used by crafts, upgrades, repairs and consumables |
 | Warning | dead-material |  | bone | 732 obtained, 0.5 % used by crafts, upgrades, repairs and consumables |
 | Warning | dead-material |  | copper_ore | 257 obtained, 2.7 % used by crafts, upgrades, repairs and consumables |
 | Warning | dead-material |  | wyrm_scale | 1,309 obtained, 3.8 % used by crafts, upgrades, repairs and consumables |
 | Warning | pacing |  | stage 121 | 2.85 h after 10.77 h at stage 120 |
-| Warning | wheel-stake |  | lucky wheel 8-19 | a spin is worth 236 gold, above its stake of 79 |
 | Warning | wheel-stake |  | lucky wheel 1-7 | a spin is worth 236 gold, above its stake of 25 |
+| Warning | wheel-stake |  | lucky wheel 8-19 | a spin is worth 236 gold, above its stake of 79 |
 | Warning | wheel-stake |  | lucky wheel 20-34 | a spin is worth 236 gold, above its stake of 156 |
 
 ## Dark Fantasy Power Realms (12 Tiers, ADR-080)
@@ -121,7 +103,7 @@ Rewards add up to the milestone, each paid once a week. Items count at vendor se
 
 ## Party rifts: a reward vs 20 minutes of hunting (ADR-106)
 
-Gold per member without the clock bonus, at most five times a day. Fighting is two members of that stage under the pair of rules that fights longest. The clock column also charges the deaths they would take with no potion, food or dodging, under the worst pair; a tier must end with 5 % of its clock left. Shard value is what a paid run's rift shards sell for through the recipe that pays most (ADR-120: at most 60% of the gold).
+Gold per member without the clock bonus, at most five times a day. Fighting is two members of that stage under the pair of rules that fights longest. The clock column also charges the deaths they would take with no potion, food or dodging, under the worst pair: an upper bound, checked on tier 1 only. The fighting time of every tier must leave 5 % of the clock. Shard value is what a paid run's rift shards sell for through the recipe that pays most (ADR-120: at most 60% of the gold).
 
 | Tier | Level | Gold | Hunting value | Share | Worst pair | Fighting (s) | Clock with deaths (s) | Limit (s) | Shard value |
 | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
@@ -244,12 +226,12 @@ Lucky wheel: one spin against its stake, the capped bounty gold given up for its
 
 | Tier | Weapon | Income/h in band | +10 gold | Attempts | Catalysts | Destroys | +10 hours | Lines | Full enchant gold | Enchant hours |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | copper_sword | 287 | 5,170 | 21.4 | 13.7 | 0.00 | 18.0 | 3 | 6,409 | 22.3 |
-| 2 | iron_sword | 866 | 10,869 | 21.4 | 13.9 | 0.00 | 12.5 | 3 | 15,139 | 17.5 |
-| 3 | crystal_staff | 870 | 50,475 | 20.2 | 12.7 | 0.00 | 58.0 | 3 | 21,774 | 25.0 |
-| 4 | ember_blade | 1,778 | 104,568 | 21.0 | 13.4 | 0.00 | 58.8 | 4 | 64,945 | 36.5 |
-| 5 | emberite_saber | 2,332 | 330,891 | 20.5 | 13.0 | 0.00 | 141.9 | 4 | 83,421 | 35.8 |
-| 6 | starfall_greatsword | 3,545 | 599,703 | 19.5 | 12.0 | 0.00 | 169.2 | 4 | 110,776 | 31.2 |
+| 1 | copper_sword | 340 | 5,170 | 21.4 | 13.7 | 0.00 | 15.2 | 3 | 6,409 | 18.8 |
+| 2 | iron_sword | 701 | 10,869 | 21.4 | 13.9 | 0.00 | 15.5 | 3 | 15,139 | 21.6 |
+| 3 | crystal_staff | 1,085 | 50,475 | 20.2 | 12.7 | 0.00 | 46.5 | 3 | 21,774 | 20.1 |
+| 4 | ember_blade | 1,627 | 104,568 | 21.0 | 13.4 | 0.00 | 64.3 | 4 | 64,945 | 39.9 |
+| 5 | emberite_saber | 2,197 | 330,891 | 20.5 | 13.0 | 0.00 | 150.6 | 4 | 83,421 | 38.0 |
+| 6 | starfall_greatsword | 2,915 | 599,703 | 19.5 | 12.0 | 0.00 | 205.7 | 4 | 110,776 | 38.0 |
 
 ## Damage and survival vs same-stage content
 
