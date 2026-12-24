@@ -3503,6 +3503,22 @@
       "file": "ui/status_hearty_meal.cvg.json"
     },
     {
+      "id": "status_vigor",
+      "file": "ui/status_vigor.cvg.json"
+    },
+    {
+      "id": "status_second_wind",
+      "file": "ui/status_second_wind.cvg.json"
+    },
+    {
+      "id": "status_light_step",
+      "file": "ui/status_light_step.cvg.json"
+    },
+    {
+      "id": "status_focus",
+      "file": "ui/status_focus.cvg.json"
+    },
+    {
       "id": "status_unsaddled",
       "file": "ui/status_unsaddled.cvg.json"
     },
