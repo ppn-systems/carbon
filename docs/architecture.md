@@ -24,18 +24,26 @@ The narrow interfaces are in `World/Hosting/`. Reuse one before adding another, 
 | `INearbyViewers` | Finds who sees a place | world |
 | `IMonsterBinding` | Registers monsters just spawned | world |
 | `IEventBoss` | Says whether a monster is the event boss | world |
+| `ISaplingPlanting` | Plants a sapling | world |
+| `IReservedGround` | Says whether building is forbidden on a tile | world |
+| `ISpawnedMonsterRules` | Says what a new monster is to the world, and announces a boss | world |
+| `IMonsterBlowReactions` | Answers a monster's blow beyond its damage | world |
+| `IDuelStrikes` | Lands a blow on a duel opponent | world |
+| `IKillClaims` | Takes the blows and kills that other rules pay | world |
+| `IKillSharing` | Shares a monster's worth with a party and a taming | world |
+| `IKillSpoils` | Gives what a kill leaves besides its loot table | world |
 | `IRain` | Says whether it rains | `WeatherService` |
 | `IFishedMaps` | Gives a catch its chance at a treasure map | `TreasureService` |
 | `IGuardedMonsters` | Says whether a monster guards a treasure | `TreasureService` |
 | `IPlayerVehicles` | Says whether a boat or a mount carries a player | world |
 | `IBaseDefenders` | Says whether a player is holding a base against a battle | `BaseDefenceService` |
-| `IPowerRewards` | Grants a player the power and potential a feat pays | world |
+| `IPowerRewards` | Grants a player the power and potential a feat pays | world, `PowerAwardService` |
 | `IGatedSaves` | Saves everything unsaved in one pass | world |
 | `IPlayerGrowth` | Raises power and stages what follows from it | world |
 | `IHeldItemWear` | Wears the held item and hands back the slot to send | world |
 | `IWornGear` | Recomputes stats and shows changed gear | world |
 | `ICombatHits` | Stages a blow or a pulse for those who see it | world |
-| `ICasts` | Ends a broken fishing cast | world |
+| `ICasts` | Ends a broken fishing cast | world, `FishingService` |
 | `IMealInterrupts` | Stops the meal, cast and rest of a disturbed player | world |
 | `ISurvivalStates` | Applies death and rebirth to rest and needs | world |
 | `IRiders` | Puts a fighter on foot for a duel | world |

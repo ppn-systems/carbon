@@ -350,7 +350,6 @@ internal sealed class QuestService
     private bool HasReachedLocked(PlayerState state, BiomeKind biome) =>
         (byte)biome < 32 && ((state.Codex.DiscoveredBiomeMask & (1u << (byte)biome)) != 0U);
 
-
     private void StageMutationSlotsLocked(ulong connectionId)
     {
         for (int i = 0; i < _mutationSlotScratch.Count; i++)

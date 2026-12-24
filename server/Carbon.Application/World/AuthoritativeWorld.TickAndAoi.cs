@@ -1,47 +1,27 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Quests;
-using Carbon.Maps.Biomes;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Runtime.ExceptionServices;
-using System.Threading.Tasks;
-using System.Threading;
 using System;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.Chat;
-using Carbon.Abstractions.World;
-using Carbon.Application.World.Persistence;
-using Carbon.Application.World.Treasure;
-using Carbon.AI.Components;
-using Carbon.AI.Threat;
-using Carbon.Application.World.Actors;
+using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.PlayerTrade;
+using Carbon.Application.World.Quests;
 using Carbon.Application.World.StatusEffects;
-using Carbon.Items.Enchanting;
-using Carbon.Contracts.Social;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
-using Carbon.Creatures.Components;
-using Carbon.Creatures.Scaling;
-using Carbon.Economy.Trading;
-using Carbon.Progression.Characters;
-using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
-using Carbon.Simulation.ECS;
 using Carbon.Simulation.Events;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Carbon.Survival.Components;
 using Carbon.Survival.Stamina;
-using Carbon.Abstractions.World.Snapshots;
-using Carbon.Maps.Building.Rooms;
 
 namespace Carbon.Application.World;
 
@@ -149,12 +129,12 @@ public sealed partial class AuthoritativeWorld
             {
                 this.AdvanceFoodSpoilageLocked(SpoilageStepSeconds);
             }
-            this.ProcessAttackUtilitiesLocked();
+            _monsterSpawns.ProcessAttackUtilities();
             this.StepTreasureLocked();
             _baseDefence.StepDefenceLocked();
             _worldBoss.StepLocked();
-            this.BindSpawnedMonstersLocked();
-            this.QueueAttackPhasesLocked();
+            _monsterSpawns.BindSpawned();
+            _monsterSpawns.QueueAttackPhases();
 
             _projectiles.Step();
 
@@ -174,9 +154,9 @@ public sealed partial class AuthoritativeWorld
             }
 
             this.StepPetsLocked(dt);
-            this.ProcessBuildJobsLocked(dt);
+            _building.StepJobs(dt);
             _doors.StepAutoDoorsLocked();
-            this.ProcessMonsterStructureInteractionsLocked();
+            _siege.Step();
             this.StepLightningLocked();
             this.ProcessDespawnedEntitiesLocked();
             this.StepFishingLocked();
@@ -246,7 +226,7 @@ public sealed partial class AuthoritativeWorld
 
                 // Friendly NPCs near settlements slowly mend damaged tools, blades, and armor within 110px.
                 if ((_currentTick % (ulong)(this.TickRate * 2)) == 0UL &&
-                    this.HasNearbyFriendlyNpcLocked(obsPos, 110f * 110f))
+                    _npcReach.HasFriendlyNpcNear(obsPos, 110f * 110f))
                 {
                     _ = _inventory.MendNearbyEquipment(observer);
                 }
@@ -300,8 +280,7 @@ public sealed partial class AuthoritativeWorld
     private void SwapOutboundBuffersLocked()
     {
         _outbound.Swap();
-        (_dispatchLevelChanges, _pendingLevelChanges) = (_pendingLevelChanges, _dispatchLevelChanges);
-        _pendingLevelChanges.Clear();
+        _power.SwapLocked();
         _fastTravel.SwapLocked();
         _lifecycleEvents.SwapBuffers();
         _arenas.SwapLocked();
@@ -405,7 +384,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         state.RegenerateMana(dt);
-        this.MendEnchantedGearLocked(state, dt);
+        _enchanting.MendEnchantedGearLocked(state, dt);
         if ((state.IsGodMode || state.IsCreative) && !state.IsDead)
         {
             if (_simulation.Entities.HasHealth(state.Entity))
@@ -529,520 +508,6 @@ public sealed partial class AuthoritativeWorld
         return state.RestIsBedroom;
     }
 
-    // Trader sales first, then hunts, characters, chunks and plots collected under one lock: a saved bag never runs ahead
-    // of its hunt (ADR-088) or of the trader's stock, and a plot never runs ahead of its bag (ADR-103). Call with the
-    // treasure ledger's gate held. Characters owed after a transfer have left the world, so they are added by hand.
-    private async Task<List<Exception>?> SaveRowsGatedAsync(CancellationToken ct)
-    {
-        List<Exception>? failures = null;
-        try
-        {
-            List<TraderSalesRecord> sales;
-            lock (_gate)
-            {
-                sales = _trade.DrainDirtyLocked();
-            }
-
-            try
-            {
-                await _trade.SaveAsync(sales, ct).ConfigureAwait(false);
-            }
-            catch
-            {
-                lock (_gate)
-                {
-                    _trade.RequeueLocked(sales);
-                }
-
-                throw;
-            }
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            (failures ??= []).Add(ex);
-        }
-
-        TreasureHuntLedger.Batch hunts;
-        WorldPersistenceFlusher.FlushBatch batch;
-        List<Guid> traded = [];
-        lock (_gate)
-        {
-            hunts = _treasureLedger.CollectLocked();
-            foreach (PlayerState state in _players.Values)
-            {
-                // Read before the characters are collected, which clears the mark.
-                Guid id = state.SourceCharacter.Id;
-                if (hunts.HasHuntOf(id) && _persistence.HasTraded(id))
-                {
-                    traded.Add(id);
-                }
-            }
-
-            // A record left by a save that failed after its character moved on is older than the owed one.
-            foreach (Guid id in _farming.OwedCharacters)
-            {
-                if (this.FindPlayerByCharacterLocked(id) is null)
-                {
-                    _persistence.DiscardPending(id);
-                }
-            }
-
-            batch = _flusher.CollectLocked(_persistence, _players.Values, _currentTick, _time.GetUtcNow());
-            _farming.PlotsSaving = batch.Farm is not null;
-        }
-
-        bool huntsFailed = false;
-        try
-        {
-            await _treasureLedger.SaveAsync(hunts, ct).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            (failures ??= []).Add(ex);
-            huntsFailed = true;
-            lock (_gate)
-            {
-                HashSet<Guid> held = [];
-                foreach (CharacterRecord deferred in WorldPersistenceFlusher.DeferUnsavedHunts(_persistence, batch, hunts, traded))
-                {
-                    _ = held.Add(deferred.Id);
-                }
-
-                _flusher.HoldBackPlotsLocked(batch, held);
-            }
-        }
-
-        List<CharacterRecord> owed;
-        lock (_gate)
-        {
-            owed = _farming.AddOwedLocked(batch, hunts, huntsFailed, traded.Count > 0);
-        }
-
-        await _flusher.SaveAsync(batch, ct).ConfigureAwait(false);
-        lock (_gate)
-        {
-            _farming.SettleOwedLocked(batch);
-
-            // The owed records stay owed if this failed; they were never marked in flight here.
-            foreach (CharacterRecord record in owed)
-            {
-                _ = batch.Characters.Remove(record);
-            }
-
-            _farming.PlotsSaving = false;
-
-            _flusher.CompleteLocked(_persistence, batch);
-        }
-
-        if (batch.Failures.Count > 0)
-        {
-            (failures ??= []).AddRange(batch.Failures);
-        }
-
-        return failures;
-    }
-
-    /// <inheritdoc/>
-    /// <remarks>
-    /// Trader sales, chunk deltas and characters are saved independently: a failing store keeps its own rows dirty
-    /// for the next flush, but never stops the other stores from saving in this one. The failures are rethrown at
-    /// the end (one as-is, several as an <see cref="AggregateException"/>) so the host logs them.
-    /// </remarks>
-    public async Task FlushDirtyPersistenceAsync(CancellationToken ct = default)
-    {
-        List<Exception>? failures = null;
-        await this.SaveTowerBestAsync(ct).ConfigureAwait(false);
-        await this.SaveRiftProgressAsync(ct).ConfigureAwait(false); // Before the wallets below.
-
-        // The gate is held over the whole save, so an older farm plot row never lands after a newer one (ADR-103).
-        await _treasureLedger.EnterAsync(ct).ConfigureAwait(false);
-        try
-        {
-            failures = await this.SaveRowsGatedAsync(ct).ConfigureAwait(false);
-        }
-        finally
-        {
-            _treasureLedger.Exit();
-        }
-
-        try
-        {
-            await _worldBounties.FlushDirtyAsync(ct).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            (failures ??= []).Add(ex);
-        }
-
-        try
-        {
-            await _codex.FlushDirtyAsync(ct).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            (failures ??= []).Add(ex);
-        }
-
-        // ADR-097: a war result being written is waited for; a failed write was logged and never faults the flush.
-        if (this.War is { } war)
-        {
-            await war.Saves.ConfigureAwait(false);
-        }
-
-        if (failures is null)
-        {
-            return;
-        }
-
-        ct.ThrowIfCancellationRequested();
-        if (failures.Count == 1)
-        {
-            ExceptionDispatchInfo.Capture(failures[0]).Throw();
-        }
-
-        throw new AggregateException("Persistence flush failed for more than one store; the failed rows stay dirty for the next flush.", failures);
-    }
-
-    private void DispatchPendingTickOutputs()
-    {
-        _outbound.Dispatch(_outboundSink);
-        this.MirrorTradeRequestsInChat();
-        this.MirrorDuelInvitesInChat();
-        this.DispatchGuildWar();
-        _worldBoss.Dispatch();
-        this.DispatchLevelChanges();
-        this.DispatchHomeRecalls();
-        this.DispatchTowerOutputs();
-        _lifecycleEvents.DrainAndDispatch(this.LifecycleObserver);
-    }
-
-    private void DispatchLevelChanges()
-    {
-        IPlayerPresenceObserver? presence = this.Presence;
-        if (presence is null || _dispatchLevelChanges.Count == 0)
-        {
-            _dispatchLevelChanges.Clear();
-            return;
-        }
-
-        for (int i = 0; i < _dispatchLevelChanges.Count; i++)
-        {
-            (ulong connectionId, Guid characterId, ulong power) = _dispatchLevelChanges[i];
-            presence.OnPlayerLevelChanged(connectionId, characterId, power);
-        }
-
-        _dispatchLevelChanges.Clear();
-    }
-
-    /// <summary>
-    /// ADR-059 D10: each trade request sent this tick also lands in the invited player's chat as an Accept/Decline line
-    /// (ADR-058 D9). Runs after the dispatch, outside the world lock; the answer is queued like a click on the notice.
-    /// </summary>
-    private void MirrorTradeRequestsInChat()
-    {
-        ISystemNoticeService? notices = this.Notices;
-        while (_playerTrade.TakeChatOffer(out PlayerTradeService.ChatOffer offer))
-        {
-            if (notices is null)
-            {
-                continue;
-            }
-
-            ulong target = offer.TargetConnectionId;
-            ulong requester = offer.RequesterNetworkId;
-            _ = notices.Offer(
-                target,
-                SystemNoticeKind.TradeInvite,
-                TimeSpan.FromSeconds(PlayerTradeService.RequestTimeoutSeconds),
-                accept => _ = _playerTrade.SubmitTradeRespondAsync(target, requester, accept).AsTask(),
-                offer.RequesterName);
-        }
-    }
-
-    private void ProcessMonsterStructureInteractionsLocked()
-    {
-        if (_actorsByNetworkId.Count == 0)
-        {
-            return;
-        }
-
-        bool checkSiegeThisTick = (_currentTick % this.TickRate) == 0UL;
-        bool hasTraps = _chunkWorld.Buildings.HasActiveTraps;
-        if (!checkSiegeThisTick && !hasTraps)
-        {
-            return;
-        }
-
-        _killedByTrapScratch.Clear();
-        float invTile = 1f / this.TileSize;
-
-        foreach (KeyValuePair<ulong, NpcActorProfile> kvp in _actorsByNetworkId)
-        {
-            NpcActorProfile meta = kvp.Value;
-            if (meta.Kind != EntityKind.Monster)
-            {
-                continue;
-            }
-
-            if (!_simulation.TryGetEntityByNetworkId(kvp.Key, out Entity ent) ||
-                !_simulation.Entities.IsAlive(ent) ||
-                !_simulation.Entities.HasTransform(ent))
-            {
-                continue;
-            }
-
-            Vector2 pos = _simulation.Entities.GetTransform(ent).Position;
-            int mtx = (int)MathF.Floor(pos.X * invTile);
-            int mty = (int)MathF.Floor(pos.Y * invTile);
-
-            // ADR-096: a battle monster only touches the plot under attack; DefenceService drives its siege.
-            if (hasTraps && kvp.Key != _worldBoss.NetworkId &&
-                (!meta.IsBattleMonster || _defence.PlotAt(mtx, mty) is not null) &&
-                _construction.TryGetTrapDamage(mtx, mty, out float trapDamage) &&
-                _simulation.Entities.HasHealth(ent))
-            {
-                HealthComponent hp = _simulation.Entities.GetHealth(ent);
-                if (!hp.IsDead)
-                {
-                    HealthComponent damaged = new(MathF.Max(0f, hp.Current - trapDamage), hp.Max);
-                    _simulation.Entities.SetHealth(ent, in damaged);
-                    _simulation.MarkDirty(ent, EntityDirtyMask.Health);
-                    this.QueueCombatHitLocked(pos, kvp.Key, kvp.Key, trapDamage, damaged.Current, isCritical: false, isKilled: damaged.IsDead);
-                    _ = _construction.DamageStructureFromMonster(mtx, mty, 1_000f);
-                    if (damaged.IsDead)
-                    {
-                        _killedByTrapScratch.Add(kvp.Key);
-                        continue;
-                    }
-                }
-            }
-
-            if (checkSiegeThisTick && !meta.IsBattleMonster &&
-                _simulation.Entities.TryGetComponent(ent, out AiBrainComponent brain) &&
-                brain.State == AiState.Chase &&
-                brain.TargetEntity.IsValid &&
-                _simulation.Entities.HasTransform(brain.TargetEntity))
-            {
-                Vector2 targetPos = _simulation.Entities.GetTransform(brain.TargetEntity).Position;
-                Vector2 delta = targetPos - pos;
-                int stepX = MathF.Abs(delta.X) >= MathF.Abs(delta.Y) ? Math.Sign(delta.X) : 0;
-                int stepY = MathF.Abs(delta.Y) > MathF.Abs(delta.X) ? Math.Sign(delta.Y) : 0;
-                if (stepX != 0 || stepY != 0)
-                {
-                    int targetTileX = mtx + stepX;
-                    int targetTileY = mty + stepY;
-                    if (_chunkWorld.Buildings.TryGetStructure(targetTileX, targetTileY, out StructureTile targetStruct) &&
-                        targetStruct.IsSolid &&
-                        targetStruct.Category != StructureCategory.Door)
-                    {
-                        _ = _construction.DamageStructureFromMonster(targetTileX, targetTileY, MathF.Max(10f, meta.AttackDamage));
-                    }
-                }
-            }
-        }
-
-        for (int i = 0; i < _killedByTrapScratch.Count; i++)
-        {
-            ulong netId = _killedByTrapScratch[i];
-            if (_simulation.TryGetEntityByNetworkId(netId, out Entity deadEnt))
-            {
-                _simulation.DespawnEntity(deadEnt);
-            }
-
-            _ = _actorsByNetworkId.Remove(netId);
-        }
-    }
-
-    /// <returns>The damage dealt after mitigation; 0 when the hit was avoided or the target cannot be damaged.</returns>
-    private float ApplyDamageToPlayerLocked(
-        PlayerState? victim,
-        ulong attackerNetId,
-        Entity targetEntity,
-        ulong targetNetId,
-        Vector2 defPos,
-        float rawDamage,
-        DamageKind kind = DamageKind.Physical,
-        string? attackProcEffectKey = null,
-        float attackProcChance = 1f,
-        byte attackProcLevel = 1)
-    {
-        if (!_simulation.Entities.IsAlive(targetEntity) ||
-            !_simulation.Entities.HasHealth(targetEntity) ||
-            victim?.IsDead == true ||
-            (victim is not null && this.IsLeavingTowerLocked(victim)) ||
-            victim?.IsGodMode == true ||
-            victim?.IsCreative == true)
-        {
-            return 0f;
-        }
-
-        float monsterDamage = rawDamage;
-        if (victim is not null)
-        {
-            int attackerLevel = _actorsByNetworkId.TryGetValue(attackerNetId, out NpcActorProfile attackerMeta)
-                ? attackerMeta.Level
-                : _progressionService.Config.GetEquivalentStage(victim.Power);
-            monsterDamage = _progressionService.ResolveIncomingDamage(victim, rawDamage, kind, attackerLevel, out bool avoided);
-            if (avoided)
-            {
-                // A dodged (or refused) hit deals nothing and does not count as a hit; clients show it as a miss.
-                this.QueueCombatHitLocked(defPos, attackerNetId, targetNetId, 0f, _simulation.Entities.GetHealth(targetEntity).Current, false, false);
-                return 0f;
-            }
-
-            // ADR-084 D8: restore first, then the monster's hit counts in full.
-            _duels.CancelLocked(victim);
-            victim.LastCombatDamageTick = _currentTick;
-            victim.IsStatsDirty = true;
-            _actions.WearArmor(victim, 0.5f);
-            if (this.IsAboardLocked(victim))
-            {
-                this.WearBoatLocked(victim, _chunkWorld.WaterRules.BoatWearPerHit);
-            }
-
-            this.UnsaddleOnHitLocked(victim);
-            this.InterruptMealOnDamageLocked(victim);
-        }
-
-        HealthComponent hp = _simulation.Entities.GetHealth(targetEntity);
-        float nextHp = MathF.Max(0f, hp.Current - monsterDamage);
-        bool killed = nextHp <= 0f;
-
-        if (killed && victim is not null)
-        {
-            // ADR-031: the player stays dead where they fell until they ask to respawn.
-            this.KillPlayerLocked(victim, attackerNetId, defPos, DeathCause.Monster);
-        }
-        else if (killed)
-        {
-            Vector2 sanctuaryPos = _chunkWorld.SpawnWorldPosition;
-            _simulation.Entities.SetHealth(targetEntity, new HealthComponent(hp.Max, hp.Max));
-            _simulation.EnqueueCommand(SimulationCommand.Teleport(targetEntity, sanctuaryPos));
-            if (_simulation.Entities.HasVelocity(targetEntity))
-            {
-                _simulation.Entities.SetVelocity(targetEntity, new Velocity2D(0f, 0f, 5f));
-            }
-
-            this.ClearAggroAgainstTargetLocked(targetEntity, defPos);
-            _statusEffects.Clear(targetEntity);
-        }
-        else
-        {
-            _simulation.Entities.SetHealth(targetEntity, new HealthComponent(nextHp, hp.Max));
-            if (victim is not null && _actorsByNetworkId.TryGetValue(attackerNetId, out NpcActorProfile hitter) &&
-                _simulation.TryGetEntityByNetworkId(attackerNetId, out Entity attackerEntity))
-            {
-                string? rareProcKey = null;
-                float rareProcChance = 0f;
-                byte rareProcLevel = 1;
-                if (_simulation.Entities.TryGetComponent(attackerEntity, out MonsterComponent hitterMonster))
-                {
-                    if (hitterMonster.AffixMask != 0)
-                    {
-                        this.ApplyChampionAffixesOnHitLocked(attackerEntity, hitterMonster.AffixMask, monsterDamage, ref attackProcEffectKey, ref attackProcChance, ref attackProcLevel);
-                    }
-
-                    if ((hitterMonster.Traits & MonsterTraits.RareProc) != 0 &&
-                        _creatureCatalog.GetDefinition(hitterMonster.MonsterIndex).RareProc is { } rareProc)
-                    {
-                        rareProcKey = rareProc.EffectKey;
-                        rareProcChance = rareProc.HitChance;
-                        rareProcLevel = rareProc.Level;
-                    }
-                }
-
-                // ADR-036 D8 + ADR-048: proc level scales with monster level, night, and elite rank.
-                _ = _statusEffects.OnMonsterHit(
-                    targetEntity,
-                    targetNetId,
-                    attackerEntity,
-                    attackerNetId,
-                    hitter.ArchetypeId,
-                    monsterDamage,
-                    hp.Max,
-                    _currentTick,
-                    hitter.Level,
-                    _creatures.Spawner.IsNight,
-                    MonsterRankPolicy.GetStatusProcLevelBonus(_creatures.Spawner.Ranks, hitter.Rank),
-                    attackProcEffectKey,
-                    attackProcChance,
-                    attackProcLevel,
-                    StatusDurationWard.Of(victim),
-                    rareProcKey,
-                    rareProcChance,
-                    rareProcLevel);
-            }
-
-            if (victim is not null && kind == DamageKind.Physical && monsterDamage > 0f)
-            {
-                this.ReflectThornsLocked(victim, attackerNetId, defPos, monsterDamage);
-            }
-        }
-
-        _simulation.MarkDirty(targetEntity, EntityDirtyMask.Health);
-        this.QueueCombatHitLocked(defPos, attackerNetId, targetNetId, monsterDamage, killed && victim is null ? hp.Max : nextHp, false, killed);
-        return monsterDamage;
-    }
-
-    /// <summary>
-    /// Reflects the victim's barbed-veil share (ADR-052, at most a few percent) of a physical hit back to the attacking
-    /// monster through the ordinary player-hit path (armor and aggro apply; weapon enchants do not). Reflection never
-    /// finishes a monster: it stops at 1 HP, so a kill (and its despawn) never happens inside the monster attack pass.
-    /// </summary>
-    private void ReflectThornsLocked(PlayerState victim, ulong attackerNetId, Vector2 defPos, float taken)
-    {
-        float share = victim.Enchants.Fraction(EnchantEffect.ThornsPercent);
-        if (share <= 0f ||
-            !_actorsByNetworkId.ContainsKey(attackerNetId) ||
-            !_simulation.TryGetEntityByNetworkId(attackerNetId, out Entity attacker) ||
-            !_simulation.Entities.IsAlive(attacker))
-        {
-            return;
-        }
-
-        float reflect = MathF.Min(taken * share, _simulation.Entities.HasHealth(attacker) ? _simulation.Entities.GetHealth(attacker).Current - 1f : 0f);
-        if (reflect < 1f)
-        {
-            return;
-        }
-
-        Vector2 attackerPos = _simulation.Entities.HasTransform(attacker) ? _simulation.Entities.GetTransform(attacker).Position : defPos;
-        Vector2 away = attackerPos - defPos;
-        Vector2 dir = away.LengthSquared() > 1e-4f ? Vector2.Normalize(away) : Vector2.UnitX;
-        _thornsScratch[0] = attacker;
-        _ = _combat.ApplyMonsterHits(victim, defPos, dir, _thornsScratch, reflect, isCritical: false, knockbackSpeed: 0f);
-    }
-
-    private void ClearAggroAgainstTargetLocked(Entity victimEntity, Vector2 deathPos)
-    {
-        _simulation.OverlapCircle(deathPos, 480f, _combatHitScratch, out int count, MonsterLayer);
-        EntityAttachmentStore<ThreatTable> threatStore = _simulation.Entities.GetAttachmentStore<ThreatTable>();
-
-        for (int i = 0; i < count; i++)
-        {
-            Entity mob = _combatHitScratch[i];
-            if (threatStore.TryGet(mob, out ThreatTable? table) && table is not null)
-            {
-                table.Clear();
-            }
-
-            if (_simulation.Entities.HasComponent<AiBrainComponent>(mob))
-            {
-                ref AiBrainComponent brain = ref _simulation.Entities.GetComponent<AiBrainComponent>(mob);
-                if (brain.TargetEntity == victimEntity)
-                {
-                    brain = brain with
-                    {
-                        State = AiState.ReturnHome,
-                        TargetEntity = Entity.Null,
-                        WindupRemainingTicks = 0,
-                        RepathCooldownTicks = 0,
-                    };
-                }
-            }
-        }
-    }
-
     private void ProcessDespawnedEntitiesLocked()
     {
         ReadOnlySpan<EntityDespawnedEvent> despawns = _simulation.ReadEvents<EntityDespawnedEvent>();
@@ -1059,30 +524,5 @@ public sealed partial class AuthoritativeWorld
 
         _simulation.ClearEvents<EntityDespawnedEvent>();
         _groundLoot.ForgetDeadStacks();
-    }
-
-    private void CollectNearbyConnectionsLocked(int tileX, int tileY, List<ulong> output)
-    {
-        Vector2 target = new((tileX + 0.5f) * this.TileSize, (tileY + 0.5f) * this.TileSize);
-        this.CollectNearbyConnectionsAroundWorldLocked(target, output);
-    }
-
-    private void CollectNearbyConnectionsAroundWorldLocked(Vector2 target, List<ulong> output)
-    {
-        output.Clear();
-        float radiusSq = (_replication.ViewRadius + (this.TileSize * 2f)) * (_replication.ViewRadius + (this.TileSize * 2f));
-        foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
-        {
-            PlayerState state = kvp.Value;
-            if (!_simulation.Entities.HasTransform(state.Entity))
-            {
-                continue;
-            }
-
-            if (Vector2.DistanceSquared(_simulation.Entities.GetTransform(state.Entity).Position, target) <= radiusSq)
-            {
-                output.Add(kvp.Key);
-            }
-        }
     }
 }
