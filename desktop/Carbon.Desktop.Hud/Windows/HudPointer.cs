@@ -13,4 +13,5 @@ internal readonly record struct HudPointer(
     ITraderSession Trading,
     Vector2 Mouse,
     int ViewportWidth,
-    int ViewportHeight);
+    int ViewportHeight,
+    bool Shift = false);

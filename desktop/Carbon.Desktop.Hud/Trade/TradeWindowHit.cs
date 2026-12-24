@@ -12,5 +12,6 @@ public readonly record struct TradeWindowHit(TradeWindowTarget Target, int Index
 
     /// <summary>Gets whether the hit lands on the "To sell" card or one of its controls.</summary>
     public bool IsSellCard => this.Target is TradeWindowTarget.SellArea or TradeWindowTarget.SellMinus or TradeWindowTarget.SellPlus or
-        TradeWindowTarget.SellButton or TradeWindowTarget.ClearSell;
+        TradeWindowTarget.SellButton or TradeWindowTarget.ClearSell or TradeWindowTarget.SellScrollUp or TradeWindowTarget.SellScrollDown or
+        TradeWindowTarget.SellMaterials;
 }

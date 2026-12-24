@@ -196,7 +196,8 @@ public sealed class HudInput
         Vector2 mousePos,
         bool leftClickPressed,
         int viewportWidth,
-        int viewportHeight)
+        int viewportHeight,
+        bool shiftHeld = false)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(controller);
@@ -210,7 +211,7 @@ public sealed class HudInput
         if (leftClickPressed && _surface.State.IsVisible && viewportWidth > 0 && viewportHeight > 0 && _windows[kind] is HudWindow window)
         {
             (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-            HudPointer pointer = new(world, controller, trading, mousePos, viewportWidth, viewportHeight);
+            HudPointer pointer = new(world, controller, trading, mousePos, viewportWidth, viewportHeight, shiftHeld);
             _ = window.HandlePointer(in pointer);
         }
 

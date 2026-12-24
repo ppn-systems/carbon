@@ -8,6 +8,7 @@ using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Abstractions.World.Trading;
 
@@ -35,6 +36,12 @@ public sealed class TradeBasket
 
     /// <summary>Gets the buy cart lines.</summary>
     public IReadOnlyList<TradeBasketLine> BuyLines => _buy;
+
+    /// <summary>Gets the first basket line the window shows (it may exceed the last page after lines leave).</summary>
+    public int SellScroll { get; private set; }
+
+    /// <summary>Gets the first cart line the window shows.</summary>
+    public int BuyScroll { get; private set; }
 
     /// <summary>Gets the gold the basket would fetch.</summary>
     public long SellTotal => Total(_sell);
@@ -96,7 +103,7 @@ public sealed class TradeBasket
         }
 
         this.Remember(trader);
-        TradeBasketLine line = new(bagSlot, slot.ItemId, staged + (wholeStack ? free : 1), price, slot.UpgradeLevel);
+        TradeBasketLine line = new(bagSlot, slot.ItemId, staged + (wholeStack ? free : 1), price, slot.UpgradeLevel, HasExtras(in slot));
         if (index >= 0)
         {
             _sell[index] = line;
@@ -106,9 +113,61 @@ public sealed class TradeBasket
             _sell.Add(line);
         }
 
-        if (slot.UpgradeLevel > 0)
+        if (line.IsEnhanced)
         {
             _enhancedConfirmed = false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Stages every raw material the trader buys from the backpack, whole stacks; the hotbar is left alone. A raw
+    /// material is a common or uncommon resource that is not a gem, scroll, token, seed or boss trophy.
+    /// </summary>
+    /// <returns>The number of stacks newly staged or topped up.</returns>
+    public int AddRawMaterials(ReadOnlySpan<ItemSlot> bag, TraderView trader, ItemRules rules)
+    {
+        ArgumentNullException.ThrowIfNull(trader);
+        ArgumentNullException.ThrowIfNull(rules);
+        int added = 0;
+        int end = Math.Min(bag.Length, PlayerInventoryLayout.BagLimit);
+        for (int i = PlayerInventoryLayout.HotbarCount; i < end; i++)
+        {
+            if (!bag[i].IsEmpty &&
+                rules.ItemCatalog.TryGet(bag[i].ItemId, out ItemCatalogEntry? entry) &&
+                IsRawMaterial(entry) &&
+                this.AddFromBag(i, bag[i], trader, wholeStack: true))
+            {
+                added++;
+            }
+        }
+
+        return added;
+    }
+
+    /// <summary>Moves the basket's shown lines by <paramref name="delta"/>, keeping a full page of <paramref name="visible"/>.</summary>
+    public void ScrollSell(int delta, int visible) => this.SellScroll = Scrolled(this.SellScroll, delta, _sell.Count - visible);
+
+    /// <summary>Moves the cart's shown lines by <paramref name="delta"/>, keeping a full page of <paramref name="visible"/>.</summary>
+    public void ScrollBuy(int delta, int visible) => this.BuyScroll = Scrolled(this.BuyScroll, delta, _buy.Count - visible);
+
+    // Lines removed since the last scroll leave the stored value past the last page.
+    private static int Scrolled(int stored, int delta, int last) => Math.Clamp(Math.Clamp(stored, 0, Math.Max(0, last)) + delta, 0, Math.Max(0, last));
+
+    private static bool IsRawMaterial(ItemCatalogEntry entry)
+    {
+        if (entry.Category != ItemCategory.Resource || entry.Rarity > ItemRarity.Uncommon)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < entry.Tags.Count; i++)
+        {
+            if (entry.Tags[i] is "gem" or "enchanting" or "enhancement" or "token" or "seed" or "boss")
+            {
+                return false;
+            }
         }
 
         return true;
@@ -197,6 +256,7 @@ public sealed class TradeBasket
         if (!this.IsSellPending)
         {
             _sell.Clear();
+            this.SellScroll = 0;
             _enhancedConfirmed = false;
             this.SellPricesChanged = false;
         }
@@ -208,6 +268,7 @@ public sealed class TradeBasket
         if (!this.IsBuyPending)
         {
             _buy.Clear();
+            this.BuyScroll = 0;
             this.BuyPricesChanged = false;
         }
     }
@@ -218,6 +279,8 @@ public sealed class TradeBasket
         _sell.Clear();
         _buy.Clear();
         _pricedBy = null;
+        this.SellScroll = 0;
+        this.BuyScroll = 0;
         _enhancedConfirmed = false;
         this.SellPricesChanged = false;
         this.BuyPricesChanged = false;
@@ -246,9 +309,22 @@ public sealed class TradeBasket
             {
                 _sell.RemoveAt(i);
             }
-            else if (slot.Quantity < line.Quantity)
+            else
             {
-                _sell[i] = line with { Quantity = slot.Quantity };
+                TradeBasketLine current = line with
+                {
+                    Quantity = Math.Min(line.Quantity, slot.Quantity),
+                    UpgradeLevel = slot.UpgradeLevel,
+                    HasExtras = HasExtras(in slot),
+                };
+
+                // Another piece of the same item moved into the slot, or this one was enhanced while staged.
+                if (current.IsEnhanced && (current.UpgradeLevel != line.UpgradeLevel || current.HasExtras != line.HasExtras))
+                {
+                    _enhancedConfirmed = false;
+                }
+
+                _sell[i] = current;
             }
         }
     }
@@ -454,7 +530,7 @@ public sealed class TradeBasket
     {
         for (int i = 0; i < lines.Count; i++)
         {
-            if (lines[i].UpgradeLevel > 0)
+            if (lines[i].IsEnhanced)
             {
                 return true;
             }
@@ -462,6 +538,8 @@ public sealed class TradeBasket
 
         return false;
     }
+
+    private static bool HasExtras(in ItemSlot slot) => slot.Enchantments.Count > 0 || !slot.Sockets.IsEmpty;
 
     private static int IndexOf(List<TradeBasketLine> lines, int slot)
     {

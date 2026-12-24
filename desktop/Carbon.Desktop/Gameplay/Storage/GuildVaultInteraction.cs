@@ -84,6 +84,19 @@ internal sealed class GuildVaultInteraction(IWorldSession session, HudOverlayRen
         bool released = _wasDown && !input.LeftMouseDown;
         _wasDown = input.LeftMouseDown;
         GuildVaultTarget target = GuildVaultLayout.HitTest(mouse, width, height, this.View.ShowLog, out int index);
+        // Right click on a bag stack puts one unit in the vault, with Shift half of it; taking out stays whole (ADR-085 D3).
+        if (input.RightClickPressed)
+        {
+            this.ResetPress();
+            if (target == GuildVaultTarget.BagSlot && BagSlots.Read(_session, index) is { IsEmpty: false } stack)
+            {
+                int quantity = input.ShiftHeld ? Math.Min(ushort.MaxValue, (stack.Quantity + 1) / 2) : 1;
+                _ = _session.Social.Vault.TryDeposit(byte.MaxValue, (ushort)index, (ushort)stack.ItemId, (ushort)quantity);
+            }
+
+            return;
+        }
+
         if (input.LeftClickPressed)
         {
             this.Press(vault, target, index, mouse, width, height);

@@ -9,6 +9,7 @@ using NSubstitute;
 using Xunit;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
+using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Mail;
@@ -235,6 +236,54 @@ public sealed class WindowKeyboardContractTests : IDisposable
         reached.Should().BeTrue("every tab of the window takes keyboard focus");
     }
 
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 5)]
+    public void RightClick_InTheGuildVault_DepositsOneOrHalfOfTheBagStack(bool shift, int quantity)
+    {
+        GuildVaultInteraction interaction = new(_fake, _hud);
+        ISocialSession social = Substitute.For<ISocialSession>();
+        _fake.Social = social;
+        _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 9);
+        _state.GuildVault = new GuildVaultContents(1, 54, 0L, 0L, 100L, 1, new ItemSlot[54], []);
+        (float ox, float oy) = GuildVaultLayout.Origin(Width, Height);
+        RectangleF cell = GuildVaultLayout.BagRect(ox, oy, 0);
+        Vector2 mouse = new(cell.X + (cell.Width * 0.5f), cell.Y + (cell.Height * 0.5f));
+
+        interaction.HandleWindowInput(
+            default(DesktopInputFrame) with { MouseScreenPosition = mouse, RightClickPressed = true, ShiftHeld = shift }, Width, Height);
+
+        social.Vault.Received(1).TryDeposit(byte.MaxValue, 0, (ushort)StarterGameCatalog.IronSword, (ushort)quantity);
+    }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 5)]
+    public void Enter_InTheFestivalShop_AsksForOneAndWithShiftForFive(bool shift, int quantity)
+    {
+        _fake.Season = new SeasonView(SeasonKind.Christmas, 0L, null);
+        _state.OpenFestival(7UL);
+        ushort item = (ushort)FestivalCatalog.Embedded.Get(SeasonKind.Christmas)!.Offers[0].ItemId;
+
+        // Tab to the first buy button and press Enter, Shift held or not.
+        _ = this.Apply(default(DesktopInputFrame) with { ChatTabPressed = true });
+        for (int frame = 0; frame < 3; frame++)
+        {
+            DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0, ShiftHeld = shift });
+            _ = _hud.Input.RouteWindowClick(
+                _fake,
+                _fake,
+                Substitute.For<Carbon.Desktop.Abstractions.World.Trading.ITraderSession>(),
+                input.MouseScreenPosition,
+                input.LeftClickPressed,
+                Width,
+                Height,
+                input.ShiftHeld);
+        }
+
+        _fake.SeasonExchanges.Should().Equal((7UL, item, (ushort)quantity));
+    }
+
     [Fact]
     public void Enter_InTheGuildVault_MovesNothing()
     {
@@ -338,6 +387,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
     {
         IAuctionSession auction = Substitute.For<IAuctionSession>();
         _fake.Inner.Auction.Returns(auction);
+        _fake.Inner.LocalPlayerGold.Returns(50L);
         AuctionInteraction interaction = new(_fake, _hud);
         _state.Auction = new AuctionContents(
             new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 1,
