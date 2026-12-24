@@ -23,10 +23,11 @@ public sealed class HudOverlayUpdateTests : IDisposable
     private readonly HudUiState _state = new();
     private readonly IWorldReadModel _world = Substitute.For<IWorldReadModel>();
     private readonly HudOverlayRenderer _hud;
+    private readonly UiSettings _settings = new();
 
     public HudOverlayUpdateTests()
     {
-        _hud = new HudOverlayRenderer(_device, Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+        _hud = new HudOverlayRenderer(_device, Substitute.For<IVectorArtLibrary>(), _state, uiSettings: _settings);
         _state.FrameTime = DateTimeOffset.UnixEpoch;
         _state.ShowForgeModal = true;
     }
@@ -35,6 +36,22 @@ public sealed class HudOverlayUpdateTests : IDisposable
     {
         _hud.Dispose();
         _device.Dispose();
+    }
+
+    [Fact]
+    public void Update_BindsTheMarksOfTheCharacterInTheWorld()
+    {
+        Guid character = Guid.NewGuid();
+        CharacterMarks earlier = new();
+        earlier.Bind(_settings, character);
+        _ = earlier.ToggleFavorite(7);
+        _world.IsReady.Returns(true);
+        _world.ActiveCharacterId.Returns(character);
+        _state.IsVisible = false;
+
+        _hud.Update(_world, 1280, 720, 0.016f);
+
+        _hud.Marks.IsFavorite(7).Should().BeTrue();
     }
 
     [Theory]

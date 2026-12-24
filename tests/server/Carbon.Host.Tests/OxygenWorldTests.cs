@@ -67,6 +67,20 @@ public sealed class OxygenWorldTests
     }
 
     [Fact]
+    public void StepFixedTick_ProtectedPlayerOutOfOxygen_StillDrowns()
+    {
+        (AuthoritativeWorld world, StatusRecordingSink sink) = CreateWorld();
+        _ = world.TryEnterWorld(1UL, Character(TileOf(WaterDepthTier.Abyss)));
+        world.Players.TryGetByConnection(1UL, out Carbon.Application.World.Players.PlayerState? diver).Should().BeTrue();
+        diver!.ProtectedUntilTick = ulong.MaxValue;
+        int breathTicks = (int)MathF.Ceiling(world.WaterRules.MaxOxygenSeconds / world.WaterRules.AbyssDrainPerSecond * TickRate);
+
+        Step(world, breathTicks + (TickRate * 60));
+
+        sink.Deaths.Should().ContainSingle(d => d.ConnectionId == 1UL, "ADR-124 D2: drowning stays");
+    }
+
+    [Fact]
     public void StepFixedTick_OutOfOxygen_DrownsWithLethalPulsesAndDiesOfDrowning()
     {
         (AuthoritativeWorld world, StatusRecordingSink sink) = CreateWorld();

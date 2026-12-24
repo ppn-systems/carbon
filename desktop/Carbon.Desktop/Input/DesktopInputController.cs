@@ -89,6 +89,7 @@ internal static class DesktopInputController
             ScreenshotPressed: keyboard.IsKeyPressed(ControlBindings.Screenshot.Key),
             EscapePressed: keyboard.IsKeyPressed(ControlBindings.Menu.Key),
             CtrlHeld: keyboard.IsKeyDown(Key.ControlLeft) || keyboard.IsKeyDown(Key.ControlRight),
+            AltHeld: keyboard.IsKeyDown(Key.AltLeft) || keyboard.IsKeyDown(Key.AltRight),
             ConfirmPressed: keyboard.IsKeyPressed(ControlBindings.Confirm.Key) || keyboard.IsKeyPressed(Key.KeypadEnter),
             ToggleRepairPressed: keyboard.IsKeyPressed(ControlBindings.Repair.Key),
             ToggleBuildPalettePressed: keyboard.IsKeyPressed(ControlBindings.Build.Key),
