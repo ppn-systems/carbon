@@ -140,6 +140,13 @@ internal static class TerrainSurface
     public static ColorRgba ToColor(Vector3 c, byte alpha = 255) =>
         new((byte)Math.Clamp(c.X, 0f, 255f), (byte)Math.Clamp(c.Y, 0f, 255f), (byte)Math.Clamp(c.Z, 0f, 255f), alpha);
 
+    /// <summary>Blends two opaque vertex colours.</summary>
+    /// <param name="a">The colour at 0.</param>
+    /// <param name="b">The colour at 1.</param>
+    /// <param name="t">Where between them, 0..1.</param>
+    public static ColorRgba Lerp(ColorRgba a, ColorRgba b, float t) => new(
+        (byte)(a.R + ((b.R - a.R) * t)), (byte)(a.G + ((b.G - a.G) * t)), (byte)(a.B + ((b.B - a.B) * t)), 255);
+
     /// <summary>
     /// Stamps the biome's decal layers on one tile. Stamps are jittered only within the tile (later tiles
     /// would cover what spills east or south, and what spills north or west would cover cliff faces).
@@ -165,10 +172,11 @@ internal static class TerrainSurface
                 continue;
             }
 
+            float weight = FieldWeight(layer.Field, wtx, wty);
             uint h = Hash(wtx, wty, 0xD3CA1u + ((uint)l * 0x9E3779B9u));
             for (int i = 0; i < layer.MaxCount; i++)
             {
-                if (Roll(ref h) >= layer.Chance)
+                if (Roll(ref h) >= layer.Chance * weight)
                 {
                     continue;
                 }
@@ -188,6 +196,34 @@ internal static class TerrainSurface
                 VectorMeshBaker.StampTileShapes(b, v.Shapes, x + (dx * unit), y + (dy * unit), s, mirror);
             }
         }
+    }
+
+    /// <summary>
+    /// Gets what a clustered layer's chance is multiplied by on a tile: nothing where the field's noise is under -0.1,
+    /// 1 around 0.2 and 2.5 above 0.45.
+    /// </summary>
+    public static float FieldWeight(BiomeDecalField field, int wtx, int wty)
+    {
+        float x = wtx + 0.5f;
+        float y = wty + 0.5f;
+        return field switch
+        {
+            BiomeDecalField.Flora => ClusterWeight(s_mid.Evaluate(x * 0.16f, y * 0.16f)),
+            BiomeDecalField.Litter => ClusterWeight(s_mid.Evaluate((x * 0.16f) + 37.3f, (y * 0.16f) + 11.7f)),
+            BiomeDecalField.Drift => ClusterWeight(s_drift.Evaluate(x * 0.07f, y * 0.22f)),
+            BiomeDecalField.None or _ => 1f,
+        };
+    }
+
+    /// <summary>The chance multiplier at a noise value, -1..1.</summary>
+    public static float ClusterWeight(float noise)
+    {
+        if (noise <= 0.2f)
+        {
+            return Math.Clamp((noise + 0.1f) / 0.3f, 0f, 1f);
+        }
+
+        return 1f + (1.5f * Math.Clamp((noise - 0.2f) / 0.25f, 0f, 1f));
     }
 
     /// <summary>Hashes integer world coordinates with a salt.</summary>

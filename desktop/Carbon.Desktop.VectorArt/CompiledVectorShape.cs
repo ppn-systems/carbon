@@ -94,6 +94,9 @@ public readonly struct CompiledVectorShape
     /// <summary>Shaded band of <see cref="Color"/>, derived once when the shape is compiled.</summary>
     public ColorRgba DarkBand { get; }
 
+    /// <summary>Whether the wind bends this shape: its upper vertices sway and its feet stay.</summary>
+    public bool Bend { get; init; }
+
     /// <summary>Returns a copy of this shape with a different <see cref="Shade"/>.</summary>
     /// <param name="shade">New cel-shading strength.</param>
     public CompiledVectorShape WithShade(float shade) =>
@@ -111,5 +114,8 @@ public readonly struct CompiledVectorShape
             this.OutlineThickness,
             this.PolygonPoints,
             this.Role,
-            shade);
+            shade)
+        {
+            Bend = this.Bend,
+        };
 }
