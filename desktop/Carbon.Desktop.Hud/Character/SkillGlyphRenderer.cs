@@ -32,6 +32,13 @@ internal static class SkillGlyphRenderer
     /// <summary>Gets the side of one cell in pixels at <paramref name="scale"/>.</summary>
     internal static int CellPixels(float scale) => Math.Max(1, (int)MathF.Round(CellAtScaleOne * scale));
 
+    /// <summary>Gets the side of a whole icon in pixels at <paramref name="scale"/>.</summary>
+    internal static int IconPixels(float scale) => SkillIconPixels.Size * CellPixels(scale);
+
+    /// <summary>Gets the side of a slot of <paramref name="designSize"/> at <paramref name="scale"/>, grown to hold the icon with a pixel around it.</summary>
+    internal static float SlotPixels(float designSize, float scale) =>
+        MathF.Max(MathF.Round(designSize * scale), IconPixels(scale) + 2);
+
     internal static void Draw(
         GeometryBatch batch,
         SkillAnimationArchetype anim,

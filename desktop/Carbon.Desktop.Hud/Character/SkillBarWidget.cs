@@ -164,7 +164,7 @@ internal sealed class SkillBarWidget
             float gcdDur = MathF.Max(0.1f, world.SkillActionLockDuration);
             bool ready = spec.IsReady(cd, gcdRem, world.LocalPlayerMana, world.LocalPlayerMaxMana, world.LocalPlayerStamina, world.LocalPlayerMaxStamina);
 
-            SkillGlyphRenderer.Draw(batch, skill.AnimArchetype, new Vector2(sx + (SlotSize * 0.5f), sy + (SlotSize * 0.44f)), accent, ready, spec.VisualTier);
+            SkillGlyphRenderer.Draw(batch, skill.AnimArchetype, IconCenter(in rect), accent, ready, spec.VisualTier);
 
             // Compact rank pips tucked bottom-left below icon, leaving bottom-right clear for mana cost %.
             for (int r = 0; r < rank && r < skill.MaxRank; r++)
@@ -309,6 +309,9 @@ internal sealed class SkillBarWidget
             _tooltip.DrawLines(spriteBatch, fonts, in anchor, default, viewportWidth, viewportHeight, keepClear: frame, minX: frame.X);
         }
     }
+
+    /// <summary>Where the icon of the skill in <paramref name="slot"/> is centred.</summary>
+    internal static Vector2 IconCenter(in RectangleF slot) => new(slot.X + (slot.Width * 0.5f), slot.Y + (slot.Height * 0.5f));
 
     // The hovered slot's column over the whole bar, so the tooltip goes above the bar and covers no other slot.
     private static RectangleF TooltipAnchor(in RectangleF frame, float slotX) => new(slotX, frame.Y, SlotSize, frame.Height);

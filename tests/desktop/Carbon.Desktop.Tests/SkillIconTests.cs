@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
@@ -80,6 +81,50 @@ public sealed class SkillIconTests
         int dim = Brightest(Draw(capture, SkillAnimationArchetype.FlameBurst, ready: false));
 
         ((float)dim / bright).Should().BeApproximately(0.45f, 0.01f);
+    }
+
+    [Theory]
+    [InlineData(1920, 1080)]
+    [InlineData(1280, 720)]
+    [InlineData(800, 480)]
+    [InlineData(640, 360)]
+    public void Slots_AtEveryPanelScale_HoldTheWholeIconWithoutOverlapping(int width, int height)
+    {
+        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(width, height);
+        int icon = SkillGlyphRenderer.IconPixels(layout.Scale);
+        RectangleF strip = ClassSkillsLayout.GetBarStripRect(in layout);
+
+        for (int slot = 0; slot < HudLayout.SkillBarSlotCount; slot++)
+        {
+            RectangleF rect = ClassSkillsLayout.GetBarSlotRect(in layout, slot);
+            rect.Width.Should().BeGreaterThanOrEqualTo(icon + 2);
+            rect.Y.Should().BeGreaterThanOrEqualTo(strip.Y);
+            rect.Bottom.Should().BeLessThanOrEqualTo(strip.Bottom);
+            if (slot > 0)
+            {
+                rect.X.Should().BeGreaterThanOrEqualTo(ClassSkillsLayout.GetBarSlotRect(in layout, slot - 1).Right);
+            }
+        }
+
+        RectangleF socket = ClassSkillsLayout.GetIconSocketRect(in layout, 0);
+        RectangleF card = ClassSkillsLayout.GetCardRect(in layout, 0);
+        socket.Width.Should().BeGreaterThanOrEqualTo(icon + 2);
+        socket.Right.Should().BeLessThanOrEqualTo(card.X + MathF.Round(52f * layout.Scale), "the card's text starts there");
+        socket.Bottom.Should().BeLessThanOrEqualTo(card.Bottom);
+    }
+
+    [Fact]
+    public void SkillBar_EveryIcon_StaysInsideItsSlot()
+    {
+        using GeometryCapture capture = new();
+        RectangleF slot = new(0f, 0f, HudLayout.SkillBarSlotSize, HudLayout.SkillBarSlotSize);
+        foreach (SkillAnimationArchetype kind in s_kinds)
+        {
+            IReadOnlyList<VertexColor> drawn = capture.Draw(batch =>
+                SkillGlyphRenderer.Draw(batch, kind, SkillBarWidget.IconCenter(in slot), new ColorRgba(240, 120, 60, 255), ready: true));
+
+            drawn.Should().OnlyContain(v => v.Position.Y >= slot.Y && v.Position.Y <= slot.Bottom && v.Position.X >= slot.X && v.Position.X <= slot.Right, "{0}", kind);
+        }
     }
 
     private static IReadOnlyList<VertexColor> Draw(GeometryCapture capture, SkillAnimationArchetype kind, bool ready) =>

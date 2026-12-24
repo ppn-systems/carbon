@@ -38,21 +38,6 @@ internal sealed class ClassSkillsModalWidget
     private ushort _selectedSkillForBar;
     private bool _showPassives;
 
-    // The mark of a skill not learned yet: a brass padlock in a dark box, built from whole-pixel blocks.
-    private static void DrawPadlock(GeometryBatch batch, in RectangleF box)
-    {
-        batch.FillRectangle(in box, UiPalette.TextOutline);
-        float unit = MathF.Max(1f, MathF.Round(box.Width / 9f));
-        float x = MathF.Round(box.X + ((box.Width - (7f * unit)) * 0.5f));
-        float y = MathF.Round(box.Y + ((box.Height - (8f * unit)) * 0.5f));
-        ColorRgba brass = UiPalette.TextWarm;
-        batch.FillRectangle(new RectangleF(x + (2f * unit), y, 3f * unit, unit), brass);
-        batch.FillRectangle(new RectangleF(x + unit, y + unit, unit, 2f * unit), brass);
-        batch.FillRectangle(new RectangleF(x + (5f * unit), y + unit, unit, 2f * unit), brass);
-        batch.FillRectangle(new RectangleF(x, y + (3f * unit), 7f * unit, 5f * unit), brass);
-        batch.FillRectangle(new RectangleF(x + (3f * unit), y + (4f * unit), unit, 2f * unit), UiPalette.TextOutline);
-    }
-
     private void PopulateTabSkills(IWorldCombatView world)
     {
         _ = PlayerModalTabs.HasClassSkills(world, _allSkills);
@@ -208,7 +193,6 @@ internal sealed class ClassSkillsModalWidget
             UiSurface.DrawSlot(spriteBatch, skin, in tabRect, empty: false, tabHover, activeTab ? UiPalette.Ember : default);
         }
 
-        float iconSize = MathF.Round(38f * s);
         for (int i = 0; i < _skills.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
         {
             SkillDefinition skill = _skills[i];
@@ -219,7 +203,7 @@ internal sealed class ClassSkillsModalWidget
             bool hover = rank > 0 && !_showPassives && mouseScreenPos.HasValue && cardRect.Contains(mouseScreenPos.Value);
             UiSurface.DrawSlot(spriteBatch, skin, in cardRect, empty: false, hover, isSelected ? UiPalette.Ember : isTraining ? UiPalette.GaugeFill : default);
 
-            RectangleF iconSocket = new(cardRect.X + MathF.Round(8f * s), cardRect.Y + MathF.Round(12f * s), iconSize, iconSize);
+            RectangleF iconSocket = ClassSkillsLayout.GetIconSocketRect(in layout, i);
             UiSurface.DrawSlot(spriteBatch, skin, in iconSocket, empty: rank == 0, hover: false);
 
             // A status badge, not a button: clicking it does nothing.
@@ -257,13 +241,14 @@ internal sealed class ClassSkillsModalWidget
             byte rank = world.GetSkillRank(skill.Id);
             byte tier = SkillDefinition.ResolveTier(Math.Max((byte)1, rank));
             RectangleF cardRect = ClassSkillsLayout.GetCardRect(in layout, i);
-            Vector2 center = new(cardRect.X + MathF.Round(27f * s), cardRect.Y + MathF.Round(31f * s));
+            RectangleF socket = ClassSkillsLayout.GetIconSocketRect(in layout, i);
+            Vector2 center = new(socket.X + (socket.Width * 0.5f), socket.Y + (socket.Height * 0.5f));
             SkillGlyphRenderer.Draw(batch, skill.AnimArchetype, center, SkillGlyphRenderer.ResolveAccentColor(skill), rank > 0, tier, s);
             float mark = MathF.Round(13f * s);
             RectangleF corner = new(cardRect.X + MathF.Round(34f * s), cardRect.Y + MathF.Round(37f * s), mark, mark);
             if (rank == 0)
             {
-                DrawPadlock(batch, in corner);
+                UiGlyphs.DrawLocked(batch, in corner);
             }
             else if (LacksPower(world, skill, rank))
             {

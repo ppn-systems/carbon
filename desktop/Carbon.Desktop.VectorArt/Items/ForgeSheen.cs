@@ -50,6 +50,7 @@ internal static class ForgeSheen
     /// <param name="time">Animation clock in seconds.</param>
     /// <param name="quality">Graphics quality (Low: the ramp only, no rim, sweep or sparkles).</param>
     /// <param name="alpha">Overall opacity.</param>
+    /// <param name="hasAura">Whether an enchant aura outlines the item: it takes the pixel the rim would, so no rim is drawn.</param>
     public static void Draw(
         GeometryBatch batch,
         CompiledItemVectorArt item,
@@ -60,41 +61,8 @@ internal static class ForgeSheen
         float px,
         float time,
         GraphicsQuality quality,
-        byte alpha = 255)
-    {
-        if (level > 0 && quality != GraphicsQuality.Low)
-        {
-            ForgeRim.Draw(batch, item, center, scale, rotationRad, in EnhancementTierStyles.Get(level), px, time, alpha);
-        }
-
-        DrawUnrimmed(batch, item, center, scale, rotationRad, level, px, time, quality, alpha);
-    }
-
-    /// <summary>
-    /// <see cref="Draw"/> without the rim, for an item whose enchant aura already occupies the pixel outside its
-    /// outline.
-    /// </summary>
-    /// <param name="batch">See <see cref="Draw"/>.</param>
-    /// <param name="item">See <see cref="Draw"/>.</param>
-    /// <param name="center">See <see cref="Draw"/>.</param>
-    /// <param name="scale">See <see cref="Draw"/>.</param>
-    /// <param name="rotationRad">See <see cref="Draw"/>.</param>
-    /// <param name="level">See <see cref="Draw"/>.</param>
-    /// <param name="px">See <see cref="Draw"/>.</param>
-    /// <param name="time">See <see cref="Draw"/>.</param>
-    /// <param name="quality">See <see cref="Draw"/>.</param>
-    /// <param name="alpha">See <see cref="Draw"/>.</param>
-    public static void DrawUnrimmed(
-        GeometryBatch batch,
-        CompiledItemVectorArt item,
-        Vector2 center,
-        float scale,
-        float rotationRad,
-        byte level,
-        float px,
-        float time,
-        GraphicsQuality quality,
-        byte alpha = 255)
+        byte alpha = 255,
+        bool hasAura = false)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(item);
@@ -105,6 +73,11 @@ internal static class ForgeSheen
         }
 
         ref readonly EnhancementTierStyle style = ref EnhancementTierStyles.Get(level);
+        if (!hasAura && quality != GraphicsQuality.Low)
+        {
+            ForgeRim.Draw(batch, item, center, scale, rotationRad, in style, px, time, alpha);
+        }
+
         ItemLightSweep sweep = quality == GraphicsQuality.Low ? default : GetSweep(in style, time);
         VectorRigRenderer.DrawItemShapes(batch, item, center, scale, rotationRad, style.Tint, in sweep, alpha);
         if (style.Sparkles > 0 && quality != GraphicsQuality.Low)

@@ -53,7 +53,8 @@ public static class VectorRigRenderer
         float squashY = 1f,
         float tilt = 0f,
         Vector2? extraStretch = null,
-        RigPoseLayers layers = default)
+        RigPoseLayers layers = default,
+        bool reduceFlashes = false)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(rig);
@@ -122,7 +123,7 @@ public static class VectorRigRenderer
         // If North-facing, draw item behind torso first; render non-cape shapes, then promote Cape back shapes on top of torso.
         if (isNorth && equippedItem is not null)
         {
-            DrawEquippedItemOnRig(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y, equipment.WeaponEnchantLines, overlayTime);
+            DrawEquippedItemOnRig(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y, equipment.WeaponEnchantLines, overlayTime, reduceFlashes);
         }
 
         if ((isModularHuman || hasEquippedArmor) && !isNorth && equipment.ChestId != 0)
@@ -179,7 +180,7 @@ public static class VectorRigRenderer
 
         if (!isNorth && equippedItem is not null)
         {
-            DrawEquippedItemOnRig(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y, equipment.WeaponEnchantLines, overlayTime);
+            DrawEquippedItemOnRig(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y, equipment.WeaponEnchantLines, overlayTime, reduceFlashes);
         }
 
         if ((overlays & (RigOverlay.NightGlow | RigOverlay.HostileEyes)) != 0)
@@ -483,7 +484,8 @@ public static class VectorRigRenderer
         float stretchX = 1f,
         float stretchY = 1f,
         byte weaponEnchantLines = 0,
-        float fxTime = 0f)
+        float fxTime = 0f,
+        bool reduceFlashes = false)
     {
         if (!item.IsHeldVisible && !action.IsActive)
         {
@@ -502,15 +504,7 @@ public static class VectorRigRenderer
         EnchantGlow glow = EnchantGlow.Unpack(weaponEnchantLines);
         Vector2 orbit = new(10f * itemScale, 6f * itemScale);
         EnchantAura.DrawBehind(batch, item, itemCenter, itemScale, totalRot, glow, px, orbit, fxTime, fx);
-        if (glow.Lines > 0)
-        {
-            ForgeSheen.DrawUnrimmed(batch, item, itemCenter, itemScale, totalRot, weaponUpgradeLevel, px, fxTime, fx);
-        }
-        else
-        {
-            ForgeSheen.Draw(batch, item, itemCenter, itemScale, totalRot, weaponUpgradeLevel, px, fxTime, fx);
-        }
-
+        ForgeSheen.Draw(batch, item, itemCenter, itemScale, totalRot, weaponUpgradeLevel, px, fxTime, reduceFlashes ? GraphicsQuality.Low : fx, hasAura: glow.Lines > 0);
         EnchantAura.DrawInFront(batch, itemCenter, glow, px, orbit, fxTime, fx);
 
         if (EquippedItemPose.TryBowString(in action, in held, out BowStringPose bow))

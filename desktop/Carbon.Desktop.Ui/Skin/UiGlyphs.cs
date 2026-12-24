@@ -8,7 +8,7 @@ using Carbon.Graphics.Batching.Geometry;
 namespace Carbon.Desktop.Ui.Skin;
 
 /// <summary>
-/// Vector button glyphs (close cross, plus, chevrons) drawn in the geometry pass, sized from the button so they stay
+/// Vector button glyphs (close cross, plus, chevrons, padlock) drawn in the geometry pass, sized from the button so they stay
 /// crisp and centred at any UI scale instead of relying on ASCII characters of the text font.
 /// </summary>
 public static class UiGlyphs
@@ -37,6 +37,22 @@ public static class UiGlyphs
         Vector2 max = new(box.Right - inset, box.Bottom - inset);
         batch.DrawLine(min, max, UiPalette.DangerText, 2f);
         batch.DrawLine(new Vector2(min.X, max.Y), new Vector2(max.X, min.Y), UiPalette.DangerText, 2f);
+    }
+
+    /// <summary>Draws a brass padlock in a dark box, built from whole-pixel blocks: the mark of something not learned yet.</summary>
+    public static void DrawLocked(GeometryBatch batch, in RectangleF box)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        batch.FillRectangle(in box, UiPalette.TextOutline);
+        float unit = MathF.Max(1f, MathF.Round(box.Width / 9f));
+        float x = MathF.Round(box.X + ((box.Width - (7f * unit)) * 0.5f));
+        float y = MathF.Round(box.Y + ((box.Height - (8f * unit)) * 0.5f));
+        ColorRgba brass = UiPalette.TextWarm;
+        batch.FillRectangle(new RectangleF(x + (2f * unit), y, 3f * unit, unit), brass);
+        batch.FillRectangle(new RectangleF(x + unit, y + unit, unit, 2f * unit), brass);
+        batch.FillRectangle(new RectangleF(x + (5f * unit), y + unit, unit, 2f * unit), brass);
+        batch.FillRectangle(new RectangleF(x, y + (3f * unit), 7f * unit, 5f * unit), brass);
+        batch.FillRectangle(new RectangleF(x + (3f * unit), y + (4f * unit), unit, 2f * unit), UiPalette.TextOutline);
     }
 
     /// <summary>Draws a plus centred in <paramref name="button"/>.</summary>

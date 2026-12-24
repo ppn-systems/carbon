@@ -45,12 +45,9 @@ internal static class GearIcon
         if (aura)
         {
             EnchantAura.DrawBehind(batch, item, center, scale, 0f, glow, px, orbit, time, quality);
-            ForgeSheen.DrawUnrimmed(batch, item, center, scale, 0f, upgradeLevel, px, time, quality, alpha);
         }
-        else
-        {
-            ForgeSheen.Draw(batch, item, center, scale, 0f, upgradeLevel, px, time, quality, alpha);
-        }
+
+        ForgeSheen.Draw(batch, item, center, scale, 0f, upgradeLevel, px, time, quality, alpha, aura);
 
         if (alpha == 255)
         {

@@ -4,10 +4,17 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Items;
+using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Items.Catalog;
@@ -136,6 +143,66 @@ public sealed class ForgeLookTests
         List<uint> low = this.Colors(capture, 10, EnchantGlow.None, GraphicsQuality.Low);
 
         low.Should().NotContain(rim).And.HaveCount(plain, "no rim and no sparkles are drawn");
+    }
+
+    [Fact]
+    public void ForgeSheen_WithAnAura_DrawsNoRim()
+    {
+        using GeometryCapture capture = new();
+        s_art.TryGetItem(StarterGameCatalog.IronSword, out CompiledItemVectorArt? sword).Should().BeTrue();
+        uint rim = GeometryCapture.Packed(EnhancementTierStyles.Get(9).Accent.WithAlpha(190));
+
+        List<uint> Forge(bool hasAura) =>
+            [.. capture.Draw(batch => ForgeSheen.Draw(batch, sword!, new Vector2(32f, 32f), 2f, 0f, 9, 1f, 0f, GraphicsQuality.High, hasAura: hasAura)).Select(v => v.Color)];
+
+        Forge(hasAura: false).Should().Contain(rim);
+        Forge(hasAura: true).Should().NotContain(rim);
+    }
+
+    [Theory]
+    [InlineData(0, false, true)]
+    [InlineData(2, false, false)]
+    [InlineData(0, true, false)]
+    public void LootDrop_ForgedToNine_HasARimOnlyWithoutAuraAndWithFlashesAllowed(int enchantLines, bool reduceFlashes, bool rimmed)
+    {
+        using GeometryCapture capture = new();
+        uint rim = GeometryCapture.Packed(EnhancementTierStyles.Get(9).Accent.WithAlpha(190));
+        RemoteEntityView drop = new(1, EntityKind.LootDrop, string.Empty, new Vector2(32f, 32f), Vector2.Zero, 6f, 1f, 1f)
+        {
+            ArchetypeId = (ushort)StarterGameCatalog.IronSword,
+            WeaponUpgradeLevel = 9,
+            WeaponEnchantLines = enchantLines == 0 ? (byte)0 : new EnchantGlow((byte)enchantLines, EnchantAuraKind.Defense).Pack(),
+        };
+
+        List<uint> drawn = [.. capture.Draw(
+            batch =>
+            {
+                batch.MinLineThickness = 1f;
+                LootDropRenderer.Draw(batch, s_art, in drop, 0f, reduceFlashes);
+            }).Select(v => v.Color)];
+
+        drawn.Contains(rim).Should().Be(rimmed);
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void HeldWeapon_ForgedToNine_HasARimOnlyWithFlashesAllowed(bool reduceFlashes, bool rimmed)
+    {
+        using GeometryCapture capture = new();
+        uint rim = GeometryCapture.Packed(EnhancementTierStyles.Get(9).Accent.WithAlpha(190));
+        CompiledVectorRig hero = s_art.DefaultCharacterRig!;
+        s_art.TryGetItem(StarterGameCatalog.IronSword, out CompiledItemVectorArt? sword).Should().BeTrue();
+
+        List<uint> drawn = [.. capture.Draw(
+            batch =>
+            {
+                batch.MinLineThickness = 1f;
+                VectorRigRenderer.DrawEntityRig(batch, hero, new Vector2(64f, 96f), Direction8.South, "idle", 0f, isNormalized: false,
+                    equippedItem: sword, equipment: new VisualEquipmentLoadout(WeaponUpgradeLevel: 9), reduceFlashes: reduceFlashes);
+            }).Select(v => v.Color)];
+
+        drawn.Contains(rim).Should().Be(rimmed);
     }
 
     [Fact]
