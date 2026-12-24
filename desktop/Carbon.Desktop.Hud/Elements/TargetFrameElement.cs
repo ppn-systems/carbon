@@ -6,15 +6,21 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.Desktop.Hud.Elements;
 
 /// <summary>Locked or aimed monster target frame (top centre).</summary>
-internal sealed class TargetFrameElement : HudElementView
+internal sealed class TargetFrameElement(HudSurface surface) : HudElementView
 {
     private readonly MonsterTargetWidget _widget = new();
 
     internal override HudElement Element => HudElement.TargetFrame;
 
+    public TopCard Card => _widget.Card;
+
     internal override void Prepare(in HudStep step) => _widget.UpdateTarget(step.World, step.Feedback, step.AimedWorldPos);
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) => _widget.DrawSkin(spriteBatch, f.Skin, f.ViewportWidth);
+    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    {
+        _widget.Top = surface.TopStack.Target;
+        _widget.DrawSkin(spriteBatch, f.Skin, f.ViewportWidth);
+    }
 
     internal override void DrawGeometry(in HudFrame f) => _widget.DrawGeometry(f.Geometry, f.Art, f.ViewportWidth, f.AnimTime);
 

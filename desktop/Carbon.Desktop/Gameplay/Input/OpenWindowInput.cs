@@ -37,6 +37,12 @@ internal sealed class OpenWindowInput(
     /// <summary>Returns <see langword="false"/> when no window is open, so the input is the world's.</summary>
     public bool Handle(in DesktopInputFrame input, int windowWidth, int windowHeight, float dt)
     {
+        // A hidden HUD draws no window: the input is the world's.
+        if (!hudState.IsVisible)
+        {
+            return false;
+        }
+
         if (hudState.ShowPlayerModal)
         {
             modalRouter.HandlePlayerModalInput(in input, windowWidth, windowHeight, dt);

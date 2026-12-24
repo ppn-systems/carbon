@@ -77,10 +77,19 @@ internal readonly struct WorldInboxEvent
             WorldGeneration = worldGeneration,
         };
 
-    public static WorldInboxEvent ForRejoin(Vector2 rejoinPosition, ulong worldSeed, float frequency) =>
+    public static WorldInboxEvent ForRejoin(
+        Vector2 rejoinPosition,
+        ulong worldSeed,
+        float frequency,
+        string worldId,
+        WorldKind worldKind,
+        string generatorKind) =>
         new()
         {
             Kind = WorldInboxEventKind.RebuildForRejoin,
+            WorldId = worldId,
+            WorldKind = worldKind,
+            GeneratorKind = generatorKind,
             RejoinPosition = rejoinPosition,
             WorldSeed = worldSeed,
             Frequency = frequency,

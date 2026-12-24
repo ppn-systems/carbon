@@ -23,7 +23,7 @@ namespace Carbon.Desktop.Gameplay.Mail;
 /// Scene-side controller of mail (ADR-110), like the auction's: asks for the unread count, mirrors what the server pushed
 /// into the HUD, closes on another window or on walking away, and turns clicks and typing into requests.
 /// </summary>
-internal sealed partial class MailInteraction(IWorldSession session, HudOverlayRenderer hud, DesktopOptions? options = null)
+internal sealed partial class MailInteraction(IWorldSession session, HudOverlayRenderer hud, DesktopOptions? options = null, TimeProvider? time = null)
 {
     private const float PollSeconds = 60f;
 
@@ -32,6 +32,8 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
 
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
+    private readonly AskFirst<(string To, string Text, long Gold, int Attachments)> _ask = new();
     private float _untilPoll;
     private bool _shown;
 
@@ -213,8 +215,8 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
         this.View.Touch();
     }
 
-    // The window shows the postage; only the second click sends. The server checks everything.
-    private void Send(bool confirmed)
+    // The window shows the postage; only the second click sends the letter that was asked about.
+    private void Send(bool standing)
     {
         if (this.View.Recipient.Text.Trim().Length == 0)
         {
@@ -222,12 +224,37 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
             return;
         }
 
-        if (!confirmed)
+        if (!standing)
+        {
+            _ask.Reset();
+        }
+
+        if (!_ask.Press(this.Asked(), _time.GetElapsedTime(0).TotalSeconds))
         {
             this.View.ConfirmSend = true;
             return;
         }
 
+        this.Post();
+    }
+
+    private (string To, string Text, long Gold, int Attachments) Asked()
+    {
+        HashCode attachments = default;
+        foreach (int slot in this.View.Attached)
+        {
+            ItemSlot item = slot < 0 ? ItemSlot.Empty : BagSlots.Read(_session, slot);
+            attachments.Add((slot, item.ItemId, item.Quantity));
+        }
+
+        return (this.View.Recipient.Text.Trim(), this.View.Message.Text, this.TypedGold(), attachments.ToHashCode());
+    }
+
+    private long TypedGold() => long.TryParse(this.View.Gold.Text, NumberStyles.None, CultureInfo.InvariantCulture, out long typed) ? typed : 0L;
+
+    // The server checks everything.
+    private void Post()
+    {
         Span<ushort> slots = stackalloc ushort[MailLimits.MaxItems];
         Span<ushort> ids = stackalloc ushort[MailLimits.MaxItems];
         Span<int> quantities = stackalloc int[MailLimits.MaxItems];
@@ -243,9 +270,8 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
             }
         }
 
-        long gold = long.TryParse(this.View.Gold.Text, NumberStyles.None, CultureInfo.InvariantCulture, out long typed) ? typed : 0L;
         _ = _session.Mail.TrySend(new MailDraft(
-            this.View.Recipient.Text.Trim(), this.View.Message.Text, gold, slots[..count].ToArray(), ids[..count].ToArray(), quantities[..count].ToArray()));
+            this.View.Recipient.Text.Trim(), this.View.Message.Text, this.TypedGold(), slots[..count].ToArray(), ids[..count].ToArray(), quantities[..count].ToArray()));
     }
 
     private void Edited()

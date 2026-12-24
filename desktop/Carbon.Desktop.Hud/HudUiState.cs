@@ -671,11 +671,15 @@ public sealed class HudUiState
         set => this.SetOpen(HudModalKind.Festival, value);
     }
 
+    /// <summary>Gets how many times the festival shop has been opened.</summary>
+    public int FestivalVisit { get; private set; }
+
     /// <summary>Closes every window and opens the festival shop.</summary>
     public void OpenFestival(ulong keeperNetworkId)
     {
         this.CloseAllModals();
         this.FestivalKeeperNetworkId = keeperNetworkId;
+        this.FestivalVisit++;
         this.ShowFestivalModal = true;
     }
 

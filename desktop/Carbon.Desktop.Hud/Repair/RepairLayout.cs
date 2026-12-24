@@ -17,6 +17,9 @@ internal static class RepairLayout
     internal const float RequirementX = 274f;
     internal const float RequirementY = 196f;
     internal const float RequirementH = 24f;
+
+    /// <summary>Width of a requirement line, right of its mark.</summary>
+    internal const float RequirementTextW = 310f;
     internal const float ButtonW = 166f;
 
     internal static (float Ox, float Oy) Origin(int viewportWidth, int viewportHeight) =>

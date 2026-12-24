@@ -22,6 +22,23 @@ namespace Carbon.Desktop.Hud.Festivals;
 internal sealed class FestivalShopWidget
 {
     private readonly FestivalShopLabels _labels = new();
+    private int _visit;
+    private int _answersBeforeVisit;
+
+    /// <summary>
+    /// Returns the answer to show: only one that arrived since the shop was opened for the <paramref name="visit"/>th
+    /// time, or <see langword="null"/>.
+    /// </summary>
+    public string? Answer(int visit, in SeasonView season)
+    {
+        if (visit != _visit)
+        {
+            _visit = visit;
+            _answersBeforeVisit = season.Answer;
+        }
+
+        return season.Answer != _answersBeforeVisit ? season.MessageKey : null;
+    }
 
     /// <summary>The item of the Trade button under the click, or 0.</summary>
     public static uint HitTest(Festival? festival, in RectangleF panel, Vector2 mouse)
@@ -49,7 +66,8 @@ internal sealed class FestivalShopWidget
         int viewportWidth,
         int viewportHeight,
         Vector2? mouse,
-        bool pointerDown)
+        bool pointerDown,
+        int visit)
     {
         SeasonView season = world.Season;
         Festival? festival = world.Festivals.Get(season.Season);
@@ -84,7 +102,7 @@ internal sealed class FestivalShopWidget
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        this.DrawText(spriteBatch, font, world, season, festival, in panel, held, rows);
+        this.DrawText(spriteBatch, font, world, season, this.Answer(visit, in season), festival, in panel, held, rows);
         spriteBatch.End();
     }
 
@@ -100,6 +118,7 @@ internal sealed class FestivalShopWidget
         BitmapFont font,
         IWorldReadModel world,
         SeasonView season,
+        string? answer,
         Festival? festival,
         in RectangleF panel,
         int held,
@@ -136,7 +155,7 @@ internal sealed class FestivalShopWidget
             NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("season.shop.buy"), in buy, held >= offer.Tokens ? UiPalette.TextPrimary : UiPalette.TextDisabled, outline, UiMetrics.BodyScale);
         }
 
-        string foot = GameText.Get(season.MessageKey ?? "season.shop.keys");
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, foot, in footer, season.MessageKey is null ? UiPalette.TextMuted : UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
+        string foot = GameText.Get(answer ?? "season.shop.keys");
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, foot, in footer, answer is null ? UiPalette.TextMuted : UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
     }
 }

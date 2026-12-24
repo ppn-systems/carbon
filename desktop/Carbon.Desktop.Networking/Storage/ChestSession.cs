@@ -62,6 +62,13 @@ public sealed class ChestSession(Func<TcpSession?> tcp) : IChestSession
     public bool TryTake(byte chestSlot, ushort bagSlot, ushort quantity, ushort expectedItemId) =>
         this.Transfer(chestSlot, take: true, bagSlot, quantity, expectedItemId);
 
+    /// <summary>Forgets the chest and a refusal not shown yet (the world session ended).</summary>
+    public void Reset()
+    {
+        this.Close();
+        Volatile.Write(ref _openFailureStatus, (int)OpStatus.Ok);
+    }
+
     /// <inheritdoc/>
     public void Close()
     {

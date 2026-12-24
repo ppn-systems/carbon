@@ -27,7 +27,6 @@ internal sealed class BossHealthBarWidget
 
     private const float BarW = 560f;
     private const float PanelH = 58f;
-    private const float Top = 14f;
     private const float BarH = 16f;
 
     private static readonly ColorRgba s_phaseOne = new(136, 76, 200, 255);
@@ -39,6 +38,12 @@ internal sealed class BossHealthBarWidget
     private int _phase;
     private float _shownRatio = 1f;
     private float _lastTime;
+
+    /// <summary>Gets or sets where the bar starts this frame.</summary>
+    public float Top { get; set; } = HudTopStack.TargetTop;
+
+    /// <summary>Gets the bar's place in the top stack.</summary>
+    public TopCard Card => _visible ? new TopCard(BarW, PanelH) : default;
 
     /// <summary>Gets whether the bar is visible this frame.</summary>
     public bool IsVisible => _visible;
@@ -101,7 +106,7 @@ internal sealed class BossHealthBarWidget
         }
 
         float x = MathF.Floor((viewportWidth - BarW) * 0.5f);
-        skin.DrawPanel(spriteBatch, UiPanelStyle.OrnateHighlight, new RectangleF(x, Top, BarW, PanelH), UiPalette.WindowFill, PhaseColor(_phase));
+        skin.DrawPanel(spriteBatch, UiPanelStyle.OrnateHighlight, new RectangleF(x, this.Top, BarW, PanelH), UiPalette.WindowFill, PhaseColor(_phase));
     }
 
     public void DrawGeometry(GeometryBatch batch, int viewportWidth, float animTime)
@@ -118,7 +123,7 @@ internal sealed class BossHealthBarWidget
 
         float panelX = MathF.Floor((viewportWidth - BarW) * 0.5f);
         float x = panelX + 20f;
-        float y = Top + 32f;
+        float y = this.Top + 32f;
         float w = BarW - 40f;
         ColorRgba color = PhaseColor(_phase);
 
@@ -152,12 +157,12 @@ internal sealed class BossHealthBarWidget
         float panelX = MathF.Floor((viewportWidth - BarW) * 0.5f);
         ColorRgba outline = UiPalette.TextOutline;
         string name = string.IsNullOrEmpty(_boss.Name) ? GameText.Get("monster.rank.boss") : _boss.Name;
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, fonts.Display, name.AsSpan(), new RectangleF(panelX + 20f, Top + 6f, BarW - 40f, 22f), UiPalette.TextWarm, outline, 1f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, fonts.Display, name.AsSpan(), new RectangleF(panelX + 20f, this.Top + 6f, BarW - 40f, 22f), UiPalette.TextWarm, outline, 1f);
 
         int cur = (int)MathF.Ceiling(_boss.CurrentHealth);
         int max = (int)MathF.Ceiling(MathF.Max(1f, _boss.MaxHealth));
         Span<char> hpBuffer = stackalloc char[24];
         ReadOnlySpan<char> hp = VitalsClusterWidget.FormatCompactRatio(hpBuffer, cur, max);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, fonts.Numeric, hp, new RectangleF(panelX + 20f, Top + 32f, BarW - 40f, BarH), UiPalette.TextPrimary, outline, 1f);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, fonts.Numeric, hp, new RectangleF(panelX + 20f, this.Top + 32f, BarW - 40f, BarH), UiPalette.TextPrimary, outline, 1f);
     }
 }

@@ -4,6 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Social;
+using Carbon.Desktop.Networking.Chat;
+using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
@@ -52,6 +54,54 @@ public sealed class OfferClosingTests
         offer.HasOpenOffer.Should().BeFalse();
         chat.HasOpenOffer.Should().BeFalse();
         chat.LayoutRevision.Should().BeGreaterThan(revision, "the buttons are rebuilt away");
+    }
+
+    [Theory]
+    [InlineData(59, true)]
+    [InlineData(61, false)]
+    public void Offer_ReadLate_CountsItsLifeFromItsArrival(int secondsUnread, bool open)
+    {
+        Clock clock = new();
+        ChatPanelState chat = new(clock);
+        ChatLine offer = Offer(SystemNoticeKind.PartyInvite, clock.Now);
+        OfferLifetimes.SecondsOf(SystemNoticeKind.PartyInvite).Should().Be(60);
+
+        clock.Now = clock.Now.AddSeconds(secondsUnread);
+        chat.Add(offer);
+
+        offer.HasOpenOffer.Should().Be(open);
+    }
+
+    [Fact]
+    public void Offer_SettledBeforeItWasRead_HasNoButtonsAndALaterOneHas()
+    {
+        Clock clock = new();
+        ChatPanelState chat = new(clock);
+        ChatLine settled = Offer(SystemNoticeKind.GuildWarChallenge, clock.Now);
+        clock.Now = clock.Now.AddSeconds(2);
+        chat.CloseOffers(SystemNoticeKind.GuildWarChallenge);
+
+        chat.Add(settled);
+        clock.Now = clock.Now.AddSeconds(2);
+        ChatLine next = Offer(SystemNoticeKind.GuildWarChallenge, clock.Now);
+        chat.Add(next);
+
+        settled.HasOpenOffer.Should().BeFalse();
+        next.HasOpenOffer.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Notice_IsStampedWhenItArrives()
+    {
+        ChatSession session = new(static () => null);
+        using SystemNotice notice = new() { Kind = SystemNoticeKind.PartyInvite, NoticeId = 4U, Args = ["Bo"] };
+        DateTimeOffset before = DateTimeOffset.UtcNow;
+
+        session.OnSystemNotice(notice);
+        List<ChatLine> lines = [];
+        session.DrainIncoming(lines);
+
+        lines.Should().ContainSingle().Which.ReceivedAt.Should().BeOnOrAfter(before).And.BeOnOrBefore(DateTimeOffset.UtcNow);
     }
 
     [Fact]
@@ -112,11 +162,37 @@ public sealed class OfferClosingTests
         rig.Party.HandleHudClick(in click, 1280, 720).Should().BeTrue();
         rig.Clock.Now += PartyInteraction.ConfirmWindow;
         _ = rig.Party.HandleHudClick(in click, 1280, 720);
+        _ = rig.Party.HandleHudClick(in click, 1280, 720);
         _ = rig.Session.Parties.DidNotReceive().TrySend(Arg.Any<PartyAction>(), Arg.Any<string>());
 
+        rig.Clock.Now += TimeSpan.FromSeconds(0.5);
         _ = rig.Party.HandleHudClick(in click, 1280, 720);
 
         _ = rig.Session.Parties.Received(1).TrySend(PartyAction.Kick, "Binh");
+    }
+
+    [Fact]
+    public void PartyFrameButtons_DoubleClick_AsksOnce_AndAnotherButtonAsksAtOnce()
+    {
+        using Rig rig = new();
+        rig.State.Party = new PartyView([new PartyMemberView("An", true), new PartyMemberView("Binh", true)], 0, 0);
+        RectangleF kick = PartyFrameWidget.KickRect(1);
+        DesktopInputFrame click = Click(new Vector2(kick.X + 4f, kick.Y + 4f));
+        RectangleF promote = PartyFrameWidget.PromoteRect(1);
+        DesktopInputFrame other = Click(new Vector2(promote.X + 4f, promote.Y + 4f));
+
+        _ = rig.Party.HandleHudClick(in click, 1280, 720);
+        string asked = rig.Hud.Toasts.DisplayText(0);
+        rig.Clock.Now += TimeSpan.FromSeconds(0.1);
+        _ = rig.Party.HandleHudClick(in click, 1280, 720);
+
+        rig.Hud.Toasts.Count.Should().Be(1);
+        rig.Hud.Toasts.DisplayText(0).Should().Be(asked, "one question, not one counted twice");
+
+        _ = rig.Party.HandleHudClick(in other, 1280, 720);
+
+        rig.Hud.Toasts.Count.Should().Be(2);
+        _ = rig.Session.Parties.DidNotReceive().TrySend(Arg.Any<PartyAction>(), Arg.Any<string>());
     }
 
     private static DesktopInputFrame Click(Vector2 mouse) => new(
@@ -149,8 +225,8 @@ public sealed class OfferClosingTests
         ScreenshotPressed: false,
         EscapePressed: false);
 
-    private static ChatLine Offer(SystemNoticeKind kind) =>
-        new() { Channel = ChatChannel.System, NoticeKind = kind, Args = ["Ann", "Wolves"], NoticeId = (uint)kind };
+    private static ChatLine Offer(SystemNoticeKind kind, DateTimeOffset? received = null) =>
+        new() { ReceivedAt = received, Channel = ChatChannel.System, NoticeKind = kind, Args = ["Ann", "Wolves"], NoticeId = (uint)kind };
 
     private sealed class Clock : TimeProvider
     {
@@ -171,6 +247,8 @@ public sealed class OfferClosingTests
         }
 
         public Clock Clock { get; } = new();
+
+        public HudOverlayRenderer Hud => _hud;
 
         public HudUiState State { get; } = new();
 

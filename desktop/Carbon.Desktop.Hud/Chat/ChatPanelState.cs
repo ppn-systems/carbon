@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using System.Text;
@@ -27,6 +28,7 @@ public sealed class ChatPanelState
     private readonly TimeProvider _time;
     private readonly StringBuilder _input = new(MaxInputLength);
     private string _inputText = string.Empty;
+    private readonly Dictionary<SystemNoticeKind, DateTimeOffset> _settledAt = [];
 
     /// <summary>Initializes a new instance of the <see cref="ChatPanelState"/> class.</summary>
     /// <param name="time">The clock offers expire by.</param>
@@ -194,7 +196,11 @@ public sealed class ChatPanelState
         int lifetime = line.NoticeId == 0U ? 0 : OfferLifetimes.SecondsOf(line.NoticeKind);
         if (lifetime > 0)
         {
-            line.ExpiresAt = _time.GetUtcNow().AddSeconds(lifetime);
+            // Counted from arrival: nothing reads the line under a menu or the death screen.
+            DateTimeOffset now = _time.GetUtcNow();
+            DateTimeOffset received = line.ReceivedAt ?? now;
+            line.ExpiresAt = received.AddSeconds(lifetime);
+            line.IsClosed = line.ExpiresAt <= now || (_settledAt.TryGetValue(line.NoticeKind, out DateTimeOffset settled) && received <= settled);
         }
 
         if (ChatTabs.IsAnswer(line))
@@ -232,9 +238,10 @@ public sealed class ChatPanelState
         this.InvalidateRows();
     }
 
-    /// <summary>Closes every open offer of <paramref name="kind"/>.</summary>
+    /// <summary>Closes every open offer of <paramref name="kind"/>, also one that arrived but is not read yet.</summary>
     public void CloseOffers(SystemNoticeKind kind)
     {
+        _settledAt[kind] = _time.GetUtcNow();
         for (int i = 0; i < this.Log.Count; i++)
         {
             if (this.Log[i] is { HasOpenOffer: true } line && line.NoticeKind == kind)

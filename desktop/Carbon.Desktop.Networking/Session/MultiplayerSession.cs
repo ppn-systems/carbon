@@ -234,7 +234,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _fishing = new FishingSession(
             fishing.CastAsync,
             fishing.ReelAsync,
-            key => _feedback.Notify(HudNotice.Warning(GameText.Get(key))),
+            _refusals.OnFishing,
             () =>
             {
                 ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
@@ -295,7 +295,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _sky = new EnvironmentSession(_clock, _farming, () => this.IsReady && _connection.IsConnected);
         _stats = new LocalStatsSession(_world, _avatar, _local, _gameData.Items, _inventory, _locomotion, _feedback);
         _actions = new ActionSession(
-            _world, _avatar, _local, _gameData.Items, _gameData.Skills, _inventory, _locomotion, _remotes, _action, _fishing,
+            _world, _avatar, _local, _gameData.Items, _gameData.Foods, _gameData.Skills, _inventory, _locomotion, _remotes, _action, _fishing,
             _connection, _commands, _feedback, () => this.BuildReachTiles);
         _growth = new GrowthSession(_world, _avatar, _local, _gameData.Progression, _inventory, _connection, _commands, _feedback);
         _stations = new StationSession(_world, _avatar, _gameData.Items, _gameData.Npcs);
@@ -789,17 +789,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     {
         _gameData.ModAssets.ClearSessionAssets();
         _chat.Reset();
-        _death.Reset();
-        _fishing.Reset();
-        _farming.Reset();
-        _treasure.Reset();
-        _worldBoss.Reset();
-        _season.Reset();
-        _tower.Reset();
-        _quests.Reset();
-        _rift.Reset();
-        _defence.Reset();
-        _lightning.Reset();
+        this.DropServerViews();
+        _mail.Reset();
         lock (_world.Gate)
         {
             _world.DiscardPending();
@@ -818,20 +809,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             _world.Seed = 0UL;
             _correction.Consume();
             _avatar.VisualOffset = Vector2.Zero;
-            _action.Reset();
-            _statusEffects.Effects = [];
             _locomotion.Stamina.Reset(100f);
             _local.Reset();
             _remotes.ResetLocked();
-            _sky.Reset();
-            _anvil.Forge.ResetLocked();
-            _anvil.LuckyWheel.ResetLocked();
         }
-
-        _chest.Close();
-        _playerTrade.Reset();
-        _duels.Reset();
-        _party.Reset();
-        _pets.Reset();
     }
 }

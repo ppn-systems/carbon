@@ -15,4 +15,5 @@ internal readonly record struct HudStep(
     Vector2? BackgroundMouse,
     CombatFeedbackTracker? Feedback,
     Vector2? AimedWorldPos,
-    GameFontSet? Fonts = null);
+    GameFontSet? Fonts = null,
+    bool Covered = false);

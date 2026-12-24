@@ -6,6 +6,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\contracts\Carbon.Contracts.Entities\Carbon.Contracts.Entities.csproj" />
+        <ProjectReference Include="..\..\contracts\Carbon.Contracts.Social\Carbon.Contracts.Social.csproj" />
         <ProjectReference Include="..\Carbon.Primitives\Carbon.Primitives.csproj" />
         <ProjectReference Include="..\Carbon.Simulation\Carbon.Simulation.csproj" />
     </ItemGroup>

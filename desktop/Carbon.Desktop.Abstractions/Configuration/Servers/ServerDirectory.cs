@@ -126,7 +126,7 @@ public sealed class ServerDirectory
         string id = $"user_{Guid.NewGuid():N}"[..16];
         GameServer added = new(id, name.Trim(), host.Trim(), port, IsUserAdded: true);
         _servers.Add(added);
-        this.PersistUserServers();
+        this.PersistOrRestore(() => _ = _servers.Remove(added));
         return added;
     }
 
@@ -146,7 +146,7 @@ public sealed class ServerDirectory
 
         GameServer updated = existing with { Name = name.Trim(), Host = host.Trim(), Port = port, IsUserAdded = true };
         _servers[index] = updated;
-        this.PersistUserServers();
+        this.PersistOrRestore(() => _servers[index] = existing);
         return updated;
     }
 
@@ -159,13 +159,15 @@ public sealed class ServerDirectory
             return false;
         }
 
-        bool removed = _servers.Remove(server);
-        if (removed)
+        int index = _servers.IndexOf(server);
+        if (index < 0)
         {
-            this.PersistUserServers();
+            return false;
         }
 
-        return removed;
+        _servers.RemoveAt(index);
+        this.PersistOrRestore(() => _servers.Insert(index, server));
+        return true;
     }
 
     /// <summary>Returns the listed server at an endpoint, or <see langword="null"/>.</summary>
@@ -173,6 +175,23 @@ public sealed class ServerDirectory
     /// <param name="port">Port.</param>
     /// <returns>The server, or <see langword="null"/>.</returns>
     public GameServer? Find(string host, ushort port) => _servers.Find(s => s.IsAt(host, port));
+
+    /// <summary>Gets whether the player's own list was there but could not be read, so none of it is listed.</summary>
+    public bool IsUserListUnreadable => _userStore?.LoadFailed == true;
+
+    // A list that could not be written keeps showing what is in the file.
+    private void PersistOrRestore(Action restore)
+    {
+        try
+        {
+            this.PersistUserServers();
+        }
+        catch
+        {
+            restore();
+            throw;
+        }
+    }
 
     private void PersistUserServers()
     {

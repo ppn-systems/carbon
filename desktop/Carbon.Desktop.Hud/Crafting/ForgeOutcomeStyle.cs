@@ -24,15 +24,15 @@ internal static class ForgeOutcomeStyle
     internal static readonly ColorRgba Downgrade = new(249, 115, 22, 240);
     internal static readonly ColorRgba Destroy = new(225, 29, 72, 240);
 
-    /// <summary>Draws the four outcome chances of <paramref name="step"/> as one stacked bar (success, no change, downgrade, destroy).</summary>
-    internal static void DrawOutcomeBar(GeometryBatch batch, RectangleF bar, EnhancementStep step)
+    /// <summary>Draws the four outcome chances of the attempt's odds as one stacked bar (success, no change, downgrade, destroy).</summary>
+    internal static void DrawOutcomeBar(GeometryBatch batch, RectangleF bar, in (int Success, int NoChange, int Downgrade, int Destroy) odds)
     {
         batch.FillRectangle(bar, new ColorRgba(12, 18, 34, 240));
         float x = bar.X;
-        x = FillSegment(batch, bar, x, step.SuccessPermille, Success);
-        x = FillSegment(batch, bar, x, step.NoChangePermille, NoChange);
-        x = FillSegment(batch, bar, x, step.DowngradePermille, Downgrade);
-        _ = FillSegment(batch, bar, x, step.DestroyPermille, Destroy);
+        x = FillSegment(batch, bar, x, odds.Success, Success);
+        x = FillSegment(batch, bar, x, odds.NoChange, NoChange);
+        x = FillSegment(batch, bar, x, odds.Downgrade, Downgrade);
+        _ = FillSegment(batch, bar, x, odds.Destroy, Destroy);
         batch.DrawRectangle(bar, new ColorRgba(100, 116, 139, 220), 1f);
     }
 

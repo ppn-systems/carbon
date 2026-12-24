@@ -8,7 +8,7 @@ Use a map, search the circle it shows, dig, beat the guards. Decided by [ADR-088
 2. Dig where you stand (the tracker card on the right). The dig takes `digSeconds`; moving, taking damage or dying cancels it.
 3. The answer is far, near, very near, or the hit (`findRadiusTiles`).
 4. A hit raises the guards. Kill them all and the treasure bursts onto the ground, claimed by the digger like monster loot. Campfires, walls and roofs do not keep them away, and where the ground around has no room they rise on the treasure itself; it is never paid unfought.
-5. **Give up** (two clicks) ends the hunt. The map is not returned.
+5. **Give up** (two clicks, not a double click) ends the hunt. The map is not returned.
 
 One hunt per character. A second map stays in the bag while one runs. The hunt survives logging out and server restarts; guards do not, and digging again raises new ones. Guards also leave when the digger dies or stays beyond `guardLeashTiles` for `guardAwaySeconds`.
 

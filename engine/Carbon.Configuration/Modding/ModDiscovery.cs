@@ -71,18 +71,58 @@ public static class ModDiscovery
     }
 
     /// <summary>
+    /// <see cref="Discover"/> for a client, which has to start whatever is in <c>mods/</c>: a pack that cannot be used
+    /// is left out with the packs that need it, and named in <paramref name="leftOut"/>. <paramref name="check"/> throws
+    /// <see cref="InvalidDataException"/> for a pack whose contents the client cannot read. A server uses
+    /// <see cref="Discover"/>, which refuses instead.
+    /// </summary>
+    public static IReadOnlyList<ModPack> DiscoverAvailable(
+        string? modsDirectory,
+        ICollection<ModLeftOut>? leftOut = null,
+        string? archiveCacheRoot = null,
+        Action<ModPack>? check = null)
+    {
+        _ = DiscoverAll(modsDirectory, archiveCacheRoot, leftOut, check, out ModPack[] loadable);
+        return loadable;
+    }
+
+    /// <summary>
     /// Scans <paramref name="modsDirectory"/> and returns every valid mod pack (enabled packs first in effective
     /// load order, followed by disabled packs) for Settings UI presentation (ADR-071).
     /// </summary>
-    public static DiscoveredModEntry[] DiscoverAll(string? modsDirectory, string? archiveCacheRoot = null)
+    public static DiscoveredModEntry[] DiscoverAll(
+        string? modsDirectory,
+        string? archiveCacheRoot = null,
+        ICollection<ModLeftOut>? leftOut = null,
+        Action<ModPack>? check = null) =>
+        DiscoverAll(modsDirectory, archiveCacheRoot, leftOut, check, out _);
+
+    private static DiscoveredModEntry[] DiscoverAll(
+        string? modsDirectory,
+        string? archiveCacheRoot,
+        ICollection<ModLeftOut>? leftOut,
+        Action<ModPack>? check,
+        out ModPack[] loadable)
     {
+        loadable = [];
         if (string.IsNullOrWhiteSpace(modsDirectory) || !Directory.Exists(modsDirectory))
         {
             return [];
         }
 
+        leftOut ??= [];
         string fullModsDir = Path.GetFullPath(modsDirectory);
-        ModToggleDocument toggle = ModToggleStore.Read(fullModsDir);
+        ModToggleDocument toggle;
+        try
+        {
+            toggle = ModToggleStore.Read(fullModsDir);
+        }
+        catch (Exception ex) when (IsPackFailure(ex))
+        {
+            leftOut.Add(new ModLeftOut(ToggleFileName, ModLeftOutReason.UnreadableSettings));
+            toggle = new ModToggleDocument();
+        }
+
         FrozenSet<string> disabledSet = toggle.DisabledMods.Count == 0
             ? FrozenSet<string>.Empty
             : toggle.DisabledMods.ToFrozenSet(StringComparer.Ordinal);
@@ -92,7 +132,7 @@ public static class ModDiscovery
             ? Path.Combine(fullModsDir, ".cache")
             : Path.GetFullPath(archiveCacheRoot);
 
-        List<ModPack> all = ScanAllPacks(fullModsDir, cacheRoot);
+        List<ModPack> all = ScanAllPacks(fullModsDir, cacheRoot, leftOut);
         List<ModPack> enabled = new(all.Count);
         List<ModPack> disabled = new(all.Count);
         for (int i = 0; i < all.Count; i++)
@@ -108,12 +148,14 @@ public static class ModDiscovery
             }
         }
 
+        // What loads is sorted; the Settings list still shows every enabled pack, so the player can act on it.
+        loadable = ModDependencySorter.Sort(CollectionsMarshal.AsSpan(KeepSatisfied(PassingCheck(enabled, check, leftOut), leftOut)), priorityOverrides);
         ModPack[] orderedEnabled;
-        try
+        if (loadable.Length == enabled.Count)
         {
-            orderedEnabled = ModDependencySorter.Sort(CollectionsMarshal.AsSpan(enabled), priorityOverrides);
+            orderedEnabled = loadable;
         }
-        catch (InvalidDataException)
+        else
         {
             enabled.Sort((a, b) => ModDependencySorter.CompareByPriority(a, b, priorityOverrides));
             orderedEnabled = [.. enabled];
@@ -135,12 +177,111 @@ public static class ModDiscovery
         return [.. entries];
     }
 
-    private static List<ModPack> ScanAllPacks(string fullModsDir, string cacheRoot)
+    // The packs of `enabled` that `check` accepts; the rest stay listed but do not load.
+    private static List<ModPack> PassingCheck(List<ModPack> enabled, Action<ModPack>? check, ICollection<ModLeftOut> leftOut)
+    {
+        if (check is null)
+        {
+            return enabled;
+        }
+
+        List<ModPack> passing = new(enabled.Count);
+        for (int i = 0; i < enabled.Count; i++)
+        {
+            try
+            {
+                check(enabled[i]);
+                passing.Add(enabled[i]);
+            }
+            catch (Exception ex) when (IsPackFailure(ex))
+            {
+                leftOut.Add(new ModLeftOut(enabled[i].Manifest.Id, ModLeftOutReason.Broken));
+            }
+        }
+
+        return passing;
+    }
+
+    // The packs of `enabled` whose dependencies can all load before them.
+    private static List<ModPack> KeepSatisfied(List<ModPack> enabled, ICollection<ModLeftOut> leftOut)
+    {
+        List<ModPack> remaining = [.. enabled];
+        HashSet<string> present = new(StringComparer.Ordinal);
+        for (bool removed = true; removed;)
+        {
+            removed = false;
+            present.Clear();
+            for (int i = 0; i < remaining.Count; i++)
+            {
+                _ = present.Add(remaining[i].Manifest.Id);
+            }
+
+            for (int i = remaining.Count - 1; i >= 0; i--)
+            {
+                ModManifest manifest = remaining[i].Manifest;
+                if (Array.Find(manifest.Dependencies, dep => !present.Contains(dep)) is { } missing)
+                {
+                    leftOut.Add(new ModLeftOut(manifest.Id, ModLeftOutReason.MissingDependency, missing));
+                    remaining.RemoveAt(i);
+                    removed = true;
+                }
+            }
+        }
+
+        // Every dependency is present now, so whatever can never be placed is in a cycle or behind one.
+        List<ModPack> satisfied = new(remaining.Count);
+        HashSet<string> placed = new(StringComparer.Ordinal);
+        for (bool added = true; added;)
+        {
+            added = false;
+            for (int i = remaining.Count - 1; i >= 0; i--)
+            {
+                ModManifest manifest = remaining[i].Manifest;
+                if (Array.TrueForAll(manifest.Dependencies, placed.Contains))
+                {
+                    _ = placed.Add(manifest.Id);
+                    satisfied.Add(remaining[i]);
+                    remaining.RemoveAt(i);
+                    added = true;
+                }
+            }
+        }
+
+        for (int i = 0; i < remaining.Count; i++)
+        {
+            ModManifest manifest = remaining[i].Manifest;
+            string dependency = Array.Find(manifest.Dependencies, dep => !placed.Contains(dep)) ?? manifest.Id;
+            leftOut.Add(new ModLeftOut(manifest.Id, ModLeftOutReason.DependencyCycle, dependency));
+        }
+
+        return satisfied;
+    }
+
+    // What a bad file on disk throws; anything else is a bug and is not hidden.
+    private static bool IsPackFailure(Exception ex) =>
+        ex is InvalidDataException or IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException;
+
+    // With `leftOut` null the first bad pack throws; otherwise it is recorded there and the scan goes on.
+    private static List<ModPack> ScanAllPacks(string fullModsDir, string cacheRoot, ICollection<ModLeftOut>? leftOut = null)
     {
         List<ModPack> packs = [];
         HashSet<string> seenIds = new(StringComparer.Ordinal);
+        HashSet<string> duplicates = new(StringComparer.Ordinal);
 
-        string[] subDirs = Directory.GetDirectories(fullModsDir);
+        string[] subDirs;
+        List<string> archives = [];
+        try
+        {
+            subDirs = Directory.GetDirectories(fullModsDir);
+            archives.AddRange(Directory.GetFiles(fullModsDir, "*.zip", SearchOption.TopDirectoryOnly));
+            archives.AddRange(Directory.GetFiles(fullModsDir, "*.cpack", SearchOption.TopDirectoryOnly));
+        }
+        catch (Exception ex) when (leftOut is not null && IsPackFailure(ex))
+        {
+            leftOut.Add(new ModLeftOut(Path.GetFileName(fullModsDir), ModLeftOutReason.Broken));
+            return packs;
+        }
+
         Array.Sort(subDirs, StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < subDirs.Length; i++)
         {
@@ -150,25 +291,44 @@ public static class ModDiscovery
                 continue;
             }
 
-            AddScannedPack(dir, isArchive: false, archivePath: null, seenIds, packs);
+            try
+            {
+                AddScannedPack(dir, isArchive: false, archivePath: null, seenIds, duplicates, packs, leftOut);
+            }
+            catch (Exception ex) when (leftOut is not null && IsPackFailure(ex))
+            {
+                leftOut.Add(new ModLeftOut(Path.GetFileName(dir), ModLeftOutReason.Broken));
+            }
         }
 
-        List<string> archives = [];
-        archives.AddRange(Directory.GetFiles(fullModsDir, "*.zip", SearchOption.TopDirectoryOnly));
-        archives.AddRange(Directory.GetFiles(fullModsDir, "*.cpack", SearchOption.TopDirectoryOnly));
         archives.Sort(StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < archives.Count; i++)
         {
             string archivePath = archives[i];
-            string extractedRoot = ModArchiveExtractor.Extract(archivePath, cacheRoot);
-            if (!File.Exists(Path.Combine(extractedRoot, ManifestFileName)))
+            try
             {
-                throw new InvalidDataException($"Mod archive '{Path.GetFileName(archivePath)}' does not contain a root {ManifestFileName}.");
-            }
+                string extractedRoot = ModArchiveExtractor.Extract(archivePath, cacheRoot);
+                if (!File.Exists(Path.Combine(extractedRoot, ManifestFileName)))
+                {
+                    if (leftOut is null)
+                    {
+                        throw new InvalidDataException($"Mod archive '{Path.GetFileName(archivePath)}' does not contain a root {ManifestFileName}.");
+                    }
 
-            AddScannedPack(extractedRoot, isArchive: true, archivePath, seenIds, packs);
+                    leftOut.Add(new ModLeftOut(Path.GetFileName(archivePath), ModLeftOutReason.NoManifest));
+                    continue;
+                }
+
+                AddScannedPack(extractedRoot, isArchive: true, archivePath, seenIds, duplicates, packs, leftOut);
+            }
+            catch (Exception ex) when (leftOut is not null && IsPackFailure(ex))
+            {
+                leftOut.Add(new ModLeftOut(Path.GetFileName(archivePath), ModLeftOutReason.Broken));
+            }
         }
 
+        // Neither of two packs with one id can be told to be the right one.
+        _ = packs.RemoveAll(pack => duplicates.Contains(pack.Manifest.Id));
         return packs;
     }
 
@@ -177,13 +337,22 @@ public static class ModDiscovery
         bool isArchive,
         string? archivePath,
         HashSet<string> seenIds,
-        List<ModPack> destination)
+        HashSet<string> duplicates,
+        List<ModPack> destination,
+        ICollection<ModLeftOut>? leftOut)
     {
         string manifestPath = Path.Combine(rootDir, ManifestFileName);
         ModManifest manifest = ModManifest.LoadFromJson(File.ReadAllText(manifestPath), manifestPath);
         if (!seenIds.Add(manifest.Id))
         {
-            throw new InvalidDataException($"Duplicate mod id '{manifest.Id}' discovered in '{rootDir}'.");
+            if (leftOut is null)
+            {
+                throw new InvalidDataException($"Duplicate mod id '{manifest.Id}' discovered in '{rootDir}'.");
+            }
+
+            _ = duplicates.Add(manifest.Id);
+            leftOut.Add(new ModLeftOut(Path.GetFileName(archivePath ?? rootDir), ModLeftOutReason.DuplicateId, manifest.Id));
+            return;
         }
 
         destination.Add(ModLayoutScanner.Scan(manifest, rootDir, isArchive, archivePath));
