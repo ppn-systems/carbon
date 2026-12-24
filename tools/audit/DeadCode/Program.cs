@@ -56,7 +56,7 @@ internal static class Program
         });
 
         string[] projects = Directory.GetFiles(root, "*.csproj", SearchOption.AllDirectories)
-            .Where(p => !p.Contains("/artifacts/", StringComparison.Ordinal) && !p.Contains("/tools/", StringComparison.Ordinal))
+            .Where(p => !p.Contains("/artifacts/", StringComparison.Ordinal) && !p.Contains("/tools/audit/", StringComparison.Ordinal))
             .OrderBy(p => p, StringComparer.Ordinal)
             .ToArray();
         foreach (string path in projects)
@@ -95,6 +95,7 @@ internal static class Program
             string projectPath = Relative(root, project.FilePath ?? string.Empty);
             bool isTest = projectPath.StartsWith("tests/", StringComparison.Ordinal);
             bool isProduct = s_productRoots.Any(r => projectPath.StartsWith(r, StringComparison.Ordinal));
+            // tools/ are not candidates, but what they call is used: the balance simulator and the benchmarks run engine code.
 
             Parallel.ForEach(compilation.SyntaxTrees, tree =>
             {

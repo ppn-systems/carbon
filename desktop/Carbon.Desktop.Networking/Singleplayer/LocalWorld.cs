@@ -250,11 +250,11 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     /// Resolves the <c>Carbon.Host</c> executable from <paramref name="configuredPath"/>, application directory,
     /// or repository build artifacts.
     /// </summary>
-    public static string? ResolveHostBinary(string? configuredPath, string baseDirectory) =>
+    internal static string? ResolveHostBinary(string? configuredPath, string baseDirectory) =>
         LocalHostLocator.ResolveHostBinary(configuredPath, baseDirectory);
 
     /// <summary>Allocates an ephemeral loopback <c>(tcpPort, udpPort)</c> pair where <c>udpPort = tcpPort + 1</c>.</summary>
-    public static (ushort TcpPort, ushort UdpPort) AllocatePortPair() =>
+    internal static (ushort TcpPort, ushort UdpPort) AllocatePortPair() =>
         LoopbackPortAllocator.AllocatePortPair();
 
     private void CloseStdinQuietly(Process process)

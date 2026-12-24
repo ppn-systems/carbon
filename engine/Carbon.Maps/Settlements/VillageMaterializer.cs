@@ -37,9 +37,6 @@ public sealed class VillageMaterializer
         _structures = structures ?? throw new ArgumentNullException(nameof(structures));
     }
 
-    /// <summary>Gets the village templates.</summary>
-    public VillageBuildingCatalog Villages => _villages;
-
     /// <summary>Gets the site (<see cref="PointOfInterestResolver.SiteSize"/> tiles) that owns a chunk.</summary>
     public static (int SiteX, int SiteY) SiteOfChunk(int chunkX, int chunkY) =>
         (FloorDiv(chunkX * Chunk2D.Size, PointOfInterestResolver.SiteSize), FloorDiv(chunkY * Chunk2D.Size, PointOfInterestResolver.SiteSize));

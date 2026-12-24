@@ -48,21 +48,6 @@ public sealed class PowerRealmConfig
     /// <summary>Resolves only the numeric realm tier (<c>1..N</c>) for <paramref name="power"/>.</summary>
     public byte ResolveTier(ulong power) => this.Resolve(power).Tier;
 
-    /// <summary>Returns the next realm tier above <paramref name="power"/>, or <see langword="null"/> at the highest realm.</summary>
-    public PowerRealmTierConfig? ResolveNext(ulong power)
-    {
-        IReadOnlyList<PowerRealmTierConfig> tiers = this.Tiers.Count > 0 ? this.Tiers : s_defaultTiers;
-        for (int i = tiers.Count - 1; i >= 0; i--)
-        {
-            if (power >= tiers[i].MinPower)
-            {
-                return i + 1 < tiers.Count ? tiers[i + 1] : null;
-            }
-        }
-
-        return tiers.Count > 1 ? tiers[1] : null;
-    }
-
     /// <summary>
     /// Returns <see langword="true"/> when advancing from <paramref name="previousPower"/> to
     /// <paramref name="currentPower"/> enters a strictly higher Dark Fantasy realm.

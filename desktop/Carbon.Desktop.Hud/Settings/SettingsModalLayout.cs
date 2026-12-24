@@ -18,12 +18,12 @@ internal static class SettingsModalLayout
     internal const float OptionsPanelH = 474f;
     internal const float OptionsSingleplayerPanelH = 528f;
     internal const float ControlsPanelW = 660f;
-    internal const float ControlsPanelH = 528f;
+    internal const float ControlsPanelH = 548f;
     internal const float ModsPanelW = 880f;
     internal const float ModsPanelH = 510f;
     internal const float ControlsFirstRowY = 92f;
     internal const float ControlsRowStep = 30f;
-    internal const float ControlsCardHeight = 408f;
+    internal const float ControlsCardHeight = 434f;
     internal const float CheatsConfirmW = 460f;
     internal const float CheatsConfirmH = 224f;
 
@@ -40,6 +40,17 @@ internal static class SettingsModalLayout
         };
         (float ox, float oy) = OriginFor(w, h, viewportWidth, viewportHeight);
         return (ox, oy, w, h);
+    }
+
+    /// <summary>
+    /// Gets the keycap of row <paramref name="index"/> in a Controls column of <paramref name="rowCount"/> rows at
+    /// <paramref name="x"/>. A long column packs its rows closer, so that the last one stays above the Done button.
+    /// </summary>
+    internal static RectangleF GetControlCapRect(float x, float oy, float width, int index, int rowCount)
+    {
+        bool packed = rowCount > 12;
+        float step = packed ? 26f : ControlsRowStep;
+        return new RectangleF(x, oy + ControlsFirstRowY + (index * step), width, packed ? 22f : 24f);
     }
 
     /// <summary>Gets an option button rectangle in row <paramref name="row"/> (<c>0..4</c>), col <paramref name="col"/> (<c>0..1</c>).</summary>
@@ -78,7 +89,7 @@ internal static class SettingsModalLayout
     {
         float y = page switch
         {
-            SettingsPage.Controls => oy + 476f,
+            SettingsPage.Controls => oy + 496f,
             SettingsPage.Mods => oy + 456f,
             SettingsPage.Options when isSingleplayer => oy + 464f,
             SettingsPage.Options => oy + 410f,

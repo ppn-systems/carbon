@@ -16,7 +16,7 @@ namespace Carbon.Desktop.Networking.Session;
 public sealed partial class MultiplayerSession
 {
     /// <summary>Raised on the network thread whenever a sync completes with a new verified config.</summary>
-    public event Action<ConfigCatalog>? GameConfigChanged
+    internal event Action<ConfigCatalog>? GameConfigChanged
     {
         add => _gameData.Config.Changed += value;
         remove => _gameData.Config.Changed -= value;
@@ -61,9 +61,6 @@ public sealed partial class MultiplayerSession
 
     /// <summary>Waits until the config of the current server connection is verified.</summary>
     public Task<ConfigCatalog> WaitForGameConfigAsync(CancellationToken ct = default) => _gameData.Config.WaitForGameConfigAsync(ct);
-
-    /// <inheritdoc/>
-    public Task<SyncedServerModAssets> WaitForServerModAssetsAsync(CancellationToken ct = default) => _gameData.ModAssets.WaitForAssetsAsync(ct);
 
     /// <summary>Applies a verified catalog; the config sync does it, and tests do it directly.</summary>
     internal void ApplyConfigCatalog(ConfigCatalog catalog) => _gameData.Apply(catalog);

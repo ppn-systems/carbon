@@ -42,11 +42,6 @@ public sealed class BitmapFont : IDisposable
     public float LineHeight => this.Metrics.LineHeight;
 
     /// <summary>
-    /// Gets the design font size in points or pixels.
-    /// </summary>
-    public float FontSize => this.Metrics.FontSize;
-
-    /// <summary>
     /// Gets the atlas texels per layout unit (<see cref="IFontAtlas.TexelsPerUnit"/>; 1 unless re-baked for a UI scale).
     /// </summary>
     public float TexelsPerUnit => this.Atlas.TexelsPerUnit;

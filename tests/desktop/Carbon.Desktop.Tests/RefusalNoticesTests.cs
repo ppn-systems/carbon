@@ -1,0 +1,154 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
+using Carbon.Contracts.Maps;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Session;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>A refused request says why, once, and a drop that does not fit says the bag is full.</summary>
+public sealed class RefusalNoticesTests
+{
+    private readonly List<HudNotice> _shown = [];
+    private readonly SyncedItemCatalog _items = new();
+    private readonly InventoryContainer _bag = new(PlayerInventoryLayout.TotalCapacity);
+    private long _now = 100_000;
+
+    public static TheoryData<ushort> Requests => new(
+        ItemOpCode.CraftItem,
+        ItemOpCode.MoveInventorySlot,
+        ItemOpCode.SplitInventorySlot,
+        ItemOpCode.SortInventory,
+        ItemOpCode.DropInventoryItem,
+        EntityOpCode.PickupLoot,
+        ItemOpCode.ChestOpen,
+        ItemOpCode.TraderOpen,
+        ItemOpCode.FurnaceOpen,
+        ItemOpCode.FurnaceTransfer,
+        MapOpCode.StructureDemolish,
+        MapOpCode.DoorToggle,
+        MapOpCode.StructureRepair,
+        MapOpCode.StructureUninstall,
+        MapOpCode.PortalInteract);
+
+    [Theory]
+    [MemberData(nameof(Requests))]
+    public void KeyFor_EveryRefusal_HasATextInEveryLocale(ushort opCode)
+    {
+        foreach (OpStatus status in Enum.GetValues<OpStatus>().Where(s => s != OpStatus.Ok))
+        {
+            string? key = RefusalNotices.KeyFor(opCode, status);
+
+            key.Should().NotBeNull();
+            GameText.Get(key!).Should().NotBe(key, "{0} {1} needs a text", opCode, status);
+        }
+
+        RefusalNotices.KeyFor(opCode, OpStatus.Ok).Should().BeNull();
+    }
+
+    [Fact]
+    public void OnResult_ARepeatedRefusal_IsHeldBack()
+    {
+        RefusalNotices notices = this.Notices();
+
+        this.Refuse(notices, MapOpCode.DoorToggle, OpStatus.OutOfRange);
+        this.Refuse(notices, MapOpCode.DoorToggle, OpStatus.OutOfRange);
+        _shown.Should().Equal(HudNotice.Warning(GameText.Get("refusal.out_of_range")));
+
+        _now += RefusalNotices.RepeatMilliseconds;
+        this.Refuse(notices, MapOpCode.DoorToggle, OpStatus.OutOfRange);
+        _shown.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public void OnResult_AReplySomebodyElseAwaits_IsLeftAlone()
+    {
+        this.Refuse(this.Notices(), MapOpCode.FarmAction, OpStatus.Forbidden);
+
+        _shown.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void CheckAutoPickup_WithAFullBag_WarnsOnceInAWhile()
+    {
+        RefusalNotices notices = this.Notices();
+        this.FillBag();
+        RemoteEntityView[] drops = [Drop(position: new Vector2(10f, 0f))];
+
+        notices.CheckAutoPickup(drops, Vector2.Zero, _bag, _items);
+        _now += RefusalNotices.AutoPickupMilliseconds - 1;
+        notices.CheckAutoPickup(drops, Vector2.Zero, _bag, _items);
+        _shown.Should().Equal(HudNotice.Warning(GameText.Get("refusal.bag_full")));
+
+        _now += 1;
+        notices.CheckAutoPickup(drops, Vector2.Zero, _bag, _items);
+        _shown.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public void CheckAutoPickup_ADropOutOfReachOrWithRoom_SaysNothing()
+    {
+        RefusalNotices notices = this.Notices();
+        notices.CheckAutoPickup([Drop(position: new Vector2(10f, 0f))], Vector2.Zero, _bag, _items);
+        this.FillBag();
+        notices.CheckAutoPickup([Drop(position: new Vector2(100f, 0f))], Vector2.Zero, _bag, _items);
+
+        _shown.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void CheckPickup_WithAFullBag_SaysSo()
+    {
+        this.FillBag();
+
+        this.Notices().CheckPickup([Drop(position: default)], 7UL, _bag, _items);
+
+        _shown.Should().Equal(HudNotice.Warning(GameText.Get("refusal.bag_full")));
+    }
+
+    [Fact]
+    public void Fits_CurrencyAlwaysAndAnItemOnlyWithRoom()
+    {
+        this.FillBag();
+        RemoteEntityView item = Drop(position: default);
+
+        LootRoom.Fits(_bag.Slots, 1, in item).Should().BeFalse();
+        LootRoom.Fits(_bag.Slots, 99, item with { ArchetypeId = 1 }).Should().BeTrue("the stack of the same item has room");
+        LootRoom.Fits(_bag.Slots, 1, item with { LootCurrency = LootCurrency.Gold }).Should().BeTrue();
+        _bag.SetSlot(3, ItemSlot.Empty);
+        LootRoom.Fits(_bag.Slots, 1, in item).Should().BeTrue();
+    }
+
+    private static RemoteEntityView Drop(Vector2 position) =>
+        new(7UL, EntityKind.LootDrop, string.Empty, position, default, 8f, 1f, 1f, ArchetypeId: 2, LootCount: 1);
+
+    private void FillBag()
+    {
+        for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
+        {
+            _bag.SetSlot(i, new ItemSlot(1, 1));
+        }
+    }
+
+    private RefusalNotices Notices() => new(_shown.Add, () => _now);
+
+    private void Refuse(RefusalNotices notices, ushort opCode, OpStatus status)
+    {
+        using MutationResult result = new() { RequestOpCode = opCode, Status = status };
+        notices.OnResult(result);
+    }
+}

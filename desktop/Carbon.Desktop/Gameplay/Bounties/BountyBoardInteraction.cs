@@ -7,10 +7,10 @@ using System.Numerics;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Bounties;
+using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Input;
-using Carbon.Maps.Building;
 
 namespace Carbon.Desktop.Gameplay.Bounties;
 
@@ -20,7 +20,6 @@ namespace Carbon.Desktop.Gameplay.Bounties;
 /// </summary>
 internal sealed class BountyBoardInteraction(IWorldSession session, HudOverlayRenderer hud)
 {
-    private const float CloseSlackTiles = 0.5f;
 
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
@@ -63,7 +62,7 @@ internal sealed class BountyBoardInteraction(IWorldSession session, HudOverlayRe
             _hud.State.Furnace is not null ||
             _hud.State.Chest is not null ||
             _hud.State.PlayerTrade is not null ||
-            !this.IsNear(tx, ty))
+            !StationWindowReach.CanStillReach(_session, tx, ty))
         {
             _hud.State.ShowBountyBoardModal = false;
         }
@@ -123,15 +122,5 @@ internal sealed class BountyBoardInteraction(IWorldSession session, HudOverlayRe
                     break;
             }
         }
-    }
-
-    private bool IsNear(int tileX, int tileY)
-    {
-        float tile = _session.ChunkWorld.TileSize;
-        Vector2 me = _session.LocalPlayerInterpolatedPosition;
-        float reach = StationReach.StructureTiles + CloseSlackTiles;
-        return MathF.Abs((me.X / tile) - (tileX + 0.5f)) <= reach &&
-               MathF.Abs((me.Y / tile) - (tileY + 0.5f)) <= reach &&
-               StationReach.CanReachTile(_session.ChunkWorld.Buildings, me, tile, tileX, tileY, (int)MathF.Ceiling(reach));
     }
 }

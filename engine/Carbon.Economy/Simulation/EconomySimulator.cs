@@ -2,9 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
-using System.Text;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Config;
 using Carbon.Economy.Currency;
@@ -154,28 +152,6 @@ public sealed class EconomySimulator
         }
 
         return den == 0d ? 0d : num / den;
-    }
-
-    /// <summary>
-    /// Formats reports as a Markdown table (used by the balance test output and <c>docs/economy.md</c>).
-    /// </summary>
-    /// <param name="reports">Reports.</param>
-    /// <returns>Markdown table text.</returns>
-    public static string FormatTable(IReadOnlyList<EconomyHourReport> reports)
-    {
-        ArgumentNullException.ThrowIfNull(reports);
-        StringBuilder sb = new();
-        _ = sb.AppendLine("| Level | Loot gold | Vendor sales | Repairs | Station fees | Vendor buys | **Net/h** | Sink share | Diamonds/h |");
-        _ = sb.AppendLine("| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |");
-        foreach (EconomyHourReport r in reports)
-        {
-            _ = sb.AppendLine(string.Create(
-                CultureInfo.InvariantCulture,
-                $"| {r.Level} | {r.MonsterGold:N0} | {r.VendorSales:N0} | {r.Repairs:N0} | {r.CraftingFees:N0} | {r.VendorPurchases:N0} | **{r.Net:N0}** | {r.SinkShare:P0} | {r.Diamonds:0.000} |"));
-        }
-
-        _ = sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"\nInflation slope: {InflationSlope(reports):N1} net gold/hour per level."));
-        return sb.ToString();
     }
 
     private static PlayerStage StageFor(PlayerModel model, int level)

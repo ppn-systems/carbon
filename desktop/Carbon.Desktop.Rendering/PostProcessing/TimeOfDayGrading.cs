@@ -43,7 +43,7 @@ public static class TimeOfDayGrading
     /// <param name="hour">Hour of day, any value (wrapped to 0..24).</param>
     /// <param name="rain">Rain intensity, 0..1.</param>
     /// <returns>The grade.</returns>
-    public static ColorGrade Sample(float hour, float rain) =>
+    internal static ColorGrade Sample(float hour, float rain) =>
         Sample(hour, rain, moonIllumination: 1f, bloodMoon: 0f, bloodWarning: 0f);
 
     /// <summary>Gets the grade for an hour of day, rain intensity, lunar illumination, and Blood Moon strength (ADR-068).</summary>

@@ -26,9 +26,6 @@ public sealed class FileConfigCacheStore : IConfigCacheStore
         _directory = Path.GetFullPath(directory);
     }
 
-    /// <summary>Gets the absolute cache directory.</summary>
-    public string Directory => _directory;
-
     /// <inheritdoc/>
     public bool TryRead(string name, [NotNullWhen(true)] out byte[]? utf8)
     {

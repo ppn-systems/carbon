@@ -83,9 +83,6 @@ internal sealed class WorldLoadingScene : MenuScene
         this.InitializeChunkThresholds(world.Seed);
     }
 
-    /// <summary>Gets the world currently being loaded (tests).</summary>
-    internal LocalWorldEntry World => _world;
-
     /// <summary>Gets visual colormap completion from 0 to 1 (tests).</summary>
     internal float Progress => _displayProgress;
 

@@ -62,10 +62,6 @@ internal sealed class ServerJoinScene : MenuScene
 
     internal ServerJoinMode Mode => _form.Mode;
 
-    internal string ProfileName => _profileName;
-
-    internal ServerJoinFocus Focus => _form.Focus;
-
     internal MenuTextField NameField => _view.NameField;
 
     internal MenuTextField PasswordField => _view.PasswordField;

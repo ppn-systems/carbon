@@ -26,15 +26,6 @@ public ref struct InventoryDraft
     public readonly ReadOnlySpan<ItemSlot> Slots => _slots;
 
     /// <summary>
-    /// Copies <paramref name="source"/> into <paramref name="buffer"/> and returns a draft over it.
-    /// </summary>
-    /// <param name="source">Container to stage changes for.</param>
-    /// <param name="buffer">Scratch buffer with length of at least <see cref="InventoryContainer.Capacity"/>.</param>
-    /// <returns>A draft mirroring the container's current slots.</returns>
-    public static InventoryDraft Begin(InventoryContainer source, Span<ItemSlot> buffer) =>
-        Begin(source, buffer, int.MaxValue);
-
-    /// <summary>
     /// Copies the first <paramref name="slotLimit"/> slots of <paramref name="source"/> into <paramref name="buffer"/>
     /// and returns a draft over them; slots beyond the limit (e.g. equipped armor) are never read or written.
     /// </summary>

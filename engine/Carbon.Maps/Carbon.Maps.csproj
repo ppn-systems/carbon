@@ -20,6 +20,9 @@
     </ItemGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Creatures.Tests" />
+        <InternalsVisibleTo Include="Carbon.Desktop.Tests" />
+        <InternalsVisibleTo Include="Carbon.Host.Tests" />
         <InternalsVisibleTo Include="Carbon.Maps.Tests" />
     </ItemGroup>
 </Project>

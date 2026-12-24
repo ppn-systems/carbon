@@ -21,7 +21,7 @@ public readonly record struct CombatStateComponent(
     /// <summary>
     /// Gets a value indicating whether the entity is allowed to move.
     /// </summary>
-    public bool CanMove => (this.ControlMask & (CrowdControlMask.Stunned | CrowdControlMask.Rooted)) == 0;
+    internal bool CanMove => (this.ControlMask & (CrowdControlMask.Stunned | CrowdControlMask.Rooted)) == 0;
 
     /// <summary>
     /// Gets a value indicating whether the entity is allowed to initiate basic actions.

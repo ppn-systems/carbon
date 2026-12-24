@@ -7,7 +7,6 @@ using Carbon.Items.Definitions;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Xunit.Abstractions;
 using Carbon.Economy.Config.Modeling;
 
 namespace Carbon.Economy.Tests;
@@ -20,10 +19,6 @@ public sealed class EconomyBalanceSimulatorTests
 {
     private const int Hours = 20;
     private static readonly int[] s_levels = [1, 5, 9, 10, 15, 20, 24, 25, 30, 35, 40, 45, 49, 50, 55, 60, 65, 70, 74, 75, 80, 85, 90, 95, 100];
-    private readonly ITestOutputHelper _output;
-
-    public EconomyBalanceSimulatorTests(ITestOutputHelper output) => _output = output;
-
     private static GameEconomy Economy => GameEconomy.Load(ShippedConfig.Read("items.json"), ShippedConfig.Read("recipes.json"), ShippedConfig.Read("economy.json"), ShippedConfig.Read("loot.json"));
 
     [Fact]
@@ -31,7 +26,6 @@ public sealed class EconomyBalanceSimulatorTests
     {
         EconomySimulator simulator = new(Economy);
         List<EconomyHourReport> reports = [.. s_levels.Select(level => simulator.Simulate(level, Hours, TestGameplayKeys.Key(2026)))];
-        _output.WriteLine(EconomySimulator.FormatTable(reports));
         DesignTargets targets = ShippedConfig.Economy.DesignTargets;
 
         foreach (EconomyHourReport r in reports)

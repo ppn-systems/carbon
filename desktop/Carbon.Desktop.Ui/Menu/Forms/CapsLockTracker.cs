@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-
 namespace Carbon.Desktop.Ui.Menu.Forms;
 
 /// <summary>
@@ -17,7 +16,7 @@ internal sealed class CapsLockTracker
     public bool IsOn => _on == true;
 
     /// <summary>Gets whether a letter has been seen since the last reset.</summary>
-    public bool IsKnown => _on.HasValue;
+    internal bool IsKnown => _on.HasValue;
 
     /// <summary>Learns from a typed character and whether Shift was held when it was typed.</summary>
     public void ObserveCharacter(char ch, bool shiftDown)

@@ -157,7 +157,7 @@ public sealed class SettingsModState
     }
 
     /// <summary>Toggles the enabled state of local mod at <paramref name="index"/> and keeps enabled mods grouped first.</summary>
-    public bool ToggleLocal(int index)
+    internal bool ToggleLocal(int index)
     {
         if (index < 0 || index >= _localMods.Count)
         {

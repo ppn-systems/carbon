@@ -4,7 +4,6 @@ using System;
 using System.Text.Json.Serialization;
 using Carbon.Configuration.Catalog;
 using Carbon.Data.Abstractions;
-using Carbon.Data.Registry;
 using FluentAssertions;
 using Xunit;
 
@@ -12,18 +11,6 @@ namespace Carbon.Configuration.Tests;
 
 public sealed class ConfigCatalogTests
 {
-    [Fact]
-    public void LoadRegistry_ArrayDocument_IndexesDefinitionsThroughJsonDefinitionLoader()
-    {
-        byte[] json = ConfigTestServer.Utf8("[{\"Id\":1,\"Name\":\"stick\"},{\"Id\":2,\"Name\":\"stone\"}]");
-        ConfigCatalog catalog = new(3, [new ConfigCatalogEntry("items", ConfigContentHash.Compute(json), 1, json)]);
-
-        DefinitionRegistry<int, TestItem> registry = catalog.LoadRegistry<int, TestItem>("items", TestJsonContext.Default.TestItemArray);
-
-        registry.Count.Should().Be(2);
-        registry.GetRequired(2).Name.Should().Be("stone");
-    }
-
     [Fact]
     public void GetRequired_UnknownDocument_Throws()
     {

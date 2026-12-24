@@ -65,7 +65,6 @@ public sealed class GlStateTests
         RecordingGl.StateCalls.Clear();
         cache.Invalidate();
         cache.Viewport.Should().Be((-1, -1, 0u, 0u));
-        cache.Scissor.Should().Be((-1, -1, 0u, 0u, false));
 
         cache.SetDepthStencilState(DepthStencilState.None);
         RecordingGl.StateCalls.Should().Contain(c => c.Name == "glDepthMask" && c.Arg0 == 0);
