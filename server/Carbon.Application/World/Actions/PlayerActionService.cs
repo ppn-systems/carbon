@@ -131,9 +131,8 @@ internal sealed class PlayerActionService
     private bool RollCritical(PlayerState state, float skillTierBonus = 0f) =>
         this.RollCriticalAt(state, Math.Clamp(state.Stats.CritChance + skillTierBonus, 0f, 1f));
 
-    // Mastery counts under the same cap as the stats.
-    private bool RollMeleeCritical(PlayerState state, float masteryChance) =>
-        this.RollCriticalAt(state, MathF.Min(state.Stats.CritChance + masteryChance, _progression().Caps.CritChance));
+    private bool RollMeleeCritical(PlayerState state, MeleeMasteryBonus mastery) =>
+        this.RollCriticalAt(state, mastery.TotalCritChance(state.Stats.CritChance, _progression().Caps.CritChance));
 
     private bool RollCriticalAt(PlayerState state, float chance)
     {
@@ -349,7 +348,7 @@ internal sealed class PlayerActionService
         CombatStrikeEvaluation combatEval = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot, state.Stats.DamageBonus);
         MeleeMasteryBonus meleeMastery = SkillMasteryPolicy.EvaluateMelee(this.Rules, _skills(), in activeSlot, state.Progression);
         bool isCrit = combatEval.Outcome == ToolStrikeOutcome.Optimal &&
-            this.RollMeleeCritical(state, meleeMastery.BonusCritChance);
+            this.RollMeleeCritical(state, meleeMastery);
         float finalDamage = CombatRoll.ApplyCritical(combatEval.Damage * state.Stats.AttackMultiplier * meleeMastery.DamageMultiplier, isCrit, state.Stats.CritDamage);
 
         if (state.Bout is not null)

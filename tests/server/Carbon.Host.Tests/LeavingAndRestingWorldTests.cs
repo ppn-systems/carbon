@@ -159,6 +159,38 @@ public sealed class LeavingAndRestingWorldTests
         hero.RestMode.Should().Be(allowed ? RestMode.Sitting : RestMode.None);
     }
 
+    [Fact]
+    public void Resting_DropsTheSwingStillWaiting()
+    {
+        AuthoritativeWorld world = World(new NullOutboundSink(), new ManualTime());
+        Vector2 field = new(1200f * 32f, -6000f * 32f);
+        world.TryEnterWorld(Conn, Character(world, Sword) with { PositionX = field.X, PositionY = field.Y }).Status.Should().Be(OpStatus.Ok);
+        PlayerState hero = Hero(world);
+        hero.IsGodMode = true;
+        Vector2 at = world.Simulation.Entities.GetTransform(hero.Entity).Position;
+        SetGround(world, at, BiomeKind.LushPlains);
+        world.StepFixedTick();
+
+        // The first swing starts the cooldown; the second, clicked close to its end, is held.
+        _ = world.EnqueueAttackInput(Conn, 0UL, at + new Vector2(30f, 0f), 0);
+        for (int tick = 0; tick < 5; tick++)
+        {
+            world.StepFixedTick();
+        }
+
+        _ = world.EnqueueAttackInput(Conn, 0UL, at + new Vector2(30f, 0f), 0);
+        world.StepFixedTick();
+        hero.HasPendingAttack.Should().BeTrue();
+
+        world.TrySetResting(Conn, rest: true).Should().Be(OpStatus.Ok);
+        for (int tick = 0; tick < 30; tick++)
+        {
+            world.StepFixedTick();
+        }
+
+        hero.RestMode.Should().NotBe(RestMode.None);
+    }
+
     private static void SetGround(AuthoritativeWorld world, Vector2 at, BiomeKind biome)
     {
         int tileX = (int)MathF.Floor(at.X / world.TileSize);

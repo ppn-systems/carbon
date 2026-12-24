@@ -379,6 +379,10 @@ internal sealed class SurvivalService
                 state.RestMode = RestMode.Sitting;
             }
 
+            // A swing clicked before sitting down does not stand the player up again.
+            state.HasPendingAttack = false;
+            state.HeldAttackSlot = -1;
+
             if (_simulation.Entities.HasVelocity(state.Entity))
             {
                 _simulation.Entities.SetVelocity(state.Entity, new Velocity2D(0f, 0f, 5f));
