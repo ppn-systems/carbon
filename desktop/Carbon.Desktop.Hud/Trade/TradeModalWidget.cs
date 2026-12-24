@@ -19,6 +19,7 @@ using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 using static Carbon.Desktop.Hud.Trade.TradeModalLayout;
 using Carbon.Desktop.VectorArt.Rendering;
 
@@ -116,6 +117,43 @@ public static class TradeModalWidget
         return BuysFromPlayers(trader) && layout.SellCard.Contains(mouse) ? new TradeWindowHit(TradeWindowTarget.SellArea)
             : layout.CartCard.Contains(mouse) ? new TradeWindowHit(TradeWindowTarget.BuyArea)
             : TradeWindowHit.None;
+    }
+
+    /// <summary>
+    /// Finds the item under <paramref name="mouse"/>: a stock row (as the piece a purchase gives) or an occupied bag cell.
+    /// </summary>
+    internal static bool TryGetHovered(
+        Vector2 mouse, TraderView trader, IWorldReadModel world, int viewportWidth, int viewportHeight, int stockScrollOffset,
+        out ItemSlot item, out RectangleF anchor)
+    {
+        TradeModalLayout layout = BuildLayout(viewportWidth, viewportHeight, trader.ItemIds.Length, stockScrollOffset);
+        for (int i = 0; i < layout.VisibleStock; i++)
+        {
+            anchor = layout.StockRow(i);
+            if (anchor.Contains(mouse))
+            {
+                uint id = trader.ItemIds[layout.ScrollOffset + i];
+                float durability = world.Items.Rules.Items.TryGet(id, out ItemArchetype? def) && def is not null ? def.MaxDurability : 0f;
+                item = new ItemSlot(id, 1, Durability: durability);
+                return true;
+            }
+        }
+
+        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        world.CopyInventorySlots(slots);
+        for (int s = 0; s < PlayerInventoryLayout.BagLimit; s++)
+        {
+            anchor = layout.BagCell(s);
+            if (!slots[s].IsEmpty && anchor.Contains(mouse))
+            {
+                item = slots[s];
+                return true;
+            }
+        }
+
+        item = ItemSlot.Empty;
+        anchor = default;
+        return false;
     }
 
     /// <summary>
