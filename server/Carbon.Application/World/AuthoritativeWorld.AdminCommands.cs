@@ -278,7 +278,7 @@ public sealed partial class AuthoritativeWorld
             // ADR-097: an admin act on a fighter sends them home first.
             if (state.Bout is War.WarFighter fighter)
             {
-                world._war!.LeaveLocked(fighter);
+                world.War!.LeaveLocked(fighter);
             }
         }
 

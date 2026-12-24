@@ -28,5 +28,6 @@ The narrow interfaces are in `World/Hosting/`. Reuse one before adding another, 
 | `IFishedMaps` | Gives a catch its chance at a treasure map | `TreasureService` |
 | `IGuardedMonsters` | Says whether a monster guards a treasure | `TreasureService` |
 | `IPlayerVehicles` | Says whether a boat or a mount carries a player | world |
+| `IBaseDefenders` | Says whether a player is holding a base against a battle | world |
 
 Items reach the ground through `GroundLootService` and staged slot changes through `OutboundTickBuffer`, which features take directly.

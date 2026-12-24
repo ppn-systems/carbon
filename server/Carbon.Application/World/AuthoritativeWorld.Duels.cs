@@ -165,7 +165,7 @@ public sealed partial class AuthoritativeWorld
         }
         else
         {
-            _war?.DownLocked(state, byEnemy);
+            this.War?.DownLocked(state, byEnemy);
         }
     }
 

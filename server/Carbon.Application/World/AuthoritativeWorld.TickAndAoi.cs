@@ -100,8 +100,8 @@ public sealed partial class AuthoritativeWorld
             _playerTrade.TickLocked();
             _duels.DrainLocked();
             _duels.TickLocked();
-            _war?.DrainLocked();
-            _war?.TickLocked();
+            this.War?.DrainLocked();
+            this.War?.TickLocked();
             this.DrainNearbyLookupsLocked();
             this.DrainFeeChargesLocked();
             if (!_pendingAdminActions.IsEmpty)
@@ -677,7 +677,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         // ADR-097: a war result being written is waited for; a failed write was logged and never faults the flush.
-        if (_war is { } war)
+        if (this.War is { } war)
         {
             await war.Saves.ConfigureAwait(false);
         }

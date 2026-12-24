@@ -99,7 +99,7 @@ public sealed partial class AuthoritativeWorld
         // ADR-097 D5: nobody dies on the guild war battlefield.
         if (victim.Bout is War.WarFighter)
         {
-            _war!.DownLocked(victim, byEnemy: false);
+            this.War!.DownLocked(victim, byEnemy: false);
             return;
         }
 

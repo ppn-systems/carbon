@@ -9,6 +9,9 @@ using Carbon.Progression.Achievements;
 using System;
 using Carbon.Application.World.Rift;
 using Carbon.Application.World.Tower;
+using Carbon.Application.World.War;
+using Carbon.Application.World.Defence;
+using Carbon.Abstractions.Social;
 using Carbon.Application.World.Arenas;
 using System.Collections.Generic;
 using System.Numerics;
@@ -48,7 +51,7 @@ namespace Carbon.Application.World;
 public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
     INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
-    IPlayerFates, ISystemNotices, IPlayerVehicles
+    IPlayerFates, ISystemNotices, IPlayerVehicles, IBaseDefenders
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
@@ -60,6 +63,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly RiftService _rift;
     private readonly PetService _pets;
     private readonly PropRegrowthService _propRegrowth;
+    private readonly WarfieldService _warfield;
 
     /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
     private readonly TreasureHuntLedger _treasureLedger;
@@ -97,6 +101,21 @@ public sealed partial class AuthoritativeWorld :
     bool IPlayerVehicles.IsAboard(PlayerState state) => this.IsAboardLocked(state);
 
     bool IPlayerVehicles.IsRiding(PlayerState state) => this.IsRidingLocked(state);
+
+    // ADR-096: whoever is holding a base against a running battle stays there.
+    bool IBaseDefenders.IsDefendingLocked(PlayerState state)
+    {
+        for (int i = 0; i < _defence.Battles.Count; i++)
+        {
+            DefenceBattle battle = _defence.Battles[i];
+            if (this.IsDefenderNearLocked(state, battle.OwnerId, battle.PostX, battle.PostY))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private bool IsEventBoss(Entity monster) => _bossEntity.IsValid && monster == _bossEntity;
 
@@ -457,4 +476,29 @@ public sealed partial class AuthoritativeWorld :
     private int StageTreesAroundLocked(int spawnX, int spawnY) => _propRegrowth.StageTreesAroundLocked(spawnX, spawnY);
 
     private int PlantGroveLocked(int spawnX, int spawnY) => _propRegrowth.PlantGroveLocked(spawnX, spawnY);
+
+    // Guild war.
+
+    /// <summary>Gets whether this world is the guild war battlefield.</summary>
+    public bool IsWarWorld => string.Equals(this.GeneratorKind, WorldGeneratorFactory.WarfieldKind, StringComparison.OrdinalIgnoreCase);
+
+    internal GuildWarService? War => _warfield.War;
+
+    /// <inheritdoc cref="WarfieldService.AttachGuildWarAsync"/>
+    internal Task AttachGuildWarAsync(IGuildWarRoster roster, IGuildWarStore? store, Action<GuildWarMove> onMove) =>
+        _warfield.AttachGuildWarAsync(roster, store, onMove);
+
+    /// <inheritdoc cref="WarfieldService.ExpectWarFighter"/>
+    internal void ExpectWarFighter(CharacterRecord home, uint matchId) => _warfield.ExpectWarFighter(home, matchId);
+
+    /// <inheritdoc cref="WarfieldService.WarArrivalFailed"/>
+    internal void WarArrivalFailed(uint matchId, Guid characterId, ulong connectionId) =>
+        _warfield.WarArrivalFailed(matchId, characterId, connectionId);
+
+    /// <inheritdoc cref="WarfieldService.IsFreeForWar"/>
+    internal bool IsFreeForWar(ulong connectionId) => _warfield.IsFreeForWar(connectionId);
+
+    private void AttachWarFighterLocked(PlayerState state) => _warfield.AttachWarFighterLocked(state);
+
+    private void DispatchGuildWar() => _warfield.DispatchGuildWar();
 }
