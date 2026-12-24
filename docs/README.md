@@ -1,6 +1,6 @@
 # Carbon Documentation Index
 
-Active design specifications, architecture decision records, balance reports, and modding guides for Carbon. For high-level repository architecture and module boundaries, start with [`ARCHITECTURE.md`](../ARCHITECTURE.md) and [`AGENTS.md`](../AGENTS.md).
+Active design specifications, architecture decision records, balance reports, and modding guides for Carbon. For high-level repository architecture and module boundaries, start with [`ARCHITECTURE.md`](../ARCHITECTURE.md) and [`AGENTS.md`](../AGENTS.md). How the server world is composed from feature classes is in [architecture.md](architecture.md).
 
 ## Gameplay & Simulation Specs
 

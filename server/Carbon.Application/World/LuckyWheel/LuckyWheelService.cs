@@ -4,17 +4,22 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Commerce;
+using Carbon.Application.World.Entropy;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Replication;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
+using Carbon.Economy;
 using Carbon.Economy.Currency;
 using Carbon.Economy.LuckyWheel;
 using Carbon.Items.Catalog;
@@ -24,16 +29,72 @@ using Carbon.Items.LuckyWheel;
 using Carbon.Primitives.Random;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
+using Carbon.Simulation.World;
 
-namespace Carbon.Application.World;
+namespace Carbon.Application.World.LuckyWheel;
 
-public sealed partial class AuthoritativeWorld
+/// <summary>
+/// The lucky wheel of one world (ADR-082): the spins waiting for the tick, how many each connection has waiting, and the
+/// spin itself, from ticket to prize.
+/// </summary>
+internal sealed class LuckyWheelService
 {
     private readonly ConcurrentQueue<PendingLuckyWheelSpin> _luckyWheelSpins = new();
     private readonly ConcurrentDictionary<ulong, int> _pendingLuckyWheelByConnection = new();
     private ulong _luckyWheelSpinNonce;
 
-    /// <inheritdoc/>
+    /// <summary>The most slot changes held on the stack for an immediate reply.</summary>
+    private const int StackSlotCap = 16;
+
+    private readonly Lock _gate;
+    private readonly PlayerRegistry _players;
+    private readonly WorldSimulation _simulation;
+    private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
+    private readonly NpcCatalog _npcs;
+    private readonly Func<ItemRules> _itemRules;
+    private readonly Func<GameEconomy?> _economy;
+    private readonly GameplayEntropy _entropy;
+    private readonly OutboundTickBuffer _outbound;
+    private readonly ICommerceOutboundSink _outboundSink;
+    private readonly IWorldClock _clock;
+    private readonly ICharacterChanges _characters;
+    private readonly IBagLocks _bags;
+    private readonly ISlotSender _slots;
+    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _changedSlots = new(8);
+
+    public LuckyWheelService(
+        Lock gate,
+        PlayerRegistry players,
+        WorldSimulation simulation,
+        Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
+        NpcCatalog npcs,
+        Func<ItemRules> itemRules,
+        Func<GameEconomy?> economy,
+        GameplayEntropy entropy,
+        OutboundTickBuffer outbound,
+        ICommerceOutboundSink outboundSink,
+        IWorldClock clock,
+        ICharacterChanges characters,
+        IBagLocks bags,
+        ISlotSender slots)
+    {
+        _gate = gate;
+        _players = players;
+        _simulation = simulation;
+        _actorsByNetworkId = actorsByNetworkId;
+        _npcs = npcs;
+        _itemRules = itemRules;
+        _economy = economy;
+        _entropy = entropy;
+        _outbound = outbound;
+        _outboundSink = outboundSink;
+        _clock = clock;
+        _characters = characters;
+        _bags = bags;
+        _slots = slots;
+    }
+
+    /// <summary>Queues a spin for the next tick.</summary>
     public ValueTask<LuckyWheelSpinReceipt> SubmitLuckyWheelSpinAsync(ulong connectionId, ulong npcNetworkId, byte spinCount)
     {
         int pending = _pendingLuckyWheelByConnection.AddOrUpdate(connectionId, 1, static (_, count) => count + 1);
@@ -70,7 +131,7 @@ public sealed partial class AuthoritativeWorld
                     connectionId,
                     npcNetworkId,
                     spinCount,
-                    stageToTickOutbound: _isTickDraining,
+                    stageToTickOutbound: _clock.IsDrainingCommands,
                     ref slotBuffer,
                     out dispatchImmediate,
                     out walletChanged,
@@ -83,13 +144,12 @@ public sealed partial class AuthoritativeWorld
             {
                 if (slotBuffer.Count > 0)
                 {
-                    SendSlotsOutbound(_outboundSink, connectionId, slotBuffer.Items);
+                    _slots.SendSlots(connectionId, slotBuffer.Items);
                 }
 
                 if (walletChanged)
                 {
-                    ICommerceOutboundSink commerceSink = _outboundSink;
-                    commerceSink.SendWalletSync(connectionId, gold, diamonds, walletSequence);
+                    _outboundSink.SendWalletSync(connectionId, gold, diamonds, walletSequence);
                 }
             }
 
@@ -101,7 +161,7 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
-    private void DrainLuckyWheelSpinsLocked()
+    public void DrainSpinsLocked()
     {
         int budget = _luckyWheelSpins.Count;
         if (budget == 0)
@@ -135,7 +195,7 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
-    private void FailPendingLuckyWheelSpins()
+    public void FailPendingSpins()
     {
         while (_luckyWheelSpins.TryDequeue(out PendingLuckyWheelSpin? pending))
         {
@@ -170,13 +230,13 @@ public sealed partial class AuthoritativeWorld
             return LuckyWheelSpinReceipt.Refused(OpStatus.Forbidden, LuckyWheelError.InvalidRequest);
         }
 
-        if (this.IsBagLocked(connectionId))
+        if (_bags.IsBagLocked(connectionId))
         {
             return LuckyWheelSpinReceipt.Refused(OpStatus.Forbidden, LuckyWheelError.BagFrozen);
         }
 
-        LuckyWheelTable table = _itemRules.LuckyWheel;
-        LuckyWheelOddsTable? odds = _economy?.LuckyWheelOdds;
+        LuckyWheelTable table = _itemRules().LuckyWheel;
+        LuckyWheelOddsTable? odds = _economy()?.LuckyWheelOdds;
         if (!table.IsConfigured || odds is null || !odds.IsConfigured || odds.WedgeCount != table.Wedges.Length)
         {
             return LuckyWheelSpinReceipt.Refused(OpStatus.NotFound, LuckyWheelError.NotConfigured);
@@ -253,8 +313,8 @@ public sealed partial class AuthoritativeWorld
         state.Inventory.Slots.CopyTo(beforeSnap);
 
         DeterministicRandom random = LuckyWheelRoller.CreateRandom(
-            _entropy.KeyAt(_currentTick),
-            _currentTick,
+            _entropy.KeyAt(_clock.CurrentTick),
+            _clock.CurrentTick,
             state.Session.PlayerNetworkId,
             ++_luckyWheelSpinNonce);
 
@@ -269,8 +329,8 @@ public sealed partial class AuthoritativeWorld
             switch (wedge.RewardKind)
             {
                 case LuckyWheelRewardKind.Item:
-                    float maxDurability = _itemRules.Items.TryGet(wedge.ItemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
-                    int maxStack = _itemRules.GetMaxStackSize(wedge.ItemId);
+                    float maxDurability = _itemRules().Items.TryGet(wedge.ItemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
+                    int maxStack = _itemRules().GetMaxStackSize(wedge.ItemId);
                     ItemSlot prize = new(wedge.ItemId, wedge.Amount, Durability: maxDurability);
                     _ = draft.Add(in prize, maxStack);
                     break;
@@ -291,19 +351,19 @@ public sealed partial class AuthoritativeWorld
         draft.CommitTo(state.Inventory);
         if (awardedGold > 0L)
         {
-            _ = state.Wallet.TryCredit(CurrencyKind.Gold, awardedGold, CurrencyReason.LuckyWheel, _currentTick);
+            _ = state.Wallet.TryCredit(CurrencyKind.Gold, awardedGold, CurrencyReason.LuckyWheel, _clock.CurrentTick);
             walletChanged = true;
         }
 
         if (awardedDiamonds > 0L)
         {
-            _ = state.Wallet.TryCredit(CurrencyKind.Diamond, awardedDiamonds, CurrencyReason.LuckyWheel, _currentTick);
+            _ = state.Wallet.TryCredit(CurrencyKind.Diamond, awardedDiamonds, CurrencyReason.LuckyWheel, _clock.CurrentTick);
             walletChanged = true;
         }
 
-        _mutationSlotScratch.Clear();
-        InventorySlotRules.CollectModifiedSlots(beforeSnap, state.Inventory.Slots, _mutationSlotScratch);
-        this.MarkCharacterDirtyLocked(state, inventoryChanged: _mutationSlotScratch.Count > 0);
+        _changedSlots.Clear();
+        InventorySlotRules.CollectModifiedSlots(beforeSnap, state.Inventory.Slots, _changedSlots);
+        _characters.MarkDirty(state, inventoryChanged: _changedSlots.Count > 0);
         if (walletChanged)
         {
             state.IsPersistenceDirty = true;
@@ -314,9 +374,9 @@ public sealed partial class AuthoritativeWorld
 
         if (stageToTickOutbound)
         {
-            if (_mutationSlotScratch.Count > 0)
+            if (_changedSlots.Count > 0)
             {
-                this.StageMutationSlotsLocked(connectionId);
+                _outbound.StageSlotChanges(connectionId, _changedSlots);
             }
 
             if (walletChanged)
@@ -326,12 +386,12 @@ public sealed partial class AuthoritativeWorld
         }
         else
         {
-            if (_mutationSlotScratch.Count > 0)
+            if (_changedSlots.Count > 0)
             {
-                immediateSlots.CopyFrom(_mutationSlotScratch);
+                immediateSlots.CopyFrom(_changedSlots);
             }
 
-            dispatchImmediate = _mutationSlotScratch.Count > 0 || walletChanged;
+            dispatchImmediate = _changedSlots.Count > 0 || walletChanged;
         }
 
         return new LuckyWheelSpinReceipt(OpStatus.Ok, LuckyWheelError.None, spinCount, rolledWedges);

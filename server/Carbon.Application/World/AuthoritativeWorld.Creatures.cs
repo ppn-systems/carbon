@@ -115,6 +115,14 @@ public sealed partial class AuthoritativeWorld
                 gear = default;
             }
 
+            // ADR-112 D3: only an ordinary monster of the open world may think less often while nobody is near. Battle
+            // monsters, the event boss, bosses, arena monsters and treasure guards stay on every tick.
+            if (!isBattleMonster && !this.IsArenaWorld && evt.Rank != MonsterRank.Boss && !def.IsBoss && !this.IsTreasureGuardLocked(evt.Monster))
+            {
+                brain = brain with { SlowsWhenUnwatched = true };
+                _simulation.Entities.SetComponent(evt.Monster, in brain);
+            }
+
             if (gear.HasAny)
             {
                 if (gear.BonusHealth > 0f)
@@ -198,7 +206,7 @@ public sealed partial class AuthoritativeWorld
             // AttackSystem.ExecutePhase already applied the authoritative self-heal once on Active tick 1;
             // the host processes only the companion minion summons here to prevent double healing.
             if (util.SummonCount > 0 && !this.IsBattleMonsterLocked(util.Attacker) &&
-                !_treasureGuards.Contains(util.Attacker) && util.Attacker != _bossEntity &&
+                !this.IsTreasureGuardLocked(util.Attacker) && util.Attacker != _bossEntity &&
                 _creatureCatalog.TryGetAttackProfileDefinition(util.ProfileId, out AttackProfileDefinition? prof) &&
                 prof is not null &&
                 !string.IsNullOrEmpty(prof.SummonMonsterId) &&

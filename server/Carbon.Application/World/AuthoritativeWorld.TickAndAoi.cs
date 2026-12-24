@@ -49,6 +49,8 @@ namespace Carbon.Application.World;
 
 public sealed partial class AuthoritativeWorld
 {
+    private const int UnwatchedMarginTiles = 8;
+
     /// <inheritdoc/>
     public void StepFixedTick()
     {
@@ -143,6 +145,7 @@ public sealed partial class AuthoritativeWorld
             bool isNightNow = _creatures.Spawner.IsNight;
             _lifecycleEvents.RecordTimeTransitions(this.WorldId, isNightNow, isBloodMoonActive, this.LifecycleObserver is not null);
             this.ExtinguishInRainLocked();
+            this.WatchForPlayersLocked();
             _simulation.Tick(new FixedTickArgs(_currentTick, dt, _currentTick * dt));
             this.ProcessStatusPulsesLocked();
             this.ProcessSurvivalEventsLocked();
@@ -307,17 +310,29 @@ public sealed partial class AuthoritativeWorld
         this.DispatchPendingTickOutputs();
     }
 
+    // ADR-112 D1: a monster is distant when no living player is within the view radius plus eight tiles.
+    private void WatchForPlayersLocked()
+    {
+        _creatures.Ai.WatchRadius = _replication.ViewRadius + (UnwatchedMarginTiles * this.TileSize);
+        _creatures.Ai.ClearWatchers();
+        foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
+        {
+            PlayerState state = kvp.Value;
+            if (!state.IsDead && _simulation.Entities.IsAlive(state.Entity) && _simulation.Entities.HasTransform(state.Entity))
+            {
+                _creatures.Ai.AddWatcher(_simulation.Entities.GetTransform(state.Entity).Position);
+            }
+        }
+    }
+
     private void SwapOutboundBuffersLocked()
     {
         _outbound.Swap();
         (_dispatchLevelChanges, _pendingLevelChanges) = (_pendingLevelChanges, _dispatchLevelChanges);
         _pendingLevelChanges.Clear();
-        (_dispatchHomeRecalls, _pendingHomeRecalls) = (_pendingHomeRecalls, _dispatchHomeRecalls);
-        _pendingHomeRecalls.Clear();
+        _fastTravel.SwapLocked();
         _lifecycleEvents.SwapBuffers();
-        (_dispatchTowerReturns, _pendingTowerReturns) = (_pendingTowerReturns, _dispatchTowerReturns);
-        _pendingTowerReturns.Clear();
-        (_dispatchTowerSave, _pendingTowerSave) = (_pendingTowerSave, false);
+        _arenas.SwapLocked();
     }
 
     /// <summary>

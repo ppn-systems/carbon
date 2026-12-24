@@ -98,7 +98,9 @@ internal static partial class LocalizationStore
         {
             foreach (JsonElement monster in monsters.RootElement.GetProperty("monsters").EnumerateArray())
             {
-                keys.Add($"monster.{monster.GetProperty("id").GetString()}.name");
+                string id = monster.GetProperty("id").GetString()!;
+                keys.Add($"monster.{id}.name");
+                keys.Add($"monster.{id}.kind");
             }
         }
 
@@ -208,7 +210,21 @@ internal static partial class LocalizationStore
         // Every NPC archetype the client can be sent (GetNpcSpec falls back to the first one for unknown ids).
         for (int id = 0; id <= ushort.MaxValue; id++)
         {
-            keys.Add(EntityNameKeys.NpcKey(Carbon.Progression.Actors.WorldActorCatalog.GetNpcSpec((ushort)id).Name));
+            string name = EntityNameKeys.NpcKey(Carbon.Progression.Actors.WorldActorCatalog.GetNpcSpec((ushort)id).Name);
+            keys.Add(name);
+            keys.Add(name[..^".name".Length] + ".kind");
+        }
+
+        // An art entry without a catalog NPC (harbour_master) has its kind under its art id.
+        using (JsonDocument art = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepositoryLayout.Root, "resources", "art", "catalog.cvg.json"))))
+        {
+            foreach (JsonElement npc in art.RootElement.GetProperty("npcs").EnumerateArray())
+            {
+                if (!Carbon.Progression.Actors.NpcCatalog.Embedded.TryGetSpec(npc.GetProperty("archetypeId").GetUInt16(), out _))
+                {
+                    keys.Add($"npc.{npc.GetProperty("id").GetString()}.kind");
+                }
+            }
         }
 
         foreach (Carbon.Maps.Building.Structures.StructureKind structure in Enum.GetValues<Carbon.Maps.Building.Structures.StructureKind>())
