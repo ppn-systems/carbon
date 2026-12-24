@@ -178,7 +178,7 @@ internal sealed class EnchantingPanel
 
         EnchantmentCatalog catalog = rules.Enchantments;
         uint scroll = this.ResolveScroll(rules);
-        if (scroll == 0U || CountItem(inventory, scroll) < 1)
+        if (scroll == 0U || Carried(inventory, scroll) < 1)
         {
             return false;
         }
@@ -267,7 +267,7 @@ internal sealed class EnchantingPanel
             RectangleF slot = ScrollSlotRect(ox, oy);
             if (scroll != 0U && art.TryGetItem(scroll, out CompiledItemVectorArt? pickedArt))
             {
-                VectorRigRenderer.DrawItemIcon(batch, pickedArt, new Vector2(slot.X + (slot.Width * 0.5f), slot.Y + (slot.Height * 0.5f)), 30f, alpha: CountItem(inventory, scroll) > 0 ? (byte)255 : (byte)110);
+                VectorRigRenderer.DrawItemIcon(batch, pickedArt, new Vector2(slot.X + (slot.Width * 0.5f), slot.Y + (slot.Height * 0.5f)), 30f, alpha: Carried(inventory, scroll) > 0 ? (byte)255 : (byte)110);
             }
 
             if (!target.IsEmpty && art.TryGetUiIcon("coin", out CompiledItemVectorArt? coin))
@@ -357,7 +357,7 @@ internal sealed class EnchantingPanel
 
         Span<char> numBuf = stackalloc char[32];
         uint scroll = this.ResolveScroll(rules);
-        int owned = CountItem(inventory, scroll);
+        int owned = Carried(inventory, scroll);
         RectangleF slot = ScrollSlotRect(ox, oy);
         if (!Overlaps(hasTip, tipBox, slot))
         {
@@ -418,7 +418,7 @@ internal sealed class EnchantingPanel
                 continue;
             }
 
-            int have = CountItem(inventory, ChoiceScroll(catalog, i));
+            int have = Carried(inventory, ChoiceScroll(catalog, i));
             bool reaches = i > 2 || catalog.ScrollReachesTier(ChoiceScroll(catalog, i), tier);
             _ = have.TryFormat(numBuf, out int haveLen, provider: CultureInfo.InvariantCulture);
             spriteBatch.DrawOutlinedString(font, numBuf[..haveLen], new Vector2(btn.X + 38f, btn.Y + 12f), !reaches ? UiPalette.DangerText : have > 0 ? UiPalette.TextPrimary : UiPalette.TextMuted, black, 1, UiMetrics.BodyScale);
@@ -654,25 +654,11 @@ internal sealed class EnchantingPanel
         }
     }
 
-    private static int CountItem(IWorldInventoryView inventory, uint itemId)
+    private static int Carried(IWorldInventoryView inventory, uint itemId)
     {
-        if (itemId == 0U)
-        {
-            return 0;
-        }
-
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         inventory.CopyInventorySlots(slots);
-        int total = 0;
-        for (int i = 0; i < PlayerInventoryLayout.BagLimit && i < slots.Length; i++)
-        {
-            if (slots[i].ItemId == itemId)
-            {
-                total += slots[i].Quantity;
-            }
-        }
-
-        return total;
+        return InventoryContainer.CountItem(slots[..PlayerInventoryLayout.BagLimit], itemId);
     }
 
     private static uint ChoiceScroll(EnchantmentCatalog catalog, int choice) => choice switch
