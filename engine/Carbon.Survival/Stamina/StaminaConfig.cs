@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using Carbon.Items.Definitions;
-using Carbon.Survival.Config;
+using Carbon.Primitives.Validation;
 using Carbon.Survival.Serialization;
 
 namespace Carbon.Survival.Stamina;
@@ -186,5 +186,5 @@ public sealed class StaminaConfig
     }
 
     internal static void RequireRange(float value, float min, float max, string name) =>
-        NeedsConfig.RequireRange(value, min, max, name, "stamina.json");
+        ConfigRange.Require(value, min, max, "stamina.json", name);
 }

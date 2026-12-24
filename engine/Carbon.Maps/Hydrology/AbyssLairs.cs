@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Maps.Data;
+using Carbon.Primitives.Hashing;
 using Carbon.Primitives.Random;
 
 namespace Carbon.Maps.Hydrology;
@@ -61,7 +62,7 @@ public sealed class AbyssLairs
     public bool TryGetLair(int cellX, int cellY, out (int X, int Y) anchor)
     {
         anchor = default;
-        DeterministicRandom rng = new(Mix(_seed ^ LairSalt, cellX, cellY));
+        DeterministicRandom rng = new(SpatialHash.MixCell(_seed ^ LairSalt, cellX, cellY));
         if (rng.NextFloat() >= _chance)
         {
             return false;
@@ -99,12 +100,4 @@ public sealed class AbyssLairs
     }
 
     private static int FloorDiv(int value, int divisor) => (int)Math.Floor(value / (double)divisor);
-
-    private static ulong Mix(ulong seed, int x, int y)
-    {
-        ulong z = seed ^ ((ulong)(uint)x << 32) ^ (uint)y;
-        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
-        z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
-        return z ^ (z >> 31);
-    }
 }

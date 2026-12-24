@@ -61,4 +61,13 @@ public static class DeterministicMath
         int i = (int)x;
         return (x < i) ? i - 1 : i;
     }
+
+    /// <summary>Wraps any finite hour of the day into <c>[0, 24)</c>.</summary>
+    /// <param name="hour">Hour, possibly negative or past midnight.</param>
+    /// <returns>The hour of the day.</returns>
+    public static float WrapHour(float hour)
+    {
+        float h = ((hour % 24f) + 24f) % 24f;
+        return h >= 24f ? 0f : h;
+    }
 }

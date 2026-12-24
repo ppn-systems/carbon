@@ -83,11 +83,7 @@ public static class WorldProgression
     public const float NightEventWarningHour = 17.5f;
 
     /// <summary>Normalizes any finite hour value into <c>[0, 24)</c>.</summary>
-    public static float NormalizeHour(float hour)
-    {
-        float h = ((hour % 24f) + 24f) % 24f;
-        return h >= 24f ? 0f : h;
-    }
+    public static float NormalizeHour(float hour) => DeterministicMath.WrapHour(hour);
 
     /// <summary>
     /// Computes cumulative elapsed world hours since day 1 <c>00:00</c> from authoritative server tick and offset (ADR-068).

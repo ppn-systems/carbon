@@ -523,6 +523,26 @@ public sealed class WorldSimulation
     }
 
     /// <summary>
+    /// Sets the linear velocity of an entity that has one, marking it for replication only when the value changes.
+    /// </summary>
+    /// <param name="entity">Target entity handle.</param>
+    /// <param name="linear">New velocity.</param>
+    public void SetLinearVelocity(Entity entity, Vector2 linear)
+    {
+        if (!this.Entities.HasVelocity(entity))
+        {
+            return;
+        }
+
+        ref Velocity2D velocity = ref this.Entities.GetVelocity(entity);
+        if (velocity.Linear != linear)
+        {
+            velocity.Linear = linear;
+            this.MarkDirty(entity, EntityDirtyMask.Velocity);
+        }
+    }
+
+    /// <summary>
     /// Marks one or more replication dirty flags on an alive entity.
     /// </summary>
     /// <param name="entity">Target entity handle.</param>
