@@ -43,7 +43,8 @@ internal sealed class WorldEntityOverlayRenderer
         int activeBuilding = -1,
         ImpactFeelOptions feel = default,
         bool showCombatNumbers = true,
-        GameFontSet? fontSet = null)
+        GameFontSet? fontSet = null,
+        bool staticShapes = false)
     {
         _feel = feel;
         PropBarRenderer.DrawGeometry(batch, cameraRig, damagedProps, viewportWidth, viewportHeight, buildings, interiorRoofs, activeBuilding);
@@ -52,7 +53,7 @@ internal sealed class WorldEntityOverlayRenderer
         LootLabelRenderer.DrawGeometry(batch, font, fontSet, cameraRig, world, buildings, interiorRoofs, activeBuilding);
         if (showCombatNumbers)
         {
-            CombatTextRenderer.DrawGeometry(batch, feedback.Texts, cameraRig, feel);
+            CombatTextRenderer.DrawGeometry(batch, feedback.Texts, cameraRig, feel, staticShapes);
         }
     }
 

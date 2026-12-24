@@ -802,7 +802,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 activeBuilding,
                 this.Feel,
                 showCombatNumbers,
-                fontSet);
+                fontSet,
+                staticShapes: this.Quality == GraphicsQuality.Low);
             _geometryBatch.End();
 
             spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);

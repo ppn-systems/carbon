@@ -86,9 +86,9 @@ internal static class CombatTextMotion
     /// <summary>Gets the opacity: full until the last quarter second.</summary>
     public static float Alpha(float age) => Math.Clamp((CombatTextFeed.LifeSeconds - age) / FadeSeconds, 0f, 1f);
 
-    /// <summary>Gets the radius of the star behind a critical hit in pixels.</summary>
-    public static float StarRadius(float age) =>
-        float.Lerp(StarStartRadius, StarEndRadius, UiMotion.EaseOutCubic(age / StarGrowSeconds));
+    /// <summary>Gets the radius of the star behind a critical hit in pixels; a still star has its full size at once.</summary>
+    public static float StarRadius(float age, bool still) =>
+        still ? StarEndRadius : float.Lerp(StarStartRadius, StarEndRadius, UiMotion.EaseOutCubic(age / StarGrowSeconds));
 
     /// <summary>Gets the opacity of the star: full while it grows, then gone by <see cref="StarSeconds"/>.</summary>
     public static float StarAlpha(float age) => Math.Clamp((StarSeconds - age) / (StarSeconds - StarGrowSeconds), 0f, 1f);

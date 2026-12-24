@@ -21,7 +21,7 @@ internal static class CombatTextRenderer
     // The star is wider than tall, like the number in front of it.
     private const float StarStretch = 1.25f;
 
-    public static void DrawGeometry(GeometryBatch batch, CombatTextFeed feed, CameraRig2D cameraRig, ImpactFeelOptions feel)
+    public static void DrawGeometry(GeometryBatch batch, CombatTextFeed feed, CameraRig2D cameraRig, ImpactFeelOptions feel, bool staticShapes = false)
     {
         if (feel.ReduceFlashes)
         {
@@ -37,7 +37,7 @@ internal static class CombatTextRenderer
             }
 
             Vector2 centre = CentreOf(in text, cameraRig, feel.ReduceMotion);
-            float radius = feel.ReduceMotion ? CombatTextMotion.StarRadius(CombatTextMotion.StarGrowSeconds) : CombatTextMotion.StarRadius(text.Age);
+            float radius = CombatTextMotion.StarRadius(text.Age, staticShapes || feel.ReduceMotion);
             float alpha = CombatTextMotion.StarAlpha(text.Age);
             DrawStar(batch, centre, radius + 1f, StarHalfWidth + 1f, new ColorRgba(10, 12, 18, (byte)(alpha * 190f)));
             DrawStar(batch, centre, radius, StarHalfWidth, new ColorRgba(255, 233, 160, (byte)(alpha * 255f)));

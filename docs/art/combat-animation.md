@@ -64,7 +64,7 @@ Numbers come from a fixed ring of 48 (`CombatTextFeed`). Hits of one kind on one
 | Heal | `#4ADE80` | 1.0 | `+`, straight up |
 | Experience | `#C084FC` | 0.85 | rises slowly |
 
-`Reduce Flashes` drops the star. `Reduce Motion` drops the pop and the arcs and leaves a plain rise.
+`Reduce Flashes` drops the star; on `Low` it does not grow. `Reduce Motion` drops the pop and the arcs and leaves a plain rise.
 
 Plates come in tiers (`NameplateTiers`):
 

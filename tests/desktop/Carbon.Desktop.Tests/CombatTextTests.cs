@@ -110,6 +110,15 @@ public sealed class CombatTextTests
         CombatTextMotion.Offset(CombatTextKind.Heal, 0.4f, 1f, reduceMotion: false).X.Should().Be(0f, "a heal goes straight up");
     }
 
+    [Fact]
+    public void StarRadius_Still_IsFullAtOnce_OtherwiseGrows()
+    {
+        float full = CombatTextMotion.StarRadius(CombatTextMotion.StarGrowSeconds, still: false);
+
+        CombatTextMotion.StarRadius(0f, still: true).Should().Be(full);
+        CombatTextMotion.StarRadius(0f, still: false).Should().BeLessThan(full);
+    }
+
     [Theory]
     [InlineData((byte)CombatTextKind.Dealt)]
     [InlineData((byte)CombatTextKind.Taken)]
