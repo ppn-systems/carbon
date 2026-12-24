@@ -17,6 +17,7 @@ using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;
 using Xunit;
@@ -110,6 +111,32 @@ public sealed class FurnaceWorldTests
         second.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out delta).Should().BeTrue();
         delta!.TryGetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), out FurnaceState finished).Should().BeTrue();
         finished.OutputCount.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Furnace_ActiveTick_AllocatesNothing()
+    {
+        using Fixture f = await Fixture.CreateAsync(placeFurnace: false).ConfigureAwait(true);
+        const int Furnaces = 64;
+        for (int i = 0; i < Furnaces; i++)
+        {
+            int x = f.SpawnX + (i % 8) - 4;
+            int y = f.SpawnY + 6 + (i / 8);
+            f.World.Chunks.Buildings.ForcePlaceStructure(x, y, StructureKind.Furnace);
+            f.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta).Should().BeTrue();
+            FurnaceState loaded = new() { InputItemId = (ushort)f.CopperOre, InputCount = 99, FuelItemId = (ushort)f.Coal, FuelCount = 99 };
+            delta!.SetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), in loaded);
+        }
+
+        f.World.Furnaces.RebuildLocked();
+        f.World.Furnaces.ActiveCount.Should().Be(Furnaces);
+        ulong tick = 1;
+
+        // Warm-up lights every furnace and completes a smelt; the measured window spans more smelts.
+        AllocationResult window = AllocationProbe.Measure(2 * CopperTicks, warmupIterations: CopperTicks + 5, _ => f.World.Furnaces.TickLocked(tick++));
+
+        window.Bytes.Should().Be(0, $"the furnace tick runs on the world tick ({window})");
+        f.World.Furnaces.ActiveCount.Should().Be(Furnaces, "every furnace still has ore and coal");
     }
 
     private static async Task<(int X, int Y, uint Ingot)> RunFirstServerAsync(TestDatabase database)
