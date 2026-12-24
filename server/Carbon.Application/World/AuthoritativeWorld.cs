@@ -7,7 +7,6 @@ using System.Globalization;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Creatures.Pets;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
@@ -28,6 +27,7 @@ using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Persistence;
+using Carbon.Application.World.Pets;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.Progression;
@@ -267,7 +267,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
         _creatureCatalog = creatureContent.Catalog;
         _monsterIdByArchetype = BuildMonsterIdByArchetype(_creatureCatalog);
-        _petRules = creatureContent.Pets;
         _creatures = RegisterCreatureSystems(_simulation, creatureContent, _chunkWorld, _entropy, this.TileSize, new ServerAttackEffects(this), () => _statusEffects!.Catalog);
         _simulation.RegisterSystem(new LootExpirationSystem());
         _groundLoot = new GroundLootService(
@@ -547,6 +546,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _chunkWorld, _environment, () => _economy, () => _itemRules, _entropy, _outbound, _groundLoot,
             _codex, _combat, this.TileSize, this.TickRate, _weatherRules?.RainFishingWaitMultiplier ?? 1f, _weather, this, this, this, this,
             this, _treasure);
+        _pets = new Pets.PetService(
+            _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _combat, _statusEffects, _groundLoot, _lootPickup, _partyShare,
+            _creatureCatalog, _monsterIdByArchetype, creatureContent.Pets, () => _itemRules, () => ++_nextNetworkId, _entropy, _outbound,
+            _time, this.IsArenaWorld, this.TileSize, this.TickRate, MonsterLayer, DefaultEntityRadius, this, this, this, this, _treasure,
+            this);
 
         this.PrepareWorldBossSites();
     }
@@ -1082,8 +1086,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             playerState.LastCodexTileY = spawnTileY;
             BiomeKind spawnBiome = _chunkWorld.GetTileAtWorld(spawnTileX, spawnTileY).Biome;
 
-            playerState.Pets = PetRoster.Deserialize(character.Pets);
-            playerState.Companion.IsDirty = !playerState.Pets.IsEmpty;
+            PetService.AdmitLocked(playerState, character.Pets);
             _players.Add(playerState);
             _settlement.RestoreGoldRoom(playerState);
             this.Achievements?.SetCreative(character.Id, playerState.IsCreative);

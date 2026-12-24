@@ -22,6 +22,7 @@ using Carbon.Application.World.Fishing;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.LuckyWheel;
+using Carbon.Application.World.Pets;
 using Carbon.Application.World.Weather;
 using Carbon.Maps.Weather;
 using Carbon.Simulation.ECS;
@@ -29,6 +30,8 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
 using Carbon.Application.World.Treasure;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
+using Carbon.Application.World.Replication;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps;
 using Carbon.Items.Containers;
@@ -44,7 +47,7 @@ namespace Carbon.Application.World;
 public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
     INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
-    IPlayerFates, ISystemNotices
+    IPlayerFates, ISystemNotices, IPlayerVehicles
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
@@ -54,6 +57,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly ArenaGrounds _arenas;
     private readonly TowerService _tower;
     private readonly RiftService _rift;
+    private readonly PetService _pets;
 
     /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
     private readonly TreasureHuntLedger _treasureLedger;
@@ -87,6 +91,12 @@ public sealed partial class AuthoritativeWorld :
     }
 
     bool IEventBoss.IsEventBoss(Entity monster) => this.IsEventBoss(monster);
+
+    bool IPlayerVehicles.IsAboard(PlayerState state) => this.IsAboardLocked(state);
+
+    bool IPlayerVehicles.IsRiding(PlayerState state) => this.IsRidingLocked(state);
+
+    private bool IsEventBoss(Entity monster) => _bossEntity.IsValid && monster == _bossEntity;
 
     void IPlayerDeeds.RecordDeed(PlayerState state, AchievementDeed deed, uint subject, uint amount) =>
         this.OnAchievementDeedLocked(state, deed, subject, amount);
@@ -398,4 +408,33 @@ public sealed partial class AuthoritativeWorld :
     private bool QueueHomeRecallLocked(PlayerState state) => _fastTravel.QueueHomeRecallLocked(state);
 
     private void DispatchHomeRecalls() => _fastTravel.Dispatch();
+    // Pets.
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitPetCommandAsync(ulong connectionId, PetAction action, byte slot, byte bagSlot) =>
+        _commands.SubmitAsync(WorldCommandKind.PetCommand, connectionId, (ushort)action, slot, bagSlot);
+
+    /// <inheritdoc cref="PetService.TryPetCommand"/>
+    public OpStatus TryPetCommand(ulong connectionId, PetAction action, byte slot, byte bagSlot) =>
+        _pets.TryPetCommand(connectionId, action, slot, bagSlot);
+
+    // What one blow records for taming, without the blow (tests).
+    internal void NoteTameDamage(PlayerState attacker, ulong monsterNetworkId, float damage) => _pets.NoteTameDamage(attacker, monsterNetworkId, damage);
+
+    private bool TryUseTamingTreatLocked(PlayerState state, uint itemId) => _pets.TryUseTamingTreatLocked(state, itemId);
+
+    private NpcActorProfile NoteTameDamageLocked(PlayerState attacker, ulong monsterNetworkId, NpcActorProfile meta, float damage) =>
+        _pets.NoteTameDamageLocked(attacker, monsterNetworkId, meta, damage);
+
+    private void NotePetOwnerTargetLocked(PlayerState owner, ulong monsterNetworkId) => _pets.NotePetOwnerTargetLocked(owner, monsterNetworkId);
+
+    private void NotePetOwnerAttackerLocked(PlayerState owner, Entity attacker) => _pets.NotePetOwnerAttackerLocked(owner, attacker);
+
+    private void GrowPetLocked(PlayerState owner, int monsterLevel) => _pets.GrowPetLocked(owner, monsterLevel);
+
+    private void StepPetsLocked(float dt) => _pets.StepPetsLocked(dt);
+
+    private void RemovePetLocked(PlayerState state) => _pets.RemovePetLocked(state);
+
+    private bool TryResolvePetIdentity(ulong networkId, out SpawnIdentity identity) => _pets.TryResolvePetIdentity(networkId, out identity);
 }
