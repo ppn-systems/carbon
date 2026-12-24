@@ -465,7 +465,6 @@ public sealed class WorldMessageStreamTests
             List<(int TileX, int TileY)> stones = [];
             town.CollectWaystones(owner, stones);
             this.Sink.Note("waystones", stones.Count, town.SpawnTile.TileX, town.SpawnTile.TileY);
-            this.Sink.Note("near", town.IsNearStructureTile(Hero, 0, 0, StructureKind.Waystone));
             this.Sink.Note("access", town.TryValidateStructureAccess(Hero, 0, 0, StructureKind.Waystone, out ulong again), again);
 
             // A town takes no recall scroll: it is used from the overworld.

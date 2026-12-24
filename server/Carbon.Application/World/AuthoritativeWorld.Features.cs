@@ -385,10 +385,6 @@ public sealed partial class AuthoritativeWorld :
     /// <summary>Gets the structure owner id for the player bound to <paramref name="connectionId"/>.</summary>
     public bool TryGetOwnerId(ulong connectionId, out ulong ownerId) => _fastTravel.TryGetOwnerId(connectionId, out ownerId);
 
-    /// <inheritdoc cref="FastTravelService.IsNearStructureTile"/>
-    public bool IsNearStructureTile(ulong connectionId, int tileX, int tileY, StructureKind expectedKind, float maxRadiusTiles = 4.5f) =>
-        _fastTravel.IsNearStructureTile(connectionId, tileX, tileY, expectedKind, maxRadiusTiles);
-
     /// <inheritdoc cref="FastTravelService.TryValidateStructureAccess"/>
     public bool TryValidateStructureAccess(
         ulong connectionId,
