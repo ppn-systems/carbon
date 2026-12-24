@@ -118,6 +118,18 @@ internal sealed class InventoryModalWidget(HudUiState state)
         return InventoryModalLayout.GetSortButtonRect(in layout).Contains(mousePos);
     }
 
+    /// <summary>Gets whether the quick stack button was hit; the creative catalog pages have none.</summary>
+    public bool TryHitTestQuickStackButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        if (state.IsCreativeMode && !state.CreativeCatalog.IsSurvivalTab)
+        {
+            return false;
+        }
+
+        PlayerModalLayout layout = this.ComputeCurrentLayout(viewportWidth, viewportHeight);
+        return InventoryModalLayout.GetQuickStackButtonRect(in layout).Contains(mousePos);
+    }
+
     public bool TryHitTestSkillsButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         if (state.IsCreativeMode && !state.CreativeCatalog.IsSurvivalTab)
@@ -197,6 +209,9 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
             RectangleF sortBtn = InventoryModalLayout.GetSortButtonRect(in layout);
             this.DrawSummaryActionSkin(spriteBatch, skin, in sortBtn, highlighted: false, enabled: true, mouseScreenPos);
+
+            RectangleF stackBtn = InventoryModalLayout.GetQuickStackButtonRect(in layout);
+            this.DrawSummaryActionSkin(spriteBatch, skin, in stackBtn, highlighted: false, enabled: true, mouseScreenPos);
 
             RectangleF skillsBtn = InventoryModalLayout.GetSkillsButtonRect(in layout);
             bool hasClassSkills = PlayerModalTabs.HasClassSkills(world, _skillScratch);
@@ -494,6 +509,8 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         RectangleF sortBtn = InventoryModalLayout.GetSortButtonRect(in layout);
         this.DrawSummaryActionText(spriteBatch, uiFont, in sortBtn, GameText.Get("inventory.sort"), enabled: true, mouse, s, ts);
+        RectangleF stackBtn = InventoryModalLayout.GetQuickStackButtonRect(in layout);
+        this.DrawSummaryActionText(spriteBatch, uiFont, in stackBtn, GameText.Get("inventory.quick_stack"), enabled: true, mouse, s, ts);
 
         RectangleF skillsBtn = InventoryModalLayout.GetSkillsButtonRect(in layout);
         bool hasClassSkills = PlayerModalTabs.HasClassSkills(world, _skillScratch);
@@ -551,7 +568,8 @@ internal sealed class InventoryModalWidget(HudUiState state)
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos,
-        int hoveredSlot)
+        int hoveredSlot,
+        bool softShadows)
     {
         PlayerModalLayout layout = this.ComputeCurrentLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
@@ -560,7 +578,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         if (this.Dialog.IsOpen)
         {
-            _dialog.DrawGeometry(batch, world, art, in layout, mouseScreenPos, state.PointerDown);
+            _dialog.DrawGeometry(batch, world, art, in layout, mouseScreenPos, state.PointerDown, softShadows);
             return;
         }
 

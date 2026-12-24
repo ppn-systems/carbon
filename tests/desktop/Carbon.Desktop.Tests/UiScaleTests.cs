@@ -39,7 +39,7 @@ using Carbon.Desktop.Ui.Menu;
 using Carbon.Graphics.Scenes.Transitions;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Desktop.Abstractions.Configuration.Ini;
+using Carbon.Configuration.Ini;
 
 namespace Carbon.Desktop.Tests;
 
@@ -352,6 +352,7 @@ public sealed class UiScaleTests : IDisposable
             ("settings.show_combat_numbers", ["settings.on", "settings.off"]),
             ("combat_feel.screen_shake", ["settings.on", "settings.off"]),
             ("combat_feel.reduce_flashes", ["settings.on", "settings.off"]),
+            ("combat_feel.reduce_motion", ["settings.on", "settings.off"]),
             ("settings.camera_zoom", ["settings.zoom.wide", "settings.zoom.standard", "settings.zoom.close"]),
             ("settings.graphics_quality", ["settings.quality.low", "settings.quality.medium", "settings.quality.high"]),
             ("settings.ui_scale", ["settings.ui_scale.auto", "settings.ui_scale.x1", "settings.ui_scale.x1_25", "settings.ui_scale.x1_5", "settings.ui_scale.x2"]),

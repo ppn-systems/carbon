@@ -25,7 +25,7 @@ namespace Carbon.Desktop.Hud.Crafting;
 /// </summary>
 internal sealed class PinnedTrackerWidget(CharacterMarks marks)
 {
-    private const float Width = HudLayout.CardColumnWidth;
+    private const float Width = HudColumnLayout.CardColumnWidth;
     private const float MarginRight = 14f;
     private const float TextScale = 0.82f;
     private const float Padding = 6f;
@@ -165,7 +165,7 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
             string name = world.Items.GetDisplayName(recipe.Output.ItemId);
             card.RecipeId = recipe.Id;
             card.Seen = synced;
-            card.Ready = PlayerInventoryLayout.CanCraft(slots, recipe) && world.LocalPlayerGold >= fee;
+            card.Ready = CraftStock.CanCraft(storage: null, slots, recipe) && world.LocalPlayerGold >= fee;
             card.Title = card.Ready ? GameText.Format("craft.tracker_ready", new TextArg("item", name)) : name;
             string station = GameText.Get(CraftingText.StationKey(recipe.Station));
             card.Meta = feeKnown && fee > 0

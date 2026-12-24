@@ -27,6 +27,15 @@ public interface IWorldInventoryView
     /// <summary>Gets whether the local player is in Creative Mode with free instant building (ADR-078).</summary>
     bool IsCreativeBuildMode => false;
 
+    /// <summary>
+    /// Gets how many plain units of the item the chests in reach hold, as last told by the server (ADR-123); <c>0</c>
+    /// while no crafting or build window is open.
+    /// </summary>
+    int CountInStorage(uint itemId) => 0;
+
+    /// <summary>Gets a number that changes whenever <see cref="CountInStorage"/> may answer differently.</summary>
+    int StorageRevision => 0;
+
     /// <summary>Gets whether the whole bag has arrived from the server since the last sync began.</summary>
     bool IsInventoryLoaded => true;
 

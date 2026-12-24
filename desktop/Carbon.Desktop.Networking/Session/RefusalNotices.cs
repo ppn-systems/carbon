@@ -166,6 +166,7 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
         ItemOpCode.DropInventoryItem => "drop",
         EntityOpCode.PickupLoot => "pickup",
         ItemOpCode.ChestOpen => "chest",
+        ItemOpCode.QuickStack => "quick_stack",
         ItemOpCode.TraderOpen => "trader",
         ItemOpCode.FurnaceOpen or ItemOpCode.FurnaceTransfer => "furnace",
         MapOpCode.StructurePlace or MapOpCode.StructurePlaceBatch => "place",
