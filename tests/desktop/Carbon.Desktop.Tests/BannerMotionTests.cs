@@ -48,7 +48,7 @@ public sealed class BannerMotionTests
         motion.Line.Should().Be(1f);
         motion.Open.Should().Be(1f);
         motion.TitleOffsetY.Should().Be(0f);
-        motion.Motes.Should().Be(-1f);
+        new RealmBannerMotion(0.5f, 3.5f, Held: false, ReduceMotion: true).Motes.Should().Be(-1f, "no motes rise at a time they would");
         motion.Opacity.Should().BeInRange(0.01f, 0.99f);
     }
 
