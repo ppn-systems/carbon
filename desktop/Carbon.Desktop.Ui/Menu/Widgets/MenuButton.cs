@@ -61,7 +61,7 @@ internal sealed class MenuButton
     public float PressAmount { get; private set; }
 
     /// <summary>Gets the state the button draws this frame; busy and disabled win over pointer and focus.</summary>
-    public MenuButtonVisualState State =>
+    internal MenuButtonVisualState State =>
         this.IsBusy ? MenuButtonVisualState.Busy
         : !this.IsEnabled ? MenuButtonVisualState.Disabled
         : this.IsPressed ? MenuButtonVisualState.Pressed

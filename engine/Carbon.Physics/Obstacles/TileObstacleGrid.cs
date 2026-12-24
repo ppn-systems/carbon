@@ -21,21 +21,6 @@ public sealed class TileObstacleGrid : IWorldPhysics2D
     private readonly byte[] _solidTiles;
 
     /// <summary>
-    /// Gets the horizontal grid width in tiles.
-    /// </summary>
-    public int Width => _width;
-
-    /// <summary>
-    /// Gets the vertical grid height in tiles.
-    /// </summary>
-    public int Height => _height;
-
-    /// <summary>
-    /// Gets the physical width and height of each tile in world units.
-    /// </summary>
-    public float TileSize => _tileSize;
-
-    /// <summary>
     /// Initializes a new instance of the <see cref="TileObstacleGrid"/> class.
     /// </summary>
     /// <param name="width">Grid width in tiles.</param>
@@ -147,15 +132,6 @@ public sealed class TileObstacleGrid : IWorldPhysics2D
 
         return resolvedAny;
     }
-
-    /// <summary>
-    /// Resolves circular entity collision against adjacent solid obstacle tiles, pushing the circle outward to allow smooth wall sliding.
-    /// </summary>
-    /// <param name="circlePosition">World position of the circle to adjust.</param>
-    /// <param name="radius">Collision radius of the entity.</param>
-    /// <returns><see langword="true"/> if any obstacle collision was resolved; otherwise, <see langword="false"/>.</returns>
-    public bool ResolveCircle(ref Vector2 circlePosition, float radius) =>
-        this.ResolveCircle(ref circlePosition, radius, out _);
 
     /// <summary>
     /// Resolves circular entity collision against adjacent solid obstacle tiles, outputting the composite push direction.

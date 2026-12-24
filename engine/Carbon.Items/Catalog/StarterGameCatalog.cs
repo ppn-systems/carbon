@@ -95,15 +95,6 @@ public static class StarterGameCatalog
     /// <summary>Tribal skull shaman staff (medium-high hex bolt caster, +40 MaxMP).</summary>
     public const uint ShamanStaff = 32;
 
-    /// <summary>Thick wolf pelt harvested from frontier beasts.</summary>
-    public const uint BeastPelt = 37;
-
-    /// <summary>Jagged skeleton bone shard dropped by undead archers and shamans.</summary>
-    public const uint BoneShard = 38;
-
-    /// <summary>Molten abyssal core dropped by Crimson Demons.</summary>
-    public const uint DemonEmber = 39;
-
     /// <summary>Tier 1 wooden builder's hammer (unifies basic wood/floor/furniture blueprint placement).</summary>
     public const uint WoodHammer = 219;
 

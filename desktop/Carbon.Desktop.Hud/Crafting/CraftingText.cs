@@ -30,9 +30,9 @@ internal sealed class CraftingText
     /// <param name="maxIngredients">Ingredient cards shown at once.</param>
     public CraftingText(int visibleRows, int maxIngredients)
     {
-        _rowNames = NewCaches(visibleRows);
-        _rowTags = NewCaches(visibleRows);
-        _ingredientCounts = NewCaches(maxIngredients);
+        _rowNames = CachedText.CreateArray(visibleRows);
+        _rowTags = CachedText.CreateArray(visibleRows);
+        _ingredientCounts = CachedText.CreateArray(maxIngredients);
     }
 
     /// <summary>Formats the matched recipe count badge (<c>12/36</c>) without per-frame allocations.</summary>
@@ -120,15 +120,4 @@ internal sealed class CraftingText
         index < _ingredientCounts.Length
             ? _ingredientCounts[index].Format("craft.ingredient_count", new TextArg("have", have), new TextArg("need", need))
             : GameText.Format("craft.ingredient_count", new TextArg("have", have), new TextArg("need", need));
-
-    private static CachedText[] NewCaches(int count)
-    {
-        CachedText[] caches = new CachedText[count];
-        for (int i = 0; i < count; i++)
-        {
-            caches[i] = new CachedText();
-        }
-
-        return caches;
-    }
 }

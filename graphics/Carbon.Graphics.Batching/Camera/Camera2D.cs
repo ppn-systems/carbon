@@ -13,7 +13,6 @@ public sealed class Camera2D
 {
     private Vector2 _position;
     private float _zoom = 1.0f;
-    private float _rotation;
     private Vector2 _viewportSize;
     private Vector2 _origin;
     private bool _isDirty = true;
@@ -49,22 +48,6 @@ public sealed class Camera2D
             if (_zoom != clamped)
             {
                 _zoom = clamped;
-                _isDirty = true;
-            }
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the camera rotation angle in radians.
-    /// </summary>
-    public float Rotation
-    {
-        get => _rotation;
-        set
-        {
-            if (_rotation != value)
-            {
-                _rotation = value;
                 _isDirty = true;
             }
         }
@@ -167,60 +150,12 @@ public sealed class Camera2D
     /// <returns>A <see cref="RectangleF"/> bounding the visible world region.</returns>
     public RectangleF GetVisibleBounds()
     {
-        if (_rotation == 0f)
-        {
-            float invZoom = 1.0f / _zoom;
-            float worldW = _viewportSize.X * invZoom;
-            float worldH = _viewportSize.Y * invZoom;
-            float halfW = worldW * 0.5f;
-            float halfH = worldH * 0.5f;
-            return new RectangleF(_position.X - halfW, _position.Y - halfH, worldW, worldH);
-        }
-
-        Vector2 topLeft = this.ScreenToWorld(Vector2.Zero);
-        Vector2 topRight = this.ScreenToWorld(new Vector2(_viewportSize.X, 0f));
-        Vector2 bottomLeft = this.ScreenToWorld(new Vector2(0f, _viewportSize.Y));
-        Vector2 bottomRight = this.ScreenToWorld(_viewportSize);
-
-        float minX = MathF.Min(MathF.Min(topLeft.X, topRight.X), MathF.Min(bottomLeft.X, bottomRight.X));
-        float maxX = MathF.Max(MathF.Max(topLeft.X, topRight.X), MathF.Max(bottomLeft.X, bottomRight.X));
-        float minY = MathF.Min(MathF.Min(topLeft.Y, topRight.Y), MathF.Min(bottomLeft.Y, bottomRight.Y));
-        float maxY = MathF.Max(MathF.Max(topLeft.Y, topRight.Y), MathF.Max(bottomLeft.Y, bottomRight.Y));
-
-        return new RectangleF(minX, minY, maxX - minX, maxY - minY);
-    }
-
-    /// <summary>
-    /// Smoothly interpolates the camera center position toward a target position using framerate-independent exponential smoothing.
-    /// </summary>
-    /// <param name="target">The target world coordinates.</param>
-    /// <param name="smoothing">The smoothing speed factor (higher values catch up faster).</param>
-    /// <param name="dt">Elapsed delta time in seconds.</param>
-    public void LerpTo(Vector2 target, float smoothing, double dt)
-    {
-        float t = 1.0f - MathF.Exp(-smoothing * (float)dt);
-        this.Position = Vector2.Lerp(this.Position, target, t);
-    }
-
-    /// <summary>
-    /// Constrains the visible camera viewport so it never displays coordinates outside the specified world bounds rectangle.
-    /// </summary>
-    /// <param name="worldBounds">The boundary rectangle bounding the playable world area.</param>
-    public void ClampToBounds(in RectangleF worldBounds)
-    {
-        RectangleF visible = this.GetVisibleBounds();
-        float halfW = visible.Width * 0.5f;
-        float halfH = visible.Height * 0.5f;
-
-        float minX = worldBounds.Left + halfW;
-        float maxX = worldBounds.Right - halfW;
-        float minY = worldBounds.Top + halfH;
-        float maxY = worldBounds.Bottom - halfH;
-
-        float clampedX = minX <= maxX ? Math.Clamp(this.Position.X, minX, maxX) : (worldBounds.Left + worldBounds.Right) * 0.5f;
-        float clampedY = minY <= maxY ? Math.Clamp(this.Position.Y, minY, maxY) : (worldBounds.Top + worldBounds.Bottom) * 0.5f;
-
-        this.Position = new Vector2(clampedX, clampedY);
+        float invZoom = 1.0f / _zoom;
+        float worldW = _viewportSize.X * invZoom;
+        float worldH = _viewportSize.Y * invZoom;
+        float halfW = worldW * 0.5f;
+        float halfH = worldH * 0.5f;
+        return new RectangleF(_position.X - halfW, _position.Y - halfH, worldW, worldH);
     }
 
     private void EnsureMatricesUpdated()
@@ -239,11 +174,10 @@ public sealed class Camera2D
         }
 
         Matrix4x4 translationToOrigin = Matrix4x4.CreateTranslation(-_position.X, -_position.Y, 0f);
-        Matrix4x4 rotation = Matrix4x4.CreateRotationZ(_rotation);
         Matrix4x4 scale = Matrix4x4.CreateScale(_zoom, _zoom, 1f);
         Matrix4x4 translationBack = Matrix4x4.CreateTranslation(_origin.X, _origin.Y, 0f);
 
-        Matrix4x4 viewMatrix = translationToOrigin * rotation * scale * translationBack;
+        Matrix4x4 viewMatrix = translationToOrigin * scale * translationBack;
         Matrix4x4 projectionMatrix = Matrix4x4.CreateOrthographicOffCenter(0f, _viewportSize.X, _viewportSize.Y, 0f, -1000f, 1000f);
 
         _viewProjectionMatrix = viewMatrix * projectionMatrix;

@@ -106,6 +106,18 @@ internal sealed class InventoryModalWidget(HudUiState state)
         return InventoryModalLayout.GetCharacterDetailsButtonRect(in layout).Contains(mousePos);
     }
 
+    /// <summary>Gets whether the sort button was hit; the creative catalog pages have none.</summary>
+    public bool TryHitTestSortButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    {
+        if (state.IsCreativeMode && !state.CreativeCatalog.IsSurvivalTab)
+        {
+            return false;
+        }
+
+        PlayerModalLayout layout = this.ComputeCurrentLayout(viewportWidth, viewportHeight);
+        return InventoryModalLayout.GetSortButtonRect(in layout).Contains(mousePos);
+    }
+
     public bool TryHitTestSkillsButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         if (state.IsCreativeMode && !state.CreativeCatalog.IsSurvivalTab)
@@ -182,6 +194,9 @@ internal sealed class InventoryModalWidget(HudUiState state)
         {
             RectangleF potentialsBtn = InventoryModalLayout.GetCharacterDetailsButtonRect(in layout);
             this.DrawSummaryActionSkin(spriteBatch, skin, in potentialsBtn, highlighted: world.LocalPlayerPotential >= 100UL, enabled: true, mouseScreenPos);
+
+            RectangleF sortBtn = InventoryModalLayout.GetSortButtonRect(in layout);
+            this.DrawSummaryActionSkin(spriteBatch, skin, in sortBtn, highlighted: false, enabled: true, mouseScreenPos);
 
             RectangleF skillsBtn = InventoryModalLayout.GetSkillsButtonRect(in layout);
             bool hasClassSkills = PlayerModalTabs.HasClassSkills(world, _skillScratch);
@@ -471,6 +486,9 @@ internal sealed class InventoryModalWidget(HudUiState state)
         // Potentials (left) & Skills (right) popup buttons
         RectangleF potentialsBtn = InventoryModalLayout.GetCharacterDetailsButtonRect(in layout);
         this.DrawSummaryActionText(spriteBatch, uiFont, in potentialsBtn, GameText.Get("inventory.potentials_btn"), enabled: true, mouse, s, ts);
+
+        RectangleF sortBtn = InventoryModalLayout.GetSortButtonRect(in layout);
+        this.DrawSummaryActionText(spriteBatch, uiFont, in sortBtn, GameText.Get("inventory.sort"), enabled: true, mouse, s, ts);
 
         RectangleF skillsBtn = InventoryModalLayout.GetSkillsButtonRect(in layout);
         bool hasClassSkills = PlayerModalTabs.HasClassSkills(world, _skillScratch);

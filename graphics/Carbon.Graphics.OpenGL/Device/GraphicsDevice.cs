@@ -60,43 +60,6 @@ public sealed class GraphicsDevice : IGraphicsDevice
     }
 
     /// <inheritdoc/>
-    public void SetBlendState(in BlendState state)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        this.StateCache.SetBlendState(state);
-    }
-
-    /// <inheritdoc/>
-    public void SetDepthStencilState(in DepthStencilState state)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        this.StateCache.SetDepthStencilState(state);
-    }
-
-    /// <inheritdoc/>
-    public void SetScissor(bool enabled, int x = 0, int y = 0, uint width = 0, uint height = 0)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        this.StateCache.SetScissor(enabled, x, y, width, height);
-    }
-
-    /// <inheritdoc/>
-    public void SetShader(IShader shader)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        ArgumentNullException.ThrowIfNull(shader, nameof(shader));
-        shader.Bind();
-    }
-
-    /// <inheritdoc/>
-    public void SetTexture(int textureUnit, ITexture texture)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        ArgumentNullException.ThrowIfNull(texture, nameof(texture));
-        texture.Bind(textureUnit);
-    }
-
-    /// <inheritdoc/>
     public long DrawCallCount { get; private set; }
 
     /// <inheritdoc/>

@@ -8,4 +8,8 @@
         <ProjectReference Include="..\Carbon.Graphics.Batching\Carbon.Graphics.Batching.csproj" />
         <ProjectReference Include="..\Carbon.Graphics.Windowing\Carbon.Graphics.Windowing.csproj" />
     </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Graphics.Scenes.Tests" />
+    </ItemGroup>
 </Project>

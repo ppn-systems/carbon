@@ -27,9 +27,6 @@ public sealed class LuckyWheelOddsTable
         this.TotalWeight = totalWeight;
     }
 
-    /// <summary>Gets an empty placeholder odds table when no <c>lucky_wheel_odds.json</c> was loaded.</summary>
-    public static LuckyWheelOddsTable Empty { get; } = new([], 0);
-
     /// <summary>Gets whether this table has validated positive weights aligned with a Lucky Wheel layout.</summary>
     public bool IsConfigured => _weights.Length > 0 && this.TotalWeight > 0;
 
@@ -51,7 +48,7 @@ public sealed class LuckyWheelOddsTable
     }
 
     /// <summary>Returns the exact roll probability (<c>0..1</c>) of <paramref name="wedgeIndex"/>.</summary>
-    public double GetProbability(int wedgeIndex) =>
+    internal double GetProbability(int wedgeIndex) =>
         this.TotalWeight > 0 ? (double)this.GetWeight(wedgeIndex) / this.TotalWeight : 0d;
 
     /// <summary>

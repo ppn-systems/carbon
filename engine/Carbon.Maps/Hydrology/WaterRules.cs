@@ -3,6 +3,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Maps.Hydrology;
 
@@ -152,17 +153,17 @@ public sealed record WaterRules
 
     private void Validate()
     {
-        Range(this.ShoreSpeed, 0.05f, 1.5f, "speed.shore");
-        Range(this.ShallowSpeed, 0.05f, 1.5f, "speed.shallow");
-        Range(this.MediumSpeed, 0.05f, 1.5f, "speed.medium");
-        Range(this.DeepSpeed, 0.05f, 1.5f, "speed.deep");
-        Range(this.AbyssSpeed, 0.05f, 1.5f, "speed.abyss");
-        Range(this.MaxOxygenSeconds, 1f, 600f, "oxygen.maxSeconds");
-        Range(this.DeepDrainPerSecond, 0f, 100f, "oxygen.drainPerSecond.deep");
-        Range(this.AbyssDrainPerSecond, 0f, 100f, "oxygen.drainPerSecond.abyss");
-        Range(this.RefillPerSecond, 0.01f, 1000f, "oxygen.refillPerSecond");
-        Range(this.BoatWearPerHit, 0f, 1000f, "boatWear.perHit");
-        Range(this.BoatWearPerMinute, 0f, 1000f, "boatWear.perMovingMinute");
+        ConfigRange.Require(this.ShoreSpeed, 0.05f, 1.5f, "water.json", "speed.shore");
+        ConfigRange.Require(this.ShallowSpeed, 0.05f, 1.5f, "water.json", "speed.shallow");
+        ConfigRange.Require(this.MediumSpeed, 0.05f, 1.5f, "water.json", "speed.medium");
+        ConfigRange.Require(this.DeepSpeed, 0.05f, 1.5f, "water.json", "speed.deep");
+        ConfigRange.Require(this.AbyssSpeed, 0.05f, 1.5f, "water.json", "speed.abyss");
+        ConfigRange.Require(this.MaxOxygenSeconds, 1f, 600f, "water.json", "oxygen.maxSeconds");
+        ConfigRange.Require(this.DeepDrainPerSecond, 0f, 100f, "water.json", "oxygen.drainPerSecond.deep");
+        ConfigRange.Require(this.AbyssDrainPerSecond, 0f, 100f, "water.json", "oxygen.drainPerSecond.abyss");
+        ConfigRange.Require(this.RefillPerSecond, 0.01f, 1000f, "water.json", "oxygen.refillPerSecond");
+        ConfigRange.Require(this.BoatWearPerHit, 0f, 1000f, "water.json", "boatWear.perHit");
+        ConfigRange.Require(this.BoatWearPerMinute, 0f, 1000f, "water.json", "boatWear.perMovingMinute");
         if (string.IsNullOrWhiteSpace(this.DrowningEffect))
         {
             throw new InvalidDataException("water.json oxygen.drowningEffect must name a status effect.");
@@ -175,12 +176,4 @@ public sealed record WaterRules
             : throw new InvalidDataException($"water.json is missing '{name}'.");
 
     private static float Number(JsonElement parent, string name) => Required(parent, name).GetSingle();
-
-    internal static void Range(float value, float min, float max, string name, string file = "water.json")
-    {
-        if (!float.IsFinite(value) || value < min || value > max)
-        {
-            throw new InvalidDataException($"{file} '{name}' = {value} is outside [{min}, {max}].");
-        }
-    }
 }

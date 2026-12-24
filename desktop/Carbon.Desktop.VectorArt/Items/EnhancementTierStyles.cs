@@ -33,7 +33,7 @@ internal static class EnhancementTierStyles
     private static readonly string[] s_badges = CreateBadges();
 
     /// <summary>Gets every tier row, ascending.</summary>
-    public static ReadOnlySpan<EnhancementTierStyle> All => s_tiers;
+    internal static ReadOnlySpan<EnhancementTierStyle> All => s_tiers;
 
     /// <summary>Gets the style of <paramref name="level"/> (levels above 10 use the top tier; 0 is "not enhanced").</summary>
     public static ref readonly EnhancementTierStyle Get(byte level)

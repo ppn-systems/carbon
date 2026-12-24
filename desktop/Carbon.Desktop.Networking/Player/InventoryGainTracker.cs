@@ -1,0 +1,176 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Events;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
+using Carbon.Survival.Food;
+
+namespace Carbon.Desktop.Networking.Player;
+
+/// <summary>
+/// Announces what the player really gained. It counts what is carried by item and forge level, waits until the pushes of
+/// one server action have settled, and reports only a net change: moving, equipping, splitting and swapping add nothing.
+/// Food that turned into its spoiled item is a warning, and a forge level that rose at the cost of a lower one is the
+/// forge message. The caller holds the world lock.
+/// </summary>
+internal sealed class InventoryGainTracker
+{
+    /// <summary>Seconds without a count change before the difference is announced.</summary>
+    internal const float QuietSeconds = 0.25f;
+
+    private Dictionary<(uint ItemId, byte Level), int> _baseline = new(64);
+    private Dictionary<(uint ItemId, byte Level), int> _current = new(64);
+    private readonly Dictionary<(uint ItemId, byte Level), int> _delta = new(64);
+    private readonly List<(uint ItemId, byte Level)> _keys = new(64);
+    private float _quiet;
+
+    /// <summary>Gets whether a change is waiting to be announced.</summary>
+    public bool Pending { get; private set; }
+
+    /// <summary>Takes <paramref name="inventory"/> as already known, so nothing in it is news.</summary>
+    public void Rebase(InventoryContainer inventory)
+    {
+        Count(inventory, _baseline);
+        this.Pending = false;
+    }
+
+    /// <summary>Restarts the quiet window after a slot's item, forge level or quantity changed.</summary>
+    public void Touch()
+    {
+        this.Pending = true;
+        _quiet = QuietSeconds;
+    }
+
+    /// <summary>Advances the quiet window and announces the net change when it ends.</summary>
+    public void Step(
+        float dt,
+        InventoryContainer inventory,
+        SyncedItemCatalog items,
+        SyncedFoodCatalog foods,
+        Vector2 playerPosition,
+        List<CombatFeedbackEvent> combatEvents,
+        List<HudNotice> hudNotifications)
+    {
+        if (!this.Pending)
+        {
+            return;
+        }
+
+        _quiet -= dt;
+        if (_quiet > 0f)
+        {
+            return;
+        }
+
+        this.Pending = false;
+        Count(inventory, _current);
+        this.CollectDelta();
+        this.AnnounceSpoiled(items, foods, hudNotifications);
+        this.AnnounceForged(items, playerPosition, combatEvents, hudNotifications);
+        for (int i = 0; i < _keys.Count; i++)
+        {
+            int gained = _delta[_keys[i]];
+            if (gained > 0)
+            {
+                string popup = $"+{gained} {items.GetDisplayName(_keys[i].ItemId)}";
+                combatEvents.Add(new CombatFeedbackEvent(playerPosition + new Vector2(0f, -12f), gained, IsCritical: false, IsHeal: true, Label: popup));
+                hudNotifications.Add(HudNotice.Success(popup));
+            }
+        }
+
+        (_baseline, _current) = (_current, _baseline);
+    }
+
+    private static void Count(InventoryContainer inventory, Dictionary<(uint ItemId, byte Level), int> totals)
+    {
+        totals.Clear();
+        for (int i = 0; i < inventory.Capacity; i++)
+        {
+            ItemSlot slot = inventory.GetSlot(i);
+            if (!slot.IsEmpty && slot.Quantity > 0)
+            {
+                (uint, byte) key = (slot.ItemId, slot.UpgradeLevel);
+                totals[key] = totals.GetValueOrDefault(key) + slot.Quantity;
+            }
+        }
+    }
+
+    private void CollectDelta()
+    {
+        _delta.Clear();
+        _keys.Clear();
+        foreach (KeyValuePair<(uint ItemId, byte Level), int> now in _current)
+        {
+            _delta[now.Key] = now.Value - _baseline.GetValueOrDefault(now.Key);
+            _keys.Add(now.Key);
+        }
+
+        foreach (KeyValuePair<(uint ItemId, byte Level), int> before in _baseline)
+        {
+            if (!_current.ContainsKey(before.Key))
+            {
+                _delta[before.Key] = -before.Value;
+                _keys.Add(before.Key);
+            }
+        }
+    }
+
+    // A food that went down while its spoiled item went up spoiled; neither side is a gain.
+    private void AnnounceSpoiled(SyncedItemCatalog items, SyncedFoodCatalog foods, List<HudNotice> hudNotifications)
+    {
+        for (int i = 0; i < _keys.Count; i++)
+        {
+            (uint ItemId, byte Level) food = _keys[i];
+            if (_delta[food] >= 0 || !foods.TryGet(items, food.ItemId, out FoodDefinition? definition) || definition.SpoilsInto.Length == 0)
+            {
+                continue;
+            }
+
+            for (int j = 0; j < _keys.Count; j++)
+            {
+                (uint ItemId, byte Level) spoiled = _keys[j];
+                if (_delta[spoiled] > 0 && items.TryGet(spoiled.ItemId, out ItemCatalogEntry? entry) && string.Equals(entry.Code, definition.SpoilsInto, StringComparison.Ordinal))
+                {
+                    int count = Math.Min(-_delta[food], _delta[spoiled]);
+                    _delta[food] += count;
+                    _delta[spoiled] -= count;
+                    hudNotifications.Add(HudNotice.Warning(GameText.Format("inventory.spoiled", new TextArg("item", items.GetDisplayName(food.ItemId)))));
+                    break;
+                }
+            }
+        }
+    }
+
+    // The same item leaving one forge level for another is the forge's work: a rise is announced, a fall is not a gain.
+    private void AnnounceForged(SyncedItemCatalog items, Vector2 playerPosition, List<CombatFeedbackEvent> combatEvents, List<HudNotice> hudNotifications)
+    {
+        for (int i = 0; i < _keys.Count; i++)
+        {
+            (uint ItemId, byte Level) risen = _keys[i];
+            for (int j = 0; j < _keys.Count && _delta[risen] > 0; j++)
+            {
+                (uint ItemId, byte Level) source = _keys[j];
+                if (source.ItemId != risen.ItemId || source.Level == risen.Level || _delta[source] >= 0)
+                {
+                    continue;
+                }
+
+                int count = Math.Min(_delta[risen], -_delta[source]);
+                _delta[risen] -= count;
+                _delta[source] += count;
+                if (risen.Level > source.Level)
+                {
+                    string message = GameText.Format("hud.item_forged", new TextArg("level", risen.Level), new TextArg("item", items.GetDisplayName(risen.ItemId)));
+                    combatEvents.Add(new CombatFeedbackEvent(playerPosition + new Vector2(0f, -14f), risen.Level, IsCritical: true, IsHeal: true, Label: message));
+                    hudNotifications.Add(HudNotice.Success(message));
+                }
+            }
+        }
+    }
+}

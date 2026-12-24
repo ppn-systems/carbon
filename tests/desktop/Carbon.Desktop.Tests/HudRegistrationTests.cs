@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.VectorArt;
@@ -108,6 +109,17 @@ public sealed class HudRegistrationTests : IDisposable
         }
 
         calls.Should().Equal(HudComposition.MainHud.ToArray().Select(element => (element, pass)));
+    }
+
+    [Fact]
+    public void LevelUpBanner_GeometryPass_DrawsNothingOfTheBountyTracker()
+    {
+        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        HudFrame frame = default(HudFrame) with { World = world, ViewportWidth = 1280, ViewportHeight = 720 };
+
+        _hud.Elements[HudElement.LevelUpBanner].DrawGeometry(in frame);
+
+        world.ReceivedCalls().Should().BeEmpty("the banner has no geometry of its own, and the tracker's is drawn by the tracker");
     }
 
     private sealed class RecordingElement(HudElement element, List<(HudElement Element, string Pass)> calls) : HudElementView

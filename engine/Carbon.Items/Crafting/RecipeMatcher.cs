@@ -13,24 +13,6 @@ namespace Carbon.Items.Crafting;
 public static class RecipeMatcher
 {
     /// <summary>
-    /// Checks whether <paramref name="inventory"/> holds all ingredients required by <paramref name="recipe"/>.
-    /// </summary>
-    /// <param name="inventory">Player or station inventory container.</param>
-    /// <param name="recipe">Recipe to validate.</param>
-    /// <returns><see langword="true"/> if all required quantities are present; otherwise, <see langword="false"/>.</returns>
-    public static bool CanCraft(InventoryContainer inventory, CraftingRecipe recipe)
-    {
-        ArgumentNullException.ThrowIfNull(inventory);
-        ArgumentNullException.ThrowIfNull(recipe);
-
-        Span<ItemSlot> buffer = inventory.Capacity <= InventoryDraft.StackBufferLimit
-            ? stackalloc ItemSlot[InventoryDraft.StackBufferLimit]
-            : new ItemSlot[inventory.Capacity];
-        InventoryDraft draft = InventoryDraft.Begin(inventory, buffer);
-        return ConsumeIngredients(draft, recipe) == CraftError.None;
-    }
-
-    /// <summary>
     /// Validates station, level and skill requirements only.
     /// </summary>
     /// <param name="recipe">Recipe to check.</param>
@@ -66,7 +48,7 @@ public static class RecipeMatcher
     /// <param name="stacks">Stack size provider for outputs.</param>
     /// <param name="context">Crafter state.</param>
     /// <returns>The result the real craft would produce.</returns>
-    public static CraftOutcome Validate(InventoryContainer inventory, CraftingRecipe recipe, IStackSizeProvider stacks, in CraftContext context) =>
+    internal static CraftOutcome Validate(InventoryContainer inventory, CraftingRecipe recipe, IStackSizeProvider stacks, in CraftContext context) =>
         Run(inventory, recipe, stacks, context, consume: true, produce: true, commit: false);
 
     /// <summary>

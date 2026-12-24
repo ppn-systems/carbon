@@ -58,7 +58,7 @@ public sealed class NeedsSystem : ISimulationSystem
     /// <param name="entity">Entity with a <see cref="NeedsComponent"/>.</param>
     /// <param name="activity">Current activity.</param>
     /// <returns><see langword="true"/> when the entity has needs.</returns>
-    public static bool SetActivity(WorldSimulation world, Entity entity, NeedsActivity activity)
+    internal static bool SetActivity(WorldSimulation world, Entity entity, NeedsActivity activity)
     {
         ArgumentNullException.ThrowIfNull(world);
 

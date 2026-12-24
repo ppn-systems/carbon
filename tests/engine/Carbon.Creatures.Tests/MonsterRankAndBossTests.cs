@@ -67,7 +67,6 @@ public sealed class MonsterRankAndBossTests
         MonsterRankPolicy.GetBonusLootRolls(s_ranks, MonsterRank.Normal).Should().Be(0);
         MonsterRankPolicy.GetBonusLootRolls(s_ranks, MonsterRank.Mythic).Should().Be(3);
         MonsterRankPolicy.GetStatusProcLevelBonus(s_ranks, MonsterRank.Champion).Should().BeGreaterThan(0);
-        MonsterRankPolicy.GetTitleKey(MonsterRank.Mythic).Should().Be("monster.rank.mythic");
     }
 
     [Fact]

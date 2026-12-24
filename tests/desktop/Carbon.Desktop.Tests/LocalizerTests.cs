@@ -163,8 +163,8 @@ public sealed class LocalizerTests
         Localizer localizer = CreateLocalizer(out _);
         CachedText cache = new(localizer);
 
-        string first = cache.Plural("hud.coins", 3);
-        string second = cache.Plural("hud.coins", 3);
+        string first = cache.Format("hud.coins.other", new TextArg("count", 3));
+        string second = cache.Format("hud.coins.other", new TextArg("count", 3));
 
         second.Should().BeSameAs(first, "per-frame labels must not allocate while nothing changed");
     }
@@ -175,11 +175,11 @@ public sealed class LocalizerTests
         Localizer localizer = CreateLocalizer(out _);
         CachedText cache = new(localizer);
 
-        cache.Plural("hud.coins", 3).Should().Be("3 coins");
-        cache.Plural("hud.coins", 1).Should().Be("1 coin");
+        cache.Format("hud.coins.other", new TextArg("count", 3)).Should().Be("3 coins");
+        cache.Format("hud.coins.other", new TextArg("count", 1)).Should().Be("1 coins");
 
         localizer.SetLanguage("vi").Should().BeTrue();
-        cache.Plural("hud.coins", 1).Should().Be("1 xu", "a language switch bumps ILocalizer.Version");
+        cache.Format("hud.coins.other", new TextArg("count", 1)).Should().Be("1 xu", "a language switch bumps ILocalizer.Version");
     }
 
     [Fact]

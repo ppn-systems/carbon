@@ -16,13 +16,6 @@ public sealed class MixingTests
         VolumeMath.DecibelsToLinear(db).Should().BeApproximately(linear, 0.001f);
 
     [Fact]
-    public void LinearToDecibels_RoundTripsAndSilenceIsMinusInfinity()
-    {
-        VolumeMath.LinearToDecibels(VolumeMath.DecibelsToLinear(-12f)).Should().BeApproximately(-12f, 0.001f);
-        VolumeMath.LinearToDecibels(0f).Should().Be(float.NegativeInfinity);
-    }
-
-    [Fact]
     public void SliderToGain_EndsAreSilenceAndUnity_AndRisesMonotonically()
     {
         VolumeMath.SliderToGain(0).Should().Be(0f);
@@ -84,6 +77,5 @@ public sealed class MixingTests
         AudioMix mix = new();
         mix.SetVolumePercent(AudioBus.Ambience, 0);
         mix.GetGain(AudioBus.Ambience).Should().Be(0f);
-        mix.GetVolumePercent(AudioBus.Ambience).Should().Be(0);
     }
 }

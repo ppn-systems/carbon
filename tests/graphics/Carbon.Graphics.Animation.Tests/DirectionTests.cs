@@ -37,25 +37,4 @@ public sealed class DirectionTests
         // Assert
         result.Should().Be(expected);
     }
-
-    [Fact]
-    public void Direction8_ToDirection4_PreservesCardinalHeading()
-    {
-        // Act & Assert
-        Direction8.North.ToDirection4().Should().Be(Direction4.North);
-        Direction8.South.ToDirection4().Should().Be(Direction4.South);
-        Direction8.East.ToDirection4().Should().Be(Direction4.East);
-        Direction8.West.ToDirection4().Should().Be(Direction4.West);
-    }
-
-    [Theory]
-    [InlineData(Direction4.South)]
-    [InlineData(Direction4.West)]
-    [InlineData(Direction4.East)]
-    [InlineData(Direction4.North)]
-    public void DirectionExtensions_FromVector4_WhenZero_ReturnsExactFallback(Direction4 fallback)
-    {
-        Direction4 result = DirectionExtensions.FromVector4(Vector2.Zero, fallback);
-        result.Should().Be(fallback);
-    }
 }

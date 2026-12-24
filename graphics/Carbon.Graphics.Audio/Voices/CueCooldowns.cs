@@ -22,7 +22,7 @@ public sealed class CueCooldowns
     /// <param name="cooldownSeconds">Minimum seconds between starts.</param>
     /// <param name="now">Current audio clock in seconds.</param>
     /// <returns><see langword="true"/> when the cue may start now.</returns>
-    public bool TryStart(int cueIndex, float cooldownSeconds, double now)
+    internal bool TryStart(int cueIndex, float cooldownSeconds, double now)
     {
         if (!this.IsReady(cueIndex, cooldownSeconds, now))
         {

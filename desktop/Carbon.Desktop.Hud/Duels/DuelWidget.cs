@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
@@ -37,7 +36,6 @@ internal static class DuelWidget
     private static readonly ColorRgba s_warning = new(239, 68, 68, 255);
 
     // Clock texts by second, built once each: the frame path does not allocate in steady state.
-    private static readonly string?[] s_clock = new string?[601];
 
     /// <summary>Gets the notice, <paramref name="top"/> below the top of the right-hand column.</summary>
     public static RectangleF Rect(int viewportWidth, float top) =>
@@ -62,13 +60,6 @@ internal static class DuelWidget
     {
         ArgumentNullException.ThrowIfNull(duel);
         return duel is { Phase: DuelPhase.Invited, Incoming: true };
-    }
-
-    /// <summary>Gets <paramref name="time"/> as <c>m:ss</c>, rounded up.</summary>
-    public static string Clock(TimeSpan time)
-    {
-        int seconds = Math.Clamp((int)Math.Ceiling(time.TotalSeconds), 0, s_clock.Length - 1);
-        return s_clock[seconds] ??= string.Create(CultureInfo.InvariantCulture, $"{seconds / 60}:{seconds % 60:00}");
     }
 
     /// <summary>Draws the frames.</summary>
@@ -122,7 +113,7 @@ internal static class DuelWidget
         float right = (CanAccept(duel) ? AcceptRect(viewportWidth, top).X : cancel.X) - 6f;
 
         // The server only says how long is left when something changes or once a second; this counts in between.
-        string clock = Clock(duel.EndsAt - now);
+        string clock = MatchClock.Format(duel.EndsAt - now);
         float clockWidth = font.MeasureString(clock, TextLayoutOptions.Default).Width * 0.9f;
         spriteBatch.DrawOutlinedString(font, clock, new Vector2(right - clockWidth, r.Y + 7f), UiPalette.TextPrimary, outline, 1, 0.9f);
 
@@ -138,11 +129,11 @@ internal static class DuelWidget
         if (duel.ReturnBy is { } returnBy)
         {
             DrawCentred(spriteBatch, font, GameText.Get("duel.return"), viewportWidth, viewportHeight * 0.24f, s_warning, 1.4f);
-            DrawCentred(spriteBatch, font, Clock(returnBy - now), viewportWidth, (viewportHeight * 0.24f) + 26f, s_warning, 2.4f);
+            DrawCentred(spriteBatch, font, MatchClock.Format(returnBy - now), viewportWidth, (viewportHeight * 0.24f) + 26f, s_warning, 2.4f);
         }
         else if (duel.Phase == DuelPhase.Countdown)
         {
-            DrawCentred(spriteBatch, font, Clock(duel.EndsAt - now), viewportWidth, viewportHeight * 0.26f, s_goldLight, 3f);
+            DrawCentred(spriteBatch, font, MatchClock.Format(duel.EndsAt - now), viewportWidth, viewportHeight * 0.26f, s_goldLight, 3f);
         }
 
         // The icons speak for themselves; hovering one names it.

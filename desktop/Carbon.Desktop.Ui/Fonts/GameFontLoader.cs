@@ -65,7 +65,7 @@ public static class GameFontLoader
     /// <param name="locale">The locale whose font stack to load.</param>
     /// <param name="fontsDirectory">The <c>resources/fonts</c> directory.</param>
     /// <returns>The faces, primary first (empty when no listed file exists).</returns>
-    public static List<FontFaceSource> LoadFaces(LocaleInfo locale, string fontsDirectory) =>
+    internal static List<FontFaceSource> LoadFaces(LocaleInfo locale, string fontsDirectory) =>
         LoadFaces(locale, GameFontRole.Ui, fontsDirectory);
 
     /// <summary>

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Primitives.Math;
 
 namespace Carbon.Desktop.Hud.Clock;
 
@@ -18,13 +19,6 @@ internal static class WorldClock
     /// <summary>Hour dusk begins (from it until the night, is dusk).</summary>
     internal const float DuskStartHour = 17f;
 
-    /// <summary>Wraps any hour into <c>[0, 24)</c>.</summary>
-    internal static float Wrap(float hour)
-    {
-        float h = ((hour % 24f) + 24f) % 24f;
-        return h >= 24f ? 0f : h;
-    }
-
     /// <summary>Returns the phase of <paramref name="hour"/> given whether the session reports night.</summary>
     internal static DayPhase GetPhase(float hour, bool isNight)
     {
@@ -33,7 +27,7 @@ internal static class WorldClock
             return DayPhase.Night;
         }
 
-        float h = Wrap(hour);
+        float h = DeterministicMath.WrapHour(hour);
         return h < 12f
             ? (h < DayStartHour ? DayPhase.Dawn : DayPhase.Day)
             : (h >= DuskStartHour ? DayPhase.Dusk : DayPhase.Day);
@@ -43,7 +37,7 @@ internal static class WorldClock
     internal static ReadOnlySpan<char> FormatTime(float hour, Span<char> buffer)
     {
         // The epsilon absorbs float error (6.4h * 60 is 383.99997): a displayed minute never lags its own hour value.
-        int totalMinutes = (int)MathF.Floor((Wrap(hour) * 60f) + 1e-3f) % (24 * 60);
+        int totalMinutes = (int)MathF.Floor((DeterministicMath.WrapHour(hour) * 60f) + 1e-3f) % (24 * 60);
         int hh = totalMinutes / 60;
         int mm = totalMinutes % 60;
         buffer[0] = (char)('0' + (hh / 10));
@@ -55,5 +49,5 @@ internal static class WorldClock
     }
 
     /// <summary>Gets the sun/moon angle on the dial in radians: <c>0</c> at noon (top), <c>π</c> at midnight (bottom).</summary>
-    internal static float DialAngle(float hour) => (Wrap(hour) - 12f) / 24f * MathF.Tau;
+    internal static float DialAngle(float hour) => (DeterministicMath.WrapHour(hour) - 12f) / 24f * MathF.Tau;
 }

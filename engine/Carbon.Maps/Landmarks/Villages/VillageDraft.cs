@@ -73,8 +73,6 @@ internal sealed class VillageDraft(LandmarkPlanContext context, int salt)
 
     public uint Hash(int i) => context.Hash(i + salt);
 
-    public float Hash01(int i) => context.Hash01(i + salt);
-
     public bool WithinRadius(float x, float y, float limit)
     {
         float ex = x - this.CenterX;

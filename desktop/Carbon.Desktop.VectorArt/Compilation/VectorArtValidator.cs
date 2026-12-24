@@ -23,7 +23,7 @@ public static class VectorArtValidator
     }
 
     /// <summary>Loads, compiles, and verifies all <c>.cvg.json</c> assets in <paramref name="artRoot"/>.</summary>
-    public static VectorArtValidationSummary ValidateDirectory(string artRoot)
+    internal static VectorArtValidationSummary ValidateDirectory(string artRoot)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(artRoot);
 

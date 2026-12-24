@@ -24,14 +24,6 @@ public static class EntityCollisionSystem
     private const int MaxQueryBuffer = 256;
 
     /// <summary>
-    /// Synchronizes entity positions into the spatial hash grid and resolves entity-to-entity overlapping collisions.
-    /// </summary>
-    /// <param name="entities">The entity manager.</param>
-    /// <param name="spatialGrid">The spatial partitioning grid.</param>
-    public static void Update(EntityRegistry entities, SpatialHashGrid2D spatialGrid) =>
-        Update(entities, spatialGrid, triggerEvents: null, markDirty: null);
-
-    /// <summary>
     /// Synchronizes entity positions into the spatial hash grid, resolves solid collisions (Circle and AABB),
     /// emits <see cref="TriggerOverlapEvent"/> notifications for trigger colliders, and marks moved entities dirty.
     /// </summary>

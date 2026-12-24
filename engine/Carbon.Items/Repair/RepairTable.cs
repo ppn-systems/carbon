@@ -100,9 +100,6 @@ public sealed class RepairTable
     /// <summary>Gets the per-strike combat durability wear for non-weapon tools (ADR-081).</summary>
     public float ToolCombatStrikeWear { get; }
 
-    /// <summary>Gets the per-strike combat durability wear table for weapons, indexed by tier (ADR-081).</summary>
-    public IReadOnlyList<float> WeaponStrikeWearByTier => _weaponStrikeWearByTier;
-
     /// <summary>Gets the durability lost on one combat strike for <paramref name="category"/> at <paramref name="tier"/> (ADR-081).</summary>
     /// <param name="category">Item category.</param>
     /// <param name="tier">Item tier (<c>0..N</c>; clamped to the highest defined tier index).</param>
@@ -306,7 +303,7 @@ public sealed class RepairTable
     /// <param name="itemId">Item id.</param>
     /// <param name="family">The family when the item is repairable.</param>
     /// <returns><see langword="true"/> for an item with durability.</returns>
-    public bool TryGetFamily(uint itemId, out RepairFamily? family)
+    internal bool TryGetFamily(uint itemId, out RepairFamily? family)
     {
         bool found = _items.TryGetValue(itemId, out Entry entry);
         family = found ? entry.Family : null;

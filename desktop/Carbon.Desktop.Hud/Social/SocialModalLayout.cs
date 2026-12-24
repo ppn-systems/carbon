@@ -20,8 +20,6 @@ internal static class SocialModalLayout
     public const float Padding = 14f;
     public const float Gutter = 12f;
     public const float LeftRatio = 0.56f;
-    public const float InputHeight = 28f;
-    public const float ButtonHeight = 28f;
     public const float RowHeight = 42f;
     public const float DirectoryRowHeight = 48f;
     public const float BannerHeight = 54f;

@@ -16,7 +16,6 @@ public sealed class CachedText
     private int _argCount = -1;
     private string? _key;
     private int _version = -1;
-    private long _pluralCount = long.MinValue;
     private string _value = string.Empty;
 
     /// <summary>
@@ -25,6 +24,20 @@ public sealed class CachedText
     /// <param name="localizer">The localizer to use; <see langword="null"/> uses <see cref="GameText.Current"/> at each call.</param>
     public CachedText(ILocalizer? localizer = null) => _localizer = localizer;
 
+    /// <summary>Creates one cache per on-screen label of a fixed set of rows or buttons.</summary>
+    /// <param name="count">How many labels.</param>
+    /// <returns>The caches.</returns>
+    public static CachedText[] CreateArray(int count)
+    {
+        CachedText[] caches = new CachedText[count];
+        for (int i = 0; i < count; i++)
+        {
+            caches[i] = new CachedText();
+        }
+
+        return caches;
+    }
+
     /// <summary>Returns <paramref name="key"/> formatted with <paramref name="args"/>, reusing the cached string when nothing changed.</summary>
     /// <param name="key">Localization key.</param>
     /// <param name="args">Named arguments.</param>
@@ -32,37 +45,19 @@ public sealed class CachedText
     public string Format(string key, params ReadOnlySpan<TextArg> args)
     {
         ILocalizer localizer = _localizer ?? GameText.Current;
-        if (this.IsCurrent(key, long.MinValue, localizer.Version, args))
+        if (this.IsCurrent(key, localizer.Version, args))
         {
             return _value;
         }
 
         _value = localizer.Format(key, args);
-        this.Remember(key, long.MinValue, localizer.Version, args);
+        this.Remember(key, localizer.Version, args);
         return _value;
     }
 
-    /// <summary>Plural form of <see cref="Format"/> (<see cref="ILocalizer.Plural"/>), cached the same way.</summary>
-    /// <param name="key">Base key without the plural suffix.</param>
-    /// <param name="count">The counted quantity, also bound to <c>{count}</c>.</param>
-    /// <param name="args">Additional named arguments.</param>
-    /// <returns>The formatted text.</returns>
-    public string Plural(string key, long count, params ReadOnlySpan<TextArg> args)
+    private bool IsCurrent(string key, int version, ReadOnlySpan<TextArg> args)
     {
-        ILocalizer localizer = _localizer ?? GameText.Current;
-        if (this.IsCurrent(key, count, localizer.Version, args))
-        {
-            return _value;
-        }
-
-        _value = localizer.Plural(key, count, args);
-        this.Remember(key, count, localizer.Version, args);
-        return _value;
-    }
-
-    private bool IsCurrent(string key, long pluralCount, int version, ReadOnlySpan<TextArg> args)
-    {
-        if (version != _version || pluralCount != _pluralCount || args.Length != _argCount || !string.Equals(key, _key, StringComparison.Ordinal))
+        if (version != _version || args.Length != _argCount || !string.Equals(key, _key, StringComparison.Ordinal))
         {
             return false;
         }
@@ -78,7 +73,7 @@ public sealed class CachedText
         return true;
     }
 
-    private void Remember(string key, long pluralCount, int version, ReadOnlySpan<TextArg> args)
+    private void Remember(string key, int version, ReadOnlySpan<TextArg> args)
     {
         if (_args.Length < args.Length)
         {
@@ -89,6 +84,5 @@ public sealed class CachedText
         _argCount = args.Length;
         _key = key;
         _version = version;
-        _pluralCount = pluralCount;
     }
 }

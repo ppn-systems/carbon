@@ -44,7 +44,7 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
     /// <summary>
     /// Registers or updates an inclined ramp at the specified tile.
     /// </summary>
-    public void SetRamp(int worldTileX, int worldTileY, RampDirection direction)
+    internal void SetRamp(int worldTileX, int worldTileY, RampDirection direction)
     {
         if (direction == RampDirection.None)
         {

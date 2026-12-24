@@ -70,11 +70,6 @@ public readonly record struct StructureTile(
     public float MaxDurability => this.Destructibility.MaxDurability;
 
     /// <summary>
-    /// Gets the 16-state autotiling wall connection shape derived from cardinal connectivity flags.
-    /// </summary>
-    public WallConnectionShape ConnectionShape => (WallConnectionShape)(byte)this.Connectivity;
-
-    /// <summary>
     /// Inflicts durability damage upon this structure, potentially destroying it into rubble.
     /// </summary>
     /// <param name="damage">Damage amount inflicted.</param>
