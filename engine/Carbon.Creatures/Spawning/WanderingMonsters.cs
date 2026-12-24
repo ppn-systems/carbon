@@ -81,7 +81,10 @@ internal sealed class WanderingMonsters
         _tracked.Add(tracked);
     }
 
-    // Drops dead monsters, lets idle unseen ones leave (ADR-118 D5, D6) and counts the rest for the players around them.
+    /// <summary>
+    /// Drops dead monsters, lets idle unseen ones leave (ADR-118 D5, D6), rests and wakes the others (D10) and counts
+    /// those that stay for the players around them.
+    /// </summary>
     // There can be many thousands, and reading a monster's components is most of the cost, so a scan goes by the position
     // it kept and reads one monster in RefreshSlices afresh. Nothing leaves without being read again first.
     public void Sweep(WorldSimulation world, Span<ScanAnchor> anchors, ulong now, uint elapsed, ulong scan, bool isNight, float sight)

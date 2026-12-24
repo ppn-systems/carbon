@@ -115,6 +115,8 @@ internal sealed class SpeciesSpawnTables
             _maxLevels = maxLevels;
         }
 
+        /// <summary>Reads the entries of one table.</summary>
+        /// <exception cref="ArgumentException">Thrown for an unknown monster.</exception>
         public static Table Create(MonsterCatalog catalog, IReadOnlyList<SpawnTableEntry> entries, string name)
         {
             int count = entries.Count;

@@ -2,11 +2,11 @@
 
 using System;
 using System.Numerics;
-using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Components;
+using Carbon.Creatures.Definitions;
+using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Creatures.Spawning.Config;
-using Carbon.Creatures.Definitions;
 using Carbon.Maps.Biomes;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.Clock;
@@ -205,7 +205,7 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
         }
     }
 
-    // Reads where every player stands and keeps one state per player, dropping those of players who are gone.
+    // Reads where every player stands; the budgets keep one state per player and drop those of players who are gone.
     private void CollectAnchors(WorldSimulation world, ulong now)
     {
         EntityRegistry entities = world.Entities;

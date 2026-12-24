@@ -70,8 +70,10 @@ internal sealed class SpawnBudgets
         }
     }
 
-    // A budget for every player, more where they stand together, and all of them scaled by one factor when the world
-    // total does not cover what they ask for, so nobody is served before anybody else (ADR-118 D9).
+    /// <summary>
+    /// Gives every player of the scan a budget, more where they stand together, and scales all of them by one factor when
+    /// the world total does not cover what they ask for, so nobody is served before anybody else (ADR-118 D9).
+    /// </summary>
     public void Share(Span<ScanAnchor> anchors, int baseBudget)
     {
         float radiusSq = _config.SpawnRadius * _config.SpawnRadius;
@@ -138,7 +140,9 @@ internal sealed class SpawnBudgets
         return Math.Max(0, missing - state.Debt) + Math.Max(0, Math.Min(Math.Min(state.Debt, (int)state.Tokens), missing));
     }
 
-    // A kill is owed to every player around it, so that standing on one spot is refilled at a capped pace (ADR-118 D3).
+    /// <summary>
+    /// Owes a kill to every player around it, so that standing on one spot is refilled at a capped pace (ADR-118 D3).
+    /// </summary>
     public void ChargeKill(ReadOnlySpan<ScanAnchor> anchors, Vector2 position)
     {
         float radiusSq = _config.SpawnRadius * _config.SpawnRadius;
@@ -161,7 +165,9 @@ internal sealed class SpawnBudgets
         }
     }
 
-    // A new monster is a replacement for every player around it who is missing no more than they are owed.
+    /// <summary>
+    /// Counts a new monster as a replacement for every player around it who is missing no more than they are owed.
+    /// </summary>
     public void Pay(ReadOnlySpan<ScanAnchor> anchors, Vector2 position)
     {
         float radiusSq = _config.SpawnRadius * _config.SpawnRadius;
