@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using System;
+using System.Collections.Generic;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commerce;
@@ -55,6 +56,21 @@ public sealed class EconomyServiceTests
         {
             first.Outbound.Pending.WalletSyncs.Should().ContainSingle().Which.Gold.Should().Be(first.Player.Wallet.Gold);
         }
+    }
+
+    [Fact]
+    public void TryRollLoot_BonusRoll_NeverRepeatsTheRollOfTheNextMonster()
+    {
+        // Under a neighbour's id as the key, bonus roll 1 of monster v + 1 and bonus roll 2 of monster v were one stream.
+        Harness first = new(s_shipped);
+        Harness second = new(s_shipped);
+        for (ulong victim = 500UL; victim < 510UL; victim++)
+        {
+            first.Commerce.TryRollLoot(first.Player, "leviathan", 60, victim + 1UL, Vector2.Zero, bonusRoll: 1).Should().BeTrue();
+            second.Commerce.TryRollLoot(second.Player, "leviathan", 60, victim, Vector2.Zero, bonusRoll: 2).Should().BeTrue();
+        }
+
+        second.Piles().Should().NotEqual(first.Piles());
     }
 
     [Fact]
@@ -123,5 +139,19 @@ public sealed class EconomyServiceTests
         public EconomyService Commerce { get; }
 
         public PlayerState Player { get; }
+
+        public List<(bool Currency, long Amount)> Piles()
+        {
+            List<(bool Currency, long Amount)> piles = [];
+            for (ulong id = 3001UL; id <= _nextNetworkId; id++)
+            {
+                if (this.GroundLoot.TryGet(id, out GroundLootEntry entry))
+                {
+                    piles.Add((entry.IsCurrency, entry.IsCurrency ? entry.CurrencyAmount : entry.Item.Quantity));
+                }
+            }
+
+            return piles;
+        }
     }
 }

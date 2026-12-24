@@ -211,7 +211,7 @@ internal sealed class MonsterRewardService
                 for (int r = 0; r < bonusRolls; r++)
                 {
                     Vector2 offset = new((r - 0.5f) * 14f, (r % 2 == 0 ? 1 : -1) * 10f);
-                    _ = _commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId + (ulong)(r + 1), position + offset, attackerStage, share, isBonusRoll: true);
+                    _ = _commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId, position + offset, attackerStage, share, bonusRoll: r + 1);
                 }
             }
 
@@ -263,7 +263,7 @@ internal sealed class MonsterRewardService
 
             if (_isObserved())
             {
-                string monsterId = this.ResolveMonsterId(meta.ArchetypeId, meta.LootTableId);
+                string monsterId = this.ResolveMonsterId(meta.ArchetypeId);
                 bool isBloodMoon = _environment.ActiveNightEvent == NightEventKind.BloodMoon
                     && _environment.NightEventPhase == NightEventPhase.Active;
                 _lifecycleEvents.Enqueue(new Carbon.Abstractions.World.WorldLifecycleEvent(
@@ -300,15 +300,8 @@ internal sealed class MonsterRewardService
         }
     }
 
-    private string ResolveMonsterId(ushort archetypeId, string? lootTableId)
-    {
-        if (!string.IsNullOrWhiteSpace(lootTableId))
-        {
-            return lootTableId;
-        }
-
-        return _monsterIdByArchetype.TryGetValue(archetypeId, out string? monsterId)
+    private string ResolveMonsterId(ushort archetypeId) =>
+        _monsterIdByArchetype.TryGetValue(archetypeId, out string? monsterId)
             ? monsterId
             : archetypeId.ToString(CultureInfo.InvariantCulture);
-    }
 }

@@ -38,12 +38,12 @@ public sealed class KillRewardAllocationTests(ITestOutputHelper output)
     private const byte SwordSlot = 2;
 
     /// <summary>
-    /// Rounds per window (measured, repeat); the warm-up is four times as long. It grows the loot, entity and replication capacities to the
-    /// peak number of stacks on the ground, and tiers up the swing and pickup code.
+    /// Rounds per window (measured, repeat); the warm-up is eight times as long. It grows the loot, entity and replication capacities to the
+    /// peak number of stacks on the ground (which drops are random, so a high peak comes late), and tiers up the swing and pickup code.
     /// </summary>
     private const int Rounds = 24;
 
-    private const int WarmupRounds = 4 * Rounds;
+    private const int WarmupRounds = 8 * Rounds;
 
     [Fact]
     public void MonsterKill_SteadyState_AllocatesNothingPerKill()

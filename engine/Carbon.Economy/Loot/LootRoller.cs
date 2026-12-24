@@ -21,9 +21,10 @@ public static class LootRoller
     /// <param name="key">Secret roll key of the tick's epoch (server-only, never the world seed).</param>
     /// <param name="tick">Simulation tick of the kill.</param>
     /// <param name="sourceId">Network id of the killed monster or gathered node.</param>
+    /// <param name="bonusRoll">0 for the source's own roll, else which of its bonus rolls this is.</param>
     /// <returns>A deterministic random stream unique to this roll.</returns>
-    public static DeterministicRandom CreateRandom(in GameplayKey key, ulong tick, ulong sourceId) =>
-        key.CreateRandom(GameplayDomain.Loot, tick, sourceId);
+    public static DeterministicRandom CreateRandom(in GameplayKey key, ulong tick, ulong sourceId, int bonusRoll = 0) =>
+        key.CreateRandom(GameplayDomain.Loot, tick, sourceId, (ulong)bonusRoll);
 
     /// <summary>
     /// Rolls <paramref name="table"/> once.
