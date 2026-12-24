@@ -44,4 +44,7 @@ public enum RigOverlay : ushort
 
     /// <summary>Reduced motion or reduced flashes: flames, shards and the crown stand still.</summary>
     Still = 512,
+
+    /// <summary>A corpse: it keeps its palette and shapes, and nothing burns.</summary>
+    Fallen = 1024,
 }

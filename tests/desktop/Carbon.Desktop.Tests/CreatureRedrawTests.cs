@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -39,7 +40,10 @@ public sealed class CreatureRedrawTests
         using JsonDocument rig = Read($"monsters/{id}.cvg.json");
         using JsonDocument donor = Read($"monsters/{formerDonor}.cvg.json");
 
-        rig.RootElement.TryGetProperty("animationsFrom", out _).Should().BeFalse($"{id} is not another family redressed");
+        string? donorFile = rig.RootElement.TryGetProperty("animationsFrom", out JsonElement from) ? from.GetString() : null;
+        donorFile?.Should().StartWith(Family(id), "clips are only shared inside one family");
+
+        using JsonDocument own = Read("monsters/" + (donorFile ?? (id + ".cvg.json")));
         rig.RootElement.GetProperty("shapes").EnumerateArray()
             .Count(static s => !s.TryGetProperty("tag", out JsonElement tag) || tag.GetString() == "intact")
             .Should().BeLessThanOrEqualTo(shapeBudget, "the calm figure draws no more than it did");
@@ -48,15 +52,15 @@ public sealed class CreatureRedrawTests
                 .Select(static e => FormattableString.Invariant($"{e.GetProperty("x").GetDouble():G},{e.GetProperty("y").GetDouble():G}")))
             .Should().Be(eyes, "the night glow and the name anchor stay where they were");
 
-        JsonElement clips = rig.RootElement.GetProperty("animations");
+        JsonElement clips = own.RootElement.GetProperty("animations");
         foreach (JsonProperty clip in donor.RootElement.GetProperty("animations").EnumerateObject())
         {
             if (clip.Value.TryGetProperty("phaseMarks", out JsonElement marks))
             {
-                JsonElement own = clips.GetProperty(clip.Name);
-                own.GetProperty("phaseMarks").GetRawText().Replace(" ", "", StringComparison.Ordinal).ReplaceLineEndings("")
+                JsonElement mine = clips.GetProperty(clip.Name);
+                mine.GetProperty("phaseMarks").GetRawText().Replace(" ", "", StringComparison.Ordinal).ReplaceLineEndings("")
                     .Should().Be(marks.GetRawText().Replace(" ", "", StringComparison.Ordinal).ReplaceLineEndings(""), $"{clip.Name} is timed by the server");
-                own.GetProperty("duration").GetDouble().Should().Be(clip.Value.GetProperty("duration").GetDouble());
+                mine.GetProperty("duration").GetDouble().Should().Be(clip.Value.GetProperty("duration").GetDouble());
             }
         }
     }
@@ -76,27 +80,24 @@ public sealed class CreatureRedrawTests
         rig.RootElement.GetProperty("shapes").GetArrayLength().Should().BeLessThanOrEqualTo(shapeBudget);
     }
 
-    [Theory]
-    [InlineData("crimson_overlord")]
-    [InlineData("glacial_titan")]
-    [InlineData("elder_rootwarden")]
-    [InlineData("mire_matriarch")]
-    [InlineData("tempest_roc")]
-    [InlineData("crypt_warden")]
-    [InlineData("tidecaller_hydra")]
-    [InlineData("sun_scarab_pharaoh")]
-    [InlineData("gnoll_warchief")]
-    public void PhasedBoss_ChangesItsOwnBodyInPhaseTwoAndInRage(string id)
+    [Fact]
+    public void EveryBoss_ChangesItsOwnBodyInPhaseTwoAndInRage()
     {
-        CompiledVectorRig rig = CvgBlueprintCompiler.CompileRig(
-            Path.Combine(s_artRoot.Value, "monsters", id + ".cvg.json"), "t", 1, "#FFFFFF");
+        string[] bosses = BossRigFiles();
+        bosses.Should().HaveCountGreaterThanOrEqualTo(10);
 
-        rig.SecondPhaseArt.Should().NotBeNull();
-        rig.RageArt.Should().NotBeNull();
-        rig.SecondPhaseArt!.EyeGlow.Should().Be(new ColorRgba(255, 176, 32, 255));
-        rig.RageArt!.EyeGlow.Should().Be(new ColorRgba(255, 59, 48, 255));
-        rig.RageArt.Shapes.Length.Should().BeGreaterThan(rig.Shapes.Length, "cracks and spines appear");
-        rig.RageArt.LowShapes.Should().HaveCount(rig.Shapes.Length, "Low swaps the palette and adds no shapes");
+        foreach (string file in bosses)
+        {
+            CompiledVectorRig rig = CvgBlueprintCompiler.CompileRig(file, "t", 1, "#FFFFFF");
+            string name = Path.GetFileName(file);
+
+            rig.SecondPhaseArt.Should().NotBeNull(name);
+            rig.RageArt.Should().NotBeNull(name);
+            rig.SecondPhaseArt!.EyeGlow.Should().Be(new ColorRgba(255, 176, 32, 255), name);
+            rig.RageArt!.EyeGlow.Should().Be(new ColorRgba(255, 59, 48, 255), name);
+            rig.RageArt.Shapes.Length.Should().BeGreaterThan(rig.Shapes.Length, $"cracks and spines appear on {name}");
+            rig.RageArt.LowShapes.Should().HaveCount(rig.Shapes.Length, $"Low swaps the palette of {name} and adds no shapes");
+        }
     }
 
     [Theory]
@@ -136,17 +137,101 @@ public sealed class CreatureRedrawTests
     [InlineData(MonsterRank.Normal, RigOverlay.None, false)]
     public void Rank_IsWornOnTheBody(MonsterRank rank, object expected, bool headTaken)
     {
-        RigOverlayPainter.RankOverlays(rank, eliteRig: false).Should().Be((RigOverlay)expected);
-        RigOverlayPainter.IsRankMarked(rank).Should().Be(headTaken, "an event hat may not sit on a marked head");
+        RigRankLook.RankOverlays(rank, eliteRig: false).Should().Be((RigOverlay)expected);
+        RigRankLook.IsRankMarked(rank).Should().Be(headTaken, "an event hat may not sit on a marked head");
     }
 
-    [Fact]
-    public void RankInk_MixesSixtyPercentIntoTheOutline_AndLeavesPlainRigsAlone()
-    {
-        ColorRgba black = new(0, 0, 0, 255);
+    [Theory]
+    [InlineData(RigOverlay.Veteran, 18, 47, 73)]
+    [InlineData(RigOverlay.Elite, 110, 73, 19)]
+    [InlineData(RigOverlay.Champion, 76, 38, 125)]
+    [InlineData(RigOverlay.Mythic, 115, 23, 45)]
+    [InlineData(RigOverlay.EliteCrown, 0, 0, 0)]
+    public void RankInk_MixesSixtyPercentIntoTheOutline(object overlays, byte r, byte g, byte b) =>
+        RigRankLook.InkOutline(new ColorRgba(0, 0, 0, 255), (RigOverlay)overlays).Should().Be(new ColorRgba(r, g, b, 255));
 
-        RigOverlayPainter.InkOutline(black, RigOverlay.Champion).Should().Be(new ColorRgba(76, 38, 125, 255));
-        RigOverlayPainter.InkOutline(black, RigOverlay.EliteCrown).Should().Be(black);
+    [Theory]
+    [InlineData(100f, false, RigOverlay.EliteCrown)]
+    [InlineData(60f, false, RigOverlay.EliteCrown | RigOverlay.BossPhaseTwo)]
+    [InlineData(30f, false, RigOverlay.EliteCrown | RigOverlay.Rage)]
+    [InlineData(0f, true, RigOverlay.EliteCrown | RigOverlay.Rage | RigOverlay.Fallen)]
+    public void Boss_KeepsItsPhaseLook_AlsoWhileItFalls(float health, bool fallen, object expected) =>
+        RigRankLook.Lasting(MonsterRank.Boss, eliteRig: false, health, 100f, fallen).Should().Be((RigOverlay)expected);
+
+    [Fact]
+    public void Flames_AreTenSquareTonguesInThreeClusters_WideAtTheFoot()
+    {
+        for (int frame = 0; frame < RageFlames.Frames; frame++)
+        {
+            FlameTongue[] tongues = [.. Enumerable.Range(0, RageFlames.Count).Select(i => RageFlames.Tongue(i, frame))];
+
+            tongues.Should().HaveCount(10);
+            tongues.Select(static t => t.Cluster).Distinct().Should().BeEquivalentTo([-1, 0, 1]);
+            foreach (FlameTongue tongue in tongues)
+            {
+                tongue.Height.Should().BeInRange(2, 6);
+                tongue.Width.Should().BeInRange(3, 4);
+                RageFlames.RowWidth(in tongue, 0).Should().Be(tongue.Width);
+                RageFlames.RowWidth(in tongue, tongue.Height - 1).Should().Be(1);
+            }
+        }
+
+        RageFlames.Tongue(0, 0).Height.Should().NotBe(RageFlames.Tongue(0, 1).Height, "the flames flicker");
+    }
+
+    [Theory]
+    [InlineData(0f, false, 0)]
+    [InlineData(0.1f, false, 1)]
+    [InlineData(0.2f, false, 2)]
+    [InlineData(0.28f, false, 0)]
+    [InlineData(0.1f, true, 0)]
+    public void Flames_ChangeEveryNinetyMilliseconds_UnlessHeldStill(float time, bool still, int frame) =>
+        RageFlames.FrameAt(time, still).Should().Be(frame);
+
+    [Theory]
+    [InlineData(RigOverlay.Rage, false, true)]
+    [InlineData(RigOverlay.Rage, true, false)]
+    [InlineData(RigOverlay.Rage | RigOverlay.Fallen, false, false)]
+    [InlineData(RigOverlay.BossPhaseTwo, false, false)]
+    public void Flames_BurnOnlyOnALivingRage_AboveLow(object overlays, bool low, bool burns) =>
+        RageFlames.Burns((RigOverlay)overlays, low).Should().Be(burns);
+
+    [Theory]
+    [InlineData(RigOverlay.Champion, false, "Horns")]
+    [InlineData(RigOverlay.Champion, true, "None")]
+    [InlineData(RigOverlay.Mythic, false, "Shards")]
+    [InlineData(RigOverlay.Mythic, true, "None")]
+    [InlineData(RigOverlay.Elite | RigOverlay.EliteCrown, true, "Crown")]
+    public void Low_DrawsNeitherHornsNorShards(object overlays, bool low, string mark) =>
+        RigRankLook.HeadMark((RigOverlay)overlays, low).ToString().Should().Be(mark);
+
+    [Fact]
+    public void Shards_BobSixTenthsOfAUnit_AndStandWhenStill()
+    {
+        RigRankLook.ShardBob(0.3f, still: false).Should().BeApproximately(0.6f, 0.001f);
+        RigRankLook.ShardBob(0.9f, still: false).Should().BeApproximately(-0.6f, 0.001f);
+        RigRankLook.ShardBob(0.3f, still: true).Should().Be(0f);
+    }
+
+    [Theory]
+    [InlineData("tidecaller_hydra")]
+    [InlineData("reef_siren")]
+    [InlineData("tundra_yeti")]
+    [InlineData("sun_scarab_pharaoh")]
+    [InlineData("gnoll_raider")]
+    [InlineData("gnoll_trapper")]
+    [InlineData("gnoll_warchief")]
+    public void HeadMarks_StandAboveEverythingTheBodyDraws(string id)
+    {
+        CompiledVectorRig rig = CvgBlueprintCompiler.CompileRig(
+            Path.Combine(s_artRoot.Value, "monsters", id + ".cvg.json"), "t", 1, "#FFFFFF");
+        using JsonDocument doc = Read($"monsters/{id}.cvg.json");
+        float highest = doc.RootElement.GetProperty("shapes").EnumerateArray()
+            .Where(static s => s.GetProperty("bone").GetString() is "head" or "headgear" or "body" or "cape")
+            .Min(static s => Top(s));
+
+        // The horns reach one unit below their anchor, lower than the crown and the shards do.
+        (RigRankLook.MarkAnchor(rig.Markers.Crown, rig.DrawnTop).Y + 1f).Should().BeLessThanOrEqualTo(highest + 0.001f);
     }
 
     [Fact]
@@ -166,6 +251,51 @@ public sealed class CreatureRedrawTests
         ImpactFeelOptions feel = new() { ReduceFlashes = reduceFlashes, ReduceMotion = reduceMotion };
 
         WorldActorRenderer.StillOverlay(feel).Should().Be((RigOverlay)expected);
+    }
+
+    private static string ShippedConfig(string file)
+    {
+        for (string? dir = AppContext.BaseDirectory; dir is not null; dir = Directory.GetParent(dir)?.FullName)
+        {
+            string candidate = Path.Combine(dir, "resources", "config", file);
+            if (File.Exists(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        throw new FileNotFoundException(file);
+    }
+
+    private static string Family(string? id) => id is null ? "" : id[..(id.IndexOf('_', StringComparison.Ordinal) + 1)];
+
+    private static float Top(JsonElement shape)
+    {
+        if (shape.TryGetProperty("points", out JsonElement points))
+        {
+            return points.EnumerateArray().Min(static p => p[1].GetSingle());
+        }
+
+        float y = shape.GetProperty("y").GetSingle();
+        return shape.GetProperty("kind").GetString() switch
+        {
+            "ellipse" or "ring" => y - shape.GetProperty("ry").GetSingle(),
+            "line" or "capsule" => MathF.Min(y, shape.GetProperty("y2").GetSingle()) - (shape.GetProperty("thickness").GetSingle() * 0.5f),
+            _ => y,
+        };
+    }
+
+    private static string[] BossRigFiles()
+    {
+        using JsonDocument config = JsonDocument.Parse(File.ReadAllText(ShippedConfig("monsters.json")));
+        using JsonDocument catalog = Read("catalog.cvg.json");
+        HashSet<int> bosses = [.. config.RootElement.GetProperty("monsters").EnumerateArray()
+            .Where(static m => m.TryGetProperty("isBoss", out JsonElement boss) && boss.GetBoolean())
+            .Select(static m => m.GetProperty("archetypeId").GetInt32())];
+
+        return [.. catalog.RootElement.GetProperty("monsters").EnumerateArray()
+            .Where(m => bosses.Contains(m.GetProperty("archetypeId").GetInt32()))
+            .Select(static m => Path.Combine(s_artRoot.Value, m.GetProperty("file").GetString()!))];
     }
 
     private static JsonDocument Read(string relativePath) =>

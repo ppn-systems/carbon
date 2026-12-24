@@ -77,7 +77,7 @@ internal sealed class DyingMonsterPresenter
 
         float height = ActorClipResolver.ResolveMonsterRankHeight(rig, monster.Rank);
         DrawDying(batch, rig, this.FootOf(index), monster.FacingDirection, height, entry.ElapsedSeconds, _slotFrozenTime[slot],
-            RigOverlayPainter.RankOverlays(monster.Rank, rig.IsElite));
+            RigRankLook.Lasting(monster.Rank, rig.IsElite, monster.CurrentHealth, monster.MaxHealth, fallen: true));
     }
 
     private static float RadiusOf(in RemoteEntityView monster) => monster.Radius > 0f ? monster.Radius : 7f;

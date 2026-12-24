@@ -113,6 +113,9 @@ public sealed class CompiledVectorRig
     /// <summary>Ordered vector primitives composing the rig.</summary>
     public CompiledVectorShape[] Shapes { get; }
 
+    /// <summary>Gets the highest point the head, headgear, body and cape draw, in rig units (negative is up).</summary>
+    public float DrawnTop { get; init; }
+
     /// <summary>Gets the look of the second boss phase, or <see langword="null"/> when the rig looks the same.</summary>
     public RigPhaseArt? SecondPhaseArt { get; init; }
 

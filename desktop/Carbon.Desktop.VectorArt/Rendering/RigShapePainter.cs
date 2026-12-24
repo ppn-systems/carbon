@@ -179,7 +179,7 @@ internal static class RigShapePainter
             fill = new ColorRgba(fill.R, fill.G, fill.B, (byte)(fill.A * alpha / 255));
         }
 
-        ColorRgba outline = s.HasOutline ? HitFlash.Apply(RigOverlayPainter.InkOutline(s.OutlineColor, rank), hitFlash * 0.45f) : default;
+        ColorRgba outline = s.HasOutline ? HitFlash.Apply(RigRankLook.InkOutline(s.OutlineColor, rank), hitFlash * 0.45f) : default;
         if (s.HasOutline && !tint.IsNone)
         {
             outline = tint.ApplyOutline(outline);
