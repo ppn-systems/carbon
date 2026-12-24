@@ -52,15 +52,19 @@ Expected value of taking a fresh item from +0 to +10 (`ForgeCost_HoursToPlusTen_
 
 ## 4. Visuals: Forge Sheen vs Enchant Aura
 
-Forge changes the item itself; Enchant surrounds it. Both are drawn by the same code on inventory, hotbar, tooltip, forge and enchant icons, ground loot and the held weapon (`GearIcon`, `ForgeSheen`, `EnchantAura`), animate without allocating, and respect the graphics quality (Low: colours only).
+Forge changes the item itself; Enchant surrounds it. Both are drawn by the same code on inventory, hotbar, tooltip, forge and enchant icons, ground loot and the held weapon (`GearIcon`, `ForgeSheen`, `EnchantAura`) and animate without allocating.
 
-| Forge level | The item | Slot |
+Only the metal changes: fills with a saturation under 0.35 take a three-value ramp on their authored luminance (shade under 0.6, middle under 0.87, light above), so blade, guard and grip stay apart. Wood, leather, gems and the dark outline keep their authored colours.
+
+| Forge level | The item (shade, middle, light) | Slot |
 | :--- | :--- | :--- |
-| +1..+3 | bright edge highlight on its outlines | thin silver corner frame, `+N` badge |
-| +4..+6 | cool steel-blue metal | blue corners |
-| +7..+8 | violet metal, a slow light sweep crosses it | violet corners |
-| +9 | amber metal, light sweep | amber corners |
-| +10 | radiant gold, quicker shine sweep, 3 sparkle pixels | gold corners and a faint full frame |
+| +1..+3 | authored metal with a whiter light value `#F8FCFF` | thin silver corner frame, `+N` badge |
+| +4..+6 | steel blue `#2E4A78`, `#6FA0E8`, `#D6E8FF` | blue corners |
+| +7..+8 | violet `#3F2A6B`, `#9A6BE0`, `#EAD9FF`; a rim and a slow light sweep | violet corners |
+| +9 | amber `#6B3410`, `#E08A2C`, `#FFE0A8`; rim and sweep | amber corners |
+| +10 | gold `#6E4A0A`, `#F2BE3A`, `#FFF6C8`; a breathing rim, a quicker sweep, 3 sparkle pixels | gold corners and a faint full frame |
+
+The **rim** is one pixel in the band colour outside the dark outline (`ForgeRim`); an enchanted item carries its aura there instead. The **sweep** lights only the light value. At Low quality only the ramp shows. With reduced flashes the icons in the hotbar, the inventory and the forge window show the ramp only, with a still enchant outline; the held weapon in the world and ground loot show the ramp only too, so nothing breathes or sweeps (their enchant aura is unchanged).
 
 The **enchant aura** is a one-pixel outline that hugs the item's silhouette, lit by a bright spot that orbits it, plus rune motes circling the item (2 / 3 / 4 / 6 for 1–4 lines; the outline also strengthens). Its colour is the dominant category: offense crimson, defense azure, utility emerald; a tie is mixed and shifts through all three. A successful enchant bursts in the aura colour. Other players see the same aura on a held weapon or a dropped item: the server packs the line count and the category into `WeaponEnchantLines` (`EnchantGlow`, no layout change, [ADR-054](adr/ADR-054-enchant-glow-replication-byte.md)). Worn armour shows both effects on your own character; other players' armour does not (the packets carry no per-armour data).
 

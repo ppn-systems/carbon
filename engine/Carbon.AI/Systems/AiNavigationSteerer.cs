@@ -26,6 +26,8 @@ internal sealed class AiNavigationSteerer
     private const uint ChaseRepathIntervalTicks = 10;
     private const uint ReturnRepathIntervalTicks = 15;
     private const float SurroundEngageRingFactor = 6f;
+    private const uint FailedSearchWaitFactor = 2;
+    private const float FailedGoalMoveTiles = 4f;
 
     private readonly GridPathfinder _pathfinder = new();
     private readonly float _tileSize;
@@ -50,7 +52,7 @@ internal sealed class AiNavigationSteerer
         {
             // Deep water is solid to the terrain raycast, so a water creature looks along the grids instead: only what
             // blocks both it and a walker (cliffs, props, structures) hides a target. Its water and the shore do not.
-            return this.HasWaterSight(in terrain, from, to, dist);
+            return WaterSight.IsClear(terrain.EntityGrid, terrain.BaseGrid!, from, to, _tileSize);
         }
 
         Ray2D ray = new(from, delta / dist, dist);
@@ -110,7 +112,7 @@ internal sealed class AiNavigationSteerer
         if (!hasClearance && terrain.EntityGrid is not null)
         {
             PathWaypointBuffer buffer = pathStore.GetOrAdd(aiEntity, static () => new PathWaypointBuffer());
-            if (!buffer.HasPath || brain.RepathCooldownTicks == 0)
+            if (this.IsRepathDue(buffer, targetPos, brain.RepathCooldownTicks))
             {
                 this.TryRepath(terrain.EntityGrid, buffer, pos, targetPos, ChaseRepathIntervalTicks, ref brain, ref budget);
             }
@@ -187,7 +189,7 @@ internal sealed class AiNavigationSteerer
         if (!this.HasNavigationClearance(world, in terrain, pos, homePos, entityRadius) && terrain.EntityGrid is not null)
         {
             PathWaypointBuffer buffer = pathStore.GetOrAdd(aiEntity, static () => new PathWaypointBuffer());
-            if (!buffer.HasPath || brain.RepathCooldownTicks == 0)
+            if (this.IsRepathDue(buffer, homePos, brain.RepathCooldownTicks))
             {
                 this.TryRepath(terrain.EntityGrid, buffer, pos, homePos, ReturnRepathIntervalTicks, ref brain, ref budget);
             }
@@ -283,7 +285,25 @@ internal sealed class AiNavigationSteerer
         budget.SearchesUsed++;
         int nodeBudget = Math.Clamp(budget.MaxNodesPerSearch, 1, _pathfinder.MaxNodes);
         _ = buffer.TryComputePath(_pathfinder, grid, from, to, _tileSize, nodeBudget);
-        brain = brain with { RepathCooldownTicks = intervalTicks };
+        brain = brain with { RepathCooldownTicks = buffer.LastSearchFailed ? intervalTicks * FailedSearchWaitFactor : intervalTicks };
+    }
+
+    // A used-up path is replaced at once. A search that found none is not run again until its wait is over, or the
+    // goal has moved far enough for the answer to differ; otherwise hopeless chasers eat the whole tick budget.
+    private bool IsRepathDue(PathWaypointBuffer buffer, Vector2 goal, uint cooldownTicks)
+    {
+        if (cooldownTicks == 0)
+        {
+            return true;
+        }
+
+        if (buffer.HasPath)
+        {
+            return false;
+        }
+
+        float moved = _tileSize * FailedGoalMoveTiles;
+        return !buffer.LastSearchFailed || Vector2.DistanceSquared(goal, buffer.LastSearchGoal) > moved * moved;
     }
 
     private static Vector2 ComputeCrowdSeparation(
@@ -319,23 +339,6 @@ internal sealed class AiNavigationSteerer
         }
 
         return push;
-    }
-
-    private bool HasWaterSight(in AiActorTerrain terrain, Vector2 from, Vector2 to, float dist)
-    {
-        int steps = Math.Max(1, (int)MathF.Ceiling(dist / (_tileSize * 0.5f)));
-        for (int step = 1; step <= steps; step++)
-        {
-            Vector2 at = Vector2.Lerp(from, to, step / (float)steps);
-            int tx = (int)MathF.Floor(at.X / _tileSize);
-            int ty = (int)MathF.Floor(at.Y / _tileSize);
-            if (!terrain.EntityGrid!.IsWalkable(tx, ty) && !terrain.BaseGrid!.IsWalkable(tx, ty))
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     private bool HasWaterClearance(in AiActorTerrain terrain, Vector2 from, Vector2 to, float dist)
