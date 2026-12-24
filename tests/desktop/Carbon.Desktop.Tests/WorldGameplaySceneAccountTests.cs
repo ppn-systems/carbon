@@ -6,7 +6,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Windowing.Input;
