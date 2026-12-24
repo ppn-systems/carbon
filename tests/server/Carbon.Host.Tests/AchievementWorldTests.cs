@@ -51,7 +51,7 @@ public sealed class AchievementWorldTests
         AchievementProbe achievements = new();
         (AuthoritativeWorld world, CharacterRecord hero) = Enter(achievements);
         world.Players.TryGetByConnection(Conn, out PlayerState? player).Should().BeTrue();
-        world.SetPlayerCreativeModeLocked(player!, creative: true);
+        world.Creative.SetPlayerCreativeModeLocked(player!, creative: true);
 
         world.TryCraftRecipe(Conn, PlankRecipe(world), 2).Should().Be(OpStatus.Ok);
         achievements.Ledger.Reach(hero.Id, AchievementCounter.TowerFloor, 30U);
@@ -125,7 +125,7 @@ public sealed class AchievementWorldTests
             entropy: TestGameplayEntropy.Create(1UL));
         if (bounties is not null)
         {
-            world.SetBountyService(bounties);
+            world.BountyCoordinator.SetBountyService(bounties);
         }
 
         world.Achievements = achievements.Ledger;

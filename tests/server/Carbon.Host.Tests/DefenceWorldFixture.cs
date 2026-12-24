@@ -76,7 +76,7 @@ internal sealed class DefenceWorldFixture : IDisposable
 
     public uint Horn => this.Economy.Items.ResolveId("war_horn");
 
-    public DefenceBattle Battle => this.World.DefenceBattles.Single();
+    public DefenceBattle Battle => this.World.Defence.Battles.Single();
 
     public static async Task<DefenceWorldFixture> CreateAsync(WorldKind kind = WorldKind.Overworld, IWorldOutboundSink? sink = null, TestDatabase? database = null)
     {
@@ -188,13 +188,13 @@ internal sealed class DefenceWorldFixture : IDisposable
     /// <summary>Kills each wave as it appears until the battle ends.</summary>
     public void Win(ulong connectionId = Conn)
     {
-        for (int second = 0; second < 60 && this.World.DefenceBattles.Count > 0; second++)
+        for (int second = 0; second < 60 && this.World.Defence.Battles.Count > 0; second++)
         {
             this.World.SlayBattleMonsters(connectionId);
             this.Step(TickRate);
         }
 
-        this.World.DefenceBattles.Should().BeEmpty("five slain waves end the battle");
+        this.World.Defence.Battles.Should().BeEmpty("five slain waves end the battle");
     }
 
     public Vector2[] MonsterPositions() =>
@@ -285,7 +285,7 @@ internal sealed class DefenceWorldFixture : IDisposable
         return found[index];
     }
 
-    public void Break(int x, int y) => _ = this.World.DamageStructureFromMonster(x, y, 1_000_000f);
+    public void Break(int x, int y) => _ = this.World.Building.DamageStructureFromMonster(x, y, 1_000_000f);
 
     public int Count(uint itemId, ulong connectionId = Conn)
     {

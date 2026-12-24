@@ -111,7 +111,7 @@ internal sealed class TickAllocationHarness : IDisposable
             }
         }
 
-        world.WaitForBountyHydrationAsync().GetAwaiter().GetResult();
+        world.BountyCoordinator.WaitForPendingHydrationsAsync().GetAwaiter().GetResult();
 
         return harness;
     }

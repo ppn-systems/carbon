@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.Persistence;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.StatusEffects;
@@ -594,7 +595,7 @@ internal sealed class TowerService
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            this.LogTowerStoreFailure(ex);
+            _logger.StoreFailed(ex, "Tower progress");
             return TowerStatusSnapshot.Refused(OpStatus.Conflict, TowerError.Unavailable);
         }
 
@@ -683,7 +684,7 @@ internal sealed class TowerService
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            this.LogTowerStoreFailure(ex);
+            _logger.StoreFailed(ex, "Tower progress");
             return Refuse(TowerError.Unavailable);
         }
 
@@ -699,7 +700,7 @@ internal sealed class TowerService
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                this.LogTowerStoreFailure(ex);
+                _logger.StoreFailed(ex, "Tower progress");
             }
 
             return Refuse(paid);
@@ -819,13 +820,5 @@ internal sealed class TowerService
         public TowerBand Band { get; } = band;
 
         public TaskCompletionSource<TowerError> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    }
-
-    private void LogTowerStoreFailure(Exception ex)
-    {
-        if (_logger.IsEnabled(LogLevel.Warning))
-        {
-            _logger.LogWarning(ex, "Tower progress store failed.");
-        }
     }
 }
