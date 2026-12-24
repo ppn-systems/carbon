@@ -264,8 +264,9 @@ public static class GuildVaultModalWidget
     /// <summary>Finds the vault or bag item under <paramref name="mouse"/> on the items tab.</summary>
     internal static bool TryGetHovered(
         Vector2 mouse, GuildVaultContents vault, IWorldInventoryView inventory, int viewportWidth, int viewportHeight,
-        out ItemSlot item, out RectangleF anchor)
+        out ItemSlot item, out RectangleF anchor, out int bagSlot)
     {
+        bagSlot = -1;
         GuildVaultTarget target = GuildVaultLayout.HitTest(mouse, viewportWidth, viewportHeight, log: false, out int index);
         (float ox, float oy) = GuildVaultLayout.Origin(viewportWidth, viewportHeight);
         item = ItemSlot.Empty;
@@ -280,6 +281,7 @@ public static class GuildVaultModalWidget
             Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
             inventory.CopyInventorySlots(bag);
             item = bag[index];
+            bagSlot = index;
             anchor = GuildVaultLayout.BagRect(ox, oy, index);
         }
 

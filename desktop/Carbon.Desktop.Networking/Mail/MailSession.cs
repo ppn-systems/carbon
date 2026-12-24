@@ -56,6 +56,13 @@ public sealed class MailSession(Func<TcpSession?> tcp) : IMailSession
         return this.SendQuery(open: true, 0);
     }
 
+    /// <summary>Forgets the inbox and the unread count (the world session ended).</summary>
+    public void Reset()
+    {
+        this.Close();
+        Volatile.Write(ref _unread, 0);
+    }
+
     /// <inheritdoc/>
     public void Close()
     {

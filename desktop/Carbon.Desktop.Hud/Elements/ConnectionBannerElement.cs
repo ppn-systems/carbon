@@ -3,6 +3,7 @@
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Hud.Elements;
 
@@ -17,9 +18,15 @@ internal sealed class ConnectionBannerElement(HudSurface surface) : HudElementVi
 
     public SessionLinkState State => _widget.State;
 
+    public TopCard CardOf(BitmapFont font, int viewportWidth) => _widget.CardOf(font, viewportWidth);
+
     internal override void Step(in HudStep step) => _widget.Update(surface.State.LinkPreview ?? step.World.LinkState, step.FrameDt);
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) => _widget.DrawSkin(spriteBatch, f.Skin, f.Font, f.ViewportWidth);
+    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    {
+        _widget.Top = surface.TopStack.Connection;
+        _widget.DrawSkin(spriteBatch, f.Skin, f.Font, f.ViewportWidth);
+    }
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) => _widget.DrawText(spriteBatch, f.Font, f.ViewportWidth);
 }

@@ -132,6 +132,11 @@ internal abstract class MenuScene : GameScene
         _boundInput = context.Input;
         _boundInput.CharacterReceived += this.ReceiveCharacter;
         _transition.Restart();
+        if (this.Flow.TakeNotice() is { } notice)
+        {
+            this.SetStatus(notice, isError: true);
+        }
+
         this.Flow.Backdrop.Resume();
         this.Flow.PlayMenuMusic();
     }

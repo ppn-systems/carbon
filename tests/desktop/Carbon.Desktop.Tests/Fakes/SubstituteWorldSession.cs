@@ -38,6 +38,9 @@ internal sealed class SubstituteWorldSession : IWorldSession
     public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social { get; set; } =
         new global::Carbon.Desktop.Networking.Social.SocialSession(() => null);
 
+    /// <summary>Gets the batches asked for: a substitute cannot record a <c>Span</c> parameter.</summary>
+    public global::System.Collections.Generic.List<((int X, int Y)[] Tiles, global::Carbon.Maps.Building.Structures.StructureKind Type, global::Carbon.Maps.Building.Structures.StructureRotation Rotation)> Batches { get; } = [];
+
     /// <summary>Gets the inventory slots <c>CopyInventorySlots</c> serves.</summary>
     public ItemSlot[] Inventory { get; } = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
 
@@ -231,6 +234,8 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     void global::Carbon.Desktop.Abstractions.World.ICombatEventFeed.DrainItemBreakEvents(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Events.ItemBreakEvent> destination) => this.Inner.DrainItemBreakEvents(destination);
 
+    void global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.DrainChangedChunks(global::System.Collections.Generic.List<(global::System.Int32, global::System.Int32)> maps, global::System.Collections.Generic.List<(global::System.Int32, global::System.Int32)> meshes) => this.Inner.DrainChangedChunks(maps, meshes);
+
     void global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.DrainDirtyChunks(global::System.Collections.Generic.List<(global::System.Int32, global::System.Int32)> destination) => this.Inner.DrainDirtyChunks(destination);
 
     void global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.DrainHudNotifications(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Hud.HudNotice> destination) => this.Inner.DrainHudNotifications(destination);
@@ -286,7 +291,11 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryPlaceStructure(global::System.Int32 tileX, global::System.Int32 tileY, global::Carbon.Maps.Building.Structures.StructureKind structureType, global::Carbon.Maps.Building.Structures.StructureRotation rotation) => this.Inner.TryPlaceStructure(tileX, tileY, structureType, rotation);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryPlaceStructureBatch(global::System.ReadOnlySpan<(global::System.Int32 X, global::System.Int32 Y)> tiles, global::Carbon.Maps.Building.Structures.StructureKind structureType, global::Carbon.Maps.Building.Structures.StructureRotation rotation) => false;
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryPlaceStructureBatch(global::System.ReadOnlySpan<(global::System.Int32 X, global::System.Int32 Y)> tiles, global::Carbon.Maps.Building.Structures.StructureKind structureType, global::Carbon.Maps.Building.Structures.StructureRotation rotation)
+    {
+        this.Batches.Add((tiles.ToArray(), structureType, rotation));
+        return true;
+    }
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryToggleDoor(global::System.Int32 tileX, global::System.Int32 tileY) => this.Inner.TryToggleDoor(tileX, tileY);
 

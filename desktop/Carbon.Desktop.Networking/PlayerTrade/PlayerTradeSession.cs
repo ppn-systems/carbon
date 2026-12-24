@@ -240,7 +240,8 @@ public sealed class PlayerTradeSession(Func<TcpSession?> tcp, TimeProvider? cloc
             pkt.MyGold,
             pkt.TheirGold,
             myLines,
-            theirLines);
+            theirLines,
+            pkt.Result);
     }
 
     private static T At<T>(T[]? column, int i)

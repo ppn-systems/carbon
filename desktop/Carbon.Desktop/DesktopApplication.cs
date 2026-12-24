@@ -24,6 +24,7 @@ using Nalix.Codec.DataFrames;
 using Nalix.Framework.Memory.Objects;
 using StbImageSharp;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
+using Carbon.Desktop.VectorArt;
 
 namespace Carbon.Desktop;
 
@@ -36,7 +37,7 @@ internal static class DesktopApplication
     public static async Task<int> RunAsync(DesktopOptions options, ICaptureSession? capture = null)
     {
         ArgumentNullException.ThrowIfNull(options);
-        ModAssetRoots modAssets = ModAssetRoots.Discover(options.ResolveEffectiveModsDirectory());
+        ModAssetRoots modAssets = ClientModPacks.Discover(options.ResolveEffectiveModsDirectory());
         _ = GameText.Initialize(UiSettings.LoadOrDefault().Language, modAssets.Localization);
 
         using ObjectPoolManager packetPool = new();

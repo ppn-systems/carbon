@@ -140,10 +140,6 @@ public sealed class CharacterProgressionState
     public byte GetSkillRank(ushort skillId) =>
         _skillRanks.TryGetValue(skillId, out byte rank) ? rank : (byte)0;
 
-    /// <summary>Returns whether <paramref name="skillId"/> has at least rank <c>1</c>.</summary>
-    public bool IsSkillUnlocked(ushort skillId) =>
-        this.GetSkillRank(skillId) > 0 || CharacterSkillMasks.HasSkill(this.UnlockedSkillMask, skillId);
-
     /// <summary>Sets learned mastery rank for <paramref name="skillId"/> and synchronizes <see cref="UnlockedSkillMask"/>.</summary>
     public void SetSkillRank(ushort skillId, byte rank)
     {

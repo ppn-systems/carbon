@@ -39,7 +39,7 @@ internal sealed class PlayerTradeModalWidget
     private static readonly ColorRgba s_confirmLight = new(187, 247, 208, 255);
     private static readonly ColorRgba s_lockOn = new(251, 191, 36, 255);
 
-    private readonly ItemTooltipBuilder _tooltip = new();
+    private readonly ItemCard _card = new();
     private readonly string[] _goldChipLabels = ["1", "10", "100", "1k", "0"];
 
     /// <summary>Draws the window.</summary>
@@ -111,27 +111,11 @@ internal sealed class PlayerTradeModalWidget
 
         if (hasHover && mouse.HasValue)
         {
-            // The shared tooltip (ADR-059 trade shows the same item card as the bag): its panel, then its text.
-            _ = _tooltip.Update(world.Items, hoveredIndex, in hovered, ushort.MaxValue, world.Foods, bag);
-            if (_tooltip.Lines.Count > 0)
-            {
-                // Never over the partner's offer: that is what the player is checking.
-                RectangleF tip = TooltipRenderer.Place(
-                    _tooltip.Lines,
-                    fonts,
-                    HoveredRect(trade, bag, ox, oy, mouse.Value),
-                    WindowRect(ox, oy),
-                    viewportWidth,
-                    viewportHeight,
-                    keepClear: PlayerTradeLayout.OfferCard(ox, oy, mine: false));
-                ItemRarity rarity = ItemRarityColors.GetRarity(world.Items.Rules, hovered.ItemId);
-                geometryBatch.Begin(screenProj);
-                TooltipRenderer.DrawPanel(geometryBatch, in tip, rarity == ItemRarity.Common ? UiPalette.BorderOuter : ItemRarityColors.GetBorder(rarity));
-                geometryBatch.End();
-                spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-                TooltipRenderer.DrawLines(spriteBatch, fonts, _tooltip.Lines, in tip);
-                spriteBatch.End();
-            }
+            // The same card as the bag (ADR-059), never over the partner's offer: that is what the player is checking.
+            _card.Render(
+                spriteBatch, geometryBatch, fonts, screenProj, world, in hovered,
+                HoveredRect(trade, bag, ox, oy, mouse.Value), WindowRect(ox, oy), viewportWidth, viewportHeight,
+                hoveredIndex, PlayerTradeLayout.OfferCard(ox, oy, mine: false));
         }
     }
 
@@ -364,7 +348,7 @@ internal sealed class PlayerTradeModalWidget
         }
     }
 
-    private static bool TryGetHoveredItem(PlayerTradeView trade, ReadOnlySpan<ItemSlot> bag, float ox, float oy, Vector2? mouse, out ItemSlot item, out int index)
+    internal static bool TryGetHoveredItem(PlayerTradeView trade, ReadOnlySpan<ItemSlot> bag, float ox, float oy, Vector2? mouse, out ItemSlot item, out int index)
     {
         item = default;
         index = -1;
@@ -386,7 +370,8 @@ internal sealed class PlayerTradeModalWidget
             if (i < trade.TheirLines.Count && PlayerTradeLayout.OfferRect(ox, oy, mine: false, i).Contains(m))
             {
                 item = trade.TheirLines[i].Item;
-                index = trade.TheirLines[i].BagSlot;
+                // The partner's bag slot says nothing about mine.
+                index = -1;
                 return true;
             }
         }

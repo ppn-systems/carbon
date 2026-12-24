@@ -28,6 +28,7 @@ public sealed class AuctionConfirmTests : IDisposable
     private readonly SubstituteWorldSession _session = new();
     private readonly HudUiState _state = new();
     private readonly AuctionInteraction _interaction;
+    private readonly ManualClock _clock = new();
     private readonly HudOverlayRenderer _hud;
 
     public AuctionConfirmTests()
@@ -35,7 +36,7 @@ public sealed class AuctionConfirmTests : IDisposable
         _session.Inner.Items.Returns(new SyncedItemCatalog());
         _session.Inner.LocalPlayerGold.Returns(100L);
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
-        _interaction = new AuctionInteraction(_session, _hud);
+        _interaction = new AuctionInteraction(_session, _hud, _clock);
     }
 
     public void Dispose()
@@ -53,6 +54,7 @@ public sealed class AuctionConfirmTests : IDisposable
 
         this.Click(AuctionLayout.CancelRect(ox, oy, 0));
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCancel(default);
+        _clock.Advance(1.0);
         this.Click(AuctionLayout.CancelRect(ox, oy, 0));
 
         _session.Inner.Auction.Received(1).TryCancel(7UL);

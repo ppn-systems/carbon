@@ -106,20 +106,23 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         _atlas?.SetData(rgba, slotX * Chunk2D.Size, slotY * Chunk2D.Size, Chunk2D.Size, Chunk2D.Size);
 
     /// <summary>Gets the compact top-right HUD navigation banner sitting immediately left of the minimap or clock.</summary>
-    internal static RectangleF GetNavigationBannerRect(int viewportWidth, bool showMinimap = true)
+    internal static RectangleF GetNavigationBannerRect(int viewportWidth, bool showMinimap = true, float minTop = 0f)
     {
         RectangleF anchor = showMinimap
             ? HudLayout.GetMinimapFrameRect(viewportWidth)
             : HudLayout.GetClockRect(viewportWidth, showMinimap: false);
         const float bannerW = 174f;
         const float bannerH = 34f;
-        return new RectangleF(MathF.Max(8f, anchor.X - 6f - bannerW), anchor.Y, bannerW, bannerH);
+        // The mail envelope has the place beside the clock, so the banner stays left of its column.
+        RectangleF clock = HudLayout.GetClockRect(viewportWidth, showMinimap);
+        float right = Mail.MailIconWidget.Rect(in clock).X - 6f;
+        return new RectangleF(MathF.Max(8f, right - bannerW), MathF.Max(anchor.Y, minTop), bannerW, bannerH);
     }
 
     /// <summary>Gets the close <c>[X]</c> hit rectangle inside <see cref="GetNavigationBannerRect"/>.</summary>
-    internal static RectangleF GetNavigationCloseRect(int viewportWidth, bool showMinimap = true)
+    internal static RectangleF GetNavigationCloseRect(int viewportWidth, bool showMinimap = true, float minTop = 0f)
     {
-        RectangleF banner = GetNavigationBannerRect(viewportWidth, showMinimap);
+        RectangleF banner = GetNavigationBannerRect(viewportWidth, showMinimap, minTop);
         return new RectangleF(banner.Right - 22f, banner.Y + 6f, 18f, 22f);
     }
 
@@ -129,11 +132,12 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         NineSliceUiSkin skin,
         int viewportWidth,
         bool showMinimap,
-        ExploredMapArchive archive)
+        ExploredMapArchive archive,
+        float minTop = 0f)
     {
         if (archive.TryGetActiveTarget(out MapNavigationTarget activeTarget))
         {
-            RectangleF banner = GetNavigationBannerRect(viewportWidth, showMinimap);
+            RectangleF banner = GetNavigationBannerRect(viewportWidth, showMinimap, minTop);
             skin.DrawCard(spriteBatch, in banner, MapPinGlyphs.GetPinColor(activeTarget.Icon), bodyAlpha: 230);
         }
     }
@@ -461,7 +465,8 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         int viewportWidth,
         bool showMinimap,
         float animTime,
-        Vector2? playerCanvasPos)
+        Vector2? playerCanvasPos,
+        float minTop = 0f)
     {
         if (!archive.TryGetActiveTarget(out MapNavigationTarget target))
         {
@@ -474,10 +479,10 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         Vector2 dir = deltaTiles.LengthSquared() > 1e-4f ? Vector2.Normalize(deltaTiles) : new Vector2(0f, -1f);
         ColorRgba pinColor = MapPinGlyphs.GetPinColor(target.Icon);
 
-        RectangleF banner = GetNavigationBannerRect(viewportWidth, showMinimap);
+        RectangleF banner = GetNavigationBannerRect(viewportWidth, showMinimap, minTop);
         MapPinGlyphs.DrawDirectionArrow(batch, new Vector2(banner.X + 16f, banner.Y + (banner.Height * 0.5f)), dir, 7.2f, pinColor);
 
-        RectangleF closeRect = GetNavigationCloseRect(viewportWidth, showMinimap);
+        RectangleF closeRect = GetNavigationCloseRect(viewportWidth, showMinimap, minTop);
         batch.DrawLine(new Vector2(closeRect.X + 5f, closeRect.Y + 6f), new Vector2(closeRect.Right - 5f, closeRect.Bottom - 6f), UiPalette.TextMuted, 1.4f);
         batch.DrawLine(new Vector2(closeRect.Right - 5f, closeRect.Y + 6f), new Vector2(closeRect.X + 5f, closeRect.Bottom - 6f), UiPalette.TextMuted, 1.4f);
 
@@ -519,7 +524,8 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         IWorldTerrainView world,
         ExploredMapArchive archive,
         int viewportWidth,
-        bool showMinimap)
+        bool showMinimap,
+        float minTop = 0f)
     {
         if (!archive.TryGetActiveTarget(out MapNavigationTarget target))
         {
@@ -527,7 +533,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         }
 
         ColorRgba outline = UiPalette.TextOutline;
-        RectangleF banner = GetNavigationBannerRect(viewportWidth, showMinimap);
+        RectangleF banner = GetNavigationBannerRect(viewportWidth, showMinimap, minTop);
         ReadOnlySpan<char> label = target.Label.AsSpan(0, Math.Min(15, target.Label.Length));
         spriteBatch.DrawOutlinedString(fonts.Ui, label, new Vector2(banner.X + 30f, banner.Y + 4f), UiPalette.TextPrimary, outline, 1, 0.78f);
 

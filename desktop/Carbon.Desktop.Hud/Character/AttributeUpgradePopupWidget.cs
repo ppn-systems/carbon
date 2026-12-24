@@ -24,6 +24,9 @@ namespace Carbon.Desktop.Hud.Character;
 internal sealed class AttributeUpgradePopupWidget
 {
     internal const int MaxChoices = 3;
+
+    /// <summary>Text scale of a choice button's two lines.</summary>
+    internal const float ChoiceTextScale = UiMetrics.CaptionScale;
     private static readonly ColorRgba s_scrimColor = new(6, 8, 14, 178);
 
     private readonly CachedLabel<(PrimaryAttributeId Attr, uint Steps, ulong Cost, bool Affordable, int Version)>[] _labels =
@@ -154,7 +157,6 @@ internal sealed class AttributeUpgradePopupWidget
         }
 
         float s = layout.Scale;
-        float ts = UiMetrics.BodyScale;
         ColorRgba black = UiPalette.TextOutline;
         RectangleF popupRect = GetPopupRect(in rightCard, s, choiceCount);
 
@@ -205,21 +207,18 @@ internal sealed class AttributeUpgradePopupWidget
             bool ok = tn >= cost;
             RectangleF btn = GetChoiceRect(in popupRect, i, s);
             string gainStr = FormatStepGain(popupAttr, cfg, steps);
-            string choiceText = _labels[i].Get(
+            string costText = _labels[i].Get(
                 (popupAttr, steps, cost, ok, GameText.Current.Version),
-                _ => GameText.Format(
-                    "character.tn_cost_choice",
-                    new TextArg("gain", gainStr),
-                    new TextArg("tn", PowerNumberFormatter.FormatCompact(cost))));
-            NineSliceUiSkin.DrawCenteredTruncatedText(
-                spriteBatch,
-                uiFont,
-                choiceText,
-                in btn,
-                btn.Width - MathF.Round(40f * s),
-                ok ? UiPalette.TextPrimary : UiPalette.TextDisabled,
-                black,
-                ts);
+                static k => GameText.Format("character.tn_cost", new TextArg("tn", PowerNumberFormatter.FormatCompact(k.Cost))));
+            ColorRgba color = ok ? UiPalette.TextPrimary : UiPalette.TextDisabled;
+
+            // The gain and the price have a line each, so neither is cut to make room for the other.
+            for (int line = 0; line < 2; line++)
+            {
+                RectangleF at = GetChoiceLineRect(in btn, line);
+                NineSliceUiSkin.DrawCenteredTruncatedText(
+                    spriteBatch, uiFont, line == 0 ? gainStr : costText, in at, ChoiceTextWidth(in btn, s), color, black, ChoiceTextScale);
+            }
         }
 
         spriteBatch.End();
@@ -249,7 +248,14 @@ internal sealed class AttributeUpgradePopupWidget
             btnH);
     }
 
-    private static string FormatStepGain(PrimaryAttributeId attr, ProgressionConfig cfg, ushort steps)
+    /// <summary>Width of a choice button's words, clear of the mark that says it cannot be paid.</summary>
+    internal static float ChoiceTextWidth(in RectangleF button, float s) => button.Width - MathF.Round(40f * s);
+
+    /// <summary>Gets line <paramref name="line"/> of a choice button: the gain, then its price.</summary>
+    internal static RectangleF GetChoiceLineRect(in RectangleF button, int line) =>
+        new(button.X, button.Y + (line * button.Height * 0.5f), button.Width, button.Height * 0.5f);
+
+    internal static string FormatStepGain(PrimaryAttributeId attr, ProgressionConfig cfg, ushort steps)
     {
         Carbon.Progression.Characters.StatBlock? eff = cfg.Attributes.Get(attr);
         return eff is null ? $"+{steps}" : CharacterStatsPreview.Describe(eff, steps);

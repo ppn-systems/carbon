@@ -1,0 +1,206 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Contracts.Items;
+using Carbon.Desktop.Abstractions.Auction;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Mail;
+using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Abstractions.World.Treasure;
+using Carbon.Desktop.Gameplay.Auction;
+using Carbon.Desktop.Gameplay.Mail;
+using Carbon.Desktop.Gameplay.Storage;
+using Carbon.Desktop.Gameplay.Treasure;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Auction;
+using Carbon.Desktop.Hud.Mail;
+using Carbon.Desktop.Hud.Storage;
+using Carbon.Desktop.Hud.Treasure;
+using Carbon.Desktop.Input;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>
+/// Whatever cannot be undone asks first: a double click does not act, and an answer counts only for what was asked.
+/// The party, bounty and leave-run buttons have the same checks beside their own tests.
+/// </summary>
+public sealed class ConfirmationTests : IDisposable
+{
+    private const int Width = 1280;
+    private const int Height = 720;
+    private const ulong Trader = 5UL;
+
+    private readonly SubstituteWorldSession _session = new();
+    private readonly HudUiState _state = new();
+    private readonly ManualClock _clock = new();
+    private readonly HudOverlayRenderer _hud;
+
+    public ConfirmationTests()
+    {
+        _session.Inner.Items.Returns(new SyncedItemCatalog());
+        _session.Inner.LocalPlayerGold.Returns(100_000L);
+        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), _state, uiSettings: new UiSettings());
+    }
+
+    public void Dispose()
+    {
+        _hud.Dispose();
+        ((IAsyncDisposable)_session).DisposeAsync().AsTask().GetAwaiter().GetResult();
+    }
+
+    [Fact]
+    public void AuctionBuyCancelAndSell_DoubleClick_DoNotAct()
+    {
+        AuctionInteraction auction = new(_session, _hud, _clock);
+        _session.Inventory[0] = new ItemSlot(4U, 3);
+        _state.Auction = new AuctionContents(
+            new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 1,
+            [new AuctionEntry(9UL, 50L, 60, "Ann", false, ItemSlot.Empty)],
+            [new AuctionEntry(7UL, 50L, 60, "Me", true, ItemSlot.Empty)], []);
+        (float ox, float oy) = AuctionLayout.Origin(Width, Height);
+        void Click(RectangleF rect) => auction.HandleWindowInput(At(rect), Width, Height, 0.016f);
+
+        this.DoubleClick(() => Click(AuctionLayout.BuyRect(ox, oy, 0)));
+        _state.AuctionView.Tab = AuctionTab.Mine;
+        this.DoubleClick(() => Click(AuctionLayout.CancelRect(ox, oy, 0)));
+        _state.AuctionView.SellSlot = 0;
+        _state.AuctionView.Price.SetText("40");
+        this.DoubleClick(() => Click(AuctionLayout.SellRect(ox, oy)));
+
+        _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryBuy(default, default);
+        _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCancel(default);
+        _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCreate(default, default, default, default);
+
+        _clock.Advance(1.0);
+        Click(AuctionLayout.SellRect(ox, oy));
+        _session.Inner.Auction.Received(1).TryCreate(0, 4, 3, 40L);
+    }
+
+    [Fact]
+    public void AuctionSell_AChangedPrice_AsksAgain()
+    {
+        AuctionInteraction auction = new(_session, _hud, _clock);
+        _session.Inventory[0] = new ItemSlot(4U, 3);
+        _state.Auction = new AuctionContents(new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []);
+        _state.AuctionView.Tab = AuctionTab.Mine;
+        _state.AuctionView.SellSlot = 0;
+        (float ox, float oy) = AuctionLayout.Origin(Width, Height);
+        _state.AuctionView.Price.SetText("40");
+
+        auction.HandleWindowInput(At(AuctionLayout.SellRect(ox, oy)), Width, Height, 0.016f);
+        _clock.Advance(1.0);
+        _state.AuctionView.Price.SetText("400");
+        auction.HandleWindowInput(At(AuctionLayout.SellRect(ox, oy)), Width, Height, 0.016f);
+
+        _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCreate(default, default, default, default);
+        _state.AuctionView.ConfirmSell.Should().BeTrue();
+    }
+
+    [Fact]
+    public void MailSend_DoubleClick_DoesNotSend_AndAChangedLetterAsksAgain()
+    {
+        MailInteraction mail = new(_session, _hud, time: _clock);
+        _state.Mail = new MailContents(0, 0, [], 20L, 30L, 2, 100_000L);
+        _state.MailView.Tab = MailTab.Write;
+        _state.MailView.Recipient.SetText("Ann");
+        _state.MailView.Gold.SetText("10");
+        (float ox, float oy) = MailLayout.Origin(Width, Height);
+        void Click() => mail.HandleWindowInput(At(MailLayout.SendRect(ox, oy)), Width, Height, 0.016f);
+
+        this.DoubleClick(Click);
+        _state.MailView.Gold.SetText("1000");
+        _clock.Advance(1.0);
+        Click();
+
+        _session.Inner.Mail.DidNotReceiveWithAnyArgs().TrySend(default!);
+        _clock.Advance(1.0);
+        Click();
+        _ = _session.Inner.Mail.ReceivedWithAnyArgs(1).TrySend(default!);
+    }
+
+    [Fact]
+    public void GuildDonation_DoubleClick_DoesNotDonate_AndALevelGainedAsksAgain()
+    {
+        ISocialSession social = Substitute.For<ISocialSession>();
+        _session.Social = social;
+        GuildVaultInteraction vault = new(_session, _hud, _clock);
+        _state.GuildVault = Vault(next: 35_000L);
+        (float ox, float oy) = GuildVaultLayout.Origin(Width, Height);
+        void Click() => vault.HandleWindowInput(At(GuildVaultLayout.DonateRect(ox, oy, 2)), Width, Height);
+
+        this.DoubleClick(Click);
+        _state.GuildVault = Vault(next: 90_000L);
+        _clock.Advance(1.0);
+        Click();
+
+        _ = social.Vault.DidNotReceiveWithAnyArgs().TryDonate(default);
+        _clock.Advance(1.0);
+        Click();
+        _ = social.Vault.Received(1).TryDonate(80_000L);
+    }
+
+    [Fact]
+    public void TreasureGiveUp_DoubleClick_DoesNotGiveUp_AndAnotherHuntAsksAgain()
+    {
+        TreasureInteraction treasure = new();
+        TreasureView hunt = new(default, 1, 10, 10, 20);
+        TreasureView other = new(default, 2, 90, 90, 20);
+        Vector2 button = TreasureTrackerWidget.GiveUpRect(Width, 0f).Center;
+        DateTimeOffset now = DateTimeOffset.UnixEpoch;
+        int given = 0;
+        bool GiveUp() => ++given > 0;
+        void Click(in TreasureView view, double after) =>
+            _ = treasure.HandleClick(button, Width, 0f, in view, now += TimeSpan.FromSeconds(after), () => false, GiveUp);
+
+        Click(in hunt, 0);
+        Click(in hunt, 0.1);
+        Click(in other, 1);
+        given.Should().Be(0);
+        Click(in other, 1);
+        given.Should().Be(1);
+    }
+
+    [Fact]
+    public void TradeBasketEnhancedSale_DoubleClick_DoesNotSell_AndAChangedBasketAsksAgain()
+    {
+        TradeBasketTests.RecordingTraderSession trader = new();
+        TraderView view = new(Trader, TraderKind.General, 1L, default, [], [], [], [], [4], [5], false);
+        TradeBasket basket = new();
+        ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        bag[0] = new ItemSlot(4U, 3, UpgradeLevel: 2);
+        basket.AddFromBag(0, bag[0], view, wholeStack: false).Should().BeTrue();
+
+        basket.PressSell(trader, Trader, 10.0).Should().Be(TradeBasketStep.ConfirmEnhanced);
+        basket.PressSell(trader, Trader, 10.1).Should().Be(TradeBasketStep.Nothing, "a double click is one press");
+        basket.AddFromBag(0, bag[0], view, wholeStack: false).Should().BeTrue();
+        basket.SellNeedsEnhancedConfirm.Should().BeTrue("the amount changed");
+        basket.PressSell(trader, Trader, 11.0).Should().Be(TradeBasketStep.ConfirmEnhanced);
+        basket.PressSell(trader, Trader, 12.0).Should().Be(TradeBasketStep.Sent);
+    }
+
+    private static GuildVaultContents Vault(long next) =>
+        new(2, 27, 10_000L, 10_000L, next, 5, new ItemSlot[54], []);
+
+    private static DesktopInputFrame At(RectangleF rect) =>
+        default(DesktopInputFrame) with { MouseScreenPosition = rect.Center, LeftClickPressed = true, LeftMouseDown = true };
+
+    private void DoubleClick(Action click)
+    {
+        click();
+        _clock.Advance(0.1);
+        click();
+        _clock.Advance(1.0);
+    }
+}

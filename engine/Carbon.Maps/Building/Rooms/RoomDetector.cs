@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 
 namespace Carbon.Maps.Building.Rooms;
@@ -20,6 +21,12 @@ public static class RoomDetector
     /// Default maximum distance a constructed wall or pillar can support overhead roof tiles.
     /// </summary>
     public const int DefaultMaxRoofSpan = 6;
+
+    /// <summary>
+    /// How far a roof support changes the picture: the roofed state of a tile looks <see cref="DefaultMaxRoofSpan"/> for
+    /// one, and a wall beside a roofed tile is roofed with it.
+    /// </summary>
+    public const int RoofTintReach = DefaultMaxRoofSpan + 1;
 
     /// <summary>
     /// Evaluates whether an interior tile is within the roof support radius of at least one supporting wall or pillar.
@@ -117,7 +124,32 @@ public static class RoomDetector
             }
         }
 
+        scratch.Count = tail;
         return true;
+    }
+
+    /// <summary>
+    /// Appends the interior tiles of the enclosed room that holds the starting tile (<see cref="IsTileEnclosed"/>).
+    /// Appends nothing when the start is a boundary or lies outdoors.
+    /// </summary>
+    /// <param name="startTileX">Starting horizontal tile coordinate.</param>
+    /// <param name="startTileY">Starting vertical tile coordinate.</param>
+    /// <param name="isWallOrDoor">Predicate evaluating whether a tile is a room boundary wall or door.</param>
+    /// <param name="tiles">Receives the room's tiles.</param>
+    public static void CollectRoom(int startTileX, int startTileY, Func<int, int, bool> isWallOrDoor, List<(int X, int Y)> tiles)
+    {
+        ArgumentNullException.ThrowIfNull(tiles);
+        if (!IsTileEnclosed(startTileX, startTileY, isWallOrDoor))
+        {
+            return;
+        }
+
+        // A successful fill leaves every tile of the room in the queue.
+        EnclosureScratch scratch = s_enclosureScratch!;
+        for (int i = 0; i < scratch.Count; i++)
+        {
+            tiles.Add((scratch.QueueX[i], scratch.QueueY[i]));
+        }
     }
 
     private static bool TryEnqueueNeighborZeroAlloc(
@@ -184,6 +216,7 @@ public static class RoomDetector
         public long[] TableKeys = [];
         public int[] TableStamps = [];
         public int Stamp;
+        public int Count;
 
         public void Prepare(int maxRoomTiles)
         {

@@ -30,6 +30,7 @@ internal sealed class ActionSession
     private readonly LocalAvatar _avatar;
     private readonly LocalPlayerState _local;
     private readonly SyncedItemCatalog _items;
+    private readonly SyncedFoodCatalog _foods;
     private readonly SyncedSkillCatalog _skills;
     private readonly InventorySession _inventory;
     private readonly LocomotionSession _locomotion;
@@ -47,6 +48,7 @@ internal sealed class ActionSession
         LocalAvatar avatar,
         LocalPlayerState local,
         SyncedItemCatalog items,
+        SyncedFoodCatalog foods,
         SyncedSkillCatalog skills,
         InventorySession inventory,
         LocomotionSession locomotion,
@@ -62,6 +64,7 @@ internal sealed class ActionSession
         _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
         _local = local ?? throw new ArgumentNullException(nameof(local));
         _items = items ?? throw new ArgumentNullException(nameof(items));
+        _foods = foods ?? throw new ArgumentNullException(nameof(foods));
         _skills = skills ?? throw new ArgumentNullException(nameof(skills));
         _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
         _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
@@ -179,7 +182,7 @@ internal sealed class ActionSession
 
         byte slot = _inventory.SelectedSlot;
         _ = _commands.SendAttackInputAsync(targetNetId, aimWorldPosition, slot);
-        if (archetype is { Category: ItemCategory.Consumable } potion && IsDrink(potion) && !this.IsMeal(potion.Id))
+        if (archetype is { Category: ItemCategory.Consumable } potion && IsDrink(potion) && ItemUseRules.WaitsForPotionCooldown(_items, _foods, potion.Id))
         {
             lock (_world.Gate)
             {
@@ -219,16 +222,16 @@ internal sealed class ActionSession
         byte abilityCode = AbilityInputEncoding.EncodeSkill(skillId);
         if (abilityCode == 0 || // the code of hotbar slot 1: sending it would use that item
             !this.CanSend ||
-            _locomotion.IsAboardNow() ||
             !_skills.Current.TryGet(skillId, out SkillDefinition? skillDef) ||
             skillDef is null)
         {
             return false;
         }
 
-        if (_locomotion.IsRidingNow())
+        bool aboard = _locomotion.IsAboardNow();
+        if (aboard || _locomotion.IsRidingNow())
         {
-            _feedback.Notify(HudNotice.Warning(GameText.Get("hud.skills.no_cast_riding")));
+            _feedback.Notify(HudNotice.Warning(GameText.Get(aboard ? "hud.skills.no_cast_boat" : "hud.skills.no_cast_riding")));
             return false;
         }
 
@@ -423,35 +426,14 @@ internal sealed class ActionSession
         return true;
     }
 
-    // A click during the wait is ignored by the server, so nothing is played or sent. Meals and fireworks do not wait.
+    // A click during the wait is ignored by the server, so nothing is played or sent.
     private bool IsPotionCooling()
     {
         lock (_world.Gate)
         {
-            uint itemId = _inventory.Container.GetSlot(_inventory.SelectedSlot).ItemId;
             return _local.SkillCooldowns.GetValueOrDefault(ItemUseRules.PotionWaitId) > 0f &&
-                _items.Rules.Items.TryGet(itemId, out ItemArchetype? held) &&
-                held.Category == ItemCategory.Consumable && held.Firework == 0 && !this.IsMeal(itemId);
+                ItemUseRules.WaitsForPotionCooldown(_items, _foods, _inventory.Container.GetSlot(_inventory.SelectedSlot).ItemId);
         }
-    }
-
-    // Every food.json item carries the "food" tag, which is what this session can read.
-    private bool IsMeal(uint itemId)
-    {
-        if (!_items.Rules.ItemCatalog.TryGet(itemId, out ItemCatalogEntry? entry))
-        {
-            return false;
-        }
-
-        for (int i = 0; i < entry.Tags.Count; i++)
-        {
-            if (entry.Tags[i] == "food")
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private static bool IsDrink(ItemArchetype item) =>

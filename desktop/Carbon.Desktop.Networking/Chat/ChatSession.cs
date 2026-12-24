@@ -160,6 +160,7 @@ public sealed class ChatSession(Func<TcpSession?> tcp) : IChatSession
             NoticeKind = pkt.Kind,
             Args = args,
             NoticeId = pkt.NoticeId,
+            ReceivedAt = TimeProvider.System.GetUtcNow(),
         });
     }
 

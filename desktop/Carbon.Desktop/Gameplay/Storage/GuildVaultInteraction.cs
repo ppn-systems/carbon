@@ -17,12 +17,14 @@ namespace Carbon.Desktop.Gameplay.Storage;
 /// Scene-side controller of the guild vault window (ADR-085), like <see cref="ChestInteraction"/>: mirrors the pushed
 /// vault into the HUD, closes on another window or on walking away, and turns clicks and drags into requests.
 /// </summary>
-internal sealed class GuildVaultInteraction(IWorldSession session, HudOverlayRenderer hud)
+internal sealed class GuildVaultInteraction(IWorldSession session, HudOverlayRenderer hud, TimeProvider? time = null)
 {
     private const float DragThreshold = 6f;
 
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
+    private readonly AskFirst<(int Button, long Gold)> _donate = new();
     private int _pressedBagSlot = -1;
     private int _pressedVaultSlot = -1;
     private Vector2 _pressedAt;
@@ -146,8 +148,13 @@ internal sealed class GuildVaultInteraction(IWorldSession session, HudOverlayRen
                 return;
             }
 
-            // Donated gold is gone for good: the first click asks, the second sends.
-            if (confirming == index)
+            // Donated gold is gone for good: the first click asks, the second sends what was asked.
+            if (confirming != index)
+            {
+                _donate.Reset();
+            }
+
+            if (_donate.Press((index, gold), _time.GetElapsedTime(0).TotalSeconds))
             {
                 _ = _session.Social.Vault.TryDonate(gold);
             }

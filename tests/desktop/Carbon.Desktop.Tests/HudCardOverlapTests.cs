@@ -1,0 +1,194 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Carbon.Contracts.Social;
+using Carbon.Desktop.Abstractions.World.GuildWars;
+using Carbon.Contracts.Maps;
+using Carbon.Desktop.Abstractions.World.Parties;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Mail;
+using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Hud.Party;
+using Carbon.Desktop.Hud.Pets;
+using Carbon.Desktop.Hud.Targeting;
+using Carbon.Graphics.Batching.Common;
+using FluentAssertions;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.OpenGL.Abstractions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>The HUD cards that can be up together never cover each other, from 1280x720 up.</summary>
+public sealed class HudCardOverlapTests
+{
+    // War (ended, with its renown line), link banner, boss bar or target card, tower or rift with a party, base defence
+    // and the three timed banners. Every subset of them is one combination.
+    private static readonly TopCard[] s_bossCards =
+    [
+        new(440f, 116f), new(420f, 30f), new(420f, 34f), new(560f, 58f), new(360f, 196f), new(420f, 64f), new(520f, 66f), new(520f, 64f), new(320f, 58f),
+    ];
+
+    private static readonly TopCard s_targetCard = new(376f, 74f);
+
+    [Theory]
+    [InlineData(1280, 720, true)]
+    [InlineData(1280, 720, false)]
+    [InlineData(1920, 1080, true)]
+    [InlineData(1920, 1080, false)]
+    public void TopCards_RouteBannerAndEnvelope_NeverOverlap(int width, int height, bool minimap)
+    {
+        RectangleF anchor = minimap ? HudLayout.GetMinimapFrameRect(width) : HudLayout.GetClockRect(width, showMinimap: false);
+        RectangleF bannerOwn = MinimapRadarWidget.GetNavigationBannerRect(width, minimap);
+        RectangleF clock = HudLayout.GetClockRect(width, minimap);
+        HudTopStack stack = new();
+        List<string> overlaps = [];
+
+        for (int boss = 0; boss <= 1; boss++)
+        {
+            for (int shown = 0; shown < 1 << s_bossCards.Length; shown++)
+            {
+                TopCard[] cards = [.. s_bossCards.Select((card, i) => (shown & (1 << i)) == 0 ? default : i == 3 && boss == 0 ? s_targetCard : card)];
+                // The rift panel is the tall one; with it up there is no base defence.
+                if (cards[4].Height > 0f && cards[5].Height > 0f)
+                {
+                    continue;
+                }
+
+                // A player in a tower or rift is not on a war field: only the short challenge panel can show there.
+                if (cards[4].Height > 0f && cards[0].Height > 0f)
+                {
+                    cards[0] = new TopCard(440f, 62f);
+                }
+
+                stack.Arrange(
+                    new TopCards(cards[0], cards[1], cards[2], cards[3], cards[4], cards[5], cards[6], cards[7], cards[8]),
+                    bannerOwn.X - (width * 0.5f));
+                float[] tops = [HudLayout.TopMargin, stack.Connection, stack.ModSync, stack.Target, stack.Instance, stack.Defence, stack.LevelUp, stack.WorldEvent, stack.Achievement];
+                List<RectangleF> rects =
+                [
+                    MinimapRadarWidget.GetNavigationBannerRect(width, minimap, stack.SideTop),
+                    MailIconWidget.Rect(in clock),
+                    anchor,
+                ];
+                rects.AddRange(cards.Select((card, i) => card.Height <= 0f ? default : new RectangleF((width - card.Width) * 0.5f, tops[i], card.Width, card.Height))
+                    .Where(static r => r.Height > 0f));
+
+                for (int i = 0; i < rects.Count; i++)
+                {
+                    // A rift with both the dropped-link banner and the download pill stacks past a 720 canvas; they must still not overlap.
+                    if (cards[1].Height <= 0f || cards[2].Height <= 0f || cards[4].Height <= 0f)
+                    {
+                        rects[i].Bottom.Should().BeLessThan(HudLayout.GetVitalsTop(height));
+                    }
+
+                    for (int j = i + 1; j < rects.Count; j++)
+                    {
+                        if (Overlap(rects[i], rects[j]))
+                        {
+                            overlaps.Add($"{shown:x} boss={boss}: {Text(rects[i])} and {Text(rects[j])}");
+                        }
+                    }
+                }
+            }
+        }
+
+        overlaps.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void TopCards_KeepTheirOwnPlace_WhenNothingIsAboveThem()
+    {
+        HudTopStack stack = new();
+        stack.Arrange(new TopCards(default, default, default, s_targetCard, default, default, default, default, default), 248f);
+
+        stack.Target.Should().Be(HudTopStack.TargetTop);
+        stack.SideTop.Should().Be(0f, "the target card does not reach the route banner");
+    }
+
+    [Fact]
+    public void Toasts_StartUnderTheFootOfTheTopStack()
+    {
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), new HudUiState(), uiSettings: new UiSettings());
+        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        hud.TopStack.Arrange(new TopCards(new TopCard(440f, 116f), new TopCard(420f, 30f), default, s_targetCard, default, default, default, default, default), 248f);
+
+        float top = hud.GetToastAnchor(world, 1280).Top;
+
+        top.Should().Be(hud.TopStack.Target + s_targetCard.Height + HudLayout.Gap);
+    }
+
+    [Fact]
+    public void WarCard_BehindAWindow_HoldsNoPlaceAtTheTop()
+    {
+        HudUiState state = new() { GuildWar = War() };
+        HudOverlayRenderer.WarCardOf(state).Height.Should().BeGreaterThan(0f);
+
+        state.ShowForgeModal = true;
+        HudOverlayRenderer.WarCardOf(state).Height.Should().Be(0f);
+
+        // The window is closed but still animating out.
+        state.ShowForgeModal = false;
+        state.ModalTransition.Step(true, 1f);
+        state.ModalTransition.Step(false, 0.001f);
+        HudOverlayRenderer.WarCardOf(state).Height.Should().Be(0f);
+    }
+
+    private static GuildWarView War() => new(
+        GuildWarPhase.Fighting, GuildWarResult.None, "Hắc Long", "HL", Incoming: false, SignedUp: true, Arena: 0, OwnCount: 1, EnemyCount: 1,
+        OwnScore: 0, EnemyScore: 0, GuildWarFlagOwner.Neutral, GuildWarFlagOwner.Neutral, GuildWarFlagOwner.Neutral, Renown: 0,
+        DateTimeOffset.UnixEpoch, RespawnAt: null, DateTimeOffset.UnixEpoch);
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void PetFrame_LiesOnNeitherTheTargetedPlayersNorTheParty(int targets)
+    {
+        float margin = (targets == 1 ? PlayerTargetWidget.CardRect() : PlayerTargetWidget.RowRect(targets - 2)).Bottom + 8f;
+        for (int members = 2; members <= 5; members++)
+        {
+            PartyView party = new([.. Enumerable.Range(0, members).Select(static i => new PartyMemberView($"p{i}", true))], 0, 0);
+
+            RectangleF pet = PetFrameWidget.Rect(PetFrameWidget.Top(margin, party));
+
+            Overlap(pet, PartyFrameWidget.Rect(party)).Should().BeFalse($"{targets} targets, {members} members");
+            pet.Y.Should().BeGreaterThanOrEqualTo(margin);
+            Overlap(pet, ChatPanelLayout.GetPanelRect(1280, 720)).Should().BeFalse($"{targets} targets, {members} members");
+        }
+    }
+
+    [Fact]
+    public void Banners_BehindAWindow_WaitAndHaveTheirFullTimeAfterwards()
+    {
+        LevelUpBannerWidget levelUp = new();
+        levelUp.Show(2, "ash_initiate");
+        AchievementBannerWidget achievement = new();
+        achievement.Show("first_blood");
+        WorldEventBannerWidget worldEvent = new();
+        worldEvent.Update(NightEventKind.BloodMoon, NightEventPhase.Active, 1f);
+        levelUp.Step(1f);
+
+        levelUp.Step(60f, covered: true);
+        achievement.Step(60f, null, covered: true);
+        worldEvent.Update(NightEventKind.BloodMoon, NightEventPhase.Active, 60f, covered: true);
+
+        levelUp.Step(LevelUpBannerWidget.ShowSeconds - 0.1f);
+        achievement.Step(AchievementBannerWidget.ShowSeconds - 0.1f, null);
+        worldEvent.Update(NightEventKind.BloodMoon, NightEventPhase.Active, WorldEventBannerWidget.ShowSeconds - 0.1f);
+        levelUp.IsVisible.Should().BeTrue();
+        achievement.IsVisible.Should().BeTrue();
+        worldEvent.IsVisible.Should().BeTrue();
+    }
+
+    private static bool Overlap(RectangleF a, RectangleF b) => a.X < b.Right && b.X < a.Right && a.Y < b.Bottom && b.Y < a.Bottom;
+
+    private static string Text(RectangleF r) => $"[{r.X},{r.Y} {r.Width}x{r.Height}]";
+}

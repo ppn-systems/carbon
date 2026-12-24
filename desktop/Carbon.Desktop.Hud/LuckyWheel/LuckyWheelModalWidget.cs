@@ -73,7 +73,7 @@ internal sealed class LuckyWheelModalWidget
     private static readonly ColorRgba s_hubDark = new(32, 20, 48, 255);
     private static readonly ColorRgba s_spokeGold = new(234, 179, 64, 235);
 
-    private readonly ItemTooltipBuilder _tooltip = new();
+    private readonly ItemCard _card = new(comparesHeld: false);
     private readonly List<ItemTooltipLine> _currencyTooltipLines = new(2);
     private int _cachedCurrencyTipWedge = -1;
     private int _cachedCurrencyTipLocale = -1;
@@ -291,11 +291,8 @@ internal sealed class LuckyWheelModalWidget
         {
             float maxDur = rules.Items.TryGet(wedge.ItemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
             ItemSlot previewSlot = new(wedge.ItemId, Math.Max(1, wedge.Amount), Durability: maxDur);
-            Span<ItemSlot> carried = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-            world.CopyInventorySlots(carried);
-            _ = _tooltip.Update(world.Items, slotIndex: -1, in previewSlot, ushort.MaxValue, world.Foods, carried);
             frameColor = ItemRarityColors.GetBorder(ItemRarityColors.GetRarity(rules, wedge.ItemId));
-            return _tooltip.Lines;
+            return _card.Fill(world, in previewSlot);
         }
 
         frameColor = ItemRarityColors.GetBorder(wedge.Rarity);

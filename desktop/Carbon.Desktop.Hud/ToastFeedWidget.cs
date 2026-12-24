@@ -19,8 +19,11 @@ namespace Carbon.Desktop.Hud;
 /// </summary>
 internal sealed class ToastFeedWidget
 {
-    /// <summary>The most toasts on screen; the oldest goes first.</summary>
+    /// <summary>The most toasts on screen; the oldest goes first, warnings and errors last.</summary>
     public const int MaxToasts = 5;
+
+    private const float BoxHeight = 25f;
+    private const float RowPitch = 29f;
 
     private const float BaseSeconds = 2.8f;
     private const float SecondsPerChar = 0.03f;
@@ -95,9 +98,28 @@ internal sealed class ToastFeedWidget
         _toasts.Add(new NotificationToast(text, text, tone, 1, life));
         if (_toasts.Count > MaxToasts)
         {
-            _toasts.RemoveAt(0);
+            this.DropOne();
         }
     }
+
+    // A warning or error keeps its full time: the oldest other toast makes room, even when it is the new one.
+    private void DropOne()
+    {
+        for (int i = 0; i < _toasts.Count; i++)
+        {
+            if (_toasts[i].Tone is not (NoticeTone.Warning or NoticeTone.Error))
+            {
+                _toasts.RemoveAt(i);
+                return;
+            }
+        }
+
+        _toasts.RemoveAt(0);
+    }
+
+    /// <summary>Gets the box of toast <paramref name="index"/>, ending at <paramref name="rightEdge"/>.</summary>
+    internal static RectangleF BoxRect(float width, float rightEdge, float topY, int index) =>
+        new(rightEdge - width, topY + (index * RowPitch), width, BoxHeight);
 
     public void Step(float frameDt)
     {
@@ -115,18 +137,18 @@ internal sealed class ToastFeedWidget
         }
     }
 
-    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, int viewportWidth, float topY)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, float rightEdge, float topY)
     {
         for (int i = 0; i < _toasts.Count; i++)
         {
             NotificationToast toast = _toasts[i];
             byte alpha = (byte)(Math.Clamp(toast.RemainingSeconds / FadeSeconds, 0f, 1f) * 235f);
-            RectangleF box = this.Box(font, toast.Display, viewportWidth, topY, i);
+            RectangleF box = this.Box(font, toast.Display, rightEdge, topY, i);
             skin.DrawInset(spriteBatch, box, WithAlpha(UiPalette.WindowFill, alpha), WithAlpha(BorderFor(toast.Tone), alpha));
         }
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont boxFont, BitmapFont font, int viewportWidth, float topY)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont boxFont, BitmapFont font, float rightEdge, float topY)
     {
         for (int i = 0; i < _toasts.Count; i++)
         {
@@ -136,14 +158,14 @@ internal sealed class ToastFeedWidget
                 spriteBatch,
                 font,
                 toast.Display,
-                this.Box(boxFont, toast.Display, viewportWidth, topY, i),
+                this.Box(boxFont, toast.Display, rightEdge, topY, i),
                 WithAlpha(TextFor(toast.Tone), alpha),
                 WithAlpha(UiPalette.TextOutline, alpha),
                 1f);
         }
     }
 
-    private RectangleF Box(BitmapFont font, string text, int viewportWidth, float topY, int index)
+    private RectangleF Box(BitmapFont font, string text, float rightEdge, float topY, int index)
     {
         if (!ReferenceEquals(_cachedFont, font))
         {
@@ -163,7 +185,7 @@ internal sealed class ToastFeedWidget
             _cachedBoxWidths[index] = w;
         }
 
-        return new RectangleF(viewportWidth - w - 14f, topY + (index * 29f), w, 25f);
+        return BoxRect(w, rightEdge, topY, index);
     }
 
     private static ColorRgba WithAlpha(ColorRgba color, byte alpha) => new(color.R, color.G, color.B, alpha);

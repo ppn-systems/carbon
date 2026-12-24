@@ -196,7 +196,7 @@ internal sealed class InventoryCommandService
     /// <summary>Validates and executes a crafting recipe on the player's general bag storage. Synchronous form used by the tick and tests; handlers use the matching <c>Submit*Async</c> (ADR-017).</summary>
     public OpStatus TryCraftRecipe(ulong connectionId, ushort recipeId, ushort quantity)
     {
-        if (recipeId == 0 || quantity == 0 || quantity > 64)
+        if (recipeId == 0 || quantity == 0 || quantity > CraftingLimits.MaxPerRequest)
         {
             return OpStatus.Invalid;
         }
