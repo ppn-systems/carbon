@@ -26,12 +26,12 @@ internal sealed class CampFigures
 
     // The campfire is the focal point of the picture, so its flame is drawn larger than the world shows it.
     private const float FlameScale = 1.5f;
-    // The hero sits on the log: these are in the rig's design units. The hips drop a little, the knees go forward and the
+    // The hero sits on the log: these are in the rig's design units. The hips sink a little, the knees go forward and the
     // shins hang from them to the earth. The arms reach forward so the hands rest on the knees.
-    private const float SeatDrop = 1f;
-    private const float KneeReach = 11f;
-    private const float HipHeight = 10.4f - SeatDrop;
-    private const float ShinScale = HipHeight / 10.4f;
+    private const float SeatSink = 1f;
+    private const float KneeForward = 11f;
+    private const float HipRise = 10.4f - SeatSink;
+    private const float ShinScale = HipRise / 10.4f;
 
     private static readonly ColorRgba s_shadow = new(18, 22, 40, 150);
     private static readonly ColorRgba s_thighEdge = new(20, 24, 36, 255);
@@ -63,8 +63,8 @@ internal sealed class CampFigures
         float unit = height / rig.DesignHeight;
 
         // The rig's legs have no knee, so the thighs are drawn here and the rig's legs serve as the shins.
-        float hip = MathF.Round(feet.Y - (HipHeight * unit));
-        float knee = MathF.Round(feet.X - (KneeReach * unit));
+        float hip = MathF.Round(feet.Y - (HipRise * unit));
+        float knee = MathF.Round(feet.X - (KneeForward * unit));
         batch.FillRectangle(new RectangleF(knee - 2f, hip - 2f, feet.X - knee + 2f, 5f), s_thighEdge);
         batch.FillRectangle(new RectangleF(knee - 1f, hip - 1f, feet.X - knee + 1f, 3f), s_trousers);
         VectorRigRenderer.DrawEntityRig(
@@ -124,13 +124,13 @@ internal sealed class CampFigures
         BonePose[] bones = new BonePose[(int)VectorBoneId.Count];
         for (int i = 0; i < bones.Length; i++)
         {
-            bones[i] = BonePose.Identity with { Dy = SeatDrop };
+            bones[i] = BonePose.Identity with { Dy = SeatSink };
         }
 
-        bones[(int)VectorBoneId.LegLeft] = BonePose.Identity with { Dx = KneeReach - 1f, Dy = SeatDrop, ScaleY = ShinScale };
-        bones[(int)VectorBoneId.LegRight] = BonePose.Identity with { Dx = KneeReach - 2f, Dy = SeatDrop, ScaleY = ShinScale };
-        bones[(int)VectorBoneId.ArmFront] = BonePose.Identity with { Dy = SeatDrop, RotRad = -0.75f };
-        bones[(int)VectorBoneId.ArmBack] = BonePose.Identity with { Dy = SeatDrop, RotRad = -0.55f };
+        bones[(int)VectorBoneId.LegLeft] = BonePose.Identity with { Dx = KneeForward - 1f, Dy = SeatSink, ScaleY = ShinScale };
+        bones[(int)VectorBoneId.LegRight] = BonePose.Identity with { Dx = KneeForward - 2f, Dy = SeatSink, ScaleY = ShinScale };
+        bones[(int)VectorBoneId.ArmFront] = BonePose.Identity with { Dy = SeatSink, RotRad = -0.75f };
+        bones[(int)VectorBoneId.ArmBack] = BonePose.Identity with { Dy = SeatSink, RotRad = -0.55f };
         return new CompiledVectorAnimation(1f, loop: true, [new CompiledKeyframe(0f, bones)]);
     }
 }
