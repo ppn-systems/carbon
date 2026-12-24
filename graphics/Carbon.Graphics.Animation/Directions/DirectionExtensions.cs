@@ -109,42 +109,4 @@ public static class DirectionExtensions
             Direction8.SouthWest => Direction4.South,
             _ => Direction4.South
         };
-
-    /// <summary>
-    /// Mirrors an 8-way direction horizontally across the vertical axis (e.g. East becomes West).
-    /// </summary>
-    /// <param name="direction">The direction to mirror.</param>
-    /// <returns>The horizontally mirrored direction.</returns>
-    public static Direction8 MirrorHorizontally(this Direction8 direction) =>
-        direction switch
-        {
-            Direction8.South => Direction8.South,
-            Direction8.SouthEast => Direction8.SouthWest,
-            Direction8.East => Direction8.West,
-            Direction8.NorthEast => Direction8.NorthWest,
-            Direction8.North => Direction8.North,
-            Direction8.NorthWest => Direction8.NorthEast,
-            Direction8.West => Direction8.East,
-            Direction8.SouthWest => Direction8.SouthEast,
-            _ => direction
-        };
-
-    /// <summary>
-    /// Mirrors an 8-way direction vertically across the horizontal axis (e.g. North becomes South).
-    /// </summary>
-    /// <param name="direction">The direction to mirror.</param>
-    /// <returns>The vertically mirrored direction.</returns>
-    public static Direction8 MirrorVertically(this Direction8 direction) =>
-        direction switch
-        {
-            Direction8.South => Direction8.North,
-            Direction8.SouthEast => Direction8.NorthEast,
-            Direction8.East => Direction8.East,
-            Direction8.NorthEast => Direction8.SouthEast,
-            Direction8.North => Direction8.South,
-            Direction8.NorthWest => Direction8.SouthWest,
-            Direction8.West => Direction8.West,
-            Direction8.SouthWest => Direction8.NorthWest,
-            _ => direction
-        };
 }

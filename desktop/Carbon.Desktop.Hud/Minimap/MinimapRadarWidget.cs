@@ -77,9 +77,6 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
 
     public MinimapRadarWidget(IGraphicsDevice device) => _device = device ?? throw new ArgumentNullException(nameof(device));
 
-    /// <summary>Gets the current zoom preset (<c>0</c> is the closest).</summary>
-    public int ZoomLevel => _zoomLevel;
-
     /// <summary>Gets the terrain cache (tests and diagnostics).</summary>
     internal MinimapTerrainCache Cache => _cache;
 

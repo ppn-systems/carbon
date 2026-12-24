@@ -18,7 +18,4 @@ public static class CreativeColliders
 
     /// <summary>Returns a no-clip collider that bypasses all terrain, prop, structure, and entity solid collisions.</summary>
     public static Collider2D AsNoClip(Collider2D collider) => collider with { Mask = 0U };
-
-    /// <summary>Returns whether <paramref name="collider"/> is currently in no-clip mode (<see cref="Collider2D.Mask"/> == 0).</summary>
-    public static bool IsNoClip(in Collider2D collider) => collider.Mask == 0U;
 }
