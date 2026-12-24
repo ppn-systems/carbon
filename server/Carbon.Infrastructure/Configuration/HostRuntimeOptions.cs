@@ -239,24 +239,25 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             copy.ConnectionString = conn;
         }
 
-        if (ulong.TryParse(readEnv("CARBON_WORLD_SEED"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong seed))
+        // ADR-128: a variable that is set and unreadable stops the start; a default in its place could move the terrain.
+        if (ReadNumber(readEnv, "CARBON_WORLD_SEED", 0UL, ulong.MaxValue) is { } seed)
         {
             copy.WorldSeed = seed;
         }
 
-        if (ushort.TryParse(readEnv("CARBON_TICK_RATE"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort tickRate) && tickRate > 0)
+        if (ReadNumber(readEnv, "CARBON_TICK_RATE", 1UL, ushort.MaxValue) is { } tickRate)
         {
-            copy.TickRate = tickRate;
+            copy.TickRate = (ushort)tickRate;
         }
 
-        if (ushort.TryParse(readEnv("CARBON_TCP_PORT"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort tcpPort) && tcpPort > 0)
+        if (ReadNumber(readEnv, "CARBON_TCP_PORT", 1UL, ushort.MaxValue) is { } tcpPort)
         {
-            copy.TcpPort = tcpPort;
+            copy.TcpPort = (ushort)tcpPort;
         }
 
-        if (ushort.TryParse(readEnv("CARBON_UDP_PORT"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort udpPort) && udpPort > 0)
+        if (ReadNumber(readEnv, "CARBON_UDP_PORT", 1UL, ushort.MaxValue) is { } udpPort)
         {
-            copy.UdpPort = udpPort;
+            copy.UdpPort = (ushort)udpPort;
         }
 
         if (readEnv("CARBON_WS_HOST") is { Length: > 0 } wsHost && !string.IsNullOrWhiteSpace(wsHost))
@@ -264,9 +265,9 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             copy.WebSocketHost = wsHost.Trim();
         }
 
-        if (ushort.TryParse(readEnv("CARBON_WS_PORT"), NumberStyles.Integer, CultureInfo.InvariantCulture, out ushort wsPort))
+        if (ReadNumber(readEnv, "CARBON_WS_PORT", 0UL, ushort.MaxValue) is { } wsPort)
         {
-            copy.WebSocketPort = wsPort;
+            copy.WebSocketPort = (ushort)wsPort;
             copy.EnableWebSocket = wsPort > 0;
         }
 
@@ -301,7 +302,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             copy.GameplayBootSalt = gameplayBootSalt;
         }
 
-        if (readEnv("CARBON_GAMEPLAY_EPOCH_SECONDS") is { Length: > 0 })
+        if (!string.IsNullOrWhiteSpace(readEnv("CARBON_GAMEPLAY_EPOCH_SECONDS")))
         {
             copy.GameplayEpochSeconds = gameplayEpochSeconds;
         }
@@ -322,9 +323,9 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             copy.SingleplayerSecret = singleplayerSecret.Trim();
         }
 
-        if (int.TryParse(readEnv("CARBON_PARENT_PID"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int parentPid) && parentPid > 0)
+        if (ReadNumber(readEnv, "CARBON_PARENT_PID", 1UL, int.MaxValue) is { } parentPid)
         {
-            copy.ParentPid = parentPid;
+            copy.ParentPid = (int)parentPid;
         }
 
         if (int.TryParse(readEnv("CARBON_MAX_REGISTRATIONS_PER_ADDRESS"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int registrations))
@@ -440,10 +441,21 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
                 : throw new InvalidOperationException("CARBON_GAMEPLAY_BOOT_SALT must be up to 16 hex characters.");
         }
 
-        int epochSeconds = int.TryParse(readEnv("CARBON_GAMEPLAY_EPOCH_SECONDS"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int es) && es > 0
-            ? es
-            : DefaultGameplayEpochSeconds;
+        int epochSeconds = (int)(ReadNumber(readEnv, "CARBON_GAMEPLAY_EPOCH_SECONDS", 1UL, int.MaxValue) ?? DefaultGameplayEpochSeconds);
         return (secret, salt, epochSeconds);
+    }
+
+    /// <summary>Reads a whole number; <see langword="null"/> when the variable is unset or blank.</summary>
+    /// <exception cref="InvalidOperationException">It holds something else, or a number out of range.</exception>
+    private static ulong? ReadNumber(Func<string, string?> readEnv, string name, ulong min, ulong max)
+    {
+        string? raw = readEnv(name);
+        return string.IsNullOrWhiteSpace(raw)
+            ? null
+            : ulong.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong value) && value >= min && value <= max
+                ? value
+                : throw new InvalidOperationException(
+                    string.Create(CultureInfo.InvariantCulture, $"{name} must be a whole number from {min} to {max}, not '{raw}'."));
     }
 
     /// <summary>

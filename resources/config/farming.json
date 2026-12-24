@@ -2,6 +2,9 @@
   "version": 1,
   "waterSeconds": 1800,
   "plotLimit": 64,
+  "sprinklerLimit": 8,
+  "sprinklerRadius": 1,
+  "steelSprinklerRadius": 2,
   "wateringCan": "watering_can",
   "hoe": "hoe",
   "crops": [

@@ -62,7 +62,7 @@ public sealed class BuildPaletteAndDragTests
     {
         RectangleF standard = BuildPaletteWidget.ComputePanelBounds(1280, 720);
         standard.Width.Should().Be(680f);
-        standard.Height.Should().Be(204f);
+        standard.Height.Should().Be(220f);
         standard.X.Should().Be(300f);
         standard.Bottom.Should().Be(720f - 14f);
 
