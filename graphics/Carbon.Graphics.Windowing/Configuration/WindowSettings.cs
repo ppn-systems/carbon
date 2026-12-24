@@ -33,14 +33,25 @@ public sealed class WindowSettings
     public WindowDisplayMode DisplayMode { get; set; } = WindowDisplayMode.Windowed;
 
     /// <summary>
+    /// Gets or sets the full mode the fullscreen shortcut enters from a window.
+    /// </summary>
+    public WindowDisplayMode LastFullMode { get; set; } = WindowDisplayMode.Borderless;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether <see cref="Width"/> and <see cref="Height"/> are fitted to the monitor
+    /// (<see cref="Window.DisplayModeRules.ClampWindowSize"/>); off for a size the caller insists on, as tools do.
+    /// </summary>
+    public bool ClampSizeToMonitor { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether the user is permitted to resize the window.
     /// </summary>
     public bool IsResizable { get; set; } = true;
 
     /// <summary>
-    /// Gets or sets the target update rate in frames per second (0.0 for unlimited).
+    /// Gets or sets the frames per second cap used while VSync is off (0 for unlimited).
     /// </summary>
-    public double TargetFps { get; set; }
+    public int FrameCap { get; set; }
 
     /// <summary>
     /// Gets or sets the multi-sample anti-aliasing (MSAA) sample count (0 for none).

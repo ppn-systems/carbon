@@ -131,7 +131,7 @@ public sealed class PasswordHashStorageTests
 
         public async Task<Guid> RegisterAsync(string username)
         {
-            AuthOutcome registered = await this.Auth.RegisterAsync(username, Password, WireProtocol.Version).ConfigureAwait(true);
+            AuthOutcome registered = await this.Auth.RegisterAsync(username, Password, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
             registered.Status.Should().Be(AuthStatus.Ok);
             return registered.AccountId;
         }
