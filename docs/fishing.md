@@ -11,6 +11,8 @@ Cast a rod at water, wait for the bite, reel in. Decided by [ADR-083](adr/ADR-08
 
 Moving, changing the hotbar slot or the held item, taking a hit, dying, opening a trade or leaving the world cancels the cast. A second cast while one runs is refused. Cast state is not saved.
 
+The client says when a line comes back empty: the fish got away, or the cast was cancelled. A catch is said by the item gained.
+
 A catch goes to the bag. With a full bag it drops at the fisher's feet, claimed by them like monster loot. Each catch wears the rod by one; rods are repaired like other tools.
 
 ## Server authority

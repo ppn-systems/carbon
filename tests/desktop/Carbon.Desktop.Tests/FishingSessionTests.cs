@@ -66,6 +66,22 @@ public sealed class FishingSessionTests
     }
 
     [Theory]
+    [InlineData(FishingPhase.Missed, "fishing.missed")]
+    [InlineData(FishingPhase.Cancelled, "fishing.cancelled")]
+    [InlineData(FishingPhase.Caught, null)]
+    public void OnStatus_TheCastEnded_SaysHowUnlessTheGainDoes(FishingPhase end, string? said)
+    {
+        FishingSession fishing = this.Session();
+        Push(fishing, FishingPhase.Waiting);
+
+        Push(fishing, end);
+        Push(fishing, end);
+
+        string[] expected = said is null ? [] : [said];
+        _refusals.Should().Equal(expected);
+    }
+
+    [Theory]
     [InlineData(FishingPhase.Caught)]
     [InlineData(FishingPhase.Missed)]
     [InlineData(FishingPhase.Cancelled)]

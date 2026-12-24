@@ -5,6 +5,7 @@ using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Session;
@@ -15,7 +16,8 @@ namespace Carbon.Desktop.Networking.Player;
 
 /// <summary>
 /// The client side of fishing (ADR-083): one action casts at the pointed water tile or reels the line in, and the view
-/// follows the server's pushes. A refusal is reported as a locale key; the client decides nothing about the catch.
+/// follows the server's pushes. A refusal and a line that came back empty are reported as a locale key; a catch is said by
+/// the gain itself. The client decides nothing about the catch.
 /// </summary>
 /// <param name="sendCast">Sends a cast and returns the server's answer.</param>
 /// <param name="sendReel">Sends a reel and returns the server's answer.</param>
@@ -24,6 +26,8 @@ internal sealed class FishingSession(Func<int, int, Task<OpStatus>> sendCast, Fu
 {
     private const string OutOfReachKey = "fishing.out_of_reach";
     private const string RefusedKey = "fishing.refused";
+    private const string MissedKey = "fishing.missed";
+    private const string CancelledKey = "fishing.cancelled";
 
     private readonly Func<int, int, Task<OpStatus>> _sendCast = sendCast ?? throw new ArgumentNullException(nameof(sendCast));
     private readonly Func<Task<OpStatus>> _sendReel = sendReel ?? throw new ArgumentNullException(nameof(sendReel));
@@ -74,9 +78,22 @@ internal sealed class FishingSession(Func<int, int, Task<OpStatus>> sendCast, Fu
     {
         ArgumentNullException.ThrowIfNull(packet);
         FishingView next = new(packet.Phase, packet.TileX, packet.TileY);
+        bool wasOut;
         lock (_gate)
         {
+            wasOut = _view.IsActive;
             _view = next.IsActive ? next : default;
+        }
+
+        string? ended = packet.Phase switch
+        {
+            FishingPhase.Missed => MissedKey,
+            FishingPhase.Cancelled => CancelledKey,
+            FishingPhase.None or FishingPhase.Waiting or FishingPhase.Bite or FishingPhase.Caught or _ => null,
+        };
+        if (wasOut && ended is not null)
+        {
+            _refused(ended);
         }
     }
 
