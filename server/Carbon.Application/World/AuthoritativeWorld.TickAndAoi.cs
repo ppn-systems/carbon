@@ -13,21 +13,16 @@ using Carbon.Abstractions.Chat;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Treasure;
 using Carbon.AI.Components;
-using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.StatusEffects;
-using Carbon.Items.Enchanting;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
-using Carbon.Creatures.Components;
-using Carbon.Creatures.Scaling;
 using Carbon.Economy.Trading;
-using Carbon.Progression.Characters;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
@@ -858,196 +853,6 @@ public sealed partial class AuthoritativeWorld
             }
 
             _ = _actorsByNetworkId.Remove(netId);
-        }
-    }
-
-    /// <returns>The damage dealt after mitigation; 0 when the hit was avoided or the target cannot be damaged.</returns>
-    private float ApplyDamageToPlayerLocked(
-        PlayerState? victim,
-        ulong attackerNetId,
-        Entity targetEntity,
-        ulong targetNetId,
-        Vector2 defPos,
-        float rawDamage,
-        DamageKind kind = DamageKind.Physical,
-        string? attackProcEffectKey = null,
-        float attackProcChance = 1f,
-        byte attackProcLevel = 1)
-    {
-        if (!_simulation.Entities.IsAlive(targetEntity) ||
-            !_simulation.Entities.HasHealth(targetEntity) ||
-            victim?.IsDead == true ||
-            (victim is not null && this.IsLeavingTowerLocked(victim)) ||
-            victim?.IsGodMode == true ||
-            victim?.IsCreative == true)
-        {
-            return 0f;
-        }
-
-        float monsterDamage = rawDamage;
-        if (victim is not null)
-        {
-            int attackerLevel = _actorsByNetworkId.TryGetValue(attackerNetId, out NpcActorProfile attackerMeta)
-                ? attackerMeta.Level
-                : _progressionService.Config.GetEquivalentStage(victim.Power);
-            monsterDamage = _progressionService.ResolveIncomingDamage(victim, rawDamage, kind, attackerLevel, out bool avoided);
-            if (avoided)
-            {
-                // A dodged (or refused) hit deals nothing and does not count as a hit; clients show it as a miss.
-                this.QueueCombatHitLocked(defPos, attackerNetId, targetNetId, 0f, _simulation.Entities.GetHealth(targetEntity).Current, false, false);
-                return 0f;
-            }
-
-            // ADR-084 D8: restore first, then the monster's hit counts in full.
-            _duels.CancelLocked(victim);
-            victim.LastCombatDamageTick = _currentTick;
-            victim.IsStatsDirty = true;
-            _actions.WearArmor(victim, 0.5f);
-            if (this.IsAboardLocked(victim))
-            {
-                this.WearBoatLocked(victim, _chunkWorld.WaterRules.BoatWearPerHit);
-            }
-
-            this.UnsaddleOnHitLocked(victim);
-            this.InterruptMealOnDamageLocked(victim);
-        }
-
-        HealthComponent hp = _simulation.Entities.GetHealth(targetEntity);
-        float nextHp = MathF.Max(0f, hp.Current - monsterDamage);
-        bool killed = nextHp <= 0f;
-
-        if (killed && victim is not null)
-        {
-            // ADR-031: the player stays dead where they fell until they ask to respawn.
-            this.KillPlayerLocked(victim, attackerNetId, defPos, DeathCause.Monster);
-        }
-        else if (killed)
-        {
-            Vector2 sanctuaryPos = _chunkWorld.SpawnWorldPosition;
-            _simulation.Entities.SetHealth(targetEntity, new HealthComponent(hp.Max, hp.Max));
-            _simulation.EnqueueCommand(SimulationCommand.Teleport(targetEntity, sanctuaryPos));
-            if (_simulation.Entities.HasVelocity(targetEntity))
-            {
-                _simulation.Entities.SetVelocity(targetEntity, new Velocity2D(0f, 0f, 5f));
-            }
-
-            this.ClearAggroAgainstTargetLocked(targetEntity, defPos);
-            _statusEffects.Clear(targetEntity);
-        }
-        else
-        {
-            _simulation.Entities.SetHealth(targetEntity, new HealthComponent(nextHp, hp.Max));
-            if (victim is not null && _actorsByNetworkId.TryGetValue(attackerNetId, out NpcActorProfile hitter) &&
-                _simulation.TryGetEntityByNetworkId(attackerNetId, out Entity attackerEntity))
-            {
-                string? rareProcKey = null;
-                float rareProcChance = 0f;
-                byte rareProcLevel = 1;
-                if (_simulation.Entities.TryGetComponent(attackerEntity, out MonsterComponent hitterMonster))
-                {
-                    if (hitterMonster.AffixMask != 0)
-                    {
-                        this.ApplyChampionAffixesOnHitLocked(attackerEntity, hitterMonster.AffixMask, monsterDamage, ref attackProcEffectKey, ref attackProcChance, ref attackProcLevel);
-                    }
-
-                    if ((hitterMonster.Traits & MonsterTraits.RareProc) != 0 &&
-                        _creatureCatalog.GetDefinition(hitterMonster.MonsterIndex).RareProc is { } rareProc)
-                    {
-                        rareProcKey = rareProc.EffectKey;
-                        rareProcChance = rareProc.HitChance;
-                        rareProcLevel = rareProc.Level;
-                    }
-                }
-
-                // ADR-036 D8 + ADR-048: proc level scales with monster level, night, and elite rank.
-                _ = _statusEffects.OnMonsterHit(
-                    targetEntity,
-                    targetNetId,
-                    attackerEntity,
-                    attackerNetId,
-                    hitter.ArchetypeId,
-                    monsterDamage,
-                    hp.Max,
-                    _currentTick,
-                    hitter.Level,
-                    _creatures.Spawner.IsNight,
-                    MonsterRankPolicy.GetStatusProcLevelBonus(_creatures.Spawner.Ranks, hitter.Rank),
-                    attackProcEffectKey,
-                    attackProcChance,
-                    attackProcLevel,
-                    StatusDurationWard.Of(victim),
-                    rareProcKey,
-                    rareProcChance,
-                    rareProcLevel);
-            }
-
-            if (victim is not null && kind == DamageKind.Physical && monsterDamage > 0f)
-            {
-                this.ReflectThornsLocked(victim, attackerNetId, defPos, monsterDamage);
-            }
-        }
-
-        _simulation.MarkDirty(targetEntity, EntityDirtyMask.Health);
-        this.QueueCombatHitLocked(defPos, attackerNetId, targetNetId, monsterDamage, killed && victim is null ? hp.Max : nextHp, false, killed);
-        return monsterDamage;
-    }
-
-    /// <summary>
-    /// Reflects the victim's barbed-veil share (ADR-052, at most a few percent) of a physical hit back to the attacking
-    /// monster through the ordinary player-hit path (armor and aggro apply; weapon enchants do not). Reflection never
-    /// finishes a monster: it stops at 1 HP, so a kill (and its despawn) never happens inside the monster attack pass.
-    /// </summary>
-    private void ReflectThornsLocked(PlayerState victim, ulong attackerNetId, Vector2 defPos, float taken)
-    {
-        float share = victim.Enchants.Fraction(EnchantEffect.ThornsPercent);
-        if (share <= 0f ||
-            !_actorsByNetworkId.ContainsKey(attackerNetId) ||
-            !_simulation.TryGetEntityByNetworkId(attackerNetId, out Entity attacker) ||
-            !_simulation.Entities.IsAlive(attacker))
-        {
-            return;
-        }
-
-        float reflect = MathF.Min(taken * share, _simulation.Entities.HasHealth(attacker) ? _simulation.Entities.GetHealth(attacker).Current - 1f : 0f);
-        if (reflect < 1f)
-        {
-            return;
-        }
-
-        Vector2 attackerPos = _simulation.Entities.HasTransform(attacker) ? _simulation.Entities.GetTransform(attacker).Position : defPos;
-        Vector2 away = attackerPos - defPos;
-        Vector2 dir = away.LengthSquared() > 1e-4f ? Vector2.Normalize(away) : Vector2.UnitX;
-        _thornsScratch[0] = attacker;
-        _ = _combat.ApplyMonsterHits(victim, defPos, dir, _thornsScratch, reflect, isCritical: false, knockbackSpeed: 0f);
-    }
-
-    private void ClearAggroAgainstTargetLocked(Entity victimEntity, Vector2 deathPos)
-    {
-        _simulation.OverlapCircle(deathPos, 480f, _combatHitScratch, out int count, MonsterLayer);
-        EntityAttachmentStore<ThreatTable> threatStore = _simulation.Entities.GetAttachmentStore<ThreatTable>();
-
-        for (int i = 0; i < count; i++)
-        {
-            Entity mob = _combatHitScratch[i];
-            if (threatStore.TryGet(mob, out ThreatTable? table) && table is not null)
-            {
-                table.Clear();
-            }
-
-            if (_simulation.Entities.HasComponent<AiBrainComponent>(mob))
-            {
-                ref AiBrainComponent brain = ref _simulation.Entities.GetComponent<AiBrainComponent>(mob);
-                if (brain.TargetEntity == victimEntity)
-                {
-                    brain = brain with
-                    {
-                        State = AiState.ReturnHome,
-                        TargetEntity = Entity.Null,
-                        WindupRemainingTicks = 0,
-                        RepathCooldownTicks = 0,
-                    };
-                }
-            }
         }
     }
 

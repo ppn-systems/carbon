@@ -571,6 +571,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _chunkWorld, _settlements, _cavePortals, _flusher, _logger, this, this.TileSize, this.TickRate,
             ChunkRequestReach);
 
+        _damage = new Combat.PlayerDamageService(
+            _players, _simulation, _actorsByNetworkId, _progressionService, _combat, _duels, _actions, _statusEffects, _creatures,
+            _creatureCatalog, _projectiles, _chunkWorld, MonsterLayer, this, this, this);
+        _projectileImpacts = new Combat.ProjectileImpactService(
+            _players, _simulation, _combat, _statusEffects, _entropy, _damage, this, this, this, DefaultEntityRadius);
+        _skillStatuses = new Combat.SkillStatusService(_simulation, _statusEffects, _entropy, this);
+
         this.PrepareWorldBossSites();
     }
 

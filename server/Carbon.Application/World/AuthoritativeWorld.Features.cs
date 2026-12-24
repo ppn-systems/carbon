@@ -1,5 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Progression.Characters;
+using Carbon.Progression.Skills;
+using Carbon.Combat.Attacks;
+using Carbon.Simulation.World;
+using Carbon.Application.World.Projectiles;
+using Carbon.Application.World.Actions;
 using Carbon.Maps.Building.Placement;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Items.Definitions;
@@ -55,7 +61,8 @@ public sealed partial class AuthoritativeWorld :
     INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
     IPlayerFates, ISystemNotices,
     IRiders, ISaplingPlanting, IReservedGround,
-    IAuctionWorld, IMailWorld, IGuildVaultWorld
+    IAuctionWorld, IMailWorld, IGuildVaultWorld,
+    IMonsterBlowReactions, IDuelStrikes
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
@@ -65,6 +72,9 @@ public sealed partial class AuthoritativeWorld :
     private readonly ArenaGrounds _arenas;
     private readonly TowerService _tower;
     private readonly RiftService _rift;
+    private readonly Combat.PlayerDamageService _damage;
+    private readonly Combat.SkillStatusService _skillStatuses;
+    private readonly Combat.ProjectileImpactService _projectileImpacts;
     private readonly Progression.PowerAwardService _power;
     private readonly Actors.NpcReach _npcReach;
     private readonly Construction.TileOccupancy _occupancy;
@@ -182,7 +192,7 @@ public sealed partial class AuthoritativeWorld :
 
     void IPlayerFates.Respawn(PlayerState state, bool teleportToSanctuary) => this.RespawnLocked(state, teleportToSanctuary);
 
-    void IPlayerFates.DropAggro(Entity victim, Vector2 deathPos) => this.ClearAggroAgainstTargetLocked(victim, deathPos);
+    void IPlayerFates.DropAggro(Entity victim, Vector2 deathPos) => _damage.DropAggro(victim, deathPos);
 
     void ISystemNotices.Queue(ulong connectionId, SystemNoticeKind kind, string[] args) => this.QueueSystemNoticeLocked(connectionId, kind, args);
 
@@ -433,6 +443,54 @@ public sealed partial class AuthoritativeWorld :
     private void SnapshotNearbyRecipientsLocked(PlayerState state, ref PostLockBuffer<ulong> buffer) => _area.SnapshotNearby(state, ref buffer);
 
     private void SnapshotAllConnectionsLocked(ref PostLockBuffer<ulong> buffer) => _area.SnapshotEveryone(ref buffer);
+
+    private bool ApplyMonsterHitLocked(Entity attacker, Entity victim, float damage) => _damage.ApplyMonsterHit(attacker, victim, damage);
+
+    /// <summary>Hurts a player by the world's damage rules. Call under the world lock.</summary>
+    /// <returns>The damage dealt after mitigation; 0 when the hit was avoided or the target cannot be damaged.</returns>
+    internal float ApplyDamageToPlayerLocked(
+        PlayerState? victim,
+        ulong attackerNetId,
+        Entity targetEntity,
+        ulong targetNetId,
+        Vector2 defPos,
+        float rawDamage,
+        DamageKind kind = DamageKind.Physical,
+        string? attackProcEffectKey = null,
+        float attackProcChance = 1f,
+        byte attackProcLevel = 1) =>
+        _damage.Apply(victim, attackerNetId, targetEntity, targetNetId, defPos, rawDamage, kind, attackProcEffectKey, attackProcChance, attackProcLevel);
+
+    private void ClearAggroAgainstTargetLocked(Entity victim, Vector2 deathPos) => _damage.DropAggro(victim, deathPos);
+
+    bool IMonsterBlowReactions.Spares(PlayerState victim) => this.IsLeavingTowerLocked(victim);
+
+    void IMonsterBlowReactions.Lands(PlayerState victim)
+    {
+        if (this.IsAboardLocked(victim))
+        {
+            this.WearBoatLocked(victim, _chunkWorld.WaterRules.BoatWearPerHit);
+        }
+
+        this.UnsaddleOnHitLocked(victim);
+        this.InterruptMealOnDamageLocked(victim);
+    }
+
+    void IMonsterBlowReactions.NoteAttacker(PlayerState victim, Entity attacker) => this.NotePetOwnerAttackerLocked(victim, attacker);
+
+    void IMonsterBlowReactions.Struck(Entity attacker, float dealt) => this.OnRiftMonsterHit(attacker, dealt);
+
+    bool IDuelStrikes.Strike(
+        PlayerState attacker,
+        PlayerState defender,
+        Vector2 attackerPos,
+        Vector2 aimDir,
+        float damage,
+        bool isCritical,
+        float knockbackSpeed,
+        bool weaponStrike,
+        DamageKind kind) =>
+        this.StrikeOpponentLocked(attacker, defender, attackerPos, aimDir, damage, isCritical, knockbackSpeed, weaponStrike, kind);
 
     private void GrantPowerAndPotentialLocked(PlayerState state, ulong amount) => _power.AwardPower(state, amount);
 
@@ -750,4 +808,96 @@ public sealed partial class AuthoritativeWorld :
 
     /// <inheritdoc/>
     public ValueTask CompleteVaultAsync(GuildVaultTicket ticket, bool committed) => _guildVault.CompleteAsync(ticket, committed);
+
+    // The engine's seams into the world, invoked inside the locked simulation tick.
+
+    /// <summary>
+    /// Server <see cref="IAttackEffects"/>: hits use the authoritative player damage path (mitigation, death,
+    /// <c>CombatHit</c>), projectiles are replicated server projectiles. Invoked inside the locked simulation tick.
+    /// </summary>
+    private sealed class ServerAttackEffects(AuthoritativeWorld owner) : IAttackEffects
+    {
+        public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, float damage) =>
+            owner.ApplyMonsterHitLocked(attacker, victim, damage);
+
+        public Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request) =>
+            owner._damage.LaunchMonsterProjectile(in request);
+    }
+
+    private sealed class ProjectileHits(AuthoritativeWorld owner) : IProjectileHitHandler
+    {
+        public void OnMonsterHit(in ProjectileState projectile, Entity monster, Vector2 segmentStart, Vector2 shotDirection) =>
+            owner._projectileImpacts.OnMonsterHit(in projectile, monster, segmentStart, shotDirection);
+
+        public bool TryHitOpponent(in ProjectileState projectile, Vector2 segmentStart, Vector2 segmentEnd, out bool duelist) =>
+            owner._projectileImpacts.TryHitOpponent(in projectile, segmentStart, segmentEnd, out duelist);
+
+        public bool TryHitPlayer(in ProjectileState projectile, Vector2 segmentStart, Vector2 segmentEnd) =>
+            owner._projectileImpacts.TryHitPlayer(in projectile, segmentStart, segmentEnd);
+    }
+
+    /// <summary><see cref="IPlayerActionContext"/> for <see cref="PlayerActionService"/>. Invoked inside the locked simulation tick.</summary>
+    private sealed class PlayerActionHost(AuthoritativeWorld owner) : IPlayerActionContext
+    {
+        public void MarkCharacterDirty(PlayerState state, bool inventoryChanged) => owner.MarkCharacterDirtyLocked(state, inventoryChanged);
+
+        public void Wake(PlayerState state) => owner.WakeLocked(state);
+
+        public bool IsAboard(PlayerState state) => owner.IsAboardLocked(state);
+
+        public bool IsRiding(PlayerState state) => owner.IsRidingLocked(state);
+
+        public float FireworkCooldownSeconds => owner._economy?.Festivals?.FireworkCooldownSeconds ?? 3f;
+
+        public bool TryBeginEating(PlayerState state, in ItemSlot activeSlot) => owner.TryBeginEatingActiveSlotLocked(state, in activeSlot);
+
+        public void UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype) =>
+            owner.ProcessPlaceablePrimaryActionLocked(state, attackerPos, activeSlot, archetype);
+
+        public void RecomputeDerivedStats(PlayerState state) => owner.RecomputeDerivedStatsLocked(state);
+
+        public void BroadcastEquipment(PlayerState state)
+        {
+            if (owner._simulation.Entities.HasTransform(state.Entity))
+            {
+                owner.EnqueueEquipmentBroadcastLocked(state, owner._simulation.Entities.GetTransform(state.Entity).Position);
+            }
+        }
+
+        public bool TryRequestHomeRecall(PlayerState state) => owner.QueueHomeRecallLocked(state);
+
+        public bool TryStartDefence(PlayerState state) => owner.TryStartDefenceLocked(state);
+
+        public bool TryResetAttributesFromConsumable(PlayerState state)
+        {
+            if (owner._progressionService.TryResetAttributes(state, out _) != Carbon.Contracts.Common.OpStatus.Ok)
+            {
+                return false;
+            }
+
+            if (owner._simulation.Entities.HasTransform(state.Entity))
+            {
+                Vector2 pos = owner._simulation.Entities.GetTransform(state.Entity).Position;
+                owner.EnqueueEquipmentBroadcastLocked(state, pos);
+                owner._combat.QueueSkillCast(pos, Vector2.UnitX, state.Session.PlayerNetworkId, (byte)SkillCatalog.VitalSurgeId);
+            }
+
+            return true;
+        }
+
+        public bool TryUseTamingTreat(PlayerState state, uint itemId) => owner.TryUseTamingTreatLocked(state, itemId);
+
+        public bool TryUseTreasureMap(PlayerState state, uint itemId) => owner.TryUseTreasureMapLocked(state, itemId);
+
+        public void RecordItemDiscovered(PlayerState state, uint itemId) => owner._codex.RecordItemDiscoveredLocked(state, itemId);
+
+        public bool StrikeOpponent(PlayerState state, PlayerState opponent, Vector2 origin, Vector2 aimDir, float damage, bool isCritical, float knockbackSpeed, bool weaponStrike, DamageKind kind) =>
+            owner.StrikeOpponentLocked(state, opponent, origin, aimDir, damage, isCritical, knockbackSpeed, weaponStrike, kind);
+
+        public void ApplySkillSelfStatus(PlayerState state, SkillDefinition skill, in SkillSpec spec) =>
+            owner._skillStatuses.ApplySelf(state, skill, in spec);
+
+        public void ApplySkillProcToMonsters(PlayerState state, SkillDefinition skill, in SkillSpec spec, ReadOnlySpan<Entity> targets) =>
+            owner._skillStatuses.ApplyToMonsters(state, skill, in spec, targets);
+    }
 }

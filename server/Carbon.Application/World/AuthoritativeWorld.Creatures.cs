@@ -1,13 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.AI.Systems;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
-using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Combat.Attacks;
 using Carbon.Combat.Stats;
@@ -18,12 +16,10 @@ using Carbon.Creatures.Events;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Creatures;
-using Carbon.Progression.Characters;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS;
-using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Progression.Actors;
@@ -305,11 +301,6 @@ public sealed partial class AuthoritativeWorld
         _simulation.ClearEvents<AttackUtilityEvent>();
     }
 
-    private DamageKind ResolveMonsterDamageKindLocked(ulong attackerNetworkId, AttackKind kind) =>
-        _actorsByNetworkId.TryGetValue(attackerNetworkId, out NpcActorProfile meta)
-            ? _progressionService.ResolveMonsterDamageKind(meta.ArchetypeId, kind)
-            : DamageKind.Physical;
-
     private void QueueAttackPhasesLocked()
     {
         ReadOnlySpan<AttackPhaseChangedEvent> phases = _simulation.ReadEvents<AttackPhaseChangedEvent>();
@@ -351,113 +342,5 @@ public sealed partial class AuthoritativeWorld
 
         _simulation.ClearEvents<AttackPhaseChangedEvent>();
         _simulation.ClearEvents<ProjectileLaunchedEvent>();
-    }
-
-    private bool ApplyMonsterHitLocked(Entity attacker, Entity victim, float damage)
-    {
-        if (!_simulation.TryGetNetworkIdentity(attacker, out NetworkIdentity attackerNet) ||
-            !_simulation.TryGetNetworkIdentity(victim, out NetworkIdentity victimNet) ||
-            !_simulation.Entities.HasTransform(victim))
-        {
-            return false;
-        }
-
-        _ = _players.TryGetByNetworkId(victimNet.NetworkId, out PlayerState? victimState);
-        if (victimState is not null)
-        {
-            this.NotePetOwnerAttackerLocked(victimState, attacker);
-        }
-
-        AttackKind kind = _simulation.Entities.TryGetComponent(attacker, out AttackStateComponent attack) ? attack.Kind : AttackKind.Melee;
-        AttackProfileDefinition? prof = attack.Phase != AttackPhase.None &&
-            _creatureCatalog.TryGetAttackProfileDefinition(attack.ProfileId, out AttackProfileDefinition? resolved)
-            ? resolved
-            : null;
-        float dealt = this.ApplyDamageToPlayerLocked(
-            victimState,
-            attackerNet.NetworkId,
-            victim,
-            victimNet.NetworkId,
-            _simulation.Entities.GetTransform(victim).Position,
-            damage,
-            this.ResolveMonsterDamageKindLocked(attackerNet.NetworkId, kind),
-            prof?.ProcEffectKey,
-            prof?.ProcChance ?? 1f,
-            prof?.ProcLevel ?? 1);
-        this.OnRiftMonsterHit(attacker, dealt);
-        return true;
-    }
-
-    private Entity LaunchMonsterProjectileLocked(in ProjectileLaunchRequest request)
-    {
-        if (!_simulation.TryGetNetworkIdentity(request.Owner, out NetworkIdentity ownerNet))
-        {
-            return Entity.Null;
-        }
-
-        AttackProfileDefinition? prof = _simulation.Entities.TryGetComponent(request.Owner, out AttackStateComponent attack) &&
-            _creatureCatalog.TryGetAttackProfileDefinition(attack.ProfileId, out AttackProfileDefinition? resolved)
-            ? resolved
-            : null;
-        return _projectiles.Spawn(
-            ownerNet.NetworkId,
-            ownerConnectionId: 0UL,
-            fromPlayer: false,
-            request.Origin,
-            request.Velocity,
-            request.VisualArchetype,
-            request.Damage,
-            isCritical: false,
-            request.LifetimeTicks,
-            prof?.ProcEffectKey,
-            prof?.ProcChance ?? 0f,
-            prof?.ProcLevel ?? 1);
-    }
-
-    /// <summary>
-    /// Server <see cref="IAttackEffects"/>: hits use the authoritative player damage path (mitigation, death,
-    /// <c>CombatHit</c>), projectiles are replicated server projectiles. Invoked inside the locked simulation tick.
-    /// </summary>
-    private sealed class ServerAttackEffects(AuthoritativeWorld owner) : IAttackEffects
-    {
-        public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, float damage) =>
-            owner.ApplyMonsterHitLocked(attacker, victim, damage);
-
-        public Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request) =>
-            owner.LaunchMonsterProjectileLocked(in request);
-    }
-
-    /// <summary>
-    /// Server-only champion affixes on a monster hit: life steal heals the monster, and an affix proc stands in for an
-    /// attack that has no proc of its own.
-    /// </summary>
-    private void ApplyChampionAffixesOnHitLocked(Entity attacker, byte affixMask, float dealt, ref string? procEffectKey, ref float procChance, ref byte procLevel)
-    {
-        IReadOnlyList<MonsterAffixConfig> affixes = _creatures.Spawner.Ranks.Affixes;
-        for (int i = 0; i < affixes.Count; i++)
-        {
-            if ((affixMask & (1 << i)) == 0)
-            {
-                continue;
-            }
-
-            MonsterAffixConfig affix = affixes[i];
-            if (affix.LifeStealFraction > 0f && dealt > 0f && _simulation.Entities.HasHealth(attacker))
-            {
-                HealthComponent hp = _simulation.Entities.GetHealth(attacker);
-                if (!hp.IsDead && hp.Current < hp.Max)
-                {
-                    _simulation.Entities.SetHealth(attacker, new HealthComponent(MathF.Min(hp.Max, hp.Current + (dealt * affix.LifeStealFraction)), hp.Max));
-                    _simulation.MarkDirty(attacker, EntityDirtyMask.Health);
-                }
-            }
-
-            if (procEffectKey is null && affix.ProcEffectKey is not null)
-            {
-                procEffectKey = affix.ProcEffectKey;
-                procChance = affix.ProcChance;
-                procLevel = affix.ProcLevel;
-            }
-        }
     }
 }
