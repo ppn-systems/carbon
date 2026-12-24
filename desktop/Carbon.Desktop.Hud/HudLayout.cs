@@ -173,6 +173,18 @@ internal static class HudLayout
             OxygenBarWidth,
             OxygenBarHeight);
 
+    /// <summary>Width of the widest card of the right-hand column (the quest card).</summary>
+    internal const float CardColumnWidth = 300f;
+
+    /// <summary>Distance of the column's cards from the right screen edge.</summary>
+    internal const float CardMargin = 14f;
+
+    /// <summary>Top of the toasts while the column's cards show: under the clock-line banners, above the player.</summary>
+    internal const float ToastBesideCardsTop = 168f;
+
+    /// <summary>Gets the right edge of the toasts while the column's cards show: left of the widest card.</summary>
+    internal static float GetToastRightBesideCards(int viewportWidth) => viewportWidth - CardMargin - CardColumnWidth - Gap;
+
     /// <summary>Gets the top of the first toast, under the column and the last status-strip row.</summary>
     internal static float GetToastTop(int viewportWidth, bool showMinimap, int statusRows, float columnInset = 0f) =>
         GetStackBottom(viewportWidth, showMinimap, statusRows, columnInset) + 8f;

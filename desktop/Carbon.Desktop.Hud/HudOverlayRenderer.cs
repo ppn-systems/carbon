@@ -641,6 +641,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Gets where the treasure tracker starts: at the foot of the right-hand column.</summary>
     public float GetTreasureTrackerTop(int viewportWidth) => _column.TreasureTrackerTop(viewportWidth);
 
+    /// <summary>Gets where the toasts draw this frame: their right edge and top (tests).</summary>
+    internal (float RightEdge, float Top) GetToastAnchor(IWorldReadModel world, int viewportWidth) => _toasts.Anchor(world, viewportWidth);
+
     /// <summary>Maps a window-pixel point and window size onto the UI-scale canvas.</summary>
     private (Vector2 Point, int Width, int Height) ToCanvas(Vector2 windowPoint, int windowWidth, int windowHeight) =>
         _resources.ToCanvas(windowPoint, windowWidth, windowHeight);

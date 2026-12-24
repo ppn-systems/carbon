@@ -433,6 +433,9 @@ internal sealed class InventorySession
         }
     }
 
+    /// <summary>Takes a forge reply that moved an item's level; the caller holds the world lock.</summary>
+    public void NoteForgeLocked(uint itemId, byte newLevel, bool rose) => _gains.NoteForge(itemId, newLevel, rose);
+
     /// <summary>Announces what was gained once the pushes have settled.</summary>
     public void AnnounceGainsLocked(float dt)
     {

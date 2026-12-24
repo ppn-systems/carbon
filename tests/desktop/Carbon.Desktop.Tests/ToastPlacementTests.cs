@@ -1,0 +1,79 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Collections.Generic;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Bosses;
+using Carbon.Desktop.Hud.Bounties;
+using Carbon.Desktop.Hud.Quests;
+using Carbon.Desktop.Hud.Treasure;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.OpenGL.Abstractions;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>Where the toasts go: never over a card of the right-hand column.</summary>
+public sealed class ToastPlacementTests
+{
+    [Theory]
+    [InlineData(1280, 720, true)]
+    [InlineData(1280, 720, false)]
+    [InlineData(1920, 1080, true)]
+    [InlineData(1920, 1080, false)]
+    public void FiveToasts_WithEveryCardShown_CoverNoCardAndNoColumnPanel(int width, int height, bool showMinimap)
+    {
+        using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap);
+
+        (float right, float top) = hud.GetToastAnchor(Substitute.For<IWorldReadModel>(), width);
+
+        List<RectangleF> column = [HudLayout.GetClockRect(width, showMinimap)];
+        if (showMinimap)
+        {
+            column.Add(HudLayout.GetMinimapFrameRect(width));
+        }
+
+        column.Add(HudLayout.GetStatusStripRect(width, showMinimap, rows: 2));
+        float cardTop = HudLayout.GetStackBottom(width, showMinimap, statusRows: 2) + HudLayout.Gap;
+        column.Add(TreasureTrackerWidget.Rect(width, cardTop));
+        cardTop += TreasureTrackerWidget.Height + HudLayout.Gap;
+        column.Add(WorldBossWidget.Rect(width, cardTop));
+        cardTop += WorldBossWidget.Height + HudLayout.Gap;
+        column.Add(QuestTrackerWidget.Rect(width, cardTop));
+        cardTop += QuestTrackerWidget.Height + HudLayout.Gap;
+        for (int row = 0; row < 3; row++)
+        {
+            column.Add(BountyTrackerWidget.Rect(width, cardTop, row));
+        }
+
+        for (int i = 0; i < ToastFeedWidget.MaxToasts; i++)
+        {
+            RectangleF toast = ToastFeedWidget.BoxRect(width * 0.4f, right, top, i);
+            toast.X.Should().BeGreaterThanOrEqualTo(0f);
+            toast.Bottom.Should().BeLessThan(height);
+            foreach (RectangleF panel in column)
+            {
+                toast.Intersects(panel).Should().BeFalse("toast {0} must not lie on {1}", i, panel);
+                toast.Right.Should().BeLessThanOrEqualTo(panel.X, "a taller stack must not reach it either");
+            }
+        }
+    }
+
+    [Fact]
+    public void OverAWindow_TheColumnIsHiddenAndTheToastsKeepTheCorner()
+    {
+        using HudOverlayRenderer hud = Hud(new HudUiState { ShowSkillMasterModal = true }, showMinimap: true);
+
+        (float right, float top) = hud.GetToastAnchor(Substitute.For<IWorldReadModel>(), 1280);
+
+        right.Should().Be(1280f - HudLayout.CardMargin);
+        top.Should().Be(HudLayout.GetToastTop(1280, showMinimap: true, statusRows: 0));
+    }
+
+    private static HudOverlayRenderer Hud(HudUiState state, bool showMinimap) =>
+        new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), state, uiSettings: new UiSettings { ShowMinimap = showMinimap });
+}

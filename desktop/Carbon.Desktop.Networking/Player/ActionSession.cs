@@ -217,16 +217,16 @@ internal sealed class ActionSession
     public bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition)
     {
         if (!this.CanSend ||
-            _locomotion.IsAboardNow() ||
             !_skills.Current.TryGet(skillId, out SkillDefinition? skillDef) ||
             skillDef is null)
         {
             return false;
         }
 
-        if (_locomotion.IsRidingNow())
+        bool aboard = _locomotion.IsAboardNow();
+        if (aboard || _locomotion.IsRidingNow())
         {
-            _feedback.Notify(HudNotice.Warning(GameText.Get("hud.skills.no_cast_riding")));
+            _feedback.Notify(HudNotice.Warning(GameText.Get(aboard ? "hud.skills.no_cast_boat" : "hud.skills.no_cast_riding")));
             return false;
         }
 

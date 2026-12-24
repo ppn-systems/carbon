@@ -309,6 +309,13 @@ public sealed class WorldGameplayScene : GameScene
                 _furnace?.Sync(_frameCount);
             }
 
+            // An offer can be answered for this player meanwhile; its buttons go with it.
+            if (!_hudState.IsSingleplayer)
+            {
+                _guildWars?.Sync(_frameCount);
+                _party?.Sync(_frameCount);
+            }
+
             _session.Update(dt, Vector2.Zero, sprint: false);
             return;
         }

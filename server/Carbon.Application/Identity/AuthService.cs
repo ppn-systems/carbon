@@ -410,7 +410,7 @@ public sealed class AuthService : IAuthService, IDisposable
         }
     }
 
-    /// <summary>Gets whether an account username is 3-24 ASCII letters, digits or underscores within the bounds (character names use <see cref="CharacterNameRules"/>).</summary>
+    /// <summary>Gets whether an account username is ASCII letters, digits or underscores within the bounds (2 to 24 at registration; character names use <see cref="CharacterNameRules"/>).</summary>
     internal static bool IsValidIdentifier(string? value, int minLen, int maxLen)
     {
         if (string.IsNullOrWhiteSpace(value))

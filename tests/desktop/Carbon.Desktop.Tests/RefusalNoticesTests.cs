@@ -8,6 +8,10 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps;
+using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.C2S;
+using Nalix.Abstractions.Networking.Protocols;
+using Nalix.Codec.ProtocolFrames;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
@@ -44,6 +48,48 @@ public sealed class RefusalNoticesTests
         MapOpCode.StructureRepair,
         MapOpCode.StructureUninstall,
         MapOpCode.PortalInteract);
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ACatchThatDoesNotFit_SaysTheBagIsFullOnce(bool fishingFirst)
+    {
+        RefusalNotices notices = this.Notices();
+        void Fishing() => notices.OnFishing("fishing.bag_full");
+        void Pickup() => this.Refuse(notices, EntityOpCode.PickupLoot, OpStatus.InventoryFull);
+
+        (fishingFirst ? (System.Action)Fishing : Pickup)();
+        _now += 100;
+        (fishingFirst ? (System.Action)Pickup : Fishing)();
+
+        _shown.Should().ContainSingle();
+    }
+
+    [Fact]
+    public void OnDirective_AOneWayRequestRefusedAsTooFast_SaysSoOnce()
+    {
+        RefusalNotices notices = this.Notices();
+        using Directive refused = new() { Reason = ProtocolReason.RATE_LIMITED, Arg0 = PartyCommand.StaticOpCode };
+
+        notices.OnDirective(refused);
+        notices.OnDirective(refused);
+
+        _shown.Should().Equal(HudNotice.Warning(GameText.Get("net.rate_limited")));
+    }
+
+    [Theory]
+    [InlineData(ProtocolReason.RATE_LIMITED, MapOpCode.BuildPermissionUpdate)]
+    [InlineData(ProtocolReason.RATE_LIMITED, ItemOpCode.UpgradeInventoryItem)]
+    [InlineData(ProtocolReason.RATE_LIMITED, EntityOpCode.MoveInput)]
+    [InlineData(ProtocolReason.FORBIDDEN, SocialOpCode.PartyCommand)]
+    public void OnDirective_ForAWaitedRequestInputOrAnotherReason_SaysNothing(ProtocolReason reason, ushort opCode)
+    {
+        using Directive refused = new() { Reason = reason, Arg0 = opCode };
+
+        this.Notices().OnDirective(refused);
+
+        _shown.Should().BeEmpty();
+    }
 
     [Theory]
     [MemberData(nameof(Requests))]
