@@ -58,18 +58,6 @@ public static class UiPalette
     /// <summary>Hunger (food) bar fill while fed.</summary>
     public static readonly ColorRgba HungerFill = new(206, 138, 56, 255);
 
-    /// <summary>Hunger bar fill while hungry or worse.</summary>
-    public static readonly ColorRgba HungerWarnFill = new(222, 88, 40, 255);
-
-    /// <summary>Rest bar fill while rested or tired.</summary>
-    public static readonly ColorRgba RestFill = new(112, 104, 204, 255);
-
-    /// <summary>Rest bar fill while very tired or exhausted.</summary>
-    public static readonly ColorRgba RestWarnFill = new(168, 72, 160, 255);
-
-    /// <summary>Stamina bar fill while exhausted (ADR-033).</summary>
-    public static readonly ColorRgba StaminaExhaustedFill = new(150, 128, 70, 255);
-
     /// <summary>Stamina bar overlay that flashes when an action is refused for lack of stamina (ADR-033).</summary>
     public static readonly ColorRgba StaminaRefusedFlash = new(236, 72, 60, 255);
 
@@ -117,12 +105,6 @@ public static class UiPalette
 
     /// <summary>Cool glow on the rest meter while sitting or sleeping.</summary>
     public static readonly ColorRgba RestModeGlow = new(200, 220, 255, 170);
-
-    /// <summary>Warm wash over the upper half of the selected hotbar slot.</summary>
-    public static readonly ColorRgba SelectedSlotWash = new(212, 186, 130, 22);
-
-    /// <summary>Faint lower bevel line of an empty socket.</summary>
-    public static readonly ColorRgba SocketBevelLight = new(150, 164, 186, 40);
 
     /// <summary>Silhouette of an empty equipment socket (helmet, chest, legs, boots).</summary>
     public static readonly ColorRgba SocketSilhouette = new(100, 112, 132, 150);
@@ -172,11 +154,11 @@ public static class UiPalette
     /// <summary>Gold amounts and coin accents.</summary>
     public static readonly ColorRgba GoldText = new(250, 204, 21, 255);
 
-    /// <summary>Dim over a skill slot while its own cooldown runs.</summary>
-    public static readonly ColorRgba CooldownDim = new(8, 10, 16, 145);
-
     /// <summary>The cooldown veil that drains from the top of a skill slot.</summary>
     public static readonly ColorRgba CooldownVeil = new(12, 16, 26, 185);
+
+    /// <summary>The hand at the leading edge of a cooldown veil.</summary>
+    public static readonly ColorRgba CooldownHand = new(125, 211, 252, 255);
 
     /// <summary>The shared cast-lock (GCD) veil over the other skill slots.</summary>
     public static readonly ColorRgba CastLockVeil = new(56, 189, 248, 55);

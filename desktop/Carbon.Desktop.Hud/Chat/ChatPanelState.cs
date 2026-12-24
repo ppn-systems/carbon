@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Text;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
@@ -12,23 +13,31 @@ namespace Carbon.Desktop.Hud.Chat;
 
 /// <summary>
 /// The chat panel's state (ADR-058): scrollback, the tab on screen, the input line and its channel, the scroll
-/// position, the idle fade and the name context menu. The scene drives it; the widget draws it. Needs no GL context.
+/// position, the age of each line, when the box shows and the name context menu. The scene drives it; the widget draws it. Needs no GL context.
 /// </summary>
 public sealed class ChatPanelState
 {
     /// <summary>Longest input line matching the server's slash-command budget.</summary>
     public const int MaxInputLength = ChatLimits.MaxCommandLength;
 
-    /// <summary>Seconds without activity before the panel fades.</summary>
+    /// <summary>Seconds after its arrival that a line stands over the world before it fades.</summary>
     public const float IdleFadeSeconds = 8f;
 
     /// <summary>Seconds the fade takes.</summary>
     public const float FadeSeconds = 1.2f;
 
+    /// <summary>Seconds the box takes to come in.</summary>
+    public const float BoxEnterSeconds = 0.18f;
+
+    /// <summary>Seconds the box takes to leave.</summary>
+    public const float BoxLeaveSeconds = 0.13f;
+
     private readonly TimeProvider _time;
     private readonly StringBuilder _input = new(MaxInputLength);
     private string _inputText = string.Empty;
     private readonly Dictionary<SystemNoticeKind, DateTimeOffset> _settledAt = [];
+    private readonly ConditionalWeakTable<ChatLine, StrongBox<float>> _arrivals = [];
+    private float _clock;
 
     /// <summary>Initializes a new instance of the <see cref="ChatPanelState"/> class.</summary>
     /// <param name="time">The clock offers expire by.</param>
@@ -73,20 +82,20 @@ public sealed class ChatPanelState
     /// <summary>Gets or sets how many rows the log is scrolled up from the newest.</summary>
     public int ScrollRows { get; set; }
 
-    /// <summary>Gets the panel's visibility, 1 while active down to 0 when faded.</summary>
-    public float Activity { get; private set; } = 1f;
-
     /// <summary>
-    /// Gets whether the panel shows only its tab strip and the input hint: the log is empty or the panel has faded idle,
-    /// and the player is not typing, hovering it or using its menu. A new line, Enter or hover expands it.
+    /// Gets whether the box is wanted: the player types, hovers the chat or uses its menu. Otherwise only the newest lines
+    /// stand over the world and clicks pass through.
     /// </summary>
-    public bool IsCollapsed => !this.IsTyping && !this.IsMenuOpen && !this.IsHovered && (this.Log.Count == 0 || this.Activity <= 0.01f);
+    public bool HasBox => this.IsTyping || this.IsMenuOpen || this.IsHovered;
+
+    /// <summary>Gets how far the box has come in, 0 (gone) to 1 (in place).</summary>
+    public float BoxOpen { get; private set; }
+
+    /// <summary>Gets whether the box is drawn: wanted, or still leaving.</summary>
+    public bool ShowsBox => this.HasBox || this.BoxOpen > 0f;
 
     /// <summary>Gets whether the mouse was over the panel on the last <see cref="Step"/>.</summary>
     public bool IsHovered { get; private set; }
-
-    /// <summary>Gets the seconds since the last activity.</summary>
-    public float IdleSeconds { get; private set; }
 
     /// <summary>Gets a counter that changes whenever the drawn rows must be rebuilt for a reason other than a new line.</summary>
     public int LayoutRevision { get; private set; }
@@ -124,30 +133,53 @@ public sealed class ChatPanelState
     /// <summary>Gets the context menu's top-left corner.</summary>
     public Vector2 MenuAnchor { get; private set; }
 
-    /// <summary>Wakes the panel (new line, hover, typing).</summary>
-    public void Wake()
+    /// <summary>
+    /// Gets how visible a line is over the world: whole for <see cref="IdleFadeSeconds"/> after it arrived, then fading. A
+    /// line with an offer still open stays whole.
+    /// </summary>
+    public float LineAlpha(ChatLine line)
     {
-        this.IdleSeconds = 0f;
-        this.Activity = 1f;
+        ArgumentNullException.ThrowIfNull(line);
+        if (line.HasOpenOffer)
+        {
+            return 1f;
+        }
+
+        return _arrivals.TryGetValue(line, out StrongBox<float>? arrived)
+            ? Math.Clamp(1f - ((_clock - arrived.Value - IdleFadeSeconds) / FadeSeconds), 0f, 1f)
+            : 0f;
     }
 
-    /// <summary>Advances the idle fade.</summary>
+    /// <summary>Advances the line ages and the box.</summary>
     /// <param name="dt">Frame seconds.</param>
     /// <param name="hovered">Whether the mouse is over the panel.</param>
     public void Step(float dt, bool hovered)
     {
+        float elapsed = Math.Max(0f, dt);
+        _clock += elapsed;
         this.CloseExpiredOffers();
-        this.FeeRefusalSeconds = Math.Max(0f, this.FeeRefusalSeconds - Math.Max(0f, dt));
+        this.FeeRefusalSeconds = Math.Max(0f, this.FeeRefusalSeconds - elapsed);
         this.IsHovered = hovered;
-        if (this.IsTyping || hovered || this.IsMenuOpen)
+        if (!this.HasBox)
         {
-            this.Wake();
-            return;
+            this.ScrollRows = 0; // the closed chat shows the newest rows, where the box will show them again
+        }
+        else if (this.ActiveTab == ChatTab.All)
+        {
+            this.MarkAllRead(); // the All tab shows every line
         }
 
-        this.IdleSeconds += Math.Max(0f, dt);
-        float fade = (this.IdleSeconds - IdleFadeSeconds) / FadeSeconds;
-        this.Activity = Math.Clamp(1f - fade, 0f, 1f);
+        this.BoxOpen = this.HasBox
+            ? Math.Min(1f, this.BoxOpen + (elapsed / BoxEnterSeconds))
+            : Math.Max(0f, this.BoxOpen - (elapsed / BoxLeaveSeconds));
+    }
+
+    private void MarkAllRead()
+    {
+        for (int t = 0; t < ChatTabs.Count; t++)
+        {
+            this.Log.MarkRead((ChatTab)t);
+        }
     }
 
     private bool HoldsPrivateDraft => this.IsTyping && this.InputChannel == ChatChannel.Whisper && _input.Length > 0;
@@ -171,8 +203,6 @@ public sealed class ChatPanelState
                 this.AimAtWhisper();
             }
         }
-
-        this.Wake();
     }
 
     /// <summary>Adds a received line to the scrollback.</summary>
@@ -210,7 +240,7 @@ public sealed class ChatPanelState
         }
 
         this.Log.Add(line, this.ActiveTab);
-        this.Wake();
+        _arrivals.GetOrCreateValue(line).Value = _clock;
     }
 
     /// <summary>Gets whether any offer in the log can still be answered.</summary>
@@ -264,11 +294,7 @@ public sealed class ChatPanelState
     }
 
     /// <summary>Flashes the fee badge red (a World line could not be paid).</summary>
-    public void FlashFeeRefusal()
-    {
-        this.FeeRefusalSeconds = FeeRefusalFlashSeconds;
-        this.Wake();
-    }
+    public void FlashFeeRefusal() => this.FeeRefusalSeconds = FeeRefusalFlashSeconds;
 
     /// <summary>Remembers the other side of a whisper as the one to reply to.</summary>
     /// <param name="name">The sender of a received whisper, or the recipient of a sent one.</param>
@@ -295,7 +321,6 @@ public sealed class ChatPanelState
         this.TypingReplyTarget = this.ReplyTarget;
         this.IsTyping = true;
         this.CloseMenu();
-        this.Wake();
     }
 
     /// <summary>
@@ -366,7 +391,6 @@ public sealed class ChatPanelState
 
         _ = _input.Clear().Append(safe);
         _inputText = safe;
-        this.Wake();
     }
 
     /// <summary>Starts typing a whisper to <paramref name="name"/>.</summary>
@@ -438,7 +462,6 @@ public sealed class ChatPanelState
 
         _inputText = text;
         this.History.ResetNavigation();
-        this.Wake();
         return true;
     }
 
@@ -462,7 +485,6 @@ public sealed class ChatPanelState
         _ = _input.Remove(lastStart, _input.Length - lastStart);
         _inputText = _input.ToString();
         this.History.ResetNavigation();
-        this.Wake();
         return true;
     }
 
@@ -493,7 +515,6 @@ public sealed class ChatPanelState
         this.MenuName = name ?? string.Empty;
         this.MenuSenderId = senderId;
         this.MenuAnchor = anchor;
-        this.Wake();
     }
 
     /// <summary>Closes the name context menu.</summary>
