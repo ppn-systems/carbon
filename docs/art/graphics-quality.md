@@ -9,6 +9,10 @@ Vector-only 2.5D rendering pipeline targeting integrated GPUs and Mesa llvmpipe 
 - **Shadows**: Flattened radial contact shadow + hourly skewed sun shadow drawn before Y-sorted props.
 - **Foliage, Water & Weather**: Deterministic wind-swayed canopies (`f(time, pos, weather)`), vertex-baked depth tints ([ADR-032](../adr/ADR-032-water-depth-tiers-swimming-diving-and-underwater-life.md)) with shoreline foam/caustics, two-triangle rain streaks, and glowing firefly `PointLight`s.
 
+- **Biome mood** (`BiomeMoods`): the ground under the player multiplies the hour's grade (gain 0.92–1.08, saturation 0.85–1.12, lift) and the ambient light, cross-faded over 2 s; a new group must be sampled twice before it counts, so a border does not flicker. Factors above 1 fade out at night, so ADR-068 night is never brighter. Plains, savanna and coast are neutral; forest and jungle deep green; swamp green and washed out; desert and mesa warm; tundra and alpine cold blue; ashland dark red-brown.
+- **Biome haze** (`BiomeHaze`): swamp 04:00–08:00 and at night, desert at noon, ashland always; at most 40 soft patches, none stacked, opacity at most 0.18, drawn under everything that stands. Off on `Low`. Forest leaves and plains pollen are a light particle layer (a third of the budget).
+- **Lightning** (`LightningImpulse`): a landed strike raises the ambient light up to 35 % for 120 ms (none beyond 40 tiles, at most once in 1.5 s) and shakes the camera within 12 tiles. `Reduce Flashes` turns the brightening off and softens the thunderstorm flashes to 35 %; `Screen Shake` off removes the shake.
+
 ## 2. Binding Rules
 
 1. **Cosmetic only**: Visual settings never affect gameplay or reach the server.

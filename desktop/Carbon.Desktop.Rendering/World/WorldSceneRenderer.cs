@@ -48,7 +48,7 @@ namespace Carbon.Desktop.Rendering.World;
 /// cached terrain chunks, Y-sorted props &amp; buildings, combat VFX ribbons, day/night lighting, and screen-space overlays.
 /// Depends strictly on read-only <see cref="IWorldReadModel"/> (ISP).
 /// </summary>
-public sealed partial class WorldSceneRenderer : IDisposable
+public sealed partial class WorldSceneRenderer : IDisposable, IImpactTargets
 {
     /// <summary>Most actor feet kept for trampling each frame; nearer-to-view actors win when there are more.</summary>
     private const int MaxActorFeet = 64;
@@ -79,6 +79,10 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private RoofRenderer? _roofs;
     private readonly List<PointLight> _lights = new(128);
     private readonly BiomeParticleField _biomeParticles = new();
+    private readonly BiomeMoodField _moodField = new();
+    private BiomeMood _mood = BiomeMood.Neutral;
+    private LightningImpulse _lightningImpulse;
+    private ImpactFeelOptions _feel = ImpactFeelOptions.Default;
     private readonly VisibleStructureEffectIndex _structureEffects = new();
     private SunShadow.State _sun;
     private readonly List<GroundSortKey> _groundKeys = new(2048);
@@ -122,6 +126,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _atmosphere = new Atmosphere(options.StartHour, options.DayLengthSeconds, options.WeatherRainOverride);
         _qualityOverride = options.GraphicsQualityOverride;
         _lighting = new WorldLightingPass(device, _atmosphere, _lights);
+        _impact.Targets = this;
         this.RefreshQuality();
     }
 
@@ -199,7 +204,21 @@ public sealed partial class WorldSceneRenderer : IDisposable
     public bool ShowDebugOverlay { get; set; }
 
     /// <summary>Gets or sets the impact feedback settings (screen shake, reduced flashes).</summary>
-    public ImpactFeelOptions Feel { get; set; } = ImpactFeelOptions.Default;
+    public ImpactFeelOptions Feel
+    {
+        get => _feel;
+        set
+        {
+            _feel = value;
+            _atmosphere.ReduceFlashes = value.ReduceFlashes;
+        }
+    }
+
+    /// <summary>Gets the sky, weather and ambient light (tests).</summary>
+    internal Atmosphere Atmosphere => _atmosphere;
+
+    /// <summary>Gets the hit presentation (tests).</summary>
+    internal ImpactPresenter Impact => _impact;
 
     /// <summary>Sets the audio sink the frame's strike, prop, item-break and VFX events are forwarded to (ADR-057).</summary>
     public IWorldSoundSink? SoundSink
@@ -334,7 +353,12 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _lights.Clear();
 
         _feedback.Update(world, world, frameDt, _animTime, aimedWorldPosition);
+        this.UpdateBiomeMood(world, chunkWorld, frameDt);
+        _impactWorld = world;
+        _impact.AlliesAndStains = this.Quality != GraphicsQuality.Low;
+        _impact.ViewBounds = ViewOf(cameraRig, viewportWidth, viewportHeight);
         _impact.Update(world, frameDt, this.Feel, _feedback);
+        this.UpdateLightning(world, chunkWorld.TileSize, frameDt);
         _actors.BeginFrame(frameDt, _animTime);
         if (_vfxLibrary is not null)
         {
@@ -417,6 +441,14 @@ public sealed partial class WorldSceneRenderer : IDisposable
         {
             _atmosphere.DrawCloudShadows(_geometryBatch, minX, minY, maxX, maxY);
         }
+
+        // Haze and stains lie on the ground: everything that stands, drops or warns is drawn over them.
+        if (this.Quality != GraphicsQuality.Low)
+        {
+            BiomeHaze.Draw(_geometryBatch, _animTime, new Vector2(minX, minY), new Vector2(maxX, maxY), _mood.HazeColor, _mood.HazeDensity);
+        }
+
+        _impact.Stains.Draw(_geometryBatch);
 
         FarmPlotRenderer.Draw(_geometryBatch, world, chunkWorld, minX, minY, maxX, maxY, _animTime);
 
@@ -537,7 +569,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _vfxLayer.AppendLights(_lights, _vfxLibrary);
         }
 
-        _lighting.Draw(_geometryBatch, in _plan, post, spriteBatch, in viewProj, playerPos, in playerLightProfile, minX, minY, maxX, maxY, viewportWidth, viewportHeight, pixelScale);
+        _lighting.Draw(_geometryBatch, in _plan, post, spriteBatch, in viewProj, playerPos, in playerLightProfile, minX, minY, maxX, maxY, viewportWidth, viewportHeight, pixelScale, in _mood);
 
         if (spriteBatch is not null && _vfxLibrary is not null)
         {
@@ -556,6 +588,46 @@ public sealed partial class WorldSceneRenderer : IDisposable
         this.DrawFireworks(world, in viewProj);
 
         this.DrawScreenOverlays(world, chunkWorld, cameraRig, viewportWidth, viewportHeight, spriteBatch, font, fontSet, showCombatNumbers, showRealmTitles, playerPos, tileSize);
+    }
+
+    // The light and air of the biome under the player, cross-faded. Towns and dungeons have their own and stay neutral.
+    private void UpdateBiomeMood(IWorldReadModel world, ChunkWorld2D chunkWorld, float frameDt)
+    {
+        if (_moodField.Advance(frameDt))
+        {
+            if (world.WorldKind is Contracts.Common.WorldKind.TownHub or Contracts.Common.WorldKind.Dungeon)
+            {
+                _moodField.Observe(BiomeMoodGroup.Plains);
+            }
+            else
+            {
+                Vector2 player = world.LocalPlayerInterpolatedPosition;
+                int tx = (int)MathF.Floor(player.X / chunkWorld.TileSize);
+                int ty = (int)MathF.Floor(player.Y / chunkWorld.TileSize);
+                _moodField.Observe(chunkWorld.Generator.SampleTile(tx, ty).Biome);
+            }
+        }
+
+        _mood = _moodField.Current(_atmosphere.Hour, _atmosphere.Night);
+        _atmosphere.AmbientTint = _mood.AmbientTint;
+    }
+
+    internal void UpdateLightning(IWorldReadModel world, float tileSize, float frameDt)
+    {
+        (uint landed, Vector2 strike) = world.LandedStrikes;
+        float trauma = _lightningImpulse.Step(frameDt, landed, strike, world.LocalPlayerInterpolatedPosition, tileSize, this.Feel.ReduceFlashes);
+        _atmosphere.StrikeBoost = _lightningImpulse.Boost;
+        if (trauma > 0f && this.Feel.ScreenShake)
+        {
+            _impact.AddTrauma(trauma);
+        }
+    }
+
+    private static RectangleF ViewOf(CameraRig2D cameraRig, int viewportWidth, int viewportHeight)
+    {
+        float width = viewportWidth / cameraRig.Camera.Zoom;
+        float height = viewportHeight / cameraRig.Camera.Zoom;
+        return new RectangleF(cameraRig.Camera.Position.X - (width * 0.5f), cameraRig.Camera.Position.Y - (height * 0.5f), width, height);
     }
 
     private void DrawLightning(IWorldReadModel world, in Matrix4x4 viewProj, float tileSize)
