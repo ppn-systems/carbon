@@ -180,6 +180,30 @@ public sealed class HostRuntimeOptionsTests
     }
 
     [Fact]
+    public void MaxRegistrationsPerAddress_IniThenEnvironment_OverridesTheDefaultAndRefusesANegative()
+    {
+        string tempDir = CreateTempDirectory();
+        try
+        {
+            string iniPath = Path.Combine(tempDir, "registrations.ini");
+            File.WriteAllText(iniPath, "[HostRuntime]\nMaxRegistrationsPerAddress = 40\n");
+
+            using IniConfig ini = new(iniPath);
+
+            new HostRuntimeOptions().MaxRegistrationsPerAddress.Should().Be(5);
+            HostRuntimeOptions.FromIni(ini).MaxRegistrationsPerAddress.Should().Be(40);
+            HostRuntimeOptions.FromIni(ini, Env(("CARBON_MAX_REGISTRATIONS_PER_ADDRESS", "0"))).MaxRegistrationsPerAddress
+                .Should().Be(0);
+            Action negative = () => HostRuntimeOptions.FromIni(ini, Env(("CARBON_MAX_REGISTRATIONS_PER_ADDRESS", "-1")));
+            negative.Should().Throw<InvalidOperationException>().WithMessage("*MaxRegistrationsPerAddress*");
+        }
+        finally
+        {
+            DeleteDirectoryIfExists(tempDir);
+        }
+    }
+
+    [Fact]
     public void FromIni_SqliteDefaultWithPostgresEnvOnly_FailsFastSec4()
     {
         string tempDir = CreateTempDirectory();

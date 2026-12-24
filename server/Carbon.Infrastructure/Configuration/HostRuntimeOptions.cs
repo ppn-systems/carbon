@@ -23,6 +23,9 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
     /// <summary>Default gameplay key rotation period: ten minutes.</summary>
     public const int DefaultGameplayEpochSeconds = 600;
 
+    /// <summary>Default registrations allowed per client address in ten minutes.</summary>
+    public const int DefaultMaxRegistrationsPerAddress = 5;
+
     /// <summary>Gets or sets the active database provider.</summary>
     [IniComment("Active persistence provider: Sqlite or Postgres.")]
     public DatabaseProvider Provider { get; set; } = DatabaseProvider.Sqlite;
@@ -151,6 +154,13 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
     /// (<c>CARBON_OWNER_ACCOUNTS</c>, ADR-065).
     /// </summary>
     public string OwnerAccounts { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets how many accounts one client address may register in ten minutes (0 sets no limit). Every player
+    /// behind one NAT or local proxy shares the address.
+    /// </summary>
+    [IniComment("Accounts one client address may register in 10 minutes; 0 = no limit.")]
+    public int MaxRegistrationsPerAddress { get; set; } = DefaultMaxRegistrationsPerAddress;
 
     /// <summary>
     /// Gets or sets whether the singleplayer loopback user receives the configured <c>singleplayerCheatsRole</c>
@@ -315,6 +325,11 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
         if (int.TryParse(readEnv("CARBON_PARENT_PID"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int parentPid) && parentPid > 0)
         {
             copy.ParentPid = parentPid;
+        }
+
+        if (int.TryParse(readEnv("CARBON_MAX_REGISTRATIONS_PER_ADDRESS"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int registrations))
+        {
+            copy.MaxRegistrationsPerAddress = registrations;
         }
 
         if (readEnv("CARBON_OWNER_ACCOUNTS") is { Length: > 0 } ownerAccounts && !string.IsNullOrWhiteSpace(ownerAccounts))
@@ -506,6 +521,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             SingleplayerSecret = this.SingleplayerSecret,
             ParentPid = this.ParentPid,
             OwnerAccounts = this.OwnerAccounts,
+            MaxRegistrationsPerAddress = this.MaxRegistrationsPerAddress,
             SingleplayerAllowCheats = this.SingleplayerAllowCheats,
         };
 
@@ -544,6 +560,11 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
         if (target.GameplayEpochSeconds <= 0)
         {
             throw new InvalidOperationException("HostRuntime.GameplayEpochSeconds must be greater than 0.");
+        }
+
+        if (target.MaxRegistrationsPerAddress < 0)
+        {
+            throw new InvalidOperationException("HostRuntime.MaxRegistrationsPerAddress must be 0 (no limit) or greater.");
         }
     }
 

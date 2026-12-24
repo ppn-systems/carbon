@@ -278,7 +278,8 @@ public static class Program
             () => world.DefaultWorld.ItemRules,
             () => world.DefaultWorld.Progression,
             stores.RememberTokens,
-            () => world.DefaultWorld.Races, singleplayerAuth)
+            () => world.DefaultWorld.Races, singleplayerAuth,
+            options.MaxRegistrationsPerAddress)
         {
             DebugKit = new DebugStarterKit
             {

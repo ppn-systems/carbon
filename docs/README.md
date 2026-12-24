@@ -33,6 +33,7 @@ Active design specifications, architecture decision records, balance reports, an
 
 ## Multiplayer & Social
 
+- [server-settings.md](server-settings.md) — Server settings an operator changes: limits per client address.
 - [chat.md](chat.md) — Always-on chat panel, channels, Diamond World fee, rate-limit mutes, and `ISystemNoticeService` ([ADR-058](adr/ADR-058-chat.md)).
 - [social.md](social.md) — Social & Guild Hub (`[O]`), Friends, Guild ranks, Guild Directory, and presence metadata ([ADR-060](adr/ADR-060-friends-guilds.md), [ADR-066](adr/ADR-066-social-hub-guild-directory-and-presence-metadata.md)).
 - [party.md](party.md) — Parties of five: invites, shared Power, gold and drops, the party frame and `/p` ([ADR-101](adr/ADR-101-party.md)).

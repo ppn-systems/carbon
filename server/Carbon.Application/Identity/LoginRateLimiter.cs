@@ -12,7 +12,7 @@ namespace Carbon.Application.Identity;
 /// fixed windows, and refuses a key once it reaches its limit until the window expires. Thread-safe; bounded by pruning
 /// expired entries, then any.
 /// </summary>
-internal sealed class LoginRateLimiter
+internal sealed class LoginRateLimiter(int maxRegistrationsPerAddress = LoginRateLimiter.MaxRegistrationsPerAddressWindow)
 {
     /// <summary>
     /// Failed logins allowed per account from one address within <see cref="LoginFailureWindow"/> before that address
@@ -41,7 +41,10 @@ internal sealed class LoginRateLimiter
     /// <summary>Window over which failed logins are counted; a locked account unlocks when it expires.</summary>
     public static readonly TimeSpan LoginFailureWindow = TimeSpan.FromMinutes(5);
 
-    /// <summary>Accounts one client address may register within <see cref="RegistrationWindow"/>.</summary>
+    /// <summary>
+    /// Accounts one client address may register within <see cref="RegistrationWindow"/> unless the server configures
+    /// another limit.
+    /// </summary>
     public const int MaxRegistrationsPerAddressWindow = 5;
 
     /// <summary>Window over which registrations are counted.</summary>
@@ -87,12 +90,13 @@ internal sealed class LoginRateLimiter
     public void ClearAccount(Guid accountId, string? address) => _ = _pairFailures.TryRemove((accountId, address ?? string.Empty), out _);
 
     /// <summary>
-    /// Spends one registration of <paramref name="address"/> (unlimited when it is unknown). Counting and asking are one
-    /// step, so requests sent at once cannot all pass.
+    /// Spends one registration of <paramref name="address"/> (unlimited when it is unknown or the limit is 0). Counting
+    /// and asking are one step, so requests sent at once cannot all pass.
     /// </summary>
     /// <returns><see langword="false"/> when the address has used up its window.</returns>
     public bool TrySpendRegistration(string? address, DateTimeOffset now) =>
-        address is null || this.Count(_registrations, address, MaxTrackedAddresses, RegistrationWindow, now) <= MaxRegistrationsPerAddressWindow;
+        address is null || maxRegistrationsPerAddress == 0 ||
+        this.Count(_registrations, address, MaxTrackedAddresses, RegistrationWindow, now) <= maxRegistrationsPerAddress;
 
     private static bool IsLockedOut<TKey>(ConcurrentDictionary<TKey, Tally> tallies, TKey key, int limit, TimeSpan window, DateTimeOffset now)
         where TKey : notnull
