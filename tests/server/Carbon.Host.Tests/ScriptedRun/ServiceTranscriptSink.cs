@@ -82,6 +82,9 @@ internal sealed class ServiceTranscriptSink(TranscriptSink text)
     public void SendGuildVaultLog(ulong connectionId, IReadOnlyList<GuildVaultLogEntry> lines) =>
         this.Hold(nameof(SendGuildVaultLog), connectionId, lines);
 
+    public void SendPartyPing(ReadOnlySpan<ulong> recipientConnectionIds, string senderName, int tileX, int tileY, PartyPingKind kind) =>
+        this.Hold(nameof(SendPartyPing), recipientConnectionIds.ToArray(), senderName, tileX, tileY, kind);
+
     public void SendPartyStatus(ulong connectionId, PartyStatusView view) => this.Hold(nameof(SendPartyStatus), connectionId, view);
 
     public void SendPartyVitals(ReadOnlySpan<ulong> recipientConnectionIds, byte slot, in PartyVitalsSnapshot vitals) =>
