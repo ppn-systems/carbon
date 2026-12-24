@@ -24,6 +24,18 @@ The narrow interfaces are in `World/Hosting/`. Reuse one before adding another, 
 | `INearbyViewers` | Finds who sees a place | world |
 | `IMonsterBinding` | Registers monsters just spawned | world |
 | `IEventBoss` | Says whether a monster is the event boss | world |
+| `IPowerAwards` | Gives power and potential for something a player did | `PowerAwardService` |
+| `ICastInterrupt` | Cancels a fishing cast | `FishingService` |
+| `IRiders` | Says whether a player rides or sails | world |
+| `ISaplingPlanting` | Plants a sapling | world |
+| `IReservedGround` | Says whether building is forbidden on a tile | world |
+| `ISpawnedMonsterRules` | Says what a new monster is to the world, and announces a boss | world |
+| `IMonsterBlowReactions` | Answers a monster's blow beyond its damage | world |
+| `IDuelStrikes` | Lands a blow on a duel opponent | world |
+| `IKillClaims` | Takes the blows and kills that other rules pay | world |
+| `IKillSharing` | Shares a monster's worth with a party and a taming | world |
+| `IKillSpoils` | Gives what a kill leaves besides its loot table | world |
+| `IOwedTransfers` | Adds characters that left before they could be saved | world |
 | `IRain` | Says whether it rains | `WeatherService` |
 | `IFishedMaps` | Gives a catch its chance at a treasure map | `TreasureService` |
 
