@@ -645,10 +645,7 @@ internal sealed class ChestService : IWorldStorageService
             return OpStatus.OutOfRange;
         }
 
-        if (_chunkWorld.Construction.TryGetRecord(tileX, tileY, out StructureRecord record) &&
-            record.OwnerId != 0UL &&
-            !StructureOwners.IsFaction(record.OwnerId) &&
-            !_permissions.CanModify(ConstructionService.OwnerIdOf(state.SourceCharacter.Id), record.OwnerId))
+        if (!StructureAccess.MayUse(_chunkWorld.Construction, _permissions, ConstructionService.OwnerIdOf(state.SourceCharacter.Id), tileX, tileY))
         {
             return OpStatus.Forbidden;
         }

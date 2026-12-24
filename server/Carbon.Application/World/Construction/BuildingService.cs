@@ -124,7 +124,8 @@ internal sealed class BuildingService
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
 
-            if (requireBuildTool && !this.HasBuildToolForLocked(state, structureType))
+            // A kit in the hand is its own tool: the same placement by the primary action asks for no hammer.
+            if (requireBuildTool && !this.IsHoldingKitForLocked(state, structureType) && !this.HasBuildToolForLocked(state, structureType))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
@@ -204,6 +205,16 @@ internal sealed class BuildingService
                 ? new WorldMutationOutcome(OpStatus.Ok, lastRevision)
                 : ConstructionService.ToOutcome(firstFailure.Code == BuildOutcomeCode.Ok ? BuildMutationOutcome.Fail(BuildOutcomeCode.InvalidArgument) : firstFailure, 0);
         }
+    }
+
+    private bool IsHoldingKitForLocked(PlayerState state, StructureKind structureType)
+    {
+        ReadOnlySpan<ItemSlot> slots = state.Inventory.Slots;
+        return state.Session.SelectedHotbarSlot < slots.Length &&
+            !slots[state.Session.SelectedHotbarSlot].IsEmpty &&
+            _itemRules().Items.TryGet(slots[state.Session.SelectedHotbarSlot].ItemId, out ItemArchetype? held) &&
+            held.Category == ItemCategory.Placeable &&
+            held.PlaceableStructureType == (byte)structureType;
     }
 
     private bool HasBuildToolForLocked(PlayerState state, StructureKind structureType) =>

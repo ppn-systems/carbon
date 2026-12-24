@@ -101,11 +101,11 @@ internal sealed class WorldInteractionInput
                 BuildDragPlanner.CollectTiles(palette.DrawMode, palette.DragStartTileX, palette.DragStartTileY, aimTileX, aimTileY, _dragTiles);
                 if (_dragTiles.Count == 1)
                 {
-                    _ = _session.TryPlaceStructure(_dragTiles[0].X, _dragTiles[0].Y, palette.SelectedStructure, palette.Rotation);
+                    _ = _session.TryPlaceStructure(_dragTiles[0].X, _dragTiles[0].Y, palette.SelectedStructure, this.RotationFor(palette, palette.SelectedStructure));
                 }
                 else if (_dragTiles.Count > 1)
                 {
-                    _ = _session.TryPlaceStructureBatch(CollectionsMarshal.AsSpan(_dragTiles), palette.SelectedStructure, palette.Rotation);
+                    _ = _session.TryPlaceStructureBatch(CollectionsMarshal.AsSpan(_dragTiles), palette.SelectedStructure, this.RotationFor(palette, palette.SelectedStructure));
                 }
             }
 
@@ -146,7 +146,7 @@ internal sealed class WorldInteractionInput
                 int clickTileY = (int)MathF.Floor(aimWorld.Y / tileSize);
                 if (palette.DrawMode == BuildDrawMode.SingleTile)
                 {
-                    _ = _session.TryPlaceStructure(clickTileX, clickTileY, palette.SelectedStructure, palette.Rotation);
+                    _ = _session.TryPlaceStructure(clickTileX, clickTileY, palette.SelectedStructure, this.RotationFor(palette, palette.SelectedStructure));
                 }
                 else
                 {
@@ -274,11 +274,11 @@ internal sealed class WorldInteractionInput
                     {
                         palette.IsOpen = true;
                     }
-                    else if (TryGetHeldPlaceableType(_session, out StructureKind heldStructure) && palette.Rotation != StructureRotation.North)
+                    else if (TryGetHeldPlaceableType(_session, out StructureKind heldStructure) && this.RotationFor(palette, heldStructure) != StructureRotation.North)
                     {
                         int clickTileX = (int)MathF.Floor(aimWorld.X / tileSize);
                         int clickTileY = (int)MathF.Floor(aimWorld.Y / tileSize);
-                        _ = _session.TryPlaceStructure(clickTileX, clickTileY, heldStructure, palette.Rotation);
+                        _ = _session.TryPlaceStructure(clickTileX, clickTileY, heldStructure, this.RotationFor(palette, heldStructure));
                     }
                     else
                     {
@@ -475,6 +475,9 @@ internal sealed class WorldInteractionInput
             or MapPropKind.None => null,
         _ => null,
     };
+
+    private StructureRotation RotationFor(BuildPaletteState palette, StructureKind type) =>
+        palette.RotationFor(_session.StructureDefinitions, type);
 
     private Vector2 ResolveSmartSkillAim()
     {

@@ -264,6 +264,15 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
     }
 
+    /// <summary>Invalidates the cached GPU terrain mesh of one chunk (nothing is cached before the first draw).</summary>
+    public void InvalidateMesh(int chunkX, int chunkY)
+    {
+        if (_gpuReady)
+        {
+            _terrainRenderer.InvalidateMesh(chunkX, chunkY);
+        }
+    }
+
     /// <summary>Invalidates all cached GPU terrain meshes (nothing is cached before the first draw).</summary>
     public void InvalidateAll()
     {
