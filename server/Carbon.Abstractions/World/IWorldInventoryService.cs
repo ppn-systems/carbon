@@ -142,4 +142,7 @@ public interface IWorldInventoryService
 
     /// <summary>Queues showing or hiding the quest tracker.</summary>
     ValueTask<WorldMutationOutcome> SubmitQuestTrackAsync(ulong connectionId, bool tracked);
+
+    /// <summary>Queues passing over the current quest, when it needs other players (ADR-121 D3).</summary>
+    ValueTask<WorldMutationOutcome> SubmitQuestSkipAsync(ulong connectionId);
 }
