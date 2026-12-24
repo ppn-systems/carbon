@@ -19,7 +19,7 @@ namespace Carbon.Desktop.Hud.Settings;
 /// </summary>
 internal static class SettingsOptionsPage
 {
-    internal const int OptionCount = 14;
+    internal const int OptionCount = 15;
 
     internal static SettingsModalAction HandleClick(
         Vector2 mousePos,
@@ -84,6 +84,9 @@ internal static class SettingsOptionsPage
                     break;
                 case SettingsOptionId.ReduceFlashes:
                     settings.ReduceFlashes = !settings.ReduceFlashes;
+                    break;
+                case SettingsOptionId.ReduceMotion:
+                    settings.ReduceMotion = !settings.ReduceMotion;
                     break;
                 case SettingsOptionId.CameraZoom:
                     settings.CycleCameraZoom();
@@ -223,6 +226,9 @@ internal static class SettingsOptionsPage
             case SettingsOptionId.ReduceFlashes:
                 on = settings.ReduceFlashes;
                 return true;
+            case SettingsOptionId.ReduceMotion:
+                on = settings.ReduceMotion;
+                return true;
             case SettingsOptionId.PixelArt:
                 on = settings.PixelArtMode;
                 return true;
@@ -255,6 +261,7 @@ internal static class SettingsOptionsPage
             SettingsOptionId.CombatNumbers => ("settings.show_combat_numbers", SettingsOptionLabels.ToggleOnOffText(settings.ShowCombatNumbers)),
             SettingsOptionId.ScreenShake => ("combat_feel.screen_shake", SettingsOptionLabels.ToggleOnOffText(settings.ScreenShake)),
             SettingsOptionId.ReduceFlashes => ("combat_feel.reduce_flashes", SettingsOptionLabels.ToggleOnOffText(settings.ReduceFlashes)),
+            SettingsOptionId.ReduceMotion => ("combat_feel.reduce_motion", SettingsOptionLabels.ToggleOnOffText(settings.ReduceMotion)),
             SettingsOptionId.CameraZoom => ("settings.camera_zoom", GameText.Get(SettingsOptionLabels.ZoomLabelKey(settings.CameraZoomPreset))),
             SettingsOptionId.GraphicsQuality => ("settings.graphics_quality", GameText.Get(SettingsOptionLabels.GraphicsQualityLabelKey(settings.GraphicsQuality ?? settings.EffectiveGraphicsQuality))),
             SettingsOptionId.UiScale => ("settings.ui_scale", GameText.Get(SettingsOptionLabels.UiScaleLabelKey(settings.UiScaleChoice))),

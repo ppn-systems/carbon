@@ -23,8 +23,8 @@ namespace Carbon.Desktop.Hud.Character;
 /// </summary>
 internal sealed class SkillBarWidget
 {
-    private const int SlotCount = HudLayout.SkillBarSlotCount;
-    private const float SlotSize = HudLayout.SkillBarSlotSize;
+    private const int SlotCount = HudBarLayout.SkillBarSlotCount;
+    private const float SlotSize = HudBarLayout.SkillBarSlotSize;
 
     private readonly SkillTooltipBuilder _tooltip = new();
     private readonly ushort[] _slots = new ushort[SlotCount];
@@ -51,7 +51,7 @@ internal sealed class SkillBarWidget
             return false;
         }
 
-        RectangleF frame = HudLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, visibleCount);
+        RectangleF frame = HudBarLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, visibleCount);
         if (!frame.Contains(mousePos))
         {
             return false;
@@ -59,7 +59,7 @@ internal sealed class SkillBarWidget
 
         for (int i = 0; i < visibleCount; i++)
         {
-            RectangleF rect = HudLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
+            RectangleF rect = HudBarLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
             if (rect.Contains(mousePos))
             {
                 skillId = _visibleSkillIds[i];
@@ -89,13 +89,13 @@ internal sealed class SkillBarWidget
             return;
         }
 
-        RectangleF frame = HudLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, visibleCount);
+        RectangleF frame = HudBarLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, visibleCount);
         skin.DrawCard(spriteBatch, in frame, UiPalette.BorderOuter, bodyAlpha: 236);
         DefinitionRegistry<ushort, SkillDefinition> skills = ResolveSkills(world);
 
         for (int i = 0; i < visibleCount; i++)
         {
-            RectangleF rect = HudLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
+            RectangleF rect = HudBarLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
             ushort skillId = _visibleSkillIds[i];
             if (!skills.TryGet(skillId, out SkillDefinition? skill))
             {
@@ -132,14 +132,14 @@ internal sealed class SkillBarWidget
             return 0;
         }
 
-        RectangleF frame = HudLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, visibleCount);
+        RectangleF frame = HudBarLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, visibleCount);
         DefinitionRegistry<ushort, SkillDefinition> skills = ResolveSkills(world);
         SkillDefinition? hoveredDef = null;
         float hoveredX = frame.X;
 
         for (int i = 0; i < visibleCount; i++)
         {
-            RectangleF rect = HudLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
+            RectangleF rect = HudBarLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
             float sx = rect.X;
             float sy = rect.Y;
             ushort skillId = _visibleSkillIds[i];
@@ -227,7 +227,7 @@ internal sealed class SkillBarWidget
 
         _tooltip.Fonts = fonts; // the panel is measured with them in the next geometry pass
         BitmapFont numericFont = fonts.Numeric;
-        RectangleF frame = HudLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, visibleCount);
+        RectangleF frame = HudBarLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, visibleCount);
         DefinitionRegistry<ushort, SkillDefinition> skills = ResolveSkills(world);
         ColorRgba black = UiPalette.TextOutline;
         SkillDefinition? hoveredDef = null;
@@ -237,7 +237,7 @@ internal sealed class SkillBarWidget
         // Pass 1 (Numeric): draw slot keybinds and cooldown overlays; Pass 2 (NumericCaption): draw mana costs.
         for (int i = 0; i < visibleCount; i++)
         {
-            RectangleF rect = HudLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
+            RectangleF rect = HudBarLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
             float sx = rect.X;
             float sy = rect.Y;
             int origSlot = _visibleSlotIndices[i];
@@ -283,7 +283,7 @@ internal sealed class SkillBarWidget
                 continue;
             }
 
-            RectangleF rect = HudLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
+            RectangleF rect = HudBarLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
             byte rank = world.GetSkillRank(skillId);
             SkillSpec spec = skill.EvaluateRank(rank);
             ReadOnlySpan<char> mpSpan = FormatManaCostSpan(in spec, labelBuf);

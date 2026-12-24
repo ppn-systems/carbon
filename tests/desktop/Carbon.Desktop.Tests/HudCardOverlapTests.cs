@@ -45,9 +45,9 @@ public sealed class HudCardOverlapTests
     [InlineData(1920, 1080, false)]
     public void TopCards_RouteBannerAndEnvelope_NeverOverlap(int width, int height, bool minimap)
     {
-        RectangleF anchor = minimap ? HudLayout.GetMinimapFrameRect(width) : HudLayout.GetClockRect(width, showMinimap: false);
+        RectangleF anchor = minimap ? HudColumnLayout.GetMinimapFrameRect(width) : HudColumnLayout.GetClockRect(width, showMinimap: false);
         RectangleF bannerOwn = MinimapRadarWidget.GetNavigationBannerRect(width, minimap);
-        RectangleF clock = HudLayout.GetClockRect(width, minimap);
+        RectangleF clock = HudColumnLayout.GetClockRect(width, minimap);
         HudTopStack stack = new();
         List<string> overlaps = [];
 
@@ -71,7 +71,7 @@ public sealed class HudCardOverlapTests
                 stack.Arrange(
                     new TopCards(cards[0], cards[1], cards[2], cards[3], cards[4], cards[5], cards[6], cards[7], cards[8]),
                     bannerOwn.X - (width * 0.5f));
-                float[] tops = [HudLayout.TopMargin, stack.Connection, stack.ModSync, stack.Target, stack.Instance, stack.Defence, stack.LevelUp, stack.WorldEvent, stack.Achievement];
+                float[] tops = [HudColumnLayout.TopMargin, stack.Connection, stack.ModSync, stack.Target, stack.Instance, stack.Defence, stack.LevelUp, stack.WorldEvent, stack.Achievement];
                 List<RectangleF> rects =
                 [
                     MinimapRadarWidget.GetNavigationBannerRect(width, minimap, stack.SideTop),
@@ -86,7 +86,7 @@ public sealed class HudCardOverlapTests
                     // A rift with both the dropped-link banner and the download pill stacks past a 720 canvas; they must still not overlap.
                     if (cards[1].Height <= 0f || cards[2].Height <= 0f || cards[4].Height <= 0f)
                     {
-                        rects[i].Bottom.Should().BeLessThan(HudLayout.GetVitalsTop(height));
+                        rects[i].Bottom.Should().BeLessThan(HudBarLayout.GetVitalsTop(height));
                     }
 
                     for (int j = i + 1; j < rects.Count; j++)
@@ -122,7 +122,7 @@ public sealed class HudCardOverlapTests
 
         float top = hud.GetToastAnchor(world, 1280).Top;
 
-        top.Should().Be(hud.TopStack.Target + s_targetCard.Height + HudLayout.Gap);
+        top.Should().Be(hud.TopStack.Target + s_targetCard.Height + HudColumnLayout.Gap);
     }
 
     [Fact]

@@ -4,6 +4,7 @@ using System;
 using Carbon.Maps.Data;
 using Carbon.Primitives.Hashing;
 using Carbon.Primitives.Random;
+using Carbon.Primitives.Math;
 
 namespace Carbon.Maps.Hydrology;
 
@@ -52,7 +53,7 @@ public sealed class AbyssLairs
     /// <param name="worldTileY">World tile Y.</param>
     /// <returns>The cell.</returns>
     internal static (int X, int Y) CellOf(int worldTileX, int worldTileY) =>
-        (FloorDiv(worldTileX, CellTiles), FloorDiv(worldTileY, CellTiles));
+        (DeterministicMath.FloorDiv(worldTileX, CellTiles), DeterministicMath.FloorDiv(worldTileY, CellTiles));
 
     /// <summary>Finds the lair of a cell, if it has one. Deterministic; samples up to <see cref="Probes"/> sites.</summary>
     /// <param name="cellX">Lair cell X.</param>
@@ -98,6 +99,4 @@ public sealed class AbyssLairs
 
         return true;
     }
-
-    private static int FloorDiv(int value, int divisor) => (int)Math.Floor(value / (double)divisor);
 }
