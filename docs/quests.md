@@ -8,7 +8,27 @@ One chain of 25 quests in five chapters that leads a new player from the first n
 - The book opens with `L` (rebindable), or by talking to the Elder in Skyhaven.
 - One line under the right-hand HUD column shows the goal and its count. The book turns it off and on.
 - A talk quest is turned in beside its NPC. In Skyhaven, the minimap and the world map mark that NPC.
+- Other goals that have a place are marked too; see [Where to go](#where-to-go).
 - Creative mode takes, counts and pays nothing.
+
+## Where to go
+
+The minimap, the World Map and an arrow at the screen edge, with the distance, point at the unfinished goal
+([ADR-122](adr/ADR-122-way-finding-death-loot-and-party-pings.md) D3). The mark is by the goal's kind:
+
+| Goal | Mark |
+| :--- | :--- |
+| Reach a biome, or a quest with a `guide` list of biomes | The nearest area of one of them, drawn as a dashed circle: an area, not a point. |
+| A goal only in the Cavern | The nearest cave entrance. |
+| Any of the above, seen from Skyhaven | The portal to the Overworld. |
+| Talk (in Skyhaven) | The NPC. |
+
+The client searches the public terrain off the frame, out to 2,000 tiles, and searches again only when the player has
+moved 200 tiles or arrives in the area with the goal unfinished. It may give nothing when no listed biome is that
+close. A boss goal marks a biome, never a lair.
+
+`guide` is written by hand in `quests.json` for Kill and Boss quests. `spawning.json` stays on the server, and a
+server test checks that each listed biome spawns the monster or holds its lair.
 
 ## What counts
 

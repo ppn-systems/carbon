@@ -80,6 +80,12 @@ internal sealed class WorldModalInputRouter(
             _backspaceRepeatTime = 0f;
         }
 
+        if ((input.MiddleClickPressed || input.PingPressed) &&
+            hud.WorldMapWindow.TryGetTileAt(input.MouseScreenPosition, windowWidth, windowHeight, out int pingX, out int pingY))
+        {
+            _ = session.Parties.TryPing(pingX, pingY, input.PingKind);
+        }
+
         _ = hud.WorldMapWindow.HandleWorldMapInput(
             session,
             input.MouseScreenPosition,
