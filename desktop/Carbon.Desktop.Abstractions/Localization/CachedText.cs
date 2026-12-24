@@ -24,6 +24,20 @@ public sealed class CachedText
     /// <param name="localizer">The localizer to use; <see langword="null"/> uses <see cref="GameText.Current"/> at each call.</param>
     public CachedText(ILocalizer? localizer = null) => _localizer = localizer;
 
+    /// <summary>Creates one cache per on-screen label of a fixed set of rows or buttons.</summary>
+    /// <param name="count">How many labels.</param>
+    /// <returns>The caches.</returns>
+    public static CachedText[] CreateArray(int count)
+    {
+        CachedText[] caches = new CachedText[count];
+        for (int i = 0; i < count; i++)
+        {
+            caches[i] = new CachedText();
+        }
+
+        return caches;
+    }
+
     /// <summary>Returns <paramref name="key"/> formatted with <paramref name="args"/>, reusing the cached string when nothing changed.</summary>
     /// <param name="key">Localization key.</param>
     /// <param name="args">Named arguments.</param>

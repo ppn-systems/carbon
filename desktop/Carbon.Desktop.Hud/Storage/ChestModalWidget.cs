@@ -2,16 +2,15 @@
 
 using System;
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Storage;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Tooltips;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
@@ -140,7 +139,7 @@ public static class ChestModalWidget
         if (art is not null && art.TryGetStructure((byte)StructureKind.WoodChest, out CompiledStructureArt? chestArt) && chestArt.Shapes.Length > 0)
         {
             RectangleF icon = ChestLayout.HeaderIconRect(ox, oy);
-            DrawStructureIcon(batch, chestArt.Shapes, new Vector2(icon.X + (icon.Width * 0.5f), icon.Y + (icon.Height * 0.5f)), icon.Width);
+            StructureIcon.Draw(batch, chestArt.Shapes, new Vector2(icon.X + (icon.Width * 0.5f), icon.Y + (icon.Height * 0.5f)), icon.Width);
         }
 
         UiWindowFrame.DrawCloseGlyph(batch, WindowRect(ox, oy, chest.Capacity));
@@ -185,17 +184,6 @@ public static class ChestModalWidget
         VectorRigRenderer.DrawItemIcon(batch, icon, center, size);
     }
 
-    private static void DrawStructureIcon(GeometryBatch batch, ReadOnlySpan<CompiledVectorShape> shapes, Vector2 center, float size)
-    {
-        float scale = size / 32f;
-        Vector2 origin = center - new Vector2(16f * scale, 16f * scale);
-        BonePose pose = BonePose.Identity;
-        for (int i = 0; i < shapes.Length; i++)
-        {
-            VectorRigRenderer.DrawShapeAt(batch, in shapes[i], in pose, origin, scale, scale, hitFlash: 0f, alpha: 255);
-        }
-    }
-
     private static void DrawText(
         SpriteBatch spriteBatch,
         BitmapFont font,
@@ -220,7 +208,7 @@ public static class ChestModalWidget
         {
             if (i != dragChestSlot && !chest.Slots[i].IsEmpty && chest.Slots[i].Quantity > 1)
             {
-                DrawCount(spriteBatch, font, chest.Slots[i].Quantity, ChestLayout.ChestSlotRect(ox, oy, i, capacity), black);
+                StackCountLabel.Draw(spriteBatch, font, chest.Slots[i].Quantity, ChestLayout.ChestSlotRect(ox, oy, i, capacity), black);
             }
         }
 
@@ -228,7 +216,7 @@ public static class ChestModalWidget
         {
             if (i != dragBagSlot && !bag[i].IsEmpty && bag[i].Quantity > 1)
             {
-                DrawCount(spriteBatch, font, bag[i].Quantity, ChestLayout.BagRect(ox, oy, i, capacity), black);
+                StackCountLabel.Draw(spriteBatch, font, bag[i].Quantity, ChestLayout.BagRect(ox, oy, i, capacity), black);
             }
         }
 
@@ -315,23 +303,5 @@ public static class ChestModalWidget
         TextMeasureOutcome size = font.MeasureString(name, TextLayoutOptions.Default, UiMetrics.BodyScale);
         Vector2 card = new(MathF.Ceiling(size.Width) + 16f, MathF.Ceiling(size.Height) + 10f);
         return TooltipPlacement.Place(card, in slot, in window, viewportWidth, viewportHeight);
-    }
-
-    private static void DrawCount(SpriteBatch spriteBatch, BitmapFont font, int count, RectangleF slot, ColorRgba black)
-    {
-        if (count <= 0)
-        {
-            return;
-        }
-
-        Span<char> buf = stackalloc char[16];
-        if (!count.TryFormat(buf, out int len, provider: CultureInfo.InvariantCulture))
-        {
-            return;
-        }
-
-        ReadOnlySpan<char> text = buf[..len];
-        TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default, UiMetrics.BodyScale);
-        spriteBatch.DrawOutlinedString(font, text, new Vector2(slot.Right - size.Width - 3f, slot.Bottom - size.Height - 1f), UiPalette.TextPrimary, black, 1, UiMetrics.BodyScale);
     }
 }

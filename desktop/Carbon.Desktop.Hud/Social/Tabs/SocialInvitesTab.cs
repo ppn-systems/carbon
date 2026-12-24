@@ -28,20 +28,9 @@ internal sealed class SocialInvitesTab
     private const int CachedRowCapacity = 16;
 
     private readonly List<ChatLine> _offers = new(16);
-    private readonly CachedText[] _offerHeadlines = CreateCachedTexts(CachedRowCapacity);
-    private readonly CachedText[] _offerSubs = CreateCachedTexts(CachedRowCapacity);
+    private readonly CachedText[] _offerHeadlines = CachedText.CreateArray(CachedRowCapacity);
+    private readonly CachedText[] _offerSubs = CachedText.CreateArray(CachedRowCapacity);
     private readonly CachedLabel<(ulong Power, byte ClassId, long Bucket, int Version)>[] _appSubs = CachedLabel<(ulong Power, byte ClassId, long Bucket, int Version)>.Rows(CachedRowCapacity);
-
-    private static CachedText[] CreateCachedTexts(int count)
-    {
-        CachedText[] array = new CachedText[count];
-        for (int i = 0; i < count; i++)
-        {
-            array[i] = new CachedText();
-        }
-
-        return array;
-    }
 
     public int CollectOpenOffers(ChatLog log, List<ChatLine> output)
     {

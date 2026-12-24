@@ -2,16 +2,16 @@
 
 using System;
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Smelting;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Tooltips;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -22,7 +22,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Smelting;
-using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Hud.Smelting;
 
@@ -189,7 +188,7 @@ public static class FurnaceModalWidget
         if (art is not null && art.TryGetStructure((byte)Carbon.Maps.Building.Structures.StructureKind.Furnace, out CompiledStructureArt? furnaceArt) && furnaceArt.Shapes.Length > 0)
         {
             RectangleF icon = FurnaceLayout.HeaderIconRect(ox, oy);
-            DrawStructureIcon(batch, furnace.IsLit && furnaceArt.OpenShapes.Length > 0 ? furnaceArt.OpenShapes : furnaceArt.Shapes, new Vector2(icon.X + (icon.Width * 0.5f), icon.Y + (icon.Height * 0.5f)), icon.Width);
+            StructureIcon.Draw(batch, furnace.IsLit && furnaceArt.OpenShapes.Length > 0 ? furnaceArt.OpenShapes : furnaceArt.Shapes, new Vector2(icon.X + (icon.Width * 0.5f), icon.Y + (icon.Height * 0.5f)), icon.Width);
         }
 
         UiWindowFrame.DrawCloseGlyph(batch, WindowRect(ox, oy));
@@ -234,18 +233,6 @@ public static class FurnaceModalWidget
         }
 
         VectorRigRenderer.DrawItemIcon(batch, icon, center, size);
-    }
-
-    private static void DrawStructureIcon(GeometryBatch batch, ReadOnlySpan<CompiledVectorShape> shapes, Vector2 center, float size)
-    {
-        // Structure art lives in a 32 x 32 tile box with its origin at the top-left corner.
-        float scale = size / 32f;
-        Vector2 origin = center - new Vector2(16f * scale, 16f * scale);
-        BonePose pose = BonePose.Identity;
-        for (int i = 0; i < shapes.Length; i++)
-        {
-            VectorRigRenderer.DrawShapeAt(batch, in shapes[i], in pose, origin, scale, scale, hitFlash: 0f, alpha: 255);
-        }
     }
 
     // Lit cells rise from the bottom with the fuel share: a full flame is a fresh fuel unit. The ember bed glows while any
@@ -348,15 +335,15 @@ public static class FurnaceModalWidget
         float titleX = FurnaceLayout.HeaderIconRect(ox, oy).Right + UiMetrics.Space2;
         UiWindowFrame.DrawTitle(spriteBatch, font, GameText.Get("structure.furnace"), titleX, oy, FurnaceLayout.CloseRect(ox, oy).X - titleX);
 
-        DrawCount(spriteBatch, font, furnace.InputCount, FurnaceLayout.InputRect(ox, oy), black);
-        DrawCount(spriteBatch, font, furnace.FuelCount, FurnaceLayout.FuelRect(ox, oy), black);
-        DrawCount(spriteBatch, font, furnace.OutputCount, FurnaceLayout.OutputRect(ox, oy), black);
+        StackCountLabel.Draw(spriteBatch, font, furnace.InputCount, FurnaceLayout.InputRect(ox, oy), black);
+        StackCountLabel.Draw(spriteBatch, font, furnace.FuelCount, FurnaceLayout.FuelRect(ox, oy), black);
+        StackCountLabel.Draw(spriteBatch, font, furnace.OutputCount, FurnaceLayout.OutputRect(ox, oy), black);
         DrawCaptions(spriteBatch, font, furnace, ox, oy, now, black);
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
             if (i != dragSlot && bag[i].Quantity > 1)
             {
-                DrawCount(spriteBatch, font, bag[i].Quantity, FurnaceLayout.BagRect(ox, oy, i), black);
+                StackCountLabel.Draw(spriteBatch, font, bag[i].Quantity, FurnaceLayout.BagRect(ox, oy, i), black);
             }
         }
 
@@ -448,23 +435,5 @@ public static class FurnaceModalWidget
         }
 
         return false;
-    }
-
-    private static void DrawCount(SpriteBatch spriteBatch, BitmapFont font, int count, RectangleF slot, ColorRgba black)
-    {
-        if (count <= 0)
-        {
-            return;
-        }
-
-        Span<char> buf = stackalloc char[16];
-        if (!count.TryFormat(buf, out int len, provider: CultureInfo.InvariantCulture))
-        {
-            return;
-        }
-
-        ReadOnlySpan<char> text = buf[..len];
-        TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default, UiMetrics.BodyScale);
-        spriteBatch.DrawOutlinedString(font, text, new Vector2(slot.Right - size.Width - 3f, slot.Bottom - size.Height - 1f), UiPalette.TextPrimary, black, 1, UiMetrics.BodyScale);
     }
 }
