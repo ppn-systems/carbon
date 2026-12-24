@@ -173,8 +173,9 @@ internal sealed class GuildWarWidget
             DrawFlagWord(spriteBatch, font, "guild_war.flag.centre", war.CentreFlag, centre, r.Y + 46f);
             DrawFlagWord(spriteBatch, font, "guild_war.flag.south", war.SouthFlag, centre + FlagSpacing, r.Y + 46f);
         }
-        else
+        else if (SecondButtonAction(war) == GuildWarAction.None)
         {
+            // An open challenge has no fighters yet, and its two buttons take this line.
             DrawCentred(spriteBatch, font, this._counts, centre, r.Y + 23f, UiPalette.TextMuted, 0.8f);
         }
 

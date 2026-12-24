@@ -289,3 +289,12 @@ skill_tooltip      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CA
 # --- target frame: the localized kind of a monster (cursor on it) and of a villager (prompt 81), captured with --lang vi ---
 target_monster     | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster CARBON_CAPTURE_MOUSE=320,440
 target_villager    | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=3,-1 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
+# --- whispers, invitations and answers (prompt 91, sample state; capture with --lang vi) ---
+whisper_nobody     | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=chat-whisper
+chat_answers       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=chat-answers
+chat_name_menu     | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=chat-menu
+social_offers      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=offers
+social_answer      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=social-answer
+war_offer          | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=war-offer
+party_confirm      | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=party-confirm
+target_actions     | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 | CARBON_WEATHER=clear CARBON_CAPTURE_MOUSE=70,66 CARBON_COMPANION_TRADE=request CARBON_PLAYER_TRADE=target CARBON_CHARACTER=aria
