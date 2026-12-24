@@ -302,6 +302,9 @@ public sealed class HudModalPriorityTests : IDisposable
             case HudModalKind.Rift:
                 state.ShowRiftModal = true;
                 break;
+            case HudModalKind.Waystones:
+                state.ShowWaystoneModal = true;
+                break;
             case HudModalKind.Trade:
                 state.Trader = new TraderView(1UL, TraderKind.None, 0L, DateTimeOffset.UnixEpoch, [], [], [], [], [], [], CanRepair: false);
                 break;

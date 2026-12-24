@@ -51,6 +51,13 @@ internal sealed class WindowReach(IWorldSession session, HudUiState hudState, De
             hudState.ShowFestivalModal = false;
         }
 
+        // ADR-126: the waystone window belongs to the stone it was opened at.
+        if (hudState.ShowWaystoneModal &&
+            !Interaction.StationWindowReach.CanStillReach(session, hudState.WaystoneTile.TileX, hudState.WaystoneTile.TileY))
+        {
+            hudState.ShowWaystoneModal = false;
+        }
+
         this.FollowRift();
     }
 

@@ -23,6 +23,9 @@ namespace Carbon.Maps.Streaming;
 /// </summary>
 public sealed class ChunkDelta
 {
+    /// <summary>Longest name a structure can hold (ADR-126 D8).</summary>
+    public const int MaxStructureNameLength = 24;
+
     private readonly Dictionary<int, MapTile> _tiles = new();
     private readonly Dictionary<int, PropDestructibility> _propStates = new();
     private readonly Dictionary<int, ulong> _propRespawnTicks = new();
@@ -36,6 +39,7 @@ public sealed class ChunkDelta
     private readonly Dictionary<int, StructureRecord> _records = new();
     private readonly Dictionary<int, FurnaceState> _furnaces = new();
     private readonly Dictionary<int, ChestState> _chests = new();
+    private readonly Dictionary<int, string> _names = new();
     private readonly Dictionary<int, DefenceRuin> _ruins = new();
     private readonly Dictionary<(int Index, ulong OwnerId), DefenceMark> _marks = new();
     private readonly ReadOnlyDictionary<int, MapTile> _tilesView;
@@ -170,24 +174,55 @@ public sealed class ChunkDelta
     /// <param name="localX">Local tile X.</param>
     /// <param name="localY">Local tile Y.</param>
     /// <param name="state">The contents, when the tile holds any.</param>
-    /// <returns><see langword="true"/> when the chest on the tile holds any items.</returns>
+    /// <returns><see langword="true"/> when the tile holds a chest record, which is empty when it was looted.</returns>
     public bool TryGetChest(int localX, int localY, [NotNullWhen(true)] out ChestState? state) =>
         _chests.TryGetValue(ToLocalIndex(localX, localY), out state);
 
-    /// <summary>Stores the chest contents on a tile; an empty or null chest is dropped. Does not bump <see cref="Revision"/>.</summary>
+    /// <summary>
+    /// Stores the chest contents on a tile; a null chest, or an empty one that was never filled, is dropped. Does not
+    /// bump <see cref="Revision"/>.
+    /// </summary>
     /// <param name="localX">Local tile X.</param>
     /// <param name="localY">Local tile Y.</param>
     /// <param name="state">The chest contents.</param>
     public void SetChest(int localX, int localY, ChestState? state)
     {
         int key = ToLocalIndex(localX, localY);
-        if (state is null || state.IsEmpty)
+        if (state is null || (state.IsEmpty && state.FilledAtUnixMs == 0L))
         {
             _ = _chests.Remove(key);
         }
         else
         {
             _chests[key] = state.Clone();
+        }
+    }
+
+    /// <summary>Gets the player-given name of the structure on a tile (ADR-126 D8), or an empty string.</summary>
+    /// <param name="localX">Local tile X.</param>
+    /// <param name="localY">Local tile Y.</param>
+    public string StructureNameAt(int localX, int localY) =>
+        _names.TryGetValue(ToLocalIndex(localX, localY), out string? name) ? name : string.Empty;
+
+    /// <summary>
+    /// Names the structure on a tile; an empty name clears it. Server-side state: persisted with the delta, never
+    /// replicated, and changing it does not bump <see cref="Revision"/>.
+    /// </summary>
+    /// <param name="localX">Local tile X.</param>
+    /// <param name="localY">Local tile Y.</param>
+    /// <param name="name">ASCII text of at most <see cref="MaxStructureNameLength"/> characters.</param>
+    public void SetStructureName(int localX, int localY, string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(name.Length, MaxStructureNameLength);
+        int key = ToLocalIndex(localX, localY);
+        if (name.Length == 0)
+        {
+            _ = _names.Remove(key);
+        }
+        else
+        {
+            _names[key] = name;
         }
     }
 
@@ -418,7 +453,9 @@ public sealed class ChunkDelta
     /// <param name="localY">Local tile Y.</param>
     public void RemoveStructureRecord(int localX, int localY)
     {
-        _ = _records.Remove(ToLocalIndex(localX, localY));
+        int key = ToLocalIndex(localX, localY);
+        _ = _records.Remove(key);
+        _ = _names.Remove(key);
         this.Revision++;
     }
 
@@ -469,6 +506,8 @@ public sealed class ChunkDelta
     internal Dictionary<int, FurnaceState> RawFurnaces => _furnaces;
 
     internal Dictionary<int, ChestState> RawChests => _chests;
+
+    internal Dictionary<int, string> RawNames => _names;
 
     internal Dictionary<int, DefenceRuin> RawRuins => _ruins;
 
