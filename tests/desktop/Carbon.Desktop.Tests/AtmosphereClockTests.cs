@@ -34,19 +34,26 @@ public sealed class AtmosphereClockTests
     {
         Atmosphere atmosphere = new(23f, 1440f, forcedRain: false);
         WorldSceneRenderer.AdvanceAtmosphere(atmosphere, 23f, 1f / 60f, 1f);
-        List<PointLight> before = new();
-        atmosphere.CollectFireflyLights(before, Vector2.Zero);
+        atmosphere.Wilds.Fireflies.Offer(Vector2.Zero, 7u);
+        List<PointLight> lit = new();
+        Vector2? first = null;
+        Vector2? later = null;
 
-        for (int frame = 0; frame < 30; frame++)
+        // Each fly flashes on its own time: three seconds of frames see the group light up and move.
+        for (int frame = 0; frame < 180; frame++)
         {
             WorldSceneRenderer.AdvanceAtmosphere(atmosphere, 23f, 1f / 60f, 1f);
+            lit.Clear();
+            atmosphere.CollectFireflyLights(lit);
+            if (lit.Count > 0)
+            {
+                first ??= lit[0].Position;
+                later = lit[0].Position;
+            }
         }
 
-        List<PointLight> after = new();
-        atmosphere.CollectFireflyLights(after, Vector2.Zero);
-        before.Should().NotBeEmpty("fireflies come out at 23:00 in clear weather");
-        after.Should().HaveSameCount(before);
-        after[0].Position.Should().NotBe(before[0].Position, "fireflies drift between frames online");
+        first.Should().NotBeNull("fireflies come out at 23:00 in clear weather");
+        later.Should().NotBe(first, "fireflies drift between frames online");
     }
 
     [Fact]

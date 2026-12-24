@@ -6,12 +6,15 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Water;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.States;
+using Carbon.Maps.Streaming;
 using Silk.NET.OpenGL;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
@@ -36,8 +39,6 @@ internal sealed class Atmosphere
     private const float VisualBlendRate = 1.6f;
     private static readonly Vector2 s_lanternOffset = new(0f, -14f);
     private static readonly ColorRgba s_lantern = new(255, 206, 150);
-    private static readonly ColorRgba s_fireflyNormal = new(214, 240, 120);
-    private static readonly ColorRgba s_fireflyBlood = new(244, 72, 72);
     private static readonly Vector3 s_newMoonAmbient = new(0.055f, 0.065f, 0.115f);
     private static readonly Vector3 s_dungeonAmbient = new(0.045f, 0.052f, 0.082f);
     private static readonly Vector3 s_nightVisionDungeonAmbient = new(0.58f, 0.62f, 0.70f);
@@ -78,6 +79,7 @@ internal sealed class Atmosphere
 
     private readonly bool? _forcedRain;
     private readonly CloudField _clouds = new();
+    private readonly Wilds _wilds = new();
     // Weather clock: advances only with the local day cycle (frozen while the server owns the hour, as before).
     private float _time;
 
@@ -172,6 +174,12 @@ internal sealed class Atmosphere
     /// light and the rectangle over the view both use the hit flashes' reduced strength.
     /// </summary>
     public bool ReduceFlashes { get; set; }
+
+    // Prompt 138 brings the reduce_motion setting; until then nature moves as usual.
+    private bool ReduceMotion => false;
+
+    /// <summary>Gets the living things of the ground.</summary>
+    internal Wilds Wilds => _wilds;
 
     /// <summary>Gets or sets the colour of the biome's ambient light (<see cref="BiomeMood.AmbientTint"/>).</summary>
     public Vector3 AmbientTint { get; set; } = Vector3.One;
@@ -500,28 +508,48 @@ internal sealed class Atmosphere
     }
 
     /// <summary>
-    /// Adds the night fireflies near <paramref name="player"/> as small lights, so they light the ground in the light
-    /// map. Same positions and pulse as the dots <see cref="DrawOverlay"/> draws.
+    /// Draws what lives on the ground in view and finds where everything else in the wilds lives this frame (call after
+    /// the ground, before anything stands on it). Nothing lives in caves.
     /// </summary>
-    public void CollectFireflyLights(List<PointLight> lights, Vector2 player)
+    public void DrawGroundLife(
+        GeometryBatch batch, IWorldReadModel world, ChunkWorld2D chunkWorld, float tileSize, List<PointLight> lights, bool rich,
+        float minX, float minY, float maxX, float maxY)
     {
-        float fade = this.FireflyFade();
-        if (fade <= 0f)
+        if (_worldKind == WorldKind.Dungeon)
+        {
+            _wilds.Clear();
+            return;
+        }
+
+        WaterView water = world.LocalWater;
+        WildsFrame frame = new(
+            _anim, rich, UnderwaterLook.For(in water).IsSubmerged, new Vector2(minX, minY), new Vector2(maxX, maxY),
+            world.LocalPlayerInterpolatedPosition);
+        float moon = this.NightDepth * ResolveVisualMoonBrightness(this.MoonPhase);
+        _wilds.DrawGround(
+            batch, chunkWorld, tileSize, lights, in frame, MoonPools.Intensity(moon, this.Rain), this.ReduceFlashes, this.ReduceMotion);
+    }
+
+    /// <summary>
+    /// Adds the lit fireflies and the watching eyes as small lights, so they show in the light map, at the places
+    /// <see cref="DrawOverlay"/> draws them. The Low preset draws the fireflies without light.
+    /// </summary>
+    public void CollectFireflyLights(List<PointLight> lights)
+    {
+        if (!_wilds.Frame.Rich)
         {
             return;
         }
 
-        ColorRgba fireflyColor = this.BloodMoonStrength > 0.05f
-            ? new ColorRgba(
-                (byte)Math.Clamp(s_fireflyNormal.R + ((s_fireflyBlood.R - s_fireflyNormal.R) * this.BloodMoonStrength), 0f, 255f),
-                (byte)Math.Clamp(s_fireflyNormal.G + ((s_fireflyBlood.G - s_fireflyNormal.G) * this.BloodMoonStrength), 0f, 255f),
-                (byte)Math.Clamp(s_fireflyNormal.B + ((s_fireflyBlood.B - s_fireflyNormal.B) * this.BloodMoonStrength), 0f, 255f),
-                255)
-            : s_fireflyNormal;
-        for (int i = 0; i < FireflyCount; i++)
+        float fade = FireflyField.Fade(this.Night, this.Rain);
+        if (fade > 0f)
         {
-            (Vector2 p, float glow) = this.Firefly(i, player);
-            lights.Add(new PointLight(p, 34f, fireflyColor, 0.55f * glow * fade));
+            _wilds.Fireflies.CollectLights(lights, _anim, fade, this.BloodMoonStrength);
+        }
+
+        if (this.NightDepth > 0.6f)
+        {
+            _wilds.Eyes.CollectLights(lights, _anim);
         }
     }
 
@@ -631,42 +659,22 @@ internal sealed class Atmosphere
                 new ColorRgba(210, 228, 255, flashAlpha));
         }
 
-        float fade = this.FireflyFade();
-        if (fade > 0f)
+        WildsFrame frame = _wilds.Frame;
+        if (frame.Rich)
         {
-            float blood = this.BloodMoonStrength;
-            byte haloR = (byte)Math.Clamp(253f + ((239f - 253f) * blood), 0f, 255f);
-            byte haloG = (byte)Math.Clamp(230f + ((68f - 230f) * blood), 0f, 255f);
-            byte haloB = (byte)Math.Clamp(138f + ((68f - 138f) * blood), 0f, 255f);
-            byte coreR = (byte)Math.Clamp(255f + ((254f - 255f) * blood), 0f, 255f);
-            byte coreG = (byte)Math.Clamp(250f + ((140f - 250f) * blood), 0f, 255f);
-            byte coreB = (byte)Math.Clamp(200f + ((120f - 200f) * blood), 0f, 255f);
-
-            // Fireflies (or crimson embers during a Blood Moon) around the player at night
-            for (int i = 0; i < FireflyCount; i++)
+            _wilds.Fish.DrawJump(batch, _anim);
+            _wilds.Butterflies.Draw(batch, _anim, frame.Player, AmbientLife.DayActivity(this.Night, this.Rain), this.ReduceMotion);
+            if (this.NightDepth > 0.6f)
             {
-                (Vector2 p, float glow) = this.Firefly(i, player);
-                batch.FillCircle(p, 8f, new ColorRgba(haloR, haloG, haloB, (byte)(45 * glow * fade)), 10);
-                batch.FillCircle(p, 1.8f, new ColorRgba(coreR, coreG, coreB, (byte)((120 + (130 * glow)) * fade)), 6);
+                _wilds.Eyes.Draw(batch, _anim);
             }
         }
-    }
 
-    private const int FireflyCount = 26;
-
-    // 0 by day and in heavy rain, rising to 1 deep in the night.
-    private float FireflyFade() =>
-        this.Night > 0.4f && this.Rain < 0.5f ? (this.Night - 0.4f) / 0.6f * (1f - (this.Rain * 2f)) : 0f;
-
-    private (Vector2 Position, float Glow) Firefly(int i, Vector2 player)
-    {
-        float t = _anim * (0.18f + (AmbientAnimator.Hash01(51u, i) * 0.2f));
-        Vector2 home = new(
-            (MathF.Floor(player.X / 600f) * 600f) + (AmbientAnimator.Hash01(52u, i) * 1200f) - 300f,
-            (MathF.Floor(player.Y / 600f) * 600f) + (AmbientAnimator.Hash01(53u, i) * 900f) - 200f);
-        Vector2 p = home + new Vector2(MathF.Sin(t + i) * 60f, MathF.Cos((t * 1.4f) + (i * 0.7f)) * 40f);
-        float glow = 0.5f + (0.5f * MathF.Sin((_anim * 3.5f) + (i * 2.1f)));
-        return (p, glow);
+        float fade = FireflyField.Fade(this.Night, this.Rain);
+        if (fade > 0f)
+        {
+            _wilds.Fireflies.Draw(batch, _anim, fade, this.BloodMoonStrength, frame.Rich);
+        }
     }
 
     /// <summary>Gets the top of rain streak <paramref name="i"/> in a view, falling with the animation clock.</summary>

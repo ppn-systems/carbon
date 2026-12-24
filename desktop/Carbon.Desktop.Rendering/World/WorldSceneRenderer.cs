@@ -446,6 +446,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _atmosphere.DrawCloudShadows(_geometryBatch, minX, minY, maxX, maxY);
         }
 
+        _atmosphere.DrawGroundLife(_geometryBatch, world, chunkWorld, tileSize, _lights, this.Quality != GraphicsQuality.Low, minX, minY, maxX, maxY);
+
         // Haze and stains lie on the ground: everything that stands, drops or warns is drawn over them.
         if (this.Quality != GraphicsQuality.Low)
         {

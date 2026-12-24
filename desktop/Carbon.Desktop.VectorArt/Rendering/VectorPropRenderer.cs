@@ -121,13 +121,11 @@ internal static class VectorPropRenderer
 
         uint h = Seed(in prop);
         int variantIdx = propArt.SelectVariantIndex(h, out _);
-        CompiledVectorShape[] shapes = propArt.CanopyVariants[variantIdx];
-        if (shapes.Length == 0)
-        {
-            return;
-        }
+        CompiledVectorShape[] shapes = propArt.CanopyCrowns[propArt.SelectCrownIndex(h)][variantIdx];
 
-        float scale = StageScale(in prop) * (prop.Radius > 0.1f ? prop.Radius : propArt.DesignRadius) / propArt.DesignRadius;
+        float trunkScale = StageScale(in prop) * (prop.Radius > 0.1f ? prop.Radius : propArt.DesignRadius) / propArt.DesignRadius;
+        float scale = trunkScale * CanopyScale(in prop);
+        float tint = CanopyTint(in prop);
         bool mirror = propArt.AllowMirror && ((h >> 5) & 1u) != 0;
         float sx = mirror ? -scale : scale;
         float sy = scale;
@@ -135,11 +133,55 @@ internal static class VectorPropRenderer
 
         BonePose pose = BonePose.Identity;
         Vector2 origin = prop.WorldPosition + new Vector2(swayX + damageTilt + leanOffset, 0f);
+        origin += new Vector2(mirror ? -propArt.CrownAnchor.X : propArt.CrownAnchor.X, propArt.CrownAnchor.Y) * (trunkScale - scale);
+        origin = SnapToArtPixel(origin, batch.MinLineThickness);
         for (int i = 0; i < shapes.Length; i++)
         {
-            VectorRigRenderer.DrawShapeAt(batch, in shapes[i], in pose, origin, sx, sy, hitFlash: 0f, alpha: alpha);
+            CompiledVectorShape tinted = Tinted(in shapes[i], tint);
+            VectorRigRenderer.DrawShapeAt(batch, in tinted, in pose, origin, sx, sy, hitFlash: 0f, alpha: alpha);
         }
     }
+
+    /// <summary>
+    /// Gets how large this tree's crown is drawn (0.86, 1 or 1.14), by where it stands. Only the drawn crown changes: the
+    /// trunk, the collision and the radius that hides what is under it stay.
+    /// </summary>
+    public static float CanopyScale(in MapProp prop)
+    {
+        uint size = (Seed(in prop) >> 17) % 3u;
+        return size == 0u ? 0.86f : size == 1u ? 1f : 1.14f;
+    }
+
+    /// <summary>Gets the brightness of this tree's crown, 0.90 to 1.08, by where it stands.</summary>
+    public static float CanopyTint(in MapProp prop) => 0.90f + (0.18f * VectorArtHash.Hash01(Seed(in prop), 403));
+
+    /// <summary>Snaps a world position to the art pixel grid; a zero pixel (no grid) leaves it.</summary>
+    private static Vector2 SnapToArtPixel(Vector2 position, float pixel) =>
+        pixel > 0f ? new Vector2(MathF.Round(position.X / pixel) * pixel, MathF.Round(position.Y / pixel) * pixel) : position;
+
+    private static CompiledVectorShape Tinted(in CompiledVectorShape s, float tint) =>
+        new(
+            s.Kind,
+            s.Bone,
+            s.Facing,
+            s.P0,
+            s.P1,
+            s.RotRad,
+            s.Thickness,
+            Scale(s.Color, tint),
+            s.HasOutline,
+            Scale(s.OutlineColor, tint),
+            s.OutlineThickness,
+            s.PolygonPoints,
+            s.Role,
+            s.Shade);
+
+    private static ColorRgba Scale(ColorRgba c, float k) =>
+        new(
+            (byte)Math.Clamp(c.R * k, 0f, 255f),
+            (byte)Math.Clamp(c.G * k, 0f, 255f),
+            (byte)Math.Clamp(c.B * k, 0f, 255f),
+            c.A);
 
     public static void DrawDestroyedRemnant(
         GeometryBatch batch,

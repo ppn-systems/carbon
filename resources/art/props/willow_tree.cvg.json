@@ -15,10 +15,28 @@
       "bark": "#6E5239",
       "barkDark": "#423020",
       "barkHi": "#8C6D4F",
-      "leafEdge": "#1F422D",
-      "leafDark": "#336B46",
-      "leafMid": "#4F9462",
-      "leafLight": "#82C088"
+      "leafEdge": "#172E35",
+      "leafDark": "#2A5750",
+      "leafMid": "#40795A",
+      "leafLight": "#7BAE68"
+    },
+    {
+      "bark": "#6E5239",
+      "barkDark": "#423020",
+      "barkHi": "#8C6D4F",
+      "leafEdge": "#233129",
+      "leafDark": "#3D5B3F",
+      "leafMid": "#5C7F45",
+      "leafLight": "#9DB35A"
+    },
+    {
+      "bark": "#6E5239",
+      "barkDark": "#423020",
+      "barkHi": "#8C6D4F",
+      "leafEdge": "#14293A",
+      "leafDark": "#24505A",
+      "leafMid": "#356B66",
+      "leafLight": "#62A07E"
     }
   ],
   "groundShapes": [
@@ -476,5 +494,469 @@
       "color": "#B68554",
       "rotDeg": -14
     }
+  ],
+  "canopyVariants": [
+    [
+      {
+        "kind": "ellipse",
+        "x": -13,
+        "y": -25,
+        "rx": 18,
+        "ry": 15,
+        "color": "$leafEdge"
+      },
+      {
+        "kind": "ellipse",
+        "x": -5,
+        "y": -36,
+        "rx": 13,
+        "ry": 11,
+        "color": "$leafEdge"
+      },
+      {
+        "kind": "ellipse",
+        "x": -21,
+        "y": -18,
+        "rx": 10,
+        "ry": 9,
+        "color": "$leafEdge"
+      },
+      {
+        "kind": "ellipse",
+        "x": 5,
+        "y": -27,
+        "rx": 13,
+        "ry": 11,
+        "color": "$leafEdge"
+      },
+      {
+        "kind": "ellipse",
+        "x": 15,
+        "y": -21,
+        "rx": 9,
+        "ry": 7,
+        "color": "$leafEdge"
+      },
+      {
+        "kind": "ellipse",
+        "x": -11.56,
+        "y": -23.2,
+        "rx": 14.76,
+        "ry": 12.0,
+        "color": "$leafDark"
+      },
+      {
+        "kind": "ellipse",
+        "x": -3.96,
+        "y": -34.68,
+        "rx": 10.66,
+        "ry": 8.8,
+        "color": "$leafDark"
+      },
+      {
+        "kind": "ellipse",
+        "x": -20.2,
+        "y": -16.92,
+        "rx": 8.2,
+        "ry": 7.2,
+        "color": "$leafDark"
+      },
+      {
+        "kind": "ellipse",
+        "x": 6.04,
+        "y": -25.68,
+        "rx": 10.66,
+        "ry": 8.8,
+        "color": "$leafDark"
+      },
+      {
+        "kind": "ellipse",
+        "x": 15.72,
+        "y": -20.16,
+        "rx": 7.38,
+        "ry": 5.6,
+        "color": "$leafDark"
+      },
+      {
+        "kind": "ellipse",
+        "x": -14.8,
+        "y": -26.8,
+        "rx": 13.32,
+        "ry": 10.2,
+        "color": "$leafMid"
+      },
+      {
+        "kind": "ellipse",
+        "x": -6.3,
+        "y": -37.32,
+        "rx": 9.62,
+        "ry": 7.48,
+        "color": "$leafMid"
+      },
+      {
+        "kind": "ellipse",
+        "x": -22.0,
+        "y": -19.08,
+        "rx": 7.4,
+        "ry": 6.12,
+        "color": "$leafMid"
+      },
+      {
+        "kind": "ellipse",
+        "x": 3.7,
+        "y": -28.32,
+        "rx": 9.62,
+        "ry": 7.48,
+        "color": "$leafMid"
+      },
+      {
+        "kind": "ellipse",
+        "x": 14.1,
+        "y": -21.84,
+        "rx": 6.66,
+        "ry": 4.76,
+        "color": "$leafMid"
+      },
+      {
+        "kind": "ellipse",
+        "x": -18,
+        "y": -31,
+        "rx": 8,
+        "ry": 6,
+        "color": "$leafLight"
+      },
+      {
+        "kind": "ellipse",
+        "x": -8,
+        "y": -42,
+        "rx": 7,
+        "ry": 4.5,
+        "color": "$leafLight"
+      },
+      {
+        "kind": "ellipse",
+        "x": 3,
+        "y": -32,
+        "rx": 5,
+        "ry": 3.5,
+        "color": "$leafLight"
+      },
+      {
+        "kind": "ellipse",
+        "x": -25,
+        "y": -22,
+        "rx": 4,
+        "ry": 3,
+        "color": "$leafLight"
+      },
+      {
+        "kind": "capsule",
+        "x": -27,
+        "y": -17,
+        "x2": -29,
+        "y2": 8,
+        "thickness": 3.2,
+        "color": "$leafDark",
+        "outlineColor": "$leafEdge",
+        "outlineThickness": 0.7
+      },
+      {
+        "kind": "capsule",
+        "x": -21,
+        "y": -14,
+        "x2": -22,
+        "y2": 12,
+        "thickness": 3.2,
+        "color": "$leafMid",
+        "outlineColor": "$leafEdge",
+        "outlineThickness": 0.7
+      },
+      {
+        "kind": "capsule",
+        "x": -14,
+        "y": -13,
+        "x2": -15,
+        "y2": 9,
+        "thickness": 3.2,
+        "color": "$leafLight",
+        "outlineColor": "$leafEdge",
+        "outlineThickness": 0.7
+      },
+      {
+        "kind": "capsule",
+        "x": -7,
+        "y": -16,
+        "x2": -8,
+        "y2": 4,
+        "thickness": 3.2,
+        "color": "$leafDark",
+        "outlineColor": "$leafEdge",
+        "outlineThickness": 0.7
+      },
+      {
+        "kind": "capsule",
+        "x": 2,
+        "y": -19,
+        "x2": 2,
+        "y2": -3,
+        "thickness": 3.2,
+        "color": "$leafMid",
+        "outlineColor": "$leafEdge",
+        "outlineThickness": 0.7
+      },
+      {
+        "kind": "capsule",
+        "x": 16,
+        "y": -18,
+        "x2": 17,
+        "y2": -6,
+        "thickness": 3.2,
+        "color": "$leafDark",
+        "outlineColor": "$leafEdge",
+        "outlineThickness": 0.7
+      },
+      {
+        "kind": "capsule",
+        "x": 21,
+        "y": -19,
+        "x2": 22,
+        "y2": -10,
+        "thickness": 3.2,
+        "color": "$leafMid",
+        "outlineColor": "$leafEdge",
+        "outlineThickness": 0.7
+      }
+    ],
+    [
+      {
+        "kind": "ellipse",
+        "x": -1,
+        "y": -17,
+        "rx": 10,
+        "ry": 8,
+        "color": "$leafEdge"
+      },
+      {
+        "kind": "ellipse",
+        "x": -15,
+        "y": -25,
+        "rx": 13,
+        "ry": 13,
+        "color": "$leafEdge"
+      },
+      {
+        "kind": "ellipse",
+        "x": -11,
+        "y": -33,
+        "rx": 10,
+        "ry": 8,
+        "color": "$leafEdge"
+      },
+      {
+        "kind": "ellipse",
+        "x": 14,
+        "y": -33,
+        "rx": 12,
+        "ry": 12,
+        "color": "$leafEdge"
+      },
+      {
+        "kind": "ellipse",
+        "x": 19,
+        "y": -26,
+        "rx": 8,
+        "ry": 8,
+        "color": "$leafEdge"
+      },
+      {
+        "kind": "ellipse",
+        "x": -0.2,
+        "y": -16.04,
+        "rx": 8.2,
+        "ry": 6.4,
+        "color": "$leafDark"
+      },
+      {
+        "kind": "ellipse",
+        "x": -13.96,
+        "y": -23.44,
+        "rx": 10.66,
+        "ry": 10.4,
+        "color": "$leafDark"
+      },
+      {
+        "kind": "ellipse",
+        "x": -10.2,
+        "y": -32.04,
+        "rx": 8.2,
+        "ry": 6.4,
+        "color": "$leafDark"
+      },
+      {
+        "kind": "ellipse",
+        "x": 14.96,
+        "y": -31.56,
+        "rx": 9.84,
+        "ry": 9.6,
+        "color": "$leafDark"
+      },
+      {
+        "kind": "ellipse",
+        "x": 19.64,
+        "y": -25.04,
+        "rx": 6.56,
+        "ry": 6.4,
+        "color": "$leafDark"
+      },
+      {
+        "kind": "ellipse",
+        "x": -2.0,
+        "y": -17.96,
+        "rx": 7.4,
+        "ry": 5.44,
+        "color": "$leafMid"
+      },
+      {
+        "kind": "ellipse",
+        "x": -16.3,
+        "y": -26.56,
+        "rx": 9.62,
+        "ry": 8.84,
+        "color": "$leafMid"
+      },
+      {
+        "kind": "ellipse",
+        "x": -12.0,
+        "y": -33.96,
+        "rx": 7.4,
+        "ry": 5.44,
+        "color": "$leafMid"
+      },
+      {
+        "kind": "ellipse",
+        "x": 12.8,
+        "y": -34.44,
+        "rx": 8.88,
+        "ry": 8.16,
+        "color": "$leafMid"
+      },
+      {
+        "kind": "ellipse",
+        "x": 18.2,
+        "y": -26.96,
+        "rx": 5.92,
+        "ry": 5.44,
+        "color": "$leafMid"
+      },
+      {
+        "kind": "ellipse",
+        "x": -20,
+        "y": -32,
+        "rx": 7,
+        "ry": 5,
+        "color": "$leafLight"
+      },
+      {
+        "kind": "ellipse",
+        "x": -12,
+        "y": -38,
+        "rx": 5,
+        "ry": 3.5,
+        "color": "$leafLight"
+      },
+      {
+        "kind": "ellipse",
+        "x": 9,
+        "y": -39,
+        "rx": 6,
+        "ry": 4.5,
+        "color": "$leafLight"
+      },
+      {
+        "kind": "ellipse",
+        "x": 16,
+        "y": -43,
+        "rx": 4,
+        "ry": 2.8,
+        "color": "$leafLight"
+      },
+      {
+        "kind": "capsule",
+        "x": -24,
+        "y": -20,
+        "x2": -25,
+        "y2": 3,
+        "thickness": 3.2,
+        "color": "$leafMid",
+        "outlineColor": "$leafEdge",
+        "outlineThickness": 0.7
+      },
+      {
+        "kind": "capsule",
+        "x": -18,
+        "y": -16,
+        "x2": -19,
+        "y2": 8,
+        "thickness": 3.2,
+        "color": "$leafDark",
+        "outlineColor": "$leafEdge",
+        "outlineThickness": 0.7
+      },
+      {
+        "kind": "capsule",
+        "x": -12,
+        "y": -15,
+        "x2": -13,
+        "y2": 5,
+        "thickness": 3.2,
+        "color": "$leafLight",
+        "outlineColor": "$leafEdge",
+        "outlineThickness": 0.7
+      },
+      {
+        "kind": "capsule",
+        "x": -6,
+        "y": -16,
+        "x2": -6,
+        "y2": -2,
+        "thickness": 3.2,
+        "color": "$leafMid",
+        "outlineColor": "$leafEdge",
+        "outlineThickness": 0.7
+      },
+      {
+        "kind": "capsule",
+        "x": 8,
+        "y": -26,
+        "x2": 8,
+        "y2": -9,
+        "thickness": 3.2,
+        "color": "$leafDark",
+        "outlineColor": "$leafEdge",
+        "outlineThickness": 0.7
+      },
+      {
+        "kind": "capsule",
+        "x": 14,
+        "y": -24,
+        "x2": 15,
+        "y2": -4,
+        "thickness": 3.2,
+        "color": "$leafMid",
+        "outlineColor": "$leafEdge",
+        "outlineThickness": 0.7
+      },
+      {
+        "kind": "capsule",
+        "x": 21,
+        "y": -23,
+        "x2": 22,
+        "y2": -8,
+        "thickness": 3.2,
+        "color": "$leafDark",
+        "outlineColor": "$leafEdge",
+        "outlineThickness": 0.7
+      }
+    ]
   ]
 }
