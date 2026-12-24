@@ -68,6 +68,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     private readonly Action<PlayerState> _onTraded;
     private readonly ILogger _logger;
     private readonly Func<PlayerState, bool> _isHeld;
+    private readonly Func<IChatBlockList?> _blocks;
     private readonly System.Collections.Concurrent.ConcurrentQueue<ChatOffer> _chatOffers = new();
     private readonly Dictionary<ulong, ActivePlayerTrade> _byConnection = new(8);
     private readonly Dictionary<ulong, ActivePlayerTrade> _pendingByTarget = new(8);
@@ -93,6 +94,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     /// <param name="onTraded">Called for each player after a swap changed their bag and wallet (stats, saving, broadcast).</param>
     /// <param name="logger">Audit log.</param>
     /// <param name="isHeld">Whether a vault commit holds the player's saves (ADR-085).</param>
+    /// <param name="blocks">The chat block lists, or <see langword="null"/> in a world without chat.</param>
     public PlayerTradeService(
         PlayerRegistry players,
         WorldSimulation simulation,
@@ -103,7 +105,8 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         OutboundTickBuffer outbound,
         Action<PlayerState> onTraded,
         ILogger logger,
-        Func<PlayerState, bool> isHeld)
+        Func<PlayerState, bool> isHeld,
+        Func<IChatBlockList?> blocks)
     {
         _players = players ?? throw new ArgumentNullException(nameof(players));
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
@@ -115,6 +118,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         _onTraded = onTraded ?? throw new ArgumentNullException(nameof(onTraded));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _isHeld = isHeld ?? throw new ArgumentNullException(nameof(isHeld));
+        _blocks = blocks ?? throw new ArgumentNullException(nameof(blocks));
         _execute = this.Execute;
     }
 
@@ -262,6 +266,8 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
                 : ReferenceEquals(target, requester) ? PlayerTradeResult.Invalid
                 : _byConnection.ContainsKey(connectionId) || _pendingByTarget.ContainsKey(connectionId) ? PlayerTradeResult.Busy
                 : _byConnection.ContainsKey(target.Session.ConnectionId) || _pendingByTarget.ContainsKey(target.Session.ConnectionId) ? PlayerTradeResult.Busy
+                // Neutral, as for parties: a blocked player is not told.
+                : this.IsBlockedBetween(requester, target) ? PlayerTradeResult.Busy
                 : _declineUntil.TryGetValue((requester.Session.CharacterId, target.Session.CharacterId), out ulong until) && now < until ? PlayerTradeResult.Cooldown
                 : this.CheckPair(requester, target, now);
         }
@@ -286,6 +292,11 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
         this.QueueStatus(session, 0, PlayerTradeResult.None);
         return PlayerTradeResult.None;
     }
+
+    private bool IsBlockedBetween(PlayerState requester, PlayerState target) =>
+        _blocks() is { } blocks &&
+        (blocks.IsBlocking(target.Session.ConnectionId, requester.Session.CharacterName) ||
+            blocks.IsBlocking(requester.Session.ConnectionId, target.Session.CharacterName));
 
     /// <summary>Accepts or declines a request (synchronous form for the tick and tests). Call under the world lock.</summary>
     /// <param name="connectionId">Answering player connection.</param>
