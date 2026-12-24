@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.StatusEffects;
+using Carbon.Application.World.Bouts;
+using Carbon.Combat.Statuses;
 using Carbon.Application.World.Death;
 using Carbon.Contracts.Entities;
 using Carbon.Application.World.Needs;
@@ -56,7 +59,7 @@ public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
     INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
     IPlayerFates, ISystemNotices,
-    IPlayerGrowth, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICombatHits, IBoutDefeats, ICasts, ISurvivalStates, IWarFallen, IArenaFallen
+    IPlayerGrowth, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICombatHits, IBoutDefeats, ICasts, ISurvivalStates, IWarFallen, IArenaFallen, IBoutPulses, IMonsterPulses
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
@@ -88,6 +91,8 @@ public sealed partial class AuthoritativeWorld :
     private readonly SurvivalService _survival;
 
     private readonly PlayerDeathService _death;
+
+    private readonly StatusPulseService _statusPulses;
 
     /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
     private readonly TreasureHuntLedger _treasureLedger;
@@ -646,4 +651,25 @@ public sealed partial class AuthoritativeWorld :
         _death.KillPlayerLocked(victim, killerNetworkId, deathPos, cause);
 
     private void RespawnLocked(PlayerState state, bool teleportToSanctuary) => _death.RespawnLocked(state, teleportToSanctuary);
+
+    void IBoutPulses.Settle(PlayerState state, BoutFighter fighter, in StatusPulseEvent pulse) =>
+        this.SettleBoutPulseLocked(state, fighter, in pulse);
+
+    void IMonsterPulses.Hurt(PlayerState caster, ulong monsterNetworkId, float damage, bool killed)
+    {
+        // The event boss counts its damage apart (ADR-102).
+        if (!this.TryRecordWorldBossPulseLocked(caster, monsterNetworkId, damage))
+        {
+            this.OnMonsterDamagedLocked(caster, monsterNetworkId, damage, killed);
+        }
+    }
+
+    void IMonsterPulses.Killed(PlayerState caster, ulong monsterNetworkId, Vector2 position) =>
+        this.OnMonsterKilledLocked(caster, monsterNetworkId, position);
+
+    // Status effects.
+
+    private void ProcessStatusPulsesLocked() => _statusPulses.ProcessStatusPulsesLocked();
+
+    private void QueueStatusEffectSyncLocked(PlayerState state) => _statusPulses.QueueStatusEffectSyncLocked(state);
 }

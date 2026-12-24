@@ -43,7 +43,6 @@ public sealed class WorldCompositionTests
         "AuthoritativeWorld.Pets.cs",
         "AuthoritativeWorld.PropRegrowth.cs",
         "AuthoritativeWorld.Sockets.cs",
-        "AuthoritativeWorld.StatusEffects.cs",
         "AuthoritativeWorld.TickAndAoi.cs",
         "AuthoritativeWorld.Water.cs",
         "AuthoritativeWorld.WorldBoss.cs",
