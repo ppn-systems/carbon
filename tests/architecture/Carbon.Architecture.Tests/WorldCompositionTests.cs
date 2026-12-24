@@ -36,7 +36,6 @@ public sealed class WorldCompositionTests
         "AuthoritativeWorld.Death.cs",
         "AuthoritativeWorld.Defence.cs",
         "AuthoritativeWorld.Duels.cs",
-        "AuthoritativeWorld.Economy.cs",
         "AuthoritativeWorld.Farming.cs",
         "AuthoritativeWorld.Features.cs",
         "AuthoritativeWorld.GuildVault.cs",

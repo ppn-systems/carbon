@@ -554,6 +554,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, () => _itemRules, _progressionService, this, this);
         _sockets = new Sockets.SocketService(
             _gate, _players, _simulation, _inventory, _updates, _outbound, _outboundSink, _progressionService, this, this, this, this);
+        _wallets = new Commerce.PlayerWalletService(
+            _gate, _players, _simulation, _inventory, _updates, _outbound, _outboundSink, _progressionService, this, this);
 
         this.PrepareWorldBossSites();
     }

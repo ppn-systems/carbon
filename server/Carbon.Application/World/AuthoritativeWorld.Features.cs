@@ -54,6 +54,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly ArenaGrounds _arenas;
     private readonly TowerService _tower;
     private readonly RiftService _rift;
+    private readonly Commerce.PlayerWalletService _wallets;
     private readonly Sockets.SocketService _sockets;
     private readonly Enchanting.EnchantingService _enchanting;
 
@@ -455,4 +456,25 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc cref="Sockets.SocketService.TrySocketItem"/>
     public WorldMutationOutcome TrySocketItem(ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) =>
         _sockets.TrySocketItem(connectionId, action, slotIndex, socketIndex, gemSlotIndex);
+
+    // Economy.
+
+    /// <inheritdoc cref="Commerce.PlayerWalletService.TryGetWalletBalances"/>
+    public bool TryGetWalletBalances(ulong connectionId, out long gold, out long diamonds) =>
+        _wallets.TryGetWalletBalances(connectionId, out gold, out diamonds);
+
+    /// <summary>
+    /// Maps a <see cref="Carbon.Progression.Actors.WorldActorCatalog"/> monster archetype to its <c>loot.json</c> table id.
+    /// </summary>
+    /// <param name="archetypeId">Monster archetype id.</param>
+    /// <returns>The loot table id, or <see langword="null"/> for actors without one.</returns>
+    public static string? ResolveLootTableId(ushort archetypeId) => Commerce.EconomyService.ResolveLootTableId(archetypeId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitRepairItemAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue) =>
+        _commands.SubmitAsync(WorldCommandKind.RepairItem, connectionId, slotIndex, expectedItemId, steps, (ushort)venue);
+
+    /// <inheritdoc cref="Commerce.PlayerWalletService.TryRepairItem"/>
+    public WorldMutationOutcome TryRepairItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue) =>
+        _wallets.TryRepairItem(connectionId, slotIndex, expectedItemId, steps, venue);
 }
