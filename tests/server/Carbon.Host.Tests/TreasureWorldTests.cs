@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.AI.Components;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -150,6 +151,18 @@ public sealed class TreasureWorldTests
 
         f.Statuses.Select(s => s.Event).Should().Contain(TreasureEvent.DigCancelled).And.NotContain(TreasureEvent.Guarded);
         f.Hunt!.Guards.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Guards_WhenRaised_ThinkOnEveryTick()
+    {
+        Fixture f = new();
+
+        await f.RaiseGuardsAsync().ConfigureAwait(true);
+        f.Step(1);
+
+        f.Hunt!.Guards.Select(g => f.World.Simulation.Entities.GetComponent<AiBrainComponent>(g).SlowsWhenUnwatched)
+            .Should().NotBeEmpty().And.AllBeEquivalentTo(false);
     }
 
     [Theory]
