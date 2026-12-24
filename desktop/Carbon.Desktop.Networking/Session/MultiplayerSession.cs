@@ -724,16 +724,13 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         float fdt = (float)dt;
         this.MonitorConnectionHealth(fdt);
 
-        _action.TickTimers(fdt);
-
         _statusEffects.Tick(fdt);
-
-        _anvil.Forge.TickLocked(fdt);
-
-        _action.TickAction(fdt);
 
         lock (_world.Gate)
         {
+            _action.TickTimers(fdt);
+            _anvil.Forge.TickLocked(fdt);
+            _action.TickAction(fdt);
             _inventory.AgePerishableSlotsLocked(fdt);
             _inventory.AnnounceGainsLocked(fdt);
             _local.TickCooldowns(fdt);
