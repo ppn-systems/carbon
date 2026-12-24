@@ -1077,6 +1077,7 @@ internal sealed class ProgressionSimulator
             this.RecoverBrokenWeapon();
         }
 
+        this.RecordAffordableKits();
         int targetKitTier = Math.Min(_ladder.TierCount, _slotBest.Min() + 1);
         for (int s = 0; s < GearLadder.Slots.Length; s++)
         {
@@ -1156,6 +1157,32 @@ internal sealed class ProgressionSimulator
         }
 
         return false;
+    }
+
+    // The first stage at which the wallet and the stock could pay the whole kit at once.
+    private void RecordAffordableKits()
+    {
+        for (int tier = 1; tier <= _ladder.TierCount; tier++)
+        {
+            if (_affordable[tier] != 0)
+            {
+                continue;
+            }
+
+            List<(uint, long)> kit = [];
+            for (int s = 0; s < GearLadder.Slots.Length; s++)
+            {
+                if (_ladder.Kit(tier, s) is { } piece)
+                {
+                    kit.Add((piece.Id, 1L));
+                }
+            }
+
+            if (_planner.TryPlan(_stock, kit, _hero.Level, out CraftPlan plan) && plan.Gold <= _wallet.Gold)
+            {
+                _affordable[tier] = _hero.Level;
+            }
+        }
     }
 
     private void UpgradeAccessories()

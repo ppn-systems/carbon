@@ -1,6 +1,6 @@
 tier,ref_stage_start,ref_stage_end,affordable_stage,first_piece_stage,complete_stage,complete_hours,skipped_slots,forge_target_stage,full_enchant_stage
-1,1,7,0,3,25,3.33,0,0,0
-2,8,19,0,8,36,6.51,1,0,0
+1,1,7,49,3,25,3.33,0,0,0
+2,8,19,49,8,36,6.51,1,0,0
 3,20,34,0,26,58,17.01,0,0,0
 4,35,54,0,59,75,28.68,0,0,0
 5,55,74,0,84,120,120,0,0,0

@@ -28,6 +28,10 @@ public sealed class SimulatedPlayerTests
         s_run.Value.Stock.Obtained(scroll).Should().BeGreaterThanOrEqualTo(atLeast);
     }
 
+    [Fact]
+    public void Run_WalletAndStockCoveringAWholeKit_RecordsTheStage() =>
+        s_run.Value.GearTiers[0].AffordableLevel.Should().BeGreaterThan(0);
+
     [Theory]
     [InlineData(1_000L, false)]
     [InlineData(10_000L, true)]
