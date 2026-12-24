@@ -132,6 +132,7 @@ public sealed class TreasureTable
         Require(d.GuardLeashTiles >= 8f && d.GuardAwaySeconds >= 1f, "bad guard leash");
         Require(d.MinGuards >= 1 && d.MaxGuards >= d.MinGuards && d.MaxGuards <= 8, "guards must be 1..8");
         Require(IsChance(d.EliteMapChance) && IsChance(d.BossMapChance) && IsChance(d.CryptChestMapChance) && IsChance(d.FishingMapChance), "chances must be 0..1");
+        Require(d.CryptRefillHours is >= 0.1f and <= 168f, "cryptRefillHours must be 0.1..168");
 
         IReadOnlyList<TreasureMapEntry> entries = d.Maps ?? [];
         Require(entries.Count is >= 1 and <= 8, "maps must hold 1..8 entries");

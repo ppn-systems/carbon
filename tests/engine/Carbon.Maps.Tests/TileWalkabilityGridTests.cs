@@ -8,7 +8,7 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Navigation;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
-using Carbon.Maps.Topography;
+using System.Linq;
 using Xunit;
 
 namespace Carbon.Maps.Tests;
@@ -152,61 +152,38 @@ public sealed class TileWalkabilityGridTests
     }
 
     [Fact]
-    public void TileWalkabilityGrid_RampAllowsCrossingPlateauCliffs()
+    public void CanTraverse_EveryHeightPair_WalkerStaysLevelAndJumperCrossesOneLevel()
     {
-        ProceduralWorldGenerator generator = new(1337UL);
-        ChunkWorld2D world = new(generator, tileSize: 32f);
-
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), tileSize: 32f);
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
         Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+        (int x, int y) = Enumerable.Range(1, Chunk2D.Size - 2)
+            .SelectMany(ty => Enumerable.Range(0, Chunk2D.Size).Select(tx => (tx, ty)))
+            .First(tile => !world.HasSolidPropAt(tile.tx, tile.ty) && !world.HasSolidPropAt(tile.tx, tile.ty - 1));
+        uint jumper = uint.MaxValue & ~Carbon.Physics.Obstacles.TerrainMask.Grounded;
 
-        // Pick a lowland/plateau pair without solid props.
-        int x = 0;
-        int y = 1;
-        while (world.HasSolidPropAt(x, y) ||
-               world.HasSolidPropAt(x, y - 1))
+        for (byte from = 0; from <= 2; from++)
         {
-            x++;
-            if (x >= Chunk2D.Size)
+            for (byte to = 0; to <= 2; to++)
             {
-                x = 0;
-                y++;
+                chunk.SetTile(x, y, new MapTile(BiomeKind.LushPlains, 0.4f, 0.5f, 0.5f, false, 0, HeightLevel: from));
+                chunk.SetTile(x, y - 1, new MapTile(BiomeKind.LushPlains, 0.4f, 0.5f, 0.5f, false, 0, HeightLevel: to));
+
+                Assert.Equal(from == to, world.NavGrid.CanTraverse(x, y, x, y - 1));
+                Assert.Equal(System.Math.Abs(from - to) <= 1, world.NavGrid.CanTraverse(x, y, x, y - 1, jumper));
+                Assert.Equal(TileWalkability.WalkableNormal, world.NavGrid.GetWalkability(x, y));
+                Assert.Equal(1f, world.NavGrid.GetMoveCost(x, y));
             }
         }
-
-        // Tile (x, y) is Level 0 (Lowland)
-        chunk.SetTile(x, y, new MapTile(BiomeKind.LushPlains, 0.4f, 0.5f, 0.5f, false, 0, HeightLevel: 0));
-
-        // Tile (x, y - 1) is Level 1 (Plateau)
-        chunk.SetTile(x, y - 1, new MapTile(BiomeKind.LushPlains, 0.72f, 0.5f, 0.5f, false, 0, HeightLevel: 1));
-
-        // Without ramp -> Cannot traverse from Level 0 to Level 1
-        Assert.False(world.NavGrid.CanTraverse(x, y, x, y - 1));
-
-        // Add North ramp at (x, y)
-        world.NavGrid.SetRamp(x, y, RampDirection.North);
-        Assert.Equal(TileWalkability.WalkableRamp, world.NavGrid.GetWalkability(x, y));
-
-        // With ramp -> Can traverse smoothly across the height levels!
-        Assert.True(world.NavGrid.CanTraverse(x, y, x, y - 1));
-        Assert.True(world.NavGrid.CanTraverse(x, y - 1, x, y));
     }
 
     [Fact]
-    public void TileWalkabilityGrid_RetiresProceduralRampsAndRequiresJumpMaskAcrossCliffs()
+    public void TileWalkabilityGrid_RequiresJumpMaskAcrossCliffs()
     {
         ProceduralWorldGenerator generator = new(1337UL);
         ChunkWorld2D world = new(generator, tileSize: 32f);
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
         Chunk2D chunk = world.GetOrCreateChunk(0, 0);
-
-        for (int ty = 0; ty < Chunk2D.Size; ty++)
-        {
-            for (int tx = 0; tx < Chunk2D.Size; tx++)
-            {
-                Assert.Equal(RampDirection.None, world.NavGrid.GetRamp(tx, ty));
-            }
-        }
 
         const int x = 4;
         const int y = 6;

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Travel;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
@@ -97,6 +98,19 @@ public sealed partial class MultiplayerSession
         this.IsReady && _rift.TrySend(action, npcNetworkId, tier);
 
     internal void OnRiftStatus(Contracts.Items.S2C.RiftStatus packet) => _rift.OnStatus(packet);
+
+    /// <inheritdoc/>
+    public WaystoneView Waystones => _travel.Waystones;
+
+    /// <inheritdoc/>
+    public ShrineView Shrines => _travel.Shrines;
+
+    /// <inheritdoc/>
+    public bool TrySendWaystoneCommand(WaystoneCommandKind kind, int tileX, int tileY, string name) =>
+        this.IsReady && _travel.TrySendWaystoneCommand(kind, tileX, tileY, name);
+
+    /// <inheritdoc/>
+    public bool TryPrayAtShrine(int tileX, int tileY) => this.IsReady && _travel.TryPray(tileX, tileY);
 
     /// <inheritdoc/>
     public TowerView Tower => _tower.View;
