@@ -6,6 +6,8 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Carbon.Contracts.Entities;
+using Carbon.Desktop.Scenes;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt.Animation;
@@ -268,6 +270,29 @@ public sealed class CreatureRedrawTests
     }
 
     private static string Family(string? id) => id is null ? "" : id[..(id.IndexOf('_', StringComparison.Ordinal) + 1)];
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ReduceMotionSetting_HoldsIdleFlamesAndShards(bool reduceMotion)
+    {
+        string path = Path.GetTempFileName();
+        try
+        {
+            new UiSettings { ReduceMotion = reduceMotion }.Save(path);
+            ImpactFeelOptions feel = WorldGameplayScene.FeelOf(UiSettings.LoadOrDefault(path));
+            bool still = (WorldActorRenderer.StillOverlay(feel) & RigOverlay.Still) != 0;
+
+            WorldActorRenderer.IdleTime(feel, "idle", 1.3f).Should().Be(reduceMotion ? 0f : 1.3f);
+            WorldActorRenderer.IdleTime(feel, "walk", 1.3f).Should().Be(1.3f, "walking still reads as walking");
+            RageFlames.FrameAt(0.1f, still).Should().Be(reduceMotion ? 0 : 1);
+            RigRankLook.ShardBob(0.3f, still).Should().BeApproximately(reduceMotion ? 0f : 0.6f, 0.001f);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
 
     private static float Top(JsonElement shape)
     {
