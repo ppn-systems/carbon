@@ -197,6 +197,25 @@ internal sealed class StatusEffectService
     public float GetStaminaRegenMultiplier(Entity entity) =>
         this.TryGetBuffer(entity, out StatusEffectBuffer buffer) ? buffer.StaminaRegenMultiplier : 1f;
 
+    /// <summary>Gets the harvest yield multiplier from effects (ADR-126 D11).</summary>
+    public float GetHarvestYieldMultiplier(Entity entity)
+    {
+        float scale = 1f;
+        if (this.TryGetBuffer(entity, out StatusEffectBuffer buffer))
+        {
+            ReadOnlySpan<ActiveStatusEffect> effects = buffer.ActiveEffects;
+            for (int i = 0; i < effects.Length; i++)
+            {
+                if (this.Catalog.TryGet(effects[i].EffectId, out StatusEffectDefinition definition))
+                {
+                    scale *= definition.HarvestYieldMultiplier;
+                }
+            }
+        }
+
+        return scale;
+    }
+
     /// <summary>Gets the health regeneration multiplier from timed effects and the derived well-fed buff.</summary>
     public float GetHealthRegenMultiplier(Entity entity, NeedsConfig needsConfig)
     {

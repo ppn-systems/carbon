@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Hud.Settings;
@@ -23,7 +24,7 @@ namespace Carbon.Desktop.Scenes;
 /// (Zoom, Graphics, Display &amp; Interface, Music &amp; Sounds, Controls, Language, UI Scale, Pixel Art), delegating
 /// detailed pages to <see cref="SettingsModalWidget"/> and dedicated <see cref="LanguageScene"/>.
 /// </summary>
-internal sealed class MenuSettingsScene : MenuScene
+internal sealed class MenuSettingsScene : MenuScene, IKeyCaptureHost
 {
     private const float GridWidth = 660f;
 
@@ -47,6 +48,8 @@ internal sealed class MenuSettingsScene : MenuScene
     private int _draggedAudioSlider = -1;
     private bool _audioDragDirty;
     private Vector2? _hoverPos;
+
+    bool IKeyCaptureHost.IsCapturingKey => _widget.IsCapturingKey;
 
     public MenuSettingsScene(MenuFlow flow, UiSettings? settings = null)
         : base(nameof(MenuSettingsScene), flow, "options")
@@ -73,6 +76,8 @@ internal sealed class MenuSettingsScene : MenuScene
 
         this.RefreshHubLabels();
     }
+
+    private SettingsModalContext ModalContext => new(Window: this.Flow.Window);
 
     /// <summary>Gets the active hub or sub-page view (tests).</summary>
     internal SettingsHubPage ActiveView => _view;
@@ -199,6 +204,12 @@ internal sealed class MenuSettingsScene : MenuScene
             return;
         }
 
+        // A row waiting for a key takes the whole frame: Escape cancels it, Tab and Enter can be bound.
+        if (_widget.PollKeyCapture(in kb, in mouse, _settings, mousePos, this.CanvasWidth, this.CanvasHeight, inWorld: false))
+        {
+            return;
+        }
+
         if (kb.IsKeyPressed(Key.Escape))
         {
             this.SelectHubView(SettingsHubPage.Hub);
@@ -256,7 +267,7 @@ internal sealed class MenuSettingsScene : MenuScene
 
     private void ClickPage(Vector2 mousePos)
     {
-        SettingsModalAction act = _widget.HandleClick(mousePos, _settings, this.CanvasWidth, this.CanvasHeight);
+        SettingsModalAction act = _widget.HandleClick(mousePos, _settings, this.CanvasWidth, this.CanvasHeight, this.ModalContext);
         if (_widget.CurrentPage == SettingsPage.Menu)
         {
             this.SelectHubView(SettingsHubPage.Hub);
@@ -401,7 +412,7 @@ internal sealed class MenuSettingsScene : MenuScene
     {
         if (_view != SettingsHubPage.Hub)
         {
-            _widget.DrawSkin(spriteBatch, skin, _settings, this.CanvasWidth, this.CanvasHeight, _hoverPos);
+            _widget.DrawSkin(spriteBatch, skin, _settings, this.CanvasWidth, this.CanvasHeight, _hoverPos, this.ModalContext);
             return;
         }
 
@@ -440,7 +451,7 @@ internal sealed class MenuSettingsScene : MenuScene
     {
         if (_view != SettingsHubPage.Hub)
         {
-            _widget.DrawText(spriteBatch, font, _settings, this.CanvasWidth, this.CanvasHeight, isSingleplayer: false, showTitle: false);
+            _widget.DrawText(spriteBatch, font, _settings, this.CanvasWidth, this.CanvasHeight, this.ModalContext, showTitle: false);
             return;
         }
 

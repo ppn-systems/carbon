@@ -92,7 +92,7 @@ public sealed partial class AuthoritativeWorld :
     IPlayerFates, ISystemNotices, IPlayerVehicles, IPowerRewards, IGatedSaves,
     IPlayerGrowth, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICombatHits, IBoutDefeats, ICasts, ISurvivalStates, IWarFallen, IArenaFallen, IBoutPulses, IMonsterPulses, IMealInterrupts, IRiders, IWornGear, IBoutExits, IWorldPopulation,
     ISaplingPlanting, IReservedGround, IAuctionWorld, IMailWorld, IGuildVaultWorld,
-    IMonsterBlowReactions, IDuelStrikes, ISpawnedMonsterRules, IKillClaims, IKillSharing, IKillSpoils, IStoredBests
+    IMonsterBlowReactions, IDuelStrikes, ILingerHost, ISpawnedMonsterRules, IKillClaims, IKillSharing, IKillSpoils, IStoredBests
 {
     private readonly FastTravelService _fastTravel;
 
@@ -119,6 +119,8 @@ public sealed partial class AuthoritativeWorld :
     private readonly Monsters.MonsterSpawnService _monsterSpawns;
 
     private readonly Combat.PlayerDamageService _damage;
+    private readonly Players.PlayerProtection _protection;
+    private readonly Players.LingerService _linger;
 
     private readonly Combat.SkillStatusService _skillStatuses;
 
@@ -131,6 +133,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly Construction.TileOccupancy _occupancy;
 
     private readonly Combat.AbilityCooldowns _cooldowns;
+    private readonly Combat.CooldownLedger _cooldownLedger;
 
     private readonly Construction.TileReach _reach;
 
@@ -206,6 +209,8 @@ public sealed partial class AuthoritativeWorld :
     // The classes that do the work, for tests that drive one directly.
 
     internal Combat.PlayerDamageService Damage => _damage;
+
+    internal Combat.CombatService Combat => _combat;
 
     internal Combat.MonsterRewardService Rewards => _rewards;
 
@@ -481,7 +486,8 @@ public sealed partial class AuthoritativeWorld :
     private void TryDropTreasureMapLocked(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position) =>
         _treasure.TryDropTreasureMapLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
 
-    private uint RollCryptTreasureMapLocked(int tileX, int tileY) => _treasure.RollCryptTreasureMapLocked(tileX, tileY);
+    private uint RollCryptTreasureMapLocked(int tileX, int tileY, long filledAtUnixMs) =>
+        _treasure.RollCryptTreasureMapLocked(tileX, tileY, filledAtUnixMs);
 
     private Task FlushTreasureAsync(CancellationToken ct) => _treasure.FlushTreasureAsync(ct);
 
@@ -567,6 +573,51 @@ public sealed partial class AuthoritativeWorld :
         out ulong ownerId,
         float maxRadiusTiles = 4.5f) =>
         _fastTravel.TryValidateStructureAccess(connectionId, tileX, tileY, expectedKind, out ownerId, maxRadiusTiles);
+
+    /// <inheritdoc/>
+    public string WaystoneNameAt(int tileX, int tileY) => _fastTravel.WaystoneNameAt(tileX, tileY);
+
+    /// <inheritdoc/>
+    public byte BiomeAt(int tileX, int tileY) => _fastTravel.BiomeAt(tileX, tileY);
+
+    /// <summary>Queues the rename of a waystone for the next tick.</summary>
+    internal ValueTask<WorldMutationOutcome> SubmitWaystoneRenameAsync(ulong connectionId, int tileX, int tileY, string name) =>
+        _commands.SubmitTargetedAsync(
+            WorldCommandKind.WaystoneRename, connectionId, (uint)tileX | ((ulong)(uint)tileY << 32), name);
+
+    /// <inheritdoc/>
+    public OpStatus TryRenameWaystone(ulong connectionId, int tileX, int tileY, string name)
+    {
+        lock (_gate)
+        {
+            return _fastTravel.RenameLocked(connectionId, tileX, tileY, name);
+        }
+    }
+
+    /// <summary>Gets whether a fight holds the player where they are: no waystone journey then (ADR-126 D7).</summary>
+    internal bool IsTravelBarred(ulong connectionId)
+    {
+        lock (_gate)
+        {
+            return _players.TryGetByConnection(connectionId, out PlayerState? state) &&
+                (state.Bout is not null || state.IsInCombat(_currentTick, this.TickRate));
+        }
+    }
+
+    // Shrines (ADR-126).
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitShrinePrayAsync(ulong connectionId, int tileX, int tileY) =>
+        _commands.SubmitAsync(WorldCommandKind.ShrinePray, connectionId, tileX, tileY);
+
+    /// <inheritdoc/>
+    public OpStatus TryPray(ulong connectionId, int tileX, int tileY)
+    {
+        lock (_gate)
+        {
+            return _shrines.TryPrayLocked(connectionId, tileX, tileY);
+        }
+    }
 
     private bool QueueHomeRecallLocked(PlayerState state) => _fastTravel.QueueHomeRecallLocked(state);
 
@@ -977,6 +1028,25 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc/>
     public Task FlushDirtyPersistenceAsync(CancellationToken ct = default) => _saves.FlushAsync(ct);
 
+    /// <inheritdoc/>
+    public UnsavedWorldRows CountUnsaved()
+    {
+        HashSet<Guid> characters = [];
+        int chunks = this.AddUnsaved(characters);
+        return new UnsavedWorldRows(characters.Count, chunks);
+    }
+
+    /// <summary>Adds this world's unsaved characters and returns how many of its chunks are unsaved.</summary>
+    internal int AddUnsaved(HashSet<Guid> characters)
+    {
+        lock (_gate)
+        {
+            _persistence.AddUnsaved(_players.Values, characters);
+            characters.UnionWith(_farming.OwedCharacters);
+            return _flusher.CountUnsavedChunksLocked();
+        }
+    }
+
     private Task<List<Exception>?> SaveRowsGatedAsync(CancellationToken ct) => _saves.SaveRowsGatedAsync(ct);
 
     // Dispatch: what the tick staged goes out, outside the world lock.
@@ -1029,6 +1099,8 @@ public sealed partial class AuthoritativeWorld :
         public void MarkExchanged(PlayerState state) => owner._persistence.MarkExchanged(state.SourceCharacter.Id);
 
         public void Wake(PlayerState state) => owner.WakeLocked(state);
+
+        public void EndProtection(PlayerState state) => owner._protection.EndLocked(state);
 
         public bool IsAboard(PlayerState state) => owner.IsAboardLocked(state);
 
@@ -1313,6 +1385,13 @@ public sealed partial class AuthoritativeWorld :
         }
     }
 
+    /// <summary>Gets or sets the post that carries what a rift could not put in a bag (ADR-120).</summary>
+    public Rift.ISystemMail? SystemMail
+    {
+        get => _rift.Mail;
+        set => _rift.Mail = value;
+    }
+
     // Achievements.
 
     /// <summary>Gets or sets the achievement ledger shared by every world; <see langword="null"/> turns it off.</summary>
@@ -1567,6 +1646,8 @@ public sealed partial class AuthoritativeWorld :
 
     void IBoutPulses.Settle(PlayerState state, BoutFighter fighter, in StatusPulseEvent pulse) =>
         this.SettleBoutPulseLocked(state, fighter, in pulse);
+
+    void IMonsterPulses.Died(ushort archetypeId, Vector2 home) => _crypts.OnMonsterDiedLocked(archetypeId, home);
 
     void IMonsterPulses.Hurt(PlayerState caster, ulong monsterNetworkId, float damage, bool killed)
     {

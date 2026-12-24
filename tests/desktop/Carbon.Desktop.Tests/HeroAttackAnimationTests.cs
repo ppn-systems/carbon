@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Combat.Attacks;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -378,5 +379,14 @@ public sealed class HeroAttackAnimationTests
         }
 
         throw new Xunit.Sdk.XunitException($"no key at t={time:0.000}");
+    }
+
+    [Fact]
+    public void AttackBuffer_CoversEveryHeroSwing_SoAHeldButtonNeverMissesACooldown()
+    {
+        float longest = Enum.GetValues<HeroAttackStyle>().Max(style => HeroAttackTiming.For(style).Total);
+
+        // A frame and a tick of slack on top of the clip: the client sends on the frame after it ends.
+        AttackInputBuffer.Seconds.Should().BeGreaterThanOrEqualTo(longest + (1f / 60f));
     }
 }

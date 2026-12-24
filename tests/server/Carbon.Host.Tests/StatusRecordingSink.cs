@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Items;
 using System;
@@ -89,8 +90,13 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
 
     public Dictionary<ulong, PlayerStatsSnapshot> LastStats { get; } = [];
 
-    public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default) =>
+    public Dictionary<ulong, CooldownEntry[]> LastCooldowns { get; } = [];
+
+    public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default)
+    {
         this.LastStats[connectionId] = snapshot;
+        this.LastCooldowns[connectionId] = cooldowns.ToArray();
+    }
 
     public void SendWalletSync(ulong connectionId, long gold, long diamonds, ulong sequence)
     {
@@ -113,6 +119,10 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
     public void SendDefenceStatus(ulong connectionId, in DefenceSnapshot status) => this.DefenceStatuses.Add((connectionId, status));
 
     public void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, Carbon.Abstractions.World.Snapshots.FarmPlotSnapshot plot)
+    {
+    }
+
+    public void SendShrineStatus(ulong connectionId, ShrinePhase phase, ushort blessingId, int day, int[] tileXs, int[] tileYs)
     {
     }
 

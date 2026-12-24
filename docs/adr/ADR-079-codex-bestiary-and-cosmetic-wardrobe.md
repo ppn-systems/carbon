@@ -9,7 +9,7 @@ Carbon already features 45 monster archetypes across 16 biomes (including the pr
 
 ## Decision
 1. **Codex / Bestiary (`[J]`)**:
-   - Bound to `Key.J` (`ControlBindings.Codex`), opening a 3-tab modal (`Bestiary`, `World Atlas`, `Compendium`).
+   - Bound to `J` by default (`GameAction.Codex`), opening a 3-tab modal (`Bestiary`, `World Atlas`, `Compendium`).
    - **Bestiary**: Tracks per-character kill counts across all 45 monster archetypes (`ArchetypeId` 101–145) with animated `VectorRigRenderer.DrawPortraitRig` previews and 3 progressive knowledge tiers:
      - Tier 1 (`>= 1` kill): Name, level range, rank, preferred biomes.
      - Tier 2 (`>= 5` kills or Boss `>= 1`): Base vitals, combat attributes, and status-effect procs.

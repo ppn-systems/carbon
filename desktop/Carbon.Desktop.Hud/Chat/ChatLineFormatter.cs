@@ -135,6 +135,7 @@ internal static class ChatLineFormatter
             SystemNoticeKind.RiftCancelled => GameText.Get("chat.notice.rift_cancelled"),
             SystemNoticeKind.RiftRewardSpent => GameText.Get("chat.notice.rift_reward_spent"),
             SystemNoticeKind.RiftFull => GameText.Get("chat.notice.rift_full"),
+            SystemNoticeKind.CryptChestRefilled => GameText.Get("chat.notice.crypt_chest_refilled"),
             SystemNoticeKind.GuildUnavailable => GameText.Get("chat.notice.guild_unavailable"),
             SystemNoticeKind.TradeInvite => GameText.Format("chat.notice.trade_invite", new TextArg("name", a0)),
             SystemNoticeKind.DuelInvite => GameText.Format("chat.notice.duel_invite", new TextArg("name", a0)),

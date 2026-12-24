@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
@@ -58,6 +59,9 @@ public sealed class HudUiState
     private MailContents? _mail;
     private MailContents? _lastMail;
     private readonly RepairWindowState _repairSnapshot = new();
+
+    /// <summary>Initializes a state with every window closed.</summary>
+    public HudUiState() => this.TradeBasket = new TradeBasket(this.Marks.IsFavorite);
 
     /// <summary>Gets or sets the NPC network ID for the open Skill Master training modal (ADR-080).</summary>
     public ulong SkillMasterNpcNetworkId { get; set; }
@@ -183,8 +187,11 @@ public sealed class HudUiState
         }
     }
 
+    /// <summary>Gets the active character's favourite items and pinned recipes.</summary>
+    public CharacterMarks Marks { get; } = new();
+
     /// <summary>Gets the trade window's staged sell basket and buy cart (ADR-025 D18).</summary>
-    public TradeBasket TradeBasket { get; } = new();
+    public TradeBasket TradeBasket { get; }
 
     /// <summary>Gets or sets the bag slot being dragged towards the basket, or -1.</summary>
     public int TradeDragSlot { get; set; } = -1;
@@ -419,7 +426,7 @@ public sealed class HudUiState
         HudModalKind.Settings or HudModalKind.Player or HudModalKind.Trade or HudModalKind.Forge or HudModalKind.WorldMap or
         HudModalKind.Furnace or HudModalKind.Chest or HudModalKind.GuildVault or HudModalKind.Auction or HudModalKind.Mail or
         HudModalKind.BountyBoard or HudModalKind.Codex or HudModalKind.Pets or HudModalKind.SkillMaster or HudModalKind.LuckyWheel or
-        HudModalKind.Tower or HudModalKind.Quests or HudModalKind.Festival or HudModalKind.Rift or HudModalKind.PlayerTrade or
+        HudModalKind.Tower or HudModalKind.Quests or HudModalKind.Festival or HudModalKind.Rift or HudModalKind.Waystones or HudModalKind.PlayerTrade or
         _ => (_openModals & Bit(kind)) != 0,
     };
 
@@ -514,6 +521,7 @@ public sealed class HudUiState
     /// <summary>Gets whether the keyboard types text (Social input, map pin name, Creative search, or chat line): movement and hotkeys are off.</summary>
     public bool IsCapturingText =>
         this.IsSocialInputCapturingText ||
+        this.IsWaystoneNameCapturingText ||
         this.IsWorldMapInputCapturingText ||
         this.IsCreativeSearchCapturingText ||
         this.IsCraftingSearchCapturingText ||
@@ -587,6 +595,7 @@ public sealed class HudUiState
         this.ShowQuestModal = false;
         this.ShowFestivalModal = false;
         this.ShowRiftModal = false;
+        this.ShowWaystoneModal = false;
         this.WorldMap.OnClosed();
         this.Social.Close();
         this.Trader = null;
@@ -703,6 +712,36 @@ public sealed class HudUiState
         this.RiftNpcNetworkId = npcNetworkId;
         this.RiftTier = 0;
         this.ShowRiftModal = true;
+    }
+
+    /// <summary>Gets or sets whether the waystone window is open (ADR-126).</summary>
+    public bool ShowWaystoneModal
+    {
+        get => this.IsOpen(HudModalKind.Waystones);
+        set => this.SetOpen(HudModalKind.Waystones, value);
+    }
+
+    /// <summary>Gets the tile of the waystone the window was opened at.</summary>
+    public (int TileX, int TileY) WaystoneTile { get; private set; }
+
+    /// <summary>Gets or sets the page of destinations shown.</summary>
+    public int WaystonePage { get; set; }
+
+    /// <summary>Gets the new name being typed for the waystone used.</summary>
+    public Social.SocialTextInput WaystoneName { get; } = new(maxLength: Carbon.Contracts.Maps.WaystoneLimits.MaxNameLength);
+
+    /// <summary>Gets whether the waystone name field takes the typed characters.</summary>
+    public bool IsWaystoneNameCapturingText => this.ShowWaystoneModal && this.WaystoneName.IsFocused;
+
+    /// <summary>Closes every window and opens the waystone window.</summary>
+    public void OpenWaystone(int tileX, int tileY)
+    {
+        this.CloseAllModals();
+        this.WaystoneTile = (tileX, tileY);
+        this.WaystonePage = 0;
+        this.WaystoneName.Clear();
+        this.WaystoneName.IsFocused = false;
+        this.ShowWaystoneModal = true;
     }
 
     /// <summary>Closes all active modals cleanly.</summary>

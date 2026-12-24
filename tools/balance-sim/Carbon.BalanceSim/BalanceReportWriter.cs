@@ -127,13 +127,13 @@ internal static class BalanceReportWriter
         Line(md, $"");
         Line(md, $"## Party rifts: a reward vs 20 minutes of hunting (ADR-106)");
         Line(md, $"");
-        Line(md, $"Gold per member without the clock bonus, at most five times a day. Fighting is two members of that stage under the pair of rules that fights longest. The clock column also charges the deaths they would take with no potion, food or dodging, under the worst pair: an upper bound, checked on tier 1 only.");
+        Line(md, $"Gold per member without the clock bonus, at most five times a day. Fighting is two members of that stage under the pair of rules that fights longest. The clock column also charges the deaths they would take with no potion, food or dodging, under the worst pair: an upper bound, checked on tier 1 only. Shard value is what a paid run's rift shards sell for through the recipe that pays most (ADR-120: at most 60% of the gold).");
         Line(md, $"");
-        Line(md, $"| Tier | Level | Gold | Hunting value | Share | Worst pair | Fighting (s) | Clock with deaths (s) | Limit (s) |");
-        Line(md, $"| ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: |");
+        Line(md, $"| Tier | Level | Gold | Hunting value | Share | Worst pair | Fighting (s) | Clock with deaths (s) | Limit (s) | Shard value |");
+        Line(md, $"| ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |");
         foreach (RiftRow r in data.Rifts)
         {
-            Line(md, $"| {r.Tier} | {r.Level} | {r.Gold:N0} | {r.HuntingValue:N0} | {r.Share:P0} | {r.First} + {r.Second} | {r.FightSeconds:0} | {r.WorstSeconds:0} | {r.LimitSeconds} |");
+            Line(md, $"| {r.Tier} | {r.Level} | {r.Gold:N0} | {r.HuntingValue:N0} | {r.Share:P0} | {r.First} + {r.Second} | {r.FightSeconds:0} | {r.WorstSeconds:0} | {r.LimitSeconds} | {r.ShardValue:N0} |");
         }
 
         Line(md, $"");
@@ -154,6 +154,18 @@ internal static class BalanceReportWriter
         foreach (WorldBossRow w in data.WorldBoss)
         {
             Line(md, $"| {w.Stage} | {w.Gold:N0} | {w.ItemValue:N0} | {w.Hunting:N0} | {w.Ratio:0.00} |");
+        }
+
+        Line(md, $"");
+        Line(md, $"## Boss signature items: kills to get one, and strength against the best crafted piece of the tier");
+        Line(md, $"");
+        Line(md, $"Expected kills of one solo player to the first piece by the direct drop or by crafting it from trophies (target {SignatureItemModel.MinKills}–{SignatureItemModel.MaxKills}); other materials and other uses of the trophy are not counted.");
+        Line(md, $"");
+        Line(md, $"| Boss | Item | Tier | Kills, drop only | Kills, craft only | Kills, both | Against | Strength |");
+        Line(md, $"| --- | --- | ---: | ---: | ---: | ---: | --- | ---: |");
+        foreach (SignatureRow g in data.Signatures)
+        {
+            Line(md, $"| {g.Boss} | {g.Item} | {g.Tier} | {g.DropKills:0.0} | {g.CraftKills:0.0} | {g.Kills:0.0} | {g.Crafted} | {g.Strength:0.00} |");
         }
 
         Line(md, $"");

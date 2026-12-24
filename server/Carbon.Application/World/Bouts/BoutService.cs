@@ -80,7 +80,8 @@ internal sealed class BoutService
         bool weaponStrike,
         DamageKind kind)
     {
-        if (attacker.Bout is not { IsFighting: true } || defender.Bout is not { IsFighting: true })
+        // ADR-124 D2: a protected fighter is not reached.
+        if (attacker.Bout is not { IsFighting: true } || defender.Bout is not { IsFighting: true } || defender.IsProtected(_clock.CurrentTick))
         {
             return false;
         }
@@ -130,7 +131,7 @@ internal sealed class BoutService
         defender.IsStatsDirty = true;
         if (weaponStrike)
         {
-            _enchantHooks.OnHit(attacker, target, targetId, dealt, killed: false);
+            _enchantHooks.OnHit(attacker, target, targetId, hp.Current - remaining, killed: false);
         }
 
         if (!finishing && knockbackSpeed > 0f && _simulation.Entities.HasVelocity(target))

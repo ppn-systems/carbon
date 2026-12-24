@@ -75,7 +75,9 @@ public sealed class SqliteSchema : IDatabaseSchema
             quest_accepted       INTEGER NOT NULL DEFAULT 0,
             quest_progress       INTEGER NOT NULL DEFAULT 0,
             quest_hidden         INTEGER NOT NULL DEFAULT 0,
-            quest_id             TEXT  NOT NULL DEFAULT ''
+            quest_id             TEXT  NOT NULL DEFAULT '',
+            shrine_day           INTEGER NOT NULL DEFAULT 0, -- ADR-126 D12: the UTC day of the tiles
+            shrine_tiles         TEXT
         );
         CREATE INDEX ix_characters_account_id ON characters(account_id);
         CREATE UNIQUE INDEX ux_characters_lower_name ON characters(LOWER(name));
@@ -104,6 +106,15 @@ public sealed class SqliteSchema : IDatabaseSchema
         CREATE TABLE gameplay_secret (
             id                INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
             secret            BLOB    NOT NULL,
+            created_at_utc    INTEGER NOT NULL
+        );
+
+        -- ADR-128: what the terrain of this world grows from, one row written on the first boot.
+        CREATE TABLE world_settings (
+            id                INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+            seed              INTEGER NOT NULL,
+            frequency         REAL    NOT NULL,
+            tile_size         REAL    NOT NULL,
             created_at_utc    INTEGER NOT NULL
         );
 

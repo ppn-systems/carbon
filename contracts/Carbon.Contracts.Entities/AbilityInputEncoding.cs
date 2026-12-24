@@ -15,6 +15,9 @@ public static class AbilityInputEncoding
     /// <summary>Reserved cooldown ID on <c>PlayerStatsSync.CooldownSkillIds</c> representing active-skill cast lock.</summary>
     public const ushort ActionLockCooldownId = 0;
 
+    /// <summary>Reserved cooldown ID on <c>PlayerStatsSync.CooldownSkillIds</c> representing the potion wait; no skill has it.</summary>
+    public const ushort PotionCooldownId = ushort.MaxValue;
+
     /// <summary>Base VFX code reserved for player projectile casts (<c>210..219</c>).</summary>
     public const byte PlayerProjectileCastOffset = 210;
 

@@ -178,6 +178,7 @@ public sealed class ModerationCommands
                 if (_roleTracker.TryGetCaller(target.ConnectionId, target.Name, out CommandCaller? kicked) && kicked is not null)
                 {
                     _kicked?.Mark(kicked.AccountId);
+                    _world.ExpelAccount(kicked.AccountId);
                 }
 
                 _disconnectPort?.DisconnectSession(target.ConnectionId, reason);
@@ -217,6 +218,7 @@ public sealed class ModerationCommands
         _ = await _rememberTokens.RevokeAccountAsync(account.Id, ct).ConfigureAwait(false);
 
         string reason = invocation.Args.Length >= 2 ? string.Join(' ', invocation.Args[1..]) : string.Empty;
+        _world.ExpelAccount(account.Id);
         List<ulong> connections = [];
         _roleTracker.CollectConnectionsForAccount(account.Id, connections);
         for (int i = 0; i < connections.Count; i++)

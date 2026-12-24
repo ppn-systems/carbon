@@ -322,7 +322,7 @@ internal sealed class ConstructionOverlayRenderer
                 CompiledVectorShape[] shapes = structArt.Shapes;
                 for (int i = 0; i < shapes.Length; i++)
                 {
-                    VectorRigRenderer.DrawShapeAt(batch, in shapes[i], in pose, origin, scale, scale, hitFlash: 0f, alpha: alpha);
+                    RigShapePainter.DrawShapeAt(batch, in shapes[i], in pose, origin, scale, scale, hitFlash: 0f, alpha: alpha);
                 }
             }
         }

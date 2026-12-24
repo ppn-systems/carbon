@@ -160,6 +160,12 @@ internal sealed class OutboundTickBuffer
             sink.SendSeasonStatus(status.ConnectionId, status.Season, status.EndsAtUnixSeconds);
         }
 
+        for (int i = 0; i < batch.ShrineStatuses.Count; i++)
+        {
+            OutboundShrineStatus shrine = batch.ShrineStatuses[i];
+            sink.SendShrineStatus(shrine.ConnectionId, shrine.Phase, shrine.BlessingId, shrine.Day, shrine.TileXs, shrine.TileYs);
+        }
+
         for (int i = 0; i < batch.LightningWarnings.Count; i++)
         {
             OutboundLightningWarning warning = batch.LightningWarnings[i];

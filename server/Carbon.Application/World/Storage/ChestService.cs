@@ -179,7 +179,7 @@ internal sealed class ChestService : IWorldStorageService
     /// Populates an empty chest at (<paramref name="tileX"/>, <paramref name="tileY"/>) with the provided
     /// <paramref name="items"/>. Leaves already-stocked chests untouched. Call under the world lock.
     /// </summary>
-    public void SeedLootIfEmptyLocked(int tileX, int tileY, ReadOnlySpan<StoredItemSlot> items)
+    public void SeedLootIfEmptyLocked(int tileX, int tileY, ReadOnlySpan<StoredItemSlot> items, long filledAtUnixMs = 0L)
     {
         if (items.IsEmpty ||
             !_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) ||
@@ -195,7 +195,7 @@ internal sealed class ChestService : IWorldStorageService
             return;
         }
 
-        ChestState chest = new();
+        ChestState chest = new() { FilledAtUnixMs = filledAtUnixMs };
         int count = Math.Min(items.Length, ChestState.SlotCount);
         for (int i = 0; i < count; i++)
         {
@@ -213,6 +213,22 @@ internal sealed class ChestService : IWorldStorageService
         delta.SetChest(localX, localY, chest);
         _ = _stocked.Add(Pack(tileX, tileY));
         _markChunkDirty(tileX, tileY);
+        this.RefreshTileViewersLocked(tileX, tileY);
+    }
+
+    /// <summary>
+    /// Gets whether the chest on the tile holds nothing and was last filled at or before <paramref name="filledAtUnixMs"/>.
+    /// Call under the world lock.
+    /// </summary>
+    public bool IsEmptySinceLocked(int tileX, int tileY, long filledAtUnixMs)
+    {
+        if (!_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) || delta is null)
+        {
+            return false;
+        }
+
+        return !delta.TryGetChest(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), out ChestState? chest) ||
+            (chest.IsEmpty && chest.FilledAtUnixMs <= filledAtUnixMs);
     }
 
     /// <summary>Rebuilds the stocked chest set from loaded chunk deltas (after boot). Call under the world lock.</summary>
@@ -320,6 +336,12 @@ internal sealed class ChestService : IWorldStorageService
         if (status != OpStatus.Ok)
         {
             return status;
+        }
+
+        // ADR-126 D3: nothing goes into a crypt chest, so junk cannot block its refill.
+        if (!take && _chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile target) && target.Type == StructureKind.CryptChest)
+        {
+            return OpStatus.Forbidden;
         }
 
         ChestState workingPrimary = existingPrimary?.Clone() ?? new ChestState();

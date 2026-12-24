@@ -41,13 +41,14 @@ internal sealed class ItemCard(bool showValue = true, bool comparesHeld = true)
     /// <param name="slot">
     /// Inventory slot the item sits in, which it is then not compared with; -1 for an item that is not in the inventory.
     /// </param>
-    public IReadOnlyList<ItemTooltipLine> Fill(IWorldReadModel world, in ItemSlot item, int slot = -1)
+    /// <param name="favorite">Whether the item is a favourite, on the bag's own card; else <see langword="null"/>.</param>
+    public IReadOnlyList<ItemTooltipLine> Fill(IWorldReadModel world, in ItemSlot item, int slot = -1, bool? favorite = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         Span<ItemSlot> inventory = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(inventory);
         _ = _tooltip.Update(
-            world.Items, slot, in item, ushort.MaxValue, world.Foods, inventory, comparesHeld ? world.SelectedHotbarSlot : -1, showValue);
+            world.Items, slot, in item, ushort.MaxValue, world.Foods, inventory, comparesHeld ? world.SelectedHotbarSlot : -1, showValue, favorite);
         return _tooltip.Lines;
     }
 

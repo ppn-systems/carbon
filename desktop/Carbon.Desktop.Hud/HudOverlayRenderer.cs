@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Localization;
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Hud.Rift;
@@ -12,6 +13,7 @@ using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Build;
@@ -104,6 +106,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     {
         ArgumentNullException.ThrowIfNull(device);
         this.Settings = uiSettings ?? UiSettings.LoadOrDefault();
+        GameText.UseKeys(this.Settings.Keys);
         bool ownsUi = uiScale is null;
         UiScaleState ui = uiScale ?? new UiScaleState(() => this.Settings.UiScaleChoice);
         ui.Choice = this.Settings.UiScaleChoice;
@@ -141,6 +144,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _ = _elements.Register(new GuildWarElement(_surface));
         _ = _elements.Register(new QuestTrackerElement(_column));
         _ = _elements.Register(new PartyFrameElement(_surface));
+        _ = _elements.Register(new PinnedTrackerElement(_surface, _column, _toasts.Feed));
         this.Hotbar = _elements.Register(new HotbarElement(_surface, _hotbar));
         this.BuildPalette = _elements.Register(new BuildPaletteElement(_surface, _buildPalette));
         _ = _elements.Register(new OxygenBarElement());
@@ -175,6 +179,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.QuestWindow = _windows.Register(new QuestWindow(_surface));
         this.FestivalWindow = _windows.Register(new FestivalWindow(_surface));
         this.RiftWindow = _windows.Register(new RiftWindow(_surface));
+        this.WaystoneWindow = _windows.Register(new WaystoneWindow(_surface));
         _ = _windows.Register(new RepairWindow(_surface));
         _ = _windows.Register(new FurnaceWindow(_surface));
         _ = _windows.Register(new ChestWindow(_surface));
@@ -271,6 +276,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Gets the rift window.</summary>
     public RiftWindow RiftWindow { get; }
 
+    /// <summary>Gets the waystone window (ADR-126).</summary>
+    public WaystoneWindow WaystoneWindow { get; }
+
     /// <summary>Gets the HUD's hit-tests, clicks, scrolls and text input (window pixels in, mapped onto the canvas).</summary>
     public HudInput Input { get; }
 
@@ -327,6 +335,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public InventoryDialogState InventoryDialog => _bagModal.Dialog;
 
     /// <inheritdoc/>
+    public CharacterMarks Marks => _state.Marks;
+
+    /// <inheritdoc/>
     bool IInventoryInputHud.IsPointInActiveModal(Vector2 mousePos, int viewportWidth, int viewportHeight) =>
         // The inventory's close button counts as outside its window, so inventory input closes the window from it as
         // from any click outside. Not while an item is carried: a click outside drops that item.
@@ -344,6 +355,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     /// <summary>Gets the active page of the Settings modal (for tests).</summary>
     internal SettingsPage CurrentSettingsPage => _settingsModal.CurrentPage;
+
+    /// <summary>Gets or sets the game window the display settings act on; <see langword="null"/> in tests and tools.</summary>
+    public IGameWindow? Window
+    {
+        get => _surface.Window;
+        set => _surface.Window = value;
+    }
 
     /// <summary>Sets the audio output devices the Settings Audio page cycles through (ADR-057).</summary>
     public IReadOnlyList<string> AudioDevices
@@ -469,6 +487,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         Vector2? aimedWorldPos = null)
     {
         ArgumentNullException.ThrowIfNull(world);
+        if (world.IsReady)
+        {
+            _state.Marks.Bind(this.Settings, world.ActiveCharacterId);
+        }
+
         if (!_state.IsVisible || !world.IsReady || windowWidth <= 0 || windowHeight <= 0)
         {
             return;
@@ -566,7 +589,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         Vector2? bgMouse = _state.HasActiveModal ? null : mouseScreenPos;
 
         _resources.GeometryBatch.Begin(screenProj);
-        _vignette.DrawGeometry(_resources.GeometryBatch, world, viewportWidth, viewportHeight, _animTime);
+        _vignette.DrawGeometry(
+            _resources.GeometryBatch, world, viewportWidth, viewportHeight, _animTime, _state.HasActiveModal, this.Settings.ReduceFlashes);
         _resources.GeometryBatch.End();
 
         HudFrame frame = new(world, hudFonts, _resources.GeometryBatch, _resources.UiSkin, _art, _animTime, viewportWidth, viewportHeight, bgMouse, feedback, PlayerCanvasPos: playerCanvasPos);

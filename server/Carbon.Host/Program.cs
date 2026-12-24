@@ -99,6 +99,19 @@ public static class Program
             return Carbon.Abstractions.Persistence.SchemaVersionException.ExitCode;
         }
 
+        // ADR-128: the stored chunks fit only the terrain they were made on. Checked before anything reads or writes the world.
+        Carbon.Abstractions.Persistence.WorldSettingsRecord terrain = new(options.WorldSeed, options.Frequency, options.TileSize);
+        try
+        {
+            Carbon.Abstractions.Persistence.WorldSettingsMismatchException.ThrowIfDifferent(
+                await stores.WorldSettings.GetOrCreateAsync(terrain).ConfigureAwait(false), terrain);
+        }
+        catch (Carbon.Abstractions.Persistence.WorldSettingsMismatchException refused)
+        {
+            await Console.Error.WriteLineAsync(refused.Message).ConfigureAwait(false);
+            return Carbon.Abstractions.Persistence.WorldSettingsMismatchException.ExitCode;
+        }
+
         // ADR-026: gameplay rolls use a server-only secret (persisted per world, or injected for tests and replays),
         // never the public world seed. The secret is never logged.
         GameplayEntropy entropy = await GameplayEntropy.LoadAsync(
@@ -126,6 +139,10 @@ public static class Program
             ? WorldTemplateCatalog.LoadFromJson(worldsEntry.Utf8.Span)
             : WorldTemplateCatalog.LoadFromFileOrEmbedded(System.IO.Path.Combine(config.Directory, "worlds.json"));
 
+        ChatRules chatRules = ChatRules.LoadFromFileOrDefault(System.IO.Path
+                                       .Combine(config.Directory, "chat.json"));
+        ChatProfanityMask nameMask = new(chatRules.MaskedWords);
+
         WorldDirectory world = new(worldCatalog, template => new AuthoritativeWorldDependencies
         {
             WorldId = template.WorldId,
@@ -150,6 +167,7 @@ public static class Program
             Stamina = gameData.Stamina,
             Logger = logger,
             BuildPermissions = stores.BuildPermissions,
+            NameMask = nameMask,
             ClosedArrivalGround = !options.Singleplayer,
             BountyStore = stores.Bounties,
             CodexStore = stores.Codex,
@@ -170,9 +188,6 @@ public static class Program
         }
 
         // ADR-058: chat routes outside the world lock; the world answers Nearby lookups on its tick and feeds the roster.
-        ChatRules chatRules = ChatRules.LoadFromFileOrDefault(System.IO.Path
-                                       .Combine(config.Directory, "chat.json"));
-
         ChatService chat = new(
             chatRules,
             outboundSink,
@@ -188,7 +203,7 @@ public static class Program
             new SocialRules(),
             outboundSink,
             chat,
-            new ChatProfanityMask(chatRules.MaskedWords),
+            nameMask,
             stores.Social,
             () => world.DefaultWorld.GuildCreateGold,
             blocks: chat,
@@ -241,6 +256,7 @@ public static class Program
             () => world.DefaultWorld.MailTerms,
             name => chat.TryFindOnlinePlayer(name, out Carbon.Abstractions.Commands.OnlinePlayerEntry found) ? found.ConnectionId : 0UL,
             logger);
+        world.AttachSystemMail(mail);
 
         world.Notices = chat;
         chat.GuildChannel = social;

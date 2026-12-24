@@ -76,6 +76,9 @@ public sealed class WorldBossDocument
     /// <summary>Chance of the species material.</summary>
     public float BossMaterialChance { get; init; }
 
+    /// <summary>Chance of the species' signature piece.</summary>
+    public float SignatureChance { get; init; }
+
     /// <summary>Bosses that can appear; at least three.</summary>
     public IReadOnlyList<WorldBossSpecies> Species { get; init; } = [];
 

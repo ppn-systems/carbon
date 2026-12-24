@@ -460,7 +460,7 @@ internal sealed class TowerService
         int ordinal = 0;
         if (hasBoss)
         {
-            this.SpawnTowerMonsterLocked(run.Arena, ordinal++, band.Boss, level, MonsterRank.Boss);
+            this.SpawnTowerMonsterLocked(run.Arena, ordinal++, band.Boss, level, MonsterRank.Boss, band.HealthScale);
         }
 
         int count = hasBoss ? band.BossEscort : band.Count;
@@ -479,10 +479,10 @@ internal sealed class TowerService
         this.PushTowerStatusLocked(run);
     }
 
-    private void SpawnTowerMonsterLocked(int arena, int ordinal, string monsterId, int level, MonsterRank rank)
+    private void SpawnTowerMonsterLocked(int arena, int ordinal, string monsterId, int level, MonsterRank rank, float healthScale = 1f)
     {
         (int x, int y) = TowerArenaLayout.GetSpawnTile(arena, ordinal);
-        _grounds.SpawnMonster(monsterId, level, rank, new Vector2((x + 0.5f) * _tileSize, (y + 0.5f) * _tileSize));
+        _grounds.SpawnMonster(monsterId, level, rank, new Vector2((x + 0.5f) * _tileSize, (y + 0.5f) * _tileSize), healthScale);
     }
 
     private void RecordTowerBestLocked(Guid characterId, int floor)

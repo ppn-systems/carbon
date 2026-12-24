@@ -58,7 +58,7 @@ All bosses (`isBoss: true`) scale across open stages, enforce `≥ 18` windup ti
 
 | Boss (`archetypeId`) | Lair / Domain | Key Mechanics & Phases | Unique Catalyst / Trophy |
 | :--- | :--- | :--- | :--- |
-| `abyss_leviathan` (114) | Deep Ocean Abyss (`bossLairs`) | Tidal crush, abyssal lunge, 240° tail sweep | `slime_core`, `mana_crystal`, scrolls |
+| `abyss_leviathan` (114) | Deep Ocean Abyss (`bossLairs`) | Tidal crush, abyssal lunge, 240° tail sweep | `leviathan_scale`, `slime_core`, scrolls |
 | `crimson_overlord` (115) | Volcanic Ashland, Red Mesa | Heavy volcanic cleave + slam | `overlord_horn`, `demon_ember` |
 | `glacial_titan` (116) | Frozen Tundra, Alpine Peaks | Frost nova + crushing slam | `frost_heart`, scrolls |
 | `elder_rootwarden` (126) | Ancient Forest, Blossom Woods | Root Eruption (`slowed`), 5-thorn volley (`<75%` HP), stun stomp | `rootwarden_heart` (Tier 5 +7..+10 & gear) |
@@ -67,7 +67,11 @@ All bosses (`isBoss: true`) scale across open stages, enforce `≥ 18` windup ti
 | `sun_scarab_pharaoh` (138) | Dune Desert, Savanna | Poison sand cone; `≤70%` summons 3 `dune_scorpion`; `≤45%` Solar Flare heal | `pharaoh_ankh` |
 | `tidecaller_hydra` (139) | Beach Sand, Lush Plains | Water-jet cone, triple bite; `≤60%` summons 2 `tide_reaver`; `≤40%` Maelstrom | `hydra_fang` |
 | `gnoll_warchief` (140) | Savanna | Leap/cleave; `≤75%` summons 2 `gnoll_raider`; `≤40%` summons 2 `gnoll_trapper` | `warchief_banner` |
-| `crypt_warden` (145) | Subterranean Boss Crypt ([ADR-077](adr/ADR-077-dungeon-lighting-boss-crypts-alchemy-bounties-and-waystones.md)) | Necrotic crypt guardian guarding Boss Crypt Chests | Ancient scrolls, gems, boss loot |
+| `crypt_warden` (145) | Subterranean Boss Crypt ([ADR-077](adr/ADR-077-dungeon-lighting-boss-crypts-alchemy-bounties-and-waystones.md)) | Necrotic crypt guardian guarding Boss Crypt Chests | `warden_sigil`, gems, boss loot |
+
+Each boss also has one signature item of its own ([economy.md](economy.md#boss-signature-items)).
+
+When the crypt warden dies, its emptied chest can fill again ([travel-and-shrines.md](travel-and-shrines.md)).
 
 See `docs/screenshots/bosses_showcase.png` and `docs/screenshots/boss_attack_phases.png`.
 
@@ -88,7 +92,7 @@ Every attack steps `Windup → Travel → Active → Recovery` (0-tick phases sk
 ## 4. Unlimited Stage Scaling, Ranks & Lunar Events (`spawning.json`)
 
 - **Distance-to-stage curve ([ADR-080](adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md))**: Smoothstep across `heartland` (`0–200` tiles: `L1→8`), `frontier` (`200–1,000`: `L8→25`), `outer_wilds` (`1,000–2,500`: `L25→50`), `endgame` (`2,500–5,000`: `L50→80`), then `+1` stage per `2,000` units up to **`maxLevel: 65,535`**. Any species with `"maxLevel": 100` in `monsters.json` scales open-endedly across `1..65,535`, while low-tier biome fauna keep regional caps (`14..70`).
-- **Stat curves**: `min(cap, (1 + perLevel × (level - 1)) ^ exponent)` with high-ceiling safety caps (`1,000,000×` HP, `100,000×` Damage, `5,000×` Armor, `1.3×` Speed).
+- **Stat curves**: `min(cap, (1 + perLevel × (level - 1)) ^ exponent)` with high-ceiling safety caps (`1,000,000,000×` HP, Damage and Armor, `1.3×` Speed).
 - **Night & Blood Moon ([ADR-068](adr/ADR-068-lunar-cycle-night-darkness-and-blood-moon.md))**: Night (`19:00–05:00`) raises HP/damage/armor `×1.3`, the monster budget `×1.5` (Blood Moon `×2`), and elite chance `2% → 12%` using `nightWeight` rosters; periodic **Blood Moon** nights amplify darkness, spawn pressure, and elite/champion encounters.
 - **Ranks & Champion affixes ([ADR-048](adr/ADR-048-race-skills-visual-evolution-and-elite-tiers.md))**: `Normal → Veteran → Elite → Champion → Mythic → Boss` scale stats, `ExperiencePool` (`SM`/`TN`), and bonus loot rolls. `Champion` rolls 1 and `Mythic` rolls 2 server-only `MonsterComponent.AffixMask` affixes (vampiric, frenzied, stoneskin, venomous).
 

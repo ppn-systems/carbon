@@ -107,5 +107,9 @@ internal interface IWorldCommandTarget
     /// <summary>Gets whether the player is in a duel's countdown or fight (ADR-084).</summary>
     bool IsDueling(ulong connectionId);
 
+    OpStatus TryPray(ulong connectionId, int tileX, int tileY);
+
+    OpStatus TryRenameWaystone(ulong connectionId, int tileX, int tileY, string name);
+
     OpStatus TryPetCommand(ulong connectionId, Carbon.Contracts.Entities.PetAction action, byte slot, byte bagSlot);
 }

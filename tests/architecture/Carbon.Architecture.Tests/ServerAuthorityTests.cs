@@ -62,7 +62,10 @@ public sealed partial class ServerAuthorityTests
         "desktop/Carbon.Desktop.Hud/Inventory/HotbarWidget.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Hud/Inventory/InventoryModalWidget.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Hud/Character/PlayerModalTabs.cs|SkillCatalog",
-        "desktop/Carbon.Desktop.VectorArt/Characters/ModularCharacterOverlays.cs|StarterGameCatalog",
+
+        // MOVED, not new: the worn items with a shape of their own, read before by ModularCharacterOverlays.
+        "desktop/Carbon.Desktop.VectorArt/Characters/WornArmorModels.cs|StarterGameCatalog",
+
 
         // MOVED, not new (ADR-020): the inventory tooltip's +N stat multiplier and effective max durability were computed
         // in InventoryModalWidget (allowlisted above) and now live in the cached tooltip builder. Same calls. Audit

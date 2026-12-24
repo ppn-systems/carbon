@@ -77,7 +77,9 @@ public sealed class PostgresSchema : IDatabaseSchema
             quest_accepted       BOOLEAN     NOT NULL DEFAULT FALSE,
             quest_progress       BIGINT      NOT NULL DEFAULT 0,
             quest_hidden         BOOLEAN     NOT NULL DEFAULT FALSE,
-            quest_id             TEXT     NOT NULL DEFAULT ''
+            quest_id             TEXT     NOT NULL DEFAULT '',
+            shrine_day           INTEGER     NOT NULL DEFAULT 0, -- ADR-126 D12: the UTC day of the tiles
+            shrine_tiles         TEXT
         );
 
         CREATE INDEX ix_characters_account_id ON characters(account_id);
@@ -107,6 +109,15 @@ public sealed class PostgresSchema : IDatabaseSchema
         CREATE TABLE gameplay_secret (
             id                SMALLINT    NOT NULL PRIMARY KEY CHECK (id = 1),
             secret            BYTEA       NOT NULL,
+            created_at_utc    TIMESTAMPTZ NOT NULL
+        );
+
+        -- ADR-128: what the terrain of this world grows from, one row written on the first boot.
+        CREATE TABLE world_settings (
+            id                SMALLINT NOT NULL PRIMARY KEY CHECK (id = 1),
+            seed              BIGINT NOT NULL,
+            frequency         DOUBLE PRECISION NOT NULL,
+            tile_size         DOUBLE PRECISION NOT NULL,
             created_at_utc    TIMESTAMPTZ NOT NULL
         );
 

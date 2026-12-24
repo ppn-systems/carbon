@@ -90,6 +90,7 @@ public sealed class TowerTable
             TowerBandEntry entry = document.Bands[i];
             Require(entry.Monsters.Count > 0 && entry.Count is > 0 and <= 15, $"band {i} needs monsters and a count of 1 to 15");
             Require(entry.BossEscort is >= 0 and <= 10 && !string.IsNullOrWhiteSpace(entry.Boss), $"band {i} needs a boss");
+            Require(entry.HealthScale is > 0f and <= 4f, $"band {i} needs a healthScale above 0 and at most 4");
             Require(entry.Gold >= 0 && entry.Items.Count <= 2, $"band {i} pays gold of at least 0 and at most 2 item stacks");
 
             TowerReward[] rewards = new TowerReward[entry.Items.Count];
@@ -105,7 +106,7 @@ public sealed class TowerTable
                 rewards[r] = new TowerReward(item.Id, reward.Count);
             }
 
-            bands[i] = new TowerBand([.. entry.Monsters], entry.Count, entry.BossEscort, entry.Boss, entry.Gold, rewards);
+            bands[i] = new TowerBand([.. entry.Monsters], entry.Count, entry.BossEscort, entry.Boss, entry.Gold, rewards, entry.HealthScale);
         }
 
         return new TowerTable(document, bands);

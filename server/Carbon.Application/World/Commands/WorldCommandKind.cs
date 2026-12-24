@@ -223,4 +223,10 @@ internal enum WorldCommandKind : byte
 
     /// <summary>Claim the contents of a letter (ADR-110 D6).</summary>
     MailClaim = 125,
+
+    /// <summary>Pray at the shrine on <c>TileX</c>/<c>TileY</c> (ADR-126).</summary>
+    ShrinePray = 126,
+
+    /// <summary>Name the waystone on the tile the payload carries (ADR-126).</summary>
+    WaystoneRename = 127,
 }
