@@ -333,6 +333,11 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             _audio.Play(frame.Modal == HudModalKind.None ? AudioCueIds.UiClose : AudioCueIds.UiOpen);
         }
 
+        if (frame.PingSerial != _previous.PingSerial)
+        {
+            _audio.Play(AudioCueIds.UiNotify);
+        }
+
         if (frame.EnchantSerial != _previous.EnchantSerial)
         {
             _audio.Play(AudioCueIds.EnchantRoll);

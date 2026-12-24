@@ -24,6 +24,13 @@
       "stoneHi": "#B8A89480",
       "accent": "#6E5D4888",
       "ore": "#A89882"
+    },
+    {
+      "stone": "#68708A",
+      "stoneShade": "#474C66",
+      "stoneHi": "#9CA8C880",
+      "accent": "#3F6F6488",
+      "ore": "#8E9AB8"
     }
   ],
   "groundShapes": [

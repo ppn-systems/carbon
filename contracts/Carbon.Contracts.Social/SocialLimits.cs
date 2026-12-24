@@ -11,6 +11,18 @@ public static class SocialLimits
     /// <summary>The longest character name a party request may carry.</summary>
     public const int MaxPartyTargetLength = 64;
 
+    /// <summary>Most party pings the server relays for one member within <see cref="PartyPingWindowSeconds"/> (ADR-122).</summary>
+    public const int PartyPingsPerWindow = 3;
+
+    /// <summary>The window of <see cref="PartyPingsPerWindow"/>, in seconds.</summary>
+    public const int PartyPingWindowSeconds = 5;
+
+    /// <summary>How long a client shows a party ping, in seconds.</summary>
+    public const int PartyPingShownSeconds = 15;
+
+    /// <summary>The farthest tile from the origin, on either axis, a party ping may name.</summary>
+    public const int MaxPartyPingTile = 1_000_000;
+
     /// <summary>Most friends one character has.</summary>
     public const int MaxFriends = 100;
 

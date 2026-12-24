@@ -240,9 +240,10 @@ internal sealed class PlayerDeathService
         long goldDropped = _persistence.IsHeld(victim.SourceCharacter.Id) || _persistence.IsOwedElsewhere(victim.SourceCharacter.Id)
             ? 0L
             : _commerce.DropDeathGold(victim, deathPos, _progression.Config.GetEquivalentStage(victim.Power));
+        ushort lootSeconds = goldDropped > 0L ? (ushort)Math.Clamp(_economy()?.Config.DeathPenalty.LootLifetimeSeconds ?? 0f, 0f, ushort.MaxValue) : (ushort)0;
         _outbound.Pending.PlayerDeaths.Add(new OutboundPlayerDeath(
             victim.Session.ConnectionId,
-            new PlayerDeathSnapshot(cause, killerArchetype, cause == DeathCause.Unknown ? 0UL : killerNetworkId, goldDropped)));
+            new PlayerDeathSnapshot(cause, killerArchetype, cause == DeathCause.Unknown ? 0UL : killerNetworkId, goldDropped, lootSeconds)));
 
         victim.IsStatsDirty = true;
         _characters.MarkDirty(victim, inventoryChanged: false);

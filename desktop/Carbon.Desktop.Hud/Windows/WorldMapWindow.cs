@@ -89,6 +89,20 @@ public sealed class WorldMapWindow : HudWindow
         return true;
     }
 
+    /// <summary>Gets the tile under the cursor when it is over the open World Map's terrain.</summary>
+    public bool TryGetTileAt(Vector2 mousePos, int viewportWidth, int viewportHeight, out int tileX, out int tileY)
+    {
+        tileX = 0;
+        tileY = 0;
+        if (!_surface.State.IsVisible || !_surface.State.ShowWorldMapModal || viewportWidth <= 0 || viewportHeight <= 0)
+        {
+            return false;
+        }
+
+        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
+        return WorldMapModalWidget.TryGetTile(mousePos, _surface.State.WorldMap, viewportWidth, viewportHeight, out tileX, out tileY);
+    }
+
     /// <summary>Handles scroll-wheel zooming or pin-list scrolling inside the World Map modal.</summary>
     public bool HandleWorldMapScroll(int delta, Vector2 mousePos, int viewportWidth, int viewportHeight)
     {

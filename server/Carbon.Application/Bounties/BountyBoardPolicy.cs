@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using Carbon.Contracts.Items;
 using Carbon.Creatures.Definitions;
+using Carbon.Creatures.Spawning.Config;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Biomes;
@@ -17,6 +18,7 @@ namespace Carbon.Application.Bounties;
 /// </summary>
 public sealed class BountyBoardPolicy
 {
+    private const int MythrilLevel = 35;
     private const ushort DefaultBossRewardItemId = 362;
     private const ushort DefaultLuckyTicketItemId = 369;
 
@@ -217,7 +219,7 @@ public sealed class BountyBoardPolicy
     /// Builds a validated <see cref="BountyBoardPolicy"/> from live <see cref="MonsterCatalog"/> and
     /// <see cref="ItemCatalog"/> definitions, falling back to <see cref="Default"/> for any empty bucket.
     /// </summary>
-    public static BountyBoardPolicy FromCatalogs(MonsterCatalog? monsters, ItemCatalog? items)
+    public static BountyBoardPolicy FromCatalogs(MonsterCatalog? monsters, ItemCatalog? items, SpawningConfig? spawning = null)
     {
         ImmutableArray<ushort> wood = Default.OverworldTargets;
         ImmutableArray<ushort> bronze = Default.OverworldTargets;
@@ -240,6 +242,7 @@ public sealed class BountyBoardPolicy
             HashSet<ushort> goldSet = [];
             HashSet<ushort> platinumSet = [];
             HashSet<ushort> mythrilSet = [];
+            HashSet<ushort> eliteSet = [];
             HashSet<ushort> mythicSet = [];
             HashSet<ushort> overworldSet = [];
             HashSet<ushort> cavernSet = [];
@@ -260,11 +263,14 @@ public sealed class BountyBoardPolicy
                     if (def.IsBoss)
                     {
                         _ = mythicSet.Add(def.ArchetypeId);
+                        if (def.MaxLevel >= MythrilLevel && HasSurfaceLair(spawning, def.Id))
+                        {
+                            _ = mythrilSet.Add(def.ArchetypeId);
+                        }
                     }
-
-                    if (def.IsElite)
+                    else if (def.MaxLevel >= MythrilLevel)
                     {
-                        _ = mythrilSet.Add(def.ArchetypeId);
+                        _ = eliteSet.Add(def.ArchetypeId);
                     }
 
                     continue;
@@ -280,11 +286,6 @@ public sealed class BountyBoardPolicy
                 if (isCavern || def.MinLevel >= 24)
                 {
                     _ = platinumSet.Add(def.ArchetypeId);
-                }
-
-                if (!isCavern && def.MinLevel >= 35)
-                {
-                    _ = mythrilSet.Add(def.ArchetypeId);
                 }
 
                 if (!isCavern)
@@ -333,7 +334,8 @@ public sealed class BountyBoardPolicy
             silver = silverSet.Count > 0 ? ToSortedImmutableArray(silverSet) : overworld;
             gold = goldSet.Count > 0 ? ToSortedImmutableArray(goldSet) : cavern;
             platinum = platinumSet.Count > 0 ? ToSortedImmutableArray(platinumSet) : cavern;
-            mythril = mythrilSet.Count > 0 ? ToSortedImmutableArray(mythrilSet) : bosses;
+            mythril = mythrilSet.Count > 0 ? ToSortedImmutableArray(mythrilSet)
+                : eliteSet.Count > 0 ? ToSortedImmutableArray(eliteSet) : bosses;
             mythic = mythicSet.Count > 0 ? ToSortedImmutableArray(mythicSet) : bosses;
         }
 
@@ -415,6 +417,21 @@ public sealed class BountyBoardPolicy
             rewards,
             bossRewardId,
             luckyTicketId);
+    }
+
+    // A lair on land: the cavern crypt is underground and the leviathan's deep water allows no fight from a boat.
+    private static bool HasSurfaceLair(SpawningConfig? spawning, string monsterId)
+    {
+        for (int i = 0; i < (spawning?.LandBossLairs.Count ?? 0); i++)
+        {
+            BossLairConfig lair = spawning!.LandBossLairs[i];
+            if (lair.LairChance > 0f && string.Equals(lair.Monster, monsterId, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool PrefersBiome(IReadOnlyList<BiomeKind> biomes, BiomeKind target)

@@ -345,6 +345,9 @@ public sealed class HudUiState
     /// <summary>Gets or sets the local player's party (ADR-101); null when in none.</summary>
     public PartyView? Party { get; set; }
 
+    /// <summary>Gets or sets the party pings shown now (ADR-122).</summary>
+    public IReadOnlyList<PartyPingView> Pings { get; set; } = [];
+
     /// <summary>Focuses <paramref name="networkId"/> in <see cref="PlayerTargets"/>, adding it (and dropping the oldest) when new.</summary>
     /// <param name="networkId">The player's network id.</param>
     public void FocusPlayerTarget(ulong networkId)

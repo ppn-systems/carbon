@@ -44,6 +44,9 @@ internal static class HostCommandComposition
         ILogger logger,
         HostModdingRuntime? modding = null,
         KickedAccounts? kicked = null,
+        StopCountdown? countdown = null,
+        IServerStatusPort? status = null,
+        IServerBackupPort? backup = null,
         IChatEvidence? evidence = null)
     {
         ServerLifecyclePort lifecycle = new(authorization, config, rolesConfigPath, shutdownCts, logger);
@@ -64,6 +67,9 @@ internal static class HostCommandComposition
             DisconnectPort = transportRegistry,
             Kicked = kicked,
             ServerLifecycle = lifecycle,
+            StopCountdown = countdown,
+            ServerStatus = status,
+            ServerBackup = backup,
             ModCatalog = modding?.ModCatalog ?? config,
             ModScripts = modding?.Scripts,
             ModScriptContext = modding?.Context,

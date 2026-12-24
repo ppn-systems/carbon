@@ -5,6 +5,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World.Storage;
@@ -20,7 +21,8 @@ namespace Carbon.Desktop.Networking.Storage;
 
 /// <summary>
 /// Storage chests (ADR-072): sends <see cref="ChestOpenRequest"/> and <see cref="ChestTransferRequest"/>, and keeps
-/// the latest <see cref="ChestStatus"/> of the chest the player opened.
+/// the latest <see cref="ChestStatus"/> of the chest the player opened. Also the chests in reach (ADR-123): their
+/// totals while a window watches them, and quick stack.
 /// </summary>
 /// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
 public sealed class ChestSession(Func<TcpSession?> tcp) : IChestSession
@@ -31,6 +33,87 @@ public sealed class ChestSession(Func<TcpSession?> tcp) : IChestSession
     private ChestView? _active;
     private long _requested = long.MinValue;
     private int _openFailureStatus = (int)OpStatus.Ok;
+
+    private StorageTotals _totals = new([], [], 0);
+    private StorageWatchPurpose _watching;
+    private int _quickStackMoved = -1;
+
+    /// <summary>Gets a number that changes whenever the storage totals do.</summary>
+    public int StorageRevision => Volatile.Read(ref _totals).Revision;
+
+    /// <summary>Gets how many plain units of the item the chests in reach hold.</summary>
+    public int CountInStorage(uint itemId)
+    {
+        StorageTotals totals = Volatile.Read(ref _totals);
+        for (int i = 0; i < totals.ItemIds.Length && i < totals.Totals.Length; i++)
+        {
+            if (totals.ItemIds[i] == itemId)
+            {
+                return totals.Totals[i];
+            }
+        }
+
+        return 0;
+    }
+
+    /// <inheritdoc/>
+    public void WatchStorage(StorageWatchPurpose purpose)
+    {
+        if (purpose == _watching || this.Connected() is not TcpSession session)
+        {
+            return;
+        }
+
+        this.Remember(purpose);
+        _ = SendAsync<StorageWatchRequest>(session, p => p.Purpose = purpose);
+    }
+
+    // What the server was last asked for.
+    internal void Remember(StorageWatchPurpose purpose)
+    {
+        _watching = purpose;
+        if (purpose == StorageWatchPurpose.None)
+        {
+            this.ForgetTotals();
+        }
+    }
+
+    /// <inheritdoc/>
+    public bool TryQuickStack(ulong excludedSlots)
+    {
+        if (this.Connected() is not TcpSession session)
+        {
+            return false;
+        }
+
+        _ = SendAsync<QuickStackRequest>(session, p => p.ExcludedSlots = excludedSlots);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public int? TryTakeQuickStack()
+    {
+        int moved = Interlocked.Exchange(ref _quickStackMoved, -1);
+        return moved < 0 ? null : moved;
+    }
+
+    /// <summary>Takes pushed storage totals (network thread). A push that arrives after the window closed is dropped.</summary>
+    public void OnNearbyStorage(NearbyStorage pkt)
+    {
+        ArgumentNullException.ThrowIfNull(pkt);
+        if (_watching != StorageWatchPurpose.None)
+        {
+            // The pooled packet's arrays are fresh per receive; the copies keep them ours.
+            Volatile.Write(ref _totals, new StorageTotals([.. pkt.ItemIds], [.. pkt.Totals], this.StorageRevision + 1));
+        }
+    }
+
+    /// <summary>Takes the outcome of a quick stack (network thread).</summary>
+    public void OnQuickStack(QuickStackResult pkt)
+    {
+        ArgumentNullException.ThrowIfNull(pkt);
+        Volatile.Write(ref _quickStackMoved, Math.Max(0, pkt.Moved));
+    }
 
     /// <inheritdoc/>
     public ChestView? Active => Volatile.Read(ref _active);
@@ -62,11 +145,23 @@ public sealed class ChestSession(Func<TcpSession?> tcp) : IChestSession
     public bool TryTake(byte chestSlot, ushort bagSlot, ushort quantity, ushort expectedItemId) =>
         this.Transfer(chestSlot, take: true, bagSlot, quantity, expectedItemId);
 
+    /// <summary>
+    /// Forgets what is watched and its totals: the server this was asked of no longer has the player (a world change), so
+    /// the next <see cref="WatchStorage"/> asks again.
+    /// </summary>
+    public void ForgetWatch()
+    {
+        _watching = StorageWatchPurpose.None;
+        this.ForgetTotals();
+    }
+
     /// <summary>Forgets the chest and a refusal not shown yet (the world session ended).</summary>
     public void Reset()
     {
         this.Close();
         Volatile.Write(ref _openFailureStatus, (int)OpStatus.Ok);
+        this.ForgetWatch();
+        Volatile.Write(ref _quickStackMoved, -1);
     }
 
     /// <inheritdoc/>
@@ -187,9 +282,13 @@ public sealed class ChestSession(Func<TcpSession?> tcp) : IChestSession
         return true;
     }
 
+    private void ForgetTotals() => Volatile.Write(ref _totals, new StorageTotals([], [], this.StorageRevision + 1));
+
     private TcpSession? Connected() => _tcp() is { IsConnected: true } session ? session : null;
 
     private static long Pack(int tileX, int tileY) => ((long)tileX << 32) | (uint)tileY;
+
+    private sealed record StorageTotals(ushort[] ItemIds, int[] Totals, int Revision);
 
     private static async Task SendAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TcpSession session, Action<TPacket> populate)
         where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()

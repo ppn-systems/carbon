@@ -50,6 +50,8 @@ jobs:
             for await (const page of iterator) {
               for (const a of page.data) {
                 examined++;
+                // The gate of CI reads these; they expire by themselves (ci.yml, "CI OK").
+                if (a.name.startsWith('verified-tree-') && !a.expired) continue;
                 const old = new Date(a.created_at).getTime() < cutoff;
                 if (!a.expired && !old) continue;
                 freed += a.size_in_bytes;
