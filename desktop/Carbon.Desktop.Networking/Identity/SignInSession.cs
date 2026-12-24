@@ -322,7 +322,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
 
         List<CharacterRosterEntry> roster = [];
         using PacketScope<CharacterListRequest> lease = PacketFactory<CharacterListRequest>.Acquire();
-        await foreach (CharacterSummary item in tcp.StreamAsync<CharacterSummary>(
+        await foreach (CharacterSummary item in tcp.StreamAnsweredAsync<CharacterSummary>(
             lease.Value,
             reqOpts,
             ct).ConfigureAwait(false))
@@ -388,6 +388,10 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
             return (false, RequestRejections.IsTooFast(ex)
                 ? GameText.Get(RequestRejections.TooFastKey)
                 : GameText.Format("auth.create_failed", new TextArg("status", ex.Reason.ToString())));
+        }
+        catch (TimeoutException)
+        {
+            return (false, GameText.Get("auth.no_answer"));
         }
 
         using MutationResult reply = created;

@@ -52,7 +52,4 @@ With `--tcp-port` there is no host of the tool's own, so ticks, bytes and memory
 `0` passed, `2` refused to start, `1` failed: a session ended that the tool did not end, server memory grew more than
 20% after warm-up, a sign-in failed, a bot never entered the world, or the host stopped or reported nothing.
 
-A request of the client now and then never completes, not even by its own timeout
-([issue 476](https://github.com/ppn-systems/carbon/issues/476)). The run then fails with "gave no answer within 60 s".
-
 The weekly and manual workflow is `.github/workflows/load-bots.yml`. It never runs on a pull request.

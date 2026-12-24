@@ -107,6 +107,10 @@ internal sealed class SessionTransportRegistry : ISessionTransportRegistry, ICon
     }
 
     /// <inheritdoc/>
+    public bool IsStreamClosed(ulong streamConnectionId) =>
+        this.ResolveHub() is { } hub && hub.GetConnection(streamConnectionId) is null;
+
+    /// <inheritdoc/>
     public void DisconnectPairedDatagram(ulong streamConnectionId)
     {
         if (_datagramByStreamId.TryGetValue(streamConnectionId, out DatagramConnection? cached))

@@ -36,6 +36,9 @@ namespace Carbon.Desktop.Networking.World;
 /// </summary>
 internal sealed class WorldEntrySession
 {
+    /// <summary>How long the player waits for the server to let them in before being told and offered another try.</summary>
+    private const int AnswerTimeoutMs = 15_000;
+
     private readonly ReplicatedWorld _world;
     private readonly LocalAvatar _avatar;
     private readonly LocalPlayerState _local;
@@ -176,6 +179,29 @@ internal sealed class WorldEntrySession
             return (false, ex.Message);
         }
 
+        using CancellationTokenSource answered = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        answered.CancelAfter(AnswerTimeoutMs);
+        try
+        {
+            return await this.EnterAsync(tcp, characterId, look, answered.Token, ct).ConfigureAwait(false);
+        }
+        catch (RequestRejectedException ex)
+        {
+            return (false, RequestRejections.IsTooFast(ex)
+                ? GameText.Get(RequestRejections.TooFastKey)
+                : GameText.Format("auth.enter_failed", new TextArg("status", ex.Reason.ToString())));
+        }
+        catch (Exception ex) when (ex is TimeoutException || (ex is OperationCanceledException && !ct.IsCancellationRequested))
+        {
+            // Trying again is safe when the server admitted the character after all: entering replaces that session.
+            return (false, GameText.Get("auth.no_answer"));
+        }
+    }
+
+    // answered ends the whole entry at its deadline; ct is the caller's own, for what follows once the player is in.
+    private async Task<(bool Succeeded, string Message)> EnterAsync(
+        TcpSession tcp, Guid characterId, CharacterLook? look, CancellationToken answered, CancellationToken ct)
+    {
         RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
 
         using PacketScope<CharacterSelect> selectLease = PacketFactory<CharacterSelect>.Acquire();
@@ -208,23 +234,11 @@ internal sealed class WorldEntrySession
         // Titles and progress are pushed before the reply too.
         _achievements.Reset();
 
-        CharacterEnterWorld entered;
-        try
-        {
-            entered = await tcp.RequestAsync<CharacterEnterWorld>(
-                selectLease.Value,
-                reqOpts,
-                predicate: null,
-                ct).ConfigureAwait(false);
-        }
-        catch (RequestRejectedException ex)
-        {
-            return (false, RequestRejections.IsTooFast(ex)
-                ? GameText.Get(RequestRejections.TooFastKey)
-                : GameText.Format("auth.enter_failed", new TextArg("status", ex.Reason.ToString())));
-        }
-
-        using CharacterEnterWorld enter = entered;
+        using CharacterEnterWorld enter = await tcp.RequestAsync<CharacterEnterWorld>(
+            selectLease.Value,
+            reqOpts.WithTimeout(AnswerTimeoutMs),
+            predicate: null,
+            answered).ConfigureAwait(false);
         if (enter.Status != OpStatus.Ok)
         {
             // ADR-124 D6: another character of the account is still in the world, or a save is on its way.
@@ -260,9 +274,8 @@ internal sealed class WorldEntrySession
                 initialPos);
         }
 
+        await _inventory.FetchSnapshotAsync(tcp, reqOpts, answered).ConfigureAwait(false);
         _connection.OnEnteredWorld();
-
-        await _inventory.FetchSnapshotAsync(tcp, reqOpts, ct).ConfigureAwait(false);
         _zone.RequestMissingChunkDeltasAround(new Vector2(enter.PositionX, enter.PositionY));
         _ = _bounties.TryQuery();
         _connection.ScheduleUdpReconnect(1.5f);
