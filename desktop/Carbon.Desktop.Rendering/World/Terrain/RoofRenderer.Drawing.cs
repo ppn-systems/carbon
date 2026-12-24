@@ -61,10 +61,10 @@ internal sealed partial class RoofRenderer
     private bool TryGetVisible(int room, Vector2 playerWorld, int playerBuilding, float minX, float minY, float maxX, float maxY, out float alpha)
     {
         RoofRoom r = _rooms[room];
-        const float Reach = 64f; // smoke above and the long shadow beside a house just off screen
+        const float DrawMargin = 64f; // smoke above and the long shadow beside a house just off screen
         alpha = 0f;
-        if ((r.MaxX + 1) * _tileSize < minX - Reach || r.MinX * _tileSize > maxX + Reach ||
-            (r.MaxY + 1) * _tileSize < minY - Reach || r.MinY * _tileSize > maxY + Reach)
+        if ((r.MaxX + 1) * _tileSize < minX - DrawMargin || r.MinX * _tileSize > maxX + DrawMargin ||
+            (r.MaxY + 1) * _tileSize < minY - DrawMargin || r.MinY * _tileSize > maxY + DrawMargin)
         {
             return false;
         }

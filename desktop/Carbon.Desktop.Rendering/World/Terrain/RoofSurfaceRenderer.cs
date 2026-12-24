@@ -395,26 +395,26 @@ internal sealed class RoofSurfaceRenderer
             batch.FillRectangle(new RectangleF(tx + 6f, ty - 2f, s - 12f, 6f), door);
         }
     }
-}
 
-/// <summary>The colours of one roof style: at most a lit and a shaded value, their row line, ridge, edge and outline.</summary>
-internal readonly record struct RoofPalette(ColorRgba Light, ColorRgba Dark, ColorRgba Line, ColorRgba Ridge, ColorRgba Fascia, ColorRgba Outline, ColorRgba Snow)
-{
-    public RoofPalette Faded(float alpha) => new(
-        this.Light.WithAlphaFactor(alpha),
-        this.Dark.WithAlphaFactor(alpha),
-        this.Line.WithAlphaFactor(alpha),
-        this.Ridge.WithAlphaFactor(alpha),
-        this.Fascia.WithAlphaFactor(alpha),
-        this.Outline.WithAlphaFactor(alpha),
-        this.Snow.WithAlphaFactor(alpha));
-
-    public static RoofPalette For(RoofStyle style) => style switch
+    /// <summary>The colours of one roof style: at most a lit and a shaded value, their row line, ridge, edge and outline.</summary>
+    private readonly record struct RoofPalette(ColorRgba Light, ColorRgba Dark, ColorRgba Line, ColorRgba Ridge, ColorRgba Fascia, ColorRgba Outline, ColorRgba Snow)
     {
-        RoofStyle.Thatch => new(new(190, 160, 90), new(146, 116, 66), new(110, 84, 52), new(222, 196, 124), new(92, 68, 44), new(40, 30, 26), default),
-        RoofStyle.SnowSlate => new(new(112, 122, 140), new(74, 80, 102), new(54, 58, 80), new(170, 182, 204), new(50, 50, 68), new(24, 28, 44), new(232, 238, 248)),
-        RoofStyle.FlatClay => new(new(212, 168, 110), new(182, 138, 92), new(160, 112, 76), new(232, 196, 140), new(132, 90, 62), new(58, 40, 34), new(240, 208, 156)),
-        RoofStyle.Metal => new(new(148, 158, 170), new(106, 114, 132), new(78, 84, 104), new(196, 206, 218), new(68, 72, 90), new(28, 32, 46), default),
-        RoofStyle.Shingle or _ => new(new(182, 82, 58), new(136, 56, 50), new(86, 28, 40), new(222, 122, 76), new(90, 40, 40), new(46, 20, 28), default),
-    };
+        public RoofPalette Faded(float alpha) => new(
+            this.Light.WithAlphaFactor(alpha),
+            this.Dark.WithAlphaFactor(alpha),
+            this.Line.WithAlphaFactor(alpha),
+            this.Ridge.WithAlphaFactor(alpha),
+            this.Fascia.WithAlphaFactor(alpha),
+            this.Outline.WithAlphaFactor(alpha),
+            this.Snow.WithAlphaFactor(alpha));
+
+        public static RoofPalette For(RoofStyle style) => style switch
+        {
+            RoofStyle.Thatch => new(new(190, 160, 90), new(146, 116, 66), new(110, 84, 52), new(222, 196, 124), new(92, 68, 44), new(40, 30, 26), default),
+            RoofStyle.SnowSlate => new(new(112, 122, 140), new(74, 80, 102), new(54, 58, 80), new(170, 182, 204), new(50, 50, 68), new(24, 28, 44), new(232, 238, 248)),
+            RoofStyle.FlatClay => new(new(212, 168, 110), new(182, 138, 92), new(160, 112, 76), new(232, 196, 140), new(132, 90, 62), new(58, 40, 34), new(240, 208, 156)),
+            RoofStyle.Metal => new(new(148, 158, 170), new(106, 114, 132), new(78, 84, 104), new(196, 206, 218), new(68, 72, 90), new(28, 32, 46), default),
+            RoofStyle.Shingle or _ => new(new(182, 82, 58), new(136, 56, 50), new(86, 28, 40), new(222, 122, 76), new(90, 40, 40), new(46, 20, 28), default),
+        };
+    }
 }

@@ -14,19 +14,19 @@ using static Carbon.Desktop.Rendering.World.Terrain.ChunkTerrainRenderer;
 
 namespace Carbon.Desktop.Rendering.World.Terrain;
 
-/// <summary>What a <see cref="CliffBaker"/> reads around the tile it bakes, in chunk-local tile coordinates.</summary>
-internal interface ICliffSurroundings
-{
-    /// <summary>The tile at (<paramref name="lx"/>, <paramref name="ly"/>), which may lie in a neighbour chunk.</summary>
-    ref readonly MapTile TileAt(int lx, int ly);
-
-    /// <summary>The ground colour of a tile corner as <paramref name="tile"/> sees it.</summary>
-    ColorRgba CornerColorAt(int cx, int cy, in MapTile tile, IVectorArtLibrary? art);
-}
-
 /// <summary>Bakes the drop faces, ledge sides, foot shade and waterfalls of elevated tiles into the chunk mesh.</summary>
 internal sealed class CliffBaker
 {
+    /// <summary>What a <see cref="CliffBaker"/> reads around the tile it bakes, in chunk-local tile coordinates.</summary>
+    internal interface ISurroundings
+    {
+        /// <summary>The tile at (<paramref name="lx"/>, <paramref name="ly"/>), which may lie in a neighbour chunk.</summary>
+        ref readonly MapTile TileAt(int lx, int ly);
+
+        /// <summary>The ground colour of a tile corner as <paramref name="tile"/> sees it.</summary>
+        ColorRgba CornerColorAt(int cx, int cy, in MapTile tile, IVectorArtLibrary? art);
+    }
+
     private const float FaceHeight = TopographyRules.CliffFaceHeight;
 
     /// <summary>UI: width of a ledge side seen from above, before its inner edge is jagged.</summary>
@@ -52,13 +52,13 @@ internal sealed class CliffBaker
     private static readonly CliffRock s_stone = CliffRock.From(
         new ColorRgba(116, 120, 130, 255), new ColorRgba(62, 66, 78, 255), new ColorRgba(172, 178, 188, 255));
 
-    private readonly ICliffSurroundings _around;
+    private readonly ISurroundings _around;
     private readonly List<WaterfallEdge> _waterfalls;
 
     /// <summary>Initializes a new instance of the <see cref="CliffBaker"/> class.</summary>
     /// <param name="around">The tiles being baked.</param>
     /// <param name="waterfalls">Receives the waterfall edges found.</param>
-    public CliffBaker(ICliffSurroundings around, List<WaterfallEdge> waterfalls)
+    public CliffBaker(ISurroundings around, List<WaterfallEdge> waterfalls)
     {
         _around = around;
         _waterfalls = waterfalls;

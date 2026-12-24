@@ -20,9 +20,11 @@ public sealed class WorldBossTable
 
     private readonly uint[] _speciesMaterials;
     private readonly uint[][] _bandItems;
+    private readonly uint[] _speciesSignatures;
 
-    private WorldBossTable(WorldBossDocument document, uint[] speciesMaterials, uint[][] bandItems)
+    private WorldBossTable(WorldBossDocument document, uint[] speciesMaterials, uint[] speciesSignatures, uint[][] bandItems)
     {
+        _speciesSignatures = speciesSignatures;
         this.Settings = document;
         _speciesMaterials = speciesMaterials;
         _bandItems = bandItems;
@@ -58,15 +60,18 @@ public sealed class WorldBossTable
         Require(document.QualifyDamageFraction is > 0f and <= 1f && document.QualifyHits > 0 && document.QualifyNearSeconds >= 0, "the qualify rule is out of range");
         Require(document.OfflineClaimSeconds >= 0 && document.ResultSeconds > 0, "a wait is out of range");
         Require(document.RewardHuntingHours > 0f && document.MaterialShare is >= 0f and <= 1f && document.BossMaterialChance is >= 0f and <= 1f, "the reward rule is out of range");
+        Require(document.SignatureChance is >= 0f and <= 1f, "signatureChance is out of range");
         Require(document.Species.Count >= 3, "at least three species are needed so none repeats");
         Require(document.Materials.Count > 0 && document.Materials[0].MinStage <= 1, "the material bands must start at stage 1");
 
         uint[] speciesMaterials = new uint[document.Species.Count];
+        uint[] speciesSignatures = new uint[document.Species.Count];
         HashSet<string> seen = new(StringComparer.Ordinal);
         for (int i = 0; i < speciesMaterials.Length; i++)
         {
             Require(seen.Add(document.Species[i].Monster), "a species is listed twice");
             speciesMaterials[i] = Resolve(items, document.Species[i].Material);
+            speciesSignatures[i] = Resolve(items, document.Species[i].Signature);
         }
 
         uint[][] bandItems = new uint[document.Materials.Count][];
@@ -81,18 +86,21 @@ public sealed class WorldBossTable
             }
         }
 
-        return new WorldBossTable(document, speciesMaterials, bandItems);
+        return new WorldBossTable(document, speciesMaterials, speciesSignatures, bandItems);
     }
 
     /// <summary>
     /// Rolls the share of a player of <paramref name="stage"/>. Its expected vendor value is <paramref name="budget"/> gold:
-    /// the chance of the species material is paid for out of it, then one band material, and the rest is gold.
+    /// the chances of the species material and signature piece are paid for out of it, then one band material, and the rest is gold.
     /// </summary>
     public WorldBossReward Roll(int species, int stage, double budget, PriceBook prices, ref DeterministicRandom random)
     {
         ArgumentNullException.ThrowIfNull(prices);
         uint special = _speciesMaterials[species];
-        double rest = Math.Max(0d, budget - (this.Settings.BossMaterialChance * prices.GetSellPrice(special)));
+        uint signature = _speciesSignatures[species];
+        double rest = Math.Max(0d, budget -
+            (this.Settings.BossMaterialChance * prices.GetSellPrice(special)) -
+            (this.Settings.SignatureChance * prices.GetSellPrice(signature)));
         uint rolled = random.NextFloat() < this.Settings.BossMaterialChance ? special : 0U;
 
         int band = 0;
@@ -105,7 +113,8 @@ public sealed class WorldBossTable
         long price = prices.GetSellPrice(material);
         int count = price <= 0L ? 0 : (int)Math.Min(999d, Math.Floor(rest * this.Settings.MaterialShare / price));
         long gold = (long)Math.Round(rest - (count * (double)price));
-        return new WorldBossReward(gold, count > 0 ? material : 0U, count, rolled);
+        uint piece = random.NextFloat() < this.Settings.SignatureChance ? signature : 0U;
+        return new WorldBossReward(gold, count > 0 ? material : 0U, count, rolled, piece);
     }
 
     private static uint Resolve(ItemCatalog items, string code) =>

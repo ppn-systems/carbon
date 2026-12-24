@@ -20,16 +20,16 @@ namespace Carbon.Desktop.Rendering.World.Terrain;
 /// <see cref="ChunkMeshBuilder"/>. Pure CPU work with no GPU calls, so it runs headless in tests. Owns its scratch
 /// buffers, so two renderers never share bake state (audit TS-11). Not thread-safe: one bake at a time per instance.
 /// </summary>
-internal sealed partial class ChunkGeometryBaker : ICliffSurroundings
+internal sealed partial class ChunkGeometryBaker : CliffBaker.ISurroundings
 {
     private readonly CliffBaker _cliffs;
 
     /// <summary>Initializes a new instance of the <see cref="ChunkGeometryBaker"/> class.</summary>
     public ChunkGeometryBaker() => _cliffs = new CliffBaker(this, _waterfalls);
 
-    ref readonly MapTile ICliffSurroundings.TileAt(int lx, int ly) => ref this.BakeTile(lx, ly);
+    ref readonly MapTile CliffBaker.ISurroundings.TileAt(int lx, int ly) => ref this.BakeTile(lx, ly);
 
-    ColorRgba ICliffSurroundings.CornerColorAt(int cx, int cy, in MapTile tile, IVectorArtLibrary? art) => this.CornerColor(cx, cy, in tile, art);
+    ColorRgba CliffBaker.ISurroundings.CornerColorAt(int cx, int cy, in MapTile tile, IVectorArtLibrary? art) => this.CornerColor(cx, cy, in tile, art);
 
     // Waterfall edges and ripple spots found while baking the current chunk.
     private readonly List<WaterfallEdge> _waterfalls = new();

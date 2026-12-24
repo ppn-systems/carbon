@@ -84,7 +84,7 @@ public sealed class CliffBakerTests
         static float Cross(Vector2 u, Vector2 v) => (u.X * v.Y) - (u.Y * v.X);
     }
 
-    private sealed class Plateau : ICliffSurroundings
+    private sealed class Plateau : CliffBaker.ISurroundings
     {
         private readonly int _shape;
         private readonly MapTile[] _tiles = new MapTile[2];
