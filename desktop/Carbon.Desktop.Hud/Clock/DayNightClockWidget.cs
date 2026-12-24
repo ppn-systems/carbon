@@ -15,7 +15,7 @@ namespace Carbon.Desktop.Hud.Clock;
 
 /// <summary>
 /// Compact sun/moon dial with the world time, calendar day, moon phase, and Blood Moon warning in the right-hand HUD column
-/// (<see cref="HudLayout.GetClockRect"/>: under the minimap, or at the top-right corner when the minimap is hidden).
+/// (<see cref="HudColumnLayout.GetClockRect"/>: under the minimap, or at the top-right corner when the minimap is hidden).
 /// All time, lunar, and event values come from the server; the widget holds no clock of its own and hides while offline.
 /// </summary>
 internal sealed class DayNightClockWidget
@@ -52,7 +52,7 @@ internal sealed class DayNightClockWidget
             return;
         }
 
-        RectangleF rect = HudLayout.GetClockRect(viewportWidth, showMinimap, this.ColumnInset);
+        RectangleF rect = HudColumnLayout.GetClockRect(viewportWidth, showMinimap, this.ColumnInset);
         ColorRgba accent = nightEvent == NightEventKind.BloodMoon && nightEventPhase != NightEventPhase.None
             ? s_bloodMoonBorder
             : isNight == true
@@ -129,7 +129,7 @@ internal sealed class DayNightClockWidget
             return;
         }
 
-        RectangleF rect = HudLayout.GetClockRect(viewportWidth, showMinimap, this.ColumnInset);
+        RectangleF rect = HudColumnLayout.GetClockRect(viewportWidth, showMinimap, this.ColumnInset);
         ColorRgba outline = UiPalette.TextOutline;
         DayPhase phase = WorldClock.GetPhase(h, isNight == true);
         string? secondLineText = ResolveSecondLineText(phase, moonPhase, nightEvent, nightEventPhase);
@@ -261,7 +261,7 @@ internal sealed class DayNightClockWidget
 
     private Vector2 GetDialCenter(int viewportWidth, bool showMinimap)
     {
-        RectangleF rect = HudLayout.GetClockRect(viewportWidth, showMinimap, this.ColumnInset);
+        RectangleF rect = HudColumnLayout.GetClockRect(viewportWidth, showMinimap, this.ColumnInset);
         return new Vector2(rect.X + 25f, rect.Y + 23f);
     }
 

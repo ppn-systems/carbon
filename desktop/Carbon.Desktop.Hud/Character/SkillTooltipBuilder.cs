@@ -305,7 +305,7 @@ internal sealed class SkillTooltipBuilder
 
         if (!showPassives)
         {
-            for (int b = 0; b < HudLayout.SkillBarSlotCount; b++)
+            for (int b = 0; b < HudBarLayout.SkillBarSlotCount; b++)
             {
                 ushort eqId = equippedSlots[b];
                 anchor = ClassSkillsLayout.GetBarSlotRect(in layout, b);

@@ -26,7 +26,7 @@ internal sealed class ClassSkillsModalWidget
 
     private readonly List<SkillDefinition> _allSkills = new(16);
     private readonly List<SkillDefinition> _skills = new(12);
-    private readonly ushort[] _equippedSlots = new ushort[HudLayout.SkillBarSlotCount];
+    private readonly ushort[] _equippedSlots = new ushort[HudBarLayout.SkillBarSlotCount];
     private readonly DerivedTextCache _skillNames = new("skill.", ".name");
     private readonly DerivedTextCache _skillSummaries = new("skill.", ".summary");
     private readonly CachedText _points = new();
@@ -136,7 +136,7 @@ internal sealed class ClassSkillsModalWidget
             }
         }
 
-        for (int s = 0; s < HudLayout.SkillBarSlotCount; s++)
+        for (int s = 0; s < HudBarLayout.SkillBarSlotCount; s++)
         {
             RectangleF barRect = ClassSkillsLayout.GetBarSlotRect(in layout, s);
             if (!barRect.Contains(mousePos))
@@ -217,7 +217,7 @@ internal sealed class ClassSkillsModalWidget
         UiSurface.DrawCard(spriteBatch, skin, in strip);
         if (!_showPassives)
         {
-            for (int b = 0; b < HudLayout.SkillBarSlotCount; b++)
+            for (int b = 0; b < HudBarLayout.SkillBarSlotCount; b++)
             {
                 RectangleF slotRect = ClassSkillsLayout.GetBarSlotRect(in layout, b);
                 bool hover = mouseScreenPos.HasValue && slotRect.Contains(mouseScreenPos.Value);
@@ -253,7 +253,7 @@ internal sealed class ClassSkillsModalWidget
 
         if (!_showPassives)
         {
-            for (int b = 0; b < HudLayout.SkillBarSlotCount; b++)
+            for (int b = 0; b < HudBarLayout.SkillBarSlotCount; b++)
             {
                 ushort eqId = _equippedSlots[b];
                 if (eqId == 0 || !SkillTooltipBuilder.TryFindSkill(_allSkills, eqId, out SkillDefinition? eqSkill))
@@ -437,7 +437,7 @@ internal sealed class ClassSkillsModalWidget
 
         if (!_showPassives)
         {
-            for (int b = 0; b < HudLayout.SkillBarSlotCount; b++)
+            for (int b = 0; b < HudBarLayout.SkillBarSlotCount; b++)
             {
                 RectangleF slotRect = ClassSkillsLayout.GetBarSlotRect(in layout, b);
                 spriteBatch.DrawOutlinedString(

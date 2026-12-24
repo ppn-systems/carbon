@@ -14,7 +14,7 @@ using Carbon.Desktop.Hud.Treasure;
 namespace Carbon.Desktop.Hud.Elements;
 
 /// <summary>
-/// The stack of the right-hand column (<see cref="HudLayout"/>): the notices above the minimap push it down (ADR-059,
+/// The stack of the right-hand column (<see cref="HudColumnLayout"/>): the notices above the minimap push it down (ADR-059,
 /// ADR-084), and each card starts under the ones that show above it.
 /// </summary>
 internal sealed class HudColumn(HudSurface surface, MinimapRadarWidget minimap, WorldMapModalWidget worldMap, DayNightClockWidget clock, StatusEffectStripWidget statusStrip)
@@ -44,24 +44,24 @@ internal sealed class HudColumn(HudSurface surface, MinimapRadarWidget minimap, 
 
     /// <summary>Gets where the treasure tracker starts: at the foot of the column.</summary>
     public float TreasureTrackerTop(int viewportWidth) =>
-        HudLayout.GetStackBottom(viewportWidth, surface.Settings.ShowMinimap, statusStrip.Rows, minimap.ColumnInset) + HudLayout.Gap;
+        HudColumnLayout.GetStackBottom(viewportWidth, surface.Settings.ShowMinimap, statusStrip.Rows, minimap.ColumnInset) + HudColumnLayout.Gap;
 
     // The boss card sits under a hunt's card.
     public float WorldBossTop(IWorldReadModel world, int viewportWidth) =>
-        this.TreasureTrackerTop(viewportWidth) + (world.LocalTreasure.IsShown ? TreasureTrackerWidget.Height + HudLayout.Gap : 0f);
+        this.TreasureTrackerTop(viewportWidth) + (world.LocalTreasure.IsShown ? TreasureTrackerWidget.Height + HudColumnLayout.Gap : 0f);
 
     // The quest card moves down while a hunt's or the boss's card shows above it.
     public float QuestTrackerTop(IWorldReadModel world, int viewportWidth) =>
-        this.WorldBossTop(world, viewportWidth) + (world.WorldBoss.IsShown ? WorldBossWidget.Height + HudLayout.Gap : 0f);
+        this.WorldBossTop(world, viewportWidth) + (world.WorldBoss.IsShown ? WorldBossWidget.Height + HudColumnLayout.Gap : 0f);
 
     /// <summary>Gets or sets the height of the pinned recipes' card; 0 while it does not show.</summary>
     public float PinnedHeight { get; set; }
 
     // The pinned recipes start under the quest card.
     public float PinnedTrackerTop(IWorldReadModel world, int viewportWidth) =>
-        this.QuestTrackerTop(world, viewportWidth) + (QuestTrackerWidget.IsShown(world) ? QuestTrackerWidget.Height + HudLayout.Gap : 0f);
+        this.QuestTrackerTop(world, viewportWidth) + (QuestTrackerWidget.IsShown(world) ? QuestTrackerWidget.Height + HudColumnLayout.Gap : 0f);
 
     // The bounty rows start under the pinned recipes.
     public float BountyTrackerTop(IWorldReadModel world, int viewportWidth) =>
-        this.PinnedTrackerTop(world, viewportWidth) + (this.PinnedHeight > 0f ? this.PinnedHeight + HudLayout.Gap : 0f);
+        this.PinnedTrackerTop(world, viewportWidth) + (this.PinnedHeight > 0f ? this.PinnedHeight + HudColumnLayout.Gap : 0f);
 }
