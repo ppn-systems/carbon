@@ -47,6 +47,9 @@ public sealed class InputState : IInputState, IDisposable
     /// <inheritdoc/>
     public event Action<char>? CharacterReceived;
 
+    /// <inheritdoc/>
+    public event Action? BackspaceTyped;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="InputState"/> class wrapping a Silk.NET input context.
     /// </summary>
@@ -123,8 +126,14 @@ public sealed class InputState : IInputState, IDisposable
         int idx = (int)key;
         if (idx >= 0 && idx < MaxKeys)
         {
+            // Only the change from up to down is a press; an auto-repeated key-down is not.
+            bool pressed = !_liveKeys[idx];
             _liveKeys[idx] = true;
             _pressedKeyLatch[idx] = true;
+            if (pressed && key == Key.Backspace)
+            {
+                this.BackspaceTyped?.Invoke();
+            }
         }
     }
 
