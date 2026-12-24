@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Creatures.Definitions;
-using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Hydrology;
@@ -15,7 +14,6 @@ namespace Carbon.Creatures.Spawning;
 /// </summary>
 internal sealed class SpeciesSpawnTables
 {
-    private readonly MonsterScaling _scaling;
     private readonly Table?[] _land = new Table?[byte.MaxValue + 1];
     private readonly Table?[] _water = new Table?[(int)WaterDepthTier.Abyss + 1];
 
@@ -23,9 +21,8 @@ internal sealed class SpeciesSpawnTables
     /// <exception cref="ArgumentException">
     /// Thrown for two tables of one place, an unknown monster, a boss, or a species listed where it does not live.
     /// </exception>
-    public SpeciesSpawnTables(MonsterCatalog catalog, SpawningConfig config, MonsterScaling scaling)
+    public SpeciesSpawnTables(MonsterCatalog catalog, SpawningConfig config)
     {
-        _scaling = scaling;
         for (int t = 0; t < config.SpawnTables.Count; t++)
         {
             SpawnTable table = config.SpawnTables[t];
@@ -50,9 +47,6 @@ internal sealed class SpeciesSpawnTables
             RequireHabitat(catalog, table.Entries, table.Tier.ToString(), table.Tier);
         }
     }
-
-    /// <summary>Gets the area level <paramref name="originDistance"/> from the world origin, which species must hold.</summary>
-    public int LevelAt(float originDistance) => (int)MathF.Floor(_scaling.EvaluateLevel(originDistance, out _));
 
     /// <summary>Gets the table of a land biome, or <see langword="null"/> where nothing lives.</summary>
     public Table? Land(BiomeKind biome) => _land[(byte)biome];

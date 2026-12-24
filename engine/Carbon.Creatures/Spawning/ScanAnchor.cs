@@ -3,7 +3,7 @@
 using System.Numerics;
 using Carbon.Simulation.ECS;
 
-namespace Carbon.Creatures.Systems;
+namespace Carbon.Creatures.Spawning;
 
 /// <summary>One player as the spawner sees them during a scan.</summary>
 internal struct ScanAnchor

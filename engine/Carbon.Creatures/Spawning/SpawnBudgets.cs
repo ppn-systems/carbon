@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.Creatures.Spawning.Config;
-using Carbon.Creatures.Systems;
 using Carbon.Simulation.ECS;
 
 namespace Carbon.Creatures.Spawning;

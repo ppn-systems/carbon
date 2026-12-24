@@ -7,7 +7,6 @@ using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning.Config;
-using Carbon.Creatures.Systems;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Hydrology;
 using Carbon.Primitives.Random;
@@ -113,7 +112,7 @@ internal sealed class MonsterPlacer
 
         // Level depends only on distance from the origin; monsters spawn only inside their level range (loot bands).
         float originDistance = Vector2.Distance(position, _worldOrigin);
-        int level = _species.LevelAt(originDistance);
+        int level = _scaling.LevelAt(originDistance, out _);
         if (table is null ||
             !table.TryPick(rng.NextFloat(), now.IsNight, now.IsBloodMoon, level, out ushort baseIndex, out bool nightOnly))
         {
@@ -142,7 +141,7 @@ internal sealed class MonsterPlacer
             float offset = _config.PackMinRadius + (rng.NextFloat() * span);
             Vector2 mate = position + (new Vector2(MathF.Cos(mateAngle), MathF.Sin(mateAngle)) * offset);
             float mateOrigin = Vector2.Distance(mate, _worldOrigin);
-            int mateLevel = _species.LevelAt(mateOrigin);
+            int mateLevel = _scaling.LevelAt(mateOrigin, out _);
             if (Vector2.DistanceSquared(mate, anchors[a].Position) > max * max ||
                 !this.IsClearOfPlayers(anchors, mate, first, now.Sight) ||
                 !this.HasRoom(anchors, mate) ||

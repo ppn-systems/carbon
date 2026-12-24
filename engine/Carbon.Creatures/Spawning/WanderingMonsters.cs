@@ -8,7 +8,6 @@ using Carbon.AI.Components;
 using Carbon.Combat.Statuses;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Spawning.Config;
-using Carbon.Creatures.Systems;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;

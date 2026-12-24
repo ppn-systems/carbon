@@ -61,7 +61,7 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
         _scaling = new MonsterScaling(config);
         _surface = surface;
         _worldOrigin = worldOrigin;
-        _species = new SpeciesSpawnTables(catalog, config, _scaling);
+        _species = new SpeciesSpawnTables(catalog, config);
         _budgets = new SpawnBudgets(config, _index);
         _monsters = new WanderingMonsters(config, entropy, _index, _budgets);
         _placer = new MonsterPlacer(catalog, config, _scaling, surface, worldOrigin, entropy, _species, _index, _budgets, _monsters);
@@ -129,7 +129,7 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
         monsterIndex = 0;
         return _surface.TrySampleGroupBiome(position, out BiomeKind biome) &&
             _species.Land(biome) is { } table &&
-            table.TryPick(roll, this.IsNight, this.IsNight && this.IsBloodMoon, _species.LevelAt(originDistance), out monsterIndex, out _);
+            table.TryPick(roll, this.IsNight, this.IsNight && this.IsBloodMoon, _scaling.LevelAt(originDistance, out _), out monsterIndex, out _);
     }
 
     /// <summary>
@@ -140,14 +140,14 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
     public bool TryPickAnySpecies(Vector2 position, float roll, out ushort monsterIndex, out float originDistance)
     {
         originDistance = Vector2.Distance(position, _worldOrigin);
-        return _species.TryPickAnyLand(roll, this.IsNight, this.IsNight && this.IsBloodMoon, _species.LevelAt(originDistance), out monsterIndex);
+        return _species.TryPickAnyLand(roll, this.IsNight, this.IsNight && this.IsBloodMoon, _scaling.LevelAt(originDistance, out _), out monsterIndex);
     }
 
     /// <summary>Gets how far from a village nothing spawns, in tiles.</summary>
     public int VillageSafeMarginTiles => _config.VillageSafeMarginTiles;
 
     /// <summary>Gets the area level at <paramref name="position"/> (distance from the world origin).</summary>
-    public int GetAreaLevel(Vector2 position) => _species.LevelAt(Vector2.Distance(position, _worldOrigin));
+    public int GetAreaLevel(Vector2 position) => _scaling.LevelAt(Vector2.Distance(position, _worldOrigin), out _);
 
     /// <inheritdoc/>
     public void Update(WorldSimulation world, FixedTickArgs tick)
