@@ -150,7 +150,7 @@ public sealed class LivingWildsTests : IDisposable
     {
         MoonPools.Intensity(moonLight: 0f, rain: 0f).Should().Be(0f);
         MoonPools.Intensity(moonLight: 1f, rain: 1f).Should().Be(0f);
-        MoonPools.Intensity(moonLight: 1f, rain: 0f).Should().Be(0.4f);
+        MoonPools.Intensity(moonLight: 1f, rain: 0f).Should().Be(0.3f);
 
         MoonPools pools = new();
         List<PointLight> lights = [];

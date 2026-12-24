@@ -18,6 +18,13 @@ internal static class CanopyShade
     private const int Steps = 5;
     private static readonly ColorRgba s_shade = new(10, 20, 28, 46);
 
+    // A fern as runs of art pixels around its root: column, row and length.
+    private static readonly (int Column, int Row, int Columns)[] s_litFronds =
+        [(0, -7, 1), (0, -6, 1), (-4, -5, 2), (0, -5, 1), (-5, -4, 1), (-2, -4, 2), (0, -4, 1), (-6, -3, 1), (-1, -3, 2), (-1, -2, 2)];
+
+    private static readonly (int Column, int Row, int Columns)[] s_darkFronds =
+        [(3, -5, 2), (1, -4, 2), (5, -4, 1), (1, -3, 1), (6, -3, 1), (1, -2, 1), (0, -1, 2)];
+
     /// <summary>Gets how wide the shade is, half across: 1.1 times the drawn crown.</summary>
     public static float Radius(in MapProp tree) => tree.CanopyRadius * VectorPropRenderer.CanopyScale(in tree) * 1.1f;
 
@@ -102,18 +109,23 @@ internal static class CanopyShade
         return type == MapPropKind.WillowTree ? new ColorRgba(110, 148, 72, 230) : new ColorRgba(150, 120, 52, 230);
     }
 
+    // Three fronds from one crown: they arch out and droop at their tips, lit from the upper left, on a soft root shadow.
     private static void DrawFern(GeometryBatch batch, Vector2 root, float pixel)
     {
-        ColorRgba outline = new(15, 23, 42, 220);
-        ColorRgba dark = new(42, 92, 70);
-        ColorRgba lit = new(108, 160, 86);
+        ColorRgba ground = new(18, 22, 40, 120);
+        ColorRgba dark = new(46, 98, 66);
+        ColorRgba lit = new(116, 170, 88);
         Vector2 origin = WildPixels.Snap(root, pixel);
 
-        // Three fronds from one crown: the side ones arch over and droop at their tips.
-        WildPixels.Block(batch, origin, -4, -3, 9, 4, outline, pixel);
-        WildPixels.Block(batch, origin, -3, -2, 3, 1, lit, pixel);
-        WildPixels.Block(batch, origin, 1, -2, 3, 1, dark, pixel);
-        WildPixels.Block(batch, origin, 0, -5, 1, 5, lit, pixel);
-        WildPixels.Block(batch, origin, -1, 0, 3, 1, dark, pixel);
+        WildPixels.Block(batch, origin, -3, 0, 7, 1, ground, pixel);
+        foreach ((int column, int row, int columns) in s_litFronds)
+        {
+            WildPixels.Block(batch, origin, column, row, columns, 1, lit, pixel);
+        }
+
+        foreach ((int column, int row, int columns) in s_darkFronds)
+        {
+            WildPixels.Block(batch, origin, column, row, columns, 1, dark, pixel);
+        }
     }
 }

@@ -21,7 +21,7 @@ internal sealed class MoonPools
 
     private const float DriftUnits = 24f;
     private const float DriftSeconds = 14f;
-    private const float PeakIntensity = 0.4f;
+    private const float PeakIntensity = 0.3f;
     private static readonly ColorRgba s_moon = new(127, 156, 224);
 
     private readonly WildSpots _spots = new(Max);
