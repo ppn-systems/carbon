@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
 using Carbon.Combat.Attacks;
 using Carbon.Combat.Damage;
 using Carbon.Physics.Shapes;
@@ -15,7 +16,7 @@ namespace Carbon.Creatures.Tests;
 /// </summary>
 internal sealed class TestCreatureAttackEffects : IAttackEffects
 {
-    public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, float damage) =>
+    public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, Vector2 origin, float damage) =>
         CombatDamage.Apply(world, attacker, victim, damage);
 
     public Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request)
