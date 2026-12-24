@@ -791,7 +791,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 showRealmTitles,
                 chunkWorld.Buildings,
                 maskRoofs,
-                activeBuilding);
+                activeBuilding,
+                this.Feel,
+                showCombatNumbers);
             _geometryBatch.End();
 
             spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);

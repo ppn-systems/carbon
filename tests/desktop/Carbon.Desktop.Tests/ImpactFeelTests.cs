@@ -192,7 +192,7 @@ public sealed class ImpactFeelTests
             largest = MathF.Max(largest, presenter.CameraOffset(on).Length());
         }
 
-        largest.Should().BeGreaterThan(0.2f).And.BeLessThanOrEqualTo(TraumaShake.MaxOffset * 1.5f);
+        largest.Should().BeGreaterThan(0.2f).And.BeLessThanOrEqualTo((TraumaShake.MaxOffset * 1.5f) + ImpactPresenter.CritPush);
         for (int i = 0; i < 60; i++)
         {
             presenter.Step(default, Vector2.UnitX, [], Dt, on);

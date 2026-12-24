@@ -23,7 +23,8 @@ public sealed class FeedbackColorTokenTests
         Expect(new CombatFeedbackEvent(Vector2.Zero, 0, IsCritical: false, IsHeal: false, Label: "SLAIN!"), new ColorRgba(251, 146, 60, 255));
         Expect(new CombatFeedbackEvent(Vector2.Zero, 5, IsCritical: false, IsHeal: true), new ColorRgba(74, 222, 128, 255));
         Expect(new CombatFeedbackEvent(Vector2.Zero, 40, IsCritical: true, IsHeal: false), new ColorRgba(250, 204, 21, 255));
-        Expect(new CombatFeedbackEvent(Vector2.Zero, 9, IsCritical: false, IsHeal: false), new ColorRgba(248, 113, 113, 255));
+        Expect(new CombatFeedbackEvent(Vector2.Zero, 9, IsCritical: false, IsHeal: false), new ColorRgba(255, 244, 224, 255));
+        Expect(new CombatFeedbackEvent(Vector2.Zero, 9, IsCritical: true, IsHeal: false, IsLocalVictim: true), new ColorRgba(255, 90, 90, 255));
     }
 
     [Fact]
@@ -34,5 +35,5 @@ public sealed class FeedbackColorTokenTests
     }
 
     private static void Expect(CombatFeedbackEvent ev, ColorRgba color) =>
-        CombatFeedbackTracker.ColorFor(in ev).Should().Be(color, $"{ev} keeps its pre-token colour");
+        CombatFeedbackTracker.ColorFor(in ev).Should().Be(color, $"{ev} is told apart by its colour");
 }

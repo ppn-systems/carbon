@@ -34,7 +34,6 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     private readonly Dictionary<ulong, float> _entityGhostRatios = new(64);
     private readonly List<ulong> _ghostRemoveScratch = new(16);
     private readonly DebrisParticleEmitter _debris = new();
-    private readonly StatusLevelLabels _levels = new();
     private readonly VitalsDisplayState _vitals = new();
     private ulong _engagedTargetId;
     private float _engagedTargetTimer;
@@ -120,30 +119,15 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
 
         _combatScratch.Clear();
         combat.DrainCombatEvents(_combatScratch);
-        int recentXpCount = _texts.RecentExperienceCount();
-
+        _texts.Update(frameDt);
         for (int i = 0; i < _combatScratch.Count; i++)
         {
             CombatFeedbackEvent ev = _combatScratch[i];
-            string text = ComposeText(ev, _levels);
             ColorRgba color = ev.StatusEffectId != 0 && !ev.IsHeal
                 ? StatusEffectTints.ForEffect(combat.StatusEffectDefinitions, ev.StatusEffectId)
                 : ColorFor(in ev);
-            float scale = ev.IsCritical || ev.IsHeal ? 1.25f : ev.StatusEffectId != 0 ? 0.9f : 1.0f;
-            float yOffset = ev.IsCritical ? -38f : -34f;
-            float xOffset = 0f;
-            if (color.Equals(UiPalette.CombatXp))
-            {
-                int slot = recentXpCount % 4;
-                xOffset = slot == 0 ? 0f : (slot % 2 == 1 ? 14f : -12f);
-                yOffset -= slot * 12f;
-                recentXpCount++;
-            }
-
-            _texts.Add(new FloatingCombatText(ev.WorldPosition + new Vector2(xOffset, yOffset), text, color, scale, 0.95f));
+            _texts.Add(in ev, color);
         }
-
-        _texts.Update(frameDt);
 
         this.UpdateRemoteGhostRatios(terrain.RemoteEntities, frameDt, aimedWorldPos);
     }
@@ -152,16 +136,19 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     /// The colour of a floating combat number or label that is not a status effect pulse: experience, word labels, heals,
     /// critical hits and plain damage, from the <see cref="UiPalette"/> combat tokens.
     /// </summary>
-    internal static ColorRgba ColorFor(in CombatFeedbackEvent ev)
+    internal static ColorRgba ColorFor(in CombatFeedbackEvent ev) => CombatTextFeed.KindOf(in ev) switch
     {
-        bool isXpPopup = ev.IsExperience ||
-                         (ev.Label is not null && ev.Label.StartsWith('+') && ev.Label.EndsWith(" XP", StringComparison.Ordinal));
-        return isXpPopup ? UiPalette.CombatXp
-            : ev.Label is not null && !ev.IsHeal ? UiPalette.CombatLabel
-            : ev.IsHeal ? UiPalette.CombatHeal
-            : ev.IsCritical ? UiPalette.CombatCritical
-            : UiPalette.CombatDamage;
-    }
+        CombatTextKind.Xp => UiPalette.CombatXp,
+        CombatTextKind.Heal => UiPalette.CombatHeal,
+        CombatTextKind.Label => UiPalette.CombatLabel,
+        CombatTextKind.Taken => UiPalette.CombatTaken,
+        CombatTextKind.Crit => UiPalette.CombatCritical,
+        CombatTextKind.Dealt or _ => UiPalette.CombatDamage,
+    };
+
+    /// <summary>Gets whether the event is an experience popup: flagged, or worded as a gain of XP.</summary>
+    internal static bool IsExperiencePopup(in CombatFeedbackEvent ev) =>
+        ev.IsExperience || (ev.Label is not null && ev.Label.StartsWith('+') && ev.Label.EndsWith(" XP", StringComparison.Ordinal));
 
     /// <summary>
     /// The floating text of a combat event: its label, or the signed amount. A pulse from a status effect of level II or

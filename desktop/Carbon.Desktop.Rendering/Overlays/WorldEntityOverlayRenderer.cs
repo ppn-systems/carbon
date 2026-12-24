@@ -22,6 +22,7 @@ namespace Carbon.Desktop.Rendering.Overlays;
 internal sealed class WorldEntityOverlayRenderer
 {
     private readonly NameplateRenderer _plates = new();
+    private ImpactFeelOptions _feel;
 
     public void DrawGeometry(
         GeometryBatch batch,
@@ -39,10 +40,17 @@ internal sealed class WorldEntityOverlayRenderer
         bool showRealmTitles = true,
         BuildingGrid? buildings = null,
         RoofRenderer? interiorRoofs = null,
-        int activeBuilding = -1)
+        int activeBuilding = -1,
+        ImpactFeelOptions feel = default,
+        bool showCombatNumbers = true)
     {
+        _feel = feel;
         PropBarRenderer.DrawGeometry(batch, cameraRig, damagedProps, viewportWidth, viewportHeight, buildings, interiorRoofs, activeBuilding);
         _plates.DrawGeometry(batch, world, art, feedback, cameraRig, font, viewportWidth, viewportHeight, animTime, nightDarkness, lights, showRealmTitles, buildings, interiorRoofs, activeBuilding);
+        if (showCombatNumbers)
+        {
+            CombatTextRenderer.DrawGeometry(batch, feedback.Texts, cameraRig, feel);
+        }
     }
 
     public void DrawText(
@@ -66,7 +74,7 @@ internal sealed class WorldEntityOverlayRenderer
         _plates.DrawText(spriteBatch, font, world, art, cameraRig, viewportWidth, viewportHeight, fontSet, nightDarkness, lights, showRealmTitles, buildings, interiorRoofs, activeBuilding);
         if (showCombatNumbers)
         {
-            CombatTextRenderer.DrawText(spriteBatch, fontSet?.Numeric ?? font, feedback.Texts, cameraRig);
+            CombatTextRenderer.DrawText(spriteBatch, fontSet?.Numeric ?? font, feedback.Texts, cameraRig, _feel);
         }
     }
 }
