@@ -20,10 +20,8 @@ using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Desktop.Rendering.Water;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Camera;
-using Carbon.Maps.Building.Structures;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -79,12 +77,11 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private SpriteVfxLibrary? _vfxLibrary;
     private RoofRenderer? _roofs;
     private readonly List<PointLight> _lights = new(128);
-    private readonly BiomeParticleField _biomeParticles = new();
+    private readonly WorldEffectsPass _effects = new();
     private readonly BiomeMoodField _moodField = new();
     private BiomeMood _mood = BiomeMood.Neutral;
     private LightningImpulse _lightningImpulse;
     private ImpactFeelOptions _feel = ImpactFeelOptions.Default;
-    private readonly VisibleStructureEffectIndex _structureEffects = new();
     private SunShadow.State _sun;
     private readonly List<GroundSortKey> _groundKeys = new(2048);
     private readonly List<PropRenderPayload> _groundProps = new(2048);
@@ -250,7 +247,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _roofs = new RoofRenderer(world.ChunkWorld.TileSize);
             _boundSeed = world.WorldSeed;
             _boundChunkWorld = world.ChunkWorld;
-            _structureEffects.Reset();
+            _effects.Reset();
             // Stains, light and haze belong to the ground of the world left behind.
             _impact.Stains.Clear();
             _moodField.Reset();
@@ -477,8 +474,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         Span<CanopyRenderPayload> shadowTrees = CollectionsMarshal.AsSpan(_canopyPayloads);
         for (int i = 0; i < shadowTrees.Length; i++)
         {
-            ref readonly MapProp tree = ref shadowTrees[i].Prop;
-            SunShadow.Draw(_geometryBatch, in _sun, new Vector2(tree.WorldPositionX, tree.WorldPositionY + (10f * tree.Scale)), tree.CanopyRadius * 0.75f, -2f * tree.CanopyOffsetY, 62f);
+            GroundPass.DrawTreeShadow(_geometryBatch, in _sun, in shadowTrees[i].Prop);
         }
 
         Span<DestroyedPropRenderItem> remnantSpan = CollectionsMarshal.AsSpan(_remnantList);
@@ -516,52 +512,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         // Pass 4: Overhead swaying canopies, particles & action swing ribbons
         this.DrawCanopies(playerPos);
 
-        _structureEffects.Refresh(chunkWorld);
-        bool collectLights = _atmosphere.Night > 0.02f;
-
-        if (world.WorldKind == Contracts.Common.WorldKind.TownHub)
-        {
-            SkyCloudRenderer.DrawSkyForegroundAtmosphere(
-                _geometryBatch,
-                chunkWorld,
-                _lights,
-                tileSize,
-                minX,
-                maxX,
-                minY,
-                maxY,
-                _animTime,
-                _atmosphere.Night,
-                _atmosphere.Rain,
-                _petalDrift,
-                _structureEffects.GetSpan(StructureKind.RoofPillar));
-        }
-
-        // Ambient particles of the biome under the camera (BiomeParticles): none in town hubs or while submerged.
-        this.DrawBiomeParticles(world, chunkWorld, cameraRig, frameDt, minX, minY, maxX, maxY, tileSize);
-
-        _feedback.DrawDebrisParticles(_geometryBatch);
-        WorldActorRenderer.DrawActionTrails(_geometryBatch, world, world, playerPos);
-        CampfireRenderer.DrawVisibleCampfires(_geometryBatch, _structureEffects.GetSpan(StructureKind.Campfire), _lights, tileSize, minX, maxX, minY, maxY, _animTime, collectLights);
-        FurnaceGlowRenderer.DrawVisibleFurnaces(_geometryBatch, _structureEffects.GetSpan(StructureKind.Furnace), _lights, tileSize, minX, maxX, minY, maxY, _animTime, collectLights);
-        TorchFlameRenderer.DrawVisibleTorches(_geometryBatch, _structureEffects.GetSpan(StructureKind.StandingTorch), _structureEffects.GetSpan(StructureKind.WallTorch), _lights, tileSize, minX, maxX, minY, maxY, _animTime, collectLights);
-        RiftTorchRenderer.Draw(_geometryBatch, in rift, playerPos, _lights, tileSize, minX, maxX, minY, maxY, _animTime, collectLights);
-        CookingPotEffectRenderer.DrawVisibleCookingPots(_geometryBatch, _structureEffects.GetSpan(StructureKind.CookingPot), _lights, tileSize, minX, maxX, minY, maxY, _animTime, collectLights);
-        WaystoneEffectRenderer.DrawVisibleWaystones(_geometryBatch, _structureEffects.GetSpan(StructureKind.Waystone), _lights, tileSize, minX, maxX, minY, maxY, _animTime, collectLights);
-        CavePortalLights.Collect(_lights, _structureEffects.GetSpan(StructureKind.CaveEntrance), _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, minX, maxX, minY, maxY, collectLights);
-        AirshipBalloonRenderer.DrawVisibleBalloons(
-            _geometryBatch,
-            _structureEffects.GetSpan(StructureKind.AirshipBalloon),
-            _lights,
-            tileSize,
-            minX,
-            maxX,
-            minY,
-            maxY,
-            _animTime,
-            _atmosphere.Night,
-            _atmosphere.Rain);
-        FishingLineRenderer.Draw(_geometryBatch, world.LocalFishing, playerPos, tileSize, _animTime);
+        _effects.Draw(_geometryBatch, world, chunkWorld, cameraRig, this.Quality, _atmosphere, _lights, _roofs, _feedback, frameDt, _animTime, _petalDrift, minX, minY, maxX, maxY);
 
         // The weather joins the scene batch, before the lighting: it is lit like the rest of the world, and it needs no
         // overlay batch (one draw call) of its own.
@@ -628,7 +579,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     }
 
     // Towns and dungeons have a light and air of their own: no biome mood, haze or particles.
-    private static bool HasBiomeLook(Contracts.Common.WorldKind kind) =>
+    internal static bool HasBiomeLook(Contracts.Common.WorldKind kind) =>
         kind is not (Contracts.Common.WorldKind.TownHub or Contracts.Common.WorldKind.Dungeon);
 
     internal void UpdateLightning(IWorldReadModel world, float tileSize, float frameDt)
@@ -905,50 +856,6 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _disposed = true;
             GC.SuppressFinalize(this);
         }
-    }
-
-    private void DrawBiomeParticles(
-        IWorldReadModel world,
-        ChunkWorld2D chunkWorld,
-        CameraRig2D cameraRig,
-        float frameDt,
-        float minX,
-        float minY,
-        float maxX,
-        float maxY,
-        float tileSize)
-    {
-        WaterView water = world.LocalWater;
-        float outdoorOpacity = 1f - Math.Clamp(cameraRig.InteriorBlend, 0f, 1f);
-        bool suppressed = !HasBiomeLook(world.WorldKind) ||
-            UnderwaterLook.For(in water).IsSubmerged ||
-            outdoorOpacity < 0.02f;
-        bool sampleDue = _biomeParticles.Advance(frameDt, WindField.Strength(_animTime, _atmosphere.Rain));
-        if (suppressed)
-        {
-            return;
-        }
-
-        if (sampleDue)
-        {
-            Vector2 centre = cameraRig.Camera.Position;
-            int tx = (int)MathF.Floor(centre.X / tileSize);
-            int ty = (int)MathF.Floor(centre.Y / tileSize);
-            _biomeParticles.Observe(chunkWorld.Generator.SampleTile(tx, ty).Biome);
-        }
-
-        _biomeParticles.Draw(
-            _geometryBatch,
-            _animTime,
-            new Vector2(minX, minY),
-            new Vector2(maxX, maxY),
-            this.Quality,
-            _atmosphere.Night,
-            _lights,
-            outdoorOpacity,
-            chunkWorld.Buildings,
-            tileSize,
-            _roofs);
     }
 
     // Clouds, rain, splashes and fireflies, and the interior dimming around the room the player stands in.

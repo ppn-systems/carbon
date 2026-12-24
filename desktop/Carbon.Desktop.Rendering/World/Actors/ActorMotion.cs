@@ -1,0 +1,33 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Numerics;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Rendering.Effects;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Items.Definitions;
+using Carbon.Desktop.VectorArt.Animation.Poses;
+
+namespace Carbon.Desktop.Rendering.World.Actors;
+
+/// <summary>Small rules both actor presenters share.</summary>
+internal static class ActorMotion
+{
+    internal static float ForwardSpeed(Vector2 velocity, Vector2 facing) => facing.X < 0f ? -velocity.X : velocity.X;
+
+    // Additive hurt layer weight from a hit flash timer that counts down from MonsterHurtPose.HitWindowSeconds.
+    internal static float HurtLayerWeight(float hitFlashRemaining, float amplitude) =>
+        hitFlashRemaining > 0f ? MonsterHurtPose.Weight(MonsterHurtPose.HitWindowSeconds - hitFlashRemaining) * amplitude : 0f;
+
+    // The far half of an effect that surrounds its caster; DrawActionTrails paints the rest over the figures.
+    internal static void DrawBehindFigure(GeometryBatch batch, Vector2 position, in ActionState action)
+    {
+        if (action.IsActive && ActorClipResolver.ReleaseVfxProgress(action.Kind, action.ComboStep, action.Progress) is float progress)
+        {
+            ActionVfxRenderer.DrawBehind(batch, position, action.Kind, progress);
+        }
+    }
+
+    internal static ItemArchetype? HeldDefinition(IWorldReadModel world, uint itemId) =>
+        itemId != 0U && world.Items.Rules.Items.TryGet(itemId, out ItemArchetype? def) ? def : null;
+}
