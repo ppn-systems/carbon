@@ -594,6 +594,15 @@ internal sealed class BuildPaletteWidget
         }
 
         string title = GameText.StructureName(def.Type);
+
+        // A hint takes the second line of the strip; without one the name and costs sit in the middle.
+        string hint = GameText.StructureHint(def.Type);
+        if (hint.Length > 0)
+        {
+            textY = strip.Y + 3f;
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, hint, new Vector2(strip.X + 8f, strip.Y + 21f), strip.Width - 16f, UiPalette.TextMuted, outline, 0.78f);
+        }
+
         spriteBatch.DrawOutlinedString(font, title, new Vector2(strip.X + 8f, textY), UiPalette.TextWarm, outline, 1, 0.84f);
 
         bool useCachedCounts = _framePrepared && _inspectedCachedType == inspectedType;

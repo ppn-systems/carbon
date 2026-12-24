@@ -13,6 +13,7 @@ Food is `0..100`, draining at `1.6667 × activityMultiplier` per minute:
 
 - `EatActionSystem.BeginEat` checks state (`Conflict` if eating or food ≥`fullThreshold`, 90%). Meal takes `eatSeconds`; any non-starvation damage interrupts (`MealInterruptedEvent`) without consuming the item. On completion, `MealCompletedEvent` adds nutrition, mood memory, and rolls poisoning via `FoodPoisoningRoll.Sample` (ADR-026 secret key).
 - **Food poisoning**: 2 min (`poisoned` status effect, ADR-029): −12 mood, ×0.85 speed, regen blocked, 1 dmg/2s (non-lethal).
+- **Food buffs ([ADR-029](adr/ADR-029-server-authoritative-status-effects.md))**: a cooked dish grants one effect of `status_effects.json` group `meal` through `grantsStatusEffect` in `items.json`: *vigor* (health regeneration ×1.25), *second wind* (stamina regeneration ×1.25), *light step* (speed ×1.05), *focus* (damage ×1.04) or *hearty meal*, the strongest. A player holds one: a new dish replaces it, whichever is stronger. It lasts 5 minutes for a `simple` dish of `food.json`, 10 for `fine` (the moonflower elixir too), 15 for `lavish`, survives a relog and ends at death. Raw food and bread give none. The tooltip names the buff and its minutes.
 - **Spoilage ([ADR-016](adr/ADR-016-perishable-food-freshness.md))**: Raw food spoils while online (`raw_meat` 20m, `slime_jelly` 30m, `berries` 40m → `rotten_food`: +5 food, 60% poison, −10 mood). Cooked meals (`cooked_meat`, `roast_meat`, `bread`, `stew`, `slime_jelly_preserve`, `arcane_pie`, and the dishes made from [farm crops](farming.md)) never spoil. Raw crops do not spoil either.
 
 ## 3. Rest ([ADR-018](adr/ADR-018-rest-need-sleep-and-sit.md)) & Mood
@@ -20,6 +21,7 @@ Food is `0..100`, draining at `1.6667 × activityMultiplier` per minute:
 Rest is `0..100`, draining at `0.8333 × multiplier` per minute (idle `0.8`, walk `1.0` = 120 min, sprint/fight/swim `1.5`).
 - **Modes (`T` key)**: Sitting `+3/min` · Bed (`wood_bed`) `+10/min` · Enclosed roofed bed `+15/min`. Moving, combat, or damage wakes the player; eating does not.
 - **Decorated rooms ([ADR-092](adr/ADR-092-home-decoration.md), [building.md](building.md))**: in a closed room, *warm* / *cosy* / *luxurious* speed up sitting and sleeping recovery by **5 / 10 / 15 %** and add **+2 / +4 / +6** mood while the player stands inside (`cosiness` in `structures.json`). Both end on leaving the room or opening a wall; no combat number or income changes.
+- **Bedroom ([ADR-125](adr/ADR-125-sprinklers-and-bedroom-rest.md))**: sleeping in a bed in a closed room that is a bedroom ([building.md](building.md)) adds `bedroomRestBonus` (0.5) to that room bonus.
 - **Thresholds**: Rested `≥28%` · Tired `<28%` (−6 mood) · VeryTired `<14%` (−12 mood, ×0.93 speed) · Exhausted `0` (−18 mood, ×0.85 speed, **regen blocked**).
 - **Mood**: `50 + hunger + rest + poison + up to 4 timed food memories`. Speed penalties stack multiplicatively (starving + exhausted + poisoned ≈ ×0.47).
 

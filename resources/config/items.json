@@ -526,6 +526,9 @@
       ],
       "healHealth": 55.0,
       "restoreStamina": 40.0,
+      "grantsStatusEffect": "focus",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Hearty Ration | Use: +55 HP & +40 Stamina"
     },
     {
@@ -544,6 +547,9 @@
       ],
       "healHealth": 30.0,
       "restoreMana": 60.0,
+      "grantsStatusEffect": "focus",
+      "grantsStatusDurationSeconds": 600.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Mystic Pastry | Use: +30 HP & +60 MP"
     },
     {
@@ -903,6 +909,9 @@
       ],
       "healHealth": 25.0,
       "restoreStamina": 20.0,
+      "grantsStatusEffect": "vigor",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Food | Use: +25 HP & +20 Stamina"
     },
     {
@@ -939,6 +948,9 @@
       ],
       "healHealth": 45.0,
       "restoreStamina": 45.0,
+      "grantsStatusEffect": "vigor",
+      "grantsStatusDurationSeconds": 600.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Hearty Food | Use: +45 HP & +45 Stamina"
     },
     {
@@ -1429,7 +1441,10 @@
       "tags": [
         "food",
         "slime"
-      ]
+      ],
+      "grantsStatusEffect": "vigor",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1
     },
     {
       "id": 205,
@@ -3539,7 +3554,7 @@
       "healHealth": 35.0,
       "restoreStamina": 30.0,
       "grantsStatusEffect": "hearty_meal",
-      "grantsStatusDurationSeconds": 240.0,
+      "grantsStatusDurationSeconds": 600.0,
       "grantsStatusLevel": 1,
       "actionHint": "Meal | +35 HP, +30 Stamina & Hearty Meal buff"
     },
@@ -3560,7 +3575,7 @@
       "healHealth": 65.0,
       "restoreStamina": 45.0,
       "grantsStatusEffect": "hearty_meal",
-      "grantsStatusDurationSeconds": 360.0,
+      "grantsStatusDurationSeconds": 900.0,
       "grantsStatusLevel": 2,
       "actionHint": "Meal | +65 HP, +45 Stamina & Strong Hearty Meal"
     },
@@ -3951,6 +3966,9 @@
       ],
       "healHealth": 22.0,
       "restoreStamina": 22.0,
+      "grantsStatusEffect": "second_wind",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Food | Use: +22 HP & +22 Stamina"
     },
     {
@@ -3969,6 +3987,9 @@
       ],
       "healHealth": 40.0,
       "restoreStamina": 45.0,
+      "grantsStatusEffect": "light_step",
+      "grantsStatusDurationSeconds": 600.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Hearty Food | Use: +40 HP & +45 Stamina"
     },
     {
@@ -4597,6 +4618,9 @@
       ],
       "healHealth": 18.0,
       "restoreStamina": 22.0,
+      "grantsStatusEffect": "second_wind",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Food | Use: +18 HP & +22 Stamina"
     },
     {
@@ -4615,6 +4639,9 @@
       ],
       "healHealth": 15.0,
       "restoreStamina": 22.0,
+      "grantsStatusEffect": "light_step",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Food | Use: +15 HP & +22 Stamina"
     },
     {
@@ -4633,6 +4660,9 @@
       ],
       "healHealth": 35.0,
       "restoreStamina": 35.0,
+      "grantsStatusEffect": "vigor",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Food | Use: +35 HP & +35 Stamina"
     },
     {
@@ -4651,6 +4681,9 @@
       ],
       "healHealth": 40.0,
       "restoreStamina": 40.0,
+      "grantsStatusEffect": "vigor",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Food | Use: +40 HP & +40 Stamina"
     },
     {
@@ -4669,6 +4702,9 @@
       ],
       "healHealth": 40.0,
       "restoreStamina": 40.0,
+      "grantsStatusEffect": "second_wind",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Food | Use: +40 HP & +40 Stamina"
     },
     {
@@ -4687,6 +4723,9 @@
       ],
       "healHealth": 45.0,
       "restoreStamina": 45.0,
+      "grantsStatusEffect": "second_wind",
+      "grantsStatusDurationSeconds": 600.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Food | Use: +45 HP & +45 Stamina"
     },
     {
@@ -4705,6 +4744,9 @@
       ],
       "healHealth": 30.0,
       "restoreMana": 40.0,
+      "grantsStatusEffect": "focus",
+      "grantsStatusDurationSeconds": 600.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Elixir | Use: +30 HP & +40 MP"
     },
     {
@@ -4966,6 +5008,9 @@
         "food",
         "festival"
       ],
+      "grantsStatusEffect": "vigor",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Festival food | Hold and use to eat"
     },
     {
@@ -4984,6 +5029,9 @@
         "food",
         "festival"
       ],
+      "grantsStatusEffect": "second_wind",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Festival food | Hold and use to eat"
     },
     {
@@ -5002,6 +5050,9 @@
         "food",
         "festival"
       ],
+      "grantsStatusEffect": "light_step",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Festival food | Hold and use to eat"
     },
     {
@@ -5020,6 +5071,9 @@
         "food",
         "festival"
       ],
+      "grantsStatusEffect": "second_wind",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Festival food | Hold and use to eat"
     },
     {
@@ -5038,6 +5092,9 @@
         "food",
         "festival"
       ],
+      "grantsStatusEffect": "vigor",
+      "grantsStatusDurationSeconds": 300.0,
+      "grantsStatusLevel": 1,
       "actionHint": "Festival food | Hold and use to eat"
     },
     {

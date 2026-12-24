@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using Carbon.Maps.Biomes;
@@ -21,6 +22,7 @@ public static class GameText
 
     private static readonly Lock s_gate = new();
     private static readonly string[] s_structureKeys = BuildStructureKeys();
+    private static readonly string[] s_structureHintKeys = [.. s_structureKeys.Select(k => k.Length > 0 ? k + ".hint" : k)];
     private static ILocalizer? s_current;
 
     /// <summary>Gets or sets the active localizer (tests may replace it).</summary>
@@ -155,6 +157,18 @@ public static class GameText
         return index > 0 && index < s_structureKeys.Length && s_structureKeys[index].Length > 0
             ? Current.Text(s_structureKeys[index])
             : type.ToString();
+    }
+
+    /// <summary>Returns what a structure does (<c>structure.&lt;snake_case&gt;.hint</c>), or an empty string when it says nothing.</summary>
+    /// <param name="type">The structure type.</param>
+    /// <returns>The hint.</returns>
+    public static string StructureHint(StructureKind type)
+    {
+        int index = (int)type;
+        return index > 0 && index < s_structureHintKeys.Length && s_structureHintKeys[index].Length > 0 &&
+            Current.TryGet(s_structureHintKeys[index], out string hint)
+            ? hint
+            : string.Empty;
     }
 
     /// <summary>Returns the localization key of <paramref name="type"/> (<c>structure.wood_wall</c>).</summary>

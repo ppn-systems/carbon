@@ -3499,6 +3499,18 @@
       "id": "mailbox",
       "displayName": "Mailbox",
       "file": "structures/mailbox.cvg.json"
+    },
+    {
+      "structureType": 59,
+      "id": "sprinkler",
+      "displayName": "Sprinkler",
+      "file": "structures/sprinkler.cvg.json"
+    },
+    {
+      "structureType": 60,
+      "id": "steel_sprinkler",
+      "displayName": "Steel Sprinkler",
+      "file": "structures/steel_sprinkler.cvg.json"
     }
   ],
   "uiIcons": [
@@ -3589,6 +3601,22 @@
     {
       "id": "status_hearty_meal",
       "file": "ui/status_hearty_meal.cvg.json"
+    },
+    {
+      "id": "status_vigor",
+      "file": "ui/status_vigor.cvg.json"
+    },
+    {
+      "id": "status_second_wind",
+      "file": "ui/status_second_wind.cvg.json"
+    },
+    {
+      "id": "status_light_step",
+      "file": "ui/status_light_step.cvg.json"
+    },
+    {
+      "id": "status_focus",
+      "file": "ui/status_focus.cvg.json"
     },
     {
       "id": "status_unsaddled",
