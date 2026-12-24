@@ -1,6 +1,6 @@
 # Whole-game balance simulation (ADR-080 / ADR-081)
 
-`tools/balance-sim` plays one average character from equivalent stage 1 (`100 SM`) across the Dark Fantasy Power Realms against the shipped `resources/config`, kill by kill. It checks every progression and economy target together: uncapped `SM` + `TN` kill rewards, 9-attribute `TN` cost curves, realm-gated step caps, 7-rank timed skill mastery, loot and gold, sequential gear and accessory crafting without level locks, smelting, forge, enchant, repair, deaths and boss lairs. `balance-report.md` and the CSV files in this folder (`realms.csv`, `levels.csv`, `gold-bands.csv`, `gear-tiers.csv`, `upgrades.csv`, `builds.csv`, `ttk-by-monster.csv`, `materials.csv`, `violations.csv`) are its output for the standard profile.
+`tools/balance-sim` plays one average character from equivalent stage 1 (`100 SM`) across the Dark Fantasy Power Realms against the shipped `resources/config`, kill by kill. It checks every progression and economy target together: uncapped `SM` + `TN` kill rewards, 9-attribute `TN` cost curves, realm-gated step caps, 7-rank timed skill mastery, loot and gold, sequential gear and accessory crafting without level locks, smelting, forge, enchant, repair, deaths and boss lairs. `balance-report.md` and the CSV files in this folder (`realms.csv`, `levels.csv`, `gold-bands.csv`, `gear-tiers.csv`, `upgrades.csv`, `builds.csv`, `ttk-by-monster.csv`, `materials.csv`, `income-sources.csv`, `violations.csv`) are its output for the standard profile.
 
 ```bash
 dotnet run --project tools/balance-sim/Carbon.BalanceSim -c Release              # writes docs/balance
@@ -41,6 +41,8 @@ The player's behaviour is set in `BalanceProfile` and printed at the top of the 
 
 | Rule | Severity | Check |
 | --- | --- | --- |
+| `income-source` | Critical | A repeatable source (treasure maps, fishing, bounties) brings more than `1.5×` the hunting income (looted gold and sales) of the same gold band. The quest chain is reported and, paying once, not limited. |
+| `wheel-stake` | Critical from stage 35, Warning below | A lucky wheel spin is worth more gold and sale value than the capped bounty gold, at the gold band's stage, that its ticket is rolled in place of. The prizes do not scale with the stage, so below stage 35 a rare spin is luck, not an income. |
 | `gear-missed` | Critical | A gear tier `1..6` kit is not completed during the progression run. |
 | `tier-skip` | Critical | An equipment slot jumps from a lower tier straight past an unequipped intermediate tier. |
 | `gear-order` | Critical | Higher gear tiers complete out of chronological order. |
@@ -51,6 +53,16 @@ The player's behaviour is set in `BalanceProfile` and printed at the top of the 
 | `forge-grind`, `enchant-grind` | Critical | `+10` or a full enchant falls outside the owner's hour targets (prompts `#19` and `#16`), priced in the kill gold earned in the band. |
 | `ttk-outlier` | Warning | A biome monster takes more than `2.5×` the stage's median time-to-kill, or less than `0.4×`. |
 | `gold-sinks`, `pacing`, `dead-material`, `realm-survival` | Warning | Sinks are under the design share; a stage takes over `3×` or under `⅓` of the previous one; an obtained material (`≥ 100` units) is under `5 %` used by crafts, upgrades, repairs and consumables; or normal TTK exceeds normal TTD at a realm threshold. |
+
+### Income sources
+
+`income-sources.csv` and the report list gold per hour and the share of hunting for each source, items at the best price a trader pays:
+
+- Quests: all rewards once, over the hours to the chain's last level goal.
+- Treasure maps: the expected treasure of the stage's map times the maps an hour of the better of hunting or fishing drops.
+- Fishing: the best rod, water, hour and biome, raw or cooked.
+- Bounties: the best-paying rank under the gold cap, with `BountyTripSeconds` per contract and `BossSearchSeconds` per boss or elite (`BalanceProfile`). Target pools mirror `BountyBoardPolicy`, pinned by `IncomeSourceTests`.
+- Lucky wheel: Diamonds have no gold price and count for nothing.
 
 ### Pending owner decisions
 
