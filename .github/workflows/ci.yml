@@ -51,6 +51,7 @@ jobs:
       lint_workflows: ${{ steps.scope.outputs.lint_workflows }}
       engine_shards: ${{ steps.shards.outputs.engine_shards }}
       host_shards: ${{ steps.shards.outputs.host_shards }}
+      desktop_shards: ${{ steps.shards.outputs.desktop_shards }}
       dedup_hit: ${{ steps.dedup.outputs.dedup_hit }}
       dedup_run_id: ${{ steps.dedup.outputs.dedup_run_id }}
       dedup_run_url: ${{ steps.dedup.outputs.dedup_run_url }}
@@ -261,7 +262,14 @@ jobs:
               {"name": "rest", "filter": "&".join(f"FullyQualifiedName!~Carbon.Host.Tests.{c}" for c in "ABCDEFGHIJKLMNOPQR")},
           ]
 
+          # The two-client live scenarios have a shard of their own with a time limit; the other shard takes the rest.
+          desktop_shards = [
+              {"name": "live", "filter": "FullyQualifiedName~Carbon.Desktop.Tests.Live.", "minutes": 3},
+              {"name": "rest", "filter": "FullyQualifiedName!~Carbon.Desktop.Tests.Live.", "minutes": 8},
+          ]
+
           print("engine_shards=" + json.dumps(engine_shards, separators=(",", ":")))
+          print("desktop_shards=" + json.dumps(desktop_shards, separators=(",", ":")))
           print("host_shards=" + json.dumps(host_shards, separators=(",", ":")))
           PY
 
@@ -572,11 +580,15 @@ jobs:
           retention-days: 1
 
   test-desktop:
-    name: Test desktop
+    name: Test desktop (${{ matrix.shard.name }})
     needs: [changes, build-all]
     if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.desktop == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.changes.outputs.desktop_shards) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -595,12 +607,16 @@ jobs:
       - name: Restore test dependencies
         run: dotnet restore tests/Carbon.Desktop.Tests.slnx
       - name: Test desktop
-        run: dotnet test tests/Carbon.Desktop.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/desktop
-      - name: Assert tests actually ran
+        timeout-minutes: ${{ matrix.shard.minutes }}
+        run: dotnet test tests/Carbon.Desktop.Tests.slnx -c Release --no-build --filter "${{ matrix.shard.filter }}" --logger "trx" --results-directory "artifacts/test-results/desktop-${{ matrix.shard.name }}"
+      - name: Assert shard ran tests
+        env:
+          SHARD_NAME: ${{ matrix.shard.name }}
         run: |
           python3 - <<'PY'
-          import glob, sys, xml.etree.ElementTree as ET
-          files = sorted(glob.glob("artifacts/test-results/desktop/**/*.trx", recursive=True))
+          import glob, os, sys, xml.etree.ElementTree as ET
+          shard = os.environ["SHARD_NAME"]
+          files = sorted(glob.glob(f"artifacts/test-results/desktop-{shard}/**/*.trx", recursive=True))
           if not files:
               sys.exit("::error::No .trx produced for Carbon.Desktop.Tests")
           total = 0
@@ -619,8 +635,8 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
-          name: test-results-desktop
-          path: artifacts/test-results/desktop
+          name: test-results-desktop-${{ matrix.shard.name }}
+          path: artifacts/test-results/desktop-${{ matrix.shard.name }}
           if-no-files-found: ignore
           retention-days: 1
 

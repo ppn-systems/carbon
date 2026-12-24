@@ -20,6 +20,8 @@ using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
 using Microsoft.Extensions.Logging;
+using Nalix.Abstractions.Middleware;
+using Nalix.Abstractions.Networking.Packets;
 using Nalix.Hosting;
 using Nalix.Hosting.Protocols;
 using Nalix.Network.Options;
@@ -48,7 +50,8 @@ internal static class HostStartupBindings
         IOnlinePlayerRoster? commandRoster,
         IAuctionService? auction,
         IPartyService? party = null,
-        IMailService? mail = null)
+        IMailService? mail = null,
+        IPacketMiddleware<IPacket>? probe = null)
     {
         builder = builder
             .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: options.Singleplayer, roleTracker: roleTracker, commandDispatcher: commandDispatcher, visibility: world))
@@ -63,6 +66,10 @@ internal static class HostStartupBindings
                      .WithMiddleware(new TimeoutMiddleware())
                      .WithErrorHandling((ex, opcode) =>
                          logger.LogError(ex, "Dispatch error on opcode 0x{Opcode:X4}", opcode));
+                if (probe is not null)
+                {
+                    _ = o.WithMiddleware(probe);
+                }
             });
 
         if (chat is not null)

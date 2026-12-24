@@ -54,6 +54,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <None Include="LiveOpcodeAllowlist.txt" />
         <None Include="LocalizationLiteralAllowlist.txt" />
     </ItemGroup>
 </Project>

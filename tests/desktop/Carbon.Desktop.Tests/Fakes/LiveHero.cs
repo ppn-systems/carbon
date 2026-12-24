@@ -2,8 +2,6 @@
 
 using System;
 using System.IO;
-using System.Net;
-using System.Net.Sockets;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,9 +9,9 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Host.Configuration;
-using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Tests.Live;
 using Carbon.Economy;
 using Carbon.Host;
 using Carbon.Host.Networking;
@@ -35,7 +33,8 @@ namespace Carbon.Desktop.Tests.Fakes;
 
 /// <summary>
 /// A live server with one hero entered by a real client. The hero's stored bag, progression and wallet are seeded before
-/// entry, so a test asks the server's own rule what a client request does.
+/// entry, so a test asks the server's own rule what a client request does. It runs one overworld, stepped by hand;
+/// <see cref="LiveWorld"/> is the whole server, for scenarios between two heroes.
 /// </summary>
 internal sealed class LiveHero : IAsyncDisposable
 {
@@ -66,7 +65,7 @@ internal sealed class LiveHero : IAsyncDisposable
         SqliteCharacterStore characters = new(database);
         AuthService auth = new(new SqliteAccountStore(database), characters, new Pbkdf2PasswordHasher());
         SessionTransportRegistry transports = new();
-        ushort tcpPort = FreeTcpPort();
+        ushort tcpPort = LiveWorld.FreeTcpPort();
         HostRuntimeOptions options = new()
         {
             WorldSeed = 1337UL,
@@ -75,7 +74,7 @@ internal sealed class LiveHero : IAsyncDisposable
             TickRate = 30,
             WebSocketPort = 0,
             TcpPort = tcpPort,
-            UdpPort = FreeUdpPort(),
+            UdpPort = LiveWorld.FreeUdpPort(),
         };
         string config = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
         GameConfigStore gameConfig = GameConfigStore.Load(config);
@@ -99,10 +98,7 @@ internal sealed class LiveHero : IAsyncDisposable
 
         MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" });
         LiveHero hero = new(dbPath, database, auth, world, app, client);
-        (await client.RegisterAsync("127.0.0.1", tcpPort, "player", "password123").ConfigureAwait(true)).Succeeded.Should().BeTrue();
-        (bool created, _) = await client.CreateCharacterAsync("hero", new CharacterLook(1, 0, [0, 0, 0, 0])).ConfigureAwait(true);
-        created.Should().BeTrue();
-        Guid id = (await client.ListCharactersAsync().ConfigureAwait(true))[0].CharacterId;
+        Guid id = await LiveWorld.CreateCharacterAsync(client, tcpPort, "player", "hero").ConfigureAwait(true);
 
         CharacterRecord record = (await characters.FindByIdAsync(id).ConfigureAwait(true))!;
         InventoryContainer items = new(PlayerInventoryLayout.TotalCapacity);
@@ -152,18 +148,5 @@ internal sealed class LiveHero : IAsyncDisposable
         {
             File.Delete(_dbPath);
         }
-    }
-
-    private static ushort FreeTcpPort()
-    {
-        using TcpListener listener = new(IPAddress.Loopback, 0);
-        listener.Start();
-        return (ushort)((IPEndPoint)listener.LocalEndpoint).Port;
-    }
-
-    private static ushort FreeUdpPort()
-    {
-        using UdpClient udp = new(new IPEndPoint(IPAddress.Loopback, 0));
-        return (ushort)((IPEndPoint)udp.Client.LocalEndPoint!).Port;
     }
 }
