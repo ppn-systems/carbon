@@ -11,10 +11,12 @@ namespace Carbon.Economy.Tower;
 /// <param name="Boss">Boss monster id.</param>
 /// <param name="Gold">Milestone gold.</param>
 /// <param name="Items">Milestone items.</param>
+/// <param name="HealthScale">What the boss's health is multiplied by.</param>
 public sealed record TowerBand(
     IReadOnlyList<string> Monsters,
     int Count,
     int BossEscort,
     string Boss,
     long Gold,
-    IReadOnlyList<TowerReward> Items);
+    IReadOnlyList<TowerReward> Items,
+    float HealthScale);

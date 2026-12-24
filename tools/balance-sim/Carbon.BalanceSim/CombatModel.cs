@@ -101,20 +101,19 @@ internal sealed class CombatModel
         bool magic = def is not null && (def.Capabilities & ToolCapabilities.MagicFocus) != 0;
         bool ranged = def is not null && (def.Capabilities & (ToolCapabilities.RangedBow | ToolCapabilities.MagicFocus)) != 0;
         float masteryDamage;
-        float masteryCrit = 0f;
+        MeleeMasteryBonus melee = new(1f, 0f);
         if (ranged && def is not null)
         {
-            masteryDamage = SkillMasteryPolicy.EvaluateRanged(def, loadout.Progression).DamageMultiplier;
+            masteryDamage = SkillMasteryPolicy.EvaluateRanged(def, _content.Skills, loadout.Progression).DamageMultiplier;
         }
         else
         {
-            MeleeMasteryBonus melee = SkillMasteryPolicy.EvaluateMelee(rules, in weapon, loadout.Progression);
+            melee = SkillMasteryPolicy.EvaluateMelee(rules, _content.Skills, in weapon, loadout.Progression);
             masteryDamage = melee.DamageMultiplier;
-            masteryCrit = melee.BonusCritChance;
         }
 
         float multiplier = magic ? stats.SpellPowerMultiplier : stats.AttackMultiplier;
-        double critChance = Math.Clamp(stats.CritChance + masteryCrit, 0d, 1d);
+        double critChance = melee.TotalCritChance(stats.CritChance, _content.Progression.Caps.CritChance);
         double crit = 1d + (critChance * (stats.CritDamage - 1d));
         _probeSheet.SetBase(StatKind.Defense, armor);
         float landed = new ArmorDamageMitigation().Mitigate(_probeWorld, _probe, strike * masteryDamage * multiplier);

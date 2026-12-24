@@ -22,6 +22,7 @@ namespace Carbon.Application.World.Persistence;
 internal sealed class WorldPersistenceFlusher
 {
     private readonly HashSet<long> _dirtyChunks = new();
+    private readonly HashSet<long> _savingChunks = new();
     private readonly BuildRights? _buildRights;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly IChunkDeltaStore _chunkDeltaStore;
@@ -57,6 +58,18 @@ internal sealed class WorldPersistenceFlusher
     /// <summary>Gets the packed keys of chunks changed since the last flush (shared with the services that edit chunks).</summary>
     public HashSet<long> DirtyChunks => _dirtyChunks;
 
+    /// <summary>Counts the changed chunks the store does not hold yet, those being saved included. Call under the world lock.</summary>
+    public int CountUnsavedChunksLocked()
+    {
+        int count = _dirtyChunks.Count;
+        foreach (long key in _savingChunks)
+        {
+            count += _dirtyChunks.Contains(key) ? 0 : 1;
+        }
+
+        return count;
+    }
+
     /// <summary>Marks the chunk holding a tile for the next flush.</summary>
     public void MarkTileDirty(int tileX, int tileY) =>
         _ = _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
@@ -83,6 +96,7 @@ internal sealed class WorldPersistenceFlusher
                 int cy = (int)(uint)key;
                 if (_chunkWorld.TryGetDelta(cx, cy, out ChunkDelta? delta) && delta is not null)
                 {
+                    _ = _savingChunks.Add(key);
                     batch.Chunks.Add(new ChunkDeltaRecord(
                         cx,
                         cy,
@@ -226,6 +240,9 @@ internal sealed class WorldPersistenceFlusher
     {
         ArgumentNullException.ThrowIfNull(characters);
         ArgumentNullException.ThrowIfNull(batch);
+
+        // One save of a world runs at a time, so what was being saved is this batch.
+        _savingChunks.Clear();
         if (batch.HasChunkFailure)
         {
             for (int i = 0; i < batch.Chunks.Count; i++)

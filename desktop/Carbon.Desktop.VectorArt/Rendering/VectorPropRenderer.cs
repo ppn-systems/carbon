@@ -90,7 +90,7 @@ internal static class VectorPropRenderer
         Vector2 origin = prop.WorldPosition + shakeOffset;
         for (int i = 0; i < shapes.Length; i++)
         {
-            VectorRigRenderer.DrawShapeAt(batch, in shapes[i], in pose, origin, sx, sy, hitFlash);
+            RigShapePainter.DrawShapeAt(batch, in shapes[i], in pose, origin, sx, sy, hitFlash);
         }
 
         if (hpRatio < 0.99f)
@@ -138,7 +138,7 @@ internal static class VectorPropRenderer
         for (int i = 0; i < shapes.Length; i++)
         {
             CompiledVectorShape tinted = Tinted(in shapes[i], tint);
-            VectorRigRenderer.DrawShapeAt(batch, in tinted, in pose, origin, sx, sy, hitFlash: 0f, alpha: alpha);
+            RigShapePainter.DrawShapeAt(batch, in tinted, in pose, origin, sx, sy, hitFlash: 0f, alpha: alpha);
         }
     }
 
@@ -226,7 +226,7 @@ internal static class VectorPropRenderer
         Vector2 origin = prop.WorldPosition + shakeOffset;
         for (int i = 0; i < shapes.Length; i++)
         {
-            VectorRigRenderer.DrawShapeAt(batch, in shapes[i], in pose, origin, sx, scale, hitFlash);
+            RigShapePainter.DrawShapeAt(batch, in shapes[i], in pose, origin, sx, scale, hitFlash);
         }
     }
 

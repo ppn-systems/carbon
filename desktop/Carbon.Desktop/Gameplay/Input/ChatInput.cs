@@ -79,6 +79,10 @@ internal sealed class ChatInput(
         {
             chat.BeginTypingOnTab();
         }
+        else if (input.ChatPressed && !hudState.HasActiveModal && !hudState.IsCapturingText && session.LocalDeath is null)
+        {
+            chat.BeginCommandTyping();
+        }
 
         return usedClick;
     }
