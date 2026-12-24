@@ -98,22 +98,7 @@ public sealed class CreatureSystems
             entities.GetAttachmentStore<Carbon.Combat.Statuses.StatusEffectBuffer>().TryGet(entity, out Carbon.Combat.Statuses.StatusEffectBuffer? buf) &&
             buf is not null &&
             (buf.ActiveControlMask & (Carbon.Combat.Statuses.CrowdControlMask.Stunned | Carbon.Combat.Statuses.CrowdControlMask.Rooted)) != 0;
-        // The AI's own movement: status speed, and a boss's enrage. The brain composes both itself while it fights.
-        aiSystem.GetMoveSpeedScale ??= (entities, entity) =>
-        {
-            float scale = entities.GetAttachmentStore<Carbon.Combat.Statuses.StatusEffectBuffer>().TryGet(entity, out Carbon.Combat.Statuses.StatusEffectBuffer? buf) &&
-                buf is not null
-                    ? buf.MoveSpeedScale
-                    : 1f;
-            if (!entities.TryGetComponent(entity, out Components.MonsterComponent monster) || !entities.HasHealth(entity))
-            {
-                return scale;
-            }
-
-            MonsterDefinition def = catalog.GetDefinition(monster.MonsterIndex);
-            Carbon.Simulation.ECS.Components.HealthComponent hp = entities.GetHealth(entity);
-            return MonsterBrainSystem.IsEnraged(def, hp.Max > 0f ? hp.Current / hp.Max : 1f) ? scale * def.Enrage.SpeedMultiplier : scale;
-        };
+        aiSystem.GetMoveSpeedScale ??= (entities, entity) => MoveSpeedScale(catalog, entities, entity);
         Carbon.Combat.Statuses.Config.StatusEffectCatalog? defaultStatusCatalog = null;
         aiSystem.OnFleeStarted ??= new Action<WorldSimulation, Carbon.Simulation.ECS.Entity>((w, entity) =>
         {
@@ -193,5 +178,22 @@ public sealed class CreatureSystems
         }
 
         return new CreatureSystems(aiSystem, brain, attacks, spawner, bossLairs, landLairs, cavernBossLairs);
+    }
+
+    // The AI's own movement: status speed, and a boss's enrage. The brain composes both itself while it fights.
+    private static float MoveSpeedScale(MonsterCatalog catalog, Carbon.Simulation.ECS.EntityRegistry entities, Carbon.Simulation.ECS.Entity entity)
+    {
+        float scale = entities.GetAttachmentStore<Carbon.Combat.Statuses.StatusEffectBuffer>().TryGet(entity, out Carbon.Combat.Statuses.StatusEffectBuffer? statuses) &&
+            statuses is not null
+                ? statuses.MoveSpeedScale
+                : 1f;
+        if (!entities.TryGetComponent(entity, out Components.MonsterComponent monster) || !entities.HasHealth(entity))
+        {
+            return scale;
+        }
+
+        MonsterDefinition def = catalog.GetDefinition(monster.MonsterIndex);
+        Carbon.Simulation.ECS.Components.HealthComponent hp = entities.GetHealth(entity);
+        return MonsterBrainSystem.IsEnraged(def, hp.Max > 0f ? hp.Current / hp.Max : 1f) ? scale * def.Enrage.SpeedMultiplier : scale;
     }
 }
