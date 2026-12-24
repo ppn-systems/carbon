@@ -43,6 +43,7 @@ internal static class WorldBossRewardModel
                 gold += reward.Gold;
                 items += reward.MaterialCount == 0 ? 0d : economy.Prices.GetSellPrice(reward.MaterialId) * (double)reward.MaterialCount;
                 items += reward.BossMaterialId == 0U ? 0d : economy.Prices.GetSellPrice(reward.BossMaterialId);
+                items += reward.SignatureId == 0U ? 0d : economy.Prices.GetSellPrice(reward.SignatureId);
             }
 
             rows.Add(new WorldBossRow(stage, gold / Rolls, items / Rolls, perHour * HuntingHours));
