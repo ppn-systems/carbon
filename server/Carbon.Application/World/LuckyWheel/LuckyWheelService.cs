@@ -271,30 +271,15 @@ internal sealed class LuckyWheelService
         Span<ItemSlot> draftBuffer = stackalloc ItemSlot[bagLimit];
         InventoryDraft draft = InventoryDraft.Begin(state.Inventory, draftBuffer, bagLimit);
 
-        if (!state.IsCreative)
-        {
-            if (draft.Count(table.TicketItemId) < ticketCost)
-            {
-                return LuckyWheelSpinReceipt.Refused(OpStatus.Conflict, LuckyWheelError.InsufficientTickets);
-            }
-
-            _ = draft.Remove(table.TicketItemId, ticketCost);
-        }
-
         // Pre-roll capacity guarantee (ADR-026 + ADR-082 D4): every item wedge has Amount <= MaxStack, so each spin
-        // consumes at most one empty bag slot. Checking empty slots after ticket deduction guarantees 100% of possible
-        // roll combinations fit with zero rerolling, zero bias, and zero ground spillover.
-        int freeSlots = 0;
-        ReadOnlySpan<ItemSlot> stagedSlots = draft.Slots;
-        for (int i = 0; i < stagedSlots.Length; i++)
+        // consumes at most one empty bag slot, and every possible roll fits with no reroll, bias or ground spill.
+        LuckyWheelSpinCheck check = table.CheckSpin(in draft, ticketCost, spinCount, state.IsCreative);
+        if (check == LuckyWheelSpinCheck.MissingTickets)
         {
-            if (stagedSlots[i].IsEmpty)
-            {
-                freeSlots++;
-            }
+            return LuckyWheelSpinReceipt.Refused(OpStatus.Conflict, LuckyWheelError.InsufficientTickets);
         }
 
-        if (freeSlots < spinCount)
+        if (check == LuckyWheelSpinCheck.BagFull)
         {
             return LuckyWheelSpinReceipt.Refused(OpStatus.InventoryFull, LuckyWheelError.InventoryFull);
         }

@@ -392,15 +392,16 @@ public sealed class PlayerTradeWorldTests
         await f.OfferAsync(ConnA, id, 100, (0, f.Sword, 1)).ConfigureAwait(true);
         await f.OfferAsync(ConnB, id, 150, (2, f.Log, 30)).ConfigureAwait(true);
 
-        // B's gold drops after the checks and the item swap: B's spend fails after A's spend already went through.
-        f.World.PlayerTrades.BeforeGoldTransferForTest = (_, b) => b.Wallet.TrySpend(Carbon.Economy.Currency.CurrencyKind.Gold, 100, Carbon.Economy.Currency.CurrencyReason.Admin).IsOk.Should().BeTrue();
+        // Room kept free under A's cap after the checks' own arithmetic: A's credit is refused when both spends went through.
+        Carbon.Economy.Currency.Wallet walletA = f.Player(ConnA).Wallet;
+        walletA.ReserveGold(walletA.GoldCap - walletA.Gold);
         await f.LockBothAndConfirmAsync(id).ConfigureAwait(true);
 
         f.LastStatus(ConnA).Result.Should().Be(PlayerTradeResult.GoldLimit);
         f.Bag(ConnA).Should().Equal(bagA, "the sword went back to A");
         f.Bag(ConnB).Should().Equal(bagB, "the logs went back to B");
         f.Player(ConnA).Wallet.Gold.Should().Be(300, "A's spent gold was refunded");
-        f.Player(ConnB).Wallet.Gold.Should().Be(100, "B keeps what the test took, and nothing moved");
+        f.Player(ConnB).Wallet.Gold.Should().Be(200, "B's spent gold was refunded");
         f.World.PlayerTrades.SessionCount.Should().Be(0);
     }
 
