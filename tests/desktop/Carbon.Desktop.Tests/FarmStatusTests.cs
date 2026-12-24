@@ -33,6 +33,29 @@ public sealed class FarmStatusTests
         InteractionPromptWidget.StatusKey(in view).Should().Be(key);
     }
 
+    [Theory]
+    [InlineData(CropKind.Wheat, "farm.status.sprinkled")]
+    [InlineData(CropKind.None, "farm.status.sprinkled_empty")]
+    public void SprinkledPlot_StaysWetAndGrowsOn(CropKind crop, string key)
+    {
+        FarmPlotStore store = new() { Rules = s_rules };
+        using FarmPlotSync packet = new();
+        packet.TileXs = [1];
+        packet.TileYs = [2];
+        packet.Crops = [(byte)crop];
+        packet.PlotFlags = [FarmPlotSync.FlagSprinkled];
+        packet.GrownSeconds = [0];
+        packet.WateredSeconds = [0];
+        store.Apply(packet, 0);
+
+        store.TryGet(1, 2, 24 * 3600, out FarmPlotView view).Should().BeTrue();
+
+        view.Watered.Should().BeTrue("a day later the sprinkler still waters it");
+        view.MinutesToHarvest.Should().Be(0);
+        view.Stage.Should().Be(crop == CropKind.None ? 0 : FarmingRules.RipeStage);
+        InteractionPromptWidget.StatusKey(view with { Stage = 0 }).Should().Be(key);
+    }
+
     [Fact]
     public void Times_AreWholeMinutesRoundedUp()
     {

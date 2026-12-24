@@ -254,6 +254,9 @@ public enum SystemNoticeKind : byte
     /// <summary>The seasonal event ended (ADR-109). Args: the season's code.</summary>
     SeasonEnded = 103,
 
+    /// <summary>The character already has as many sprinklers as allowed (ADR-125). Args: the limit.</summary>
+    SprinklerLimit = 104,
+
     /// <summary>A player was reported; sent to those who may mute. Args: the reporter, the reported player, the reason.</summary>
-    PlayerReported = 104,
+    PlayerReported = 105,
 }
