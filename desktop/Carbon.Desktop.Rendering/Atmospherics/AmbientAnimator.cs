@@ -101,6 +101,7 @@ internal static class AmbientAnimator
     /// <param name="time">Animation time in seconds.</param>
     /// <param name="tileSize">Tile size in world units.</param>
     /// <param name="sky">The sky colour the open water reflects (<see cref="SkyTint"/>).</param>
+    /// <param name="stillFoam">Whether shore foam lies still (the Low preset).</param>
     /// <param name="minX">Visible world minimum X bound.</param>
     /// <param name="maxX">Visible world maximum X bound.</param>
     /// <param name="minY">Visible world minimum Y bound.</param>
@@ -111,6 +112,7 @@ internal static class AmbientAnimator
         float time,
         float tileSize,
         ColorRgba sky,
+        bool stillFoam,
         float minX,
         float maxX,
         float minY,
@@ -133,7 +135,7 @@ internal static class AmbientAnimator
             uint seed = (uint)spot.Seed;
             if (spot.IsShore)
             {
-                ShoreFoamRenderer.Draw(batch, in spot, time, tileSize);
+                ShoreFoamRenderer.Draw(batch, in spot, time, tileSize, stillFoam);
                 continue;
             }
 

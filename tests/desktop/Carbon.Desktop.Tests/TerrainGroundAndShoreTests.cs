@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
@@ -125,6 +126,82 @@ public sealed class TerrainGroundAndShoreTests
         }
 
         seen.Should().HaveCount(3, "the shore is ragged");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(250)]
+    [InlineData(2000)]
+    public void DitherCell_FarFromTheSpawn_KeepsOneCellPerArtPixel(int tiles)
+    {
+        const float ArtPixel = 1.5f;
+        long first = (long)(tiles * TileSize / ArtPixel);
+        for (int k = 0; k < 64; k++)
+        {
+            // The middle of the art pixel, where a fragment samples it.
+            float at = (first + k + 0.5f) * ArtPixel;
+
+            TerrainShader.DitherCell(new Vector2(at, at), ArtPixel).Should().Be(((int)((first + k) & 3), (int)((first + k) & 3)));
+        }
+    }
+
+    [Fact]
+    public void Bake_OneTileIslet_SharesFourFoamSquaresAmongItsCuts()
+    {
+        ChunkWorld2D world = new(new BiomeGridGenerator((x, y) => x == 8 && y == 8 ? BiomeKind.BeachSand : BiomeKind.ShallowWater), tileSize: TileSize);
+        ChunkGeometryBaker baker = new();
+
+        baker.Bake(new ChunkMeshBuilder(), world.GetOrCreateChunk(0, 0), world, art: null);
+
+        List<ChunkTerrainRenderer.RippleSpot> cuts = [.. baker.Ripples.Where(s => s.IsShore && s.Centre.X is > 8 * TileSize and < 9 * TileSize && s.Centre.Y is > 8 * TileSize and < 9 * TileSize)];
+        cuts.Should().HaveCount(4);
+        cuts.Sum(s => s.ShoreSquares).Should().Be(ShoreFoamRenderer.SquaresPerTile);
+    }
+
+    [Fact]
+    public void Layout_AnySeed_MakesRunsWithUnequalGaps()
+    {
+        Span<(int Cell, int Run, bool Out)> squares = stackalloc (int, int, bool)[ShoreFoamRenderer.SquaresPerTile];
+        HashSet<bool> further = [];
+        for (uint seed = 0; seed < 500; seed++)
+        {
+            ShoreFoamRenderer.Layout(seed, squares);
+            List<int> gaps = [];
+            for (int i = 1; i < squares.Length; i++)
+            {
+                int step = squares[i].Cell - squares[i - 1].Cell;
+                if (squares[i].Run == squares[i - 1].Run)
+                {
+                    step.Should().Be(1, "a run is unbroken");
+                }
+                else
+                {
+                    gaps.Add(step - 1);
+                }
+            }
+
+            squares[0].Cell.Should().BeGreaterThanOrEqualTo(0);
+            squares[^1].Cell.Should().BeLessThan(16);
+            gaps.Should().OnlyContain(g => g >= 2);
+            gaps.Zip(gaps.Skip(1)).Should().OnlyContain(pair => pair.First != pair.Second);
+            squares.ToArray().GroupBy(q => q.Run).Should().OnlyContain(run => run.Count() <= 3);
+            further.Add(squares[0].Out);
+        }
+
+        further.Should().HaveCount(2, "some runs lie further out and some do not");
+    }
+
+    [Fact]
+    public void Bake_BordersWithoutSpecks_AreSmallerMeshes()
+    {
+        ChunkWorld2D world = new(new BiomeGridGenerator((x, _) => x < 16 ? BiomeKind.LushPlains : BiomeKind.BeachSand), tileSize: TileSize);
+        ChunkMeshBuilder all = new();
+        ChunkMeshBuilder fewer = new();
+
+        new ChunkGeometryBaker().Bake(all, world.GetOrCreateChunk(0, 0), world, art: null);
+        new ChunkGeometryBaker { DrawSpecks = false }.Bake(fewer, world.GetOrCreateChunk(0, 0), world, art: null);
+
+        fewer.VertexCount.Should().BeLessThan(all.VertexCount).And.BeGreaterThan(GroundVertices);
     }
 
     [Fact]

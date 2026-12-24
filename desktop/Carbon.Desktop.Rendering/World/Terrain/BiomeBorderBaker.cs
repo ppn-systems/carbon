@@ -50,7 +50,7 @@ internal sealed class BiomeBorderBaker(ChunkGroundSampler ground)
 
     /// <summary>Bakes what the stronger neighbours of one tile spill into it.</summary>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    public void Bake(ChunkMeshBuilder builder, int lx, int ly, int wtx, int wty, float x, float y, in MapTile tile, float size, IVectorArtLibrary? art)
+    public void Bake(ChunkMeshBuilder builder, int lx, int ly, int wtx, int wty, float x, float y, in MapTile tile, float size, IVectorArtLibrary? art, bool drawSpecks)
     {
         int own = Strength(tile.Biome);
         if (own == 0 || tile.IsSolid)
@@ -64,7 +64,7 @@ internal sealed class BiomeBorderBaker(ChunkGroundSampler ground)
             ref readonly MapTile neighbour = ref ground.Tile(lx + dx, ly + dy);
             if (this.Spills(in neighbour, in tile, own))
             {
-                this.BakeSide(builder, side, lx, ly, wtx, wty, x, y, in neighbour, size, art);
+                this.BakeSide(builder, side, lx, ly, wtx, wty, x, y, in neighbour, size, art, drawSpecks);
             }
         }
 
@@ -110,7 +110,7 @@ internal sealed class BiomeBorderBaker(ChunkGroundSampler ground)
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void BakeSide(
-        ChunkMeshBuilder builder, int side, int lx, int ly, int wtx, int wty, float x, float y, in MapTile from, float size, IVectorArtLibrary? art)
+        ChunkMeshBuilder builder, int side, int lx, int ly, int wtx, int wty, float x, float y, in MapTile from, float size, IVectorArtLibrary? art, bool drawSpecks)
     {
         float unit = size / 32f;
         bool horizontal = side is 0 or 2;
@@ -147,7 +147,7 @@ internal sealed class BiomeBorderBaker(ChunkGroundSampler ground)
                 Band(builder, origin, along, inward, a0, a1, depth[i], depth[i] + 2, s_shade, s_shade, 0f);
             }
 
-            Band(builder, origin, along, inward, a0, a1, 0f, depth[i], Lerp(first, last, a0 / 32f), Lerp(first, last, a1 / 32f), TerrainShader.Ground);
+            Band(builder, origin, along, inward, a0, a1, 0f, depth[i], TerrainSurface.Lerp(first, last, a0 / 32f), TerrainSurface.Lerp(first, last, a1 / 32f), TerrainShader.Ground);
             i = end;
         }
 
@@ -157,19 +157,19 @@ internal sealed class BiomeBorderBaker(ChunkGroundSampler ground)
             int width = 2 + (int)(Draw(ref h) % 3u);
             float at = MathF.Min(32f - width, MathF.Floor((i + ((Draw(ref h) & 0xFF) / 256f)) * 32f / tufts));
             int d = depth[Math.Min(Segments - 1, (int)(at / SegmentUnits))];
-            ColorRgba color = Lerp(first, last, at / 32f);
+            ColorRgba color = TerrainSurface.Lerp(first, last, at / 32f);
             int height = 2 + (int)(Draw(ref h) % 2u);
             this.Loose(builder, origin + (along * at), horizontal, inward, width, d - 1, d + height, Light(color), shaded);
         }
 
-        int specks = 2 + (int)(Draw(ref h) % 3u);
+        int specks = drawSpecks ? 2 + (int)(Draw(ref h) % 3u) : 0;
         for (int i = 0; i < specks; i++)
         {
             float at = Draw(ref h) % 30u;
             int d = depth[Math.Min(Segments - 1, (int)(at / SegmentUnits))];
             int far = d + 4 + (int)(Draw(ref h) % 8u);
             far = Math.Min(far, 14);
-            this.Loose(builder, origin + (along * at), horizontal, inward, 2, far, far + 2, Lerp(first, last, at / 32f), shaded);
+            this.Loose(builder, origin + (along * at), horizontal, inward, 2, far, far + 2, TerrainSurface.Lerp(first, last, at / 32f), shaded);
         }
     }
 
@@ -211,9 +211,6 @@ internal sealed class BiomeBorderBaker(ChunkGroundSampler ground)
         h ^= h << 5;
         return h;
     }
-
-    private static ColorRgba Lerp(ColorRgba a, ColorRgba b, float t) => new(
-        (byte)(a.R + ((b.R - a.R) * t)), (byte)(a.G + ((b.G - a.G) * t)), (byte)(a.B + ((b.B - a.B) * t)), 255);
 
     private static ColorRgba Light(ColorRgba c) => new(
         (byte)Math.Min(255f, c.R * 1.07f), (byte)Math.Min(255f, c.G * 1.07f), (byte)Math.Min(255f, c.B * 1.04f), 255);

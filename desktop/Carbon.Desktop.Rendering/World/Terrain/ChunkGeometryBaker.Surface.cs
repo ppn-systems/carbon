@@ -25,6 +25,9 @@ internal sealed partial class ChunkGeometryBaker
     private readonly ShorelineBaker _shore;
     private readonly BiomeBorderBaker _borders;
 
+    /// <summary>Gets or sets whether biome borders scatter loose specks (not on the Low preset).</summary>
+    public bool DrawSpecks { get; set; } = true;
+
     /// <summary>Initializes a new instance of the <see cref="ChunkGeometryBaker"/> class.</summary>
     public ChunkGeometryBaker()
     {
@@ -170,7 +173,7 @@ internal sealed partial class ChunkGeometryBaker
                 ref readonly MapTile tile = ref chunk.GetTile(lx, ly);
                 int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
                 int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
-                _borders.Bake(builder, lx, ly, wtx, wty, x, y, in tile, tileSize, art);
+                _borders.Bake(builder, lx, ly, wtx, wty, x, y, in tile, tileSize, art, this.DrawSpecks);
                 _shore.Bake(builder, lx, ly, x, y, tileSize, art);
             }
         }

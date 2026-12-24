@@ -108,6 +108,20 @@ public sealed partial class ChunkTerrainRenderer : IDisposable
         _uWindLocation = _shader.GetUniformLocation(TerrainShader.WindUniform);
     }
 
+    /// <summary>Gets or sets whether biome borders scatter loose specks; a change bakes the chunks again.</summary>
+    public bool DrawSpecks
+    {
+        get => _baker.DrawSpecks;
+        set
+        {
+            if (_baker.DrawSpecks != value)
+            {
+                _baker.DrawSpecks = value;
+                this.InvalidateAll();
+            }
+        }
+    }
+
     /// <summary>Sets the wind that bends the baked grass, reeds and flower heads from the next <see cref="Begin"/> on.</summary>
     /// <param name="time">Animation time in seconds.</param>
     /// <param name="strength">The wind strength, 0 for still plants.</param>

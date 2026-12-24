@@ -140,6 +140,13 @@ internal static class TerrainSurface
     public static ColorRgba ToColor(Vector3 c, byte alpha = 255) =>
         new((byte)Math.Clamp(c.X, 0f, 255f), (byte)Math.Clamp(c.Y, 0f, 255f), (byte)Math.Clamp(c.Z, 0f, 255f), alpha);
 
+    /// <summary>Blends two opaque vertex colours.</summary>
+    /// <param name="a">The colour at 0.</param>
+    /// <param name="b">The colour at 1.</param>
+    /// <param name="t">Where between them, 0..1.</param>
+    public static ColorRgba Lerp(ColorRgba a, ColorRgba b, float t) => new(
+        (byte)(a.R + ((b.R - a.R) * t)), (byte)(a.G + ((b.G - a.G) * t)), (byte)(a.B + ((b.B - a.B) * t)), 255);
+
     /// <summary>
     /// Stamps the biome's decal layers on one tile. Stamps are jittered only within the tile (later tiles
     /// would cover what spills east or south, and what spills north or west would cover cliff faces).

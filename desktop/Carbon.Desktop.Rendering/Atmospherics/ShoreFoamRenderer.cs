@@ -9,11 +9,17 @@ using Carbon.Graphics.Batching.Geometry;
 namespace Carbon.Desktop.Rendering.Atmospherics;
 
 /// <summary>
-/// Foam on the water along the coast: small squares that run up to the shore and dissolve, one wave travelling along
-/// it. Without a pixel grid (the Low preset) they lie still.
+/// Foam on the water along the coast: runs of small squares with unequal gaps that run up to the shore and dissolve,
+/// one wave travelling along it. On the Low preset they lie still.
 /// </summary>
 internal static class ShoreFoamRenderer
 {
+    /// <summary>The most foam squares one tile gets.</summary>
+    public const int SquaresPerTile = 4;
+
+    // A shore segment is laid out in this many cells, one square wide each.
+    private const int Cells = 16;
+
     private const float RunSeconds = 1.9f;
     private const float FadeSeconds = 1.3f;
     private const float RunUnits = 6f;
@@ -46,42 +52,69 @@ internal static class ShoreFoamRenderer
     public static float Phase(float time, Vector2 position, float tileSize) =>
         AmbientAnimator.Frac((time / (RunSeconds + FadeSeconds)) - ((position.X + position.Y) / (tileSize * WaveTiles)));
 
+    /// <summary>
+    /// Lays the squares of one segment out in runs of one to three with unequal gaps; about one run in three lies one
+    /// cell further out. Gets for each square its cell (0..15), its run and whether it is further out.
+    /// </summary>
+    public static void Layout(uint seed, Span<(int Cell, int Run, bool Out)> squares)
+    {
+        int cell = (int)(AmbientAnimator.Hash01(seed, 101) * 2f);
+        int gap = (int)(AmbientAnimator.Hash01(seed, 102) * 3f);
+        for (int i = 0, run = 0; i < squares.Length; run++)
+        {
+            int length = 1 + (int)(AmbientAnimator.Hash01(seed, 103 + (run * 3)) * 3f);
+            bool further = AmbientAnimator.Hash01(seed, 104 + (run * 3)) < 1f / 3f;
+            for (int k = 0; k < length && i < squares.Length; k++)
+            {
+                squares[i++] = (cell++, run, further);
+            }
+
+            // Gaps of 2, 3 and 4 cells in turn, so neighbouring gaps are never equal.
+            cell += 2 + ((gap + run) % 3);
+        }
+    }
+
     /// <summary>Draws the foam of one shore segment.</summary>
-    public static void Draw(GeometryBatch batch, in ChunkTerrainRenderer.RippleSpot spot, float time, float tileSize)
+    public static void Draw(GeometryBatch batch, in ChunkTerrainRenderer.RippleSpot spot, float time, float tileSize, bool still)
     {
         float unit = tileSize / 32f;
         float pixel = batch.MinLineThickness;
-        bool still = pixel <= 0f;
-        uint seed = (uint)spot.Seed;
-        int count = still ? Math.Min(2, spot.ShoreSquares) : spot.ShoreSquares;
-        for (int i = 0; i < count; i++)
+        bool stopped = still || ReduceMotion;
+        int count = stopped ? Math.Min(2, spot.ShoreSquares) : spot.ShoreSquares;
+        Span<(int Cell, int Run, bool Out)> squares = stackalloc (int, int, bool)[SquaresPerTile];
+        squares = squares[..count];
+        Layout((uint)spot.Seed, squares);
+        int run = -1;
+        (float Run, float Alpha) wave = (1f, 0.7f);
+        foreach ((int cell, int inRun, bool further) in squares)
         {
-            float t = (i + 0.2f + (0.6f * AmbientAnimator.Hash01(seed, i))) / count;
-            Vector2 point = Vector2.Lerp(spot.ShoreA, spot.ShoreB, t);
-            (float run, float alpha) = still ? (1f, 0.7f) : Wave(Phase(time, point, tileSize));
-            if (alpha <= 0.02f)
+            Vector2 point = Vector2.Lerp(spot.ShoreA, spot.ShoreB, (cell + 0.5f) / Cells);
+            if (!stopped && inRun != run)
+            {
+                // A run moves as one: it takes the wave of its first square.
+                run = inRun;
+                wave = Wave(Phase(time, point, tileSize));
+            }
+
+            if (wave.Alpha <= 0.02f)
             {
                 continue;
             }
 
-            if (ReduceMotion)
-            {
-                run = 1f;
-            }
-
             // It ends on the pale edge, where the water reaches into the land.
-            float reach = ShorelineBaker.StepAt(spot.ShoreA, spot.ShoreB, point, unit) - (spot.ToShore.Y < -0.1f ? 3f : 1f);
-            Vector2 at = point + (spot.ToShore * ((reach - (RunUnits * (1f - run))) * unit));
             float side = SquareUnits * unit;
+            float reach = ShorelineBaker.PaleCentre(spot.ShoreA, spot.ShoreB, point, spot.ToShore, unit);
+            float offset = ((reach - (RunUnits * (1f - wave.Run))) * unit) - (further ? side : 0f);
+            Vector2 at = point + (spot.ToShore * offset);
             float left = at.X - (side * 0.5f);
             float top = at.Y - (side * 0.5f);
-            if (!still)
+            if (pixel > 0f)
             {
                 left = MathF.Round(left / pixel) * pixel;
                 top = MathF.Round(top / pixel) * pixel;
             }
 
-            batch.FillRectangle(new RectangleF(left, top, side, side), s_foam.WithAlpha((byte)(235f * alpha)));
+            batch.FillRectangle(new RectangleF(left, top, side, side), s_foam.WithAlpha((byte)(235f * wave.Alpha)));
         }
     }
 }

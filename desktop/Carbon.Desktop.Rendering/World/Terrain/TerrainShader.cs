@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Globalization;
+using System.Numerics;
 using Carbon.Graphics.OpenGL.States;
 using Silk.NET.OpenGL;
 using GlShader = Carbon.Graphics.OpenGL.Shaders.Shader;
@@ -18,6 +21,9 @@ internal static class TerrainShader
 
     /// <summary>Mark of open water, which has coarser brightness steps.</summary>
     public const float WaterGround = -2f;
+
+    // Cells start a quarter pixel early, so a cell border never falls on a pixel centre.
+    private const string CellOffset = "0.25";
 
     /// <summary>Uniform with the animation time, the wind strength (0 = still) and the world size of an art pixel.</summary>
     public const string WindUniform = "uWind";
@@ -51,11 +57,13 @@ internal static class TerrainShader
         }
         """;
 
-    private const string Fragment = """
+    private const string Fragment = $$"""
         #version 330 core
         in vec4 vColor;
         in vec2 vWorld;
         flat in int vGround;
+
+        uniform vec3 uWind;
 
         out vec4 FragColor;
 
@@ -66,13 +74,8 @@ internal static class TerrainShader
             vec4 color = vColor;
             if (vGround > 0)
             {
-                float size = abs(dFdx(vWorld.x));
-                if (size < 1.0)
-                {
-                    size = 1.5;
-                }
-
-                ivec2 cell = ivec2(floor((vWorld / size) + 0.25)) & 3;
+                // From the art pixel, never from derivatives of the world position: their error grows with the distance.
+                ivec2 cell = ivec2(floor((vWorld / uWind.z) + {{CellOffset}})) & 3;
                 float threshold = (Bayer[(cell.y * 4) + cell.x] + 0.5) / 16.0;
                 float steps = vGround == 2 ? 20.0 : 26.0;
                 float light = dot(color.rgb, vec3(0.299, 0.587, 0.114));
@@ -84,6 +87,18 @@ internal static class TerrainShader
             FragColor = color;
         }
         """;
+
+    /// <summary>
+    /// Gets the place in the 4x4 Bayer matrix of the art pixel at a world position; the fragment shader computes the
+    /// same in 32-bit floats.
+    /// </summary>
+    /// <param name="world">The position in world units.</param>
+    /// <param name="artPixel">World size of an art pixel, the z of <see cref="WindUniform"/>.</param>
+    public static (int X, int Y) DitherCell(Vector2 world, float artPixel)
+    {
+        float offset = float.Parse(CellOffset, CultureInfo.InvariantCulture);
+        return ((int)MathF.Floor((world.X / artPixel) + offset) & 3, (int)MathF.Floor((world.Y / artPixel) + offset) & 3);
+    }
 
     /// <summary>Compiles the shader.</summary>
     public static GlShader Create(GL gl, GlStateCache stateCache) => new(gl, stateCache, Vertex, Fragment);

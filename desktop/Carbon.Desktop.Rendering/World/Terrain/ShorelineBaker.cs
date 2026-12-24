@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
@@ -78,6 +79,16 @@ internal sealed class ShorelineBaker(ChunkGroundSampler ground)
         return Step((int)MathF.Round(line / unit), (int)MathF.Floor(position / (unit * SegmentUnits)), orientation);
     }
 
+    /// <summary>
+    /// Gets how far along <paramref name="inland"/>, in units from the straight edge, the middle of the pale band lies
+    /// at a point of a shore segment.
+    /// </summary>
+    public static float PaleCentre(Vector2 a, Vector2 b, Vector2 point, Vector2 inland, float unit) =>
+        StepAt(a, b, point, unit) - LipWidth(inland) - (PaleUnits * 0.5f);
+
+    // North banks show a dark lip between the land and the pale band.
+    private static float LipWidth(Vector2 inland) => inland.Y < -0.1f ? LipUnits : 0f;
+
     /// <summary>Gets whether the other kind of surface touches the tile.</summary>
     public bool IsNearWater(int lx, int ly, in MapTile self)
     {
@@ -119,7 +130,13 @@ internal sealed class ShorelineBaker(ChunkGroundSampler ground)
         Vector2 centre = new(x + (size * 0.5f), y + (size * 0.5f));
         if (!TerrainSurface.IsWater(tile.Biome))
         {
-            bool cut = false;
+            int cuts = 0;
+            for (int corner = 0; corner < 4; corner++)
+            {
+                cuts += this.IsCut(lx, ly, corner) ? 1 : 0;
+            }
+
+            int placed = 0;
             for (int corner = 0; corner < 4; corner++)
             {
                 if (!this.IsCut(lx, ly, corner))
@@ -127,12 +144,14 @@ internal sealed class ShorelineBaker(ChunkGroundSampler ground)
                     continue;
                 }
 
+                int share = (ShoreFoamRenderer.SquaresPerTile / cuts) + (placed < ShoreFoamRenderer.SquaresPerTile % cuts ? 1 : 0);
+
                 CutEdge(corner, x, y, size, out _, out Vector2 a, out Vector2 b, out Vector2 inland);
-                spots.Add(new RippleSpot(((a + b) * 0.5f) - (inland * (size * 0.2f)), seed + corner, deep, inland, a, b, 4));
-                cut = true;
+                spots.Add(new RippleSpot(((a + b) * 0.5f) - (inland * (size * 0.2f)), seed + corner, deep, inland, a, b, share));
+                placed++;
             }
 
-            return cut;
+            return cuts > 0;
         }
 
         int count = 0;
@@ -141,7 +160,7 @@ internal sealed class ShorelineBaker(ChunkGroundSampler ground)
             count += this.IsShoreSide(lx, ly, side) ? 1 : 0;
         }
 
-        int squares = count == 1 ? 4 : 2;
+        int squares = count == 1 ? ShoreFoamRenderer.SquaresPerTile : ShoreFoamRenderer.SquaresPerTile / 2;
         int added = 0;
         for (int side = 0; side < 4 && added < 2; side++)
         {
@@ -331,7 +350,7 @@ internal sealed class ShorelineBaker(ChunkGroundSampler ground)
         ChunkMeshBuilder builder, Vector2 a, Vector2 b, Vector2 inland, float unit, Keep keep,
         ColorRgba waterA, ColorRgba waterB, ColorRgba landA, ColorRgba landB)
     {
-        bool northBank = inland.Y < -0.1f;
+        float lip = LipWidth(inland);
         Span<int> steps = stackalloc int[Segments];
         for (int i = 0; i < Segments; i++)
         {
@@ -355,15 +374,15 @@ internal sealed class ShorelineBaker(ChunkGroundSampler ground)
 
             if (keep != Keep.Water)
             {
-                Band(builder, p0, p1, n, 0f, d, Lerp(waterA, waterB, t0), Lerp(waterA, waterB, t1), TerrainShader.WaterGround, keep);
-                Band(builder, p0, p1, n, d, d + WetUnits, Wet(Lerp(landA, landB, t0)), Wet(Lerp(landA, landB, t1)), TerrainShader.Ground, keep);
+                Band(builder, p0, p1, n, 0f, d, TerrainSurface.Lerp(waterA, waterB, t0), TerrainSurface.Lerp(waterA, waterB, t1), TerrainShader.WaterGround, keep);
+                Band(builder, p0, p1, n, d, d + WetUnits, Wet(TerrainSurface.Lerp(landA, landB, t0)), Wet(TerrainSurface.Lerp(landA, landB, t1)), TerrainShader.Ground, keep);
             }
 
             float edge = d;
-            if (northBank)
+            if (lip > 0f)
             {
-                Band(builder, p0, p1, n, edge - LipUnits, edge, s_lip, s_lip, 0f, keep);
-                edge -= LipUnits;
+                Band(builder, p0, p1, n, edge - lip, edge, s_lip, s_lip, 0f, keep);
+                edge -= lip;
             }
 
             Band(builder, p0, p1, n, edge - PaleUnits, edge, s_pale, s_pale, 0f, keep);
@@ -387,9 +406,6 @@ internal sealed class ShorelineBaker(ChunkGroundSampler ground)
         builder.AddTriangle(p0 + (n * near), p1 + (n * near), p1 + (n * far), first, last, last, mark);
         builder.AddTriangle(p0 + (n * near), p1 + (n * far), p0 + (n * far), first, last, first, mark);
     }
-
-    private static ColorRgba Lerp(ColorRgba a, ColorRgba b, float t) => new(
-        (byte)(a.R + ((b.R - a.R) * t)), (byte)(a.G + ((b.G - a.G) * t)), (byte)(a.B + ((b.B - a.B) * t)), 255);
 
     private static ColorRgba Wet(ColorRgba c) => new((byte)(c.R * WetShade), (byte)(c.G * WetShade), (byte)(c.B * WetShade), 255);
 }
