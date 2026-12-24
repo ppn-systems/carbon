@@ -165,7 +165,7 @@ internal sealed class MapMutationApplier
     }
 
     // The baker shades the ground from the tiles this far around it.
-    private const int GroundReach = 2;
+    private const int GroundMeshSpan = 2;
 
     /// <summary>
     /// Imports the delta that answers a structure push. The push already applied what it named, so only the tiles that
@@ -243,7 +243,7 @@ internal sealed class MapMutationApplier
             if (world.PeekTileAtWorld(x, y) != _tilesBefore[index])
             {
                 this.QueueMapAround(x, y);
-                this.QueueMeshesAround(x, y, GroundReach);
+                this.QueueMeshesAround(x, y, GroundMeshSpan);
             }
         }
     }

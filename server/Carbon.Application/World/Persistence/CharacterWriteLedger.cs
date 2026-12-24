@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -47,18 +46,24 @@ internal sealed class CharacterWriteLedger
     public async Task WriteAsync(IReadOnlyList<CharacterRecord> records, Func<List<CharacterRecord>, Task> write, CancellationToken ct)
     {
         // Every writer takes its turns in the same order, so two never wait for each other.
-        Guid[] ids = [.. records.Select(r => r.Id).Distinct().Order()];
-        SemaphoreSlim[] turns = new SemaphoreSlim[ids.Length];
+        SortedSet<Guid> ids = [];
+        foreach (CharacterRecord record in records)
+        {
+            _ = ids.Add(record.Id);
+        }
+
+        SemaphoreSlim[] turns = new SemaphoreSlim[ids.Count];
         lock (_gate)
         {
-            for (int i = 0; i < ids.Length; i++)
+            int next = 0;
+            foreach (Guid id in ids)
             {
-                if (!_turns.TryGetValue(ids[i], out SemaphoreSlim? turn))
+                if (!_turns.TryGetValue(id, out SemaphoreSlim? turn))
                 {
-                    _turns[ids[i]] = turn = new SemaphoreSlim(1, 1);
+                    _turns[id] = turn = new SemaphoreSlim(1, 1);
                 }
 
-                turns[i] = turn;
+                turns[next++] = turn;
             }
         }
 
@@ -70,10 +75,16 @@ internal sealed class CharacterWriteLedger
                 await turns[taken].WaitAsync(ct).ConfigureAwait(false);
             }
 
-            List<CharacterRecord> current;
+            List<CharacterRecord> current = new(records.Count);
             lock (_gate)
             {
-                current = [.. records.Where(r => !_stored.TryGetValue(r.Id, out DateTimeOffset held) || r.UpdatedAtUtc >= held)];
+                foreach (CharacterRecord record in records)
+                {
+                    if (!_stored.TryGetValue(record.Id, out DateTimeOffset held) || record.UpdatedAtUtc >= held)
+                    {
+                        current.Add(record);
+                    }
+                }
             }
 
             await write(current).ConfigureAwait(false);
