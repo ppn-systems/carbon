@@ -19,7 +19,9 @@ public sealed class WindowSettingsTests
         settings.IsVSyncEnabled.Should().BeTrue();
         settings.DisplayMode.Should().Be(WindowDisplayMode.Windowed);
         settings.IsResizable.Should().BeTrue();
-        settings.TargetFps.Should().Be(0.0);
+        settings.FrameCap.Should().Be(0);
+        settings.LastFullMode.Should().Be(WindowDisplayMode.Borderless);
+        settings.ClampSizeToMonitor.Should().BeFalse();
         settings.Samples.Should().Be(0);
     }
 
@@ -34,7 +36,7 @@ public sealed class WindowSettingsTests
             IsVSyncEnabled = false,
             DisplayMode = WindowDisplayMode.Borderless,
             IsResizable = false,
-            TargetFps = 144.0,
+            FrameCap = 144,
             Samples = 4
         };
 
@@ -44,7 +46,7 @@ public sealed class WindowSettingsTests
         settings.IsVSyncEnabled.Should().BeFalse();
         settings.DisplayMode.Should().Be(WindowDisplayMode.Borderless);
         settings.IsResizable.Should().BeFalse();
-        settings.TargetFps.Should().Be(144.0);
+        settings.FrameCap.Should().Be(144);
         settings.Samples.Should().Be(4);
     }
 }
