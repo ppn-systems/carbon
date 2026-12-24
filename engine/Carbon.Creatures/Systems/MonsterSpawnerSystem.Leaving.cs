@@ -145,7 +145,7 @@ public sealed partial class MonsterSpawnerSystem
         TrackedMonster tracked = _tracked[index];
         if (!tracked.Called)
         {
-            this.ChargeKill(anchors, tracked.Position);
+            _budgets.ChargeKill(anchors, tracked.Position);
         }
 
         this.RemoveTracked(index);
@@ -193,29 +193,6 @@ public sealed partial class MonsterSpawnerSystem
         }
 
         return new Surroundings(nearest, near, counted && over);
-    }
-
-    // A kill is owed to every player around it, so that standing on one spot is refilled at a capped pace (ADR-118 D3).
-    private void ChargeKill(ReadOnlySpan<ScanAnchor> anchors, Vector2 position)
-    {
-        float radiusSq = _config.SpawnRadius * _config.SpawnRadius;
-        foreach (ref readonly AnchorIndex.Entry entry in _index.Around(position))
-        {
-            int a = entry.Anchor;
-            if (Vector2.DistanceSquared(entry.Position, position) > radiusSq)
-            {
-                continue;
-            }
-
-            ref PlayerSpawnState state = ref CollectionsMarshal.GetValueRefOrNullRef(_players, _anchorEntities[a]);
-            if (state.Debt <= 0)
-            {
-                state.Ground = anchors[a].Position;
-            }
-
-            // A player not yet shared a budget (the first scan) owes nothing to cap against.
-            state.Debt = state.Budget > 0 ? Math.Min(state.Budget, state.Debt + 1) : state.Debt;
-        }
     }
 
     private void RemoveTracked(int index)

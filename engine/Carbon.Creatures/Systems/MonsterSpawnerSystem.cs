@@ -1,9 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
-using System.Runtime.InteropServices;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
@@ -35,11 +33,9 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
     private readonly Vector2 _worldOrigin;
     private readonly IGameplayEntropy _entropy;
     private readonly SpeciesSpawnTables _species;
-    private readonly Dictionary<Entity, PlayerSpawnState> _players = new(64);
     private readonly AnchorIndex _index = new();
-    private readonly List<DepartedDebt> _departed = new(64);
+    private readonly SpawnBudgets _budgets;
     private ScanAnchor[] _anchors = new ScanAnchor[64];
-    private Entity[] _anchorEntities = new Entity[64];
     private int _anchorCount;
     private ulong _scan;
     private ulong _lastScanTick;
@@ -68,6 +64,7 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
         _worldOrigin = worldOrigin;
         _entropy = entropy;
         _species = new SpeciesSpawnTables(catalog, config, _scaling);
+        _budgets = new SpawnBudgets(config, _index);
     }
 
     /// <inheritdoc/>
@@ -101,10 +98,10 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
     public int LiveMonsterCount => _tracked.Count;
 
     /// <summary>Gets the number of players the spawner holds state for.</summary>
-    internal int PlayerStateCount => _players.Count;
+    internal int PlayerStateCount => _budgets.PlayerCount;
 
     /// <summary>Gets the number of places whose unreplaced kills are still remembered.</summary>
-    internal int DepartedDebtCount => _departed.Count;
+    internal int DepartedDebtCount => _budgets.DepartedDebtCount;
 
     /// <summary>
     /// Requests a scan on the next tick regardless of <see cref="SpawningConfig.ScanIntervalTicks"/>
@@ -194,7 +191,6 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
         if (_anchors.Length < slots.Length)
         {
             _anchors = new ScanAnchor[slots.Length * 2];
-            _anchorEntities = new Entity[slots.Length * 2];
         }
 
         _anchorCount = 0;
@@ -206,53 +202,16 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
                 continue;
             }
 
-            ref PlayerSpawnState state = ref CollectionsMarshal.GetValueRefOrAddDefault(_players, player, out bool known);
-            state.SeenScan = _scan;
-            if (!known)
+            ref ScanAnchor anchor = ref _anchors[_anchorCount++];
+            anchor = new ScanAnchor
             {
-                state.Tokens = _config.RefillBurst;
-            }
-
-            _anchorEntities[_anchorCount] = player;
-            _anchors[_anchorCount++] = new ScanAnchor
-            {
-                Id = (uint)player.Id,
+                Player = player,
                 Position = entities.GetTransform(player).Position,
-                IsFirstFill = !known,
-                IsOver = state.IsOver,
                 GroupMultiplier = 1f,
             };
+            _budgets.Attend(ref anchor, _scan);
         }
 
-        this.ForgetRepaidDebts(world.Clock.TickRate, now);
-        if (_players.Count == _anchorCount)
-        {
-            return;
-        }
-
-        foreach (KeyValuePair<Entity, PlayerSpawnState> pair in _players)
-        {
-            if (pair.Value.SeenScan != _scan)
-            {
-                this.Remember(pair.Value, now);
-                _ = _players.Remove(pair.Key);
-            }
-        }
-    }
-
-    private struct PlayerSpawnState
-    {
-        // Kills not yet replaced, at most the budget (ADR-118 D3).
-        public int Debt;
-
-        // Replacements that may be made now, at most the burst; refilled at the refill rate.
-        public float Tokens;
-
-        // Where the first of those kills happened: walking a spawn radius away leaves the debt there.
-        public Vector2 Ground;
-
-        public int Budget;
-        public bool IsOver;
-        public ulong SeenScan;
+        _budgets.ForgetAbsent(_scan, _anchorCount, world.Clock.TickRate, now);
     }
 }

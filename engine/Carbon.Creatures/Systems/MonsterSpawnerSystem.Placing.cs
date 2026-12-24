@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using System.Runtime.InteropServices;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
@@ -22,72 +21,11 @@ public sealed partial class MonsterSpawnerSystem
     private void Populate(WorldSimulation world, Span<ScanAnchor> anchors, ulong now, uint elapsed)
     {
         float fill = 1f - MathF.Pow(0.5f, elapsed / (float)_config.FillHalfTicks);
-        this.ShareBudgets(anchors);
-        this.SettleDebts(world, anchors, now, elapsed);
+        _budgets.Share(anchors, this.GetBudget());
+        _budgets.Settle(anchors, world.Clock.TickRate, now, elapsed);
         for (int a = 0; a < anchors.Length; a++)
         {
             this.Fill(world, anchors, a, fill, now);
-        }
-    }
-
-    // A budget for every player, more where they stand together, and all of them scaled by one factor when the world
-    // total does not cover what they ask for, so nobody is served before anybody else (ADR-118 D9).
-    private void ShareBudgets(Span<ScanAnchor> anchors)
-    {
-        int baseBudget = this.GetBudget();
-        float radiusSq = _config.SpawnRadius * _config.SpawnRadius;
-        float share = _config.GroupBudgetShare;
-        float asked = 0f; // monsters all areas want together: a shared area is counted once, not once per player in it
-
-        for (int a = 0; a < anchors.Length; a++)
-        {
-            ref ScanAnchor anchor = ref anchors[a];
-            int others = 0;
-            foreach (ref readonly AnchorIndex.Entry entry in _index.Around(anchor.Position))
-            {
-                if (entry.Anchor != a && Vector2.DistanceSquared(entry.Position, anchor.Position) <= radiusSq)
-                {
-                    others++;
-                }
-            }
-
-            anchor.GroupMultiplier = MathF.Min(1f + (share * others), _config.GroupBudgetMaxMultiplier);
-            asked += baseBudget * anchor.GroupMultiplier / (1 + others);
-        }
-
-        float factor = _config.WorldBudget > 0 && asked > _config.WorldBudget ? _config.WorldBudget / asked : 1f;
-        for (int a = 0; a < anchors.Length; a++)
-        {
-            ref ScanAnchor anchor = ref anchors[a];
-            anchor.Budget = (int)MathF.Round(baseBudget * anchor.GroupMultiplier * factor);
-            ref PlayerSpawnState state = ref CollectionsMarshal.GetValueRefOrNullRef(_players, _anchorEntities[a]);
-            state.Budget = anchor.Budget;
-            state.IsOver = factor < 1f && anchor.Count > anchor.Budget;
-        }
-    }
-
-    private void SettleDebts(WorldSimulation world, ReadOnlySpan<ScanAnchor> anchors, ulong now, uint elapsed)
-    {
-        int tickRate = world.Clock.TickRate;
-        float refill = _config.RefillPerMinute * elapsed / (60f * tickRate);
-        float radiusSq = _config.SpawnRadius * _config.SpawnRadius;
-        for (int a = 0; a < anchors.Length; a++)
-        {
-            ref readonly ScanAnchor anchor = ref anchors[a];
-            ref PlayerSpawnState state = ref CollectionsMarshal.GetValueRefOrNullRef(_players, _anchorEntities[a]);
-            if (state.Debt > 0 && Vector2.DistanceSquared(state.Ground, anchor.Position) > radiusSq)
-            {
-                this.Remember(in state, now);
-                state.Debt = 0;
-            }
-
-            if (state.Debt == 0 && _departed.Count > 0)
-            {
-                this.TakeOverDebt(ref state, anchor.Position, tickRate, now);
-            }
-
-            state.Debt = Math.Min(state.Debt, anchor.Budget);
-            state.Tokens = MathF.Min(_config.RefillBurst * anchor.GroupMultiplier, state.Tokens + (refill * anchor.GroupMultiplier));
         }
     }
 
@@ -100,15 +38,13 @@ public sealed partial class MonsterSpawnerSystem
             return;
         }
 
-        // What was never killed comes at the fill pace; a replacement needs a token as well.
-        ref readonly PlayerSpawnState state = ref CollectionsMarshal.GetValueRefOrNullRef(_players, _anchorEntities[a]);
-        int allowed = Math.Max(0, missing - state.Debt) + Math.Max(0, Math.Min(Math.Min(state.Debt, (int)state.Tokens), missing));
+        int allowed = _budgets.Allowed(anchor.Player, missing);
         if (allowed <= 0)
         {
             return;
         }
 
-        DeterministicRandom rng = _entropy.KeyAt(now).CreateRandom(GameplayDomain.Spawn, anchor.Id, now);
+        DeterministicRandom rng = _entropy.KeyAt(now).CreateRandom(GameplayDomain.Spawn, (uint)anchor.Player.Id, now);
 
         // A fraction of a monster spawns by chance, so a nearly full area still fills.
         int wanted = anchor.IsFirstFill ? allowed : Math.Min((int)((missing * fill) + rng.NextFloat()), allowed);
@@ -116,27 +52,6 @@ public sealed partial class MonsterSpawnerSystem
         for (int attempt = wanted * _config.PlacementAttempts; attempt > 0 && spawned < wanted && anchor.Count < anchor.Budget; attempt--)
         {
             spawned += this.TrySpawnAround(world, anchors, a, ref rng);
-        }
-    }
-
-    // A new monster is a replacement for every player around it who is missing no more than they are owed.
-    private void PayDebts(ReadOnlySpan<ScanAnchor> anchors, Vector2 position)
-    {
-        float radiusSq = _config.SpawnRadius * _config.SpawnRadius;
-        foreach (ref readonly AnchorIndex.Entry entry in _index.Around(position))
-        {
-            ref readonly ScanAnchor anchor = ref anchors[entry.Anchor];
-            if (Vector2.DistanceSquared(anchor.Position, position) > radiusSq)
-            {
-                continue;
-            }
-
-            ref PlayerSpawnState state = ref CollectionsMarshal.GetValueRefOrNullRef(_players, _anchorEntities[entry.Anchor]);
-            if (state.Debt > 0 && anchor.Budget - anchor.Count <= state.Debt)
-            {
-                state.Debt--;
-                state.Tokens -= 1f; // a pack may overdraw: the next refills pay for it
-            }
         }
     }
 
@@ -325,7 +240,7 @@ public sealed partial class MonsterSpawnerSystem
             NightOnly = nightOnly,
             Notice = this.NoticeRange(pickedDef),
         };
-        this.PayDebts(anchors, position);
+        _budgets.Pay(anchors, position);
         if (!this.Tally(anchors, position, 1, this.ViewHalfExtent + tracked.Notice, out _).Near)
         {
             Rest(world, ref tracked);
