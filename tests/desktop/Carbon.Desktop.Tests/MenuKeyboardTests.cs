@@ -129,6 +129,27 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
     }
 
     [Fact]
+    public void WorldBrowser_DoubleClickOnDeleteRemovesNothing()
+    {
+        _ = _worlds.Create("Alpha", 7UL, allowCheats: false, GameMode.Survival);
+        using SingleplayerWorldScene scene = new(_flow);
+        scene.Enter(_context);
+        scene.Update(_context, 0.016);
+        Vector2 delete = CenterOf(scene.DeleteButtonBounds);
+
+        this.Click(delete);
+        scene.Update(_context, 0.016);
+        scene.IsConfirmingDelete.Should().BeTrue();
+        this.ClearInput();
+        scene.Update(_context, 0.016);
+        this.Click(delete);
+        scene.Update(_context, 0.016);
+
+        scene.IsConfirmingDelete.Should().BeFalse("the second click lands on Cancel");
+        _worlds.List().Should().ContainSingle();
+    }
+
+    [Fact]
     public void WorldForm_TabReachesTheModeTheCheatsAndCancel()
     {
         using SingleplayerWorldScene scene = new(_flow);

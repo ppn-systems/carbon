@@ -275,8 +275,9 @@ internal sealed class SingleplayerWorldScene : MenuScene
         _deleteButton.Bounds = new RectangleF(footerX + qW + 12f, row2Y, qW, 34f);
         _recreateButton.Bounds = new RectangleF(footerX + ((qW + 12f) * 2f), row2Y, qW, 34f);
         _backButton.Bounds = new RectangleF(footerX + ((qW + 12f) * 3f), row2Y, FooterWidth - ((qW + 12f) * 3f), 34f);
-        _confirmDeleteButton.Bounds = _playButton.Bounds with { Y = row2Y, Height = 34f };
-        _cancelDeleteButton.Bounds = _createButton.Bounds with { Y = row2Y, Height = 34f };
+        // Cancel covers the Delete button, so the second click of a double click deletes nothing.
+        _cancelDeleteButton.Bounds = _playButton.Bounds with { Y = row2Y, Height = 34f };
+        _confirmDeleteButton.Bounds = _createButton.Bounds with { Y = row2Y, Height = 34f };
 
         return new RectangleF(listX, bandTop, ListWidth, _backButton.Bounds.Bottom - bandTop);
     }
