@@ -207,7 +207,7 @@ public sealed class WorldGameplayScene : GameScene
         _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState, _inventoryInput);
         _windowReach = new WindowReach(_session, _hudState, _options);
         _chatInput = new ChatInput(_session, _hudRenderer.ChatPanel, _hudRenderer.SocialWindow, _hudState, _duels, _guildWars, _party);
-        _textEntry = new TextEntry(_session, _hudState, _hudRenderer.SocialWindow, _hudRenderer.InventoryTab, _hudRenderer.WorldMapWindow, _mail, _auction);
+        _textEntry = new TextEntry(_session, _hudState, _hudRenderer.SocialWindow, _hudRenderer.InventoryTab, _hudRenderer.WorldMapWindow, _mail, _auction, _hudRenderer.Settings);
         _flight = new CreativeFlight(_session, _hudRenderer.PushNotification, _hudState, _options);
         if (!_options.MacroView)
         {
@@ -285,7 +285,7 @@ public sealed class WorldGameplayScene : GameScene
         }
 
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
-        DesktopInputFrame input = DesktopInputController.Poll(context.Input, _hudRenderer.Settings.SkillKeybinds);
+        DesktopInputFrame input = DesktopInputController.Poll(context.Input, _hudRenderer.Settings.Keys);
         _hudState.PointerDown = input.LeftMouseDown;
         if (_worldCapture is not null)
         {
@@ -299,6 +299,13 @@ public sealed class WorldGameplayScene : GameScene
         }
         _mouseWorldPosition = _camera.ScreenToWorld(in _mouseScreenPosition);
         _worldRenderer.PreviewDowned = _hudState.DeathPreview is not null;
+        // A Controls row waiting for a key takes the whole frame; a death takes it back.
+        if (_session.LocalDeath is null && _hudRenderer.SettingsWindow.PollKeyCapture(context.Input))
+        {
+            _session.Update(dt, Vector2.Zero, sprint: false);
+            return;
+        }
+
         input = _windowKeyboard.Apply(in input, _session, _hudRenderer, _hudState, context.WindowWidth, context.WindowHeight);
 
         // Dying closes the chat line: Enter and Escape are not left to a text field behind the death screen.

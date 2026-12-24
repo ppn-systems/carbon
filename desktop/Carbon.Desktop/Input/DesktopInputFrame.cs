@@ -51,4 +51,10 @@ internal readonly record struct DesktopInputFrame(
     bool ToggleCodexPressed = false,
     bool TogglePetsPressed = false,
     bool ToggleQuestsPressed = false,
-    bool InteractHeld = false);
+    bool InteractHeld = false,
+    bool AttackPressed = false,
+    bool AttackDown = false,
+    bool ChatPressed = false,
+    byte? ShiftedNumberSlot = null,
+    bool MapBindingUsesShift = false,
+    bool RightButtonBound = false);

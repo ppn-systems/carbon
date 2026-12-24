@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Threading;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 
@@ -118,6 +119,25 @@ public static class GameText
             ? 0
             : target.ApplyOverlays(localizationDirectories);
     }
+
+    /// <inheritdoc cref="Localizer.UseKeys"/>
+    public static void UseKeys(KeyBindings keys)
+    {
+        if (Current is Localizer localizer)
+        {
+            localizer.UseKeys(keys);
+        }
+    }
+
+    /// <summary>Gets the name of the key of <paramref name="action"/> as hints write it; allocation-free.</summary>
+    public static string KeyName(GameAction action) => Current is Localizer localizer
+        ? localizer.KeyName(action)
+        : KeyNames.Of(KeyBindings.Default(action), Get);
+
+    /// <inheritdoc cref="Localizer.CompactKeyName"/>
+    public static string CompactKeyName(GameAction action) => Current is Localizer localizer
+        ? localizer.CompactKeyName(action)
+        : KeyNames.Compact(KeyBindings.Default(action));
 
     /// <inheritdoc cref="ILocalizer.Text(string)"/>
     public static string Get(string key) => Current.Text(key);

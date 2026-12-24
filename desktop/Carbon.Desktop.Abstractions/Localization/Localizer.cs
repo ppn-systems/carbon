@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Abstractions.Localization;
 
@@ -11,12 +12,18 @@ namespace Carbon.Desktop.Abstractions.Localization;
 /// </summary>
 public sealed class Localizer : ILocalizer, IOverlayLocalizer
 {
+    /// <summary>The start of a placeholder that names the key of an action, e.g. <c>{key_craft}</c>.</summary>
+    public const string KeyPlaceholder = "{key_";
+
     private readonly LocaleCatalog _catalog;
     private readonly HashSet<string> _reportedMissing = new(StringComparer.Ordinal);
     private readonly Dictionary<string, TextTemplate> _missingKeys = new(StringComparer.Ordinal);
     private readonly Action<string> _reportMissing;
-    private Dictionary<string, TextTemplate> _fallback;
-    private Dictionary<string, TextTemplate> _active;
+    private readonly KeyBindings _keys = new();
+    private readonly string?[] _keyNames = new string?[KeyBindings.ActionCount];
+    private readonly string[] _compactKeyNames = new string[KeyBindings.ActionCount];
+    private Dictionary<string, TextTemplate> _fallback = null!; // Rebuild fills both in the constructor.
+    private Dictionary<string, TextTemplate> _active = null!;
     private LocaleInfo _locale;
 
     /// <summary>
@@ -29,9 +36,8 @@ public sealed class Localizer : ILocalizer, IOverlayLocalizer
         ArgumentNullException.ThrowIfNull(catalog);
         _catalog = catalog;
         _reportMissing = reportMissing ?? (static message => Console.Error.WriteLine(message));
-        _fallback = Compile(catalog.GetTable(LocaleCatalog.FallbackLocale));
         _locale = this.FindLocale(catalog.Manifest.DefaultLocale) ?? this.FindLocale(LocaleCatalog.FallbackLocale) ?? new LocaleInfo { Code = LocaleCatalog.FallbackLocale, NativeName = "English" };
-        _active = string.Equals(_locale.Code, LocaleCatalog.FallbackLocale, StringComparison.Ordinal) ? _fallback : Compile(catalog.GetTable(_locale.Code));
+        this.Rebuild();
     }
 
     /// <inheritdoc/>
@@ -66,7 +72,7 @@ public sealed class Localizer : ILocalizer, IOverlayLocalizer
 
         _locale = locale;
         _reportedMissing.Clear();
-        _active = string.Equals(locale.Code, LocaleCatalog.FallbackLocale, StringComparison.Ordinal) ? _fallback : Compile(_catalog.GetTable(locale.Code));
+        this.Rebuild();
         this.Version++;
         this.LanguageChanged?.Invoke();
         return true;
@@ -92,16 +98,36 @@ public sealed class Localizer : ILocalizer, IOverlayLocalizer
         {
             _reportedMissing.Clear();
             _missingKeys.Clear();
-            _fallback = Compile(_catalog.GetTable(LocaleCatalog.FallbackLocale));
-            _active = string.Equals(_locale.Code, LocaleCatalog.FallbackLocale, StringComparison.Ordinal)
-                ? _fallback
-                : Compile(_catalog.GetTable(_locale.Code));
+            this.Rebuild();
             this.Version++;
             this.LanguageChanged?.Invoke();
         }
 
         return applied;
     }
+
+    /// <summary>
+    /// Names keys in every <c>{key_&lt;action&gt;}</c> placeholder from <paramref name="keys"/> (a copy is kept), and
+    /// raises <see cref="Version"/> so cached text is formatted again.
+    /// </summary>
+    public void UseKeys(KeyBindings keys)
+    {
+        ArgumentNullException.ThrowIfNull(keys);
+        if (_keys.SameAs(keys))
+        {
+            return;
+        }
+
+        _keys.CopyFrom(keys);
+        this.Rebuild();
+        this.Version++;
+    }
+
+    /// <summary>Gets the name of the key of <paramref name="action"/>; allocation-free.</summary>
+    public string KeyName(GameAction action) => _keyNames[(int)action] ??= KeyNames.Of(_keys[action], this.Text);
+
+    /// <summary>Gets the short name of the key of <paramref name="action"/> for a slot corner; allocation-free.</summary>
+    public string CompactKeyName(GameAction action) => _compactKeyNames[(int)action];
 
     /// <inheritdoc/>
     public string Text(string key)
@@ -225,14 +251,46 @@ public sealed class Localizer : ILocalizer, IOverlayLocalizer
         return null;
     }
 
-    private static Dictionary<string, TextTemplate> Compile(IReadOnlyDictionary<string, string> table)
+    // Key names are written into the values when they are compiled, so a lookup stays a plain read.
+    private void Rebuild()
+    {
+        _fallback = this.Compile(_catalog.GetTable(LocaleCatalog.FallbackLocale));
+        _active = string.Equals(_locale.Code, LocaleCatalog.FallbackLocale, StringComparison.Ordinal)
+            ? _fallback
+            : this.Compile(_catalog.GetTable(_locale.Code));
+
+        for (int i = 0; i < _keyNames.Length; i++)
+        {
+            _keyNames[i] = null; // named when first asked for, so a catalog without the labels reports nothing
+            _compactKeyNames[i] = KeyNames.Compact(_keys[(GameAction)i]);
+        }
+    }
+
+    private Dictionary<string, TextTemplate> Compile(IReadOnlyDictionary<string, string> table)
     {
         Dictionary<string, TextTemplate> compiled = new(table.Count, StringComparer.Ordinal);
         foreach (KeyValuePair<string, string> pair in table)
         {
-            compiled[pair.Key] = TextTemplate.TryParse(pair.Value, out TextTemplate template, out _) ? template : TextTemplate.Literal(pair.Value);
+            string value = pair.Value.Contains(KeyPlaceholder, StringComparison.Ordinal) ? this.NameKeys(pair.Value, table) : pair.Value;
+            compiled[pair.Key] = TextTemplate.TryParse(value, out TextTemplate template, out _) ? template : TextTemplate.Literal(value);
         }
 
         return compiled;
+    }
+
+    private string NameKeys(string value, IReadOnlyDictionary<string, string> table)
+    {
+        for (int i = 0; i < KeyBindings.ActionCount; i++)
+        {
+            GameAction action = (GameAction)i;
+            string placeholder = string.Concat(KeyPlaceholder, KeyBindings.Id(action), "}");
+            if (value.Contains(placeholder, StringComparison.Ordinal))
+            {
+                string name = KeyNames.Of(_keys[action], key => table.TryGetValue(key, out string? text) || _catalog.GetTable(LocaleCatalog.FallbackLocale).TryGetValue(key, out text) ? text : key);
+                value = value.Replace(placeholder, name, StringComparison.Ordinal);
+            }
+        }
+
+        return value;
     }
 }

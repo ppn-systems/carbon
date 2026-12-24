@@ -161,12 +161,14 @@ internal sealed class GameplayHotkeyRouter
 
         if (input.ToggleMinimapPressed)
         {
-            if (input.ShiftHeld && !_state.HasActiveModal)
+            // Shift with the map key is the minimap, unless the map itself is bound with Shift.
+            bool minimap = input.ShiftHeld && !input.MapBindingUsesShift;
+            if (minimap && !_state.HasActiveModal)
             {
                 _hud.Settings.ShowMinimap = !_hud.Settings.ShowMinimap;
                 _hud.Settings.Save();
             }
-            else if (!input.ShiftHeld)
+            else if (!minimap)
             {
                 if (_state.ShowWorldMapModal)
                 {

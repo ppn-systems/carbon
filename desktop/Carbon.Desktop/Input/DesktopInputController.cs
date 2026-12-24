@@ -2,10 +2,10 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using Silk.NET.Input;
-using Carbon.Desktop.Hud.Settings;
 
 namespace Carbon.Desktop.Input;
 
@@ -14,30 +14,36 @@ namespace Carbon.Desktop.Input;
 /// </summary>
 internal static class DesktopInputController
 {
-    public static DesktopInputFrame Poll(IInputState input, string[]? skillKeybinds = null)
+    private static readonly KeyBindings s_defaults = new();
+
+    public static DesktopInputFrame Poll(IInputState input, KeyBindings? bindings = null)
     {
         ArgumentNullException.ThrowIfNull(input);
 
+        KeyBindings keys = bindings ?? s_defaults;
         KeyboardSnapshot keyboard = input.Keyboard;
         MouseSnapshot mouse = input.Mouse;
+        bool shiftHeld = keyboard.IsKeyDown(Key.ShiftLeft) || keyboard.IsKeyDown(Key.ShiftRight);
+        Reader read = new(keys, keyboard, mouse, shiftHeld);
 
+        // The arrow keys are a fixed second set.
         Vector2 moveDir = Vector2.Zero;
-        if (keyboard.IsKeyDown(Key.W) || keyboard.IsKeyDown(Key.Up))
+        if (read.Down(GameAction.MoveUp) || keyboard.IsKeyDown(Key.Up))
         {
             moveDir.Y -= 1f;
         }
 
-        if (keyboard.IsKeyDown(Key.S) || keyboard.IsKeyDown(Key.Down))
+        if (read.Down(GameAction.MoveDown) || keyboard.IsKeyDown(Key.Down))
         {
             moveDir.Y += 1f;
         }
 
-        if (keyboard.IsKeyDown(Key.A) || keyboard.IsKeyDown(Key.Left))
+        if (read.Down(GameAction.MoveLeft) || keyboard.IsKeyDown(Key.Left))
         {
             moveDir.X -= 1f;
         }
 
-        if (keyboard.IsKeyDown(Key.D) || keyboard.IsKeyDown(Key.Right))
+        if (read.Down(GameAction.MoveRight) || keyboard.IsKeyDown(Key.Right))
         {
             moveDir.X += 1f;
         }
@@ -52,18 +58,37 @@ internal static class DesktopInputController
             zoomMultiplier = 1.015f;
         }
 
-        byte? numberSlot = PollNumberKey(keyboard);
-        byte? skillSlotPressed = PollOptionalSkillKeybind(keyboard, skillKeybinds);
+        byte? numberSlot = null;
+        byte? shiftedNumberSlot = null;
+        byte? skillSlot = null;
+        for (int i = 8; i >= 0; i--)
+        {
+            GameAction hotbar = GameAction.Hotbar1 + i;
+            if (read.Pressed(hotbar))
+            {
+                numberSlot = (byte)i;
+            }
+
+            if (shiftHeld && read.PressedIgnoringShift(hotbar))
+            {
+                shiftedNumberSlot = (byte)i;
+            }
+
+            if (read.Pressed(GameAction.Skill1 + i))
+            {
+                skillSlot = (byte)i;
+            }
+        }
+
         int scrollDelta = mouse.ScrollDelta.Y > 0.01f
             ? -1
             : (mouse.ScrollDelta.Y < -0.01f ? 1 : 0);
 
-        bool shiftHeld = keyboard.IsKeyDown(Key.ShiftLeft) || keyboard.IsKeyDown(Key.ShiftRight);
         return new DesktopInputFrame(
             MoveDirection: moveDir,
-            Sprint: shiftHeld,
+            Sprint: read.Down(GameAction.Sprint),
             ZoomMultiplier: zoomMultiplier,
-            JumpPressed: keyboard.IsKeyPressed(ControlBindings.Jump.Key),
+            JumpPressed: read.Pressed(GameAction.Jump),
             LeftClickPressed: mouse.IsButtonPressed(MouseButton.Left),
             LeftMouseDown: mouse.IsButtonDown(MouseButton.Left),
             RightClickPressed: mouse.IsButtonPressed(MouseButton.Right),
@@ -72,110 +97,104 @@ internal static class DesktopInputController
             ScrollSlotDelta: scrollDelta,
             MouseScreenPosition: mouse.Position,
             NumberSlotPressed: numberSlot,
-            SkillSlotPressed: skillSlotPressed,
-            ToggleInventoryPressed: keyboard.IsKeyPressed(ControlBindings.Inventory.Key),
-            CycleTargetPressed: keyboard.IsKeyPressed(ControlBindings.LockTarget.Key),
-            InteractOrPickupPressed: keyboard.IsKeyPressed(ControlBindings.Interact.Key),
-            DropItemPressed: keyboard.IsKeyPressed(ControlBindings.Drop.Key),
-            ToggleCraftPressed: keyboard.IsKeyPressed(ControlBindings.Craft.Key),
-            ToggleForgePressed: keyboard.IsKeyPressed(ControlBindings.Forge.Key),
-            ToggleMinimapPressed: keyboard.IsKeyPressed(ControlBindings.Map.Key),
-            ToggleRestPressed: keyboard.IsKeyPressed(ControlBindings.Rest.Key),
-            ToggleHudPressed: keyboard.IsKeyPressed(ControlBindings.HideHud.Key),
-            HarvestPressed: keyboard.IsKeyPressed(ControlBindings.Harvest.Key),
-            ToggleDoorPressed: keyboard.IsKeyPressed(ControlBindings.Door.Key),
-            DemolishStructurePressed: keyboard.IsKeyPressed(ControlBindings.Demolish.Key),
+            SkillSlotPressed: skillSlot,
+            ToggleInventoryPressed: read.Pressed(GameAction.Inventory),
+            CycleTargetPressed: read.Pressed(GameAction.LockTarget),
+            InteractOrPickupPressed: read.Pressed(GameAction.Interact),
+            DropItemPressed: read.Pressed(GameAction.Drop),
+            ToggleCraftPressed: read.Pressed(GameAction.Craft),
+            ToggleForgePressed: read.Pressed(GameAction.Forge),
+            ToggleMinimapPressed: read.Pressed(GameAction.Map),
+            ToggleRestPressed: read.Pressed(GameAction.Rest),
+            ToggleHudPressed: read.Pressed(GameAction.HideHud),
+            HarvestPressed: read.Pressed(GameAction.Harvest),
+            ToggleDoorPressed: read.Pressed(GameAction.Door),
+            DemolishStructurePressed: read.Pressed(GameAction.Demolish),
             ToggleDebugPressed: keyboard.IsKeyPressed(Key.F3),
-            ScreenshotPressed: keyboard.IsKeyPressed(ControlBindings.Screenshot.Key),
-            EscapePressed: keyboard.IsKeyPressed(ControlBindings.Menu.Key),
+            ScreenshotPressed: read.Pressed(GameAction.Screenshot),
+            EscapePressed: keyboard.IsKeyPressed(Key.Escape),
             CtrlHeld: keyboard.IsKeyDown(Key.ControlLeft) || keyboard.IsKeyDown(Key.ControlRight),
-            ConfirmPressed: keyboard.IsKeyPressed(ControlBindings.Confirm.Key) || keyboard.IsKeyPressed(Key.KeypadEnter),
-            ToggleRepairPressed: keyboard.IsKeyPressed(ControlBindings.Repair.Key),
-            ToggleBuildPalettePressed: keyboard.IsKeyPressed(ControlBindings.Build.Key),
-            RotateBlueprintPressed: keyboard.IsKeyPressed(ControlBindings.Rotate.Key),
+            ConfirmPressed: keyboard.IsKeyPressed(Key.Enter) || keyboard.IsKeyPressed(Key.KeypadEnter),
+            ToggleRepairPressed: read.Pressed(GameAction.Repair),
+            ToggleBuildPalettePressed: read.Pressed(GameAction.Build),
+            RotateBlueprintPressed: read.Pressed(GameAction.Rotate),
             BackspacePressed: keyboard.IsKeyPressed(Key.Backspace),
             BackspaceDown: keyboard.IsKeyDown(Key.Backspace),
-            ToggleSocialPressed: keyboard.IsKeyPressed(ControlBindings.Social.Key),
+            ToggleSocialPressed: read.Pressed(GameAction.Social),
             ChatUpPressed: keyboard.IsKeyPressed(Key.Up),
             ChatDownPressed: keyboard.IsKeyPressed(Key.Down),
             ChatTabPressed: keyboard.IsKeyPressed(Key.Tab),
-            MiddleClickPressed: mouse.IsButtonPressed(MouseButton.Middle),
-            ToggleCodexPressed: keyboard.IsKeyPressed(ControlBindings.Codex.Key),
-            TogglePetsPressed: keyboard.IsKeyPressed(ControlBindings.Pets.Key),
-            ToggleQuestsPressed: keyboard.IsKeyPressed(ControlBindings.Quests.Key),
-            InteractHeld: keyboard.IsKeyDown(ControlBindings.Interact.Key));
+            MiddleClickPressed: mouse.IsButtonPressed(MouseButton.Middle) && !keys.Uses(InputButton.Middle),
+            ToggleCodexPressed: read.Pressed(GameAction.Codex),
+            TogglePetsPressed: read.Pressed(GameAction.Pets),
+            ToggleQuestsPressed: read.Pressed(GameAction.Quests),
+            InteractHeld: read.Down(GameAction.Interact),
+            AttackPressed: read.Pressed(GameAction.Attack),
+            AttackDown: read.Down(GameAction.Attack),
+            ChatPressed: read.Pressed(GameAction.Chat),
+            ShiftedNumberSlot: shiftedNumberSlot,
+            MapBindingUsesShift: keys[GameAction.Map].Shift,
+            RightButtonBound: keys.Uses(InputButton.Right));
     }
 
-    private static byte? PollNumberKey(in KeyboardSnapshot keyboard)
+    // Reads one action's binding. A plain key gives way to a Shift binding of the same key while Shift is held.
+    private readonly ref struct Reader(KeyBindings keys, KeyboardSnapshot keyboard, MouseSnapshot mouse, bool shiftHeld)
     {
-        if (keyboard.IsKeyPressed(Key.Number1) || keyboard.IsKeyPressed(Key.Keypad1))
-        {
-            return 0;
-        }
+        private readonly KeyboardSnapshot _keyboard = keyboard;
+        private readonly MouseSnapshot _mouse = mouse;
 
-        if (keyboard.IsKeyPressed(Key.Number2) || keyboard.IsKeyPressed(Key.Keypad2))
+        public bool Pressed(GameAction action)
         {
-            return 1;
-        }
-
-        if (keyboard.IsKeyPressed(Key.Number3) || keyboard.IsKeyPressed(Key.Keypad3))
-        {
-            return 2;
-        }
-
-        if (keyboard.IsKeyPressed(Key.Number4) || keyboard.IsKeyPressed(Key.Keypad4))
-        {
-            return 3;
-        }
-
-        if (keyboard.IsKeyPressed(Key.Number5) || keyboard.IsKeyPressed(Key.Keypad5))
-        {
-            return 4;
-        }
-
-        if (keyboard.IsKeyPressed(Key.Number6) || keyboard.IsKeyPressed(Key.Keypad6))
-        {
-            return 5;
-        }
-
-        if (keyboard.IsKeyPressed(Key.Number7) || keyboard.IsKeyPressed(Key.Keypad7))
-        {
-            return 6;
-        }
-
-        if (keyboard.IsKeyPressed(Key.Number8) || keyboard.IsKeyPressed(Key.Keypad8))
-        {
-            return 7;
-        }
-
-        if (keyboard.IsKeyPressed(Key.Number9) || keyboard.IsKeyPressed(Key.Keypad9))
-        {
-            return 8;
-        }
-
-        return null;
-    }
-
-    private static byte? PollOptionalSkillKeybind(KeyboardSnapshot keyboard, string[]? skillKeybinds)
-    {
-        if (skillKeybinds is null || skillKeybinds.Length == 0)
-        {
-            return null;
-        }
-
-        int count = Math.Min(skillKeybinds.Length, Carbon.Progression.Characters.CharacterProgressionState.MaxEquippedSkillSlots);
-        for (int i = 0; i < count; i++)
-        {
-            string raw = skillKeybinds[i];
-            if (!string.IsNullOrWhiteSpace(raw) &&
-                Enum.TryParse<Key>(raw.Trim(), ignoreCase: true, out Key key) &&
-                key != Key.Unknown &&
-                keyboard.IsKeyPressed(key))
+            InputBinding binding = keys[action];
+            if (binding.IsMouse)
             {
-                return (byte)i;
+                return _mouse.IsButtonPressed((MouseButton)binding.Button);
             }
+
+            return this.Allows(binding) && this.KeyPressed(binding.Key);
         }
 
-        return null;
+        public bool Down(GameAction action)
+        {
+            InputBinding binding = keys[action];
+            if (binding.IsMouse)
+            {
+                return _mouse.IsButtonDown((MouseButton)binding.Button);
+            }
+
+            return this.Allows(binding) && (_keyboard.IsKeyDown((Key)binding.Key) || (Twin(binding.Key) is { } twin && _keyboard.IsKeyDown(twin)));
+        }
+
+        // The hotbar key itself, whatever Shift+key is bound to: the creative catalog takes a whole stack with it.
+        public bool PressedIgnoringShift(GameAction action)
+        {
+            InputBinding binding = keys[action];
+            return !binding.IsMouse && !binding.Shift && this.KeyPressed(binding.Key);
+        }
+
+        private bool Allows(InputBinding binding) => binding.Shift ? shiftHeld : !(shiftHeld && keys.HasShiftBinding(binding.Key));
+
+        private bool KeyPressed(InputKey key) => _keyboard.IsKeyPressed((Key)key) || (Twin(key) is { } twin && _keyboard.IsKeyPressed(twin));
+
+        // The second physical key of a binding: the right modifier, or the number-pad digit.
+        private static Key? Twin(InputKey key)
+        {
+            if (key == InputKey.ShiftLeft)
+            {
+                return Key.ShiftRight;
+            }
+
+            if (key == InputKey.ControlLeft)
+            {
+                return Key.ControlRight;
+            }
+
+            if (key == InputKey.AltLeft)
+            {
+                return Key.AltRight;
+            }
+
+            return key is >= InputKey.Number0 and <= InputKey.Number9 ? Key.Keypad0 + (key - InputKey.Number0) : null;
+        }
     }
 }

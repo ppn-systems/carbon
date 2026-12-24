@@ -38,7 +38,9 @@ internal static class DesktopApplication
     {
         ArgumentNullException.ThrowIfNull(options);
         ModAssetRoots modAssets = ClientModPacks.Discover(options.ResolveEffectiveModsDirectory());
-        _ = GameText.Initialize(UiSettings.LoadOrDefault().Language, modAssets.Localization);
+        UiSettings startup = UiSettings.LoadOrDefault();
+        _ = GameText.Initialize(startup.Language, modAssets.Localization);
+        GameText.UseKeys(startup.Keys);
 
         using ObjectPoolManager packetPool = new();
         ObjectPoolManager.Configure(packetPool);

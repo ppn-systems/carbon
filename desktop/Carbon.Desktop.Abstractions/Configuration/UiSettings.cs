@@ -126,10 +126,8 @@ public sealed class UiSettings
     /// <summary>Gets or sets the audio output device name (empty = system default).</summary>
     public string AudioDevice { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Optional user-assigned key names for the 9 active skill slots (empty = click-only default) (ADR-048).
-    /// </summary>
-    public string[] SkillKeybinds { get; } = [string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty];
+    /// <summary>Gets the player's key bindings (<c>[keybinds]</c>).</summary>
+    public KeyBindings Keys { get; } = new();
 
     /// <summary>
     /// Gets the skill training last seen running per character id, kept until its end has been announced.
@@ -215,6 +213,18 @@ public sealed class UiSettings
         _ => null,
     };
 
+    private IEnumerable<string> ChangedKeyLines()
+    {
+        for (int i = 0; i < KeyBindings.ActionCount; i++)
+        {
+            GameAction action = (GameAction)i;
+            if (this.Keys[action] != KeyBindings.Default(action))
+            {
+                yield return $"{KeyBindings.Id(action)} = {this.Keys[action].ToSetting()}";
+            }
+        }
+    }
+
     internal string[] ToIniLines() =>
     [
         "; Carbon client settings. CARBON_LANG overrides [general] language.",
@@ -246,15 +256,7 @@ public sealed class UiSettings
         $"device = {IniDocument.Escape(this.AudioDevice)}",
         string.Empty,
         "[keybinds]",
-        $"skill_1 = {IniDocument.Escape(this.SkillKeybinds[0])}",
-        $"skill_2 = {IniDocument.Escape(this.SkillKeybinds[1])}",
-        $"skill_3 = {IniDocument.Escape(this.SkillKeybinds[2])}",
-        $"skill_4 = {IniDocument.Escape(this.SkillKeybinds[3])}",
-        $"skill_5 = {IniDocument.Escape(this.SkillKeybinds[4])}",
-        $"skill_6 = {IniDocument.Escape(this.SkillKeybinds[5])}",
-        $"skill_7 = {IniDocument.Escape(this.SkillKeybinds[6])}",
-        $"skill_8 = {IniDocument.Escape(this.SkillKeybinds[7])}",
-        $"skill_9 = {IniDocument.Escape(this.SkillKeybinds[8])}",
+        .. this.ChangedKeyLines(),
         string.Empty,
         "[profile]",
         $"character_name = {IniDocument.Escape(CharacterNameRules.IsValid(this.CharacterName) ? this.CharacterName : DefaultCharacterName)}",
@@ -290,11 +292,12 @@ public sealed class UiSettings
             this.SetAudio(entry.Key, entry.Value);
         }
 
-        for (int i = 0; i < this.SkillKeybinds.Length; i++)
+        foreach (IniEntry entry in document.InSection("keybinds"))
         {
-            if (document.TryGetValue($"keybinds.skill_{i + 1}", out string keyName))
+            // An unknown name or a key that cannot be bound leaves the default.
+            if (KeyBindings.TryGetAction(entry.Key, out GameAction action) && InputBinding.TryParse(entry.Value, out InputBinding binding))
             {
-                this.SkillKeybinds[i] = keyName.Trim();
+                this.Keys.Load(action, binding);
             }
         }
 

@@ -1,7 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Ui.Menu.Widgets;
+using System;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Graphics.Windowing.Abstractions;
+using Carbon.Graphics.Windowing.Input;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Elements;
@@ -75,6 +79,18 @@ public sealed class SettingsWindow : HudWindow
 
     /// <summary>Steps back inside the Pause/Options hierarchy on Escape; returns false when the root menu should close.</summary>
     public bool HandleSettingsEscape() => _widget.HandleEscape();
+
+    /// <summary>
+    /// Gives this frame's input to a Controls row waiting for a key; while it returns <see langword="true"/> nothing else
+    /// reads the frame.
+    /// </summary>
+    public bool PollKeyCapture(IInputState input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        KeyboardSnapshot keyboard = input.Keyboard;
+        MouseSnapshot mouse = input.Mouse;
+        return _surface.State.IsVisible && _surface.State.ShowSettingsModal && _widget.PollKeyCapture(in keyboard, in mouse, _surface.Settings);
+    }
 
     /// <summary>Routes scroll-wheel input inside the Settings modal when on a scrollable sub-page (ADR-071).</summary>
     public bool HandleSettingsScroll(int wheelDelta, Vector2 mousePos, int viewportWidth, int viewportHeight)
@@ -173,6 +189,13 @@ public sealed class SettingsWindow : HudWindow
 
                 break;
             case SettingsPage.Controls:
+                for (int i = 0; i < KeyBindings.ActionCount; i++)
+                {
+                    targets.Add(SettingsModalLayout.GetControlRowRect(ox, oy, (GameAction)i));
+                }
+
+                targets.Add(SettingsModalLayout.GetControlsResetRect(ox, oy));
+                break;
             default:
                 break;
         }

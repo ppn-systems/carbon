@@ -31,6 +31,16 @@ One contract for every in-world window (`HudModalKind`), held by `WindowKeyboard
 
 A window adds its controls in `HudInput.Focus.cs`, from the same rectangles it draws and hit-tests. The audio sliders take their value from where they are clicked, so Tab skips them.
 
+## Key bindings
+
+Every key is one table, `KeyBindings`: the input controller polls it, the Controls page edits it, and hints, keycaps and slot corners name keys from it.
+
+1. `settings.ini` keeps only the changed bindings, in `[keybinds]`. An action has one key, a key with Shift, or one of the five mouse buttons.
+2. **Fixed keys**: Esc, Enter, Delete, Backspace, F3 and the zoom keys cannot be bound, and the arrows always move too.
+3. **Defaults**: the nine skill slots are Shift+1 to Shift+9. Plain 1 to 9 still pick the hotbar slot; in the creative catalog Shift+number takes a full stack.
+4. **Controls page**: click a row and press a key; Esc keeps the old one, Delete clears it. A key already in use swaps places, and both rows are marked. "Reset to defaults" restores all.
+5. **Locale text** never spells a key. It writes `{key_<id>}`, such as `{key_interact}`, and `LocaleFileStructureTests` refuses a fixed key in brackets.
+
 ## Captures
 
 The first windows on these rules, before and after, at 1280x720: [Vietnamese](hud-ui/before-after-vi.jpg), [English](hud-ui/before-after-en.jpg).
