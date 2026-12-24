@@ -4,9 +4,6 @@ using System.Collections.Generic;
 
 namespace Carbon.Application.World.Farming;
 
-/// <summary>A sprinkler or its blueprint; a radius of 0 waters nothing.</summary>
-internal readonly record struct Sprinkler(ulong OwnerId, int Radius);
-
 /// <summary>
 /// The sprinklers of one world by tile (ADR-125), blueprints included, with how many each owner has. Built from the
 /// structures and never saved. Call under the world lock.
