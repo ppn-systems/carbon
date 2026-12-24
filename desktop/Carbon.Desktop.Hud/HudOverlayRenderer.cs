@@ -179,6 +179,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.Input = new HudInput(_surface, _windows, this.WorldMapWindow, this.CodexWindow, this.PetsWindow, this.StatusStrip);
     }
 
+    /// <summary>Gets the registered elements (tests).</summary>
+    internal HudElementRegistry Elements => _elements;
+
+    /// <summary>Gets the registered windows (tests).</summary>
+    internal HudWindowRegistry Windows => _windows;
+
     /// <summary>Gets the minimap and its hit-tests.</summary>
     public MinimapElement MinimapPanel { get; }
 
