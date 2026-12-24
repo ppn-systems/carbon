@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Mail;
 using System.Collections.Generic;
 using System.Linq;
 using Carbon.Contracts.Maps;
@@ -42,7 +43,7 @@ public sealed class ToastPlacementTests
 
         (float right, float top) = hud.GetToastAnchor(Substitute.For<IWorldReadModel>(), width);
 
-        List<RectangleF> column = [HudColumnLayout.GetClockRect(width, showMinimap)];
+        List<RectangleF> column = [HudColumnLayout.GetClockRect(width, showMinimap), MailIconWidget.Rect(HudColumnLayout.GetClockRect(width, showMinimap))];
         if (showMinimap)
         {
             column.Add(HudColumnLayout.GetMinimapFrameRect(width));

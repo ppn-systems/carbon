@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -29,7 +28,7 @@ internal sealed class PlayerFrameWidget
     /// <summary>Top of the frame, the head of the left column.</summary>
     public const float Top = 8f;
 
-    public const float Width = 232f;
+    public const float Width = HudLeftColumn.Width;
     public const float Height = 52f;
 
     /// <summary>How long a hit washes the portrait.</summary>
@@ -44,7 +43,6 @@ internal sealed class PlayerFrameWidget
     private const byte HurtAlpha = 110;
     private const byte HurtAlphaReduced = 40;
 
-    private static readonly ColorRgba s_well = new(24, 32, 48, 255);
     private static readonly ColorRgba s_gauge = new(198, 168, 104, 255);
     private static readonly ColorRgba s_notch = new(8, 11, 18, 190);
     private static readonly ColorRgba s_hurt = new(200, 24, 24, HurtAlpha);
@@ -97,7 +95,7 @@ internal sealed class PlayerFrameWidget
         ArgumentNullException.ThrowIfNull(skin);
         RectangleF frame = Rect;
         HudPlate.Draw(spriteBatch, skin, in frame);
-        skin.DrawFill(spriteBatch, Well(), s_well);
+        skin.DrawFill(spriteBatch, Well(), HudCardColors.HeroWell);
         RectangleF track = Gauge();
         skin.DrawFill(spriteBatch, in track, HudCardColors.Track);
         skin.DrawFill(spriteBatch, track with { Width = MathF.Round(track.Width * this.Progress) }, s_gauge);
@@ -150,22 +148,12 @@ internal sealed class PlayerFrameWidget
 
     private void Refresh(ulong power, ProgressionConfig? progression)
     {
-        PowerRealmTierConfig? realm = progression?.PowerRealms.Resolve(power);
-        PowerRealmTierConfig? next = null;
-        IReadOnlyList<PowerRealmTierConfig>? tiers = progression?.PowerRealms.Tiers;
-        for (int i = 0; tiers is not null && realm is not null && i < tiers.Count - 1; i++)
-        {
-            if (tiers[i].Tier == realm.Tier)
-            {
-                next = tiers[i + 1];
-            }
-        }
-
+        // Empty until the realms are synced.
+        PowerRealmProgress? way = progression?.PowerRealms.ProgressOf(power);
+        PowerRealmTierConfig? realm = way?.Current;
+        PowerRealmTierConfig? next = way?.Next;
         this.Tier = realm?.Tier ?? 1;
-        // Full in the last realm; empty until the realms are synced.
-        this.Progress = next is null
-            ? (realm is null ? 0f : 1f)
-            : Math.Clamp((power - realm!.MinPower) / (float)(next.MinPower - realm.MinPower), 0f, 1f);
+        this.Progress = way?.Share ?? 0f;
         _realmText = GameText.PowerRealmName(realm?.Code ?? "forsaken_stray");
         _powerText = next is null
             ? GameText.Format("hud.player_power_last", new TextArg("power", PowerNumber.Format(power)))

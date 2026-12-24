@@ -48,7 +48,7 @@ internal sealed class LevelUpBannerElement(HudSurface surface) : HudElementView,
         if (_widget.IsVisible)
         {
             _widget.Top = surface.TopStack.LevelUp;
-            _widget.DrawGeometry(f.Geometry, f.Font, f.ViewportWidth);
+            _widget.DrawGeometry(f.Geometry, f.Font, f.Fonts.Display, f.ViewportWidth);
         }
     }
 

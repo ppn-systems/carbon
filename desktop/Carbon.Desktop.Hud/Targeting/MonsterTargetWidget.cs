@@ -40,8 +40,6 @@ internal sealed class MonsterTargetWidget
     /// <summary>Text scale of the kind line.</summary>
     internal const float KindScale = 0.82f;
 
-    private static readonly ColorRgba s_well = new(24, 32, 48, 255);
-
     private readonly CachedText _title = new();
     private readonly BossHealthBarWidget _bossBar = new();
     private readonly TargetKindText _kinds = new();
@@ -110,7 +108,7 @@ internal sealed class MonsterTargetWidget
         RectangleF card = new(x, y, CardW, CardH);
         ColorRgba edge = _activeTarget.AttackAnimRemaining > 0f ? UiPalette.HpFill : this.RankColor();
         HudPlate.Draw(spriteBatch, skin, in card, edge: edge, opacity: opacity);
-        skin.DrawFill(spriteBatch, new RectangleF(x + 10f, y + 11f, 52f, 52f), s_well.WithAlphaFactor(opacity));
+        skin.DrawFill(spriteBatch, new RectangleF(x + 10f, y + 11f, 52f, 52f), HudCardColors.Well.WithAlphaFactor(opacity));
     }
 
     public void DrawGeometry(GeometryBatch batch, IVectorArtLibrary? art, int viewportWidth, float animTime)

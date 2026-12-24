@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.IO;
 
@@ -43,6 +44,28 @@ public sealed class PowerRealmConfig
         }
 
         return tiers[0];
+    }
+
+    /// <summary>Gets the realm of <paramref name="power"/>, the next one and how far the way to it is.</summary>
+    public PowerRealmProgress ProgressOf(ulong power)
+    {
+        IReadOnlyList<PowerRealmTierConfig> tiers = this.Tiers.Count > 0 ? this.Tiers : s_defaultTiers;
+        int index = tiers.Count - 1;
+        while (index > 0 && power < tiers[index].MinPower)
+        {
+            index--;
+        }
+
+        PowerRealmTierConfig current = tiers[index];
+        if (index == tiers.Count - 1)
+        {
+            return new PowerRealmProgress(current, null, 1f);
+        }
+
+        PowerRealmTierConfig next = tiers[index + 1];
+        ulong done = power > current.MinPower ? power - current.MinPower : 0UL;
+        float share = Math.Clamp((float)((double)done / (next.MinPower - current.MinPower)), 0f, 1f);
+        return new PowerRealmProgress(current, next, share);
     }
 
     /// <summary>Resolves only the numeric realm tier (<c>1..N</c>) for <paramref name="power"/>.</summary>

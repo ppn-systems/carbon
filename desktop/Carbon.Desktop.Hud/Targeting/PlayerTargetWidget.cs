@@ -28,7 +28,7 @@ internal static class PlayerTargetWidget
     public const int MaxTargets = 3;
 
     private const float X = HudLeftColumn.X;
-    private const float CardW = 232f;
+    private const float CardW = HudLeftColumn.Width;
     private const float CardH = 80f;
     private const float IconSize = 26f;
     private const float RowH = 22f;

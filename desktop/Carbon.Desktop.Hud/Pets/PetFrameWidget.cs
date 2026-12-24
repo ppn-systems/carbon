@@ -26,7 +26,7 @@ namespace Carbon.Desktop.Hud.Pets;
 /// </summary>
 internal sealed class PetFrameWidget
 {
-    public const float Width = 232f;
+    public const float Width = HudLeftColumn.Width;
     public const float Height = 58f;
 
     private readonly CachedText _label = new();

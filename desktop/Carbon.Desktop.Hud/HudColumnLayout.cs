@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Mail;
 using System;
 using Carbon.Desktop.Hud.StatusEffects;
 using Carbon.Graphics.Batching.Common;
@@ -89,7 +90,8 @@ internal static class HudColumnLayout
     internal const float ToastBesideCardsTop = 168f;
 
     /// <summary>Gets the right edge of the toasts while the column's cards show: left of the cards.</summary>
-    internal static float GetToastRightBesideCards(int viewportWidth) => viewportWidth - EdgeMargin - ColumnWidth - Gap;
+    internal static float GetToastRightBesideCards(int viewportWidth) =>
+        MailIconWidget.Rect(GetClockRect(viewportWidth, showMinimap: true)).X - Gap;
 
     /// <summary>Gets the top of the first toast, under the column and the last status-strip row.</summary>
     internal static float GetToastTop(int viewportWidth, bool showMinimap, int statusRows, float columnInset = 0f) =>

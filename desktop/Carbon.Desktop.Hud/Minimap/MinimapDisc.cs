@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Minimap;
@@ -13,6 +14,13 @@ internal static class MinimapDisc
 {
     /// <summary>Height of one strip.</summary>
     internal const float StripHeight = 2f;
+
+    /// <summary>Gets whether <paramref name="point"/> is on the disc of <paramref name="map"/>, its bezel included.</summary>
+    internal static bool Contains(in RectangleF map, Vector2 point)
+    {
+        float radius = (map.Width * 0.5f) + HudColumnLayout.MapBezel;
+        return Vector2.DistanceSquared(point, new Vector2(map.Center.X, map.Center.Y)) <= radius * radius;
+    }
 
     /// <summary>Gets how many strips cover <paramref name="map"/>.</summary>
     internal static int StripCount(in RectangleF map) => (int)MathF.Ceiling(map.Height / StripHeight);

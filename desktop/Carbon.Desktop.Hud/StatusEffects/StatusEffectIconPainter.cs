@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Elements;
 using System;
 using System.Numerics;
 using Carbon.Combat.Statuses.Config;
@@ -30,13 +31,13 @@ internal sealed class StatusEffectIconPainter
     private const float ArtInset = 10f;
     private const int MaxOutline = 6;
 
-    internal static readonly ColorRgba DebuffColor = new(188, 76, 82, 255);
-    internal static readonly ColorRgba BuffColor = new(96, 168, 128, 255);
+    internal static readonly ColorRgba DebuffColor = HudCardColors.Bad;
+    internal static readonly ColorRgba BuffColor = HudCardColors.Good;
     private static readonly ColorRgba s_body = new(38, 46, 66, 245);
     private static readonly ColorRgba s_veil = new(3, 5, 10, 165);
     private static readonly ColorRgba s_sweepEdge = new(236, 240, 245, 120);
     private static readonly ColorRgba s_marked = new(236, 240, 245, 170);
-    private static readonly ColorRgba s_numeral = new(224, 202, 152, 255);
+    private static readonly ColorRgba s_numeral = HudCardColors.Brass;
 
     private readonly CachedText[] _countdowns;
 

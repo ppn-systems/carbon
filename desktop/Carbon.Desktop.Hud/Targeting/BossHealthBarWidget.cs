@@ -12,6 +12,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Vitals;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
@@ -46,7 +47,6 @@ internal sealed class BossHealthBarWidget
     private static readonly ColorRgba s_phaseTwo = new(217, 119, 43, 255);
     private static readonly ColorRgba s_phaseThree = new(200, 50, 60, 255);
     private static readonly ColorRgba s_tick = new(230, 226, 214, 255);
-    private static readonly ColorRgba s_well = new(24, 32, 48, 255);
     private static readonly ColorRgba s_shade = new(20, 0, 4, 90);
 
     private readonly BossBarMotion _motion = new();
@@ -133,7 +133,7 @@ internal sealed class BossHealthBarWidget
         RectangleF panel = this.Panel(viewportWidth);
         float opacity = _motion.Opacity;
         HudPlate.Draw(spriteBatch, skin, in panel, opacity: opacity);
-        skin.DrawFill(spriteBatch, Well(in panel), s_well.WithAlphaFactor(opacity));
+        skin.DrawFill(spriteBatch, Well(in panel), HudCardColors.Well.WithAlphaFactor(opacity));
     }
 
     public void DrawGeometry(GeometryBatch batch, IVectorArtLibrary? art, int viewportWidth, float animTime)

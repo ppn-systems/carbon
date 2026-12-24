@@ -30,8 +30,11 @@ internal sealed class LevelUpBannerWidget
     private const float TitleScale = 1.5f;
     private const float PointsScale = 0.875f;
     private const int Motes = 24;
+    private const float MoteSize = 3f;
+    private const float MoteClearance = 10f;
+    private const float MoteBand = 48f;
 
-    private static readonly ColorRgba s_band = new(11, 15, 24, 220);
+    private static readonly ColorRgba s_band = new(11, 15, 24, 240);
 
     private readonly CachedText _title = new();
     private readonly CachedText _points = new();
@@ -107,7 +110,7 @@ internal sealed class LevelUpBannerWidget
     }
 
     /// <summary>Draws the line, the band with its faded ends and the rising motes.</summary>
-    public void DrawGeometry(GeometryBatch batch, BitmapFont font, int viewportWidth)
+    public void DrawGeometry(GeometryBatch batch, BitmapFont font, BitmapFont titleFont, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(batch);
         if (!this.IsVisible)
@@ -148,11 +151,14 @@ internal sealed class LevelUpBannerWidget
         float t = motion.Motes;
         if (this.ShowMotes && t >= 0f)
         {
+            float textHalf = MathF.Max(
+                titleFont.MeasureString(this.Title, TextLayoutOptions.Default, TitleScale).Width,
+                font.MeasureString(this.PointsLine(0, 0), TextLayoutOptions.Default, PointsScale).Width) * 0.5f;
             for (int i = 0; i < Motes; i++)
             {
-                (float x, float y, float alpha) = Mote(i, t);
+                (float x, float y, float alpha) = Mote(i, t, textHalf, box.Width * 0.5f);
                 batch.FillRectangle(
-                    new RectangleF(MathF.Floor(centre + (x * box.Width)), MathF.Floor(box.Bottom + y), 3f, 3f),
+                    new RectangleF(MathF.Floor(centre + x), MathF.Floor(box.Bottom + y), MoteSize, MoteSize),
                     accent.WithAlphaFactor(alpha));
             }
         }
@@ -179,13 +185,18 @@ internal sealed class LevelUpBannerWidget
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, this.PointsLine(statPoints, skillPoints), new RectangleF(box.X, box.Y + 46f, box.Width, 18f), UiPalette.TextPrimary.WithAlphaFactor(opacity), outline, PointsScale);
     }
 
-    // Each mote has a fixed column, start and reach, spread by the golden ratio, so a frame draws no random number.
-    private static (float X, float Y, float Alpha) Mote(int index, float t)
+    /// <summary>
+    /// Gets a mote's place from the band's centre and foot. Each has a fixed column beside the text, never over it, a start
+    /// and a reach, spread by the golden ratio, so a frame draws no random number.
+    /// </summary>
+    internal static (float X, float Y, float Alpha) Mote(int index, float t, float textHalf, float boxHalf)
     {
         float spread = index * 0.618034f % 1f;
         float delay = index * 0.381966f * 7f % 1f * 0.35f;
         float life = Math.Clamp((t - delay) / (1f - delay), 0f, 1f);
-        float x = (spread - 0.5f) * 0.82f;
+        float inner = textHalf + MoteClearance;
+        float offset = inner + (spread * MathF.Max(MoteBand, boxHalf - inner));
+        float x = (index & 1) == 0 ? offset : -offset - MoteSize;
         float reach = 40f + (index * 5 % 9 * 5f);
         return (x, 8f - (reach * UiMotion.EaseOutCubic(life)), life <= 0f ? 0f : 1f - (life * life));
     }

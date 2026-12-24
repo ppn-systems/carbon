@@ -17,6 +17,9 @@ public sealed class HudLeftColumn
     /// <summary>Left edge of every frame of the column.</summary>
     public const float X = HudColumnLayout.EdgeMargin;
 
+    /// <summary>Width of every frame of the column.</summary>
+    public const float Width = HudColumnLayout.ColumnWidth;
+
     /// <summary>Space between the frames.</summary>
     public const float Gap = 6f;
 

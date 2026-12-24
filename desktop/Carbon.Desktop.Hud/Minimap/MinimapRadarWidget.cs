@@ -69,7 +69,8 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
          (int)MathF.Floor(_view.MinTileY + ((canvasPos.Y - _view.MapRect.Y) / MathF.Max(0.001f, _view.PixelsPerTile))));
 
     /// <summary>Returns whether <paramref name="mousePos"/> is over the map.</summary>
-    public static bool ContainsPoint(Vector2 mousePos, int viewportWidth, float columnInset = 0f) => HudColumnLayout.GetMinimapMapRect(viewportWidth, columnInset).Contains(mousePos);
+    public static bool ContainsPoint(Vector2 mousePos, int viewportWidth, float columnInset = 0f) =>
+        MinimapDisc.Contains(HudColumnLayout.GetMinimapMapRect(viewportWidth, columnInset), mousePos);
 
     /// <summary>Gets or sets how far the column is pushed down for a notice above the minimap (<see cref="HudColumnLayout.GetMinimapFrameRect"/>).</summary>
     public float ColumnInset { get; set; }

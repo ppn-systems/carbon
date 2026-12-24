@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Config;
 
@@ -22,7 +23,7 @@ namespace Carbon.Desktop.Hud.Party;
 internal sealed class PartyFrameWidget
 {
     private const float X = HudLeftColumn.X;
-    private const float Width = 232f;
+    private const float Width = HudLeftColumn.Width;
     private const float HeaderHeight = 24f;
     private const float Foot = 4f;
     private const float Pad = 10f;
@@ -79,6 +80,45 @@ internal sealed class PartyFrameWidget
     /// <summary>Gets the top of member <paramref name="index"/>'s realm line, which no bar crosses.</summary>
     public static float RealmTop(int index, in PartyLayout at) => ManaBar(index, in at).Bottom;
 
+    /// <summary>
+    /// Gets where a row's status word goes: at the right of the name's line, or, on a row with the leader's buttons, under
+    /// them on a full row and before them on a compact one.
+    /// </summary>
+    public static RectangleF StatusRect(int index, in PartyLayout at, bool buttons, float width)
+    {
+        RectangleF row = RowRect(index, in at);
+        float right = buttons && at.IsCompact ? PromoteRect(index, in at).X - 4f : row.Right - Pad;
+        float y = buttons && !at.IsCompact ? RealmTop(index, in at) : row.Y + 1f;
+        float shown = MathF.Min(width, StatusWidth);
+        return new RectangleF(right - shown, y, shown, ButtonHeight);
+    }
+
+    /// <summary>Gets where a row's name ends, clear of the buttons and of a status on the same line.</summary>
+    public static float NameRight(int index, in PartyLayout at, bool buttons, float statusWidth)
+    {
+        if (buttons && !at.IsCompact)
+        {
+            return PromoteRect(index, in at).X - 4f;
+        }
+
+        if (statusWidth > 0f)
+        {
+            return StatusRect(index, in at, buttons, statusWidth).X - 4f;
+        }
+
+        return buttons ? PromoteRect(index, in at).X - 4f : RowRect(index, in at).Right - Pad;
+    }
+
+    /// <summary>
+    /// Gets whether a row shows its status. A compact row with buttons has room for one short word only: that a member is
+    /// dead or offline.
+    /// </summary>
+    public static bool ShowsStatus(PartyMemberView member, bool buttons, in PartyLayout at)
+    {
+        ArgumentNullException.ThrowIfNull(member);
+        return !(buttons && at.IsCompact) || member.IsDead || !member.Online;
+    }
+
     /// <summary>Draws the frame, its bars and buttons.</summary>
     public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, PartyView party, in PartyLayout at, Vector2? mouse)
     {
@@ -128,14 +168,14 @@ internal sealed class PartyFrameWidget
             PartyMemberView member = party.Members[i];
             RectangleF row = RowRect(i, in at);
             bool buttons = party.IsLeader && i != party.SelfIndex;
-            string status = this._status[i];
-            // The leader's buttons take the name's line, so the status moves to the realm's.
-            float nameRight = buttons ? PromoteRect(i, in at).X - 4f : row.Right - Pad - (status.Length > 0 ? StatusWidth + 4f : 0f);
+            string status = ShowsStatus(member, buttons, in at) ? this._status[i] : string.Empty;
+            float statusWidth = status.Length == 0 ? 0f : MathF.Ceiling(font.MeasureString(status, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width);
+            float nameRight = NameRight(i, in at, buttons, statusWidth);
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, this._names[i], new Vector2(X + Pad, row.Y + 1f), nameRight - X - Pad, i == party.LeaderIndex ? s_gold : UiPalette.TextPrimary, outline, UiMetrics.CaptionScale);
-            if (status.Length > 0 && !(buttons && at.IsCompact))
+            if (status.Length > 0)
             {
-                float statusY = buttons ? RealmTop(i, in at) : row.Y + 1f;
-                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, status, new Vector2(row.Right - Pad - StatusWidth, statusY), StatusWidth, member.IsDead ? s_dead : UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
+                RectangleF word = StatusRect(i, in at, buttons, statusWidth);
+                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, status, new Vector2(word.X, word.Y), word.Width, member.IsDead ? s_dead : UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
             }
 
             if (!at.IsCompact)
