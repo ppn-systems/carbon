@@ -250,6 +250,11 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the swim state and tier last sent to the owner, packed as <c>(state &lt;&lt; 8) | tier</c>.</summary>
     public int OxygenSyncedWater { get; set; }
 
+    /// <summary>Gets whether <see cref="TrySpendMana"/> would take <paramref name="cost"/>.</summary>
+    /// <param name="cost">Mana cost.</param>
+    /// <returns><see langword="true"/> if the player can pay.</returns>
+    public bool HasMana(float cost) => this.IsCreative || cost <= 0f || this.CurrentMana >= cost;
+
     /// <summary>
     /// Spends <paramref name="cost"/> mana when available, marking stats dirty on spend.
     /// </summary>
@@ -268,7 +273,7 @@ internal sealed class PlayerState
             return true;
         }
 
-        if (this.CurrentMana < cost)
+        if (!this.HasMana(cost))
         {
             return false;
         }

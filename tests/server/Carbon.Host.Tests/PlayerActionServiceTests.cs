@@ -230,6 +230,26 @@ public sealed class PlayerActionServiceTests
         h.Projectiles.Count.Should().Be(0);
     }
 
+    [Theory]
+    [InlineData(0f, 100f)]
+    [InlineData(100f, 0f)]
+    public void Attack_StaffShotTheCasterCannotPayFor_TakesNeitherPoolAndStartsNoCooldown(float mana, float stamina)
+    {
+        ItemArchetype staff = new Harness().Find(a => a.ProjectileSpeed > 0f && a.AttackManaCost > 0f);
+        // A spell swing is free in the test config, so this staff is given a cost of its own.
+        Harness h = new(itemSwingCosts: new Dictionary<string, float> { [staff.Code] = StaminaTestConfig.RangedCost });
+        h.Hold(new ItemSlot(staff.Id, 1, Durability: staff.MaxDurability));
+        h.Player.CurrentMana = mana;
+        h.Player.CurrentStamina = stamina;
+
+        h.Actions.Attack(h.Player);
+
+        h.Projectiles.Count.Should().Be(0);
+        h.Player.CurrentMana.Should().Be(mana);
+        h.Player.CurrentStamina.Should().Be(stamina);
+        h.IsCooldownReady(PlayerActionService.AttackAbilityId).Should().BeTrue();
+    }
+
     [Fact]
     public void Attack_MeleeSwingAtAMonsterInFront_DamagesIt()
     {
@@ -715,7 +735,7 @@ public sealed class PlayerActionServiceTests
     {
         private ulong _nextNetworkId = 9000UL;
 
-        public Harness(DefinitionRegistry<ushort, SkillDefinition>? skills = null)
+        public Harness(DefinitionRegistry<ushort, SkillDefinition>? skills = null, Dictionary<string, float>? itemSwingCosts = null)
         {
             ChunkWorld2D chunks = new(new ProceduralWorldGenerator(1337UL), 32f, 0.0008f);
             GroundLootService loot = new(this.Simulation, () => this.Rules, () => ++_nextNetworkId, () => this.Tick, (_, _) => { });
@@ -733,7 +753,7 @@ public sealed class PlayerActionServiceTests
                     return false;
                 },
                 (_, _) => { });
-            this.Stamina = new StaminaService(this.Simulation, StaminaTestConfig.Create(), this.Outbound);
+            this.Stamina = new StaminaService(this.Simulation, StaminaTestConfig.Create(itemSwingCosts), this.Outbound);
             this.Actions = new PlayerActionService(this.Simulation, 30, MonsterLayer, 1U, () => this.Rules, () => this.Tick, this.Outbound, combat, this.Projectiles, props, inventory, needs, this.Stamina, this.Host, TestGameplayEntropy.Create(1UL), skills is null ? null : () => skills);
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
