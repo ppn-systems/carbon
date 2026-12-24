@@ -10,8 +10,8 @@ using Carbon.Maps.Hydrology;
 namespace Carbon.ScreenshotTool;
 
 /// <summary>
-/// The screenshot tool's subject check (<c>CARBON_CAPTURE_SUBJECT=monster|swim|dive|fallen|companion</c>): holds the automatic capture
-/// until a monster or another player is on screen, the player swims or dives, or the player lies fallen in a rift, for at most
+/// The screenshot tool's subject check (<c>CARBON_CAPTURE_SUBJECT=monster|swim|dive|fallen|companion|lowhealth</c>): holds the automatic capture
+/// until a monster or another player is on screen, the player swims or dives, lies fallen in a rift or is badly hurt, for at most
 /// <see cref="MaxWaitFrames"/> frames (<see cref="MaxFallWaitFrames"/> for a fall), then logs
 /// a <c>[Subject]</c> line that says whether the subject was framed. <c>capture.sh</c> echoes the line, so a scenario
 /// that no longer frames its subject shows up in the capture log.
@@ -57,8 +57,9 @@ internal sealed class CaptureSubject(string subject)
     /// <param name="height">Window height in pixels.</param>
     /// <param name="playerDead">Whether the player is downed (the death screen would cover the subject).</param>
     /// <param name="playerFallen">Whether the player lies in a rift run waiting to be raised.</param>
+    /// <param name="lowHealth">Whether the player's health is under three tenths of the maximum.</param>
     /// <returns><see langword="true"/> while the subject is not framed and the wait has not run out.</returns>
-    public bool IsCaptureWaiting(int frame, IReadOnlyList<RemoteEntityView> world, WaterView water, Func<Vector2, Vector2> worldToScreen, int width, int height, bool playerDead = false, bool playerFallen = false)
+    public bool IsCaptureWaiting(int frame, IReadOnlyList<RemoteEntityView> world, WaterView water, Func<Vector2, Vector2> worldToScreen, int width, int height, bool playerDead = false, bool playerFallen = false, bool lowHealth = false)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(worldToScreen);
@@ -75,6 +76,7 @@ internal sealed class CaptureSubject(string subject)
             "swim" => water.SwimState == SwimState.Swimming ? 1 : 0,
             "dive" => water.SwimState == SwimState.Diving ? 1 : 0,
             "fallen" => this.HasLain(playerFallen) ? 1 : 0,
+            "lowhealth" => lowHealth ? 1 : 0,
             _ => -1,
         };
         if (playerDead)
@@ -91,7 +93,7 @@ internal sealed class CaptureSubject(string subject)
             {
                 > 0 => $"[Subject] {_subject} framed ({framed}) at frame {frame}",
                 0 => $"[Subject] MISSING {_subject} after {frame} frames (player {water.SwimState})",
-                _ => $"[Subject] unknown subject '{_subject}' (use monster, petfight, swim, dive, fallen or companion)",
+                _ => $"[Subject] unknown subject '{_subject}' (use monster, petfight, swim, dive, fallen, lowhealth or companion)",
             });
             return false;
         }

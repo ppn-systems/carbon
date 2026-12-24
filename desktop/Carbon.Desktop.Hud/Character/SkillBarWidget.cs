@@ -31,6 +31,9 @@ internal sealed class SkillBarWidget
     private readonly int[] _visibleSlotIndices = new int[SlotCount];
     private readonly ushort[] _visibleSkillIds = new ushort[SlotCount];
 
+    /// <summary>Gets or sets whether the bar shows <see cref="SkillBarPreview"/> in place of the player's skills.</summary>
+    internal bool ShowPreview { get; set; }
+
     public bool TryHitTestSkill(
         IWorldCombatView world,
         Vector2 mousePos,
@@ -102,9 +105,9 @@ internal sealed class SkillBarWidget
                 continue;
             }
 
-            byte rank = world.GetSkillRank(skillId);
+            byte rank = this.RankOf(world, skillId);
             SkillSpec spec = skill.EvaluateRank(rank);
-            float cd = world.GetSkillCooldown(skillId);
+            float cd = this.CooldownOf(world, skillId);
             bool ready = spec.IsReady(cd, world.SkillActionLockRemaining, world.LocalPlayerMana, world.LocalPlayerMaxMana, world.LocalPlayerStamina, world.LocalPlayerMaxStamina);
             ColorRgba border = !ready
                 ? UiPalette.BorderSubtle
@@ -154,10 +157,10 @@ internal sealed class SkillBarWidget
                 hoveredX = sx;
             }
 
-            byte rank = world.GetSkillRank(skillId);
+            byte rank = this.RankOf(world, skillId);
             ColorRgba accent = SkillGlyphRenderer.ResolveAccentColor(skill);
             SkillSpec spec = skill.EvaluateRank(rank);
-            float cd = world.GetSkillCooldown(skillId);
+            float cd = this.CooldownOf(world, skillId);
             float gcdRem = world.SkillActionLockRemaining;
             float gcdDur = MathF.Max(0.1f, world.SkillActionLockDuration);
             bool ready = spec.IsReady(cd, gcdRem, world.LocalPlayerMana, world.LocalPlayerMaxMana, world.LocalPlayerStamina, world.LocalPlayerMaxStamina);
@@ -266,7 +269,7 @@ internal sealed class SkillBarWidget
                 hoveredX = sx;
             }
 
-            float cd = world.GetSkillCooldown(skillId);
+            float cd = this.CooldownOf(world, skillId);
             if (cd > 0.05f)
             {
                 ReadOnlySpan<char> cdSpan = FormatCooldownSpan(cd, labelBuf);
@@ -278,13 +281,13 @@ internal sealed class SkillBarWidget
         for (int i = 0; i < visibleCount; i++)
         {
             ushort skillId = _visibleSkillIds[i];
-            if (!skills.TryGet(skillId, out SkillDefinition? skill) || world.GetSkillCooldown(skillId) > 0.05f)
+            if (!skills.TryGet(skillId, out SkillDefinition? skill) || this.CooldownOf(world, skillId) > 0.05f)
             {
                 continue;
             }
 
             RectangleF rect = HudBarLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
-            byte rank = world.GetSkillRank(skillId);
+            byte rank = this.RankOf(world, skillId);
             SkillSpec spec = skill.EvaluateRank(rank);
             ReadOnlySpan<char> mpSpan = FormatManaCostSpan(in spec, labelBuf);
             float mpW = captionFont.MeasureString(mpSpan, scale: 1f).Width;
@@ -375,8 +378,33 @@ internal sealed class SkillBarWidget
         _ => UiPalette.BorderActive,
     };
 
+    private byte RankOf(IWorldCombatView world, ushort skillId) => this.ShowPreview ? SkillBarPreview.Rank : world.GetSkillRank(skillId);
+
+    private float CooldownOf(IWorldCombatView world, ushort skillId)
+    {
+        if (!this.ShowPreview)
+        {
+            return world.GetSkillCooldown(skillId);
+        }
+
+        return ResolveSkills(world).TryGet(skillId, out SkillDefinition? skill)
+            ? SkillBarPreview.ShareOf(skillId - 1) * skill.EvaluateRank(SkillBarPreview.Rank).CooldownSeconds
+            : 0f;
+    }
+
     private int LoadVisibleSlots(IWorldCombatView world)
     {
+        if (this.ShowPreview)
+        {
+            for (int i = 0; i < SkillBarPreview.Count; i++)
+            {
+                _visibleSlotIndices[i] = i;
+                _visibleSkillIds[i] = (ushort)(i + 1);
+            }
+
+            return SkillBarPreview.Count;
+        }
+
         world.CopyEquippedSkillSlots(_slots);
         int count = 0;
         for (int i = 0; i < SlotCount; i++)

@@ -434,6 +434,12 @@ internal sealed class ScreenshotAids(DesktopOptions options)
             return null;
         }
 
+        if (hud is not null && options.UiPreview == "skill-cooldowns")
+        {
+            hud.PreviewSkillCooldowns();
+            return null;
+        }
+
         if (hud is not null && options.UiPreview == "toasts")
         {
             this.ApplyToastPreview(hud);
