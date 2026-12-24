@@ -3,33 +3,50 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Threading;
 using Carbon.Application.World.Construction;
-using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Common;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Streaming;
+using Carbon.Simulation.World;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Application.World;
+namespace Carbon.Application.World.FastTravel;
 
-public sealed partial class AuthoritativeWorld : IWaystoneWorldEndpoint
+/// <summary>
+/// Fast travel in one world: the owned beds and waystones a traveller may use, the reach checks against them, and the
+/// home recalls queued on the tick and started after it.
+/// </summary>
+internal sealed class FastTravelService
 {
     private List<ulong> _pendingHomeRecalls = [];
     private List<ulong> _dispatchHomeRecalls = [];
     private Func<ulong, System.Threading.Tasks.Task>? _onHomeRecallRequested;
 
-    /// <inheritdoc/>
-    string IWaystoneWorldEndpoint.Id => this.WorldId;
+    private readonly Lock _gate;
+    private readonly PlayerRegistry _players;
+    private readonly WorldSimulation _simulation;
+    private readonly ChunkWorld2D _chunkWorld;
+    private readonly float _tileSize;
+    private readonly ILogger _logger;
 
-    /// <inheritdoc/>
-    WorldKind IWaystoneWorldEndpoint.Kind => this.WorldKind;
+    public FastTravelService(
+        Lock gate,
+        PlayerRegistry players,
+        WorldSimulation simulation,
+        ChunkWorld2D chunkWorld,
+        float tileSize,
+        ILogger logger)
+    {
+        _gate = gate;
+        _players = players;
+        _simulation = simulation;
+        _chunkWorld = chunkWorld;
+        _tileSize = tileSize;
+        _logger = logger;
+    }
 
-    /// <summary>Gets the world spawn tile coordinate.</summary>
-    public (int TileX, int TileY) SpawnTile => (
-        (int)MathF.Floor(_chunkWorld.SpawnWorldPosition.X / this.TileSize),
-        (int)MathF.Floor(_chunkWorld.SpawnWorldPosition.Y / this.TileSize));
-
-    internal void SetHomeRecallCallback(Func<ulong, System.Threading.Tasks.Task> callback) =>
+    public void SetHomeRecallCallback(Func<ulong, System.Threading.Tasks.Task> callback) =>
         _onHomeRecallRequested = callback ?? throw new ArgumentNullException(nameof(callback));
 
     /// <inheritdoc/>
@@ -111,9 +128,9 @@ public sealed partial class AuthoritativeWorld : IWaystoneWorldEndpoint
         }
 
         Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
-        float cx = (tileX + 0.5f) * this.TileSize;
-        float cy = (tileY + 0.5f) * this.TileSize;
-        float maxDist = maxRadiusTiles * this.TileSize;
+        float cx = (tileX + 0.5f) * _tileSize;
+        float cy = (tileY + 0.5f) * _tileSize;
+        float maxDist = maxRadiusTiles * _tileSize;
         float dx = pos.X - cx;
         float dy = pos.Y - cy;
         if ((dx * dx) + (dy * dy) > maxDist * maxDist)
@@ -138,7 +155,7 @@ public sealed partial class AuthoritativeWorld : IWaystoneWorldEndpoint
         return false;
     }
 
-    private bool QueueHomeRecallLocked(PlayerState state)
+    public bool QueueHomeRecallLocked(PlayerState state)
     {
         if (state.IsDead || _onHomeRecallRequested is null)
         {
@@ -149,7 +166,15 @@ public sealed partial class AuthoritativeWorld : IWaystoneWorldEndpoint
         return true;
     }
 
-    private void DispatchHomeRecalls()
+    /// <summary>Hands the recalls queued this tick to the dispatch side. Call under the world lock.</summary>
+    public void SwapLocked()
+    {
+        (_pendingHomeRecalls, _dispatchHomeRecalls) = (_dispatchHomeRecalls, _pendingHomeRecalls);
+        _pendingHomeRecalls.Clear();
+    }
+
+    /// <summary>Starts the swapped recalls. Call after the world lock is released.</summary>
+    public void Dispatch()
     {
         if (_dispatchHomeRecalls.Count == 0)
         {
