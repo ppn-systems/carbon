@@ -822,7 +822,11 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 showRealmTitles,
                 chunkWorld.Buildings,
                 maskRoofs,
-                activeBuilding);
+                activeBuilding,
+                this.Feel,
+                showCombatNumbers,
+                fontSet,
+                staticShapes: this.Quality == GraphicsQuality.Low);
             _geometryBatch.End();
 
             spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
@@ -830,16 +834,10 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 spriteBatch,
                 overlayFont,
                 world,
-                _art,
                 _feedback,
                 cameraRig,
-                viewportWidth,
-                viewportHeight,
                 showCombatNumbers,
                 fontSet,
-                _atmosphere.DarknessFactor,
-                lightSpan,
-                showRealmTitles,
                 chunkWorld.Buildings,
                 maskRoofs,
                 activeBuilding);
