@@ -50,7 +50,7 @@ internal sealed class GuildWarWidget
     {
         ArgumentNullException.ThrowIfNull(war);
         float height = war.Phase is GuildWarPhase.Deploying or GuildWarPhase.Fighting or GuildWarPhase.Ended ? FieldHeight : ShortHeight;
-        return new RectangleF(MathF.Floor((viewportWidth - Width) * 0.5f), HudLayout.TopMargin, Width, height);
+        return new RectangleF(MathF.Floor((viewportWidth - Width) * 0.5f), HudColumnLayout.TopMargin, Width, height);
     }
 
     /// <summary>Gets the panel's place in the top stack, the renown line under an ended war included.</summary>

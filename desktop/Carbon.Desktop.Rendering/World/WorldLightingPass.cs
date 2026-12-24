@@ -50,7 +50,7 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, Atmosphere atmos
         if (post is not null)
         {
             // ADR-041: lights into the half-res light map (cleared to the ambient), then one composite to the back buffer.
-            atmosphere.CollectFireflyLights(lights, playerPos);
+            atmosphere.CollectFireflyLights(lights);
             bool hasLights = atmosphere.HasLightMapLights(lights);
             if (hasLights)
             {

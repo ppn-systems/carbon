@@ -15,7 +15,7 @@ namespace Carbon.Desktop.Hud.PlayerTrade;
 
 /// <summary>
 /// The small trade request notice (ADR-059), in a slot directly above the minimap: while it shows, the minimap/clock column
-/// moves down by <see cref="ColumnInset"/> (the <c>columnInset</c> of the <see cref="HudLayout"/> column helpers). It holds a trade icon, the requester's
+/// moves down by <see cref="ColumnInset"/> (the <c>columnInset</c> of the <see cref="HudColumnLayout"/> helpers). It holds a trade icon, the requester's
 /// name (a marquee when it is too long), Accept and Decline buttons and a bar that runs down until the request expires.
 /// No sentences: the icon says what it is.
 /// </summary>
@@ -31,11 +31,11 @@ internal static class PlayerTradeInviteWidget
     private static readonly ColorRgba s_timer = new(250, 204, 21, 220);
 
     /// <summary>Gets how far the column moves down while the notice shows: its height and the column gap.</summary>
-    public const float ColumnInset = Height + HudLayout.Gap;
+    public const float ColumnInset = Height + HudColumnLayout.Gap;
 
     /// <summary>Gets the notice: the top of the right-hand column, directly above the minimap.</summary>
     public static RectangleF Rect(int viewportWidth) =>
-        new(viewportWidth - HudLayout.EdgeMargin - HudLayout.ColumnWidth, HudLayout.TopMargin, HudLayout.ColumnWidth, Height);
+        new(viewportWidth - HudColumnLayout.EdgeMargin - HudColumnLayout.ColumnWidth, HudColumnLayout.TopMargin, HudColumnLayout.ColumnWidth, Height);
 
     /// <summary>Gets the Accept button.</summary>
     public static RectangleF AcceptRect(int viewportWidth)

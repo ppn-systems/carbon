@@ -95,7 +95,7 @@ internal static class ClassSkillsLayout
         RectangleF strip = GetBarStripRect(in layout);
         float slotSize = SkillGlyphRenderer.SlotPixels(30f, s);
         float gap = MathF.Round(4f * s);
-        float startX = strip.Right - MathF.Round(10f * s) - ((HudLayout.SkillBarSlotCount * slotSize) + ((HudLayout.SkillBarSlotCount - 1) * gap));
+        float startX = strip.Right - MathF.Round(10f * s) - ((HudBarLayout.SkillBarSlotCount * slotSize) + ((HudBarLayout.SkillBarSlotCount - 1) * gap));
         return new RectangleF(startX + (slotIndex * (slotSize + gap)), strip.Y + MathF.Round((strip.Height - slotSize) * 0.5f), slotSize, slotSize);
     }
 }

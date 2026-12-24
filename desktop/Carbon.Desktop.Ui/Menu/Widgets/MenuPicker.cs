@@ -19,8 +19,8 @@ namespace Carbon.Desktop.Ui.Menu.Widgets;
 internal sealed class MenuPicker
 {
     private const float ArrowWidth = 28f;
-    private readonly MenuButton _prev = new(string.Empty, MenuButtonStyle.NeutralSlate);
-    private readonly MenuButton _next = new(string.Empty, MenuButtonStyle.NeutralSlate);
+    private readonly MenuButton _prev = new(string.Empty, MenuButtonStyle.Secondary);
+    private readonly MenuButton _next = new(string.Empty, MenuButtonStyle.Secondary);
     private float _time;
 
     public MenuPicker(int count)
