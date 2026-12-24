@@ -120,6 +120,9 @@ internal sealed class TowerService
         _deeds = deeds;
     }
 
+    /// <summary>Gets whether tower progress is kept at all.</summary>
+    public bool HasStore => _towerStore is not null;
+
     /// <summary>Gets whether the character has a run here, connected or not.</summary>
     public bool HasTowerRun(Guid characterId)
     {

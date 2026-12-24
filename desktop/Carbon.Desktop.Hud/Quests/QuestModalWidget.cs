@@ -78,7 +78,8 @@ internal sealed class QuestModalWidget
         int viewportWidth,
         int viewportHeight,
         Vector2? mouse,
-        bool pointerDown)
+        bool pointerDown,
+        bool askingToSkip)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(geometryBatch);
@@ -116,7 +117,7 @@ internal sealed class QuestModalWidget
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        this.DrawText(spriteBatch, font, world, in panel, npcNetworkId);
+        this.DrawText(spriteBatch, font, world, in panel, npcNetworkId, askingToSkip);
         spriteBatch.End();
     }
 
@@ -126,7 +127,7 @@ internal sealed class QuestModalWidget
         new TextArg("key", GameText.Get(ControlBindings.Interact.KeyLabel)),
         new TextArg("rest", GameText.Get(ControlBindings.Rest.KeyLabel)));
 
-    private void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, in RectangleF panel, ulong npcNetworkId)
+    private void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, in RectangleF panel, ulong npcNetworkId, bool askingToSkip)
     {
         ColorRgba outline = UiPalette.TextOutline;
         int version = GameText.Current.Version;
@@ -187,7 +188,7 @@ internal sealed class QuestModalWidget
         if (canSkip)
         {
             RectangleF skip = QuestWindowLayout.Skip(in panel);
-            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, GameText.Get("quest.skip"), in skip, skip.Width - 8f, UiPalette.TextPrimary, outline, UiMetrics.CaptionScale);
+            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, GameText.Get(askingToSkip ? "quest.skip_confirm" : "quest.skip"), in skip, skip.Width - 8f, UiPalette.TextPrimary, outline, UiMetrics.CaptionScale);
         }
     }
 

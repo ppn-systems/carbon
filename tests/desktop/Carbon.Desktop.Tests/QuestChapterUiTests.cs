@@ -1,6 +1,21 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Threading.Tasks;
+using Carbon.Contracts.Items;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Progression.Quests;
+using NSubstitute;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Graphics.Batching.Common;
@@ -70,6 +85,35 @@ public sealed class QuestChapterUiTests
 
         (last.X + last.Width).Should().BeLessThanOrEqualTo(panel.X + panel.Width);
         (last.Y + last.Height).Should().BeLessThanOrEqualTo(panel.Y + panel.Height);
+    }
+
+    [Fact]
+    public async Task Skip_AsksBeforeTheRewardIsGivenUp()
+    {
+        SubstituteWorldSession session = new();
+        session.Inner.Items.Returns(new SyncedItemCatalog());
+        session.Inner.Quests.Returns(QuestCatalog.Embedded);
+        session.Inner.Quest.Returns(new QuestView(true, QuestCatalog.Embedded.IndexOf("together_rift_one"), true, 0, true));
+        ManualClock clock = new();
+        IGameplayController controller = Substitute.For<IGameplayController>();
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), new HudUiState(), uiSettings: new UiSettings());
+        QuestWindow window = hud.QuestWindow;
+        window.Time = clock;
+        RectangleF panel = QuestWindowLayout.Panel(1280, 720);
+        HudPointer press = new(session, controller, Substitute.For<ITraderSession>(), QuestWindowLayout.Skip(in panel).Center, 1280, 720);
+
+        _ = window.HandlePointer(in press);
+        clock.Advance(0.1);
+        _ = window.HandlePointer(in press);
+
+        controller.DidNotReceiveWithAnyArgs().TrySendQuestCommand(default, default, default);
+        window.IsAskingToSkip(session).Should().BeTrue();
+
+        clock.Advance(1.0);
+        _ = window.HandlePointer(in press);
+
+        controller.Received(1).TrySendQuestCommand(QuestAction.Skip, 0UL, false);
+        await ((IAsyncDisposable)session).DisposeAsync().ConfigureAwait(true);
     }
 
     private static void Use(string language)

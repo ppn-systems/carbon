@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.Persistence;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Construction;
@@ -22,7 +21,6 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
 using Carbon.Progression.Quests;
 using Carbon.Simulation.World;
-using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -55,9 +53,6 @@ internal sealed class QuestService
     private readonly ICharacterChanges _characters;
     private readonly ISystemNotices _notices;
     private readonly IPlayerGrowth _growth;
-    private readonly ITowerStore? _towerStore;
-    private readonly IRiftStore? _riftStore;
-    private readonly ILogger _logger;
 
     public QuestService(
         Lock gate,
@@ -77,9 +72,7 @@ internal sealed class QuestService
         ICharacterChanges characters,
         ISystemNotices notices,
         IPlayerGrowth growth,
-        ITowerStore? towerStore,
-        IRiftStore? riftStore,
-        ILogger logger)
+        IStoredBests bests)
     {
         _gate = gate;
         _players = players;
@@ -98,10 +91,11 @@ internal sealed class QuestService
         _characters = characters;
         _notices = notices;
         _growth = growth;
-        _towerStore = towerStore;
-        _riftStore = riftStore;
-        _logger = logger;
+        this.Bests = bests;
     }
+
+    /// <summary>Gets or sets where a best floor or tier is read.</summary>
+    public IStoredBests Bests { get; set; }
 
     /// <summary>Gets the last read of a stored tower or rift best.</summary>
     public Task BestRead { get; private set; } = Task.CompletedTask;
@@ -279,7 +273,7 @@ internal sealed class QuestService
     private CharacterQuest Offered(int index, bool hidden) =>
         new(index, Accepted: false, Progress: 0L, hidden, index < _quests.Catalog.Count ? _quests.Catalog[index].Id : null);
 
-    // Tower floors and rift tiers are kept in their own stores, which are read off the tick.
+    // The bests are read from their owners off the tick.
     private void ReadStoredBestLocked(PlayerState state)
     {
         int index = state.Quest.Completed;
@@ -289,8 +283,7 @@ internal sealed class QuestService
         }
 
         QuestDefinition quest = _quests.Catalog[index];
-        if ((quest.Kind == QuestGoalKind.TowerFloor && _towerStore is not null) ||
-            (quest.Kind == QuestGoalKind.RiftTier && _riftStore is not null))
+        if (quest.Kind is QuestGoalKind.TowerFloor or QuestGoalKind.RiftTier)
         {
             Guid characterId = state.SourceCharacter.Id;
             this.BestRead = Task.Run(() => this.ApplyStoredBestAsync(characterId, quest));
@@ -299,20 +292,7 @@ internal sealed class QuestService
 
     private async Task ApplyStoredBestAsync(Guid characterId, QuestDefinition quest)
     {
-        int best;
-        try
-        {
-            best = quest.Kind == QuestGoalKind.TowerFloor
-                ? (await _towerStore!.LoadAsync(characterId).ConfigureAwait(false)).HighestFloor
-                : (await _riftStore!.LoadAsync(characterId).ConfigureAwait(false)).BestTier;
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // The next entry reads again, and clearing the floor or tier reports it anyway.
-            _logger.StoreFailed(ex, "Quest best");
-            return;
-        }
-
+        int best = await this.Bests.ReadBestAsync(quest.Kind, characterId).ConfigureAwait(false);
         lock (_gate)
         {
             foreach (KeyValuePair<ulong, PlayerState> entry in _players)

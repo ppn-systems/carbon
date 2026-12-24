@@ -634,7 +634,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             dependencies.Quests ?? Carbon.Progression.Quests.QuestCatalog.Embedded, _creatureCatalog, _itemRules.ItemCatalog, _npcs);
         _questService = new Quests.QuestService(
             _gate, _players, _simulation, _chunkWorld, _construction, _actorsByNetworkId, _outbound, _progressionService, () => _itemRules,
-            _persistence, quests, this.IsRiftWorld, this, this, this, this, this, dependencies.TowerStore, dependencies.RiftStore, _logger);
+            _persistence, quests, this.IsRiftWorld, this, this, this, this, this, this);
 
         _partyRewards = new Parties.PartyRewards(
             _gate, _players, _simulation, _outbound, _partyShare, _progressionService, this.WorldId, this.TileSize, this, this, this);

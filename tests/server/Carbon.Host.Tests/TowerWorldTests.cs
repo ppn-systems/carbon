@@ -545,6 +545,25 @@ public sealed class TowerWorldTests
         f.State(back).Quest.Progress.Should().Be(0L, "nothing is stored for this one");
     }
 
+    [Fact]
+    public async Task ClearedFloorNotYetStored_CountsForAQuestTakenAfterwards()
+    {
+        FailingTowerStore store = new() { FailSave = true };
+        using TowerWorldFixture f = new(store);
+        TowerWorldFixture.Climber hero = f.Join();
+        await f.EnterAsync(hero);
+        f.ClimbOneFloor();
+        f.ClimbOneFloor();
+        _ = await f.SendAsync(hero, TowerAction.Leave);
+        f.Step(1);
+        f.State(hero).Quest = QuestWorldFixture.QuestAt("tower_five", accepted: false);
+
+        f.Town.TryAcceptQuest(hero.Connection).Should().Be(OpStatus.Ok);
+        await f.Town.QuestBestRead.ConfigureAwait(true);
+
+        f.State(hero).Quest.Progress.Should().Be(2L);
+    }
+
     private static void AssertReturnedAlive(TowerWorldFixture f, TowerWorldFixture.Climber hero, TowerEndReason reason)
     {
         f.Sink.TowerStatuses.Count(s => s.ConnectionId == hero.Connection && s.Status.Phase == TowerPhase.Ended).Should().Be(1);
@@ -562,11 +581,13 @@ public sealed class TowerWorldTests
 
         public bool FailClaim { get; set; }
 
+        public bool FailSave { get; set; }
+
         public Task<TowerProgressRecord> LoadAsync(Guid characterId, CancellationToken ct = default) =>
             this.FailLoad ? Task.FromException<TowerProgressRecord>(new InvalidOperationException("down")) : _inner.LoadAsync(characterId, ct);
 
         public Task SaveHighestFloorAsync(Guid characterId, int floor, CancellationToken ct = default) =>
-            _inner.SaveHighestFloorAsync(characterId, floor, ct);
+            this.FailSave ? Task.FromException(new InvalidOperationException("down")) : _inner.SaveHighestFloorAsync(characterId, floor, ct);
 
         /// <summary>The store goes away between a claim and the next read.</summary>
         public bool FailLoadOnceClaimed { get; set; }

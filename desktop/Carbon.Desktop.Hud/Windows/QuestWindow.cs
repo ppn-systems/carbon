@@ -1,6 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Rift;
 using System.Numerics;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Hud;
@@ -15,16 +18,26 @@ public sealed class QuestWindow : HudWindow
 {
     private readonly HudSurface _surface;
     private readonly QuestModalWidget _widget = new();
+    private readonly AskFirst<string> _skip = new(LeaveConfirm.MaxSeconds);
 
     internal QuestWindow(HudSurface surface) => _surface = surface;
+
+    /// <summary>Gets or sets the clock the skip question is timed by.</summary>
+    internal TimeProvider Time { get; set; } = TimeProvider.System;
+
+    private double Now => this.Time.GetElapsedTime(0).TotalSeconds;
 
     internal override HudModalKind Kind => HudModalKind.Quests;
 
     internal override void Render(in HudWindowFrame f)
     {
         f.DrawScrim(138);
-        _widget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.ScreenProj, f.World, _surface.State.QuestNpcNetworkId, f.ViewportWidth, f.ViewportHeight, f.Mouse, _surface.State.PointerDown);
+        _widget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.ScreenProj, f.World, _surface.State.QuestNpcNetworkId, f.ViewportWidth, f.ViewportHeight, f.Mouse, _surface.State.PointerDown, this.IsAskingToSkip(f.World));
     }
+
+    /// <summary>Gets whether the book is asking about the quest it shows.</summary>
+    internal bool IsAskingToSkip(IWorldReadModel world) =>
+        QuestModalWidget.CanSkip(world) && _skip.IsAsking(this.Now) && _skip.WasAskedAbout(world.Quests[world.Quest.Completed].Id);
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height)
     {
@@ -39,6 +52,7 @@ public sealed class QuestWindow : HudWindow
         RectangleF panel = QuestWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
         if (!panel.Contains(p.Mouse) || QuestWindowLayout.Close(in panel).Contains(p.Mouse))
         {
+            _skip.Reset();
             _surface.State.ShowQuestModal = false;
             return true;
         }
@@ -60,8 +74,9 @@ public sealed class QuestWindow : HudWindow
         {
             _ = p.Controller.TrySendQuestCommand(QuestAction.Track, npc, !p.World.Quest.Tracked);
         }
-        else if (canSkip && QuestWindowLayout.Skip(in panel).Contains(p.Mouse))
+        else if (canSkip && QuestWindowLayout.Skip(in panel).Contains(p.Mouse) && _skip.Press(p.World.Quests[p.World.Quest.Completed].Id, this.Now))
         {
+            // The reward is gone for good, so the first press only asked.
             _ = p.Controller.TrySendQuestCommand(QuestAction.Skip, npc, tracked: false);
         }
 
@@ -78,6 +93,7 @@ public sealed class QuestWindow : HudWindow
         {
             targets.Add(QuestWindowLayout.Skip(in panel));
         }
+
         targets.Add(QuestWindowLayout.Close(in panel));
     }
 }
