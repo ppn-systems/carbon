@@ -37,6 +37,9 @@ internal sealed class CharacterSheetModalWidget
     private readonly CachedLabel<(ulong Power, int Version)> _smText = new();
     private readonly CachedLabel<(ulong Potential, int Version)> _tnText = new();
     private readonly CachedText _pointsBadge = new();
+    private readonly CachedLabel<ulong> _pointsExact = new();
+    private readonly CachedLabel<ulong>[] _costExact = CachedLabel<ulong>.Rows(VisibleAttributeRows);
+    private readonly CachedLabel<(string PerPoint, string Cost)>[] _descLines = CachedLabel<(string PerPoint, string Cost)>.Rows(VisibleAttributeRows);
     private readonly CachedLabel<(string Name, uint Points, uint MaxSteps, bool Previewing)>[] _attributeRows = CachedLabel<(string Name, uint Points, uint MaxSteps, bool Previewing)>.Rows(VisibleAttributeRows);
     private readonly CachedLabel<(string Cost, int Version)>[] _costLabels = CachedLabel<(string Cost, int Version)>.Rows(VisibleAttributeRows);
     private readonly CachedLabel<(string RealmCode, ulong MinPower, int Version)>[] _realmLockLabels = CachedLabel<(string RealmCode, ulong MinPower, int Version)>.Rows(VisibleAttributeRows);
@@ -373,13 +376,14 @@ internal sealed class CharacterSheetModalWidget
         float sepW = uiFont.MeasureString(" · ", scale: nameScale).Width;
         float titleW = uiFont.MeasureString(realmName, scale: nameScale).Width;
         float nameW = HeroNameWidth(heroW, sepW, titleW, idW);
-        spriteBatch.DrawOutlinedString(
+        NineSliceUiSkin.DrawTruncatedOutlinedString(
+            spriteBatch,
             uiFont,
-            NineSliceUiSkin.TruncateToWidth(uiFont, heroName, nameW, nameScale),
+            heroName,
             new Vector2(leftCard.X + idPad, leftCard.Y + MathF.Round(8f * s)),
+            nameW,
             UiPalette.TextWarm,
             black,
-            1,
             nameScale);
         float realmX = leftCard.X + idPad + nameW;
         spriteBatch.DrawOutlinedString(
@@ -390,13 +394,14 @@ internal sealed class CharacterSheetModalWidget
             black,
             1,
             nameScale);
-        spriteBatch.DrawOutlinedString(
+        NineSliceUiSkin.DrawTruncatedOutlinedString(
+            spriteBatch,
             uiFont,
-            NineSliceUiSkin.TruncateToWidth(uiFont, realmName, MathF.Max(20f, leftCard.Right - idPad - realmX - sepW), nameScale),
+            realmName,
             new Vector2(realmX + sepW, leftCard.Y + MathF.Round(8f * s)),
+            MathF.Max(20f, leftCard.Right - idPad - realmX - sepW),
             PowerRealmPalette.Accent(realmTier),
             black,
-            1,
             nameScale);
 
         string smLine = _smText.Get(
@@ -404,13 +409,14 @@ internal sealed class CharacterSheetModalWidget
             static k => GameText.Format(
                 "character.power_exact",
                 new TextArg("power", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatExact(k.Power))));
-        spriteBatch.DrawOutlinedString(
+        NineSliceUiSkin.DrawTruncatedOutlinedString(
+            spriteBatch,
             numericFont,
-            NineSliceUiSkin.TruncateToWidth(numericFont, smLine, idW, ts),
+            smLine,
             new Vector2(leftCard.X + idPad, leftCard.Y + MathF.Round(30f * s)),
+            idW,
             UiPalette.TextPrimary,
             black,
-            1,
             ts);
 
         string tnText = _tnText.Get(
@@ -418,13 +424,14 @@ internal sealed class CharacterSheetModalWidget
             static k => GameText.Format(
                 "character.potential_exact",
                 new TextArg("tn", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatExact(k.Potential))));
-        spriteBatch.DrawOutlinedString(
+        NineSliceUiSkin.DrawTruncatedOutlinedString(
+            spriteBatch,
             numericFont,
-            NineSliceUiSkin.TruncateToWidth(numericFont, tnText, idW, ts),
+            tnText,
             new Vector2(leftCard.X + idPad, leftCard.Y + MathF.Round(50f * s)),
+            idW,
             s_previewText,
             black,
-            1,
             ts);
 
         this.DrawDerivedStatsText(spriteBatch, uiFont, numericFont, in layout);
@@ -442,7 +449,7 @@ internal sealed class CharacterSheetModalWidget
             1,
             UiMetrics.TitleScale);
 
-        string pointsText = _pointsBadge.Format("character.tn_badge", new TextArg("tn", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatExact(tn)));
+        string pointsText = _pointsBadge.Format("character.tn_badge", new TextArg("tn", _pointsExact.Get(tn, static v => Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatExact(v))));
         float pointsW = numericFont.MeasureString(pointsText, scale: ts).Width;
         spriteBatch.DrawOutlinedString(
             numericFont,
@@ -524,13 +531,13 @@ internal sealed class CharacterSheetModalWidget
             {
                 ulong cost1 = costCurve?.ComputeBatchCost(curSteps, 1) ?? 0UL;
                 suffixStr = _costLabels[row].Get(
-                    (Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatExact(cost1), GameText.Current.Version),
+                    (_costExact[row].Get(cost1, static v => Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatExact(v)), GameText.Current.Version),
                     static k => GameText.Format("character.tn_cost", new TextArg("tn", k.Cost)));
             }
 
             float textW = plusRect.X - rowRect.X - MathF.Round(12f * s);
             // At a cap only the reason matters, and it needs the whole width.
-            string descLine = isMaxed ? suffixStr : $"{_preview.DescribePerPoint(attr)} · {suffixStr}";
+            string descLine = isMaxed ? suffixStr : _descLines[row].Get((_preview.DescribePerPoint(attr), suffixStr), static k => $"{k.PerPoint} · {k.Cost}");
             NineSliceUiSkin.DrawTruncatedOutlinedString(
                 spriteBatch,
                 captionFont,

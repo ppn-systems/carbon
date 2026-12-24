@@ -1,4 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <!-- HeadlessGl: a Silk GL with no driver behind it, so a window's whole draw can be measured. -->
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    </PropertyGroup>
+
     <ItemGroup>
         <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.Abstractions\Carbon.Desktop.Abstractions.csproj" />
         <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.Audio\Carbon.Desktop.Audio.csproj" />

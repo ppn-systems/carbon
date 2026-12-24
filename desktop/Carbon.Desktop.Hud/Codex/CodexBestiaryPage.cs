@@ -33,6 +33,16 @@ internal sealed class CodexBestiaryPage
 
     private readonly List<MonsterDefinition> _filteredMonsters = new(64);
 
+    // Built when an input changes, not on every frame.
+    private readonly CachedLabel<(string Name, uint Kills)>[] _rowLabels = CachedLabel<(string Name, uint Kills)>.Rows(CodexModalLayout.BestiaryVisibleRows);
+    private readonly CachedText _killsText = new();
+    private readonly CachedText _levelText = new();
+    private readonly CachedText _attributesText = new();
+    private readonly CachedText _habitatText = new();
+    private readonly CachedLabel<int> _biomeKey = new();
+    private readonly CachedText _tierTwoText = new();
+    private readonly CachedText _tierThreeText = new();
+
     public void Prepare(IWorldReadModel world, CodexModalState state) =>
         this.RebuildFilteredMonsters(world, state.BestiaryFilter);
 
@@ -154,7 +164,7 @@ internal sealed class CodexBestiaryPage
             bool discovered = isCreative || kills > 0U;
             string monName = GameText.MonsterName(def.Id, def.DisplayName);
             string label = discovered
-                ? $"{monName} ({kills})"
+                ? _rowLabels[i].Get((monName, kills), static k => $"{k.Name} ({k.Kills})")
                 : GameText.Get("codex.unknown_entry");
             RectangleF row = layout.GetBestiaryRowRect(i);
             ColorRgba col = discovered ? (def.IsBoss ? new ColorRgba(251, 191, 36, 255) : UiPalette.TextPrimary) : UiPalette.TextMuted;
@@ -175,13 +185,13 @@ internal sealed class CodexBestiaryPage
         float tx = layout.RightPane.X + MathF.Round(140f * s);
         float ty = layout.RightPane.Y + MathF.Round(20f * s);
         spriteBatch.DrawOutlinedString(font, tier1 ? GameText.MonsterName(mon.Id, mon.DisplayName) : GameText.Get("codex.unknown_entry"), new Vector2(tx, ty), UiPalette.TextWarm, outline, 1, UiMetrics.TitleScale);
-        spriteBatch.DrawOutlinedString(font, GameText.Format("codex.kills_label", new TextArg("count", monKills)), new Vector2(tx, ty + MathF.Round(26f * s)), UiPalette.TextMuted, outline, 1, UiMetrics.BodyScale);
+        spriteBatch.DrawOutlinedString(font, _killsText.Format("codex.kills_label", new TextArg("count", monKills)), new Vector2(tx, ty + MathF.Round(26f * s)), UiPalette.TextMuted, outline, 1, UiMetrics.BodyScale);
 
         if (tier1)
         {
             string levelText = mon.MaxLevel >= 100 || mon.MaxLevel <= mon.MinLevel
-                ? GameText.Format("codex.level_unbounded", new TextArg("min", mon.MinLevel))
-                : GameText.Format("codex.level_range", new TextArg("min", mon.MinLevel), new TextArg("max", mon.MaxLevel));
+                ? _levelText.Format("codex.level_unbounded", new TextArg("min", mon.MinLevel))
+                : _levelText.Format("codex.level_range", new TextArg("min", mon.MinLevel), new TextArg("max", mon.MaxLevel));
             spriteBatch.DrawOutlinedString(font, levelText, new Vector2(tx, ty + MathF.Round(48f * s)), UiPalette.TextPrimary, outline, 1, UiMetrics.BodyScale);
         }
 
@@ -189,7 +199,7 @@ internal sealed class CodexBestiaryPage
         float bodyY = layout.RightPane.Y + MathF.Round(144f * s);
         if (tier2)
         {
-            string attrText = GameText.Format(
+            string attrText = _attributesText.Format(
                 "codex.monster_attributes",
                 new TextArg("vit", (int)MathF.Round(mon.Stats.Hp)),
                 new TextArg("atk", (int)MathF.Round(mon.Stats.Damage)),
@@ -198,20 +208,20 @@ internal sealed class CodexBestiaryPage
 
             if (mon.PreferredBiomes.Count > 0)
             {
-                string biomeName = GameText.Get(GameText.BiomeKey(mon.PreferredBiomes[0]));
-                spriteBatch.DrawOutlinedString(font, GameText.Format("codex.habitat", new TextArg("biome", biomeName)), new Vector2(bodyX, bodyY + MathF.Round(26f * s)), UiPalette.TextMuted, outline, 1, UiMetrics.BodyScale);
+                string biomeName = GameText.Get(_biomeKey.Get((int)mon.PreferredBiomes[0], static b => GameText.BiomeKey((BiomeKind)b)));
+                spriteBatch.DrawOutlinedString(font, _habitatText.Format("codex.habitat", new TextArg("biome", biomeName)), new Vector2(bodyX, bodyY + MathF.Round(26f * s)), UiPalette.TextMuted, outline, 1, UiMetrics.BodyScale);
             }
         }
         else
         {
-            spriteBatch.DrawOutlinedString(font, GameText.Format("codex.tier2_locked", new TextArg("need", TierTwoKillsThreshold)), new Vector2(bodyX, bodyY), new TextLayoutOptions(maxWidth: bodyWidth, wordWrap: true), UiPalette.TextMuted, outline, 1, UiMetrics.BodyScale);
+            spriteBatch.DrawOutlinedString(font, _tierTwoText.Format("codex.tier2_locked", new TextArg("need", TierTwoKillsThreshold)), new Vector2(bodyX, bodyY), new TextLayoutOptions(maxWidth: bodyWidth, wordWrap: true), UiPalette.TextMuted, outline, 1, UiMetrics.BodyScale);
         }
 
         float dropHdrY = layout.RightPane.Y + MathF.Round(318f * s);
         spriteBatch.DrawOutlinedString(font, GameText.Get("codex.drops_header"), new Vector2(bodyX, dropHdrY), UiPalette.TextWarm, outline, 1, UiMetrics.BodyScale);
         if (!tier3)
         {
-            spriteBatch.DrawOutlinedString(font, GameText.Format("codex.tier3_locked", new TextArg("need", TierThreeKillsThreshold)), new Vector2(bodyX, dropHdrY + MathF.Round(28f * s)), new TextLayoutOptions(maxWidth: bodyWidth, wordWrap: true), UiPalette.TextMuted, outline, 1, UiMetrics.BodyScale);
+            spriteBatch.DrawOutlinedString(font, _tierThreeText.Format("codex.tier3_locked", new TextArg("need", TierThreeKillsThreshold)), new Vector2(bodyX, dropHdrY + MathF.Round(28f * s)), new TextLayoutOptions(maxWidth: bodyWidth, wordWrap: true), UiPalette.TextMuted, outline, 1, UiMetrics.BodyScale);
         }
         else if (codex.GetUnlockedDrops(mon.ArchetypeId).Length == 0)
         {
