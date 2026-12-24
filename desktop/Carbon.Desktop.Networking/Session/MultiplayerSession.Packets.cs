@@ -14,7 +14,6 @@ using Carbon.Contracts.Identity.S2C;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social.S2C;
-using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
@@ -48,11 +47,11 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<CombatHit>(_remotes.OnCombatHit));
         tcpSubs.Add(tcp.On<InventorySlotChanged>(_inventory.OnSlotChanged));
         tcpSubs.Add(tcp.On<EntityEquipmentChanged>(_remotes.OnEntityEquipmentChanged));
-        tcpSubs.Add(tcp.On<PlayerStatsSync>(this.OnPlayerStatsSync));
+        tcpSubs.Add(tcp.On<PlayerStatsSync>(_stats.OnPlayerStatsSync));
         tcpSubs.Add(tcp.On<StatusEffectSync>(this.OnStatusEffectSync));
         tcpSubs.Add(tcp.On<StaminaStatusSync>(_locomotion.OnStaminaStatusSync));
         tcpSubs.Add(tcp.On<ItemDurabilityAlert>(_inventory.OnDurabilityAlert));
-        tcpSubs.Add(tcp.On<WalletSync>(this.OnWalletSync));
+        tcpSubs.Add(tcp.On<WalletSync>(_stats.OnWalletSync));
         tcpSubs.Add(tcp.On<TraderStock>(_trading.OnStock));
         tcpSubs.Add(tcp.On<FurnaceStatus>(_furnace.OnStatus));
         tcpSubs.Add(tcp.On<ChestStatus>(_chest.OnStatus));
@@ -74,7 +73,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<ChatSettings>(_chat.OnChatSettings));
         tcpSubs.Add(tcp.On<CommandTreeSync>(_chat.OnCommandTreeSync));
         tcpSubs.Add(tcp.On<CommandFeedback>(_chat.OnCommandFeedback));
-        tcpSubs.Add(tcp.On<WorldEnvironmentSync>(this.OnWorldEnvironmentSync));
+        tcpSubs.Add(tcp.On<WorldEnvironmentSync>(_sky.OnWorldEnvironmentSync));
         tcpSubs.Add(tcp.On<FriendList>(_social.OnFriendList));
         tcpSubs.Add(tcp.On<FriendPresence>(_social.OnFriendPresence));
         tcpSubs.Add(tcp.On<GuildInfo>(_social.OnGuildInfo));
@@ -101,7 +100,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<LightningWarning>(this.OnLightningWarning));
         tcpSubs.Add(tcp.On<SeasonStatus>(_season.OnStatus));
         tcpSubs.Add(tcp.On<PlayerOxygenSync>(_locomotion.Oxygen.OnPlayerOxygenSync));
-        tcpSubs.Add(tcp.On<EnhancementAnnouncement>(this.OnEnhancementAnnouncement));
+        tcpSubs.Add(tcp.On<EnhancementAnnouncement>(_stats.OnEnhancementAnnouncement));
         tcpSubs.Add(tcp.On<SkillCastBroadcast>(_remotes.OnSkillCastBroadcast));
         tcpSubs.Add(tcp.On<EntityAttackPhase>(_remotes.OnEntityAttackPhase));
         tcpSubs.Add(tcp.On<MapPropChanged>(_zone.OnMapPropChanged));
@@ -348,27 +347,6 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         }
     }
 
-    private void OnWorldEnvironmentSync(WorldEnvironmentSync pkt)
-    {
-        if (pkt.ServerTick > 0UL && _clock.TickRate > 0)
-        {
-            double pktTime = pkt.ServerTick / (double)_clock.TickRate;
-            _clock.Time = pktTime;
-        }
-
-        _environment = new ReplicatedEnvironmentState(
-            pkt.TimeOffsetTicks,
-            pkt.IsTimeFrozen,
-            pkt.FrozenHour,
-            pkt.Weather,
-            pkt.RainIntensity,
-            pkt.ServerTick,
-            pkt.ActiveNightEvent,
-            pkt.NightEventPhase,
-            pkt.MoonPhaseOverride);
-        _farming.OnWeather(pkt.Weather);
-    }
-
     internal void OnWorldZoneTransfer(WorldZoneTransfer transfer)
     {
         _fishing.Reset();
@@ -430,10 +408,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 _clock.Time = evt.ServerTick / (double)_clock.TickRate;
             }
 
-            if (_environment is { } env && env.ServerTick < evt.ServerTick)
-            {
-                _environment = null;
-            }
+            _sky.DropOlderThan(evt.ServerTick);
 
             _zone.InitializeZoneWorldLocked(
                 evt.WorldId ?? "skyhaven",
@@ -465,55 +440,6 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     /// <inheritdoc/>
     ValueTask IGameplayPacketTransport.SendGameplayAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TPacket packet, DeliveryMethod deliveryMethod, byte channel) =>
         this.SendGameplayPacketAsync(packet, deliveryMethod, channel);
-
-    private void OnEnhancementAnnouncement(EnhancementAnnouncement pkt)
-    {
-        lock (_world.Gate)
-        {
-            string item = _gameData.Items.GetDisplayName(pkt.ItemId);
-            string who = string.IsNullOrWhiteSpace(pkt.PlayerName) ? GameText.Get("forge.announce.someone") : pkt.PlayerName;
-            if (pkt.Outcome is EnhancementOutcome.Success or EnhancementOutcome.Destroyed)
-            {
-                _feedback.Notices.Add(HudNotice.Info(GameText.Format(
-                    pkt.Outcome == EnhancementOutcome.Success ? "forge.announce.success" : "forge.announce.destroyed",
-                    new TextArg("player", who),
-                    new TextArg("item", item),
-                    new TextArg("level", pkt.Level))));
-            }
-        }
-    }
-
-    private void OnWalletSync(WalletSync pkt)
-    {
-        lock (_world.Gate)
-        {
-            // Pushes can be reordered; only apply a newer server sequence (ADR-012).
-            _ = _local.ApplyWalletSync(pkt);
-        }
-    }
-
-    private void OnPlayerStatsSync(PlayerStatsSync pkt)
-    {
-        lock (_world.Gate)
-        {
-            ulong powerGain = _local.ApplyStatsSync(pkt);
-            _locomotion.Stamina.SyncCurrent(pkt.CurrentStamina);
-            _locomotion.SyncCreativePhysicsLocked();
-
-            Vector2 localPos = _avatar.PositionLocked;
-
-            if (powerGain > 0UL && _inventory.Loaded)
-            {
-                _feedback.Combat.Add(new CombatFeedbackEvent(
-                    localPos + new Vector2(0f, -24f),
-                    powerGain,
-                    IsCritical: false,
-                    IsHeal: true,
-                    Label: GameText.Format("hud.xp_gain", new TextArg("amount", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatCompact(powerGain))),
-                    IsExperience: true));
-            }
-        }
-    }
 
     /// <summary>Replaces the local status effect list (ADR-029 D9); sent by the server only when it changes.</summary>
     private void OnStatusEffectSync(StatusEffectSync pkt)

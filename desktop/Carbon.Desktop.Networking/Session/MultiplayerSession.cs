@@ -118,6 +118,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly TowerSession _tower;
     private readonly RiftSession _rift;
     private readonly LocalPlayerState _local = new();
+    private readonly EnvironmentSession _sky;
+    private readonly LocalStatsSession _stats;
     private readonly LocalActionState _action = new();
     private readonly PendingCorrection _correction = new();
     private readonly RemoteEntitySession _remotes;
@@ -147,18 +149,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private bool _wasMovingLastTick;
     private bool _pendingJumpThisTick;
     private float _idleKeepAliveTimer;
-    private volatile ReplicatedEnvironmentState? _environment;
-
-    private sealed record ReplicatedEnvironmentState(
-        long TimeOffsetTicks,
-        bool IsTimeFrozen,
-        float FrozenHour,
-        WeatherKind Weather,
-        float RainIntensity,
-        ulong ServerTick,
-        NightEventKind ActiveNightEvent,
-        NightEventPhase NightEventPhase,
-        byte MoonPhaseOverride);
 
     /// <inheritdoc/>
     public ITraderSession Trading => _trading;
@@ -298,6 +288,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _building = new BuildingSession(
             _world, _avatar, _gameData.Structures, _gameData.Items, _inventory, construction, _connection, _commands, _feedback,
             () => _remotes.Views, () => _worldBoss.View);
+        _sky = new EnvironmentSession(_clock, _farming, () => this.IsReady && _connection.IsConnected);
+        _stats = new LocalStatsSession(_world, _avatar, _local, _gameData.Items, _inventory, _locomotion, _feedback);
         _stations = new StationSession(_world, _avatar, _gameData.Items, _gameData.Npcs);
         _anvil = new AnvilSession(_world, _avatar, _local, _gameData.Items, _connection, _inventory, _feedback);
         _tower = new TowerSession(() => _connection.Tcp, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
@@ -636,112 +628,28 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public string GeneratorKind => _world.GeneratorKind;
 
     /// <inheritdoc/>
-    public float? AuthoritativeTimeHour
-    {
-        get
-        {
-            if (!this.IsReady || !_connection.IsConnected || _clock.TickRate == 0)
-            {
-                return null;
-            }
-
-            ReplicatedEnvironmentState? env = _environment;
-            double serverTime = _clock.Time;
-            ulong baseTicks = (ulong)Math.Max(0L, (long)Math.Round(serverTime * _clock.TickRate));
-            return env is not null
-                ? Carbon.Maps.Generators.WorldProgression.ComputeTimeOfDayHours(
-                    baseTicks,
-                    env.TimeOffsetTicks,
-                    env.IsTimeFrozen,
-                    env.FrozenHour,
-                    _clock.TickRate)
-                : Carbon.Maps.Generators.WorldProgression.ComputeTimeOfDayHours(baseTicks, _clock.TickRate);
-        }
-    }
+    public float? AuthoritativeTimeHour => _sky.AuthoritativeTimeHour;
 
     /// <inheritdoc/>
-    public bool? AuthoritativeIsNight =>
-        this.AuthoritativeTimeHour is float hour ? Carbon.Maps.Generators.WorldProgression.IsNightHour(hour) : null;
+    public bool? AuthoritativeIsNight => _sky.AuthoritativeIsNight;
 
     /// <inheritdoc/>
-    public WeatherKind? AuthoritativeWeather
-    {
-        get
-        {
-            if (!this.IsReady || !_connection.IsConnected)
-            {
-                return null;
-            }
-
-            return _environment?.Weather;
-        }
-    }
+    public WeatherKind? AuthoritativeWeather => _sky.AuthoritativeWeather;
 
     /// <inheritdoc/>
-    public float? AuthoritativeRainIntensity
-    {
-        get
-        {
-            if (!this.IsReady || !_connection.IsConnected)
-            {
-                return null;
-            }
-
-            return _environment?.RainIntensity;
-        }
-    }
+    public float? AuthoritativeRainIntensity => _sky.AuthoritativeRainIntensity;
 
     /// <inheritdoc/>
-    public int? AuthoritativeDayNumber
-    {
-        get
-        {
-            if (!this.IsReady || !_connection.IsConnected || _clock.TickRate == 0)
-            {
-                return null;
-            }
-
-            ReplicatedEnvironmentState? env = _environment;
-            double serverTime = _clock.Time;
-            ulong baseTicks = (ulong)Math.Max(0L, (long)Math.Round(serverTime * _clock.TickRate));
-            return Carbon.Maps.Generators.WorldProgression.ComputeDayNumber(baseTicks, env?.TimeOffsetTicks ?? 0L, _clock.TickRate);
-        }
-    }
+    public int? AuthoritativeDayNumber => _sky.AuthoritativeDayNumber;
 
     /// <inheritdoc/>
-    public MoonPhase? AuthoritativeMoonPhase
-    {
-        get
-        {
-            if (!this.IsReady || !_connection.IsConnected || _clock.TickRate == 0)
-            {
-                return null;
-            }
-
-            ReplicatedEnvironmentState? env = _environment;
-            if (env is not null && Carbon.Contracts.Maps.S2C.WorldEnvironmentSync.TryDecodeMoonPhaseOverride(env.MoonPhaseOverride, out MoonPhase manual))
-            {
-                return manual;
-            }
-
-            double serverTime = _clock.Time;
-            ulong baseTicks = (ulong)Math.Max(0L, (long)Math.Round(serverTime * _clock.TickRate));
-            int lunarDay = Carbon.Maps.Generators.WorldProgression.ComputeLunarDayIndex(baseTicks, env?.TimeOffsetTicks ?? 0L, _clock.TickRate);
-            return Carbon.Maps.Generators.WorldProgression.ComputeMoonPhase(lunarDay);
-        }
-    }
+    public MoonPhase? AuthoritativeMoonPhase => _sky.AuthoritativeMoonPhase;
 
     /// <inheritdoc/>
-    public NightEventKind AuthoritativeNightEvent =>
-        this.IsReady && _connection.IsConnected && _environment is ReplicatedEnvironmentState env
-            ? env.ActiveNightEvent
-            : NightEventKind.None;
+    public NightEventKind AuthoritativeNightEvent => _sky.AuthoritativeNightEvent;
 
     /// <inheritdoc/>
-    public NightEventPhase AuthoritativeNightEventPhase =>
-        this.IsReady && _connection.IsConnected && _environment is ReplicatedEnvironmentState env
-            ? env.NightEventPhase
-            : NightEventPhase.None;
+    public NightEventPhase AuthoritativeNightEventPhase => _sky.AuthoritativeNightEventPhase;
 
     /// <inheritdoc/>
     public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => _gameData.Npcs.Current.GetSpec(archetypeId).Capabilities;
@@ -1061,7 +969,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             _locomotion.Stamina.Reset(100f);
             _local.Reset();
             _remotes.ResetLocked();
-            _environment = null;
+            _sky.Reset();
             _anvil.Forge.ResetLocked();
             _anvil.LuckyWheel.ResetLocked();
         }
