@@ -38,6 +38,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
     private bool _stackedPreviewed;
     private bool _openedPanel;
     private long _nextBreakToastMs;
+    private readonly SampleSkillBarSource _sampleSkills = new();
     private bool _chatPreviewed;
     private long _nextToastsMs;
     private bool _socialPreviewed;
@@ -437,7 +438,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
 
         if (hud is not null && options.UiPreview == "skill-cooldowns")
         {
-            hud.PreviewSkillCooldowns();
+            hud.UseSkillBarSource(_sampleSkills);
             return null;
         }
 

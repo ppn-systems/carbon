@@ -5,9 +5,10 @@ Talking to other players and reading server events ([ADR-058](adr/ADR-058-chat.m
 ## The panel
 
 The chat sits at the bottom-left of the screen, beside the hotbar. Closed, it has no box: the newest five rows stand
-over the world, each on a strip of shade, and fade eight seconds after they arrive; one chip counts the unread lines and
-names the key (`[Enter]`). Clicks there go to the world. The box, with its tabs, scrollbar and input line, comes while you
-hover it or type (**Enter**), is only as tall as its lines, and leaves again. An offer stays on screen until it is
+over the world, each on a strip of shade, and fade eight seconds after they arrive; a row stands at the height it has in
+the box, so a faded row leaves a gap. One chip with a speech bubble counts the unread lines and shows the key that opens
+the chat (as you bound it, **/** by default; **Enter** on the Whisper tab). Clicks there go to the world. The box, with its
+tabs, scrollbar and input line, comes while you hover it or type, is only as tall as its lines, and leaves again. An offer stays on screen until it is
 answered or expires.
 
 - **Tabs**: All, World, Nearby, Whisper, Guild, System. Party lines and answers to what you did (a command, a request,

@@ -60,7 +60,7 @@ the cluster, `SlotReactions` every timer of a slot, `CooldownSweep` the veil of 
 3. **Tiles** fill from the bottom behind a pixel glyph. Their words are a caption above them, shown only while there is
    something to say. The cosiness level is a badge on the rest tile's corner.
 4. **Hotbar** slots lie on a `HudPlate`. The selected slot lifts and carries the ember ring, rarity is a bar at the foot, the
-   wear bar shows only under full durability (amber under half, red under 15%).
+   wear bar shows only under full durability, in the colour `repair.json` gives it (as the tooltip and the bag do).
 5. **Answers**: a key or a click sinks the icon and rings the slot, a gain swells the icon and raises `+N`, and a skill
    ready again pops. Reduce Motion keeps a still ring; Low draws no ring and no `+N`.
 6. **Cooldowns** are a clockwise veil of at most nine triangles with a hand at its edge.
@@ -69,5 +69,5 @@ the cluster, `SlotReactions` every timer of a slot, `CooldownSweep` the veil of 
 Before and after at 1600x900: [day](../screenshots/hud-bars/hud_day_en.jpg), [night](../screenshots/hud-bars/hud_night_en.jpg),
 [low health](../screenshots/hud-bars/hud_low_health_en.jpg), [cooldowns](../screenshots/hud-bars/hud_cooldowns_en.jpg),
 [gear](../screenshots/hud-bars/gear_held_world_en.jpg), [closed chat](../screenshots/hud-bars/chat_idle_en.jpg),
-[durability](../screenshots/hud-bars/durability_bars_en.jpg). Vietnamese:
+[wear bars](../screenshots/hud-bars/hotbar_wear_en.jpg). Vietnamese:
 [gear](../screenshots/hud-bars/gear_held_world_vi.jpg), [low health](../screenshots/hud-bars/hud_low_health_vi.jpg).

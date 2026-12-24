@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -12,21 +12,23 @@ namespace Carbon.Desktop.Hud.Chat;
 
 /// <summary>
 /// The chat without its box: the newest wrapped rows that have not faded, each over a strip of night that runs out to the
-/// right. <see cref="Collect"/> picks them once a frame; drawing allocates nothing.
+/// right. A row stands at its distance from the newest one, as in the box, so nothing moves when the box comes; a faded
+/// row leaves a gap. <see cref="Collect"/> picks them once a frame; drawing allocates nothing.
 /// </summary>
 internal sealed class ChatQuietLines
 {
-    /// <summary>The most rows shown over the world.</summary>
+    /// <summary>How far back from the newest row a line still shows; an open offer shows as far back as the box reaches.</summary>
     internal const int MaxRows = 5;
 
+    private const int MaxShown = 16;
     private const byte StripAlpha = 110;
 
     private static readonly ColorRgba s_strip = new(11, 15, 24);
 
     private readonly ChatPanelState _state;
     private readonly ChatLogPainter _log;
-    private readonly int[] _rows = new int[MaxRows];
-    private readonly float[] _alpha = new float[MaxRows];
+    private readonly int[] _distances = new int[MaxShown];
+    private readonly float[] _alpha = new float[MaxShown];
 
     internal ChatQuietLines(ChatPanelState state, ChatLogPainter log)
     {
@@ -37,19 +39,25 @@ internal sealed class ChatQuietLines
     /// <summary>Gets how many rows stand over the world, after <see cref="Collect"/>.</summary>
     internal int Count { get; private set; }
 
-    /// <summary>Gets the height the shown rows take.</summary>
-    internal float Height => this.Count * _log.RowHeight;
+    /// <summary>Gets the height from the foot of the newest row to the top of the highest one shown.</summary>
+    internal float Height => this.Count == 0 ? 0f : (_distances[this.Count - 1] + 1) * _log.RowHeight;
 
-    /// <summary>Picks the newest <see cref="MaxRows"/> rows that are still visible, newest first.</summary>
-    internal void Collect()
+    /// <summary>Gets how many rows back from the newest the shown row <paramref name="shown"/> stands, 0 for the newest.</summary>
+    internal int DistanceOf(int shown) => _distances[shown];
+
+    /// <summary>Picks the rows that are still visible, newest first.</summary>
+    /// <param name="panel">The panel at its largest; no row stands higher than its box would hold.</param>
+    internal void Collect(in RectangleF panel)
     {
+        int reach = Math.Min(_log.Rows.Count, (int)MathF.Floor(MathF.Max(0f, panel.Height - ChatPanelLayout.ChromeHeight) / _log.RowHeight));
         int count = 0;
-        for (int i = _log.Rows.Count - 1; i >= 0 && count < MaxRows; i--)
+        for (int distance = 0; distance < reach && count < MaxShown; distance++)
         {
-            float alpha = _state.LineAlpha(_log.Rows[i].Line);
-            if (alpha > 0f)
+            ChatRow row = _log.Rows[_log.Rows.Count - 1 - distance];
+            float alpha = _state.LineAlpha(row.Line);
+            if (alpha > 0f && (distance < MaxRows || row.Line.HasOpenOffer))
             {
-                _rows[count] = i;
+                _distances[count] = distance;
                 _alpha[count] = alpha;
                 count++;
             }
@@ -58,9 +66,11 @@ internal sealed class ChatQuietLines
         this.Count = count;
     }
 
+    private ChatRow RowAt(int shown) => _log.Rows[_log.Rows.Count - 1 - _distances[shown]];
+
     /// <summary>Gets the rectangle of a shown row, 0 the newest, across the whole panel.</summary>
     internal RectangleF GetRowRect(in RectangleF panel, int shown) =>
-        new(panel.X, ChatPanelLayout.GetLinesBottom(in panel) - ((shown + 1) * _log.RowHeight), panel.Width, _log.RowHeight);
+        new(panel.X, ChatPanelLayout.GetLinesBottom(in panel) - ((_distances[shown] + 1) * _log.RowHeight), panel.Width, _log.RowHeight);
 
     /// <summary>Draws the Accept and Decline plates of shown offers.</summary>
     internal void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF panel)
@@ -68,11 +78,9 @@ internal sealed class ChatQuietLines
         RectangleF log = ChatPanelLayout.GetLogRect(in panel);
         for (int k = 0; k < this.Count; k++)
         {
-            if (_log.Rows[_rows[k]].IsOfferButtons)
+            if (this.RowAt(k).IsOfferButtons)
             {
-                float y = this.GetRowRect(in panel, k).Y;
-                skin.DrawButton(spriteBatch, ChatLogPainter.GetOfferButtonRect(in log, y, accept: true, _log.RowHeight), UiPalette.ConfirmFill, UiPalette.ConfirmBorder);
-                skin.DrawButton(spriteBatch, ChatLogPainter.GetOfferButtonRect(in log, y, accept: false, _log.RowHeight), UiPalette.DangerFill, UiPalette.DangerBorder);
+                _log.DrawOfferPlates(spriteBatch, skin, in log, this.GetRowRect(in panel, k).Y);
             }
         }
     }
@@ -82,7 +90,7 @@ internal sealed class ChatQuietLines
     {
         for (int k = 0; k < this.Count; k++)
         {
-            if (_log.Rows[_rows[k]].IsOfferButtons)
+            if (this.RowAt(k).IsOfferButtons)
             {
                 continue; // its buttons are under this pass
             }
@@ -105,12 +113,11 @@ internal sealed class ChatQuietLines
         RectangleF log = ChatPanelLayout.GetLogRect(in panel);
         for (int k = 0; k < this.Count; k++)
         {
-            ChatRow row = _log.Rows[_rows[k]];
+            ChatRow row = this.RowAt(k);
             float y = this.GetRowRect(in panel, k).Y;
             if (row.IsOfferButtons)
             {
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("chat.offer.accept"), ChatLogPainter.GetOfferButtonRect(in log, y, accept: true, _log.RowHeight), UiPalette.TextPrimary, UiPalette.TextOutline, ChatLogPainter.OfferScale);
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("chat.offer.decline"), ChatLogPainter.GetOfferButtonRect(in log, y, accept: false, _log.RowHeight), UiPalette.TextPrimary, UiPalette.TextOutline, ChatLogPainter.OfferScale);
+                _log.DrawOfferLabels(spriteBatch, font, in log, y);
                 continue;
             }
 

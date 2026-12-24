@@ -19,7 +19,7 @@ namespace Carbon.Desktop.Hud.Chat;
 /// </summary>
 internal sealed class ChatLogPainter
 {
-    internal const float OfferScale = 0.8f;
+    private const float OfferScale = 0.8f;
     private const float OfferButtonWidth = 76f;
     private const float OfferButtonGap = 6f;
 
@@ -122,11 +122,23 @@ internal sealed class ChatLogPainter
         {
             if (_rows[first + j].IsOfferButtons)
             {
-                float y = RowY(in log, visible, j, _rowHeight);
-                skin.DrawButton(spriteBatch, GetOfferButtonRect(in log, y, accept: true, _rowHeight), UiPalette.ConfirmFill, UiPalette.ConfirmBorder);
-                skin.DrawButton(spriteBatch, GetOfferButtonRect(in log, y, accept: false, _rowHeight), UiPalette.DangerFill, UiPalette.DangerBorder);
+                this.DrawOfferPlates(spriteBatch, skin, in log, RowY(in log, visible, j, _rowHeight));
             }
         }
+    }
+
+    /// <summary>Draws the plates of an offer's two buttons on the row at <paramref name="rowY"/>.</summary>
+    internal void DrawOfferPlates(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF log, float rowY)
+    {
+        skin.DrawButton(spriteBatch, GetOfferButtonRect(in log, rowY, accept: true, _rowHeight), UiPalette.ConfirmFill, UiPalette.ConfirmBorder);
+        skin.DrawButton(spriteBatch, GetOfferButtonRect(in log, rowY, accept: false, _rowHeight), UiPalette.DangerFill, UiPalette.DangerBorder);
+    }
+
+    /// <summary>Draws the labels of an offer's two buttons on the row at <paramref name="rowY"/>.</summary>
+    internal void DrawOfferLabels(SpriteBatch spriteBatch, BitmapFont font, in RectangleF log, float rowY)
+    {
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("chat.offer.accept"), GetOfferButtonRect(in log, rowY, accept: true, _rowHeight), UiPalette.TextPrimary, UiPalette.TextOutline, OfferScale);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("chat.offer.decline"), GetOfferButtonRect(in log, rowY, accept: false, _rowHeight), UiPalette.TextPrimary, UiPalette.TextOutline, OfferScale);
     }
 
     /// <summary>Draws the visible rows and the labels of their offer buttons.</summary>
@@ -139,8 +151,7 @@ internal sealed class ChatLogPainter
             float y = RowY(in log, visible, j, _rowHeight);
             if (row.IsOfferButtons)
             {
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("chat.offer.accept"), GetOfferButtonRect(in log, y, accept: true, _rowHeight), UiPalette.TextPrimary, UiPalette.TextOutline, OfferScale);
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("chat.offer.decline"), GetOfferButtonRect(in log, y, accept: false, _rowHeight), UiPalette.TextPrimary, UiPalette.TextOutline, OfferScale);
+                this.DrawOfferLabels(spriteBatch, font, in log, y);
                 continue;
             }
 

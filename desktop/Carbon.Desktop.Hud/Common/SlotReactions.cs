@@ -90,14 +90,33 @@ internal sealed class SlotReactions
     }
 
     /// <summary>
+    /// Forgets what the slots showed, so the next look is the first one again: what a bag holds when it arrives is no gain.
+    /// </summary>
+    internal void ForgetHotbar()
+    {
+        _firstLook = float.NaN;
+        _selected = -1;
+        Array.Clear(_itemIds);
+        Array.Clear(_counts);
+        Array.Fill(_gain, Old, 0, HotbarSlots);
+    }
+
+    /// <summary>
     /// Compares the hotbar with the last look: a newly selected or a used-up slot is pressed, and a quantity that rose, or an
     /// item that was not on the bar before, is a gain. Moving a stack between slots is no gain.
     /// </summary>
     /// <param name="itemIds">The nine item ids, 0 for an empty slot.</param>
     /// <param name="counts">The nine quantities.</param>
     /// <param name="selected">The selected slot.</param>
-    internal void ObserveHotbar(ReadOnlySpan<uint> itemIds, ReadOnlySpan<int> counts, int selected)
+    /// <param name="loaded">Whether the bag has arrived; until then nothing is observed.</param>
+    internal void ObserveHotbar(ReadOnlySpan<uint> itemIds, ReadOnlySpan<int> counts, int selected, bool loaded = true)
     {
+        if (!loaded)
+        {
+            this.ForgetHotbar();
+            return;
+        }
+
         bool looked = !float.IsNaN(_firstLook);
         if (!looked)
         {

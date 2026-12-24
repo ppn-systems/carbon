@@ -5,16 +5,28 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Social;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Vitals;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Vertices;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
+using Carbon.Progression.Skills;
 using FluentAssertions;
+using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -209,20 +221,184 @@ public sealed class BottomBarsTests
     {
         ChatPanelState state = new();
         ChatUnreadChip chip = new(state);
-        Span<char> label = stackalloc char[32];
-        chip.Format(label).Should().Be(0);
+        Span<char> digits = stackalloc char[4];
+        chip.Format(digits).Should().Be(0);
 
         state.Add(new ChatLine { Channel = ChatChannel.World, SenderName = "Ann", Text = "hi" });
         state.Add(new ChatLine { Channel = ChatChannel.Nearby, SenderName = "Bao", Text = "hi" });
 
-        int length = chip.Format(label);
-        label[..length].ToString().Should().Be($"2 [{GameText.Get("settings.key.confirm")}]");
+        digits[..chip.Format(digits)].ToString().Should().Be("2");
+    }
+
+    [Fact]
+    public void UnreadChip_NamesTheKeyThatOpensTheChat_AndEnterOnlyOnTheWhisperTab()
+    {
+        ChatPanelState state = new();
+        ChatUnreadChip chip = new(state);
+
+        chip.KeyName.Should().Be(GameText.CompactKeyName(GameAction.Chat)).And.NotBe(GameText.Get("settings.key.confirm"));
+        state.SelectTab(ChatTab.Whisper);
+        chip.KeyName.Should().Be(GameText.Get("settings.key.confirm"));
+    }
+
+    [Fact]
+    public void UnreadChip_LinesSeenInTheBoxOnAll_AreReadOnEveryTab()
+    {
+        ChatPanelState state = new();
+        ChatUnreadChip chip = new(state);
+        state.Add(new ChatLine { Channel = ChatChannel.World, SenderName = "Ann", Text = "hi" });
+
+        state.BeginTyping();
+        state.Step(0.016f, hovered: false);
+        state.CancelTyping();
+        state.Step(1f, hovered: false);
+
+        chip.Unread.Should().Be(0);
+    }
+
+    [Fact]
+    public void Step_TheBoxCloses_TheScrollGoesBackToTheNewestRow()
+    {
+        ChatPanelState state = new() { ScrollRows = 4 };
+
+        state.Step(0.016f, hovered: true);
+        state.ScrollRows.Should().Be(4);
+        state.Step(0.016f, hovered: false);
+        state.ScrollRows.Should().Be(0);
+    }
+
+    [Fact]
+    public void Chat_AnOpenOfferUnderAFadedLine_StandsWhereTheBoxShowsIt_AndTakesTheClick()
+    {
+        ChatPanelState state = new();
+        ChatPanelWidget widget = new(state);
+        state.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.TradeInvite, Args = ["Ann"], NoticeId = 7U });
+        ChatLine later = new() { Channel = ChatChannel.World, SenderName = "Bao", Text = "hi" };
+        state.Add(later);
+        state.Step(ChatPanelState.IdleFadeSeconds + ChatPanelState.FadeSeconds + 1f, hovered: false);
+        widget.EnsureRows(static text => text.Length * 7f, 340f);
+        RectangleF panel = ChatPanelLayout.GetPanelRect(1280, 720);
+
+        widget.Quiet.Collect(in panel);
+
+        widget.Quiet.DistanceOf(0).Should().Be(1, "the faded line under the offer leaves its gap");
+        RectangleF buttons = widget.Quiet.GetRowRect(in panel, 0);
+        state.Step(0.016f, hovered: true);
+        RectangleF log = ChatPanelLayout.GetLogRect(widget.RestingBoxRect(1280, 720));
+        RectangleF accept = ChatLogPainter.GetOfferButtonRect(in log, buttons.Y, accept: true);
+        RecordingAnswers session = new();
+        widget.HandleClick(session, new Vector2(accept.X + 5f, accept.Y + 5f), 1280, 720).Should().BeTrue();
+        session.Answered.Should().Equal((7U, true));
+        (log.Bottom - buttons.Y).Should().Be(2f * buttons.Height, "it is the second row from the foot in the box too");
+    }
+
+    [Theory]
+    [InlineData(0.4f, 0)]
+    [InlineData(0.2f, 1)]
+    [InlineData(0.05f, 2)]
+    public void Hotbar_WearBar_TakesTheColourOfTheRepairRules(float share, int band)
+    {
+        IWorldSession world = Substitute.For<IWorldSession>();
+        SyncedItemCatalog catalog = new();
+        ItemArchetype tool = catalog.Rules.Items.All.ToArray().First(a => a.MaxDurability > 0f);
+        world.Items.Returns(catalog);
+        world.GetInventorySlot(0).Returns(new ItemSlot(tool.Id, 1, Durability: tool.MaxDurability * share));
+        HotbarWidget hotbar = new();
+        using GeometryCapture capture = new();
+
+        IReadOnlyList<VertexColor> drawn = capture.Draw(batch => hotbar.DrawGeometry(batch, world, world, null, null, 1280, 720, null));
+
+        RectangleF slot = HotbarWidget.SlotRect(0, 0, 1280, 720);
+        RectangleF bar = HotbarWidget.DurabilityBarRect(slot.X, slot.Y);
+        ColorRgba expected = band == 0 ? UiPalette.StaminaFill : band == 1 ? UiPalette.DurabilityLowFill : UiPalette.HpFill;
+        drawn.Should().Contain(v => v.Color == GeometryCapture.Packed(expected) && v.Position.Y >= bar.Y && v.Position.Y <= bar.Bottom && v.Position.X >= bar.X && v.Position.X <= bar.Right);
+    }
+
+    [Fact]
+    public void VitalsDisplayState_AHigherOrLowerMaximum_IsNoHit()
+    {
+        VitalsDisplayState display = new();
+        display.Reset(new VitalsRatios(1f, 1f, 1f, 1f, 1f, HpMax: 100f));
+
+        display.Step(new VitalsRatios(100f / 120f, 1f, 1f, 1f, 1f, HpMax: 120f), 0.016f);
+        display.HitAge.Should().BeGreaterThan(MeterSmoothing.HitShakeSeconds, "no point of health was lost");
+        display.Step(new VitalsRatios(1f, 1f, 1f, 1f, 1f, HpMax: 80f), 0.016f);
+        display.Step(new VitalsRatios(1f, 1f, 1f, 1f, 1f, HpMax: 60f), 0.016f);
+        display.HitAge.Should().BeGreaterThan(MeterSmoothing.HitShakeSeconds, "the bar stayed full");
+    }
+
+    [Fact]
+    public void SkillBar_ShowsTheSlotsOfItsSource()
+    {
+        SkillBarWidget bar = new() { Source = new OneSkill() };
+        IWorldSession world = Substitute.For<IWorldSession>();
+        RectangleF frame = HudBarLayout.GetSkillBarFrameRect(1280, 720, 1);
+        RectangleF first = HudBarLayout.GetSkillBarSlotRect(in frame, 0, 1280);
+
+        bar.TryHitTestSkill(world, new Vector2(first.X + 5f, first.Y + 5f), 1280, 720, out ushort skill).Should().BeTrue();
+
+        skill.Should().Be(5);
+    }
+
+    [Fact]
+    public void ObserveHotbar_ABagThatArrivesAgain_IsNoGain()
+    {
+        SlotReactions reactions = new();
+        uint[] ids = new uint[9];
+        int[] counts = new int[9];
+        ids[0] = 7U;
+        counts[0] = 5;
+        Look(reactions, 0f, ids, counts);
+        Look(reactions, 2f, ids, counts);
+
+        reactions.Step(3f);
+        reactions.ObserveHotbar(new uint[9], new int[9], 0, loaded: false);
+        Look(reactions, 10f, ids, counts);
+
+        reactions.TryGain(0, reduceMotion: false, out _, out _, out _).Should().BeFalse();
     }
 
     private static void Look(SlotReactions reactions, float time, uint[] ids, int[] counts)
     {
         reactions.Step(time);
         reactions.ObserveHotbar(ids, counts, selected: 0);
+    }
+
+    private sealed class OneSkill : ISkillBarSource
+    {
+        public int LoadSlots(IWorldCombatView world, Span<ushort> skillIds, Span<int> slotIndices)
+        {
+            skillIds[0] = 5;
+            slotIndices[0] = 0;
+            return 1;
+        }
+
+        public byte RankOf(IWorldCombatView world, ushort skillId) => 1;
+
+        public float CooldownOf(IWorldCombatView world, SkillDefinition skill) => 0f;
+    }
+
+    private sealed class RecordingAnswers : IChatSession
+    {
+        public List<(uint Notice, bool Accept)> Answered { get; } = [];
+
+        public int WorldFeeDiamonds => 0;
+
+        public bool TrySendCommand(string rawCommand) => true;
+
+        public bool TrySend(ChatChannel channel, string targetName, string text) => true;
+
+        public bool TrySetBlocked(string targetName, bool block) => true;
+
+        public bool TryAnswer(uint noticeId, bool accept)
+        {
+            this.Answered.Add((noticeId, accept));
+            return true;
+        }
+
+        public void DrainIncoming(List<ChatLine> output)
+        {
+        }
     }
 
     private sealed class SilentChatSession : IChatSession

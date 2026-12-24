@@ -80,7 +80,7 @@ internal static class ChatPanelLayout
     internal const float HoverStripHeight = 58f;
 
     /// <summary>Height of the unread chip.</summary>
-    internal const float ChipHeight = 18f;
+    internal const float ChipHeight = 22f;
 
     /// <summary>Gets the box: as tall as its lines, its foot at the panel's foot.</summary>
     /// <param name="panel">The panel at its largest (<see cref="GetPanelRect(int, int)"/>).</param>

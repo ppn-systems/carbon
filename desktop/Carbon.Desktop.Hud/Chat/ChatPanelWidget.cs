@@ -66,6 +66,9 @@ internal sealed class ChatPanelWidget
         _chip = new ChatUnreadChip(state);
     }
 
+    /// <summary>Gets the lines of the closed chat (tests).</summary>
+    internal ChatQuietLines Quiet => _quiet;
+
     /// <summary>Gets the drawn rows (tests).</summary>
     internal IReadOnlyList<ChatRow> Rows => _log.Rows;
 
@@ -108,7 +111,8 @@ internal sealed class ChatPanelWidget
 
         _incoming.Clear();
         _hoverMouse = mouse;
-        _quiet.Collect();
+        RectangleF full = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
+        _quiet.Collect(in full);
         bool hovered = mouse is Vector2 m && this.HoverRect(viewportWidth, viewportHeight).Contains(m);
         _state.Step(dt, hovered);
         _input.Step(dt);
@@ -252,7 +256,7 @@ internal sealed class ChatPanelWidget
     internal bool HandleClick(IChatSession session, Vector2 mouse, int viewportWidth, int viewportHeight, ISocialSession? social = null, IPlayerTradeSession? trade = null, Action<PartyAction, string>? party = null)
     {
         ArgumentNullException.ThrowIfNull(session);
-        RectangleF panel = this.BoxRect(viewportWidth, viewportHeight);
+        RectangleF panel = this.RestingBoxRect(viewportWidth, viewportHeight);
         if (_state.IsMenuOpen)
         {
             int item = this.HitMenuItem(mouse, viewportWidth, viewportHeight);
@@ -344,7 +348,7 @@ internal sealed class ChatPanelWidget
     /// <returns><see langword="true"/> when the panel scrolled.</returns>
     internal bool HandleScroll(int slotDelta, Vector2 mouse, int viewportWidth, int viewportHeight)
     {
-        if (slotDelta == 0 || !_state.HasBox || !this.BoxRect(viewportWidth, viewportHeight).Contains(mouse))
+        if (slotDelta == 0 || !_state.HasBox || !this.RestingBoxRect(viewportWidth, viewportHeight).Contains(mouse))
         {
             return false;
         }
@@ -364,7 +368,7 @@ internal sealed class ChatPanelWidget
         }
 
         this.EnsureRows(font, ChatPanelLayout.GetLogRect(in full).Width);
-        _quiet.Collect();
+        _quiet.Collect(in full);
         if (!_state.ShowsBox)
         {
             _quiet.DrawSkin(spriteBatch, skin, in full);
@@ -501,8 +505,7 @@ internal sealed class ChatPanelWidget
     /// <summary>Gets the box as drawn and hit now: as tall as its lines, sliding in from below and out again.</summary>
     internal RectangleF BoxRect(int viewportWidth, int viewportHeight)
     {
-        RectangleF full = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
-        RectangleF box = ChatPanelLayout.GetBoxRect(in full, _log.Rows.Count * _log.RowHeight);
+        RectangleF box = this.RestingBoxRect(viewportWidth, viewportHeight);
         if (_reduceMotion)
         {
             return box;
@@ -511,6 +514,13 @@ internal sealed class ChatPanelWidget
         float open = _state.BoxOpen;
         float away = _state.HasBox ? 1f - UiMotion.EaseOutBack(open) : UiMotion.EaseInCubic(1f - open);
         return new RectangleF(box.X, box.Y + MathF.Round(BoxSlide * away), box.Width, box.Height);
+    }
+
+    /// <summary>Gets the box where it comes to rest; rows are hit there.</summary>
+    internal RectangleF RestingBoxRect(int viewportWidth, int viewportHeight)
+    {
+        RectangleF full = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
+        return ChatPanelLayout.GetBoxRect(in full, _log.Rows.Count * _log.RowHeight);
     }
 
     // The box while there is one, else the foot of the panel up to the lines standing over the world.

@@ -17,6 +17,7 @@ internal sealed class VitalsDisplayState
 
     private bool _initialised;
     private float _lastHp;
+    private float _lastPoints;
 
     /// <summary>Gets the displayed HP fill ratio.</summary>
     internal float Hp { get; private set; }
@@ -58,6 +59,7 @@ internal sealed class VitalsDisplayState
         this.Rest = target.Rest;
         this.HitAge = NoHit;
         this._lastHp = target.Hp;
+        this._lastPoints = target.HpPoints;
         this._initialised = true;
     }
 
@@ -71,8 +73,10 @@ internal sealed class VitalsDisplayState
         }
 
         // A hit drops the fill at once, so the lost part stands clear; it drains after its bright moment.
-        bool hit = target.Hp < this._lastHp - HitShare;
+        // Points and share must both fall: a higher maximum only shrinks the share, a lower one only takes points.
+        bool hit = target.Hp < this._lastHp - HitShare && target.HpPoints < this._lastPoints;
         this._lastHp = target.Hp;
+        this._lastPoints = target.HpPoints;
         this.HitAge = hit ? 0f : this.HitAge + frameDt;
         this.Hp = hit ? target.Hp : MeterSmoothing.Approach(this.Hp, target.Hp, frameDt);
         this.HpGhost = this.HitAge < MeterSmoothing.HitFlashSeconds

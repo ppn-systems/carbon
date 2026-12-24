@@ -34,10 +34,8 @@ internal sealed class SkillBarWidget
     private const float LabelClearance = 5f;
 
     private static readonly ColorRgba s_slotFill = new(255, 255, 255, 20);
-    private static readonly ColorRgba s_pressRing = new(224, 202, 152);
 
     private readonly SkillTooltipBuilder _tooltip = new();
-    private readonly ushort[] _slots = new ushort[SlotCount];
     private readonly int[] _visibleSlotIndices = new int[SlotCount];
     private readonly SlotReactions _reactions;
     private bool _reduceMotion;
@@ -46,8 +44,8 @@ internal sealed class SkillBarWidget
     public SkillBarWidget(SlotReactions? reactions = null) => _reactions = reactions ?? new SlotReactions();
     private readonly ushort[] _visibleSkillIds = new ushort[SlotCount];
 
-    /// <summary>Gets or sets whether the bar shows <see cref="SkillBarPreview"/> in place of the player's skills.</summary>
-    internal bool ShowPreview { get; set; }
+    /// <summary>Gets or sets where the slots, ranks and waits come from: the player's own, unless a capture swaps them.</summary>
+    internal ISkillBarSource Source { get; set; } = new LiveSkillBarSource();
 
     public bool TryHitTestSkill(
         IWorldCombatView world,
@@ -342,10 +340,7 @@ internal sealed class SkillBarWidget
             batch.DrawRectangle(rect, accent with { A = (byte)(255f * ready) }, 2f);
         }
 
-        if (_reactions.TryPressRing(SlotReactions.Skill(slot), _reduceMotion, out float grow, out float alpha))
-        {
-            batch.DrawRectangle(new RectangleF(rect.X - grow, rect.Y - grow, rect.Width + (grow * 2f), rect.Height + (grow * 2f)), s_pressRing with { A = (byte)(255f * alpha) }, 2f);
-        }
+        PressRing.Draw(batch, _reactions, SlotReactions.Skill(slot), in rect, _reduceMotion);
     }
 
     /// <summary>Where the icon of the skill in <paramref name="slot"/> is centred.</summary>
@@ -375,7 +370,7 @@ internal sealed class SkillBarWidget
         return count;
     }
 
-    private static DefinitionRegistry<ushort, SkillDefinition> ResolveSkills(IWorldCombatView world) =>
+    internal static DefinitionRegistry<ushort, SkillDefinition> ResolveSkills(IWorldCombatView world) =>
         world.Skills?.Current ?? SkillBookCatalog.Embedded;
 
     private static ReadOnlySpan<char> FormatCooldownSpan(float cd, Span<char> buffer)
@@ -413,48 +408,10 @@ internal sealed class SkillBarWidget
         return flat.TryFormat(buffer, out int m, provider: CultureInfo.InvariantCulture) ? buffer[..m] : [];
     }
 
-    private byte RankOf(IWorldCombatView world, ushort skillId) => this.ShowPreview ? SkillBarPreview.Rank : world.GetSkillRank(skillId);
+    private byte RankOf(IWorldCombatView world, ushort skillId) => this.Source.RankOf(world, skillId);
 
-    private float CooldownOf(IWorldCombatView world, ushort skillId)
-    {
-        if (!this.ShowPreview)
-        {
-            return world.GetSkillCooldown(skillId);
-        }
+    private float CooldownOf(IWorldCombatView world, ushort skillId) =>
+        ResolveSkills(world).TryGet(skillId, out SkillDefinition? skill) ? this.Source.CooldownOf(world, skill) : 0f;
 
-        return ResolveSkills(world).TryGet(skillId, out SkillDefinition? skill)
-            ? SkillBarPreview.ShareOf(skillId - 1) * skill.EvaluateRank(SkillBarPreview.Rank).CooldownSeconds
-            : 0f;
-    }
-
-    private int LoadVisibleSlots(IWorldCombatView world)
-    {
-        if (this.ShowPreview)
-        {
-            for (int i = 0; i < SkillBarPreview.Count; i++)
-            {
-                _visibleSlotIndices[i] = i;
-                _visibleSkillIds[i] = (ushort)(i + 1);
-            }
-
-            return SkillBarPreview.Count;
-        }
-
-        world.CopyEquippedSkillSlots(_slots);
-        int count = 0;
-        for (int i = 0; i < SlotCount; i++)
-        {
-            ushort skillId = _slots[i];
-            if (skillId != 0 &&
-                ResolveSkills(world).TryGet(skillId, out _) &&
-                world.GetSkillRank(skillId) > 0)
-            {
-                _visibleSlotIndices[count] = i;
-                _visibleSkillIds[count] = skillId;
-                count++;
-            }
-        }
-
-        return count;
-    }
+    private int LoadVisibleSlots(IWorldCombatView world) => this.Source.LoadSlots(world, _visibleSkillIds, _visibleSlotIndices);
 }

@@ -422,7 +422,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     }
 
     /// <summary>Shows six sample skills on cooldown on the skill bar (screenshot previews).</summary>
-    public void PreviewSkillCooldowns() => _skillBar.ShowPreview = true;
+    public void UseSkillBarSource(ISkillBarSource source) => _skillBar.Source = source;
 
     /// <summary>Shows the banner of a night event's phase.</summary>
     internal void PreviewWorldEvent(NightEventKind activeEvent, NightEventPhase phase) => _worldEvent.Show(activeEvent, phase);

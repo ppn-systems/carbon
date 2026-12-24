@@ -160,9 +160,26 @@ public sealed class ChatPanelState
         this.CloseExpiredOffers();
         this.FeeRefusalSeconds = Math.Max(0f, this.FeeRefusalSeconds - elapsed);
         this.IsHovered = hovered;
+        if (!this.HasBox)
+        {
+            this.ScrollRows = 0; // the closed chat shows the newest rows, where the box will show them again
+        }
+        else if (this.ActiveTab == ChatTab.All)
+        {
+            this.MarkAllRead(); // the All tab shows every line
+        }
+
         this.BoxOpen = this.HasBox
             ? Math.Min(1f, this.BoxOpen + (elapsed / BoxEnterSeconds))
             : Math.Max(0f, this.BoxOpen - (elapsed / BoxLeaveSeconds));
+    }
+
+    private void MarkAllRead()
+    {
+        for (int t = 0; t < ChatTabs.Count; t++)
+        {
+            this.Log.MarkRead((ChatTab)t);
+        }
     }
 
     private bool HoldsPrivateDraft => this.IsTyping && this.InputChannel == ChatChannel.Whisper && _input.Length > 0;

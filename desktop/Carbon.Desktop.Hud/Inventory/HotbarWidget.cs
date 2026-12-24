@@ -46,11 +46,6 @@ internal sealed class HotbarWidget
     /// <summary>Height of the wear (durability) bar near the slot's foot.</summary>
     internal const float WearBarHeight = 2f;
 
-    /// <summary>Under these shares of its durability an item's bar turns amber, then red.</summary>
-    internal const float WornShare = 0.5f;
-
-    internal const float BrokenShare = 0.15f;
-
     /// <summary>How far the selected slot stands above the others.</summary>
     internal const float SelectedLift = 5f;
 
@@ -72,11 +67,7 @@ internal sealed class HotbarWidget
     private static readonly ColorRgba s_emptyOutline = new(255, 255, 255, 32);
     private static readonly ColorRgba s_filledFill = new(255, 255, 255, 20);
     private static readonly ColorRgba s_emptyKey = new(176, 186, 202, 160);
-    private static readonly ColorRgba s_pressRing = new(224, 202, 152);
     private static readonly ColorRgba s_gainText = new(168, 226, 186);
-    private static readonly ColorRgba s_wearGood = new(96, 168, 128);
-    private static readonly ColorRgba s_wearLow = new(190, 156, 98);
-    private static readonly ColorRgba s_wearBroken = new(188, 76, 82);
 
     private readonly VitalsClusterWidget _vitals = new();
     private readonly SlotReactions _reactions;
@@ -170,9 +161,6 @@ internal sealed class HotbarWidget
         slotY + SlotSize - WearBarAboveFoot - WearBarHeight,
         SlotSize - (2f * WearBarInset),
         WearBarHeight);
-
-    /// <summary>Gets the colour of the wear bar at <paramref name="share"/> of full durability.</summary>
-    internal static ColorRgba WearColor(float share) => share < BrokenShare ? s_wearBroken : share < WornShare ? s_wearLow : s_wearGood;
 
     public int DrawGeometry(
         GeometryBatch batch,
@@ -351,7 +339,7 @@ internal sealed class HotbarWidget
             counts[i] = item.IsEmpty ? 0 : item.Quantity;
         }
 
-        _reactions.ObserveHotbar(ids, counts, world.SelectedHotbarSlot);
+        _reactions.ObserveHotbar(ids, counts, world.SelectedHotbarSlot, world.IsInventoryLoaded);
     }
 
     // The item over its slot, then the bars at the slot's foot: rarity, and wear once the item is worn.
@@ -390,7 +378,7 @@ internal sealed class HotbarWidget
             {
                 RectangleF bar = DurabilityBarRect(slot.X, slot.Y);
                 batch.FillRectangle(new RectangleF(bar.X - 1f, bar.Y - 1f, bar.Width + 2f, bar.Height + 2f), UiPalette.BarRim);
-                batch.FillRectangle(new RectangleF(bar.X, bar.Y, MathF.Max(1f, MathF.Round(bar.Width * share)), bar.Height), WearColor(share));
+                batch.FillRectangle(new RectangleF(bar.X, bar.Y, MathF.Max(1f, MathF.Round(bar.Width * share)), bar.Height), DurabilityBarStyle.GetFill(inventory.Items.Rules.Repair, item.Durability, max));
             }
         }
     }
@@ -408,12 +396,8 @@ internal sealed class HotbarWidget
     {
         for (int i = 0; i < SlotCount; i++)
         {
-            if (_reactions.TryPressRing(i, _reduceMotion, out float grow, out float alpha))
-            {
-                RectangleF slot = SlotRect(i, selected, viewportWidth, viewportHeight);
-                RectangleF ring = new(slot.X - grow, slot.Y - grow, slot.Width + (grow * 2f), slot.Height + (grow * 2f));
-                batch.DrawRectangle(ring, s_pressRing with { A = (byte)(255f * alpha) }, 2f);
-            }
+            RectangleF slot = SlotRect(i, selected, viewportWidth, viewportHeight);
+            PressRing.Draw(batch, _reactions, i, in slot, _reduceMotion);
         }
     }
 }
