@@ -18,6 +18,7 @@ internal static class HudComposition
         HudElement.TargetFrame,
         HudElement.Clock, HudElement.Mail,
         HudElement.Minimap,
+        HudElement.WayArrows,
         HudElement.PlayerTargetFrame,
         HudElement.PetFrame,
         HudElement.TradeInvite,

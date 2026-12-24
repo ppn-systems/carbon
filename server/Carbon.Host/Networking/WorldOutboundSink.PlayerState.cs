@@ -462,6 +462,8 @@ internal sealed partial class WorldOutboundSink
             PlayerDeath pkt = lease.Value;
             pkt.Cause = death.Cause;
             pkt.KillerArchetypeId = death.KillerArchetypeId;
+            pkt.GoldDropped = death.GoldDropped;
+            pkt.LootLifetimeSeconds = death.LootLifetimeSeconds;
 
             await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }

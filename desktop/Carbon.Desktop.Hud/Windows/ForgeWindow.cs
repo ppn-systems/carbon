@@ -9,6 +9,7 @@ using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Graphics.Batching;
 using Carbon.Items.Sockets;
+using Carbon.Desktop.VectorArt.Items;
 
 namespace Carbon.Desktop.Hud.Windows;
 
@@ -47,7 +48,7 @@ public sealed class ForgeWindow : HudWindow
         f.SpriteBatch.End();
 
         f.Geometry.Begin(f.ScreenProj);
-        _widget.DrawGeometry(f.Geometry, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.AnimTime, _surface.Settings.EffectiveGraphicsQuality, f.World.LocalPlayerGold);
+        _widget.DrawGeometry(f.Geometry, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.AnimTime, ForgeSheen.QualityFor(_surface.Settings), f.World.LocalPlayerGold);
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);

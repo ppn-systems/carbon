@@ -117,6 +117,9 @@ internal sealed partial class GuildWarService
 
     public void DrainLocked() => _commands.Drain(_execute);
 
+    /// <summary>Gets the doors a stopping server closes; while closed, no war is declared or joined.</summary>
+    public ShutdownDoors Doors { get; init; } = new();
+
     /// <summary>Takes in today's results (boot), for the daily limits.</summary>
     public void LoadResults(IReadOnlyList<GuildWarResultRecord> results)
     {
@@ -148,6 +151,11 @@ internal sealed partial class GuildWarService
         if (!_roster.TryGetMember(connectionId, out GuildWarMember member))
         {
             return this.Refuse(connectionId, GuildWarResult.NoGuild);
+        }
+
+        if (this.Doors.IsClosed && action is GuildWarAction.Challenge or GuildWarAction.Accept or GuildWarAction.SignUp)
+        {
+            return this.Refuse(connectionId, GuildWarResult.Busy);
         }
 
         GuildWarMatch? match = this.OpenMatchOf(member.GuildId);

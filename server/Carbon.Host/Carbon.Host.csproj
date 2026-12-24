@@ -15,6 +15,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\..\engine\Carbon.Configuration\Carbon.Configuration.csproj" />
         <ProjectReference Include="..\Carbon.Abstractions\Carbon.Abstractions.csproj" />
         <ProjectReference Include="..\Carbon.Application\Carbon.Application.csproj" />
         <ProjectReference Include="..\Carbon.Handlers\Carbon.Handlers.csproj" />
@@ -37,6 +38,12 @@
          and serves all of them; one document per domain, so new domains need no change here. -->
     <ItemGroup>
         <None Include="..\..\resources\config\*.json" Link="config\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+    <!-- The lines the server writes itself (ServerTexts), built in so no file has to ship beside the host. -->
+    <ItemGroup>
+        <EmbeddedResource Include="..\..\resources\localization\en.ini" LogicalName="Carbon.Host.Localization.en.ini" />
+        <EmbeddedResource Include="..\..\resources\localization\vi.ini" LogicalName="Carbon.Host.Localization.vi.ini" />
     </ItemGroup>
 
     <ItemGroup>

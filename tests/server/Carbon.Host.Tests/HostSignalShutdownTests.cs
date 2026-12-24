@@ -117,7 +117,7 @@ public sealed class HostSignalShutdownTests
         }
     }
 
-    private static void Configure(ProcessStartInfo start, string directory, string database, ushort tcpPort)
+    internal static void Configure(ProcessStartInfo start, string directory, string database, ushort tcpPort)
     {
         start.FileName = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet";
         start.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "Carbon.Host.dll"));
@@ -213,7 +213,7 @@ public sealed class HostSignalShutdownTests
         return (long)command.ExecuteScalar()!;
     }
 
-    private static ushort FreeTcpPort()
+    internal static ushort FreeTcpPort()
     {
         using TcpListener listener = new(IPAddress.Loopback, 0);
         listener.Start();
@@ -226,20 +226,9 @@ public sealed class HostSignalShutdownTests
         return (ushort)((IPEndPoint)udp.Client.LocalEndPoint!).Port;
     }
 
-    private static async Task SendSigtermAsync(int processId)
+    internal static async Task SendSigtermAsync(int processId)
     {
         using Process kill = Process.Start("kill", ["-TERM", processId.ToString(CultureInfo.InvariantCulture)]);
         await kill.WaitForExitAsync().WaitAsync(s_timeout).ConfigureAwait(true);
-    }
-
-    private sealed class LinuxAndMacFactAttribute : FactAttribute
-    {
-        public LinuxAndMacFactAttribute()
-        {
-            if (OperatingSystem.IsWindows())
-            {
-                this.Skip = "Windows has no SIGTERM to send to another process.";
-            }
-        }
     }
 }

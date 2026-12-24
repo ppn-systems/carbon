@@ -50,6 +50,9 @@ public static class SocialOpCode
     /// <summary>Ask for achievement progress or choose the shown title (ADR-108).</summary>
     public const ushort AchievementCommand = 0x500B;
 
+    /// <summary>The player pings a tile for their party (ADR-122).</summary>
+    public const ushort PartyPing = 0x500C;
+
     // ── S2C: Server → Client (0x5010–0x501F) ────────────────────────────────
 
     /// <summary>One chat line delivered to a recipient.</summary>
@@ -108,4 +111,7 @@ public static class SocialOpCode
 
     /// <summary>Titles shown beside player names (ADR-108).</summary>
     public const ushort PlayerTitleSync = 0x5023;
+
+    /// <summary>A party member's ping (ADR-122).</summary>
+    public const ushort PartyPingShown = 0x5024;
 }
