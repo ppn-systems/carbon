@@ -1,5 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Nalix.Abstractions.Security;
+using Nalix.Abstractions.Networking.Packets;
+using Carbon.Handlers.Identity;
+using Carbon.Contracts.Identity.C2S;
+using System.Reflection;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -168,6 +173,26 @@ public sealed class PasswordChangeTests
         (await server.ChangeAsync(account, Old, New).ConfigureAwait(true)).Should().Be(PasswordChangeCode.Ok);
 
         log.All.Should().Contain(account.ToString()).And.Contain("password_changed").And.NotContain(Old).And.NotContain(New);
+    }
+
+    [Fact]
+    public void Handler_TakesTheRequestOnlyEncryptedAndSignedIn()
+    {
+        MethodInfo handler = typeof(IdentityHandlers).GetMethod(nameof(IdentityHandlers.HandlePasswordChangeAsync))!;
+
+        handler.GetCustomAttribute<PacketPermissionAttribute>()!.Level.Should().Be(PermissionLevel.USER);
+        handler.GetCustomAttribute<PacketEncryptionAttribute>()!.IsEncrypted.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Request_ReturnedToThePool_KeepsNoPassword()
+    {
+        using PasswordChangeRequest request = new() { CurrentPassword = Old, NewPassword = New };
+
+        request.ResetForPool();
+
+        request.CurrentPassword.Should().BeEmpty();
+        request.NewPassword.Should().BeEmpty();
     }
 
     [Fact]
