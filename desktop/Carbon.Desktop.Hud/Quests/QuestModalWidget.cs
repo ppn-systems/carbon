@@ -102,11 +102,11 @@ internal sealed class QuestModalWidget
             bool enabled = accept || CanTurnIn(world, npcNetworkId);
             UiButton.Draw(spriteBatch, skin, in primary, UiButtonKind.Primary, UiButton.Resolve(in primary, mouse, pointerDown, enabled));
             RectangleF track = QuestWindowLayout.Track(in panel, canSkip);
-            UiButton.Draw(spriteBatch, skin, in track, UiButtonKind.Primary, UiButton.Resolve(in track, mouse, pointerDown));
+            UiButton.Draw(spriteBatch, skin, in track, UiButtonKind.Secondary, UiButton.Resolve(in track, mouse, pointerDown));
             if (canSkip)
             {
                 RectangleF skip = QuestWindowLayout.Skip(in panel);
-                UiButton.Draw(spriteBatch, skin, in skip, UiButtonKind.Primary, UiButton.Resolve(in skip, mouse, pointerDown));
+                UiButton.Draw(spriteBatch, skin, in skip, UiButtonKind.Secondary, UiButton.Resolve(in skip, mouse, pointerDown));
             }
         }
 

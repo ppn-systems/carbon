@@ -36,7 +36,7 @@ namespace Carbon.Host.Tests;
 
 /// <summary>Farming through a real world (ADR-103) against a clock the test moves.</summary>
 [Collection(PacketRegistryTestGroup.Name)]
-public sealed class FarmingWorldTests
+public sealed partial class FarmingWorldTests
 {
     private const ulong Owner = 81UL;
     private const ulong Other = 82UL;
@@ -596,7 +596,7 @@ public sealed class FarmingWorldTests
         f.State(Owner).Quest.Progress.Should().Be(1L);
     }
 
-    private sealed class Fixture
+    private sealed partial class Fixture
     {
         public const byte SeedSlot = 0;
         public const byte CanSlot = 1;
@@ -806,7 +806,7 @@ public sealed class FarmingWorldTests
             this.World.TryEnterWorld(connection, hero).Status.Should().Be(OpStatus.Ok);
         }
 
-        private ItemSlot Stack(string code, int quantity) => new(s_economy.ItemRules.ItemCatalog.ResolveId(code), quantity);
+        public ItemSlot Stack(string code, int quantity) => new(s_economy.ItemRules.ItemCatalog.ResolveId(code), quantity);
 
         private (int X, int Y) PlotWith(byte seedSlot)
         {

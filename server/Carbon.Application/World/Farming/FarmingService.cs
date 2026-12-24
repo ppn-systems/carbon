@@ -87,6 +87,8 @@ internal sealed class FarmingService
     private readonly IPlayerDeeds _deeds;
     private readonly Func<int, int, (int Offset, int Count)> _appendTileRecipients;
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
+    private readonly SprinklerCoverage _sprinklers;
+    private List<(int X, int Y)> _rebuiltAtBoot = [];
     private ulong _farmNonce;
     private bool _harvestSaveQueued;
     private bool _harvestSaveDue;
@@ -151,6 +153,7 @@ internal sealed class FarmingService
         _logger = logger;
         _fishing = fishing;
         _defence = defence;
+        _sprinklers = new SprinklerCoverage(_chunkWorld, _construction, _defence, _farmingRules);
         _weatherRules = weatherRules;
         _treasureLedger = treasureLedger;
         _flusher = flusher;
@@ -317,6 +320,11 @@ internal sealed class FarmingService
             return OpStatus.Invalid;
         }
 
+        if (plot.Sprinkled)
+        {
+            return OpStatus.Conflict; // Wet already: the water stays in the can.
+        }
+
         if (!state.IsCreative)
         {
             // The durability of the can is the water in it; an empty can stays in the bag.
@@ -432,7 +440,8 @@ internal sealed class FarmingService
             : CropGrowth.GrownAt(
                 plot.GrownSeconds,
                 plot.SettledAt,
-                plot.WateredUntil,
+                // A sprinkler keeps the soil wet for as long as it stands (ADR-125 D3).
+                plot.Sprinkled ? long.MaxValue : plot.WateredUntil,
                 now,
                 _farmingRules!.GrowSeconds(plot.Crop),
                 plot.Roofed,
@@ -452,7 +461,7 @@ internal sealed class FarmingService
             plot.TileX,
             plot.TileY,
             (byte)plot.Crop,
-            (byte)((plot.Roofed ? FarmPlotSync.FlagRoofed : 0) | (removed || plot.IsBroken ? FarmPlotSync.FlagRemoved : 0)),
+            (byte)((plot.Roofed ? FarmPlotSync.FlagRoofed : 0) | (plot.Sprinkled ? FarmPlotSync.FlagSprinkled : 0) | (removed || plot.IsBroken ? FarmPlotSync.FlagRemoved : 0)),
             (int)this.GrownAtLocked(plot, now),
             (int)Math.Max(0, plot.WateredUntil - now));
 
@@ -507,8 +516,9 @@ internal sealed class FarmingService
         }
     }
 
-    // ADR-103 D1: farm soil in the Overworld, and no more plots than the limit. Runs on the tick, so builds cannot race.
-    private BuildOutcomeCode CheckNewPlotLocked(ulong ownerId, int tileX, int tileY)
+    // ADR-103 D1, ADR-125 D1: farm soil in the Overworld, and no more plots or sprinklers than the limit. Runs on the tick,
+    // so builds cannot race.
+    private BuildOutcomeCode CheckNewPlotLocked(ulong ownerId, StructureKind type, int tileX, int tileY)
     {
         BuildOutcomeCode code = BuildOutcomeCode.Ok;
         SystemNoticeKind notice = default;
@@ -517,6 +527,14 @@ internal sealed class FarmingService
             !BuildingFoundation.IsFarmland(_chunkWorld.GetTileAtWorld(tileX, tileY).Biome))
         {
             (code, notice) = (BuildOutcomeCode.InsufficientAffordance, SystemNoticeKind.FarmGroundUnsuitable);
+        }
+        else if (FarmingRules.IsSprinkler(type))
+        {
+            if (_sprinklers.CountOf(ownerId) >= _farmingRules.SprinklerLimit)
+            {
+                (code, notice) = (BuildOutcomeCode.PermissionDenied, SystemNoticeKind.SprinklerLimit);
+                args = [_farmingRules.SprinklerLimit.ToString(System.Globalization.CultureInfo.InvariantCulture)];
+            }
         }
         else if (_book.CountOf(ownerId) >= _farmingRules.PlotLimit)
         {
@@ -547,15 +565,32 @@ internal sealed class FarmingService
             return;
         }
 
+        // Sprinklers first, so a plot built here is born with them.
+        bool sprinklersChanged = false;
         for (int y = tileY; y < tileY + Math.Max(1, height); y++)
         {
             for (int x = tileX; x < tileX + Math.Max(1, width); x++)
             {
+                sprinklersChanged |= _sprinklers.Reconcile(x, y);
                 this.ReconcilePlotLocked(x, y);
             }
         }
 
         this.RefreshRoofsLocked(tileX, tileY);
+        if (sprinklersChanged)
+        {
+            const int Reach = FarmingRules.MaxSprinklerRadius;
+            for (int y = tileY - Reach; y < tileY + Math.Max(1, height) + Reach; y++)
+            {
+                for (int x = tileX - Reach; x < tileX + Math.Max(1, width) + Reach; x++)
+                {
+                    if (_book.TryGet(x, y, out FarmPlot plot))
+                    {
+                        this.ApplySprinklingLocked(plot);
+                    }
+                }
+            }
+        }
     }
 
     private bool TryFindPlotStructureLocked(int tileX, int tileY, out ulong ownerId)
@@ -623,9 +658,56 @@ internal sealed class FarmingService
                 SettledAt = this.UtcSeconds,
                 Roofed = _chunkWorld.Buildings.IsRoofedAt(tileX, tileY),
             };
+            added.Sprinkled = _sprinklers.Covers(added);
             _book.Add(added);
             this.QueueFarmPlotLocked(added, removed: false);
         }
+    }
+
+    // Growth so far is closed under the coverage that held until now.
+    private void ApplySprinklingLocked(FarmPlot plot)
+    {
+        bool sprinkled = _sprinklers.Covers(plot);
+        if (sprinkled == plot.Sprinkled)
+        {
+            return;
+        }
+
+        this.SettleLocked(plot, this.UtcSeconds);
+        plot.Sprinkled = sprinkled;
+        _book.MarkDirty(plot);
+        this.QueueFarmPlotLocked(plot, removed: false);
+    }
+
+    /// <summary>Takes a change of who trusts whom: every plot follows it from now on.</summary>
+    public void RefreshSprinklersLocked()
+    {
+        foreach (FarmPlot plot in _book.All)
+        {
+            this.ApplySprinklingLocked(plot);
+        }
+    }
+
+    /// <summary>
+    /// Sets the coverage after the rights are read at boot, without closing any growth: nothing changed while the server
+    /// was down. Only a plot that no standing sprinkler served is different: one built again after the restart watered
+    /// nothing while it lay in ruins.
+    /// </summary>
+    public void RestoreSprinklersLocked()
+    {
+        foreach (FarmPlot plot in _book.All)
+        {
+            plot.Sprinkled = _sprinklers.Covers(plot);
+            if (plot.Sprinkled && !_sprinklers.Covers(plot, _rebuiltAtBoot))
+            {
+                plot.Sprinkled = false;
+                this.SettleLocked(plot, this.UtcSeconds); // What water and rain gave it stays.
+                plot.Sprinkled = true;
+                _book.MarkDirty(plot);
+            }
+        }
+
+        _rebuiltAtBoot = [];
     }
 
     private void RefreshRoofsLocked(int tileX, int tileY)
@@ -711,8 +793,9 @@ internal sealed class FarmingService
         {
             _book.Remove(plot);
             this.QueueFarmPlotLocked(plot, removed: true);
-            this.ReconcilePlotsLocked(tileX, tileY, 1, 1);
         }
+
+        this.ReconcilePlotsLocked(tileX, tileY, 1, 1);
     }
 
     // A character that leaves while plots are unsaved, or before what it exchanged items with is saved, is saved with
@@ -911,6 +994,8 @@ internal sealed class FarmingService
     // in ruins (ADR-113 D4).
     public void ImportFarmPlotsLocked(IReadOnlyList<FarmPlotRecord> records, List<(int X, int Y)> rebuilt)
     {
+        _sprinklers.Import();
+        _rebuiltAtBoot = rebuilt;
         foreach (FarmPlotRecord record in records)
         {
             if (_book.TryGet(record.TileX, record.TileY, out _))
@@ -930,6 +1015,8 @@ internal sealed class FarmingService
                 WateredUntil = record.WateredUntil,
                 Roofed = _chunkWorld.Buildings.IsRoofedAt(record.TileX, record.TileY),
             };
+            plot.Sprinkled = _sprinklers.Covers(plot);
+
             _book.Add(plot, saved: true);
             if (!this.TryFindPlotStructureLocked(record.TileX, record.TileY, out _))
             {

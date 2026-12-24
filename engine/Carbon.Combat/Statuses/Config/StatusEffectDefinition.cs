@@ -42,6 +42,9 @@ public sealed class StatusEffectDefinition
     /// <summary>Gets how a repeated application merges.</summary>
     public StatusStacking Stacking { get; set; }
 
+    /// <summary>Gets the group of effects of which a player holds only one; empty for none (ADR-029).</summary>
+    public string Group { get; set; } = string.Empty;
+
     /// <summary>Gets the stack cap.</summary>
     public byte MaxStacks { get; set; } = 1;
 
