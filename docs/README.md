@@ -52,5 +52,5 @@ Active design specifications, architecture decision records, balance reports, an
 
 ## Decisions & Archive
 
-- [`adr/`](adr/) — Sequential Architecture Decision Records (`ADR-001` through `ADR-113`).
+- [`adr/`](adr/) — Sequential Architecture Decision Records (`ADR-001` through `ADR-114`).
 - [`archive/`](archive/README.md) — Historical audit summaries ([2026-11-audits.md](archive/2026-11-audits.md)) and index of superseded ADR clauses. Never implement from archive.
