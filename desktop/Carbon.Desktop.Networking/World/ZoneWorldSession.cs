@@ -12,6 +12,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Networking;
+using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS.Components;
@@ -402,9 +403,8 @@ internal sealed class ZoneWorldSession : IDisposable
             }
 
             // Props change for players far off too; a warning about the held item is only the hero's for a tile in reach.
-            Vector2 hero = _avatar.PositionLocked / _world.ChunkWorld.TileSize;
-            bool heroCouldStrike = Math.Max(Math.Abs(tileX - (int)MathF.Floor(hero.X)), Math.Abs(tileY - (int)MathF.Floor(hero.Y))) <=
-                ActionSession.HarvestSearchTiles;
+            bool heroCouldStrike = _avatar.HarvestTarget == (tileX, tileY) ||
+                ToolReach.IsWithin(_avatar.PositionLocked, tileX, tileY, _world.ChunkWorld.TileSize);
             _mapMutations.ApplyPropChanged(
                 _world.ChunkWorld, tileX, tileY, durability, isDestroyed, stage, _inventory.Container, _inventory.SelectedSlot, _items, heroCouldStrike);
         }

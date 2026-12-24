@@ -127,6 +127,9 @@ public sealed class WorldChangesWhileAwayLiveTests
 
         await scene.StandByTreeAsync().ConfigureAwait(true);
         (await scene.ChopOnceAsync().ConfigureAwait(true)).Should().NotBeEmpty("beside the tree the sword warning is the hero's");
+
+        // The harvest key strikes from farther than a swing reaches.
+        (await scene.HarvestFromTwoTilesAsync().ConfigureAwait(true)).Should().NotBeEmpty("that strike is the hero's own");
     }
 
     /// <summary>A wall, a door, a tree, a plot with its crop and a building site, all in one chunk the hero holds.</summary>
@@ -230,6 +233,22 @@ public sealed class WorldChangesWhileAwayLiveTests
             after.Should().BeLessThan(before, "the chop landed");
             (await _hero.StepAsync(90, () => Durability(this.Client.ChunkWorld, _tree) <= after).ConfigureAwait(true))
                 .Should().BeTrue("the hero is told of the chop wherever they stand");
+            this.Client.DrainHudNotifications(notices);
+            return [.. notices.Select(notice => notice.Text).Where(text => text == ToolWarningText.Describe(ToolStrikeOutcome.SwordMisuseOnWood, 0))];
+        }
+
+        /// <summary>The hero presses the harvest key two tiles from the tree; returns the warnings that brought.</summary>
+        public async Task<IReadOnlyList<string>> HarvestFromTwoTilesAsync()
+        {
+            await this.MoveHeroAsync(new((_tree.X + 2.5f) * 32f, (_tree.Y + 0.5f) * 32f)).ConfigureAwait(true);
+            float before = Durability(this.World.Chunks, _tree);
+            List<HudNotice> notices = [];
+            this.Client.DrainHudNotifications(notices);
+            notices.Clear();
+
+            this.Client.TryHarvestNearbyProp(out _).Should().BeTrue();
+            (await _hero.StepAsync(90, () => Durability(this.Client.ChunkWorld, _tree) < before).ConfigureAwait(true))
+                .Should().BeTrue("the key struck the tree");
             this.Client.DrainHudNotifications(notices);
             return [.. notices.Select(notice => notice.Text).Where(text => text == ToolWarningText.Describe(ToolStrikeOutcome.SwordMisuseOnWood, 0))];
         }
