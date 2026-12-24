@@ -27,8 +27,11 @@ internal sealed class WorldTickRunner
     /// <summary>How often the final save is tried.</summary>
     internal const int FinalSaveAttempts = 4;
 
+    // The share of the budget a periodic flush still running is waited for.
+    private const int PeriodicFlushShare = 3;
+
     /// <summary>
-    /// How long all of it may take, a periodic flush still running included. Well inside the 30 s a container is given to stop.
+    /// How long all of it may take, the wait for a periodic flush still running included. Well inside the 30 s a container is given to stop.
     /// </summary>
     internal static readonly TimeSpan FinalSaveBudget = TimeSpan.FromSeconds(15);
 
@@ -167,7 +170,9 @@ internal sealed class WorldTickRunner
         {
             if (periodicFlush is not null)
             {
-                await periodicFlush.WaitAsync(deadline.Token).ConfigureAwait(false);
+                // Waited for only a part of the budget: it may hang in a friend or guild save, which must not keep the
+                // world from being saved. A world save still running makes the attempts wait their turn behind it.
+                _ = await Task.WhenAny(periodicFlush, Task.Delay(_finalSaveBudget / PeriodicFlushShare, deadline.Token)).ConfigureAwait(false);
             }
 
             while (attempts < FinalSaveAttempts)

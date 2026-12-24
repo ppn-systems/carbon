@@ -18,13 +18,13 @@ The database keeps the world seed, the frequency and the tile size it was first 
 
 ## The last save
 
-At shutdown the server tries to save up to four times within 15 seconds. If that fails, the log says how many characters and chunks were not saved and the exit code is 6. Keep the container's stop timeout well above 15 seconds; `deploy/docker-compose.yml` gives 30.
+At shutdown the server tries to save up to four times within 15 seconds. A periodic save still running is waited for at most 5 of them. If that fails, the log says how many characters and chunks were not saved and the exit code is 6. Keep the container's stop timeout well above 15 seconds; `deploy/docker-compose.yml` gives 30.
 
 ## Exit codes
 
 | Code | Meaning |
 | :--- | :--- |
-| 0 | Orderly stop, everything saved |
+| 0 | Orderly stop, the world saved. A friend, guild, codex, achievement, tower or rift row that could not be written is only logged |
 | 1 | A world tick failed |
 | 2 | Singleplayer mode without a secret |
 | 3 | The local world is open in another game |

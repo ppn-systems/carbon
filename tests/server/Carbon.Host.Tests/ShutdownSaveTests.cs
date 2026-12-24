@@ -5,7 +5,9 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Contracts.Common;
 using Carbon.Host.Lifecycle;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
@@ -93,6 +95,45 @@ public sealed class ShutdownSaveTests
         f.Power.WritesLeft = int.MaxValue;
         await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
         f.World.CountUnsaved().Should().Be(new UnsavedWorldRows(0, 0));
+    }
+
+    [Fact]
+    public async Task FinalSave_WhileThePeriodicFriendAndGuildSaveHangs_StillSavesTheWorld()
+    {
+        using SaveAtomicityFixture f = await SaveAtomicityFixture.CreateAsync().ConfigureAwait(true);
+        CharacterRecord alda = await f.JoinAsync(9912UL, "Alda", (0, f.Log, 10)).ConfigureAwait(true);
+        f.PlaceChest();
+        await f.TryFlushAsync().ConfigureAwait(true);
+        TaskCompletionSource socialHangs = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource never = new();
+        WorldTickRunner runner = new(
+            f.World,
+            NullLogger<WorldTickRunner>.Instance,
+            () => { },
+            flushEveryTicks: 1,
+            flushSocial: () =>
+            {
+                _ = socialHangs.TrySetResult();
+                return never.Task;
+            },
+            finalSaveBudget: TimeSpan.FromSeconds(6));
+        using CancellationTokenSource stop = new();
+        Task<WorldTickStopReason> run = runner.RunAsync(stop.Token);
+        await socialHangs.Task.WaitAsync(s_limit).ConfigureAwait(true);
+
+        // Changed after the periodic flush saved the world and stuck: only the final save can write it.
+        WorldMutationOutcome move = await f.World.Storage
+            .SubmitChestTransferAsync(9912UL, f.ChestX, f.ChestY, 0, false, 0, 4, (ushort)f.Log)
+            .AsTask().WaitAsync(s_limit).ConfigureAwait(true);
+        move.Status.Should().Be(OpStatus.Ok);
+        await stop.CancelAsync().ConfigureAwait(true);
+        WorldTickStopReason outcome = await run.WaitAsync(s_limit).ConfigureAwait(true);
+
+        outcome.Should().Be(WorldTickStopReason.Stopped);
+        f.World.CountUnsaved().Should().Be(new UnsavedWorldRows(0, 0));
+        (await f.SavedCountAsync(alda.Id, f.Log).ConfigureAwait(true)).Should().Be(6);
+        (await f.SavedChestLogsAsync().ConfigureAwait(true)).Should().Be(4);
+        never.SetResult();
     }
 
     // A token that is already cancelled is an orderly stop before the first tick.
