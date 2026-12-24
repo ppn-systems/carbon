@@ -615,7 +615,7 @@ internal sealed class ChatPanelWidget
         for (int i = 0; i < log.Count; i++)
         {
             ChatLine line = log[i];
-            if (!ChatTabs.Shows(_state.ActiveTab, line.Channel))
+            if (!ChatTabs.Shows(_state.ActiveTab, line))
             {
                 continue;
             }

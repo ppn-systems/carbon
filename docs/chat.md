@@ -8,7 +8,8 @@ The chat panel sits at the bottom-left of the screen, beside the hotbar, and is 
 after a few seconds without activity and comes back when you hover it, when a line arrives or when you press
 **Enter**. The text stays readable while faded.
 
-- **Tabs**: All, World, Nearby, Whisper, Guild, System. A tab shows a count of lines you have not seen. Clicking
+- **Tabs**: All, World, Nearby, Whisper, Guild, System. Party lines and answers to what you did (a command, a request,
+  a refusal) show on every tab. A tab shows a count of lines you have not seen. Clicking
   World, Nearby or Guild also makes it the channel you type on.
 - **Scroll** the history with the mouse wheel over the panel (the last 200 lines are kept).
 - **Click a name** for a menu: Whisper, Block, Trade, Add friend, and Invite to guild for guild officers and the leader

@@ -281,6 +281,31 @@ public sealed class ChatPanelWidgetTests
         state.Log[0].NoticeKind.Should().Be(SystemNoticeKind.MessageRejected);
     }
 
+    [Theory]
+    [InlineData(ChatTab.World)]
+    [InlineData(ChatTab.Nearby)]
+    [InlineData(ChatTab.Whisper)]
+    [InlineData(ChatTab.Guild)]
+    public void EnsureRows_AChannelTab_ShowsPartyLinesAndAnswers_ButNoNews(ChatTab tab)
+    {
+        ChatPanelState state = new();
+        ChatPanelWidget widget = new(state);
+        state.SelectTab(tab);
+        state.Add(new ChatLine { Channel = ChatChannel.Party, SenderName = "Ann", Text = "pull" });
+        state.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.PlayerNotFound, Args = ["Bob"] });
+        state.Add(new ChatLine { Channel = ChatChannel.System, CommandFeedbackCode = CommandFeedbackCode.UnknownCommand, Args = ["x"] });
+        state.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.Announcement, Args = ["restart"] });
+
+        widget.EnsureRows(s_mono, 600f);
+
+        widget.Rows.Select(static r => (r.Line.Channel, r.Line.NoticeKind, r.Line.CommandFeedbackCode)).Should().Equal(
+            (ChatChannel.Party, SystemNoticeKind.None, CommandFeedbackCode.None),
+            (ChatChannel.System, SystemNoticeKind.PlayerNotFound, CommandFeedbackCode.None),
+            (ChatChannel.System, SystemNoticeKind.None, CommandFeedbackCode.UnknownCommand));
+        state.Log.Unread(ChatTab.System).Should().Be(3, "unread counts follow the channel as before");
+        state.Log.Unread(ChatTab.World).Should().Be(0);
+    }
+
     private static ChatLine Whisper(string name, bool outgoing) =>
         new() { Channel = ChatChannel.Whisper, SenderName = name, Text = "hi", IsOutgoing = outgoing };
 
