@@ -37,6 +37,7 @@ internal sealed class ProgressionSimulator
     private readonly FarmPlan _farmPlan;
     private readonly RepairBench _bench;
     private readonly Wardrobe _wardrobe;
+    private readonly GearMilestones _milestones;
     private readonly Forging _forging;
     private readonly ReagentBench _reagents;
     private readonly Supplies _supplies;
@@ -62,7 +63,8 @@ internal sealed class ProgressionSimulator
         _farmPlan = new FarmPlan(content, profile, _ladder, planner, _state);
         Workshop workshop = new(economy, planner, _state, _purse, _farmPlan);
         _bench = new RepairBench(profile, economy, _state, workshop);
-        _wardrobe = new Wardrobe(profile, economy, _ladder, planner, _state, _purse, workshop, _farmPlan);
+        _milestones = new GearMilestones(_ladder, planner, _state);
+        _wardrobe = new Wardrobe(profile, economy, _ladder, _state, _purse, workshop, _farmPlan, _milestones);
         _forging = new Forging(profile, economy, _ladder, planner, _state, _purse, workshop, _wardrobe, key);
         _reagents = new ReagentBench(economy, _ladder, planner, _state, _purse, workshop, _farmPlan, _wardrobe);
         _supplies = new Supplies(economy, _ladder, _state, _purse, workshop, _wardrobe);
@@ -194,7 +196,7 @@ internal sealed class ProgressionSimulator
             Profile = _profile,
             Levels = _record.Levels,
             GoldBands = _ledger.Rows,
-            GearTiers = [.. Enumerable.Range(1, _ladder.TierCount).Select(t => _wardrobe.Row(t, _forging.ForgeTargetLevel(t), _forging.FullEnchantLevel(t)))],
+            GearTiers = [.. Enumerable.Range(1, _ladder.TierCount).Select(t => _milestones.Row(t, _forging.ForgeTargetLevel(t), _forging.FullEnchantLevel(t)))],
             Snapshots = _record.Snapshots,
             RealmReachHours = _record.RealmReachHours,
             RealmReachKills = _record.RealmReachKills,

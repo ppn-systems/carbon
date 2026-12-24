@@ -70,7 +70,7 @@ The player's behaviour is set in `BalanceProfile` and printed at the top of the 
 
 ### Code
 
-`ProgressionSimulator` runs the loop of hours and stages. The character is one `CharacterState`, and each part has one job: `Hunting`, `Spoils` (what a kill gives), `Gathering`, `FarmPlan` (where missing materials come from), `Workshop`, `ReagentBench`, `Supplies`, `RepairBench`, `Wardrobe`, `Forging`, `Training`, `Purse` and `RunRecord`.
+`ProgressionSimulator` runs the loop of hours and stages. The character is one `CharacterState`, and each part has one job: `Hunting`, `Spoils` (what a kill gives), `Gathering`, `FarmPlan` (where missing materials come from), `Workshop`, `ReagentBench`, `Supplies`, `RepairBench`, `Wardrobe`, `GearMilestones`, `Forging`, `Training`, `Purse` and `RunRecord`.
 
 ### Income sources
 

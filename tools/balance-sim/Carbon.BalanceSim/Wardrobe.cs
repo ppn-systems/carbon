@@ -16,21 +16,16 @@ internal sealed class Wardrobe(
     BalanceProfile profile,
     GameEconomy economy,
     GearLadder ladder,
-    CraftPlanner planner,
     CharacterState state,
     Purse purse,
     Workshop workshop,
-    FarmPlan farmPlan)
+    FarmPlan farmPlan,
+    GearMilestones milestones)
 {
     private readonly ItemCatalogEntry[][] _accessoriesByTier = BuildAccessoriesByTier(economy.Items, ladder.TierCount);
     private readonly int[] _slotTier = new int[GearLadder.Slots.Length];
     private readonly int[] _slotBest = new int[GearLadder.Slots.Length];
     private readonly int[] _accessoryTier = new int[2];
-    private readonly int[] _affordable = new int[ladder.TierCount + 1];
-    private readonly int[] _firstPiece = new int[ladder.TierCount + 1];
-    private readonly int[] _complete = new int[ladder.TierCount + 1];
-    private readonly double[] _completeHours = new double[ladder.TierCount + 1];
-    private readonly int[] _skipped = new int[ladder.TierCount + 1];
 
     /// <summary>Gets the tier of the weapon worn, or 0.</summary>
     public int WeaponTier => _slotTier[0];
@@ -78,25 +73,16 @@ internal sealed class Wardrobe(
         state.Equip(CharacterLoadout.WeaponSlot, ItemSlot.Empty);
     }
 
-    /// <summary>Gets the report row of a tier.</summary>
-    /// <param name="tier">Tier.</param>
-    /// <param name="forgeTargetLevel">Level at which the weapon reached the forge target.</param>
-    /// <param name="fullEnchantLevel">Level at which the weapon was fully enchanted.</param>
-    /// <returns>Row.</returns>
-    public GearTierRow Row(int tier, int forgeTargetLevel, int fullEnchantLevel) => new(
-        tier, ladder.RequiredLevel[tier], ladder.BandEnd(tier), _affordable[tier], _firstPiece[tier], _complete[tier], _completeHours[tier], _skipped[tier], forgeTargetLevel, fullEnchantLevel);
-
     /// <summary>Wears the best gear the character can pay for now.</summary>
     public void UpgradeGear()
     {
-        int level = state.Hero.Level;
         bool changed = false;
         if (_slotTier[0] == 0 && _slotBest[0] > 0)
         {
             this.RecoverBrokenWeapon();
         }
 
-        this.RecordAffordableKits();
+        milestones.RecordAffordableKits();
         int targetKitTier = Math.Min(ladder.TierCount, _slotBest.Min() + 1);
         for (int s = 0; s < GearLadder.Slots.Length; s++)
         {
@@ -113,19 +99,9 @@ internal sealed class Wardrobe(
             }
         }
 
-        if (!changed)
+        if (changed)
         {
-            return;
-        }
-
-        int worst = _slotBest.Min();
-        for (int tier = 1; tier <= worst; tier++)
-        {
-            if (_complete[tier] == 0)
-            {
-                _complete[tier] = level;
-                _completeHours[tier] = state.Seconds / 3600d;
-            }
+            milestones.KitChanged(_slotBest.Min());
         }
     }
 
@@ -157,49 +133,14 @@ internal sealed class Wardrobe(
                 continue;
             }
 
-            for (int skipped = _slotBest[slotIndex] + 1; skipped < tier; skipped++)
-            {
-                _skipped[skipped]++;
-            }
-
+            milestones.PieceWorn(tier, _slotBest[slotIndex]);
             _slotTier[slotIndex] = tier;
             _slotBest[slotIndex] = Math.Max(_slotBest[slotIndex], tier);
             state.Equip(CharacterLoadout.SlotOf(GearLadder.Slots[slotIndex]), new ItemSlot(item.Id, 1, state.NextInstance(), item.MaxDurability));
-            if (_firstPiece[tier] == 0)
-            {
-                _firstPiece[tier] = level;
-            }
-
             return true;
         }
 
         return false;
-    }
-
-    // The first stage at which the wallet and the stock could pay the whole kit at once.
-    private void RecordAffordableKits()
-    {
-        for (int tier = 1; tier <= ladder.TierCount; tier++)
-        {
-            if (_affordable[tier] != 0)
-            {
-                continue;
-            }
-
-            List<(uint, long)> kit = [];
-            for (int s = 0; s < GearLadder.Slots.Length; s++)
-            {
-                if (ladder.Kit(tier, s) is { } piece)
-                {
-                    kit.Add((piece.Id, 1L));
-                }
-            }
-
-            if (planner.TryPlan(state.Stock, kit, state.Hero.Level, out CraftPlan plan) && plan.Gold <= state.Wallet.Gold)
-            {
-                _affordable[tier] = state.Hero.Level;
-            }
-        }
     }
 
     /// <summary>Makes better accessories from what is stocked.</summary>
