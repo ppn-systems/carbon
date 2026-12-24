@@ -24,8 +24,8 @@ internal static class DeathScreenInput
             return false;
         }
 
-        bool clickedRespawn = leftClickPressed && hud.DeathScreenPanel.GetRespawnButtonRect(viewportWidth, viewportHeight).Contains(in mouseScreen);
-        bool clickedReviveHere = leftClickPressed &&
+        bool clickedRespawn = leftClickPressed && hud.State.IsVisible && hud.DeathScreenPanel.GetRespawnButtonRect(viewportWidth, viewportHeight).Contains(in mouseScreen);
+        bool clickedReviveHere = leftClickPressed && hud.State.IsVisible &&
             session.LocalPlayerDiamonds >= 1L &&
             hud.DeathScreenPanel.GetReviveInPlaceButtonRect(viewportWidth, viewportHeight).Contains(in mouseScreen);
 

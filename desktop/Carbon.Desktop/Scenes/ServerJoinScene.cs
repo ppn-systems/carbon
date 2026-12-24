@@ -68,6 +68,9 @@ internal sealed class ServerJoinScene : MenuScene
     private Task<bool>? _pendingRemember;
     private Task<WorldEntryOutcome>? _pendingEnterWorld;
     private Task? _pendingRevoke;
+    private Task? _pendingLeave;
+    private bool _signedIn;
+    private string? _fileWarning;
 
     public ServerJoinScene(MenuFlow flow)
         : base(nameof(ServerJoinScene), flow, "server_join")
@@ -92,7 +95,7 @@ internal sealed class ServerJoinScene : MenuScene
     internal RectangleF BackButtonBounds => _view.BackButton.Bounds;
 
     internal Task PendingTask =>
-        (Task?)_pendingStatus ?? _pendingAuth ?? _pendingRemember ?? _pendingEnterWorld ?? Task.CompletedTask;
+        _pendingLeave ?? (Task?)_pendingStatus ?? _pendingAuth ?? _pendingRemember ?? _pendingEnterWorld ?? Task.CompletedTask;
 
     /// <inheritdoc/>
     protected override bool ShowGlobalTitle => false;
@@ -127,6 +130,7 @@ internal sealed class ServerJoinScene : MenuScene
     public override void Enter(SceneContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
+        _fileWarning = this.Flow.TakeNotice();
         base.Enter(context);
         this.AttachSounds(_view.ContinueButton, _view.ForgetButton, _view.ChangeNameButton, _view.PrimaryButton, _view.BackButton);
 
@@ -148,6 +152,14 @@ internal sealed class ServerJoinScene : MenuScene
         _autoTokenAttempted = false;
         _manualTokenAttempt = false;
         _canReturnFromChangeName = false;
+        if (!this.Flow.Leaving.IsCompleted)
+        {
+            _form.ResetForMode(ServerJoinMode.Connecting);
+            _busy = true;
+            _pendingLeave = this.Flow.Leaving;
+            return;
+        }
+
         this.BeginInitialJoin();
     }
 
@@ -331,6 +343,13 @@ internal sealed class ServerJoinScene : MenuScene
                 {
                     _form.Focus = ServerJoinFocus.Password;
                     _pendingRevoke = this.Flow.ForgetAsync(rememberedAccount);
+                    if (this.Flow.TakeNotice() is { } notRemoved)
+                    {
+                        // Still in the file, so still offered.
+                        this.SetStatus(notRemoved, isError: true);
+                        return;
+                    }
+
                     _remembered = null;
                     this.SetStatus(GameText.Get("login.status.logged_out"), isError: false);
                     return;
@@ -488,7 +507,18 @@ internal sealed class ServerJoinScene : MenuScene
             return;
         }
 
+        if (_cts.IsCancellationRequested)
+        {
+            return;
+        }
+
         _cts.Cancel();
+        Task? entering = (Task?)_pendingAuth ?? (Task?)_pendingRemember ?? _pendingEnterWorld;
+        if (entering is not null || _signedIn)
+        {
+            this.Flow.EndSignIn(entering ?? Task.CompletedTask);
+        }
+
         ChangeTo(context, () => new ServerSelectScene(this.Flow));
     }
 
@@ -577,12 +607,26 @@ internal sealed class ServerJoinScene : MenuScene
             _pendingRevoke = null;
         }
 
+        // A screen already left acts on nothing that still arrives.
+        if (_cts.IsCancellationRequested)
+        {
+            return false;
+        }
+
+        if (_pendingLeave is { IsCompleted: true })
+        {
+            _pendingLeave = null;
+            this.BeginInitialJoin();
+            return false;
+        }
+
         if (_pendingStatus is { IsCompleted: true } statusTask)
         {
             _pendingStatus = null;
             _busy = false;
             if (statusTask.IsCanceled)
             {
+                this.Fail(GameText.Get("auth.server_unreachable"));
                 return false;
             }
 
@@ -615,7 +659,7 @@ internal sealed class ServerJoinScene : MenuScene
                     _view.ConfirmField.IsRevealed = false;
                     _form.ResetForMode(ServerJoinMode.Register);
                     _view.SyncFocus();
-                    this.SetStatus(string.Empty, isError: false);
+                    this.ShowFileWarning();
                     return false;
 
                 case ProfileAvailability.Registered:
@@ -624,7 +668,7 @@ internal sealed class ServerJoinScene : MenuScene
                     _view.PasswordField.IsRevealed = false;
                     _form.ResetForMode(ServerJoinMode.Login);
                     _view.SyncFocus();
-                    this.SetStatus(string.Empty, isError: false);
+                    this.ShowFileWarning();
                     return false;
 
                 case ProfileAvailability.ProtocolMismatch:
@@ -652,7 +696,7 @@ internal sealed class ServerJoinScene : MenuScene
 
             if (authTask.IsCanceled)
             {
-                _busy = false;
+                this.Fail(GameText.Get("login.status.auth_error"));
                 return false;
             }
 
@@ -663,9 +707,8 @@ internal sealed class ServerJoinScene : MenuScene
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                _busy = false;
                 Console.Error.WriteLine($"[Auth] Sign-in failed: {ex.Message}");
-                this.SetStatus(GameText.Get("login.status.auth_error"), isError: true);
+                this.Fail(GameText.Get("login.status.auth_error"));
                 if (wasAutoToken)
                 {
                     this.BeginProfileProbe();
@@ -678,7 +721,9 @@ internal sealed class ServerJoinScene : MenuScene
             {
                 if ((wasAutoToken || wasManualToken) && _remembered is { } badToken && result.CredentialsRejected)
                 {
-                    this.Flow.Accounts.Clear(badToken.ServerHost, badToken.ServerPort);
+                    // Not tried again on this visit, whether or not the file could be written.
+                    _ = this.Flow.TryClearRemembered(badToken);
+                    _fileWarning = this.Flow.TakeNotice();
                     _remembered = null;
                     if (wasAutoToken)
                     {
@@ -692,6 +737,12 @@ internal sealed class ServerJoinScene : MenuScene
                 }
 
                 _busy = false;
+                if (_form.Mode is ServerJoinMode.Connecting)
+                {
+                    this.Fail(result.Message);
+                    return false;
+                }
+
                 if (_form.Mode == ServerJoinMode.Register && string.Equals(result.Message, GameText.Get("auth.username_exists"), StringComparison.Ordinal))
                 {
                     this.OpenChangeName(canReturn: false, GameText.Format("server_join.error.name_taken", new TextArg("name", _profileName)), isError: true);
@@ -702,6 +753,7 @@ internal sealed class ServerJoinScene : MenuScene
                 return false;
             }
 
+            _signedIn = true;
             _view.PasswordField.Text = string.Empty;
             _view.ConfirmField.Text = string.Empty;
             _view.PasswordField.IsRevealed = false;
@@ -744,6 +796,8 @@ internal sealed class ServerJoinScene : MenuScene
             _busy = false;
             if (enterTask.IsCanceled)
             {
+                _ = this.Flow.Session.LogoutAsync();
+                this.Fail(GameText.Get("login.status.auth_error"));
                 return false;
             }
 
@@ -778,6 +832,20 @@ internal sealed class ServerJoinScene : MenuScene
 
         return false;
     }
+
+    // A failure with no card of its own gets the one with Retry and Back.
+    private void Fail(string message)
+    {
+        _busy = false;
+        if (_form.Mode is ServerJoinMode.Connecting or ServerJoinMode.EnteringWorld)
+        {
+            _form.ResetForMode(ServerJoinMode.Error);
+        }
+
+        this.SetStatus(message, isError: true);
+    }
+
+    private void ShowFileWarning() => this.SetStatus(_fileWarning ?? string.Empty, isError: _fileWarning is not null);
 
     private void StartWorldEntry()
     {

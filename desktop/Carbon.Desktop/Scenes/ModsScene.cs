@@ -102,6 +102,7 @@ internal sealed class ModsScene : MenuScene
         _searchField.IsFocused = true;
         this.AttachSounds(_openFolderButton, _refreshButton, _doneButton);
         this.ReloadMods();
+        this.ShowLeftOut();
     }
 
     /// <summary>Gets current visible item count in Available (for unit testing).</summary>
@@ -245,8 +246,7 @@ internal sealed class ModsScene : MenuScene
 
         if (_refreshButton.Update(mousePos, leftDown, leftPressed, dt))
         {
-            this.ReloadMods();
-            this.SetStatus(string.Empty, false);
+            this.RefreshMods();
             return;
         }
 
@@ -801,6 +801,45 @@ internal sealed class ModsScene : MenuScene
 
     private void PlayClickSound() => this.Flow.Audio?.Click();
 
+    internal void RefreshMods()
+    {
+        _iconCache.Clear();
+        _modState.Refresh(
+            this.Flow.Options.ResolveEffectiveModsDirectory(),
+            this.Flow.Session.ServerModAssets?.ServerMods ?? [],
+            this.Flow.Session.IsConnected);
+        this.RebuildFilteredViews();
+        this.ShowLeftOut();
+    }
+
+    // Names the first pack that is left out, and how many more there are.
+    private void ShowLeftOut()
+    {
+        IReadOnlyList<ModLeftOut> leftOut = _modState.LeftOut;
+        if (leftOut.Count == 0)
+        {
+            this.SetStatus(string.Empty, false);
+            return;
+        }
+
+        string key = leftOut[0].Reason switch
+        {
+            ModLeftOutReason.NoManifest => "settings.mods_left_out_manifest",
+            ModLeftOutReason.DuplicateId => "settings.mods_left_out_duplicate",
+            ModLeftOutReason.MissingDependency => "settings.mods_left_out_dependency",
+            ModLeftOutReason.DependencyCycle => "settings.mods_left_out_cycle",
+            ModLeftOutReason.UnreadableSettings => "settings.mods_left_out_settings",
+            ModLeftOutReason.Broken or _ => "settings.mods_left_out_broken",
+        };
+        string line = GameText.Format(key, new TextArg("pack", leftOut[0].Pack), new TextArg("detail", leftOut[0].Detail));
+        if (leftOut.Count > 1)
+        {
+            line = GameText.Format("settings.mods_left_out_more", new TextArg("line", line), new TextArg("count", leftOut.Count - 1));
+        }
+
+        this.SetStatus(line, true);
+    }
+
     private void ReloadMods()
     {
         _iconCache.Clear();
@@ -938,7 +977,18 @@ internal sealed class ModsScene : MenuScene
         {
             if (this.Flow.Options.ResolveEffectiveModsDirectory() is { Length: > 0 } modsDir)
             {
-                ModToggleStore.Save(modsDir, _modState.BuildToggleDocument());
+                try
+                {
+                    ModToggleStore.Save(modsDir, _modState.BuildToggleDocument());
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    // Stays here with what is really saved; Done again leaves.
+                    Console.Error.WriteLine($"[Mods] Could not write the pack choices: {ex.Message}");
+                    this.ReloadMods();
+                    this.SetStatus(GameText.Get("settings.mods_save_failed"), true);
+                    return;
+                }
             }
 
             _modState.MarkSaved();

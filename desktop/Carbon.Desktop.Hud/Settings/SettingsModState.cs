@@ -18,6 +18,7 @@ public sealed class SettingsModState
     private readonly ReadOnlyCollection<LocalModListItem> _readOnlyLocalMods;
     private readonly HashSet<string> _enabledIds = new(StringComparer.Ordinal);
     private readonly HashSet<string> _availableOrServerIds = new(StringComparer.Ordinal);
+    private readonly List<ModLeftOut> _leftOut = [];
     private ServerModSummary[] _serverMods = [];
 
     /// <summary>Initializes an empty <see cref="SettingsModState"/>.</summary>
@@ -28,6 +29,9 @@ public sealed class SettingsModState
 
     /// <summary>Gets whether the client currently holds a live server mod/asset session.</summary>
     public bool IsConnectedToServer { get; private set; }
+
+    /// <summary>Gets what the last <see cref="Load"/> could not use, and why.</summary>
+    public IReadOnlyList<ModLeftOut> LeftOut => _leftOut;
 
     /// <summary>Gets the resolved local <c>mods/</c> directory path, or <c>null</c> when unavailable.</summary>
     public string? ModsDirectory { get; private set; }
@@ -81,10 +85,11 @@ public sealed class SettingsModState
         this.IsConnectedToServer = isConnected;
         _serverMods = serverMods is { Count: > 0 } ? [.. serverMods] : [];
         _localMods.Clear();
+        _leftOut.Clear();
 
         if (!string.IsNullOrWhiteSpace(modsDirectory))
         {
-            DiscoveredModEntry[] discovered = ModDiscovery.DiscoverAll(modsDirectory);
+            DiscoveredModEntry[] discovered = ModDiscovery.DiscoverAll(modsDirectory, leftOut: _leftOut);
             int enabledCount = 0;
             for (int i = 0; i < discovered.Length; i++)
             {
@@ -116,6 +121,54 @@ public sealed class SettingsModState
         this.LocalScroll = 0;
         this.AvailableScroll = 0;
         this.SelectedScroll = 0;
+    }
+
+    /// <summary>
+    /// <see cref="Load"/> that keeps the unsaved choices: a pack that is still there stays enabled or disabled, and in
+    /// its place, as the player left it.
+    /// </summary>
+    public void Refresh(string? modsDirectory, IReadOnlyList<ServerModSummary>? serverMods, bool isConnected)
+    {
+        if (!this.IsDirty)
+        {
+            this.Load(modsDirectory, serverMods, isConnected);
+            return;
+        }
+
+        LocalModListItem[] chosen = [.. _localMods];
+        this.Load(modsDirectory, serverMods, isConnected);
+        List<LocalModListItem> found = [.. _localMods];
+        _localMods.Clear();
+        this.Restore(chosen, found, enabled: true);
+
+        // A pack that was not there before keeps what the files say about it.
+        bool isNewAndEnabled(LocalModListItem item) =>
+            item.IsEnabled && !Array.Exists(chosen, known => string.Equals(known.Id, item.Id, StringComparison.Ordinal));
+        _localMods.AddRange(found.FindAll(isNewAndEnabled));
+        _ = found.RemoveAll(isNewAndEnabled);
+        this.Restore(chosen, found, enabled: false);
+        _localMods.AddRange(found);
+        this.RecomputeWarnings();
+        this.IsDirty = true;
+    }
+
+    private void Restore(LocalModListItem[] chosen, List<LocalModListItem> found, bool enabled)
+    {
+        for (int i = 0; i < chosen.Length; i++)
+        {
+            if (chosen[i].IsEnabled != enabled)
+            {
+                continue;
+            }
+
+            int index = found.FindIndex(item => string.Equals(item.Id, chosen[i].Id, StringComparison.Ordinal));
+            if (index >= 0)
+            {
+                found[index].IsEnabled = enabled;
+                _localMods.Add(found[index]);
+                found.RemoveAt(index);
+            }
+        }
     }
 
     /// <summary>Populates deterministic server and local mod lists for headless unit tests.</summary>
@@ -314,12 +367,26 @@ public sealed class SettingsModState
 
         for (int i = 0; i < _localMods.Count; i++)
         {
+            _localMods[i].MissingDependencies = [];
+        }
+
+        // A pack with a missing dependency satisfies nobody, so this runs until nothing more drops out.
+        for (bool dropped = true; dropped;)
+        {
+            dropped = this.FindMissingDependencies();
+        }
+    }
+
+    private bool FindMissingDependencies()
+    {
+        bool dropped = false;
+        for (int i = 0; i < _localMods.Count; i++)
+        {
             LocalModListItem item = _localMods[i];
             item.IsApiCompatible = ModManifest.IsSupportedApiVersion(item.CarbonApiVersion);
 
             if (item.Dependencies.Count == 0)
             {
-                item.MissingDependencies = [];
                 continue;
             }
 
@@ -335,8 +402,18 @@ public sealed class SettingsModState
                 }
             }
 
-            item.MissingDependencies = missing is null ? [] : [.. missing];
+            if (missing is null || missing.Count == item.MissingDependencies.Count)
+            {
+                continue;
+            }
+
+            item.MissingDependencies = [.. missing];
+            _ = _enabledIds.Remove(item.Id);
+            _ = _availableOrServerIds.Remove(item.Id);
+            dropped = true;
         }
+
+        return dropped;
     }
 
     private int CountEnabledExcluding(int skipIndex)

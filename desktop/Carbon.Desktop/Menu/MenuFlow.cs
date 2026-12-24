@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Configuration.Modding.Assets;
@@ -188,6 +189,35 @@ internal sealed class MenuFlow : IDisposable
         this.Audio.Engine.PlayMusic(AudioCueIds.MusicMenu);
     }
 
+    private string? _notice;
+
+    /// <summary>
+    /// Gets the sign-in being ended behind a screen that was left; the next one waits for it, so it cannot be ended too.
+    /// </summary>
+    internal Task Leaving { get; private set; } = Task.CompletedTask;
+
+    /// <summary>Gets what the next screen has to tell the player, if anything, and forgets it.</summary>
+    internal string? TakeNotice() => Interlocked.Exchange(ref _notice, null);
+
+    /// <summary>Keeps <paramref name="message"/> for the screen the player is in.</summary>
+    internal void Tell(string message) => Volatile.Write(ref _notice, message);
+
+    /// <summary>Signs out once <paramref name="pending"/>, the cancelled sign-in or world entry, has stopped.</summary>
+    internal void EndSignIn(Task pending) => this.Leaving = this.EndSignInAsync(Task.WhenAll(this.Leaving, pending));
+
+    private async Task EndSignInAsync(Task pending)
+    {
+        await pending.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        try
+        {
+            await this.Session.LogoutAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            await Console.Error.WriteLineAsync($"[Auth] Sign-out after leaving failed: {ex.Message}").ConfigureAwait(false);
+        }
+    }
+
     /// <summary>
     /// After a password sign-in with "Remember me": asks the server for a token and keeps it keyed per server.
     /// The password is not a parameter: it can never reach the store.
@@ -203,21 +233,52 @@ internal sealed class MenuFlow : IDisposable
             return false;
         }
 
-        this.Accounts.Save(new RememberedAccount(username, server.Host, server.Port, grant.Token, grant.ExpiresAtUtc));
+        try
+        {
+            this.Accounts.Save(new RememberedAccount(username, server.Host, server.Port, grant.Token, grant.ExpiresAtUtc));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            await Console.Error.WriteLineAsync($"[Account] Could not remember the sign-in: {ex.Message}").ConfigureAwait(false);
+            this.Tell(GameText.Get("login.status.account_not_saved"));
+            return false;
+        }
+
         return true;
     }
 
     /// <summary>Forgets a remembered account for its server: deletes the local copy now, then revokes its token on the server.</summary>
     public Task ForgetAsync(RememberedAccount? account)
     {
-        if (account is null)
-        {
-            this.Accounts.Clear();
-            return Task.CompletedTask;
-        }
+        _ = this.TryClearRemembered(account);
+        return account is null
+            ? Task.CompletedTask
+            : this.Session.RevokeRememberTokenAsync(account.ServerHost, account.ServerPort, account.Token);
+    }
 
-        this.Accounts.Clear(account.ServerHost, account.ServerPort);
-        return this.Session.RevokeRememberTokenAsync(account.ServerHost, account.ServerPort, account.Token);
+    /// <summary>Deletes the local copy of a remembered sign-in, or of all of them; says so when the file cannot be written.</summary>
+    /// <returns>Whether it is gone.</returns>
+    public bool TryClearRemembered(RememberedAccount? account)
+    {
+        try
+        {
+            if (account is null)
+            {
+                this.Accounts.Clear();
+            }
+            else
+            {
+                this.Accounts.Clear(account.ServerHost, account.ServerPort);
+            }
+
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"[Account] Could not forget the sign-in: {ex.Message}");
+            this.Tell(GameText.Get("login.status.account_not_removed"));
+            return false;
+        }
     }
 
     /// <summary>Loads the user's saved settings and profile (overridable in tests).</summary>

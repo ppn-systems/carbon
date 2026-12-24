@@ -72,7 +72,7 @@ mods/
 - `id` must match `[a-z0-9_]{2,48}`.
 - Optional `pack.png` provides a custom pack icon in the **Mods & Resource Packs** UI (recommended 64×64 RGBA PNG, max `256 KiB`; falls back to a procedural isometric cube emblem when omitted).
 - Archives (`.zip` / `.cpack`) enforce zip-slip path traversal rejection, a `32 MiB` uncompressed limit, a `512` entry limit, and a safe file-extension whitelist (`.json`, `.ini`, `.ogg`, `.png`, `.txt`, `.md`).
-- Load order resolves dependencies topologically, breaking ties by ascending `loadOrder` and `id` (later mods override earlier ones). Missing dependencies or `carbonApiVersion` mismatches highlight an amber warning badge on the pack card.
+- Load order resolves dependencies topologically, breaking ties by ascending `loadOrder` and `id` (later mods override earlier ones). Missing dependencies or `carbonApiVersion` mismatches highlight an amber warning badge on the pack card. A client leaves out a pack that is broken, shares its id with another, or needs a missing, disabled or cyclic dependency, together with the packs that need it, and names the reason on the Mods page; the others load. A server refuses to start instead.
 
 ## 3. Tier 1 — Gameplay Config Overlays (`config/*.json`)
 

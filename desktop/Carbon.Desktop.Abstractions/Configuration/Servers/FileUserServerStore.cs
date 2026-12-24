@@ -27,8 +27,12 @@ public sealed class FileUserServerStore : IUserServerStore
     }
 
     /// <inheritdoc/>
+    public bool LoadFailed { get; private set; }
+
+    /// <inheritdoc/>
     public IReadOnlyList<GameServer> Load()
     {
+        this.LoadFailed = false;
         if (!File.Exists(_path))
         {
             return [];
@@ -63,6 +67,7 @@ public sealed class FileUserServerStore : IUserServerStore
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or IniFormatException)
         {
             Console.Error.WriteLine($"[Servers] Ignoring unreadable user server list: {ex.Message}");
+            this.LoadFailed = true;
             return [];
         }
     }
