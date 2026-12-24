@@ -16,6 +16,7 @@ using Carbon.Application.World.Codex;
 using Carbon.Application.World.FastTravel;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Identity;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps.S2C;
@@ -62,6 +63,9 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     private readonly Seasons.SeasonSwitch _sharedSeasonSwitch = new();
     private readonly Persistence.FlushTurns _flushes = new();
     private readonly Persistence.CharacterWriteLedger _characterWrites = new();
+
+    // A character is taken out of one world and put into another in one step, so it is never read or live twice.
+    private readonly Lock _entry = new();
     private readonly Construction.BuildRights _buildRights = new();
     private readonly Rift.RiftPayouts _riftPayouts = new();
     private readonly Carbon.Creatures.Definitions.MonsterCatalog? _sharedCreatureCatalog;
@@ -377,17 +381,68 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     }
 
     /// <inheritdoc/>
-    public EnterWorldOutcome TryEnterWorld(ulong connectionId, CharacterRecord character)
+    public long GetCharacterSaveStamp(Guid characterId) => _characterWrites.FinishedCount(characterId);
+
+    /// <inheritdoc/>
+    public EnterWorldOutcome TryEnterWorld(ulong connectionId, CharacterRecord character, CharacterLook? look = null, long? saveStamp = null)
     {
         ArgumentNullException.ThrowIfNull(character);
+
+        EnterWorldOutcome outcome;
+        lock (_entry)
+        {
+            outcome = this.EnterNewestLocked(connectionId, ref character, look, saveStamp);
+        }
+
+        if (outcome.Status == OpStatus.Ok)
+        {
+            this.Presence?.OnPlayerEntered(connectionId, character.Id, character.Name, outcome.PlayerNetworkId, outcome.Power, outcome.ClassId);
+        }
+
+        return outcome;
+    }
+
+    // Ends every session of the character in any world, then enters with what the newest of them held. A conflict (a
+    // commit holds the bag elsewhere, or a save finished after the row was read) asks the caller to read again.
+    private EnterWorldOutcome EnterNewestLocked(
+        ulong connectionId, ref CharacterRecord character, CharacterLook? look, long? saveStamp)
+    {
+        Guid characterId = character.Id;
+        CharacterRecord peek = this.TryGetPendingCharacterSnapshot(characterId, out CharacterRecord? live) ? live! : character;
+        string peekTarget = this.EntryWorldOf(peek);
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            if (_worldList[i].IsSaveHeld(characterId) && !string.Equals(_worldList[i].WorldId, peekTarget, StringComparison.OrdinalIgnoreCase))
+            {
+                return new EnterWorldOutcome(OpStatus.Conflict, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+            }
+        }
+
+        CharacterRecord? newest = null;
+        bool fromSession = false;
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            bool ended = _worldList[i].EndSessionsOf(characterId);
+            if (_worldList[i].TryGetPendingCharacterSnapshot(characterId, out CharacterRecord? pending) && pending is not null &&
+                (ended || newest is null || (!fromSession && pending.UpdatedAtUtc > newest.UpdatedAtUtc)))
+            {
+                newest = pending;
+                fromSession |= ended;
+            }
+        }
+
+        if (newest is null && saveStamp is { } stamp && stamp != _characterWrites.FinishedCount(characterId))
+        {
+            return new EnterWorldOutcome(OpStatus.Conflict, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        }
+
+        character = newest ?? character;
 
         // ADR-097: nobody logs in onto the battlefield.
         character = this.LeaveEndedTowerRun(character);
         character = this.LeaveEndedRift(character);
         character = this.LeaveCavernsIfDead(character);
-        string targetId = _debugEntryWorldId ?? (!string.IsNullOrWhiteSpace(character.WorldId) && _worlds.TryGetValue(character.WorldId, out AuthoritativeWorld? saved) && !saved.IsWarWorld
-            ? character.WorldId
-            : _defaultWorldId);
+        string targetId = this.EntryWorldOf(character);
 
         if (_connectionWorld.TryGetValue(connectionId, out string? previousId)
             && !string.Equals(previousId, targetId, StringComparison.OrdinalIgnoreCase)
@@ -397,15 +452,28 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         }
 
         AuthoritativeWorld target = _worlds[targetId];
-        EnterWorldOutcome outcome = target.TryEnterWorld(connectionId, character);
-        if (outcome.Status == OpStatus.Ok)
+        EnterWorldOutcome outcome = target.Admit(connectionId, character, look, unsaved: newest is not null);
+        if (outcome.Status != OpStatus.Ok)
         {
-            _connectionWorld[connectionId] = target.WorldId;
-            this.Presence?.OnPlayerEntered(connectionId, character.Id, character.Name, outcome.PlayerNetworkId, outcome.Power, outcome.ClassId);
+            return outcome;
+        }
+
+        _connectionWorld[connectionId] = target.WorldId;
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            if (!ReferenceEquals(_worldList[i], target))
+            {
+                _worldList[i].HandOn(characterId);
+            }
         }
 
         return outcome;
     }
+
+    private string EntryWorldOf(CharacterRecord character) =>
+        _debugEntryWorldId ?? (!string.IsNullOrWhiteSpace(character.WorldId) && _worlds.TryGetValue(character.WorldId, out AuthoritativeWorld? saved) && !saved.IsWarWorld
+            ? saved.WorldId
+            : _defaultWorldId);
 
     // ADR-031 D6, ADR-076 D5: who logged out dead in the caverns rises at the sanctuary, not at a cave down there.
     private CharacterRecord LeaveCavernsIfDead(CharacterRecord character) =>
@@ -686,47 +754,56 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
             return WorldTransferOutcome.Failed(OpStatus.NotFound);
         }
 
-        if (!source.TrySnapshotAndLeaveForTransfer(connectionId, out CharacterRecord? snapshot, out float leaveX, out float leaveY, byOperator)
-            || snapshot is null)
-        {
-            return WorldTransferOutcome.Failed(OpStatus.NotFound);
-        }
-
         CharacterRecord nextRecord;
-        if (destinationWorldPosition is { } explicitPos)
+        CharacterRecord saved;
+        EnterWorldOutcome entered;
+        CharacterWrite write;
+        lock (_entry)
         {
-            nextRecord = snapshot with { WorldId = target.WorldId, PositionX = explicitPos.X, PositionY = explicitPos.Y };
-        }
-        else if (isCaveTransition && caveSite.Exists)
-        {
-            nextRecord = BuildCaveTransferRecord(source, target, snapshot, in caveSite);
-        }
-        else
-        {
-            nextRecord = BuildTransferRecord(source, target, snapshot, leaveX, leaveY);
+            if (!source.TrySnapshotAndLeaveForTransfer(connectionId, out CharacterRecord? snapshot, out float leaveX, out float leaveY, byOperator)
+                || snapshot is null)
+            {
+                return WorldTransferOutcome.Failed(OpStatus.NotFound);
+            }
+
+            if (destinationWorldPosition is { } explicitPos)
+            {
+                nextRecord = snapshot with { WorldId = target.WorldId, PositionX = explicitPos.X, PositionY = explicitPos.Y };
+            }
+            else if (isCaveTransition && caveSite.Exists)
+            {
+                nextRecord = BuildCaveTransferRecord(source, target, snapshot, in caveSite);
+            }
+            else
+            {
+                nextRecord = BuildTransferRecord(source, target, snapshot, leaveX, leaveY);
+            }
+
+            // A war fighter's saved record stays the one from before the war (ADR-097 D5); they enter rested and clean.
+            saved = nextRecord;
+            if (target.IsWarWorld)
+            {
+                saved = snapshot;
+                target.ExpectWarFighter(snapshot, warMatchId);
+                nextRecord = nextRecord with { CurrentHealth = snapshot.MaxHealth, CurrentMana = snapshot.MaxMana, CurrentStamina = snapshot.MaxStamina, StatusEffects = string.Empty };
+            }
+
+            // Counted before the player can act in the target world, so a vault commit there waits for this save.
+            _characterWrites.Begin(nextRecord.Id);
+            write = new CharacterWrite(_characterWrites, nextRecord.Id);
+            entered = target.TryEnterWorld(connectionId, nextRecord);
+            if (entered.Status != OpStatus.Ok)
+            {
+                // Roll back eviction from source so a failed target entry never leaves the player stranded.
+                _ = source.Admit(connectionId, snapshot, look: null, unsaved: true);
+                write.Dispose();
+                return WorldTransferOutcome.Failed(entered.Status);
+            }
+
+            _connectionWorld[connectionId] = target.WorldId;
         }
 
-        // A war fighter's saved record stays the one from before the war (ADR-097 D5); they enter rested and clean.
-        CharacterRecord saved = nextRecord;
-        if (target.IsWarWorld)
-        {
-            saved = snapshot;
-            target.ExpectWarFighter(snapshot, warMatchId);
-            nextRecord = nextRecord with { CurrentHealth = snapshot.MaxHealth, CurrentMana = snapshot.MaxMana, CurrentStamina = snapshot.MaxStamina, StatusEffects = string.Empty };
-        }
-
-        // Counted before the player can act in the target world, so a vault commit there waits for this save.
-        _characterWrites.Begin(nextRecord.Id);
-        using CharacterWrite write = new(_characterWrites, nextRecord.Id);
-        EnterWorldOutcome entered = target.TryEnterWorld(connectionId, nextRecord);
-        if (entered.Status != OpStatus.Ok)
-        {
-            // Roll back eviction from source so a failed target entry never leaves the player stranded.
-            _ = source.TryEnterWorld(connectionId, snapshot);
-            return WorldTransferOutcome.Failed(entered.Status);
-        }
-
-        _connectionWorld[connectionId] = target.WorldId;
+        using CharacterWrite inFlight = write;
         this.Presence?.OnPlayerEntered(connectionId, nextRecord.Id, nextRecord.Name, entered.PlayerNetworkId, entered.Power, entered.ClassId);
         try
         {

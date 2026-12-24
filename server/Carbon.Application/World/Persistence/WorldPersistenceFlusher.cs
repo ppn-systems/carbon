@@ -115,12 +115,14 @@ internal sealed class WorldPersistenceFlusher
     public async Task SaveAsync(FlushBatch batch, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(batch);
-        if (batch.Farm is { } farm)
+        // A bag and the chest, furnace or plot it exchanged items with are one transaction, plots or not.
+        bool together = _farmStore is not null && (batch.Farm is not null || (batch.Chunks.Count > 0 && batch.Characters.Count > 0));
+        if (together)
         {
-            await this.SaveFarmAsync(batch, farm, ct).ConfigureAwait(false);
+            await this.SaveFarmAsync(batch, batch.Farm, ct).ConfigureAwait(false);
         }
 
-        if (batch.Farm is null && batch.Chunks.Count > 0)
+        if (!together && batch.Chunks.Count > 0)
         {
             try
             {
@@ -133,7 +135,7 @@ internal sealed class WorldPersistenceFlusher
             }
         }
 
-        if (batch.Farm is null && batch.Characters.Count > 0)
+        if (!together && batch.Characters.Count > 0)
         {
             try
             {
@@ -153,30 +155,30 @@ internal sealed class WorldPersistenceFlusher
     }
 
     // ADR-103 D9: the plots, the chunks holding them and the bags that paid or gained are one transaction.
-    private async Task SaveFarmAsync(FlushBatch batch, FarmPlotBatch farm, CancellationToken ct)
+    private async Task SaveFarmAsync(FlushBatch batch, FarmPlotBatch? farm, CancellationToken ct)
     {
         try
         {
-            await _farmStore!.CommitAsync(new FarmCommit(_worldId, farm.Plots, farm.Removed, batch.Chunks, batch.Characters), ct).ConfigureAwait(false);
+            await _farmStore!.CommitAsync(new FarmCommit(_worldId, farm?.Plots ?? [], farm?.Removed ?? [], batch.Chunks, batch.Characters), ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             batch.HasChunkFailure = true;
             batch.HasCharacterFailure = true;
-            batch.HasFarmFailure = true;
+            batch.HasFarmFailure = farm is not null;
             batch.Failures.Add(ex);
         }
     }
 
     /// <summary>
     /// Puts back, for the next flush, the characters whose treasure hunt was not saved (ADR-088: a saved bag never runs
-    /// ahead of its hunt). One of them having traded puts the whole batch back, so partners stay saved together
-    /// (ADR-059 D4). Call under the world lock, before <see cref="SaveAsync"/>.
+    /// ahead of its hunt). <paramref name="holdAll"/> puts the whole batch back, so what was exchanged stays saved
+    /// together (ADR-059 D4). Call under the world lock, before <see cref="SaveAsync"/>.
     /// </summary>
     public static List<CharacterRecord> DeferUnsavedHunts(
-        CharacterPersistenceService characters, FlushBatch batch, TreasureHuntLedger.Batch hunts, List<Guid> traded)
+        CharacterPersistenceService characters, FlushBatch batch, TreasureHuntLedger.Batch hunts, List<Guid> traded, bool holdAll)
     {
-        List<CharacterRecord> deferred = traded.Count > 0
+        List<CharacterRecord> deferred = holdAll
             ? [.. batch.Characters]
             : batch.Characters.FindAll(c => hunts.HasHuntOf(c.Id));
         _ = batch.Characters.RemoveAll(deferred.Contains);
@@ -197,6 +199,18 @@ internal sealed class WorldPersistenceFlusher
         {
             _farm!.HoldBack(farm, characters);
         }
+    }
+
+    /// <summary>Keeps the chunk rows out of the batch, for the next flush. Call under the world lock.</summary>
+    public void HoldBackChunksLocked(FlushBatch batch)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        foreach (ChunkDeltaRecord chunk in batch.Chunks)
+        {
+            _ = _dirtyChunks.Add(Chunk2D.PackKey(chunk.ChunkX, chunk.ChunkY));
+        }
+
+        batch.Chunks.Clear();
     }
 
     /// <summary>Releases the saved characters and puts the rows of every failed store back. Call under the world lock.</summary>
@@ -242,6 +256,9 @@ internal sealed class WorldPersistenceFlusher
         public bool HasChunkFailure { get; set; }
 
         public bool HasCharacterFailure { get; set; }
+
+        /// <summary>Gets the owed records whose characters this batch writes as they were owed or newer.</summary>
+        public List<CharacterRecord> CoveredOwed { get; } = [];
 
         public FarmPlotBatch? Farm { get; set; }
 

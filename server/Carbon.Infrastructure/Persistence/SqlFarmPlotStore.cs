@@ -109,12 +109,20 @@ public abstract class SqlFarmPlotStore : SqlCommitStore, IFarmPlotStore
                 ("@updated", this.TimeValue(chunk.UpdatedAtUtc))).ConfigureAwait(false);
         }
 
-        foreach (CharacterRecord character in commit.Characters)
+        await this.WriteCharactersAsync(conn, tx, commit.Characters, ct).ConfigureAwait(false);
+
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Updates the character rows inside <paramref name="tx"/>; a server database sends them in one round trip.</summary>
+    protected virtual async Task WriteCharactersAsync(
+        DbConnection conn, DbTransaction tx, IReadOnlyList<CharacterRecord> characters, CancellationToken ct)
+    {
+        System.ArgumentNullException.ThrowIfNull(characters);
+        foreach (CharacterRecord character in characters)
         {
             await this.WriteCharacterAsync(conn, tx, character, ct).ConfigureAwait(false);
         }
-
-        await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 
     /// <summary>Converts a timestamp to the value the provider stores.</summary>

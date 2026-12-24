@@ -181,24 +181,24 @@ public sealed class CharacterLookTests : IDisposable
     }
 
     [Fact]
-    public async Task ApplyCharacterLookAsync_ValidNewLook_UpdatesStoredAppearanceAndRejectsInvalidLook()
+    public async Task TryEnterWorld_WithANewLook_SavesItWithTheCharacterAndIgnoresAnInvalidOne()
     {
         RaceCatalog races = RaceCatalog.LoadFromJson(TestRaceJson);
         using AuthService auth = this.CreateAuth(races);
         Guid account = await RegisterAsync(auth, "skin_owner").ConfigureAwait(true);
         CharacterCreateOutcome created = await auth.CreateCharacterAsync(account, "skinheroo", new CharacterLook(1, 0, [0]), 0f, 0f).ConfigureAwait(true);
         created.Succeeded.Should().BeTrue();
+        AuthoritativeWorld world = await this.CreateWorldAsync(new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(), races).ConfigureAwait(true);
 
         CharacterLook updatedLook = new(4242, 5, [1, 2]);
-        CharacterRecord synced = await auth.ApplyCharacterLookAsync(created.Character!, updatedLook).ConfigureAwait(true);
-        synced.Look.Should().Be(updatedLook);
+        world.TryEnterWorld(1UL, created.Character!, updatedLook).Look.Should().Be(updatedLook);
+        await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
 
         CharacterRecord reloaded = (await _characters.FindByIdAsync(created.Character!.Id).ConfigureAwait(true))!;
         reloaded.Look.Should().Be(updatedLook, "skin changes persist across world re-entry");
 
-        CharacterLook invalidLook = new(9999, 0, [0]);
-        CharacterRecord ignored = await auth.ApplyCharacterLookAsync(reloaded, invalidLook).ConfigureAwait(true);
-        ignored.Look.Should().Be(updatedLook, "invalid looks from races.json are ignored");
+        world.TryEnterWorld(1UL, reloaded, new CharacterLook(9999, 0, [0])).Look
+            .Should().Be(updatedLook, "invalid looks from races.json are ignored");
     }
 
     public void Dispose()

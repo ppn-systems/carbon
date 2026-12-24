@@ -272,6 +272,7 @@ internal sealed class FarmingService
             _book.Touch(plot, state.SourceCharacter.Id);
             this.QueueFarmPlotLocked(plot, removed: false);
             this.StageBagChangesLocked(state, before);
+            _persistence.MarkExchanged(state.SourceCharacter.Id);
             if (action == FarmActionKind.Harvest)
             {
                 this.RequestHarvestSaveLocked(state.SourceCharacter.Id);
@@ -705,11 +706,11 @@ internal sealed class FarmingService
         }
     }
 
-    // A character that leaves while plots are unsaved is saved with them, as in a flush: its bag never runs ahead of them.
-    // Until then no other world saves it.
-    public void OweUnsavedPlotsLocked(CharacterRecord character)
+    // A character that leaves while plots are unsaved, or before what it exchanged items with is saved, is saved with
+    // them, as in a flush: its bag never runs ahead of them. Until then no other world saves it.
+    public void OweUnsavedPlotsLocked(CharacterRecord character, bool exchanged = false)
     {
-        if (_farmStore is not null && (_book.HasChanges || _plotsSaving))
+        if (exchanged || (_farmStore is not null && (_book.HasChanges || _plotsSaving)))
         {
             _owedTransfers[character.Id] = character;
             _persistence.Owe(character.Id);
@@ -744,6 +745,27 @@ internal sealed class FarmingService
         }
     }
 
+    // The character left again while still owed here: what it left with replaces the owed record.
+    public void ReplaceOwedLocked(CharacterRecord character)
+    {
+        if (_owedTransfers.ContainsKey(character.Id))
+        {
+            _owedTransfers[character.Id] = character;
+        }
+    }
+
+    // Call under the lock that collected the batch: an owed character in it is written as owed then, or newer.
+    public void CoverOwedLocked(WorldPersistenceFlusher.FlushBatch batch)
+    {
+        foreach ((Guid id, CharacterRecord left) in _owedTransfers)
+        {
+            if (batch.Characters.Exists(c => c.Id == id))
+            {
+                batch.CoveredOwed.Add(left);
+            }
+        }
+    }
+
     // The owed records join the batch by hand: their characters have left. One whose hunt was not saved waits, and so do
     // its plots. Returns the added records.
     public List<CharacterRecord> AddOwedLocked(
@@ -751,16 +773,24 @@ internal sealed class FarmingService
     {
         List<CharacterRecord> added = [];
         HashSet<Guid> waiting = [];
+
+        // A record held back for its hunt since it was collected is not written by this batch.
+        _ = batch.CoveredOwed.RemoveAll(o => !batch.Characters.Exists(c => c.Id == o.Id));
         foreach ((Guid id, CharacterRecord left) in _owedTransfers)
         {
             if (huntsFailed && (traded || hunts.HasHuntOf(id)))
             {
                 _ = waiting.Add(id);
             }
-            else if (!batch.Characters.Exists(c => c.Id == id))
+            else if (batch.Characters.Find(c => c.Id == id) is not { } collected)
             {
                 // Back in this world, the live state is the newer one.
                 added.Add(_persistence.TryGetPending(_players.Values, id, out CharacterRecord? live) ? live! : left);
+                batch.CoveredOwed.Add(left);
+            }
+            else if (ReferenceEquals(collected, left))
+            {
+                batch.CoveredOwed.Add(left);
             }
         }
 
@@ -769,7 +799,8 @@ internal sealed class FarmingService
         return added;
     }
 
-    // Call once the batch is saved: an owed character that was in it, with no failure, is free again.
+    // Call once the batch is saved: an owed character is free again only if the batch wrote what is owed. A record owed
+    // after the batch was collected is newer than the one written and waits for the next save.
     public void SettleOwedLocked(WorldPersistenceFlusher.FlushBatch batch)
     {
         if (batch.HasCharacterFailure || batch.HasFarmFailure)
@@ -777,10 +808,11 @@ internal sealed class FarmingService
             return;
         }
 
-        foreach (CharacterRecord saved in batch.Characters)
+        foreach (CharacterRecord saved in batch.CoveredOwed)
         {
-            if (_owedTransfers.Remove(saved.Id))
+            if (_owedTransfers.TryGetValue(saved.Id, out CharacterRecord? owed) && ReferenceEquals(owed, saved))
             {
+                _ = _owedTransfers.Remove(saved.Id);
                 _persistence.Settle(saved.Id);
             }
         }

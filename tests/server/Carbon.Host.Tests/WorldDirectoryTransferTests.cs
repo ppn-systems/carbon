@@ -97,6 +97,9 @@ public sealed class WorldDirectoryTransferTests
 
             // Re-enter at dock (0, 41) to simulate walking up to the Skyhaven Airship Dock.
             CharacterRecord atDock = starter with { PositionX = 16f, PositionY = 41f * 32f };
+            // A live character wins over the record offered, so the move is made between two sessions.
+            _ = directory.LeaveWorld(42UL);
+            await directory.FlushDirtyPersistenceAsync();
             _ = directory.TryEnterWorld(42UL, atDock);
 
             WorldTransferOutcome toOverworld = await directory.SubmitPortalInteractAsync(42UL, "overworld", 0, 41);
@@ -238,6 +241,8 @@ public sealed class WorldDirectoryTransferTests
                 PositionX = (site.TileX + 0.5f) * 32f,
                 PositionY = (site.TileY + 1.25f) * 32f,
             };
+            _ = directory.LeaveWorld(42UL);
+            await directory.FlushDirtyPersistenceAsync();
             _ = directory.TryEnterWorld(88UL, atEntrance).Status.Should().Be(OpStatus.Ok);
 
             WorldTransferOutcome toCaverns = await directory.SubmitPortalInteractAsync(88UL, "caverns", site.TileX, site.TileY);
@@ -287,6 +292,8 @@ public sealed class WorldDirectoryTransferTests
             revived.ReturnWorldId.Should().Be("overworld");
             revived.HasReturnPosition.Should().BeTrue();
 
+            _ = directory.LeaveWorld(88UL);
+            await directory.FlushDirtyPersistenceAsync();
             _ = directory.TryEnterWorld(88UL, revived with { PositionX = 16f, PositionY = 41f * 32f });
             WorldTransferOutcome descend = await directory.SubmitPortalInteractAsync(88UL, "overworld", 0, 41);
             descend.Status.Should().Be(OpStatus.Ok);

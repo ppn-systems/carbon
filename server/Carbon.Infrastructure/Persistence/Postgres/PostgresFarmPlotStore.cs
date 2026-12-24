@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Data.Common;
 using System.Threading;
 using System.Threading.Tasks;
@@ -30,5 +31,12 @@ public sealed class PostgresFarmPlotStore : SqlFarmPlotStore
 
     /// <inheritdoc/>
     protected override Task WriteCharacterAsync(DbConnection conn, DbTransaction tx, CharacterRecord character, CancellationToken ct) =>
-        PostgresCharacterStore.WriteBatchAsync((NpgsqlConnection)conn, (NpgsqlTransaction)tx, [character], requireRows: false, ct);
+        this.WriteCharactersAsync(conn, tx, [character], ct);
+
+    /// <inheritdoc/>
+    protected override Task WriteCharactersAsync(
+        DbConnection conn, DbTransaction tx, IReadOnlyList<CharacterRecord> characters, CancellationToken ct) =>
+        characters.Count == 0
+            ? Task.CompletedTask
+            : PostgresCharacterStore.WriteBatchAsync((NpgsqlConnection)conn, (NpgsqlTransaction)tx, characters, requireRows: false, ct);
 }

@@ -239,6 +239,8 @@ public sealed partial class AuthoritativeWorld :
 
     void ICharacterChanges.MarkDirty(PlayerState state, bool inventoryChanged) => this.MarkCharacterDirtyLocked(state, inventoryChanged);
 
+    void ICharacterChanges.MarkExchanged(PlayerState state) => _persistence.MarkExchanged(state.SourceCharacter.Id);
+
     void ISlotSender.SendSlots(ulong connectionId, ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots) => _updates.SendSlots(connectionId, slots);
 
     void INearbyViewers.CollectViewers(Vector2 target, List<ulong> output) => this.CollectNearbyConnectionsAroundWorldLocked(target, output);
@@ -1021,6 +1023,8 @@ public sealed partial class AuthoritativeWorld :
     private sealed class PlayerActionHost(AuthoritativeWorld owner) : IPlayerActionContext
     {
         public void MarkDirty(PlayerState state, bool inventoryChanged) => owner.MarkCharacterDirtyLocked(state, inventoryChanged);
+
+        public void MarkExchanged(PlayerState state) => owner._persistence.MarkExchanged(state.SourceCharacter.Id);
 
         public void Wake(PlayerState state) => owner.WakeLocked(state);
 
