@@ -1,23 +1,70 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Numerics;
-using System;
+using Carbon.Application.World.Actors;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Water;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.World;
+using System;
+using System.Collections.Generic;
+using System.Numerics;
 
-namespace Carbon.Application.World;
+namespace Carbon.Application.World.StatusEffects;
 
 /// <summary>
 /// Status effect integration (ADR-029): damage pulses become tinted combat hits and route lethal ones through the death
 /// path, and the owner's effect list is staged for replication when it changes.
 /// </summary>
-public sealed partial class AuthoritativeWorld
+internal sealed class StatusPulseService
 {
-    private void ProcessStatusPulsesLocked()
+    private readonly PlayerRegistry _players;
+    private readonly WorldSimulation _simulation;
+    private readonly StatusEffectService _statusEffects;
+    private readonly OxygenService _oxygen;
+    private readonly NeedsService _needs;
+    private readonly OutboundTickBuffer _outbound;
+    private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
+    private readonly ICharacterChanges _characters;
+    private readonly IPlayerFates _fates;
+    private readonly ICombatHits _hits;
+    private readonly IBoutPulses _bouts;
+    private readonly IMonsterPulses _monsters;
+
+    public StatusPulseService(
+        PlayerRegistry players,
+        WorldSimulation simulation,
+        StatusEffectService statusEffects,
+        OxygenService oxygen,
+        NeedsService needs,
+        OutboundTickBuffer outbound,
+        Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
+        ICharacterChanges characters,
+        IPlayerFates fates,
+        ICombatHits hits,
+        IBoutPulses bouts,
+        IMonsterPulses monsters)
+    {
+        _players = players;
+        _simulation = simulation;
+        _statusEffects = statusEffects;
+        _oxygen = oxygen;
+        _needs = needs;
+        _outbound = outbound;
+        _actorsByNetworkId = actorsByNetworkId;
+        _characters = characters;
+        _fates = fates;
+        _hits = hits;
+        _bouts = bouts;
+        _monsters = monsters;
+    }
+
+    public void ProcessStatusPulsesLocked()
     {
         ReadOnlySpan<StatusPulseEvent> pulses = _simulation.ReadEvents<StatusPulseEvent>();
         for (int i = 0; i < pulses.Length; i++)
@@ -41,7 +88,7 @@ public sealed partial class AuthoritativeWorld
 
                 if (state.Bout is { } fighter)
                 {
-                    this.SettleBoutPulseLocked(state, fighter, in pulse);
+                    _bouts.Settle(state, fighter, in pulse);
                     state.IsStatsDirty = true;
                     continue;
                 }
@@ -54,7 +101,7 @@ public sealed partial class AuthoritativeWorld
                 // Flag only: the next flush builds the record (audit round 3, ALLOC-2). Snapshotting here built a whole
                 // CharacterRecord, progression blob and status string included, on every pulse of every afflicted player.
                 state.IsPersistenceDirty = true;
-                this.QueueCombatHitLocked(
+                _hits.QueueHit(
                     _simulation.Entities.GetTransform(state.Entity).Position,
                     attackerNetId,
                     victimNetId,
@@ -70,8 +117,8 @@ public sealed partial class AuthoritativeWorld
                     // A lethal pulse (bleeding) enters the same dead state as a hit (ADR-031), which also clears every effect.
                     Vector2 deathPos = _simulation.Entities.GetTransform(state.Entity).Position;
                     DeathCause cause = _oxygen.IsDrowningEffect((ushort)pulse.EffectId) ? DeathCause.Drowning : DeathCause.Monster;
-                    this.KillPlayerLocked(state, attackerNetId, deathPos, cause);
-                    this.QueueCombatHitLocked(deathPos, attackerNetId, victimNetId, 0f, 0f, false, true);
+                    _fates.Kill(state, attackerNetId, deathPos, cause);
+                    _hits.QueueHit(deathPos, attackerNetId, victimNetId, 0f, 0f, false, true);
                 }
             }
             else if (_simulation.TryGetNetworkIdentity(pulse.Target, out NetworkIdentity monsterNet))
@@ -80,13 +127,12 @@ public sealed partial class AuthoritativeWorld
                 Vector2 mPos = _simulation.Entities.GetTransform(pulse.Target).Position;
                 ulong attackerNetId = _simulation.TryGetNetworkIdentity(pulse.Caster, out NetworkIdentity caster) ? caster.NetworkId : 0UL;
                 bool killed = hp.Current <= 0f;
-                if (_players.TryGetByEntity(_simulation, pulse.Caster, out PlayerState? dotCaster) &&
-                    !this.TryRecordWorldBossPulseLocked(dotCaster, monsterNet.NetworkId, pulse.Applied))
+                if (_players.TryGetByEntity(_simulation, pulse.Caster, out PlayerState? dotCaster))
                 {
-                    this.OnMonsterDamagedLocked(dotCaster, monsterNet.NetworkId, pulse.Applied, killed);
+                    _monsters.Hurt(dotCaster, monsterNet.NetworkId, pulse.Applied, killed);
                 }
 
-                this.QueueCombatHitLocked(
+                _hits.QueueHit(
                     mPos,
                     attackerNetId,
                     monsterNet.NetworkId,
@@ -101,7 +147,7 @@ public sealed partial class AuthoritativeWorld
                 {
                     if (dotCaster is not null)
                     {
-                        this.OnMonsterKilledLocked(dotCaster, monsterNet.NetworkId, mPos);
+                        _monsters.Killed(dotCaster, monsterNet.NetworkId, mPos);
                     }
                     else
                     {
@@ -120,7 +166,7 @@ public sealed partial class AuthoritativeWorld
     /// Stages the owner's status effect list when the buffer version or the derived needs conditions changed since the last
     /// send (ADR-029 D9). Only the owning connection receives it.
     /// </summary>
-    private void QueueStatusEffectSyncLocked(PlayerState state)
+    public void QueueStatusEffectSyncLocked(PlayerState state)
     {
         if (!_statusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer buffer))
         {
@@ -137,7 +183,7 @@ public sealed partial class AuthoritativeWorld
         // A change can add or remove a persisted effect (poison, bleeding, rested), so save the character with it.
         if (version != state.StatusSyncedVersion && state.StatusSyncedVersion != uint.MaxValue)
         {
-            this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
+            _characters.MarkDirty(state, inventoryChanged: false);
         }
 
         state.StatusSyncedVersion = version;
