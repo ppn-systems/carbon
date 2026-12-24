@@ -1,9 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Combat.Statuses.Config;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Containers;
@@ -28,6 +30,20 @@ public sealed class ItemUseRulesTests
         SyncedItemCatalog items = new();
         SyncedProgressionConfig progression = new();
         progression.Apply(ShippedConfig.Catalog("progression")).Should().BeTrue();
+        SyncedFoodCatalog foods = new();
+        foods.Apply(ShippedConfig.Catalog("food", "needs")).Should().BeTrue();
+        items.Apply(ShippedConfig.Catalog("items", "recipes", "enhancement", "repair")).Should().BeTrue();
+        _world.Foods.Returns(foods);
+        _world.LocalPlayerEatProgress.Returns(-1f);
+        _world.LocalPlayerMaxFood.Returns(100f);
+        _world.LocalPlayerMaxHealth.Returns(100f);
+        _world.LocalPlayerMaxMana.Returns(100f);
+        _world.LocalPlayerMaxStamina.Returns(100f);
+        _world.LocalPlayerHealth.Returns(100f);
+        _world.LocalPlayerMana.Returns(100f);
+        _world.LocalPlayerStamina.Returns(100f);
+        _world.LocalStatusEffects.Returns([]);
+        _world.StatusEffectDefinitions.Returns(StatusEffectCatalog.LoadShippedDefaults());
         _world.Skills.Returns(skills);
         _world.Items.Returns(items);
         _world.Progression.Returns(progression);
@@ -86,6 +102,49 @@ public sealed class ItemUseRulesTests
 
         this.Refusal().Should().Be(HudNotice.Warning(GameText.Format("hud.skills.scroll_need_count", new TextArg("count", 3), new TextArg("held", 2))));
     }
+
+    [Theory]
+    [InlineData(89f, -1f, null)]
+    [InlineData(90f, -1f, "hud.food.too_full")]
+    [InlineData(10f, 0.5f, "hud.food.still_eating")]
+    public void Food_IsRefusedWhileEatingOrFromTheConfiguredFullness(float food, float eating, string? key)
+    {
+        this.Hold("bread");
+        _world.LocalPlayerFood.Returns(food);
+        _world.LocalPlayerEatProgress.Returns(eating);
+
+        this.Refusal().Should().Be(key is null ? null : HudNotice.Warning(GameText.Get(key)));
+    }
+
+    [Theory]
+    [InlineData("small_health_potion", 99f, 100f, true)]
+    [InlineData("small_health_potion", 100f, 0f, false)]
+    [InlineData("mana_tonic", 100f, 100f, false)]
+    [InlineData("mana_tonic", 100f, 99f, true)]
+    [InlineData("night_vision_potion", 100f, 100f, true)]
+    [InlineData("home_recall_scroll", 100f, 100f, true)]
+    public void Potion_IsRefusedOnlyWhenItWouldChangeNothing(string code, float health, float mana, bool sent)
+    {
+        this.Hold(code);
+        _world.LocalPlayerHealth.Returns(health);
+        _world.LocalPlayerMana.Returns(mana);
+
+        this.Refusal().Should().Be(sent ? null : HudNotice.Info(GameText.Get("hud.vitals_full")), "hunger has no say in a potion");
+    }
+
+    [Fact]
+    public void Antidote_AtFullHealth_IsSentOnlyAgainstPoison()
+    {
+        this.Hold("antidote_tonic");
+        this.Refusal().Should().NotBeNull();
+
+        _world.StatusEffectDefinitions.TryGetByKey("poisoned", out StatusEffectDefinition poison).Should().BeTrue();
+        _world.LocalStatusEffects.Returns([new LocalStatusEffect(poison.Id, 1, 5f, 10f, 1f, 0, 0)]);
+
+        this.Refusal().Should().BeNull();
+    }
+
+    private void Hold(string code) => _bag[0] = new ItemSlot(_world.Items.Rules.ItemCatalog.ResolveId(code), 1);
 
     private string PowerFor(byte rank)
     {

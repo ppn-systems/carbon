@@ -357,6 +357,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         SyncedSkillCatalog skills = new();
         _session.Skills.Returns(skills);
         _session.Items.Returns(new SyncedItemCatalog());
+        _session.Foods.Returns(new SyncedFoodCatalog());
         _session.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)7);
         _fake.Inventory[0] = new ItemSlot(222U, 5);
 

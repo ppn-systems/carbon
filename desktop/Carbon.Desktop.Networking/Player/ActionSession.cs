@@ -93,13 +93,7 @@ internal sealed class ActionSession
         ItemArchetype? archetype = null;
         bool hasArchetype;
         ulong targetNetId;
-        float food;
-        float maxFood;
-        float hp;
-        float maxHp;
         float mana;
-        float maxMana;
-        float maxSta;
         bool onActionLock;
         lock (_world.Gate)
         {
@@ -112,13 +106,7 @@ internal sealed class ActionSession
 
             targetNetId = _remotes.LockedTargetNetworkId;
             onActionLock = _local.SkillActionLockRemaining > 0.02f;
-            food = _local.Food;
-            maxFood = _local.MaxFood;
-            hp = _local.Health;
-            maxHp = _local.MaxHealth;
             mana = _local.Mana;
-            maxMana = _local.MaxMana;
-            maxSta = _local.MaxStamina;
         }
 
         // ADR-083: a rod pointed at water casts, and the same action reels the line in; on land it swings like any tool.
@@ -144,21 +132,6 @@ internal sealed class ActionSession
 
                     return false;
                 }
-            }
-
-            bool healsHp = archetype.HealHealth > 0f;
-            bool healsMp = archetype.RestoreMana > 0f;
-            bool healsStam = archetype.RestoreStamina > 0f;
-            bool foodFull = food >= maxFood * 0.9f;
-            if ((healsHp || healsMp || healsStam) &&
-                foodFull &&
-                (!healsHp || hp >= maxHp - 0.5f) &&
-                (!healsMp || mana >= maxMana - 0.5f) &&
-                (!healsStam || _locomotion.Stamina.Current >= maxSta - 0.5f))
-            {
-                _feedback.Notify(HudNotice.Info(GameText.Get("hud.vitals_full")));
-
-                return false;
             }
         }
         else if (onActionLock)

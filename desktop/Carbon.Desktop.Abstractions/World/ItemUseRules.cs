@@ -1,9 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
+using Carbon.Combat.Statuses.Config;
 using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -27,7 +30,72 @@ public static class ItemUseRules
             return null;
         }
 
-        return item.UnlocksSkillId > 0 ? Scroll(world, item) : null;
+        if (item.Firework > 0)
+        {
+            return null;
+        }
+
+        if (world.Foods.TryGet(world.Items, held.ItemId, out _))
+        {
+            return Meal(world);
+        }
+
+        return item.UnlocksSkillId > 0 ? Scroll(world, item) : Potion(world, item);
+    }
+
+    private static HudNotice? Meal(IWorldReadModel world)
+    {
+        if (world.LocalPlayerEatProgress >= 0f)
+        {
+            return Warning("hud.food.still_eating");
+        }
+
+        return world.LocalPlayerMaxFood > 0f && world.LocalPlayerFood / world.LocalPlayerMaxFood >= world.Foods.FullThreshold
+            ? Warning("hud.food.too_full")
+            : null;
+    }
+
+    // Refused only when the server would spend it for nothing: a granted status always counts, a cleanse only against an
+    // effect the player has. An item with none of these does something else, which only the server can judge.
+    private static HudNotice? Potion(IWorldReadModel world, ItemArchetype potion)
+    {
+        bool heals = potion.HealHealth > 0f;
+        bool mana = potion.RestoreMana > 0f;
+        bool stamina = potion.RestoreStamina > 0f;
+        bool cleanses = potion.CleansesStatusEffects.Count > 0;
+        if ((!heals && !mana && !stamina && !cleanses) || !string.IsNullOrEmpty(potion.GrantsStatusEffect))
+        {
+            return null;
+        }
+
+        return (heals && world.LocalPlayerHealth < world.LocalPlayerMaxHealth) ||
+               (mana && world.LocalPlayerMana < world.LocalPlayerMaxMana) ||
+               (stamina && world.LocalPlayerStamina < world.LocalPlayerMaxStamina) ||
+               (cleanses && HasAny(world, potion.CleansesStatusEffects))
+            ? null
+            : HudNotice.Info(GameText.Get("hud.vitals_full"));
+    }
+
+    private static bool HasAny(IWorldReadModel world, IReadOnlyList<string> keys)
+    {
+        IReadOnlyList<LocalStatusEffect> effects = world.LocalStatusEffects;
+        for (int i = 0; i < keys.Count; i++)
+        {
+            if (!world.StatusEffectDefinitions.TryGetByKey(keys[i], out StatusEffectDefinition definition))
+            {
+                continue;
+            }
+
+            for (int e = 0; e < effects.Count; e++)
+            {
+                if (effects[e].EffectId == definition.Id)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private static HudNotice? Scroll(IWorldReadModel world, ItemArchetype scroll)
