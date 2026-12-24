@@ -35,6 +35,7 @@ namespace Carbon.ScreenshotTool;
 internal sealed class ScreenshotAids(DesktopOptions options)
 {
     private bool _titleSent;
+    private bool _stackedPreviewed;
     private bool _openedPanel;
     private long _nextBreakToastMs;
     private bool _chatPreviewed;
@@ -239,25 +240,13 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         }
     }
 
-    // CARBON_UI_PREVIEW=chat-whisper | chat-answers | chat-menu | offers | social-answer | war-offer | war-card |
-    // attribute-upgrade | party-confirm (prompt 91): sample state for the chat, social, war and party screens. Visual only; nothing is sent.
+    // CARBON_UI_PREVIEW=chat-whisper | chat-answers | chat-menu | offers | social-answer | war-offer | party-confirm
+    // (prompt 91): sample state for the chat, social, war and party screens. Visual only; nothing is sent.
     private bool ApplySocialRepairPreview(HudOverlayRenderer hud, IWorldSession session, string preview)
     {
-        if (preview is not ("chat-whisper" or "chat-answers" or "chat-menu" or "offers" or "social-answer" or "war-offer" or "war-card" or "attribute-upgrade" or "party-confirm"))
+        if (preview is not ("chat-whisper" or "chat-answers" or "chat-menu" or "offers" or "social-answer" or "war-offer" or "party-confirm"))
         {
             return false;
-        }
-
-        if (preview == "attribute-upgrade")
-        {
-            // Once the character panel is up, its popup: the costliest attribute, so the largest price shows.
-            if (!_socialRepairPreviewed && hud.State.ShowPlayerModal)
-            {
-                _socialRepairPreviewed = true;
-                hud.CharacterTab.OpenCharacterUpgradePopup(Carbon.Contracts.Entities.PrimaryAttributeId.Agility);
-            }
-
-            return true;
         }
 
         if (_socialRepairPreviewed)
@@ -319,19 +308,6 @@ internal sealed class ScreenshotAids(DesktopOptions options)
             wars.OnStatus(status);
             chat.Add(Offer(SystemNoticeKind.GuildWarChallenge, 5U, "Hắc Long", "HL"));
         }
-        else if (preview == "war-card" && session.GuildWars is Carbon.Desktop.Networking.GuildWars.GuildWarSession field)
-        {
-            using Carbon.Contracts.Social.S2C.GuildWarStatus status = new()
-            {
-                Phase = GuildWarPhase.Fighting,
-                OpponentName = "Hắc Long",
-                OpponentTag = "HL",
-                OwnScore = 120,
-                EnemyScore = 95,
-                TimeLeftMs = 600_000U,
-            };
-            field.OnStatus(status);
-        }
         else if (session.Parties is Carbon.Desktop.Networking.Parties.PartySession parties)
         {
             using Carbon.Contracts.Social.S2C.PartyStatus status = new()
@@ -352,6 +328,45 @@ internal sealed class ScreenshotAids(DesktopOptions options)
 
     private static ChatLine Offer(SystemNoticeKind kind, uint id, params string[] args) =>
         new() { Channel = ChatChannel.System, NoticeKind = kind, Args = args, NoticeId = id };
+
+    // CARBON_UI_PREVIEW=war-card | attribute-upgrade (prompt 102): a war in its fight, so the war card shows above
+    // whatever else is at the top; the character panel's upgrade popup. Visual only; nothing is sent.
+    private bool ApplyStackedPreview(HudOverlayRenderer hud, IWorldSession session, string preview)
+    {
+        if (preview == "attribute-upgrade")
+        {
+            // Once the player window is up, the popup of the attribute with the largest price.
+            if (!_stackedPreviewed && hud.State.ShowPlayerModal)
+            {
+                _stackedPreviewed = true;
+                hud.CharacterTab.OpenCharacterUpgradePopup(Carbon.Contracts.Entities.PrimaryAttributeId.Agility);
+            }
+
+            return true;
+        }
+
+        if (preview != "war-card" || session.GuildWars is not Carbon.Desktop.Networking.GuildWars.GuildWarSession wars)
+        {
+            return false;
+        }
+
+        if (!_stackedPreviewed)
+        {
+            _stackedPreviewed = true;
+            using Carbon.Contracts.Social.S2C.GuildWarStatus status = new()
+            {
+                Phase = Carbon.Contracts.Social.GuildWarPhase.Fighting,
+                OpponentName = "Hắc Long",
+                OpponentTag = "HL",
+                OwnScore = 120,
+                EnemyScore = 95,
+                TimeLeftMs = 600_000U,
+            };
+            wars.OnStatus(status);
+        }
+
+        return true;
+    }
 
     // ADR-108 review: the codex tab and the banner of the real session; "title:<id>" shows an earned title to others.
     private void ApplyAchievementPreview(HudOverlayRenderer hud, IWorldSession session, string preview)
@@ -382,6 +397,11 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         if (hud is not null && options.UiPreview is { Length: > 0 } statusPreview && statusPreview.StartsWith("status-", StringComparison.Ordinal))
         {
             return ApplyStatusPreview(hud, session, statusPreview, viewportWidth);
+        }
+
+        if (hud is not null && options.UiPreview is { } stackedPreview && this.ApplyStackedPreview(hud, session, stackedPreview))
+        {
+            return null;
         }
 
         if (hud is not null && options.UiPreview is "social" or "social-guild" or "social-none")
