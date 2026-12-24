@@ -409,6 +409,7 @@ internal sealed class ActionSession
             activeSlot.ItemId,
             comboStep);
 
+        _avatar.HarvestTarget = (bestWx, bestWy);
         _ = _commands.SendPropHarvestAsync(bestWx, bestWy);
         modifiedChunk = (Chunk2D.ToChunkCoord(bestWx), Chunk2D.ToChunkCoord(bestWy));
         return true;

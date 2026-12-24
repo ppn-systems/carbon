@@ -266,11 +266,13 @@ public sealed partial class TraderWorldTests
             stock.ItemIds.Length.Should().BeGreaterThan(1);
             long total = stock.UnitPrices.Span[0] + (long)stock.UnitPrices.Span[1];
 
-            // Asking for more than is left on the second line buys nothing at all.
+            // Asking for more than is left on the second line buys nothing at all, and the stock as it is now is sent.
+            int pushes = sink.TraderStocks.Count(t => t.ConnectionId == Conn);
             WorldMutationOutcome soldOut = await RunOutcome(world, world.Trade.SubmitTraderBuyBatchAsync(
                 Conn, merchant, stock.Epoch, [0, 1], [stock.ItemIds.Span[0], stock.ItemIds.Span[1]], [1, (ushort)(stock.Remaining.Span[1] + 1)], total + ((long)stock.Remaining.Span[1] * stock.UnitPrices.Span[1])));
             TraderBatchReceipt.Unpack(soldOut.Revision).Should().Be(new TraderBatchReceipt(TradeBatchError.SoldOut, 1));
             Bag(world).Should().OnlyContain(slot => slot.IsEmpty, "a refused cart adds nothing");
+            sink.TraderStocks.Count(t => t.ConnectionId == Conn).Should().Be(pushes + 1);
 
             // The confirmed cart: exactly its gold out and one unit of each line in.
             WorldMutationOutcome ok = await RunOutcome(world, world.Trade.SubmitTraderBuyBatchAsync(Conn, merchant, stock.Epoch, [0, 1], [stock.ItemIds.Span[0], stock.ItemIds.Span[1]], [1, 1], total));

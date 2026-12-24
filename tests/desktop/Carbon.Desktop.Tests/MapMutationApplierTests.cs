@@ -132,7 +132,7 @@ public sealed class MapMutationApplierTests
         (int x, int y, MapProp tree) = this.FindTree();
         this.Hold(this.FindChopTool(tree.Destructibility.HarvestTier));
 
-        _applier.ApplyPropChanged(_world, x, y, 30f, isDestroyed: false, TreeGrowthStage.Stump, _inventory, HotbarSlot, _items);
+        _applier.ApplyPropChanged(_world, x, y, 30f, isDestroyed: false, TreeGrowthStage.Stump, _inventory, HotbarSlot, _items, heroCouldStrike: true);
 
         _world.TryGetPropAt(x, y, out MapProp stump).Should().BeTrue();
         stump.GrowthStage.Should().Be(TreeGrowthStage.Stump, "ADR-040: a felled tree is a stump the client draws");
@@ -147,11 +147,11 @@ public sealed class MapMutationApplierTests
     public void ApplyPropChanged_StumpGrowsIntoASapling_IsQuiet()
     {
         (int x, int y, MapProp tree) = this.FindTree();
-        _applier.ApplyPropChanged(_world, x, y, 30f, isDestroyed: false, TreeGrowthStage.Stump, _inventory, HotbarSlot, _items);
+        _applier.ApplyPropChanged(_world, x, y, 30f, isDestroyed: false, TreeGrowthStage.Stump, _inventory, HotbarSlot, _items, heroCouldStrike: true);
         _impacts.Clear();
         _combat.Clear();
 
-        _applier.ApplyPropChanged(_world, x, y, 10f, isDestroyed: false, TreeGrowthStage.Sapling, _inventory, HotbarSlot, _items);
+        _applier.ApplyPropChanged(_world, x, y, 10f, isDestroyed: false, TreeGrowthStage.Sapling, _inventory, HotbarSlot, _items, heroCouldStrike: true);
 
         _world.TryGetPropAt(x, y, out MapProp sapling).Should().BeTrue();
         sapling.GrowthStage.Should().Be(TreeGrowthStage.Sapling);
@@ -209,6 +209,23 @@ public sealed class MapMutationApplierTests
 
         _hud.Select(n => n.Text).Should().Equal(ToolWarningText.Describe(ToolStrikeOutcome.InsufficientTier, tier));
         _impacts.Should().ContainSingle().Which.WasTierBlocked.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(5f)] // a chop that lands, with a sword selected
+    [InlineData(0f)] // a chop the server refused as too weak
+    public void ApplyPropChanged_AStrikeTheHeroCouldNotHaveMade_WarnsOfNothingAndStillUpdatesTheProp(float damage)
+    {
+        (int x, int y, MapProp prop) = this.FindProp(PropCategory.Flora, minTier: 0);
+        this.Hold(this.FindItem(static def => def.Category == ItemCategory.Weapon));
+        float durability = prop.Destructibility.CurrentDurability - damage;
+
+        this.ApplyProp(x, y, durability, isDestroyed: false, heroCouldStrike: false);
+
+        _hud.Should().BeEmpty();
+        _combat.Should().NotContain(e => e.Label != null);
+        _world.TryGetPropAt(x, y, out MapProp after).Should().BeTrue();
+        after.Destructibility.CurrentDurability.Should().Be(durability);
     }
 
     [Fact]
@@ -286,7 +303,7 @@ public sealed class MapMutationApplierTests
     {
         (int x, int y, _) = this.FindTree();
 
-        _applier.ApplyPropChanged(_world, x, y, 30f, isDestroyed: false, TreeGrowthStage.Stump, _inventory, HotbarSlot, _items);
+        _applier.ApplyPropChanged(_world, x, y, 30f, isDestroyed: false, TreeGrowthStage.Stump, _inventory, HotbarSlot, _items, heroCouldStrike: true);
 
         _dirtyChunks.Should().Equal((Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y)));
         _meshChunks.Should().BeEmpty();
@@ -385,8 +402,8 @@ public sealed class MapMutationApplierTests
         return builder.Vertices.ToArray();
     }
 
-    private void ApplyProp(int x, int y, float durability, bool isDestroyed) =>
-        _applier.ApplyPropChanged(_world, x, y, durability, isDestroyed, TreeGrowthStage.Mature, _inventory, HotbarSlot, _items);
+    private void ApplyProp(int x, int y, float durability, bool isDestroyed, bool heroCouldStrike = true) =>
+        _applier.ApplyPropChanged(_world, x, y, durability, isDestroyed, TreeGrowthStage.Mature, _inventory, HotbarSlot, _items, heroCouldStrike);
 
     private void Hold(ItemArchetype item) =>
         _inventory.SetSlot(HotbarSlot, new ItemSlot(item.Id, 1, InstanceId: 1, Durability: MathF.Max(1f, item.MaxDurability)));
@@ -440,6 +457,20 @@ public sealed class MapMutationApplierTests
         }
 
         throw new InvalidOperationException("seed 1337 has no tree near spawn");
+    }
+
+    [Theory]
+    [InlineData(StructureKind.WoodDoor, DoorState.HoldOpen)]
+    [InlineData(StructureKind.WoodDoor, DoorState.Open)]
+    [InlineData(StructureKind.Furnace, DoorState.Open)]
+    public void ApplyStructureChanged_TakesTheStateTheServerSent(StructureKind kind, DoorState state)
+    {
+        (int x, int y) = this.FindEmptyTile();
+
+        _applier.ApplyStructureChanged(_world, x, y, (byte)kind, (byte)state);
+
+        _world.Buildings.TryGetStructure(x, y, out StructureTile placed).Should().BeTrue();
+        placed.DoorState.Should().Be(state);
     }
 
     private (int X, int Y) FindEmptyTile()

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
+using Carbon.Maps.Data;
 using Carbon.Maps.Farming;
 
 namespace Carbon.Desktop.Abstractions.World.Farming;
@@ -21,6 +22,7 @@ public sealed class FarmPlotStore
     /// <summary>Gets or sets the synced rules; without them nothing is shown.</summary>
     public FarmingRules? Rules { get; set; }
 
+    private long _received;
     private bool _raining;
     private int _answered;
     private int _refused;
@@ -67,7 +69,37 @@ public sealed class FarmPlotStore
                     Grown = packet.GrownSeconds[i],
                     WaterLeft = packet.WateredSeconds[i],
                     At = now,
+                    Seen = ++_received,
                 };
+            }
+        }
+    }
+
+    /// <summary>Gets a mark of what was received so far, for <see cref="ForgetUnseen"/>.</summary>
+    public long Mark()
+    {
+        lock (_gate)
+        {
+            return _received;
+        }
+    }
+
+    /// <summary>
+    /// Drops the chunk's plots that no push named since <paramref name="mark"/>: the server answered a request for the
+    /// chunk without them, so they are gone.
+    /// </summary>
+    public void ForgetUnseen(int chunkX, int chunkY, long mark)
+    {
+        lock (_gate)
+        {
+            foreach ((long key, Entry entry) in _plots)
+            {
+                if (entry.Seen <= mark &&
+                    Chunk2D.ToChunkCoord((int)(key >> 32)) == chunkX &&
+                    Chunk2D.ToChunkCoord((int)key) == chunkY)
+                {
+                    _ = _plots.Remove(key);
+                }
             }
         }
     }
@@ -141,6 +173,8 @@ public sealed class FarmPlotStore
         public double WaterLeft { get; set; }
 
         public double At { get; set; }
+
+        public long Seen { get; init; }
 
         public (double Grown, double WaterLeft) CountTo(double now, bool raining)
         {
