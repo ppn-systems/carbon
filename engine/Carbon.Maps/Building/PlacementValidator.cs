@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Maps.Farming;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
@@ -220,7 +221,7 @@ internal sealed class PlacementValidator
             return BuildOutcomeCode.InsufficientAffordance;
         }
 
-        if (definition.Type == StructureKind.FarmPlot && !BuildingFoundation.IsFarmland(terrain.Biome))
+        if (FarmingRules.IsFarmStructure(definition.Type) && !BuildingFoundation.IsFarmland(terrain.Biome))
         {
             return BuildOutcomeCode.InsufficientAffordance;
         }

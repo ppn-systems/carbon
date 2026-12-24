@@ -98,6 +98,7 @@ internal sealed class StatusEffectService
         }
 
         ActorVisualEffectMask beforeVisual = buffer.ActiveVisualMask;
+        this.RemoveGroup(buffer, definition.Group);
         ActiveStatusEffect active = StatusEffectCatalog.CreateActive(definition, _tickRate, caster, source, sourceId, durationSeconds, stacks, level);
         active = active with { PulseCap = buffer.LastBlow };
         bool changed = buffer.ApplyOrRefresh(in active);
@@ -107,6 +108,24 @@ internal sealed class StatusEffectService
         }
 
         return changed;
+    }
+
+    // A new effect of a group replaces the one the player holds, whichever is stronger (a meal).
+    private void RemoveGroup(StatusEffectBuffer buffer, string group)
+    {
+        if (group.Length == 0)
+        {
+            return;
+        }
+
+        for (int i = buffer.Count - 1; i >= 0; i--)
+        {
+            uint id = buffer.ActiveEffects[i].EffectId;
+            if (this.Catalog.TryGet(id, out StatusEffectDefinition held) && string.Equals(held.Group, group, StringComparison.Ordinal))
+            {
+                _ = buffer.RemoveByEffectId(id);
+            }
+        }
     }
 
     /// <summary>Applies the effect with <paramref name="key"/> at <paramref name="level"/>; returns whether the buffer changed.</summary>

@@ -930,11 +930,33 @@ public sealed partial class AuthoritativeWorld :
         _building.TryToggleNoRoof(connectionId, tileX, tileY, noRoof);
 
     /// <inheritdoc cref="Construction.BuildingService.TryUpdateBuildPermission"/>
-    public OpStatus TryUpdateBuildPermission(ulong connectionId, string targetCharacterName, bool allow) =>
-        _building.TryUpdateBuildPermission(connectionId, targetCharacterName, allow);
+    public OpStatus TryUpdateBuildPermission(ulong connectionId, string targetCharacterName, bool allow)
+    {
+        OpStatus status = _building.TryUpdateBuildPermission(connectionId, targetCharacterName, allow);
+        this.RefreshSprinklers(status);
+        return status;
+    }
 
-    internal OpStatus TryShareWithCharacter(ulong connectionId, Guid guestCharacterId, bool allow) =>
-        _building.TryShareWithCharacter(connectionId, guestCharacterId, allow);
+    internal OpStatus TryShareWithCharacter(ulong connectionId, Guid guestCharacterId, bool allow)
+    {
+        OpStatus status = _building.TryShareWithCharacter(connectionId, guestCharacterId, allow);
+        this.RefreshSprinklers(status);
+        return status;
+    }
+
+    /// <summary>Lets the sprinklers follow a change of who trusts whom (ADR-125 D2). Takes the world lock.</summary>
+    internal void RefreshSprinklers(OpStatus status)
+    {
+        if (status != OpStatus.Ok)
+        {
+            return;
+        }
+
+        lock (_gate)
+        {
+            _farming.RefreshSprinklersLocked();
+        }
+    }
 
     internal bool TryFindCharacter(string name, out Guid characterId) => _building.TryFindCharacter(name, out characterId);
 
@@ -946,7 +968,14 @@ public sealed partial class AuthoritativeWorld :
     internal StructureCatalog StructureCatalog => _construction.Catalog;
 
     /// <inheritdoc cref="Construction.BuildingService.LoadBuildPermissions"/>
-    public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants) => _building.LoadBuildPermissions(grants);
+    public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants)
+    {
+        _building.LoadBuildPermissions(grants);
+        lock (_gate)
+        {
+            _farming.RestoreSprinklersLocked();
+        }
+    }
 
     private void ReplicateFurnaceLitLocked(int tileX, int tileY, StructureTile updated) => _building.ReplicateFurnaceLit(tileX, tileY, updated);
 

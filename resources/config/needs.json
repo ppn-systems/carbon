@@ -36,6 +36,7 @@
   "restRecoveryPerMinute": 10,
   "sitRecoveryMultiplier": 0.3,
   "comfortRecoveryMultiplier": 1.5,
+  "bedroomRestBonus": 0.5,
   "bedReachTiles": 1.6,
   "tiredThreshold": 0.28,
   "veryTiredThreshold": 0.14,

@@ -145,6 +145,16 @@ internal sealed class ItemTooltipBuilder
                 output.Add(new ItemTooltipLine(stats, UiPalette.TextPrimary, def.UnlocksSkillId > 0 || def.ResetsAttributes ? GameFontRole.Ui : GameFontRole.Numeric));
             }
 
+            if (!string.IsNullOrEmpty(def.GrantsStatusEffect) && def.GrantsStatusDurationSeconds > 0f)
+            {
+                output.Add(new ItemTooltipLine(
+                    GameText.Format(
+                        "tooltip.grants_status",
+                        new TextArg("name", GameText.Get("status_effects." + def.GrantsStatusEffect + ".name")),
+                        Num("minutes", def.GrantsStatusDurationSeconds / 60f)),
+                    UiPalette.StaminaFill));
+            }
+
             if (upg > 0)
             {
                 ref readonly EnhancementTierStyle tierStyle = ref EnhancementTierStyles.Get(upg);

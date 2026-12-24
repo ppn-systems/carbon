@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "itemId": 0,
+  "id": "status_focus",
+  "displayName": "Focus",
+  "tier": 1,
+  "categoryLabel": "Status",
+  "accentColor": "#A855F7",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.7,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "x": 0,
+      "y": 0,
+      "rx": 7,
+      "ry": 7,
+      "color": "#6B21A8",
+      "outlineColor": "#3B0764",
+      "outlineThickness": 1.0,
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "ellipse",
+      "x": 0,
+      "y": 0,
+      "rx": 4.6,
+      "ry": 4.6,
+      "color": "#F3E8FF",
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "ellipse",
+      "x": 0,
+      "y": 0,
+      "rx": 2.4,
+      "ry": 2.4,
+      "color": "#A855F7",
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "capsule",
+      "x": 0,
+      "y": -9,
+      "x2": 0,
+      "y2": -6,
+      "thickness": 1.4,
+      "color": "#D8B4FE",
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "capsule",
+      "x": 0,
+      "y": 6,
+      "x2": 0,
+      "y2": 9,
+      "thickness": 1.4,
+      "color": "#D8B4FE",
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "capsule",
+      "x": -9,
+      "y": 0,
+      "x2": -6,
+      "y2": 0,
+      "thickness": 1.4,
+      "color": "#D8B4FE",
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "capsule",
+      "x": 6,
+      "y": 0,
+      "x2": 9,
+      "y2": 0,
+      "thickness": 1.4,
+      "color": "#D8B4FE",
+      "bone": "root",
+      "facing": "any"
+    }
+  ]
+}
