@@ -226,6 +226,21 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     }
 
     [Fact]
+    public void Death_ThenRespawn_TracksTheDroppedGold()
+    {
+        _session.ActiveCharacterName.Returns("Hero");
+        _session.WorldId.Returns("overworld");
+        this.Frame();
+
+        _session.LocalDeath.Returns(new DeathView(Contracts.Common.DeathCause.Starvation, 0, null, 500L, new LootCountdown(TimeProvider.System, TimeProvider.System.GetTimestamp(), 300)));
+        this.Frame();
+        _session.LocalDeath.Returns((DeathView?)null);
+        this.Frame();
+
+        _scene.HudRenderer!.Explored.LootTrail.Should().NotBeNull();
+    }
+
+    [Fact]
     public void RepairKey_OpensTheStationRepairAndAgainClosesIt()
     {
         this.Press(Key.N);
