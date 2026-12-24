@@ -202,6 +202,7 @@ public sealed class WorldSimulation
 
         // 5. Collision & Spatial System: broadphase query, solid separation, and trigger overlap events
         SimulationEventBuffer<TriggerOverlapEvent> triggerBuffer = this.GetEventBuffer<TriggerOverlapEvent>();
+        triggerBuffer.Clear(); // Only the running tick's overlaps: nothing else would ever empty it.
         EntityCollisionSystem.Update(_entities, _spatialGrid, triggerBuffer, _markDirtyCallback, physics);
 
         // 6. Custom Physics & PostUpdate systems

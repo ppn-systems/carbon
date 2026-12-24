@@ -364,6 +364,24 @@ internal sealed class BuildingService
         }
     }
 
+    /// <summary>Gives or takes a right for a character the server found in another world.</summary>
+    public OpStatus TryShareWithCharacter(ulong connectionId, Guid guestCharacterId, bool allow)
+    {
+        lock (_gate)
+        {
+            return _permissions.UpdateLocked(_players, connectionId, guestCharacterId, allow);
+        }
+    }
+
+    /// <summary>Finds a character of this world by name. Takes the world lock.</summary>
+    public bool TryFindCharacter(string name, out Guid characterId)
+    {
+        lock (_gate)
+        {
+            return BuildPermissionBook.TryFindLocked(_players, name, out characterId);
+        }
+    }
+
     /// <summary>Loads persisted shared build/door permission rows on world startup (ADR-046 D3).</summary>
     public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants)
     {

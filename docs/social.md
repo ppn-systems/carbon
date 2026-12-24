@@ -53,7 +53,7 @@ Add friend, Invite to guild).
 | Officer | ✓ | members | | | |
 | Member | | | | | |
 
-Friend lists and guilds are saved (`friends`, `guilds`, `guild_members`, migration `0029_friends_guilds`).
+Friend lists and guilds are saved (`friends`, `guilds`, `guild_members`, migration `0029_friends_guilds`). A save that fails stays queued, in order, and is tried again with each periodic flush and at shutdown; after five tries it is dropped with an error in the server log.
 
 Letters with items and gold, also to players who are offline, are in [mail.md](mail.md). Blocking a player also
 refuses their letters.

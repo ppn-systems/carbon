@@ -318,9 +318,20 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
     /// <inheritdoc/>
     public void Dispose() => _state.Dispose();
 
-    /// <summary>Waits until every queued save has reached the store (tests, shutdown).</summary>
+    /// <summary>Writes the queued saves, trying a failed one again (the regular flush of the host).</summary>
+    /// <returns>A task that completes when the queue is empty or a save failed.</returns>
+    public async Task FlushAsync() => await _state.DrainSavesAsync(retry: true).ConfigureAwait(false);
+
+    /// <summary>Flushes until every queued save is stored or given up (shutdown).</summary>
     /// <returns>A task that completes when the queue is empty.</returns>
-    internal async Task FlushAsync() => await _state.DrainSavesAsync().ConfigureAwait(false);
+    public async Task FlushAllAsync()
+    {
+        do
+        {
+            await this.FlushAsync().ConfigureAwait(false);
+        }
+        while (!_state.Saves.IsEmpty);
+    }
 
     private async Task LoadAndAnnounceAsync(SocialMember member)
     {

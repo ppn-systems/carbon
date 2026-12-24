@@ -12,9 +12,12 @@ using Carbon.Application.Social;
 using Carbon.Contracts.Social;
 using Carbon.Infrastructure.Persistence.InMemory;
 using FluentAssertions;
+using Microsoft.Extensions.Logging;
+using NSubstitute;
 using Xunit;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Progression.Achievements;
+using System.Threading;
 
 namespace Carbon.Host.Tests;
 
@@ -337,6 +340,64 @@ public sealed class SocialServiceTests
     }
 
     [Fact]
+    public async Task FailedSave_IsTriedAgainInOrder_AndOneThatNeverSucceedsIsDroppedWithAnError()
+    {
+        ISocialStore store = Substitute.For<ISocialStore>();
+        List<string> writes = [];
+        int deletes = 0;
+        _ = store.LoadGuildsAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<GuildRecord>>([]));
+        _ = store.LoadGuildApplicationsAsync(Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<GuildApplicationRecord>>([]));
+        _ = store.LoadFriendsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<FriendRecord>>([]));
+        _ = store.AddFriendshipAsync(Arg.Any<FriendRecord>(), Arg.Any<FriendRecord>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromException(new InvalidOperationException("never")));
+        _ = store.DeleteGuildAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            if (deletes++ == 0)
+            {
+                return Task.FromException(new InvalidOperationException("once"));
+            }
+
+            writes.Add("delete");
+            return Task.CompletedTask;
+        });
+        ErrorLog log = new();
+        Harness h = Harness.Create(store: store, logger: log);
+        await h.CreateGuildAsync(Ann).ConfigureAwait(true);
+        await h.Social.FriendAsync(Bob, FriendAction.Request, "Cid").ConfigureAwait(true);
+        h.Answer(Cid, SystemNoticeKind.FriendInvite, accept: true);
+        await h.Social.GuildAsync(Ann, GuildAction.Disband, null, null, null).ConfigureAwait(true);
+
+        deletes.Should().Be(0, "the save in front has not been stored or given up");
+        // The drain after the answer was the first try.
+        for (int flush = 0; flush < 4; flush++)
+        {
+            await h.Social.FlushAsync().ConfigureAwait(true);
+        }
+
+        log.Errors.Should().Be(1, "the save that never succeeds is given up");
+        deletes.Should().Be(1);
+        writes.Should().BeEmpty("the delete failed once and is still queued");
+
+        await h.Social.FlushAllAsync().ConfigureAwait(true);
+        writes.Should().Equal("delete");
+        deletes.Should().Be(2);
+    }
+
+    private sealed class ErrorLog : ILogger
+    {
+        public int Errors { get; private set; }
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            this.Errors += logLevel == LogLevel.Error ? 1 : 0;
+    }
+
+    [Fact]
     public async Task Restart_RestoresGuildsAndFriends_FromTheStore()
     {
         Harness h = Harness.Create();
@@ -656,11 +717,11 @@ public sealed class SocialServiceTests
     {
         private readonly Dictionary<ulong, (Guid Id, string Name)> _players = [];
 
-        private Harness(SocialRules rules, InMemorySocialStore store, long cost, Guid annId, Guid bobId, Guid cidId)
+        private Harness(SocialRules rules, ISocialStore store, long cost, Guid annId, Guid bobId, Guid cidId, ILogger? logger)
         {
             this.Store = store;
             this.Chat = new ChatService(new ChatRules(), this.ChatSink, new NoNearby(), null, () => 7UL, this.Time);
-            this.Social = new SocialService(rules, this.SocialSink, this.Chat, new ChatProfanityMask(["fuck", "dm"]), store, () => cost, this.Chat, this.Wallet, this.Time);
+            this.Social = new SocialService(rules, this.SocialSink, this.Chat, new ChatProfanityMask(["fuck", "dm"]), store, () => cost, this.Chat, this.Wallet, this.Time, logger: logger);
             this.Chat.GuildChannel = this.Social;
             this.Social.LoadGuilds(store.LoadGuildsAsync().GetAwaiter().GetResult());
             _players[Ann] = (annId, "Ann");
@@ -671,7 +732,7 @@ public sealed class SocialServiceTests
             this.Enter(Cid);
         }
 
-        public InMemorySocialStore Store { get; }
+        public ISocialStore Store { get; }
 
         public RecordingChatSink ChatSink { get; } = new();
 
@@ -685,8 +746,8 @@ public sealed class SocialServiceTests
 
         public SocialService Social { get; }
 
-        public static Harness Create(SocialRules? rules = null, InMemorySocialStore? store = null, long cost = 0, Guid? annId = null, Guid? bobId = null, Guid? cidId = null) =>
-            new(rules ?? new SocialRules(), store ?? new InMemorySocialStore(), cost, annId ?? Guid.NewGuid(), bobId ?? Guid.NewGuid(), cidId ?? Guid.NewGuid());
+        public static Harness Create(SocialRules? rules = null, ISocialStore? store = null, long cost = 0, Guid? annId = null, Guid? bobId = null, Guid? cidId = null, ILogger? logger = null) =>
+            new(rules ?? new SocialRules(), store ?? new InMemorySocialStore(), cost, annId ?? Guid.NewGuid(), bobId ?? Guid.NewGuid(), cidId ?? Guid.NewGuid(), logger);
 
         public Guid Id(ulong connection) => _players[connection].Id;
 
