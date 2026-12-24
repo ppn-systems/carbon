@@ -4,5 +4,9 @@ using System;
 
 namespace Carbon.Application.World.WorldBoss;
 
-/// <summary>A reward not paid yet: the character, its turn and until when an absent one may come back.</summary>
-internal readonly record struct BossClaim(Guid CharacterId, long Turn, long ExpiresUnixSeconds);
+/// <summary>
+/// A reward not paid yet: the character, its turn, until when an absent one may come back, and what the turn's boss was,
+/// so any world can pay it.
+/// </summary>
+internal readonly record struct BossClaim(
+    Guid CharacterId, long Turn, long ExpiresUnixSeconds, int Species, ushort Archetype, int Level, ulong Experience);

@@ -6,6 +6,7 @@ using Carbon.Progression.Achievements;
 using Carbon.Progression.Quests;
 using Carbon.Application.World.Players;
 using Carbon.Application.World;
+using Carbon.Application.World.Pets;
 using System.Reflection;
 using System.Collections.Generic;
 using System.Globalization;
@@ -525,8 +526,9 @@ public sealed class RiftWorldTests
         Invoke(f.WorldOf(party[0]), "OnPlayerDeedLocked", state, PlayerDeed.Sleep, 0U, 1);
 
         // Pets stay outside (ADR-106 D7): the same rule that hides them also refuses taming.
-        typeof(AuthoritativeWorld).GetMethod("IsPetHiddenLocked", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(f.WorldOf(party[0]), [state]).Should().Be(true);
+        PetService pets = (PetService)typeof(AuthoritativeWorld).GetField("_pets", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .GetValue(f.WorldOf(party[0]))!;
+        pets.IsPetHiddenLocked(state).Should().BeTrue();
         state.Quest.Progress.Should().Be(0);
         (await probe.CountAsync(id, AchievementCounter.Trades)).Should().Be(0U);
     }

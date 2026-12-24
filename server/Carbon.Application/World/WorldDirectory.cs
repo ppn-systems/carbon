@@ -4,6 +4,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
@@ -164,8 +165,10 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
             _worldList,
             _worlds,
             (connection, world, portal, position, notify, token) => this.ExecuteWorldTransferAsync(connection, world, portal, position, notify, token));
+        WorldBoss.BossClaimBoard bossClaims = new();
         for (int i = 0; i < _worldList.Count; i++)
         {
+            _worldList[i].BossClaims = bossClaims;
             _worldList[i].SetHomeRecallCallback(_fastTravelRouter.ExecuteHomeRecallAsync);
             _worldList[i].WorldBossNotices = this.NotifyEveryWorld;
         }
@@ -951,9 +954,33 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     /// <inheritdoc/>
     public async Task FlushDirtyPersistenceAsync(CancellationToken ct = default)
     {
-        for (int i = 0; i < _worldList.Count; i++)
+        // A world that owes a character its save goes first: the world holding them writes the newer record after it, in the
+        // same flush. A failed world does not keep the others from saving.
+        List<AuthoritativeWorld> order = _worldList.FindAll(static world => world.OwesCharacterSaves);
+        order.AddRange(_worldList.FindAll(world => !order.Contains(world)));
+
+        List<Exception>? failures = null;
+        for (int i = 0; i < order.Count; i++)
         {
-            await _worldList[i].FlushDirtyPersistenceAsync(ct).ConfigureAwait(false);
+            try
+            {
+                await order[i].FlushDirtyPersistenceAsync(ct).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                (failures ??= []).Add(ex);
+            }
+        }
+
+        if (failures is not null)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (failures.Count == 1)
+            {
+                ExceptionDispatchInfo.Capture(failures[0]).Throw();
+            }
+
+            throw new AggregateException("Several worlds were not saved.", failures);
         }
 
         if (_achievements is { } achievements)
