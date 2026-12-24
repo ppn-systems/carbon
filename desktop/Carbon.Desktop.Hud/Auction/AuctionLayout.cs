@@ -30,7 +30,7 @@ public static class AuctionLayout
     internal const float SellerX = 202f;
     internal const float SellerWidth = 90f;
     internal const float TimeX = 298f;
-    internal const float PriceRight = 524f;
+    internal const float AmountRight = 524f;
 
     /// <summary>Width of an item name in the claim box, left of its button.</summary>
     internal const float ClaimItemWidth = 220f;

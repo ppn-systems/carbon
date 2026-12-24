@@ -115,7 +115,7 @@ public sealed class PriceLineFitTests
             float timeEnd = AuctionLayout.TimeX + font.MeasureString(time).Width;
 
             // The lacking mark sits 14 units left of the price.
-            float markX = AuctionLayout.PriceRight - font.MeasureString(AuctionText.Gold(MaxPrice)).Width - 14f;
+            float markX = AuctionLayout.AmountRight - font.MeasureString(AuctionText.Gold(MaxPrice)).Width - 14f;
 
             timeEnd.Should().BeLessThan(markX, $"'{time}' is read whole beside the highest price");
             (AuctionLayout.SellerX + AuctionLayout.SellerWidth).Should().BeLessThan(AuctionLayout.TimeX);

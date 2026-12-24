@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Social;
+
 namespace Carbon.Application.Social;
 
 /// <summary>Friend and guild tuning (ADR-060). The guild founding cost comes from <c>economy.json → guild</c>.</summary>
@@ -12,5 +14,5 @@ public sealed record SocialRules
     public float RequestWindowSeconds { get; init; } = 60f;
 
     /// <summary>Gets how long a friend request or guild invite stays answerable, in seconds.</summary>
-    public float OfferLifetimeSeconds { get; init; } = 60f;
+    public float OfferLifetimeSeconds { get; init; } = OfferLifetimes.InvitationSeconds;
 }

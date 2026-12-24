@@ -1,0 +1,14 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+namespace Carbon.Desktop.Hud;
+
+/// <summary>The top-centre cards of one frame, from the one that stays highest to the one that gives way most.</summary>
+internal readonly record struct TopCards(
+    TopCard War,
+    TopCard Connection,
+    TopCard Target,
+    TopCard Instance,
+    TopCard Defence,
+    TopCard LevelUp,
+    TopCard WorldEvent,
+    TopCard Achievement);

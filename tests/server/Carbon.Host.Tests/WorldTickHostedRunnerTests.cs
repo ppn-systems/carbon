@@ -188,6 +188,40 @@ public sealed class WorldTickHostedRunnerTests
         world.Calls.Should().EndWith(["FailPendingCommands", "FlushDirtyPersistence", "StopBackgroundBuilds"]);
     }
 
+    [Fact]
+    public async Task RunAsync_WhenAStoreWritesSynchronously_KeepsTickingWhileItSaves()
+    {
+        // SQLite does its work on the caller's thread, so the flush must not be the loop's.
+        using ManualResetEventSlim saving = new();
+        using ManualResetEventSlim release = new();
+        RecordingLoop world = new()
+        {
+            OnFlushAsync = ct =>
+            {
+                if (ct.CanBeCanceled)
+                {
+                    saving.Set();
+                    _ = release.Wait(TimeSpan.FromSeconds(20), CancellationToken.None);
+                }
+
+                return Task.CompletedTask;
+            },
+        };
+        using CancellationTokenSource cts = new();
+        WorldTickRunner runner = new(world, NullLogger<WorldTickRunner>.Instance, cts.Cancel, flushEveryTicks: 2);
+
+        Task<WorldTickStopReason> run = Task.Run(() => runner.RunAsync(cts.Token));
+        saving.Wait(TimeSpan.FromSeconds(10)).Should().BeTrue();
+        ulong before = world.CurrentTick;
+
+        bool ticked = SpinWait.SpinUntil(() => world.CurrentTick >= before + 4, TimeSpan.FromSeconds(10));
+        release.Set();
+        await cts.CancelAsync().ConfigureAwait(true);
+        _ = await run.WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(true);
+
+        ticked.Should().BeTrue("the next tick does not wait for the disk");
+    }
+
     private sealed class CapturingLogger : ILogger<WorldTickRunner>
     {
         public List<string> Critical { get; } = [];

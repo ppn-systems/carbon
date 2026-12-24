@@ -59,6 +59,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     private readonly BountyService? _sharedBounties;
     private readonly CodexTransferCache _sharedCodexCache = new();
     private readonly Seasons.SeasonSwitch _sharedSeasonSwitch = new();
+    private readonly Persistence.FlushTurns _flushes = new();
     private readonly Persistence.CharacterWriteLedger _characterWrites = new();
     private readonly Carbon.Creatures.Definitions.MonsterCatalog? _sharedCreatureCatalog;
     private readonly string _defaultWorldId;
@@ -315,9 +316,18 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     /// <summary>Initializes chunk deltas and build permissions across all worlds.</summary>
     public async Task InitializeAllFromStoreAsync(CancellationToken ct = default)
     {
+        // The table holds the rows of every world: it is read once and each world takes its own.
+        IChunkDeltaStore? store = null;
+        IReadOnlyList<ChunkDeltaRecord> rows = [];
         for (int i = 0; i < _worldList.Count; i++)
         {
-            await _worldList[i].InitializeFromStoreAsync(ct).ConfigureAwait(false);
+            if (!ReferenceEquals(store, _worldList[i].ChunkDeltaStore))
+            {
+                store = _worldList[i].ChunkDeltaStore;
+                rows = await store.LoadAllAsync(ct).ConfigureAwait(false);
+            }
+
+            await _worldList[i].InitializeFromStoreAsync(rows, ct).ConfigureAwait(false);
         }
     }
 
@@ -952,7 +962,11 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     }
 
     /// <inheritdoc/>
-    public async Task FlushDirtyPersistenceAsync(CancellationToken ct = default)
+    public Task FlushDirtyPersistenceAsync(CancellationToken ct = default) =>
+        // The periodic flush, the save command and the last flush of a shutdown never run side by side.
+        _flushes.RunAsync(this.FlushWorldsAsync, ct);
+
+    private async Task FlushWorldsAsync(CancellationToken ct)
     {
         // A world that owes a character its save goes first: the world holding them writes the newer record after it, in the
         // same flush. A failed world does not keep the others from saving.

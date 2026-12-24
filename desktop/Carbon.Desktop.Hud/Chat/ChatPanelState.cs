@@ -24,8 +24,13 @@ public sealed class ChatPanelState
     /// <summary>Seconds the fade takes.</summary>
     public const float FadeSeconds = 1.2f;
 
+    private readonly TimeProvider _time;
     private readonly StringBuilder _input = new(MaxInputLength);
     private string _inputText = string.Empty;
+
+    /// <summary>Initializes a new instance of the <see cref="ChatPanelState"/> class.</summary>
+    /// <param name="time">The clock offers expire by.</param>
+    public ChatPanelState(TimeProvider? time = null) => _time = time ?? TimeProvider.System;
 
     /// <summary>Gets the scrollback.</summary>
     public ChatLog Log { get; } = new();
@@ -42,11 +47,26 @@ public sealed class ChatPanelState
     /// <summary>Gets or sets the whisper target of the input line.</summary>
     public string WhisperTarget { get; set; } = string.Empty;
 
+    /// <summary>Gets who a reply goes to: the other side of the newest whisper, received or sent. Empty before the first.</summary>
+    public string ReplyTarget { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Gets <see cref="ReplyTarget"/> as it was when the input line opened: <c>/r</c> answers it, so a whisper arriving
+    /// while the player types does not move the line to somebody else.
+    /// </summary>
+    public string TypingReplyTarget { get; private set; } = string.Empty;
+
     /// <summary>Gets whether the player is typing (the panel captures the keyboard).</summary>
     public bool IsTyping { get; private set; }
 
     /// <summary>Gets the typed text.</summary>
     public string Input => _inputText;
+
+    /// <summary>Gets the newest answer to something the player did (<see cref="ChatTabs.IsAnswer"/>), if any.</summary>
+    public ChatLine? LatestAnswer { get; private set; }
+
+    /// <summary>Gets how many answers have arrived.</summary>
+    public int AnswerCount { get; private set; }
 
     /// <summary>Gets or sets how many rows the log is scrolled up from the newest.</summary>
     public int ScrollRows { get; set; }
@@ -87,8 +107,8 @@ public sealed class ChatPanelState
     /// <summary>Gets or sets whether the player's rank may invite to the guild (the name menu offers Invite; ADR-060).</summary>
     public bool CanInviteToGuild { get; set; }
 
-    /// <summary>Gets the number of entries of the name context menu: Whisper, Block, Trade (ADR-059), Add friend and, for officers and the leader, Invite to guild (ADR-060).</summary>
-    public int MenuItemCount => this.CanInviteToGuild ? 5 : 4;
+    /// <summary>Gets the number of entries of the name context menu: Whisper, Block, Trade (ADR-059), Add friend, Invite to party (ADR-101) and, for officers and the leader, Invite to guild (ADR-060).</summary>
+    public int MenuItemCount => this.CanInviteToGuild ? 6 : 5;
 
     /// <summary>Gets the entity network id of the player the menu acts on (Trade needs it; 0 when unknown).</summary>
     public ulong MenuSenderId { get; private set; }
@@ -114,6 +134,7 @@ public sealed class ChatPanelState
     /// <param name="hovered">Whether the mouse is over the panel.</param>
     public void Step(float dt, bool hovered)
     {
+        this.CloseExpiredOffers();
         this.FeeRefusalSeconds = Math.Max(0f, this.FeeRefusalSeconds - Math.Max(0f, dt));
         this.IsHovered = hovered;
         if (this.IsTyping || hovered || this.IsMenuOpen)
@@ -127,6 +148,8 @@ public sealed class ChatPanelState
         this.Activity = Math.Clamp(1f - fade, 0f, 1f);
     }
 
+    private bool HoldsPrivateDraft => this.IsTyping && this.InputChannel == ChatChannel.Whisper && _input.Length > 0;
+
     /// <summary>Shows a tab, clears its unread count and scrolls to the newest line.</summary>
     /// <param name="tab">The tab.</param>
     public void SelectTab(ChatTab tab)
@@ -134,13 +157,17 @@ public sealed class ChatPanelState
         this.ActiveTab = tab;
         this.Log.MarkRead(tab);
         this.ScrollRows = 0;
-        if (tab is ChatTab.World or ChatTab.Nearby or ChatTab.Guild)
+        // A typed whisper stays a whisper: the click shows the other tab and does not move the line to its channel.
+        if (!this.HoldsPrivateDraft)
         {
-            this.InputChannel = (ChatChannel)(byte)tab;
-        }
-        else if (tab == ChatTab.Whisper && this.WhisperTarget.Length > 0)
-        {
-            this.InputChannel = ChatChannel.Whisper;
+            if (tab is ChatTab.World or ChatTab.Nearby or ChatTab.Guild)
+            {
+                this.InputChannel = (ChatChannel)(byte)tab;
+            }
+            else if (tab == ChatTab.Whisper)
+            {
+                this.AimAtWhisper();
+            }
         }
 
         this.Wake();
@@ -159,8 +186,74 @@ public sealed class ChatPanelState
             return;
         }
 
+        if (line.Channel == ChatChannel.Whisper)
+        {
+            this.NoteWhisper(line.SenderName);
+        }
+
+        int lifetime = line.NoticeId == 0U ? 0 : OfferLifetimes.SecondsOf(line.NoticeKind);
+        if (lifetime > 0)
+        {
+            line.ExpiresAt = _time.GetUtcNow().AddSeconds(lifetime);
+        }
+
+        if (ChatTabs.IsAnswer(line))
+        {
+            this.LatestAnswer = line;
+            this.AnswerCount++;
+        }
+
         this.Log.Add(line, this.ActiveTab);
         this.Wake();
+    }
+
+    /// <summary>Gets whether any offer in the log can still be answered.</summary>
+    public bool HasOpenOffer
+    {
+        get
+        {
+            for (int i = this.Log.Count - 1; i >= 0; i--)
+            {
+                if (this.Log[i].HasOpenOffer)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>Takes an offer's buttons away: it was answered, expired or settled elsewhere.</summary>
+    public void CloseOffer(ChatLine line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        line.IsClosed = true;
+        this.InvalidateRows();
+    }
+
+    /// <summary>Closes every open offer of <paramref name="kind"/>.</summary>
+    public void CloseOffers(SystemNoticeKind kind)
+    {
+        for (int i = 0; i < this.Log.Count; i++)
+        {
+            if (this.Log[i] is { HasOpenOffer: true } line && line.NoticeKind == kind)
+            {
+                this.CloseOffer(line);
+            }
+        }
+    }
+
+    private void CloseExpiredOffers()
+    {
+        DateTimeOffset now = _time.GetUtcNow();
+        for (int i = 0; i < this.Log.Count; i++)
+        {
+            if (this.Log[i] is { HasOpenOffer: true } line && line.ExpiresAt <= now)
+            {
+                this.CloseOffer(line);
+            }
+        }
     }
 
     /// <summary>Flashes the fee badge red (a World line could not be paid).</summary>
@@ -168,6 +261,16 @@ public sealed class ChatPanelState
     {
         this.FeeRefusalSeconds = FeeRefusalFlashSeconds;
         this.Wake();
+    }
+
+    /// <summary>Remembers the other side of a whisper as the one to reply to.</summary>
+    /// <param name="name">The sender of a received whisper, or the recipient of a sent one.</param>
+    public void NoteWhisper(string name)
+    {
+        if (!string.IsNullOrEmpty(name))
+        {
+            this.ReplyTarget = name;
+        }
     }
 
     /// <summary>Reopens the input line with <paramref name="text"/> (a line that was not sent).</summary>
@@ -182,15 +285,59 @@ public sealed class ChatPanelState
     /// <summary>Starts typing.</summary>
     public void BeginTyping()
     {
+        this.TypingReplyTarget = this.ReplyTarget;
         this.IsTyping = true;
         this.CloseMenu();
         this.Wake();
     }
 
+    /// <summary>
+    /// Opens the input line from the keyboard. On the Whisper tab it answers <see cref="ReplyTarget"/>, and with nobody
+    /// to answer it stays a whisper that cannot be sent: it never falls back to a public channel.
+    /// </summary>
+    public void BeginTypingOnTab()
+    {
+        if (this.ActiveTab == ChatTab.Whisper)
+        {
+            this.AimAtWhisper();
+        }
+
+        this.BeginTyping();
+    }
+
+    /// <summary>
+    /// Moves off the Whisper tab when the input line stays open on another channel, so a line typed on that tab is always
+    /// private.
+    /// </summary>
+    public void LeaveWhisperTabFor(ChatChannel channel)
+    {
+        if (this.ActiveTab == ChatTab.Whisper && channel != ChatChannel.Whisper)
+        {
+            // The party channel has no tab of its own.
+            this.SelectTab(channel is ChatChannel.World or ChatChannel.Nearby or ChatChannel.Guild ? (ChatTab)(byte)channel : ChatTab.All);
+            this.InputChannel = channel;
+        }
+    }
+
+    private void AimAtWhisper()
+    {
+        // The target a player is already typing to does not move under them.
+        if (this.IsTyping && this.InputChannel == ChatChannel.Whisper && this.WhisperTarget.Length > 0)
+        {
+            return;
+        }
+
+        this.InputChannel = ChatChannel.Whisper;
+        if (this.ReplyTarget.Length > 0)
+        {
+            this.WhisperTarget = this.ReplyTarget;
+        }
+    }
+
     /// <summary>Opens the chat input pre-filled with a leading slash <c>'/'</c> (ADR-065).</summary>
     public void BeginCommandTyping()
     {
-        this.BeginTyping();
+        this.BeginTypingOnTab();
         _ = _input.Clear().Append('/');
         _inputText = "/";
         this.History.ResetNavigation();
@@ -219,6 +366,12 @@ public sealed class ChatPanelState
     /// <param name="name">The target.</param>
     public void BeginWhisper(string name)
     {
+        // Words typed for one player are not carried to another.
+        if (this.HoldsPrivateDraft && this.WhisperTarget.Length > 0 && !string.Equals(this.WhisperTarget, name, StringComparison.OrdinalIgnoreCase))
+        {
+            this.CancelTyping();
+        }
+
         this.WhisperTarget = name ?? string.Empty;
         this.InputChannel = ChatChannel.Whisper;
         this.BeginTyping();
@@ -227,6 +380,12 @@ public sealed class ChatPanelState
     /// <summary>Opens the chat input on the guild channel (ADR-066).</summary>
     public void BeginGuildTyping()
     {
+        // Asking for guild chat is explicit, so a typed whisper is dropped rather than carried there.
+        if (this.HoldsPrivateDraft)
+        {
+            this.CancelTyping();
+        }
+
         this.SelectTab(ChatTab.Guild);
         this.InputChannel = ChatChannel.Guild;
         this.BeginTyping();

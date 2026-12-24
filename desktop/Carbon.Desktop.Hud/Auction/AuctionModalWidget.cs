@@ -163,7 +163,7 @@ public static class AuctionModalWidget
                 {
                     // Left of the price: the row cannot be paid for, and not only the button's colour says so.
                     RectangleF row = AuctionLayout.FoundRow(ox, oy, i);
-                    float left = row.X + AuctionLayout.PriceRight - font.MeasureString(rows[i].Price, TextLayoutOptions.Default).Width;
+                    float left = row.X + AuctionLayout.AmountRight - font.MeasureString(rows[i].Price, TextLayoutOptions.Default).Width;
                     UiGlyphs.DrawLacking(batch, new RectangleF(left - 14f, row.Y + 5f, 10f, 10f));
                 }
             }
@@ -234,7 +234,7 @@ public static class AuctionModalWidget
                     Write(spriteBatch, font, line.Item, row.X + AuctionLayout.ItemX, ty, UiPalette.TextPrimary);
                     Write(spriteBatch, font, line.Seller, row.X + AuctionLayout.SellerX, ty, UiPalette.TextMuted);
                     Write(spriteBatch, font, line.Time, row.X + AuctionLayout.TimeX, ty, UiPalette.TextMuted);
-                    Right(spriteBatch, font, line.Price, row.X + AuctionLayout.PriceRight, ty, UiPalette.TextWarm);
+                    Right(spriteBatch, font, line.Price, row.X + AuctionLayout.AmountRight, ty, UiPalette.TextWarm);
                     string action = contents.Found[i].Own ? "auction.own" : view.ConfirmBuy == contents.Found[i].Id ? "auction.confirm" : "auction.buy";
                     Center(spriteBatch, font, GameText.Get(action), AuctionLayout.BuyRect(ox, oy, i));
                 }
@@ -249,7 +249,7 @@ public static class AuctionModalWidget
                     float ty = row.Y + 1f;
                     Write(spriteBatch, font, line.Item, row.X + AuctionLayout.ItemX, ty, UiPalette.TextPrimary);
                     Write(spriteBatch, font, line.Time, row.X + AuctionLayout.TimeX, ty, UiPalette.TextMuted);
-                    Right(spriteBatch, font, line.Price, row.X + AuctionLayout.PriceRight, ty, UiPalette.TextWarm);
+                    Right(spriteBatch, font, line.Price, row.X + AuctionLayout.AmountRight, ty, UiPalette.TextWarm);
                     string cancel = view.ConfirmCancel == contents.Mine[i].Id ? "auction.confirm" : "auction.cancel";
                     Center(spriteBatch, font, GameText.Get(cancel), AuctionLayout.CancelRect(ox, oy, i));
                 }

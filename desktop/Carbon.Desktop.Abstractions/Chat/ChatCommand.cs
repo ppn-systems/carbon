@@ -19,8 +19,9 @@ public readonly record struct ChatCommand(ChatCommandKind Kind, ChatChannel Chan
     /// <param name="input">The typed text.</param>
     /// <param name="channel">The current input channel.</param>
     /// <param name="whisperTarget">The current whisper target (used when <paramref name="channel"/> is Whisper).</param>
+    /// <param name="replyTarget">Who <c>/r</c> answers (empty when nobody has whispered yet).</param>
     /// <returns>The command.</returns>
-    public static ChatCommand Parse(string? input, ChatChannel channel, string? whisperTarget)
+    public static ChatCommand Parse(string? input, ChatChannel channel, string? whisperTarget, string? replyTarget = null)
     {
         string text = (input ?? string.Empty).Trim();
         if (text.Length == 0)
@@ -44,6 +45,11 @@ public readonly record struct ChatCommand(ChatCommandKind Kind, ChatChannel Chan
             return verb.IsEmpty
                 ? new ChatCommand(ChatCommandKind.Invalid, channel, string.Empty, text)
                 : new ChatCommand(ChatCommandKind.ServerCommand, channel, string.Empty, text);
+        }
+
+        if (spec.Verb == LocalChatCommandCatalog.ReplyVerb)
+        {
+            return ParseReply(replyTarget, rest, text);
         }
 
         if (spec.Channel == ChatChannel.Whisper)
@@ -102,6 +108,18 @@ public readonly record struct ChatCommand(ChatCommandKind Kind, ChatChannel Chan
         return body.Length == 0
             ? new ChatCommand(ChatCommandKind.SwitchChannel, ChatChannel.Whisper, name, string.Empty)
             : new ChatCommand(ChatCommandKind.Send, ChatChannel.Whisper, name, body);
+    }
+
+    private static ChatCommand ParseReply(string? replyTarget, string body, string typed)
+    {
+        if (string.IsNullOrEmpty(replyTarget))
+        {
+            return new ChatCommand(ChatCommandKind.Invalid, ChatChannel.Whisper, string.Empty, typed);
+        }
+
+        return body.Length == 0
+            ? new ChatCommand(ChatCommandKind.SwitchChannel, ChatChannel.Whisper, replyTarget, string.Empty)
+            : new ChatCommand(ChatCommandKind.Send, ChatChannel.Whisper, replyTarget, body);
     }
 
     private static ChatCommand ParseSingleTarget(ChatCommandKind kind, ChatChannel channel, string rest)

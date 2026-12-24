@@ -23,7 +23,7 @@ internal sealed class RiftRunWidget
     private const float PanelW = 360f;
     private const float HeadH = 80f;
     private const float RowH = 18f;
-    private const float RespawnLineH = 36f;
+    private const float DownedLineH = 36f;
 
     private readonly CachedLabel<(int Tier, int Room, int Version)> _room = new();
     private readonly CachedLabel<(int Monsters, int Seconds, int Version)> _clock = new();
@@ -43,7 +43,7 @@ internal sealed class RiftRunWidget
 
     /// <summary>Gets the display's place in the top stack while <paramref name="view"/> runs, the respawn line included.</summary>
     public static TopCard CardOf(in RiftView view) =>
-        view.IsRunning ? new TopCard(PanelW, Panel(0, Rows(in view)).Height + RespawnLineH) : default;
+        view.IsRunning ? new TopCard(PanelW, Panel(0, Rows(in view)).Height + DownedLineH) : default;
 
     public static RectangleF LeaveButton(int viewportWidth, float top = HudTopStack.InstanceTop)
     {

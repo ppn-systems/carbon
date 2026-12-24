@@ -8,12 +8,15 @@ The chat panel sits at the bottom-left of the screen, beside the hotbar, and is 
 after a few seconds without activity and comes back when you hover it, when a line arrives or when you press
 **Enter**. The text stays readable while faded.
 
-- **Tabs**: All, World, Nearby, Whisper, Guild, System. A tab shows a count of lines you have not seen. Clicking
+- **Tabs**: All, World, Nearby, Whisper, Guild, System. Party lines and answers to what you did (a command, a request,
+  a refusal) show on every tab. A tab shows a count of lines you have not seen. Clicking
   World, Nearby or Guild also makes it the channel you type on.
 - **Scroll** the history with the mouse wheel over the panel (the last 200 lines are kept).
-- **Click a name** for a menu: Whisper, Block, Trade, Add friend, and Invite to guild for guild officers and the leader
+- **Click a name** for a menu: Whisper, Block, Trade, Add friend, Invite to party, and Invite to guild for guild officers and the leader
   ([friends and guilds](social.md)).
-- **Offers** (trade, friend and guild invites) show **Accept** and **Decline** under the line.
+- **Offers** (trade requests, duel and war challenges, friend, guild and party invites) show **Accept** and **Decline**
+  under the line until they are answered or expire. A `!` on the **All** tab stays while one is open. Friend, guild,
+  party and war offers are also listed in the [Social Hub](social.md)'s Invites tab.
 
 | Active (typing on World: diamond fee, red when the balance cannot pay) | Idle (faded) |
 | :---: | :---: |
@@ -26,13 +29,17 @@ shows sample lines; nothing is sent).
 
 ## Typing
 
-**Enter** opens the input line, **Enter** sends, **Esc** cancels. While you type, movement and hotkeys are off.
+**/** opens the input line, **Enter** sends, **Esc** cancels. On the **Whisper** tab **Enter** also opens it, aimed at
+the last player who whispered you, or the last one you whispered if that is newer. The target does not change while you
+type, and a line typed on that tab is only sent as a whisper unless a command names another channel; with nobody to
+answer it stays in the input line. While you type, movement and hotkeys are off. Clicking another tab while a whisper is typed shows that tab and keeps the line a whisper; picking another player or opening guild chat drops it, and the up key recalls a whisper as `/w name text`.
 Vietnamese works with any input method (Telex/VNI via the system IME): letters typed with separate tone marks are
 combined into the precomposed letter.
 
 | Command | Does |
 | :--- | :--- |
 | `/w name text` | Whisper `text` to `name`. `/w name` alone switches the input line to whisper that player. |
+| `/r text` | Reply to the last whisper. `/r` alone switches the input line to that player. |
 | `/n text` | Nearby: players around you (about 20 tiles). |
 | `/world text` | World: every player online. Costs **1 diamond** per line (shown next to the input). At most one line every 5 seconds. |
 | `/g text` | Guild: your guild members online ([friends and guilds](social.md)). |
@@ -72,6 +79,7 @@ notices.Announce("Server restarts in 5 minutes");
 uint id = notices.Offer(connectionId, SystemNoticeKind.TradeInvite, TimeSpan.FromSeconds(30), accepted => { /* ... */ }, "Ann");
 ```
 
-`Offer` calls back once, on a network thread, only for the offered player and only within the lifetime. Add a new
+`Offer` calls back once, on a network thread, only for the offered player and only within the lifetime. The client
+closes the buttons at the age `OfferLifetimes` gives the kind, so keep that value equal to the server's. Add a new
 `SystemNoticeKind` (append-only) together with its `chat.notice.*` text in `en.ini` and `vi.ini` and a case in
 `ChatLineFormatter.FormatNotice`.

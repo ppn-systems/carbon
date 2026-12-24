@@ -4,7 +4,7 @@ Two guilds fight a scheduled battle for renown, and nobody loses anything they o
 
 ## Flow
 
-1. **Challenge**: a leader or officer types `/war <TAG>`. The other guild needs somebody online. Its leader and officers answer from the chat line within five minutes.
+1. **Challenge**: a leader or officer types `/war <TAG>`. The other guild needs somebody online. Its leader and officers answer within five minutes, from the chat line, the war panel or the Social Hub's Invites tab. A member who presses the panel's buttons is told that only officers can answer.
 2. **Sign-up**: five minutes. Members of both guilds sign up from the chat line or the war panel. A member must have been in the guild for 24 hours.
 3. **Deploy**: three to ten a side, and the bigger side at most one more than the other. Fighters are taken to the `warfield` world. A player is taken only from the hub, the overworld or a cave, and only while alive, with no open trade, no duel, no guild vault operation under way, and not inside a tower run or holding a base in a [base defence](base-defence.md).
 4. **Fight**: fifteen minutes on one of four arenas, so at most four wars run at once. An arena is taken when a challenge is accepted: unanswered challenges hold none, and accepting while all four are taken is refused and leaves the challenge open.

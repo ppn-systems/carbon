@@ -71,7 +71,8 @@ internal sealed class WorldTickRunner
                     ticksSinceFlush = 0;
                     if (activeFlush is null || activeFlush.IsCompleted)
                     {
-                        activeFlush = this.RunPeriodicFlushAsync(ct);
+                        // Off the loop's thread: a store that writes synchronously (SQLite) would hold the next tick.
+                        activeFlush = Task.Run(() => this.RunPeriodicFlushAsync(ct), CancellationToken.None);
                     }
                 }
             }

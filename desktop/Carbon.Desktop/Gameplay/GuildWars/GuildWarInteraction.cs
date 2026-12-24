@@ -30,6 +30,7 @@ internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRende
     private DateTimeOffset _lastNoticeSeen;
     private int _phaseFrame;
     private GuildWarPhase _phase;
+    private bool _signedUp;
     private int _nextAutoFrame;
 
     /// <summary>Mirrors the war into the HUD once a frame.</summary>
@@ -40,6 +41,9 @@ internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRende
         GuildWarView? current = wars.Current;
         _hud.State.GuildWar = current;
         GuildWarPhase phase = current?.Phase ?? GuildWarPhase.None;
+        bool signedUp = current?.SignedUp ?? false;
+        this.CloseSettledOffers(phase, signedUp);
+        _signedUp = signedUp;
         if (phase != _phase)
         {
             _phase = phase;
@@ -82,11 +86,44 @@ internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRende
         GuildWarAction action = GuildWarWidget.ButtonAction(war);
         if (action != GuildWarAction.None && GuildWarWidget.ButtonRect(ui.CanvasWidth, war).Contains(mouse))
         {
-            _ = _session.GuildWars.TrySend(action, string.Empty);
+            this.Press(action);
+            return true;
+        }
+
+        GuildWarAction second = GuildWarWidget.SecondButtonAction(war);
+        if (second != GuildWarAction.None && GuildWarWidget.SecondButtonRect(ui.CanvasWidth, war).Contains(mouse))
+        {
+            this.Press(second);
             return true;
         }
 
         return GuildWarWidget.Rect(ui.CanvasWidth, war).Contains(mouse);
+    }
+
+    // The server refuses a member's answer too; saying so here spares the trip. The flag is the rank that may invite.
+    private void Press(GuildWarAction action)
+    {
+        if (action is GuildWarAction.Accept or GuildWarAction.Decline && !_hud.State.Chat.CanInviteToGuild)
+        {
+            _hud.PushNotification(GameText.Get(GuildWarWidget.ResultKey(GuildWarResult.NotOfficer)), NoticeTone.Warning);
+            return;
+        }
+
+        _ = _session.GuildWars.TrySend(action, string.Empty);
+    }
+
+    // An answered or lapsed challenge and a joined or closed sign-up take the chat's buttons with them, whoever acted.
+    private void CloseSettledOffers(GuildWarPhase phase, bool signedUp)
+    {
+        if (_phase == GuildWarPhase.Challenged && phase != GuildWarPhase.Challenged)
+        {
+            _hud.State.Chat.CloseOffers(SystemNoticeKind.GuildWarChallenge);
+        }
+
+        if (_phase == GuildWarPhase.SignUp && (phase != GuildWarPhase.SignUp || (signedUp && !_signedUp)))
+        {
+            _hud.State.Chat.CloseOffers(SystemNoticeKind.GuildWarSignUp);
+        }
     }
 
     /// <summary>Challenges the guild with <paramref name="tag"/> (<c>/war TAG</c>).</summary>

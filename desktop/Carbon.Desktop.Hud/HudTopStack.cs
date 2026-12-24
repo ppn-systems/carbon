@@ -4,20 +4,6 @@ using System;
 
 namespace Carbon.Desktop.Hud;
 
-/// <summary>A card centred at the top of the screen; a zero height means it is not shown.</summary>
-internal readonly record struct TopCard(float Width, float Height);
-
-/// <summary>The top-centre cards of one frame, from the one that stays highest to the one that gives way most.</summary>
-internal readonly record struct TopCards(
-    TopCard War,
-    TopCard Connection,
-    TopCard Target,
-    TopCard Instance,
-    TopCard Defence,
-    TopCard LevelUp,
-    TopCard WorldEvent,
-    TopCard Achievement);
-
 /// <summary>
 /// Where each top-centre card starts, so no two cover each other: a card keeps its own place and moves down only as far
 /// as the cards above it reach. The navigation banner at the right goes under whatever is wide enough to reach it.

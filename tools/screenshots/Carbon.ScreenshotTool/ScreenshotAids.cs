@@ -3,6 +3,8 @@
 using System;
 using System.Globalization;
 using System.Numerics;
+using Carbon.Desktop.Hud.Party;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Social;
@@ -39,10 +41,22 @@ internal sealed class ScreenshotAids(DesktopOptions options)
     private bool _chatPreviewed;
     private bool _socialPreviewed;
     private long _nextShatterMs;
+    private bool _socialRepairPreviewed;
+    private int _inputFrames;
+    private int _answerFrames;
 
     /// <summary>Pins the cursor when <c>CARBON_CAPTURE_MOUSE</c> is set, so hover states render deterministically.</summary>
-    public DesktopInputFrame PinMouse(DesktopInputFrame input) =>
-        options.CaptureMouse is (float x, float y) ? input with { MouseScreenPosition = new Vector2(x, y) } : input;
+    public DesktopInputFrame PinMouse(DesktopInputFrame input)
+    {
+        // party-confirm: one real click on the first member's Kick button, shortly before the capture, so it shows the question.
+        if (options.UiPreview == "party-confirm" && ++_inputFrames == 17)
+        {
+            RectangleF kick = PartyFrameWidget.KickRect(1);
+            return input with { MouseScreenPosition = new Vector2(kick.X + (kick.Width / 2f), kick.Y + (kick.Height / 2f)), LeftClickPressed = true };
+        }
+
+        return options.CaptureMouse is (float x, float y) ? input with { MouseScreenPosition = new Vector2(x, y) } : input;
+    }
 
     /// <summary>
     /// Applies the per-frame UI aids: opens the <c>CARBON_OPEN_PANEL</c> tab once, then the <c>CARBON_UI_PREVIEW</c>
@@ -226,6 +240,95 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         }
     }
 
+    // CARBON_UI_PREVIEW=chat-whisper | chat-answers | chat-menu | offers | social-answer | war-offer | party-confirm
+    // (prompt 91): sample state for the chat, social, war and party screens. Visual only; nothing is sent.
+    private bool ApplySocialRepairPreview(HudOverlayRenderer hud, IWorldSession session, string preview)
+    {
+        if (preview is not ("chat-whisper" or "chat-answers" or "chat-menu" or "offers" or "social-answer" or "war-offer" or "party-confirm"))
+        {
+            return false;
+        }
+
+        if (_socialRepairPreviewed)
+        {
+            // The window shows only answers that arrive after it was drawn open, so this one comes a few frames later.
+            if (preview == "social-answer" && ++_answerFrames == 5)
+            {
+                hud.State.Chat.Add(Notice(SystemNoticeKind.PlayerNotFound, "Tuann"));
+            }
+
+            return true;
+        }
+
+        _socialRepairPreviewed = true;
+        ChatPanelState chat = hud.State.Chat;
+        if (preview == "chat-whisper")
+        {
+            chat.Add(new ChatLine { Channel = ChatChannel.Nearby, SenderId = 12UL, SenderName = "Bao", Text = "Xin chào mọi người!" });
+            chat.SelectTab(ChatTab.Whisper);
+            chat.BeginTypingOnTab();
+        }
+        else if (preview is "chat-answers" or "chat-menu")
+        {
+            chat.Add(new ChatLine { Channel = ChatChannel.World, SenderId = 11UL, SenderName = "Ann", Text = "Ai bán quặng sắt không?" });
+            chat.Add(new ChatLine { Channel = ChatChannel.Party, SenderId = 12UL, SenderName = "Bao", Text = "Đợi mình ở cổng bắc nhé" });
+            chat.Add(Notice(SystemNoticeKind.PlayerNotFound, "Tuann"));
+            chat.Add(Notice(SystemNoticeKind.PartyRefused, "Cid", PartyRefusal.Unavailable));
+            chat.Add(Notice(SystemNoticeKind.PartyRefused, "Dax", PartyRefusal.Full));
+            chat.Add(Notice(SystemNoticeKind.PartyRefused, "Linh", PartyRefusal.NotLeader));
+            chat.SelectTab(ChatTab.World);
+            chat.BeginTypingOnTab();
+            if (preview == "chat-menu")
+            {
+                chat.OpenMenu("Ann", new Vector2(150f, 420f), 11UL);
+            }
+        }
+        else if (preview == "offers")
+        {
+            chat.Add(Offer(SystemNoticeKind.FriendInvite, 3U, "Dax"));
+            chat.Add(Offer(SystemNoticeKind.PartyInvite, 4U, "Bao"));
+            chat.Add(Offer(SystemNoticeKind.GuildWarChallenge, 5U, "Hắc Long", "HL"));
+            hud.State.Social.Open(Carbon.Desktop.Hud.Social.SocialTab.Invites);
+        }
+        else if (preview == "social-answer")
+        {
+            this.ApplySocialPreview(hud, session, "social");
+            hud.State.Social.AddFriendInput.SetText("Tuann");
+        }
+        else if (preview == "war-offer" && session.GuildWars is Carbon.Desktop.Networking.GuildWars.GuildWarSession wars)
+        {
+            using Carbon.Contracts.Social.S2C.GuildWarStatus status = new()
+            {
+                Phase = GuildWarPhase.Challenged,
+                OpponentName = "Hắc Long",
+                OpponentTag = "HL",
+                Incoming = true,
+                TimeLeftMs = 240_000U,
+            };
+            wars.OnStatus(status);
+            chat.Add(Offer(SystemNoticeKind.GuildWarChallenge, 5U, "Hắc Long", "HL"));
+        }
+        else if (session.Parties is Carbon.Desktop.Networking.Parties.PartySession parties)
+        {
+            using Carbon.Contracts.Social.S2C.PartyStatus status = new()
+            {
+                Names = [session.ActiveCharacterName, "Bao", "Cid"],
+                Online = [true, true, true],
+                LeaderIndex = 0,
+                SelfIndex = 0,
+            };
+            parties.OnStatus(status);
+        }
+
+        return true;
+    }
+
+    private static ChatLine Notice(SystemNoticeKind kind, params string[] args) =>
+        new() { Channel = ChatChannel.System, NoticeKind = kind, Args = args };
+
+    private static ChatLine Offer(SystemNoticeKind kind, uint id, params string[] args) =>
+        new() { Channel = ChatChannel.System, NoticeKind = kind, Args = args, NoticeId = id };
+
     // CARBON_UI_PREVIEW=war-card | attribute-upgrade (prompt 102): a war in its fight, so the war card shows above
     // whatever else is at the top; the character panel's upgrade popup. Visual only; nothing is sent.
     private bool ApplyStackedPreview(HudOverlayRenderer hud, IWorldSession session, string preview)
@@ -304,6 +407,11 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         if (hud is not null && options.UiPreview is "social" or "social-guild" or "social-none")
         {
             this.ApplySocialPreview(hud, session, options.UiPreview);
+            return null;
+        }
+
+        if (hud is not null && options.UiPreview is { } socialRepairPreview && this.ApplySocialRepairPreview(hud, session, socialRepairPreview))
+        {
             return null;
         }
 
