@@ -81,7 +81,7 @@ public sealed partial class AuthoritativeWorld
                 ulong attackerNetId = _simulation.TryGetNetworkIdentity(pulse.Caster, out NetworkIdentity caster) ? caster.NetworkId : 0UL;
                 bool killed = hp.Current <= 0f;
                 if (_players.TryGetByEntity(_simulation, pulse.Caster, out PlayerState? dotCaster) &&
-                    !this.TryRecordWorldBossPulseLocked(dotCaster, monsterNet.NetworkId, pulse.Applied))
+                    !_worldBoss.TryRecordPulseLocked(dotCaster, monsterNet.NetworkId, pulse.Applied))
                 {
                     this.OnMonsterDamagedLocked(dotCaster, monsterNet.NetworkId, pulse.Applied, killed);
                 }

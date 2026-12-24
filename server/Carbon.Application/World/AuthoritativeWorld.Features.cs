@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Simulation.ECS.Components;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Social;
@@ -31,6 +32,7 @@ using Carbon.Application.World.Weather;
 using Carbon.Maps.Weather;
 using Carbon.Simulation.ECS;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.WorldBoss;
 using Carbon.Application.World.Quests;
 using Carbon.Application.World.Treasure;
 using Carbon.Contracts.Common;
@@ -51,7 +53,7 @@ namespace Carbon.Application.World;
 public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
     INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
-    IPlayerFates, ISystemNotices, IPlayerVehicles, IBaseDefenders
+    IPlayerFates, ISystemNotices, IPlayerVehicles, IBaseDefenders, IPowerRewards
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
@@ -64,6 +66,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly PetService _pets;
     private readonly PropRegrowthService _propRegrowth;
     private readonly WarfieldService _warfield;
+    private readonly WorldBossService _worldBoss;
 
     /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
     private readonly TreasureHuntLedger _treasureLedger;
@@ -98,6 +101,8 @@ public sealed partial class AuthoritativeWorld :
 
     bool IEventBoss.IsEventBoss(Entity monster) => this.IsEventBoss(monster);
 
+    void IPowerRewards.Grant(PlayerState state, ulong amount) => this.GrantPowerAndPotentialLocked(state, amount);
+
     bool IPlayerVehicles.IsAboard(PlayerState state) => this.IsAboardLocked(state);
 
     bool IPlayerVehicles.IsRiding(PlayerState state) => this.IsRidingLocked(state);
@@ -117,7 +122,7 @@ public sealed partial class AuthoritativeWorld :
         return false;
     }
 
-    private bool IsEventBoss(Entity monster) => _bossEntity.IsValid && monster == _bossEntity;
+    private bool IsEventBoss(Entity monster) => _worldBoss.IsEventBoss(monster);
 
     void IPlayerDeeds.RecordDeed(PlayerState state, AchievementDeed deed, uint subject, uint amount) =>
         this.OnAchievementDeedLocked(state, deed, subject, amount);
@@ -501,4 +506,94 @@ public sealed partial class AuthoritativeWorld :
     private void AttachWarFighterLocked(PlayerState state) => _warfield.AttachWarFighterLocked(state);
 
     private void DispatchGuildWar() => _warfield.DispatchGuildWar();
+
+    // World boss.
+
+    internal BossClaimBoard BossClaims
+    {
+        get => _worldBoss.BossClaims;
+        set => _worldBoss.BossClaims = value;
+    }
+
+    /// <summary>Sends a line to every player of every world; without it only this world hears.</summary>
+    internal Action<SystemNoticeKind, string[]>? WorldBossNotices
+    {
+        set => _worldBoss.Broadcast = value;
+    }
+
+    /// <summary>Test seams.</summary>
+    internal WorldBossPhase WorldBossPhase => _worldBoss.WorldBossPhase;
+
+    internal bool WorldBossSearching => _worldBoss.WorldBossSearching;
+
+    internal Entity WorldBossEntity => _worldBoss.WorldBossEntity;
+
+    internal BossContribution WorldBossShareOf(Guid characterId) => _worldBoss.WorldBossShareOf(characterId);
+
+    internal Vector2 WorldBossSpot => _worldBoss.WorldBossSpot;
+
+    internal ushort WorldBossArchetype => _worldBoss.WorldBossArchetype;
+
+    internal int WorldBossLevel => _worldBoss.WorldBossLevel;
+
+    internal float WorldBossLairHealth => _worldBoss.WorldBossLairHealth;
+
+    internal void AfflictWorldBoss(ulong connectionId, string effectKey) => _worldBoss.AfflictWorldBoss(connectionId, effectKey);
+
+    internal void MeasureWorldBossTick() => _worldBoss.MeasureWorldBossTick();
+
+    /// <summary>Test seam: a blow on the boss through the same hooks a real hit calls.</summary>
+    internal void LandBlowOnWorldBoss(ulong connectionId, float damage)
+    {
+        lock (_gate)
+        {
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) || !_worldBoss.WorldBossEntity.IsValid ||
+                !_simulation.TryGetNetworkIdentity(_worldBoss.WorldBossEntity, out NetworkIdentity boss))
+            {
+                return;
+            }
+
+            Entity target = _worldBoss.WorldBossEntity;
+            if (_statusEffects.TryGetBuffer(target, out Carbon.Combat.Statuses.StatusEffectBuffer struck))
+            {
+                struck.LastBlow = damage;
+            }
+
+            HealthComponent hp = _simulation.Entities.GetHealth(target);
+            float left = MathF.Max(0f, hp.Current - damage);
+            _simulation.Entities.SetHealth(target, new HealthComponent(left, hp.Max));
+            this.OnMonsterDamagedLocked(state, boss.NetworkId, hp.Current - left, left <= 0f);
+            if (left <= 0f)
+            {
+                Vector2 at = _simulation.Entities.GetTransform(target).Position;
+                this.OnMonsterKilledLocked(state, boss.NetworkId, at);
+                _simulation.DespawnEntity(target);
+            }
+        }
+    }
+
+    /// <summary>Test seam: a hit through the combat path every swing, shot and skill takes.</summary>
+    internal void StrikeWorldBoss(ulong connectionId, float damage)
+    {
+        lock (_gate)
+        {
+            if (_players.TryGetByConnection(connectionId, out PlayerState? state))
+            {
+                _combatHitScratch[0] = _worldBoss.WorldBossEntity;
+                _ = this.ApplyMonsterHitsFromScratchLocked(
+                    state, _simulation.Entities.GetTransform(_worldBoss.WorldBossEntity).Position, Vector2.UnitX, 1, damage, false, 0f);
+            }
+        }
+    }
+
+    internal void CollectConnections(List<ulong> into)
+    {
+        lock (_gate)
+        {
+            foreach (KeyValuePair<ulong, PlayerState> pair in _players)
+            {
+                into.Add(pair.Key);
+            }
+        }
+    }
 }

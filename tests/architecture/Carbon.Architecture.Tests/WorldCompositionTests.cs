@@ -52,7 +52,6 @@ public sealed class WorldCompositionTests
         "AuthoritativeWorld.Survival.cs",
         "AuthoritativeWorld.TickAndAoi.cs",
         "AuthoritativeWorld.Water.cs",
-        "AuthoritativeWorld.WorldBoss.cs",
         "AuthoritativeWorld.WorldPropsAndBuilding.cs",
     ];
 

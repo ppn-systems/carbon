@@ -5,46 +5,57 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.InteropServices;
-using Carbon.Application.World.Quests;
+using System.Threading;
+using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Entropy;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Progression;
+using Carbon.Application.World.Quests;
+using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Application.World.WorldBoss;
+using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Stats;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Social;
+using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
+using Carbon.Economy;
 using Carbon.Economy.Currency;
 using Carbon.Economy.WorldBoss;
-using Carbon.Items.Containers;
 using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
+using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
+using Carbon.Simulation.World;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Application.World;
+namespace Carbon.Application.World.WorldBoss;
 
 /// <summary>
-/// The scheduled world boss (ADR-102). The boss lives in the Overworld only; its claims are paid wherever the player is. The schedule reads the wall clock and the secret key, so it needs
-/// no storage; a restart drops the running turn. The boss pays only through this file, never through the ordinary kill
-/// path, and nothing about a turn leaves the server before its announcement.
+/// The scheduled world boss (ADR-102). The boss lives in the Overworld only; its claims are paid wherever the player is.
+/// The schedule reads the wall clock and the secret key, so it needs no storage; a restart drops the running turn. The boss
+/// pays only through this class, never through the ordinary kill path, and nothing about a turn leaves the server before
+/// its announcement. Call under the world lock, except <see cref="Dispatch"/> and the test seams that take it.
 /// </summary>
-public sealed partial class AuthoritativeWorld
+internal sealed class WorldBossService : IEventBoss
 {
     private const int BossSpotAttempts = 200;
 
@@ -59,6 +70,37 @@ public sealed partial class AuthoritativeWorld
     private const int BossGroundRowsPerStep = 3;
     private const int BossGroundSteps = ((2 * BossOpenTiles) + BossGroundRowsPerStep) / BossGroundRowsPerStep;
 
+    private readonly Lock _gate;
+    private readonly PlayerRegistry _players;
+    private readonly WorldSimulation _simulation;
+    private readonly ChunkWorld2D _chunkWorld;
+    private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
+    private readonly CreatureSystems _creatures;
+    private readonly MonsterCatalog _creatureCatalog;
+    private readonly StatusEffectService _statusEffects;
+    private readonly CharacterProgressionService _progressionService;
+    private readonly StructureCatalog _structures;
+    private readonly Func<GameEconomy?> _economy;
+    private readonly Func<ItemRules> _itemRules;
+    private readonly GameplayEntropy _entropy;
+    private readonly GroundLootService _groundLoot;
+    private readonly OutboundTickBuffer _outbound;
+    private readonly TimeProvider _time;
+    private readonly ILogger _logger;
+    private readonly WorldKind _worldKind;
+    private readonly bool _isArenaWorld;
+    private readonly bool _isWarWorld;
+    private readonly float _tileSize;
+    private readonly ushort _tickRate;
+    private readonly uint _monsterLayer;
+    private readonly uint _playerLayer;
+    private readonly IWorldClock _clock;
+    private readonly ICharacterChanges _changes;
+    private readonly IBagLocks _bags;
+    private readonly IPlayerDeeds _deeds;
+    private readonly IPowerRewards _power;
+    private readonly Func<ISystemNoticeService?> _notices;
+    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
     private readonly Dictionary<Guid, BossContribution> _bossFighters = new(64);
     private readonly List<(SystemNoticeKind Kind, string[] Args)> _bossNotices = new(2);
     private WorldBossPhase _bossPhase;
@@ -81,11 +123,80 @@ public sealed partial class AuthoritativeWorld
     private float _bossLairHealth;
     private int _bossLevel;
 
+    public WorldBossService(
+        Lock gate,
+        PlayerRegistry players,
+        WorldSimulation simulation,
+        ChunkWorld2D chunkWorld,
+        Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
+        CreatureSystems creatures,
+        MonsterCatalog creatureCatalog,
+        StatusEffectService statusEffects,
+        CharacterProgressionService progressionService,
+        StructureCatalog structures,
+        Func<GameEconomy?> economy,
+        Func<ItemRules> itemRules,
+        GameplayEntropy entropy,
+        GroundLootService groundLoot,
+        OutboundTickBuffer outbound,
+        TimeProvider time,
+        ILogger logger,
+        WorldKind worldKind,
+        bool isArenaWorld,
+        bool isWarWorld,
+        float tileSize,
+        ushort tickRate,
+        uint monsterLayer,
+        uint playerLayer,
+        IWorldClock clock,
+        ICharacterChanges changes,
+        IBagLocks bags,
+        IPlayerDeeds deeds,
+        IPowerRewards power,
+        Func<ISystemNoticeService?> notices)
+    {
+        _gate = gate;
+        _players = players;
+        _simulation = simulation;
+        _chunkWorld = chunkWorld;
+        _actorsByNetworkId = actorsByNetworkId;
+        _creatures = creatures;
+        _creatureCatalog = creatureCatalog;
+        _statusEffects = statusEffects;
+        _progressionService = progressionService;
+        _structures = structures;
+        _economy = economy;
+        _itemRules = itemRules;
+        _entropy = entropy;
+        _groundLoot = groundLoot;
+        _outbound = outbound;
+        _time = time;
+        _logger = logger;
+        _worldKind = worldKind;
+        _isArenaWorld = isArenaWorld;
+        _isWarWorld = isWarWorld;
+        _tileSize = tileSize;
+        _tickRate = tickRate;
+        _monsterLayer = monsterLayer;
+        _playerLayer = playerLayer;
+        _clock = clock;
+        _changes = changes;
+        _bags = bags;
+        _deeds = deeds;
+        _power = power;
+        _notices = notices;
+    }
+
     /// <summary>The unpaid claims; the directory gives all its worlds the same board.</summary>
     internal BossClaimBoard BossClaims { get; set; } = new();
 
+    /// <summary>Gets the network id of the running boss, or 0.</summary>
+    internal ulong NetworkId => _bossNetworkId;
+
+    public bool IsEventBoss(Entity monster) => _bossEntity.IsValid && monster == _bossEntity;
+
     /// <summary>Sends a line to every player of every world; without it only this world hears.</summary>
-    internal Action<SystemNoticeKind, string[]>? WorldBossNotices { get; set; }
+    internal Action<SystemNoticeKind, string[]>? Broadcast { get; set; }
 
     /// <summary>Test seams.</summary>
     internal WorldBossPhase WorldBossPhase => _bossPhase;
@@ -104,50 +215,6 @@ public sealed partial class AuthoritativeWorld
     internal int WorldBossLevel => _bossLevel;
 
     internal float WorldBossLairHealth => _bossLairHealth;
-
-    /// <summary>Test seam: a blow on the boss through the same hooks a real hit calls.</summary>
-    internal void LandBlowOnWorldBoss(ulong connectionId, float damage)
-    {
-        lock (_gate)
-        {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) || !_bossEntity.IsValid ||
-                !_simulation.TryGetNetworkIdentity(_bossEntity, out NetworkIdentity boss))
-            {
-                return;
-            }
-
-            Entity target = _bossEntity;
-            if (_statusEffects.TryGetBuffer(target, out Carbon.Combat.Statuses.StatusEffectBuffer struck))
-            {
-                struck.LastBlow = damage;
-            }
-
-            HealthComponent hp = _simulation.Entities.GetHealth(target);
-            float left = MathF.Max(0f, hp.Current - damage);
-            _simulation.Entities.SetHealth(target, new HealthComponent(left, hp.Max));
-            this.OnMonsterDamagedLocked(state, boss.NetworkId, hp.Current - left, left <= 0f);
-            if (left <= 0f)
-            {
-                Vector2 at = _simulation.Entities.GetTransform(target).Position;
-                this.OnMonsterKilledLocked(state, boss.NetworkId, at);
-                _simulation.DespawnEntity(target);
-            }
-        }
-    }
-
-    /// <summary>Test seam: a hit through the combat path every swing, shot and skill takes.</summary>
-    internal void StrikeWorldBoss(ulong connectionId, float damage)
-    {
-        lock (_gate)
-        {
-            if (_players.TryGetByConnection(connectionId, out PlayerState? state))
-            {
-                _combatHitScratch[0] = _bossEntity;
-                _ = this.ApplyMonsterHitsFromScratchLocked(
-                    state, _simulation.Entities.GetTransform(_bossEntity).Position, Vector2.UnitX, 1, damage, false, 0f);
-            }
-        }
-    }
 
     /// <summary>Test seam: an effect of the player's on the boss, applied as a proc applies it.</summary>
     internal void AfflictWorldBoss(ulong connectionId, string effectKey)
@@ -168,32 +235,21 @@ public sealed partial class AuthoritativeWorld
     {
         lock (_gate)
         {
-            this.StepWorldBossLocked();
+            this.StepLocked();
         }
     }
 
-    internal void CollectConnections(List<ulong> into)
+    public void StepLocked()
     {
-        lock (_gate)
-        {
-            foreach (KeyValuePair<ulong, PlayerState> pair in _players)
-            {
-                into.Add(pair.Key);
-            }
-        }
-    }
-
-    private void StepWorldBossLocked()
-    {
-        if (_economy?.WorldBoss is not { } table)
+        if (_economy()?.WorldBoss is not { } table)
         {
             return;
         }
 
-        if (this.WorldKind != WorldKind.Overworld)
+        if (_worldKind != WorldKind.Overworld)
         {
             // The tower, a rift and the war field hold a claim; it is paid once the player has left.
-            if (_currentTick % this.TickRate == 0UL)
+            if (_clock.CurrentTick % _tickRate == 0UL)
             {
                 this.PayWorldBossClaimsLocked(table);
             }
@@ -210,7 +266,7 @@ public sealed partial class AuthoritativeWorld
             this.SearchWorldBossSpotLocked(table.Settings);
         }
 
-        if (_currentTick % this.TickRate != 0UL)
+        if (_clock.CurrentTick % _tickRate != 0UL)
         {
             return;
         }
@@ -239,7 +295,7 @@ public sealed partial class AuthoritativeWorld
 
                 return;
             case WorldBossPhase.Active:
-                if (_currentTick >= _bossPhaseEndTick)
+                if (_clock.CurrentTick >= _bossPhaseEndTick)
                 {
                     this.EndWorldBossLocked(table, WorldBossPhase.Escaped);
                 }
@@ -251,7 +307,7 @@ public sealed partial class AuthoritativeWorld
                 return;
             case WorldBossPhase.Defeated:
             case WorldBossPhase.Escaped:
-                if (_currentTick >= _bossPhaseEndTick)
+                if (_clock.CurrentTick >= _bossPhaseEndTick)
                 {
                     _bossPhase = WorldBossPhase.None;
                 }
@@ -309,7 +365,7 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
-        _bossSpot = new Vector2((_bossSearchTile.X + 0.5f) * this.TileSize, (_bossSearchTile.Y + 0.5f) * this.TileSize);
+        _bossSpot = new Vector2((_bossSearchTile.X + 0.5f) * _tileSize, (_bossSearchTile.Y + 0.5f) * _tileSize);
         _bossArchetype = _creatureCatalog.GetDefinition(index).ArchetypeId;
         _bossAppearUnix = appear;
         _bossFighters.Clear();
@@ -393,15 +449,15 @@ public sealed partial class AuthoritativeWorld
 
     // The first look at a village site spaces it against its neighbours and costs tens of milliseconds, so the sites a
     // search can ask about are built with the world, before its first tick.
-    private void PrepareWorldBossSites()
+    public void PrepareSites()
     {
-        if (this.WorldKind != WorldKind.Overworld || _economy?.WorldBoss is not { Settings: { } settings } ||
+        if (_worldKind != WorldKind.Overworld || _economy()?.WorldBoss is not { Settings: { } settings } ||
             _chunkWorld.Generator.Landmarks is not { } landmarks)
         {
             return;
         }
 
-        Vector2 origin = _chunkWorld.SpawnWorldPosition / this.TileSize;
+        Vector2 origin = _chunkWorld.SpawnWorldPosition / _tileSize;
         int reach = settings.MaxSpawnTiles + settings.LeashTiles + settings.VillageMarginTiles;
         for (int y = SiteOf(origin.Y - reach); y <= SiteOf(origin.Y + reach); y++)
         {
@@ -424,10 +480,10 @@ public sealed partial class AuthoritativeWorld
         float max = settings.MaxSpawnTiles;
         float angle = random.NextFloat() * MathF.Tau;
         float tiles = MathF.Sqrt((min * min) + (random.NextFloat() * ((max * max) - (min * min))));
-        int tx = (int)MathF.Floor((origin.X / this.TileSize) + (MathF.Cos(angle) * tiles));
-        int ty = (int)MathF.Floor((origin.Y / this.TileSize) + (MathF.Sin(angle) * tiles));
+        int tx = (int)MathF.Floor((origin.X / _tileSize) + (MathF.Cos(angle) * tiles));
+        int ty = (int)MathF.Floor((origin.Y / _tileSize) + (MathF.Sin(angle) * tiles));
         tile = (tx, ty);
-        float away = Vector2.Distance(new Vector2((tx + 0.5f) * this.TileSize, (ty + 0.5f) * this.TileSize), origin) / this.TileSize;
+        float away = Vector2.Distance(new Vector2((tx + 0.5f) * _tileSize, (ty + 0.5f) * _tileSize), origin) / _tileSize;
 
         // The leash may take the boss that far from the spot, and the safe margin of a village starts there.
         return away >= min && away <= max &&
@@ -497,16 +553,16 @@ public sealed partial class AuthoritativeWorld
         (dx * dx) + (dy * dy) < (long)settings.StructureClearanceTiles * settings.StructureClearanceTiles;
 
     // From the announcement until the end nothing is built around the spot, so the boss cannot be walled in (ADR-102 D7).
-    private bool IsWorldBossGroundLocked(int tileX, int tileY, StructureKind type, StructureRotation rotation)
+    public bool IsGroundHeldLocked(int tileX, int tileY, StructureKind type, StructureRotation rotation)
     {
-        if (_bossPhase is not (WorldBossPhase.Announced or WorldBossPhase.Active) || _economy?.WorldBoss is not { } table)
+        if (_bossPhase is not (WorldBossPhase.Announced or WorldBossPhase.Active) || _economy()?.WorldBoss is not { } table)
         {
             return false;
         }
 
-        (int width, int height) = _construction.Catalog.TryGet(type, out StructureDefinition def) ? def.GetFootprint(rotation) : (1, 1);
-        int spotX = (int)MathF.Floor(_bossSpot.X / this.TileSize);
-        int spotY = (int)MathF.Floor(_bossSpot.Y / this.TileSize);
+        (int width, int height) = _structures.TryGet(type, out StructureDefinition def) ? def.GetFootprint(rotation) : (1, 1);
+        int spotX = (int)MathF.Floor(_bossSpot.X / _tileSize);
+        int spotY = (int)MathF.Floor(_bossSpot.Y / _tileSize);
         int nearestX = Math.Clamp(spotX, tileX, tileX + width - 1);
         int nearestY = Math.Clamp(spotY, tileY, tileY + height - 1);
         return IsInClearance(table.Settings, nearestX - spotX, nearestY - spotY);
@@ -533,16 +589,16 @@ public sealed partial class AuthoritativeWorld
         _bossLairHealth = stats.MaxHealth;
         stats = stats with { MaxHealth = WorldBossRules.MaxHealth(settings, _bossLairHealth, 1) };
         _bossEntity = MonsterFactory.Spawn(
-            _simulation, _creatureCatalog, index, _bossSpot, in stats, MonsterLayer, PlayerLayer, rankOverride: MonsterRank.Boss);
+            _simulation, _creatureCatalog, index, _bossSpot, in stats, _monsterLayer, _playerLayer, rankOverride: MonsterRank.Boss);
 
         // ADR-102 D7: it never walks home healing, and the leash is checked every tick.
         AiBrainComponent brain = _simulation.Entities.GetComponent<AiBrainComponent>(_bossEntity);
-        _simulation.Entities.SetComponent(_bossEntity, brain with { LeashRadius = settings.LeashTiles * this.TileSize, Marches = true });
+        _simulation.Entities.SetComponent(_bossEntity, brain with { LeashRadius = settings.LeashTiles * _tileSize, Marches = true });
         _statusEffects.Attach(_bossEntity).PercentHealthBase = _bossLairHealth;
         _bossMaxHealth = stats.MaxHealth;
         _bossNetworkId = 0UL;
         _bossPhase = WorldBossPhase.Active;
-        _bossPhaseEndTick = _currentTick + ((ulong)settings.DurationSeconds * this.TickRate);
+        _bossPhaseEndTick = _clock.CurrentTick + ((ulong)settings.DurationSeconds * _tickRate);
     }
 
     private void HoldWorldBossLocked(WorldBossTable table)
@@ -586,7 +642,7 @@ public sealed partial class AuthoritativeWorld
             _simulation.MarkDirty(_bossEntity, EntityDirtyMask.Health);
         }
 
-        float leash = settings.LeashTiles * this.TileSize;
+        float leash = settings.LeashTiles * _tileSize;
         Transform2D transform = _simulation.Entities.GetTransform(_bossEntity);
         if (Vector2.DistanceSquared(transform.Position, _bossSpot) > leash * leash)
         {
@@ -611,7 +667,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         Vector2 boss = _simulation.Entities.GetTransform(_bossEntity).Position;
-        float reach = settings.NearTiles * this.TileSize;
+        float reach = settings.NearTiles * _tileSize;
         foreach (KeyValuePair<ulong, PlayerState> pair in _players)
         {
             PlayerState state = pair.Value;
@@ -624,7 +680,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     // True when the blow was on the event boss: it grants no experience of its own.
-    private bool TryRecordWorldBossBlowLocked(PlayerState attacker, ulong monsterNetworkId, float damage)
+    public bool TryRecordBlowLocked(PlayerState attacker, ulong monsterNetworkId, float damage)
     {
         if (_bossPhase != WorldBossPhase.Active || !this.IsWorldBossLocked(monsterNetworkId))
         {
@@ -640,7 +696,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     // A pulse of an effect adds its damage and is no blow: it never counts toward the blows or the health scaling.
-    private bool TryRecordWorldBossPulseLocked(PlayerState caster, ulong monsterNetworkId, float damage)
+    public bool TryRecordPulseLocked(PlayerState caster, ulong monsterNetworkId, float damage)
     {
         if (_bossPhase != WorldBossPhase.Active || !this.IsWorldBossLocked(monsterNetworkId))
         {
@@ -651,9 +707,9 @@ public sealed partial class AuthoritativeWorld
         return true;
     }
 
-    private bool TryTakeKilledWorldBossLocked(ulong monsterNetworkId)
+    public bool TryTakeKilledLocked(ulong monsterNetworkId)
     {
-        if (_bossPhase != WorldBossPhase.Active || !this.IsWorldBossLocked(monsterNetworkId) || _economy?.WorldBoss is not { } table)
+        if (_bossPhase != WorldBossPhase.Active || !this.IsWorldBossLocked(monsterNetworkId) || _economy()?.WorldBoss is not { } table)
         {
             return false;
         }
@@ -698,7 +754,7 @@ public sealed partial class AuthoritativeWorld
         _bossEntity = Entity.Null;
         _bossNetworkId = 0UL;
         _bossPhase = outcome;
-        _bossPhaseEndTick = _currentTick + ((ulong)settings.ResultSeconds * this.TickRate);
+        _bossPhaseEndTick = _clock.CurrentTick + ((ulong)settings.ResultSeconds * _tickRate);
         _bossNotices.Add((
             outcome == WorldBossPhase.Defeated ? SystemNoticeKind.WorldBossDefeated : SystemNoticeKind.WorldBossEscaped,
             [settings.Species[_bossSpecies].Monster]));
@@ -717,19 +773,19 @@ public sealed partial class AuthoritativeWorld
             }
 
             long now = _time.GetUtcNow().ToUnixTimeSeconds();
-            bool pays = !this.IsArenaWorld && !this.IsWarWorld;
+            bool pays = !_isArenaWorld && !_isWarWorld;
             for (int i = claims.Count - 1; i >= 0; i--)
             {
                 BossClaim claim = claims[i];
-                PlayerState? state = this.FindPlayerByCharacterLocked(claim.CharacterId);
+                PlayerState? state = _players.FindByCharacter(claim.CharacterId);
                 if (state is null)
                 {
-                    if (this.WorldKind == WorldKind.Overworld && now > claim.ExpiresUnixSeconds)
+                    if (_worldKind == WorldKind.Overworld && now > claim.ExpiresUnixSeconds)
                     {
                         claims.RemoveAt(i);
                     }
                 }
-                else if (!pays || !_simulation.Entities.HasTransform(state.Entity) || this.IsBagLocked(state.Session.ConnectionId))
+                else if (!pays || !_simulation.Entities.HasTransform(state.Entity) || _bags.IsBagLocked(state.Session.ConnectionId))
                 {
                     claims[i] = claim with { ExpiresUnixSeconds = now + table.Settings.OfflineClaimSeconds };
                 }
@@ -744,16 +800,16 @@ public sealed partial class AuthoritativeWorld
 
     private void PayWorldBossShareLocked(WorldBossTable table, PlayerState state, in BossClaim claim)
     {
-        if (_economy is null)
+        if (_economy() is not { } economy)
         {
             return;
         }
 
         int stage = _progressionService.Config.GetEquivalentStage(state.Power);
-        double budget = _economy.EstimateBandKillGoldPerHour(stage, stage) * table.Settings.RewardHuntingHours;
-        DeterministicRandom random = _entropy.KeyAt(_currentTick)
-            .CreateRandom(GameplayDomain.WorldBoss, _currentTick, state.Session.PlayerNetworkId);
-        WorldBossReward reward = table.Roll(claim.Species, stage, budget, _economy.Prices, ref random);
+        double budget = economy.EstimateBandKillGoldPerHour(stage, stage) * table.Settings.RewardHuntingHours;
+        DeterministicRandom random = _entropy.KeyAt(_clock.CurrentTick)
+            .CreateRandom(GameplayDomain.WorldBoss, _clock.CurrentTick, state.Session.PlayerNetworkId);
+        WorldBossReward reward = table.Roll(claim.Species, stage, budget, economy.Prices, ref random);
 
         ulong connectionId = state.Session.ConnectionId;
         int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
@@ -763,29 +819,29 @@ public sealed partial class AuthoritativeWorld
         state.Inventory.Slots.CopyTo(before);
 
         Vector2 feet = _simulation.Entities.GetTransform(state.Entity).Position;
-        ulong lifetime = _economy.Config.GroundLoot.LifetimeTicks(this.TickRate);
-        LootClaim owner = new(claim.CharacterId, state.Session.PlayerNetworkId, _currentTick + lifetime, lifetime);
+        ulong lifetime = economy.Config.GroundLoot.LifetimeTicks(_tickRate);
+        LootClaim owner = new(claim.CharacterId, state.Session.PlayerNetworkId, _clock.CurrentTick + lifetime, lifetime);
         this.GiveWorldBossItemLocked(ref draft, reward.MaterialId, reward.MaterialCount, feet, in owner);
         this.GiveWorldBossItemLocked(ref draft, reward.BossMaterialId, reward.BossMaterialId == 0U ? 0 : 1, feet, in owner);
         draft.CommitTo(state.Inventory);
-        _mutationSlotScratch.Clear();
-        InventorySlotRules.CollectModifiedSlots(before, state.Inventory.Slots, _mutationSlotScratch);
-        if (_mutationSlotScratch.Count > 0)
+        _slotScratch.Clear();
+        InventorySlotRules.CollectModifiedSlots(before, state.Inventory.Slots, _slotScratch);
+        if (_slotScratch.Count > 0)
         {
-            this.StageMutationSlotsLocked(connectionId);
+            this.StageSlotsLocked(connectionId);
         }
 
         if (reward.Gold > 0L && state.Wallet.CanReceive(CurrencyKind.Gold, reward.Gold))
         {
-            _ = state.Wallet.TryCredit(CurrencyKind.Gold, reward.Gold, CurrencyReason.WorldBoss, _currentTick);
+            _ = state.Wallet.TryCredit(CurrencyKind.Gold, reward.Gold, CurrencyReason.WorldBoss, _clock.CurrentTick);
             _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
         }
 
-        this.GrantPowerAndPotentialLocked(state, _progressionService.Config.ScaleKillReward(claim.Experience, claim.Level, stage));
+        _power.Grant(state, _progressionService.Config.ScaleKillReward(claim.Experience, claim.Level, stage));
         // It is a monster kill for quests and achievements, for those who qualified only. No season token (ADR-109).
-        this.OnAchievementDeedLocked(state, AchievementDeed.MonsterKilled, claim.Archetype);
-        this.OnPlayerDeedLocked(state, PlayerDeed.Kill, claim.Archetype);
-        this.MarkCharacterDirtyLocked(state, inventoryChanged: _mutationSlotScratch.Count > 0);
+        _deeds.RecordDeed(state, AchievementDeed.MonsterKilled, claim.Archetype);
+        _deeds.RecordQuestDeed(state, PlayerDeed.Kill, claim.Archetype);
+        _changes.MarkDirty(state, inventoryChanged: _slotScratch.Count > 0);
 
         if (claim.Turn == _bossTurn)
         {
@@ -803,13 +859,22 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
-        float durability = _itemRules.Items.TryGet(itemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
+        float durability = _itemRules().Items.TryGet(itemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
         ItemSlot item = new(itemId, (ushort)quantity, Durability: durability);
-        int left = draft.Add(in item, _itemRules.GetMaxStackSize(itemId));
+        int left = draft.Add(in item, _itemRules().GetMaxStackSize(itemId));
         if (left > 0)
         {
             ItemSlot rest = item with { Quantity = left };
             _groundLoot.SpawnClaimed(feet, in rest, in owner);
+        }
+    }
+
+    private void StageSlotsLocked(ulong connectionId)
+    {
+        for (int i = 0; i < _slotScratch.Count; i++)
+        {
+            (ushort index, ItemSlot slot) = _slotScratch[i];
+            _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(connectionId, index, slot));
         }
     }
 
@@ -832,7 +897,7 @@ public sealed partial class AuthoritativeWorld
             HealthComponent hp = _simulation.Entities.GetHealth(_bossEntity);
             max = hp.Max;
             healthPermille = (ushort)Math.Clamp((int)MathF.Ceiling(hp.Current * 1000f / max), 0, 1000);
-            left = _bossPhaseEndTick <= _currentTick ? 0U : (uint)((_bossPhaseEndTick - _currentTick) * 1000UL / this.TickRate);
+            left = _bossPhaseEndTick <= _clock.CurrentTick ? 0U : (uint)((_bossPhaseEndTick - _clock.CurrentTick) * 1000UL / _tickRate);
         }
 
         foreach (KeyValuePair<ulong, PlayerState> pair in _players)
@@ -858,7 +923,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     // After the tick, outside the lock: a line to every world takes their locks.
-    private void DispatchWorldBoss()
+    public void Dispatch()
     {
         if (_bossNotices.Count == 0)
         {
@@ -868,17 +933,24 @@ public sealed partial class AuthoritativeWorld
         for (int i = 0; i < _bossNotices.Count; i++)
         {
             (SystemNoticeKind kind, string[] args) = _bossNotices[i];
-            if (this.WorldBossNotices is { } everyone)
+            if (this.Broadcast is { } everyone)
             {
                 everyone(kind, args);
                 continue;
             }
 
             List<ulong> here = [];
-            this.CollectConnections(here);
+            lock (_gate)
+            {
+                foreach (KeyValuePair<ulong, PlayerState> pair in _players)
+                {
+                    here.Add(pair.Key);
+                }
+            }
+
             for (int c = 0; c < here.Count; c++)
             {
-                this.Notices?.Notify(here[c], kind, args);
+                _notices()?.Notify(here[c], kind, args);
             }
         }
 

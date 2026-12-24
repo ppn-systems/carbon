@@ -90,7 +90,7 @@ public sealed partial class AuthoritativeWorld
             MonsterDefinition def = _creatureCatalog.GetDefinition(evt.MonsterIndex);
             ulong netId = ++_nextNetworkId;
             _simulation.BindNetworkIdentity(evt.Monster, netId);
-            if (evt.Rank == MonsterRank.Boss && evt.Monster != _bossEntity && !this.IsArenaWorld && _simulation.Entities.HasTransform(evt.Monster))
+            if (evt.Rank == MonsterRank.Boss && !this.IsEventBoss(evt.Monster) && !this.IsArenaWorld && _simulation.Entities.HasTransform(evt.Monster))
             {
                 this.QueueBossSpawnNoticeLocked(_simulation.Entities.GetTransform(evt.Monster).Position, def.Id);
             }
@@ -101,7 +101,7 @@ public sealed partial class AuthoritativeWorld
             MonsterComponent monster = _simulation.Entities.GetComponent<MonsterComponent>(evt.Monster);
 
             // ADR-102: like a battle monster, the event boss wears no gear and pays nothing on the ordinary path.
-            bool isBattleMonster = this.IsBattleMonsterLocked(evt.Monster) || evt.Monster == _bossEntity;
+            bool isBattleMonster = this.IsBattleMonsterLocked(evt.Monster) || this.IsEventBoss(evt.Monster);
             DeterministicRandom gearRng = _entropy.KeyAt(_currentTick).CreateRandom(GameplayDomain.MonsterDrop, _currentTick, netId);
             MonsterEquipmentLoadout gear = MonsterEquipmentPolicy.Roll(
                 def.ArchetypeId,
@@ -206,7 +206,7 @@ public sealed partial class AuthoritativeWorld
             // AttackSystem.ExecutePhase already applied the authoritative self-heal once on Active tick 1;
             // the host processes only the companion minion summons here to prevent double healing.
             if (util.SummonCount > 0 && !this.IsBattleMonsterLocked(util.Attacker) &&
-                !this.IsTreasureGuardLocked(util.Attacker) && util.Attacker != _bossEntity &&
+                !this.IsTreasureGuardLocked(util.Attacker) && !this.IsEventBoss(util.Attacker) &&
                 _creatureCatalog.TryGetAttackProfileDefinition(util.ProfileId, out AttackProfileDefinition? prof) &&
                 prof is not null &&
                 !string.IsNullOrEmpty(prof.SummonMonsterId) &&
