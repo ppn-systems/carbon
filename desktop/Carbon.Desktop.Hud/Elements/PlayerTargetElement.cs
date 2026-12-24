@@ -20,7 +20,7 @@ internal sealed class PlayerTargetElement(HudSurface surface) : HudElementView
 
     /// <summary>Gets where the first free row under the target card and its rows starts, or the top margin.</summary>
     public float BottomOrTopMargin => surface.State.IsSingleplayer || _count == 0
-        ? HudLayout.TopMargin
+        ? HudColumnLayout.TopMargin
         : (_count == 1 ? PlayerTargetWidget.CardRect() : PlayerTargetWidget.RowRect(_count - 2)).Bottom + 8f;
 
     internal override void Prepare(in HudStep step) => _count = PlayerTargetWidget.Resolve(step.World, surface.State.PlayerTargets, _targets);

@@ -25,7 +25,7 @@ namespace Carbon.Desktop.Hud.Crafting;
 /// </summary>
 internal sealed class PinnedTrackerWidget(CharacterMarks marks)
 {
-    private const float Width = HudLayout.CardColumnWidth;
+    private const float Width = HudColumnLayout.CardColumnWidth;
     private const float MarginRight = 14f;
     private const float TextScale = 0.82f;
     private const float Padding = 6f;
