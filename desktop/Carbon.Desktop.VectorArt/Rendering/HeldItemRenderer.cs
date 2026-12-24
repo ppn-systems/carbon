@@ -33,7 +33,8 @@ internal static class HeldItemRenderer
         float stretchX = 1f,
         float stretchY = 1f,
         byte weaponEnchantLines = 0,
-        float fxTime = 0f)
+        float fxTime = 0f,
+        bool reduceFlashes = false)
     {
         if (!item.IsHeldVisible && !action.IsActive)
         {
@@ -50,7 +51,7 @@ internal static class HeldItemRenderer
         EnchantGlow glow = EnchantGlow.Unpack(weaponEnchantLines);
         Vector2 orbit = new(10f * itemScale, 6f * itemScale);
         EnchantAura.DrawBehind(batch, item, itemCenter, itemScale, totalRot, glow, px, orbit, fxTime, fx);
-        ForgeSheen.Draw(batch, item, itemCenter, itemScale, totalRot, weaponUpgradeLevel, px, fxTime, fx);
+        ForgeSheen.Draw(batch, item, itemCenter, itemScale, totalRot, weaponUpgradeLevel, px, fxTime, reduceFlashes ? GraphicsQuality.Low : fx, hasAura: glow.Lines > 0);
         EnchantAura.DrawInFront(batch, itemCenter, glow, px, orbit, fxTime, fx);
 
         if (EquippedItemPose.TryBowString(in action, in held, out BowStringPose bow))
