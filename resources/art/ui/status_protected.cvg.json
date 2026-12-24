@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "itemId": 0,
+  "id": "status_protected",
+  "displayName": "Protected",
+  "tier": 1,
+  "categoryLabel": "Status",
+  "accentColor": "#38BDF8",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.7,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "ellipse",
+      "x": 0.0,
+      "y": 0.0,
+      "rx": 7.8,
+      "ry": 7.8,
+      "color": "#0C4A6E",
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "ellipse",
+      "x": 0.0,
+      "y": 0.0,
+      "rx": 6.4,
+      "ry": 6.4,
+      "color": "#38BDF8",
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "ellipse",
+      "x": 0.0,
+      "y": 0.0,
+      "rx": 5.0,
+      "ry": 5.0,
+      "color": "#082F49",
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          0.0,
+          -4.4
+        ],
+        [
+          3.6,
+          -2.6
+        ],
+        [
+          3.0,
+          1.6
+        ],
+        [
+          0.0,
+          4.4
+        ],
+        [
+          -3.0,
+          1.6
+        ],
+        [
+          -3.6,
+          -2.6
+        ]
+      ],
+      "color": "#FDE047",
+      "outlineColor": "#713F12",
+      "outlineThickness": 0.8,
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          -0.8,
+          -2.8
+        ],
+        [
+          0.8,
+          -2.8
+        ],
+        [
+          0.8,
+          2.4
+        ],
+        [
+          -0.8,
+          2.4
+        ]
+      ],
+      "color": "#FFFFFF",
+      "bone": "root",
+      "facing": "any"
+    }
+  ]
+}

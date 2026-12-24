@@ -102,6 +102,25 @@ internal sealed class WorldCodexCoordinator
         }
     }
 
+    /// <summary>Sends the codex of a player a new connection took over (ADR-124 D6); a load under way sends it itself.</summary>
+    public void ResendStatus(PlayerState player)
+    {
+        ulong connectionId;
+        WorldCodexOutcome snapshot;
+        lock (_gate)
+        {
+            if (!player.Codex.IsHydrated)
+            {
+                return;
+            }
+
+            connectionId = player.Session.ConnectionId;
+            snapshot = this.BuildSnapshotLocked(player);
+        }
+
+        _codexSink.SendCodexStatus(connectionId, in snapshot);
+    }
+
     /// <summary>Waits for all in-flight codex hydration tasks (for deterministic tests).</summary>
     internal async Task WaitForPendingHydrationsAsync()
     {
