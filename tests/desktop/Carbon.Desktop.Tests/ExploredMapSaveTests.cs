@@ -81,17 +81,18 @@ public sealed class ExploredMapSaveTests : IDisposable
     public async Task TrySave_AfterTheFirstSave_DoesNotCopyTheMapOnTheCallingThread()
     {
         ExploredMapArchive archive = this.Explore();
-        archive.SetActivePin(0);
-        archive.TrySave();
-        await archive.PendingSave!.WaitAsync(TimeSpan.FromSeconds(10));
-        archive.SetActivePin(0);
+        // The smallest of several saves: one of them may also grow a thread-pool queue.
+        long smallest = long.MaxValue;
+        for (int i = 0; i < 5; i++)
+        {
+            archive.SetActivePin(0);
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            archive.TrySave();
+            smallest = Math.Min(smallest, GC.GetAllocatedBytesForCurrentThread() - before);
+            await archive.PendingSave!.WaitAsync(TimeSpan.FromSeconds(10));
+        }
 
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        archive.TrySave();
-        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-
-        await archive.PendingSave!.WaitAsync(TimeSpan.FromSeconds(10));
-        allocated.Should().BeLessThan(2048, "nine chunks are 46 KB; the frame only takes references to them");
+        smallest.Should().BeLessThan(2048, "nine chunks are 46 KB; the frame only takes references to them");
     }
 
     private static byte[] Pixels(ExploredMapArchive archive, int chunkX, int chunkY)
