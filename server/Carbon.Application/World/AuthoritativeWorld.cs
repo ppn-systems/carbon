@@ -291,7 +291,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         (_generator, _chunkWorld) = this.InitializeGeneratorAndWorld(structures, dependencies.SharedCaveResolver);
         Farming.FarmPlotBook farmBook = new();
         Construction.BuildRights buildRights = dependencies.SharedBuildRights ?? new Construction.BuildRights();
-        _flusher = new WorldPersistenceFlusher(_chunkWorld, _chunkDeltaStore, dependencies.CharacterStore, dependencies.BuildPermissions, this.WorldId, farmBook, dependencies.FarmPlots, buildRights);
+        CharacterWriteLedger characterWrites = _characterWrites = dependencies.CharacterWrites ?? new CharacterWriteLedger();
+        _flusher = new WorldPersistenceFlusher(_chunkWorld, _chunkDeltaStore, dependencies.CharacterStore, dependencies.BuildPermissions, this.WorldId, farmBook, dependencies.FarmPlots, buildRights, characterWrites);
 
         _simulation = new WorldSimulation(this.TickRate, this.TileSize)
         {
@@ -452,7 +453,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _weatherRules = dependencies.Weather;
         _creatures.Ai.GetDetectionScale = this.DetectionScaleAt;
         _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, () => _currentTick, this.TickRate, () => _skills);
-        CharacterWriteLedger characterWrites = _characterWrites = dependencies.CharacterWrites ?? new CharacterWriteLedger();
         _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, _time, characterWrites);
         _chat = new WorldChat.WorldChatService(_players, _simulation, _outbound, _progressionService, this, this);
         _updates = new PlayerUpdateReplicator(_outbound, _area, _statsSnapshots, _chat, _outboundSink, () => _itemRules, this);

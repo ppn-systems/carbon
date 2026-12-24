@@ -317,7 +317,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
     {
         public int WritesLeft { get; set; } = int.MaxValue;
 
-        /// <summary>Set to make the next commit wait: <see cref="Waiting"/> completes once it does.</summary>
+        /// <summary>Set to make the next save of a character or commit wait: <see cref="Waiting"/> completes once it does.</summary>
         public TaskCompletionSource? Gate { get; set; }
 
         public TaskCompletionSource Waiting { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -355,6 +355,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
 
         public async Task SaveBatchAsync(IReadOnlyList<CharacterRecord> characters, CancellationToken ct = default)
         {
+            await power.PassGateAsync().ConfigureAwait(false);
             power.Write();
             await inner.SaveBatchAsync(characters, ct).ConfigureAwait(false);
         }

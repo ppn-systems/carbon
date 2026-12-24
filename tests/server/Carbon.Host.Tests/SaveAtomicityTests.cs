@@ -202,6 +202,62 @@ public sealed class SaveAtomicityTests
             .Should().Be(1);
     }
 
+    // The one row a zone change writes is slow, while the world the player moved into saves what they did there.
+    [Fact]
+    public async Task ZoneChangeSave_LandingAfterAFlushOfTheNewWorld_DoesNotReplaceTheNewerState()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        CharacterRecord alda = await f.JoinAsync(ConnA, "Alda", (0, f.Log, 15)).ConfigureAwait(true);
+        _ = await f.World.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true);
+        await f.TryFlushAsync().ConfigureAwait(true);
+        f.PlaceChest();
+
+        TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        f.Power.Gate = gate;
+        Task transfer = f.World.SubmitAdminWorldTransferAsync(ConnA, F.Town).AsTask();
+        await f.Power.Waiting.Task.ConfigureAwait(true);
+        f.Step(4);
+        await f.MoveChestAsync(ConnA, take: false, bagSlot: 0, quantity: 4).ConfigureAwait(true);
+        Task flush = f.TryFlushAsync();
+        _ = await Task.WhenAny(flush, Task.Delay(500)).ConfigureAwait(true);
+        gate.SetResult();
+        await transfer.ConfigureAwait(true);
+        await flush.ConfigureAwait(true);
+
+        (await f.SavedCountAsync(alda.Id, f.Log).ConfigureAwait(true)).Should().Be(11);
+        (await f.SavedChestLogsAsync().ConfigureAwait(true)).Should().Be(4);
+    }
+
+    // The save still running in the world the player left is slow, while the new world saves them.
+    [Fact]
+    public async Task SaveOfTheWorldLeft_StillRunning_DoesNotReplaceTheStateTheNewWorldSaved()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        CharacterRecord alda = await f.JoinAsync(ConnA, "Alda", (0, f.Log, 15)).ConfigureAwait(true);
+        _ = await f.World.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true);
+        await f.TryFlushAsync().ConfigureAwait(true);
+        f.PlaceChest();
+        AuthoritativeWorld left = f.WorldNamed("overworld");
+        left.MarkPlayerDirtyForTransfer(ConnA);
+
+        TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        f.Power.Gate = gate;
+        Task old = left.FlushDirtyPersistenceAsync();
+        await f.Power.Waiting.Task.ConfigureAwait(true);
+        Task transfer = f.World.SubmitAdminWorldTransferAsync(ConnA, F.Town).AsTask();
+        f.Step(4);
+        await f.MoveChestAsync(ConnA, take: false, bagSlot: 0, quantity: 4).ConfigureAwait(true);
+        Task newer = f.TownWorld.FlushDirtyPersistenceAsync();
+        _ = await Task.WhenAny(newer, Task.Delay(500)).ConfigureAwait(true);
+        gate.SetResult();
+        await old.ConfigureAwait(true);
+        await newer.ConfigureAwait(true);
+        await transfer.ConfigureAwait(true);
+
+        (await f.SavedCountAsync(alda.Id, f.Log).ConfigureAwait(true)).Should().Be(11);
+        (await f.SavedRecordAsync(alda.Id).ConfigureAwait(true)).WorldId.Should().Be(F.Town);
+    }
+
     private static uint Horn(F f) => f.Economy.Items.ResolveId("war_horn");
 
     /// <summary>A saved character with one war horn in the hotbar, beside their guard post on the overworld.</summary>

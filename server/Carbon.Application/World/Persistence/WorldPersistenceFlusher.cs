@@ -26,6 +26,7 @@ internal sealed class WorldPersistenceFlusher
     private readonly ChunkWorld2D _chunkWorld;
     private readonly IChunkDeltaStore _chunkDeltaStore;
     private readonly ICharacterStore _characterStore;
+    private readonly CharacterWriteLedger _writes;
     private readonly IBuildPermissionStore? _buildPermissionStore;
     private readonly string _worldId;
     private readonly FarmPlotBook? _farm;
@@ -39,8 +40,10 @@ internal sealed class WorldPersistenceFlusher
         string worldId,
         FarmPlotBook? farm = null,
         IFarmPlotStore? farmStore = null,
-        BuildRights? buildRights = null)
+        BuildRights? buildRights = null,
+        CharacterWriteLedger? writes = null)
     {
+        _writes = writes ?? new CharacterWriteLedger();
         _buildRights = buildRights;
         _farm = farm;
         _farmStore = farmStore;
@@ -105,7 +108,8 @@ internal sealed class WorldPersistenceFlusher
     public Task SaveSingleCharacterAsync(CharacterRecord character, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(character);
-        return _characterStore.SaveBatchAsync([character], ct);
+        return _writes.WriteAsync(
+            [character], current => current.Count > 0 ? _characterStore.SaveBatchAsync(current, ct) : Task.CompletedTask, ct);
     }
 
     /// <summary>
@@ -139,7 +143,8 @@ internal sealed class WorldPersistenceFlusher
         {
             try
             {
-                await _characterStore.SaveBatchAsync(batch.Characters, ct).ConfigureAwait(false);
+                await _writes.WriteAsync(
+                    batch.Characters, current => current.Count > 0 ? _characterStore.SaveBatchAsync(current, ct) : Task.CompletedTask, ct).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
@@ -159,7 +164,10 @@ internal sealed class WorldPersistenceFlusher
     {
         try
         {
-            await _farmStore!.CommitAsync(new FarmCommit(_worldId, farm?.Plots ?? [], farm?.Removed ?? [], batch.Chunks, batch.Characters), ct).ConfigureAwait(false);
+            await _writes.WriteAsync(
+                batch.Characters,
+                current => _farmStore!.CommitAsync(new FarmCommit(_worldId, farm?.Plots ?? [], farm?.Removed ?? [], batch.Chunks, current), ct),
+                ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
