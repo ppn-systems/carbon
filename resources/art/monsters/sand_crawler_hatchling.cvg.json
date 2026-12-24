@@ -3,6 +3,7 @@
   "id": "sand_crawler_hatchling",
   "designHeight": 20.0,
   "worldHeight": 17.6,
+  "impactMaterial": "chitin",
   "headTopOffset": 18.0,
   "accentColor": "#EAB308",
   "bonePivots": {

@@ -36,6 +36,12 @@ internal sealed class CvgEntityRigDto
     /// <summary>Optional death style of a monster rig (<c>collapse</c>, <c>splat</c>, <c>dissolve</c>, <c>topple</c>).</summary>
     public string? DeathStyle { get; set; }
 
+    /// <summary>
+    /// What a monster is made of when it is struck (<c>flesh</c>, <c>wood</c>, <c>stone</c>, <c>bone</c>, <c>slime</c>,
+    /// <c>spectral</c>, <c>ember</c>, <c>chitin</c>). Every monster file sets it; heroes and NPCs are flesh.
+    /// </summary>
+    public string? ImpactMaterial { get; set; }
+
     /// <summary>Optional melee attack clip of a monster rig (default <c>attack</c>).</summary>
     public string? MeleeClip { get; set; }
 
