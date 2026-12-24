@@ -24,9 +24,12 @@ internal sealed class MoonPools
     private const float PeakIntensity = 0.3f;
     private static readonly ColorRgba s_moon = new(127, 156, 224);
 
+    // How far from its place a pool's light can fall: the largest radius and the drift.
+    private const float Reach = 150f + DriftUnits;
+
     private readonly WildSpots _spots = new(Max);
 
-    /// <summary>Gets how strong a pool is: 0.4 x moon light x (1 - rain), so none at new moon.</summary>
+    /// <summary>Gets how strong a pool is: 0.3 x moon light x (1 - rain), so none at new moon.</summary>
     public static float Intensity(float moonLight, float rain) =>
         PeakIntensity * Math.Clamp(moonLight, 0f, 1f) * (1f - Math.Clamp(rain, 0f, 1f));
 
@@ -39,6 +42,9 @@ internal sealed class MoonPools
         float wave = ((time / DriftSeconds) + AmbientAnimator.Hash01(seed, 22)) * MathF.Tau;
         return home + new Vector2(MathF.Sin(wave) * DriftUnits, MathF.Cos(wave) * DriftUnits * 0.4f);
     }
+
+    /// <summary>Forgets every pool.</summary>
+    public void Clear() => _spots.Clear();
 
     /// <summary>Adds the pools around the view to the frame's lights.</summary>
     /// <param name="lights">The frame's lights.</param>
@@ -54,14 +60,23 @@ internal sealed class MoonPools
         }
 
         _spots.Begin((min + max) * 0.5f);
-        for (int cy = (int)MathF.Floor(min.Y / Cell); cy <= (int)MathF.Floor(max.Y / Cell); cy++)
+        Vector2 from = min - new Vector2(Reach);
+        Vector2 to = max + new Vector2(Reach);
+        for (int cy = (int)MathF.Floor(from.Y / Cell); cy <= (int)MathF.Floor(to.Y / Cell); cy++)
         {
-            for (int cx = (int)MathF.Floor(min.X / Cell); cx <= (int)MathF.Floor(max.X / Cell); cx++)
+            for (int cx = (int)MathF.Floor(from.X / Cell); cx <= (int)MathF.Floor(to.X / Cell); cx++)
             {
                 uint seed = WildGrid.Seed(cx, cy, 0x4D4F4Fu);
-                if (AmbientAnimator.Hash01(seed, 20) < 0.8f)
+                if (AmbientAnimator.Hash01(seed, 20) >= 0.8f)
                 {
-                    _spots.Offer(WildGrid.Point(cx, cy, Cell, seed), seed);
+                    continue;
+                }
+
+                // Only a pool whose light can touch the view.
+                Vector2 home = WildGrid.Point(cx, cy, Cell, seed);
+                if (Vector2.Distance(home, Vector2.Clamp(home, min, max)) <= Radius(seed) + DriftUnits)
+                {
+                    _spots.Offer(home, seed);
                 }
             }
         }

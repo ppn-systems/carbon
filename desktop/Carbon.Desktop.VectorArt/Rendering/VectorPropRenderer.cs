@@ -27,7 +27,8 @@ internal static class VectorPropRenderer
         IVectorArtLibrary? art,
         Vector2 shakeOffset = default,
         float hitFlash = 0f,
-        float swayX = 0f)
+        float swayX = 0f,
+        bool underCanopyShade = false)
     {
         if (art is null)
         {
@@ -88,7 +89,10 @@ internal static class VectorPropRenderer
         };
 
         Vector2 origin = prop.WorldPosition + shakeOffset;
-        for (int i = 0; i < shapes.Length; i++)
+
+        // A tree standing on its canopy shade needs no oval of its own under the trunk.
+        int first = underCanopyShade && prop.HasCanopy && IsContactShadow(shapes) ? 1 : 0;
+        for (int i = first; i < shapes.Length; i++)
         {
             RigShapePainter.DrawShapeAt(batch, in shapes[i], in pose, origin, sx, sy, hitFlash);
         }
@@ -154,6 +158,10 @@ internal static class VectorPropRenderer
 
     /// <summary>Gets the brightness of this tree's crown, 0.90 to 1.08, by where it stands.</summary>
     public static float CanopyTint(in MapProp prop) => 0.90f + (0.18f * VectorArtHash.Hash01(Seed(in prop), 403));
+
+    // Prop art starts with its contact shadow: a faint ellipse.
+    private static bool IsContactShadow(CompiledVectorShape[] shapes) =>
+        shapes.Length > 0 && shapes[0].Kind == VectorShapeKind.Ellipse && shapes[0].Color.A < 64;
 
     /// <summary>Snaps a world position to the art pixel grid; a zero pixel (no grid) leaves it.</summary>
     private static Vector2 SnapToArtPixel(Vector2 position, float pixel) =>

@@ -14,8 +14,11 @@ namespace Carbon.Desktop.Rendering.Atmospherics;
 /// </summary>
 internal sealed class FireflyField
 {
+    private const int Groups = 6;
+    private const int MostPerGroup = 5;
+
     /// <summary>The most fireflies abroad at once.</summary>
-    public const int MaxFlies = 26;
+    public const int MaxFlies = Groups * MostPerGroup;
 
     /// <summary>How long a firefly stays lit.</summary>
     public const float OnSeconds = 0.3f;
@@ -26,13 +29,16 @@ internal sealed class FireflyField
     private static readonly ColorRgba s_blood = new(244, 72, 72);
     private static readonly byte[] s_tail = [80, 50, 20];
 
-    private readonly WildSpots _groups = new(6);
+    private readonly WildSpots _groups = new(Groups);
 
     /// <summary>Gets how many groups have a home in view.</summary>
     public int GroupCount => _groups.Count;
 
     /// <summary>Forgets the homes before the ground in view offers them again.</summary>
     public void Begin(Vector2 centre) => _groups.Begin(centre);
+
+    /// <summary>Forgets every home.</summary>
+    public void Clear() => _groups.Clear();
 
     /// <summary>Offers a bush or a patch of water as a group's home.</summary>
     public void Offer(Vector2 position, uint seed) => _groups.Offer(position, seed);
@@ -50,11 +56,18 @@ internal sealed class FireflyField
     }
 
     /// <summary>
-    /// Gets the flash that is shown. With reduced flashes nothing blinks: one firefly in four stays lit, about as many as
-    /// are alight at once when they flash.
+    /// Gets the flash that is shown. With reduced flashes nothing blinks: one firefly in four, chosen by its own seed, stays
+    /// lit, about as many as are alight at once when they flash.
     /// </summary>
-    public static float Shown(int index, uint seed, float time, bool steady) =>
-        steady ? (index % 4 == 0 ? 0f : -1f) : Flash(seed, time);
+    public static float Shown(uint seed, float time, bool steady)
+    {
+        if (!steady)
+        {
+            return Flash(seed, time);
+        }
+
+        return AmbientAnimator.Hash01(seed, 17) < 0.25f ? 0f : -1f;
+    }
 
     /// <summary>Gets where a firefly of the group at <paramref name="home"/> is.</summary>
     public static Vector2 Position(Vector2 home, uint seed, float time)
@@ -70,42 +83,37 @@ internal sealed class FireflyField
     {
         float pixel = WildPixels.Of(batch);
         ColorRgba body = Tint(blood);
-        int index = 0;
-        foreach (WildSpot group in _groups.Spots)
+        Span<WildSpot> flies = stackalloc WildSpot[MaxFlies];
+        foreach (WildSpot fly in flies[..this.ListFlies(flies)])
         {
-            int flies = 3 + (int)(group.Seed % 3u);
-            for (int i = 0; i < flies && index < MaxFlies; i++, index++)
+            float flash = Shown(fly.Seed, time, steady);
+            if (flash < 0f)
             {
-                uint seed = group.Seed + (uint)(i * 7919);
-                float flash = Shown(index, seed, time, steady);
-                if (flash < 0f)
-                {
-                    continue;
-                }
-
-                Vector2 at = Position(group.Position, seed, time);
-                byte alpha = (byte)(255f * fade);
-                if (rich)
-                {
-                    for (int k = s_tail.Length - 1; k >= 0; k--)
-                    {
-                        Vector2 past = Position(group.Position, seed, time - (0.22f * (k + 1)));
-                        WildPixels.Box(batch, past, 2f, 2f, new ColorRgba(body.R, body.G, body.B, (byte)(s_tail[k] * fade)), pixel);
-                    }
-
-                    ColorRgba halo = new(body.R, body.G, body.B, (byte)(38f * fade));
-                    WildPixels.Box(batch, at, HaloRadius * 2f, HaloRadius, halo, pixel);
-                    WildPixels.Box(batch, at, HaloRadius, HaloRadius * 2f, halo, pixel);
-                    if (flash is > 0.3f and < 0.7f)
-                    {
-                        ColorRgba arm = new(body.R, body.G, body.B, (byte)(170f * fade));
-                        WildPixels.Box(batch, at, 3f * pixel, pixel, arm, pixel);
-                        WildPixels.Box(batch, at, pixel, 3f * pixel, arm, pixel);
-                    }
-                }
-
-                WildPixels.Box(batch, at, 2f, 2f, new ColorRgba(body.R, body.G, body.B, alpha), pixel);
+                continue;
             }
+
+            Vector2 at = Position(fly.Position, fly.Seed, time);
+            byte alpha = (byte)(255f * fade);
+            if (rich)
+            {
+                for (int k = s_tail.Length - 1; k >= 0; k--)
+                {
+                    Vector2 past = Position(fly.Position, fly.Seed, time - (0.22f * (k + 1)));
+                    WildPixels.Box(batch, past, 2f, 2f, new ColorRgba(body.R, body.G, body.B, (byte)(s_tail[k] * fade)), pixel);
+                }
+
+                ColorRgba halo = new(body.R, body.G, body.B, (byte)(38f * fade));
+                WildPixels.Box(batch, at, HaloRadius * 2f, HaloRadius, halo, pixel);
+                WildPixels.Box(batch, at, HaloRadius, HaloRadius * 2f, halo, pixel);
+                if (flash is > 0.3f and < 0.7f)
+                {
+                    ColorRgba arm = new(body.R, body.G, body.B, (byte)(170f * fade));
+                    WildPixels.Box(batch, at, 3f * pixel, pixel, arm, pixel);
+                    WildPixels.Box(batch, at, pixel, 3f * pixel, arm, pixel);
+                }
+            }
+
+            WildPixels.Box(batch, at, 2f, 2f, new ColorRgba(body.R, body.G, body.B, alpha), pixel);
         }
     }
 
@@ -113,19 +121,30 @@ internal sealed class FireflyField
     public void CollectLights(List<PointLight> lights, float time, float fade, float blood, bool steady)
     {
         ColorRgba color = Tint(blood);
-        int index = 0;
-        foreach (WildSpot group in _groups.Spots)
+        Span<WildSpot> flies = stackalloc WildSpot[MaxFlies];
+        foreach (WildSpot fly in flies[..this.ListFlies(flies)])
         {
-            int flies = 3 + (int)(group.Seed % 3u);
-            for (int i = 0; i < flies && index < MaxFlies; i++, index++)
+            if (Shown(fly.Seed, time, steady) >= 0f)
             {
-                uint seed = group.Seed + (uint)(i * 7919);
-                if (Shown(index, seed, time, steady) >= 0f)
-                {
-                    lights.Add(new PointLight(Position(group.Position, seed, time), LightRadius, color, 0.55f * fade));
-                }
+                lights.Add(new PointLight(Position(fly.Position, fly.Seed, time), LightRadius, color, 0.55f * fade));
             }
         }
+    }
+
+    // Every fly there is, each with its group's home and its own seed: three to five to a group.
+    private int ListFlies(Span<WildSpot> flies)
+    {
+        int count = 0;
+        foreach (WildSpot group in _groups.Spots)
+        {
+            int size = 3 + (int)(group.Seed % 3u);
+            for (int i = 0; i < size; i++)
+            {
+                flies[count++] = new WildSpot(group.Position, group.Seed + (uint)(i * 7919));
+            }
+        }
+
+        return count;
     }
 
     private static ColorRgba Tint(float blood) =>

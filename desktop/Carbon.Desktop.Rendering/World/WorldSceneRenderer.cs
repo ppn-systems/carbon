@@ -702,7 +702,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 case GroundItemKind.Prop:
                     ref readonly PropRenderPayload propPayload = ref props[key.Index];
                     float swayX = this.GroundPropSwayX(in propPayload.Prop, tileSize, trample);
-                    VectorPropRenderer.DrawGround(_geometryBatch, in propPayload.Prop, _art, propPayload.ShakeOffset, propPayload.HitFlash, swayX);
+                    VectorPropRenderer.DrawGround(
+                        _geometryBatch, in propPayload.Prop, _art, propPayload.ShakeOffset, propPayload.HitFlash, swayX,
+                        underCanopyShade: this.Quality != GraphicsQuality.Low);
                     break;
                 case GroundItemKind.LocalEntity:
                     _actors.DrawLocalEntity(_geometryBatch, world, entities[key.Index], in _sun, _impact, this.Feel, this.PreviewDowned, _animTime);

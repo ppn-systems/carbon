@@ -1,9 +1,17 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.OpenGL.Device;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Streaming;
+using NSubstitute;
 using FluentAssertions;
 using Xunit;
 
@@ -13,8 +21,12 @@ namespace Carbon.Desktop.Tests;
 /// Online, the server owns the hour. The atmosphere used to be stepped with zero time then, which froze rain,
 /// splashes, cloud drift and fireflies for every online player. Its animation now runs on frame time regardless.
 /// </summary>
-public sealed class AtmosphereClockTests
+public sealed class AtmosphereClockTests : IDisposable
 {
+    private readonly GraphicsDevice _device = new(HeadlessGl.Create());
+
+    public void Dispose() => _device.Dispose();
+
     [Fact]
     public void AdvanceAtmosphere_ServerOwnsTheHour_StillAnimates()
     {
@@ -34,7 +46,12 @@ public sealed class AtmosphereClockTests
     {
         Atmosphere atmosphere = new(23f, 1440f, forcedRain: false);
         WorldSceneRenderer.AdvanceAtmosphere(atmosphere, 23f, 1f / 60f, 1f);
-        atmosphere.Wilds.Fireflies.Offer(Vector2.Zero, 7u);
+        using GeometryBatch batch = new(_device);
+        ChunkWorld2D chunks = new(new ProceduralWorldGenerator(1337UL));
+        Vector2 forest = new(-48f * chunks.TileSize, -6f * chunks.TileSize);
+        chunks.UpdateAroundPosition(forest, chunkRadius: 2);
+        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        world.LocalPlayerInterpolatedPosition.Returns(forest);
         List<PointLight> lit = new();
         Vector2? first = null;
         Vector2? later = null;
@@ -43,8 +60,13 @@ public sealed class AtmosphereClockTests
         for (int frame = 0; frame < 180; frame++)
         {
             WorldSceneRenderer.AdvanceAtmosphere(atmosphere, 23f, 1f / 60f, 1f);
+            batch.Begin();
+            atmosphere.DrawGroundLife(
+                batch, world, chunks, chunks.TileSize, [], rich: true, forest.X - 600f, forest.Y - 340f, forest.X + 600f, forest.Y + 340f);
+            batch.End();
             lit.Clear();
             atmosphere.CollectFireflyLights(lit);
+            lit.RemoveAll(light => light.Radius != 20f); // the eyes in a bush are not fireflies
             if (lit.Count > 0)
             {
                 first ??= lit[0].Position;

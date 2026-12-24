@@ -18,8 +18,12 @@ internal sealed class NightEyes
     private static readonly ColorRgba s_eyes = new(255, 216, 107);
 
     private Vector2 _bush;
+    private Vector2 _candidate;
     private float _best;
     private bool _found;
+    private bool _chosen;
+    private bool _offered;
+    private bool _lost;
     private int _window;
 
     /// <summary>Gets whether the eyes are open at this moment of their window: they arrive, blink twice and leave.</summary>
@@ -29,12 +33,27 @@ internal sealed class NightEyes
         return age is >= 0.6f and < 7f && age is not (>= 2.6f and < 2.75f) && age is not (>= 4.4f and < 4.55f);
     }
 
-    /// <summary>Starts choosing the bush of this window.</summary>
+    /// <summary>Starts a frame; a new window forgets the bush of the last one.</summary>
     public void Begin(float time)
     {
-        _window = (int)MathF.Floor(time / WindowSeconds);
+        int window = (int)MathF.Floor(time / WindowSeconds);
+        if (window != _window)
+        {
+            this.Clear();
+            _window = window;
+        }
+
         _best = float.MaxValue;
         _found = false;
+        _offered = false;
+    }
+
+    /// <summary>Forgets the bush.</summary>
+    public void Clear()
+    {
+        _chosen = false;
+        _offered = false;
+        _lost = false;
     }
 
     /// <summary>Offers a bush; the eyes take one that is out of the player's own light.</summary>
@@ -45,20 +64,37 @@ internal sealed class NightEyes
             return;
         }
 
+        _offered |= _chosen && bush == _bush;
         float roll = AmbientAnimator.Hash01(seed, _window);
         if (roll < _best)
         {
             _best = roll;
-            _bush = bush;
+            _candidate = bush;
             _found = true;
         }
+    }
+
+    /// <summary>
+    /// Ends the frame's offers. The window's bush is taken once; if it stops being offered, the eyes stay away until the
+    /// next window rather than hop to another.
+    /// </summary>
+    public void Settle()
+    {
+        if (!_chosen && _found)
+        {
+            _bush = _candidate;
+            _chosen = true;
+            _offered = true;
+        }
+
+        _lost |= _chosen && !_offered;
     }
 
     /// <summary>Gets where the eyes look from, or false when there is no bush or they are shut.</summary>
     public bool TryGetPosition(float time, out Vector2 position)
     {
         position = _bush + new Vector2(0f, -3f);
-        return _found && Open(time);
+        return _chosen && !_lost && Open(time);
     }
 
     /// <summary>Draws the eyes over their bush.</summary>

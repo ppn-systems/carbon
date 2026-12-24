@@ -24,7 +24,7 @@ internal sealed class FishLife
     private const float JumpHeight = 14f;
     private const float Cell = 96f;
     private const float Spacing = 6.5f;
-    private static readonly ColorRgba s_shadow = new(14, 58, 78, 90);
+    private static readonly ColorRgba s_shadow = new(10, 44, 60, 130);
     private static readonly ColorRgba s_outline = new(15, 23, 42);
     private static readonly ColorRgba s_back = new(120, 176, 190);
     private static readonly ColorRgba s_belly = new(214, 236, 240);
@@ -32,13 +32,15 @@ internal sealed class FishLife
 
     // The fish as runs of art pixels: where each starts along from its middle, how long it is and how far to the side.
     private static readonly (sbyte Along, sbyte Length, sbyte Side)[] s_fish =
-        [(-3, 7, 0), (-1, 4, -1), (-1, 4, 1), (-4, 1, -1), (-4, 1, 1)];
+        [(-4, 9, 0), (-2, 6, -1), (-2, 6, 1), (-6, 2, 0), (-7, 1, -1), (-7, 1, 1)];
 
     private readonly WildSpots _spots = new(Max);
     private readonly StartleMemory _startle = new();
     private readonly Vector2[] _at = new Vector2[Max];
     private readonly Vector2[] _heading = new Vector2[Max];
     private int _swimming;
+    private int _jumpCycle = int.MinValue;
+    private uint _jumper;
 
     /// <summary>Gets the size of a fish's loop, half its width: 15 to 30 units.</summary>
     public static float LoopRadius(uint seed) => 15f + (15f * AmbientAnimator.Hash01(seed, 41));
@@ -104,8 +106,9 @@ internal sealed class FishLife
     /// <summary>Forgets every fish.</summary>
     public void Clear()
     {
-        _spots.Begin(Vector2.Zero);
+        _spots.Clear();
         _swimming = 0;
+        _jumpCycle = int.MinValue;
     }
 
     /// <summary>Moves the fish and draws their shadows (on the water, under anything that stands).</summary>
@@ -120,9 +123,9 @@ internal sealed class FishLife
             if (!still)
             {
                 Vector2 dart = _startle.Offset(spot.Seed, at, player, time, 52f, 30f, 0.25f);
-                if (dart != Vector2.Zero && Shallow(world, tileSize, at + dart))
+                if (dart != Vector2.Zero)
                 {
-                    at += dart;
+                    at += dart * ShallowShare(world, tileSize, at, dart);
                     heading = dart;
                 }
             }
@@ -141,8 +144,19 @@ internal sealed class FishLife
             return;
         }
 
+        // One fish makes the whole jump: it is chosen once and found again by its seed.
+        if (cycle != _jumpCycle)
+        {
+            _jumpCycle = cycle;
+            _jumper = _spots.Spots[(int)(AmbientAnimator.Hash01(0x4A4D50u, cycle) * _swimming) % _swimming].Seed;
+        }
+
+        if (!this.TryGetSwimmer(_jumper, out int i))
+        {
+            return;
+        }
+
         float pixel = WildPixels.Of(batch);
-        int i = (int)(AmbientAnimator.Hash01(0x4A4D50u, cycle) * _swimming) % _swimming;
         float side = _heading[i].X >= 0f ? 1f : -1f;
         Vector2 from = _at[i];
         Vector2 at = from + new Vector2(side * (u - 0.5f) * 16f, -JumpHeight * MathF.Sin(u * MathF.PI));
@@ -162,6 +176,45 @@ internal sealed class FishLife
         Splash(batch, from + new Vector2(side * 8f, 0f), land, pixel);
     }
 
+    // How much of a dart stays in the shallows: all of it, or up to the farthest shallow point on the way.
+    private static float ShallowShare(ChunkWorld2D world, float tileSize, Vector2 from, Vector2 dart)
+    {
+        if (Shallow(world, tileSize, from + dart))
+        {
+            return 1f;
+        }
+
+        float near = 0f;
+        float far = 1f;
+        for (int step = 0; step < 6; step++)
+        {
+            float half = (near + far) * 0.5f;
+            if (Shallow(world, tileSize, from + (dart * half)))
+            {
+                near = half;
+            }
+            else
+            {
+                far = half;
+            }
+        }
+
+        return near;
+    }
+
+    private bool TryGetSwimmer(uint seed, out int index)
+    {
+        for (index = 0; index < _swimming; index++)
+        {
+            if (_spots.Spots[index].Seed == seed)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static void Splash(GeometryBatch batch, Vector2 at, float age, float pixel)
     {
         if (age < 0f)
@@ -178,7 +231,7 @@ internal sealed class FishLife
         WildPixels.Box(batch, at + new Vector2(0f, 2f), spread * 2f, pixel, color, pixel);
     }
 
-    // A fish of about 12 x 4 units along the nearer axis of its heading: pointed head, round body, a forked tail that flicks.
+    // A fish of 12 art pixels along the nearer axis of its heading: pointed head, round body, a forked tail that flicks.
     private static void Silhouette(GeometryBatch batch, Vector2 at, Vector2 heading, ColorRgba back, ColorRgba belly, float flick, float pixel)
     {
         bool sideways = MathF.Abs(heading.X) >= MathF.Abs(heading.Y);
@@ -188,7 +241,7 @@ internal sealed class FishLife
         foreach ((sbyte along, sbyte length, sbyte side) in s_fish)
         {
             int from = forward ? along : 1 - along - length;
-            int across = side + (along <= -3 ? wag : 0);
+            int across = side + (along <= -5 ? wag : 0);
             ColorRgba color = side > 0 ? belly : back;
             WildPixels.Block(
                 batch, origin, sideways ? from : across, sideways ? across : from, sideways ? length : 1, sideways ? 1 : length, color, pixel);

@@ -26,8 +26,8 @@ namespace Carbon.Desktop.Tests;
 /// </summary>
 public sealed class LivingWildsTests : IDisposable
 {
-    private const float ViewWidth = 1200f;
-    private const float ViewHeight = 675f;
+    private const float ViewWidth = 820f;
+    private const float ViewHeight = 462f;
 
     private readonly GraphicsDevice _device = new(HeadlessGl.Create());
     private readonly GeometryBatch _batch;
@@ -88,17 +88,71 @@ public sealed class LivingWildsTests : IDisposable
     }
 
     [Fact]
-    public void Fireflies_WithReducedFlashes_HoldTheSameOnesLit()
+    public void Fireflies_WithReducedFlashes_HoldTheSameOnesLit_WhateverTheirOrder()
     {
-        for (int index = 0; index < 8; index++)
+        int lit = 0;
+        for (uint i = 0; i < 400; i++)
         {
-            float first = FireflyField.Shown(index, 7u, 0f, steady: true);
-            (first >= 0f).Should().Be(index % 4 == 0);
-            for (int frame = 1; frame < 200; frame++)
+            uint seed = i * 2654435761u;
+            float first = FireflyField.Shown(seed, 0f, steady: true);
+            lit += first >= 0f ? 1 : 0;
+            for (int frame = 1; frame < 100; frame++)
             {
-                FireflyField.Shown(index, 7u, frame * 0.05f, steady: true).Should().Be(first);
+                FireflyField.Shown(seed, frame * 0.1f, steady: true).Should().Be(first);
             }
         }
+
+        lit.Should().BeInRange(70, 130, "one in four");
+
+        // The same flies stay lit when another group comes nearer and the list is sorted again.
+        FireflyField field = new();
+        field.Begin(Vector2.Zero);
+        field.Offer(new Vector2(10f, 0f), 3u);
+        field.Offer(new Vector2(600f, 0f), 4u);
+        List<PointLight> before = [];
+        field.CollectLights(before, 5f, 1f, 0f, steady: true);
+        field.Begin(new Vector2(600f, 0f));
+        field.Offer(new Vector2(10f, 0f), 3u);
+        field.Offer(new Vector2(600f, 0f), 4u);
+        List<PointLight> after = [];
+        field.CollectLights(after, 5f, 1f, 0f, steady: true);
+        after.Select(l => l.Position).Should().BeEquivalentTo(before.Select(l => l.Position));
+    }
+
+    [Fact]
+    public void Places_HeldLastFrame_StayWhenNearerOnesAreOffered()
+    {
+        WildSpots spots = new(2);
+        spots.Begin(Vector2.Zero);
+        spots.Offer(new Vector2(100f, 0f), 1u);
+        spots.Offer(new Vector2(200f, 0f), 2u);
+
+        spots.Begin(Vector2.Zero);
+        spots.Offer(new Vector2(10f, 0f), 3u);
+        spots.Offer(new Vector2(100f, 0f), 1u);
+        spots.Offer(new Vector2(200f, 0f), 2u);
+        spots.Spots.ToArray().Select(s => s.Seed).Should().Equal(1u, 2u);
+
+        spots.Begin(Vector2.Zero);
+        spots.Offer(new Vector2(10f, 0f), 3u);
+        spots.Offer(new Vector2(100f, 0f), 1u);
+        spots.Spots.ToArray().Select(s => s.Seed).Should().Equal(1u, 3u);
+    }
+
+    [Fact]
+    public void MoonPools_ThatReachTheViewFromOutside_AreAlreadyThere()
+    {
+        MoonPools pools = new();
+        List<PointLight> wide = [];
+        pools.Collect(wide, 0f, new Vector2(-2000f), new Vector2(2000f), 0.3f);
+        PointLight pool = wide[0];
+
+        // A view that stops short of the pool's place, but not of its light.
+        Vector2 min = pool.Position + new Vector2(pool.Radius * 0.6f, -10f);
+        MoonPools near = new();
+        List<PointLight> lights = [];
+        near.Collect(lights, 0f, min, min + new Vector2(20f), 0.3f);
+        lights.Should().Contain(l => l.Radius == pool.Radius);
     }
 
     [Fact]
@@ -229,9 +283,27 @@ public sealed class LivingWildsTests : IDisposable
 
         eyes.Offer(new Vector2(400f, 0f), 2u, Vector2.Zero);
         eyes.Offer(new Vector2(0f, 400f), 3u, Vector2.Zero);
+        eyes.Settle();
         List<PointLight> lights = [];
         eyes.CollectLights(lights, 1f);
         lights.Should().ContainSingle();
+        Vector2 held = lights[0].Position;
+
+        eyes.Begin(2f);
+        eyes.Offer(new Vector2(400f, 0f), 2u, Vector2.Zero);
+        eyes.Offer(new Vector2(0f, 400f), 3u, Vector2.Zero);
+        eyes.Offer(new Vector2(-400f, 0f), 4u, Vector2.Zero);
+        eyes.Settle();
+        lights.Clear();
+        eyes.CollectLights(lights, 2f);
+        lights.Should().ContainSingle().Which.Position.Should().Be(held, "a window keeps its bush");
+
+        eyes.Begin(3f);
+        eyes.Offer(new Vector2(-400f, 0f), 4u, Vector2.Zero);
+        eyes.Settle();
+        lights.Clear();
+        eyes.CollectLights(lights, 3f);
+        lights.Should().BeEmpty("the bush has gone, so the eyes stay away until the next window");
 
         NightEyes.Open(2.7f).Should().BeFalse("they blink");
         NightEyes.Open(8f).Should().BeFalse("and they leave");
@@ -262,14 +334,16 @@ public sealed class LivingWildsTests : IDisposable
 
         wilds.DrawGround(_batch, world, world.TileSize, lights, in frame, MoonPools.Intensity(1f, 0f), steadyLights: false, still: false);
         int ground = this.Quads();
-        wilds.Butterflies.Draw(_batch, 1f, centre, 1f, still: false);
-        wilds.Fish.DrawJump(_batch, FishLife.JumpStart(1) + 0.2f);
-        wilds.Fireflies.Draw(_batch, 1f, 1f, 0f, rich: true, steady: false);
-        wilds.Eyes.Draw(_batch, 1f);
-        int animals = this.Quads() - ground;
+        WildsSky noon = new(0f, 0f, 0f, 0f);
+        wilds.DrawAbove(_batch, in noon, steadyLights: false, still: false);
+        int day = this.Quads();
+        WildsSky midnight = new(1f, 1f, 0f, 0f);
+        wilds.DrawAbove(_batch, in midnight, steadyLights: false, still: false);
+        int night = this.Quads() - day + ground;
         _batch.End();
 
-        animals.Should().BeLessThan(200, "the animals are under 200 extra quads");
+        day.Should().BeLessThan(600, "everything from the start of the frame stays under 600 quads by day");
+        night.Should().BeLessThan(600, "and by night");
         lights.Should().HaveCountLessThanOrEqualTo(MoonPools.Max + GlowPlants.Max, "at most 20 more lights");
     }
 
@@ -283,7 +357,8 @@ public sealed class LivingWildsTests : IDisposable
         _batch.Begin();
 
         wilds.DrawGround(_batch, world, world.TileSize, lights, in frame, 0.4f, steadyLights: false, still: false);
-        wilds.Fish.DrawJump(_batch, FishLife.JumpStart(1) + 0.2f);
+        WildsSky noon = new(0f, 0f, 0f, 0f);
+        wilds.DrawAbove(_batch, in noon, steadyLights: false, still: false);
 
         this.Quads().Should().Be(0);
         lights.Should().BeEmpty();
@@ -305,11 +380,9 @@ public sealed class LivingWildsTests : IDisposable
             WildsFrame frame = Frame(centre, rich: true) with { Time = time };
             _batch.Begin();
             wilds.DrawGround(_batch, world, world.TileSize, lights, in frame, 0.4f, steadyLights: false, still: false);
-            wilds.Butterflies.Draw(_batch, time, centre, 1f, still: false);
-            wilds.Fish.DrawJump(_batch, time);
-            wilds.Fireflies.Draw(_batch, time, 1f, 0f, rich: true, steady: false);
-            wilds.Fireflies.CollectLights(lights, time, 1f, 0f, steady: false);
-            wilds.Eyes.Draw(_batch, time);
+            WildsSky sky = new(1f, 1f, 0f, 0f);
+            wilds.DrawAbove(_batch, in sky, steadyLights: false, still: false);
+            wilds.CollectLights(lights, in sky, steadyLights: false);
             _batch.End();
         }
 

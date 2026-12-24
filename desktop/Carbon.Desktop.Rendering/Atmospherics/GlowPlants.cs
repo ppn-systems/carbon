@@ -35,6 +35,9 @@ internal sealed class GlowPlants
     public static float Intensity(uint seed, float time, bool steady) =>
         steady ? 0.35f : 0.35f * (1f + (0.3f * MathF.Sin(((time / BreathSeconds) + AmbientAnimator.Hash01(seed, 81)) * MathF.Tau)));
 
+    /// <summary>Forgets every plant.</summary>
+    public void Clear() => _spots.Clear();
+
     /// <summary>Forgets the plants before the ground in view offers them again.</summary>
     public void Begin(Vector2 centre) => _spots.Begin(centre);
 
@@ -82,28 +85,17 @@ internal sealed class GlowPlants
         {
             ColorRgba cap = WildGrid.BiomeAt(world, tileSize, spot.Position) == BiomeKind.MistySwamp ? s_swamp : s_forest;
             ColorRgba tip = new((byte)((cap.R + 255) / 2), (byte)((cap.G + 255) / 2), (byte)((cap.B + 255) / 2));
-            Vector2 foot = new(MathF.Round(spot.Position.X / pixel) * pixel, MathF.Round(spot.Position.Y / pixel) * pixel);
+            Vector2 foot = WildPixels.Snap(spot.Position, pixel);
 
-            // A tuft of leaves, a tall domed cap and a smaller one beside it.
-            Run(batch, foot, -3, 0, 7, leaf, pixel);
-            Run(batch, foot, -4, -1, 1, leaf, pixel);
-            Run(batch, foot, 4, -1, 1, leaf, pixel);
-            Run(batch, foot, -2, -5, 5, outline, pixel);
-            Run(batch, foot, 0, -3, 1, stem, pixel);
-            Run(batch, foot, 0, -2, 1, stem, pixel);
-            Run(batch, foot, 0, -1, 1, stem, pixel);
-            Run(batch, foot, -2, -4, 5, cap, pixel);
-            Run(batch, foot, -1, -5, 3, cap, pixel);
-            Run(batch, foot, -1, -5, 1, tip, pixel);
-            Run(batch, foot, -1, -6, 3, outline, pixel);
-            Run(batch, foot, 3, -1, 1, stem, pixel);
-            Run(batch, foot, 2, -2, 3, cap, pixel);
-            Run(batch, foot, 3, -3, 1, tip, pixel);
+            // A tuft of leaves, a domed cap on its stem with a lit crown, and a smaller one beside it.
+            WildPixels.Block(batch, foot, -4, -1, 9, 2, leaf, pixel);
+            WildPixels.Block(batch, foot, -3, -6, 5, 4, outline, pixel);
+            WildPixels.Block(batch, foot, 0, -3, 1, 3, stem, pixel);
+            WildPixels.Block(batch, foot, -2, -5, 3, 1, cap, pixel);
+            WildPixels.Block(batch, foot, -3, -4, 5, 1, cap, pixel);
+            WildPixels.Block(batch, foot, -2, -5, 1, 1, tip, pixel);
+            WildPixels.Block(batch, foot, 2, -3, 3, 2, cap, pixel);
             lights.Add(new PointLight(spot.Position + new Vector2(0f, -4f), 30f, cap, Intensity(spot.Seed, time, steady)));
         }
     }
-
-    // A row of art pixels, counted from the plant's foot.
-    private static void Run(GeometryBatch batch, Vector2 foot, int column, int row, int length, ColorRgba color, float pixel) =>
-        batch.FillRectangle(new RectangleF(foot.X + (column * pixel), foot.Y + (row * pixel), length * pixel, pixel), color);
 }

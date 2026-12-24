@@ -10,23 +10,31 @@ using Carbon.Maps.Props;
 namespace Carbon.Desktop.Rendering.Atmospherics;
 
 /// <summary>
-/// The ground under a tree: a stepped ellipse of shade, a few fallen leaves or needles and, under some trees, two small
-/// ferns at the root. All of it is a function of where the tree stands.
+/// The ground under a tree: one patch of shade with a leafy edge and small holes of light, a few fallen leaves or needles
+/// and, under some trees, two small ferns at the root. All of it is a function of where the tree stands.
 /// </summary>
 internal static class CanopyShade
 {
-    private const int Steps = 5;
+    private const int EdgePoints = 16;
     private static readonly ColorRgba s_shade = new(10, 20, 28, 46);
+    private static readonly ColorRgba s_snowShade = new(10, 20, 28, 28);
+    private static readonly ColorRgba s_light = new(255, 244, 196, 30);
 
-    // A fern as runs of art pixels around its root: column, row and length.
-    private static readonly (int Column, int Row, int Columns)[] s_litFronds =
-        [(0, -7, 1), (0, -6, 1), (-4, -5, 2), (0, -5, 1), (-5, -4, 1), (-2, -4, 2), (0, -4, 1), (-6, -3, 1), (-1, -3, 2), (-1, -2, 2)];
-
-    private static readonly (int Column, int Row, int Columns)[] s_darkFronds =
-        [(3, -5, 2), (1, -4, 2), (5, -4, 1), (1, -3, 1), (6, -3, 1), (1, -2, 1), (0, -1, 2)];
+    // A fern as blocks of art pixels around its root: column, row, width and height.
+    private static readonly (sbyte Column, sbyte Row, sbyte Columns, sbyte Rows)[] s_litFronds = [(0, -7, 1, 7), (-5, -5, 5, 2)];
+    private static readonly (sbyte Column, sbyte Row, sbyte Columns, sbyte Rows)[] s_darkFronds = [(1, -4, 4, 2), (5, -3, 1, 2)];
 
     /// <summary>Gets how wide the shade is, half across: 1.1 times the drawn crown.</summary>
     public static float Radius(in MapProp tree) => tree.CanopyRadius * VectorPropRenderer.CanopyScale(in tree) * 1.1f;
+
+    /// <summary>Gets whether any of the shade can be seen in the view.</summary>
+    public static bool Touches(in MapProp tree, Vector2 min, Vector2 max)
+    {
+        float across = Radius(in tree) * 1.15f;
+        float down = across * 0.5f;
+        Vector2 at = tree.WorldPosition;
+        return at.X + across >= min.X && at.X - across <= max.X && at.Y + down + tree.Radius >= min.Y && at.Y - down <= max.Y;
+    }
 
     /// <summary>Gets how many leaves lie under the tree: 3 to 6.</summary>
     public static int LeafCount(uint seed) => 3 + (int)(seed % 4u);
@@ -40,25 +48,47 @@ internal static class CanopyShade
         float pixel = WildPixels.Of(batch);
         uint seed = WildGrid.Seed(tree.WorldPosition, 0x534844u);
         float rx = Radius(in tree);
-        float ry = rx * 0.42f;
+        float ry = rx * 0.38f;
         Vector2 centre = tree.WorldPosition + new Vector2(0f, tree.Radius * 0.6f);
-
-        // Five steps from top to bottom, each as wide as the ellipse is there.
-        Vector2 origin = WildPixels.Snap(centre, pixel);
-        int tall = Math.Max(1, (int)MathF.Round(ry * 2f / Steps / pixel));
-        for (int i = 0; i < Steps; i++)
-        {
-            float mid = ((i + 0.5f) / Steps * 2f) - 1f;
-            int half = (int)MathF.Round(rx * MathF.Sqrt(1f - (mid * mid)) / pixel);
-            WildPixels.Block(batch, origin, -half, (i * tall) - (Steps * tall / 2), half * 2, tall, s_shade, pixel);
-        }
-
+        DrawShade(batch, centre, rx, ry, seed, tree.Type == MapPropKind.SnowPine ? s_snowShade : s_shade, pixel);
+        DrawHoles(batch, centre, rx, ry, seed, pixel);
         DrawLitter(batch, in tree, seed, centre, rx, ry, pixel);
         if (HasFerns(seed) && tree.Type != MapPropKind.SnowPine)
         {
             float reach = tree.Radius * 0.55f;
             DrawFern(batch, centre + new Vector2(-reach - 3f, 1f), pixel);
             DrawFern(batch, centre + new Vector2(reach + 5f, 4f), pixel);
+        }
+    }
+
+    // One fan about the trunk whose edge runs in and out in leaf clumps. The art pixel grid steps it into rows one pixel
+    // tall, at the cost of a few quads a tree.
+    private static void DrawShade(GeometryBatch batch, Vector2 centre, float rx, float ry, uint seed, ColorRgba color, float pixel)
+    {
+        Span<Vector2> points = stackalloc Vector2[EdgePoints + 2];
+        points[0] = WildPixels.Snap(centre, pixel);
+        for (int i = 0; i < EdgePoints; i++)
+        {
+            float angle = i * MathF.Tau / EdgePoints;
+            float reach = ((i & 1) == 0 ? 1.06f : 0.88f) + ((AmbientAnimator.Hash01(seed, 100 + i) - 0.5f) * 0.16f);
+            points[i + 1] = WildPixels.Snap(centre + new Vector2(MathF.Cos(angle) * rx * reach, MathF.Sin(angle) * ry * reach), pixel);
+        }
+
+        points[EdgePoints + 1] = points[1];
+        batch.FillConvexPolygon(points, color);
+    }
+
+    // Two or three small patches where light falls through, on the sides away from the trunk.
+    private static void DrawHoles(GeometryBatch batch, Vector2 centre, float rx, float ry, uint seed, float pixel)
+    {
+        int holes = 2 + (int)((seed >> 9) & 1u);
+        for (int h = 0; h < holes; h++)
+        {
+            float side = (h & 1) == 0 ? -1f : 1f;
+            Vector2 at = centre + new Vector2(
+                side * rx * (0.34f + (0.34f * AmbientAnimator.Hash01(seed, 170 + h))),
+                (AmbientAnimator.Hash01(seed, 180 + h) - 0.5f) * ry);
+            WildPixels.Box(batch, at, 4f * pixel, 2f * pixel, s_light, pixel);
         }
     }
 
@@ -118,14 +148,14 @@ internal static class CanopyShade
         Vector2 origin = WildPixels.Snap(root, pixel);
 
         WildPixels.Block(batch, origin, -3, 0, 7, 1, ground, pixel);
-        foreach ((int column, int row, int columns) in s_litFronds)
+        foreach ((sbyte column, sbyte row, sbyte columns, sbyte rows) in s_litFronds)
         {
-            WildPixels.Block(batch, origin, column, row, columns, 1, lit, pixel);
+            WildPixels.Block(batch, origin, column, row, columns, rows, lit, pixel);
         }
 
-        foreach ((int column, int row, int columns) in s_darkFronds)
+        foreach ((sbyte column, sbyte row, sbyte columns, sbyte rows) in s_darkFronds)
         {
-            WildPixels.Block(batch, origin, column, row, columns, 1, dark, pixel);
+            WildPixels.Block(batch, origin, column, row, columns, rows, dark, pixel);
         }
     }
 }

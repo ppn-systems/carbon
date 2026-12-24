@@ -178,9 +178,6 @@ internal sealed class Atmosphere
     // Prompt 138 brings the reduce_motion setting; until then nature moves as usual.
     private bool ReduceMotion => false;
 
-    /// <summary>Gets the living things of the ground.</summary>
-    internal Wilds Wilds => _wilds;
-
     /// <summary>Gets or sets the colour of the biome's ambient light (<see cref="BiomeMood.AmbientTint"/>).</summary>
     public Vector3 AmbientTint { get; set; } = Vector3.One;
 
@@ -191,6 +188,8 @@ internal sealed class Atmosphere
     public Vector3 SceneAmbient => this.Ambient * this.AmbientTint * (1f + this.StrikeBoost);
 
     // The thunderstorm flash as it is shown.
+    private WildsSky WildSky => new(this.Night, this.NightDepth, this.Rain, this.BloodMoonStrength);
+
     private float ShownLightningFlash => new ImpactFeelOptions(ReduceFlashes: this.ReduceFlashes).ScaleFlash(_lightningFlash);
 
     /// <summary>Gets the opacity of the rectangle a thunderstorm flash lays over the view (0..140).</summary>
@@ -532,25 +531,12 @@ internal sealed class Atmosphere
 
     /// <summary>
     /// Adds the lit fireflies and the watching eyes as small lights, so they show in the light map, at the places
-    /// <see cref="DrawOverlay"/> draws them. The Low preset draws the fireflies without light.
+    /// <see cref="DrawOverlay"/> draws them.
     /// </summary>
     public void CollectFireflyLights(List<PointLight> lights)
     {
-        if (!_wilds.Frame.Rich)
-        {
-            return;
-        }
-
-        float fade = FireflyField.Fade(this.Night, this.Rain);
-        if (fade > 0f)
-        {
-            _wilds.Fireflies.CollectLights(lights, _anim, fade, this.BloodMoonStrength, this.ReduceFlashes);
-        }
-
-        if (this.NightDepth > 0.6f)
-        {
-            _wilds.Eyes.CollectLights(lights, _anim);
-        }
+        WildsSky sky = this.WildSky;
+        _wilds.CollectLights(lights, in sky, this.ReduceFlashes);
     }
 
     /// <summary>
@@ -659,22 +645,8 @@ internal sealed class Atmosphere
                 new ColorRgba(210, 228, 255, flashAlpha));
         }
 
-        WildsFrame frame = _wilds.Frame;
-        if (frame.Rich)
-        {
-            _wilds.Fish.DrawJump(batch, _anim);
-            _wilds.Butterflies.Draw(batch, _anim, frame.Player, AmbientLife.DayActivity(this.Night, this.Rain), this.ReduceMotion);
-            if (this.NightDepth > 0.6f)
-            {
-                _wilds.Eyes.Draw(batch, _anim);
-            }
-        }
-
-        float fade = FireflyField.Fade(this.Night, this.Rain);
-        if (fade > 0f)
-        {
-            _wilds.Fireflies.Draw(batch, _anim, fade, this.BloodMoonStrength, frame.Rich, this.ReduceFlashes);
-        }
+        WildsSky sky = this.WildSky;
+        _wilds.DrawAbove(batch, in sky, this.ReduceFlashes, this.ReduceMotion);
     }
 
     /// <summary>Gets the top of rain streak <paramref name="i"/> in a view, falling with the animation clock.</summary>

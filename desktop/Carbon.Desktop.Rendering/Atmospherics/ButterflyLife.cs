@@ -24,10 +24,13 @@ internal sealed class ButterflyLife
     private const float Cell = 150f;
     private static readonly ColorRgba[] s_wings = [new(242, 201, 76), new(240, 138, 176), new(143, 208, 240)];
 
-    // Both wings as runs of art pixels about the body column 0: a broad fore wing over a smaller hind wing when open, the
-    // two half folded upward when the beat closes them.
-    private static readonly (sbyte Column, sbyte Row, sbyte Length)[] s_open = [(-3, -2, 2), (2, -2, 2), (-3, -1, 7), (-2, 0, 5), (-1, 1, 3)];
-    private static readonly (sbyte Column, sbyte Row, sbyte Length)[] s_closed = [(-2, -3, 1), (2, -3, 1), (-2, -2, 2), (1, -2, 2), (-1, -1, 3)];
+    // Both wings as runs of art pixels about the body column 0: the fore wings in the light value and the hind wings in the
+    // darker one, spread when open and half folded upward when the beat closes them. Too small for an outline.
+    private static readonly (sbyte Column, sbyte Row, sbyte Length, bool Lit)[] s_open =
+        [(-3, -2, 2, true), (2, -2, 2, true), (-3, -1, 3, true), (1, -1, 3, true), (-2, 0, 2, false), (1, 0, 2, false)];
+
+    private static readonly (sbyte Column, sbyte Row, sbyte Length, bool Lit)[] s_closed =
+        [(-2, -3, 1, true), (2, -3, 1, true), (-2, -2, 2, true), (1, -2, 2, true), (-1, -1, 1, false), (1, -1, 1, false)];
 
     private readonly WildSpots _spots = new(Max);
     private readonly StartleMemory _startle = new();
@@ -69,7 +72,7 @@ internal sealed class ButterflyLife
     }
 
     /// <summary>Forgets every butterfly.</summary>
-    public void Clear() => _spots.Begin(Vector2.Zero);
+    public void Clear() => _spots.Clear();
 
     /// <summary>Draws the butterflies; with <paramref name="still"/> they hold their wings open and do not dart off.</summary>
     public void Draw(GeometryBatch batch, float time, Vector2 player, float activity, bool still)
@@ -98,21 +101,16 @@ internal sealed class ButterflyLife
         }
     }
 
-    private static void DrawBody(GeometryBatch batch, Vector2 at, (sbyte Column, sbyte Row, sbyte Length)[] wings, ColorRgba color, ColorRgba ink, float pixel)
+    private static void DrawBody(
+        GeometryBatch batch, Vector2 at, (sbyte Column, sbyte Row, sbyte Length, bool Lit)[] wings, ColorRgba color, ColorRgba ink, float pixel)
     {
         Vector2 origin = WildPixels.Snap(at, pixel);
-
-        // The outline first, one pixel around every run, then the colour over it.
-        foreach ((sbyte column, sbyte row, sbyte length) in wings)
+        ColorRgba dark = new((byte)(color.R * 0.68f), (byte)(color.G * 0.68f), (byte)(color.B * 0.68f), color.A);
+        foreach ((sbyte column, sbyte row, sbyte length, bool lit) in wings)
         {
-            WildPixels.Block(batch, origin, column - 1, row - 1, length + 2, 3, ink, pixel);
+            WildPixels.Block(batch, origin, column, row, length, 1, lit ? color : dark, pixel);
         }
 
-        foreach ((sbyte column, sbyte row, sbyte length) in wings)
-        {
-            WildPixels.Block(batch, origin, column, row, length, 1, color, pixel);
-        }
-
-        WildPixels.Block(batch, origin, 0, -2, 1, 4, ink, pixel);
+        WildPixels.Block(batch, origin, 0, -2, 1, 3, ink, pixel);
     }
 }

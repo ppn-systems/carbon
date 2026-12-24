@@ -18,27 +18,26 @@ internal sealed class Wilds
 {
     private const float WaterCell = 128f;
 
+    // The eyes come out only when the night is this deep.
+    private const float EyesNight = 0.6f;
+
     private readonly GlowPlants _plants = new();
     private readonly MoonPools _pools = new();
-
-    public FireflyField Fireflies { get; } = new();
-
-    public ButterflyLife Butterflies { get; } = new();
-
-    public FishLife Fish { get; } = new();
-
-    public NightEyes Eyes { get; } = new();
-
-    /// <summary>Gets the preset and clock of the last <see cref="DrawGround"/>.</summary>
-    public WildsFrame Frame { get; private set; } = new(0f, Rich: true, Submerged: false, Vector2.Zero, Vector2.Zero, Vector2.Zero);
+    private readonly FireflyField _fireflies = new();
+    private readonly ButterflyLife _butterflies = new();
+    private readonly FishLife _fish = new();
+    private readonly NightEyes _eyes = new();
+    private WildsFrame _frame = new(0f, Rich: true, Submerged: false, Vector2.Zero, Vector2.Zero, Vector2.Zero);
 
     /// <summary>Forgets every place (a cave, or another world).</summary>
     public void Clear()
     {
-        this.Fireflies.Begin(Vector2.Zero);
-        this.Butterflies.Clear();
-        this.Fish.Clear();
-        this.Eyes.Begin(0f);
+        _fireflies.Clear();
+        _plants.Clear();
+        _pools.Clear();
+        _butterflies.Clear();
+        _fish.Clear();
+        _eyes.Clear();
     }
 
     /// <summary>Remembers the frame, finds the places in view and draws what lies on the ground.</summary>
@@ -60,31 +59,84 @@ internal sealed class Wilds
         bool steadyLights,
         bool still)
     {
-        this.Frame = frame;
+        _frame = frame;
         Vector2 min = frame.Min;
         Vector2 max = frame.Max;
         Vector2 centre = (min + max) * 0.5f;
-        this.Fireflies.Begin(centre);
+        _fireflies.Begin(centre);
         _plants.Begin(centre);
-        this.Eyes.Begin(frame.Time);
+        _eyes.Begin(frame.Time);
 
         this.SweepProps(batch, world, tileSize, in frame);
         this.SweepWater(world, tileSize, min, max);
+        _eyes.Settle();
         if (!frame.Rich)
         {
-            this.Butterflies.Clear();
-            this.Fish.Clear();
+            _butterflies.Clear();
+            _fish.Clear();
             return;
         }
 
-        this.Butterflies.Survey(world, tileSize, min, max);
-        this.Fish.Survey(world, tileSize, min, max);
-        this.Fish.DrawShadows(batch, world, tileSize, frame.Time, frame.Player, still);
+        _butterflies.Survey(world, tileSize, min, max);
+        _fish.Survey(world, tileSize, min, max);
+        _fish.DrawShadows(batch, world, tileSize, frame.Time, frame.Player, still);
         _plants.SurveyFlowers(world, tileSize, min, max);
         _plants.Draw(batch, world, tileSize, lights, frame.Time, steadyLights);
         if (!frame.Submerged)
         {
             _pools.Collect(lights, still ? 0f : frame.Time, min, max, poolIntensity);
+        }
+    }
+
+    /// <summary>Draws what moves over the ground of the last <see cref="DrawGround"/>. Low shows the fireflies only.</summary>
+    /// <param name="batch">The world batch.</param>
+    /// <param name="sky">The hour and weather.</param>
+    /// <param name="steadyLights">Reduced flashes: fireflies do not blink.</param>
+    /// <param name="still">Reduced motion: nothing darts or jumps.</param>
+    public void DrawAbove(GeometryBatch batch, in WildsSky sky, bool steadyLights, bool still)
+    {
+        float time = _frame.Time;
+        if (_frame.Rich)
+        {
+            if (!still)
+            {
+                _fish.DrawJump(batch, time);
+            }
+
+            _butterflies.Draw(batch, time, _frame.Player, AmbientLife.DayActivity(sky.Night, sky.Rain), still);
+            if (sky.NightDepth > EyesNight)
+            {
+                _eyes.Draw(batch, time);
+            }
+        }
+
+        float fade = FireflyField.Fade(sky.Night, sky.Rain);
+        if (fade > 0f)
+        {
+            _fireflies.Draw(batch, time, fade, sky.BloodMoon, _frame.Rich, steadyLights);
+        }
+    }
+
+    /// <summary>
+    /// Adds the lit fireflies and the watching eyes as small lights, at the places <see cref="DrawAbove"/> draws them.
+    /// Low draws them without light.
+    /// </summary>
+    public void CollectLights(List<PointLight> lights, in WildsSky sky, bool steadyLights)
+    {
+        if (!_frame.Rich)
+        {
+            return;
+        }
+
+        float fade = FireflyField.Fade(sky.Night, sky.Rain);
+        if (fade > 0f)
+        {
+            _fireflies.CollectLights(lights, _frame.Time, fade, sky.BloodMoon, steadyLights);
+        }
+
+        if (sky.NightDepth > EyesNight)
+        {
+            _eyes.CollectLights(lights, _frame.Time);
         }
     }
 
@@ -112,14 +164,14 @@ internal sealed class Wilds
                 if (prop.Type is MapPropKind.Bush or MapPropKind.DryBush)
                 {
                     uint seed = WildGrid.Seed(at, 0x425348u);
-                    this.Eyes.Offer(at, seed, frame.Player);
-                    this.Fireflies.Offer(at, seed);
+                    _eyes.Offer(at, seed, frame.Player);
+                    _fireflies.Offer(at, seed);
                 }
                 else if (prop.Type == MapPropKind.MushroomCluster)
                 {
                     _plants.OfferMushroom(at, prop.Radius);
                 }
-                else if (frame.Rich && prop.HasCanopy)
+                else if (frame.Rich && prop.HasCanopy && CanopyShade.Touches(in prop, frame.Min, frame.Max))
                 {
                     CanopyShade.Draw(batch, in prop);
                 }
@@ -138,7 +190,7 @@ internal sealed class Wilds
                 Vector2 at = WildGrid.Point(cx, cy, WaterCell, seed);
                 if ((seed & 1u) == 0u && WildGrid.BiomeAt(world, tileSize, at) == BiomeKind.ShallowWater)
                 {
-                    this.Fireflies.Offer(at, seed);
+                    _fireflies.Offer(at, seed);
                 }
             }
         }
