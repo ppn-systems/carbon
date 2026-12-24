@@ -77,6 +77,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly DesktopOptions _options;
     private readonly GameConfigSession _gameData;
     private readonly SessionFeedback _feedback;
+    private readonly RefusalNotices _refusals;
     private readonly LocalAvatar _avatar;
     private readonly SignInSession _signIn;
     private readonly ServerClock _clock = new();
@@ -222,6 +223,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _onConnectionLost = this.OnConnectionLost;
         _gameData = new GameConfigSession(options, _connection, this.ApplyFeatureConfig);
         _feedback = new SessionFeedback(_world.Gate);
+        _refusals = new RefusalNotices(_feedback.Notify, static () => Environment.TickCount64);
         _avatar = new LocalAvatar(_world);
         _signIn = new SignInSession(_connection, this.ClearWorldState, look => _local.Look = look);
         _trading = new TraderSession(() => this.IsReady ? _connection.Tcp : null, text => { _feedback.Notify(HudNotice.Info(text)); });
@@ -711,6 +713,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
             Vector2 pos = _world.Simulation!.Entities.GetTransform(_avatar.Entity).Position;
             _zone.FollowLocked(pos);
+            _refusals.CheckAutoPickup(_remotes.Views, pos, _inventory.Container, _gameData.Items);
         }
     }
 
