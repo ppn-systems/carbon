@@ -7,6 +7,8 @@ using System.Globalization;
 using System.Numerics;
 using System.Reflection;
 using Carbon.Application.World;
+using Carbon.Application.World.Players;
+using FluentAssertions;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -14,8 +16,8 @@ namespace Carbon.Host.Tests;
 
 /// <summary>
 /// Reports what a populated world tick costs (p50, p99, bytes) for 1, 50 and 200 players, gathered in one place or
-/// spread out. It measures and asserts nothing, so it does nothing unless <c>CARBON_TICK_TIMING=1</c> is set; see
-/// <c>docs/performance.md</c>.
+/// spread out, and for 200 spread players who each have a pet out. It measures and asserts nothing, so it does nothing
+/// unless <c>CARBON_TICK_TIMING=1</c> is set; see <c>docs/performance.md</c>.
 /// </summary>
 public sealed class TickTimingReport(ITestOutputHelper output)
 {
@@ -25,13 +27,17 @@ public sealed class TickTimingReport(ITestOutputHelper output)
     /// <summary>Spread players stand this far apart, so no two share a view or a monster.</summary>
     private const float SpreadSpacing = 3072f;
 
+    // One of each trait: fetch, warn, distract, slow, glow and prospect.
+    private static readonly ushort[] s_species = [101, 131, 118, 103, 123, 102];
+
     [Theory]
     [InlineData(1, false)]
     [InlineData(50, false)]
     [InlineData(50, true)]
     [InlineData(200, false)]
     [InlineData(200, true)]
-    public void StepFixedTick_PopulatedWorld_ReportsTiming(int players, bool spread)
+    [InlineData(200, true, true)]
+    public void StepFixedTick_PopulatedWorld_ReportsTiming(int players, bool spread, bool withPets = false)
     {
         if (Environment.GetEnvironmentVariable("CARBON_TICK_TIMING") != "1")
         {
@@ -43,6 +49,11 @@ public sealed class TickTimingReport(ITestOutputHelper output)
             : static i => new Vector2(i % 10, i / 10) * 32f;
         using TickAllocationHarness harness = TickAllocationHarness.Create(players, offset: offset);
         MakeImmortal(harness.World);
+        if (withPets)
+        {
+            GivePets(harness);
+        }
+
         for (int i = 0; i < WarmupTicks; i++)
         {
             harness.Step();
@@ -63,11 +74,22 @@ public sealed class TickTimingReport(ITestOutputHelper output)
         Array.Sort(milliseconds);
         string line = string.Create(
             CultureInfo.InvariantCulture,
-            $"TICK players={players} spread={spread} mean={total / MeasuredTicks:F3} p50={milliseconds[MeasuredTicks / 2]:F3} p99={milliseconds[MeasuredTicks * 99 / 100]:F3} ms bytes/tick={(double)bytes / MeasuredTicks:F1}");
+            $"TICK players={players} spread={spread} pets={withPets} mean={total / MeasuredTicks:F3} p50={milliseconds[MeasuredTicks / 2]:F3} p99={milliseconds[MeasuredTicks * 99 / 100]:F3} ms bytes/tick={(double)bytes / MeasuredTicks:F1}");
         output.WriteLine(line);
         if (Environment.GetEnvironmentVariable("CARBON_TICK_TIMING_FILE") is { Length: > 0 } path)
         {
             System.IO.File.AppendAllText(path, line + Environment.NewLine);
+        }
+    }
+
+    private static void GivePets(TickAllocationHarness harness)
+    {
+        for (int i = 0; i < harness.Connections.Count; i++)
+        {
+            harness.World.Players.TryGetByConnection(harness.Connections[i], out PlayerState? state).Should().BeTrue();
+            state!.Pets.TryAdd(s_species[i % s_species.Length]).Should().BeTrue();
+            state.Pets.TryChoose(0).Should().BeTrue();
+            state.Companion.IsDirty = true;
         }
     }
 
