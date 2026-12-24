@@ -48,12 +48,16 @@ internal sealed class TradeInteraction(IWorldSession session, HudOverlayRenderer
     private bool _shown;
     private bool _previewed;
 
+    // The stock whose restock time has passed and was asked for again, so the server is asked once.
+    private TraderView? _restockAsked;
+
     /// <summary>Gets whether a screenshot should wait for the trader window (up to <paramref name="frame"/> 150).</summary>
     public bool IsCaptureWaiting(int frame) => _options.OpenTrader && _session.Trading.ActiveTrader is null && frame < 150;
 
     /// <summary>
     /// Mirrors the server's stock into the HUD once per frame. The window closes when the HUD closed it (Escape, X, a click
-    /// outside, another window) or the trader is out of reach; a screenshot run opens the nearest trader.
+    /// outside, another window) or the trader is out of reach; when the restock time is up it asks for the new stock; a
+    /// screenshot run opens the nearest trader.
     /// </summary>
     public void Sync(int frame)
     {
@@ -75,6 +79,7 @@ internal sealed class TradeInteraction(IWorldSession session, HudOverlayRenderer
         {
             int maxScroll = Math.Max(0, active.ItemIds.Length - TradeModalLayout.MaxStockRows);
             _hud.State.TradeStockScrollOffset = Math.Clamp(_hud.State.TradeStockScrollOffset, 0, maxScroll);
+            this.AskForRestock(trading, active);
         }
 
         _shown = active is not null;
@@ -91,6 +96,16 @@ internal sealed class TradeInteraction(IWorldSession session, HudOverlayRenderer
             this.TryFindNearest(_session.LocalPlayerInterpolatedPosition, WindowRadius, out ulong nearest))
         {
             _ = trading.TryOpen(nearest);
+        }
+    }
+
+    // The server sends stock only when asked. A wandering trader does not restock: its window counts to its departure.
+    private void AskForRestock(ITraderSession trading, TraderView active)
+    {
+        if (TradeModalWidget.BuysFromPlayers(active) && !ReferenceEquals(active, _restockAsked) &&
+            active.SecondsUntilRestock(DateTimeOffset.UtcNow) == 0 && trading.TryOpen(active.TraderNetworkId))
+        {
+            _restockAsked = active;
         }
     }
 
