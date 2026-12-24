@@ -24,11 +24,8 @@ public sealed class SkillBarElement : HudElementView
 
     internal override HudElement Element => HudElement.SkillBar;
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
-    {
-        _skillBar.KeyLabels = _surface.Settings.SkillKeybinds;
+    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
         _skillBar.DrawSkin(spriteBatch, f.Skin, f.World, f.ViewportWidth, f.ViewportHeight, hideBar: _surface.State.IsBuildPaletteShown);
-    }
 
     internal override void DrawGeometry(in HudFrame f) =>
         _hoveredSkill = _skillBar.DrawGeometry(f.Geometry, f.World, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, hideBar: _surface.State.IsBuildPaletteShown);
