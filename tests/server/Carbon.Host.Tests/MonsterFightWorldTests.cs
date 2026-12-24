@@ -134,7 +134,8 @@ public sealed class MonsterFightWorldTests
             _tileX = (int)MathF.Floor(spawn.X / Tile);
             _tileY = (int)MathF.Floor(spawn.Y / Tile);
             this.Paint(-6, 6, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, IsSolid: false, Variant: 0));
-            this.World.Simulation.Entities.SetTransform(this.Hero.Entity, new Transform2D(this.At(0)));
+            // Towards the wall side of the tile, so a blow still reaches across a one-tile wall.
+            this.World.Simulation.Entities.SetTransform(this.Hero.Entity, new Transform2D(this.At(0) + new Vector2(10f, 0f)));
         }
 
         public AuthoritativeWorld World { get; }

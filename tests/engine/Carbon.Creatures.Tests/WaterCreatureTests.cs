@@ -118,7 +118,7 @@ public sealed class WaterCreatureTests
             arena.StepTick();
         }
 
-        arena.Position(eel).X.Should().BeInRange(westEdge, Centre(9).X);
+        arena.Position(eel).X.Should().BeInRange(westEdge, Centre(9).X - 5f, "it moved, and stopped at the edge of its water");
     }
 
     [Theory]
