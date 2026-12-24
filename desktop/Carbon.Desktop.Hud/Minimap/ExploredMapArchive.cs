@@ -142,7 +142,7 @@ public sealed class ExploredMapArchive
         _isBound = true;
         if (this.ResolveSavePath() is { } path)
         {
-            _loading = this.Queue(() => ExploredMapData.Read(path, worldSeed));
+            _loading = this.QueueAsync(() => ExploredMapData.Read(path, worldSeed));
         }
 
         this.BindVersion++;
@@ -157,7 +157,7 @@ public sealed class ExploredMapArchive
         if (_isBound && _dirty && this.ResolveSavePath() is { } path)
         {
             ulong seed = _boundSeed;
-            _ = this.Queue(() =>
+            _ = this.QueueAsync(() =>
             {
                 // Left before the saved map arrived: what was seen meanwhile goes on top of it.
                 ExploredMapData whole = left;
@@ -199,7 +199,7 @@ public sealed class ExploredMapArchive
         this.Revision++;
     }
 
-    private Task<T> Queue<T>(Func<T> job)
+    private Task<T> QueueAsync<T>(Func<T> job)
     {
         Task<T> next = _io.ContinueWith(
             _ =>
@@ -616,7 +616,7 @@ public sealed class ExploredMapArchive
         _pinDirty = false;
         _saveCooldown = AutoSaveIntervalSeconds;
 
-        _pendingSaveTask = this.Queue(() => _autoSave.Write(filePath));
+        _pendingSaveTask = this.QueueAsync(() => _autoSave.Write(filePath));
         if (force)
         {
             _pendingSaveTask.GetAwaiter().GetResult();
