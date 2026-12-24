@@ -32,8 +32,7 @@ public sealed class CalledMinionWorldTests
     [InlineData(true)]
     public void Minions_AfterThePlayersLeft_AreGone_AndAnOperatorsMonsterStays(bool summonerDies)
     {
-        CreatureContent creatures = CreatureContent.LoadDefault();
-        creatures.Spawning.BaseCellCap = 0; // nothing but what this test brings
+        CreatureContent creatures = TestCreatures.WithoutWanderers();
         AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
         {
             WorldSeed = 1337UL,
@@ -69,8 +68,8 @@ public sealed class CalledMinionWorldTests
         }
 
         ref Transform2D transform = ref world.Simulation.Entities.GetTransform(hero.Entity);
-        transform.Position = spawn + new Vector2(creatures.Spawning.DespawnDistanceFromAnchor * 3f, 0f);
-        for (ulong i = 0; i < creatures.Spawning.DespawnIdleTicks + (3UL * creatures.Spawning.ScanIntervalTicks) + 600UL; i++)
+        transform.Position = spawn + new Vector2(creatures.Spawning.DespawnFarDistance * 3f, 0f);
+        for (ulong i = 0; i < (3UL * creatures.Spawning.ScanIntervalTicks) + 600UL; i++)
         {
             world.StepFixedTick();
         }
