@@ -229,6 +229,33 @@ The frame is draw calls executed by the software rasterizer: the light map and c
 day frame, 16–18 ms at night), then terrain (2–4 ms). A machine with a GPU needs its own measurement before any
 rendering work.
 
+#### Hitches while exploring and gathering
+
+Single slow frames on the client, measured on a cloud container (4 vCPU, software OpenGL, 1280x720, Release client,
+default quality) with temporary probes that are not in the repository: a walker that turns when blocked, a hit on the
+nearest prop every 20 frames, and 4,000 made-up explored chunks. Three interleaved runs of `master` and of the change.
+"Worst" is the slowest CPU frame of a run, p95 the median of the 120-frame windows, bytes the mean per frame on the
+loop thread. These four runs do not yet have the HUD closure fix below, which takes about 480 B off each frame.
+
+| Scene | Worst before (ms) | Worst after (ms) | p95 before (ms) | p95 after (ms) | Bytes before | Bytes after |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| walking, plains | 42–66 | 27–32 | 10.7–13.3 | 12.5–12.8 | 4,898–6,640 | 3,491–3,589 |
+| walking, desert | 40–60 | 37–49 | 9.1–12.5 | 11.9–12.2 | 1,476–9,052 | 3,041–6,673 |
+| gathering | 21–24 | 17–23 | 10.0–11.5 | 9.5–14.0 | 1,419–2,018 | 619–640 |
+| 4,000 explored chunks | 28–46 | 17–22 | 10.2–10.5 | 10.1–12.7 | 74,624–74,637 | 564–637 |
+
+The walker does not take the same route twice (4 to 18 chunk borders a run), so the walking rows compare loosely. The
+p95 of walking can rise: the frames that used to load nothing after a border now load one chunk each.
+
+- A hit on a tree rebuilt the terrain meshes around it (62 bakes in a gathering run, none after).
+- Crossing a border generated 9 chunks in a frame (17 diagonally), 22–47 ms in isolation. Now the outer ring arrives
+  one chunk a frame: usually 2–4 ms a frame, with single frames up to 17 ms.
+- The explored map was serialized on the frame every 8 seconds: 15.8 MB and 4–14 ms at 1,000 chunks, 62 MB and
+  15–27 ms at 4,000. Now the frame takes under 1 ms and 1 KB at 4,000.
+- The 7.7–11.5 KB per frame of the table above is that save averaged over a window. Without it a quiet scene
+  allocated 544–690 B per frame, from a closure in the HUD's resources and one callback; now 64–150 B on average.
+  What still allocates in steady state is deserialization on the network thread (Nalix and the packet formatters).
+
 ## Next candidates, not taken
 
 | Candidate | Measured cost | Why not taken |

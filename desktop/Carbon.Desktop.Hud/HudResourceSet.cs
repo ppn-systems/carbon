@@ -91,11 +91,16 @@ internal sealed class HudResourceSet : IDisposable
 
     public void EnsureReady()
     {
-        if (_gpuReady)
+        if (!_gpuReady)
         {
-            return;
+            this.Load();
         }
+    }
 
+    // Apart from EnsureReady: the font factory's closure is allocated on entry to the method that declares it, and every
+    // font and skin getter calls EnsureReady each frame.
+    private void Load()
+    {
         ObjectDisposedException.ThrowIf(_disposed, this);
         _geometryBatch = new GeometryBatch(_device);
         _fontLanguageVersion = GameText.Current.Version;
