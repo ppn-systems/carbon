@@ -26,5 +26,27 @@ The narrow interfaces are in `World/Hosting/`. Reuse one before adding another, 
 | `IEventBoss` | Says whether a monster is the event boss | world |
 | `IRain` | Says whether it rains | `WeatherService` |
 | `IFishedMaps` | Gives a catch its chance at a treasure map | `TreasureService` |
+| `IGuardedMonsters` | Says whether a monster guards a treasure | `TreasureService` |
+| `IPlayerVehicles` | Says whether a boat or a mount carries a player | world |
+| `IBaseDefenders` | Says whether a player is holding a base against a battle | `BaseDefenceService` |
+| `IPowerRewards` | Grants a player the power and potential a feat pays | world |
+| `IGatedSaves` | Saves everything unsaved in one pass | world |
+| `IPlayerGrowth` | Raises power and stages what follows from it | world |
+| `IHeldItemWear` | Wears the held item and hands back the slot to send | world |
+| `IWornGear` | Recomputes stats and shows changed gear | world |
+| `ICombatHits` | Stages a blow or a pulse for those who see it | world |
+| `ICasts` | Ends a broken fishing cast | world |
+| `IMealInterrupts` | Stops the meal, cast and rest of a disturbed player | world |
+| `ISurvivalStates` | Applies death and rebirth to rest and needs | world |
+| `IRiders` | Puts a fighter on foot for a duel | world |
+| `IBoutDefeats` | Ends the bout of a fighter brought down | world |
+| `IBoutPulses` | Settles a damage pulse on a fighter | world |
+| `IBoutExits` | Takes a player out of a duel or war | world |
+| `IWarFallen` | Takes down a war fighter | world |
+| `IArenaFallen` | Handles a death in the tower or a rift | world |
+| `IMonsterPulses` | Credits damage pulses on a monster | world |
+| `IWorldPopulation` | Fills in the content around a position | world |
+| `IGameModes` | Switches survival and creative mode | `CreativeModeService` |
+| `ICreativeMarks` | Remembers who plays in creative mode | `AchievementRecorder` |
 
 Items reach the ground through `GroundLootService` and staged slot changes through `OutboundTickBuffer`, which features take directly.
