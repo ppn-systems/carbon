@@ -1,0 +1,305 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Identity;
+using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
+using Carbon.Application.Identity;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Identity;
+using Carbon.Infrastructure.Persistence;
+using Carbon.Infrastructure.Security;
+using FluentAssertions;
+using Nalix.Abstractions.Primitives;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Host.Tests;
+
+/// <summary>Changing the password and signing the other devices out (ADR-127), on the stores a server runs on.</summary>
+public sealed class PasswordChangeTests
+{
+    private const string Username = "ivy";
+    private const string Old = "old-password";
+    private const string New = "new-password";
+    private const string Address = "203.0.113.7";
+
+    [Theory]
+    [OnEachProvider]
+    public async Task Change_Accepted_OnlyTheNewPasswordSignsInAndNoTokenIsLeft(DatabaseProvider provider)
+    {
+        using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
+        Guid account = await server.RegisterAsync().ConfigureAwait(true);
+        Bytes32 token = (await server.Auth.IssueRememberTokenAsync(account).ConfigureAwait(true)).Token;
+        (await server.SignInWithAsync(token).ConfigureAwait(true)).Should().Be(AuthStatus.Ok, "the token is now in the server's cache");
+        (await server.SignInAsync(Old).ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
+
+        (await server.ChangeAsync(account, Old, New).ConfigureAwait(true)).Should().Be(PasswordChangeCode.Ok);
+
+        (await server.SignInWithAsync(token).ConfigureAwait(true)).Should().Be(AuthStatus.InvalidCredentials);
+        (await server.SignInAsync(Old).ConfigureAwait(true)).Should().Be(AuthStatus.InvalidCredentials);
+        (await server.SignInAsync(New).ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
+        server.Auth.Kicked.Contains(account).Should().BeFalse("the new password may sign in on another device at once");
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task SignOutOnly_KeepsThePasswordDropsTheTokensAndKeepsTheOthersOut(DatabaseProvider provider)
+    {
+        using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
+        Guid account = await server.RegisterAsync().ConfigureAwait(true);
+        Bytes32 token = (await server.Auth.IssueRememberTokenAsync(account).ConfigureAwait(true)).Token;
+        (await server.SignInWithAsync(token).ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
+
+        (await server.ChangeAsync(account, Old, string.Empty).ConfigureAwait(true)).Should().Be(PasswordChangeCode.Ok);
+
+        (await server.SignInWithAsync(token).ConfigureAwait(true)).Should().Be(AuthStatus.InvalidCredentials);
+        (await server.SignInAsync(Old).ConfigureAwait(true)).Should().Be(AuthStatus.Locked, "a client holding the password would come straight back");
+        server.Time.Advance(KickedAccounts.Duration);
+        (await server.SignInAsync(Old).ConfigureAwait(true)).Should().Be(AuthStatus.Ok, "the password did not change");
+    }
+
+    [Theory]
+    [OnEachProvider("not-the-password", New, PasswordChangeCode.WrongPassword)]
+    [OnEachProvider("", New, PasswordChangeCode.WrongPassword)]
+    [OnEachProvider("not-the-password", "", PasswordChangeCode.WrongPassword)]
+    [OnEachProvider(Old, "12345", PasswordChangeCode.InvalidNewPassword)]
+    [OnEachProvider(Old, Old, PasswordChangeCode.SamePassword)]
+    public async Task Change_Refused_ChangesNothing(DatabaseProvider provider, string current, string next, PasswordChangeCode expected)
+    {
+        using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
+        Guid account = await server.RegisterAsync().ConfigureAwait(true);
+        Bytes32 token = (await server.Auth.IssueRememberTokenAsync(account).ConfigureAwait(true)).Token;
+
+        (await server.ChangeAsync(account, current, next).ConfigureAwait(true)).Should().Be(expected);
+
+        (await server.SignInWithAsync(token).ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
+        (await server.SignInAsync(Old).ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
+    }
+
+    [Theory]
+    [InlineData(6, PasswordChangeCode.Ok)]
+    [InlineData(128, PasswordChangeCode.Ok)]
+    [InlineData(129, PasswordChangeCode.InvalidNewPassword)]
+    public async Task Change_NewPasswordLength_IsBounded(int length, PasswordChangeCode expected)
+    {
+        using Server server = await Server.StartAsync(DatabaseProvider.Sqlite).ConfigureAwait(true);
+        Guid account = await server.RegisterAsync().ConfigureAwait(true);
+
+        (await server.ChangeAsync(account, Old, new string('n', length)).ConfigureAwait(true)).Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task Change_SixthTryInTheWindow_IsRefusedUntilItExpires()
+    {
+        using Server server = await Server.StartAsync(DatabaseProvider.Sqlite).ConfigureAwait(true);
+        Guid account = await server.RegisterAsync().ConfigureAwait(true);
+        for (int i = 0; i < 5; i++)
+        {
+            (await server.ChangeAsync(account, Old, Old).ConfigureAwait(true)).Should().Be(PasswordChangeCode.SamePassword);
+        }
+
+        server.Time.Advance(TimeSpan.FromMinutes(15) - TimeSpan.FromSeconds(1));
+        (await server.ChangeAsync(account, Old, New).ConfigureAwait(true)).Should().Be(PasswordChangeCode.TooManyTries);
+        server.Time.Advance(TimeSpan.FromSeconds(1));
+        (await server.ChangeAsync(account, Old, New).ConfigureAwait(true)).Should().Be(PasswordChangeCode.Ok);
+    }
+
+    [Fact]
+    public async Task Change_WrongPasswords_CountAgainstTheSignInThrottle()
+    {
+        using Server server = await Server.StartAsync(DatabaseProvider.Sqlite).ConfigureAwait(true);
+        Guid account = await server.RegisterAsync().ConfigureAwait(true);
+        for (int i = 0; i < 4; i++)
+        {
+            (await server.ChangeAsync(account, "wrong-one", New).ConfigureAwait(true)).Should().Be(PasswordChangeCode.WrongPassword);
+        }
+
+        (await server.SignInAsync("wrong-one").ConfigureAwait(true)).Should().Be(AuthStatus.InvalidCredentials);
+
+        (await server.SignInAsync(Old).ConfigureAwait(true)).Should().Be(AuthStatus.Locked, "four changes and one sign-in are five failures");
+    }
+
+    [Fact]
+    public async Task Change_AccountOrAddressLockedBySignIns_IsRefused()
+    {
+        using Server server = await Server.StartAsync(DatabaseProvider.Sqlite).ConfigureAwait(true);
+        Guid account = await server.RegisterAsync().ConfigureAwait(true);
+        for (int i = 0; i < 20; i++)
+        {
+            _ = await server.Auth.LoginAsync("nobody" + i, "wrong-one", WireProtocol.Version, Address).ConfigureAwait(true);
+        }
+
+        (await server.ChangeAsync(account, Old, New, Address).ConfigureAwait(true)).Should().Be(PasswordChangeCode.TooManyTries);
+
+        for (int i = 0; i < 5; i++)
+        {
+            _ = await server.SignInAsync("wrong-one").ConfigureAwait(true);
+        }
+
+        (await server.ChangeAsync(account, Old, New, "198.51.100.1").ConfigureAwait(true)).Should().Be(PasswordChangeCode.TooManyTries);
+    }
+
+    [Fact]
+    public async Task Change_WrongPasswordsFromOneAddress_LockThatAddress()
+    {
+        using Server server = await Server.StartAsync(DatabaseProvider.Sqlite).ConfigureAwait(true);
+        Guid account = await server.RegisterAsync().ConfigureAwait(true);
+        for (int i = 0; i < 19; i++)
+        {
+            _ = await server.Auth.LoginAsync("nobody" + i, "wrong-one", WireProtocol.Version, Address).ConfigureAwait(true);
+        }
+
+        (await server.ChangeAsync(account, "wrong-one", New, Address).ConfigureAwait(true)).Should().Be(PasswordChangeCode.WrongPassword);
+
+        AuthOutcome next = await server.Auth.LoginAsync(Username, Old, WireProtocol.Version, Address).ConfigureAwait(true);
+        next.Status.Should().Be(AuthStatus.Locked);
+    }
+
+    [Fact]
+    public async Task Change_Accepted_LogsTheAccountAndNoSecret()
+    {
+        MailFixture.LogLines log = new();
+        using Server server = await Server.StartAsync(DatabaseProvider.Sqlite, log).ConfigureAwait(true);
+        Guid account = await server.RegisterAsync().ConfigureAwait(true);
+
+        (await server.ChangeAsync(account, Old, New).ConfigureAwait(true)).Should().Be(PasswordChangeCode.Ok);
+
+        log.All.Should().Contain(account.ToString()).And.Contain("password_changed").And.NotContain(Old).And.NotContain(New);
+    }
+
+    [Fact]
+    public async Task Change_SingleplayerHost_HasNoPasswordToChange()
+    {
+        using AuthService auth = new(
+            Substitute.For<IAccountStore>(),
+            Substitute.For<ICharacterStore>(),
+            Substitute.For<IPasswordHasher>(),
+            singleplayer: new SingleplayerAuthOptions(true, new string('s', 64)));
+
+        (await auth.ChangePasswordAsync(Guid.NewGuid(), Old, New, "127.0.0.1").ConfigureAwait(true)).Should().Be(PasswordChangeCode.Unavailable);
+    }
+
+    [Fact]
+    public async Task LoginAsync_PasswordChangedWhileItWasHashed_IsRefused()
+    {
+        AccountRecord before = new(Guid.NewGuid(), Username, Username.ToUpperInvariant(), Bytes32.Zero, [1], DateTimeOffset.UnixEpoch, IsBanned: false);
+        IAccountStore accounts = Substitute.For<IAccountStore>();
+        accounts.FindByUsernameAsync(before.NormalizedUsername, Arg.Any<CancellationToken>()).Returns(Task.FromResult<AccountRecord?>(before));
+        accounts.FindByIdAsync(before.Id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<AccountRecord?>(before with { PasswordSalt = [2] }));
+        using AuthService auth = new(accounts, Substitute.For<ICharacterStore>(), new AcceptingHasher());
+
+        AuthOutcome outcome = await auth.LoginAsync(Username, Old, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+
+        outcome.Status.Should().Be(AuthStatus.InvalidCredentials);
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task TryChangePassword_SaltNoLongerStored_ChangesNothing(DatabaseProvider provider)
+    {
+        using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
+        Guid account = await server.RegisterAsync().ConfigureAwait(true);
+        Bytes32 token = (await server.Auth.IssueRememberTokenAsync(account).ConfigureAwait(true)).Token;
+
+        bool changed = await server.Database.Accounts.TryChangePasswordAsync(account, [1, 2, 3], Bytes32.Zero, [4]).ConfigureAwait(true);
+
+        changed.Should().BeFalse();
+        (await server.SignInWithAsync(token).ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
+        (await server.SignInAsync(Old).ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task TryChangePassword_TokensCannotBeDeleted_KeepsTheOldPassword(DatabaseProvider provider)
+    {
+        using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
+        Guid account = await server.RegisterAsync().ConfigureAwait(true);
+        _ = await server.Auth.IssueRememberTokenAsync(account).ConfigureAwait(true);
+        AccountRecord before = (await server.Database.Accounts.FindByIdAsync(account).ConfigureAwait(true))!;
+        await server.Database.BreakAsync("remember_tokens", "DELETE").ConfigureAwait(true);
+
+        Func<Task> change = () => server.Database.Accounts.TryChangePasswordAsync(account, before.PasswordSalt, Bytes32.Zero, [4]);
+
+        await change.Should().ThrowAsync<Exception>().ConfigureAwait(true);
+        AccountRecord after = (await server.Database.Accounts.FindByIdAsync(account).ConfigureAwait(true))!;
+        after.PasswordSalt.Should().Equal(before.PasswordSalt, "the password and the tokens are one operation");
+        after.PasswordHash.Should().Be(before.PasswordHash);
+    }
+
+    // A substitute cannot take the salt's span.
+    private sealed class AcceptingHasher : IPasswordHasher
+    {
+        public void HashPassword(string password, out Bytes32 hash, out byte[] salt)
+        {
+            hash = Bytes32.Zero;
+            salt = [1];
+        }
+
+        public bool Verify(string password, in Bytes32 expectedHash, ReadOnlySpan<byte> salt) => true;
+    }
+
+    private sealed class Server : IDisposable
+    {
+        private readonly PersistenceStores _stores;
+
+        private Server(TestDatabase database, PersistenceStores stores, MailFixture.LogLines? log)
+        {
+            this.Database = database;
+            _stores = stores;
+            this.Auth = new AuthService(
+                stores.Accounts,
+                stores.Characters,
+                new Pbkdf2PasswordHasher(),
+                this.Time,
+                rememberTokens: stores.RememberTokens,
+                logger: log);
+        }
+
+        public TestDatabase Database { get; }
+
+        public Clock Time { get; } = new();
+
+        public AuthService Auth { get; }
+
+        public static async Task<Server> StartAsync(DatabaseProvider provider, MailFixture.LogLines? log = null)
+        {
+            TestDatabase database = TestDatabase.Create(provider);
+            return new Server(database, await database.OpenWithSchemaAsync().ConfigureAwait(true), log);
+        }
+
+        public async Task<Guid> RegisterAsync()
+        {
+            AuthOutcome registered = await this.Auth.RegisterAsync(Username, Old, WireProtocol.Version).ConfigureAwait(true);
+            registered.Status.Should().Be(AuthStatus.Ok);
+            return registered.AccountId;
+        }
+
+        public Task<PasswordChangeCode> ChangeAsync(Guid account, string current, string next, string? address = null) =>
+            this.Auth.ChangePasswordAsync(account, current, next, address);
+
+        public async Task<AuthStatus> SignInAsync(string password) =>
+            (await this.Auth.LoginAsync(Username, password, WireProtocol.Version, clientAddress: null).ConfigureAwait(true)).Status;
+
+        public async Task<AuthStatus> SignInWithAsync(Bytes32 token) =>
+            (await this.Auth.LoginWithRememberTokenAsync(token, WireProtocol.Version).ConfigureAwait(true)).Status;
+
+        public void Dispose()
+        {
+            this.Auth.Dispose();
+            _stores.Dispose();
+            this.Database.Dispose();
+        }
+    }
+
+    private sealed class Clock : TimeProvider
+    {
+        private DateTimeOffset _now = new(2026, 12, 24, 12, 0, 0, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow() => _now;
+
+        public void Advance(TimeSpan by) => _now += by;
+    }
+}

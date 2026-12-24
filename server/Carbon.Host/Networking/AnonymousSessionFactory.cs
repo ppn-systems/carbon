@@ -21,7 +21,10 @@ internal sealed class AnonymousSessionFactory(ISessionFactory inner) : ISessionF
     {
         SessionEntry entry = _inner.CreateSession(connection);
         entry.Snapshot.UserId = string.Empty;
-        entry.Snapshot.Level = PermissionLevel.NONE;
+        if (entry.Snapshot.Level > PermissionLevel.ESTABLISHED)
+        {
+            entry.Snapshot.Level = PermissionLevel.ESTABLISHED;
+        }
         return entry;
     }
 }
