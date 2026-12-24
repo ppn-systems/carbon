@@ -39,7 +39,7 @@ namespace Carbon.Desktop.Hud.Trade;
 /// </summary>
 public static class TradeModalWidget
 {
-    /// <summary>Basket or cart lines shown at once (the rest are summarized as "+N more").</summary>
+    /// <summary>Basket or cart lines shown at once; arrows scroll to the rest.</summary>
     public const int VisibleLines = 3;
 
     private const float TopCardH = 404f;
@@ -52,13 +52,12 @@ public static class TradeModalWidget
     private static readonly CachedText s_sellTotalText = new();
     private static readonly CachedLabel<(long Total, int Version)> s_buyTotalLabel = new();
     private static readonly CachedLabel<(long Total, int Version)> s_sellTotalLabel = new();
-    private static readonly CachedText s_buyMoreText = new();
-    private static readonly CachedText s_sellMoreText = new();
 
     private readonly record struct BasketCardSpec(
         RectangleF Card,
         string Title,
         IReadOnlyList<TradeBasketLine> Lines,
+        int Scroll,
         long Total,
         bool IsBuy,
         bool PricesChanged,
@@ -92,12 +91,17 @@ public static class TradeModalWidget
             return footerHit;
         }
 
-        if (TryHitTestCard(mouse, layout.CartCard, basket.BuyLines, TradeWindowTarget.BuyButton, TradeWindowTarget.ClearBuy, TradeWindowTarget.BuyMinus, TradeWindowTarget.BuyPlus, out TradeWindowHit cartHit))
+        if (TryHitTestHeader(mouse, trader, basket, in layout, out TradeWindowHit headerHit))
+        {
+            return headerHit;
+        }
+
+        if (TryHitTestCard(mouse, layout.CartCard, basket.BuyLines, basket.BuyScroll, TradeWindowTarget.BuyButton, TradeWindowTarget.ClearBuy, TradeWindowTarget.BuyMinus, TradeWindowTarget.BuyPlus, out TradeWindowHit cartHit))
         {
             return cartHit;
         }
 
-        if (BuysFromPlayers(trader) && TryHitTestCard(mouse, layout.SellCard, basket.SellLines, TradeWindowTarget.SellButton, TradeWindowTarget.ClearSell, TradeWindowTarget.SellMinus, TradeWindowTarget.SellPlus, out TradeWindowHit sellHit))
+        if (BuysFromPlayers(trader) && TryHitTestCard(mouse, layout.SellCard, basket.SellLines, basket.SellScroll, TradeWindowTarget.SellButton, TradeWindowTarget.ClearSell, TradeWindowTarget.SellMinus, TradeWindowTarget.SellPlus, out TradeWindowHit sellHit))
         {
             return sellHit;
         }
@@ -237,10 +241,24 @@ public static class TradeModalWidget
         return false;
     }
 
+    // The card headers: the arrows of a long list, and the basket's "raw materials" button.
+    private static bool TryHitTestHeader(Vector2 mouse, TraderView trader, TradeBasket basket, in TradeModalLayout layout, out TradeWindowHit hit)
+    {
+        bool sells = BuysFromPlayers(trader);
+        hit = basket.BuyLines.Count > VisibleLines && LinesUpRect(layout.CartCard, isBuy: true).Contains(mouse) ? new TradeWindowHit(TradeWindowTarget.BuyScrollUp)
+            : basket.BuyLines.Count > VisibleLines && LinesDownRect(layout.CartCard, isBuy: true).Contains(mouse) ? new TradeWindowHit(TradeWindowTarget.BuyScrollDown)
+            : sells && basket.SellLines.Count > VisibleLines && LinesUpRect(layout.SellCard, isBuy: false).Contains(mouse) ? new TradeWindowHit(TradeWindowTarget.SellScrollUp)
+            : sells && basket.SellLines.Count > VisibleLines && LinesDownRect(layout.SellCard, isBuy: false).Contains(mouse) ? new TradeWindowHit(TradeWindowTarget.SellScrollDown)
+            : sells && MaterialsRect(layout.SellCard).Contains(mouse) ? new TradeWindowHit(TradeWindowTarget.SellMaterials)
+            : TradeWindowHit.None;
+        return hit.Target != TradeWindowTarget.None;
+    }
+
     private static bool TryHitTestCard(
         Vector2 mouse,
         RectangleF card,
         IReadOnlyList<TradeBasketLine> lines,
+        int storedScroll,
         TradeWindowTarget actionTarget,
         TradeWindowTarget clearTarget,
         TradeWindowTarget minusTarget,
@@ -259,18 +277,19 @@ public static class TradeModalWidget
             return true;
         }
 
+        int scroll = LineScroll(storedScroll, lines.Count, VisibleLines);
         for (int i = 0; i < Math.Min(VisibleLines, lines.Count); i++)
         {
             RectangleF line = LineRect(card, i);
             if (MinusRect(line).Contains(mouse))
             {
-                hit = new TradeWindowHit(minusTarget, i);
+                hit = new TradeWindowHit(minusTarget, scroll + i);
                 return true;
             }
 
             if (PlusRect(line).Contains(mouse))
             {
-                hit = new TradeWindowHit(plusTarget, i);
+                hit = new TradeWindowHit(plusTarget, scroll + i);
                 return true;
             }
         }
@@ -374,6 +393,8 @@ public static class TradeModalWidget
         if (BuysFromPlayers(trader))
         {
             DrawCardSkin(spriteBatch, skin, layout.SellCard, basket.SellLines.Count, basket.IsSellPending, isBuy: false, basket.SellTotal, balance, mouse, pointerDown);
+            RectangleF materials = MaterialsRect(layout.SellCard);
+            UiButton.Draw(spriteBatch, skin, in materials, UiButtonKind.Secondary, UiButton.Resolve(in materials, mouse, pointerDown, !basket.IsSellPending));
         }
 
         if (trader.CanRepair || trader.Kind == TraderKind.ScrollMerchant)
@@ -404,6 +425,12 @@ public static class TradeModalWidget
             UiSurface.DrawSlot(spriteBatch, skin, in line, empty: false, hover: false);
             DrawButton(spriteBatch, skin, MinusRect(line), UiButtonKind.Secondary, mouse, pointerDown);
             DrawButton(spriteBatch, skin, PlusRect(line), UiButtonKind.Secondary, mouse, pointerDown);
+        }
+
+        if (lines > VisibleLines)
+        {
+            DrawButton(spriteBatch, skin, LinesUpRect(card, isBuy), UiButtonKind.Secondary, mouse, pointerDown);
+            DrawButton(spriteBatch, skin, LinesDownRect(card, isBuy), UiButtonKind.Secondary, mouse, pointerDown);
         }
 
         RectangleF clear = ClearRect(card);
@@ -483,20 +510,21 @@ public static class TradeModalWidget
             }
         }
 
-        DrawLineIcons(batch, art, layout.CartCard, basket.BuyLines);
-        DrawLineIcons(batch, art, layout.SellCard, basket.SellLines);
+        DrawLineIcons(batch, art, layout.CartCard, basket.BuyLines, basket.BuyScroll);
+        DrawLineIcons(batch, art, layout.SellCard, basket.SellLines, basket.SellScroll);
         if (coin is not null)
         {
             VectorRigRenderer.DrawItemIcon(batch, coin, new Vector2(BalanceLeft(layout.CartCard) - 14f, layout.CartCard.Y + 14f), 16f);
         }
     }
 
-    private static void DrawLineIcons(GeometryBatch batch, IVectorArtLibrary? art, RectangleF card, IReadOnlyList<TradeBasketLine> lines)
+    private static void DrawLineIcons(GeometryBatch batch, IVectorArtLibrary? art, RectangleF card, IReadOnlyList<TradeBasketLine> lines, int storedScroll)
     {
+        int scroll = LineScroll(storedScroll, lines.Count, VisibleLines);
         for (int i = 0; i < Math.Min(VisibleLines, lines.Count); i++)
         {
             RectangleF line = LineRect(card, i);
-            if (art is not null && art.TryGetItem(lines[i].ItemId, out CompiledItemVectorArt? icon))
+            if (art is not null && art.TryGetItem(lines[scroll + i].ItemId, out CompiledItemVectorArt? icon))
             {
                 VectorRigRenderer.DrawItemIcon(batch, icon, new Vector2(line.X + 12f, line.Y + (line.Height * 0.5f)), 18f);
             }
@@ -521,13 +549,16 @@ public static class TradeModalWidget
         DrawBagText(spriteBatch, font, in layout, slots, trader, basket);
 
         long balance = trader.UsesDiamonds ? economy.LocalPlayerDiamonds : economy.LocalPlayerGold;
-        BasketCardSpec buySpec = new(layout.CartCard, GameText.Get("trade_basket.cart"), basket.BuyLines, basket.BuyTotal, true, basket.BuyPricesChanged, basket.IsBuyPending, false);
-        BasketCardSpec sellSpec = new(layout.SellCard, GameText.Get("trade_basket.to_sell"), basket.SellLines, basket.SellTotal, false, basket.SellPricesChanged, basket.IsSellPending, basket.SellNeedsEnhancedConfirm);
+        BasketCardSpec buySpec = new(layout.CartCard, GameText.Get("trade_basket.cart"), basket.BuyLines, basket.BuyScroll, basket.BuyTotal, true, basket.BuyPricesChanged, basket.IsBuyPending, false);
+        BasketCardSpec sellSpec = new(layout.SellCard, GameText.Get("trade_basket.to_sell"), basket.SellLines, basket.SellScroll, basket.SellTotal, false, basket.SellPricesChanged, basket.IsSellPending, basket.SellNeedsEnhancedConfirm);
         ColorRgba currencyColor = trader.UsesDiamonds ? UiPalette.DiamondText : UiPalette.GoldText;
         DrawCardText(spriteBatch, font, inventory, in buySpec, balance, currencyColor, mouse, pointerDown);
         if (BuysFromPlayers(trader))
         {
             DrawCardText(spriteBatch, font, inventory, in sellSpec, balance, currencyColor, mouse, pointerDown);
+            RectangleF materials = MaterialsRect(layout.SellCard);
+            UiButton.DrawLabel(
+                spriteBatch, font, GameText.Get("trade_basket.add_materials"), in materials, UiButton.Resolve(in materials, mouse, pointerDown, !basket.IsSellPending));
         }
 
         DrawFooterText(spriteBatch, font, in layout, trader, mouse, pointerDown);
@@ -670,12 +701,23 @@ public static class TradeModalWidget
     {
         ColorRgba black = UiPalette.TextOutline;
         RectangleF card = spec.Card;
-        Put(spriteBatch, font, spec.Title, new Vector2(card.X + 10f, card.Y + 7f), BalanceLeft(card) - card.X - 34f, UiPalette.TextMuted);
+        Put(spriteBatch, font, spec.Title, new Vector2(card.X + 10f, card.Y + 7f), spec.Lines.Count > VisibleLines ? 70f : 130f, UiPalette.TextMuted);
 
         Span<char> numBuf = stackalloc char[32];
+        int scroll = LineScroll(spec.Scroll, spec.Lines.Count, VisibleLines);
+        if (spec.Lines.Count > VisibleLines)
+        {
+            RectangleF up = LinesUpRect(card, spec.IsBuy);
+            RectangleF down = LinesDownRect(card, spec.IsBuy);
+            UiButton.DrawLabel(spriteBatch, font, "^", in up, UiButton.Resolve(in up, mouse, pointerDown));
+            UiButton.DrawLabel(spriteBatch, font, "v", in down, UiButton.Resolve(in down, mouse, pointerDown));
+            _ = numBuf.TryWrite(CultureInfo.InvariantCulture, $"{scroll + 1}-{scroll + VisibleLines}/{spec.Lines.Count}", out int rangeLen);
+            PutRight(spriteBatch, font, numBuf[..rangeLen], up.X - 4f, card.Y + 7f, 70f, UiPalette.TextMuted);
+        }
+
         for (int i = 0; i < Math.Min(VisibleLines, spec.Lines.Count); i++)
         {
-            TradeBasketLine line = spec.Lines[i];
+            TradeBasketLine line = spec.Lines[scroll + i];
             RectangleF row = LineRect(card, i);
             RectangleF minus = MinusRect(row);
             string name = world.Items.GetDisplayName(line.ItemId);
@@ -740,7 +782,6 @@ public static class TradeModalWidget
             : spec.PricesChanged ? (GameText.Get("trade_basket.prices_changed"), UiPalette.TextWarm)
             : !spec.IsBuy && spec.NeedsEnhancedConfirm ? (GameText.Get("trade_basket.enhanced_warning"), UiPalette.TextWarm)
             : spec.IsBuy && spec.Total > gold ? (GameText.Get("trade_basket.not_enough_gold"), UiPalette.DangerText)
-            : spec.Lines.Count > VisibleLines ? ((spec.IsBuy ? s_buyMoreText : s_sellMoreText).Format("trade_basket.more", new TextArg("count", spec.Lines.Count - VisibleLines)), UiPalette.TextMuted)
             : (null, UiPalette.TextMuted);
 
     private static bool IsBagSlotActive(TraderView trader, TradeBasket basket, in ItemSlot slot, int bagSlot) =>

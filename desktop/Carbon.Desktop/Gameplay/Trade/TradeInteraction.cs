@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Trading;
@@ -157,6 +158,16 @@ internal sealed class TradeInteraction(IWorldSession session, HudOverlayRenderer
 
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         _session.CopyInventorySlots(bag);
+        if (input.LeftClickPressed && hit.Target == TradeWindowTarget.SellMaterials)
+        {
+            if (_hud.State.TradeBasket.AddRawMaterials(bag, trader, _session.Items.Rules) == 0 && !_hud.State.TradeBasket.IsSellPending)
+            {
+                _hud.PushNotification(GameText.Get("trade_basket.no_materials"));
+            }
+
+            return;
+        }
+
         long balance = trader.UsesDiamonds ? _session.LocalPlayerDiamonds : _session.LocalPlayerGold;
         string? toast = _window.Handle(hit, input.LeftClickPressed, input.LeftMouseDown, input.ShiftHeld, mouse, bag, trader, balance, _session.Trading);
         _hud.State.TradeDragSlot = _window.DraggedSlot;

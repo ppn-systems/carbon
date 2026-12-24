@@ -8,6 +8,7 @@ using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Abstractions.World.Trading;
 
@@ -35,6 +36,12 @@ public sealed class TradeBasket
 
     /// <summary>Gets the buy cart lines.</summary>
     public IReadOnlyList<TradeBasketLine> BuyLines => _buy;
+
+    /// <summary>Gets the first basket line the window shows (it may exceed the last page after lines leave).</summary>
+    public int SellScroll { get; private set; }
+
+    /// <summary>Gets the first cart line the window shows.</summary>
+    public int BuyScroll { get; private set; }
 
     /// <summary>Gets the gold the basket would fetch.</summary>
     public long SellTotal => Total(_sell);
@@ -113,6 +120,36 @@ public sealed class TradeBasket
 
         return true;
     }
+
+    /// <summary>
+    /// Stages every raw material the trader buys from the backpack, whole stacks; the hotbar is left alone.
+    /// </summary>
+    /// <returns>The number of stacks newly staged or topped up.</returns>
+    public int AddRawMaterials(ReadOnlySpan<ItemSlot> bag, TraderView trader, ItemRules rules)
+    {
+        ArgumentNullException.ThrowIfNull(trader);
+        ArgumentNullException.ThrowIfNull(rules);
+        int added = 0;
+        int end = Math.Min(bag.Length, PlayerInventoryLayout.BagLimit);
+        for (int i = PlayerInventoryLayout.HotbarCount; i < end; i++)
+        {
+            if (!bag[i].IsEmpty &&
+                rules.ItemCatalog.TryGet(bag[i].ItemId, out ItemCatalogEntry? entry) &&
+                entry.Category == ItemCategory.Resource &&
+                this.AddFromBag(i, bag[i], trader, wholeStack: true))
+            {
+                added++;
+            }
+        }
+
+        return added;
+    }
+
+    /// <summary>Moves the basket's shown lines by <paramref name="delta"/>, keeping a full page of <paramref name="visible"/>.</summary>
+    public void ScrollSell(int delta, int visible) => this.SellScroll = Math.Clamp(this.SellScroll + delta, 0, Math.Max(0, _sell.Count - visible));
+
+    /// <summary>Moves the cart's shown lines by <paramref name="delta"/>, keeping a full page of <paramref name="visible"/>.</summary>
+    public void ScrollBuy(int delta, int visible) => this.BuyScroll = Math.Clamp(this.BuyScroll + delta, 0, Math.Max(0, _buy.Count - visible));
 
     /// <summary>Changes a basket line by <paramref name="delta"/> units, within <c>0..</c> the slot's units (0 returns it).</summary>
     public bool AdjustSell(int lineIndex, int delta, in ItemSlot slot)
@@ -197,6 +234,7 @@ public sealed class TradeBasket
         if (!this.IsSellPending)
         {
             _sell.Clear();
+            this.SellScroll = 0;
             _enhancedConfirmed = false;
             this.SellPricesChanged = false;
         }
@@ -208,6 +246,7 @@ public sealed class TradeBasket
         if (!this.IsBuyPending)
         {
             _buy.Clear();
+            this.BuyScroll = 0;
             this.BuyPricesChanged = false;
         }
     }
@@ -218,6 +257,8 @@ public sealed class TradeBasket
         _sell.Clear();
         _buy.Clear();
         _pricedBy = null;
+        this.SellScroll = 0;
+        this.BuyScroll = 0;
         _enhancedConfirmed = false;
         this.SellPricesChanged = false;
         this.BuyPricesChanged = false;

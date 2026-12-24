@@ -55,4 +55,19 @@ public enum TradeWindowTarget : byte
 
     /// <summary>The trader stock list scroll-down button.</summary>
     StockScrollDown,
+
+    /// <summary>Shows the basket lines above.</summary>
+    SellScrollUp,
+
+    /// <summary>Shows the basket lines below.</summary>
+    SellScrollDown,
+
+    /// <summary>Shows the cart lines above.</summary>
+    BuyScrollUp,
+
+    /// <summary>Shows the cart lines below.</summary>
+    BuyScrollDown,
+
+    /// <summary>Stages every raw material outside the hotbar.</summary>
+    SellMaterials,
 }

@@ -3,6 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;
 using Carbon.Contracts.Common;
@@ -333,6 +336,56 @@ public sealed class TradeBasketTests
         basket.Sync(View(), bag);
 
         basket.PressSell(session, Trader).Should().Be(TradeBasketStep.ConfirmEnhanced);
+    }
+
+    [Fact]
+    public void AddRawMaterials_StagesBackpackResourcesAndLeavesTheHotbarAndGearAlone()
+    {
+        const uint Wood = 4U;
+        ItemRules rules = new SyncedItemCatalog().Rules;
+        TraderView trader = View() with { SellItemIds = [(ushort)Wood, (ushort)Sword], SellPrices = [2, 30] };
+        ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        bag[0] = new ItemSlot(Wood, 5);
+        bag[12] = new ItemSlot(Wood, 7);
+        bag[13] = new ItemSlot(Sword, 1);
+        TradeBasket basket = new();
+
+        basket.AddRawMaterials(bag, trader, rules).Should().Be(1);
+
+        basket.SellLines.Should().Equal(new TradeBasketLine(12, Wood, 7, 2));
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task EveryBasketLine_CanBeScrolledToAndEdited()
+    {
+        TradeBasket basket = new();
+        ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        for (int i = 0; i < 5; i++)
+        {
+            bag[i] = new ItemSlot(Pelt, 2);
+            basket.AddFromBag(i, bag[i], View(), wholeStack: true);
+        }
+
+        basket.ScrollSell(10, TradeModalWidget.VisibleLines);
+        basket.SellScroll.Should().Be(2, "the last page stays full");
+        TradeModalLayout layout = TradeModalLayout.BuildLayout(1280, 720, 2, 0);
+        RectangleF minus = TradeModalLayout.MinusRect(TradeModalLayout.LineRect(layout.SellCard, 2));
+        RecordingWorldSession world = new();
+        try
+        {
+            for (int i = 0; i < bag.Length; i++)
+            {
+                world[i] = bag[i];
+            }
+
+            TradeWindowHit hit = TradeModalWidget.HitTest(new Vector2(minus.X + 2f, minus.Y + 2f), View(), basket, world, 1280, 720);
+
+            hit.Should().Be(new TradeWindowHit(TradeWindowTarget.SellMinus, 4));
+        }
+        finally
+        {
+            await world.DisposeAsync();
+        }
     }
 
     private static void Frame(TradeWindowController window, TradeWindowHit hit, bool pressed, bool down, bool shift, Vector2 mouse, ItemSlot[] bag, RecordingTraderSession session) =>
