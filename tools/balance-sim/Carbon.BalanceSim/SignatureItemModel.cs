@@ -64,7 +64,7 @@ internal static class SignatureItemModel
         return rows;
     }
 
-    /// <summary>Flags an item stronger than the rule allows, and warns about one whose kills are off target.</summary>
+    /// <summary>Flags an item stronger than the rule allows, or whose expected kills leave the target.</summary>
     public static void Check(IReadOnlyList<SignatureRow> rows, List<Violation> violations)
     {
         foreach (SignatureRow row in rows)
@@ -81,7 +81,7 @@ internal static class SignatureItemModel
             if (row.Kills < MinKills || row.Kills > MaxKills)
             {
                 violations.Add(new Violation(
-                    Severity.Warning,
+                    Severity.Critical,
                     "signature-kills",
                     row.Item,
                     string.Create(CultureInfo.InvariantCulture, $"{row.Kills:0.0} expected kills (target {MinKills:0}-{MaxKills:0})")));

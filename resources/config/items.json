@@ -5161,7 +5161,7 @@
       "tier": 4,
       "requiredLevel": 35,
       "maxStack": 1,
-      "basePrice": 2400,
+      "basePrice": 4400,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
@@ -5182,7 +5182,7 @@
       "tier": 4,
       "requiredLevel": 35,
       "maxStack": 1,
-      "basePrice": 2400,
+      "basePrice": 4400,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
@@ -5202,7 +5202,7 @@
       "tier": 4,
       "requiredLevel": 35,
       "maxStack": 1,
-      "basePrice": 2500,
+      "basePrice": 4600,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
@@ -5222,7 +5222,7 @@
       "tier": 5,
       "requiredLevel": 55,
       "maxStack": 1,
-      "basePrice": 2800,
+      "basePrice": 4750,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
@@ -5242,7 +5242,7 @@
       "tier": 5,
       "requiredLevel": 55,
       "maxStack": 1,
-      "basePrice": 2800,
+      "basePrice": 4750,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
@@ -5262,7 +5262,7 @@
       "tier": 5,
       "requiredLevel": 55,
       "maxStack": 1,
-      "basePrice": 2800,
+      "basePrice": 4750,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
@@ -5282,7 +5282,7 @@
       "tier": 5,
       "requiredLevel": 55,
       "maxStack": 1,
-      "basePrice": 4400,
+      "basePrice": 6350,
       "maxDurability": 380,
       "vendorBuyable": false,
       "tags": [
@@ -5308,7 +5308,7 @@
       "tier": 6,
       "requiredLevel": 75,
       "maxStack": 1,
-      "basePrice": 5000,
+      "basePrice": 7050,
       "maxDurability": 420,
       "vendorBuyable": false,
       "tags": [
@@ -5334,7 +5334,7 @@
       "tier": 6,
       "requiredLevel": 75,
       "maxStack": 1,
-      "basePrice": 5600,
+      "basePrice": 7700,
       "maxDurability": 400,
       "vendorBuyable": false,
       "tags": [
@@ -5362,7 +5362,7 @@
       "tier": 6,
       "requiredLevel": 75,
       "maxStack": 1,
-      "basePrice": 5500,
+      "basePrice": 7500,
       "maxDurability": 400,
       "vendorBuyable": false,
       "tags": [

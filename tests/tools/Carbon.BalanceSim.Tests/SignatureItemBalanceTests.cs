@@ -11,7 +11,7 @@ namespace Carbon.BalanceSim.Tests;
 public sealed class SignatureItemBalanceTests
 {
     [Fact]
-    public void Measure_ShippedConfig_NoPieceBreaksTheFivePercentRule()
+    public void Measure_ShippedConfig_NoPieceBreaksTheStrengthOrKillRule()
     {
         BalanceContent content = BalanceContent.LoadFromDirectory(RepositoryPaths.ConfigDirectory);
         BalanceProfile profile = BalanceProfile.Fast;
@@ -26,19 +26,20 @@ public sealed class SignatureItemBalanceTests
         rows.Should().HaveCount(10);
         rows.Should().OnlyContain(r => r.Strength > 0.9d && r.Strength <= 1.05d + 1e-9 && r.Crafted.Length > 0);
         rows.Should().OnlyContain(r => r.DropKills == 50d && r.Kills < r.CraftKills);
+        rows.Should().OnlyContain(r => r.Kills >= SignatureItemModel.MinKills && r.Kills <= SignatureItemModel.MaxKills);
         violations.Should().NotContain(v => v.Severity == Severity.Critical);
     }
 
     [Theory]
-    [InlineData(1.06, 20, Severity.Critical)]
-    [InlineData(1.00, 9, Severity.Warning)]
-    [InlineData(1.00, 36, Severity.Warning)]
-    internal void Check_PieceTooStrongOrOffTarget_IsFlagged(double strength, double kills, Severity severity)
+    [InlineData(1.06, 20)]
+    [InlineData(1.00, 14.9)]
+    [InlineData(1.00, 35.1)]
+    internal void Check_PieceTooStrongOrOffTarget_IsFlagged(double strength, double kills)
     {
         List<Violation> violations = [];
         SignatureItemModel.Check([new SignatureRow("boss", "piece", 4, 50d, 20d, kills, "crafted", strength)], violations);
 
-        violations.Should().ContainSingle().Which.Severity.Should().Be(severity);
+        violations.Should().ContainSingle().Which.Severity.Should().Be(Severity.Critical);
     }
 
     [Theory]

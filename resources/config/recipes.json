@@ -5777,7 +5777,7 @@
       "ingredients": [
         {
           "item": "warchief_banner",
-          "qty": 5
+          "qty": 10
         },
         {
           "item": "silverthorn_ingot",
@@ -5809,7 +5809,7 @@
       "ingredients": [
         {
           "item": "hydra_fang",
-          "qty": 5
+          "qty": 10
         },
         {
           "item": "silverthorn_ingot",
@@ -5841,7 +5841,7 @@
       "ingredients": [
         {
           "item": "pharaoh_ankh",
-          "qty": 5
+          "qty": 10
         },
         {
           "item": "silverthorn_ingot",
@@ -5873,7 +5873,7 @@
       "ingredients": [
         {
           "item": "rootwarden_heart",
-          "qty": 5
+          "qty": 10
         },
         {
           "item": "emberite_ingot",
@@ -5905,7 +5905,7 @@
       "ingredients": [
         {
           "item": "matriarch_gland",
-          "qty": 5
+          "qty": 10
         },
         {
           "item": "emberite_ingot",
@@ -5937,7 +5937,7 @@
       "ingredients": [
         {
           "item": "frost_heart",
-          "qty": 5
+          "qty": 10
         },
         {
           "item": "emberite_ingot",
@@ -5969,7 +5969,7 @@
       "ingredients": [
         {
           "item": "warden_sigil",
-          "qty": 5
+          "qty": 10
         },
         {
           "item": "emberite_ingot",
@@ -6001,7 +6001,7 @@
       "ingredients": [
         {
           "item": "overlord_horn",
-          "qty": 5
+          "qty": 10
         },
         {
           "item": "starfall_ingot",
@@ -6033,7 +6033,7 @@
       "ingredients": [
         {
           "item": "tempest_plume",
-          "qty": 5
+          "qty": 10
         },
         {
           "item": "starfall_ingot",
@@ -6065,7 +6065,7 @@
       "ingredients": [
         {
           "item": "leviathan_scale",
-          "qty": 5
+          "qty": 10
         },
         {
           "item": "starfall_ingot",

@@ -14,7 +14,7 @@ using Xunit;
 
 namespace Carbon.Economy.Tests;
 
-/// <summary>Every boss has one signature item: a 2 % drop, 1 % from the world boss, or five of its trophies (prompt 127).</summary>
+/// <summary>Every boss has one signature item: a 2 % drop, 1 % from the world boss, or ten of its trophies (prompt 127).</summary>
 public sealed class BossGearTests
 {
     private static readonly GameEconomy s_economy = GameEconomy.LoadFromDirectory(Path.Combine(AppContext.BaseDirectory, "config"));
@@ -35,7 +35,7 @@ public sealed class BossGearTests
 
     [Theory]
     [MemberData(nameof(Bosses))]
-    public void Boss_DropsItsPieceAtTwoPercent_AndItIsCraftedFromFiveTrophies(string table, string piece, int tier, string trophy)
+    public void Boss_DropsItsPieceAtTwoPercent_AndItIsCraftedFromTenTrophies(string table, string piece, int tier, string trophy)
     {
         s_economy.Loot.TryGet(table, out LootTable? loot).Should().BeTrue();
         ItemCatalogEntry item = Item(piece);
@@ -49,7 +49,7 @@ public sealed class BossGearTests
         loot.Weighted.ToArray().Should().NotContain(e => e.ItemId == item.Id, "the piece has its own chance");
 
         CraftingRecipe recipe = Recipe(item.Id);
-        recipe.Ingredients.Should().Contain(i => i.ItemId == Item(trophy).Id && i.Quantity == 5);
+        recipe.Ingredients.Should().Contain(i => i.ItemId == Item(trophy).Id && i.Quantity == 10);
         recipe.Ingredients.Should().HaveCountGreaterThan(1, "materials of the tier are spent too");
     }
 

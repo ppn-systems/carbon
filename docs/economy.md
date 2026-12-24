@@ -68,7 +68,7 @@ Each of the ten bosses has one piece of its own: a sword, an axe, a bow, a staff
 A piece comes three ways. Its chances are server-only:
 
 - **The boss itself**: its own chance per kill (`signature` in `loot.json`, 2 %), rolled once, never again by a bonus roll of the same kill.
-- **Crafting**: five of the boss's trophy plus materials of the tier.
+- **Crafting**: ten of the boss's trophy plus materials of the tier.
 - **The scheduled world boss**: each qualified character rolls the piece of that species (`signatureChance` in `world_boss.json`, 1 %). Its expected value is paid for out of the share.
 
 A piece is at most 5 % stronger than the best crafted one of its tier and kind, and leans on a stat that one lacks: the weapons add attack speed; the accessories add mana (tier 4) or defence (tier 5). [`balance-report.md`](balance/balance-report.md) lists the expected kills for each piece and its strength.
