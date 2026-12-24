@@ -39,6 +39,7 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
     private readonly SpawnTableData?[] _waterTables = new SpawnTableData?[(int)WaterDepthTier.Abyss + 1];
     private readonly Dictionary<Entity, PlayerSpawnState> _players = new(64);
     private readonly AnchorIndex _index = new();
+    private readonly List<DepartedDebt> _departed = new(64);
     private ScanAnchor[] _anchors = new ScanAnchor[64];
     private Entity[] _anchorEntities = new Entity[64];
     private int _anchorCount;
@@ -110,7 +111,7 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
     /// Gets or sets how far on each axis the host sends entities to a player, exit margin included. No monster appears or
     /// leaves within it of any player.
     /// </summary>
-    public float ViewHalfExtent { get; set; } = 832f;
+    public float ViewHalfExtent { get; set; } = SpawningConfig.SentHalfExtent;
 
     /// <summary>Gets the Blood Moon configuration.</summary>
     public BloodMoonConfig BloodMoon => _config.BloodMoon;
@@ -126,6 +127,9 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
 
     /// <summary>Gets the number of players the spawner holds state for.</summary>
     internal int PlayerStateCount => _players.Count;
+
+    /// <summary>Gets the number of places whose unreplaced kills are still remembered.</summary>
+    internal int DepartedDebtCount => _departed.Count;
 
     /// <summary>
     /// Requests a scan on the next tick regardless of <see cref="SpawningConfig.ScanIntervalTicks"/>
@@ -198,7 +202,7 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
         _lastScanTick = now;
         _scan++;
 
-        this.CollectAnchors(world.Entities);
+        this.CollectAnchors(world, now);
         Span<ScanAnchor> anchors = _anchors.AsSpan(0, _anchorCount);
         float reach = MathF.Max(MathF.Max(_config.DespawnFarDistance, _config.SpawnRadius), this.ViewHalfExtent);
         _index.Build(anchors, reach);
@@ -222,8 +226,9 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
     }
 
     // Reads where every player stands and keeps one state per player, dropping those of players who are gone.
-    private void CollectAnchors(EntityRegistry entities)
+    private void CollectAnchors(WorldSimulation world, ulong now)
     {
+        EntityRegistry entities = world.Entities;
         ComponentPool<SpawnAnchorComponent> pool = entities.GetPool<SpawnAnchorComponent>();
         ReadOnlySpan<int> slots = pool.EntitySlots;
         if (_anchors.Length < slots.Length)
@@ -243,16 +248,23 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
 
             ref PlayerSpawnState state = ref CollectionsMarshal.GetValueRefOrAddDefault(_players, player, out bool known);
             state.SeenScan = _scan;
+            if (!known)
+            {
+                state.Tokens = _config.RefillBurst;
+            }
+
             _anchorEntities[_anchorCount] = player;
             _anchors[_anchorCount++] = new ScanAnchor
             {
                 Id = (uint)player.Id,
                 Position = entities.GetTransform(player).Position,
                 IsFirstFill = !known,
+                IsOver = state.IsOver,
                 GroupMultiplier = 1f,
             };
         }
 
+        this.ForgetRepaidDebts(world.Clock.TickRate, now);
         if (_players.Count == _anchorCount)
         {
             return;
@@ -262,6 +274,7 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
         {
             if (pair.Value.SeenScan != _scan)
             {
+                this.Remember(pair.Value, now);
                 _ = _players.Remove(pair.Key);
             }
         }
@@ -269,12 +282,17 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
 
     private struct PlayerSpawnState
     {
-        // Kills on this spot that have not yet been refilled at the capped pace.
-        public float Spent;
+        // Kills not yet replaced, at most the budget (ADR-118 D3).
+        public int Debt;
 
-        // Where those kills happened: walking a spawn radius away leaves them behind.
+        // Replacements that may be made now, at most the burst; refilled at the refill rate.
+        public float Tokens;
+
+        // Where the first of those kills happened: walking a spawn radius away leaves the debt there.
         public Vector2 Ground;
 
+        public int Budget;
+        public bool IsOver;
         public ulong SeenScan;
     }
 }

@@ -24,4 +24,7 @@ internal struct ScanAnchor
 
     /// <summary>What the players sharing the area multiply the budget by.</summary>
     public float GroupMultiplier;
+
+    /// <summary>Whether the player had more monsters than the world total leaves them at the last scan.</summary>
+    public bool IsOver;
 }

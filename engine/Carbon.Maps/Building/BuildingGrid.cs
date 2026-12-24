@@ -31,7 +31,8 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
 
     // Light-giving structures by cell. A cell's array is replaced, never changed, so a query allocates nothing.
     private readonly ConcurrentDictionary<(int X, int Y), LightSource[]> _lightCells = new();
-    private static readonly Lazy<int> s_maxLightRadius = new(MaxLightRadius);
+    private readonly StructureCatalog _lights;
+    private readonly int _maxLightRadius;
     private readonly ConcurrentDictionary<(int X, int Y), bool> _roofCache = new();
     private readonly ConcurrentDictionary<(int X, int Y), byte> _noRoofTiles = new();
     private static readonly Lazy<StructureCatalog> s_embeddedCatalog = new(StructureCatalog.LoadEmbedded);
@@ -51,7 +52,16 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     /// Initializes a new standalone instance of the <see cref="BuildingGrid"/> class.
     /// </summary>
     public BuildingGrid()
+        : this(catalog: null)
     {
+    }
+
+    /// <summary>Initializes a standalone grid whose light radii are those of <paramref name="catalog"/>.</summary>
+    /// <param name="catalog">The structures of the host; <see langword="null"/> for the shipped ones.</param>
+    public BuildingGrid(StructureCatalog? catalog)
+    {
+        _lights = catalog ?? s_embeddedCatalog.Value;
+        _maxLightRadius = MaxLightRadius(_lights);
         _isConnectableDelegate = this.IsConnectableAt;
         _supportsRoofDelegate = this.SupportsRoofAt;
         _isRoomBoundaryDelegate = this.IsRoomBoundaryAt;
@@ -63,8 +73,9 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     internal BuildingGrid(
         Action<int, int, StructureTile>? onStructureChanged,
         Action<int, int, WallConnectivityMask>? onConnectivityUpdated = null,
-        Action<int, int, bool>? onNoRoofChanged = null)
-        : this()
+        Action<int, int, bool>? onNoRoofChanged = null,
+        StructureCatalog? catalog = null)
+        : this(catalog)
     {
         _onStructureChanged = onStructureChanged;
         _onConnectivityUpdated = onConnectivityUpdated;
@@ -268,7 +279,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
             return false;
         }
 
-        int reach = s_maxLightRadius.Value;
+        int reach = _maxLightRadius;
         int minBx = (worldTileX - reach) >> StructureCellShift;
         int maxBx = (worldTileX + reach) >> StructureCellShift;
         int minBy = (worldTileY - reach) >> StructureCellShift;
@@ -297,10 +308,10 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         return false;
     }
 
-    private static int MaxLightRadius()
+    private static int MaxLightRadius(StructureCatalog catalog)
     {
         int max = 0;
-        foreach (StructureDefinition definition in s_embeddedCatalog.Value.Definitions)
+        foreach (StructureDefinition definition in catalog.Definitions)
         {
             max = Math.Max(max, definition.LightRadiusTiles);
         }
@@ -309,10 +320,10 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     }
 
     // A furnace gives light only while it burns (its lit state is the open door state, see SetFurnaceLit).
-    private static int LightRadiusOf(in StructureTile tile) =>
+    private int LightRadiusOf(in StructureTile tile) =>
         !tile.IsDestroyed &&
         (tile.Type != StructureKind.Furnace || tile.DoorState == DoorState.Open) &&
-        s_embeddedCatalog.Value.TryGet(tile.Type, out StructureDefinition definition)
+        _lights.TryGet(tile.Type, out StructureDefinition definition)
             ? definition.LightRadiusTiles
             : 0;
 
@@ -364,7 +375,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
 
     private void TrackSpecialStructures(int worldTileX, int worldTileY, in StructureTile tile)
     {
-        this.SetLight(worldTileX, worldTileY, LightRadiusOf(in tile));
+        this.SetLight(worldTileX, worldTileY, this.LightRadiusOf(in tile));
 
         if (tile.Type == StructureKind.Campfire && !tile.IsDestroyed)
         {
@@ -756,7 +767,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
 
         updatedStructure = current.WithDoorState(nextState);
         _structures[(worldTileX, worldTileY)] = updatedStructure;
-        this.SetLight(worldTileX, worldTileY, LightRadiusOf(in updatedStructure));
+        this.SetLight(worldTileX, worldTileY, this.LightRadiusOf(in updatedStructure));
         _ = Interlocked.Increment(ref _revision);
         _onStructureChanged?.Invoke(worldTileX, worldTileY, updatedStructure);
         return true;

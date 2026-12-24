@@ -15,6 +15,9 @@ namespace Carbon.Creatures.Spawning.Config;
 /// </summary>
 public sealed class SpawningConfig
 {
+    /// <summary>How far on each axis the shipped server sends entities to a player, exit margin included.</summary>
+    public const float SentHalfExtent = 832f;
+
     /// <summary>Gets the schema version.</summary>
     public int SchemaVersion { get; set; } = 1;
 
@@ -37,6 +40,12 @@ public sealed class SpawningConfig
     public float GroupBudgetMaxMultiplier { get; set; } = 3f;
 
     /// <summary>
+    /// Gets how many wandering monsters all players of a world share (ADR-118 D9). When their budgets ask for more,
+    /// every budget is scaled by the same factor. <c>0</c> means no total.
+    /// </summary>
+    public int WorldBudget { get; set; }
+
+    /// <summary>
     /// Gets the radius around a player in which monsters spawn and count for their budget, and in which another player
     /// counts as being in the same area.
     /// </summary>
@@ -55,7 +64,7 @@ public sealed class SpawningConfig
     public int RefillBurst { get; set; } = 20;
 
     /// <summary>Gets the distance from every player beyond which an idle monster leaves at random.</summary>
-    public float DespawnNearDistance { get; set; } = 1280f;
+    public float DespawnNearDistance { get; set; } = 1792f;
 
     /// <summary>Gets the distance from every player beyond which an idle monster leaves at once.</summary>
     public float DespawnFarDistance { get; set; } = 2400f;
@@ -207,18 +216,28 @@ public sealed class SpawningConfig
             throw new ArgumentException("Spawner safe zone, village margin and pack values must be non-negative; placement attempts must be positive.");
         }
 
-        if (this.PlayerBudget < 0 || this.GroupBudgetShare < 0f || this.GroupBudgetMaxMultiplier < 1f ||
+        if (this.PlayerBudget < 0 || this.WorldBudget < 0 || this.GroupBudgetShare < 0f || this.GroupBudgetMaxMultiplier < 1f ||
             this.FirstFillMinDistance < 0f || this.SpawnRadius <= this.FirstFillMinDistance ||
             this.FillHalfTicks == 0 || this.RefillPerMinute < 0f || this.RefillBurst < 1)
         {
             throw new ArgumentException(
-                "Spawner budget needs playerBudget >= 0, groupBudgetShare >= 0, groupBudgetMaxMultiplier >= 1, spawnRadius > " +
+                "Spawner budget needs playerBudget >= 0, worldBudget >= 0, groupBudgetShare >= 0, groupBudgetMaxMultiplier >= 1, spawnRadius > " +
                 "firstFillMinDistance >= 0, fillHalfTicks > 0, refillPerMinute >= 0 and refillBurst >= 1.");
         }
 
         if (this.DespawnNearDistance < 0f || this.DespawnFarDistance < this.DespawnNearDistance || this.DespawnMeanTicks == 0)
         {
             throw new ArgumentException("Spawner despawn distances need 0 <= despawnNearDistance <= despawnFarDistance and despawnMeanTicks > 0.");
+        }
+
+        if (this.SpawnRadius <= SentHalfExtent)
+        {
+            throw new ArgumentException($"spawnRadius must be beyond the {SentHalfExtent} a player is sent, or nothing could appear out of sight.");
+        }
+
+        if (this.DespawnFarDistance < this.SpawnRadius)
+        {
+            throw new ArgumentException("despawnFarDistance must be at least spawnRadius, or monsters would leave as fast as they appear.");
         }
 
         if (!IsProbability(this.PackSpawnChance))

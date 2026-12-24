@@ -196,7 +196,9 @@ public sealed class MonsterSpawnerTests(ITestOutputHelper output)
         int one = alone.CountWithin(Frontier, 1792f);
         int ten = party.CountWithin(Frontier, 1792f);
         ten.Should().BeGreaterThan(one * 3 / 2);
-        ten.Should().BeLessThanOrEqualTo((alone.Config.PlayerBudget * 3) + alone.Config.MaxPackExtra);
+        // Each player's circle is its own, so the slivers at the edges hold a few more than three budgets; uncapped, ten
+        // players would ask for five and a half.
+        ten.Should().BeLessThanOrEqualTo(alone.Config.PlayerBudget * 7 / 2);
     }
 
     [Fact]
@@ -404,6 +406,115 @@ public sealed class MonsterSpawnerTests(ITestOutputHelper output)
         run.Step(600);
 
         run.Spawns.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Update_StandingPlayer_HasNoRingOfMonstersJustOffScreen()
+    {
+        SpawnRun run = new(seed: 21UL);
+        _ = run.AddPlayer(Frontier);
+        run.Step();
+        int first = run.Monsters().Count;
+
+        run.Step(30 * 60 * 5);
+
+        run.Spawns.Should().HaveCountLessThanOrEqualTo(first + 5, "nothing within the spawn radius leaves, so nothing is placed again");
+    }
+
+    [Fact]
+    public void Update_AreaClearedAtOnce_GetsItsFirstReplacementsWithinSeconds()
+    {
+        SpawnRun run = new(seed: 22UL);
+        _ = run.AddPlayer(Frontier);
+        run.Step(30);
+        ClearAll(run);
+
+        run.Step(150);
+
+        run.Monsters().Count.Should().BeInRange(5, run.Config.RefillBurst + run.Config.MaxPackExtra + 3);
+    }
+
+    [Fact]
+    public void Update_WaitingAndThenKillingAllAgain_BringsNoMoreThanTheLimit()
+    {
+        SpawnRun run = new(seed: 23UL);
+        _ = run.AddPlayer(Frontier);
+        run.Step(30);
+        ClearAll(run);
+        const int Minutes = 10;
+        run.Step(30 * 60 * Minutes);
+        ClearAll(run);
+        run.Spawns.Clear();
+
+        run.Step(30 * 60);
+
+        int limit = run.Config.RefillBurst + (int)run.Config.RefillPerMinute + run.Config.MaxPackExtra;
+        run.Spawns.Should().HaveCountLessThanOrEqualTo(limit);
+    }
+
+    [Fact]
+    public void Update_LeavingTheGroundAndComingBack_DoesNotRefillItAtOnce()
+    {
+        SpawnRun run = new(seed: 24UL);
+        Entity player = run.AddPlayer(Frontier);
+        run.Step(30);
+        ClearAll(run);
+        run.Step((int)run.Config.ScanIntervalTicks); // a scan sees the kills
+        run.World.DespawnEntity(player);
+        run.Step(30);
+        run.Spawner.DepartedDebtCount.Should().Be(1);
+        run.Spawns.Clear();
+
+        _ = run.AddPlayer(Frontier);
+        run.Step(2);
+
+        run.Spawns.Should().HaveCountLessThanOrEqualTo(run.Config.RefillBurst + 8, "the debt is handed to whoever stands there next");
+        run.Step(30 * 60 * 6);
+        run.Spawner.DepartedDebtCount.Should().Be(0);
+    }
+
+    [Fact]
+    public void Update_MonstersBeyondNotice_Rest_AndWakeAsThePlayerComesNear()
+    {
+        SpawnRun run = new(seed: 25UL);
+        Entity player = run.AddPlayer(Frontier);
+        run.Step(300);
+        List<Entity> resting = run.Monsters().FindAll(run.World.Entities.HasComponent<Dormant>);
+        resting.Should().NotBeEmpty();
+        resting.Should().OnlyContain(m => !SpawnRun.InView(run.PositionOf(m), Frontier, 832f + 192f));
+
+        run.Move(player, run.PositionOf(resting[0]));
+        run.Step(run.Config.ScanIntervalTicks > 0 ? (int)run.Config.ScanIntervalTicks : 1);
+
+        run.World.Entities.HasComponent<Dormant>(resting[0]).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Update_WorldTotal_IsSharedEvenly_HoweverLateAPlayerArrives()
+    {
+        SpawningConfig config = CreatureTestData.LoadSpawning();
+        config.WorldBudget = 90;
+        SpawnRun run = new(seed: 26UL, config: config);
+        Vector2[] places = [Frontier, Frontier + new Vector2(10_000f, 0f), Frontier + new Vector2(0f, 10_000f)];
+        _ = run.AddPlayer(places[0]);
+        run.Step(900);
+        _ = run.AddPlayer(places[1]);
+        _ = run.AddPlayer(places[2]);
+
+        run.Step(30 * 60 * 6);
+
+        foreach (Vector2 place in places)
+        {
+            run.CountWithin(place, config.SpawnRadius).Should().BeInRange(20, 40, "90 shared by three, whoever came first");
+        }
+    }
+
+    private static void ClearAll(SpawnRun run)
+    {
+        foreach (Entity monster in run.Monsters())
+        {
+            run.Kill(monster);
+        }
     }
 
     private static int KillsPerHour(SpawningConfig config, BiomeKind biome)

@@ -51,13 +51,16 @@ public sealed partial class MonsterSpawnerSystem
                 continue;
             }
 
-            float nearestSq = this.Tally(anchors, tracked.Position, tracked.Called ? 0 : 1, out bool seen);
+            Surroundings around = this.Tally(anchors, tracked.Position, tracked.Called ? 0 : 1, this.ViewHalfExtent + tracked.Notice, out bool seen);
+            this.RestOrWake(world, ref tracked, around.Near, fresh, now);
             if (seen)
             {
                 continue;
             }
 
+            float nearestSq = around.NearestSq;
             bool mayLeave = nearestSq > farSq ||
+                (around.Surplus && rng.NextFloat() < leaveChance) ||
                 (tracked.NightOnly && !isNight) ||
                 (nearestSq > nearSq && rng.NextFloat() < leaveChance);
             if (!mayLeave)
@@ -65,16 +68,17 @@ public sealed partial class MonsterSpawnerSystem
                 continue;
             }
 
+            bool surplus = around.Surplus;
             Vector2 kept = tracked.Position;
             bool alive = fresh || this.Refresh(entities, ref tracked, now);
             bool stays = alive && (now < tracked.HurtUntil || IsFighting(entities, monster) ||
-                (tracked.Position != kept && this.IsStillAround(tracked.Position, nearestSq > farSq, tracked.NightOnly && !isNight)));
+                (tracked.Position != kept && this.IsStillAround(tracked.Position, surplus || nearestSq > farSq, surplus || (tracked.NightOnly && !isNight))));
             if (stays)
             {
                 continue;
             }
 
-            _ = this.Tally(anchors, kept, tracked.Called ? 0 : -1, out _);
+            _ = this.Tally(anchors, kept, tracked.Called ? 0 : -1, 0f, out _);
             if (alive)
             {
                 world.DespawnEntity(monster);
@@ -151,14 +155,17 @@ public sealed partial class MonsterSpawnerSystem
         entities.TryGetComponent(monster, out AiBrainComponent brain) &&
         (brain.State is AiState.Chase or AiState.Attack or AiState.Flee || brain.TargetEntity.IsValid);
 
-    // Adds to the monster count of every player within the spawn radius of the position and returns the squared distance
-    // of the nearest one. A monster some player can see stays, so its distance is not finished.
-    private float Tally(Span<ScanAnchor> anchors, Vector2 position, int add, out bool seen)
+    // Adds to the monster count of every player within the spawn radius of the position and tells what is around it.
+    // A monster some player can see stays, so its surroundings are not finished.
+    private Surroundings Tally(Span<ScanAnchor> anchors, Vector2 position, int add, float wakeRange, out bool seen)
     {
         float radiusSq = _config.SpawnRadius * _config.SpawnRadius;
         float sight = this.ViewHalfExtent;
-        float seenSq = 2f * sight * sight; // the corners of the view
+        float closeSq = 2f * wakeRange * wakeRange; // the corners of the wider square
         float nearest = float.MaxValue;
+        bool near = false;
+        bool counted = false;
+        bool over = true;
         seen = false;
         foreach (ref readonly AnchorIndex.Entry entry in _index.Around(position))
         {
@@ -171,19 +178,24 @@ public sealed partial class MonsterSpawnerSystem
 
             if (distanceSq <= radiusSq)
             {
-                anchors[entry.Anchor].Count += add;
+                ref ScanAnchor anchor = ref anchors[entry.Anchor];
+                anchor.Count += add;
+                counted = true;
+                over &= anchor.IsOver;
             }
 
-            if (distanceSq <= seenSq)
+            if (distanceSq <= closeSq)
             {
-                seen |= MathF.Abs(offset.X) <= sight && MathF.Abs(offset.Y) <= sight;
+                float across = MathF.Max(MathF.Abs(offset.X), MathF.Abs(offset.Y));
+                near |= across <= wakeRange;
+                seen |= across <= sight;
             }
         }
 
-        return nearest;
+        return new Surroundings(nearest, near, counted && over);
     }
 
-    // A kill is charged to every player around it, so that standing on one spot is refilled at a capped pace (ADR-118 D3).
+    // A kill is owed to every player around it, so that standing on one spot is refilled at a capped pace (ADR-118 D3).
     private void ChargeKill(ReadOnlySpan<ScanAnchor> anchors, Vector2 position)
     {
         float radiusSq = _config.SpawnRadius * _config.SpawnRadius;
@@ -196,12 +208,13 @@ public sealed partial class MonsterSpawnerSystem
             }
 
             ref PlayerSpawnState state = ref CollectionsMarshal.GetValueRefOrNullRef(_players, _anchorEntities[a]);
-            if (state.Spent <= 0f)
+            if (state.Debt <= 0)
             {
                 state.Ground = anchors[a].Position;
             }
 
-            state.Spent += 1f;
+            // A player not yet shared a budget (the first scan) owes nothing to cap against.
+            state.Debt = state.Budget > 0 ? Math.Min(state.Budget, state.Debt + 1) : state.Debt;
         }
     }
 
@@ -219,5 +232,11 @@ public sealed partial class MonsterSpawnerSystem
         public ulong HurtUntil;
         public bool NightOnly;
         public bool Called;
+
+        // How far beyond a player's view it could still notice them.
+        public float Notice;
+        public bool Resting;
     }
+
+    private readonly record struct Surroundings(float NearestSq, bool Near, bool Surplus);
 }

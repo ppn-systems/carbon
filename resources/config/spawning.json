@@ -10,7 +10,7 @@
   "fillHalfTicks": 300,
   "refillPerMinute": 25,
   "refillBurst": 20,
-  "despawnNearDistance": 1280,
+  "despawnNearDistance": 1792,
   "despawnFarDistance": 2400,
   "despawnMeanTicks": 900,
   "despawnHurtGraceTicks": 600,
