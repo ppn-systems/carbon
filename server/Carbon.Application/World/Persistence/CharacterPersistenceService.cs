@@ -50,6 +50,13 @@ internal sealed class CharacterPersistenceService
     /// <summary>Characters that traded and are not yet part of a save batch with their partner (ADR-059 D4).</summary>
     private readonly HashSet<Guid> _traded = [];
 
+    /// <summary>
+    /// Characters that exchanged items with a chest, a furnace, a plot, a build or a trade partner whose row is not yet
+    /// saved: <see cref="_exchanged"/> until collected, <see cref="_exchangeSaving"/> until that save commits.
+    /// </summary>
+    private readonly HashSet<Guid> _exchanged = [];
+    private readonly Dictionary<Guid, CharacterRecord> _exchangeSaving = new();
+
     /// <summary>Initializes a new instance of the <see cref="CharacterPersistenceService"/> class.</summary>
     public CharacterPersistenceService(
         WorldSimulation simulation,
@@ -256,6 +263,11 @@ internal sealed class CharacterPersistenceService
                 _inFlight[kvp.Key] = kvp.Value;
                 _writes.Begin(kvp.Key);
                 _ = _traded.Remove(kvp.Key);
+                if (_exchanged.Remove(kvp.Key))
+                {
+                    _exchangeSaving[kvp.Key] = kvp.Value;
+                }
+
                 _ = _dirty.Remove(kvp.Key);
             }
         }
@@ -273,6 +285,11 @@ internal sealed class CharacterPersistenceService
             {
                 _ = _inFlight.Remove(saved.Id);
             }
+
+            if (_exchangeSaving.TryGetValue(saved.Id, out CharacterRecord? exchange) && ReferenceEquals(exchange, saved))
+            {
+                _ = _exchangeSaving.Remove(saved.Id);
+            }
         }
     }
 
@@ -283,7 +300,16 @@ internal sealed class CharacterPersistenceService
         for (int i = 0; i < batch.Count; i++)
         {
             CharacterRecord failed = batch[i];
-            _ = _dirty.TryAdd(failed.Id, failed);
+            if (_exchangeSaving.ContainsKey(failed.Id))
+            {
+                _ = _exchanged.Add(failed.Id);
+            }
+
+            // A record that was handed on (DiscardPending) is no longer this world's to write.
+            if (_inFlight.ContainsKey(failed.Id))
+            {
+                _ = _dirty.TryAdd(failed.Id, failed);
+            }
         }
 
         this.Release(batch);
@@ -334,7 +360,17 @@ internal sealed class CharacterPersistenceService
     public void Hold(Guid characterId) => _ = _held.Add(characterId);
 
     /// <summary>The character traded: it and its partner are dirty and go into the next batch together.</summary>
-    public void MarkTraded(Guid characterId) => _ = _traded.Add(characterId);
+    public void MarkTraded(Guid characterId)
+    {
+        _ = _traded.Add(characterId);
+        _ = _exchanged.Add(characterId);
+    }
+
+    /// <summary>The character's bag and a chunk or plot row changed against each other: both go into one save.</summary>
+    public void MarkExchanged(Guid characterId) => _ = _exchanged.Add(characterId);
+
+    /// <summary>Gets whether something the character exchanged items with is not yet saved together with it.</summary>
+    public bool OwesExchange(Guid characterId) => _exchanged.Contains(characterId) || _exchangeSaving.ContainsKey(characterId);
 
     /// <summary>Gets whether a trade of the character is not yet in a save batch.</summary>
     public bool HasTraded(Guid characterId) => _traded.Contains(characterId);
@@ -370,6 +406,8 @@ internal sealed class CharacterPersistenceService
         _ = _dirty.Remove(characterId);
         _ = _inFlight.Remove(characterId);
         _ = _traded.Remove(characterId);
+        _ = _exchanged.Remove(characterId);
+        _ = _exchangeSaving.Remove(characterId);
     }
 
     private void Snapshot(PlayerState state, bool serializeInventory)

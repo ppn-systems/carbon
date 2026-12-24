@@ -152,6 +152,7 @@ public sealed class PartyRewardTests
         ulong[] party = await game.PartyAsync("An", "Binh", "Chi", "Dung");
         game.Game.Player(party[1]).IsDead = true;
         CharacterRecord away = await game.DisconnectAsync(party[2]);
+        await game.Game.Directory.FlushDirtyPersistenceAsync();
         game.Game.Directory.TryEnterWorld(7_000UL, away with { WorldId = "overworld" }).Status.Should().Be(OpStatus.Ok);
         game.Game.WorldOf(7_000UL).WorldId.Should().Be("overworld");
         ulong an = Power(game, party[0]);

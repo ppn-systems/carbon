@@ -263,27 +263,33 @@ public sealed partial class IdentityHandlers
             return;
         }
 
-        CharacterRecord? owned = await _authService
-            .FindOwnedCharacterAsync(accountId, characterId, ct)
-            .ConfigureAwait(false);
+        CharacterLook? look = hasLook && CharacterLook.TryCreate(raceId, bodyType, lookOptions, out CharacterLook desired)
+            ? desired
+            : null;
+        CharacterRecord? owned;
+        EnterWorldOutcome enter;
 
-        if (owned is null)
+        // The row is read again when a save lands between reading it and entering.
+        for (int attempt = 0; ; attempt++)
         {
-            await SendEnterWorldAsync(sender, new EnterWorldOutcome(OpStatus.NotFound, 0, 0, 0, 0, 0, 0, 0, 0, 0), ct).ConfigureAwait(false);
-            return;
+            long saveStamp = _world.GetCharacterSaveStamp(characterId);
+            owned = await _authService
+                .FindOwnedCharacterAsync(accountId, characterId, ct)
+                .ConfigureAwait(false);
+
+            if (owned is null)
+            {
+                await SendEnterWorldAsync(sender, new EnterWorldOutcome(OpStatus.NotFound, 0, 0, 0, 0, 0, 0, 0, 0, 0), ct).ConfigureAwait(false);
+                return;
+            }
+
+            enter = _world.TryEnterWorld(connectionId, owned, look, saveStamp);
+            if (enter.Status != OpStatus.Conflict || attempt == 2)
+            {
+                break;
+            }
         }
 
-        if (_world.TryGetPendingCharacterSnapshot(owned.Id, out CharacterRecord? pendingSnapshot) && pendingSnapshot is not null)
-        {
-            owned = pendingSnapshot;
-        }
-
-        if (hasLook && CharacterLook.TryCreate(raceId, bodyType, lookOptions, out CharacterLook desiredLook))
-        {
-            owned = await _authService.ApplyCharacterLookAsync(owned, desiredLook, ct).ConfigureAwait(false);
-        }
-
-        EnterWorldOutcome enter = _world.TryEnterWorld(connectionId, owned);
         await SendEnterWorldAsync(sender, enter, ct).ConfigureAwait(false);
         if (enter.Status == OpStatus.Ok)
         {

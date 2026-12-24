@@ -40,6 +40,10 @@ internal sealed class WorldCodexCoordinator
 
     private readonly List<Task> _pendingHydrations = [];
     private readonly Dictionary<Guid, CharacterCodexRecord> _pendingLeaveRecords = new();
+    private readonly CodexUnsaved _unsaved;
+
+    // Players whose codex is being read, under _gate.
+    private readonly HashSet<PlayerState> _loading = [];
 
     /// <summary>Initializes a new instance of the <see cref="WorldCodexCoordinator"/> class.</summary>
     public WorldCodexCoordinator(
@@ -60,6 +64,7 @@ internal sealed class WorldCodexCoordinator
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _logger = logger;
         _transferCache = transferCache;
+        _unsaved = transferCache?.Unsaved ?? new CodexUnsaved();
 
         _metadata.Rebuild(monsters, economy);
     }
@@ -211,6 +216,19 @@ internal sealed class WorldCodexCoordinator
     {
         ArgumentNullException.ThrowIfNull(state);
         CharacterCodexRecord snap = CodexBinaryCodec.Serialize(state.SourceCharacter.Id, state.Codex, DateTimeOffset.UtcNow);
+
+        // A codex never read holds this visit alone: it is added to the stored one, never written or handed over as it.
+        if (!state.Codex.IsHydrated)
+        {
+            if (_store is not null)
+            {
+                _unsaved.Add(snap);
+            }
+
+            state.Codex.IsDirty = false;
+            return;
+        }
+
         _transferCache?.Store(snap);
 
         if (state.Codex.IsDirty)
@@ -230,6 +248,9 @@ internal sealed class WorldCodexCoordinator
     // A whole row is written each time, so two flushes side by side could leave the older one: one at a time.
     private async Task FlushAllAsync(CancellationToken ct)
     {
+        await this.RetryLoadsAsync(ct).ConfigureAwait(false);
+        await this.WriteUnsavedAsync(ct).ConfigureAwait(false);
+
         List<CharacterCodexRecord> dirty = [];
         List<PlayerCodexState?> states = [];
         DateTimeOffset now = DateTimeOffset.UtcNow;
@@ -250,7 +271,7 @@ internal sealed class WorldCodexCoordinator
             foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {
                 PlayerState player = kvp.Value;
-                if (player.Codex.IsDirty)
+                if (player.Codex.IsDirty && player.Codex.IsHydrated)
                 {
                     CharacterCodexRecord snap = CodexBinaryCodec.Serialize(player.SourceCharacter.Id, player.Codex, now);
                     _transferCache?.Store(snap);
@@ -280,6 +301,87 @@ internal sealed class WorldCodexCoordinator
                 }
 
                 _logger?.LogWarning(ex, "Failed to persist codex for character {CharacterId}", dirty[i].CharacterId);
+            }
+        }
+    }
+
+    // A load that failed is repeated, and awaited so the last flush of a shutdown still adds this visit.
+    private async Task RetryLoadsAsync(CancellationToken ct)
+    {
+        List<PlayerState> unread = [];
+        lock (_gate)
+        {
+            foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
+            {
+                if (!kvp.Value.Codex.IsHydrated && !_loading.Contains(kvp.Value))
+                {
+                    unread.Add(kvp.Value);
+                }
+            }
+        }
+
+        foreach (PlayerState player in unread)
+        {
+            ct.ThrowIfCancellationRequested();
+
+            // A store that does not answer is asked once per flush, not once per player.
+            if (!await this.HydratePlayerAsync(player, ct).ConfigureAwait(false))
+            {
+                return;
+            }
+        }
+    }
+
+    // Visits that ended before their codex was read: read it now and add them. A character online here takes them when
+    // its own load succeeds.
+    private async Task WriteUnsavedAsync(CancellationToken ct)
+    {
+        if (_store is null)
+        {
+            return;
+        }
+
+        List<CharacterCodexRecord> visits;
+        lock (_gate)
+        {
+            HashSet<Guid> online = [];
+            foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
+            {
+                _ = online.Add(kvp.Value.SourceCharacter.Id);
+            }
+
+            visits = _unsaved.BeginWrites(id => !online.Contains(id));
+        }
+
+        foreach (CharacterCodexRecord visit in visits)
+        {
+            bool written = false;
+            try
+            {
+                CharacterCodexRecord? stored = await _store.LoadAsync(visit.CharacterId, ct).ConfigureAwait(false);
+                CharacterCodexRecord whole = stored is null ? visit : CodexUnsaved.Sum(stored, visit);
+                await _store.UpsertAsync(whole, ct).ConfigureAwait(false);
+                _transferCache?.Store(whole);
+                written = true;
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                _logger?.LogWarning(ex, "Failed to persist codex for character {CharacterId}", visit.CharacterId);
+            }
+            finally
+            {
+                _unsaved.EndWrite(visit, written);
+            }
+
+            if (!written)
+            {
+                // The other visits stay waiting for the next flush.
+                foreach (CharacterCodexRecord waiting in visits.GetRange(visits.IndexOf(visit) + 1, visits.Count - visits.IndexOf(visit) - 1))
+                {
+                    _unsaved.EndWrite(waiting, written: false);
+                }
+
+                return;
             }
         }
     }
@@ -321,7 +423,7 @@ internal sealed class WorldCodexCoordinator
             {
                 foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
                 {
-                    if (kvp.Value.SourceCharacter.Id == characterId && kvp.Value.Codex.IsDirty)
+                    if (kvp.Value.SourceCharacter.Id == characterId && kvp.Value.Codex.IsDirty && kvp.Value.Codex.IsHydrated)
                     {
                         toFlush = CodexBinaryCodec.Serialize(characterId, kvp.Value.Codex, DateTimeOffset.UtcNow);
                         onlineState = kvp.Value.Codex;
@@ -358,10 +460,16 @@ internal sealed class WorldCodexCoordinator
         }
     }
 
-    private async Task HydratePlayerAsync(PlayerState player)
+    private async Task<bool> HydratePlayerAsync(PlayerState player, CancellationToken ct = default)
     {
+        lock (_gate)
+        {
+            _ = _loading.Add(player);
+        }
+
         try
         {
+            int version = _unsaved.Version(player.SourceCharacter.Id);
             CharacterCodexRecord? loaded = null;
             if (_transferCache is not null && _transferCache.TryGet(player.SourceCharacter.Id, out CharacterCodexRecord? cached))
             {
@@ -369,7 +477,7 @@ internal sealed class WorldCodexCoordinator
             }
             else if (_store is not null)
             {
-                loaded = await _store.LoadAsync(player.SourceCharacter.Id).ConfigureAwait(false);
+                loaded = await _store.LoadAsync(player.SourceCharacter.Id, ct).ConfigureAwait(false);
                 if (loaded is not null)
                 {
                     _transferCache?.Store(loaded);
@@ -383,21 +491,38 @@ internal sealed class WorldCodexCoordinator
                 if (!_players.TryGetByConnection(player.Session.ConnectionId, out PlayerState? current) ||
                     !ReferenceEquals(current, player))
                 {
-                    return;
+                    return true;
+                }
+
+                if (player.Codex.IsHydrated || !_unsaved.TryTake(player.SourceCharacter.Id, version, out CharacterCodexRecord? earlier))
+                {
+                    return true;
                 }
 
                 if (loaded is not null)
                 {
-                    uint runtimeBiomes = player.Codex.DiscoveredBiomeMask;
+                    // What was found and killed while the codex was being read is added to it.
+                    CharacterCodexRecord visit = CodexBinaryCodec.Serialize(player.SourceCharacter.Id, player.Codex, loaded.UpdatedAtUtc);
                     bool hadDirty = player.Codex.IsDirty;
                     CodexBinaryCodec.DeserializeInto(loaded, player.Codex);
-                    player.Codex.MergeRuntimeBiomes(runtimeBiomes);
+                    if (earlier is not null)
+                    {
+                        CodexBinaryCodec.Add(earlier, player.Codex);
+                    }
+
+                    CodexBinaryCodec.Add(visit, player.Codex);
                     this.SeedInventoryItemsLocked(player);
-                    player.Codex.IsDirty = hadDirty || player.Codex.DiscoveredBiomeMask != loaded.DiscoveredBiomeMask;
+                    player.Codex.IsDirty = hadDirty || earlier is not null || player.Codex.DiscoveredBiomeMask != loaded.DiscoveredBiomeMask;
                     this.ReportEntryDiscoveriesLocked(player, loaded.DiscoveredBiomeMask, loaded);
                 }
                 else
                 {
+                    if (earlier is not null)
+                    {
+                        CodexBinaryCodec.Add(earlier, player.Codex);
+                        player.Codex.IsDirty = true;
+                    }
+
                     player.Codex.IsHydrated = true;
                     this.ReportEntryDiscoveriesLocked(player, 0U, null);
                 }
@@ -410,7 +535,17 @@ internal sealed class WorldCodexCoordinator
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             _logger?.LogWarning(ex, "Failed to hydrate codex for character {CharacterId}", player.SourceCharacter.Id);
+            return false;
         }
+        finally
+        {
+            lock (_gate)
+            {
+                _ = _loading.Remove(player);
+            }
+        }
+
+        return true;
     }
 
     // What entering found (the spawn biome, carried items) is discovered before the codex is read, so it is reported here.

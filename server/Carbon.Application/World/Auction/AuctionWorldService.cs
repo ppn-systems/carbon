@@ -79,9 +79,28 @@ internal sealed class AuctionWorldService
             AuctionRequestKind.Claim => WorldCommandKind.AuctionClaim,
             AuctionRequestKind.Query or _ => WorldCommandKind.AuctionOpen,
         };
-        if (!await _queue.PrepareAsync(kind, ticket.ConnectionId, ticket).ConfigureAwait(false))
+        // A save the tick asks for runs here, off the tick, and the request is prepared again (twice at most).
+        for (int attempt = 0; ; attempt++)
         {
-            ticket.Result = AuctionResultCode.Unavailable;
+            ticket.SaveFirst = null;
+            if (!await _queue.PrepareAsync(kind, ticket.ConnectionId, ticket).ConfigureAwait(false))
+            {
+                ticket.Result = AuctionResultCode.Unavailable;
+                return;
+            }
+
+            if (ticket.SaveFirst is not { } save)
+            {
+                return;
+            }
+
+            if (attempt == 2)
+            {
+                ticket.Result = AuctionResultCode.Unavailable;
+                return;
+            }
+
+            await save.ConfigureAwait(false);
         }
     }
 
@@ -118,6 +137,12 @@ internal sealed class AuctionWorldService
         if (_isBagLocked(ticket.ConnectionId) || _persistence.OwesSave(ticket.CharacterId))
         {
             return AuctionResultCode.Unavailable;
+        }
+
+        if (_settlement.SaveExchangesFirstAsync(ticket.CharacterId) is { } saveFirst)
+        {
+            ticket.SaveFirst = saveFirst;
+            return AuctionResultCode.Ok;
         }
 
         return ticket.Kind switch

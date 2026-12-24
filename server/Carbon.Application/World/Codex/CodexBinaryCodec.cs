@@ -85,6 +85,16 @@ internal static class CodexBinaryCodec
         ArgumentNullException.ThrowIfNull(destination);
 
         destination.ResetForHydration(record.DiscoveredBiomeMask);
+        Add(record, destination);
+    }
+
+    /// <summary>Adds what <paramref name="record"/> holds to <paramref name="destination"/>: kills add up, discoveries unite.</summary>
+    public static void Add(CharacterCodexRecord record, PlayerCodexState destination)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        ArgumentNullException.ThrowIfNull(destination);
+
+        destination.MergeRuntimeBiomes(record.DiscoveredBiomeMask);
 
         ReadOnlySpan<byte> kills = record.KillsBlob;
         for (int off = 0; off + 6 <= kills.Length; off += 6)

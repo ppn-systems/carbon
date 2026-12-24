@@ -60,6 +60,9 @@ public sealed class GuildVaultTicket
     /// <summary>Gets or sets the older saves of this character that must finish before the commit.</summary>
     public Task PriorWrites { get; set; } = Task.CompletedTask;
 
+    /// <summary>Gets or sets the save the world needs before it can prepare this request; nothing is held meanwhile.</summary>
+    public Task? SaveFirst { get; set; }
+
     /// <summary>Gets or sets the world that prepared the operation.</summary>
     public object? Origin { get; set; }
 }

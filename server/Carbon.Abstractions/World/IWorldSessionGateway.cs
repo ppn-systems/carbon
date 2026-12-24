@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
+using Carbon.Contracts.Identity;
 
 namespace Carbon.Abstractions.World;
 
@@ -26,8 +27,19 @@ public interface IWorldSessionGateway
     /// <summary>Returns whether any player belonging to <paramref name="accountId"/> is currently active in the world (ADR-075).</summary>
     bool IsAccountOnline(Guid accountId);
 
-    /// <summary>Spawns the selected character into the authoritative simulation and binds the session to <paramref name="connectionId"/>.</summary>
-    EnterWorldOutcome TryEnterWorld(ulong connectionId, CharacterRecord character);
+    /// <summary>
+    /// Spawns the selected character into the authoritative simulation and binds the session to <paramref name="connectionId"/>.
+    /// Every other session of the character ends in the same step, and the newest unsaved state wins over
+    /// <paramref name="character"/>. A valid <paramref name="look"/> is put on that state and saved with it.
+    /// </summary>
+    /// <returns>
+    /// <see cref="Carbon.Contracts.Common.OpStatus.Conflict"/> when a commit holds the character, or when a save finished
+    /// after <paramref name="saveStamp"/> was taken, so the row read since may be stale: read it again.
+    /// </returns>
+    EnterWorldOutcome TryEnterWorld(ulong connectionId, CharacterRecord character, CharacterLook? look = null, long? saveStamp = null);
+
+    /// <summary>Gets a mark to take before reading a character's row, for <see cref="TryEnterWorld"/>.</summary>
+    long GetCharacterSaveStamp(Guid characterId);
 
     /// <summary>Computes the progression zone tier at the given world-unit coordinates.</summary>
     byte GetZoneTier(float positionX, float positionY);

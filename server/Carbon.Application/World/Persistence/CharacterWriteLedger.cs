@@ -18,6 +18,7 @@ internal sealed class CharacterWriteLedger
     private readonly Dictionary<Guid, (int Count, TaskCompletionSource? Idle)> _writes = [];
 
     private readonly Dictionary<Guid, object> _owed = [];
+    private readonly Dictionary<Guid, long> _finished = [];
     private volatile int _owedCount;
 
     /// <summary>Only <paramref name="owner"/> may save the character until <see cref="Settle"/>.</summary>
@@ -74,6 +75,8 @@ internal sealed class CharacterWriteLedger
                 return;
             }
 
+            _finished[characterId] = _finished.GetValueOrDefault(characterId) + 1L;
+
             if (entry.Count > 1)
             {
                 _writes[characterId] = (entry.Count - 1, entry.Idle);
@@ -82,6 +85,15 @@ internal sealed class CharacterWriteLedger
 
             _ = _writes.Remove(characterId);
             _ = entry.Idle?.TrySetResult();
+        }
+    }
+
+    /// <summary>Gets how many saves of the character have finished: a row read before the latest may be stale.</summary>
+    public long FinishedCount(Guid characterId)
+    {
+        lock (_gate)
+        {
+            return _finished.GetValueOrDefault(characterId);
         }
     }
 

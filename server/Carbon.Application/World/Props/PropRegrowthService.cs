@@ -243,6 +243,7 @@ internal sealed class PropRegrowthService
         _ = state.Inventory.TryConsumeOne(slotIndex, out ItemSlot left);
         _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, slotIndex, left));
         _changes.MarkDirty(state, inventoryChanged: true);
+        _changes.MarkExchanged(state);
         _markTileDirty(tileX, tileY);
         (int offset, int count) = _appendTileRecipients(tileX, tileY);
         if (count > 0)
