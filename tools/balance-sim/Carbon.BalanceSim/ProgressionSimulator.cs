@@ -88,6 +88,7 @@ internal sealed class ProgressionSimulator
     private readonly CharacterState _state;
     private readonly Purse _purse;
     private readonly Training _training;
+    private readonly RunRecord _record;
     private readonly int[] _slotTier = new int[GearLadder.Slots.Length];
     private readonly int[] _slotBest = new int[GearLadder.Slots.Length];
     private readonly int[] _accessoryTier = new int[2];
@@ -99,19 +100,8 @@ internal sealed class ProgressionSimulator
     private readonly int[] _forgeTarget;
     private readonly int[] _fullEnchant;
     private readonly double[] _veinCarry;
-    private readonly double[] _realmReachHours;
-    private readonly int[] _realmReachKills;
-    private readonly CharacterLoadout?[] _realmSnapshots;
-    private readonly int[] _realmSkillRanks;
-    private readonly List<LevelRow> _levels = [];
-    private readonly CharacterLoadout?[] _snapshots;
     private DeterministicRandom _random;
     private LootPityState _pity;
-    private double _levelStartSeconds;
-    private int _totalKills;
-    private int _levelKills;
-    private double _levelTtk;
-    private double _levelTtd;
     private double _hourDanger;
     private int _hourKills;
     private double _deathCarry;
@@ -120,7 +110,6 @@ internal sealed class ProgressionSimulator
     private int _bossAbandoned;
     private int _deaths;
     private int _forgeDestroys;
-    private int _reachedRealmTier = 1;
     private double _consumableCarry;
     private uint _wantedBossDrop;
     private readonly List<(ushort Index, int Level)> _farm = [];
@@ -146,6 +135,7 @@ internal sealed class ProgressionSimulator
         _state = new CharacterState(_combat, new Wallet(OwnerId, _economy.Config.Currencies.GoldCap, _economy.Config.Currencies.DiamondCap, _ledger));
         _purse = new Purse(profile, _economy, _state, _ledger);
         _training = new Training(profile, _progression, _state);
+        _record = new RunRecord(profile, _progression, _state);
         int tiers = _ladder.TierCount + 1;
         _affordable = new int[tiers];
         _firstPiece = new int[tiers];
@@ -155,12 +145,6 @@ internal sealed class ProgressionSimulator
         _forgeTarget = new int[tiers];
         _fullEnchant = new int[tiers];
         _veinCarry = new double[profile.Veins.Count];
-        int realmSlots = _progression.PowerRealms.Tiers.Count + 2;
-        _realmReachHours = new double[realmSlots];
-        _realmReachKills = new int[realmSlots];
-        _realmSnapshots = new CharacterLoadout?[realmSlots];
-        _realmSkillRanks = new int[realmSlots];
-        _snapshots = new CharacterLoadout?[profile.TargetLevel + 1];
     }
 
     /// <summary>Gets the gear ladder the run climbs.</summary>
@@ -188,7 +172,7 @@ internal sealed class ProgressionSimulator
     public SimulationResult Run()
     {
         this.OnLevelReached();
-        _realmSnapshots[1] = _state.Hero.Clone();
+        _record.Start();
         double tick = _profile.TickMinutes * 60d;
         double next = tick;
         int steps = 0;
@@ -204,21 +188,21 @@ internal sealed class ProgressionSimulator
 
         _training.Advance();
         _training.SpendPotential();
-        this.CloseLevel();
+        _record.CloseLevel(this.GearText());
         _ledger.Close(_state.Hero.Level, _state.Seconds / 3600d, _state.Wallet.Gold);
         PowerRealmTierConfig finalRealm = _progression.PowerRealms.Resolve(_state.Hero.Power);
         return new SimulationResult
         {
             Profile = _profile,
-            Levels = _levels,
+            Levels = _record.Levels,
             GoldBands = _ledger.Rows,
             GearTiers = [.. Enumerable.Range(1, _ladder.TierCount).Select(t => new GearTierRow(
                 t, _ladder.RequiredLevel[t], _ladder.BandEnd(t), _affordable[t], _firstPiece[t], _complete[t], _completeHours[t], _skipped[t], _forgeTarget[t], _fullEnchant[t]))],
-            Snapshots = _snapshots,
-            RealmReachHours = _realmReachHours,
-            RealmReachKills = _realmReachKills,
-            RealmSnapshots = _realmSnapshots,
-            RealmSkillRanks = _realmSkillRanks,
+            Snapshots = _record.Snapshots,
+            RealmReachHours = _record.RealmReachHours,
+            RealmReachKills = _record.RealmReachKills,
+            RealmSnapshots = _record.RealmSnapshots,
+            RealmSkillRanks = _record.RealmSkillRanks,
             Stock = _state.Stock,
             TotalHours = _state.Seconds / 3600d,
             FinalPower = _state.Hero.Power,
@@ -323,10 +307,7 @@ internal sealed class ProgressionSimulator
         ScaledMonsterStats monster = _combat.Monster(def, level, isNight, rank);
         double ttk = _combat.TimeToKill(_state.Hero, in _state.Stats, def, in monster);
         double ttd = _combat.TimeToDie(def, in monster, rank, in _state.Stats);
-        _totalKills++;
-        _levelKills++;
-        _levelTtk += ttk;
-        _levelTtd += Math.Min(ttd, 3600d);
+        _record.CountKill(ttk, ttd);
         _hourDanger += double.IsPositiveInfinity(ttd) ? 0d : ttk / ttd;
         _hourKills++;
         _state.Seconds += (ttk + _profile.SecondsBetweenKills) / _profile.CombatShare;
@@ -438,25 +419,17 @@ internal sealed class ProgressionSimulator
         }
 
         PowerRealmTierConfig realm = _progression.PowerRealms.Resolve(_state.Hero.Power);
-        if (realm.Tier > _reachedRealmTier)
+        if (_record.IsNewRealm(realm.Tier))
         {
             _training.Advance();
             _training.SpendPotential();
-            for (int r = _reachedRealmTier + 1; r <= realm.Tier && r < _realmReachHours.Length; r++)
-            {
-                _realmReachHours[r] = _state.Seconds / 3600d;
-                _realmReachKills[r] = _totalKills;
-                _realmSnapshots[r] = _state.Hero.Clone();
-                _realmSkillRanks[r] = _training.HighestRank;
-            }
-
-            _reachedRealmTier = realm.Tier;
+            _record.ReachRealm(realm.Tier, _training.HighestRank);
         }
 
         int newStage = Math.Min(_profile.TargetLevel, _progression.GetEquivalentStage(_state.Hero.Power));
         while (_state.Hero.Level < newStage)
         {
-            this.CloseLevel();
+            _record.CloseLevel(this.GearText());
             _state.Hero.Level++;
             this.OnLevelReached();
         }
@@ -1379,6 +1352,8 @@ internal sealed class ProgressionSimulator
         return false;
     }
 
+    private string GearText() => string.Join('/', _slotTier.Select(t => t.ToString(CultureInfo.InvariantCulture)));
+
     private void OnLevelReached()
     {
         _training.SpendPotential();
@@ -1389,31 +1364,7 @@ internal sealed class ProgressionSimulator
             this.UpgradeAccessories();
         }
 
-        _levelStartSeconds = _state.Seconds;
-        _levelKills = 0;
-        _levelTtk = 0d;
-        _levelTtd = 0d;
-        _snapshots[_state.Hero.Level] = _state.Hero.Clone();
+        _record.BeginLevel();
     }
 
-    private void CloseLevel()
-    {
-        string gear = string.Join('/', _slotTier.Select(t => t.ToString(CultureInfo.InvariantCulture)));
-        ItemSlot weapon = _state.Hero.Weapon;
-        _snapshots[_state.Hero.Level] = _state.Hero.Clone();
-        int realmTier = _progression.PowerRealms.ResolveTier(_state.Hero.Power);
-        _levels.Add(new LevelRow(
-            _state.Hero.Level,
-            _state.Hero.Power,
-            realmTier,
-            _levelStartSeconds / 3600d,
-            (_state.Seconds - _levelStartSeconds) / 3600d,
-            _levelKills,
-            _levelKills == 0 ? 0d : _levelTtk / _levelKills,
-            _levelKills == 0 ? 0d : _levelTtd / _levelKills,
-            _state.Wallet.Gold,
-            gear,
-            ItemEnhancementPolicy.GetUpgradeLevel(in weapon),
-            weapon.Enchantments.Count));
-    }
 }
