@@ -46,7 +46,7 @@ internal static class HeldItemRenderer
         Vector2 itemCenter = held.Center;
         // Prompt #19: the forge sheen recolours the weapon itself; the enchant aura (line count and category packed by the
         // server, EnchantGlow) outlines it and sends rune motes around it.
-        (float px, GraphicsQuality fx) = RigSpace.EffectDetail(batch, itemScale * 0.75f);
+        (float px, GraphicsQuality fx) = EffectDetail.For(batch, itemScale * 0.75f);
         EnchantGlow glow = EnchantGlow.Unpack(weaponEnchantLines);
         Vector2 orbit = new(10f * itemScale, 6f * itemScale);
         EnchantAura.DrawBehind(batch, item, itemCenter, itemScale, totalRot, glow, px, orbit, fxTime, fx);

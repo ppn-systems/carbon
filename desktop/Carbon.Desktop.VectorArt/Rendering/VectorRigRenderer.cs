@@ -160,7 +160,7 @@ public static class VectorRigRenderer
             if (armorGlow.Lines > 0)
             {
                 // Prompt #19: enchanted worn armour sends its rune motes around the body (outlines are drawn per piece).
-                (float px, GraphicsQuality fx) = RigSpace.EffectDetail(batch, uniformScale);
+                (float px, GraphicsQuality fx) = EffectDetail.For(batch, uniformScale);
                 Vector2 bodyCenter = footPosition + new Vector2(0f, -15f * uniformScale * stretch.Y);
                 EnchantAura.DrawInFront(batch, bodyCenter, armorGlow, px, new Vector2(10f * uniformScale, 5f * uniformScale), overlayTime, fx);
             }
@@ -228,18 +228,6 @@ public static class VectorRigRenderer
             equipment: equipment,
             art: art);
     }
-
-    /// <summary>Draws one shape of a prop or structure whose bone pivot is the origin.</summary>
-    internal static void DrawShapeAt(
-        GeometryBatch batch,
-        in CompiledVectorShape s,
-        in BonePose pose,
-        Vector2 origin,
-        float sx,
-        float sy,
-        float hitFlash = 0f,
-        byte alpha = 255) =>
-        RigShapePainter.DrawShapeAt(batch, in s, in pose, origin, sx, sy, hitFlash, alpha);
 
     /// <summary>
     /// Draws an inventory or UI item vector icon centered at <paramref name="center"/> scaled cleanly to <paramref name="targetSize"/>.

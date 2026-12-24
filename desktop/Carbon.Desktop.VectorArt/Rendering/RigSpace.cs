@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -82,13 +81,4 @@ internal static class RigSpace
         tri[1] = Transform(new Vector2(p1.X, p1.Y), pivot, in bone, origin, sx, sy);
         tri[2] = Transform(new Vector2(p2.X, p2.Y), pivot, in bone, origin, sx, sy);
     }
-
-    /// <summary>
-    /// The stroke and detail of the enchant and forge effects: one low-resolution pixel is the batch's minimum stroke in
-    /// pixel mode; without the pixel target (Low preset) the effects stay still and motes are skipped.
-    /// </summary>
-    internal static (float Pixel, GraphicsQuality Quality) EffectDetail(GeometryBatch batch, float fallbackPixel) =>
-        batch.MinLineThickness > 0f
-            ? (batch.MinLineThickness, GraphicsQuality.Medium)
-            : (MathF.Max(0.5f, fallbackPixel), GraphicsQuality.Low);
 }

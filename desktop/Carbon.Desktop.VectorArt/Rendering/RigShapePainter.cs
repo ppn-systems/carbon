@@ -18,6 +18,7 @@ internal static class RigShapePainter
     private const int EllipsePts = 12;
     private static readonly Vector2[] s_unitCircle = BuildUnitCircle(EllipsePts);
 
+    /// <summary>Draws one shape of a prop or structure whose bone pivot is the origin.</summary>
     internal static void DrawShapeAt(
         GeometryBatch batch,
         in CompiledVectorShape s,

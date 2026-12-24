@@ -25,6 +25,7 @@ public sealed class RigPartTests
         "Characters/HeadArmorPainter.cs",
         "Characters/LegArmorPainter.cs",
         "Characters/TorsoArmorPainter.cs",
+        "Items/EffectDetail.cs",
         "Rendering/HeldItemRenderer.cs",
         "Rendering/HitFlash.cs",
         "Rendering/RigOverlayPainter.cs",
