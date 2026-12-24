@@ -70,33 +70,6 @@ internal static class ActionAnimationRules
     internal static float ResolveActionDuration(ActionAnimationKind kind, byte comboStep)
     {
         HeroAttackTiming timing = HeroAttackTiming.For(HeroAttackTiming.StyleOf(kind, comboStep));
-        return timing.Total > 0f ? timing.Total : ResolveFixedActionDuration(kind);
+        return timing.Total > 0f ? timing.Total : ActionDurations.Seconds(kind);
     }
-
-    private static float ResolveFixedActionDuration(ActionAnimationKind kind) => kind switch
-    {
-        ActionAnimationKind.AxeChop => 0.30f,
-        ActionAnimationKind.PickaxeMine => 0.30f,
-        ActionAnimationKind.BowShot => 0.26f,
-        ActionAnimationKind.StaffCast => 0.28f,
-        ActionAnimationKind.ConsumeItem => 0.56f,
-        ActionAnimationKind.PlaceStructure => 0.20f,
-        ActionAnimationKind.SpinSlash => 0.42f,
-        ActionAnimationKind.ArcaneWave => 0.45f,
-        ActionAnimationKind.SelfAura => 0.48f,
-        ActionAnimationKind.EarthSlam => 0.46f,
-        ActionAnimationKind.ShadowDash => 0.32f,
-        ActionAnimationKind.VolleyShot => 0.30f,
-        ActionAnimationKind.FlameBurst => 0.38f,
-        ActionAnimationKind.LightningStrike => 0.38f,
-        ActionAnimationKind.GuardAegis => 0.48f,
-        ActionAnimationKind.SwordSlash
-            or ActionAnimationKind.MonsterStrike
-            or ActionAnimationKind.MonsterBowShot
-            or ActionAnimationKind.MonsterSpellCast
-            or ActionAnimationKind.MonsterHeavySlam
-            or ActionAnimationKind.Punch
-            or ActionAnimationKind.None
-            or _ => 0.24f,
-    };
 }

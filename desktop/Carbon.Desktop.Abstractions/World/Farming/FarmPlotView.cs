@@ -14,6 +14,7 @@ namespace Carbon.Desktop.Abstractions.World.Farming;
 /// <param name="WaterMinutes">Minutes of water left, rounded up.</param>
 /// <param name="Rained">Whether rain is watering it now.</param>
 /// <param name="RoofKeepsRainOff">Whether it rains and a roof keeps the water off.</param>
+/// <param name="Sprinkled">Whether a sprinkler keeps it wet (ADR-125).</param>
 public readonly record struct FarmPlotView(
     int TileX,
     int TileY,
@@ -23,4 +24,5 @@ public readonly record struct FarmPlotView(
     int MinutesToHarvest = 0,
     int WaterMinutes = 0,
     bool Rained = false,
-    bool RoofKeepsRainOff = false);
+    bool RoofKeepsRainOff = false,
+    bool Sprinkled = false);
