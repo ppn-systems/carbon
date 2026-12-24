@@ -23,7 +23,7 @@ Every attack splits into **anticipation** (≤120 ms, shorter than monster teleg
 
 - **§3.4 Impact**:
   - **Hit-stop (`HitStop`)**: 50–90 ms client-only pose freeze on attacker (`50 + up to 40 ms` by damage share); target flash holds; simulation/cooldown keep running.
-  - **Screen shake (`TraumaShake`)**: Trauma `[0,1]` decays at `2.5/s`; offset = `trauma² × 3` units on world view only. Disabled completely when `Screen Shake on Hits` is off.
+  - **Screen shake (`TraumaShake`)**: Trauma `[0,1]` decays at `2.5/s`; offset = `trauma² × 3` units on world view only. Disabled completely when `Screen Shake on Hits` is off. A critical hit also pushes the view 4 units along the swing and a kill 6 (30 ms out, 120 ms back); a normal hit does not, and `Reduce Motion` stops the push.
   - **Hit flash**: 120 ms white tint on target only; `Reduce Hit Flashes` scales to 35%.
   - **Particles**: Directional bursts from a fixed 256-particle pool, coloured by what was struck: flesh, wood, stone, bone, slime, spectral, ember or chitin (`impactMaterial` in each monster rig; `Reduce Flashes` leaves the bright glints out of all but flesh).
   - **Others' hits**: a hit by anyone else on a monster throws a half-size burst only (no hit-stop, shake or flash), at most 8 a frame and only on screen.
@@ -51,6 +51,31 @@ Skills, monster attacks, releases and projectiles are rectangles of whole art pi
 With pixel art on, `VfxPixelSnap` fits the sheets to the same grid: a sheet pixel covers a whole number of art pixels, the sheet stands on a whole pixel and turns in quarter turns, and sheets with frames of 96 px or more are halved once when they load (the most frequent colour of each 2x2 block). Without pixel art they are drawn as they are.
 
 The shield, sword and clock sheets are badges (`VfxBadges`): drawn small, 56 units above the figure, one after another 150 ms apart and side by side, held 450 ms and faded over 200 ms, alpha-blended so that bright ground does not wash them out. `Reduce Hit Flashes` draws additive sheets at 45% alpha.
+
+### 3.9 Combat numbers and plates
+
+Numbers come from a fixed ring of 48 (`CombatTextFeed`). Hits of one kind on one target within 120 ms add up and pop again. Each pops from 1.7 to 0.95 to 1.0 times its size and lives 0.95 s, fading over the last 250 ms.
+
+| Kind | Colour | Size | Motion |
+| :--- | :--- | ---: | :--- |
+| Dealt | `#FFF4E0` | 1.0 | arcs up, left and right in turn |
+| Taken | `#FF5A5A` | 1.15 | falls from the chest |
+| Critical | `#FACC15` | 1.7 | holds 180 ms on a six-ray star, then rises |
+| Heal | `#4ADE80` | 1.0 | `+`, straight up |
+| Experience | `#C084FC` | 0.85 | rises slowly |
+
+`Reduce Flashes` drops the star. `Reduce Motion` drops the pop and the arcs and leaves a plain rise.
+
+Plates come in tiers (`NameplateTiers`):
+
+- Target, hovered or locked monster: level, name and bar. The level is grey, white, orange or red by the monster's strength against the hero.
+- Elite and above, and attacking monsters (name kept 2 s): name, bar and rank diamonds. A damaged veteran too.
+- A damaged normal monster: a 36x5 bar. An unharmed one: a rank diamond.
+- Players, pets and villagers: a name over a soft shade. Villagers only within 160 units or under the pointer.
+
+`NameplatePlacement` takes the target first, then players, then the nearest. A plate that would cover another moves up by its own height at most twice, then is hidden until there is room. Plates fade over 150 ms; one that loses its place goes at once. At most 64 are placed.
+
+The `plates_fight` scenario with `CARBON_CAPTURE_FRAMES=240` records them in a fight.
 
 ## 4. Tooling
 
