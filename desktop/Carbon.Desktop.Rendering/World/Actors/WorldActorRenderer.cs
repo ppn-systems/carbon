@@ -60,12 +60,19 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
     /// <summary>Draws active takeoff and landing dust rings and puffs on the ground plane.</summary>
     public void DrawJumpDust(GeometryBatch batch) => _jumpDust.Draw(batch);
 
-    /// <summary>Draws killed monsters playing their death collapse (see <see cref="DyingMonsterPresenter"/>).</summary>
-    public void DrawDyingMonsters(GeometryBatch batch, IWorldDyingMonsterView dying, float animTime)
+    /// <summary>Takes this frame's collapsing monsters (see <see cref="DyingMonsterPresenter"/>) and returns how many.</summary>
+    public int CollectDyingMonsters(IWorldDyingMonsterView dying, float animTime) =>
+        art is null ? 0 : _dyingMonsters.Collect(dying, _jumpDust, animTime);
+
+    /// <summary>Gets where collected monster <paramref name="index"/> touches the ground, for depth sorting.</summary>
+    public float DyingMonsterFootY(int index) => _dyingMonsters.FootOf(index).Y;
+
+    /// <summary>Draws collected monster <paramref name="index"/> in its place among the Y-sorted actors.</summary>
+    public void DrawDyingMonster(GeometryBatch batch, int index)
     {
         if (art is not null)
         {
-            _dyingMonsters.Draw(batch, dying, art, _jumpDust, animTime);
+            _dyingMonsters.Draw(batch, art, index);
         }
     }
 
@@ -164,9 +171,10 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
         }
 
         bool suppressWade = isFlying || jumpHeight > 2f;
+        float gait = riding ? _animStates.Gait(LocalActorTrackKey, velocity, animTime) : 0f;
         if (riding)
         {
-            MountRenderer.DrawBehind(batch, footPos + jumpOffset, mount, facing, velocity, animTime);
+            MountRenderer.DrawBehind(batch, footPos + jumpOffset, mount, facing, gait);
         }
         else if (hull.IsAboard)
         {
@@ -317,7 +325,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
         }
 
         BoatRenderer.DrawFront(batch, footPos, in hull, facing, animTime);
-        MountRenderer.DrawFront(batch, footPos + jumpOffset, mount, facing, velocity, animTime);
+        MountRenderer.DrawFront(batch, footPos + jumpOffset, mount, facing, gait);
     }
 
     /// <summary>Whether the own character lies down: on the death screen, or fallen in a rift, which shows none (ADR-106).</summary>
@@ -387,9 +395,10 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
             : MountRenderer.Breed.None;
         bool remoteRiding = remoteMount != MountRenderer.Breed.None;
         bool suppressWade = jumpHeight > 2f;
+        float remoteGait = remoteRiding ? _animStates.Gait(remote.NetworkId, remote.Velocity, animTime) : 0f;
         if (remoteRiding)
         {
-            MountRenderer.DrawBehind(batch, footPos + jumpOffset, remoteMount, facing, remote.Velocity, animTime);
+            MountRenderer.DrawBehind(batch, footPos + jumpOffset, remoteMount, facing, remoteGait);
         }
         else if (hull.IsAboard)
         {
@@ -579,10 +588,6 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                 (clip, eval, remoteRunLean) = (stride.Clip, stride.Time, stride.RunLean);
             }
 
-            float heightOverride = remote.Kind == EntityKind.Monster && rig is not null
-                ? ActorClipResolver.ResolveMonsterRankHeight(rig, remote.Rank)
-                : remote.Kind == EntityKind.Pet && rig is not null ? rig.WorldHeight * PetScale(remote.Level) : 0f;
-
             if (rig is not null)
             {
                 bool remoteDead = remote.Kind == EntityKind.Player && remote.MaxHealth > 0f && remote.CurrentHealth <= 0f;
@@ -612,6 +617,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                     hurtSquash = hurtScale;
                 }
 
+                float drawnHeight = ActorClipResolver.DrawnHeight(rig, in remote);
                 RigPoseLayers remoteSecondary = _animStates.StepSecondary(remote.NetworkId, rig, remoteDead ? 0f : ForwardSpeed(remote.Velocity, facing), animTime);
                 VectorRigRenderer.DrawEntityRig(
                     batch,
@@ -621,7 +627,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                     clip,
                     eval,
                     norm,
-                    (heightOverride > 0f ? heightOverride : rig.WorldHeight) * spawnScale,
+                    drawnHeight * spawnScale,
                     flash,
                     equippedItem: remoteWeapon,
                     action: remoteAction,
@@ -652,12 +658,11 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                 }
 
                 BoatRenderer.DrawFront(batch, footPos, in hull, facing, animTime);
-                MountRenderer.DrawFront(batch, footPos + jumpOffset, remoteMount, facing, remote.Velocity, animTime);
+                MountRenderer.DrawFront(batch, footPos + jumpOffset, remoteMount, facing, remoteGait);
 
                 if (!remoteDead && (vfx & (ActorVisualEffectMask.Stunned | ActorVisualEffectMask.Burning | ActorVisualEffectMask.Poisoned | ActorVisualEffectMask.Bleeding)) != 0)
                 {
-                    float particleHeight = heightOverride > 0f ? heightOverride : rig.WorldHeight;
-                    DrawActorStatusParticles(batch, footPos + jumpOffset, r, particleHeight * spawnScale, vfx, animTime, remote.NetworkId);
+                    DrawActorStatusParticles(batch, footPos + jumpOffset, r, drawnHeight * spawnScale, vfx, animTime, remote.NetworkId);
                 }
 
                 return;
@@ -880,7 +885,4 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
 
     internal static byte ArmorGlow(EnchantmentCatalog enchants, ReadOnlySpan<ItemSlot> slots, int index) =>
         index < slots.Length ? enchants.GetGlow(slots[index].Enchantments).Pack() : (byte)0;
-
-    // ADR-104 D4: a pet is smaller than its wild kin and grows visibly at level 10 and again at level 20.
-    private static float PetScale(int level) => level >= 20 ? 0.95f : level >= 10 ? 0.8f : 0.65f;
 }

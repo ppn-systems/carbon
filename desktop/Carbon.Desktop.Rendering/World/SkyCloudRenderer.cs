@@ -107,6 +107,16 @@ internal static class SkyCloudRenderer
         DrawCloudGrid(batch, chunkWorld, tileSize, minX, maxX, minY, maxY, cameraPos, animTime, parallax: 0.40f, speedX: 14.5f, speedY: 3.4f, cellSize: 310, seedSalt: 0x7A2B9C11u, distant: true, s_mistWisp, cloudShadow, cloudBody, cloudHighlight);
     }
 
+    private const int PetalCellSize = 176;
+    private const float PetalDriftPerSecond = 16f;
+
+    /// <summary>
+    /// Advances how far the wind has carried the petals, wrapped to their cell. It is integrated per frame, so a change
+    /// in wind changes their speed without moving them.
+    /// </summary>
+    public static float AdvancePetalDrift(float drift, float windStrength, float dt) =>
+        (drift + (PetalDriftPerSecond * windStrength * dt)) % PetalCellSize;
+
     /// <summary>
     /// Draws Pass 4 foreground sky life OVER canopies and roofs: fluttering sakura petals, golden sun-motes,
     /// nighttime fireflies, rising crystal/shrine sparks, and warm/arcane night lights.
@@ -123,13 +133,14 @@ internal static class SkyCloudRenderer
         float animTime,
         float nightFactor,
         float rainIntensity,
+        float petalDrift,
         ReadOnlySpan<(int Tx, int Ty)> roofPillars = default)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(chunkWorld);
         ArgumentNullException.ThrowIfNull(lights);
 
-        DrawSakuraPetals(batch, chunkWorld, tileSize, minX, maxX, minY, maxY, animTime, rainIntensity);
+        DrawSakuraPetals(batch, chunkWorld, tileSize, minX, maxX, minY, maxY, animTime, petalDrift);
         DrawGardenMotesAndFireflies(batch, chunkWorld, lights, tileSize, minX, maxX, minY, maxY, animTime, nightFactor, rainIntensity);
         DrawCrystalAndShrineAtmosphere(batch, chunkWorld, lights, tileSize, minX, maxX, minY, maxY, animTime, nightFactor);
         DrawSkyBridgeAndHarborLanterns(batch, roofPillars, lights, tileSize, minX, maxX, minY, maxY, animTime, nightFactor);
@@ -741,13 +752,11 @@ internal static class SkyCloudRenderer
         float minY,
         float maxY,
         float animTime,
-        float rainIntensity)
+        float petalDrift)
     {
-        const int CellSize = 176;
+        const int CellSize = PetalCellSize;
         (int startX, int endX) = GetCellBounds(minX, maxX, 0f, CellSize);
         (int startY, int endY) = GetCellBounds(minY, maxY, 0f, CellSize);
-        float windSpeed = 16f * WindField.Strength(animTime, rainIntensity);
-
         for (int cy = startY; cy <= endY; cy++)
         {
             for (int cx = startX; cx <= endX; cx++)
@@ -758,7 +767,7 @@ internal static class SkyCloudRenderer
                     continue;
                 }
 
-                float driftX = ((animTime * windSpeed) + (h & 0xFFu)) % CellSize;
+                float driftX = (petalDrift + (h & 0xFFu)) % CellSize;
                 float driftY = ((animTime * 11f) + ((h >> 8) & 0xFFu)) % CellSize;
                 float wx = (cx * CellSize) + driftX;
                 float wy = (cy * CellSize) + driftY;
