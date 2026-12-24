@@ -95,6 +95,8 @@ column characters.return_position_x REAL not null default 0
 column characters.return_position_y REAL not null default 0
 column characters.return_world_id TEXT not null default 'overworld'
 column characters.selected_hotbar_slot INTEGER not null default 0
+column characters.shrine_day INTEGER not null default 0
+column characters.shrine_tiles TEXT
 column characters.status_effects TEXT not null default ''
 column characters.updated_at_utc INTEGER not null
 column characters.wallet_sequence INTEGER not null default 0

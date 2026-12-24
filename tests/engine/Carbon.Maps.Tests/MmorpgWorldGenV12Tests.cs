@@ -13,7 +13,6 @@ using Carbon.Maps.Navigation;
 using Carbon.Maps.Noise;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
-using Carbon.Maps.Topography;
 using Xunit;
 
 namespace Carbon.Maps.Tests;
@@ -161,16 +160,6 @@ public sealed class MmorpgWorldGenV12Tests
         int idx = rebuilt.FindPropIndexAt(targetLocalX, targetLocalY);
         Assert.True(idx >= 0);
         Assert.False(rebuilt.Props[idx].Destructibility.IsDestroyed);
-    }
-
-    [Fact]
-    public void CliffAutotiler_CanStepAcross_IsDirectional()
-    {
-        static byte GetHeight(int x, int y) => x == 1 && y <= 1 ? (byte)1 : (byte)0;
-        static RampDirection GetRamp(int x, int y) => x == 1 && y == 1 ? RampDirection.South : RampDirection.None;
-
-        Assert.True(CliffAutotiler.CanStepAcross(1, 2, 1, 1, GetHeight, GetRamp));
-        Assert.False(CliffAutotiler.CanStepAcross(0, 1, 1, 1, GetHeight, GetRamp));
     }
 
     [Fact]

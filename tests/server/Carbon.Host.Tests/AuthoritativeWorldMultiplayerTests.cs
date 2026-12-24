@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps;
 using Carbon.Contracts.Items;
 using System;
 using System.Globalization;
@@ -2282,6 +2283,11 @@ public sealed class AuthoritativeWorldMultiplayerTests
             this.LightningWarnings.Add((connectionId, x, y, strikeTick));
 
         public List<(ulong ConnectionId, CharacterQuest Quest)> QuestStatuses { get; } = [];
+
+        public List<(ulong ConnectionId, ShrinePhase Phase, ushort BlessingId, int Day, int[] TileXs, int[] TileYs)> ShrineStatuses { get; } = [];
+
+        public void SendShrineStatus(ulong connectionId, ShrinePhase phase, ushort blessingId, int day, int[] tileXs, int[] tileYs) =>
+            this.ShrineStatuses.Add((connectionId, phase, blessingId, day, tileXs, tileYs));
 
         public void SendQuestStatus(ulong connectionId, CharacterQuest quest) => this.QuestStatuses.Add((connectionId, quest));
 

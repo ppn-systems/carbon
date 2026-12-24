@@ -72,13 +72,13 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
     public void Reload_ChangedProgression_SwapsTheRunningProgressionTuning()
     {
         ProgressionConfig before = _world.Progression;
-        this.Edit("progression.json", json => json.Replace("\"baseGold\": 50,", "\"baseGold\": 75,", StringComparison.Ordinal));
+        this.Edit("progression.json", json => json.Replace("\"graceLevels\": 5,", "\"graceLevels\": 7,", StringComparison.Ordinal));
 
         ConfigReloadOutcome result = _config.Reload();
 
         result.Changed.Should().BeEquivalentTo("progression");
         _world.Progression.Should().NotBeSameAs(before);
-        _world.Progression.Respec.BaseGold.Should().Be(75, "clients and the server switch progression tables together");
+        _world.Progression.Experience.Kill.LevelDifference.GraceLevels.Should().Be(7, "clients and the server switch progression tables together");
     }
 
     [Fact]
