@@ -539,6 +539,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
                 OutboundSink = this.Sink,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
+                Creatures = TestCreatures.WithoutWanderers(),
             });
         }
 

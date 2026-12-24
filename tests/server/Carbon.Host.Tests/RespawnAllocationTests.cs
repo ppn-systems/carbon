@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.Configuration;
+using Carbon.Creatures;
 using Carbon.AI.Threat;
 using Carbon.Combat.Stats;
 using Carbon.Creatures.Components;
@@ -15,22 +16,28 @@ using Xunit.Abstractions;
 namespace Carbon.Host.Tests;
 
 /// <summary>
-/// ADR-044 (audit round 3, ALLOC-11): every kill despawns a monster, and its cell respawns one after
-/// <c>respawnDelayTicks</c>. The tick guards never see this, because nothing dies in their windows, so this guard kills
+/// ADR-044 (audit round 3, ALLOC-11): every kill despawns a monster, and the spawner brings another one to the area. The tick guards never see this, because nothing dies in their windows, so this guard kills
 /// every live monster through the real world (as <c>CombatService</c> does: dead, then despawned) and measures a whole
 /// kill-and-respawn cycle.
 /// </summary>
 public sealed class RespawnAllocationTests(ITestOutputHelper output)
 {
-    /// <summary>Respawn delay (1800) plus scan slack, so every emptied cell has respawned by the end of a cycle.</summary>
+    /// <summary>Long enough for the spawner to have filled the area again by the end of a cycle.</summary>
     private const int CycleTicks = 2400;
 
     [Fact]
     public void KillAndRespawnCycle_SteadyState_AllocatesNothingPerRespawn()
     {
-        // Start at night (19:00) so the two warm-up cycles saturate peak night cell capacity and night JIT before measuring (ADR-068).
+        // The pace of the shipped refill is pinned by the spawner tests; here the area refills at once after each wipe, so a
+        // cycle measures the respawns themselves.
+        CreatureContent creatures = CreatureContent.LoadDefault();
+        creatures.Spawning.RefillBurst = 100_000;
+        creatures.Spawning.RefillPerMinute = 100_000;
+
+        // Start at night (19:00) so the two warm-up cycles saturate the peak night budget and night JIT before measuring (ADR-068).
         using TickAllocationHarness harness = TickAllocationHarness.Create(
             players: 8,
+            creatures: creatures,
             overrides: new WorldDebugOverrides { StartHour = 19f });
         Cycle cycle = new(harness);
         for (int i = 0; i < 900; i++)
@@ -59,7 +66,7 @@ public sealed class RespawnAllocationTests(ITestOutputHelper output)
         (entities.GetAttachmentStore<ThreatTable>().ReleasedCount + live).Should().BeLessThanOrEqualTo(cycle.PeakLive);
     }
 
-    /// <summary>Kills every live monster, then ticks until their cells have respawned.</summary>
+    /// <summary>Kills every live monster, then ticks until the area has filled again.</summary>
     private sealed class Cycle(TickAllocationHarness harness)
     {
         private readonly Entity[] _victims = new Entity[1024];
@@ -96,10 +103,10 @@ public sealed class RespawnAllocationTests(ITestOutputHelper output)
             for (int t = 0; t < CycleTicks; t++)
             {
                 harness.Step();
+                this.PeakLive = System.Math.Max(this.PeakLive, monsters.EntitySlots.Length);
             }
 
             int endLive = simulation.Entities.GetPool<MonsterComponent>().EntitySlots.Length;
-            this.PeakLive = System.Math.Max(this.PeakLive, endLive);
             this.Respawns[_runs++] = endLive;
         }
     }

@@ -25,7 +25,6 @@ using Carbon.Creatures.Spawning;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
-using Carbon.Simulation.Spatial;
 using Carbon.Survival.Components;
 
 namespace Carbon.Application.World.Admin;
@@ -150,7 +149,6 @@ internal sealed class WorldAdminCombatService
         ScaledMonsterStats baseStats = _creatures.Spawner.Scaling.Compute(originDist, isNight, def);
         MonsterRank rank = def.IsBoss ? MonsterRank.Boss : (def.IsElite ? MonsterRank.Elite : MonsterRank.Normal);
         ScaledMonsterStats stats = MonsterRankPolicy.ApplyRank(_creatures.Spawner.Ranks, in baseStats, rank);
-        CellCoord cell = _creatures.Spawner.GetCell(center);
 
         float spread = _tileSize * 2f;
         for (int i = 0; i < count; i++)
@@ -165,7 +163,6 @@ internal sealed class WorldAdminCombatService
                 in stats,
                 _monsterLayer,
                 _playerLayer,
-                cell,
                 rank,
                 traits: MonsterTraits.Summoned);
         }
