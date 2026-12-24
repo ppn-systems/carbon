@@ -95,9 +95,6 @@ internal sealed class RemoteEntitySession
         }
     }
 
-    /// <summary>Drops the target.</summary>
-    public void ClearTargetLocked() => this.LockedTargetNetworkId = 0UL;
-
     /// <summary>Forgets the built views, so the next read starts from the entities that are there now.</summary>
     public void InvalidateLocked()
     {
@@ -194,6 +191,11 @@ internal sealed class RemoteEntitySession
                 // Advance the announced phase locally; hold the last pose until the next phase packet arrives.
                 rs.AttackPhaseElapsed = MathF.Min(rs.AttackPhaseDuration, rs.AttackPhaseElapsed + fdt);
             }
+        }
+
+        if (!_world.RemoteEntities.IsEmpty || _cachedRemoteViews.Count > 0)
+        {
+            _remoteViewsDirty = true;
         }
     }
 
