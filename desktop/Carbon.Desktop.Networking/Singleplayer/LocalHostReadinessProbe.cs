@@ -20,6 +20,9 @@ internal static class LocalHostReadinessProbe
     /// <summary><c>Carbon.Host</c>'s exit code when another host has the world open.</summary>
     internal const int WorldAlreadyOpenExitCode = 3;
 
+    /// <summary><c>Carbon.Host</c>'s exit code when the world's database is of another version.</summary>
+    internal const int WorldOutdatedExitCode = 4;
+
     private const string ReadinessPrefix = "CARBON_HOST_READY";
     private const int DiagnosticTailCapacity = 16;
     private const long TcpListenerWaitMs = 8000L;
@@ -58,6 +61,11 @@ internal static class LocalHostReadinessProbe
                 if (process.ExitCode == WorldAlreadyOpenExitCode)
                 {
                     throw new LocalWorldInUseException();
+                }
+
+                if (process.ExitCode == WorldOutdatedExitCode)
+                {
+                    throw new LocalWorldOutdatedException();
                 }
 
                 string detail = FormatFailureDetail(stderrTail, stdoutTail);
