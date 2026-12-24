@@ -26,6 +26,8 @@ public sealed class BiomeParticlesTests
         AmbientParticleKind.Spores,
         AmbientParticleKind.Petals,
         AmbientParticleKind.Sand,
+        AmbientParticleKind.Leaves,
+        AmbientParticleKind.Pollen,
     ];
 
     [Fact]
@@ -37,8 +39,18 @@ public sealed class BiomeParticlesTests
         BiomeParticles.KindsFor(BiomeKind.VolcanicAshland).ToArray().Should().Equal(AmbientParticleKind.Ash, AmbientParticleKind.Embers);
 
     [Fact]
-    public void KindsFor_LushPlains_IsEmpty() =>
-        BiomeParticles.KindsFor(BiomeKind.LushPlains).IsEmpty.Should().BeTrue("plains shed nothing");
+    public void KindsFor_PlainsAndForest_AreALightLayer()
+    {
+        BiomeParticles.KindsFor(BiomeKind.LushPlains).ToArray().Should().Equal(AmbientParticleKind.Pollen);
+        BiomeParticles.KindsFor(BiomeKind.AncientForest).ToArray().Should().Equal(AmbientParticleKind.Leaves);
+        BiomeParticles.ShareFor(BiomeKind.LushPlains).Should().BeApproximately(1f / 3f, 1e-5f);
+        BiomeParticles.ShareFor(BiomeKind.AncientForest).Should().BeApproximately(1f / 3f, 1e-5f);
+        BiomeParticles.ShareFor(BiomeKind.FrozenTundra).Should().Be(1f);
+    }
+
+    [Fact]
+    public void KindsFor_Beach_IsEmpty() =>
+        BiomeParticles.KindsFor(BiomeKind.BeachSand).IsEmpty.Should().BeTrue("the coast sheds nothing");
 
     [Fact]
     public void TrySample_SameInputs_IsDeterministic()
