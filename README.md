@@ -170,9 +170,7 @@ The 42-slot inventory (hotbar + backpack + 4 armor slots + 2 accessory slots), p
 
 **Equipment tiers:** Wood → Stone → Copper → Iron → Crystal → Legendary  
 **Enhancement & Enchanting:** Every weapon and armor piece can be upgraded to **+10** at a forge (with escalating cost and risk — high-level failures can downgrade or destroy the item) and infused with **runes** for specialized combat bonuses. Upgraded weapons emit distinct elemental glows directly on your character.  
-**Durability:** Gear wears down in combat. Items break permanently at zero durability; a blacksmith or repair station can restore them using materials.  
-**Favourites:** `Alt`+click an item in the bag to mark it with a star, saved per character on the client. Adding materials to the trade basket and storing matching items in a chest skip favourites; dropping, destroying or selling one by hand asks first.  
-**Pinned recipes and sources:** pin up to 3 recipes in the crafting window to follow materials and fee under the quest tracker. Item tooltips and missing-material rows say where each raw material is found; clicking a crafted ingredient opens its recipe.
+**Durability:** Gear wears down in combat. Items break permanently at zero durability; a blacksmith or repair station can restore them using materials.
 
 <div align="center">
 
