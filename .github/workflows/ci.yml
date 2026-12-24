@@ -295,29 +295,34 @@ jobs:
             ${{ needs.changes.outputs.server == 'true' && 'tests/Carbon.Server.Tests.slnx' || '' }}
             ${{ needs.changes.outputs.architecture == 'true' && 'tests/Carbon.Architecture.Tests.slnx' || '' }}
       - name: Test contracts
+        id: contracts
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' && needs.changes.outputs.contracts == 'true' }}
         run: dotnet test tests/Carbon.Contracts.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/contracts
       - name: Test engine
+        id: engine
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' && needs.changes.outputs.engine == 'true' }}
         run: dotnet test tests/Carbon.Engine.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/engine
       - name: Test graphics
+        id: graphics
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' && needs.changes.outputs.graphics == 'true' }}
         run: dotnet test tests/Carbon.Graphics.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/graphics
       - name: Test server configuration
+        id: server-config
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' && needs.changes.outputs.server == 'true' }}
         run: dotnet test tests/Carbon.Server.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/server-config
       - name: Test architecture
+        id: architecture
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' && needs.changes.outputs.architecture == 'true' }}
         run: dotnet test tests/Carbon.Architecture.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/architecture
       - name: Name the suites that failed or ran no test
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         env:
           SUITES: >-
-            ${{ needs.changes.outputs.contracts == 'true' && 'contracts=artifacts/test-results/contracts' || '' }}
-            ${{ needs.changes.outputs.engine == 'true' && 'engine=artifacts/test-results/engine' || '' }}
-            ${{ needs.changes.outputs.graphics == 'true' && 'graphics=artifacts/test-results/graphics' || '' }}
-            ${{ needs.changes.outputs.server == 'true' && 'server-config=artifacts/test-results/server-config' || '' }}
-            ${{ needs.changes.outputs.architecture == 'true' && 'architecture=artifacts/test-results/architecture' || '' }}
+            ${{ needs.changes.outputs.contracts == 'true' && format('contracts=artifacts/test-results/contracts={0}', steps.contracts.outcome) || '' }}
+            ${{ needs.changes.outputs.engine == 'true' && format('engine=artifacts/test-results/engine={0}', steps.engine.outcome) || '' }}
+            ${{ needs.changes.outputs.graphics == 'true' && format('graphics=artifacts/test-results/graphics={0}', steps.graphics.outcome) || '' }}
+            ${{ needs.changes.outputs.server == 'true' && format('server-config=artifacts/test-results/server-config={0}', steps.server-config.outcome) || '' }}
+            ${{ needs.changes.outputs.architecture == 'true' && format('architecture=artifacts/test-results/architecture={0}', steps.architecture.outcome) || '' }}
         run: python3 -I tools/ci/trx.py check $SUITES
       - name: Upload test results
         if: always()
@@ -342,10 +347,11 @@ jobs:
         with:
           restore: tests/Carbon.Desktop.Tests.slnx
       - name: Test desktop
+        id: test
         run: dotnet test tests/Carbon.Desktop.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/desktop
       - name: Name the suite if it failed or ran no test
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-        run: python3 -I tools/ci/trx.py check desktop=artifacts/test-results/desktop
+        run: python3 -I tools/ci/trx.py check "desktop=artifacts/test-results/desktop=${{ steps.test.outcome }}"
       - name: Upload test results
         if: always()
         continue-on-error: true
@@ -379,10 +385,11 @@ jobs:
         with:
           restore: tests/Carbon.Host.Tests.slnx
       - name: Test server
+        id: test
         run: dotnet test tests/Carbon.Host.Tests.slnx -c Release --no-build --filter "${{ matrix.shard.filter }}" --logger "trx" --results-directory "artifacts/test-results/host-${{ matrix.shard.name }}"
       - name: Name the shard if it failed or ran no test
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-        run: python3 -I tools/ci/trx.py check "server-${{ matrix.shard.name }}=artifacts/test-results/host-${{ matrix.shard.name }}"
+        run: python3 -I tools/ci/trx.py check "server-${{ matrix.shard.name }}=artifacts/test-results/host-${{ matrix.shard.name }}=${{ steps.test.outcome }}"
       - name: Upload test results
         if: always()
         continue-on-error: true
@@ -434,6 +441,7 @@ jobs:
             psql -h localhost -U carbon -d postgres -v ON_ERROR_STOP=1 -c "$sql"
           done
       - name: Test the stores on PostgreSQL
+        id: test
         run: |
           set -euo pipefail
           filter="$(python3 -I tools/ci/postgres_tests.py filter)"
@@ -442,7 +450,7 @@ jobs:
         run: python3 -I tools/ci/postgres_tests.py check artifacts/test-results/postgres
       - name: Name the suite if it failed
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-        run: python3 -I tools/ci/trx.py check postgres=artifacts/test-results/postgres
+        run: python3 -I tools/ci/trx.py check "postgres=artifacts/test-results/postgres=${{ steps.test.outcome }}"
       - name: Upload test results
         if: always()
         continue-on-error: true
@@ -531,10 +539,11 @@ jobs:
           echo "All required jobs succeeded or were skipped."
 
       # The commit under test: on a pull request the merge commit, whose tree reaches master when nothing was
-      # merged in between.
+      # merged in between. A pull request into another branch tests only what it adds to that branch, so its tree
+      # is not recorded.
       - name: Name the tested tree
         id: tree
-        if: needs.changes.outputs.dedup_hit != 'true'
+        if: needs.changes.outputs.dedup_hit != 'true' && (github.event_name != 'pull_request' || github.base_ref == 'master')
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}

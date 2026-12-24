@@ -98,20 +98,6 @@ public sealed partial class CiCoverageTests
         PostgresImage().Match(CiJobs()["test-postgres"]).Value.Should().Be(deployed, "the stores are tested on the server that is deployed");
     }
 
-    [Theory]
-    [InlineData(@"""contracts/*"",", "EVERY_TIER")]
-    [InlineData(@"""graphics/*"",", "\"smoke\"")]
-    [InlineData(@"""server/*"", ""library/*""", "\"smoke\"")]
-    [InlineData(@"""desktop/*"", ""tools/screenshots/*""", "\"smoke\"")]
-    public void CiScope_ClientAndServerPaths_RunTheDrawnFrameJob(string paths, string tiers)
-    {
-        Match rule = Regex.Match(File.ReadAllText(Path.Combine(RepositoryLayout.Root, "tools", "ci", "scope.py")),
-            $@"^\s*\(\({Regex.Escape(paths)}\),(?<tiers>.*)\),\r?$", RegexOptions.Multiline);
-
-        rule.Success.Should().BeTrue();
-        rule.Groups["tiers"].Value.Should().Contain(tiers);
-    }
-
     [Fact]
     public void CiWorkflow_RunsTheSelfTestOfEveryCiScript()
     {

@@ -50,8 +50,9 @@ RULES = (
     (("tests/architecture/*",), {"architecture"}),
 )
 
-# The server image is built from these alone.
-IMAGE_PATHS = ("deploy/*", ".dockerignore", "server/*", "engine/*", "contracts/*", "resources/*")
+# The server image is built from these alone: what deploy/Dockerfile.host copies, and the files that build it.
+IMAGE_PATHS = ("deploy/*", ".dockerignore", ".editorconfig", "global.json", "Directory.Build.props",
+               "Directory.Packages.props", "server/*", "engine/*", "contracts/*", "resources/*")
 
 
 def matches(path, patterns):
@@ -134,9 +135,12 @@ def self_test():
     check("LICENSE", [])
     check(".gitignore", [])
     check(".gitattributes", [])
-    for path in ("Directory.Packages.props", "Directory.Build.props", "global.json", "NuGet.config", "Carbon.slnx",
-                 "tests/engine/X/X.csproj", ".github/workflows/ci.yml", ".github/actions/prepare-tests/action.yml"):
+    for path in ("NuGet.config", "Carbon.slnx", "tests/engine/X/X.csproj", ".github/workflows/ci.yml",
+                 ".github/actions/prepare-tests/action.yml"):
         check(path, every_tier | {"lint_workflows"})
+    for path in ("Directory.Packages.props", "Directory.Build.props", "global.json"):
+        check(path, every_tier | {"lint_workflows", "image"})
+    check(".editorconfig", every_tier | {"image"})
     check("server/Carbon.Host/Carbon.Host.csproj", every_tier | {"lint_workflows", "image"})
     check("tools/ci/scope.py", every_tier)
     check("tools/ci/trx.py", every_tier)
