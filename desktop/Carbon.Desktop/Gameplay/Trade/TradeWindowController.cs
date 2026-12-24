@@ -166,6 +166,7 @@ internal sealed class TradeWindowController(TradeBasket basket, TimeProvider? ti
     {
         TradeBasketStep.NotEnoughGold => GameText.Get("trade_basket.not_enough_gold"),
         TradeBasketStep.Nothing or TradeBasketStep.Sent or TradeBasketStep.ConfirmPrices or TradeBasketStep.ConfirmEnhanced or
+        TradeBasketStep.ConfirmFavorite or
         TradeBasketStep.Busy => null,
         _ => null,
     };

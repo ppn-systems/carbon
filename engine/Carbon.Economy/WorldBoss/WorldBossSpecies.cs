@@ -10,4 +10,7 @@ public sealed class WorldBossSpecies
 
     /// <summary>Item code of its material.</summary>
     public string Material { get; init; } = string.Empty;
+
+    /// <summary>Item code of its signature piece.</summary>
+    public string Signature { get; init; } = string.Empty;
 }

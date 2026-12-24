@@ -49,6 +49,7 @@ jobs:
       architecture: ${{ steps.scope.outputs.architecture }}
       any_code: ${{ steps.scope.outputs.any_code }}
       lint_workflows: ${{ steps.scope.outputs.lint_workflows }}
+      smoke: ${{ steps.scope.outputs.smoke }}
       engine_shards: ${{ steps.shards.outputs.engine_shards }}
       host_shards: ${{ steps.shards.outputs.host_shards }}
       dedup_hit: ${{ steps.dedup.outputs.dedup_hit }}
@@ -113,6 +114,7 @@ jobs:
           benchmarks=false
           architecture=false
           lint_workflows=false
+          smoke=false
 
           if [ "$DEDUP_HIT" = "true" ]; then
             echo "Tree-dedup matched — skipping all build and test jobs."
@@ -125,12 +127,13 @@ jobs:
             benchmarks=true
             architecture=true
             lint_workflows=true
+            smoke=true
           else
             changed_file="$RUNNER_TEMP/changed_files.txt"
             if [ -n "$BASE_SHA" ] && git diff --name-only "$BASE_SHA" HEAD > "$changed_file" 2>/dev/null; then
               if [ ! -s "$changed_file" ]; then
                 echo "Empty PR diff — failing open to full CI."
-                contracts=true; engine=true; graphics=true; server=true; desktop=true; benchmarks=true; architecture=true; lint_workflows=true
+                contracts=true; engine=true; graphics=true; server=true; desktop=true; benchmarks=true; architecture=true; lint_workflows=true; smoke=true
               else
                 echo "Changed files:"
                 cat "$changed_file"
@@ -149,20 +152,20 @@ jobs:
                       lint_workflows=true
                       ;;
                     contracts/*)
-                      contracts=true; engine=true; graphics=true; server=true; desktop=true; benchmarks=true; architecture=true
+                      contracts=true; engine=true; graphics=true; server=true; desktop=true; benchmarks=true; architecture=true; smoke=true
                       ;;
                     engine/*)
                       engine=true; graphics=true; server=true; desktop=true; benchmarks=true; architecture=true
                       ;;
                     graphics/*)
-                      graphics=true; desktop=true; architecture=true
+                      graphics=true; desktop=true; architecture=true; smoke=true
                       ;;
                     server/*|library/*)
                       # Desktop tests reference Carbon.Host.
-                      server=true; desktop=true; architecture=true
+                      server=true; desktop=true; architecture=true; smoke=true
                       ;;
                     desktop/*|tools/screenshots/*|tools/load-bots/*|tests/tools/Carbon.LoadBots.Tests/*)
-                      desktop=true; architecture=true
+                      desktop=true; architecture=true; smoke=true
                       ;;
                     resources/*)
                       engine=true; server=true; desktop=true; architecture=true
@@ -172,6 +175,9 @@ jobs:
                       ;;
                     tools/benchmarks/*)
                       benchmarks=true; architecture=true
+                      ;;
+                    tools/ci/postgres_tests.py)
+                      server=true; architecture=true
                       ;;
                     tools/ci/*)
                       architecture=true
@@ -202,12 +208,12 @@ jobs:
                 done < "$changed_file"
 
                 if [ "$run_all" = "true" ]; then
-                  contracts=true; engine=true; graphics=true; server=true; desktop=true; benchmarks=true; architecture=true
+                  contracts=true; engine=true; graphics=true; server=true; desktop=true; benchmarks=true; architecture=true; smoke=true
                 fi
               fi
             else
               echo "Could not compute PR diff against '$BASE_SHA' — failing open to full CI."
-              contracts=true; engine=true; graphics=true; server=true; desktop=true; benchmarks=true; architecture=true; lint_workflows=true
+              contracts=true; engine=true; graphics=true; server=true; desktop=true; benchmarks=true; architecture=true; lint_workflows=true; smoke=true
             fi
           fi
 
@@ -228,9 +234,10 @@ jobs:
             echo "architecture=$architecture"
             echo "any_code=$any_code"
             echo "lint_workflows=$lint_workflows"
+            echo "smoke=$smoke"
           } >> "$GITHUB_OUTPUT"
 
-          echo "Scope => contracts=$contracts engine=$engine graphics=$graphics server=$server desktop=$desktop benchmarks=$benchmarks architecture=$architecture any_code=$any_code lint_workflows=$lint_workflows"
+          echo "Scope => contracts=$contracts engine=$engine graphics=$graphics server=$server desktop=$desktop benchmarks=$benchmarks architecture=$architecture any_code=$any_code lint_workflows=$lint_workflows smoke=$smoke"
 
       # Single source of truth for test-engine and test-host shard matrices and their coverage guards.
       # Every shard uses pure OR (|) or pure AND (&) with complementary coverage so zero tests can fall through.
@@ -945,10 +952,122 @@ jobs:
               sys.exit(f"::error::Host shards ran {executed} tests < {listed} discovered tests")
           PY
 
+  # The store tests on a real server, which no other job has: SQLite alone covers them elsewhere.
+  test-postgres:
+    name: Test PostgreSQL stores
+    needs: [changes, build-all]
+    if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        # The image of deploy/docker-compose.yml.
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: carbon
+          POSTGRES_PASSWORD: carbon
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U carbon"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      # The tests create and drop a database each, so the user is the superuser of this throwaway server.
+      CARBON_TEST_POSTGRES: Host=localhost;Port=5432;Username=carbon;Password=carbon;Database=postgres
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-v1-${{ hashFiles('**/Directory.Packages.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-v1-
+      - uses: actions/download-artifact@v8
+        with:
+          name: build-output
+          path: artifacts
+      - name: Restore test dependencies
+        run: dotnet restore tests/Carbon.Host.Tests.slnx
+      - name: Test the stores on PostgreSQL
+        run: |
+          set -euo pipefail
+          python3 -I tools/ci/postgres_tests.py self-test
+          filter="$(python3 -I tools/ci/postgres_tests.py filter)"
+          dotnet test tests/Carbon.Host.Tests.slnx -c Release --no-build --filter "$filter" --logger "trx" --results-directory artifacts/test-results/postgres
+      - name: Assert PostgreSQL cases ran
+        run: python3 -I tools/ci/postgres_tests.py check artifacts/test-results/postgres
+      - name: Upload test results
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-postgres
+          path: artifacts/test-results/postgres
+          if-no-files-found: ignore
+          retention-days: 1
+
+  # A Debug build and a drawn frame. The Debug tree is separate: the Release one of build-all is read by the client.
+  smoke:
+    name: Debug build and drawn frame
+    needs: [changes, build-all]
+    if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.smoke == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      DEBUG_ARTIFACTS: ${{ github.workspace }}/../carbon-debug
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-v1-${{ hashFiles('**/Directory.Packages.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-v1-
+      - uses: actions/download-artifact@v8
+        with:
+          name: build-output
+          path: artifacts
+      - name: Install the headless display, software GL and Pillow
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth libgl1-mesa-dri libglx-mesa0 python3-pil
+      - name: Build the host in Debug
+        run: dotnet build server/Carbon.Host/Carbon.Host.csproj -c Debug --artifacts-path "$DEBUG_ARTIFACTS"
+      - name: Test the Debug overrides
+        run: |
+          set -euo pipefail
+          dotnet test tests/server/Carbon.Host.Tests/Carbon.Host.Tests.csproj -c Debug --artifacts-path "$DEBUG_ARTIFACTS" --filter "FullyQualifiedName~Carbon.Host.Tests.WorldDebugOverridesTests." --logger "trx;LogFileName=debug.trx" --results-directory "$DEBUG_ARTIFACTS/test-results"
+          # Only a Debug build holds these cases: without them the build was not Debug.
+          grep -q 'testName="[^"]*ReadDebugOverrides_DebugBuild_' "$DEBUG_ARTIFACTS/test-results/debug.trx"
+      - name: Draw the game under xvfb
+        env:
+          SKIP_BUILD: "1"
+          SERVER_ARTIFACTS: ${{ env.DEBUG_ARTIFACTS }}
+        run: |
+          set -euo pipefail
+          python3 -I tools/screenshots/check_frame.py --self-test
+          tools/screenshots/smoke.sh artifacts/smoke
+      - name: Upload the captures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke-captures
+          path: artifacts/smoke/*.png
+          if-no-files-found: ignore
+          retention-days: 3
+
   # Janitorial only — deletes build-output immediately once consumers finish, and deletes test-results-* on green runs.
   cleanup-artifacts:
     name: Delete consumed artifacts
-    needs: [build-all, test-contracts, test-graphics, test-server-config, test-desktop, test-architecture, test-engine, test-host, engine-coverage-guard, host-coverage-guard]
+    needs: [build-all, test-contracts, test-graphics, test-server-config, test-desktop, test-architecture, test-engine, test-host, engine-coverage-guard, host-coverage-guard, test-postgres, smoke]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -982,7 +1101,7 @@ jobs:
 
   ci-ok:
     name: CI OK
-    needs: [changes, lint-workflows, build-all, test-contracts, test-graphics, test-server-config, test-desktop, test-architecture, test-engine, test-host, engine-coverage-guard, host-coverage-guard]
+    needs: [changes, lint-workflows, build-all, test-contracts, test-graphics, test-server-config, test-desktop, test-architecture, test-engine, test-host, engine-coverage-guard, host-coverage-guard, test-postgres, smoke]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -1002,7 +1121,9 @@ jobs:
             "${{ needs.test-engine.result }}" \
             "${{ needs.test-host.result }}" \
             "${{ needs.engine-coverage-guard.result }}" \
-            "${{ needs.host-coverage-guard.result }}"; do
+            "${{ needs.host-coverage-guard.result }}" \
+            "${{ needs.test-postgres.result }}" \
+            "${{ needs.smoke.result }}"; do
             if [ "$r" != "success" ] && [ "$r" != "skipped" ]; then
               echo "A required job did not succeed: $r"
               exit 1

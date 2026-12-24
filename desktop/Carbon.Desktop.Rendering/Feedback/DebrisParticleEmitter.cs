@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Events;
+using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Props;
@@ -41,6 +42,21 @@ internal sealed class DebrisParticleEmitter : IImpactParticleSink
         }
     }
 
+    /// <summary>Gets how many live particles have this colour (tests).</summary>
+    internal int CountLive(ColorRgba color)
+    {
+        int count = 0;
+        for (int i = 0; i < MaxDebrisParticles; i++)
+        {
+            if (_particles[i].RemainingLife > 0f && _particles[i].Color.Equals(color))
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
     public void Update(float frameDt)
     {
         for (int i = 0; i < MaxDebrisParticles; i++)
@@ -58,7 +74,7 @@ internal sealed class DebrisParticleEmitter : IImpactParticleSink
     }
 
     /// <inheritdoc/>
-    public void SpawnStrikeBurst(Vector2 position, Vector2 direction, ImpactMaterial material, float intensity)
+    public void SpawnStrikeBurst(Vector2 position, Vector2 direction, ImpactMaterial material, float intensity, bool reducedFlashes = false)
     {
         Vector2 dir = direction.LengthSquared() > 1e-4f ? Vector2.Normalize(direction) : Vector2.UnitX;
         float baseAngle = MathF.Atan2(dir.Y, dir.X);
@@ -71,12 +87,22 @@ internal sealed class DebrisParticleEmitter : IImpactParticleSink
             float speed = 60f + (((seed >> 16) & 0xFF) / 255f * 70f);
             float angle = baseAngle + spread;
             Vector2 vel = new(MathF.Cos(angle) * speed, (MathF.Sin(angle) * speed * 0.6f) - 40f);
-            (ColorRgba color, float size, float life) = material switch
+            (float bodySize, float glintSize, int glintEvery, float life) = material switch
             {
-                ImpactMaterial.Wood => (i % 3 == 0 ? new ColorRgba(253, 230, 138, 255) : new ColorRgba(180, 120, 66, 255), 2.2f, 0.42f),
-                ImpactMaterial.Stone => (i % 3 == 0 ? new ColorRgba(254, 243, 199, 255) : new ColorRgba(120, 128, 140, 255), i % 3 == 0 ? 1.4f : 2.4f, 0.36f),
-                ImpactMaterial.Flesh or _ => (i % 4 == 0 ? new ColorRgba(255, 241, 242, 255) : new ColorRgba(225, 29, 72, 255), i % 4 == 0 ? 3.2f : 1.8f, 0.34f),
+                ImpactMaterial.Wood => (2.2f, 2.2f, 3, 0.42f),
+                ImpactMaterial.Stone => (2.4f, 1.4f, 3, 0.36f),
+                ImpactMaterial.Bone => (2.2f, 1.6f, 3, 0.40f),
+                ImpactMaterial.Slime => (3.0f, 2.0f, 3, 0.44f),
+                ImpactMaterial.Spectral => (2.4f, 1.8f, 3, 0.50f),
+                ImpactMaterial.Ember => (1.8f, 1.6f, 2, 0.46f),
+                ImpactMaterial.Chitin => (2.4f, 1.8f, 3, 0.36f),
+                ImpactMaterial.Flesh or _ => (1.8f, 3.2f, 4, 0.34f),
             };
+
+            // Reduced flashes leaves the glints out of every material but flesh, whose pale puff is no flash.
+            bool glint = i % glintEvery == 0 && (!reducedFlashes || material == ImpactMaterial.Flesh);
+            ColorRgba color = glint ? ImpactMaterialColors.Glint(material) : ImpactMaterialColors.Body(material);
+            float size = glint ? glintSize : bodySize;
             _particles[_nextParticleCursor] = new DebrisParticle(position, vel, color, size, life + (i % 3 * 0.05f), life + 0.1f);
             _nextParticleCursor = (_nextParticleCursor + 1) % MaxDebrisParticles;
         }

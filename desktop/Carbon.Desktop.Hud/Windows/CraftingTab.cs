@@ -22,6 +22,7 @@ public sealed class CraftingTab : HudPlayerTab
         _surface = surface;
         _widget = widget;
         _widget.SearchInput = surface.State.CraftingSearch;
+        _widget.Marks = surface.State.Marks;
     }
 
     internal override void Render(in HudWindowFrame f)
@@ -97,6 +98,7 @@ public sealed class CraftingTab : HudPlayerTab
             targets.Add(CraftingModalLayout.GetRecipeRowRect(in layout, i));
         }
 
+        targets.Add(CraftingModalLayout.GetPinRect(in layout));
         targets.Add(CraftingModalLayout.GetMinusRect(in layout));
         targets.Add(CraftingModalLayout.GetPlusRect(in layout));
         targets.Add(CraftingModalLayout.GetMaxRect(in layout));

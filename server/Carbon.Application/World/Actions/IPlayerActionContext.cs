@@ -18,6 +18,9 @@ internal interface IPlayerActionContext : ICharacterChanges, IWornGear
     /// <summary>Stands a resting player up.</summary>
     void Wake(PlayerState state);
 
+    /// <summary>Ends the protection of a player who acts (ADR-124 D3).</summary>
+    void EndProtection(PlayerState state);
+
     /// <summary>Starts a meal when the active slot holds food; returns whether the item was handled as food.</summary>
     bool TryBeginEating(PlayerState state, in ItemSlot activeSlot);
 
