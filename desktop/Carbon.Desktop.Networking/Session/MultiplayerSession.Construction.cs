@@ -60,6 +60,9 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryToggleNoRoof(int tileX, int tileY, bool noRoof) => _building.TryToggleNoRoof(tileX, tileY, noRoof);
 
+    /// <inheritdoc/>
+    public bool TryUpdateBuildPermission(string targetCharacterName, bool allow) => _building.TryUpdateBuildPermission(targetCharacterName, allow);
+
     void IWorldInboxSink.ApplyConstructionMarker(ConstructionMarker marker) => _building.ApplyConstructionMarker(marker);
 
     void IWorldInboxSink.OnChunkDeltaImportedLocked(Carbon.Maps.Streaming.ChunkDelta delta) => _building.OnChunkDeltaImportedLocked(delta);

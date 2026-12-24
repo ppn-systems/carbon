@@ -62,6 +62,9 @@ public sealed partial class MultiplayerSession
     public bool TrySplitInventorySlot(ushort fromSlot, int quantity) => _inventory.TrySplitInventorySlot(fromSlot, quantity);
 
     /// <inheritdoc/>
+    public bool TrySortInventory() => _inventory.TrySortInventory();
+
+    /// <inheritdoc/>
     public bool TryDestroyInventoryItem(ushort slotIndex, int quantity) => _inventory.TryDestroyInventoryItem(slotIndex, quantity);
 
     /// <inheritdoc/>

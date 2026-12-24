@@ -279,6 +279,8 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryToggleNoRoof(global::System.Int32 tileX, global::System.Int32 tileY, global::System.Boolean noRoof) => this.Inner.TryToggleNoRoof(tileX, tileY, noRoof);
 
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryUpdateBuildPermission(global::System.String targetCharacterName, global::System.Boolean allow) => this.Inner.TryUpdateBuildPermission(targetCharacterName, allow);
+
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryCastSkill(global::System.UInt16 skillId, global::System.Numerics.Vector2 aimWorldPosition) => this.Inner.TryCastSkill(skillId, aimWorldPosition);
 
@@ -291,6 +293,8 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryDropInventoryItem(global::System.UInt16 slotIndex, global::System.Int32 quantity) => this.Inner.TryDropInventoryItem(slotIndex, quantity);
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySplitInventorySlot(global::System.UInt16 fromSlot, global::System.Int32 quantity) => this.Inner.TrySplitInventorySlot(fromSlot, quantity);
+
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySortInventory() => this.Inner.TrySortInventory();
 
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryDestroyInventoryItem(global::System.UInt16 slotIndex, global::System.Int32 quantity) => this.Inner.TryDestroyInventoryItem(slotIndex, quantity);

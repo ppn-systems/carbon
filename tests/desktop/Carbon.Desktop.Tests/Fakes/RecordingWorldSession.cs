@@ -76,6 +76,8 @@ internal sealed class RecordingWorldSession : IWorldSession
 
     public bool TrySplitInventorySlot(ushort fromSlot, int quantity) => this.Record($"Split({fromSlot},{quantity})");
 
+    public bool TrySortInventory() => this.Record("Sort()");
+
     public bool TryDestroyInventoryItem(ushort slotIndex, int quantity) => this.Record($"Destroy({slotIndex},{quantity})");
 
     public bool TryUpgradeInventoryItem(ushort slotIndex, ushort protectionItemId = 0) => this.Record($"Upgrade({slotIndex},{protectionItemId})");
@@ -125,6 +127,8 @@ internal sealed class RecordingWorldSession : IWorldSession
     public bool TryUninstallStructure(int tileX, int tileY) => this.Record($"Uninstall({tileX},{tileY})");
 
     public bool TryToggleNoRoof(int tileX, int tileY, bool noRoof) => this.Record($"NoRoof({tileX},{tileY},{noRoof})");
+
+    public bool TryUpdateBuildPermission(string targetCharacterName, bool allow) => this.Record($"Perm({targetCharacterName},{allow})");
 
     public bool TryPickupLoot(ulong lootNetworkId) => this.Record($"PickUp({lootNetworkId})");
 

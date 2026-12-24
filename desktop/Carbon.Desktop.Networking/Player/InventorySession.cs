@@ -215,6 +215,19 @@ internal sealed class InventorySession
     }
 
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
+    public bool TrySortInventory()
+    {
+        if (!this.CanSend)
+        {
+            return false;
+        }
+
+        ushort seq = this.NextSequence();
+        _ = _commands.SendSortInventoryAsync(seq);
+        return true;
+    }
+
+    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TryDestroyInventoryItem(ushort slotIndex, int quantity)
     {
         if (!this.CanSend || slotIndex >= PlayerInventoryLayout.TotalCapacity)

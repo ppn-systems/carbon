@@ -62,6 +62,26 @@ public static class PlayerInventoryLayout
     public static bool IsAccessoryKind(EquipmentSlotKind kind) =>
         kind is EquipmentSlotKind.Accessory1 or EquipmentSlotKind.Accessory2;
 
+    /// <summary>
+    /// Returns the equipment slot index an item of <paramref name="kind"/> goes to on quick-equip: the matching armor
+    /// slot, or the first empty accessory slot (the first accessory slot when both are taken); <c>-1</c> otherwise.
+    /// </summary>
+    public static int GetQuickEquipSlotIndex(ReadOnlySpan<ItemSlot> slots, EquipmentSlotKind kind)
+    {
+        int armor = GetArmorSlotIndex(kind);
+        if (armor >= 0)
+        {
+            return armor < slots.Length ? armor : -1;
+        }
+
+        if (!IsAccessoryKind(kind) || Accessory2Slot >= slots.Length)
+        {
+            return -1;
+        }
+
+        return slots[Accessory1Slot].IsEmpty || !slots[Accessory2Slot].IsEmpty ? Accessory1Slot : Accessory2Slot;
+    }
+
     /// <summary>Returns the dedicated armor slot index for <paramref name="kind"/>, or <c>-1</c> if non-armor.</summary>
     public static int GetArmorSlotIndex(EquipmentSlotKind kind) => kind switch
     {

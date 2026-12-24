@@ -86,6 +86,13 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
         await _transport.SendTcpAsync(p).ConfigureAwait(false);
     }
 
+    public async Task SendSortInventoryAsync(ushort seq)
+    {
+        using PacketScope<SortInventory> lease = PacketFactory<SortInventory>.Acquire();
+        lease.Value.SequenceId = seq;
+        await _transport.SendTcpAsync(lease.Value).ConfigureAwait(false);
+    }
+
     public async Task SendDestroyInventoryItemAsync(ushort slotIndex, int quantity, ushort expectedItemId, ushort seq)
     {
         using PacketScope<DestroyInventoryItem> lease = PacketFactory<DestroyInventoryItem>.Acquire();
@@ -259,6 +266,15 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
         p.TileX = tileX;
         p.TileY = tileY;
         p.NoRoof = noRoof;
+        await _transport.SendTcpAsync(p).ConfigureAwait(false);
+    }
+
+    public async Task SendBuildPermissionUpdateAsync(string targetCharacterName, bool allow)
+    {
+        using PacketScope<MapBuildPermissionUpdate> lease = PacketFactory<MapBuildPermissionUpdate>.Acquire();
+        MapBuildPermissionUpdate p = lease.Value;
+        p.TargetCharacterName = targetCharacterName;
+        p.Allow = allow;
         await _transport.SendTcpAsync(p).ConfigureAwait(false);
     }
 }

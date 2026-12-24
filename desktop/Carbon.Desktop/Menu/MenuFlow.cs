@@ -307,7 +307,7 @@ internal sealed class MenuFlow : IDisposable
     }
 
     /// <summary>Logs out of the session and forgets the remembered account for the active server.</summary>
-    internal async Task SignOutAsync()
+    public async Task SignOutAsync()
     {
         if (this.IsSingleplayer)
         {
