@@ -80,8 +80,7 @@ internal sealed class SkillStatusService
             return;
         }
 
-        // Tier 1 skills apply status at full chance only when designed with ProcChance; higher tiers scale level/reliability.
-        float chance = Math.Clamp(skill.ProcChance + ((spec.VisualTier - 1) * 0.15f), 0f, 1f);
+        float chance = skill.ProcChanceAt(in spec);
         for (int i = 0; i < targets.Length; i++)
         {
             Entity target = targets[i];

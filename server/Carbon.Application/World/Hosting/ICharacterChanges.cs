@@ -8,4 +8,7 @@ namespace Carbon.Application.World.Hosting;
 internal interface ICharacterChanges
 {
     void MarkDirty(PlayerState state, bool inventoryChanged = true);
+
+    /// <summary>The bag and a chunk row changed against each other, so they are saved together.</summary>
+    void MarkExchanged(PlayerState state);
 }

@@ -181,7 +181,7 @@ internal sealed class SkillTooltipBuilder
         string power;
         if (skill.IsPassive)
         {
-            power = GameText.Format("hud.skills.tip_damage", new TextArg("dmg", 100 + (int)MathF.Round((spec.DamageMultiplier - 1f) * 100f)));
+            power = GameText.Format("hud.skills.tip_damage", new TextArg("dmg", 100 + MasteryBonusPercent(skill, rank)));
         }
         else if (spec.SelfHealRatio > 0f || spec.StaminaRestoreRatio > 0f)
         {
@@ -235,7 +235,7 @@ internal sealed class SkillTooltipBuilder
                 GameText.Format(
                     "hud.skills.tip_proc",
                     new TextArg("effect", _statusNames.Text(procKey, procKey)),
-                    new TextArg("chance", (int)MathF.Round(skill.ProcChance * 100f)),
+                    new TextArg("chance", (int)MathF.Round(skill.ProcChanceAt(in spec) * 100f)),
                     new TextArg("level", spec.ProcLevel)),
                 EnchantGlint.Violet));
         }
@@ -243,6 +243,10 @@ internal sealed class SkillTooltipBuilder
         _lines.Add(new ItemTooltipLine(FormatProgress(progression, skill, rank), rank > 0 ? UiPalette.ConfirmBorder : UiPalette.TextWarm));
         _lines.Add(new ItemTooltipLine(_skillSummaries.Text(skill.Code, skill.Summary), UiPalette.TextMuted));
     }
+
+    /// <summary>The damage percent a mastery adds at <paramref name="rank"/>; an unlearned one previews rank 1.</summary>
+    internal static int MasteryBonusPercent(SkillDefinition skill, byte rank) =>
+        (int)MathF.Round((SkillMasteryPolicy.DamageMultiplier(skill.Id, Math.Clamp(rank, (byte)1, skill.MaxRank)) - 1f) * 100f);
 
     private static string FormatProgress(ProgressionConfig? progression, SkillDefinition skill, byte rank)
     {
@@ -264,7 +268,7 @@ internal sealed class SkillTooltipBuilder
         SkillSpec nextSpec = skill.EvaluateRank(targetRank);
         bool isRestore = nextSpec.SelfHealRatio > 0f || nextSpec.StaminaRestoreRatio > 0f;
         int nextVal = skill.IsPassive
-            ? (int)MathF.Round((nextSpec.DamageMultiplier - 1f) * 100f)
+            ? MasteryBonusPercent(skill, targetRank)
             : (isRestore
                 ? (int)MathF.Round(MathF.Max(nextSpec.SelfHealRatio, nextSpec.StaminaRestoreRatio) * 100f)
                 : (int)MathF.Round(nextSpec.DamageMultiplier * 100f));

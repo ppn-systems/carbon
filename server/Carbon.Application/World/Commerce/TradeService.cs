@@ -268,7 +268,8 @@ internal sealed class TradeService : IWorldTradeService
     {
         if (!outcome.IsOk)
         {
-            if (outcome.Error == TradeBatchError.PricesChanged)
+            // Both mean the buyer's stock is out of date, so they get the stock as it is now.
+            if (outcome.Error is TradeBatchError.PricesChanged or TradeBatchError.SoldOut)
             {
                 _ = this.QueueStock(state, traderNetworkId, trader, economy);
             }

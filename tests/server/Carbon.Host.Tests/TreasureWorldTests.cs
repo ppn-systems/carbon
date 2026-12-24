@@ -68,6 +68,26 @@ public sealed class TreasureWorldTests
     }
 
     [Fact]
+    public void UseMap_OutsideTheOverworld_KeepsTheMapAndStartsNoWait()
+    {
+        Fixture f = new(worldKind: WorldKind.Dungeon);
+        ushort potion = f.PotionId;
+        f.Hero.Inventory.SetSlot(1, new ItemSlot(potion, 1));
+        f.World.Simulation.Entities.SetHealth(f.Hero.Entity, new HealthComponent(10f, 100f));
+
+        f.UseMap();
+        f.Step(1);
+
+        f.Hero.Inventory.CountItem(f.MapId).Should().Be(2);
+        f.Statuses.Should().BeEmpty();
+
+        // The potion shares the map's wait: it is drunk at once because the map started none.
+        f.UseSlot(1);
+        f.Step(1);
+        f.Hero.Inventory.CountItem(potion).Should().Be(0);
+    }
+
+    [Fact]
     public async Task UseMap_WithAHuntRunning_KeepsTheMapAndTheSameCircle()
     {
         Fixture f = new();
@@ -523,7 +543,7 @@ public sealed class TreasureWorldTests
 
     private sealed class Fixture
     {
-        public Fixture(ITreasureHuntStore? store = null, CharacterRecord? character = null, int guardAwaySeconds = 300, bool certainMaps = false, ICharacterStore? characters = null, WeatherRules? weather = null)
+        public Fixture(ITreasureHuntStore? store = null, CharacterRecord? character = null, int guardAwaySeconds = 300, bool certainMaps = false, ICharacterStore? characters = null, WeatherRules? weather = null, WorldKind worldKind = WorldKind.Overworld)
         {
             static string Read(string file) => File.ReadAllText(Path.Combine(s_configDir, file));
 
@@ -553,9 +573,11 @@ public sealed class TreasureWorldTests
             _creatures = creatures;
             this.Store = store ?? new InMemoryTreasureHuntStore();
             this.MapId = economy.ItemRules.ItemCatalog.ResolveId("old_treasure_map");
+            this.PotionId = (ushort)economy.ItemRules.ItemCatalog.ResolveId("small_health_potion");
             this.Sink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink();
             this.World = new AuthoritativeWorld(new AuthoritativeWorldDependencies
             {
+                WorldKind = worldKind,
                 WorldSeed = 1337UL,
                 TileSize = 32f,
                 Frequency = 0.0008f,
@@ -673,6 +695,14 @@ public sealed class TreasureWorldTests
         }
 
         public void GiveMaps(int count) => this.Hero.Inventory.SetSlot(0, new ItemSlot(this.MapId, (ushort)count));
+
+        public ushort PotionId { get; }
+
+        public void UseSlot(byte slot)
+        {
+            Vector2 position = this.World.Simulation.Entities.GetTransform(this.Hero.Entity).Position;
+            this.World.EnqueueAttackInput(Conn, 0UL, position + new Vector2(10f, 0f), slot).Should().Be(OpStatus.Ok);
+        }
 
         public void UseMap()
         {

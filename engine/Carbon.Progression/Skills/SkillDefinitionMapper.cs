@@ -2,6 +2,7 @@
 
 using System;
 using System.IO;
+using Carbon.Contracts.Entities;
 
 namespace Carbon.Progression.Skills;
 
@@ -41,6 +42,12 @@ internal static class SkillDefinitionMapper
             !Enum.IsDefined(dto.AccentVfx))
         {
             throw new InvalidDataException($"Skill '{dto.Code}' references an undefined enum value.");
+        }
+
+        if (dto.EffectKind != SkillEffectKind.PassiveMastery && AbilityInputEncoding.EncodeSkill(dto.Id) == 0)
+        {
+            throw new InvalidDataException(
+                $"Skill '{dto.Code}' (#{dto.Id}) is active, so its id must be at most 109: a higher id cannot be sent.");
         }
 
         RequireNonNegative(dto.BaseManaCost, dto.Code, nameof(dto.BaseManaCost));

@@ -46,6 +46,7 @@ using Carbon.Application.World.Treasure;
 using Carbon.Application.World.Water;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Identity;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
 using Carbon.Creatures.Components;
@@ -173,6 +174,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly IWorldOutboundSink _outboundSink;
 
     private readonly TimeProvider _time;
+    private readonly CharacterWriteLedger _characterWrites;
 
     private readonly NeedsService _needs;
 
@@ -411,7 +413,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
             })
         {
-            Harvested = state => this.OnAchievementDeedLocked(state, AchievementDeed.PropHarvested),
+            Harvested = this.OnPropHarvestedLocked,
         };
         _projectiles = new ProjectileService(_simulation, _chunkWorld, WorldLayers.Monster, () => ++_nextNetworkId, new ProjectileHits(this));
 
@@ -450,7 +452,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _weatherRules = dependencies.Weather;
         _creatures.Ai.GetDetectionScale = this.DetectionScaleAt;
         _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, () => _currentTick, this.TickRate, () => _skills);
-        CharacterWriteLedger characterWrites = dependencies.CharacterWrites ?? new CharacterWriteLedger();
+        CharacterWriteLedger characterWrites = _characterWrites = dependencies.CharacterWrites ?? new CharacterWriteLedger();
         _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, _time, characterWrites);
         _chat = new WorldChat.WorldChatService(_players, _simulation, _outbound, _progressionService, this, this);
         _updates = new PlayerUpdateReplicator(_outbound, _area, _statsSnapshots, _chat, _outboundSink, () => _itemRules, this);
@@ -477,7 +479,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _groundLoot,
             _flusher.MarkTileDirty,
             this.ReplicateFurnaceLitLocked,
-            s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true),
+            this.OnBagExchangedWithChunkLocked,
             this.IsBagLocked);
         _chests = new ChestService(
             _players,
@@ -489,7 +491,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _outbound,
             _groundLoot,
             _flusher.MarkTileDirty,
-            s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true),
+            this.OnBagExchangedWithChunkLocked,
             this.IsBagLocked,
             _entropy,
             () => _currentTick,
@@ -498,7 +500,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         HeldCharacterSettlement settlement = _settlement = new(
             _players, _simulation, _persistence, characterWrites, _outbound, _groundLoot, () => _itemRules,
             s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true), () => _currentTick,
-            this.SaveHarvestBeforeHoldLockedAsync);
+            this.SaveHarvestBeforeHoldLockedAsync,
+            () => _saves!.SaveExchangesAsync());
         _auction = new Auction.AuctionWorldService(
             _players, _simulation, _persistence, settlement, () => _itemRules, () => _economy, _npcReach.IsNearAuctioneer,
             this.IsPerishableFoodLocked, s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true), this.IsBagLocked, () => _currentTick);
@@ -727,7 +730,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _saves = new Persistence.WorldSaveService(
             _gate, _players, _trade, _treasureLedger, _persistence, _flusher, _worldBounties, _codex, _tower, _rift, _farming, this, _time,
-            () => this.War?.Saves);
+            () => this.War?.Saves,
+            _logger);
 
         _worldBoss.PrepareSites();
     }
@@ -1182,9 +1186,77 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             (int)MathF.Floor(positionY / this.TileSize));
 
     /// <inheritdoc/>
-    public EnterWorldOutcome TryEnterWorld(ulong connectionId, CharacterRecord character)
+    public long GetCharacterSaveStamp(Guid characterId) => _characterWrites.FinishedCount(characterId);
+
+    /// <inheritdoc/>
+    public EnterWorldOutcome TryEnterWorld(ulong connectionId, CharacterRecord character, CharacterLook? look = null, long? saveStamp = null) =>
+        this.Admit(connectionId, character, look, unsaved: false);
+
+    /// <summary>Ends every session of the character in this world. Its state stays pending here.</summary>
+    internal bool EndSessionsOf(Guid characterId)
+    {
+        lock (_gate)
+        {
+            List<ulong> connections = [];
+            foreach (KeyValuePair<ulong, PlayerState> pair in _players)
+            {
+                if (pair.Value.SourceCharacter.Id == characterId)
+                {
+                    connections.Add(pair.Key);
+                }
+            }
+
+            foreach (ulong connectionId in connections)
+            {
+                _ = this.RemovePlayerLocked(connectionId);
+            }
+
+            return connections.Count > 0;
+        }
+    }
+
+    /// <summary>Gets whether a commit holds the character's saves here.</summary>
+    internal bool IsSaveHeld(Guid characterId)
+    {
+        lock (_gate)
+        {
+            return _persistence.IsHeld(characterId);
+        }
+    }
+
+    /// <summary>The character's newest state now lives in another world: this one stops writing it.</summary>
+    internal void HandOn(Guid characterId)
+    {
+        lock (_gate)
+        {
+            if (_persistence.TryGetPending(_players.Values, characterId, out CharacterRecord? pending))
+            {
+                this.HandOnLocked(characterId, pending);
+            }
+        }
+    }
+
+    // What it gave or got here and is not saved yet is saved here together with its own record (ADR-103 D9).
+    private void HandOnLocked(Guid characterId, CharacterRecord? snapshot)
+    {
+        bool exchanged = _persistence.OwesExchange(characterId);
+        _persistence.DiscardPending(characterId);
+        if (snapshot is not null)
+        {
+            _farming.OweUnsavedPlotsLocked(snapshot, exchanged);
+        }
+    }
+
+    /// <summary>Spawns the record. <paramref name="unsaved"/> says the store does not hold it yet.</summary>
+    internal EnterWorldOutcome Admit(ulong connectionId, CharacterRecord character, CharacterLook? look, bool unsaved)
     {
         ArgumentNullException.ThrowIfNull(character);
+
+        if (look is { } wanted && !character.Look.Equals(wanted) && _races.Check(in wanted) == CharacterLookStatus.Valid)
+        {
+            character = character with { Look = wanted, UpdatedAtUtc = _time.GetUtcNow() };
+            unsaved = true;
+        }
 
         EnterWorldOutcome outcome;
         PlayerState enteredPlayer;
@@ -1275,7 +1347,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _codex.SeedEntryStateLocked(playerState, spawnBiome);
             this.EnterQuestLocked(playerState);
             enteredPlayer = playerState;
-            if (refunded || diedBeforeLogout || completedTraining)
+            if (refunded || diedBeforeLogout || completedTraining || unsaved)
             {
                 this.MarkCharacterDirtyLocked(playerState, inventoryChanged: false);
             }
@@ -1736,6 +1808,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         _persistence.SnapshotOnLeave(state);
+        _farming.ReplaceOwedLocked(state.SourceCharacter);
         // After the snapshot: it must hold the values from before the war (ADR-097).
         this.War?.RemoveLocked(state);
         this.LeaveTreasureLocked(state.SourceCharacter.Id);
@@ -1810,11 +1883,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             }
 
             _ = _persistence.TryGetPending(_players.Values, charId, out snapshot);
-            _persistence.DiscardPending(charId);
-            if (snapshot is not null)
-            {
-                _farming.OweUnsavedPlotsLocked(snapshot);
-            }
+            this.HandOnLocked(charId, snapshot);
 
             return snapshot is not null;
         }
@@ -1963,7 +2032,38 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         this.RefreshQuestLocked(state);
     }
 
+    // What a felled prop drops reaches the bag, so the bag is saved together with the chunk that no longer holds the prop.
+    private void OnPropHarvestedLocked(PlayerState state)
+    {
+        _persistence.MarkDirty(state, inventoryChanged: false);
+        _persistence.MarkExchanged(state.SourceCharacter.Id);
+        this.OnAchievementDeedLocked(state, AchievementDeed.PropHarvested);
+    }
+
+    // A chest or furnace move on its own starts no save: it only waits to be saved with its other side.
+    private void OnBagExchangedWithChunkLocked(PlayerState state)
+    {
+        this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
+        _persistence.MarkExchanged(state.SourceCharacter.Id);
+    }
+
     private void RecomputeDerivedStatsLocked(PlayerState state) => _progressionService.RecomputeDerivedStats(state);
+
+    // Chests, shops, letters, crafting and pickups move items without saying so: compare what is held and worn.
+    private void SyncGearLocked(PlayerState state)
+    {
+        GearSignature gear = GearSignature.Of(state);
+        if (gear != state.StatsGear)
+        {
+            this.RecomputeDerivedStatsLocked(state);
+            state.IsStatsDirty = true;
+        }
+
+        if (gear != state.LookGear && _simulation.Entities.HasTransform(state.Entity))
+        {
+            this.EnqueueEquipmentBroadcastLocked(state, _simulation.Entities.GetTransform(state.Entity).Position);
+        }
+    }
 
     /// <summary>Gets the monster archetype of <paramref name="networkId"/> (0 when it is not a monster or NPC).</summary>
     private ushort ResolveMonsterArchetypeLocked(ulong networkId) =>

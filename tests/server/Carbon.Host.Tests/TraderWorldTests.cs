@@ -18,6 +18,7 @@ using Carbon.Infrastructure.Persistence;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Enchanting;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
@@ -265,11 +266,13 @@ public sealed partial class TraderWorldTests
             stock.ItemIds.Length.Should().BeGreaterThan(1);
             long total = stock.UnitPrices.Span[0] + (long)stock.UnitPrices.Span[1];
 
-            // Asking for more than is left on the second line buys nothing at all.
+            // Asking for more than is left on the second line buys nothing at all, and the stock as it is now is sent.
+            int pushes = sink.TraderStocks.Count(t => t.ConnectionId == Conn);
             WorldMutationOutcome soldOut = await RunOutcome(world, world.Trade.SubmitTraderBuyBatchAsync(
                 Conn, merchant, stock.Epoch, [0, 1], [stock.ItemIds.Span[0], stock.ItemIds.Span[1]], [1, (ushort)(stock.Remaining.Span[1] + 1)], total + ((long)stock.Remaining.Span[1] * stock.UnitPrices.Span[1])));
             TraderBatchReceipt.Unpack(soldOut.Revision).Should().Be(new TraderBatchReceipt(TradeBatchError.SoldOut, 1));
             Bag(world).Should().OnlyContain(slot => slot.IsEmpty, "a refused cart adds nothing");
+            sink.TraderStocks.Count(t => t.ConnectionId == Conn).Should().Be(pushes + 1);
 
             // The confirmed cart: exactly its gold out and one unit of each line in.
             WorldMutationOutcome ok = await RunOutcome(world, world.Trade.SubmitTraderBuyBatchAsync(Conn, merchant, stock.Epoch, [0, 1], [stock.ItemIds.Span[0], stock.ItemIds.Span[1]], [1, 1], total));
@@ -404,6 +407,44 @@ public sealed partial class TraderWorldTests
             acceptFood.Status.Should().Be(OpStatus.Ok);
             sink.WalletSyncs.Last(w => w.ConnectionId == Conn).Gold.Should().Be(114);
             Bag(world).Should().Equal([ItemSlot.Empty, ItemSlot.Empty]);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (File.Exists(dbPath))
+            {
+                File.Delete(dbPath);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Blacksmith_SellingTheHeldWeapon_StatsAndLookFollowInTheSameTick()
+    {
+        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-held-sale-test-{Guid.NewGuid():N}.db");
+        try
+        {
+            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
+            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
+            ManualTime time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
+            (int fx, int fy) = FrontTileOf(VillageBuildingRole.Smithy);
+            RecordingOutboundSink sink = new();
+            AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
+            await world.InitializeFromStoreAsync().ConfigureAwait(true);
+            uint sword = world.Economy!.Items.ResolveId("wood_sword");
+            default(ItemEnchantments).TryAppend(new EnchantLine(13, 1), out ItemEnchantments hale).Should().BeTrue();
+            ItemSlot held = new(sword, 1, InstanceId: 909UL, Durability: 70f, Enchantments: hale);
+            world.TryEnterWorld(Conn, Character("Seller", fx, fy, gold: 100, held)).Status.Should().Be(OpStatus.Ok);
+            Step(world, 12);
+            float armed = sink.LatestStats[Conn].MaxHealth;
+            ulong merchant = sink.Spawns.First(s => s.Snapshot.Kind == EntityKind.Npc && s.Snapshot.ArchetypeId == WorldActorCatalog.MasterBlacksmith).Snapshot.NetworkId;
+            (await Run(world, world.Trade.SubmitTraderOpenAsync(Conn, merchant))).Should().Be(OpStatus.Ok);
+            TraderStockSnapshot stock = sink.TraderStocks.Last(t => t.ConnectionId == Conn).Stock;
+
+            (await Run(world, SellLine(world, merchant, stock, 0, (ushort)sword, 1))).Should().Be(OpStatus.Ok);
+
+            sink.LatestStats[Conn].MaxHealth.Should().BeLessThan(armed, "the sword and its health are sold");
         }
         finally
         {

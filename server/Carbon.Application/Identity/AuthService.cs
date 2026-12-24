@@ -326,24 +326,6 @@ public sealed class AuthService : IAuthService, IDisposable
     }
 
     /// <inheritdoc/>
-    public async Task<CharacterRecord> ApplyCharacterLookAsync(CharacterRecord character, CharacterLook look, CancellationToken ct = default)
-    {
-        ArgumentNullException.ThrowIfNull(character);
-        if (_races().Check(in look) != CharacterLookStatus.Valid || character.Look.Equals(look))
-        {
-            return character;
-        }
-
-        CharacterRecord updated = character with
-        {
-            Look = look,
-            UpdatedAtUtc = _time.GetUtcNow(),
-        };
-        await _characters.SaveBatchAsync([updated], ct).ConfigureAwait(false);
-        return updated;
-    }
-
-    /// <inheritdoc/>
     public void Dispose() => _hashGate.Dispose();
 
     private async Task<AuthOutcome> LoginSingleplayerAsync(string username, string password, CancellationToken ct)

@@ -75,7 +75,7 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
         gameData.Food.TryGetIndex("crimson_elixir", out _).Should().BeTrue();
         gameData.StatusEffects.TryGetByKey("crimson_frenzy", out _).Should().BeTrue();
         creatures.Catalog.TryGetIndex("crimson_stalker", out _).Should().BeTrue();
-        gameData.Skills.TryGet(9101, out _).Should().BeTrue();
+        gameData.Skills.TryGet(101, out _).Should().BeTrue();
         worlds.All.Count.Should().BeGreaterThan(0);
 
         ScriptRuntime scripts = ScriptRuntime.LoadFromMods(store.LoadedMods);

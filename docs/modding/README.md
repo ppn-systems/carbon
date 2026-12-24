@@ -88,6 +88,7 @@ Mod config files merge deterministically onto shipped `resources/config/*.json` 
 - **`npcs.json` changes existing people** (name, level, radius, capabilities). It places no new ones: an added `archetypeId` appears nowhere in the world.
 - **Append helper**: `{"$append": [...]}` appends elements to a base array.
 - Server-syncable documents (such as `items.json`, `food.json`, `recipes.json`, `status_effects.json`, `skills.json`, `npcs.json`, `worlds.json`) are synced automatically to connecting clients with zero version drift.
+- **Skill ids**: an active skill (every `effectKind` but passive mastery, `6`) needs an id from `1` to `109`, the range a cast can be sent with. The shipped skills use the low numbers, so number a mod's skills down from `109`. Loading `skills.json` fails on a higher id and names the skill.
 
 ## 4. Tier 2 — Client Resource Packs (`assets/*`)
 
