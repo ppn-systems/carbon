@@ -31,10 +31,14 @@ public sealed partial class MonsterSpawnerSystem
         {
             ref ScanAnchor anchor = ref anchors[a];
             float multiplier = 1f;
-            for (int e = _index.First(anchor.Position); e >= 0 && share > 0f && multiplier < _config.GroupBudgetMaxMultiplier; e = _index.Next(e))
+            foreach (ref readonly AnchorIndex.Entry entry in _index.Around(anchor.Position))
             {
-                int other = _index.AnchorAt(e);
-                if (other != a && Vector2.DistanceSquared(anchors[other].Position, anchor.Position) <= radiusSq)
+                if (share <= 0f || multiplier >= _config.GroupBudgetMaxMultiplier)
+                {
+                    break;
+                }
+
+                if (entry.Anchor != a && Vector2.DistanceSquared(entry.Position, anchor.Position) <= radiusSq)
                 {
                     multiplier += share;
                 }
@@ -185,11 +189,10 @@ public sealed partial class MonsterSpawnerSystem
 
         float sight = this.ViewHalfExtent;
         float nearSq = _config.FirstFillMinDistance * _config.FirstFillMinDistance;
-        for (int e = _index.First(position); e >= 0; e = _index.Next(e))
+        foreach (ref readonly AnchorIndex.Entry entry in _index.Around(position))
         {
-            ref readonly ScanAnchor anchor = ref anchors[_index.AnchorAt(e)];
-            Vector2 offset = anchor.Position - position;
-            if (firstFill && anchor.IsFirstFill
+            Vector2 offset = entry.Position - position;
+            if (firstFill && anchors[entry.Anchor].IsFirstFill
                 ? offset.LengthSquared() < nearSq
                 : MathF.Abs(offset.X) <= sight && MathF.Abs(offset.Y) <= sight)
             {
@@ -203,9 +206,9 @@ public sealed partial class MonsterSpawnerSystem
     private bool HasRoom(ReadOnlySpan<ScanAnchor> anchors, Vector2 position)
     {
         float radiusSq = _config.SpawnRadius * _config.SpawnRadius;
-        for (int e = _index.First(position); e >= 0; e = _index.Next(e))
+        foreach (ref readonly AnchorIndex.Entry entry in _index.Around(position))
         {
-            ref readonly ScanAnchor anchor = ref anchors[_index.AnchorAt(e)];
+            ref readonly ScanAnchor anchor = ref anchors[entry.Anchor];
             if (anchor.Count < anchor.Budget && Vector2.DistanceSquared(anchor.Position, position) <= radiusSq)
             {
                 return true;
@@ -265,6 +268,6 @@ public sealed partial class MonsterSpawnerSystem
             traits);
 
         _tracked.Add(new TrackedMonster { Entity = monster, Position = position, Health = stats.MaxHealth, NightOnly = nightOnly });
-        this.Count(anchors, position);
+        _ = this.Tally(anchors, position, 1, out _);
     }
 }

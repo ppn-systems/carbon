@@ -200,8 +200,8 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
 
         this.CollectAnchors(world.Entities);
         Span<ScanAnchor> anchors = _anchors.AsSpan(0, _anchorCount);
-        float cell = MathF.Max(MathF.Max(_config.DespawnFarDistance, _config.SpawnRadius), this.ViewHalfExtent);
-        _index.Build(anchors, cell);
+        float reach = MathF.Max(MathF.Max(_config.DespawnFarDistance, _config.SpawnRadius), this.ViewHalfExtent);
+        _index.Build(anchors, reach);
         this.SweepMonsters(world, anchors, now, elapsed);
         if (_config.PlayerBudget > 0)
         {

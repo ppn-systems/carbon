@@ -6,7 +6,6 @@
 
     <ItemGroup>
         <Compile Include="..\..\shared\TestGameplayKeys.cs" Link="shared\TestGameplayKeys.cs" />
-        <Compile Include="..\..\shared\AllocationProbe.cs" Link="shared\AllocationProbe.cs" />
         <ProjectReference Include="..\..\..\contracts\Carbon.Contracts.Entities\Carbon.Contracts.Entities.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.Creatures\Carbon.Creatures.csproj" />
     </ItemGroup>

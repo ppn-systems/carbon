@@ -306,6 +306,26 @@ public sealed class MonsterSpawnerTests(ITestOutputHelper output)
         run.World.Entities.IsAlive(chasing).Should().BeTrue();
     }
 
+    // The scan goes by positions it kept for a few seconds, and must look again before it removes anything.
+    [Fact]
+    public void Update_AMonsterThatCameIntoViewSinceItWasLastRead_DoesNotVanish()
+    {
+        SpawnRun run = new(seed: 17UL);
+        Entity player = run.AddPlayer(Frontier);
+        run.Step(30);
+        List<Entity> monsters = run.Monsters();
+        Vector2 elsewhere = Frontier + new Vector2(50_000f, 0f);
+        foreach (Entity monster in monsters)
+        {
+            run.Move(monster, elsewhere + new Vector2(100f, 0f));
+        }
+
+        run.Move(player, elsewhere);
+        run.Step(15);
+
+        monsters.Should().OnlyContain(m => run.World.Entities.IsAlive(m), "all of them stand in view now");
+    }
+
     [Fact]
     public void Update_BetweenTheTwoDistances_IdleMonstersLeaveAtRandom()
     {
