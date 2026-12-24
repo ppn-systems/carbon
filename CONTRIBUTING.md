@@ -171,10 +171,18 @@ Carbon enforces strict compile-time and test-time rules so the codebase stays fa
 
 Pull requests to `master` are validated by the CI workflow (`.github/workflows/ci.yml`):
 
-| Check | Description |
+| Job | Description |
 | :--- | :--- |
-| **Build** | `Carbon.slnx` in `Release` with `TreatWarningsAsErrors` |
-| **Tests** | Full xUnit test suite including `NamingConventionTests` and architecture guards |
+| **Build once** | Every solution in `Release` with `TreatWarningsAsErrors` |
+| **Test suites** | Contracts, engine, graphics, server configuration and architecture, one after another; the job names each suite that failed |
+| **Test desktop** | The desktop suite |
+| **Test server** | The server suite in two shards |
+| **Test PostgreSQL stores** | The PostgreSQL cases of the store tests |
+| **Debug build and drawn frame** | A Debug server and one rendered frame |
+| **Build the server image** | `deploy/Dockerfile.host`, started with `--verify-boot` |
+| **CI OK** | The one verdict of all of the above |
+
+A job runs only when the changed paths need it (`tools/ci/scope.py`), on a pull request and on a push to `master` alike. Every suite runs once a day, on a manual run, and whenever the changes cannot be told. A push to `master` skips the tests when a green run already verified the same tree.
 
 ---
 

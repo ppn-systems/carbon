@@ -3,27 +3,60 @@
 using System;
 using System.Buffers;
 using System.Collections.Generic;
-using System.Threading;
+using Carbon.Maps.Noise;
 using Carbon.Primitives.Hashing;
+using Carbon.Primitives.Math;
 
 namespace Carbon.Maps.Hydrology.Rivers;
 
-internal sealed partial class RiverNetwork
+/// <summary>
+/// Builds one region of water from the world seed and its relief: springs, rivers traced downhill, lakes and the stamping of
+/// both onto tiles. A region is a pure function of seed, relief and position, so it can be built on any thread.
+/// </summary>
+internal sealed class RiverRegionBuilder
 {
-    private RegionData BuildRegion(int rx, int ry)
+    private const int EstuaryCells = 3;
+
+    // Polyline pieces per cell-to-cell stretch of river.
+    private const int CurveSteps = 6;
+
+    private const int FillApron = 384;
+
+    // Any cell the priority flood raised (by at least one FillEpsilon) is under the basin's spill level.
+    private const float FloodedDepth = RiverNetworkRouting.FillEpsilon * 0.5f;
+
+    // How many cells of a lake basin's shallow rim join the lake.
+    private const int LakeRimCells = 2;
+    private const int MaxLakeRadiusCells = 24;
+
+    private readonly ulong _seed;
+    private readonly RoutingReliefBlocks _blocks;
+    private readonly SimplexNoise2D _shoreWarp;
+
+    /// <summary>Initializes a new instance of the <see cref="RiverRegionBuilder"/> class.</summary>
+    /// <param name="seed">World seed.</param>
+    /// <param name="blocks">The relief the rivers are routed over.</param>
+    public RiverRegionBuilder(ulong seed, RoutingReliefBlocks blocks)
     {
-        // ADR-045 D10: a build not started before shutdown is skipped; one running stops at its next check. The caller
-        // waiting on it sees the cancellation, and only while the world is stopping.
-        this.ThrowIfStopped();
+        _seed = seed;
+        _blocks = blocks;
+        _shoreWarp = new SimplexNoise2D(seed ^ 0x6C8E9CF570932BD5UL);
+    }
 
-        _ = Interlocked.Increment(ref _regionBuilds);
-        int x0 = rx * RegionSize;
-        int y0 = ry * RegionSize;
+    /// <summary>Builds the water of the region at (<paramref name="rx"/>, <paramref name="ry"/>).</summary>
+    /// <param name="rx">Region X.</param>
+    /// <param name="ry">Region Y.</param>
+    /// <param name="throwIfStopped">Called between the costly steps, so a build of a stopping world ends early.</param>
+    /// <returns>The region.</returns>
+    public RiverRegion Build(int rx, int ry, Action throwIfStopped)
+    {
+        int x0 = rx * RiverNetwork.RegionSize;
+        int y0 = ry * RiverNetwork.RegionSize;
 
-        int margin = MaxRiverLength + FillApron;
-        int gx0 = RiverNetworkRouting.FloorDiv(x0 - margin, Cell);
-        int gy0 = RiverNetworkRouting.FloorDiv(y0 - margin, Cell);
-        int g = ((RegionSize + (2 * margin)) / Cell) + 1;
+        int margin = RiverNetwork.MaxRiverLength + FillApron;
+        int gx0 = DeterministicMath.FloorDiv(x0 - margin, RiverNetwork.Cell);
+        int gy0 = DeterministicMath.FloorDiv(y0 - margin, RiverNetwork.Cell);
+        int g = ((RiverNetwork.RegionSize + (2 * margin)) / RiverNetwork.Cell) + 1;
         int cellCount = g * g;
 
         float[] relief = ArrayPool<float>.Shared.Rent(cellCount);
@@ -37,15 +70,15 @@ internal sealed partial class RiverNetwork
 
         try
         {
-            this.SampleGrid(gx0, gy0, g, relief);
-            this.ThrowIfStopped();
+            _blocks.SampleGrid(gx0, gy0, g, relief);
+            throwIfStopped();
             float[] coast = RiverNetworkRouting.BuildCoastDistance(
                 relief,
                 g,
-                RiverNetworkRouting.FloorDiv(x0, Cell) - gx0,
-                RiverNetworkRouting.FloorDiv(y0, Cell) - gy0);
+                DeterministicMath.FloorDiv(x0, RiverNetwork.Cell) - gx0,
+                DeterministicMath.FloorDiv(y0, RiverNetwork.Cell) - gy0);
             RiverNetworkRouting.Fill(relief, filled, done, g, cellCount);
-            this.ThrowIfStopped();
+            throwIfStopped();
 
             Array.Clear(flow, 0, cellCount);
             Array.Fill(next, -1, 0, cellCount);
@@ -59,9 +92,9 @@ internal sealed partial class RiverNetwork
             this.CollectSources(x0, y0, gx0, gy0, g, relief, sources);
             TraceRivers(sources, filled, flow, next, mouth, g, lakeEnds);
 
-            byte[] field = new byte[RegionSize * RegionSize];
-            byte[] depthField = new byte[RegionSize * RegionSize];
-            Array.Fill(field, FarAway);
+            byte[] field = new byte[RiverNetwork.RegionSize * RiverNetwork.RegionSize];
+            byte[] depthField = new byte[RiverNetwork.RegionSize * RiverNetwork.RegionSize];
+            Array.Fill(field, RiverRegion.FarAway);
 
             ComputeUpstreamLinks(flow, next, prev, cellCount);
             DetectAndExpandLakes(relief, filled, flow, isLake, g, cellCount);
@@ -70,7 +103,7 @@ internal sealed partial class RiverNetwork
             RiverNetworkStamper.StampLakeShores(_shoreWarp, field, depthField, x0, y0, gx0, gy0, g, cellCount, filled, relief, isLake);
             this.StampTerminalPools(field, depthField, x0, y0, gx0, gy0, g, flow, lakeEnds);
 
-            return new RegionData(field, depthField, coast);
+            return new RiverRegion(field, depthField, coast);
         }
         finally
         {
@@ -94,10 +127,10 @@ internal sealed partial class RiverNetwork
         float[] relief,
         List<(float Relief, int Cx, int Cy)> sources)
     {
-        int s0x = RiverNetworkRouting.FloorDiv(x0 - MaxRiverLength, SourceSpacing);
-        int s0y = RiverNetworkRouting.FloorDiv(y0 - MaxRiverLength, SourceSpacing);
-        int s1x = RiverNetworkRouting.FloorDiv(x0 + RegionSize + MaxRiverLength, SourceSpacing);
-        int s1y = RiverNetworkRouting.FloorDiv(y0 + RegionSize + MaxRiverLength, SourceSpacing);
+        int s0x = DeterministicMath.FloorDiv(x0 - RiverNetwork.MaxRiverLength, RiverNetwork.SourceSpacing);
+        int s0y = DeterministicMath.FloorDiv(y0 - RiverNetwork.MaxRiverLength, RiverNetwork.SourceSpacing);
+        int s1x = DeterministicMath.FloorDiv(x0 + RiverNetwork.RegionSize + RiverNetwork.MaxRiverLength, RiverNetwork.SourceSpacing);
+        int s1y = DeterministicMath.FloorDiv(y0 + RiverNetwork.RegionSize + RiverNetwork.MaxRiverLength, RiverNetwork.SourceSpacing);
 
         for (int sy = s0y; sy <= s1y; sy++)
         {
@@ -109,17 +142,17 @@ internal sealed partial class RiverNetwork
                     continue; // ~53% of candidates yield springs
                 }
 
-                int px = (sx * SourceSpacing) + (int)((h >> 8) % SourceSpacing);
-                int py = (sy * SourceSpacing) + (int)((h >> 24) % SourceSpacing);
-                int cx = RiverNetworkRouting.FloorDiv(px, Cell) - gx0;
-                int cy = RiverNetworkRouting.FloorDiv(py, Cell) - gy0;
+                int px = (sx * RiverNetwork.SourceSpacing) + (int)((h >> 8) % RiverNetwork.SourceSpacing);
+                int py = (sy * RiverNetwork.SourceSpacing) + (int)((h >> 24) % RiverNetwork.SourceSpacing);
+                int cx = DeterministicMath.FloorDiv(px, RiverNetwork.Cell) - gx0;
+                int cy = DeterministicMath.FloorDiv(py, RiverNetwork.Cell) - gy0;
                 if (cx < 1 || cy < 1 || cx >= g - 1 || cy >= g - 1)
                 {
                     continue;
                 }
 
                 float r = relief[(cy * g) + cx];
-                if (r is >= MinSourceRelief and <= MaxSourceRelief)
+                if (r is >= RiverNetwork.MinSourceRelief and <= RiverNetwork.MaxSourceRelief)
                 {
                     sources.Add((r, cx, cy));
                 }
@@ -165,7 +198,7 @@ internal sealed partial class RiverNetwork
             {
                 lakeEnds.Add(path[^1]);
             }
-            else if (filled[path[^1]] < SeaRelief)
+            else if (filled[path[^1]] < RiverNetwork.SeaRelief)
             {
                 for (int k = 0; k < Math.Min(EstuaryCells, path.Count); k++)
                 {
@@ -291,9 +324,9 @@ internal sealed partial class RiverNetwork
 
         // Only stretches starting within this many cells of the region can reach into it (a stretch spans
         // at most two cells, plus its widest reach); most of the routing grid lies outside the region.
-        const int StampCells = 2 + (int)((RiverNetworkStamper.MaxHalfWidth + ((RiverNetworkStamper.MaxStampedDistance - WorldConstants.RiverChannel) * RiverNetworkStamper.MaxBankScale)) / Cell) + 1;
-        int regionCx = RiverNetworkRouting.FloorDiv(x0, Cell) - gx0;
-        int regionCy = RiverNetworkRouting.FloorDiv(y0, Cell) - gy0;
+        const int StampCells = 2 + (int)((RiverNetworkStamper.MaxHalfWidth + ((RiverNetworkStamper.MaxStampedDistance - WorldConstants.RiverChannel) * RiverNetworkStamper.MaxBankScale)) / RiverNetwork.Cell) + 1;
+        int regionCx = DeterministicMath.FloorDiv(x0, RiverNetwork.Cell) - gx0;
+        int regionCy = DeterministicMath.FloorDiv(y0, RiverNetwork.Cell) - gy0;
         for (int a = 0; a < cellCount; a++)
         {
             int b = next[a];
@@ -304,8 +337,8 @@ internal sealed partial class RiverNetwork
 
             int acx = a % g;
             int acy = a / g;
-            if (acx < regionCx - StampCells || acx > regionCx + (RegionSize / Cell) + StampCells ||
-                acy < regionCy - StampCells || acy > regionCy + (RegionSize / Cell) + StampCells)
+            if (acx < regionCx - StampCells || acx > regionCx + (RiverNetwork.RegionSize / RiverNetwork.Cell) + StampCells ||
+                acy < regionCy - StampCells || acy > regionCy + (RiverNetwork.RegionSize / RiverNetwork.Cell) + StampCells)
             {
                 continue;
             }

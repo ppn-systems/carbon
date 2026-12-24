@@ -102,7 +102,7 @@ public sealed partial class WorldDirectory : IWorldGuildWarService
     private bool CanGoToWar(ulong connectionId)
     {
         AuthoritativeWorld source = this.ResolveForConnection(connectionId);
-        return !ReferenceEquals(source, _warWorld) && IsLasting(source) && source.IsFreeForWar(connectionId);
+        return !_shutdownDoors.IsClosed && !ReferenceEquals(source, _warWorld) && IsLasting(source) && source.IsFreeForWar(connectionId);
     }
 
     private static bool IsLasting(AuthoritativeWorld world) =>

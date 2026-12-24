@@ -162,6 +162,25 @@ public sealed class WorldDirectoryLeftoverTests
     }
 
     [Fact]
+    public async Task EverySave_TellsTheObserverHowItEnded()
+    {
+        Fixture f = new();
+        List<bool> endings = [];
+        IFlushObserver observer = Substitute.For<IFlushObserver>();
+        observer.When(o => o.FlushCompleted(Arg.Any<TimeSpan>(), Arg.Any<bool>())).Do(call => endings.Add(call.ArgAt<bool>(1)));
+        f.Directory.FlushObserver = observer;
+        _ = f.PlantWheat(Killer);
+        f.Plots.Fails = true;
+
+        Func<Task> save = f.FlushAllAsync;
+        await save.Should().ThrowAsync<Exception>().ConfigureAwait(true);
+        f.Plots.Fails = false;
+        await f.FlushAllAsync().ConfigureAwait(true);
+
+        endings.Should().Equal(false, true);
+    }
+
+    [Fact]
     public async Task Death_OfACharacterAnotherWorldStillOwes_DropsNoGold()
     {
         Fixture f = new();
@@ -251,6 +270,8 @@ public sealed class WorldDirectoryLeftoverTests
         public List<int> CommitsWhenSaved { get; } = [];
 
         public Dictionary<ulong, CharacterRecord> Records { get; } = [];
+
+        public WorldDirectory Directory => _directory;
 
         public Task FlushAllAsync() => _directory.FlushDirtyPersistenceAsync();
 

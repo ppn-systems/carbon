@@ -39,7 +39,7 @@ using Carbon.Desktop.Ui.Menu;
 using Carbon.Graphics.Scenes.Transitions;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Desktop.Abstractions.Configuration.Ini;
+using Carbon.Configuration.Ini;
 
 namespace Carbon.Desktop.Tests;
 

@@ -38,5 +38,6 @@
     <ItemGroup>
         <Compile Include="$(MSBuildThisFileDirectory)shared/AllocationProbe.cs" Link="shared/AllocationProbe.cs" />
         <Compile Include="$(MSBuildThisFileDirectory)shared/RepositoryPaths.cs" Link="shared/RepositoryPaths.cs" />
+        <Compile Include="$(MSBuildThisFileDirectory)shared/TickClock.cs" Link="shared/TickClock.cs" />
     </ItemGroup>
 </Project>
