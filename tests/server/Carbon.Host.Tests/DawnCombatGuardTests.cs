@@ -9,6 +9,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Creatures;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -45,6 +46,7 @@ public sealed class DawnCombatGuardTests
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
+            CreatureContent creatures = CreatureContent.LoadDefault();
             // This test pins the dawn despawn guard, not stamina pacing: free swings keep the fight continuous (ADR-033).
             AuthoritativeWorld world = new(
                 1337UL,
@@ -54,6 +56,7 @@ public sealed class DawnCombatGuardTests
                 new SqliteChunkDeltaStore(factory),
                 new SqliteCharacterStore(factory),
                 sink,
+                creatures: creatures,
                 entropy: TestGameplayEntropy.Create(DawnFightSecret),
                 stamina: StaminaTestConfig.CreateWithFreeSwings());
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -65,8 +68,10 @@ public sealed class DawnCombatGuardTests
             CharacterRecord scout = new(Guid.NewGuid(), Guid.NewGuid(), "Scout", 1, default, frontier.X, frontier.Y, 100f, 100f, 0, [], DateTimeOffset.UtcNow);
             world.TryEnterWorld(ScoutConnection, scout).Status.Should().Be(OpStatus.Ok);
             world.StepFixedTick();
-            EntitySpawnSnapshot mob = sink.Spawns.Find(s => s.ConnectionId == ScoutConnection && s.Snapshot.Kind == EntityKind.Monster).Snapshot;
+            EntitySpawnSnapshot mob = sink.Spawns.Find(s => s.ConnectionId == ScoutConnection && s.Snapshot.Kind == EntityKind.Monster && TestGround.IsFightable(world, s.Snapshot)).Snapshot;
             mob.NetworkId.Should().NotBe(0UL, "the frontier populates monsters on the first scan");
+
+            TestCreatures.Isolate(world, creatures, mob.NetworkId);
 
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             StarterGameCatalog.GrantStarterLoadout(bag);

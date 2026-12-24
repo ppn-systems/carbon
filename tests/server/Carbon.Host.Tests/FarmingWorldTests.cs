@@ -818,7 +818,7 @@ public sealed partial class FarmingWorldTests
         private static Carbon.Creatures.CreatureContent QuietCreatures()
         {
             Carbon.Creatures.CreatureContent creatures = Carbon.Creatures.CreatureContent.LoadDefault();
-            creatures.Spawning.BaseCellCap = 0;
+            creatures.Spawning.PlayerBudget = 0;
             return creatures;
         }
 
