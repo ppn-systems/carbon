@@ -225,4 +225,10 @@ internal enum WorldCommandKind : byte
 
     /// <summary>Start or stop watching what the chests in reach hold (ADR-123).</summary>
     StorageWatch = 127,
+
+    /// <summary>Pray at the shrine on <c>TileX</c>/<c>TileY</c> (ADR-126).</summary>
+    ShrinePray = 128,
+
+    /// <summary>Name the waystone on the tile the payload carries (ADR-126).</summary>
+    WaystoneRename = 129,
 }

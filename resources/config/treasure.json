@@ -14,6 +14,7 @@
   "eliteMapChance": 0.035,
   "bossMapChance": 0.25,
   "cryptChestMapChance": 0.12,
+  "cryptRefillHours": 2,
   "fishingMapChance": 0.0012,
   "maps": [
     {

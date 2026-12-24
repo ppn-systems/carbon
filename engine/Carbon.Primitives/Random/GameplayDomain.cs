@@ -101,6 +101,9 @@ public static class GameplayDomain
     /// <summary>The two modifiers of a rift offer (ADR-106 D5).</summary>
     public const ulong Rift = 0x544649525F4B47UL; // "GK_RIFT"
 
+    /// <summary>The extra harvest of the forest shrine blessing (ADR-126 D11).</summary>
+    public const ulong ShrineYield = 0x44594853_4B47UL; // "GKSHYD"
+
     /// <summary>Whether a lunar day brings a Blood Moon (ADR-068).</summary>
     public const ulong NightEvent = 0x54494E5F4B47UL; // "GK_NIT"
 }

@@ -17,4 +17,10 @@ public interface IWaystoneWorldEndpoint
 
     /// <summary>Appends all intact waystone tile coordinates owned by <paramref name="ownerId"/> in this world.</summary>
     void CollectWaystones(ulong ownerId, List<(int TileX, int TileY)> results);
+
+    /// <summary>Gets the player-given name of the structure on the tile, or an empty string.</summary>
+    string WaystoneNameAt(int tileX, int tileY);
+
+    /// <summary>Gets the generated biome of the tile, as its <see cref="Carbon.Maps.Biomes.BiomeKind"/> number.</summary>
+    byte BiomeAt(int tileX, int tileY);
 }
