@@ -33,6 +33,7 @@ public sealed partial class WorldDirectory : IWorldGuildWarService
                 _warWorld = _worldList[i];
                 await _warWorld.AttachGuildWarAsync(roster, store, move => _ = this.RunWarMoveAsync(move)).ConfigureAwait(false);
                 _warWorld.War!.Unfit = connectionId => this.ResolveForConnection(connectionId).IsInCreativeOrGodMode(connectionId);
+                _warWorld.War!.IsReady = this.CanGoToWar;
             }
         }
     }
@@ -67,8 +68,7 @@ public sealed partial class WorldDirectory : IWorldGuildWarService
                 return;
             }
 
-            // Only from the lasting worlds: a tower run or another instance keeps its player.
-            if (!_shutdownDoors.IsClosed && !ReferenceEquals(source, battlefield) && IsLasting(source) && source.IsFreeForWar(move.ConnectionId))
+            if (this.CanGoToWar(move.ConnectionId))
             {
                 (int x, int y) = WarfieldLayout.GetCampTile(move.Arena, move.Side);
                 Vector2 camp = new((x + 0.5f) * battlefield.TileSize, (y + 0.5f) * battlefield.TileSize);
@@ -96,6 +96,13 @@ public sealed partial class WorldDirectory : IWorldGuildWarService
                 battlefield.WarArrivalFailed(move.MatchId, move.CharacterId, move.ConnectionId);
             }
         }
+    }
+
+    // Only from the lasting worlds: a tower run or another instance keeps its player.
+    private bool CanGoToWar(ulong connectionId)
+    {
+        AuthoritativeWorld source = this.ResolveForConnection(connectionId);
+        return !_shutdownDoors.IsClosed && !ReferenceEquals(source, _warWorld) && IsLasting(source) && source.IsFreeForWar(connectionId);
     }
 
     private static bool IsLasting(AuthoritativeWorld world) =>
