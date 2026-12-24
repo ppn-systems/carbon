@@ -164,8 +164,11 @@ jobs:
                       # Desktop tests reference Carbon.Host.
                       server=true; desktop=true; architecture=true; smoke=true
                       ;;
-                    desktop/*|tools/screenshots/*|tools/load-bots/*|tests/tools/Carbon.LoadBots.Tests/*)
+                    desktop/*|tools/screenshots/*)
                       desktop=true; architecture=true; smoke=true
+                      ;;
+                    tools/load-bots/*|tests/tools/Carbon.LoadBots.Tests/*)
+                      desktop=true; architecture=true
                       ;;
                     resources/*)
                       engine=true; server=true; desktop=true; architecture=true
