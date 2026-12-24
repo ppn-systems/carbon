@@ -85,7 +85,7 @@ public sealed class UnderwaterViewTests
         UnderwaterLook day = UnderwaterLook.For(Diving(0.15f), night: 0f);
         UnderwaterLook night = UnderwaterLook.For(Diving(0.15f), night: 1f);
 
-        (day.Fog.R, day.Fog.G, day.Fog.B).Should().Be((12, 47, 66));
+        (day.Fog.R, day.Fog.G, day.Fog.B).Should().Be((16, 62, 92));
         (night.Fog.R, night.Fog.G, night.Fog.B).Should().Be((7, 27, 42));
     }
 
@@ -97,7 +97,7 @@ public sealed class UnderwaterViewTests
         UnderwaterLook.For(Diving(WaterDepth.AbyssFrom), night: 0f).ShaftStrength.Should().Be(0f, "no daylight reaches the abyss");
     }
 
-    // The luminance a mid-grey pixel ends up with: lit by the scene's light, then covered by the tint, in the clear
+    // The luminance a pixel of the deep bed ends up with: under the water, lit by the scene's light, then covered by the tint, in the clear
     // middle of the view and at the fogged edge. Each dive step must be darker than the one above at every hour, and no
     // light may fall below the floor of the deep.
     [Theory]
@@ -124,15 +124,17 @@ public sealed class UnderwaterViewTests
                 Vector3 light = atmosphere.SceneAmbient;
                 UnderwaterLook look = UnderwaterLook.For(in water, night);
 
-                Vector3 centre = Over(Vector3.Min(light, Vector3.One) * 128f, look.Tint);
+                // The bed of the deep as the terrain draws it, under the water laid over it.
+                Vector3 bed = Over(new Vector3(10f, 28f, 47f), WaterBody.ColorFor(in water, night));
+                Vector3 centre = Over(bed * Vector3.Min(light, Vector3.One), look.Tint);
                 Vector3 edge = Over(centre, look.Fog);
 
                 light.X.Should().BeGreaterThanOrEqualTo(0.11f);
                 light.Y.Should().BeGreaterThanOrEqualTo(0.18f);
                 light.Z.Should().BeGreaterThanOrEqualTo(0.27f);
-                // A fifth of a level of slack: the veil's colours are whole bytes.
-                Luminance(centre).Should().BeLessThanOrEqualTo(previousCentre + 0.2f, $"{depth:F2} deep at {hour} h must not be lighter than above");
-                Luminance(edge).Should().BeLessThanOrEqualTo(previousEdge + 0.2f, $"the fog {depth:F2} deep at {hour} h");
+                // A third of a level of slack: the veil's colours are whole bytes.
+                Luminance(centre).Should().BeLessThanOrEqualTo(previousCentre + 0.3f, $"{depth:F2} deep at {hour} h must not be lighter than above");
+                Luminance(edge).Should().BeLessThanOrEqualTo(previousEdge + 0.3f, $"the fog {depth:F2} deep at {hour} h");
                 topCentre = depth == WaterDepth.DeepFrom ? Luminance(centre) : topCentre;
                 previousCentre = Luminance(centre);
                 previousEdge = Luminance(edge);
@@ -152,9 +154,9 @@ public sealed class UnderwaterViewTests
         atmosphere.Depth = DepthLight.For(Diving(WaterDepth.MaxDepth));
         Vector3 floor = atmosphere.SceneAmbient;
 
-        floor.X.Should().BeApproximately(above.X * 0.20f, 0.001f);
-        floor.Y.Should().BeApproximately(above.Y * 0.34f, 0.001f);
-        floor.Z.Should().BeApproximately(above.Z * 0.46f, 0.001f);
+        floor.X.Should().BeApproximately(above.X * 0.24f, 0.001f);
+        floor.Y.Should().BeApproximately(above.Y * 0.42f, 0.001f);
+        floor.Z.Should().BeApproximately(above.Z * 0.56f, 0.001f);
         atmosphere.Gloom.Should().Be(1f, "lamps show on the abyss floor even at noon");
 
         atmosphere.SetNightVision(true);

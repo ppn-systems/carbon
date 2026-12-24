@@ -17,7 +17,7 @@ namespace Carbon.Desktop.Rendering.Water;
 internal readonly record struct DepthLight(Vector3 Factor, bool IsSubmerged)
 {
     private static readonly Vector3 s_top = new(0.66f, 0.90f, 0.97f);
-    private static readonly Vector3 s_abyssFloor = new(0.20f, 0.34f, 0.46f);
+    private static readonly Vector3 s_abyssFloor = new(0.24f, 0.42f, 0.56f);
 
     // No night, however black, takes the water below this: shapes stay readable against it.
     private static readonly Vector3 s_darkest = new(0.11f, 0.18f, 0.27f);

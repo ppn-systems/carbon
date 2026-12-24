@@ -29,8 +29,8 @@ internal readonly record struct UnderwaterLook(
     bool IsSubmerged)
 {
     private static readonly Vector3 s_shallowTint = new(18f, 96f, 111f);
-    private static readonly Vector3 s_abyssTint = new(10f, 51f, 72f);
-    private static readonly Vector3 s_dayFog = new(12f, 47f, 66f);
+    private static readonly Vector3 s_abyssTint = new(12f, 62f, 88f);
+    private static readonly Vector3 s_dayFog = new(16f, 62f, 92f);
     private static readonly Vector3 s_nightFog = new(7f, 27f, 42f);
 
     /// <summary>Gets the look of dry land and wading: nothing is drawn.</summary>

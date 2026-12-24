@@ -443,6 +443,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
             AmbientAnimator.DrawWaterfalls(_geometryBatch, _terrainRenderer.GetWaterfalls(chunk.Key), _animTime, minX, maxX, minY, maxY);
         }
 
+        WaterBody.Draw(_geometryBatch, in water, _atmosphere.NightDepth, chunkWorld, new RectangleF(minX, minY, maxX - minX, maxY - minY));
+
         bool isDungeon = world.WorldKind == Contracts.Common.WorldKind.Dungeon;
         if (!isDungeon)
         {
