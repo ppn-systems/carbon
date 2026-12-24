@@ -2,7 +2,6 @@
 
 using Carbon.Contracts.Common;
 using Carbon.Combat.Statuses.Config;
-using System.Linq;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Formatting;
@@ -16,7 +15,6 @@ using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 using Carbon.Progression.Skills;
 using FluentAssertions;
 using NSubstitute;
@@ -174,16 +172,6 @@ public sealed class ItemUseRulesTests
         this.Hold(code);
 
         ItemUseRules.WaitsForPotionCooldown(_world, _bag[0].ItemId).Should().Be(waits);
-    }
-
-    [Fact]
-    public void FoodTag_MarksExactlyTheItemsTheServerEats()
-    {
-        // The action session tells a meal by the tag, the server by food.json.
-        foreach (ItemCatalogEntry item in _world.Items.Rules.ItemCatalog.All)
-        {
-            item.Tags.Contains("food").Should().Be(_world.Foods.TryGet(_world.Items, item.Id, out _), item.Code);
-        }
     }
 
     [Fact]

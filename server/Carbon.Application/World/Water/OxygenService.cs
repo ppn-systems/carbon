@@ -55,9 +55,6 @@ internal sealed class OxygenService
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
     }
 
-    /// <summary>Gets the water movement and oxygen rules the world runs on (<c>water.json</c>).</summary>
-    public WaterRules Rules => _chunkWorld.WaterRules;
-
     /// <summary>Gets a player's oxygen in seconds; a player who has not breathed since entering or respawning has a full breath.</summary>
     /// <param name="state">Player.</param>
     public float OxygenOf(PlayerState state)

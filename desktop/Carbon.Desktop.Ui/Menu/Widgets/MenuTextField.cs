@@ -56,7 +56,7 @@ internal sealed class MenuTextField
 
     public string Label { get; }
 
-    public string Placeholder { get; }
+    public string Placeholder { get; set; }
 
     public bool IsPassword { get; set; }
 

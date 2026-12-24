@@ -28,7 +28,15 @@ public sealed class ForgeWindow : HudWindow
 
     internal override int FocusPage => _widget.EnchantMode ? 1 : _widget.SocketMode ? 2 : 0;
 
-    internal void Step(float frameDt, IWorldReadModel world) => _widget.Update(frameDt, world);
+    internal void Step(float frameDt, IWorldReadModel world)
+    {
+        if (!_surface.State.ShowForgeModal)
+        {
+            _widget.Forget();
+        }
+
+        _widget.Update(frameDt, world);
+    }
 
     internal override void Render(in HudWindowFrame f)
     {

@@ -30,7 +30,7 @@ public sealed class MinimapElement : HudElementView
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
-        MinimapRadarWidget.DrawNavigationBannerSkin(spriteBatch, f.Skin, f.ViewportWidth, _surface.Settings.ShowMinimap, _exploration.Archive);
+        MinimapRadarWidget.DrawNavigationBannerSkin(spriteBatch, f.Skin, f.ViewportWidth, _surface.Settings.ShowMinimap, _exploration.Archive, _surface.TopStack.SideTop);
         if (_surface.Settings.ShowMinimap)
         {
             _minimap.DrawSkin(spriteBatch, f.Skin, f.World, f.Art, f.ViewportWidth);
@@ -44,7 +44,7 @@ public sealed class MinimapElement : HudElementView
             _minimap.DrawGeometry(f.Geometry, f.World, f.World, f.World.LockedTargetNetworkId, f.Art, f.ViewportWidth, _exploration.Archive, f.AnimTime);
         }
 
-        MinimapRadarWidget.DrawNavigationOverlayGeometry(f.Geometry, f.World, _exploration.Archive, f.ViewportWidth, _surface.Settings.ShowMinimap, f.AnimTime, f.PlayerCanvasPos);
+        MinimapRadarWidget.DrawNavigationOverlayGeometry(f.Geometry, f.World, _exploration.Archive, f.ViewportWidth, _surface.Settings.ShowMinimap, f.AnimTime, f.PlayerCanvasPos, _surface.TopStack.SideTop);
     }
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
@@ -54,7 +54,7 @@ public sealed class MinimapElement : HudElementView
             _minimap.DrawText(spriteBatch, f.Fonts, f.World, f.ViewportWidth);
         }
 
-        MinimapRadarWidget.DrawNavigationBannerText(spriteBatch, f.Fonts, f.World, _exploration.Archive, f.ViewportWidth, _surface.Settings.ShowMinimap);
+        MinimapRadarWidget.DrawNavigationBannerText(spriteBatch, f.Fonts, f.World, _exploration.Archive, f.ViewportWidth, _surface.Settings.ShowMinimap, _surface.TopStack.SideTop);
     }
 
     /// <summary>Handles clicking the active HUD navigation banner: <c>[X]</c> stops navigation; the banner body centers the World Map on the target.</summary>
@@ -67,13 +67,13 @@ public sealed class MinimapElement : HudElementView
             return false;
         }
 
-        if (MinimapRadarWidget.GetNavigationCloseRect(viewportWidth, _surface.Settings.ShowMinimap).Contains(mousePos))
+        if (MinimapRadarWidget.GetNavigationCloseRect(viewportWidth, _surface.Settings.ShowMinimap, _surface.TopStack.SideTop).Contains(mousePos))
         {
             _exploration.Archive.ClearActiveNavigation();
             return true;
         }
 
-        if (MinimapRadarWidget.GetNavigationBannerRect(viewportWidth, _surface.Settings.ShowMinimap).Contains(mousePos))
+        if (MinimapRadarWidget.GetNavigationBannerRect(viewportWidth, _surface.Settings.ShowMinimap, _surface.TopStack.SideTop).Contains(mousePos))
         {
             _worldMap.OpenWorldMapModal(world);
             _surface.State.WorldMap.CenterOnTile(target.TileX, target.TileY);

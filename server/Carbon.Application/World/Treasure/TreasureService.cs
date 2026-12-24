@@ -189,7 +189,7 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
     }
 
     /// <summary>Tests: waits for pending hunt loads and site searches.</summary>
-    public async Task WaitForTreasureWorkAsync()
+    internal async Task WaitForTreasureWorkAsync()
     {
         List<Task> work = [];
         lock (_gate)
@@ -205,7 +205,7 @@ internal sealed class TreasureService : IFishedMaps, IGuardedMonsters
     }
 
     /// <summary>Tests: the secret hunt of a character.</summary>
-    public TreasureHunt? FindHunt(Guid characterId) => _hunts.GetValueOrDefault(characterId);
+    internal TreasureHunt? FindHunt(Guid characterId) => _hunts.GetValueOrDefault(characterId);
 
     /// <summary>Whether the item is a treasure map and this world is not the one hunts run in (ADR-088).</summary>
     public bool IsMapOutOfPlace(uint itemId) =>

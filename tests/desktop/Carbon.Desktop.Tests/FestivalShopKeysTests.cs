@@ -1,6 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World.Seasons;
+using Carbon.Desktop.Hud.Festivals;
 using FluentAssertions;
 using Xunit;
 
@@ -15,5 +18,18 @@ public sealed class FestivalShopKeysTests
         string hint = GameText.Get("season.shop.keys");
 
         hint.Should().Contain("Tab").And.Contain("Enter").And.Contain("Esc");
+    }
+
+    [Fact]
+    public void Answer_FromAnEarlierVisit_IsNotShownAgain()
+    {
+        FestivalShopWidget shop = new();
+        SeasonView before = new(SeasonKind.Christmas, 0L, null);
+        SeasonView answered = before with { MessageKey = "season.shop.done", Answer = 1 };
+
+        shop.Answer(1, in before).Should().BeNull();
+        shop.Answer(1, in answered).Should().Be("season.shop.done");
+        shop.Answer(2, in answered).Should().BeNull("the shop was opened again");
+        shop.Answer(2, answered with { Answer = 2 }).Should().Be("season.shop.done", "the same words answer a new exchange");
     }
 }

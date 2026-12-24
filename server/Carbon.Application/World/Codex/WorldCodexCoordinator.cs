@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Persistence;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -28,6 +29,7 @@ internal sealed class WorldCodexCoordinator
     private const int BestiaryTier3Kills = 10;
 
     private readonly Lock _gate;
+    private readonly FlushTurns _flushes = new();
     private readonly PlayerRegistry _players;
     private readonly ICodexStore? _store;
     private readonly ICodexOutboundSink _codexSink;
@@ -86,12 +88,17 @@ internal sealed class WorldCodexCoordinator
         Task hydration = this.HydratePlayerAsync(player);
         lock (_pendingHydrations)
         {
-            _pendingHydrations.Add(hydration);
+            // Finished loads are let go, or the list keeps one task for every join since the start.
+            _ = _pendingHydrations.RemoveAll(static task => task.IsCompleted);
+            if (!hydration.IsCompleted)
+            {
+                _pendingHydrations.Add(hydration);
+            }
         }
     }
 
     /// <summary>Waits for all in-flight codex hydration tasks (for deterministic tests).</summary>
-    public async Task WaitForPendingHydrationsAsync()
+    internal async Task WaitForPendingHydrationsAsync()
     {
         Task[] snapshot;
         lock (_pendingHydrations)
@@ -218,7 +225,10 @@ internal sealed class WorldCodexCoordinator
     }
 
     /// <summary>Flushes all dirty online and pending-leave players' codex records to <see cref="ICodexStore"/>.</summary>
-    public async Task FlushDirtyAsync(CancellationToken ct = default)
+    public Task FlushDirtyAsync(CancellationToken ct = default) => _flushes.RunAsync(this.FlushAllAsync, ct);
+
+    // A whole row is written each time, so two flushes side by side could leave the older one: one at a time.
+    private async Task FlushAllAsync(CancellationToken ct)
     {
         List<CharacterCodexRecord> dirty = [];
         List<PlayerCodexState?> states = [];
@@ -264,16 +274,9 @@ internal sealed class WorldCodexCoordinator
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                if (states[i] is { } online)
+                lock (_gate)
                 {
-                    online.IsDirty = true;
-                }
-                else
-                {
-                    lock (_gate)
-                    {
-                        _ = _pendingLeaveRecords.TryAdd(dirty[i].CharacterId, dirty[i]);
-                    }
+                    this.RequeueLocked(dirty[i], states[i]);
                 }
 
                 _logger?.LogWarning(ex, "Failed to persist codex for character {CharacterId}", dirty[i].CharacterId);
@@ -282,7 +285,28 @@ internal sealed class WorldCodexCoordinator
     }
 
     /// <summary>Flushes a single transferred character's dirty codex record outside the world lock (ADR-050, ADR-079).</summary>
-    public async Task FlushCharacterDirtyAsync(Guid characterId, CancellationToken ct = default)
+    public Task FlushCharacterDirtyAsync(Guid characterId, CancellationToken ct = default) =>
+        _flushes.RunAsync(token => this.FlushOneAsync(characterId, token), ct);
+
+    // A player who left while the write ran has no live state to mark: the record waits with the other leavers.
+    private void RequeueLocked(CharacterCodexRecord record, PlayerCodexState? online)
+    {
+        if (online is not null)
+        {
+            foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
+            {
+                if (ReferenceEquals(kvp.Value.Codex, online))
+                {
+                    online.IsDirty = true;
+                    return;
+                }
+            }
+        }
+
+        _ = _pendingLeaveRecords.TryAdd(record.CharacterId, record);
+    }
+
+    private async Task FlushOneAsync(Guid characterId, CancellationToken ct)
     {
         CharacterCodexRecord? toFlush = null;
         PlayerCodexState? onlineState = null;
@@ -327,14 +351,7 @@ internal sealed class WorldCodexCoordinator
         {
             lock (_gate)
             {
-                if (onlineState is not null)
-                {
-                    onlineState.IsDirty = true;
-                }
-                else
-                {
-                    _ = _pendingLeaveRecords.TryAdd(characterId, toFlush);
-                }
+                this.RequeueLocked(toFlush, onlineState);
             }
 
             throw;

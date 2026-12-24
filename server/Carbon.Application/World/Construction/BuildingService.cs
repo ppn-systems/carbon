@@ -21,7 +21,6 @@ using Carbon.Application.World.Stamina;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Streaming;
 
 namespace Carbon.Application.World.Construction;
 
@@ -34,7 +33,6 @@ internal sealed class BuildingService
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
-    private readonly ChunkWorld2D _chunkWorld;
     private readonly ConstructionService _construction;
     private readonly BuildPermissionBook _permissions;
     private readonly DoorService _doors;
@@ -58,7 +56,6 @@ internal sealed class BuildingService
         Lock gate,
         PlayerRegistry players,
         WorldSimulation simulation,
-        ChunkWorld2D chunkWorld,
         ConstructionService construction,
         BuildPermissionBook permissions,
         DoorService doors,
@@ -80,7 +77,6 @@ internal sealed class BuildingService
         _gate = gate;
         _players = players;
         _simulation = simulation;
-        _chunkWorld = chunkWorld;
         _construction = construction;
         _permissions = permissions;
         _doors = doors;
@@ -128,12 +124,14 @@ internal sealed class BuildingService
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
 
-            if (requireBuildTool && !this.HasBuildToolForLocked(state, structureType))
+            // A kit in the hand is its own tool: the same placement by the primary action asks for no hammer and no sight.
+            bool inHand = this.IsHoldingKitForLocked(state, structureType);
+            if (requireBuildTool && !inHand && !this.HasBuildToolForLocked(state, structureType))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
 
-            if (!_reach.IsInSight(state.Entity, tileX, tileY))
+            if (inHand ? !_reach.IsWithinRange(state.Entity, tileX, tileY) : !_reach.IsInSight(state.Entity, tileX, tileY))
             {
                 return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
             }
@@ -208,6 +206,16 @@ internal sealed class BuildingService
                 ? new WorldMutationOutcome(OpStatus.Ok, lastRevision)
                 : ConstructionService.ToOutcome(firstFailure.Code == BuildOutcomeCode.Ok ? BuildMutationOutcome.Fail(BuildOutcomeCode.InvalidArgument) : firstFailure, 0);
         }
+    }
+
+    private bool IsHoldingKitForLocked(PlayerState state, StructureKind structureType)
+    {
+        ReadOnlySpan<ItemSlot> slots = state.Inventory.Slots;
+        return state.Session.SelectedHotbarSlot < slots.Length &&
+            !slots[state.Session.SelectedHotbarSlot].IsEmpty &&
+            _itemRules().Items.TryGet(slots[state.Session.SelectedHotbarSlot].ItemId, out ItemArchetype? held) &&
+            held.Category == ItemCategory.Placeable &&
+            held.PlaceableStructureType == (byte)structureType;
     }
 
     private bool HasBuildToolForLocked(PlayerState state, StructureKind structureType) =>
@@ -422,7 +430,7 @@ internal sealed class BuildingService
     }
 
     /// <summary>Damages the structure on the tile as a monster does.</summary>
-    public BuildOutcomeCode DamageStructureFromMonster(int tileX, int tileY, float damage)
+    internal BuildOutcomeCode DamageStructureFromMonster(int tileX, int tileY, float damage)
     {
         lock (_gate)
         {

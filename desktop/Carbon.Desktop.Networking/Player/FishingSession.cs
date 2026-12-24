@@ -37,7 +37,7 @@ internal sealed class FishingSession(
     private const string RefusedKey = "fishing.refused";
     private const string MissedKey = "fishing.missed";
     private const string CancelledKey = "fishing.cancelled";
-    private const string BagFullKey = "fishing.bag_full";
+    internal const string BagFullKey = "fishing.bag_full";
 
     private readonly Func<int, int, Task<OpStatus>> _sendCast = sendCast ?? throw new ArgumentNullException(nameof(sendCast));
     private readonly Func<Task<OpStatus>> _sendReel = sendReel ?? throw new ArgumentNullException(nameof(sendReel));

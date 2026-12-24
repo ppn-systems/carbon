@@ -57,7 +57,8 @@ public sealed class ConstructionPhase2BuildTests
         world.Chunks.Buildings.TryGetStructure(doorTx, doorTy, out StructureTile afterApproach).Should().BeTrue();
         afterApproach.DoorState.Should().Be(DoorState.Open);
 
-        // 2. Manual toggle pins the door HoldOpen and skips auto-close even when DoorAutomationService ticks down.
+        // 2. The key closes the open door; pressed again it pins it HoldOpen, which skips auto-close.
+        world.TryToggleDoor(BuilderConn, doorTx, doorTy).Status.Should().Be(OpStatus.Ok);
         world.TryToggleDoor(BuilderConn, doorTx, doorTy).Status.Should().Be(OpStatus.Ok);
         world.Chunks.Buildings.TryGetStructure(doorTx, doorTy, out StructureTile held).Should().BeTrue();
         held.DoorState.Should().Be(DoorState.HoldOpen);
@@ -315,7 +316,7 @@ public sealed class ConstructionPhase2BuildTests
         sink.StructureDamageChanges.Should().Contain(x => x.TileX == wallX && x.TileY == wallY && !x.IsDamaged);
         sink.StructureDamageChanges.Clear();
 
-        world.DamageStructureFromMonster(wallX, wallY, 25f).Should().Be(BuildOutcomeCode.Ok);
+        world.Building.DamageStructureFromMonster(wallX, wallY, 25f).Should().Be(BuildOutcomeCode.Ok);
         world.StepFixedTick();
 
         sink.StructureDamageChanges.Should().ContainSingle(x => x.TileX == wallX && x.TileY == wallY && x.IsDamaged);

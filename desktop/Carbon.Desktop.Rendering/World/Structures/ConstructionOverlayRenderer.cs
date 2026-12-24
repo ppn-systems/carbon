@@ -88,7 +88,6 @@ internal sealed class ConstructionOverlayRenderer
         int tileY,
         BuildPaletteState? palette = null)
     {
-        StructureRotation rotation = palette?.Rotation ?? StructureRotation.North;
         if (!TryResolveActiveBlueprint(world, palette, out StructureKind type))
         {
             return false;
@@ -106,10 +105,7 @@ internal sealed class ConstructionOverlayRenderer
 
         StructureCatalog? catalog = world.StructureDefinitions;
         StructureDefinition? definition = catalog is not null && catalog.TryGet(type, out StructureDefinition def) ? def : null;
-        if (definition is not null && !definition.Rotatable)
-        {
-            rotation = StructureRotation.North;
-        }
+        StructureRotation rotation = palette?.RotationFor(catalog, type) ?? StructureRotation.North;
 
         BuildOutcomeCode primaryCode = BuildOutcomeCode.Ok;
         for (int i = 0; i < _dragTiles.Count; i++)

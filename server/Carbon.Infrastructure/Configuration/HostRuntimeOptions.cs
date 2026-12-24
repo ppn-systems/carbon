@@ -168,7 +168,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
     /// <param name="readEnv">Optional environment variable reader for <c>CARBON_*</c> overrides.</param>
     /// <returns>The validated runtime options.</returns>
     /// <exception cref="InvalidOperationException">Postgres is selected without a connection string, or a value is out of range.</exception>
-    public static HostRuntimeOptions FromIni(IniConfig config, Func<string, string?>? readEnv = null)
+    internal static HostRuntimeOptions FromIni(IniConfig config, Func<string, string?>? readEnv = null)
     {
         ArgumentNullException.ThrowIfNull(config);
 
@@ -184,17 +184,11 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
         return options;
     }
 
-    /// <summary>
-    /// Loads options from environment variables with safe local SQLite defaults.
-    /// </summary>
-    /// <exception cref="InvalidOperationException">Postgres is selected without a connection string, or a variable is malformed.</exception>
-    public static HostRuntimeOptions FromEnvironment() => FromEnvironment(Environment.GetEnvironmentVariable);
-
     /// <summary>Loads options from <paramref name="readEnv"/> (environment variable reader) with safe local SQLite defaults.</summary>
     /// <param name="readEnv">Environment variable reader.</param>
     /// <returns>The options.</returns>
     /// <exception cref="InvalidOperationException">Postgres is selected without a connection string, or a variable is malformed.</exception>
-    public static HostRuntimeOptions FromEnvironment(Func<string, string?> readEnv)
+    internal static HostRuntimeOptions FromEnvironment(Func<string, string?> readEnv)
     {
         ArgumentNullException.ThrowIfNull(readEnv);
         return new HostRuntimeOptions().WithEnvironmentOverrides(readEnv);

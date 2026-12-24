@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Frozen;
-using System.Collections.Generic;
 using Carbon.Abstractions.Permissions;
 
 namespace Carbon.Application.Permissions;
@@ -91,9 +90,6 @@ public sealed class RoleCatalog : IRoleCatalog
 
     /// <inheritdoc/>
     public string OwnerRoleId { get; }
-
-    /// <inheritdoc/>
-    public IReadOnlyCollection<CompiledRole> Roles => _roles.Values;
 
     /// <inheritdoc/>
     public bool TryGetRole(string? roleId, out CompiledRole? role)

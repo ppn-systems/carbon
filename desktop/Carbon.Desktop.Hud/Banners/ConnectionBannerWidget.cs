@@ -17,7 +17,6 @@ namespace Carbon.Desktop.Hud.Banners;
 /// </summary>
 internal sealed class ConnectionBannerWidget
 {
-    private const float Top = 8f;
     private const float Height = 30f;
     private const float PaddingX = 18f;
 
@@ -54,6 +53,13 @@ internal sealed class ConnectionBannerWidget
     /// <summary>Gets the banner line for the current state (cached; re-formatted once per whole second).</summary>
     public string Text => TextKey(_state) is { } key ? _text.Format(key, new TextArg("seconds", this.DownSeconds)) : string.Empty;
 
+    /// <summary>Gets or sets where the banner starts this frame.</summary>
+    public float Top { get; set; } = HudTopStack.ConnectionTop;
+
+    /// <summary>Gets the banner's place in the top stack.</summary>
+    public TopCard CardOf(BitmapFont font, int viewportWidth) =>
+        this.IsVisible ? new TopCard(this.Box(font, viewportWidth).Width, Height) : default;
+
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(skin);
@@ -83,6 +89,6 @@ internal sealed class ConnectionBannerWidget
     {
         ArgumentNullException.ThrowIfNull(font);
         float width = MathF.Min(font.MeasureString(this.Text, TextLayoutOptions.Default, 1f).Width + (PaddingX * 2f), viewportWidth - 24f);
-        return new RectangleF(MathF.Floor((viewportWidth - width) * 0.5f), Top, width, Height);
+        return new RectangleF(MathF.Floor((viewportWidth - width) * 0.5f), this.Top, width, Height);
     }
 }

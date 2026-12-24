@@ -99,7 +99,7 @@ public sealed class ClasslessStartTests : IDisposable
     {
         _ = await this.RegisterAsync("oldclient").ConfigureAwait(true);
 
-        AuthOutcome outcome = await _auth.LoginAsync("oldclient", "secret-pass", protocolVersion: WireProtocol.Version + 1).ConfigureAwait(true);
+        AuthOutcome outcome = await _auth.LoginAsync("oldclient", "secret-pass", protocolVersion: WireProtocol.Version + 1, clientAddress: null).ConfigureAwait(true);
 
         outcome.Status.Should().Be(AuthStatus.ProtocolMismatch, "clients on another protocol version must be refused");
     }

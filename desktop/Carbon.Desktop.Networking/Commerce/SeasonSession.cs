@@ -55,7 +55,7 @@ internal sealed class SeasonSession(Func<TcpSession?> tcp, SyncedItemCatalog ite
 
     /// <summary>Follows the server's season.</summary>
     public void OnStatus(SeasonStatus packet) =>
-        _season = new SeasonView(packet.Season, packet.EndsAtUnixSeconds, null);
+        _season = new SeasonView(packet.Season, packet.EndsAtUnixSeconds, null, _season.Answer);
 
     /// <summary>Forgets the season and its fireworks.</summary>
     public void Reset()
@@ -98,6 +98,6 @@ internal sealed class SeasonSession(Func<TcpSession?> tcp, SyncedItemCatalog ite
             OpStatus.NotFound => "season.shop.closed",
             OpStatus.Forbidden or OpStatus.Invalid or OpStatus.EnhancementFailed or _ => "season.shop.failed",
         };
-        _season = _season with { MessageKey = key };
+        _season = _season with { MessageKey = key, Answer = _season.Answer + 1 };
     }
 }

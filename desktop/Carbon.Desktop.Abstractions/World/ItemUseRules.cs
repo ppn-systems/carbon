@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
@@ -31,8 +32,16 @@ public static class ItemUseRules
     public static bool WaitsForPotionCooldown(IWorldInventoryView world, uint itemId)
     {
         ArgumentNullException.ThrowIfNull(world);
-        return itemId != 0U && world.Items.Rules.Items.TryGet(itemId, out ItemArchetype? item) &&
-            item.Category == ItemCategory.Consumable && item.Firework == 0 && !world.Foods.TryGet(world.Items, itemId, out _);
+        return WaitsForPotionCooldown(world.Items, world.Foods, itemId);
+    }
+
+    /// <inheritdoc cref="WaitsForPotionCooldown(IWorldInventoryView, uint)"/>
+    public static bool WaitsForPotionCooldown(SyncedItemCatalog items, SyncedFoodCatalog foods, uint itemId)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(foods);
+        return itemId != 0U && items.Rules.Items.TryGet(itemId, out ItemArchetype? item) &&
+            item.Category == ItemCategory.Consumable && item.Firework == 0 && !foods.TryGet(items, itemId, out _);
     }
 
     /// <summary>Gets the notice that says why <paramref name="held"/> cannot be used now, or <see langword="null"/> to send it.</summary>

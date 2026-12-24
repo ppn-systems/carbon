@@ -59,6 +59,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     private readonly BountyService? _sharedBounties;
     private readonly CodexTransferCache _sharedCodexCache = new();
     private readonly Seasons.SeasonSwitch _sharedSeasonSwitch = new();
+    private readonly Persistence.FlushTurns _flushes = new();
     private readonly Persistence.CharacterWriteLedger _characterWrites = new();
     private readonly Carbon.Creatures.Definitions.MonsterCatalog? _sharedCreatureCatalog;
     private readonly string _defaultWorldId;
@@ -261,7 +262,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     public IReadOnlyList<AuthoritativeWorld> Worlds => _worldList;
 
     /// <summary>Looks up a world instance by identifier.</summary>
-    public bool TryGetWorld(string worldId, out AuthoritativeWorld? world) =>
+    internal bool TryGetWorld(string worldId, out AuthoritativeWorld? world) =>
         _worlds.TryGetValue(worldId, out world);
 
     /// <summary>Resolves the world currently hosting <paramref name="connectionId"/>, or <see cref="DefaultWorld"/>.</summary>
@@ -322,9 +323,18 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
             await _sharedBounties.Store.DeleteBeforeDayAsync(int.MaxValue, ct).ConfigureAwait(false);
         }
 
+        // The table holds the rows of every world: it is read once and each world takes its own.
+        IChunkDeltaStore? store = null;
+        IReadOnlyList<ChunkDeltaRecord> rows = [];
         for (int i = 0; i < _worldList.Count; i++)
         {
-            await _worldList[i].InitializeFromStoreAsync(ct).ConfigureAwait(false);
+            if (!ReferenceEquals(store, _worldList[i].ChunkDeltaStore))
+            {
+                store = _worldList[i].ChunkDeltaStore;
+                rows = await store.LoadAllAsync(ct).ConfigureAwait(false);
+            }
+
+            await _worldList[i].InitializeFromStoreAsync(rows, ct).ConfigureAwait(false);
         }
     }
 
@@ -579,7 +589,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
             requirePortalTile: null,
             destinationWorldPosition,
             notifyOutbound: true,
-            ct).ConfigureAwait(false);
+            ct,
+            byOperator: true).ConfigureAwait(false);
         return outcome;
     }
 
@@ -614,7 +625,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         bool war = false,
         uint warMatchId = 0U,
         bool intoTower = false,
-        bool intoRift = false)
+        bool intoRift = false,
+        bool byOperator = false)
     {
         if (string.IsNullOrWhiteSpace(targetWorldId) || !_worlds.TryGetValue(targetWorldId.Trim(), out AuthoritativeWorld? target))
         {
@@ -658,7 +670,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
             return WorldTransferOutcome.Failed(OpStatus.NotFound);
         }
 
-        if (!source.TrySnapshotAndLeaveForTransfer(connectionId, out CharacterRecord? snapshot, out float leaveX, out float leaveY)
+        if (!source.TrySnapshotAndLeaveForTransfer(connectionId, out CharacterRecord? snapshot, out float leaveX, out float leaveY, byOperator)
             || snapshot is null)
         {
             return WorldTransferOutcome.Failed(OpStatus.NotFound);
@@ -903,10 +915,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         this.ResolveForConnection(connectionId).SubmitLuckyWheelSpinAsync(connectionId, npcNetworkId, spinCount);
 
     /// <inheritdoc/>
-    public bool TryCreateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, out MapChunkDelta? packet) =>
-        this.ResolveForConnection(connectionId).TryCreateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, out packet);
-
-    /// <inheritdoc/>
     public bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null) =>
         this.ResolveForConnection(connectionId).TryPopulateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, target, isEndOfStream, columns);
 
@@ -959,7 +967,11 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     }
 
     /// <inheritdoc/>
-    public async Task FlushDirtyPersistenceAsync(CancellationToken ct = default)
+    public Task FlushDirtyPersistenceAsync(CancellationToken ct = default) =>
+        // The periodic flush, the save command and the last flush of a shutdown never run side by side.
+        _flushes.RunAsync(this.FlushWorldsAsync, ct);
+
+    private async Task FlushWorldsAsync(CancellationToken ct)
     {
         // A world that owes a character its save goes first: the world holding them writes the newer record after it, in the
         // same flush. A failed world does not keep the others from saving.

@@ -24,6 +24,7 @@ namespace Carbon.Desktop.Abstractions.World.PlayerTrade;
 /// <param name="TheirGold">Gold the partner offers.</param>
 /// <param name="MyLines">My offered lines.</param>
 /// <param name="TheirLines">The partner's offered lines.</param>
+/// <param name="Refusal">Why the server refused the last request of mine, or <see cref="PlayerTradeResult.None"/>.</param>
 public sealed record PlayerTradeView(
     uint SessionId,
     PlayerTradePhase Phase,
@@ -38,7 +39,8 @@ public sealed record PlayerTradeView(
     long MyGold,
     long TheirGold,
     IReadOnlyList<PlayerTradeLineView> MyLines,
-    IReadOnlyList<PlayerTradeLineView> TheirLines)
+    IReadOnlyList<PlayerTradeLineView> TheirLines,
+    PlayerTradeResult Refusal = PlayerTradeResult.None)
 {
     /// <summary>Gets whether the trade window is open (the partner accepted).</summary>
     public bool IsWindowOpen => this.Phase is PlayerTradePhase.Open or PlayerTradePhase.Locked;

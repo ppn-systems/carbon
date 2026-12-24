@@ -25,13 +25,13 @@ public sealed class RiftRunElement : HudElementView
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
         RiftView run = f.World.Rift;
-        RiftRunWidget.DrawSkin(spriteBatch, f.Skin, in run, f.ViewportWidth, f.BackgroundMouse, _surface.State.PointerDown);
+        RiftRunWidget.DrawSkin(spriteBatch, f.Skin, in run, f.ViewportWidth, f.BackgroundMouse, _surface.State.PointerDown, _surface.TopStack.Instance);
     }
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
     {
         RiftView run = f.World.Rift;
-        _widget.DrawText(spriteBatch, f.Fonts.Ui, in run, f.ViewportWidth, _leave.IsAsking(Stopwatch.GetElapsedTime(0).TotalSeconds));
+        _widget.DrawText(spriteBatch, f.Fonts.Ui, in run, f.ViewportWidth, _leave.IsAsking(Stopwatch.GetElapsedTime(0).TotalSeconds), _surface.TopStack.Instance);
     }
 
     /// <summary>Handles a click on the rift run's Leave button; returns <see langword="true"/> when it took the click.</summary>
@@ -40,7 +40,7 @@ public sealed class RiftRunElement : HudElementView
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(controller);
         (mousePos, viewportWidth) = _surface.ToCanvas(mousePos, viewportWidth);
-        if (!_surface.State.IsVisible || _surface.State.HasActiveModal || !world.Rift.IsRunning || !RiftRunWidget.LeaveButton(viewportWidth).Contains(mousePos))
+        if (!_surface.State.IsVisible || _surface.State.HasActiveModal || !world.Rift.IsRunning || !RiftRunWidget.LeaveButton(viewportWidth, _surface.TopStack.Instance).Contains(mousePos))
         {
             return false;
         }

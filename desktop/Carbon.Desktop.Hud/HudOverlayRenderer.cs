@@ -2,6 +2,9 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Desktop.Hud.Rift;
+using Carbon.Desktop.Hud.Tower;
+using Carbon.Desktop.Hud.GuildWars;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Windows;
 using System.Numerics;
@@ -25,6 +28,7 @@ using Carbon.Desktop.Hud.StatusEffects;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World;
+using Carbon.Contracts.Maps;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
@@ -72,8 +76,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly SocialModalWidget _social;
     private readonly PlayerTargetElement _playerTarget;
     private readonly ToastsElement _toasts;
+    private readonly WorldEventBannerElement _worldEvent;
     private readonly ConnectionBannerElement _connection;
     private readonly LevelUpBannerElement _levelUp;
+    private readonly TargetFrameElement _target;
+    private readonly ModAssetSyncBannerElement _modSync;
     private readonly AchievementBannerElement _achievement;
 
     private float _animTime;
@@ -118,15 +125,15 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _playerTarget = _elements.Register(new PlayerTargetElement(_surface));
         _connection = _elements.Register(new ConnectionBannerElement(_surface));
         _ = _elements.Register(new BountyTrackerElement(_column));
-        _levelUp = _elements.Register(new LevelUpBannerElement());
-        _achievement = _elements.Register(new AchievementBannerElement());
+        _levelUp = _elements.Register(new LevelUpBannerElement(_surface));
+        _achievement = _elements.Register(new AchievementBannerElement(_surface));
         this.SkillBar = _elements.Register(new SkillBarElement(_surface, _skillBar, _column));
         _ = _elements.Register(new UnderwaterVeilElement());
-        _ = _elements.Register(new TargetFrameElement());
+        _target = _elements.Register(new TargetFrameElement(_surface));
         _ = _elements.Register(new ClockElement(_surface, _clock));
         _ = _elements.Register(new MailIconElement(_surface, _column));
         this.MinimapPanel = _elements.Register(new MinimapElement(_surface, _minimap, _exploration, this.WorldMapWindow));
-        _ = _elements.Register(new PetFrameElement(_playerTarget, _toasts.Feed));
+        _ = _elements.Register(new PetFrameElement(_surface, _playerTarget, _toasts.Feed));
         _ = _elements.Register(new TradeInviteElement(_surface));
         _ = _elements.Register(new DuelNoticeElement(_surface, _column));
         _ = _elements.Register(new TreasureTrackerElement(_surface, _column));
@@ -140,11 +147,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.TowerRunDisplay = _elements.Register(new TowerRunElement(_surface));
         this.RiftRunDisplay = _elements.Register(new RiftRunElement(_surface));
         _ = _elements.Register(new InteractPromptElement(_surface));
-        _ = _elements.Register(new WorldEventBannerElement());
-        _ = _elements.Register(new DefenceBannerElement());
+        _worldEvent = _elements.Register(new WorldEventBannerElement(_surface));
+        DefenceBannerElement defence = _elements.Register(new DefenceBannerElement(_surface));
+        _toasts.MakeRoomFor(_levelUp, _achievement, _worldEvent, defence);
         this.ChatPanel = _elements.Register(new ChatElement(_surface, _chat));
         this.StatusStrip = _elements.Register(new StatusEffectsElement(_surface, _statusStrip));
-        _ = _elements.Register(new ModAssetSyncBannerElement(_surface, _connection));
+        _modSync = _elements.Register(new ModAssetSyncBannerElement(_surface));
         _ = _elements.Register(new DeathVeilElement());
         this.DeathScreenPanel = _elements.Register(new DeathScreenElement(_surface));
 
@@ -373,6 +381,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <param name="tone">How the toast reads (its colours and how long it stays).</param>
     public void PushNotification(string message, NoticeTone tone = NoticeTone.Info) => _toasts.Feed.Push(message, tone);
 
+    /// <summary>Gets the toasts on screen.</summary>
+    internal ToastFeedWidget Toasts => _toasts.Feed;
+
     /// <summary>Holds the realm breakthrough banner on screen for the current realm (screenshot previews).</summary>
     public void PreviewLevelUp(IWorldReadModel world)
     {
@@ -380,6 +391,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         Carbon.Progression.Config.PowerRealmTierConfig? realm = world.Progression?.Current?.PowerRealms.Resolve(world.LocalPlayerPower);
         _levelUp.Show(realm?.Tier ?? 1, realm?.Code ?? "forsaken_stray", hold: true);
     }
+
+    /// <summary>Shows the banner of a night event's phase.</summary>
+    internal void PreviewWorldEvent(NightEventKind activeEvent, NightEventPhase phase) => _worldEvent.Show(activeEvent, phase);
 
     /// <summary>Holds the achievement banner on screen (screenshot previews).</summary>
     public void PreviewAchievement(string achievementId) => _achievement.Show(achievementId, hold: true);
@@ -390,8 +404,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Gets the forge hammer animation (outcome VFX and SFX cues, ADR-020).</summary>
     public ForgeEnhancementVfx ForgeVfx => _forgeModal.Vfx;
 
-    /// <summary>Returns the protection scroll picked in the forge window for the selected item (<c>0</c> for none).</summary>
-    public ushort ResolveForgeProtection(IWorldReadModel world) => _forgeModal.ResolveProtection(world);
+    /// <summary>Gives the protection scroll the next forge attempt spends; <see langword="false"/> while the picked one is missing.</summary>
+    public bool TryResolveForgeProtection(IWorldReadModel world, out ushort scrollItemId) => _forgeModal.TryResolveProtection(world, out scrollItemId);
 
     /// <summary>Gets the window-pixel centre of inventory slot <paramref name="slotIndex"/> (screenshot previews).</summary>
     public Vector2 GetInventorySlotCenter(int slotIndex, int viewportWidth, int viewportHeight)
@@ -468,7 +482,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _state.IsCreativeMode = world.IsLocalPlayerCreative;
         _state.CreativeCatalog.SearchInput.Step(frameDt);
         this.ForgeWindow.Step(frameDt, world);
-        HudStep step = new(world, frameDt, viewportWidth, BackgroundMouse: null, feedback, aimedWorldPos);
+        HudStep step = new(world, frameDt, viewportWidth, BackgroundMouse: null, feedback, aimedWorldPos, Covered: _state.HasActiveModal || _state.ModalTransition.IsVisible);
         _elements.Step(HudComposition.StepOrder, in step);
         _exploration.TrackWorldTransition(world);
 
@@ -481,6 +495,36 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _state.StepModalTransition(frameDt);
         HudStep layout = step with { BackgroundMouse = _state.HasActiveModal ? null : mouseScreenPos, Fonts = _resources.ActiveHudFontSet };
         _elements.Prepare(HudComposition.LayoutOrder, in layout);
+        this.ArrangeTopStack(world, viewportWidth);
+    }
+
+    /// <summary>Gets where the top-centre cards start this frame (tests).</summary>
+    internal HudTopStack TopStack => _surface.TopStack;
+
+    // The war card is not drawn behind a window, so it holds no place there.
+    internal static TopCard WarCardOf(HudUiState state) =>
+        !state.IsSingleplayer && state.GuildWar is { } war && !state.HasActiveModal && !state.ModalTransition.IsVisible
+            ? GuildWarWidget.CardOf(war)
+            : default;
+
+    // Heights of the cards centred at the top, so none covers another.
+    private void ArrangeTopStack(IWorldReadModel world, int viewportWidth)
+    {
+        TowerView tower = world.Tower;
+        RiftView rift = world.Rift;
+        BitmapFont font = _resources.ActiveHudFontSet.Ui;
+        TopCards cards = new(
+            War: WarCardOf(_state),
+            Connection: _connection.CardOf(font, viewportWidth),
+            ModSync: _modSync.CardOf(font, viewportWidth),
+            Target: _target.Card,
+            Instance: tower.IsRunning ? TowerRunWidget.CardOf(in tower) : RiftRunWidget.CardOf(in rift),
+            Defence: DefenceBannerWidget.CardOf(world.LocalDefence),
+            LevelUp: _levelUp.CardOf(font, viewportWidth),
+            WorldEvent: _worldEvent.CardOf(font, viewportWidth),
+            Achievement: _achievement.CardOf(font, viewportWidth));
+        RectangleF banner = MinimapRadarWidget.GetNavigationBannerRect(viewportWidth, this.Settings.ShowMinimap);
+        _surface.TopStack.Arrange(in cards, banner.X - (viewportWidth * 0.5f));
     }
 
     /// <summary>
@@ -640,6 +684,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     /// <summary>Gets where the treasure tracker starts: at the foot of the right-hand column.</summary>
     public float GetTreasureTrackerTop(int viewportWidth) => _column.TreasureTrackerTop(viewportWidth);
+
+    /// <summary>Gets where the toasts draw this frame: their right edge and top (tests).</summary>
+    internal (float RightEdge, float Top) GetToastAnchor(IWorldReadModel world, int viewportWidth) => _toasts.Anchor(world, viewportWidth);
 
     /// <summary>Maps a window-pixel point and window size onto the UI-scale canvas.</summary>
     private (Vector2 Point, int Width, int Height) ToCanvas(Vector2 windowPoint, int windowWidth, int windowHeight) =>

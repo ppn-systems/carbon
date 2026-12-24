@@ -2,7 +2,6 @@
 
 using System;
 using System.Diagnostics.CodeAnalysis;
-using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Config.S2C;
@@ -14,6 +13,7 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Networking.Replication;
+using Nalix.Codec.ProtocolFrames;
 using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
@@ -44,6 +44,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<TraderStock>(_trading.OnStock));
         tcpSubs.Add(tcp.On<FurnaceStatus>(_furnace.OnStatus));
         tcpSubs.Add(tcp.On<MutationResult>(_refusals.OnResult));
+        tcpSubs.Add(tcp.On<Directive>(_refusals.OnDirective));
         tcpSubs.Add(tcp.On<ChestStatus>(_chest.OnStatus));
         tcpSubs.Add(tcp.On<BountyStatusSync>(_bounties.OnStatus));
         tcpSubs.Add(tcp.On<CodexStatusSync>(_codex.OnStatus));
@@ -122,6 +123,21 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
     private void OnConnectionLost()
     {
+        this.DropServerViews();
+        _mail.Close(); // the unread count is polled again
+        lock (_world.Gate)
+        {
+            _world.ClearEntities();
+            _remotes.ResetLocked();
+            _feedback.Notices.Add(HudNotice.Error(GameText.Get("net.connection_lost")));
+        }
+    }
+
+    // What the server showed of a session that is over, dropped on a lost connection and on leaving. The server sends
+    // again what still holds: a character comes back alive, out of any duel or trade, and with its own party and guild.
+    private void DropServerViews()
+    {
+        _death.Reset();
         _fishing.Reset();
         _farming.Reset();
         _treasure.Reset();
@@ -131,18 +147,31 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         _rift.Reset();
         _defence.Reset();
         _lightning.Reset();
+        _quests.Reset();
+        _duels.Reset();
+        _playerTrade.Reset();
+        _party.Reset();
+        _pets.Reset();
+        _guildWars.Reset();
+        _social.Reset();
+        _trading.Reset();
+        _chest.Reset();
+        _furnace.Close();
+        _auction.Close();
         lock (_world.Gate)
         {
-            _world.ClearEntities();
-            _remotes.ResetLocked();
-            _feedback.Notices.Add(HudNotice.Error(GameText.Get("net.connection_lost")));
+            _action.Reset();
+            _action.ResetCombo();
+            _statusEffects.Effects = [];
+            _anvil.Forge.ResetLocked();
+            _anvil.LuckyWheel.ResetLocked();
+            _sky.Reset();
         }
     }
 
     internal void OnWorldZoneTransfer(WorldZoneTransfer transfer) => _entry.OnWorldZoneTransfer(transfer);
 
-    void IWorldInboxSink.RebuildWorldForRejoin(Vector2 rejoinPos, ulong worldSeed, float frequency) =>
-        _entry.RebuildWorldForRejoin(rejoinPos, worldSeed, frequency);
+    void IWorldInboxSink.RebuildWorldForRejoin(in WorldInboxEvent evt) => _entry.RebuildWorldForRejoin(in evt);
 
     void IWorldInboxSink.ApplyZoneTransfer(in WorldInboxEvent evt) => _entry.ApplyZoneTransfer(in evt);
 

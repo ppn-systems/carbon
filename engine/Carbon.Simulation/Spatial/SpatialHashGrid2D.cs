@@ -14,6 +14,9 @@ namespace Carbon.Simulation.Spatial;
 /// </summary>
 public sealed class SpatialHashGrid2D
 {
+    // Far beyond any map, and far enough from int.MaxValue that a `<=` walk over cells cannot wrap and run forever.
+    private const float MaxCell = 1 << 30;
+
     private readonly float _cellSize;
     private readonly float _invCellSize;
     // Both dictionaries are keyed by HashKey, not CellCoord.Key: the default hash of a ulong is the XOR of its halves,
@@ -60,10 +63,12 @@ public sealed class SpatialHashGrid2D
     /// <returns>Discrete cell coordinate.</returns>
     public CellCoord WorldToCell(Vector2 position)
     {
-        int cx = (int)MathF.Floor(position.X * _invCellSize);
-        int cy = (int)MathF.Floor(position.Y * _invCellSize);
+        int cx = ToCell(position.X * _invCellSize);
+        int cy = ToCell(position.Y * _invCellSize);
         return new CellCoord(cx, cy);
     }
+
+    private static int ToCell(float cells) => float.IsNaN(cells) ? 0 : (int)Math.Clamp(MathF.Floor(cells), -MaxCell, MaxCell);
 
     /// <summary>
     /// Inserts an entity into the grid at the specified world position.

@@ -199,6 +199,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
             vi.Should().NotBeNull();
             language.SelectLocale(vi!);
             GameText.Current.Language.Should().Be("vi");
+            language.SearchField.Placeholder.Should().Be(GameText.Get("menu.language.search_hint"));
 
             language.SearchField.Text = "English";
             language.Update(_context, 0.016);

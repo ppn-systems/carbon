@@ -31,8 +31,12 @@ namespace Carbon.Desktop.Gameplay.PlayerTrade;
 /// <param name="session">World session.</param>
 /// <param name="hud">HUD that draws the trade UI.</param>
 /// <param name="options">Desktop options (the screenshot tool's <c>CARBON_PLAYER_TRADE</c>).</param>
-internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRenderer hud, DesktopOptions options)
+/// <param name="clock">Client clock.</param>
+internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRenderer hud, DesktopOptions options, TimeProvider? clock = null)
 {
+    // An offer the server never answers (dropped by its rate limit) is given up after this long.
+    private static readonly TimeSpan s_offerPatience = TimeSpan.FromSeconds(3);
+
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
     private readonly DesktopOptions _options = options ?? throw new ArgumentNullException(nameof(options));
@@ -42,6 +46,14 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
     private bool _shown;
     private uint _autoOfferedSession;
     private int _nextAutoFrame;
+
+    // The offer sent and not yet pushed back: the next click builds on it, not on what the window still shows.
+    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
+    private readonly (ushort BagSlot, ushort ItemId, ushort Quantity)[] _sentLines = new (ushort, ushort, ushort)[9];
+    private int _sentCount;
+    private long _sentGold;
+    private long _sentAt;
+    private PlayerTradeView? _sentOver;
 
     /// <summary>Raised for the trade moments the scene voices (ADR-059 D10; wired to the audio when it is on).</summary>
     public event Action<PlayerTradeSfxCue>? SfxCue;
@@ -279,7 +291,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
         }
 
         Span<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines = stackalloc (ushort, ushort, ushort)[9];
-        int count = CopyLines(trade, lines);
+        int count = this.CopyOffer(trade, lines, out long gold);
         int at = IndexOf(lines[..count], bagSlot);
         if (at < 0)
         {
@@ -299,14 +311,22 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
         }
 
         lines[at].Quantity = (ushort)Math.Min(quantity, ushort.MaxValue);
-        _ = _session.PlayerTrade.TrySetOffer(trade.MyGold, lines[..count]);
+        this.Offer(trade, gold, lines[..count]);
     }
 
     /// <summary>Takes <paramref name="units"/> of offer line <paramref name="line"/> back (the whole line when it empties).</summary>
     private void TakeBack(PlayerTradeView trade, int line, int units)
     {
         Span<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines = stackalloc (ushort, ushort, ushort)[9];
-        int count = CopyLines(trade, lines);
+        int count = this.CopyOffer(trade, lines, out long gold);
+
+        // The click names a line of the window; the offer on its way may already have moved or dropped it.
+        line = IndexOf(lines[..count], trade.MyLines[line].BagSlot);
+        if (line < 0)
+        {
+            return;
+        }
+
         int left = lines[line].Quantity - Math.Min(units, lines[line].Quantity);
         if (left > 0)
         {
@@ -322,22 +342,76 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
             count--;
         }
 
-        _ = _session.PlayerTrade.TrySetOffer(trade.MyGold, lines[..count]);
+        this.Offer(trade, gold, lines[..count]);
     }
 
     private void ChangeGold(PlayerTradeView trade, int chip, bool subtract)
     {
+        Span<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines = stackalloc (ushort, ushort, ushort)[9];
+        int count = this.CopyOffer(trade, lines, out long offered);
         ReadOnlySpan<long> steps = PlayerTradeLayout.GoldSteps;
-        long gold = chip >= steps.Length ? 0L : trade.MyGold + (subtract ? -steps[chip] : steps[chip]);
+        long gold = chip >= steps.Length ? 0L : offered + (subtract ? -steps[chip] : steps[chip]);
         gold = Math.Clamp(gold, 0L, Math.Max(0L, _session.LocalPlayerGold));
-        if (gold == trade.MyGold)
+        if (gold != offered)
         {
-            return;
+            this.Offer(trade, gold, lines[..count]);
+        }
+    }
+
+    // The offer as it will be once the server has taken everything sent so far.
+    private int CopyOffer(PlayerTradeView trade, Span<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines, out long gold)
+    {
+        if (_sentOver is not null && this.IsSentSettled(trade))
+        {
+            _sentOver = null;
+        }
+
+        if (_sentOver is null)
+        {
+            gold = trade.MyGold;
+            return CopyLines(trade, lines);
+        }
+
+        gold = _sentGold;
+        _sentLines.AsSpan(0, _sentCount).CopyTo(lines);
+        return _sentCount;
+    }
+
+    // Settled: another trade, a refusal, the offer pushed back, or no answer at all.
+    private bool IsSentSettled(PlayerTradeView trade)
+    {
+        if (trade.SessionId != _sentOver!.SessionId || _clock.GetElapsedTime(_sentAt) > s_offerPatience)
+        {
+            return true;
+        }
+
+        if (ReferenceEquals(trade, _sentOver))
+        {
+            return false;
+        }
+
+        if (trade.Refusal != PlayerTradeResult.None)
+        {
+            return true;
         }
 
         Span<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines = stackalloc (ushort, ushort, ushort)[9];
         int count = CopyLines(trade, lines);
-        _ = _session.PlayerTrade.TrySetOffer(gold, lines[..count]);
+        return trade.MyGold == _sentGold && lines[..count].SequenceEqual(_sentLines.AsSpan(0, _sentCount));
+    }
+
+    private void Offer(PlayerTradeView trade, long gold, ReadOnlySpan<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines)
+    {
+        if (!_session.PlayerTrade.TrySetOffer(gold, lines))
+        {
+            return;
+        }
+
+        lines.CopyTo(_sentLines);
+        _sentCount = lines.Length;
+        _sentGold = gold;
+        _sentAt = _clock.GetTimestamp();
+        _sentOver = trade;
     }
 
     private static int CopyLines(PlayerTradeView trade, Span<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines)

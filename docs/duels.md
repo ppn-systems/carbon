@@ -9,7 +9,7 @@ Two players fight by consent, and the loser loses nothing. The decision and its 
 3. **End**: the first to be brought to 1 HP loses. Running out of time is a draw. Staying outside the ring too long, disconnecting, changing zone or forfeiting is a loss.
 4. **Restore**: health, mana, stamina and status effects of both go back to their values from before the countdown.
 
-A duel is refused outside the overworld and caves, when the players are too far apart, when either is dead, trading, in combat or already in a duel, or has blocked the other, and after too many invitations in a minute.
+A duel is refused outside the overworld and caves, when the players are too far apart, when either is dead, in creative or god mode, trading, in combat or already in a duel, or has blocked the other, and after too many invitations in a minute.
 
 ## Rules while it runs
 
