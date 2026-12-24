@@ -576,6 +576,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _statusPulses = new StatusEffects.StatusPulseService(
             _players, _simulation, _statusEffects, _oxygen, _needs, _outbound, _actorsByNetworkId, this, this, this, this, this);
 
+        _bouts = new Bouts.BoutService(
+            _simulation, _combat, _statusEffects, _enchantHooks, _progressionService, _duels, () => this.Notices, this, this, this, this, this);
+
         this.PrepareWorldBossSites();
     }
 

@@ -30,7 +30,6 @@ public sealed class WorldCompositionTests
         "AuthoritativeWorld.Creative.cs",
         "AuthoritativeWorld.Creatures.cs",
         "AuthoritativeWorld.Defence.cs",
-        "AuthoritativeWorld.Duels.cs",
         "AuthoritativeWorld.Economy.cs",
         "AuthoritativeWorld.EnchantMending.cs",
         "AuthoritativeWorld.Enchanting.cs",

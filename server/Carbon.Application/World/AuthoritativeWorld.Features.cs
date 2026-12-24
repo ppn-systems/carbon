@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Duels;
+using Carbon.Progression.Characters;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Application.World.Bouts;
 using Carbon.Combat.Statuses;
@@ -59,7 +61,7 @@ public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
     INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
     IPlayerFates, ISystemNotices,
-    IPlayerGrowth, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICombatHits, IBoutDefeats, ICasts, ISurvivalStates, IWarFallen, IArenaFallen, IBoutPulses, IMonsterPulses
+    IPlayerGrowth, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICombatHits, IBoutDefeats, ICasts, ISurvivalStates, IWarFallen, IArenaFallen, IBoutPulses, IMonsterPulses, IMealInterrupts, IRiders
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
@@ -93,6 +95,8 @@ public sealed partial class AuthoritativeWorld :
     private readonly PlayerDeathService _death;
 
     private readonly StatusPulseService _statusPulses;
+
+    private readonly BoutService _bouts;
 
     /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
     private readonly TreasureHuntLedger _treasureLedger;
@@ -672,4 +676,39 @@ public sealed partial class AuthoritativeWorld :
     private void ProcessStatusPulsesLocked() => _statusPulses.ProcessStatusPulsesLocked();
 
     private void QueueStatusEffectSyncLocked(PlayerState state) => _statusPulses.QueueStatusEffectSyncLocked(state);
+
+    void IMealInterrupts.InterruptOnDamage(PlayerState victim) => this.InterruptMealOnDamageLocked(victim);
+
+    void IRiders.UnsaddleForDuel(PlayerState state) => this.UnsaddleForDuelLocked(state);
+
+    // Duels and bouts.
+
+    /// <inheritdoc/>
+    public IWorldDuelService Duels => _duels;
+
+    internal DuelService DuelRules => _duels;
+
+    /// <inheritdoc/>
+    public bool IsDueling(ulong connectionId) => _players.TryGetByConnection(connectionId, out PlayerState? state) && state.Bout is not null;
+
+    private bool StrikeOpponentLocked(
+        PlayerState attacker,
+        PlayerState defender,
+        Vector2 attackerPos,
+        Vector2 aimDir,
+        float damage,
+        bool isCritical,
+        float knockbackSpeed,
+        bool weaponStrike,
+        DamageKind kind) =>
+        _bouts.StrikeOpponentLocked(attacker, defender, attackerPos, aimDir, damage, isCritical, knockbackSpeed, weaponStrike, kind);
+
+    private void SettleBoutPulseLocked(PlayerState state, BoutFighter fighter, in StatusPulseEvent pulse) =>
+        _bouts.SettleBoutPulseLocked(state, fighter, in pulse);
+
+    private void DefeatFighterLocked(PlayerState state, bool byEnemy) => _bouts.DefeatFighterLocked(state, byEnemy);
+
+    private void OnDuelStartedLocked(PlayerState state) => _bouts.OnDuelStartedLocked(state);
+
+    private void MirrorDuelInvitesInChat() => _bouts.MirrorDuelInvitesInChat();
 }
