@@ -63,7 +63,7 @@ internal sealed class RiftRunWidget
         UiButton.Draw(spriteBatch, skin, in leave, UiButtonKind.Danger, UiButton.Resolve(in leave, mouse, pointerDown));
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, in RiftView view, int viewportWidth)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, in RiftView view, int viewportWidth, bool askingToLeave = false)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(font);
@@ -112,7 +112,7 @@ internal sealed class RiftRunWidget
         }
 
         RectangleF leave = LeaveButton(viewportWidth);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("rift.leave"), in leave, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(askingToLeave ? "rift.leave_confirm" : "rift.leave"), in leave, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
         if (view.RespawnSeconds > 0)
         {
             string respawn = _respawn.Get((view.RespawnSeconds, version), static k => GameText.Format("rift.run.respawn", new TextArg("seconds", k.Seconds)));

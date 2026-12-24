@@ -50,16 +50,35 @@ public sealed class MapMutationApplierTests
     }
 
     [Fact]
-    public void ApplyPropChanged_NoPropOnTile_OnlyMarksTheChunkDirty()
+    public void ApplyPropChanged_HitOnATree_MarksNothingDirty()
     {
-        (int x, int y) = this.FindEmptyTile();
+        (int x, int y, MapProp tree) = this.FindTree();
+        tree.HasCanopy.Should().BeTrue();
 
-        this.ApplyProp(x, y, durability: 5f, isDestroyed: false);
+        this.ApplyProp(x, y, tree.Destructibility.CurrentDurability - 1f, isDestroyed: false);
+
+        _dirtyChunks.Should().BeEmpty("no mesh or map pixel draws a prop's durability");
+    }
+
+    [Fact]
+    public void ApplyPropChanged_MineralDestroyed_MarksNothingDirty()
+    {
+        (int x, int y, _) = this.FindProp(PropCategory.Mineral, minTier: 0);
+
+        this.ApplyProp(x, y, durability: 0f, isDestroyed: true);
+
+        _dirtyChunks.Should().BeEmpty("the map draws no rock");
+    }
+
+    [Fact]
+    public void ApplyPropChanged_TreeDestroyed_MarksItsChunkOnce()
+    {
+        (int x, int y, _) = this.FindTree();
+
+        this.ApplyProp(x, y, durability: 0f, isDestroyed: true);
+        this.ApplyProp(x, y, durability: 0f, isDestroyed: true);
 
         _dirtyChunks.Should().Equal((Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y)));
-        _impacts.Should().BeEmpty();
-        _combat.Should().BeEmpty();
-        _hud.Should().BeEmpty();
     }
 
     [Fact]
@@ -73,7 +92,7 @@ public sealed class MapMutationApplierTests
 
         _world.TryGetPropAt(x, y, out MapProp after).Should().BeTrue();
         after.Destructibility.CurrentDurability.Should().Be(before - 10f);
-        _dirtyChunks.Should().Equal((Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y)));
+        _dirtyChunks.Should().BeEmpty();
         PropImpactEvent impact = _impacts.Should().ContainSingle().Subject;
         impact.TileX.Should().Be(x);
         impact.TileY.Should().Be(y);
@@ -115,6 +134,7 @@ public sealed class MapMutationApplierTests
         stump.Destructibility.IsDestroyed.Should().BeFalse();
         stump.Destructibility.CurrentDurability.Should().Be(30f, "the stump has its own durability scale");
         stump.HasCanopy.Should().BeFalse();
+        _dirtyChunks.Should().Equal((Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y)));
         _impacts.Should().ContainSingle().Which.IsDestroyed.Should().BeTrue("felling shows the break feedback");
     }
 

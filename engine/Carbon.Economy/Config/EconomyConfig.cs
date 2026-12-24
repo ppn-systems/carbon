@@ -35,10 +35,6 @@ public sealed record EconomyConfig
     /// <summary>Gets the vendor price spread.</summary>
     public VendorConfig Vendor { get; set; } = new();
 
-
-    /// <summary>Gets the crafting fee sink.</summary>
-    public CraftingFeeConfig CraftingFees { get; set; } = new();
-
     /// <summary>Gets the owner protection and lifetime of monster kill loot on the ground.</summary>
     public GroundLootConfig GroundLoot { get; set; } = new();
 
@@ -128,11 +124,6 @@ public sealed record EconomyConfig
         Require(
             this.Vendor.SellRatioPercent >= 0 && this.Vendor.SellRatioPercent < this.Vendor.BuyMarkupPercent,
             "vendor.sellRatioPercent must be >= 0 and below buyMarkupPercent (otherwise buy-then-sell mints gold)");
-        Require(
-            this.CraftingFees.None >= 0 && this.CraftingFees.Workbench >= 0 && this.CraftingFees.Forge >= 0
-            && this.CraftingFees.Stove >= 0 && this.CraftingFees.Alchemy >= 0 && this.CraftingFees.OutputValueRateBps is >= 0 and <= 10000,
-            "crafting fees must be >= 0 and outputValueRateBps in [0, 10000]");
-        Require(this.CraftingFees.RarityMultiplierPercent.IsValid, "craftingFees.rarityMultiplierPercent values must be >= 0");
         Require(
             this.GroundLoot.KillLootLifetimeSeconds is >= 1 and <= 3600
             && this.GroundLoot.OwnerProtectionSeconds >= 0

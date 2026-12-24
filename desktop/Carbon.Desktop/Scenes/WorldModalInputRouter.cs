@@ -5,6 +5,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Configuration.Modding;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
@@ -161,6 +162,13 @@ internal sealed class WorldModalInputRouter(
         SettingsModalAction act = hud.SettingsWindow.HandleSettingsClick(mouseScreen, windowWidth, windowHeight);
         if (act == SettingsModalAction.Resume)
         {
+            hudState.ShowSettingsModal = false;
+        }
+        else if (act == SettingsModalAction.LeaveRun)
+        {
+            _ = session.Rift.IsRunning
+                ? session.TrySendRiftCommand(RiftAction.Leave, 0UL, 0)
+                : session.TrySendTowerCommand(TowerAction.Leave, 0UL, 0);
             hudState.ShowSettingsModal = false;
         }
         else if (act == SettingsModalAction.ReturnToTitle)
@@ -459,6 +467,7 @@ internal sealed class WorldModalInputRouter(
         }
         else if (hudState.ActivePlayerTab == PlayerModalTab.Crafting)
         {
+            this.HandleCraftingSearchKeys(in input, dt);
             if (input.LeftClickPressed)
             {
                 if (!hud.Input.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
@@ -474,6 +483,44 @@ internal sealed class WorldModalInputRouter(
         }
 
         hudState.CarriedInventorySlot = inventoryInput.CarriedSlot;
+    }
+
+    private void HandleCraftingSearchKeys(in DesktopInputFrame input, float dt)
+    {
+        hudState.CraftingSearch.Step(dt);
+        if (!hudState.IsCraftingSearchCapturingText)
+        {
+            return;
+        }
+
+        if (input.ConfirmPressed)
+        {
+            hudState.CraftingSearch.IsFocused = false;
+        }
+        else if (input.BackspacePressed)
+        {
+            _backspaceHoldTime = 0f;
+            _backspaceRepeatTime = 0f;
+            _ = hudState.CraftingSearch.Backspace();
+        }
+        else if (input.BackspaceDown)
+        {
+            _backspaceHoldTime += dt;
+            if (_backspaceHoldTime >= 0.36f)
+            {
+                _backspaceRepeatTime += dt;
+                if (_backspaceRepeatTime >= 0.055f)
+                {
+                    _backspaceRepeatTime = 0f;
+                    _ = hudState.CraftingSearch.Backspace();
+                }
+            }
+        }
+        else
+        {
+            _backspaceHoldTime = 0f;
+            _backspaceRepeatTime = 0f;
+        }
     }
 
     public void HandleForgeModalInput(in DesktopInputFrame input, int windowWidth, int windowHeight)

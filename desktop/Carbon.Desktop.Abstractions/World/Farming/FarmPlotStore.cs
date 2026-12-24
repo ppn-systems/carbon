@@ -22,6 +22,26 @@ public sealed class FarmPlotStore
     public FarmingRules? Rules { get; set; }
 
     private bool _raining;
+    private int _answered;
+    private int _refused;
+
+    /// <summary>Gets how many farm requests the server has answered.</summary>
+    public int AnsweredActions => Volatile.Read(ref _answered);
+
+    /// <summary>Gets how many of them it refused.</summary>
+    public int RefusedActions => Volatile.Read(ref _refused);
+
+    /// <summary>Takes the server's answer to one farm request.</summary>
+    public void NoteAnswer(bool accepted)
+    {
+        // The refusal first: a reader that sees the answer must see it too.
+        if (!accepted)
+        {
+            _ = Interlocked.Increment(ref _refused);
+        }
+
+        _ = Interlocked.Increment(ref _answered);
+    }
 
     /// <summary>Takes a push; <paramref name="now"/> is the client clock in seconds.</summary>
     public void Apply(FarmPlotSync packet, double now)
@@ -88,7 +108,11 @@ public sealed class FarmPlotStore
 
             (double grown, double waterLeft) = entry.CountTo(now, _raining);
             int stage = entry.Crop == CropKind.None ? 0 : rules.StageOf(entry.Crop, grown);
-            view = new FarmPlotView(tileX, tileY, entry.Crop, stage, waterLeft > 0 || (_raining && !entry.Roofed));
+            bool rained = _raining && !entry.Roofed;
+            double toGrow = entry.Crop == CropKind.None ? 0 : Math.Max(0, rules.GrowSeconds(entry.Crop) - grown);
+            view = new FarmPlotView(
+                tileX, tileY, entry.Crop, stage, waterLeft > 0 || rained,
+                Minutes(toGrow), Minutes(waterLeft), rained, _raining && entry.Roofed);
             return true;
         }
     }
@@ -101,6 +125,8 @@ public sealed class FarmPlotStore
             _plots.Clear();
         }
     }
+
+    private static int Minutes(double seconds) => (int)Math.Ceiling(seconds / 60.0);
 
     private static long Key(int tileX, int tileY) => ((long)tileX << 32) | (uint)tileY;
 

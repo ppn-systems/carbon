@@ -37,7 +37,7 @@ All mutations validate server-side through `PlacementValidator` and `Constructio
   | `weapon_rack` | 3 | 1x1 | 4 wood plank, 1 steel ingot |
   | `fish_tank` | 5 | 1x1 | 3 pearl, 2 iron ingot, 2 cloth |
 
-- **No-Roof & Permissions**: `MapRoofToggle` (`0x110B`) toggles open-sky tiles (`ChunkDelta` v7); `MapBuildPermissionUpdate` (`0x110A`) persists guest access.
+- **No-Roof & Permissions**: `MapRoofToggle` (`0x110B`) toggles open-sky tiles (`ChunkDelta` v7); `MapBuildPermissionUpdate` (`0x110A`) persists guest access. In chat `/trust <name>` grants it and `/untrust <name>` takes it back; the named character must be online in the same world.
 - **Sync**: `MapConstructionChanged` (`0x1133`) pushes stage changes and 10% progress steps to client `ConstructionMarkerBook`. Deconstruction progress is in-memory only.
 
 ## 3. Base defence

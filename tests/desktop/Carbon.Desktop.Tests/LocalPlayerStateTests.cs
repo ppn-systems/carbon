@@ -2,6 +2,7 @@
 
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Identity.S2C;
 using Carbon.Desktop.Networking.Player;
 using FluentAssertions;
 using Xunit;
@@ -68,6 +69,37 @@ public sealed class LocalPlayerStateTests
         local.ApplyWalletSync(stale).Should().BeFalse();
         local.Gold.Should().Be(300);
         local.Diamonds.Should().Be(8);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ApplyEnterWorld_EntryPushesInEitherOrder_KeepsWalletAndNeeds(bool pushesArriveFirst)
+    {
+        LocalPlayerState local = new();
+        using WalletSync before = new() { Sequence = 9, Gold = 999 };
+        using WalletSync wallet = new() { Sequence = 3, Gold = 321, Diamonds = 4 };
+        using PlayerStatsSync needs = new() { Food = 25f, MaxFood = 100f, HungerState = 2 };
+        using CharacterEnterWorld enter = new();
+        _ = local.ApplyWalletSync(before);
+
+        local.ResetWalletAndNeeds();
+        if (pushesArriveFirst)
+        {
+            local.ApplyWalletSync(wallet).Should().BeTrue("the previous character's sequence was forgotten");
+            _ = local.ApplyStatsSync(needs);
+            local.ApplyEnterWorld(enter);
+        }
+        else
+        {
+            local.ApplyEnterWorld(enter);
+            local.ApplyWalletSync(wallet).Should().BeTrue();
+            _ = local.ApplyStatsSync(needs);
+        }
+
+        local.Gold.Should().Be(321);
+        local.Food.Should().Be(25f);
+        local.HungerState.Should().Be(2);
     }
 
     [Fact]

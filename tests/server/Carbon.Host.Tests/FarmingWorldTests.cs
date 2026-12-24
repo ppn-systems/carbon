@@ -48,6 +48,7 @@ public sealed class FarmingWorldTests
         File.ReadAllText(Path.Combine(s_configDir, "items.json")),
         File.ReadAllText(Path.Combine(s_configDir, "recipes.json")),
         File.ReadAllText(Path.Combine(s_configDir, "economy.json")),
+        File.ReadAllText(Path.Combine(s_configDir, "crafting_fees.json")),
         File.ReadAllText(Path.Combine(s_configDir, "loot.json")),
         File.ReadAllText(Path.Combine(s_configDir, "enhancement.json")),
         File.ReadAllText(Path.Combine(s_configDir, "repair.json")),

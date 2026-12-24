@@ -5,6 +5,8 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text;
 using Carbon.Configuration.Catalog;
+using Carbon.Economy.Config;
+using Carbon.Economy.Vendor;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Items.Sets;
 using Carbon.Items.Sockets;
@@ -51,6 +53,7 @@ public sealed class SyncedItemCatalog
     /// <summary>Config document name of the sockets and gems (ADR-093).</summary>
     public const string GemsDocumentName = "gems";
 
+    private volatile CraftingFeeConfig? _craftingFees;
     private readonly Lazy<ItemRules> _fallback = new(ItemRules.LoadShippedDefaults);
     private volatile ItemRules? _synced;
 
@@ -102,6 +105,10 @@ public sealed class SyncedItemCatalog
                 ? Encoding.UTF8.GetString(gemsEntry.Utf8.Span)
                 : ItemRules.ReadShippedDocument("gems.json");
             GemCatalog gems = GemCatalog.LoadFromJson(gemsJson, items);
+            // Fees are only shown (ADR-115); without a document the client shows none and the server still charges its own.
+            _craftingFees = config.TryGet(CraftingFeeConfig.DocumentName, out ConfigCatalogEntry? feesEntry)
+                ? CraftingFeeConfig.LoadFromJson(Encoding.UTF8.GetString(feesEntry.Utf8.Span))
+                : null;
             _synced = new ItemRules(items, recipes, enhancement, repair, enchantments, luckyWheel, itemSets, gems);
             return true;
         }
@@ -109,6 +116,19 @@ public sealed class SyncedItemCatalog
         {
             return false;
         }
+    }
+
+    /// <summary>Gets the gold the server charges to craft <paramref name="recipe"/> once, by the server's own rule (ADR-115).</summary>
+    /// <param name="recipe">Recipe.</param>
+    /// <param name="fee">The fee when known.</param>
+    /// <returns><see langword="true"/> once the server's fee and item documents have synced.</returns>
+    public bool TryGetCraftingFee(CraftingRecipe recipe, out long fee)
+    {
+        ArgumentNullException.ThrowIfNull(recipe);
+        CraftingFeeConfig? fees = _craftingFees;
+        ItemRules? rules = _synced;
+        fee = fees is null || rules is null ? 0 : CraftingFeeRule.GetFee(recipe, rules.ItemCatalog, fees);
+        return fees is not null && rules is not null;
     }
 
     /// <summary>Looks up an item definition.</summary>

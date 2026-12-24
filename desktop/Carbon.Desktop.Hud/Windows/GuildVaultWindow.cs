@@ -6,6 +6,9 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Storage;
+using Carbon.Desktop.Hud.Trade;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Windows;
 
@@ -13,6 +16,7 @@ namespace Carbon.Desktop.Hud.Windows;
 public sealed class GuildVaultWindow : HudWindow
 {
     private readonly HudSurface _surface;
+    private readonly ItemHoverCard _card = new();
 
     internal GuildVaultWindow(HudSurface surface) => _surface = surface;
 
@@ -26,6 +30,14 @@ public sealed class GuildVaultWindow : HudWindow
         if (state.DisplayedGuildVault is GuildVaultContents vault)
         {
             GuildVaultModalWidget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.Art, f.ScreenProj, f.World, vault, state.GuildVaultView, f.ViewportWidth, f.ViewportHeight, f.Mouse, f.TransitionAlpha, state.PointerDown);
+            GuildVaultViewState view = state.GuildVaultView;
+            if (!view.ShowLog && view.DragBagSlot < 0 && view.DragVaultSlot < 0 && f.Mouse is { } mouse &&
+                GuildVaultModalWidget.TryGetHovered(mouse, vault, f.World, f.ViewportWidth, f.ViewportHeight, out ItemSlot item, out RectangleF anchor))
+            {
+                (float ox, float oy) = GuildVaultLayout.Origin(f.ViewportWidth, f.ViewportHeight);
+                RectangleF window = new(ox, oy, GuildVaultLayout.PanelW, GuildVaultLayout.PanelH);
+                _card.Render(f.SpriteBatch, f.Geometry, f.Fonts, f.ScreenProj, f.World, in item, in anchor, in window, f.ViewportWidth, f.ViewportHeight);
+            }
         }
     }
 

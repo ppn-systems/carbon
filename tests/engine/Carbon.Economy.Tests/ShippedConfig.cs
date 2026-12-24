@@ -28,6 +28,8 @@ internal static class ShippedConfig
 
     public static EconomyConfig Economy => s_economy.Value;
 
+    public static CraftingFeeConfig CraftingFees => CraftingFeeConfig.LoadFromJson(Read("crafting_fees.json"));
+
     public static LootCatalog Loot => s_loot.Value;
 
     public static FishingTable Fishing => s_fishing.Value;

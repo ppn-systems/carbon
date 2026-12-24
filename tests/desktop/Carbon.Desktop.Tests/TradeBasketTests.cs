@@ -1,8 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;
 using Carbon.Contracts.Common;
@@ -13,6 +17,8 @@ using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Enchanting;
+using Carbon.Items.Sockets;
 
 namespace Carbon.Desktop.Tests;
 
@@ -298,6 +304,130 @@ public sealed class TradeBasketTests
 
         window.Basket.SellLines.Should().BeEmpty();
         window.Basket.IsSellPending.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PressSell_EnchantedOrGemmedPieceWithoutAForgeLevel_AsksForAConfirmFirst(bool enchanted)
+    {
+        RecordingTraderSession session = new();
+        TradeBasket basket = new();
+        ItemSlot[] bag = Bag();
+        bag[2] = enchanted
+            ? new ItemSlot(Sword, 1, Enchantments: new ItemEnchantments(0x0201UL, 1))
+            : new ItemSlot(Sword, 1, Sockets: new ItemSockets(1));
+        basket.AddFromBag(2, bag[2], View(), wholeStack: false).Should().BeTrue();
+
+        basket.PressSell(session, Trader).Should().Be(TradeBasketStep.ConfirmEnhanced);
+        session.Sent.Should().BeEmpty();
+        basket.PressSell(session, Trader).Should().Be(TradeBasketStep.Sent);
+    }
+
+    [Fact]
+    public void Sync_StagedPieceGainsAGem_AsksForAConfirmAgain()
+    {
+        RecordingTraderSession session = new();
+        TradeBasket basket = new();
+        ItemSlot[] bag = Bag();
+        bag[2] = new ItemSlot(Sword, 1);
+        basket.AddFromBag(2, bag[2], View(), wholeStack: false);
+        bag[2] = bag[2] with { Sockets = new ItemSockets(1) };
+
+        basket.Sync(View(), bag);
+
+        basket.PressSell(session, Trader).Should().Be(TradeBasketStep.ConfirmEnhanced);
+    }
+
+    [Fact]
+    public void AddRawMaterials_StagesBackpackResourcesAndLeavesTheHotbarAndGearAlone()
+    {
+        const uint Wood = 4U;
+        ItemRules rules = new SyncedItemCatalog().Rules;
+        TraderView trader = View() with { SellItemIds = [(ushort)Wood, (ushort)Sword], SellPrices = [2, 30] };
+        ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        bag[0] = new ItemSlot(Wood, 5);
+        bag[12] = new ItemSlot(Wood, 7);
+        bag[13] = new ItemSlot(Sword, 1);
+        TradeBasket basket = new();
+
+        basket.AddRawMaterials(bag, trader, rules).Should().Be(1);
+
+        basket.SellLines.Should().Equal(new TradeBasketLine(12, Wood, 7, 2));
+    }
+
+    [Fact]
+    public void AddRawMaterials_LeavesGemsScrollsTokensSeedsTrophiesAndRareGoods()
+    {
+        const ushort WoodLog = 4;
+        const ushort IronOre = 6;
+        ushort[] kept = [388, 263, 462, 408, 351, 255]; // Ruby I, Cleansing Scroll, Moon Coin, Wheat Seed, Warchief Banner, Gold Ingot
+        ushort[] all = [.. kept, IronOre, WoodLog];
+        TraderView trader = View() with { SellItemIds = all, SellPrices = [1, 1, 1, 1, 1, 1, 1, 1] };
+        ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        for (int i = 0; i < all.Length; i++)
+        {
+            bag[PlayerInventoryLayout.HotbarCount + i] = new ItemSlot(all[i], 1);
+        }
+
+        TradeBasket basket = new();
+
+        basket.AddRawMaterials(bag, trader, new SyncedItemCatalog().Rules).Should().Be(2);
+
+        basket.SellLines.Select(line => (ushort)line.ItemId).Should().Equal(IronOre, WoodLog);
+    }
+
+    [Fact]
+    public void ScrollSell_AfterLinesWereRemoved_MovesFromTheLastPage()
+    {
+        TradeBasket basket = new();
+        ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        for (int i = 0; i < 6; i++)
+        {
+            bag[i] = new ItemSlot(Pelt, 1);
+            basket.AddFromBag(i, bag[i], View(), wholeStack: true);
+        }
+
+        basket.ScrollSell(10, TradeModalWidget.VisibleLines);
+        basket.AdjustSell(5, -1, bag[5]);
+        basket.AdjustSell(4, -1, bag[4]);
+
+        basket.ScrollSell(-1, TradeModalWidget.VisibleLines);
+
+        basket.SellScroll.Should().Be(0);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task EveryBasketLine_CanBeScrolledToAndEdited()
+    {
+        TradeBasket basket = new();
+        ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        for (int i = 0; i < 5; i++)
+        {
+            bag[i] = new ItemSlot(Pelt, 2);
+            basket.AddFromBag(i, bag[i], View(), wholeStack: true);
+        }
+
+        basket.ScrollSell(10, TradeModalWidget.VisibleLines);
+        basket.SellScroll.Should().Be(2, "the last page stays full");
+        TradeModalLayout layout = TradeModalLayout.BuildLayout(1280, 720, 2, 0);
+        RectangleF minus = TradeModalLayout.MinusRect(TradeModalLayout.LineRect(layout.SellCard, 2));
+        RecordingWorldSession world = new();
+        try
+        {
+            for (int i = 0; i < bag.Length; i++)
+            {
+                world[i] = bag[i];
+            }
+
+            TradeWindowHit hit = TradeModalWidget.HitTest(new Vector2(minus.X + 2f, minus.Y + 2f), View(), basket, world, 1280, 720);
+
+            hit.Should().Be(new TradeWindowHit(TradeWindowTarget.SellMinus, 4));
+        }
+        finally
+        {
+            await world.DisposeAsync();
+        }
     }
 
     private static void Frame(TradeWindowController window, TradeWindowHit hit, bool pressed, bool down, bool shift, Vector2 mouse, ItemSlot[] bag, RecordingTraderSession session) =>
