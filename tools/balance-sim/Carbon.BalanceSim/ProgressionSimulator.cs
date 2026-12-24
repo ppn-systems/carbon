@@ -9,15 +9,12 @@ using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Economy;
-using Carbon.Economy.Config.Modeling;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Death;
 using Carbon.Economy.Enchanting;
 using Carbon.Economy.Enhancement;
 using Carbon.Economy.Loot;
 using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 using Carbon.Primitives.Random;
 using Carbon.Progression.Config;
 
@@ -35,31 +32,6 @@ internal sealed class ProgressionSimulator
 {
     private const int MaxSimulationSteps = 180_000;
     private const int ReachStages = 3;
-
-    // Surplus stockpile sinks a survival/dungeon player crafts periodically once materials exceed Workshop.SurplusCraftFloor.
-    private static readonly (string Code, int BatchPerHour, bool AllowVendorHerbs)[] s_stockConsumableCrafts =
-    [
-        ("hand_torch", 12, false),
-        ("stone_brick", 30, false),
-        ("greater_health_potion", 32, false),
-        ("soul_lantern", 16, false),
-        ("ember_tonic", 32, false),
-        ("dungeon_ward_elixir", 20, false),
-        ("small_health_potion", 10, true),
-        ("slime_jelly_preserve", 6, true),
-        ("mana_tonic", 8, true),
-        ("resin_salve", 6, true),
-        ("home_recall_scroll", 6, false),
-    ];
-
-    // Surplus alchemy transmutations into enchanting and forge scrolls that stay in the stockpile for Forge()/Enchant().
-    private static readonly (string Code, int BatchPerHour, long MaxHeld)[] s_stockScrollCrafts =
-    [
-        ("enchant_scroll_minor", 4, 16),
-        ("enchant_scroll_greater", 12, 40),
-        ("enchant_scroll_ancient", 8, 24),
-        ("blessed_forge_scroll", 10, 32),
-    ];
 
     private readonly BalanceContent _content;
     private readonly BalanceProfile _profile;
@@ -83,6 +55,7 @@ internal sealed class ProgressionSimulator
     private readonly Wardrobe _wardrobe;
     private readonly Forging _forging;
     private readonly ReagentBench _reagents;
+    private readonly Supplies _supplies;
     private readonly double[] _veinCarry;
     private DeterministicRandom _random;
     private LootPityState _pity;
@@ -93,7 +66,6 @@ internal sealed class ProgressionSimulator
     private int _bossKills;
     private int _bossAbandoned;
     private int _deaths;
-    private double _consumableCarry;
 
     public ProgressionSimulator(BalanceContent content, BalanceProfile profile)
     {
@@ -122,6 +94,7 @@ internal sealed class ProgressionSimulator
         _wardrobe = new Wardrobe(profile, _economy, _ladder, _planner, _state, _purse, _workshop, _farmPlan);
         _forging = new Forging(profile, _economy, _ladder, _planner, _state, _purse, _workshop, _wardrobe, _key);
         _reagents = new ReagentBench(_economy, _ladder, _planner, _state, _purse, _workshop, _farmPlan, _wardrobe);
+        _supplies = new Supplies(_economy, _ladder, _state, _purse, _workshop, _wardrobe);
         _veinCarry = new double[profile.Veins.Count];
     }
 
@@ -394,88 +367,10 @@ internal sealed class ProgressionSimulator
         _wardrobe.UpgradeAccessories();
         _forging.Forge();
         _forging.Enchant();
-        this.CraftStockpileSupplies(level, hours);
+        _supplies.Stock(level, hours);
         _purse.SellSurplus();
         _hourKills = 0;
         _hourDanger = 0d;
-    }
-
-    private void CraftStockpileSupplies(int level, double hours)
-    {
-        _consumableCarry += hours;
-        if (_consumableCarry < 1d)
-        {
-            return;
-        }
-
-        _consumableCarry -= 1d;
-        long floor = _wardrobe.LowestBest >= _ladder.TierCount ? 10L : Workshop.SurplusCraftFloor;
-
-        // Transmute surplus forge_ward_scroll drops into blessed_forge_scroll with a low floor on the scroll itself.
-        if (_economy.Items.TryGetByCode("blessed_forge_scroll", out ItemCatalogEntry? blessedScroll))
-        {
-            for (int n = 0; n < 12 && _state.Stock.Count(blessedScroll.Id) < 32; n++)
-            {
-                if (!_workshop.TryCraftForStock(blessedScroll.Id, resourceFloor: 5L))
-                {
-                    break;
-                }
-            }
-        }
-
-        // First craft alchemy scrolls from surplus monster drops so Forge() and Enchant() consume them before vendor gold.
-        foreach ((string code, int maxPerHour, long maxHeld) in s_stockScrollCrafts)
-        {
-            if (!_economy.Items.TryGetByCode(code, out ItemCatalogEntry? scroll))
-            {
-                continue;
-            }
-
-            for (int n = 0; n < maxPerHour && _state.Stock.Count(scroll.Id) < maxHeld; n++)
-            {
-                if (!_workshop.TryCraftForStock(scroll.Id, floor))
-                {
-                    break;
-                }
-            }
-        }
-
-        // Next craft potions, tonics, dungeon wards, lanterns and station/base masonry from surplus materials.
-        foreach ((string code, int maxPerHour, bool allowHerbs) in s_stockConsumableCrafts)
-        {
-            if (!_economy.Items.TryGetByCode(code, out ItemCatalogEntry? item))
-            {
-                continue;
-            }
-
-            for (int n = 0; n < maxPerHour; n++)
-            {
-                if (!_workshop.TryBuyFromStock([(item.Id, 1L)], spareGoldOnly: true, resourceFloor: floor, allowVendorHerbs: allowHerbs))
-                {
-                    break;
-                }
-            }
-        }
-
-        // Finally buy stage consumables from the vendor out of spare gold.
-        int stageLevel = Math.Clamp(level, 1, _economy.Config.MaxLevel);
-        PlayerModel model = _economy.Config.PlayerModel;
-        PlayerStage? stage = model.Stages.FirstOrDefault(s => s.MinLevel <= stageLevel && stageLevel <= s.MaxLevel);
-        if (stage is null)
-        {
-            return;
-        }
-
-        InventoryContainer bag = new(PlayerInventoryLayout.BagLimit);
-        foreach (ConsumableUse use in stage.Consumables)
-        {
-            if (use.PerHour > 0 && _economy.Items.TryGetByCode(use.Item, out ItemCatalogEntry? item) &&
-                _economy.Prices.GetBuyPrice(item.Id, stageLevel) * use.PerHour <= _purse.Spare())
-            {
-                _ = _economy.Vendor.TryBuy(_state.Wallet, bag, item.Id, use.PerHour, _state.Tick, buyerLevel: stageLevel);
-                bag.Clear();
-            }
-        }
     }
 
     private void Die(int level, double hours)
