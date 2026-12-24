@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Persistence;
+using Carbon.Application.World.Treasure;
 using Carbon.Application.World.Parties;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Skills;
@@ -43,7 +45,6 @@ using Carbon.Maps.Weather;
 using Carbon.Simulation.ECS;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
-using Carbon.Application.World.Treasure;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps;
@@ -64,7 +65,7 @@ public sealed partial class AuthoritativeWorld :
     IRiders, ISaplingPlanting, IReservedGround,
     IAuctionWorld, IMailWorld, IGuildVaultWorld,
     IMonsterBlowReactions, IDuelStrikes, ISpawnedMonsterRules,
-    IKillClaims, IKillSharing, IKillSpoils
+    IKillClaims, IKillSharing, IKillSpoils, IOwedTransfers
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
@@ -74,6 +75,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly ArenaGrounds _arenas;
     private readonly TowerService _tower;
     private readonly RiftService _rift;
+    private readonly Persistence.WorldSaveService _saves;
     private readonly Combat.MonsterRewardService _rewards;
     private readonly Construction.MonsterSiegeService _siege;
     private readonly Monsters.MonsterSpawnService _monsterSpawns;
@@ -881,6 +883,48 @@ public sealed partial class AuthoritativeWorld :
 
     /// <inheritdoc/>
     public ValueTask CompleteVaultAsync(GuildVaultTicket ticket, bool committed) => _guildVault.CompleteAsync(ticket, committed);
+
+    // Saving.
+
+    /// <inheritdoc/>
+    public Task FlushDirtyPersistenceAsync(CancellationToken ct = default) => _saves.FlushAsync(ct);
+
+    private Task<List<Exception>?> SaveRowsGatedAsync(CancellationToken ct) => _saves.SaveRowsGatedAsync(ct);
+
+    void IOwedTransfers.DiscardStaleLocked()
+    {
+        // A record left by a save that failed after its character moved on is older than the owed one.
+        foreach (Guid id in _owedTransfers.Keys)
+        {
+            if (this.FindPlayerByCharacterLocked(id) is null)
+            {
+                _persistence.DiscardPending(id);
+            }
+        }
+    }
+
+    void IOwedTransfers.PlotsInFlight(bool inFlight) => _plotsSaving = inFlight;
+
+    List<CharacterRecord> IOwedTransfers.AddOwedLocked(
+        WorldPersistenceFlusher.FlushBatch batch, TreasureHuntLedger.Batch hunts, bool huntsFailed, bool traded) =>
+        this.AddOwedLocked(batch, hunts, huntsFailed, traded);
+
+    void IOwedTransfers.SettleOwedLocked(WorldPersistenceFlusher.FlushBatch batch) => this.SettleOwedLocked(batch);
+
+    // Dispatch: what the tick staged goes out, outside the world lock.
+
+    private void DispatchPendingTickOutputs()
+    {
+        _outbound.Dispatch(_outboundSink);
+        _playerTrade.MirrorRequestsInChat(this.Notices);
+        this.MirrorDuelInvitesInChat();
+        this.DispatchGuildWar();
+        this.DispatchWorldBoss();
+        _power.DispatchLevelChanges(this.Presence);
+        this.DispatchHomeRecalls();
+        this.DispatchTowerOutputs();
+        _lifecycleEvents.DrainAndDispatch(this.LifecycleObserver);
+    }
 
     // The engine's seams into the world, invoked inside the locked simulation tick.
 

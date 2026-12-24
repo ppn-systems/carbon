@@ -588,6 +588,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _siege = new Construction.MonsterSiegeService(
             _simulation, _actorsByNetworkId, _chunkWorld, _construction, _defence, _combat, this, () => _bossNetworkId, this.TickRate, this.TileSize);
 
+        _saves = new Persistence.WorldSaveService(
+            _gate, _players, _trade, _treasureLedger, _persistence, _flusher, _worldBounties, _codex, _tower, _rift, this, this, _time,
+            () => _war?.Saves);
+
         this.PrepareWorldBossSites();
     }
 
