@@ -27,7 +27,7 @@ public sealed class FarmingEconomyTests
         FarmingRules farming = FarmingRules.LoadFromJson(ShippedConfig.Read("farming.json"));
         FarmingOddsDocument odds = FarmingRules.LoadOdds(ShippedConfig.Read("farming_odds.json"));
         TraderCatalog traders = TraderCatalog.LoadFromJson(ShippedConfig.Read("traders.json"), ShippedConfig.Items, ShippedConfig.Economy);
-        PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy, traders);
+        PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy, ShippedConfig.CraftingFees, traders);
 
         // Hours of one plot behind one unit of each crop, with the average harvest.
         Dictionary<string, double> plotHours = new(StringComparer.Ordinal);

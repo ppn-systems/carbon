@@ -24,7 +24,7 @@ public sealed class EconomyBalanceSimulatorTests
 
     public EconomyBalanceSimulatorTests(ITestOutputHelper output) => _output = output;
 
-    private static GameEconomy Economy => GameEconomy.Load(ShippedConfig.Read("items.json"), ShippedConfig.Read("recipes.json"), ShippedConfig.Read("economy.json"), ShippedConfig.Read("loot.json"));
+    private static GameEconomy Economy => GameEconomy.Load(ShippedConfig.Read("items.json"), ShippedConfig.Read("recipes.json"), ShippedConfig.Read("economy.json"), ShippedConfig.Read("crafting_fees.json"), ShippedConfig.Read("loot.json"));
 
     [Fact]
     public void Simulate_PlayerHoursAtEveryStage_NetGoldAndSinkShareStayInsideDesignBands()

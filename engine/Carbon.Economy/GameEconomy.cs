@@ -44,6 +44,9 @@ public sealed class GameEconomy
     /// <summary>File name of the economy tunables.</summary>
     public const string EconomyFile = "economy.json";
 
+    /// <summary>File name of the station fees, synced to clients (ADR-115).</summary>
+    public const string CraftingFeesFile = CraftingFeeConfig.FileName;
+
     /// <summary>File name of the loot tables.</summary>
     public const string LootFile = "loot.json";
 
@@ -81,6 +84,7 @@ public sealed class GameEconomy
         ItemCatalog items,
         RecipeCatalog recipes,
         EconomyConfig config,
+        CraftingFeeConfig craftingFees,
         LootCatalog loot,
         EnhancementTable enhancement,
         RepairTable repair,
@@ -110,7 +114,7 @@ public sealed class GameEconomy
         this.Config = config;
         this.Loot = loot;
         this.ItemRules = new ItemRules(items, recipes, enhancement, repair, enchantments, luckyWheel, itemSets, gems);
-        this.Prices = new PriceBook(items, config, traders);
+        this.Prices = new PriceBook(items, config, craftingFees, traders);
         this.Vendor = new VendorExchange(this.Prices);
         this.Checkout = new CraftingCheckout(this.Prices);
     }
@@ -223,25 +227,27 @@ public sealed class GameEconomy
     }
 
     /// <summary>
-    /// Builds the economy from the four JSON documents, with the build-time copies of the shipped <c>enhancement.json</c>
+    /// Builds the economy from the five JSON documents, with the build-time copies of the shipped <c>enhancement.json</c>
     /// and <c>repair.json</c>
     /// (tests and offline tools; the server uses <see cref="Load(ConfigCatalog)"/>).
     /// </summary>
     /// <param name="itemsJson"><c>items.json</c> text.</param>
     /// <param name="recipesJson"><c>recipes.json</c> text.</param>
     /// <param name="economyJson"><c>economy.json</c> text.</param>
+    /// <param name="craftingFeesJson"><c>crafting_fees.json</c> text.</param>
     /// <param name="lootJson"><c>loot.json</c> text.</param>
     /// <returns>The validated economy.</returns>
     /// <exception cref="InvalidDataException">Thrown when any document is malformed or inconsistent.</exception>
-    public static GameEconomy Load(string itemsJson, string recipesJson, string economyJson, string lootJson) =>
-        Load(itemsJson, recipesJson, economyJson, lootJson, ItemRules.ReadShippedDocument(EnhancementFile), ItemRules.ReadShippedDocument(RepairFile));
+    public static GameEconomy Load(string itemsJson, string recipesJson, string economyJson, string craftingFeesJson, string lootJson) =>
+        Load(itemsJson, recipesJson, economyJson, craftingFeesJson, lootJson, ItemRules.ReadShippedDocument(EnhancementFile), ItemRules.ReadShippedDocument(RepairFile));
 
     /// <summary>
-    /// Builds the economy from the six JSON documents, plus the optional trader profiles.
+    /// Builds the economy from the seven JSON documents, plus the optional trader profiles.
     /// </summary>
     /// <param name="itemsJson"><c>items.json</c> text.</param>
     /// <param name="recipesJson"><c>recipes.json</c> text.</param>
     /// <param name="economyJson"><c>economy.json</c> text.</param>
+    /// <param name="craftingFeesJson"><c>crafting_fees.json</c> text.</param>
     /// <param name="lootJson"><c>loot.json</c> text.</param>
     /// <param name="enhancementJson"><c>enhancement.json</c> text.</param>
     /// <param name="repairJson"><c>repair.json</c> text.</param>
@@ -264,6 +270,7 @@ public sealed class GameEconomy
         string itemsJson,
         string recipesJson,
         string economyJson,
+        string craftingFeesJson,
         string lootJson,
         string enhancementJson,
         string repairJson,
@@ -284,6 +291,7 @@ public sealed class GameEconomy
         ItemCatalog items = ItemCatalog.LoadFromJson(itemsJson);
         RecipeCatalog recipes = RecipeCatalog.LoadFromJson(recipesJson, items);
         EconomyConfig config = EconomyConfig.LoadFromJson(economyJson);
+        CraftingFeeConfig craftingFees = CraftingFeeConfig.LoadFromJson(craftingFeesJson);
         LootCatalog loot = LootCatalog.LoadFromJson(lootJson, items, config);
         EnhancementTable enhancement = EnhancementTable.LoadFromJson(enhancementJson, items);
         RepairTable repair = RepairTable.LoadFromJson(repairJson, items, enhancement);
@@ -299,7 +307,7 @@ public sealed class GameEconomy
         WorldBossTable? worldBoss = worldBossJson is null ? null : WorldBossTable.LoadFromJson(worldBossJson, items);
         SeasonCalendar? seasons = seasonsJson is null ? null : SeasonCalendar.LoadFromJson(seasonsJson);
         FestivalCatalog? festivals = festivalJson is null ? null : FestivalCatalog.LoadFromJson(festivalJson, items);
-        return new GameEconomy(items, recipes, config, loot, enhancement, repair, traders, enchantments, luckyWheel, luckyWheelOdds, fishing, treasure, itemSets, tower, gems, worldBoss, seasons, festivals)
+        return new GameEconomy(items, recipes, config, craftingFees, loot, enhancement, repair, traders, enchantments, luckyWheel, luckyWheelOdds, fishing, treasure, itemSets, tower, gems, worldBoss, seasons, festivals)
         {
             Rift = riftJson is null ? null : RiftTable.LoadFromJson(riftJson),
         };
@@ -309,7 +317,7 @@ public sealed class GameEconomy
     /// Builds the economy from the server's config snapshot (<c>ConfigRepository.Catalog</c>), so the server simulates
     /// exactly the bytes it serves to clients.
     /// </summary>
-    /// <param name="config">Config snapshot holding <c>items</c>, <c>recipes</c>, <c>economy</c>, <c>loot</c>, <c>enhancement</c> and <c>repair</c>.</param>
+    /// <param name="config">Config snapshot holding <c>items</c>, <c>recipes</c>, <c>economy</c>, <c>crafting_fees</c>, <c>loot</c>, <c>enhancement</c> and <c>repair</c>.</param>
     /// <returns>The validated economy.</returns>
     /// <exception cref="InvalidDataException">Thrown when a document is malformed or inconsistent.</exception>
     /// <exception cref="KeyNotFoundException">Thrown when a document is missing.</exception>
@@ -320,6 +328,7 @@ public sealed class GameEconomy
             Read(config, ItemsFile),
             Read(config, RecipesFile),
             Read(config, EconomyFile),
+            Read(config, CraftingFeesFile),
             Read(config, LootFile),
             Read(config, EnhancementFile),
             Read(config, RepairFile),
@@ -339,9 +348,9 @@ public sealed class GameEconomy
     }
 
     /// <summary>
-    /// Loads the economy from a directory containing the four config files.
+    /// Loads the economy from a directory containing the config files.
     /// </summary>
-    /// <param name="configDirectory">Directory holding <c>items.json</c>, <c>recipes.json</c>, <c>economy.json</c>, <c>loot.json</c>, <c>enhancement.json</c> and <c>repair.json</c>.</param>
+    /// <param name="configDirectory">Directory holding <c>items.json</c>, <c>recipes.json</c>, <c>economy.json</c>, <c>crafting_fees.json</c>, <c>loot.json</c>, <c>enhancement.json</c> and <c>repair.json</c>.</param>
     /// <returns>The validated economy.</returns>
     /// <exception cref="InvalidDataException">Thrown when any document is malformed or inconsistent.</exception>
     /// <exception cref="FileNotFoundException">Thrown when a file is missing.</exception>
@@ -352,6 +361,7 @@ public sealed class GameEconomy
             File.ReadAllText(Path.Combine(configDirectory, ItemsFile)),
             File.ReadAllText(Path.Combine(configDirectory, RecipesFile)),
             File.ReadAllText(Path.Combine(configDirectory, EconomyFile)),
+            File.ReadAllText(Path.Combine(configDirectory, CraftingFeesFile)),
             File.ReadAllText(Path.Combine(configDirectory, LootFile)),
             File.ReadAllText(Path.Combine(configDirectory, EnhancementFile)),
             File.ReadAllText(Path.Combine(configDirectory, RepairFile)),
