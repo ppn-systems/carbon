@@ -39,6 +39,7 @@ internal sealed class DiverLights
     /// <param name="view">The visible world rectangle.</param>
     /// <param name="frameDt">Frame time in seconds.</param>
     /// <param name="lit">Whether it is dark enough for lamps to show; the fade runs either way.</param>
+    /// <param name="coreless">Whether the own light is drawn without its bright middle (Low quality).</param>
     public void Collect(
         List<PointLight> lights,
         in WaterView water,
@@ -46,7 +47,8 @@ internal sealed class DiverLights
         IWorldReadModel world,
         in RectangleF view,
         float frameDt,
-        bool lit)
+        bool lit,
+        bool coreless = false)
     {
         ArgumentNullException.ThrowIfNull(lights);
         ArgumentNullException.ThrowIfNull(world);
@@ -60,7 +62,7 @@ internal sealed class DiverLights
 
         if (diving)
         {
-            lights.Add(new PointLight(player + s_chest, Radius, s_color, OwnIntensity * _fade));
+            lights.Add(new PointLight(player + s_chest, Radius, s_color, OwnIntensity * _fade, coreless));
         }
 
         IReadOnlyList<RemoteEntityView> others = world.RemoteEntities;

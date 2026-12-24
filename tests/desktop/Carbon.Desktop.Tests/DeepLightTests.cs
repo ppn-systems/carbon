@@ -247,7 +247,7 @@ public sealed class DeepLightTests
         AssertMirrored(Monster(1, Leviathan, default) with { Velocity = new Vector2(-30f, 0f) }, mirrored: true);
 
     [Fact]
-    public void Draw_DivingOverDeepWaterNextToShallows_PaintsOnlyTheDeepTiles()
+    public void Draw_DivingAtTheBorderOfTheDeep_FadesThePaintOutOverOneTileToEachSide()
     {
         using GeometryCapture capture = new();
         ChunkWorld2D world = CreateSea(shallow: 0.05f);
@@ -255,8 +255,50 @@ public sealed class DeepLightTests
 
         IReadOnlyList<VertexColor> drawn = capture.Draw(batch => WaterBody.Draw(batch, Water(SwimState.Diving), 0f, nightVision: false, world, in view));
 
-        drawn.Should().NotBeEmpty();
-        drawn.Min(v => v.Position.X).Should().Be(9f * Tile, "the shallows from x = 6 keep their own colour");
+        // Deep from x = 9: half the tiles around that line of corners are deep.
+        drawn.Min(v => v.Position.X).Should().Be(8f * Tile, "no more than one tile of the shallows is touched");
+        Opacities(drawn, 8f * Tile).Should().Equal(0);
+        Opacities(drawn, 9f * Tile).Should().Equal(100);
+        Opacities(drawn, 10f * Tile).Should().Equal(200);
+    }
+
+    [Fact]
+    public void Draw_DivingInOpenDeepWater_PaintsOneRectangleARow()
+    {
+        using GeometryCapture capture = new();
+        ChunkWorld2D world = CreateSea(shallow: 0.05f);
+        RectangleF view = new(11f * Tile, 8f * Tile, 2.5f * Tile, Tile / 2f);
+
+        IReadOnlyList<VertexColor> drawn = capture.Draw(batch => WaterBody.Draw(batch, Water(SwimState.Diving), 0f, nightVision: false, world, in view));
+
+        drawn.Should().HaveCount(capture.Draw(batch => batch.FillRectangle(view, default)).Count);
+        drawn.Should().OnlyContain(v => (v.Color >> 24) == 200);
+    }
+
+    [Fact]
+    public void DrawLights_CorelessLight_DrawsTheWideRingOnly()
+    {
+        using GeometryCapture capture = new();
+        Atmosphere night = new(0f, 600f, forcedRain: false);
+        night.Update(0f);
+        PointLight lamp = new(default, 180f, new ColorRgba(191, 239, 255), 1f);
+
+        int whole = capture.Draw(batch => night.DrawLights(batch, [lamp])).Count;
+        int ringOnly = capture.Draw(batch => night.DrawLights(batch, [lamp with { Coreless = true }])).Count;
+
+        ringOnly.Should().BeLessThan(whole);
+        ringOnly.Should().BeGreaterThan(0);
+    }
+
+    [Fact]
+    public void Collect_OnLowQuality_TheOwnLightHasNoBrightMiddle()
+    {
+        List<PointLight> lights = [];
+        IWorldReadModel world = Sea(Player(1, new Vector2(10f * Tile, 8f * Tile)));
+
+        new DiverLights().Collect(lights, Water(SwimState.Diving), default, world, in s_view, 1f, lit: true, coreless: true);
+
+        lights.Select(l => l.Coreless).Should().Equal(true, false);
     }
 
     [Fact]
@@ -267,6 +309,9 @@ public sealed class DeepLightTests
         WaterBody.ColorFor(in water, 0f, nightVision: true).Should().Be(WaterBody.ColorFor(in water, 1f, nightVision: false));
         WaterBody.ColorFor(in water, 0f, nightVision: true).Should().NotBe(WaterBody.ColorFor(in water, 0f, nightVision: false));
     }
+
+    private static IEnumerable<int> Opacities(IReadOnlyList<VertexColor> drawn, float x) =>
+        drawn.Where(v => v.Position.X == x).Select(v => (int)(v.Color >> 24)).Distinct();
 
     private static void AssertMirrored(RemoteEntityView creature, bool mirrored)
     {

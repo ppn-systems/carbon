@@ -583,7 +583,7 @@ internal sealed class Atmosphere
     /// Adds the player's resolved lantern, held torch, accessory lantern, or night-vision light at
     /// <paramref name="player"/> using <paramref name="profile"/>.
     /// </summary>
-    public void CollectPlayerLantern(List<PointLight> lights, Vector2 player, in PlayerLightProfile profile)
+    public void CollectPlayerLantern(List<PointLight> lights, Vector2 player, in PlayerLightProfile profile, bool coreless = false)
     {
         ArgumentNullException.ThrowIfNull(lights);
         if (this.Night <= 0.05f && profile.Radius <= LanternRadius)
@@ -595,7 +595,7 @@ internal sealed class Atmosphere
             ? 0.94f + (0.06f * MathF.Sin(_anim * 11.5f)) + (0.03f * MathF.Cos(_anim * 17.3f))
             : 1f;
         float strength = profile.Radius > LanternRadius ? profile.Intensity : profile.Intensity * this.Night;
-        lights.Add(new PointLight(player + s_lanternOffset, profile.Radius * flicker, profile.Color, strength * flicker));
+        lights.Add(new PointLight(player + s_lanternOffset, profile.Radius * flicker, profile.Color, strength * flicker, coreless));
     }
 
     private static void DrawGlows(GeometryBatch batch, List<PointLight> lights, float strength, float outerShare, float coreShare)
@@ -616,7 +616,10 @@ internal sealed class Atmosphere
             int outerSegs = light.Radius < 45f ? 12 : 24;
             int coreSegs = light.Radius < 45f ? 8 : 16;
             batch.FillRadialGradient(light.Position, light.Radius, new ColorRgba(light.Color.R, light.Color.G, light.Color.B, outer), rim, outerSegs);
-            batch.FillRadialGradient(light.Position, light.Radius * 0.45f, new ColorRgba(light.Color.R, light.Color.G, light.Color.B, core), rim, coreSegs);
+            if (!light.Coreless)
+            {
+                batch.FillRadialGradient(light.Position, light.Radius * 0.45f, new ColorRgba(light.Color.R, light.Color.G, light.Color.B, core), rim, coreSegs);
+            }
         }
     }
 
@@ -642,6 +645,11 @@ internal sealed class Atmosphere
                 outerRadius * 2f,
                 outerRadius * 2f);
             batch.Draw(radialGlow, in outerRect, new ColorRgba(light.Color.R, light.Color.G, light.Color.B, outer));
+
+            if (light.Coreless)
+            {
+                continue;
+            }
 
             float coreRadius = outerRadius * 0.45f;
             RectangleF coreRect = new(

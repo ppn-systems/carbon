@@ -987,7 +987,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private void CollectDeepLights(IWorldReadModel world, in RectangleF view, Vector2 playerPos, float frameDt, bool lit)
     {
         WaterView water = world.LocalWater;
-        _diverLights.Collect(_lights, in water, playerPos, world, in view, frameDt, lit);
+        _diverLights.Collect(_lights, in water, playerPos, world, in view, frameDt, lit, this.Quality == GraphicsQuality.Low);
         if (lit)
         {
             CreatureLights.Collect(_lights, _art, world.RemoteEntities, in view, _animTime, this.Feel.ReduceFlashes || this.Quality == GraphicsQuality.Low);
