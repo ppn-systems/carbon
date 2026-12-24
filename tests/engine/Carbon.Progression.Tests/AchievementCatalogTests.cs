@@ -24,6 +24,17 @@ public sealed class AchievementCatalogTests
     }
 
     [Theory]
+    [InlineData(AchievementCounter.RiftTier, new uint[] { 5U, 12U, 20U })]
+    [InlineData(AchievementCounter.WorldBossWins, new uint[] { 1U, 10U, 50U })]
+    public void Shipped_RiftAndWorldBossSteps_EndInATitle(AchievementCounter counter, uint[] goals)
+    {
+        AchievementDefinition[] steps = [.. AchievementCatalog.LoadEmbedded().Achievements.Where(a => a.Counter == counter)];
+
+        steps.Select(a => a.Goal).Should().Equal(goals);
+        steps.Select(a => a.Title.Length > 0).Should().Equal(false, false, true);
+    }
+
+    [Theory]
     [InlineData("""{"version":1,"achievements":[{"id":"a","group":"Combat","counter":"Fished","goal":1},{"id":"a","group":"Combat","counter":"Fished","goal":2}]}""")]
     [InlineData("""{"version":1,"achievements":[{"id":"Bad Id","group":"Combat","counter":"Fished","goal":1}]}""")]
     [InlineData("""{"version":1,"achievements":[{"id":"a","group":"Combat","counter":"Fished","goal":0}]}""")]
