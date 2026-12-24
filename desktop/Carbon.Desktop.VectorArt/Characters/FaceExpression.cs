@@ -4,24 +4,6 @@ using System;
 
 namespace Carbon.Desktop.VectorArt.Characters;
 
-/// <summary>How a character's eyes are.</summary>
-internal enum EyeState : byte
-{
-    Open,
-    Half,
-    Closed,
-    Squint,
-}
-
-/// <summary>What a character's mouth does besides resting as the rig draws it.</summary>
-internal enum MouthState : byte
-{
-    Rest,
-    Hurt,
-    ChewOpen,
-    ChewShut,
-}
-
 /// <summary>
 /// The face of a modular character: a pure function of what it plays, how hurt it is, the clock and who it is. It blinks
 /// every 2.4 to 5.5 seconds (the blink stays with reduced motion), squints when hit, keeps its eyes shut when down or
