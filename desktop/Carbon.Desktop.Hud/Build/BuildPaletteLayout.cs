@@ -12,7 +12,7 @@ namespace Carbon.Desktop.Hud.Build;
 internal static class BuildPaletteLayout
 {
     internal const float PanelWidth = 680f;
-    internal const float PanelHeight = 204f;
+    internal const float PanelHeight = 220f;
     internal const float BottomOffsetFromViewport = 14f;
     internal const float TabHeight = 30f;
     internal const float CloseButtonSize = 26f;
@@ -24,7 +24,7 @@ internal static class BuildPaletteLayout
     internal const float ItemsTopOffset = 44f;
 
     internal const float InspectorTopOffset = 132f;
-    internal const float InspectorHeight = 24f;
+    internal const float InspectorHeight = 40f;
 
     internal const float ControlBarHeight = 28f;
     internal const float DrawModeButtonWidth = 84f;

@@ -4,7 +4,12 @@ using System;
 using System.Numerics;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.World;
+using Carbon.AI.Navigation;
+using Carbon.AI.Threat;
 using Carbon.Application.World;
+using Carbon.Combat.Cooldowns;
+using Carbon.Combat.Stats;
+using Carbon.Combat.Statuses;
 using Carbon.Creatures;
 using Carbon.Creatures.Components;
 using Carbon.Economy;
@@ -13,6 +18,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.Spatial;
 using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
@@ -45,6 +51,16 @@ public sealed class KillRewardAllocationTests(ITestOutputHelper output)
 
     private const int WarmupRounds = 4 * Rounds;
 
+    /// <summary>Spare monsters, grid cells and entities in each cell that <see cref="ReachPeaks"/> makes room for.</summary>
+    private const int SpareMonsters = 128;
+
+    private const int SpareCells = 512;
+
+    private const int CrowdPerCell = 40;
+
+    /// <summary>Grid ids no entity of the test reaches.</summary>
+    private const int FirstSpareId = 1 << 24;
+
     [Fact]
     public void MonsterKill_SteadyState_AllocatesNothingPerKill()
     {
@@ -67,6 +83,7 @@ public sealed class KillRewardAllocationTests(ITestOutputHelper output)
             harness.Step();
         }
 
+        ReachPeaks(harness.World.Simulation);
         Killer killer = new(harness);
         AllocationResult window = AllocationProbe.Measure(Rounds, warmupIterations: WarmupRounds, _ => killer.Round());
         int kills = killer.Kills(from: WarmupRounds, count: Rounds); // the rounds after the warm-up: the first window
@@ -77,6 +94,43 @@ public sealed class KillRewardAllocationTests(ITestOutputHelper output)
         kills.Should().BeGreaterThanOrEqualTo(24, "the measured rounds killed monsters through the attack path");
         window.Bytes.Should().Be(0, $"a kill only flags the killer for saving; the flush builds the record (ALLOC-13) ({window})");
         window.RepeatBytes.Should().Be(0, $"warm-up growth is over ({window})");
+    }
+
+    /// <summary>
+    /// Some objects are made only when a count passes its highest so far: a monster's attachments at a new peak of live
+    /// entities (ADR-044 D4), a grid cell's list at a new peak of occupied or crowded cells. That is no cost of a kill,
+    /// but where the peak falls moves with the game's balance, so reach peaks above the windows' own before measuring.
+    /// </summary>
+    private static void ReachPeaks(WorldSimulation simulation)
+    {
+        EntityRegistry entities = simulation.Entities;
+        Entity[] spare = new Entity[SpareMonsters];
+        for (int i = 0; i < spare.Length; i++)
+        {
+            spare[i] = simulation.SpawnEntity(Vector2.Zero);
+            _ = entities.GetAttachmentStore<StatSheet>().GetOrAdd(spare[i], static () => new StatSheet());
+            _ = entities.GetAttachmentStore<ThreatTable>().GetOrAdd(spare[i], static () => new ThreatTable());
+            _ = entities.GetAttachmentStore<PathWaypointBuffer>().GetOrAdd(spare[i], static () => new PathWaypointBuffer());
+            _ = entities.GetAttachmentStore<StatusEffectBuffer>().GetOrAdd(spare[i], static () => new StatusEffectBuffer());
+            _ = entities.GetAttachmentStore<CooldownTracker>().GetOrAdd(spare[i], static () => new CooldownTracker());
+        }
+
+        foreach (Entity entity in spare)
+        {
+            simulation.DespawnEntity(entity);
+        }
+
+        // Cells far from the world, each holding more than a new list's room, then emptied into the grid's pool.
+        SpatialHashGrid2D grid = simulation.SpatialGrid;
+        for (int i = 0; i < SpareCells * CrowdPerCell; i++)
+        {
+            grid.Insert(FirstSpareId + i, new Vector2((1_000 + (i / CrowdPerCell)) * grid.CellSize, -100_000f));
+        }
+
+        for (int i = 0; i < SpareCells * CrowdPerCell; i++)
+        {
+            _ = grid.Remove(FirstSpareId + i);
+        }
     }
 
     /// <summary>

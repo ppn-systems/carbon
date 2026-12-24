@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "itemId": 0,
+  "id": "status_second_wind",
+  "displayName": "Second Wind",
+  "tier": 1,
+  "categoryLabel": "Status",
+  "accentColor": "#38BDF8",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.7,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "capsule",
+      "x": -7,
+      "y": -4,
+      "x2": 4,
+      "y2": -4,
+      "thickness": 2.2,
+      "color": "#38BDF8",
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "capsule",
+      "x": 4,
+      "y": -4,
+      "x2": 6,
+      "y2": -6,
+      "thickness": 2.2,
+      "color": "#38BDF8",
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "capsule",
+      "x": -6,
+      "y": 0,
+      "x2": 7,
+      "y2": 0,
+      "thickness": 2.2,
+      "color": "#7DD3FC",
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "capsule",
+      "x": -7,
+      "y": 4,
+      "x2": 2,
+      "y2": 4,
+      "thickness": 2.2,
+      "color": "#38BDF8",
+      "bone": "root",
+      "facing": "any"
+    },
+    {
+      "kind": "capsule",
+      "x": 2,
+      "y": 4,
+      "x2": 4,
+      "y2": 6,
+      "thickness": 2.2,
+      "color": "#38BDF8",
+      "bone": "root",
+      "facing": "any"
+    }
+  ]
+}
