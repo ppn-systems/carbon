@@ -222,6 +222,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public Task<AuthenticationOutcome> RegisterAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) => Unused<Task<AuthenticationOutcome>>();
     public Task<AuthenticationOutcome> LoginWithTokenAsync(string host, ushort tcpPort, Nalix.Abstractions.Primitives.Bytes32 token, CancellationToken ct = default) => Unused<Task<AuthenticationOutcome>>();
     public Task<RememberTokenGrant?> RequestRememberTokenAsync(CancellationToken ct = default) => Unused<Task<RememberTokenGrant?>>();
+    public Task<PasswordChangeOutcome> ChangePasswordAsync(string currentPassword, string newPassword, string? rememberedUsername, CancellationToken ct = default) => Unused<Task<PasswordChangeOutcome>>();
     public Task RevokeRememberTokenAsync(string host, ushort tcpPort, Nalix.Abstractions.Primitives.Bytes32 token, CancellationToken ct = default) => Unused<Task>();
     public Task LogoutAsync(CancellationToken ct = default) => Unused<Task>();
     public Task InitializeAsync(CancellationToken ct = default) => Unused<Task>();

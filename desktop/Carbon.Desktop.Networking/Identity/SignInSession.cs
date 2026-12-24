@@ -281,6 +281,86 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
     }
 
     /// <inheritdoc cref="Abstractions.Identity.IAuthenticationGateway"/>
+    public async Task<PasswordChangeOutcome> ChangePasswordAsync(
+        string currentPassword,
+        string newPassword,
+        string? rememberedUsername,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(currentPassword);
+        ArgumentNullException.ThrowIfNull(newPassword);
+        PasswordChangeCode code;
+        try
+        {
+            TcpSession tcp = this.RequireAuthenticatedTcpSession();
+            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(10000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
+            using PacketScope<PasswordChangeRequest> lease = PacketFactory<PasswordChangeRequest>.Acquire();
+            lease.Value.CurrentPassword = currentPassword;
+            lease.Value.NewPassword = newPassword;
+            try
+            {
+                using PasswordChangeResult reply = await tcp.RequestAsync<PasswordChangeResult>(
+                    lease.Value,
+                    reqOpts,
+                    predicate: null,
+                    ct).ConfigureAwait(false);
+                code = reply.Code;
+            }
+            finally
+            {
+                // The pooled request must not keep the passwords.
+                lease.Value.CurrentPassword = string.Empty;
+                lease.Value.NewPassword = string.Empty;
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            await Console.Error.WriteLineAsync($"[Auth] Password change got no answer: {ex.Message}").ConfigureAwait(false);
+            return new PasswordChangeOutcome(null);
+        }
+
+        if (code != PasswordChangeCode.Ok)
+        {
+            return new PasswordChangeOutcome(code);
+        }
+
+        // A typed sign-in reconnects with the password, a token one with its token, which the server has just revoked.
+        bool byPassword = _connection.LastPassword.Length > 0;
+        if (byPassword && newPassword.Length > 0)
+        {
+            _connection.RememberPasswordSignIn(_connection.ReconnectHost, _connection.ReconnectPort, _connection.LastUsername, newPassword);
+        }
+
+        bool byToken = !byPassword && !_connection.LastToken.IsZero;
+        if (!byToken && !string.Equals(rememberedUsername, _connection.LastUsername, StringComparison.OrdinalIgnoreCase))
+        {
+            return new PasswordChangeOutcome(code);
+        }
+
+        RememberTokenGrant? grant = null;
+        try
+        {
+            grant = await this.RequestRememberTokenAsync(ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException && !ct.IsCancellationRequested)
+        {
+            // The password is changed all the same; the next start asks for it.
+            await Console.Error.WriteLineAsync($"[Auth] No new remembered sign-in: {ex.Message}").ConfigureAwait(false);
+        }
+
+        if (byToken && grant is { } issued)
+        {
+            _connection.RememberTokenSignIn(_connection.ReconnectHost, _connection.ReconnectPort, issued.Token);
+        }
+
+        return new PasswordChangeOutcome(code, grant);
+    }
+
+    /// <inheritdoc cref="Abstractions.Identity.IAuthenticationGateway"/>
     public async Task RevokeRememberTokenAsync(string host, ushort tcpPort, Bytes32 token, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(host) || tcpPort == 0 || token.IsZero)

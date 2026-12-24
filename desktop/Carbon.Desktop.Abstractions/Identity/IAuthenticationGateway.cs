@@ -28,6 +28,13 @@ public interface IAuthenticationGateway : IConnectionStatus
     /// <summary>Asks the server for a remember-me token for the signed-in account, or returns <see langword="null"/> when refused (ADR-037).</summary>
     Task<RememberTokenGrant?> RequestRememberTokenAsync(CancellationToken ct = default);
 
+    /// <summary>
+    /// Changes the password of the signed-in account, or with an empty <paramref name="newPassword"/> only signs out other devices
+    /// (ADR-127). Every remember token is revoked; a new one is in the outcome when this client signed in with one, or when
+    /// <paramref name="rememberedUsername"/> is the signed-in account.
+    /// </summary>
+    Task<PasswordChangeOutcome> ChangePasswordAsync(string currentPassword, string newPassword, string? rememberedUsername, CancellationToken ct = default);
+
     /// <summary>Best-effort: connects and revokes a remember-me token on the server so it can never sign in again (ADR-037).</summary>
     Task RevokeRememberTokenAsync(string host, ushort tcpPort, Bytes32 token, CancellationToken ct = default);
 

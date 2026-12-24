@@ -109,6 +109,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         ui.Choice = this.Settings.UiScaleChoice;
         _resources = new HudResourceSet(device, ui, ownsUi);
         _state = state ?? new HudUiState();
+        _settingsModal.AccountForm = _state.AccountForm;
         _chat = new ChatPanelWidget(_state.Chat);
         _social = new SocialModalWidget(_state.Social);
         _bagModal = new InventoryModalWidget(_state);

@@ -36,6 +36,9 @@ internal sealed class SettingsModalWidget
     /// <summary>Gets or sets the server/local community mod list state bound to the Mods tab (ADR-071).</summary>
     public SettingsModState ModState { get; set; } = new();
 
+    /// <summary>Gets or sets the form of the Account page (ADR-127).</summary>
+    public SettingsAccountForm AccountForm { get; set; } = new();
+
     /// <summary>Gets or sets whether a tower or rift run can be left from the Game Menu.</summary>
     public bool CanLeaveRun { get; set; }
 
@@ -53,7 +56,7 @@ internal sealed class SettingsModalWidget
     public void SelectTab(SettingsPage page)
     {
         _cheatsConfirmDialog.Dismiss();
-        _page = page is >= SettingsPage.Menu and <= SettingsPage.Mods ? page : SettingsPage.Menu;
+        _page = page is >= SettingsPage.Menu and <= SettingsPage.Account ? page : SettingsPage.Menu;
     }
 
     /// <summary>Returns from Options, Controls, Audio, or Mods back to Game Menu; returns <see langword="false"/> on Game Menu.</summary>
@@ -67,6 +70,7 @@ internal sealed class SettingsModalWidget
 
         if (_page != SettingsPage.Menu)
         {
+            this.AccountForm.Clear();
             _page = SettingsPage.Menu;
             return true;
         }
@@ -103,7 +107,7 @@ internal sealed class SettingsModalWidget
         SettingsPage.Options => SettingsOptionsPage.OptionCount + 1,
         SettingsPage.Audio => SettingsAudioPage.AudioOptionCount + 1,
         SettingsPage.Controls => 1,
-        SettingsPage.Menu or SettingsPage.Mods or _ => 0,
+        SettingsPage.Menu or SettingsPage.Mods or SettingsPage.Account or _ => 0,
     };
 
     /// <summary>Gets the rectangle of keyboard stop <paramref name="index"/> outside a world.</summary>
@@ -167,6 +171,7 @@ internal sealed class SettingsModalWidget
         if (close || GetDoneButtonRect(ox, oy, w, _page, context.IsSingleplayer).Contains(mousePos))
         {
             bool modsDirty = _page == SettingsPage.Mods && this.ModState.IsDirty;
+            this.AccountForm.Clear();
             _page = SettingsPage.Menu;
             if (modsDirty)
             {
@@ -182,6 +187,7 @@ internal sealed class SettingsModalWidget
             SettingsPage.Options => SettingsOptionsPage.HandleClick(mousePos, settings, ox, oy, context, _cheatsConfirmDialog),
             SettingsPage.Audio => SettingsAudioPage.HandleClick(mousePos, settings, ox, oy, this.AudioDevices),
             SettingsPage.Mods => SettingsModsPage.HandleClick(mousePos, this.ModState, ox, oy),
+            SettingsPage.Account => this.AccountForm.HandleClick(mousePos, ox, oy) ? SettingsModalAction.AccountRequest : SettingsModalAction.None,
             SettingsPage.Menu or SettingsPage.Controls or _ => SettingsModalAction.None,
         };
     }
@@ -257,6 +263,10 @@ internal sealed class SettingsModalWidget
         {
             SettingsModsPage.DrawSkin(spriteBatch, skin, this.ModState, ox, oy, mouseScreenPos, modIconCache, device);
         }
+        else if (_page == SettingsPage.Account)
+        {
+            this.AccountForm.DrawSkin(spriteBatch, skin, ox, oy, mouseScreenPos);
+        }
         else
         {
             SettingsControlsPage.DrawSkin(spriteBatch, skin, ox, oy);
@@ -291,6 +301,12 @@ internal sealed class SettingsModalWidget
     {
         ArgumentNullException.ThrowIfNull(geometry);
         ArgumentNullException.ThrowIfNull(font);
+
+        if (_page == SettingsPage.Account)
+        {
+            this.AccountForm.DrawGeometry(geometry, font);
+            return;
+        }
 
         if (_page != SettingsPage.Mods)
         {
@@ -342,6 +358,7 @@ internal sealed class SettingsModalWidget
                 SettingsPage.Controls => "settings.controls_title",
                 SettingsPage.Audio => "settings.audio_title",
                 SettingsPage.Mods => "settings.mods_title",
+                SettingsPage.Account => "account.title",
                 SettingsPage.Menu or _ => "settings.game_menu",
             };
             if (context.InWorld)
@@ -373,6 +390,10 @@ internal sealed class SettingsModalWidget
         else if (_page == SettingsPage.Mods)
         {
             SettingsModsPage.DrawText(spriteBatch, font, this.ModState, ox, oy, black, ref _badgeWidthCache);
+        }
+        else if (_page == SettingsPage.Account)
+        {
+            this.AccountForm.DrawText(spriteBatch, font, ox, oy);
         }
         else
         {
@@ -429,6 +450,12 @@ internal sealed class SettingsModalWidget
     {
         (float ox, float oy, _, _) = Frame(SettingsPage.Menu, viewportWidth, viewportHeight);
         return GetMenuSignOutRect(ox, oy);
+    }
+
+    internal static RectangleF GetMenuAccountRectForTesting(int viewportWidth, int viewportHeight)
+    {
+        (float ox, float oy, _, _) = Frame(SettingsPage.Menu, viewportWidth, viewportHeight);
+        return GetMenuAccountRect(ox, oy);
     }
 
     internal static RectangleF GetMenuModsRectForTesting(int viewportWidth, int viewportHeight)
@@ -520,6 +547,13 @@ internal sealed class SettingsModalWidget
             return SettingsModalAction.ReturnToTitle;
         }
 
+        if (!isSingleplayer && GetMenuAccountRect(ox, oy).Contains(mousePos))
+        {
+            this.AccountForm.Clear();
+            _page = SettingsPage.Account;
+            return SettingsModalAction.SettingChanged;
+        }
+
         if (!isSingleplayer && GetMenuSignOutRect(ox, oy).Contains(mousePos))
         {
             return SettingsModalAction.SignOut;
@@ -551,6 +585,7 @@ internal sealed class SettingsModalWidget
         DrawNeutralMenuButton(spriteBatch, skin, GetMenuReturnToTitleRect(ox, oy), mouseScreenPos);
         if (!isSingleplayer)
         {
+            DrawNeutralMenuButton(spriteBatch, skin, GetMenuAccountRect(ox, oy), mouseScreenPos);
             DrawNeutralMenuButton(spriteBatch, skin, GetMenuSignOutRect(ox, oy), mouseScreenPos);
         }
     }
@@ -573,6 +608,7 @@ internal sealed class SettingsModalWidget
         DrawCenteredMenuLabel(spriteBatch, font, GameText.Get(context.IsSingleplayer ? "settings.save_and_quit" : "settings.return_to_title"), GetMenuReturnToTitleRect(ox, oy), black);
         if (!context.IsSingleplayer)
         {
+            DrawCenteredMenuLabel(spriteBatch, font, GameText.Get("settings.account"), GetMenuAccountRect(ox, oy), black);
             DrawCenteredMenuLabel(spriteBatch, font, GameText.Get("settings.sign_out"), GetMenuSignOutRect(ox, oy), black);
         }
     }

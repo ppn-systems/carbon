@@ -20,6 +20,8 @@ Code: `desktop/Carbon.Desktop.Ui/Menu/`, `desktop/Carbon.Desktop/Scenes/`. Revie
 6. **Keyboard navigation**: `Tab` / `Shift+Tab` wraps in visual order; `Enter` advances or submits; `Space` activates; `Esc` goes back. Every button is reached from the keyboard. A list of worlds or servers is one `Tab` stop (`Up` / `Down` move in it), so the buttons under it act on the chosen row. Deleting asks once, with the focus on Cancel. In a sub-page of Options, `Left` / `Right` move a volume slider. The language screen opens once before the title when no language was ever saved.
 7. **Validation & Passwords**: Validate on blur or submit; clear errors live on keystroke. `CapsLockTracker` warns on focused password fields; `PasswordStrength` gives register-only guidance while server `AccountRules` remains authoritative; `FileRememberedAccountStore` stores revocable `Bytes32` tokens (never raw passwords, [ADR-037](../adr/ADR-037-login-flow-and-remember-me-tokens.md)).
 
+On a server, the Esc menu has an **Account** page ([ADR-127](../adr/ADR-127-change-password-and-sign-out-other-devices.md)): three masked fields (current, new, new again) and two buttons, **Change password** and **Sign out other devices**; the second needs only the current password. A single player world has no such page. The typed passwords are dropped when a request is sent and when the page or the menu closes. Capture: [Vietnamese](../screenshots/137_account_page_vi.png).
+
 ## 3. Backdrop, Motion & UI Scale
 
 8. **Live backdrop (`MenuBackdrop`)**: Slow 6-minute ellipse pan (`<16 px/s`) over a procedural spawn spot with dusk/night tint and fireflies; zero steady-state allocations (`CARBON_MENU_MOTION=0` freezes motion).

@@ -247,6 +247,32 @@ internal sealed class MenuFlow : IDisposable
         return true;
     }
 
+    /// <summary>
+    /// Changes the password, or with an empty new one only signs out other devices, and replaces this server's remembered
+    /// sign-in, whose token the server revoked (ADR-127).
+    /// </summary>
+    /// <returns>The server's answer, or <see langword="null"/> when none came.</returns>
+    public async Task<PasswordChangeCode?> ChangePasswordAsync(string currentPassword, string newPassword)
+    {
+        GameServer server = this.SelectedServer;
+        RememberedAccount? remembered = this.Accounts.LoadForServer(server.Host, server.Port);
+        PasswordChangeOutcome outcome = await this.Session.ChangePasswordAsync(currentPassword, newPassword, remembered?.Username).ConfigureAwait(false);
+        if (remembered is not null && outcome.Grant is { } grant)
+        {
+            try
+            {
+                this.Accounts.Save(remembered with { Token = grant.Token, ExpiresAtUtc = grant.ExpiresAtUtc });
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                await Console.Error.WriteLineAsync($"[Account] Could not remember the sign-in: {ex.Message}").ConfigureAwait(false);
+                this.Tell(GameText.Get("login.status.account_not_saved"));
+            }
+        }
+
+        return outcome.Code;
+    }
+
     /// <summary>Forgets a remembered account for its server: deletes the local copy now, then revokes its token on the server.</summary>
     public Task ForgetAsync(RememberedAccount? account)
     {

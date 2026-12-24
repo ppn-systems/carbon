@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Settings;
 using System;
 using System.Collections.Generic;
 using Carbon.Configuration.Modding.Assets;
@@ -115,8 +116,22 @@ public sealed class HudUiState
     public bool ShowSettingsModal
     {
         get => this.IsOpen(HudModalKind.Settings);
-        set => this.SetOpen(HudModalKind.Settings, value);
+        set
+        {
+            if (!value)
+            {
+                this.AccountForm.Clear(); // no typed password outlives the menu
+            }
+
+            this.SetOpen(HudModalKind.Settings, value);
+        }
     }
+
+    /// <summary>Gets the form of the settings' Account page (ADR-127).</summary>
+    public SettingsAccountForm AccountForm { get; } = new();
+
+    /// <summary>Gets whether a field of the Account page has the keyboard.</summary>
+    public bool IsAccountInputCapturingText => this.ShowSettingsModal && this.AccountForm.IsFocused;
 
     /// <summary>Gets or sets whether the expanded World Map modal is open.</summary>
     public bool ShowWorldMapModal
@@ -519,6 +534,7 @@ public sealed class HudUiState
         this.IsCraftingSearchCapturingText ||
         this.IsAuctionInputCapturingText ||
         this.IsMailInputCapturingText ||
+        this.IsAccountInputCapturingText ||
         this.Chat.IsTyping;
 
     /// <summary>Gets whether the Creative Mode catalog search input currently captures keyboard text.</summary>
