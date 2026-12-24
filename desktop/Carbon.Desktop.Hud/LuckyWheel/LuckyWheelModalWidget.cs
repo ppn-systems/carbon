@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
-using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -88,41 +87,16 @@ internal sealed class LuckyWheelModalWidget
     private readonly CachedText _statusText = new();
     private readonly CachedText _showcaseTitleText = new();
 
-    private readonly byte[] _activeWedges = new byte[32];
-    private int _activeWedgeCount;
-    private int _highlightWedgeIndex = -1;
+    private readonly LuckyWheelSpin _spin = new();
 
     private int _ownedTickets;
     private bool _creative;
-    private uint _observedSerial;
-    private bool _serialPrimed;
-    private bool _isSpinning;
-    private bool _showShowcase;
-    private float _spinElapsed;
-    private float _spinDuration = 3.2f;
-    private float _spinStartAngle;
-    private float _spinTargetAngle;
-    private float _wheelAngle;
-    private float _lastAnimTime = -1f;
-    private float _flapperKick;
-    private float _errorFlashTimer;
-    private LuckyWheelError _activeError;
-    private bool _tooFast;
-    private int _errorContextValue;
-    private int _lastPegIndex = -1;
-
-    // Frame-accurate audio flags drained by WorldGameplayScene.
-    private bool _audioPegTick;
-    private bool _audioSpinStarted;
-    private bool _audioSpinLanded;
-    private bool _audioJackpotLanded;
-    private bool _audioSpinRefused;
 
     /// <summary>Gets whether the wheel is currently playing a spin deceleration animation.</summary>
-    public bool IsSpinning => _isSpinning;
+    public bool IsSpinning => _spin.IsSpinning;
 
     /// <summary>Gets whether the post-spin reward showcase card is open over the wheel.</summary>
-    public bool IsShowcaseOpen => _showShowcase;
+    public bool IsShowcaseOpen => _spin.IsShowcaseOpen;
 
     public static (float Ox, float Oy) Origin(int viewportWidth, int viewportHeight) =>
         (MathF.Round((viewportWidth - PanelW) * 0.5f), MathF.Round((viewportHeight - PanelH) * 0.5f));
@@ -146,37 +120,10 @@ internal sealed class LuckyWheelModalWidget
     }
 
     /// <summary>Resets transient showcase/error state when the player opens the Fortune Teller's wheel.</summary>
-    public void OnOpened(IWorldReadModel world)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-        _observedSerial = world.LuckyWheelResultSerial;
-        _serialPrimed = true;
-        _isSpinning = false;
-        _showShowcase = false;
-        _activeError = LuckyWheelError.None;
-        _errorFlashTimer = 0f;
-        _flapperKick = 0f;
-        _lastAnimTime = -1f;
-    }
+    public void OnOpened(IWorldReadModel world) => _spin.Reset(world);
 
     /// <summary>Skips an active spin animation (or dismisses the reward showcase) on Escape; returns <see langword="true"/> when consumed.</summary>
-    public bool HandleEscape(IWorldReadModel world)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-        if (_isSpinning)
-        {
-            this.FinishSpinImmediate(world.Items.Rules.LuckyWheel);
-            return true;
-        }
-
-        if (_showShowcase)
-        {
-            _showShowcase = false;
-            return true;
-        }
-
-        return false;
-    }
+    public bool HandleEscape(IWorldReadModel world) => _spin.HandleEscape(world);
 
     /// <summary>Drains one-shot audio flags produced since the last frame.</summary>
     public void ConsumeAudioFlags(
@@ -184,19 +131,8 @@ internal sealed class LuckyWheelModalWidget
         out bool spinStarted,
         out bool spinLanded,
         out bool jackpotLanded,
-        out bool spinRefused)
-    {
-        pegTick = _audioPegTick;
-        spinStarted = _audioSpinStarted;
-        spinLanded = _audioSpinLanded;
-        jackpotLanded = _audioJackpotLanded;
-        spinRefused = _audioSpinRefused;
-        _audioPegTick = false;
-        _audioSpinStarted = false;
-        _audioSpinLanded = false;
-        _audioJackpotLanded = false;
-        _audioSpinRefused = false;
-    }
+        out bool spinRefused) =>
+        _spin.ConsumeAudioFlags(out pegTick, out spinStarted, out spinLanded, out jackpotLanded, out spinRefused);
 
     public ActionKind TryHandleClick(
         IWorldReadModel world,
@@ -211,20 +147,20 @@ internal sealed class LuckyWheelModalWidget
         LuckyWheelTable table = world.Items.Rules.LuckyWheel;
         (float ox, float oy) = Origin(viewportWidth, viewportHeight);
 
-        if (_isSpinning)
+        if (_spin.IsSpinning)
         {
             if (GetCenterActionButtonRect(ox, oy).Contains(mousePos))
             {
-                this.FinishSpinImmediate(table);
+                _spin.Finish(table);
                 return ActionKind.SkipAnimation;
             }
 
             return ActionKind.None;
         }
 
-        if (_showShowcase && GetShowcaseDismissRect(ox, oy).Contains(mousePos))
+        if (_spin.IsShowcaseOpen && GetShowcaseDismissRect(ox, oy).Contains(mousePos))
         {
-            _showShowcase = false;
+            _spin.DismissShowcase();
             return ActionKind.DismissShowcase;
         }
 
@@ -241,18 +177,17 @@ internal sealed class LuckyWheelModalWidget
         {
             if (!creative && ownedTickets < table.SingleSpinCost)
             {
-                this.SetLocalRefusal(LuckyWheelError.InsufficientTickets, table.SingleSpinCost);
+                _spin.Refuse(LuckyWheelError.InsufficientTickets, table.SingleSpinCost);
                 return ActionKind.None;
             }
 
             if (freeSlots < 1 && (creative || !WillFreeTicketSlot(world, table.TicketItemId, table.SingleSpinCost)))
             {
-                this.SetLocalRefusal(LuckyWheelError.InventoryFull, 1);
+                _spin.Refuse(LuckyWheelError.InventoryFull, 1);
                 return ActionKind.None;
             }
 
-            _showShowcase = false;
-            _activeError = LuckyWheelError.None;
+            _spin.ClearForRequest();
             requestedSpinCount = 1;
             return ActionKind.SpinSingle;
         }
@@ -262,19 +197,18 @@ internal sealed class LuckyWheelModalWidget
             byte multi = (byte)Math.Clamp(table.MultiSpinCount, 2, 32);
             if (!creative && ownedTickets < table.MultiSpinCost)
             {
-                this.SetLocalRefusal(LuckyWheelError.InsufficientTickets, table.MultiSpinCost);
+                _spin.Refuse(LuckyWheelError.InsufficientTickets, table.MultiSpinCost);
                 return ActionKind.None;
             }
 
             int freed = creative ? 0 : CountSlotsFreedByRemoving(world, table.TicketItemId, table.MultiSpinCost);
             if (freeSlots + freed < multi)
             {
-                this.SetLocalRefusal(LuckyWheelError.InventoryFull, multi);
+                _spin.Refuse(LuckyWheelError.InventoryFull, multi);
                 return ActionKind.None;
             }
 
-            _showShowcase = false;
-            _activeError = LuckyWheelError.None;
+            _spin.ClearForRequest();
             requestedSpinCount = multi;
             return ActionKind.SpinMulti;
         }
@@ -303,11 +237,7 @@ internal sealed class LuckyWheelModalWidget
         ArgumentNullException.ThrowIfNull(world);
 
         LuckyWheelTable table = world.Items.Rules.LuckyWheel;
-        float dt = _lastAnimTime < 0f ? 0f : Math.Clamp(animTime - _lastAnimTime, 0f, 0.1f);
-        _lastAnimTime = animTime;
-
-        this.SyncServerOutcome(world, table);
-        this.StepAnimation(dt, table);
+        _spin.Advance(world, table, animTime);
 
         (float ox, float oy) = Origin(viewportWidth, viewportHeight);
         BitmapFont font = hudFonts.Ui;
@@ -386,161 +316,6 @@ internal sealed class LuckyWheelModalWidget
         return _currencyTooltipLines;
     }
 
-    private void SyncServerOutcome(IWorldReadModel world, LuckyWheelTable table)
-    {
-        uint serial = world.LuckyWheelResultSerial;
-        if (!_serialPrimed)
-        {
-            _observedSerial = serial;
-            _serialPrimed = true;
-            return;
-        }
-
-        if (serial == _observedSerial)
-        {
-            return;
-        }
-
-        _observedSerial = serial;
-        LuckyWheelOutcomeView outcome = world.LastLuckyWheelResult;
-        if (!outcome.Succeeded || !table.IsConfigured || table.Wedges.Length == 0)
-        {
-            _isSpinning = false;
-            _showShowcase = false;
-            _activeError = outcome.Error == LuckyWheelError.None ? LuckyWheelError.InvalidRequest : outcome.Error;
-            _tooFast = outcome.Status == OpStatus.RateLimited;
-            _errorContextValue = outcome.Error == LuckyWheelError.InsufficientTickets ? table.SingleSpinCost : 1;
-            _errorFlashTimer = 2.4f;
-            _audioSpinRefused = true;
-            return;
-        }
-
-        ReadOnlySpan<byte> rolled = outcome.Wedges;
-        int copyCount = Math.Min(rolled.Length, _activeWedges.Length);
-        if (copyCount <= 0)
-        {
-            return;
-        }
-
-        int bestWedge = rolled[0] % table.Wedges.Length;
-        ItemRarity bestRarity = table.Wedges[bestWedge].Rarity;
-        for (int i = 0; i < copyCount; i++)
-        {
-            byte clamped = (byte)(rolled[i] % table.Wedges.Length);
-            _activeWedges[i] = clamped;
-            ItemRarity r = table.Wedges[clamped].Rarity;
-            if (r > bestRarity)
-            {
-                bestRarity = r;
-                bestWedge = clamped;
-            }
-        }
-
-        _activeWedgeCount = copyCount;
-        _highlightWedgeIndex = bestWedge;
-        _activeError = LuckyWheelError.None;
-        _showShowcase = false;
-
-        // Calculate clockwise target angle so bestWedge lands centered under 12-o'clock (-PI / 2).
-        int n = table.Wedges.Length;
-        float wedgeSpan = MathF.Tau / n;
-        float desiredMod = (n - bestWedge) % n * wedgeSpan;
-        float jitterSign = (serial & 1U) == 0U ? 1f : -1f;
-        float jitter = jitterSign * ((serial % 5U) + 1U) * 0.032f * wedgeSpan;
-        desiredMod = NormalizeAngle(desiredMod + jitter);
-
-        float currentNorm = NormalizeAngle(_wheelAngle);
-        float deltaMod = NormalizeAngle(desiredMod - currentNorm);
-        int extraTurns = copyCount > 1 ? 6 : 5;
-
-        _spinStartAngle = currentNorm;
-        _wheelAngle = currentNorm;
-        _spinTargetAngle = currentNorm + (extraTurns * MathF.Tau) + deltaMod;
-        _spinElapsed = 0f;
-        _spinDuration = copyCount > 1 ? 3.55f : 3.15f;
-        _isSpinning = true;
-        _lastPegIndex = ComputePegIndex(_wheelAngle, n);
-        _audioSpinStarted = true;
-    }
-
-    private void StepAnimation(float dt, LuckyWheelTable table)
-    {
-        if (_errorFlashTimer > 0f)
-        {
-            _errorFlashTimer = MathF.Max(0f, _errorFlashTimer - dt);
-        }
-
-        if (_flapperKick > 0f)
-        {
-            _flapperKick = MathF.Max(0f, _flapperKick - (dt * 8.5f));
-        }
-
-        if (!_isSpinning)
-        {
-            return;
-        }
-
-        if (!table.IsConfigured || table.Wedges.Length == 0)
-        {
-            _isSpinning = false;
-            return;
-        }
-
-        _spinElapsed += dt;
-        float t = Math.Clamp(_spinElapsed / _spinDuration, 0f, 1f);
-        // Quintic ease-out: brisk casino launch followed by suspenseful rim-crawling deceleration.
-        float inv = 1f - t;
-        float eased = 1f - (inv * inv * inv * inv * inv);
-        _wheelAngle = _spinStartAngle + ((_spinTargetAngle - _spinStartAngle) * eased);
-
-        int pegIndex = ComputePegIndex(_wheelAngle, table.Wedges.Length);
-        if (pegIndex != _lastPegIndex)
-        {
-            _lastPegIndex = pegIndex;
-            _flapperKick = 1f;
-            _audioPegTick = true;
-        }
-
-        if (t >= 1f)
-        {
-            this.FinishSpinImmediate(table);
-        }
-    }
-
-    private void FinishSpinImmediate(LuckyWheelTable table)
-    {
-        _wheelAngle = NormalizeAngle(_spinTargetAngle);
-        _isSpinning = false;
-        _showShowcase = _activeWedgeCount > 0;
-        _flapperKick = 0.65f;
-        _audioSpinLanded = true;
-
-        bool jackpot = false;
-        if (table.IsConfigured)
-        {
-            for (int i = 0; i < _activeWedgeCount; i++)
-            {
-                int idx = _activeWedges[i];
-                if ((uint)idx < (uint)table.Wedges.Length && (table.Wedges[idx].IsJackpot || table.Wedges[idx].Rarity >= ItemRarity.Epic))
-                {
-                    jackpot = true;
-                    break;
-                }
-            }
-        }
-
-        _audioJackpotLanded = jackpot;
-    }
-
-    private void SetLocalRefusal(LuckyWheelError error, int contextValue)
-    {
-        _tooFast = false;
-        _activeError = error;
-        _errorContextValue = contextValue;
-        _errorFlashTimer = 2.4f;
-        _audioSpinRefused = true;
-    }
-
     private void DrawSkinPass(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
@@ -563,7 +338,7 @@ internal sealed class LuckyWheelModalWidget
         UiSurface.DrawCard(spriteBatch, skin, in resourceStrip);
 
         // Spin action buttons.
-        if (_isSpinning)
+        if (_spin.IsSpinning)
         {
             RectangleF skipRect = GetCenterActionButtonRect(ox, oy);
             UiButton.Draw(spriteBatch, skin, in skipRect, UiButtonKind.Secondary, UiButton.Resolve(in skipRect, mouse, pointerDown));
@@ -605,8 +380,8 @@ internal sealed class LuckyWheelModalWidget
         if (wedgeCount > 0)
         {
             float wedgeSpan = MathF.Tau / wedgeCount;
-            int wheelHover = !_showShowcase && mouse is Vector2 mPos
-                ? HitTestWheelWedge(mPos, wheelCenter, wedgeCount, _wheelAngle)
+            int wheelHover = !_spin.IsShowcaseOpen && mouse is Vector2 mPos
+                ? HitTestWheelWedge(mPos, wheelCenter, wedgeCount, _spin.WheelAngle)
                 : -1;
             hoveredWedgeIndex = wheelHover;
 
@@ -614,9 +389,9 @@ internal sealed class LuckyWheelModalWidget
             for (int i = 0; i < wedgeCount; i++)
             {
                 LuckyWheelWedge wedge = table.Wedges[i];
-                float centerAngle = _wheelAngle + (i * wedgeSpan) - (MathF.PI * 0.5f);
+                float centerAngle = _spin.WheelAngle + (i * wedgeSpan) - (MathF.PI * 0.5f);
                 float startAngle = centerAngle - (wedgeSpan * 0.5f);
-                bool isWinner = !_isSpinning && _highlightWedgeIndex == i && _activeWedgeCount > 0;
+                bool isWinner = !_spin.IsSpinning && _spin.HighlightWedgeIndex == i && _spin.Wedges.Length > 0;
                 bool isHover = wheelHover == i;
 
                 ColorRgba baseFill = GetWedgeFill(wedge.Rarity, (i & 1) != 0, isWinner, isHover);
@@ -651,7 +426,7 @@ internal sealed class LuckyWheelModalWidget
             for (int i = 0; i < wedgeCount; i++)
             {
                 LuckyWheelWedge wedge = table.Wedges[i];
-                float centerAngle = _wheelAngle + (i * wedgeSpan) - (MathF.PI * 0.5f);
+                float centerAngle = _spin.WheelAngle + (i * wedgeSpan) - (MathF.PI * 0.5f);
                 float boundaryAngle = centerAngle - (wedgeSpan * 0.5f);
                 Vector2 dir = new(MathF.Cos(boundaryAngle), MathF.Sin(boundaryAngle));
                 batch.DrawLine(
@@ -672,7 +447,7 @@ internal sealed class LuckyWheelModalWidget
         }
 
         // 32 marquee carnival bulbs around the bezel.
-        float bulbSpeed = _isSpinning ? 14f : 3.2f;
+        float bulbSpeed = _spin.IsSpinning ? 14f : 3.2f;
         int activeChase = (int)(animTime * bulbSpeed) % MarqueeBulbCount;
         for (int b = 0; b < MarqueeBulbCount; b++)
         {
@@ -694,7 +469,7 @@ internal sealed class LuckyWheelModalWidget
 
         // 12-o'clock spring-kicked golden pointer flapper.
         Vector2 pivot = new(wheelCenter.X, wheelCenter.Y - WheelBezelRadius - 6f);
-        float kickAngle = _flapperKick * 0.42f;
+        float kickAngle = _spin.FlapperKick * 0.42f;
         Vector2 tipOffset = new(MathF.Sin(kickAngle) * 24f, MathF.Cos(kickAngle) * 24f);
         Vector2 leftShoulder = pivot + new Vector2(-10f, -6f);
         Vector2 rightShoulder = pivot + new Vector2(10f, -6f);
@@ -706,7 +481,7 @@ internal sealed class LuckyWheelModalWidget
 
         RectangleF panel = new(ox, oy, PanelW, PanelH);
         UiWindowFrame.DrawCloseGlyph(batch, in panel);
-        if (!_isSpinning && table.IsConfigured && !_creative)
+        if (!_spin.IsSpinning && table.IsConfigured && !_creative)
         {
             if (_ownedTickets < table.SingleSpinCost)
             {
@@ -720,7 +495,7 @@ internal sealed class LuckyWheelModalWidget
         }
 
         // Celebratory post-spin reward showcase overlay over the wheel pane.
-        if (_showShowcase && _activeWedgeCount > 0 && table.IsConfigured)
+        if (_spin.IsShowcaseOpen && _spin.Wedges.Length > 0 && table.IsConfigured)
         {
             int showcaseHover = this.DrawShowcaseGeometry(batch, art, table, ox, oy, mouse, pointerDown);
             if (showcaseHover >= 0)
@@ -746,9 +521,9 @@ internal sealed class LuckyWheelModalWidget
         RectangleF card = GetShowcaseCardRect(ox, oy);
         UiWindowFrame.DrawDialog(batch, in card);
 
-        if (_activeWedgeCount == 1)
+        if (_spin.Wedges.Length == 1)
         {
-            int idx = _activeWedges[0];
+            int idx = _spin.Wedges[0];
             if ((uint)idx < (uint)table.Wedges.Length)
             {
                 LuckyWheelWedge wedge = table.Wedges[idx];
@@ -766,9 +541,9 @@ internal sealed class LuckyWheelModalWidget
         }
         else
         {
-            for (int i = 0; i < _activeWedgeCount && i < 10; i++)
+            for (int i = 0; i < _spin.Wedges.Length && i < 10; i++)
             {
-                int idx = _activeWedges[i];
+                int idx = _spin.Wedges[i];
                 if ((uint)idx >= (uint)table.Wedges.Length)
                 {
                     continue;
@@ -856,14 +631,14 @@ internal sealed class LuckyWheelModalWidget
         }
 
         // Compact quantity labels rotating inside each wheel wedge (hidden under showcase overlay).
-        if (!_showShowcase && table.Wedges.Length > 0)
+        if (!_spin.IsShowcaseOpen && table.Wedges.Length > 0)
         {
             Vector2 wheelCenter = new(ox + WheelCenterLocalX, oy + WheelCenterLocalY);
             float wedgeSpan = MathF.Tau / table.Wedges.Length;
             for (int i = 0; i < table.Wedges.Length; i++)
             {
                 LuckyWheelWedge wedge = table.Wedges[i];
-                float centerAngle = _wheelAngle + (i * wedgeSpan) - (MathF.PI * 0.5f);
+                float centerAngle = _spin.WheelAngle + (i * wedgeSpan) - (MathF.PI * 0.5f);
                 Vector2 qtyPos = wheelCenter + new Vector2(MathF.Cos(centerAngle) * WheelQtyRadius, MathF.Sin(centerAngle) * WheelQtyRadius);
                 int len = FormatCompactAmount(wedge.Amount, wedge.RewardKind, numBuf);
                 ReadOnlySpan<char> qtySpan = numBuf[..len];
@@ -885,7 +660,7 @@ internal sealed class LuckyWheelModalWidget
         bool statusCut = statusLine.Length > 0 && TwoLineText.Draw(spriteBatch, font, statusLine, in statusBox, statusColor, centered: true);
 
         // Action button labels.
-        if (_isSpinning)
+        if (_spin.IsSpinning)
         {
             RectangleF skipRect = GetCenterActionButtonRect(ox, oy);
             UiButton.DrawLabel(spriteBatch, font, GameText.Get("lucky_wheel.skip_spin"), in skipRect, UiButton.Resolve(in skipRect, mouse, pointerDown));
@@ -908,7 +683,7 @@ internal sealed class LuckyWheelModalWidget
         }
 
         // Showcase overlay typography.
-        if (_showShowcase && _activeWedgeCount > 0 && table.IsConfigured)
+        if (_spin.IsShowcaseOpen && _spin.Wedges.Length > 0 && table.IsConfigured)
         {
             this.DrawShowcaseText(spriteBatch, font, world, table, ox, oy, mouse, pointerDown);
         }
@@ -931,16 +706,16 @@ internal sealed class LuckyWheelModalWidget
     {
         ColorRgba outline = UiPalette.TextOutline;
         RectangleF card = GetShowcaseCardRect(ox, oy);
-        string header = _activeWedgeCount == 1
+        string header = _spin.Wedges.Length == 1
             ? GameText.Get("lucky_wheel.reward_title_one")
-            : _showcaseTitleText.Format("lucky_wheel.reward_title_multi", new TextArg("count", _activeWedgeCount));
+            : _showcaseTitleText.Format("lucky_wheel.reward_title_multi", new TextArg("count", _spin.Wedges.Length));
         RectangleF headerBand = new(card.X, card.Y + 10f, card.Width, 26f);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, header, in headerBand, s_goldAccent, outline, UiMetrics.TitleScale);
 
         Span<char> numBuf = stackalloc char[24];
-        if (_activeWedgeCount == 1)
+        if (_spin.Wedges.Length == 1)
         {
-            int idx = _activeWedges[0];
+            int idx = _spin.Wedges[0];
             if ((uint)idx < (uint)table.Wedges.Length)
             {
                 LuckyWheelWedge wedge = table.Wedges[idx];
@@ -962,9 +737,9 @@ internal sealed class LuckyWheelModalWidget
         }
         else
         {
-            for (int i = 0; i < _activeWedgeCount && i < 10; i++)
+            for (int i = 0; i < _spin.Wedges.Length && i < 10; i++)
             {
-                int idx = _activeWedges[i];
+                int idx = _spin.Wedges[i];
                 if ((uint)idx >= (uint)table.Wedges.Length)
                 {
                     continue;
@@ -989,13 +764,13 @@ internal sealed class LuckyWheelModalWidget
     /// <summary>Gets the status line under the wheel; empty while there is nothing to report.</summary>
     internal (string Text, ColorRgba Color) ResolveStatusBanner(IWorldReadModel world, LuckyWheelTable table, bool pending)
     {
-        if (_activeError != LuckyWheelError.None && _errorFlashTimer > 0f)
+        if (_spin.FlashingError != LuckyWheelError.None)
         {
-            string err = _activeError switch
+            string err = _spin.FlashingError switch
             {
-                _ when _tooFast => GameText.Get("net.rate_limited"),
-                LuckyWheelError.InsufficientTickets => _statusText.Format("lucky_wheel.err_insufficient_tickets", new TextArg("cost", Math.Max(1, _errorContextValue))),
-                LuckyWheelError.InventoryFull => _statusText.Format("lucky_wheel.err_inventory_full", new TextArg("slots", Math.Max(1, _errorContextValue))),
+                _ when _spin.TooFast => GameText.Get("net.rate_limited"),
+                LuckyWheelError.InsufficientTickets => _statusText.Format("lucky_wheel.err_insufficient_tickets", new TextArg("cost", Math.Max(1, _spin.ErrorContextValue))),
+                LuckyWheelError.InventoryFull => _statusText.Format("lucky_wheel.err_inventory_full", new TextArg("slots", Math.Max(1, _spin.ErrorContextValue))),
                 LuckyWheelError.BagFrozen => GameText.Get("lucky_wheel.err_bag_frozen"),
                 LuckyWheelError.OutOfRange => GameText.Get("lucky_wheel.err_out_of_range"),
                 LuckyWheelError.WalletCapReached => GameText.Get("lucky_wheel.err_wallet_cap"),
@@ -1004,7 +779,7 @@ internal sealed class LuckyWheelModalWidget
             return (err, new ColorRgba(252, 165, 165, 255));
         }
 
-        if (_isSpinning)
+        if (_spin.IsSpinning)
         {
             return (GameText.Get("lucky_wheel.status_spinning"), s_goldAccent);
         }
@@ -1014,9 +789,9 @@ internal sealed class LuckyWheelModalWidget
             return (GameText.Get("lucky_wheel.status_pending"), s_diamondAccent);
         }
 
-        if (_activeWedgeCount == 1 && table.IsConfigured && _activeWedges[0] < table.Wedges.Length)
+        if (_spin.Wedges.Length == 1 && table.IsConfigured && _spin.Wedges[0] < table.Wedges.Length)
         {
-            LuckyWheelWedge won = table.Wedges[_activeWedges[0]];
+            LuckyWheelWedge won = table.Wedges[_spin.Wedges[0]];
             string line = _statusText.Format(
                 "lucky_wheel.status_won_one",
                 new TextArg("prize", ResolvePrizeName(world, won)),
@@ -1024,9 +799,9 @@ internal sealed class LuckyWheelModalWidget
             return (line, ItemRarityColors.GetTitle(won.Rarity));
         }
 
-        if (_activeWedgeCount > 1)
+        if (_spin.Wedges.Length > 1)
         {
-            return (_statusText.Format("lucky_wheel.status_won_multi", new TextArg("count", _activeWedgeCount)), s_goldAccent);
+            return (_statusText.Format("lucky_wheel.status_won_multi", new TextArg("count", _spin.Wedges.Length)), s_goldAccent);
         }
 
         return (string.Empty, UiPalette.TextMuted);
@@ -1131,21 +906,9 @@ internal sealed class LuckyWheelModalWidget
         }
 
         float wedgeSpan = MathF.Tau / wedgeCount;
-        float pointerRel = NormalizeAngle(MathF.Atan2(d.Y, d.X) + (MathF.PI * 0.5f) - wheelAngle + (wedgeSpan * 0.5f));
+        float pointerRel = LuckyWheelSpin.NormalizeAngle(MathF.Atan2(d.Y, d.X) + (MathF.PI * 0.5f) - wheelAngle + (wedgeSpan * 0.5f));
         int idx = (int)MathF.Floor(pointerRel / wedgeSpan) % wedgeCount;
         return idx >= 0 && idx < wedgeCount ? idx : -1;
-    }
-
-    private static int ComputePegIndex(float wheelAngle, int wedgeCount)
-    {
-        float wedgeSpan = MathF.Tau / Math.Max(1, wedgeCount);
-        return (int)MathF.Floor((wheelAngle + (wedgeSpan * 0.5f)) / wedgeSpan);
-    }
-
-    private static float NormalizeAngle(float radians)
-    {
-        float m = radians % MathF.Tau;
-        return m < 0f ? m + MathF.Tau : m;
     }
 
     private static int CountTickets(IWorldReadModel world, uint ticketItemId)
