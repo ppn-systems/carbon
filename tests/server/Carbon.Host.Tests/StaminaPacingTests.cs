@@ -126,9 +126,10 @@ public sealed class StaminaPacingTests
         world.Stamina().Should().BeGreaterThanOrEqualTo(low, "a whiff costs nothing");
 
         world.Idle(StaminaPacingWorld.TicksPerSecond / 2);
+        world.Refusals.Should().Be(refusals + 1U, "the held swing lands when the cooldown ends, and is refused");
         world.SwingAtBoulder();
         world.Idle(1);
-        world.Refusals.Should().Be(refusals + 1U, "a swing that connects while exhausted is refused");
+        world.Refusals.Should().Be(refusals + 2U, "a swing that connects while exhausted is refused");
     }
 
     [Fact]
