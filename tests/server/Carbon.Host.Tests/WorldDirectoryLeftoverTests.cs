@@ -9,9 +9,12 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Admin;
 using Carbon.Application.World;
+using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
+using Carbon.Economy.Currency;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -130,6 +133,54 @@ public sealed class WorldDirectoryLeftoverTests
         f.Saved.Should().Contain(c => c.Id == id, "their own world saves them again");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OneDirectoryFlush_AfterAFailedTransferSave_StoresTheOtherWorldsRecordLast(bool loggedOut)
+    {
+        Fixture f = new();
+        AuthoritativeWorld town = f.World("skyhaven");
+        Guid id = f.Records[Killer].Id;
+        _ = f.PlantWheat(Killer);
+        f.Plots.Fails = true;
+        Func<Task> leave = async () => await f.TravelToTownAsync(Killer).ConfigureAwait(false);
+        await leave.Should().ThrowAsync<Exception>().ConfigureAwait(true);
+
+        f.Player("skyhaven", Killer).Wallet.TryCredit(CurrencyKind.Gold, 77L, CurrencyReason.WorldBoss, 1UL).IsOk.Should().BeTrue();
+        town.MarkPlayerDirtyForTransfer(Killer);
+        if (loggedOut)
+        {
+            f.Leave(Killer, "skyhaven");
+        }
+
+        f.Plots.Fails = false;
+        await f.FlushAllAsync().ConfigureAwait(true);
+
+        f.Plots.Commits.Should().ContainSingle().Which.Characters.Should().ContainSingle(c => c.Id == id && c.Gold == 0L);
+        f.Saved.Where(c => c.Id == id).Should().ContainSingle().Which.Gold.Should().Be(77L);
+        f.CommitsWhenSaved.Should().Equal([1], "the owed record is stored before the newer one");
+    }
+
+    [Fact]
+    public async Task Death_OfACharacterAnotherWorldStillOwes_DropsNoGold()
+    {
+        Fixture f = new();
+        _ = f.PlantWheat(Killer);
+        f.Plots.Fails = true;
+        Func<Task> leave = async () => await f.TravelToTownAsync(Killer).ConfigureAwait(false);
+        await leave.Should().ThrowAsync<Exception>().ConfigureAwait(true);
+        PlayerState state = f.Player("skyhaven", Killer);
+        state.Wallet.TryCredit(CurrencyKind.Gold, 500L, CurrencyReason.WorldBoss, 1UL).IsOk.Should().BeTrue();
+
+        ValueTask<WorldAdminOutcome> kill = f.World("skyhaven").SubmitAdminActionAsync(
+            new WorldAdminRequest(WorldAdminActionKind.KillTarget, ActorConnectionId: Killer, TargetConnectionId: Killer));
+        f.Step(1);
+        _ = await kill.ConfigureAwait(true);
+
+        state.IsDead.Should().BeTrue();
+        state.Wallet.Gold.Should().Be(500L);
+    }
+
     private sealed class Fixture
     {
         private readonly AuthoritativeWorldMultiplayerTests.RecordingOutboundSink _sink = new();
@@ -144,7 +195,11 @@ public sealed class WorldDirectoryLeftoverTests
                 worldBossJson: Read("world_boss.json"));
             ICharacterStore characters = Substitute.For<ICharacterStore>();
             characters.When(s => s.SaveBatchAsync(Arg.Any<IReadOnlyList<CharacterRecord>>(), Arg.Any<CancellationToken>()))
-                .Do(call => this.Saved.AddRange(call.Arg<IReadOnlyList<CharacterRecord>>()));
+                .Do(call =>
+                {
+                    this.Saved.AddRange(call.Arg<IReadOnlyList<CharacterRecord>>());
+                    this.CommitsWhenSaved.Add(this.Plots.Commits.Count);
+                });
             _directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
             {
                 WorldId = template.WorldId,
@@ -193,7 +248,17 @@ public sealed class WorldDirectoryLeftoverTests
 
         public List<CharacterRecord> Saved { get; } = [];
 
+        public List<int> CommitsWhenSaved { get; } = [];
+
         public Dictionary<ulong, CharacterRecord> Records { get; } = [];
+
+        public Task FlushAllAsync() => _directory.FlushDirtyPersistenceAsync();
+
+        public PlayerState Player(string worldId, ulong connection)
+        {
+            this.World(worldId).Players.TryGetByConnection(connection, out PlayerState? state).Should().BeTrue();
+            return state!;
+        }
 
         public AuthoritativeWorld World(string worldId)
         {

@@ -64,6 +64,18 @@ public sealed partial class AuthoritativeWorld
         _construction.FootprintChanged = this.ReconcilePlotsLocked;
     }
 
+    /// <summary>Gets whether a character that left this world still has to be saved here with the plots.</summary>
+    internal bool OwesCharacterSaves
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _owedTransfers.Count > 0;
+            }
+        }
+    }
+
     private long UtcSeconds => _time.GetUtcNow().ToUnixTimeSeconds();
 
     /// <inheritdoc/>
