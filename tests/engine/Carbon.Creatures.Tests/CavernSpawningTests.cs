@@ -26,9 +26,10 @@ public sealed class CavernSpawningTests
         SpawningConfig dungeon = baseConfig.ForDungeon();
 
         dungeon.SafeZoneRadius.Should().Be(0f);
-        dungeon.BaseCellCap.Should().Be(2);
-        dungeon.SpawnIntervalTicks.Should().Be(1050U);
-        dungeon.RespawnDelayTicks.Should().Be(7200U);
+        dungeon.PlayerBudget.Should().Be(26);
+        dungeon.FillHalfTicks.Should().Be(900U);
+        dungeon.RefillPerMinute.Should().Be(8f);
+        dungeon.RefillBurst.Should().Be(8);
         dungeon.PackSpawnChance.Should().Be(0.20f);
         dungeon.MaxPackExtra.Should().Be(1);
         dungeon.Night.DensityMultiplier.Should().Be(1f);
@@ -55,7 +56,7 @@ public sealed class CavernSpawningTests
 
         site.Exists.Should().BeTrue();
         ChunkWorld2D world = new(generator);
-        ChunkWorldSpawnSurface surface = new(world, villageSafeMarginTiles: 20, campfireSafeMarginTiles: 10, caveExitSafeMarginTiles: 8);
+        ChunkWorldSpawnSurface surface = new(world, villageSafeMarginTiles: 20, caveExitSafeMarginTiles: 8);
 
         Vector2 exitPos = new((site.TileX + 0.5f) * world.TileSize, (site.TileY + 0.5f) * world.TileSize);
         surface.TrySampleSpawnBiome(exitPos, out _).Should().BeFalse("monsters must not spawn right on top of the CaveExit ladder");
