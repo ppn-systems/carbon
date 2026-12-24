@@ -57,7 +57,7 @@ public sealed class ConfigSyncLiveTests
             await new SqliteSchema(dbFactory).EnsureAsync().ConfigureAwait(true);
             SqliteAccountStore accounts = new(dbFactory);
             SqliteCharacterStore characters = new(dbFactory);
-            using AuthService authService = new(accounts, characters, new Pbkdf2PasswordHasher());
+            using AuthService authService = new(accounts, characters, new Pbkdf2PasswordHasher(1_000));
             SessionTransportRegistry transportRegistry = new();
             WorldOutboundSink outboundSink = new(transportRegistry, NullLogger<WorldOutboundSink>.Instance);
             HostRuntimeOptions hostOptions = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };

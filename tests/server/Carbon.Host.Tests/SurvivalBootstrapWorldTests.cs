@@ -204,7 +204,7 @@ public sealed class SurvivalBootstrapWorldTests
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
         Vector2 spawn = world.DefaultSpawnWorldPosition;
-        using AuthService auth = new(accounts, characters, new Pbkdf2PasswordHasher());
+        using AuthService auth = new(accounts, characters, new Pbkdf2PasswordHasher(1_000));
         AuthOutcome account = await auth.RegisterAsync("bootstrap", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
         CharacterCreateOutcome created = await auth.CreateCharacterAsync(account.AccountId, "bootstrap", TestLooks.Human, spawn.X, spawn.Y).ConfigureAwait(true);
         created.Succeeded.Should().BeTrue();

@@ -14,12 +14,10 @@ using Carbon.Host.Configuration;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
-using Carbon.Infrastructure.Security;
 using Carbon.Maps.Networking;
 using Microsoft.Extensions.Logging;
 using Nalix.Abstractions;
 using Nalix.Abstractions.Networking;
-using Nalix.Codec.Options;
 using Nalix.Environment.Configuration;
 using Nalix.Environment.Options;
 using Nalix.Framework.Injection;
@@ -165,13 +163,6 @@ internal static class Startup
             manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Port), (ushort)57206);
             manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.Path), "/ws/");
             manager.UpdateValue<NetworkWebSocketOptions>(nameof(NetworkWebSocketOptions.MaxMessageSize), 128 * 1024);
-        }
-
-        _ = manager.Get<SecurityOptions>();
-        if (!ContainsSection(manager.ConfigFilePath, "[Security]"))
-        {
-            manager.UpdateValue<SecurityOptions>(nameof(SecurityOptions.Pbkdf2Iterations), Pbkdf2PasswordHasher.DefaultIterations);
-            seeded = true;
         }
 
         if (seeded)

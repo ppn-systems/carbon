@@ -15,23 +15,15 @@ namespace Carbon.Infrastructure.Security;
 /// </summary>
 public sealed class Pbkdf2PasswordHasher : IPasswordHasher
 {
-    /// <summary>Default PBKDF2 iteration count tuned for responsive local and dedicated server auth.</summary>
-    public const int DefaultIterations = 20_000;
-
     private const int MinSaltBytes = 8;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="Pbkdf2PasswordHasher"/> class, applying
-    /// <see cref="DefaultIterations"/> when <see cref="SecurityOptions"/> has not yet been loaded.
+    /// Initializes a new instance of the <see cref="Pbkdf2PasswordHasher"/> class with the iteration count of
+    /// <see cref="SecurityOptions"/> (<c>[Security]</c> in <c>server.ini</c>). The count is not stored with a hash, so
+    /// changing it locks every account out.
     /// </summary>
     public Pbkdf2PasswordHasher()
     {
-        if (!ConfigurationManager.Instance.IsLoaded<SecurityOptions>())
-        {
-            SecurityOptions security = ConfigurationManager.Instance.Get<SecurityOptions>();
-            security.Pbkdf2Iterations = DefaultIterations;
-            ConfigurationManager.Instance.MarkManuallyConfigured<SecurityOptions>();
-        }
     }
 
     /// <summary>

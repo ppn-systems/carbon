@@ -65,7 +65,7 @@ internal sealed class LiveHero : IAsyncDisposable
         SqliteConnectionFactory database = new($"Data Source={dbPath}");
         await new SqliteSchema(database).EnsureAsync().ConfigureAwait(true);
         SqliteCharacterStore characters = new(database);
-        AuthService auth = new(new SqliteAccountStore(database), characters, new Pbkdf2PasswordHasher());
+        AuthService auth = new(new SqliteAccountStore(database), characters, new Pbkdf2PasswordHasher(1_000));
         SessionTransportRegistry transports = new();
         ushort tcpPort = FreeTcpPort();
         HostRuntimeOptions options = new()
