@@ -94,6 +94,14 @@ public sealed class QuestRules
                 _ => quest.Target.Length == 0 ? 0U : throw Unknown(quest, quest.Target),
             };
 
+            foreach (string name in quest.Guide)
+            {
+                if (!IsName(name, out BiomeKind _))
+                {
+                    throw Unknown(quest, name);
+                }
+            }
+
             rewards[i] = new uint[quest.Items.Count];
             for (int r = 0; r < quest.Items.Count; r++)
             {
@@ -106,7 +114,11 @@ public sealed class QuestRules
 
     private static bool Named<TEnum>(QuestDefinition quest, out TEnum value)
         where TEnum : struct, Enum =>
-        Enum.TryParse(quest.Target, ignoreCase: false, out value) && Enum.IsDefined(value) && !char.IsAsciiDigit(quest.Target[0]);
+        IsName(quest.Target, out value);
+
+    private static bool IsName<TEnum>(string name, out TEnum value)
+        where TEnum : struct, Enum =>
+        Enum.TryParse(name, ignoreCase: false, out value) && Enum.IsDefined(value) && !char.IsAsciiDigit(name[0]);
 
     private static ushort Monster(Dictionary<string, ushort> ids, QuestDefinition quest) =>
         ids.TryGetValue(quest.Target, out ushort id) ? id : throw Unknown(quest, quest.Target);

@@ -508,6 +508,22 @@ public sealed class TowerWorldTests
         result.BytesPerIteration.Should().BeLessThanOrEqualTo(ServerTickAllocationTests.MaxBytesPerTick);
     }
 
+    [Fact]
+    public async Task Tower_AndTheWorldItself_AreNotEntered_WhileTheServerCloses()
+    {
+        using TowerWorldFixture f = new();
+        TowerWorldFixture.Climber hero = f.Join();
+        f.Directory.Doors.IsClosed = true;
+
+        TowerStatusSnapshot refused = await f.SendAsync(hero, TowerAction.Enter, 1);
+
+        refused.Status.Should().Be(OpStatus.Forbidden);
+        refused.Error.Should().Be(TowerError.InvalidRequest);
+        f.WorldOf(hero).Should().BeSameAs(f.Town);
+        FluentActions.Invoking(() => f.Join("Late")).Should().Throw<Xunit.Sdk.XunitException>()
+            .WithMessage("*Forbidden*", "a new sign-in does not reach the world");
+    }
+
     private static int Count(TowerWorldFixture f, TowerWorldFixture.Climber climber, uint itemId) =>
         f.State(climber).Inventory.Slots.ToArray().Where(s => s.ItemId == itemId).Sum(s => s.Quantity);
 

@@ -29,6 +29,7 @@ namespace Carbon.ScreenshotTool;
 internal static class HeroAttackFilmstrip
 {
     private const float Zoom = 2f;
+    private const float ArtPixel = 1.5f;
     private const float LabelWidth = 150f;
     private const float ColWidth = 125f;
     private const float FirstRowY = 60f;
@@ -106,6 +107,8 @@ internal static class HeroAttackFilmstrip
         window.Device.Clear(ClearBufferMask.ColorBufferBit);
 
         // World units are drawn at Zoom x so the 35-unit hero reads; cells and labels are laid out in screen pixels.
+        // One art pixel of the world at 900p, so the page shows the effects players see (Low draws with no minimum).
+        geom.MinLineThickness = ArtPixel;
         geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * ortho);
         for (int row = 0; row < rows.Length; row++)
         {
@@ -155,6 +158,7 @@ internal static class HeroAttackFilmstrip
         }
 
         geom.End();
+        geom.MinLineThickness = 0f;
 
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
         ColorRgba black = new(0, 0, 0, 255);

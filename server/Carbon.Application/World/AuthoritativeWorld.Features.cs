@@ -17,6 +17,7 @@ using Carbon.Abstractions.World.Commerce;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World;
+using Carbon.AI.Navigation;
 using Carbon.Application.Achievements;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Actors;
@@ -71,8 +72,11 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Building;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
+using Carbon.Maps.Navigation;
 using Carbon.Maps.Networking;
 using Carbon.Maps.Weather;
+using Carbon.Physics.Obstacles;
+using Carbon.Physics.Shapes;
 using Carbon.Progression.Achievements;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Skills;
@@ -1101,11 +1105,51 @@ public sealed partial class AuthoritativeWorld :
     /// </summary>
     private sealed class ServerAttackEffects(AuthoritativeWorld owner) : IAttackEffects
     {
-        public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, float damage) =>
-            owner._damage.ApplyMonsterHit(attacker, victim, damage);
+        public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, Vector2 origin, float damage) =>
+            this.Reaches(world, attacker, victim, origin) && owner._damage.ApplyMonsterHit(attacker, victim, damage);
 
         public Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request) =>
             owner._damage.LaunchMonsterProjectile(in request);
+
+        // Walls stop a blow as they stop a player's: nothing is hit through a closed house.
+        private bool Reaches(WorldSimulation world, Entity attacker, Entity victim, Vector2 origin)
+        {
+            EntityRegistry entities = world.Entities;
+            if (!entities.HasTransform(victim))
+            {
+                return false;
+            }
+
+            uint mask = entities.HasCollider(attacker) ? entities.GetCollider(attacker).Mask : uint.MaxValue;
+            ITileWalkabilityGrid? land = TerrainMask.IsWaterBound(mask) ? owner._chunkWorld.NavGrid : null;
+            ITileWalkabilityGrid? water = land?.ForTerrainMask(mask);
+
+            // An aim point the attacker cannot see, or one led into a wall, would hide everybody on the attacker's side
+            // of it: the blow then comes from the attacker.
+            if (entities.HasTransform(attacker))
+            {
+                Vector2 from = entities.GetTransform(attacker).Position;
+                if (origin != from && (!this.Sees(water, land, from, origin) || (water is null && IsInsideSolid(world, origin))))
+                {
+                    origin = from;
+                }
+            }
+
+            return this.Sees(water, land, origin, entities.GetTransform(victim).Position);
+        }
+
+        // Deep water is solid to the terrain raycast, so a water creature reads the grids, as it does for its sight.
+        private bool Sees(ITileWalkabilityGrid? water, ITileWalkabilityGrid? land, Vector2 from, Vector2 to) =>
+            water is not null
+                ? WaterSight.IsClear(water, land!, from, to, owner.TileSize)
+                : owner._combat.HasLineOfSight(from, to);
+
+        // The sight rule stops short of its end, so a point just inside a wall still looks seen.
+        private static bool IsInsideSolid(WorldSimulation world, Vector2 point)
+        {
+            Ray2D probe = new(point, Vector2.UnitX, 0.01f);
+            return world.Raycast(in probe, out _);
+        }
     }
 
     private sealed class ProjectileHits(AuthoritativeWorld owner) : IProjectileHitHandler

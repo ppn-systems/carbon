@@ -9,7 +9,7 @@ using Nalix.Abstractions.Primitives;
 using Nalix.Environment.Random;
 using Xunit;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Desktop.Abstractions.Configuration.Ini;
+using Carbon.Configuration.Ini;
 
 namespace Carbon.Desktop.Tests;
 

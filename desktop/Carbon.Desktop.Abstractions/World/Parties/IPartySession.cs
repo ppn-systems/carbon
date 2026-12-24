@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Collections.Generic;
 using Carbon.Contracts.Social;
 
 namespace Carbon.Desktop.Abstractions.World.Parties;
@@ -15,4 +16,17 @@ public interface IPartySession
     /// <param name="targetName">The other player (invite, remove, promote).</param>
     /// <returns><see langword="true"/> when it was sent.</returns>
     bool TrySend(PartyAction action, string targetName);
+
+    /// <summary>Gets the pings shown now, one per sender (ADR-122 D5). The same list until a ping arrives or runs out.</summary>
+    IReadOnlyList<PartyPingView> Pings { get; }
+
+    /// <summary>Gets a number that changes with every ping received, for the sound.</summary>
+    uint PingSerial { get; }
+
+    /// <summary>Pings a tile for the party.</summary>
+    /// <param name="tileX">Tile X.</param>
+    /// <param name="tileY">Tile Y.</param>
+    /// <param name="kind">What the ping says.</param>
+    /// <returns><see langword="true"/> when it was sent: in a party and connected.</returns>
+    bool TryPing(int tileX, int tileY, PartyPingKind kind);
 }

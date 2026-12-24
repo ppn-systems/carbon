@@ -1,10 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.VectorArt;
 
@@ -18,6 +20,9 @@ internal sealed class WorldExplorationTracker
 {
     private string? _lastObservedWorldId;
     private WorldKind _lastObservedWorldKind;
+    private bool _dead;
+    private DeathLootTrail? _fallen;
+    private string? _fallenCharacter;
 
     public ExploredMapArchive Archive { get; } = new();
 
@@ -41,15 +46,50 @@ internal sealed class WorldExplorationTracker
 
         this.Archive.BindWorld(world.WorldSeed, world.ActiveCharacterName, world.WorldId);
         this.Archive.RecordAroundPlayer(world.ChunkWorld, art, world.LocalPlayerInterpolatedPosition, frameDt, maxChunksToBake: maxChunksToBake);
-        if (world.LocalDeath is not null)
-        {
-            this.Archive.RecordDeathMarker(world.LocalPlayerInterpolatedPosition, world.ChunkWorld.TileSize);
-        }
+        this.FollowDeath(world);
 
         if (this.Archive.CheckArrival(world.LocalPlayerInterpolatedPosition, world.ChunkWorld.TileSize, 5f, out string arrivedLabel))
         {
             toasts.Push(GameText.Format("world_map.arrived_toast", new TextArg("name", arrivedLabel)));
         }
+    }
+
+    /// <summary>Follows a death while the dead screen holds the frame, and nothing else of exploration.</summary>
+    public void FollowDeathInWorld(IWorldReadModel world)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        if (world.IsReady)
+        {
+            this.Archive.BindWorld(world.WorldSeed, world.ActiveCharacterName, world.WorldId);
+            this.FollowDeath(world);
+        }
+    }
+
+    // The spot is taken at the first sight of the death: the respawn moves the player before the screen closes.
+    internal void FollowDeath(IWorldReadModel world)
+    {
+        if (world.LocalDeath is DeathView death)
+        {
+            if (!_dead)
+            {
+                _dead = true;
+                float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
+                Vector2 tile = world.LocalPlayerInterpolatedPosition / tileSize;
+                this.Archive.RecordDeathMarker(world.LocalPlayerInterpolatedPosition, tileSize);
+                _fallen = death.Loot is { } loot ? new DeathLootTrail(world.WorldId, tile.X, tile.Y, loot) : null;
+                _fallenCharacter = world.ActiveCharacterName;
+            }
+
+            return;
+        }
+
+        if (_fallen is { } trail && string.Equals(_fallenCharacter, world.ActiveCharacterName, StringComparison.Ordinal))
+        {
+            this.Archive.TrackLoot(trail);
+        }
+
+        _fallen = null;
+        _dead = false;
     }
 
     public void TrackWorldTransition(IWorldReadModel world)

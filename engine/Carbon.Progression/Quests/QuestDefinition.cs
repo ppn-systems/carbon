@@ -28,6 +28,12 @@ public sealed record QuestDefinition
     /// </summary>
     public int Count { get; set; } = 1;
 
+    /// <summary>
+    /// Biome names where the goal can be met, written by hand, so the client can point there without the server's spawn
+    /// tables (ADR-122 D3). <c>Cavern</c> stands for the nearest cave entrance.
+    /// </summary>
+    public IReadOnlyList<string> Guide { get; set; } = [];
+
     /// <summary>Gold paid on turn-in.</summary>
     public long Gold { get; set; }
 
