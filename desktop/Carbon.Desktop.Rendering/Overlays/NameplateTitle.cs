@@ -1,0 +1,78 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Graphics.Fonts.Layout;
+using Carbon.Graphics.Fonts.Rendering;
+
+namespace Carbon.Desktop.Rendering.Overlays;
+
+/// <summary>The strings of one plate with their measured sizes.</summary>
+internal sealed class NameplateTitle
+{
+    private BitmapFont? _nameFont;
+    private BitmapFont? _realmFont;
+
+    public NameplateTitleKey Key { get; private set; }
+
+    public string Name { get; private set; } = string.Empty;
+
+    /// <summary>Gets the level of a monster ("Lv.12"), or empty.</summary>
+    public string Level { get; private set; } = string.Empty;
+
+    /// <summary>Gets the realm line of a player, or empty.</summary>
+    public string Realm { get; private set; } = string.Empty;
+
+    public float NameWidth { get; private set; }
+
+    public float LevelWidth { get; private set; }
+
+    public float RealmWidth { get; private set; }
+
+    public float LineHeight { get; private set; }
+
+    public float RealmHeight { get; private set; }
+
+    public void Refresh(in NameplateTitleKey key, BitmapFont nameFont, BitmapFont realmFont)
+    {
+        bool textChanged = this.Key != key;
+        if (textChanged)
+        {
+            this.Key = key;
+            this.Build(in key);
+        }
+
+        if (textChanged || !ReferenceEquals(_nameFont, nameFont) || !ReferenceEquals(_realmFont, realmFont))
+        {
+            _nameFont = nameFont;
+            _realmFont = realmFont;
+            TextMeasureOutcome name = nameFont.MeasureString(this.Name, TextLayoutOptions.Default, 1f);
+            this.NameWidth = name.Width;
+            this.LineHeight = name.Height;
+            this.LevelWidth = this.Level.Length > 0 ? nameFont.MeasureString(this.Level, TextLayoutOptions.Default, 1f).Width : 0f;
+            TextMeasureOutcome realm = this.Realm.Length > 0 ? realmFont.MeasureString(this.Realm, TextLayoutOptions.Default, 1f) : default;
+            this.RealmWidth = realm.Width;
+            this.RealmHeight = realm.Height;
+        }
+    }
+
+    private void Build(in NameplateTitleKey key)
+    {
+        // Near a forge artisan (the village blacksmith too), U opens the forge (ADR-024). What E does is shown by the
+        // interact prompt over its one target, not on name tags (InteractionController). ADR-060: a guild member's tag
+        // goes before the name.
+        this.Name = key.NearForge ? GameText.Format("hud.nameplate.forge", new TextArg("name", key.Name))
+            : key.GuildTag.Length > 0 ? $"[{key.GuildTag}] {key.Name}"
+            : key.Name;
+        this.Level = key.Kind == EntityKind.Monster && key.Level > 0
+            ? GameText.Format("hud.nameplate.level", new TextArg("level", key.Level))
+            : string.Empty;
+
+        // ADR-108 D4: a chosen title takes the realm line.
+        this.Realm = key.Kind == EntityKind.Player && key.ShowRealm
+            ? GameText.Format("hud.nameplate.realm_badge", new TextArg("realm", key.TitleId.Length > 0
+                ? GameText.Get("title." + key.TitleId)
+                : GameText.PowerRealmName(key.RealmCode)))
+            : string.Empty;
+    }
+}
