@@ -100,6 +100,9 @@ public sealed class NeedsConfig
     /// <summary>Gets the recovery multiplier for sleeping in a bed inside an enclosed, roofed room.</summary>
     public float ComfortRecoveryMultiplier { get; init; } = 1.5f;
 
+    /// <summary>Gets the room rest bonus added while sleeping in a bed in a bedroom (ADR-125).</summary>
+    public float BedroomRestBonus { get; init; } = 0.5f;
+
     /// <summary>Gets how far (in tiles) a bed may be from the player to sleep in it.</summary>
     public float BedReachTiles { get; init; } = 1.6f;
 
@@ -231,6 +234,7 @@ public sealed class NeedsConfig
         ConfigRange.Require(this.ExhaustedSpeedScale, 0.1f, this.VeryTiredSpeedScale, "needs.json", "exhaustedSpeedScale");
         ConfigRange.Require(this.SitRecoveryMultiplier, 0f, 1f, "needs.json", "sitRecoveryMultiplier");
         ConfigRange.Require(this.ComfortRecoveryMultiplier, 1f, 10f, "needs.json", "comfortRecoveryMultiplier");
+        ConfigRange.Require(this.BedroomRestBonus, 0f, 5f, "needs.json", "bedroomRestBonus");
         ConfigRange.Require(this.BedReachTiles, 0.5f, 5f, "needs.json", "bedReachTiles");
         ConfigRange.Require(this.MoodBaseline, 0f, 100f, "needs.json", "moodBaseline");
         ConfigRange.Require(this.MiserableBelow, 0f, 100f, "needs.json", "miserableBelow");

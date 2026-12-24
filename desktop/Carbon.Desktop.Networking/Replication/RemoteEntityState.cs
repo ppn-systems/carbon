@@ -72,6 +72,9 @@ internal sealed class RemoteEntityState
     public AttackAreaShape AttackShape { get; set; }
     public byte AttackVisualVfxId { get; set; }
     public byte ComboStep { get; set; }
+
+    /// <summary>Gets or sets how far along the facing the running ground skill lands; 0 for any other swing.</summary>
+    public float ImpactDistance { get; set; }
     public SnapshotInterpolationBuffer Interpolation { get; } = new(16);
 
     private AttackComboCounter _combo;
@@ -85,6 +88,7 @@ internal sealed class RemoteEntityState
         this.ComboStep = _combo.Next(kind, nowSeconds);
         HeroAttackTiming timing = HeroAttackTiming.For(HeroAttackTiming.StyleOf(kind, this.ComboStep));
         this.ActiveActionKind = kind;
+        this.ImpactDistance = 0f;
         this.AttackAnimDuration = timing.Total > 0f ? timing.Total : duration;
         this.AttackAnimTimer = this.AttackAnimDuration;
     }

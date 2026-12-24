@@ -170,6 +170,15 @@ internal sealed class WarfieldService
             this.RaiseWarOffer(war, offer);
         }
 
+        while (war.TryTakeRollCall(out GuildWarService.RollCall? call))
+        {
+            war.Check(call);
+            lock (_gate)
+            {
+                war.AnswerLocked(call);
+            }
+        }
+
         lock (_gate)
         {
             war.TakeMovesLocked(_warMoves);
@@ -188,6 +197,7 @@ internal sealed class WarfieldService
     {
         ulong target = offer.ConnectionId;
         GuildWarAction action = offer.OnAccept;
+        string challengerTag = offer.ChallengerTag;
         _ = _notices()?.Offer(
             target,
             offer.Kind,
@@ -197,7 +207,7 @@ internal sealed class WarfieldService
                 // Declining a sign-up is simply not signing up.
                 if (accept || action == GuildWarAction.Accept)
                 {
-                    _ = war.SubmitAsync(target, accept ? action : GuildWarAction.Decline, string.Empty).AsTask();
+                    _ = war.SubmitAsync(target, accept ? action : GuildWarAction.Decline, accept ? string.Empty : challengerTag).AsTask();
                 }
             },
             offer.GuildName);

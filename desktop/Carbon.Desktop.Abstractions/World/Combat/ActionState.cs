@@ -13,13 +13,15 @@ namespace Carbon.Desktop.Abstractions.World.Combat;
 /// <param name="AimDirection">Normalized direction of the swing/strike.</param>
 /// <param name="EquippedItemId">Equipped item ID at the moment the action began.</param>
 /// <param name="ComboStep">Combo step (0-based, see <see cref="AttackComboCounter"/>).</param>
+/// <param name="ImpactDistance">How far along the aim a ground skill lands; 0 for an action without such a point.</param>
 public readonly record struct ActionState(
     ActionAnimationKind Kind,
     float DurationSeconds,
     float RemainingSeconds,
     Vector2 AimDirection,
     uint EquippedItemId,
-    byte ComboStep)
+    byte ComboStep,
+    float ImpactDistance = 0f)
 {
     /// <summary>Gets an empty idle action state.</summary>
     public static ActionState None { get; } = new(ActionAnimationKind.None, 0f, 0f, Vector2.UnitY, 0, 0);
