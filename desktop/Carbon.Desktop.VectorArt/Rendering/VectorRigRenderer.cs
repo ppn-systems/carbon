@@ -130,10 +130,23 @@ public static class VectorRigRenderer
 
         RigOverlayPainter.DrawBehind(batch, rig, bones, footPosition, sx, sy, overlayTime, alpha, overlays);
 
-        RigShapePainter.DrawPassShapes(batch, rig, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman, alpha);
+        // A phased boss swaps its whole shape list; the Low preset keeps the palette and leaves the tagged shapes out.
+        RigPhaseArt? phase = rig.ArtFor(RigOverlayPainter.PhaseOf(overlays));
+        CompiledVectorShape[] shapes = phase is null ? rig.Shapes : batch.MinLineThickness > 0f ? phase.Shapes : phase.LowShapes;
+
+        // The leading root shapes are the ground shadow: flames stand on it and behind everything else.
+        int ground = 0;
+        while (ground < shapes.Length && shapes[ground].Bone == VectorBoneId.Root)
+        {
+            ground++;
+        }
+
+        RigShapePainter.DrawPassShapes(batch, rig, shapes.AsSpan(0, ground), in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman, alpha, overlays);
+        RigOverlayPainter.DrawFlames(batch, rig, footPosition, sx, isSide, overlayTime, alpha, overlays);
+        RigShapePainter.DrawPassShapes(batch, rig, shapes.AsSpan(ground), in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman, alpha, overlays);
         if (isNorth)
         {
-            RigShapePainter.DrawPassShapes(batch, rig, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: true, hitFlash, look, isModularHuman, alpha);
+            RigShapePainter.DrawPassShapes(batch, rig, shapes, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: true, hitFlash, look, isModularHuman, alpha, overlays);
         }
 
         if (isModularHuman || hasEquippedArmor)

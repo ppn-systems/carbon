@@ -30,4 +30,10 @@ internal sealed class CvgShapeDto
 
     /// <summary>Cel-shading strength for fills, 0 draws flat, 1 applies the default bands.</summary>
     public float Shade { get; set; } = 1f;
+
+    /// <summary>
+    /// When the shape shows on a phased boss: <c>phase2</c> (second phase and rage), <c>rage</c> (rage only) or
+    /// <c>intact</c> (until rage). Unset shows always.
+    /// </summary>
+    public string? Tag { get; set; }
 }

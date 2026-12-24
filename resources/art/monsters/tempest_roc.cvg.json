@@ -1187,6 +1187,98 @@
       "color": "$talon"
     },
     {
+      "kind": "polygon",
+      "bone": "body",
+      "facing": "any",
+      "points": [
+        [
+          -13.6,
+          -37.0
+        ],
+        [
+          -20.0,
+          -48.0
+        ],
+        [
+          -8.4,
+          -36.0
+        ]
+      ],
+      "color": "$plumeLight",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.1,
+      "tag": "rage"
+    },
+    {
+      "kind": "polygon",
+      "bone": "body",
+      "facing": "any",
+      "points": [
+        [
+          -15.6,
+          -29.0
+        ],
+        [
+          -22.0,
+          -40.0
+        ],
+        [
+          -10.4,
+          -28.0
+        ]
+      ],
+      "color": "$plumeLight",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.1,
+      "tag": "rage"
+    },
+    {
+      "kind": "polygon",
+      "bone": "body",
+      "facing": "any",
+      "points": [
+        [
+          8.4,
+          -37.0
+        ],
+        [
+          20.0,
+          -48.0
+        ],
+        [
+          13.6,
+          -36.0
+        ]
+      ],
+      "color": "$plumeLight",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.1,
+      "tag": "rage"
+    },
+    {
+      "kind": "polygon",
+      "bone": "body",
+      "facing": "any",
+      "points": [
+        [
+          10.4,
+          -29.0
+        ],
+        [
+          22.0,
+          -40.0
+        ],
+        [
+          15.6,
+          -28.0
+        ]
+      ],
+      "color": "$plumeLight",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.1,
+      "tag": "rage"
+    },
+    {
       "kind": "ellipse",
       "x": 0.0,
       "y": -25.0,
@@ -1510,6 +1602,102 @@
       "bone": "body",
       "facing": "south",
       "color": "$plumeDark"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": -7.0,
+      "y": -32.0,
+      "x2": -3.0,
+      "y2": -27.0,
+      "thickness": 1.6,
+      "color": "$bolt",
+      "tag": "phase2"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": -3.0,
+      "y": -27.0,
+      "x2": -6.0,
+      "y2": -22.0,
+      "thickness": 1.6,
+      "color": "$bolt",
+      "tag": "phase2"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": 7.0,
+      "y": -22.0,
+      "x2": 3.0,
+      "y2": -19.0,
+      "thickness": 1.6,
+      "color": "$bolt",
+      "tag": "phase2"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": 3.0,
+      "y": -19.0,
+      "x2": 5.0,
+      "y2": -14.0,
+      "thickness": 1.6,
+      "color": "$bolt",
+      "tag": "phase2"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": -3.0,
+      "y": -27.0,
+      "x2": 1.0,
+      "y2": -23.0,
+      "thickness": 1.6,
+      "color": "$boltCore",
+      "tag": "rage"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": 1.0,
+      "y": -23.0,
+      "x2": -1.0,
+      "y2": -16.0,
+      "thickness": 1.6,
+      "color": "$boltCore",
+      "tag": "rage"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": 8.0,
+      "y": -34.0,
+      "x2": 3.5,
+      "y2": -30.0,
+      "thickness": 1.6,
+      "color": "$boltCore",
+      "tag": "rage"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": 3.5,
+      "y": -30.0,
+      "x2": 5.0,
+      "y2": -26.0,
+      "thickness": 1.6,
+      "color": "$boltCore",
+      "tag": "rage"
     },
     {
       "kind": "polygon",
@@ -5549,6 +5737,18 @@
       "color": "$bolt"
     }
   ],
+  "phasePalettes": {
+    "phase2": {
+      "eye": "#FFB020",
+      "bolt": "#FFB020",
+      "boltCore": "#FFE0A0"
+    },
+    "rage": {
+      "eye": "#FF3B30",
+      "bolt": "#FF3B30",
+      "boltCore": "#FFD5A0"
+    }
+  },
   "animations": {
     "idle": {
       "duration": 1.4,
