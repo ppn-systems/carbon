@@ -30,6 +30,34 @@ public sealed class FairFightWarTests
     }
 
     [Fact]
+    public async Task Fighters_AreProtectedWhenTheWarBegins()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
+        await f.StartWarAsync(a, b).ConfigureAwait(true);
+        f.Down(b[0]);
+        f.Step((GuildWarRules.RespawnSeconds * F.TickRate) + 1);
+
+        f.Player(b[0]).IsProtected(f.Field.CurrentTick).Should().BeTrue("they stood up");
+        f.Player(a[0]).IsProtected(f.Field.CurrentTick).Should().BeFalse("the start's four seconds are over");
+    }
+
+    [Fact]
+    public async Task QuitInCombat_InAWar_LeavesAtOnce()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
+        await f.StartWarAsync(a, b).ConfigureAwait(true);
+        f.Player(a[0]).LastCombatDamageTick = f.Field.CurrentTick;
+
+        f.Directory.LeaveWorld(a[0]).Should().BeTrue();
+
+        f.Field.Players.FindByCharacter(f.CharacterId(a[0])).Should().BeNull();
+    }
+
+    [Fact]
     public async Task Fighter_WhoAttacks_GivesUpTheProtection()
     {
         using F f = await F.CreateAsync().ConfigureAwait(true);

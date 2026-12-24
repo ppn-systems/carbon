@@ -76,6 +76,23 @@ public sealed class FairFightLingerTests
     }
 
     [Fact]
+    public async Task QuitInCombat_AfterMovingToAnotherWorld_LeavesNobodyBehind()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
+        foreach (ulong conn in a)
+        {
+            Fight(f, conn);
+        }
+
+        await f.StartWarAsync(a, b).ConfigureAwait(true);
+
+        f.OnField(a[0]).Should().BeTrue();
+        f.Town.Players.FindByCharacter(f.CharacterId(a[0])).Should().BeNull("a transfer is not a quit");
+    }
+
+    [Fact]
     public async Task Expel_RemovesAPlayerWhoAlreadyLingers()
     {
         using F f = await F.CreateAsync().ConfigureAwait(true);

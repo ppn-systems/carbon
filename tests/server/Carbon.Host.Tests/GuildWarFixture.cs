@@ -220,6 +220,7 @@ internal sealed class GuildWarFixture : IDisposable
 
         this.StepSeconds(GuildWarRules.SignUpSeconds);
         this.StepSeconds(GuildWarRules.DeploySeconds + 1);
+        this.Player(first[0]).IsProtected(this.Field.CurrentTick).Should().BeTrue("ADR-124: the war begins protected");
         // ADR-124: everyone stands up protected; the tests start once that has passed.
         this.StepSeconds(Carbon.Combat.FairFightRules.WarProtectionSeconds);
         this.Player(first[0]).Bout!.IsFighting.Should().BeTrue("the fight has begun");
