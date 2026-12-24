@@ -1,0 +1,233 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Numerics;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Water;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Data;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Hydrology;
+using Carbon.Maps.Streaming;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>ADR-032 D13: the light a diver carries and the lights of the creatures of the deep.</summary>
+public sealed class DeepLightTests
+{
+    private const float Tile = 32f;
+    private const ushort DriftJelly = 112;
+    private const ushort AbyssEel = 113;
+    private const ushort Leviathan = 114;
+
+    private static readonly RectangleF s_view = new(-2000f, -2000f, 4000f, 4000f);
+    private static readonly VectorArtLibrary s_art =
+        VectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("resources/art must be available");
+
+    [Fact]
+    public void Collect_Diving_FadesTheDiversOwnLightInOver400Ms()
+    {
+        DiverLights divers = new();
+        List<PointLight> lights = [];
+        ChunkWorld2D world = CreateSea();
+
+        divers.Collect(lights, Water(SwimState.Diving), default, [], world, in s_view, 0.2f);
+        divers.Collect(lights, Water(SwimState.Diving), default, [], world, in s_view, 0.2f);
+        divers.Collect(lights, Water(SwimState.Diving), default, [], world, in s_view, 1f);
+
+        lights.Should().HaveCount(3);
+        lights[0].Intensity.Should().BeApproximately(0.35f, 0.001f);
+        lights[1].Intensity.Should().BeApproximately(0.7f, 0.001f);
+        lights[2].Intensity.Should().BeApproximately(0.7f, 0.001f);
+        lights.Should().OnlyContain(l => l.Radius == 180f && l.Color == new ColorRgba(191, 239, 255));
+    }
+
+    [Fact]
+    public void Collect_OnTheSurface_GivesNoLightAndStartsTheFadeAgain()
+    {
+        DiverLights divers = new();
+        List<PointLight> lights = [];
+        ChunkWorld2D world = CreateSea();
+        divers.Collect(lights, Water(SwimState.Diving), default, [], world, in s_view, 1f);
+        lights.Clear();
+
+        divers.Collect(lights, Water(SwimState.Swimming), default, [], world, in s_view, 1f);
+        divers.Collect(lights, Water(SwimState.Diving), default, [], world, in s_view, 0.1f);
+
+        lights.Should().ContainSingle().Which.Intensity.Should().BeApproximately(0.175f, 0.001f);
+    }
+
+    [Fact]
+    public void Collect_ManyDiversInView_LightsAtMostEightOfThemAndNobodyDryOrDead()
+    {
+        List<RemoteEntityView> others =
+        [
+            Player(1, new Vector2(2.5f * Tile, 8f * Tile)), // on land
+            Player(2, new Vector2(10f * Tile, 8f * Tile), health: 0f),
+        ];
+        others.AddRange(Enumerable.Range(3, 12).Select(i => Player((ulong)i, new Vector2(10f * Tile, 8f * Tile))));
+        List<PointLight> lights = [];
+
+        new DiverLights().Collect(lights, Water(SwimState.Diving), default, others, CreateSea(), in s_view, 1f);
+
+        lights.Should().HaveCount(1 + DiverLights.MaxOthers);
+        lights.Skip(1).Should().OnlyContain(l => l.Intensity == 0.45f && l.Position.X == 10f * Tile);
+    }
+
+    [Theory]
+    [InlineData(DriftJelly, 1, 70f)]
+    [InlineData(AbyssEel, 3, 34f)]
+    [InlineData(Leviathan, 3, 260f)]
+    public void Collect_CreatureOfTheDeep_CarriesTheLightsOfItsArtFile(ushort archetype, int count, float widest)
+    {
+        List<PointLight> lights = [];
+
+        CreatureLights.Collect(lights, s_art, [Monster(1, archetype, default)], in s_view, 0f, steady: true);
+
+        lights.Should().HaveCount(count);
+        lights.Max(l => l.Radius).Should().Be(widest);
+    }
+
+    [Fact]
+    public void Collect_CreatureFacingWest_MirrorsItsLights()
+    {
+        List<PointLight> east = [];
+        List<PointLight> west = [];
+
+        CreatureLights.Collect(east, s_art, [Monster(1, Leviathan, new Vector2(1f, 0f))], in s_view, 0f, steady: true);
+        CreatureLights.Collect(west, s_art, [Monster(1, Leviathan, new Vector2(-1f, 0f))], in s_view, 0f, steady: true);
+
+        east[0].Position.X.Should().BeGreaterThan(0f);
+        west[0].Position.Should().Be(new Vector2(-east[0].Position.X, east[0].Position.Y));
+    }
+
+    [Fact]
+    public void Collect_LeviathanWindingUp_GlowsTwiceAsBright()
+    {
+        List<PointLight> calm = [];
+        List<PointLight> winding = [];
+        AttackPhaseView windup = new(default, AttackPhase.Windup, 0.5f, default, default, 0f, 0f, default);
+
+        CreatureLights.Collect(calm, s_art, [Monster(1, Leviathan, default)], in s_view, 0f, steady: true);
+        CreatureLights.Collect(winding, s_art, [Monster(1, Leviathan, default) with { Attack = windup }], in s_view, 0f, steady: true);
+
+        winding.Select(l => l.Intensity).Should().Equal(calm.Select(l => l.Intensity * 2f));
+    }
+
+    [Fact]
+    public void Collect_Breathing_SwellsAndFadesUnlessHeldSteady()
+    {
+        List<PointLight> first = [];
+        List<PointLight> later = [];
+        List<PointLight> still = [];
+        RemoteEntityView[] jelly = [Monster(1, DriftJelly, default)];
+
+        CreatureLights.Collect(first, s_art, jelly, in s_view, 0f, steady: false);
+        CreatureLights.Collect(later, s_art, jelly, in s_view, 1.2f, steady: false);
+        CreatureLights.Collect(still, s_art, jelly, in s_view, 1.2f, steady: true);
+
+        later[0].Intensity.Should().NotBeApproximately(first[0].Intensity, 0.01f, "half a breath later the glow has turned");
+        still[0].Intensity.Should().Be(0.7f);
+    }
+
+    [Fact]
+    public void Collect_MoreCreaturesThanTheLimit_AddsNoMoreThanTheAllowedLights()
+    {
+        RemoteEntityView[] swarm = [.. Enumerable.Range(1, 40).Select(i => Monster((ulong)i, AbyssEel, default))];
+        List<PointLight> lights = [];
+
+        CreatureLights.Collect(lights, s_art, swarm, in s_view, 0f, steady: true);
+
+        lights.Should().HaveCount(CreatureLights.MaxLights);
+    }
+
+    [Fact]
+    public void Collect_OutOfViewOrWithoutLights_AddsNothing()
+    {
+        RectangleF elsewhere = new(5000f, 5000f, 100f, 100f);
+        List<PointLight> lights = [];
+
+        CreatureLights.Collect(lights, s_art, [Monster(1, Leviathan, default)], in elsewhere, 0f, steady: true);
+        CreatureLights.Collect(lights, s_art, [Player(2, default)], in s_view, 0f, steady: true);
+
+        lights.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("\"radius\": 0, \"intensity\": 0.5")]
+    [InlineData("\"radius\": 10, \"intensity\": 1.5")]
+    [InlineData("\"radius\": 10, \"intensity\": 0.5, \"windupScale\": 0.5")]
+    [InlineData("\"radius\": 10, \"intensity\": 0.5, \"breathSeconds\": -1")]
+    public void CompileRig_ALightOutsideItsRange_IsRefused(string fields)
+    {
+        string source = Path.Combine(RepoRoot(), "resources", "art", "monsters", "drift_jelly.cvg.json");
+        string text = File.ReadAllText(source);
+        int lights = text.IndexOf("\"lights\"", StringComparison.Ordinal);
+        int end = text.IndexOf(']', lights);
+        string broken = string.Concat(text.AsSpan(0, lights), "\"lights\": [ { " + fields + " } ]", text.AsSpan(end + 1));
+        string file = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(file, broken);
+
+            Action compile = () => CvgBlueprintCompiler.CompileRig(file, "Jelly", 1, "#FFFFFF");
+
+            compile.Should().Throw<InvalidDataException>().WithMessage("*light 0*");
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    private static WaterView Water(SwimState state) => new(state, WaterDepthTier.Deep, 0.15f, 20f, 30f);
+
+    private static RemoteEntityView Player(ulong id, Vector2 position, float health = 100f) =>
+        new(id, EntityKind.Player, "diver", position, default, 7f, health, 100f);
+
+    private static RemoteEntityView Monster(ulong id, ushort archetype, Vector2 facing) =>
+        new(id, EntityKind.Monster, "creature", default, default, 9f, 100f, 100f, archetype, facing);
+
+    private static string RepoRoot()
+    {
+        DirectoryInfo? dir = new(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Carbon.slnx")))
+        {
+            dir = dir.Parent;
+        }
+
+        return dir?.FullName ?? throw new InvalidOperationException("Repository root not found.");
+    }
+
+    // Land to x = 5, deep water from x = 9.
+    private static ChunkWorld2D CreateSea()
+    {
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(99UL), tileSize: Tile);
+        world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
+        Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+        chunk.ClearProps();
+        for (int y = 2; y <= 14; y++)
+        {
+            for (int x = 2; x <= 15; x++)
+            {
+                float depth = x <= 5 ? 0f : 0.15f;
+                BiomeKind biome = depth > 0f ? WaterDepth.BiomeFor(WaterDepth.TierOf(depth)) : BiomeKind.LushPlains;
+                float elevation = depth > 0f ? WaterDepth.ToElevation(depth) : 0.5f;
+                chunk.SetTile(x, y, new MapTile(biome, elevation, 0.5f, 0.5f, BiomeProperties.Get(biome).IsSolid, Variant: 0));
+            }
+        }
+
+        return world;
+    }
+}

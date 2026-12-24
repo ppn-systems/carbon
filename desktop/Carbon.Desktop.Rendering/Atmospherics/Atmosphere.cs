@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Water;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -179,8 +180,31 @@ internal sealed class Atmosphere
     /// <summary>Gets or sets how much a landed lightning strike raises the ambient light now (0 = none).</summary>
     public float StrikeBoost { get; set; }
 
-    /// <summary>Gets the ambient light the scene is lit with: <see cref="Ambient"/> in the biome's colour, raised by a strike.</summary>
-    public Vector3 SceneAmbient => this.Ambient * this.AmbientTint * (1f + this.StrikeBoost);
+    /// <summary>Gets or sets what the water over a diver takes from the light (<see cref="DepthLight.For"/>).</summary>
+    public DepthLight Depth { get; set; } = DepthLight.None;
+
+    /// <summary>
+    /// Gets the ambient light the scene is lit with: <see cref="Ambient"/> in the biome's colour, under the water above a
+    /// diver, raised by a strike. Night vision holds its floor under water too.
+    /// </summary>
+    public Vector3 SceneAmbient
+    {
+        get
+        {
+            Vector3 light = this.Depth.Apply(this.Ambient * this.AmbientTint);
+            if (this.Depth.IsSubmerged && this.NightVisionActive)
+            {
+                light = Vector3.Max(light, s_nightVisionOverworldFloor);
+            }
+
+            return light * (1f + this.StrikeBoost);
+        }
+    }
+
+    /// <summary>
+    /// Gets how much lamps and glows show: the night's darkness, or the dark of the water above a diver at any hour.
+    /// </summary>
+    public float Gloom => this.Depth.IsSubmerged ? MathF.Max(this.Night, DarknessOf(this.SceneAmbient)) : this.Night;
 
     // The thunderstorm flash as it is shown.
     private float ShownLightningFlash => new ImpactFeelOptions(ReduceFlashes: this.ReduceFlashes).ScaleFlash(_lightningFlash);
@@ -266,7 +290,7 @@ internal sealed class Atmosphere
         }
 
         _targetRain = rain;
-        float nightDepth = ComputeNightDepth(this.Hour);
+        float nightDepth = NightDepthAt(this.Hour);
         _targetNightDepth = nightDepth;
 
         float moonBase = ResolveVisualMoonBrightness(this.MoonPhase);
@@ -358,12 +382,15 @@ internal sealed class Atmosphere
 
     private void UpdateDerivedNightMetrics()
     {
-        float luminance = (this.Ambient.X * 0.3f) + (this.Ambient.Y * 0.55f) + (this.Ambient.Z * 0.15f);
-        this.Night = Math.Clamp((0.80f - luminance) / 0.45f, 0f, 1f);
+        this.Night = DarknessOf(this.Ambient);
         float moonDarkness = this.NightDepth * (1f - (this.EffectiveMoonIllumination * 0.72f));
         float bloodDarkness = this.NightDepth * 0.55f * this.BloodMoonStrength;
         this.DarknessFactor = Math.Clamp(MathF.Max(moonDarkness, bloodDarkness), 0f, 1f);
     }
+
+    // 0 in full light, 1 once the light is as weak as deep night.
+    private static float DarknessOf(Vector3 light) =>
+        Math.Clamp((0.80f - ((light.X * 0.3f) + (light.Y * 0.55f) + (light.Z * 0.15f))) / 0.45f, 0f, 1f);
 
     private void StepLightning(float dt)
     {
@@ -422,7 +449,7 @@ internal sealed class Atmosphere
     public void DrawLights(GeometryBatch batch, List<PointLight> lights)
     {
         // Lights only matter once the day dims; at noon they vanish entirely.
-        float strength = MathF.Pow(this.Night, 1.3f);
+        float strength = MathF.Pow(this.Gloom, 1.3f);
         if (strength < 0.02f)
         {
             return;
@@ -437,7 +464,7 @@ internal sealed class Atmosphere
     /// </summary>
     public void DrawLights(SpriteBatch batch, ITexture radialGlow, List<PointLight> lights)
     {
-        float strength = MathF.Pow(this.Night, 1.3f);
+        float strength = MathF.Pow(this.Gloom, 1.3f);
         if (strength < 0.02f)
         {
             return;
@@ -451,7 +478,7 @@ internal sealed class Atmosphere
     /// </summary>
     public bool HasLightMapLights(List<PointLight> lights)
     {
-        float strength = MathF.Pow(this.Night, 1.1f);
+        float strength = MathF.Pow(this.Gloom, 1.1f);
         if (strength < 0.02f)
         {
             return false;
@@ -475,7 +502,7 @@ internal sealed class Atmosphere
     /// </summary>
     public void DrawLightMapLights(GeometryBatch batch, List<PointLight> lights)
     {
-        float strength = MathF.Pow(this.Night, 1.1f);
+        float strength = MathF.Pow(this.Gloom, 1.1f);
         if (strength < 0.02f)
         {
             return;
@@ -490,7 +517,7 @@ internal sealed class Atmosphere
     /// </summary>
     public void DrawLightMapLights(SpriteBatch batch, ITexture radialGlow, List<PointLight> lights)
     {
-        float strength = MathF.Pow(this.Night, 1.1f);
+        float strength = MathF.Pow(this.Gloom, 1.1f);
         if (strength < 0.02f)
         {
             return;
@@ -656,7 +683,7 @@ internal sealed class Atmosphere
 
     // 0 by day and in heavy rain, rising to 1 deep in the night.
     private float FireflyFade() =>
-        this.Night > 0.4f && this.Rain < 0.5f ? (this.Night - 0.4f) / 0.6f * (1f - (this.Rain * 2f)) : 0f;
+        !this.Depth.IsSubmerged && this.Night > 0.4f && this.Rain < 0.5f ? (this.Night - 0.4f) / 0.6f * (1f - (this.Rain * 2f)) : 0f;
 
     private (Vector2 Position, float Glow) Firefly(int i, Vector2 player)
     {
@@ -719,7 +746,10 @@ internal sealed class Atmosphere
         MoonPhase.NewMoon or _ => 0f,
     };
 
-    private static float ComputeNightDepth(float hour)
+    /// <summary>Gets how far into the night an hour is: 0 by day, 1 from late evening to before dawn.</summary>
+    /// <param name="hour">Hour of day.</param>
+    /// <returns>The night depth, 0..1.</returns>
+    internal static float NightDepthAt(float hour)
     {
         float h = ((hour % 24f) + 24f) % 24f;
         if (h < 3.8f || h >= 21.6f)
