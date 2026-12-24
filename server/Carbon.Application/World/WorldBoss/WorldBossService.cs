@@ -828,7 +828,7 @@ internal sealed class WorldBossService : IEventBoss
         InventorySlotRules.CollectModifiedSlots(before, state.Inventory.Slots, _slotScratch);
         if (_slotScratch.Count > 0)
         {
-            _outbound.StageSlotChanges(connectionId, _slotScratch);
+            this.StageSlotsLocked(connectionId);
         }
 
         if (reward.Gold > 0L && state.Wallet.CanReceive(CurrencyKind.Gold, reward.Gold))
@@ -866,6 +866,15 @@ internal sealed class WorldBossService : IEventBoss
         {
             ItemSlot rest = item with { Quantity = left };
             _groundLoot.SpawnClaimed(feet, in rest, in owner);
+        }
+    }
+
+    private void StageSlotsLocked(ulong connectionId)
+    {
+        for (int i = 0; i < _slotScratch.Count; i++)
+        {
+            (ushort index, ItemSlot slot) = _slotScratch[i];
+            _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(connectionId, index, slot));
         }
     }
 

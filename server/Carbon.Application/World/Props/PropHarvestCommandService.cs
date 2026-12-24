@@ -12,6 +12,7 @@ using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Simulation.World;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Construction;
@@ -31,6 +32,8 @@ internal sealed class PropHarvestCommandService
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
 
     private readonly Lock _gate;
+    private readonly PlayerRegistry _players;
+    private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly PropHarvestService _props;
     private readonly TileReach _reach;
@@ -44,12 +47,15 @@ internal sealed class PropHarvestCommandService
     private readonly Func<ItemRules> _itemRules;
     private readonly IWorldClock _clock;
     private readonly IPlayerVehicles _riders;
+    private readonly float _tileSize;
     private readonly ushort _tickRate;
     private readonly bool _isForbidden;
 
     /// <summary>Initializes a new instance of the <see cref="PropHarvestCommandService"/> class.</summary>
     public PropHarvestCommandService(
         Lock gate,
+        PlayerRegistry players,
+        WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
         PropHarvestService props,
         TileReach reach,
@@ -63,10 +69,13 @@ internal sealed class PropHarvestCommandService
         Func<ItemRules> itemRules,
         IWorldClock clock,
         IPlayerVehicles riders,
+        float tileSize,
         ushort tickRate,
         bool isForbidden)
     {
         _gate = gate;
+        _players = players;
+        _simulation = simulation;
         _chunkWorld = chunkWorld;
         _props = props;
         _reach = reach;
@@ -80,6 +89,7 @@ internal sealed class PropHarvestCommandService
         _itemRules = itemRules;
         _clock = clock;
         _riders = riders;
+        _tileSize = tileSize;
         _tickRate = tickRate;
         _isForbidden = isForbidden;
     }

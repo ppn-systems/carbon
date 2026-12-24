@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.Persistence;
 using System;
 using Carbon.Abstractions.Achievements;
 using System.Collections.Concurrent;
@@ -227,7 +226,7 @@ internal sealed class SocialState : IDisposable
                 }
                 catch (Exception ex) when (ex is not OutOfMemoryException)
                 {
-                    _logger.StoreFailed(ex, "Social", Guid.Empty);
+                    LogStoreFailure(_logger, Guid.Empty, ex);
                 }
             }
         }
@@ -247,5 +246,13 @@ internal sealed class SocialState : IDisposable
     {
         string trimmed = (name ?? string.Empty).Trim();
         return trimmed.Length > ChatLimits.MaxNameLength ? trimmed[..ChatLimits.MaxNameLength] : trimmed;
+    }
+
+    public static void LogStoreFailure(ILogger logger, Guid characterId, Exception ex)
+    {
+        if (logger.IsEnabled(LogLevel.Warning))
+        {
+            logger.LogWarning(ex, "Social store failed (character {CharacterId}).", characterId);
+        }
     }
 }

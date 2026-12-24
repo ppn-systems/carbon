@@ -68,17 +68,17 @@ public sealed class TargetSelectorTests
     {
         RelativeCoordinate.TryParse("~", out RelativeCoordinate r0).Should().BeTrue();
         r0.IsRelative.Should().BeTrue();
-        r0.Should().Be(new RelativeCoordinate(0f, IsRelative: true));
+        r0.Resolve(42f).Should().Be(42f);
 
         RelativeCoordinate.TryParse("~10", out RelativeCoordinate rPos).Should().BeTrue();
-        rPos.Should().Be(new RelativeCoordinate(10f, IsRelative: true));
+        rPos.Resolve(42f).Should().Be(52f);
 
         RelativeCoordinate.TryParse("~-5.5", out RelativeCoordinate rNeg).Should().BeTrue();
-        rNeg.Should().Be(new RelativeCoordinate(-5.5f, IsRelative: true));
+        rNeg.Resolve(42f).Should().BeApproximately(36.5f, 1e-4f);
 
         RelativeCoordinate.TryParse("100", out RelativeCoordinate abs).Should().BeTrue();
         abs.IsRelative.Should().BeFalse();
-        abs.Should().Be(new RelativeCoordinate(100f, IsRelative: false));
+        abs.Resolve(42f).Should().Be(100f);
 
         RelativeCoordinate.TryParse("~abc", out _).Should().BeFalse();
         RelativeCoordinate.TryParse("", out _).Should().BeFalse();

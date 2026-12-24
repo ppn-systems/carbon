@@ -39,11 +39,11 @@ internal sealed class PlayerCodexState
     internal IReadOnlyCollection<ushort>? OverflowDiscoveredItems => _overflowDiscoveredItems;
 
     /// <summary>Returns the recorded kill count for <paramref name="archetypeId"/>.</summary>
-    internal uint GetKillCount(ushort archetypeId) =>
+    public uint GetKillCount(ushort archetypeId) =>
         archetypeId < MaxArchetypes ? _killsByArchetype[archetypeId] : 0U;
 
     /// <summary>Returns whether <paramref name="itemId"/> has been discovered.</summary>
-    internal bool HasDiscoveredItem(uint itemId)
+    public bool HasDiscoveredItem(uint itemId)
     {
         if (itemId == 0U)
         {

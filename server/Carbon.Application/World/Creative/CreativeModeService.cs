@@ -9,6 +9,7 @@ using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.Replication;
+using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Water;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
@@ -438,7 +439,7 @@ internal sealed class CreativeModeService : IGameModes
 
                 if (_clock.IsDrainingCommands)
                 {
-                    _outbound.StageSlotChanges(connectionId, _mutationSlotScratch);
+                    this.StageMutationSlotsLocked(connectionId);
                     if (broadcastEquip)
                     {
                         _gear.BroadcastEquipment(state);
@@ -520,6 +521,15 @@ internal sealed class CreativeModeService : IGameModes
         finally
         {
             cooldownBuffer.Dispose();
+        }
+    }
+
+    private void StageMutationSlotsLocked(ulong connectionId)
+    {
+        for (int i = 0; i < _mutationSlotScratch.Count; i++)
+        {
+            (ushort idx, ItemSlot slot) = _mutationSlotScratch[i];
+            _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(connectionId, idx, slot));
         }
     }
 

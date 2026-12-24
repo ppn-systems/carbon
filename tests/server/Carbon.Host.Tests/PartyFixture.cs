@@ -92,9 +92,9 @@ internal sealed class PartyFixture : IDisposable
         _ = world.Simulation.SpawnNetworkEntity(netId, position, 8f);
         Field<Dictionary<ulong, NpcActorProfile>>(world, "_actorsByNetworkId")[netId] =
             new NpcActorProfile(EntityKind.Monster, WorldActorCatalog.WildSlime, "slime", level, position, 100f, 1f, 8f, 1f, 1U, reward);
-        world.Rewards.OnDamaged(player, netId, 40f, false);
-        world.Rewards.OnDamaged(player, netId, 60f, true);
-        world.Rewards.OnKilled(player, netId, position);
+        _ = Method(world, "OnMonsterDamagedLocked").Invoke(world, [player, netId, 40f, false]);
+        _ = Method(world, "OnMonsterDamagedLocked").Invoke(world, [player, netId, 60f, true]);
+        _ = Method(world, "OnMonsterKilledLocked").Invoke(world, [player, netId, position]);
     }
 
     /// <summary>Owner and currency of every stack on the ground.</summary>
@@ -139,6 +139,8 @@ internal sealed class PartyFixture : IDisposable
     public void Dispose() => this.Game.Dispose();
 
     private static T Field<T>(object owner, string name) => (T)owner.GetType().GetField(name, Private)!.GetValue(owner)!;
+
+    private static MethodInfo Method(object owner, string name) => owner.GetType().GetMethod(name, Private)!;
 
     internal sealed class FakeNotices : ISystemNoticeService
     {

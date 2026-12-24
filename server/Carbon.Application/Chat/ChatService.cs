@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.Persistence;
 using System;
 using System.Buffers;
 using System.Collections.Concurrent;
@@ -85,7 +84,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
     public IPartyService? Parties { get; set; }
 
     /// <summary>Gets the number of players in the chat roster.</summary>
-    internal int OnlineCount => _byConnection.Count;
+    public int OnlineCount => _byConnection.Count;
 
     /// <inheritdoc/>
     public void CollectOnlinePlayers(List<OnlinePlayerEntry> output)
@@ -647,7 +646,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _logger.StoreFailed(ex, "Chat moderation", member.CharacterId);
+            LogStoreFailure(_logger, member.CharacterId, ex);
         }
     }
 
@@ -682,7 +681,7 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _logger.StoreFailed(ex, "Chat moderation", member.CharacterId);
+            LogStoreFailure(_logger, member.CharacterId, ex);
         }
     }
 
@@ -705,6 +704,14 @@ public sealed class ChatService : IChatService, ISystemNoticeService, IPlayerPre
     }
 
     private static string ShortName(string? name) => SocialState.ShortName(name);
+
+    private static void LogStoreFailure(ILogger logger, Guid characterId, Exception ex)
+    {
+        if (logger.IsEnabled(LogLevel.Warning))
+        {
+            logger.LogWarning(ex, "Chat moderation store failed for character {CharacterId}.", characterId);
+        }
+    }
 
     private static void LogOfferFailure(ILogger logger, SystemNoticeKind kind, Exception ex)
     {

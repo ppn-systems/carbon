@@ -58,11 +58,32 @@ public abstract class SqlCommitStore
         return Convert.ToInt64(reader.GetValue(ordinal), CultureInfo.InvariantCulture);
     }
 
+    /// <summary>Creates a command with its parameters.</summary>
+    protected static DbCommand Command(DbConnection conn, DbTransaction? tx, string sql, params (string Name, object Value)[] parameters)
+    {
+        ArgumentNullException.ThrowIfNull(conn);
+        ArgumentNullException.ThrowIfNull(parameters);
+        DbCommand cmd = conn.CreateCommand();
+#pragma warning disable CA2100 // SQL is built from compile-time constants and parameter names; values are parameters.
+        cmd.CommandText = sql;
+#pragma warning restore CA2100
+        cmd.Transaction = tx;
+        for (int i = 0; i < parameters.Length; i++)
+        {
+            DbParameter p = cmd.CreateParameter();
+            p.ParameterName = parameters[i].Name;
+            p.Value = parameters[i].Value;
+            _ = cmd.Parameters.Add(p);
+        }
+
+        return cmd;
+    }
+
     /// <summary>Runs a statement inside the transaction and returns the rows it changed.</summary>
     protected static async Task<int> ExecuteAsync(
         DbConnection conn, DbTransaction tx, string sql, CancellationToken ct, params (string Name, object Value)[] parameters)
     {
-        DbCommand cmd = SqlStatements.Command(conn, tx, sql, parameters);
+        DbCommand cmd = Command(conn, tx, sql, parameters);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
@@ -100,7 +121,7 @@ public abstract class SqlCommitStore
         DbTransaction tx = await conn.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
         await this.LockOperationAsync(conn, tx, operationId, ct).ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, tx, countSql, ("@op", this.IdValue(operationId)));
+        DbCommand cmd = Command(conn, tx, countSql, ("@op", this.IdValue(operationId)));
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         return Convert.ToInt64(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture) > 0L;
     }
@@ -110,7 +131,7 @@ public abstract class SqlCommitStore
     {
         DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, sql, parameters);
+        DbCommand cmd = Command(conn, null, sql, parameters);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         return Convert.ToInt64(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture);
     }

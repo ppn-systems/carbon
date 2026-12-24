@@ -31,23 +31,23 @@ public sealed class CommandDispatcherTests
     [Fact]
     public void Tokenizer_HandlesLeadingSlashQuotedArgumentsEscapesAndBounds()
     {
-        TokenizedCommand say = CommandTokenizer.Tokenize("/say \"hello \\\"world\\\"\"");
-        say.Status.Should().Be(CommandTokenizeStatus.Ok);
-        say.Verb.Should().Be("say");
-        say.Args.Should().Equal("hello \"world\"");
+        CommandTokenizer.Tokenize("/say \"hello \\\"world\\\"\"", out string verb, out string[] args)
+            .Should().Be(CommandTokenizeStatus.Ok);
+        verb.Should().Be("say");
+        args.Should().Equal("hello \"world\"");
 
-        TokenizedCommand tp = CommandTokenizer.Tokenize("  /TP  Steve  100  200 ");
-        tp.Status.Should().Be(CommandTokenizeStatus.Ok);
-        tp.Verb.Should().Be("tp");
-        tp.Args.Should().Equal("Steve", "100", "200");
+        CommandTokenizer.Tokenize("  /TP  Steve  100  200 ", out string tpVerb, out string[] tpArgs)
+            .Should().Be(CommandTokenizeStatus.Ok);
+        tpVerb.Should().Be("tp");
+        tpArgs.Should().Equal("Steve", "100", "200");
 
-        CommandTokenizer.Tokenize("/say \"unclosed").Status
+        CommandTokenizer.Tokenize("/say \"unclosed", out _, out _)
             .Should().Be(CommandTokenizeStatus.UnclosedQuote);
 
-        CommandTokenizer.Tokenize("/").Status
+        CommandTokenizer.Tokenize("/", out _, out _)
             .Should().Be(CommandTokenizeStatus.Empty);
 
-        CommandTokenizer.Tokenize("/" + new string('a', ChatLimits.MaxCommandLength)).Status
+        CommandTokenizer.Tokenize("/" + new string('a', ChatLimits.MaxCommandLength), out _, out _)
             .Should().Be(CommandTokenizeStatus.TooLong);
     }
 

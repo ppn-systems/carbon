@@ -12,6 +12,7 @@ public sealed record WorldAdminRequest(
     ulong ActorConnectionId,
     ulong TargetConnectionId = 0UL,
     string StringArg0 = "",
+    string StringArg1 = "",
     float FloatArg0 = 0f,
     float FloatArg1 = 0f,
     long IntArg0 = 0L,

@@ -197,10 +197,11 @@ public sealed class MountRideTests
 
     private static void Hit(AuthoritativeWorld world, PlayerState state)
     {
+        MethodInfo damage = typeof(AuthoritativeWorld).GetMethod("ApplyDamageToPlayerLocked", Private)!;
         Vector2 at = world.Simulation.Entities.GetTransform(state.Entity).Position;
         for (int i = 0; i < 50 && !world.StatusRules.HasActiveKey(state.Entity, MountRules.UnsaddledEffectKey); i++)
         {
-            _ = world.Damage.Apply(state, 0UL, state.Entity, state.Session.PlayerNetworkId, at, 2f, default, null, 0f, 1);
+            _ = damage.Invoke(world, [state, 0UL, state.Entity, state.Session.PlayerNetworkId, at, 2f, default(Carbon.Progression.Characters.DamageKind), null, 0f, (byte)1]);
         }
     }
 

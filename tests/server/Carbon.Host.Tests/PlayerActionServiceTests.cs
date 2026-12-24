@@ -514,7 +514,7 @@ public sealed class PlayerActionServiceTests
         h.Player.PendingAttackAim = new Vector2(0f, 40f);
         h.Actions.Attack(h.Player); // 97, delay 1.5 s
 
-        h.Stamina.StepTick(h.Player, 1.4f, wantsSprint: false, isSwimming: false, isMoving: false);
+        h.Stamina.Regenerate(h.Player, 1.4f, isMoving: false);
 
         h.Player.CurrentStamina.Should().Be(100f - StaminaTestConfig.BareHandCost);
     }
@@ -527,7 +527,7 @@ public sealed class PlayerActionServiceTests
         Harness h = new();
         h.Player.CurrentStamina = 50f;
 
-        h.Stamina.StepTick(h.Player, 1f, wantsSprint: false, isSwimming: false, isMoving);
+        h.Stamina.Regenerate(h.Player, 1f, isMoving);
 
         h.Player.CurrentStamina.Should().BeApproximately(50f + expectedPerSecond, 0.001f);
     }
@@ -541,7 +541,7 @@ public sealed class PlayerActionServiceTests
         h.Simulation.Entities.SetComponent(h.Player.Entity, new NeedsComponent { Fatigue = fatigue, Hunger = hunger });
         h.Player.CurrentStamina = 50f;
 
-        h.Stamina.StepTick(h.Player, 1f, wantsSprint: false, isSwimming: false, isMoving: false);
+        h.Stamina.Regenerate(h.Player, 1f, isMoving: false);
 
         h.Player.CurrentStamina.Should().BeApproximately(50f + expectedPerSecond, 0.001f);
     }
@@ -567,11 +567,11 @@ public sealed class PlayerActionServiceTests
         h.Player.CurrentStamina = 50f;
         h.Player.IsDead = true;
 
-        h.Stamina.StepTick(h.Player, 5f, wantsSprint: false, isSwimming: false, isMoving: false);
+        h.Stamina.Regenerate(h.Player, 5f, isMoving: false);
 
         h.Player.CurrentStamina.Should().Be(50f);
         h.Stamina.CanWork(h.Player).Should().BeFalse();
-        h.Stamina.StepTick(h.Player, 1f / 30f, wantsSprint: true, isSwimming: false, isMoving: true).IsSprinting.Should().BeFalse();
+        h.Stamina.TrySprint(h.Player, 1f / 30f).Should().BeFalse();
     }
 
     [Fact]
@@ -580,7 +580,7 @@ public sealed class PlayerActionServiceTests
         Harness h = new();
         h.Player.CurrentStamina = 50f;
 
-        h.Stamina.StepTick(h.Player, 1f, wantsSprint: false, isSwimming: false, isMoving: false, effectScale: 0.5f);
+        h.Stamina.Regenerate(h.Player, 1f, isMoving: false, effectScale: 0.5f);
 
         h.Player.CurrentStamina.Should().BeApproximately(50f + (StaminaTestConfig.RegenStill * 0.5f), 0.001f, "ADR-029 effects scale stamina regen");
     }

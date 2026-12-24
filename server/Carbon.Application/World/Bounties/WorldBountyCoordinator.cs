@@ -123,7 +123,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     }
 
     /// <summary>Sets or replaces the shared <see cref="BountyService"/> instance.</summary>
-    internal void SetBountyService(BountyService bounties) =>
+    public void SetBountyService(BountyService bounties) =>
         _bounties = bounties ?? throw new ArgumentNullException(nameof(bounties));
 
     /// <summary>
@@ -151,7 +151,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     }
 
     /// <summary>Awaits completion of any in-flight background bounty hydration tasks.</summary>
-    internal async Task WaitForPendingHydrationsAsync()
+    public async Task WaitForPendingHydrationsAsync()
     {
         foreach (KeyValuePair<Guid, Task> kvp in _pendingHydrations)
         {

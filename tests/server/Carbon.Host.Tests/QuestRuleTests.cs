@@ -185,7 +185,7 @@ public sealed class QuestRuleTests
     public void CreativeMode_GivesNoProgressAndNoReward()
     {
         QuestWorldFixture f = At("first_hunt");
-        f.World.Creative.SetPlayerCreativeModeLocked(f.Hero, creative: true);
+        f.World.SetPlayerCreativeModeLocked(f.Hero, creative: true);
 
         f.Kill(101);
         f.Quest.Progress.Should().Be(0L);

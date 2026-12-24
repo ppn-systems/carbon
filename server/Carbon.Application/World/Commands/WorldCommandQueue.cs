@@ -22,7 +22,7 @@ internal sealed class WorldCommandQueue
     private readonly ConcurrentDictionary<ulong, int> _pendingByConnection = new();
 
     /// <summary>Gets the number of queued commands.</summary>
-    internal int Count => _queue.Count;
+    public int Count => _queue.Count;
 
     /// <summary>
     /// Queues a command and returns a task that completes once a tick has processed it, or immediately with

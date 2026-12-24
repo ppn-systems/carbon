@@ -57,7 +57,7 @@ public sealed class GameplayEntropy : IGameplayEntropy
     }
 
     /// <summary>Gets the rotation period in ticks.</summary>
-    internal ulong EpochTicks => _epochTicks;
+    public ulong EpochTicks => _epochTicks;
 
     /// <summary>
     /// Gets the trader stock key: derived from the secret only (no boot salt, no tick epoch), because trader stock already

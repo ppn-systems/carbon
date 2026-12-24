@@ -315,7 +315,7 @@ public sealed class ConstructionPhase2BuildTests
         sink.StructureDamageChanges.Should().Contain(x => x.TileX == wallX && x.TileY == wallY && !x.IsDamaged);
         sink.StructureDamageChanges.Clear();
 
-        world.Building.DamageStructureFromMonster(wallX, wallY, 25f).Should().Be(BuildOutcomeCode.Ok);
+        world.DamageStructureFromMonster(wallX, wallY, 25f).Should().Be(BuildOutcomeCode.Ok);
         world.StepFixedTick();
 
         sink.StructureDamageChanges.Should().ContainSingle(x => x.TileX == wallX && x.TileY == wallY && x.IsDamaged);

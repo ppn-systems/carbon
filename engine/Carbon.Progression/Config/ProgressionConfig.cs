@@ -24,6 +24,8 @@ public sealed class ProgressionConfig
     /// <summary>Highest supported schema version.</summary>
     public const int CurrentSchemaVersion = 1;
 
+    private uint[] _xpToNext = [];
+    private ushort[] _totalStatPoints = [];
     private ulong[] _cumulativeStagePower = [];
 
     /// <summary>Gets the schema version.</summary>
@@ -191,6 +193,20 @@ public sealed class ProgressionConfig
         return LoadFromJson(reader.ReadToEnd());
     }
 
+    /// <summary>Gets the experience needed to go from <paramref name="level"/> to the next level (0 at max level).</summary>
+    /// <param name="level">Current level.</param>
+    /// <returns>Experience to the next level.</returns>
+    public uint GetXpToNextLevel(int level)
+    {
+        int lv = Math.Clamp(level, 1, this.MaxLevel);
+        return lv >= this.MaxLevel ? 0U : _xpToNext[lv];
+    }
+
+    /// <summary>Gets the total attribute points earned by <paramref name="level"/>.</summary>
+    /// <param name="level">Character level.</param>
+    /// <returns>Cumulative points.</returns>
+    public ushort GetTotalStatPoints(int level) => _totalStatPoints[Math.Clamp(level, 1, this.MaxLevel)];
+
     /// <summary>Returns the cumulative combat Power (SM) threshold corresponding to monster <paramref name="stage"/> (<c>1..65535</c>).</summary>
     public ulong GetStagePowerThreshold(int stage)
     {
@@ -356,6 +372,38 @@ public sealed class ProgressionConfig
 
         int below = -delta - diff.GraceLevels;
         return below <= 0 ? 1f : MathF.Max(diff.MinMultiplier, 1f - (below * diff.PenaltyPerLevel));
+    }
+
+    /// <summary>Computes the experience a monster pays, before the level-difference multiplier.</summary>
+    /// <param name="monsterMaxHealth">Scaled monster max health.</param>
+    /// <param name="monsterLevel">Monster level.</param>
+    /// <param name="isElite">Whether it is an elite.</param>
+    /// <param name="isNight">Whether it spawned at night.</param>
+    /// <returns>Base kill experience.</returns>
+    public uint ComputeBaseKillExperience(float monsterMaxHealth, int monsterLevel, bool isElite, bool isNight)
+    {
+        KillExperienceConfig kill = this.Experience.Kill;
+        float raw = (MathF.Max(0f, monsterMaxHealth) * kill.MaxHealthFactor) + (Math.Max(1, monsterLevel) * kill.LevelFactor);
+        float xp = kill.MaxXp > 0f ? Math.Clamp(raw, kill.MinXp, kill.MaxXp) : MathF.Max(kill.MinXp, raw);
+        xp *= isElite ? kill.EliteMultiplier : 1f;
+        xp *= isNight ? kill.NightMultiplier : 1f;
+        return (uint)MathF.Round(xp);
+    }
+
+    /// <summary>Scales <paramref name="baseExperience"/> by the level difference between monster and player.</summary>
+    /// <param name="baseExperience">Experience from <see cref="ComputeBaseKillExperience"/>.</param>
+    /// <param name="monsterLevel">Monster level.</param>
+    /// <param name="playerLevel">Player level.</param>
+    /// <returns>Experience granted (at least 1 for a non-zero base).</returns>
+    public uint ScaleKillExperience(uint baseExperience, int monsterLevel, int playerLevel)
+    {
+        if (baseExperience == 0U)
+        {
+            return 0U;
+        }
+
+        float scaled = baseExperience * this.GetLevelDifferenceMultiplier(monsterLevel, playerLevel);
+        return Math.Max(1U, (uint)MathF.Round(scaled));
     }
 
     /// <summary>
@@ -623,6 +671,7 @@ public sealed class ProgressionConfig
             xp[lv] = (uint)Math.Round(value);
         }
 
+        ushort[] total = new ushort[this.MaxLevel + 1];
         int running = 0;
         for (int lv = 2; lv <= this.MaxLevel; lv++)
         {
@@ -636,6 +685,8 @@ public sealed class ProgressionConfig
             {
                 throw new InvalidDataException("progression.json grants more than 65535 total attribute points.");
             }
+
+            total[lv] = (ushort)running;
         }
 
         ulong[] stagePower = new ulong[this.MaxLevel + 1];
@@ -645,6 +696,8 @@ public sealed class ProgressionConfig
             stagePower[lv] = stagePower[lv - 1] + xp[lv - 1];
         }
 
+        _xpToNext = xp;
+        _totalStatPoints = total;
         _cumulativeStagePower = stagePower;
     }
 

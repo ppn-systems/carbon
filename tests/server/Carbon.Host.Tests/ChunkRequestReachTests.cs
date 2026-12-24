@@ -35,7 +35,7 @@ public sealed class ChunkRequestReachTests
         AuthoritativeWorld world = harness.World;
         (int cx, int cy) = FarVillageChunk(world, minChunks: 12);
 
-        world.ChunkDeltas.TryCreateChunkDeltaPacket(harness.Connections[0], cx, cy, 0U, out MapChunkDelta? packet).Should().BeFalse();
+        world.TryCreateChunkDeltaPacket(harness.Connections[0], cx, cy, 0U, out MapChunkDelta? packet).Should().BeFalse();
         using (packet)
         {
             packet.Should().BeNull();
@@ -52,7 +52,7 @@ public sealed class ChunkRequestReachTests
         (int cx, int cy) = FarVillageChunk(world, minChunks: 12);
         EnterAtChunk(world, Visitor, cx, cy);
 
-        world.ChunkDeltas.TryCreateChunkDeltaPacket(Visitor, cx, cy, 0U, out MapChunkDelta? packet).Should().BeTrue();
+        world.TryCreateChunkDeltaPacket(Visitor, cx, cy, 0U, out MapChunkDelta? packet).Should().BeTrue();
         using (packet)
         {
             packet!.StructureIndices.IsEmpty.Should().BeFalse("the village was built before its chunk was served");
@@ -75,7 +75,7 @@ public sealed class ChunkRequestReachTests
         EnterAtChunk(world, Visitor, cx - chunksWest, cy - chunksNorth);
 
         // Entering near the village streams chunks of its site, which builds it either way; only the reply differs.
-        world.ChunkDeltas.TryCreateChunkDeltaPacket(Visitor, cx, cy, 0U, out MapChunkDelta? packet).Should().Be(served);
+        world.TryCreateChunkDeltaPacket(Visitor, cx, cy, 0U, out MapChunkDelta? packet).Should().Be(served);
         packet?.Dispose();
     }
 
@@ -87,7 +87,7 @@ public sealed class ChunkRequestReachTests
         AuthoritativeWorld world = harness.World;
         (int cx, int cy) = FarVillageChunk(world, minChunks: 12);
 
-        world.ChunkDeltas.TryCreateChunkDeltaPacket(9_999UL, cx, cy, 0U, out MapChunkDelta? packet).Should().BeFalse();
+        world.TryCreateChunkDeltaPacket(9_999UL, cx, cy, 0U, out MapChunkDelta? packet).Should().BeFalse();
         using (packet)
         {
             packet.Should().BeNull();
@@ -106,7 +106,7 @@ public sealed class ChunkRequestReachTests
         (int cx, int cy) = FarVillageChunk(world, minChunks: 12);
         for (int i = 0; i < 100; i++)
         {
-            _ = world.ChunkDeltas.TryCreateChunkDeltaPacket(harness.Connections[0], cx, cy, 0U, out _);
+            _ = world.TryCreateChunkDeltaPacket(harness.Connections[0], cx, cy, 0U, out _);
         }
 
         logger.Warnings.Should().ContainSingle(w => w.StartsWith("Refused 1 chunk requests", StringComparison.Ordinal));
@@ -116,7 +116,7 @@ public sealed class ChunkRequestReachTests
             world.StepFixedTick();
         }
 
-        _ = world.ChunkDeltas.TryCreateChunkDeltaPacket(harness.Connections[0], cx, cy, 0U, out _);
+        _ = world.TryCreateChunkDeltaPacket(harness.Connections[0], cx, cy, 0U, out _);
         logger.Warnings.Should().HaveCount(2).And.Contain(w => w.StartsWith("Refused 100 chunk requests", StringComparison.Ordinal),
             "the next warning, a minute later, counts the refusals since the last one");
     }
@@ -156,7 +156,7 @@ public sealed class ChunkRequestReachTests
             {
                 for (int dx = -2; dx <= 2; dx++)
                 {
-                    _ = world.ChunkDeltas.TryCreateChunkDeltaPacket(connection, cx + dx, cy + dy, 0U, out MapChunkDelta? packet);
+                    _ = world.TryCreateChunkDeltaPacket(connection, cx + dx, cy + dy, 0U, out MapChunkDelta? packet);
                     packet?.Dispose();
                 }
             }

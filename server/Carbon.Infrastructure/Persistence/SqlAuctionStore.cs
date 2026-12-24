@@ -181,7 +181,7 @@ public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
         {
             case AuctionRequestKind.Create:
                 await this.InsertAsync(conn, tx, op, listing, ct).ConfigureAwait(false);
-                DbCommand count = SqlStatements.Command(conn, tx, ActiveCountSql, ("@seller", this.IdValue(listing.SellerId)));
+                DbCommand count = Command(conn, tx, ActiveCountSql, ("@seller", this.IdValue(listing.SellerId)));
                 await using (ConfiguredAsyncDisposable countScope = count.ConfigureAwait(false))
                 {
                     if (Convert.ToInt64(await count.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture) > commit.MaxListings)
@@ -261,6 +261,12 @@ public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
         new ItemEnchantments(unchecked((ulong)Number(reader, first + 6)), (byte)Number(reader, first + 7)),
         new ItemSockets((ushort)Number(reader, first + 8)));
 
+    private static Guid ReadId(DbDataReader reader, int ordinal)
+    {
+        object value = reader.GetValue(ordinal);
+        return value is Guid id ? id : Guid.Parse((string)value, CultureInfo.InvariantCulture);
+    }
+
     private async Task InsertAsync(DbConnection conn, DbTransaction tx, object op, AuctionListingRecord listing, CancellationToken ct)
     {
         ItemSlot item = listing.Item;
@@ -294,7 +300,7 @@ public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
     {
         DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, sql, parameters);
+        DbCommand cmd = Command(conn, null, sql, parameters);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
@@ -303,8 +309,8 @@ public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
         {
             rows.Add(new AuctionListingRecord(
                 Number(reader, 0),
-                SqlStatements.ReadId(reader, 1),
-                SqlStatements.ReadId(reader, 2),
+                ReadId(reader, 1),
+                ReadId(reader, 2),
                 reader.GetString(3),
                 ReadItem(reader, 8),
                 (byte)Number(reader, 4),
@@ -321,7 +327,7 @@ public abstract class SqlAuctionStore : SqlCommitStore, IAuctionStore
     {
         DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, sql, parameters);
+        DbCommand cmd = Command(conn, null, sql, parameters);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);

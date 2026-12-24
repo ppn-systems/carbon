@@ -43,13 +43,13 @@ public sealed class SqlitePersistenceRoundTripTests
         AuthOutcome duplicate = await auth.RegisterAsync("alice", "secret-pass", WireProtocol.Version).ConfigureAwait(true);
         duplicate.Status.Should().Be(AuthStatus.AccountExists);
 
-        AuthOutcome badPass = await auth.LoginAsync("alice", "wrong-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        AuthOutcome badPass = await auth.LoginAsync("alice", "wrong-pass", WireProtocol.Version).ConfigureAwait(true);
         badPass.Status.Should().Be(AuthStatus.InvalidCredentials);
 
-        AuthOutcome badVersion = await auth.LoginAsync("alice", "secret-pass", 999, clientAddress: null).ConfigureAwait(true);
+        AuthOutcome badVersion = await auth.LoginAsync("alice", "secret-pass", 999).ConfigureAwait(true);
         badVersion.Status.Should().Be(AuthStatus.ProtocolMismatch);
 
-        AuthOutcome loggedIn = await auth.LoginAsync("alice", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        AuthOutcome loggedIn = await auth.LoginAsync("alice", "secret-pass", WireProtocol.Version).ConfigureAwait(true);
         loggedIn.Status.Should().Be(AuthStatus.Ok);
         loggedIn.AccountId.Should().Be(registered.AccountId);
 

@@ -19,6 +19,9 @@ namespace Carbon.Application.World.Projectiles;
 /// </summary>
 internal sealed class ProjectileService
 {
+    /// <summary>Physics layer of projectile trigger colliders.</summary>
+    public const uint ProjectileLayer = 16U;
+
     private readonly WorldSimulation _simulation;
     private readonly IWorldPhysics2D _worldPhysics;
     private readonly uint _monsterLayer;
@@ -45,7 +48,7 @@ internal sealed class ProjectileService
     }
 
     /// <summary>Gets the number of projectiles in flight.</summary>
-    internal int Count => _byNetworkId.Count;
+    public int Count => _byNetworkId.Count;
 
     /// <summary>Gets the projectile for <paramref name="networkId"/>.</summary>
     public bool TryGet(ulong networkId, out ProjectileState state) => _byNetworkId.TryGetValue(networkId, out state);
@@ -73,7 +76,7 @@ internal sealed class ProjectileService
     {
         ulong netId = _allocateNetworkId();
         Entity proj = _simulation.SpawnNetworkEntity(netId, origin, 4f);
-        _simulation.Entities.SetCollider(proj, new Collider2D(ColliderKind.Circle, 4f, default, true, WorldLayers.Projectile, 0U));
+        _simulation.Entities.SetCollider(proj, new Collider2D(ColliderKind.Circle, 4f, default, true, ProjectileLayer, 0U));
         _simulation.Entities.SetVelocity(proj, new Velocity2D(velocity.X, velocity.Y, 0f));
 
         _byNetworkId[netId] = new ProjectileState(

@@ -157,7 +157,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
         MapChunkDelta? packet = null;
         try
         {
-            if (!world.ChunkDeltas.TryReadChunkDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0U, out packet) || packet is null)
+            if (!world.TryReadChunkDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0U, out packet) || packet is null)
             {
                 return (false, TreeGrowthStage.Mature);
             }
@@ -180,7 +180,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
         MapChunkDelta? packet = null;
         try
         {
-            return world.ChunkDeltas.TryReadChunkDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0U, out packet) && packet is not null &&
+            return world.TryReadChunkDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), 0U, out packet) && packet is not null &&
                 packet.PlantedIndices.Span.IndexOf((ushort)((Chunk2D.ToLocalCoord(y) * Chunk2D.Size) + Chunk2D.ToLocalCoord(x))) >= 0;
         }
         finally

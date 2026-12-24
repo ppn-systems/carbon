@@ -69,7 +69,7 @@ internal sealed class PlayerWalletService
     /// <param name="gold">Gold balance.</param>
     /// <param name="diamonds">Diamond balance.</param>
     /// <returns><see langword="true"/> when the player is in the world.</returns>
-    internal bool TryGetWalletBalances(ulong connectionId, out long gold, out long diamonds)
+    public bool TryGetWalletBalances(ulong connectionId, out long gold, out long diamonds)
     {
         lock (_gate)
         {
