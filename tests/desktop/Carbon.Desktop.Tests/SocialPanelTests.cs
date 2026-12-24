@@ -6,7 +6,7 @@ using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Networking.Social;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Social;
 using FluentAssertions;
@@ -170,11 +170,11 @@ public sealed class SocialPanelTests
         SocialSnapshot member = SocialSnapshot.Empty with { Friends = [new FriendEntry("Bob", true)], GuildName = "Knights", MyRank = GuildRank.Member };
         SocialSnapshot officer = member with { MyRank = GuildRank.Officer, Members = [new GuildMemberEntry("Cid", GuildRank.Member, true)] };
 
-        HudOverlayRenderer.PlayerTargetActions(SocialSnapshot.Empty, "Bob", string.Empty).Should().Be(0b1_0111, "Trade, Whisper, Add friend, Duel");
-        HudOverlayRenderer.PlayerTargetActions(member, "Bob", string.Empty).Should().Be(0b1_0011, "already a friend; a member cannot invite");
-        HudOverlayRenderer.PlayerTargetActions(officer, "Dax", string.Empty).Should().Be(0b1_1111);
-        HudOverlayRenderer.PlayerTargetActions(officer, "Dax", "XY").Should().Be(0b1_0111, "already in another guild");
-        HudOverlayRenderer.PlayerTargetActions(officer, "Cid", "KN").Should().Be(0b1_0111, "already in this guild");
+        PlayerTargetElement.Actions(SocialSnapshot.Empty, "Bob", string.Empty).Should().Be(0b1_0111, "Trade, Whisper, Add friend, Duel");
+        PlayerTargetElement.Actions(member, "Bob", string.Empty).Should().Be(0b1_0011, "already a friend; a member cannot invite");
+        PlayerTargetElement.Actions(officer, "Dax", string.Empty).Should().Be(0b1_1111);
+        PlayerTargetElement.Actions(officer, "Dax", "XY").Should().Be(0b1_0111, "already in another guild");
+        PlayerTargetElement.Actions(officer, "Cid", "KN").Should().Be(0b1_0111, "already in this guild");
         PlayerTargetWidget.IsEnabled(0b0101, 2).Should().BeTrue();
         PlayerTargetWidget.IsEnabled(0b0101, 1).Should().BeFalse();
     }

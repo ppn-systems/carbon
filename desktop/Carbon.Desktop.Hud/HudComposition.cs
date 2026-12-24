@@ -42,6 +42,19 @@ internal static class HudComposition
         HudElement.StatusEffects,
     ];
 
+    // Clocks and feeds, before the GPU resources are ensured. The pet frame pushes its toast before the feed steps, and
+    // the mod sync banner makes room for the connection banner stepped before it.
+    private static readonly HudElement[] s_stepOrder =
+    [
+        HudElement.PetFrame, HudElement.Toasts, HudElement.WorldEventBanner, HudElement.ConnectionBanner,
+        HudElement.ModAssetSyncBanner, HudElement.LevelUpBanner, HudElement.AchievementBanner,
+    ];
+
+    private static readonly HudElement[] s_worldReadOrder = [HudElement.TargetFrame, HudElement.PlayerTargetFrame];
+
+    // After the column inset is applied; the skill bar starts under the status strip's last row.
+    private static readonly HudElement[] s_layoutOrder = [HudElement.StatusEffects, HudElement.SkillBar];
+
     private static readonly HudElement[] s_deathVeil = [HudElement.DeathVeil];
 
     private static readonly HudElement[] s_deathScreen = [HudElement.DeathScreen];
@@ -54,6 +67,15 @@ internal static class HudComposition
 
     /// <summary>Gets the always-on HUD elements drawn over the world.</summary>
     internal static ReadOnlySpan<HudElement> MainHud => s_mainHud;
+
+    /// <summary>Gets the order elements advance their clocks in.</summary>
+    internal static ReadOnlySpan<HudElement> StepOrder => s_stepOrder;
+
+    /// <summary>Gets the order elements read the world in.</summary>
+    internal static ReadOnlySpan<HudElement> WorldReadOrder => s_worldReadOrder;
+
+    /// <summary>Gets the order elements lay themselves out in.</summary>
+    internal static ReadOnlySpan<HudElement> LayoutOrder => s_layoutOrder;
 
     /// <summary>Gets the veil drawn over everything while the player is dead, before <see cref="DeathScreen"/> (ADR-031).</summary>
     internal static ReadOnlySpan<HudElement> DeathVeil => s_deathVeil;
