@@ -32,6 +32,7 @@ internal ref struct AiStepContext
     public float StatusSpeedScale;
     public ulong TickIndex;
     public float DeltaTime;
+    public uint ElapsedTicks;
     public Span<Entity> AggroScratch;
     public Span<Entity> NeighborScratch;
     public ref AiPathBudget Budget;

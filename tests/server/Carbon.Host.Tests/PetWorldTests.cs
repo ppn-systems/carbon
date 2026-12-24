@@ -65,6 +65,18 @@ public sealed class PetWorldTests
         f.Kills.Should().Be(0);
     }
 
+    [Fact]
+    public void Call_APet_GivesItNoBrainThatCouldThinkLessOften()
+    {
+        Fixture f = new();
+
+        _ = f.GivePet();
+
+        f.Hero.Companion.Spawned.Should().NotBeNull();
+        f.World.Simulation.Entities.HasComponent<AiBrainComponent>(f.Hero.Companion.Entity).Should().BeFalse(
+            "a pet is stepped by the world on every tick, not by the AI system (ADR-112 D3)");
+    }
+
     [Theory]
     [InlineData("healthy", PetResult.TooHealthy)]
     [InlineData("far", PetResult.NoTarget)]
