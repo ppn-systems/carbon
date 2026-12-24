@@ -10,6 +10,7 @@ namespace Carbon.Desktop.Hud.Banners;
 /// <param name="ReviveHereButton">The in-place diamond revive button label.</param>
 /// <param name="ReviveHereSubtext">Cost label under the diamond revive button ("1 Diamond").</param>
 /// <param name="DiamondsLine">Player's current diamond balance line.</param>
+/// <param name="LootLine">The dropped gold and its countdown; empty when nothing dropped or it is gone.</param>
 internal readonly record struct DeathScreenText(
     string Title,
     string Cause,
@@ -17,4 +18,5 @@ internal readonly record struct DeathScreenText(
     string SpawnSubtext = "",
     string ReviveHereButton = "",
     string ReviveHereSubtext = "",
-    string DiamondsLine = "");
+    string DiamondsLine = "",
+    string LootLine = "");

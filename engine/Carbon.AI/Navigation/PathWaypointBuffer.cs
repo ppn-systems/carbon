@@ -28,6 +28,12 @@ public sealed class PathWaypointBuffer : IReusableAttachment
     /// </summary>
     public bool HasPath => _cursor < _count;
 
+    /// <summary>Gets a value indicating whether the last search since <see cref="Clear"/> found no path.</summary>
+    public bool LastSearchFailed { get; private set; }
+
+    /// <summary>Gets the world destination of the last search; meaningful while <see cref="LastSearchFailed"/>.</summary>
+    public Vector2 LastSearchGoal { get; private set; }
+
     /// <summary>
     /// Initializes a new instance of the <see cref="PathWaypointBuffer"/> class.
     /// </summary>
@@ -75,6 +81,8 @@ public sealed class PathWaypointBuffer : IReusableAttachment
             _cursor = 0;
         }
 
+        this.LastSearchFailed = status != PathSearchStatus.Found;
+        this.LastSearchGoal = toWorld;
         return status;
     }
 
@@ -125,5 +133,7 @@ public sealed class PathWaypointBuffer : IReusableAttachment
     {
         _count = 0;
         _cursor = 0;
+        this.LastSearchFailed = false;
+        this.LastSearchGoal = default;
     }
 }

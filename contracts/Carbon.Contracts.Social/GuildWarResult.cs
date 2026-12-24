@@ -20,7 +20,9 @@ public enum GuildWarResult : byte
     /// <summary>Nobody of the other guild is online.</summary>
     OpponentOffline = 4,
 
-    /// <summary>One of the two guilds is already at war.</summary>
+    /// <summary>
+    /// Not now: a guild is already at war, the two challenged each other too recently, or the player cannot be taken.
+    /// </summary>
     Busy = 5,
 
     /// <summary>Every battlefield is taken.</summary>
@@ -29,7 +31,7 @@ public enum GuildWarResult : byte
     /// <summary>The player joined the guild less than 24 hours ago.</summary>
     TooNew = 7,
 
-    /// <summary>The side already has its ten fighters.</summary>
+    /// <summary>The side has no place left: its ten are signed up, or it would outnumber the other by more than one.</summary>
     TeamFull = 8,
 
     /// <summary>The war was called off: a side had fewer than three fighters.</summary>

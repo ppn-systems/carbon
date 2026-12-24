@@ -3,6 +3,7 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
+using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
 using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
@@ -13,6 +14,18 @@ namespace Carbon.Host.Networking;
 // Parties (ADR-101): a status when the roster changes and one member's vitals at most twice a second.
 internal sealed partial class WorldOutboundSink : IPartyOutboundSink
 {
+    /// <inheritdoc/>
+    public void SendPartyPing(ReadOnlySpan<ulong> recipientConnectionIds, string senderName, int tileX, int tileY, PartyPingKind kind)
+    {
+        for (int i = 0; i < recipientConnectionIds.Length; i++)
+        {
+            if (this.TryResolveConnection(recipientConnectionIds[i], out IConnection? conn) && conn is not null)
+            {
+                _ = DispatchPartyPingAsync(conn, senderName, tileX, tileY, kind, _logger);
+            }
+        }
+    }
+
     /// <inheritdoc/>
     public void SendPartyStatus(ulong connectionId, PartyStatusView view)
     {
@@ -32,6 +45,25 @@ internal sealed partial class WorldOutboundSink : IPartyOutboundSink
             {
                 _ = DispatchPartyVitalsAsync(conn, slot, vitals, _logger);
             }
+        }
+    }
+
+    private static async Task DispatchPartyPingAsync(
+        IConnection connection, string senderName, int tileX, int tileY, PartyPingKind kind, ILogger logger)
+    {
+        try
+        {
+            using PacketScope<PartyPingShown> lease = PacketFactory<PartyPingShown>.Acquire();
+            PartyPingShown pkt = lease.Value;
+            pkt.SenderName = senderName;
+            pkt.TileX = tileX;
+            pkt.TileY = tileY;
+            pkt.Kind = kind;
+            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(PartyPingShown), ex);
         }
     }
 

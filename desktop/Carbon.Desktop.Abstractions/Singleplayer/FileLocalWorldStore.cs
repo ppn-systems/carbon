@@ -8,7 +8,7 @@ using System.IO;
 using System.Text;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Configuration.Ini;
+using Carbon.Configuration.Ini;
 
 namespace Carbon.Desktop.Abstractions.Singleplayer;
 

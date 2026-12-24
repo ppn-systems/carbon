@@ -98,6 +98,8 @@ Instant server-side craft on the world tick (`InventoryService.Craft` → `Craft
 | — | gold ore (47) | gold ingot (55) | 2 | 79 | 16 | 16 |
 | fuel | wood log (2) | charcoal (5) | 1 | 3 | 0 | 1 |
 
+**Daily bounties** ([ADR-077](adr/ADR-077-dungeon-lighting-boss-crypts-alchemy-bounties-and-waystones.md)) pay the gold, Diamonds or lucky tickets of a contract's rank. A claim pays at most `bounty.goldPerStage` × the claimer's stage in gold (`economy.json`), and the board shows the capped amount. The lucky wheel is held to its stake, the capped gold a ticket replaces, from stage 35 up; below, its prizes do not scale with the stage and a rare spin is luck, not an income. A Mythril contract names one boss of level 35 or more with a lair on land, one kill; with no such boss, an elite of that level.
+
 The quest chain is a one-time faucet, about three hours of hunting over all 25 quests (`quests.json`, `CurrencyReason.Quest`, [quests.md](quests.md)).
 
 Seasonal event tokens are a separate, non-gold currency: they drop from same-stage kills during an event and buy only festival goods, none of which an NPC buys ([seasons.md](seasons.md)).
@@ -106,7 +108,7 @@ Seasonal event tokens are a separate, non-gold currency: they drop from same-sta
 
 | Sink | Formula / Rule (`economy.json`, `crafting_fees.json`, `repair.json`) |
 | :--- | :--- |
-| **Vendor spread** | Buy `100%` (`consumablePriceBands`: `100%` L1–9, `135%` L10–14, `160%` L15–19, `210%` L20–24 → `790%` L95–100); sell `floor(25%)` (traders 30–35%). |
+| **Vendor spread** | Buy `100%` (`consumablePriceBands`: `100%` L1–9, `135%` L10–14, `160%` L15–19, `210%` L20–24 → `790%` L95–100); sell `floor(25%)` (traders 30–35%). A trader picks the band by the stage of the buyer's Power (stage 100 and up pays the last), for the quote and the purchase alike. |
 | **Repair** | Blacksmith: `ceil(basePrice × 30% × rarity% × restored/max)`; player stations cost `0g` + `tier%` materials ([ADR-028](adr/ADR-028-material-repair-per-item.md)). Weapon combat wear scales by item tier (`repair.json -> weaponStrikeWearByTier`, [ADR-081](adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md)). Zero durability breaks items ([ADR-035](adr/ADR-035-items-break-at-zero-durability.md)). |
 | **Station fee** | `(flat + 10% outputs base value) × rarity%` (flat: hand/bench 0, stove 1, forge 2, alchemy 5; `rarity%`: 100/150/250/400/600). Tuned in `crafting_fees.json`, which clients receive so the crafting window shows the fee ([ADR-115](adr/ADR-115-synced-crafting-fees.md)). |
 | **Forge (`+1..+10`)** | `levelGold × tierMultiplier` + tier ingot + `+7..+10` rare catalyst ([enhancement.md](enhancement.md), [ADR-024](adr/ADR-024-forge-enhancement-outcomes.md)). |
@@ -117,7 +119,7 @@ Seasonal event tokens are a separate, non-gold currency: they drop from same-sta
 | **Guild donations** | `guild.vaultLevels` (`10,000` / `25,000` / `60,000` / `150,000g` more per level, `245,000g` to level 5). Donated gold is destroyed and ledgered as `CurrencyReason.GuildDonation`; levels buy vault slots only ([ADR-085](adr/ADR-085-guild-vault-and-levels.md), [social](social.md#guild-vault-and-levels)). |
 | **Auction house** | Listing fee `auction.feePercent` (2%, at least `minFee`), never refunded, and `taxPercent` (5%) of every sale, both destroyed. Gold paid by a buyer otherwise moves to the seller through the claim box ([auction house](auction-house.md), [ADR-086](adr/ADR-086-auction-house.md)). |
 | **Mail postage** | `mail.postage` (20) + `postagePerItem` (30) a stack + `goldPercent` (2%) of the attached gold, destroyed and ledgered as `CurrencyReason.MailPostage`; the attached gold moves to the recipient ([mail](mail.md), [ADR-110](adr/ADR-110-mail.md)). |
-| **Death drop** | `clamp(10% carried gold, 2×level, 30×level)` in 1–5 piles (`120s` owner lock, `300s` despawn); Diamonds never drop ([ADR-031](adr/ADR-031-player-death-state-respawn-and-gold-drop.md)). |
+| **Death drop** | `clamp(10% carried gold, 2×level, 30×level)` in 1–5 piles (`120s` owner lock, `300s` despawn); Diamonds never drop ([ADR-031](adr/ADR-031-player-death-state-respawn-and-gold-drop.md)). The death screen says how much gold dropped and how long it lasts; after respawn the client tracks the spot until the player is within 3 tiles or the time runs out ([ADR-122](adr/ADR-122-way-finding-death-loot-and-party-pings.md)). |
 
 **Mounts** ([mounts.md](mounts.md)): the horse is a 5,000 gold sink at the General Trader (sells back for 1,250); the wolf and stag recipes consume wolf pelts, steel and silverthorn ingots, leather, rope, heartwood and rootwarden hearts.
 
@@ -151,7 +153,7 @@ Seasonal event tokens are a separate, non-gold currency: they drop from same-sta
 
 The **Fortune Teller** (`id: 210`, `NpcCapabilities.LuckyWheel`) in Skyhaven Sanctuary and Overworld village plazas redeems `lucky_spin_ticket` (`id: 369`, awarded from daily bounties and Boss Crypts) for server-authoritative rolls (`0x40F0`/`0x40F1`, `GameplayDomain.LuckyWheel`) across a 16-wedge multi-tier prize pool (`TotalWeight = 10,000`). Only the visual wedge layout (`lucky_wheel.json`) syncs to clients; roll weights live exclusively in server-only `lucky_wheel_odds.json`:
 - **Spin modes**: `1×` (`1` ticket) and `10×` (`10` tickets). Pre-roll capacity checks verify `freeBagSlots >= spinCount` (after ticket deduction) and wallet headroom (`MaxGoldPerSpin × spinCount`, `MaxDiamondsPerSpin × spinCount`) before drawing entropy so every possible roll fits atomically with zero reroll bias.
-- **Server prize distribution**: Uncommon (`49.0%`: `greater_health_potion ×4`, `2,000` Gold pouches, `dungeon_ward_elixir ×2`, `forge_ward_scroll ×2`, `enchant_scroll_minor ×2`), Rare (`32.0%`: `ember_tonic ×2`, `rough_gem ×3`, `cleansing_scroll ×2`, `reroll_scroll ×2`, `blessed_forge_scroll ×2`), Epic (`14.5%`: `enchant_scroll_greater ×1`, `emberite_ingot ×3`, `30` Diamond caches, `marrow_cleansing_elixir ×1`), and Legendary Jackpots (`4.5%`: `starfall_ingot ×3` and `enchant_scroll_ancient ×1`).
+- **Server prize distribution**: Uncommon (`49.0%`: `greater_health_potion ×4`, `1,000` Gold pouches, `dungeon_ward_elixir ×2`, `forge_ward_scroll ×2`, `enchant_scroll_minor ×2`), Rare (`32.0%`: `ember_tonic ×2`, `rough_gem ×3`, `cleansing_scroll ×2`, `reroll_scroll ×2`, `blessed_forge_scroll ×2`), Epic (`14.5%`: `enchant_scroll_greater ×1`, `emberite_ingot ×3`, `30` Diamond caches, `marrow_cleansing_elixir ×1`), and Legendary Jackpots (`4.5%`: `starfall_ingot ×3` and `enchant_scroll_ancient ×1`).
 
 ## 8. Keeping Materials (client only)
 

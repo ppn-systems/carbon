@@ -3,7 +3,7 @@
   "quests": [
     {"id": "first_wood", "chapter": 1, "kind": "Gather", "target": "wood_log", "count": 8, "gold": 15, "xp": 400, "items": [{"item": "berries", "count": 5}]},
     {"id": "first_blade", "chapter": 1, "kind": "Craft", "target": "wood_sword", "count": 1, "gold": 20, "xp": 450, "items": [{"item": "bread", "count": 2}]},
-    {"id": "first_hunt", "chapter": 1, "kind": "Kill", "target": "wild_slime", "count": 5, "gold": 25, "xp": 600, "items": [{"item": "small_health_potion", "count": 2}]},
+    {"id": "first_hunt", "chapter": 1, "kind": "Kill", "target": "wild_slime", "count": 5, "guide": ["LushPlains"], "gold": 25, "xp": 600, "items": [{"item": "small_health_potion", "count": 2}]},
     {"id": "first_fire", "chapter": 1, "kind": "Build", "target": "Campfire", "count": 1, "gold": 25, "xp": 700, "items": [{"item": "raw_meat", "count": 3}]},
     {"id": "first_bed", "chapter": 1, "kind": "Build", "target": "WoodBed", "count": 1, "gold": 30, "xp": 850, "items": [{"item": "cooked_meat", "count": 3}]},
     {"id": "first_night", "chapter": 2, "kind": "Sleep", "count": 1, "gold": 35, "xp": 800, "items": [{"item": "bread", "count": 3}]},
@@ -15,16 +15,16 @@
     {"id": "meet_smith", "chapter": 3, "kind": "Talk", "target": "master_blacksmith", "count": 1, "gold": 55, "xp": 1200, "items": [{"item": "wood_rod", "count": 1}]},
     {"id": "first_catch", "chapter": 3, "kind": "Fish", "count": 3, "gold": 60, "xp": 1400, "items": [{"item": "grilled_fish", "count": 3}]},
     {"id": "deep_forest", "chapter": 3, "kind": "Reach", "target": "AncientForest", "count": 1, "gold": 65, "xp": 1500, "items": [{"item": "hand_torch", "count": 2}]},
-    {"id": "boar_trouble", "chapter": 3, "kind": "Kill", "target": "thornback_boar", "count": 8, "gold": 70, "xp": 1800, "items": [{"item": "stew", "count": 3}]},
+    {"id": "boar_trouble", "chapter": 3, "kind": "Kill", "target": "thornback_boar", "count": 8, "guide": ["AncientForest", "Savanna"], "gold": 70, "xp": 1800, "items": [{"item": "stew", "count": 3}]},
     {"id": "into_dark", "chapter": 4, "kind": "Reach", "target": "Cavern", "count": 1, "gold": 60, "xp": 1600, "items": [{"item": "hand_torch", "count": 2}]},
-    {"id": "bat_wings", "chapter": 4, "kind": "Kill", "target": "blood_bat", "count": 6, "gold": 65, "xp": 1800, "items": [{"item": "antidote_tonic", "count": 2}]},
+    {"id": "bat_wings", "chapter": 4, "kind": "Kill", "target": "blood_bat", "count": 6, "guide": ["Cavern"], "gold": 65, "xp": 1800, "items": [{"item": "antidote_tonic", "count": 2}]},
     {"id": "iron_seam", "chapter": 4, "kind": "Gather", "target": "iron_ore", "count": 8, "gold": 65, "xp": 1900, "items": [{"item": "mana_tonic", "count": 2}]},
     {"id": "alchemist", "chapter": 4, "kind": "Craft", "target": "small_health_potion", "count": 3, "gold": 70, "xp": 2000, "items": [{"item": "mana_tonic", "count": 3}]},
-    {"id": "bone_hunt", "chapter": 4, "kind": "Kill", "target": "skeleton_archer", "count": 8, "gold": 70, "xp": 2200, "items": [{"item": "forge_ward_scroll", "count": 1}]},
+    {"id": "bone_hunt", "chapter": 4, "kind": "Kill", "target": "skeleton_archer", "count": 8, "guide": ["AncientForest", "BeachSand"], "gold": 70, "xp": 2200, "items": [{"item": "forge_ward_scroll", "count": 1}]},
     {"id": "stronger", "chapter": 5, "kind": "Realm", "count": 15, "gold": 70, "xp": 2200, "items": [{"item": "small_health_potion", "count": 5}]},
     {"id": "forged_blade", "chapter": 5, "kind": "Craft", "target": "copper_sword", "count": 1, "gold": 75, "xp": 2200, "items": [{"item": "forge_ward_scroll", "count": 1}]},
     {"id": "supplies", "chapter": 5, "kind": "Craft", "target": "mana_tonic", "count": 2, "gold": 75, "xp": 2300, "items": [{"item": "stew", "count": 5}]},
     {"id": "report_elder", "chapter": 5, "kind": "Talk", "target": "elder", "count": 1, "gold": 80, "xp": 2300, "items": [{"item": "small_health_potion", "count": 5}]},
-    {"id": "first_boss", "chapter": 5, "kind": "Boss", "count": 1, "gold": 100, "xp": 3000, "items": [{"item": "forge_ward_scroll", "count": 2}, {"item": "small_health_potion", "count": 5}]}
+    {"id": "first_boss", "chapter": 5, "kind": "Boss", "count": 1, "guide": ["Savanna", "DuneDesert", "AncientForest"], "gold": 100, "xp": 3000, "items": [{"item": "forge_ward_scroll", "count": 2}, {"item": "small_health_potion", "count": 5}]}
   ]
 }

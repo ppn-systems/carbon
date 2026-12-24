@@ -14,7 +14,7 @@ public enum GuildWarAction : byte
     /// <summary>A leader or officer of the challenged guild accepts.</summary>
     Accept = 2,
 
-    /// <summary>A leader or officer of the challenged guild declines.</summary>
+    /// <summary>A leader or officer of the challenged guild declines, or of the challenging guild withdraws.</summary>
     Decline = 3,
 
     /// <summary>A member signs up to fight.</summary>

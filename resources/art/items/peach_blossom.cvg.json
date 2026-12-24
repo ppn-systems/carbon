@@ -13,28 +13,931 @@
   "palette": {},
   "shapes": [
     {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 6.0,
+      "x2": -0.6,
+      "y2": 0.0,
+      "thickness": 2.0,
+      "color": "#7C4A24",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -0.4,
+      "y": 1.5,
+      "x2": -6.4,
+      "y2": -4.4,
+      "thickness": 1.2,
+      "color": "#7C4A24",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -0.6,
+      "y": 0.2,
+      "x2": 2.4,
+      "y2": -7.0,
+      "thickness": 1.2,
+      "color": "#7C4A24",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": 3.4,
+      "x2": 6.2,
+      "y2": -1.4,
+      "thickness": 1.2,
+      "color": "#7C4A24",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -0.5,
+      "y": 5.0,
+      "x2": -0.9,
+      "y2": 0.8,
+      "thickness": 0.6,
+      "color": "#B77B45"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 2.6,
+      "y": -8.35,
+      "rx": 1.55,
+      "ry": 1.55,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 4.07,
+      "y": -7.28,
+      "rx": 1.55,
+      "ry": 1.55,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 3.51,
+      "y": -5.55,
+      "rx": 1.55,
+      "ry": 1.55,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 1.69,
+      "y": -5.55,
+      "rx": 1.55,
+      "ry": 1.55,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 1.13,
+      "y": -7.28,
+      "rx": 1.55,
+      "ry": 1.55,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 2.6,
+      "y": -8.35,
+      "rx": 1.55,
+      "ry": 1.55,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 4.07,
+      "y": -7.28,
+      "rx": 1.55,
+      "ry": 1.55,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 3.51,
+      "y": -5.55,
+      "rx": 1.55,
+      "ry": 1.55,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 1.69,
+      "y": -5.55,
+      "rx": 1.55,
+      "ry": 1.55,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 1.13,
+      "y": -7.28,
+      "rx": 1.55,
+      "ry": 1.55,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 1.73,
+      "y": -7.92,
+      "rx": 0.95,
+      "ry": 0.95,
+      "color": "#FCE7F3"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 3.35,
+      "y": -5.67,
+      "rx": 1.05,
+      "ry": 1.05,
+      "color": "#DB2777"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 2.6,
+      "y": -6.8,
+      "rx": 0.9,
+      "ry": 0.9,
+      "color": "#FDE047"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -6.6,
+      "y": -6.41,
+      "rx": 1.61,
+      "ry": 1.61,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -5.07,
+      "y": -5.3,
+      "rx": 1.61,
+      "ry": 1.61,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -5.65,
+      "y": -3.5,
+      "rx": 1.61,
+      "ry": 1.61,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -7.55,
+      "y": -3.5,
+      "rx": 1.61,
+      "ry": 1.61,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -8.13,
+      "y": -5.3,
+      "rx": 1.61,
+      "ry": 1.61,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -6.6,
+      "y": -6.41,
+      "rx": 1.61,
+      "ry": 1.61,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -5.07,
+      "y": -5.3,
+      "rx": 1.61,
+      "ry": 1.61,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -5.65,
+      "y": -3.5,
+      "rx": 1.61,
+      "ry": 1.61,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -7.55,
+      "y": -3.5,
+      "rx": 1.61,
+      "ry": 1.61,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -8.13,
+      "y": -5.3,
+      "rx": 1.61,
+      "ry": 1.61,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -7.51,
+      "y": -5.97,
+      "rx": 0.99,
+      "ry": 0.99,
+      "color": "#FCE7F3"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -5.82,
+      "y": -3.63,
+      "rx": 1.09,
+      "ry": 1.09,
+      "color": "#DB2777"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -6.6,
+      "y": -4.8,
+      "rx": 0.94,
+      "ry": 0.94,
+      "color": "#FDE047"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 6.6,
+      "y": -3.55,
+      "rx": 1.55,
+      "ry": 1.55,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 8.07,
+      "y": -2.48,
+      "rx": 1.55,
+      "ry": 1.55,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 7.51,
+      "y": -0.75,
+      "rx": 1.55,
+      "ry": 1.55,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 5.69,
+      "y": -0.75,
+      "rx": 1.55,
+      "ry": 1.55,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 5.13,
+      "y": -2.48,
+      "rx": 1.55,
+      "ry": 1.55,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 6.6,
+      "y": -3.55,
+      "rx": 1.55,
+      "ry": 1.55,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 8.07,
+      "y": -2.48,
+      "rx": 1.55,
+      "ry": 1.55,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 7.51,
+      "y": -0.75,
+      "rx": 1.55,
+      "ry": 1.55,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 5.69,
+      "y": -0.75,
+      "rx": 1.55,
+      "ry": 1.55,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 5.13,
+      "y": -2.48,
+      "rx": 1.55,
+      "ry": 1.55,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 5.72,
+      "y": -3.12,
+      "rx": 0.95,
+      "ry": 0.95,
+      "color": "#FCE7F3"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 7.35,
+      "y": -0.88,
+      "rx": 1.05,
+      "ry": 1.05,
+      "color": "#DB2777"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 6.6,
+      "y": -2.0,
+      "rx": 0.9,
+      "ry": 0.9,
+      "color": "#FDE047"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.8,
+      "y": -4.63,
+      "rx": 1.43,
+      "ry": 1.43,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -0.44,
+      "y": -3.64,
+      "rx": 1.43,
+      "ry": 1.43,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -0.96,
+      "y": -2.05,
+      "rx": 1.43,
+      "ry": 1.43,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.64,
+      "y": -2.05,
+      "rx": 1.43,
+      "ry": 1.43,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -3.16,
+      "y": -3.64,
+      "rx": 1.43,
+      "ry": 1.43,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.8,
+      "y": -4.63,
+      "rx": 1.43,
+      "ry": 1.43,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -0.44,
+      "y": -3.64,
+      "rx": 1.43,
+      "ry": 1.43,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -0.96,
+      "y": -2.05,
+      "rx": 1.43,
+      "ry": 1.43,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.64,
+      "y": -2.05,
+      "rx": 1.43,
+      "ry": 1.43,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -3.16,
+      "y": -3.64,
+      "rx": 1.43,
+      "ry": 1.43,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -2.6,
+      "y": -4.24,
+      "rx": 0.87,
+      "ry": 0.87,
+      "color": "#FCE7F3"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.11,
+      "y": -2.17,
+      "rx": 0.97,
+      "ry": 0.97,
+      "color": "#DB2777"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.8,
+      "y": -3.2,
+      "rx": 0.83,
+      "ry": 0.83,
+      "color": "#FDE047"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 3.6,
+      "y": 0.42,
+      "rx": 1.18,
+      "ry": 1.18,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 4.72,
+      "y": 1.24,
+      "rx": 1.18,
+      "ry": 1.18,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 4.29,
+      "y": 2.55,
+      "rx": 1.18,
+      "ry": 1.18,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 2.91,
+      "y": 2.55,
+      "rx": 1.18,
+      "ry": 1.18,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 2.48,
+      "y": 1.24,
+      "rx": 1.18,
+      "ry": 1.18,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 3.6,
+      "y": 0.42,
+      "rx": 1.18,
+      "ry": 1.18,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 4.72,
+      "y": 1.24,
+      "rx": 1.18,
+      "ry": 1.18,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 4.29,
+      "y": 2.55,
+      "rx": 1.18,
+      "ry": 1.18,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 2.91,
+      "y": 2.55,
+      "rx": 1.18,
+      "ry": 1.18,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 2.48,
+      "y": 1.24,
+      "rx": 1.18,
+      "ry": 1.18,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 2.94,
+      "y": 0.75,
+      "rx": 0.72,
+      "ry": 0.72,
+      "color": "#FCE7F3"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 4.17,
+      "y": 2.46,
+      "rx": 0.8,
+      "ry": 0.8,
+      "color": "#DB2777"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 3.6,
+      "y": 1.6,
+      "rx": 0.68,
+      "ry": 0.68,
+      "color": "#FDE047"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -5.2,
+      "y": 0.48,
+      "rx": 1.12,
+      "ry": 1.12,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -4.14,
+      "y": 1.26,
+      "rx": 1.12,
+      "ry": 1.12,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -4.54,
+      "y": 2.5,
+      "rx": 1.12,
+      "ry": 1.12,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -5.86,
+      "y": 2.5,
+      "rx": 1.12,
+      "ry": 1.12,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -6.26,
+      "y": 1.26,
+      "rx": 1.12,
+      "ry": 1.12,
+      "color": "#F9A8D4",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -5.2,
+      "y": 0.48,
+      "rx": 1.12,
+      "ry": 1.12,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -4.14,
+      "y": 1.26,
+      "rx": 1.12,
+      "ry": 1.12,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -4.54,
+      "y": 2.5,
+      "rx": 1.12,
+      "ry": 1.12,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -5.86,
+      "y": 2.5,
+      "rx": 1.12,
+      "ry": 1.12,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -6.26,
+      "y": 1.26,
+      "rx": 1.12,
+      "ry": 1.12,
+      "color": "#F9A8D4"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -5.83,
+      "y": 0.79,
+      "rx": 0.68,
+      "ry": 0.68,
+      "color": "#FCE7F3"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -4.66,
+      "y": 2.41,
+      "rx": 0.76,
+      "ry": 0.76,
+      "color": "#DB2777"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -5.2,
+      "y": 1.6,
+      "rx": 0.65,
+      "ry": 0.65,
+      "color": "#FDE047"
+    },
+    {
       "kind": "polygon",
       "bone": "root",
       "facing": "any",
       "points": [
         [
-          -5.0,
-          4.0
+          -4.4,
+          5.4
         ],
         [
-          5.0,
-          4.0
+          4.4,
+          5.4
         ],
         [
-          5.0,
-          9.0
+          3.2,
+          9.6
         ],
         [
-          -5.0,
-          9.0
+          -3.2,
+          9.6
         ]
       ],
-      "color": "#9A6232",
+      "color": "#2563EB",
       "outlineColor": "#0F172A",
       "outlineThickness": 1.0
     },
@@ -44,19 +947,23 @@
       "facing": "any",
       "points": [
         [
-          -9.0,
-          4.0
+          -4.8,
+          4.6
         ],
         [
-          0.0,
-          -9.0
+          4.8,
+          4.6
         ],
         [
-          9.0,
-          4.0
+          4.8,
+          6.2
+        ],
+        [
+          -4.8,
+          6.2
         ]
       ],
-      "color": "#F472B6",
+      "color": "#60A5FA",
       "outlineColor": "#0F172A",
       "outlineThickness": 1.0
     },
@@ -66,39 +973,34 @@
       "facing": "any",
       "points": [
         [
-          -6.0,
-          2.0
+          1.6,
+          6.4
         ],
         [
-          -0.5,
-          -7.0
+          3.8,
+          6.4
         ],
         [
-          -1.0,
-          2.0
+          2.9,
+          9.2
+        ],
+        [
+          1.2,
+          9.2
         ]
       ],
-      "color": "#FFAEF2"
+      "color": "#1E3A8A"
     },
     {
-      "kind": "polygon",
+      "kind": "line",
       "bone": "root",
       "facing": "any",
-      "points": [
-        [
-          1.0,
-          -4.0
-        ],
-        [
-          7.0,
-          3.0
-        ],
-        [
-          2.0,
-          3.0
-        ]
-      ],
-      "color": "#B8367A"
+      "x": -2.6,
+      "y": 7.0,
+      "x2": -2.0,
+      "y2": 8.8,
+      "thickness": 0.7,
+      "color": "#93C5FD"
     }
   ]
 }
