@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Diagnostics;
-using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Feedback;
@@ -11,7 +9,6 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Survival.Components;
 
 namespace Carbon.Desktop.Hud.Vitals;
 
@@ -21,16 +18,11 @@ namespace Carbon.Desktop.Hud.Vitals;
 /// </summary>
 internal sealed class VitalsClusterWidget
 {
-    private readonly CachedText _restLabel = new();
-    private readonly CachedText _hungerLabel = new();
+    private readonly NeedTilePainter _tiles = new();
 
     /// <summary>Height of the vitals row (HP/MP over stamina, food, rest).</summary>
     internal const float RowHeight = 30f;
 
-    private const float MainBarHeight = 17f;
-    private const float ThinBarHeight = 7f;
-    private const float ThinBarGap = 3f;
-    private const float SideBarHeight = 17f;
 
     public static void DrawGeometry(
         GeometryBatch batch,
@@ -40,7 +32,7 @@ internal sealed class VitalsClusterWidget
         float totalWidth,
         float barsY)
     {
-        VitalsRects r = VitalsRects.Compute(startX, totalWidth, barsY);
+        VitalsLayout r = VitalsLayout.Compute(startX, totalWidth, barsY);
 
         // Displayed (eased) fills and ghost trails when the tracker is present; otherwise the true ratios.
         VitalsRatios raw = VitalsRatios.From(world);
@@ -48,53 +40,20 @@ internal sealed class VitalsClusterWidget
 
         float hpRatio = display?.Hp ?? raw.Hp;
         float ghostRatio = display is not null ? Math.Clamp(display.HpGhost, hpRatio, 1f) : hpRatio;
-        DrawMeterGeometry(batch, in r.Hp, hpRatio, ghostRatio, UiPalette.HpFill);
+        MeterPainter.Draw(batch, in r.Hp, hpRatio, ghostRatio, UiPalette.HpFill);
 
         float mpRatio = display?.Mp ?? raw.Mp;
         float mpGhost = display?.MpGhost ?? mpRatio;
-        DrawMeterGeometry(batch, in r.Mp, mpRatio, mpGhost, UiPalette.MpFill);
+        MeterPainter.Draw(batch, in r.Mp, mpRatio, mpGhost, UiPalette.MpFill);
 
         // Stamina: a thin bar under HP and MP.
         float staRatio = display?.Stamina ?? raw.Stamina;
         float staGhost = display?.StaminaGhost ?? staRatio;
-        DrawMeterGeometry(batch, in r.Stamina, staRatio, staGhost, world.LocalPlayerStaminaExhausted ? UiPalette.StaminaExhaustedFill : UiPalette.StaminaFill);
-        DrawStaminaCues(batch, in r.Stamina, world.LocalPlayerStaminaExhausted, world.LocalPlayerStaminaFlash);
+        MeterPainter.Draw(batch, in r.Stamina, staRatio, staGhost, world.LocalPlayerStaminaExhausted ? UiPalette.StaminaExhaustedFill : UiPalette.StaminaFill);
+        MeterPainter.DrawStaminaCues(batch, in r.Stamina, world.LocalPlayerStaminaExhausted, world.LocalPlayerStaminaFlash);
         CosinessBadge.DrawGeometry(batch, world.LocalPlayerCosinessLevel, in r.Rest);
 
-        if (world.IsLocalPlayerCreative)
-        {
-            RectangleF creativeBadge = new(r.Food.X, r.Food.Y, r.Rest.Right - r.Food.X, r.Food.Height);
-            batch.FillRectangle(new RectangleF(creativeBadge.X - 1f, creativeBadge.Y - 1f, creativeBadge.Width + 2f, creativeBadge.Height + 2f), UiPalette.BarRim);
-            batch.FillRectangle(in creativeBadge, new ColorRgba(44, 34, 14, 235));
-            batch.DrawRectangle(in creativeBadge, UiPalette.BorderActive, 1f);
-        }
-        else
-        {
-            // Hunger (food) gauge with a thin meal-progress strip while eating
-            float foodRatio = display?.Food ?? raw.Food;
-            HungerState hungerState = (HungerState)world.LocalPlayerHungerState;
-            ColorRgba foodFill = world.LocalPlayerFoodPoisoned ? UiPalette.PoisonFill
-                : hungerState >= HungerState.Starving ? UiPalette.HpFill
-                : hungerState >= HungerState.Hungry ? UiPalette.HungerWarnFill
-                : UiPalette.HungerFill;
-            DrawMeterGeometry(batch, in r.Food, foodRatio, foodRatio, foodFill);
-            float eatProgress = world.LocalPlayerEatProgress;
-            if (eatProgress >= 0f)
-            {
-                batch.FillRectangle(
-                    new RectangleF(r.Food.X, r.Food.Bottom - 3f, r.Food.Width * Math.Clamp(eatProgress, 0f, 1f), 3f),
-                    UiPalette.ProgressOverlay);
-            }
-
-            // Rest gauge (ADR-018); a soft top highlight while sleeping or sitting
-            float restRatio = display?.Rest ?? raw.Rest;
-            ColorRgba restFill = (RestState)world.LocalPlayerRestState >= RestState.VeryTired ? UiPalette.RestWarnFill : UiPalette.RestFill;
-            DrawMeterGeometry(batch, in r.Rest, restRatio, restRatio, restFill);
-            if (world.LocalPlayerRestMode != RestMode.None)
-            {
-                batch.FillRectangle(new RectangleF(r.Rest.X, r.Rest.Y, r.Rest.Width, 3f), UiPalette.RestModeGlow);
-            }
-        }
+        NeedTilePainter.DrawGeometry(batch, world, display, in raw, in r);
     }
 
     public void DrawText(
@@ -106,7 +65,7 @@ internal sealed class VitalsClusterWidget
         float totalWidth,
         float barsY)
     {
-        VitalsRects r = VitalsRects.Compute(startX, totalWidth, barsY);
+        VitalsLayout r = VitalsLayout.Compute(startX, totalWidth, barsY);
         const float valueScale = UiMetrics.BodyScale;
         ColorRgba black = UiPalette.TextOutline;
 
@@ -126,17 +85,7 @@ internal sealed class VitalsClusterWidget
 
         CosinessBadge.DrawText(spriteBatch, captionFont, world.LocalPlayerCosinessLevel, in r.Rest);
 
-        if (world.IsLocalPlayerCreative)
-        {
-            RectangleF creativeBadge = new(r.Food.X, r.Food.Y, r.Rest.Right - r.Food.X, r.Food.Height);
-            string badgeText = GameText.Get(world.IsLocalPlayerCreativeFlying ? "hud.creative_flying_badge" : "hud.creative_badge");
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, badgeText, creativeBadge, UiPalette.TextWarm, black, 1f);
-        }
-        else
-        {
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, this.BuildHungerLabel(world), r.Food, UiPalette.TextPrimary, black, 1f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, this.BuildRestLabel(world), r.Rest, UiPalette.TextPrimary, black, 1f);
-        }
+        _tiles.DrawText(spriteBatch, captionFont, world, in r);
     }
 
     internal static ReadOnlySpan<char> FormatCompactRatio(Span<char> buffer, int current, int max)
@@ -178,134 +127,5 @@ internal sealed class VitalsClusterWidget
         }
 
         return pos;
-    }
-
-    /// <summary>
-    /// ADR-033 cues on the stamina bar: a slow breathing pulse while exhausted, and a red flash that fades after a refused
-    /// action.
-    /// </summary>
-    private static void DrawStaminaCues(GeometryBatch batch, in RectangleF rect, bool exhausted, float flash)
-    {
-        if (exhausted)
-        {
-            double seconds = Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
-            float breath = 0.5f + (0.5f * MathF.Sin((float)(seconds * Math.Tau / 1.6)));
-            batch.FillRectangle(rect, new ColorRgba(0, 0, 0, (byte)(40f + (70f * breath))));
-        }
-
-        if (flash > 0f)
-        {
-            ColorRgba red = UiPalette.StaminaRefusedFlash;
-            byte alpha = (byte)(200f * Math.Clamp(flash, 0f, 1f));
-            batch.FillRectangle(rect, new ColorRgba(red.R, red.G, red.B, alpha));
-            batch.DrawRectangle(rect, new ColorRgba(255, 230, 220, alpha), 2f);
-        }
-    }
-
-    private static void DrawMeterGeometry(
-        GeometryBatch batch,
-        in RectangleF rect,
-        float ratio,
-        float ghostRatio,
-        ColorRgba fillColor)
-    {
-        batch.FillRectangle(new RectangleF(rect.X - 1f, rect.Y - 1f, rect.Width + 2f, rect.Height + 2f), UiPalette.BarRim);
-        batch.FillRectangle(rect, UiPalette.BarTrack);
-        if (ghostRatio > ratio + 0.004f)
-        {
-            batch.FillRectangle(new RectangleF(rect.X, rect.Y, rect.Width * ghostRatio, rect.Height), UiPalette.BorderActive);
-        }
-
-        float fillW = rect.Width * ratio;
-        if (fillW > 0.5f)
-        {
-            float shade = MathF.Max(1f, MathF.Floor(rect.Height * 0.3f));
-            batch.FillRectangle(new RectangleF(rect.X, rect.Y, fillW, rect.Height), fillColor);
-            batch.FillRectangle(new RectangleF(rect.X, rect.Y, fillW, shade), UiPalette.BarHighlight);
-            batch.FillRectangle(new RectangleF(rect.X, rect.Bottom - shade, fillW, shade), UiPalette.BarShade);
-        }
-
-        batch.DrawRectangle(rect, UiPalette.BorderSubtle, 1f);
-    }
-
-    private string BuildRestLabel(IWorldCombatView world)
-    {
-        int pct = (int)MathF.Round(100f * Math.Clamp(world.LocalPlayerRest / MathF.Max(1f, world.LocalPlayerMaxRest), 0f, 1f));
-        string key = world.LocalPlayerRestMode switch
-        {
-            RestMode.Sitting => "hud.rest.sitting",
-            RestMode.Sleeping => "hud.rest.sleeping",
-            RestMode.SleepingComfortable => "hud.rest.sleeping_comfortable",
-            RestMode.None => (RestState)world.LocalPlayerRestState switch
-            {
-                RestState.Exhausted => "hud.rest.exhausted",
-                RestState.VeryTired => "hud.rest.very_tired",
-                RestState.Tired => "hud.rest.tired",
-                RestState.Rested => "hud.rest.normal",
-                _ => "hud.rest.normal",
-            },
-            _ => "hud.rest.normal",
-        };
-        return _restLabel.Format(key, new TextArg("pct", pct));
-    }
-
-    private string BuildHungerLabel(IWorldCombatView world)
-    {
-        if (world.LocalPlayerEatProgress >= 0f)
-        {
-            return GameText.Get("hud.food.eating");
-        }
-
-        int pct = (int)MathF.Round(100f * Math.Clamp(world.LocalPlayerFood / MathF.Max(1f, world.LocalPlayerMaxFood), 0f, 1f));
-        string key = (HungerState)world.LocalPlayerHungerState switch
-        {
-            HungerState.Hungry => "hud.food.hungry",
-            HungerState.UrgentlyHungry => "hud.food.ravenous",
-            HungerState.Starving => "hud.food.starving",
-            HungerState.Fed => world.LocalPlayerFoodPoisoned ? "hud.food.sick" : "hud.food.normal",
-            _ => world.LocalPlayerFoodPoisoned ? "hud.food.sick" : "hud.food.normal",
-        };
-        return _hungerLabel.Format(key, new TextArg("pct", pct));
-    }
-
-    /// <summary>Rectangles of the vitals row; one computation shared by the geometry and text passes.</summary>
-    private readonly struct VitalsRects
-    {
-        public readonly RectangleF Hp;
-        public readonly RectangleF Mp;
-        public readonly RectangleF Stamina;
-        public readonly RectangleF Food;
-        public readonly RectangleF Rest;
-
-        private VitalsRects(RectangleF hp, RectangleF mp, RectangleF stamina, RectangleF food, RectangleF rest)
-        {
-            this.Hp = hp;
-            this.Mp = mp;
-            this.Stamina = stamina;
-            this.Food = food;
-            this.Rest = rest;
-        }
-
-        // [HP ........][MP ......] [food] [rest]
-        // [stamina ..............]
-        public static VitalsRects Compute(float startX, float totalWidth, float barsY)
-        {
-            const float gap = UiMetrics.Space2;
-            float barsX = startX;
-            float available = totalWidth - (gap * 3f);
-            float hpW = MathF.Floor(available * 0.36f);
-            float mpW = MathF.Floor(available * 0.30f);
-            float sideW = MathF.Floor((totalWidth - hpW - mpW - (gap * 3f)) * 0.5f);
-            float mpX = barsX + hpW + gap;
-            float foodX = mpX + mpW + gap;
-            float restX = startX + totalWidth - sideW;
-            float sideY = barsY + MathF.Floor((MainBarHeight + ThinBarGap + ThinBarHeight - SideBarHeight) * 0.5f);
-            return new VitalsRects(
-                new RectangleF(barsX, barsY, hpW, MainBarHeight),
-                new RectangleF(mpX, barsY, mpW, MainBarHeight),
-                new RectangleF(barsX, barsY + MainBarHeight + ThinBarGap, hpW + gap + mpW, ThinBarHeight),
-                new RectangleF(foodX, sideY, sideW, SideBarHeight),
-                new RectangleF(restX, sideY, sideW, SideBarHeight));
-        }
     }
 }
