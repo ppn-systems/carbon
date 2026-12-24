@@ -235,7 +235,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         this.TickRate = dependencies.TickRate > 0 ? dependencies.TickRate : (ushort)30;
         _entropy = dependencies.Entropy ?? GameplayEntropy.CreateEphemeral(this.TickRate);
 
-        _towerStore = dependencies.TowerStore;
         _riftStore = dependencies.RiftStore;
         _chunkDeltaStore = dependencies.ChunkDeltaStore;
         _outboundSink = dependencies.OutboundSink;
@@ -532,6 +531,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _weather = new Weather.WeatherService(
             _weatherRules, _players, _simulation, _chunkWorld, _environment, _statusEffects, _combat, _actorsByNetworkId, _entropy,
             _outbound, _time, this.WorldKind, this.TileSize, this.TickRate, PlayerLayer | MonsterLayer, this, this, this, this);
+        _arenas = new Arenas.ArenaGrounds(
+            _actorsByNetworkId, _simulation, _creatures, _creatureCatalog, this.TileSize, MonsterLayer, PlayerLayer, this);
+        _tower = new Tower.TowerService(
+            _gate, _players, _simulation, _actorsByNetworkId, _npcs, _statusEffects, () => _itemRules, () => _economy, _entropy, _outbound,
+            _time, _logger, dependencies.TowerStore, this.IsTowerWorld, this.TileSize, this.TickRate, _arenas, this, this, this, this);
         _treasure = new Treasure.TreasureService(
             _gate, _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, () => _economy, _entropy, _outbound,
             _groundLoot, _commerce, _partyShare, _treasureLedger, _logger, this.WorldId, this.WorldKind, this.TileSize, this.TickRate,
@@ -1011,7 +1015,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 _ = this.RemovePlayerLocked(connectionId);
             }
 
-            _ = _towerReturning.Remove(connectionId);
+            _arenas.Forget(connectionId);
 
             // Anti-duplication guard: evict any duplicate active session for the same character ID.
             ulong duplicateConnectionId = 0UL;
@@ -1602,14 +1606,14 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             // ADR-095: moving out of the tower ends the run; only a disconnect keeps it for a while.
             if (this.IsTowerWorld)
             {
-                _ = _towerReturning.Remove(connectionId);
+                _arenas.Forget(connectionId);
                 this.AbandonTowerRunLocked(charId);
             }
 
             // ADR-106 D7: likewise out of a rift, which is leaving the run.
             if (this.IsRiftWorld)
             {
-                _ = _towerReturning.Remove(connectionId);
+                _arenas.Forget(connectionId);
                 this.AbandonRiftLocked(charId);
             }
 

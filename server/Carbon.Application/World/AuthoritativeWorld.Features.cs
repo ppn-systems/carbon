@@ -1,6 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Maps.Generators;
+using Carbon.Progression.Achievements;
 using System;
+using Carbon.Application.World.Tower;
+using Carbon.Application.World.Arenas;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
@@ -34,13 +40,15 @@ namespace Carbon.Application.World;
 /// </summary>
 public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
-    INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear
+    INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
     private readonly WeatherService _weather;
     private readonly FishingService _fishing;
     private readonly TreasureService _treasure;
+    private readonly ArenaGrounds _arenas;
+    private readonly TowerService _tower;
 
     /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
     private readonly TreasureHuntLedger _treasureLedger;
@@ -81,6 +89,65 @@ public sealed partial class AuthoritativeWorld :
     void IPlayerDeeds.RecordQuestDeed(PlayerState state, PlayerDeed deed, uint target, int count) => this.OnPlayerDeedLocked(state, deed, target, count);
 
     void IToolWear.WearHeldItem(PlayerState state, in ItemSlot held, float loss) => _ = this.DegradeActiveSlotDurabilityLocked(state, in held, loss, out _);
+
+    void IPlayerDeeds.ReachCounter(Guid characterId, AchievementCounter counter, uint value) => this.Achievements?.Reach(characterId, counter, value);
+
+    void IMonsterBinding.BindSpawnedMonsters() => this.BindSpawnedMonstersLocked();
+
+    // Tower and the arenas it shares with the rifts.
+
+    /// <summary>Gets whether this world is the challenge tower.</summary>
+    public bool IsTowerWorld => string.Equals(this.GeneratorKind, WorldGeneratorFactory.TowerKind, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>ADR-095: arenas are bare; nothing is built, planted or harvested there.</summary>
+    private bool IsBuildingForbidden => this.IsSafeZoneWorld || this.IsArenaWorld;
+
+    internal void SetTowerReturnCallback(Func<ulong, Task> callback) => _arenas.SetReturnCallback(callback);
+
+    internal bool HasTowerRun(Guid characterId) => _tower.HasTowerRun(characterId);
+
+    internal bool IsTowerEntryLocked(ulong connectionId) => _tower.IsTowerEntryLocked(connectionId);
+
+    internal TowerError TryReserveTowerArena(Guid characterId, int floor, out Vector2 entry) => _tower.TryReserveTowerArena(characterId, floor, out entry);
+
+    internal bool StartTowerRun(Guid characterId, ulong connectionId) => _tower.StartTowerRun(characterId, connectionId);
+
+    internal void ReleaseTowerRun(Guid characterId) => _tower.ReleaseTowerRun(characterId);
+
+    internal bool TryLeaveTower(ulong connectionId) => _tower.TryLeaveTower(connectionId);
+
+    internal Task<TowerProgressRecord> LoadTowerProgressAsync(Guid characterId, int unsavedBest) => _tower.LoadTowerProgressAsync(characterId, unsavedBest);
+
+    internal int GetUnsavedTowerBest(Guid characterId) => _tower.GetUnsavedTowerBest(characterId);
+
+    internal TowerError ValidateTowerKeeper(ulong connectionId, ulong npcNetworkId, out Guid characterId) =>
+        _tower.ValidateTowerKeeper(connectionId, npcNetworkId, out characterId);
+
+    internal Task<TowerStatusSnapshot> QueryTowerAsync(Guid characterId, int unsavedBest) => _tower.QueryTowerAsync(characterId, unsavedBest);
+
+    internal Task<TowerStatusSnapshot> ClaimTowerRewardAsync(ulong connectionId, ulong npcNetworkId, byte floor, int unsavedBest) =>
+        _tower.ClaimTowerRewardAsync(connectionId, npcNetworkId, floor, unsavedBest);
+
+    private void AbandonTowerRunLocked(Guid characterId) => _tower.AbandonTowerRunLocked(characterId);
+
+    private void DieInTowerLocked(PlayerState victim) => _tower.DieInTowerLocked(victim);
+
+    private bool IsLeavingTowerLocked(PlayerState victim) => _tower.IsLeavingTowerLocked(victim);
+
+    private void StepTowerLocked() => _tower.StepTowerLocked();
+
+    private void FailPendingTowerPayments() => _tower.FailPendingTowerPayments();
+
+    private Task SaveTowerBestAsync(CancellationToken ct) => _tower.SaveTowerBestAsync(ct);
+
+    private void DispatchTowerOutputs()
+    {
+        if (_arenas.Dispatch())
+        {
+            _ = this.SaveTowerBestAsync(CancellationToken.None);
+            this.SaveRiftProgress();
+        }
+    }
 
     // Seasons.
 

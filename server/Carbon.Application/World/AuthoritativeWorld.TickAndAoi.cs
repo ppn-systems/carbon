@@ -314,9 +314,7 @@ public sealed partial class AuthoritativeWorld
         _pendingLevelChanges.Clear();
         _fastTravel.SwapLocked();
         _lifecycleEvents.SwapBuffers();
-        (_dispatchTowerReturns, _pendingTowerReturns) = (_pendingTowerReturns, _dispatchTowerReturns);
-        _pendingTowerReturns.Clear();
-        (_dispatchTowerSave, _pendingTowerSave) = (_pendingTowerSave, false);
+        _arenas.SwapLocked();
     }
 
     /// <summary>

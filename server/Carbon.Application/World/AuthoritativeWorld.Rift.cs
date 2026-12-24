@@ -312,10 +312,9 @@ public sealed partial class AuthoritativeWorld
         // Whoever stands here without a place (restart, admin move, ended run) goes back to Skyhaven.
         foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
         {
-            if (this.FindRiftMemberLocked(kvp.Value.SourceCharacter.Id, out _) is null && _towerReturning.Add(kvp.Key))
+            if (this.FindRiftMemberLocked(kvp.Value.SourceCharacter.Id, out _) is null && _arenas.SendOut(kvp.Key))
             {
                 this.RestoreFromRiftLocked(kvp.Value);
-                _pendingTowerReturns.Add(kvp.Key);
             }
         }
 
@@ -659,7 +658,7 @@ public sealed partial class AuthoritativeWorld
         for (int room = 0; room < RiftArenaLayout.RoomsPerZone; room++)
         {
             (int x, int y) = RiftArenaLayout.GetOrigin(zone, room);
-            this.ClearSquareLocked(x, y, RiftArenaLayout.RoomSize);
+            _arenas.ClearSquare(x, y, RiftArenaLayout.RoomSize);
         }
     }
 
@@ -694,14 +693,14 @@ public sealed partial class AuthoritativeWorld
             this.SpawnRiftMonsterLocked(run, ordinal++, band.Monsters[random.NextInt(0, band.Monsters.Count)], level, MonsterRank.Normal, members);
         }
 
-        this.BindSpawnedMonstersLocked();
+        _arenas.BindSpawned();
         run.MonstersLeft = ordinal;
     }
 
     private void SpawnRiftMonsterLocked(RiftRun run, int ordinal, string monsterId, int level, MonsterRank rank, int members)
     {
         (int x, int y) = RiftArenaLayout.GetSpawnTile(run.Zone, run.Room, ordinal);
-        this.SpawnArenaMonsterLocked(
+        _arenas.SpawnMonster(
             monsterId,
             level,
             rank,
@@ -727,7 +726,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             ledger.Release(member.CharacterId);
-            _pendingTowerSave = true;
+            _arenas.RequestProgressSave();
             long paid = 0L;
             if (!state.Wallet.CanReceive(CurrencyKind.Gold, gold))
             {
@@ -759,10 +758,7 @@ public sealed partial class AuthoritativeWorld
         if (member.ConnectionId != 0UL && _players.TryGetByConnection(member.ConnectionId, out PlayerState? state))
         {
             this.RestoreFromRiftLocked(state);
-            if (_towerReturning.Add(member.ConnectionId))
-            {
-                _pendingTowerReturns.Add(member.ConnectionId);
-            }
+            _ = _arenas.SendOut(member.ConnectionId);
         }
     }
 
