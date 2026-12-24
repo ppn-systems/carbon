@@ -284,8 +284,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         _ = _world.AdvanceGeneration();
         _zone.ResetRequests();
         _world.DirtyChunks.Clear();
-        _reconciler.Clear();
-        _clientTick = 0U;
+        _movement.RestartLocked();
         _clock.Time = enter.TickRate > 0 ? enter.ServerTick / (double)enter.TickRate : 0.0;
         _correction.Consume();
         _avatar.VisualOffset = Vector2.Zero;
@@ -293,8 +292,6 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         _locomotion.Stamina.Reset(enter.CurrentStamina);
         _local.ApplyEnterWorld(enter, resetNeedsAndWallet);
         _remotes.ResetLocked();
-        _wasMovingLastTick = false;
-        _idleKeepAliveTimer = 0f;
         _avatar.TileSize = enter.TileSize > 0f ? enter.TileSize : 32f;
         _clock.TickRate = enter.TickRate > 0 ? enter.TickRate : (ushort)30;
         _avatar.NetworkId = enter.PlayerNetworkId;
@@ -445,15 +442,6 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     private void OnStatusEffectSync(StatusEffectSync pkt)
     {
         LocalStatusEffect[] effects = CombatPacketViews.ToLocalStatusEffects(pkt);
-        lock (_world.Gate)
-        {
-            bool unsaddled = _statusEffects.HasUnsaddled(effects);
-            if (unsaddled != _statusEffects.IsUnsaddled)
-            {
-                _reconciler.SetUnsaddled(unsaddled); // ADR-105 D4: replay the unacknowledged ticks at the new speed
-            }
-
-            _statusEffects.Effects = effects;
-        }
+        _movement.ApplyStatusEffects(effects);
     }
 }

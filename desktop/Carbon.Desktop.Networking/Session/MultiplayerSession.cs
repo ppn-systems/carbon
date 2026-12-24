@@ -58,12 +58,8 @@ using Carbon.Desktop.Networking.World;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Streaming;
-using Carbon.Prediction.Reconciliation;
 using Carbon.Progression.Actors;
-using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS;
-using Carbon.Simulation.ECS.Components;
-using Carbon.Simulation.ECS.Systems;
 using Carbon.Simulation.World;
 using Nalix.SDK.Transport;
 
@@ -78,8 +74,6 @@ namespace Carbon.Desktop.Networking.Session;
 public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     IAchievementSession
 {
-    private const float IdleKeepAliveSeconds = 2.5f;
-
     private readonly DesktopOptions _options;
     private readonly GameConfigSession _gameData;
     private readonly SessionFeedback _feedback;
@@ -132,7 +126,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly AnvilSession _anvil;
     private readonly StatusEffectState _statusEffects = new();
     private readonly InventorySession _inventory;
-    private readonly PredictionReconciler _reconciler = new(128);
+    private readonly MovementSession _movement;
     private readonly CancellationTokenSource _disposeCts = new();
     internal ChunkDeltaRequests ChunkRequests => _zone.ChunkRequests;
 
@@ -143,14 +137,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly Func<Task> _fullReconnect;
     private readonly ReplicatedWorld _world = new();
     private int _disposedFlag;
-
-
-
-    private uint _clientTick;
-
-    private bool _wasMovingLastTick;
-    private bool _pendingJumpThisTick;
-    private float _idleKeepAliveTimer;
 
     /// <inheritdoc/>
     public ITraderSession Trading => _trading;
@@ -272,6 +258,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             _world, _avatar, _local, _gameData.Items, _inventory, _statusEffects, _feedback,
             () => this.LocalDeath is not null,
             () => _duels.Current is { Phase: DuelPhase.Countdown or DuelPhase.Fighting });
+        _movement = new MovementSession(
+            _world, _avatar, _local, _action, _correction, _statusEffects, _locomotion, _inventory, _gameData, _commands,
+            () => _connection.IsConnected);
         _remotes = new RemoteEntitySession(
             _world, _avatar, _local, _clock, _gameData.Items, _gameData.Skills, _gameData.Npcs, _gameData.EntityNames, _statusEffects,
             _action, _correction, _feedback,
@@ -694,7 +683,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             return;
         }
 
-        _pendingJumpThisTick |= jump;
+        _movement.QueueJump(jump);
         this.DrainWorldInbox();
 
         float fdt = (float)dt;
@@ -708,8 +697,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
         _action.TickAction(fdt);
 
-        _idleKeepAliveTimer += fdt;
-
         lock (_world.Gate)
         {
             _inventory.AgePerishableSlotsLocked(fdt);
@@ -717,170 +704,15 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             _remotes.AdvanceLocked(fdt);
             _remotes.DropLostTargetLocked();
 
-            _avatar.VisualOffset = VisualErrorSmoother.Decay(_avatar.VisualOffset, fdt);
+            _movement.StepLocked(dt, moveDir, sprint);
 
-            if (_correction.IsPending && _world.Simulation!.Entities.IsAlive(_avatar.Entity))
-            {
-                ReconciliationOutcome result = _reconciler.Reconcile(
-                    _correction.AckTick,
-                    _correction.Position,
-                    _correction.Velocity,
-                    _world.Simulation,
-                    _avatar.Entity,
-                    errorThreshold: 2.0f);
-
-                if (result.WasCorrected)
-                {
-                    _world.Simulation.Entities.GetTransform(_avatar.Entity).Position = result.CorrectedPosition;
-                    // Long-distance teleports (/tp) snap cleanly rather than visually gliding across chunks.
-                    if (result.VisualErrorOffset.LengthSquared() > (_avatar.TileSize * _avatar.TileSize * 4f))
-                    {
-                        _avatar.VisualOffset = Vector2.Zero;
-                    }
-                    else
-                    {
-                        _avatar.VisualOffset += result.VisualErrorOffset;
-                    }
-                }
-                else
-                {
-                    ref Transform2D tr = ref _world.Simulation.Entities.GetTransform(_avatar.Entity);
-                    float driftSq = Vector2.DistanceSquared(tr.Position, _correction.Position);
-                    if (driftSq > (_avatar.TileSize * _avatar.TileSize * 4f))
-                    {
-                        tr.Position = _correction.Position;
-                        _avatar.VisualOffset = Vector2.Zero;
-                        _world.Simulation.EnqueueCommand(SimulationCommand.Teleport(_avatar.Entity, _correction.Position));
-                    }
-                }
-
-                _correction.Consume();
-                if (((_local.Traits & CharacterTraits.CreativeMode) != 0) &&
-                    ((_local.Traits & CharacterTraits.CreativeFlying) != 0))
-                {
-                    _locomotion.SyncCreativePhysicsLocked();
-                }
-            }
-
-            float statusMoveScale = _statusEffects.MoveScale();
-            bool movementLocked = statusMoveScale <= 0f;
-            bool isMoving = !movementLocked && moveDir.LengthSquared() > 0.001f;
-            float hullSpeed = _locomotion.HullSpeed();
-            bool aboard = _locomotion.IsAboardLocked();
-            float mountSpeed = _locomotion.MountSpeed();
-            bool unsaddled = _statusEffects.IsUnsaddled;
-            bool riding = mountSpeed > 0f && !unsaddled;
-            bool canSprint = _locomotion.PredictStaminaTick(fdt, sprint && isMoving && !aboard && !riding, isMoving);
-            this.ComputePredictedMovementAndMana(out float moveSpeedMultiplier, out float manaRegenPerSecond);
-            bool isCreativeFlying = ((_local.Traits & CharacterTraits.CreativeMode) != 0) &&
-                                    ((_local.Traits & CharacterTraits.CreativeFlying) != 0);
-            float baseMoveSpeed = isCreativeFlying
-                ? MovementSystem.SprintSpeed * (canSprint ? CreativeColliders.FlightSprintMultiplier : CreativeColliders.FlightSpeedMultiplier)
-                : (canSprint ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed);
-            float speed = movementLocked
-                ? 0f
-                : baseMoveSpeed
-                    * moveSpeedMultiplier
-                    * statusMoveScale;
-            float rideSpeed = movementLocked ? 0f : MovementSystem.BaseWalkSpeed * moveSpeedMultiplier * statusMoveScale * mountSpeed;
-            float commandSpeed = riding ? rideSpeed : speed;
-
-            _local.RegenerateMana(fdt, manaRegenPerSecond);
-
-            int plannedTicks = _world.Simulation!.Clock.PeekStepCount(dt);
-            if (plannedTicks > 0)
-            {
-                bool jumpThisTick = !movementLocked && !aboard && _pendingJumpThisTick;
-                _pendingJumpThisTick = false;
-
-                JumpComponent preJump = _world.Simulation.Entities.TryGetComponent(_avatar.Entity, out JumpComponent existingJump)
-                    ? existingJump
-                    : default;
-                uint preMask = _world.Simulation.Entities.HasCollider(_avatar.Entity)
-                    ? _world.Simulation.Entities.GetCollider(_avatar.Entity).Mask
-                    : uint.MaxValue;
-
-                if (isMoving && !_action.Action.IsActive)
-                {
-                    _action.Facing = Vector2.Normalize(moveDir);
-                }
-
-                if (isMoving || jumpThisTick)
-                {
-                    _world.Simulation.EnqueueCommand(SimulationCommand.MoveInput(_avatar.Entity, moveDir, commandSpeed, _clientTick, jumpThisTick, hullSpeed));
-                }
-
-                int ticks = _world.Simulation.Update(dt);
-                if (ticks > 0)
-                {
-                    Vector2 postPos = _world.Simulation.Entities.GetTransform(_avatar.Entity).Position;
-                    Vector2 postVel = _world.Simulation.Entities.HasVelocity(_avatar.Entity)
-                        ? _world.Simulation.Entities.GetVelocity(_avatar.Entity).Linear
-                        : Vector2.Zero;
-
-                    for (int t = 0; t < ticks; t++)
-                    {
-                        _clientTick++;
-                        _reconciler.RecordPredictedTick(new PredictedTickRecord(
-                            _clientTick,
-                            moveDir,
-                            speed,
-                            postPos,
-                            postVel,
-                            Jump: t == 0 && jumpThisTick,
-                            HasPreJumpSnapshot: t == 0,
-                            PreJumpState: preJump,
-                            PreColliderMask: preMask,
-                            HullSpeed: hullSpeed,
-                            RideSpeed: rideSpeed,
-                            Unsaddled: unsaddled));
-                    }
-
-                    bool shouldTransmit = isMoving || jumpThisTick || _wasMovingLastTick || _idleKeepAliveTimer >= IdleKeepAliveSeconds;
-                    if (shouldTransmit && _connection.IsConnected)
-                    {
-                        _wasMovingLastTick = isMoving;
-                        _idleKeepAliveTimer = 0f;
-                        this.SendMoveInputAsync(moveDir, canSprint, jumpThisTick);
-                    }
-                }
-            }
-            else
-            {
-                if (isMoving && !_action.Action.IsActive)
-                {
-                    _action.Facing = Vector2.Normalize(moveDir);
-                }
-
-                _ = _world.Simulation.Update(dt);
-            }
-
-            Vector2 pos = _world.Simulation.Entities.GetTransform(_avatar.Entity).Position;
+            Vector2 pos = _world.Simulation!.Entities.GetTransform(_avatar.Entity).Position;
             _zone.FollowLocked(pos);
         }
     }
 
-    internal void ComputePredictedMovementAndMana(out float moveSpeedMultiplier, out float manaRegenPerSecond)
-    {
-        if (_gameData.Progression.Current is { } progression)
-        {
-            StatBlock? raceModifiers = _gameData.Races.Current?.GetStatModifiers(_local.Look);
-            DerivedCharacterStats stats = CharacterStatCalculator.Compute(
-                _gameData.Items.Rules,
-                progression,
-                ushort.MaxValue,
-                _inventory.Container,
-                _inventory.SelectedSlot,
-                _local.Progression,
-                raceModifiers);
-            moveSpeedMultiplier = stats.MoveSpeedMultiplier;
-            manaRegenPerSecond = stats.ManaRegenPerSecond;
-            return;
-        }
-
-        moveSpeedMultiplier = 1f;
-        manaRegenPerSecond = 6f;
-    }
+    internal void ComputePredictedMovementAndMana(out float moveSpeedMultiplier, out float manaRegenPerSecond) =>
+        _movement.ComputePredictedMovementAndMana(out moveSpeedMultiplier, out manaRegenPerSecond);
 
     /// <summary>Tears down only the UDP datagram transport cleanly so unit tests can verify automatic UDP recovery.</summary>
     internal async Task DropUdpTransportForTestingAsync()
@@ -960,15 +792,13 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             _feedback.ClearLocked();
             _world.DirtyChunks.Clear();
             _inventory.ResetLocked();
-            _reconciler.Clear();
+            _movement.ResetLocked();
             _world.ChunkWorld = null;
             _building.ClearLocked();
             _world.Simulation = null;
             _avatar.LeaveWorldLocked();
             _world.Seed = 0UL;
             _correction.Consume();
-            _pendingJumpThisTick = false;
-            _wasMovingLastTick = false;
             _avatar.VisualOffset = Vector2.Zero;
             _action.Reset();
             _statusEffects.Effects = [];

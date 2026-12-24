@@ -115,9 +115,6 @@ public sealed partial class MultiplayerSession
         }
     }
 
-    private void SendMoveInputAsync(Vector2 moveDir, bool sprint, bool jump = false) =>
-        _ = _commands.SendMoveInputAsync(_clientTick, moveDir, sprint, jump);
-
     /// <summary>Requests boarding a world portal or Skyhaven airship/balloon dock (ADR-050).</summary>
     public Task RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
         _commands.SendPortalInteractAsync(targetWorldId, portalTileX, portalTileY);
