@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Graphics.Batching.Common;
@@ -42,6 +43,7 @@ internal sealed class ChunkGroundSampler
     public ref readonly MapTile Tile(int lx, int ly) => ref _bakeTiles[((ly + BakeBorder) * BakeStride) + lx + BakeBorder];
 
     /// <summary>Reads the chunk and its border, and forgets the colours of the last chunk.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public void Fill(Chunk2D chunk, ChunkWorld2D world)
     {
         int x0 = chunk.ChunkX * Chunk2D.Size;
@@ -95,6 +97,7 @@ internal sealed class ChunkGroundSampler
         TerrainSurface.ToColor(this.CornerGround(cx, cy, in self, art));
 
     /// <summary>Gets the unclamped colour of a corner as seen from a tile.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public Vector3 CornerGround(int cx, int cy, in MapTile self, IVectorArtLibrary? art)
     {
         bool selfWater = TerrainSurface.IsWater(self.Biome);
@@ -120,6 +123,7 @@ internal sealed class ChunkGroundSampler
         return value;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private Vector3 ComputeCornerGround(int cx, int cy, in MapTile self, bool selfWater, IVectorArtLibrary? art)
     {
         ref readonly TerrainSurface.Field field = ref _cornerFields[(cy * CornerStride) + cx];

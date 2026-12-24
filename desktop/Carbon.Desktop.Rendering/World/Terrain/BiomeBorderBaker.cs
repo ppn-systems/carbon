@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
@@ -48,6 +49,7 @@ internal sealed class BiomeBorderBaker(ChunkGroundSampler ground)
         BiomeKind.Savanna or BiomeKind.AncientForest or BiomeKind.TropicalJungle or BiomeKind.MistySwamp;
 
     /// <summary>Bakes what the stronger neighbours of one tile spill into it.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public void Bake(ChunkMeshBuilder builder, int lx, int ly, int wtx, int wty, float x, float y, in MapTile tile, float size, IVectorArtLibrary? art)
     {
         int own = Strength(tile.Biome);
@@ -106,6 +108,7 @@ internal sealed class BiomeBorderBaker(ChunkGroundSampler ground)
         builder.AddRectangle(new RectangleF(MathF.Min(a.X, b.X), MathF.Min(a.Y, b.Y), MathF.Abs(b.X - a.X), MathF.Abs(b.Y - a.Y)), color, mark);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void BakeSide(
         ChunkMeshBuilder builder, int side, int lx, int ly, int wtx, int wty, float x, float y, in MapTile from, float size, IVectorArtLibrary? art)
     {
@@ -171,6 +174,7 @@ internal sealed class BiomeBorderBaker(ChunkGroundSampler ground)
     }
 
     // One tuft or speck: `width` units along the edge, from `near` to `far` units into the cell, with its shade below.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void Loose(
         ChunkMeshBuilder builder, Vector2 at, bool horizontal, Vector2 inward, float width, float near, float far, ColorRgba color, bool shaded)
     {
@@ -187,6 +191,7 @@ internal sealed class BiomeBorderBaker(ChunkGroundSampler ground)
         builder.AddRectangle(new RectangleF(min.X, min.Y, max.X - min.X, max.Y - min.Y), color, TerrainShader.Ground);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void Band(
         ChunkMeshBuilder builder, Vector2 origin, Vector2 along, Vector2 inward, float a0, float a1, float near, float far,
         ColorRgba first, ColorRgba last, float mark)

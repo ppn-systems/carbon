@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
@@ -96,6 +97,7 @@ internal sealed class ShorelineBaker(ChunkGroundSampler ground)
     }
 
     /// <summary>Bakes the shore of one tile: the 45 degree cuts and the edges of a land tile, the far side of a water tile.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public void Bake(ChunkMeshBuilder builder, int lx, int ly, float x, float y, float size, IVectorArtLibrary? art)
     {
         if (TerrainSurface.IsWater(ground.Tile(lx, ly).Biome))
@@ -216,6 +218,7 @@ internal sealed class ShorelineBaker(ChunkGroundSampler ground)
             this.IsOpenSide(lx + dx, ly + dy, (side + 2) & 3);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void BakeWater(ChunkMeshBuilder builder, int lx, int ly, float x, float y, float size)
     {
         float unit = size / 32f;
@@ -254,6 +257,7 @@ internal sealed class ShorelineBaker(ChunkGroundSampler ground)
         builder.AddRectangle(new RectangleF(x0, y0, far - near, far - near), color);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void BakeLand(ChunkMeshBuilder builder, int lx, int ly, float x, float y, float size, IVectorArtLibrary? art)
     {
         ref readonly MapTile tile = ref ground.Tile(lx, ly);
@@ -322,6 +326,7 @@ internal sealed class ShorelineBaker(ChunkGroundSampler ground)
     }
 
     // The bands of one shore segment a-b, in units along `inland` from the straight edge, merged over equal steps.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void BakeEdge(
         ChunkMeshBuilder builder, Vector2 a, Vector2 b, Vector2 inland, float unit, Keep keep,
         ColorRgba waterA, ColorRgba waterB, ColorRgba landA, ColorRgba landB)

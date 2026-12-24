@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Graphics.Batching.Common;
@@ -106,6 +107,8 @@ internal sealed partial class ChunkGeometryBaker
 
     // Ground: a colour per corner, blended within a biome. The centre is the corners' average, the bilinear value
     // there, so no tile shows a diamond; per-tile variety comes from the decals.
+    // The bake loops are compiled fully on first call: a screen of chunks is baked before tiered JIT would redo them.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void BakeGround(
         ChunkMeshBuilder builder, Chunk2D chunk, ChunkWorld2D world, IVectorArtLibrary? art, float cMinX, float cMinY, float tileSize)
     {
@@ -154,6 +157,7 @@ internal sealed partial class ChunkGeometryBaker
         }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void BakeBordersAndShore(
         ChunkMeshBuilder builder, Chunk2D chunk, IVectorArtLibrary? art, float cMinX, float cMinY, float tileSize)
     {
