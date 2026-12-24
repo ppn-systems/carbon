@@ -507,6 +507,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         bool trample = this.Quality != GraphicsQuality.Low;
         _trample.BeginFrame(_animTime);
 
+        this.DrawHouseShadows(chunkWorld, playerPos, minX, minY, maxX, maxY);
         this.DrawFestivalDecorations(world, tileSize);
         this.DrawYSortedPass(world, tileSize, trample);
 
@@ -735,12 +736,18 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
     }
 
+    private void DrawHouseShadows(ChunkWorld2D chunkWorld, Vector2 playerPos, float minX, float minY, float maxX, float maxY)
+    {
+        _roofs?.Refresh(chunkWorld.Buildings, minX, minY, maxX, maxY);
+        _roofs?.DrawShadows(_geometryBatch, chunkWorld.Buildings, playerPos, minX, minY, maxX, maxY, this.Quality == GraphicsQuality.Low ? default : _sun);
+    }
+
     private void DrawRoofs(ChunkWorld2D chunkWorld, Vector2 playerPos, float minX, float minY, float maxX, float maxY)
     {
         // Roofs over enclosed rooms (ADR-025), above everything walking inside them; the player's own room stays open.
         _roofs?.Refresh(chunkWorld.Buildings, minX, minY, maxX, maxY);
-        _roofs?.Draw(_geometryBatch, chunkWorld.Buildings, playerPos, minX, minY, maxX, maxY, _animTime);
-        _roofs?.CollectLights(_lights, minX, minY, maxX, maxY, _animTime);
+        _roofs?.Draw(_geometryBatch, chunkWorld.Buildings, playerPos, minX, minY, maxX, maxY, _animTime, _atmosphere.Night, this.Quality == GraphicsQuality.Low ? default : _sun);
+        _roofs?.CollectLights(_lights, minX, minY, maxX, maxY, _animTime, _atmosphere.Night);
     }
 
     private void DrawCanopies(Vector2 playerPos)
