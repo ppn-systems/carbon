@@ -134,5 +134,6 @@ public sealed class PathWaypointBuffer : IReusableAttachment
         _count = 0;
         _cursor = 0;
         this.LastSearchFailed = false;
+        this.LastSearchGoal = default;
     }
 }

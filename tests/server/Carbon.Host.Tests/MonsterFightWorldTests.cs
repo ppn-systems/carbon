@@ -1,0 +1,251 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Abstractions.Persistence;
+using Carbon.AI.Components;
+using Carbon.AI.Threat;
+using Carbon.Application.World;
+using Carbon.Application.World.Players;
+using Carbon.Combat.Attacks;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
+using Carbon.Creatures;
+using Carbon.Creatures.Definitions;
+using Carbon.Creatures.Scaling;
+using Carbon.Creatures.Spawning;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Serialization;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
+using Carbon.Maps.Hydrology;
+using Carbon.Simulation.ECS;
+using Carbon.Simulation.ECS.Components;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Host.Tests;
+
+/// <summary>Monster blows stop at walls, and the monsters a monster calls join its fight where they can stand.</summary>
+public sealed class MonsterFightWorldTests
+{
+    private const ulong Conn = 4UL;
+
+    // Columns are counted from the player's tile; the attacker stands two tiles east.
+    [Theory]
+    [InlineData(AttackKind.Melee, null, 0, true)]
+    [InlineData(AttackKind.Melee, 1, 0, false)]
+    [InlineData(AttackKind.Spell, null, 0, true)] // ground circle aimed at the player
+    [InlineData(AttackKind.Spell, 1, 0, true)] // aimed beyond the wall: it bursts on the player's side
+    [InlineData(AttackKind.Spell, 1, 2, false)] // aimed on the attacker's side: the wall shields the player
+    [InlineData(AttackKind.Spell, 1, 1, false)] // aimed into the wall: it comes from the attacker
+    [InlineData(AttackKind.Spell, -1, -1, true)] // aimed into the wall behind the player: the attacker sees them
+    public void Attack_PlayerBehindAWallOrNot_IsHitOnlyInSight(AttackKind kind, int? wallColumn, int aimColumn, bool hit)
+    {
+        Fight fight = new();
+        if (wallColumn is { } column)
+        {
+            fight.Build(column);
+        }
+
+        Entity boss = fight.Spawn("crimson_overlord", fight.At(2));
+        fight.Attack(boss, "crimson_overlord", kind, fight.At(aimColumn)).Should().Be(hit);
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void Attack_ByAWaterCreatureOnASwimmer_LooksThroughItsWaterButNotThroughWalls(bool walled, bool hit)
+    {
+        Fight fight = new();
+        fight.Flood(-6, 6, WaterDepthTier.Abyss);
+        if (walled)
+        {
+            fight.Build(1);
+        }
+
+        Entity eel = fight.Spawn("abyss_eel", fight.At(2));
+        fight.Attack(eel, "abyss_leviathan", AttackKind.Spell, fight.At(0)).Should().Be(hit);
+    }
+
+    [Theory]
+    [InlineData(-6, 6, 2, false)] // open water all round: placed in a ring
+    [InlineData(0, 0, 2, true)] // only the caller's own column is deep: placed on the caller
+    [InlineData(9, 9, 0, false)] // nowhere to stand: none
+    public void Summon_InDeepWater_PlacesMinionsWhereTheirSpeciesLivesAndSetsThemOnTheCallersTarget(
+        int fromColumn, int toColumn, int expected, bool onTheCaller)
+    {
+        Fight fight = new();
+        fight.Flood(-6, 6, WaterDepthTier.Shallow);
+        fight.Flood(fromColumn, toColumn, WaterDepthTier.Abyss);
+        Entity caller = fight.Spawn("abyss_leviathan", fight.At(0));
+        AiBrainComponent brain = fight.World.Simulation.Entities.GetComponent<AiBrainComponent>(caller);
+        fight.World.Simulation.Entities.SetComponent(caller, brain with { State = AiState.Chase, TargetEntity = fight.Hero.Entity });
+        fight.World.Simulation.PublishEvent(new AttackUtilityEvent(caller, fight.SummonProfile("abyss_eel"), 0f, 2));
+        fight.World.StepFixedTick();
+
+        Vector2 center = fight.World.Simulation.Entities.GetTransform(caller).Position;
+        Entity[] minions = fight.MonstersBut(caller);
+        minions.Should().HaveCount(expected);
+        foreach (Entity minion in minions)
+        {
+            Vector2 at = fight.World.Simulation.Entities.GetTransform(minion).Position;
+            Vector2.Distance(at, center).Should().BeApproximately(onTheCaller ? 0f : 46f, 12f);
+            fight.World.Simulation.Entities.GetComponent<AiBrainComponent>(minion).TargetEntity.Should().Be(fight.Hero.Entity);
+            fight.World.Simulation.Entities.GetAttachmentStore<ThreatTable>().TryGet(minion, out ThreatTable? threats).Should().BeTrue();
+            threats!.GetThreat(fight.Hero.Entity).Should().BeGreaterThan(0f);
+        }
+    }
+
+    /// <summary>A player on a flat, empty stretch of the real world, with nothing spawning by itself.</summary>
+    private sealed class Fight
+    {
+        private const float Tile = 32f;
+        private readonly CreatureContent _content = CreatureContent.LoadDefault();
+        private readonly int _tileX;
+        private readonly int _tileY;
+
+        public Fight()
+        {
+            _content.Spawning.BaseCellCap = 0;
+            this.World = new AuthoritativeWorld(new AuthoritativeWorldDependencies
+            {
+                WorldSeed = 1337UL,
+                TileSize = Tile,
+                Frequency = 0.0008f,
+                TickRate = 30,
+                ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
+                CharacterStore = Substitute.For<ICharacterStore>(),
+                OutboundSink = new NullOutboundSink(),
+                Creatures = _content,
+                Entropy = TestGameplayEntropy.Create(4UL),
+            });
+            Vector2 spawn = this.World.DefaultSpawnWorldPosition;
+            this.World.TryEnterWorld(Conn, new CharacterRecord(
+                Guid.NewGuid(), Guid.NewGuid(), "Fighter", 101UL, default, spawn.X, spawn.Y, 100f, 100f, 0,
+                InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)), DateTimeOffset.UnixEpoch,
+                Flags: CharacterTraits.StarterLoadoutGranted)).Status.Should().Be(OpStatus.Ok);
+            this.World.Players.TryGetByConnection(Conn, out PlayerState? hero).Should().BeTrue();
+            this.Hero = hero!;
+            _tileX = (int)MathF.Floor(spawn.X / Tile);
+            _tileY = (int)MathF.Floor(spawn.Y / Tile);
+            this.Paint(-6, 6, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, IsSolid: false, Variant: 0));
+            this.World.Simulation.Entities.SetTransform(this.Hero.Entity, new Transform2D(this.At(0)));
+        }
+
+        public AuthoritativeWorld World { get; }
+
+        public PlayerState Hero { get; }
+
+        public float Health => this.World.Simulation.Entities.GetHealth(this.Hero.Entity).Current;
+
+        public Vector2 At(int column) => new((_tileX + column + 0.5f) * Tile, (_tileY + 0.5f) * Tile);
+
+        public void Build(int column)
+        {
+            for (int y = -3; y <= 3; y++)
+            {
+                this.World.Chunks.Buildings.TryPlaceStructure(_tileX + column, _tileY + y, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _)
+                    .Should().Be(PlacementValidationOutcome.Success);
+            }
+        }
+
+        public void Flood(int fromColumn, int toColumn, WaterDepthTier tier)
+        {
+            float depth = tier == WaterDepthTier.Abyss ? 0.250f : 0.030f;
+            BiomeKind biome = WaterDepth.BiomeFor(WaterDepth.TierOf(depth));
+            this.Paint(fromColumn, toColumn, new MapTile(biome, WaterDepth.ToElevation(depth), 0.5f, 0.85f, BiomeProperties.Get(biome).IsSolid, Variant: 0));
+        }
+
+        /// <summary>Spawns a monster and lets the world give it its network identity.</summary>
+        public Entity Spawn(string id, Vector2 position)
+        {
+            ushort index = _content.Catalog.GetIndex(id);
+            ScaledMonsterStats stats = this.World.Creatures.Spawner.Scaling.Compute(0f, isNight: false, _content.Catalog.GetDefinition(index));
+            Entity monster = MonsterFactory.Spawn(
+                this.World.Simulation, _content.Catalog, index, position, in stats, _content.Spawning.MonsterLayer, _content.Spawning.TargetLayerMask);
+            this.World.StepFixedTick();
+            return monster;
+        }
+
+        /// <summary>Runs one attack of <paramref name="species"/> from the attacker alone, and says whether it hurt.</summary>
+        public bool Attack(Entity attacker, string species, AttackKind kind, Vector2 aim)
+        {
+            // Without a brain it does nothing of its own, so the only attack is this one.
+            _ = this.World.Simulation.Entities.RemoveComponent<AiBrainComponent>(attacker);
+            _ = this.World.Creatures.Attacks.Cancel(this.World.Simulation, attacker);
+            float before = this.Health;
+            _content.Catalog.GetAttackProfileRange(_content.Catalog.GetIndex(species), out ushort first, out int count);
+            ushort profile = ushort.MaxValue;
+            for (int i = 0; i < count && profile == ushort.MaxValue; i++)
+            {
+                ref readonly AttackProfile candidate = ref this.World.Creatures.Attacks.GetProfile((ushort)(first + i));
+                if (candidate.Kind == kind && candidate.AreaRadius >= 58f && candidate.SummonCount == 0)
+                {
+                    profile = (ushort)(first + i);
+                }
+            }
+
+            this.World.Creatures.Attacks.TryBeginAttack(
+                this.World.Simulation, attacker, profile, this.Hero.Entity, aim, 10f, _content.Spawning.TargetLayerMask, 1_000_000UL).Should().BeTrue();
+            for (int i = 0; i < 80; i++)
+            {
+                this.World.StepFixedTick();
+                if (this.Health < before)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        public ushort SummonProfile(string species)
+        {
+            for (ushort id = 0; id < _content.Catalog.AttackProfiles.Length; id++)
+            {
+                if (_content.Catalog.TryGetAttackProfileDefinition(id, out AttackProfileDefinition? profile) && profile!.SummonMonsterId == species)
+                {
+                    return id;
+                }
+            }
+
+            throw new InvalidOperationException($"no attack calls {species}");
+        }
+
+        public Entity[] MonstersBut(Entity caller)
+        {
+            ReadOnlySpan<int> slots = this.World.Simulation.Entities.GetPool<AiBrainComponent>().EntitySlots;
+            System.Collections.Generic.List<Entity> found = [];
+            for (int i = 0; i < slots.Length; i++)
+            {
+                Entity entity = this.World.Simulation.Entities.GetEntity(slots[i]);
+                if (entity != caller)
+                {
+                    found.Add(entity);
+                }
+            }
+
+            return [.. found];
+        }
+
+        private void Paint(int fromColumn, int toColumn, MapTile tile)
+        {
+            for (int x = _tileX + fromColumn; x <= _tileX + toColumn; x++)
+            {
+                for (int y = _tileY - 6; y <= _tileY + 6; y++)
+                {
+                    int chunkX = (int)MathF.Floor(x / (float)Chunk2D.Size);
+                    int chunkY = (int)MathF.Floor(y / (float)Chunk2D.Size);
+                    Chunk2D chunk = this.World.Chunks.GetOrCreateChunk(chunkX, chunkY);
+                    chunk.ClearProps();
+                    chunk.SetTile(x - (chunkX * Chunk2D.Size), y - (chunkY * Chunk2D.Size), tile);
+                }
+            }
+        }
+    }
+}

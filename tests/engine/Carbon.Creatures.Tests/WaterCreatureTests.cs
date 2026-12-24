@@ -105,6 +105,22 @@ public sealed class WaterCreatureTests
         TerrainMask.IsWaterBound(world.Entities.GetCollider(slime).Mask).Should().BeFalse("land monsters keep walking");
     }
 
+    [Fact]
+    public void Knockback_TowardsDryLand_KeepsAWaterCreatureInItsWater()
+    {
+        LakeArena arena = new();
+        Entity eel = arena.SpawnMonster("abyss_eel", Centre(9)); // Deep from tile 9; Medium, not its water, west of it
+        float westEdge = 9 * Tile;
+
+        arena.World.Entities.SetComponent(eel, new KnockbackComponent(new Vector2(-600f, 0f), KnockbackComponent.DurationTicks));
+        for (int t = 0; t < KnockbackComponent.DurationTicks; t++)
+        {
+            arena.StepTick();
+        }
+
+        arena.Position(eel).X.Should().BeInRange(westEdge, Centre(9).X);
+    }
+
     [Theory]
     [InlineData("shore_crab", 7, 3)]
     [InlineData("abyss_eel", 11, 8)]
