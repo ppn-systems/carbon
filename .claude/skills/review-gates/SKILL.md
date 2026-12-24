@@ -25,6 +25,7 @@ It runs what CI runs on `HEAD` merged with the latest `master`, so commit first.
 - Run it again when another PR lands before yours.
 - If the environment cannot run it, run the scoped solutions and say in the PR what did not run.
 - `CI OK` summarises CI, but GitHub does not require it: look before you merge. Docs-only PRs start no CI run.
+- CI runs the jobs that `tools/ci/scope.py` selects for the changed paths, on pull requests and on `master` alike; everything runs once a day. A new top-level path needs a rule there, or it runs everything.
 
 ## Do not merge when
 
