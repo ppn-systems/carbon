@@ -555,6 +555,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _chunkWorld, _construction, _actorsByNetworkId, _outbound, _progressionService, () => _itemRules,
             _persistence, quests, this.IsRiftWorld, this, this, this, this, this);
 
+        _chat = new WorldChat.WorldChatService(_players, _simulation, _outbound, _progressionService, this, this);
+
         this.PrepareWorldBossSites();
     }
 

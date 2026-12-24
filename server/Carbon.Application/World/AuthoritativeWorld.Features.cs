@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.WorldChat;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Achievements;
 using Carbon.Application.World.Deeds;
 using Carbon.Abstractions.Persistence;
@@ -47,7 +49,7 @@ public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
     INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
     IPlayerFates, ISystemNotices,
-    IPlayerGrowth
+    IPlayerGrowth, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
@@ -64,6 +66,8 @@ public sealed partial class AuthoritativeWorld :
     private PlayerState? _buildingPlayer;
 
     private readonly QuestService _questService;
+
+    private readonly WorldChatService _chat;
 
     /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
     private readonly TreasureHuntLedger _treasureLedger;
@@ -475,4 +479,38 @@ public sealed partial class AuthoritativeWorld :
             }
         }
     }
+
+    // Chat.
+
+    /// <summary>Radius (world units) around a spawned boss whose players get a <see cref="SystemNoticeKind.BossSpawned"/> line.</summary>
+    public const float BossNoticeRadius = WorldChatService.BossNoticeRadius;
+
+    /// <summary>Gets the gold it costs to found a guild (<c>economy.json → guild.createGold</c>, ADR-060).</summary>
+    public long GuildCreateGold => _economy?.Config.Guild.CreateGold ?? new Carbon.Economy.Config.GuildConfig().CreateGold;
+
+    /// <summary>Gets the guild tunables (<c>economy.json → guild</c>).</summary>
+    public Carbon.Economy.Config.GuildConfig GuildConfig => _economy?.Config.Guild ?? new Carbon.Economy.Config.GuildConfig();
+
+    /// <inheritdoc/>
+    public ValueTask<bool> CollectNearbyPlayersAsync(ulong connectionId, float radius, List<ulong> output) =>
+        _chat.CollectNearbyPlayersAsync(connectionId, radius, output);
+
+    /// <inheritdoc/>
+    public ValueTask<bool> TryChargeDiamondsAsync(ulong connectionId, long diamonds) => _chat.TryChargeDiamondsAsync(connectionId, diamonds);
+
+    /// <inheritdoc/>
+    public ValueTask<bool> TryChargeGoldAsync(ulong connectionId, long gold) => _chat.TryChargeGoldAsync(connectionId, gold);
+
+    private void DrainFeeChargesLocked() => _chat.DrainFeeChargesLocked();
+
+    private void DrainNearbyLookupsLocked() => _chat.DrainNearbyLookupsLocked();
+
+    private void FailNearbyLookups() => _chat.FailNearbyLookups();
+
+    private void QueueLevelUpNoticeLocked(PlayerState state) => _chat.QueueLevelUpNoticeLocked(state);
+
+    private void QueueBossSpawnNoticeLocked(Vector2 position, string monsterId) => _chat.QueueBossSpawnNoticeLocked(position, monsterId);
+
+    private void QueueSystemNoticeLocked(ulong connectionId, SystemNoticeKind kind, string[] args) =>
+        _chat.QueueSystemNoticeLocked(connectionId, kind, args);
 }
