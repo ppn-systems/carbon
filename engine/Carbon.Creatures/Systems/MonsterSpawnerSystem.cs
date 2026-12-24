@@ -2,8 +2,8 @@
 
 using System;
 using System.Numerics;
-using Carbon.Creatures.Components;
 using Carbon.Creatures.Scaling;
+using Carbon.Creatures.Components;
 using Carbon.Creatures.Spawning;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Creatures.Definitions;
@@ -24,18 +24,17 @@ namespace Carbon.Creatures.Systems;
 /// world seed cannot predict them. Night (from <see cref="TimeOfDayHours"/>, an input set by the host) raises stats,
 /// budget and elite chance. Runs in <see cref="SimulationPhase.PostUpdate"/>.
 /// </summary>
-public sealed partial class MonsterSpawnerSystem : ISimulationSystem
+public sealed class MonsterSpawnerSystem : ISimulationSystem
 {
-    private readonly MonsterCatalog _catalog;
     private readonly SpawningConfig _config;
     private readonly MonsterScaling _scaling;
     private readonly ISpawnSurface _surface;
     private readonly Vector2 _worldOrigin;
-    private readonly IGameplayEntropy _entropy;
     private readonly SpeciesSpawnTables _species;
     private readonly AnchorIndex _index = new();
     private readonly SpawnBudgets _budgets;
     private readonly WanderingMonsters _monsters;
+    private readonly MonsterPlacer _placer;
     private ScanAnchor[] _anchors = new ScanAnchor[64];
     private int _anchorCount;
     private ulong _scan;
@@ -58,15 +57,14 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
         ArgumentNullException.ThrowIfNull(surface);
         ArgumentNullException.ThrowIfNull(entropy);
 
-        _catalog = catalog;
         _config = config;
         _scaling = new MonsterScaling(config);
         _surface = surface;
         _worldOrigin = worldOrigin;
-        _entropy = entropy;
         _species = new SpeciesSpawnTables(catalog, config, _scaling);
         _budgets = new SpawnBudgets(config, _index);
         _monsters = new WanderingMonsters(config, entropy, _index, _budgets);
+        _placer = new MonsterPlacer(catalog, config, _scaling, surface, worldOrigin, entropy, _species, _index, _budgets, _monsters);
     }
 
     /// <inheritdoc/>
@@ -183,6 +181,29 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
         : this.IsBloodMoon
             ? MathF.Max(_config.Night.DensityMultiplier, _config.BloodMoon.DensityMultiplier)
             : _config.Night.DensityMultiplier;
+
+    // Fills what each player's area is missing (ADR-118 D1-D3): shares the budgets, settles the debts, then places.
+    private void Populate(WorldSimulation world, Span<ScanAnchor> anchors, ulong now, uint elapsed)
+    {
+        float fill = 1f - MathF.Pow(0.5f, elapsed / (float)_config.FillHalfTicks);
+        _budgets.Share(anchors, this.GetBudget());
+        _budgets.Settle(anchors, world.Clock.TickRate, now, elapsed);
+        MonsterPlacer.Conditions conditions = new(now, this.IsNight, this.IsNight && this.IsBloodMoon, this.ViewHalfExtent);
+        for (int a = 0; a < anchors.Length; a++)
+        {
+            int missing = anchors[a].Budget - anchors[a].Count;
+            if (missing <= 0)
+            {
+                continue;
+            }
+
+            int allowed = _budgets.Allowed(anchors[a].Player, missing);
+            if (allowed > 0)
+            {
+                _placer.Fill(world, anchors, a, allowed, fill, in conditions);
+            }
+        }
+    }
 
     // Reads where every player stands and keeps one state per player, dropping those of players who are gone.
     private void CollectAnchors(WorldSimulation world, ulong now)

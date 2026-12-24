@@ -6,67 +6,89 @@ using Carbon.Contracts.Entities;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
-using Carbon.Creatures.Spawning;
+using Carbon.Creatures.Spawning.Config;
+using Carbon.Creatures.Systems;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Hydrology;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
-namespace Carbon.Creatures.Systems;
+namespace Carbon.Creatures.Spawning;
 
-public sealed partial class MonsterSpawnerSystem
+/// <summary>
+/// Fills a player's area: finds places in the ring around them (habitat, room, out of every view), chooses the species
+/// and its elite variant and creates the monster. Rolls are keyed by the server secret (ADR-026), the player and the tick.
+/// </summary>
+internal sealed class MonsterPlacer
 {
-    // Fills what each player's area is missing (ADR-118 D1-D3).
-    private void Populate(WorldSimulation world, Span<ScanAnchor> anchors, ulong now, uint elapsed)
+    private readonly MonsterCatalog _catalog;
+    private readonly SpawningConfig _config;
+    private readonly MonsterScaling _scaling;
+    private readonly ISpawnSurface _surface;
+    private readonly Vector2 _worldOrigin;
+    private readonly IGameplayEntropy _entropy;
+    private readonly SpeciesSpawnTables _species;
+    private readonly AnchorIndex _index;
+    private readonly SpawnBudgets _budgets;
+    private readonly WanderingMonsters _monsters;
+
+    /// <summary>Initializes a new instance of the <see cref="MonsterPlacer"/> class.</summary>
+    public MonsterPlacer(
+        MonsterCatalog catalog,
+        SpawningConfig config,
+        MonsterScaling scaling,
+        ISpawnSurface surface,
+        Vector2 worldOrigin,
+        IGameplayEntropy entropy,
+        SpeciesSpawnTables species,
+        AnchorIndex index,
+        SpawnBudgets budgets,
+        WanderingMonsters monsters)
     {
-        float fill = 1f - MathF.Pow(0.5f, elapsed / (float)_config.FillHalfTicks);
-        _budgets.Share(anchors, this.GetBudget());
-        _budgets.Settle(anchors, world.Clock.TickRate, now, elapsed);
-        for (int a = 0; a < anchors.Length; a++)
-        {
-            this.Fill(world, anchors, a, fill, now);
-        }
+        _catalog = catalog;
+        _config = config;
+        _scaling = scaling;
+        _surface = surface;
+        _worldOrigin = worldOrigin;
+        _entropy = entropy;
+        _species = species;
+        _index = index;
+        _budgets = budgets;
+        _monsters = monsters;
     }
 
-    private void Fill(WorldSimulation world, Span<ScanAnchor> anchors, int a, float fill, ulong now)
+    /// <summary>
+    /// Places up to <paramref name="allowed"/> monsters around one player, at the share <paramref name="fill"/> of what
+    /// is missing, or all of them for a player who just entered.
+    /// </summary>
+    public void Fill(WorldSimulation world, Span<ScanAnchor> anchors, int a, int allowed, float fill, in Conditions now)
     {
         ref ScanAnchor anchor = ref anchors[a];
         int missing = anchor.Budget - anchor.Count;
-        if (missing <= 0)
-        {
-            return;
-        }
-
-        int allowed = _budgets.Allowed(anchor.Player, missing);
-        if (allowed <= 0)
-        {
-            return;
-        }
-
-        DeterministicRandom rng = _entropy.KeyAt(now).CreateRandom(GameplayDomain.Spawn, (uint)anchor.Player.Id, now);
+        DeterministicRandom rng = _entropy.KeyAt(now.Tick).CreateRandom(GameplayDomain.Spawn, (uint)anchor.Player.Id, now.Tick);
 
         // A fraction of a monster spawns by chance, so a nearly full area still fills.
         int wanted = anchor.IsFirstFill ? allowed : Math.Min((int)((missing * fill) + rng.NextFloat()), allowed);
         int spawned = 0;
         for (int attempt = wanted * _config.PlacementAttempts; attempt > 0 && spawned < wanted && anchor.Count < anchor.Budget; attempt--)
         {
-            spawned += this.TrySpawnAround(world, anchors, a, ref rng);
+            spawned += this.TrySpawnAround(world, anchors, a, in now, ref rng);
         }
     }
 
     // Tries one position around the player and returns how many monsters appeared there: none, one or a pack.
-    private int TrySpawnAround(WorldSimulation world, Span<ScanAnchor> anchors, int a, ref DeterministicRandom rng)
+    private int TrySpawnAround(WorldSimulation world, Span<ScanAnchor> anchors, int a, in Conditions now, ref DeterministicRandom rng)
     {
         bool first = anchors[a].IsFirstFill;
-        float min = first ? _config.FirstFillMinDistance : MathF.Min(this.ViewHalfExtent, _config.SpawnRadius);
+        float min = first ? _config.FirstFillMinDistance : MathF.Min(now.Sight, _config.SpawnRadius);
         float max = _config.SpawnRadius;
 
         // Uniform over the ring's area.
         float distance = MathF.Sqrt((min * min) + (rng.NextFloat() * ((max * max) - (min * min))));
         float angle = rng.NextFloat() * MathF.Tau;
         Vector2 position = anchors[a].Position + (new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * distance);
-        if (!this.IsClearOfPlayers(anchors, position, first))
+        if (!this.IsClearOfPlayers(anchors, position, first, now.Sight))
         {
             return 0;
         }
@@ -92,15 +114,14 @@ public sealed partial class MonsterSpawnerSystem
         // Level depends only on distance from the origin; monsters spawn only inside their level range (loot bands).
         float originDistance = Vector2.Distance(position, _worldOrigin);
         int level = _species.LevelAt(originDistance);
-        bool isNight = this.IsNight;
         if (table is null ||
-            !table.TryPick(rng.NextFloat(), isNight, isNight && this.IsBloodMoon, level, out ushort baseIndex, out bool nightOnly))
+            !table.TryPick(rng.NextFloat(), now.IsNight, now.IsBloodMoon, level, out ushort baseIndex, out bool nightOnly))
         {
             return 0;
         }
 
-        ushort monsterIndex = this.ResolveEliteVariant(baseIndex, level, isNight, ref rng);
-        this.SpawnTracked(world, anchors, position, monsterIndex, originDistance, nightOnly, ref rng);
+        ushort monsterIndex = this.ResolveEliteVariant(baseIndex, level, in now, ref rng);
+        this.Create(world, anchors, position, monsterIndex, originDistance, nightOnly, in now, ref rng);
 
         MonsterDefinition baseDef = _catalog.GetDefinition(baseIndex);
         if (baseDef.IsBoss ||
@@ -123,7 +144,7 @@ public sealed partial class MonsterSpawnerSystem
             float mateOrigin = Vector2.Distance(mate, _worldOrigin);
             int mateLevel = _species.LevelAt(mateOrigin);
             if (Vector2.DistanceSquared(mate, anchors[a].Position) > max * max ||
-                !this.IsClearOfPlayers(anchors, mate, first) ||
+                !this.IsClearOfPlayers(anchors, mate, first, now.Sight) ||
                 !this.HasRoom(anchors, mate) ||
                 !baseDef.IsSpawnableAt(mateLevel) ||
                 !this.CanHold(mate, isLand, baseDef))
@@ -131,8 +152,8 @@ public sealed partial class MonsterSpawnerSystem
                 continue;
             }
 
-            ushort mateIndex = this.ResolveEliteVariant(baseIndex, mateLevel, isNight, ref rng);
-            this.SpawnTracked(world, anchors, mate, mateIndex, mateOrigin, nightOnly, ref rng);
+            ushort mateIndex = this.ResolveEliteVariant(baseIndex, mateLevel, in now, ref rng);
+            this.Create(world, anchors, mate, mateIndex, mateOrigin, nightOnly, in now, ref rng);
             spawned++;
         }
 
@@ -145,14 +166,13 @@ public sealed partial class MonsterSpawnerSystem
 
     // Outside the safe zone and outside every player's view. While a newly entered player is filled, newly entered
     // players keep only the first-fill distance, or nothing could appear around players who entered together.
-    private bool IsClearOfPlayers(ReadOnlySpan<ScanAnchor> anchors, Vector2 position, bool firstFill)
+    private bool IsClearOfPlayers(ReadOnlySpan<ScanAnchor> anchors, Vector2 position, bool firstFill, float sight)
     {
         if (Vector2.DistanceSquared(position, _worldOrigin) < _config.SafeZoneRadius * _config.SafeZoneRadius)
         {
             return false;
         }
 
-        float sight = this.ViewHalfExtent;
         float nearSq = _config.FirstFillMinDistance * _config.FirstFillMinDistance;
         foreach (ref readonly AnchorIndex.Entry entry in _index.Around(position))
         {
@@ -183,11 +203,11 @@ public sealed partial class MonsterSpawnerSystem
         return false;
     }
 
-    private ushort ResolveEliteVariant(ushort baseIndex, int level, bool isNight, ref DeterministicRandom rng)
+    private ushort ResolveEliteVariant(ushort baseIndex, int level, in Conditions now, ref DeterministicRandom rng)
     {
-        float eliteChance = !isNight
+        float eliteChance = !now.IsNight
             ? _config.DayEliteChance
-            : this.IsBloodMoon
+            : now.IsBloodMoon
                 ? MathF.Max(_config.Night.EliteChance, _config.BloodMoon.EliteChance)
                 : _config.Night.EliteChance;
         if (rng.NextFloat() < eliteChance &&
@@ -200,24 +220,24 @@ public sealed partial class MonsterSpawnerSystem
         return baseIndex;
     }
 
-    private void SpawnTracked(
+    private void Create(
         WorldSimulation world,
         Span<ScanAnchor> anchors,
         Vector2 position,
         ushort monsterIndex,
         float originDistance,
         bool nightOnly,
+        in Conditions now,
         ref DeterministicRandom rng)
     {
-        bool isNight = this.IsNight;
         MonsterDefinition pickedDef = _catalog.GetDefinition(monsterIndex);
         MonsterRanksConfig ranks = _config.Ranks;
-        MonsterRank rolledRank = MonsterRankPolicy.RollRank(ranks, pickedDef.IsBoss, pickedDef.IsElite, originDistance, isNight, rng.NextFloat());
+        MonsterRank rolledRank = MonsterRankPolicy.RollRank(ranks, pickedDef.IsBoss, pickedDef.IsElite, originDistance, now.IsNight, rng.NextFloat());
         byte affixMask = MonsterRankPolicy.RollAffixes(ranks, rolledRank, ref rng);
         MonsterTraits traits = pickedDef.RareProc is { SpawnChance: > 0f } rareProc && rng.NextFloat() < rareProc.SpawnChance
             ? MonsterTraits.RareProc
             : MonsterTraits.None;
-        ScaledMonsterStats baseStats = _scaling.Compute(originDistance, isNight, pickedDef, isNight && this.IsBloodMoon);
+        ScaledMonsterStats baseStats = _scaling.Compute(originDistance, now.IsNight, pickedDef, now.IsBloodMoon);
         ScaledMonsterStats rankedStats = MonsterRankPolicy.ApplyRank(ranks, in baseStats, rolledRank);
         ScaledMonsterStats stats = MonsterRankPolicy.ApplyAffixes(ranks, in rankedStats, affixMask);
         Entity monster = MonsterFactory.Spawn(
@@ -233,6 +253,13 @@ public sealed partial class MonsterSpawnerSystem
             traits);
 
         _budgets.Pay(anchors, position);
-        _monsters.Add(world, anchors, monster, pickedDef, position, stats.MaxHealth, nightOnly, this.ViewHalfExtent);
+        _monsters.Add(world, anchors, monster, pickedDef, position, stats.MaxHealth, nightOnly, now.Sight);
     }
+
+    /// <summary>What a scan places by.</summary>
+    /// <param name="Tick">The tick of the scan, which keys the rolls.</param>
+    /// <param name="IsNight">Whether it is night.</param>
+    /// <param name="IsBloodMoon">Whether it is a night under a Blood Moon.</param>
+    /// <param name="Sight">Half extent, on each axis, of what a player sees.</param>
+    public readonly record struct Conditions(ulong Tick, bool IsNight, bool IsBloodMoon, float Sight);
 }
