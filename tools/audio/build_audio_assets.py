@@ -483,13 +483,20 @@ def creature_files():
     return files
 
 
+SECOND_TAKE_PITCH = 1.12
+
+
 def build_creatures(out):
     """Writes the block's files. Each has its own seed, so one can be rebuilt without moving the others."""
     global rng
     shared, credits = rng, []
     for dst, (length, builder) in creature_files().items():
         rng = np.random.default_rng([130, *dst.encode()])
-        encode_array(norm(builder(seconds(length)), 0.8), os.path.join(out, dst), SR)
+        x = builder(seconds(length))
+        if dst.endswith("_2.ogg") and dst.startswith("sfx/creatures/"):
+            # The second take is the throat a little higher, so the two do not sound like one.
+            x = np.interp(np.arange(0, len(x) - 1, SECOND_TAKE_PITCH), np.arange(len(x)), x)
+        encode_array(norm(x, 0.8), os.path.join(out, dst), SR)
         credits.append((dst, "original, Carbon (procedural, tools/audio/build_audio_assets.py)", "-", CC0, "synthesized"))
     rng = shared
     return credits
