@@ -21,7 +21,7 @@ internal static class StructureIcon
         BonePose pose = BonePose.Identity;
         for (int i = 0; i < shapes.Length; i++)
         {
-            VectorRigRenderer.DrawShapeAt(batch, in shapes[i], in pose, origin, scale, scale, hitFlash: 0f, alpha: 255);
+            RigShapePainter.DrawShapeAt(batch, in shapes[i], in pose, origin, scale, scale, hitFlash: 0f, alpha: 255);
         }
     }
 }
