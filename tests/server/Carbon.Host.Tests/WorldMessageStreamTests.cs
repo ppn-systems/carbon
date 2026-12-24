@@ -46,8 +46,10 @@ namespace Carbon.Host.Tests;
 /// prop regrowth, guild war, world boss, farming and base defence that writes every message, reply and saved character
 /// in order (ADR-111 D7), and then through the features of a player and a group (quests to admin commands, in
 /// <c>WorldMessageStreamTests.Players.cs</c>), and last
-/// through the workshop (inventory, forge, building) and a battle (monsters, projectiles, skills). A refactor compares the text of two commits:
-/// set <c>CARBON_TRANSCRIPT_OUT</c> to a file and run this test on both.
+/// through the workshop (inventory, forge, building) and a battle (monsters, projectiles, skills). The text starts with
+/// what the order of creation decides, and ends with the scenes of <c>ScriptedRun/</c>: the market, home, a journey and
+/// the life of the server. A refactor compares the text of two commits: set <c>CARBON_TRANSCRIPT_OUT</c> to a file and run
+/// this test on both.
 /// </summary>
 [Collection(PacketRegistryTestGroup.Name)]
 public sealed partial class WorldMessageStreamTests
@@ -92,11 +94,12 @@ public sealed partial class WorldMessageStreamTests
         }
     }
 
-    // The run, then the scenes of ScriptedRun/, each of which names what proves it got where it was going.
+    // The header, the run, then the scenes of ScriptedRun/, each of which names what proves it got where it was going.
     private static async Task<Run> PlayAsync(List<string> marks)
     {
         ScriptClock clock = new();
         Run run = new(clock);
+        await new WorldHeader(run.Sink, clock, s_economy.Value).WriteAsync(marks).ConfigureAwait(true);
         await run.PlayAsync().ConfigureAwait(true);
         await new MarketScene(run.Sink, clock, s_economy.Value).PlayAsync(marks).ConfigureAwait(true);
         await new HomeScene(run.Sink, clock, s_economy.Value).PlayAsync(marks).ConfigureAwait(true);
