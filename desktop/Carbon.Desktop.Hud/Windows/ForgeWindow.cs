@@ -193,7 +193,7 @@ public sealed class ForgeWindow : HudWindow
         world.CopyInventorySlots(slots);
         ItemSlot item = slot >= 0 ? slots[slot] : ItemSlot.Empty;
         EnhancementTable table = world.Items.Rules.Enhancement;
-        _ = ItemEnhancementPolicy.TryGetStep(world.Items.Rules, in item, out EnhancementStep? step);
+        EnhancementStep? step = ForgeAnvilModalWidget.NextStep(world.Items.Rules, in item);
         for (int i = -1; step is { IsRisky: true } && i < table.Protections.Length; i++)
         {
             if (ForgeAnvilModalWidget.CanPickProtection(table, step, slots, i))

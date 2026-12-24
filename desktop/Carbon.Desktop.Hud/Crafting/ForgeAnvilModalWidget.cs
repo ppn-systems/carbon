@@ -45,6 +45,7 @@ internal sealed class ForgeAnvilModalWidget
     private readonly CachedLabel<(byte Level, int Now, int Next)> _targetStep = new();
     private readonly CachedLabel<(string Name, int Have, int Need)>[] _materialLabels = CachedLabel<(string Name, int Have, int Need)>.Rows(ForgeAnvilLayout.MaxMaterialRows);
     private readonly CachedText _gearCountText = new();
+    private readonly CachedText _outcomeText = new();
     private readonly CachedText _durabilityStep = new();
     private readonly CachedText _feeText = new();
     private readonly CachedText _forgeBtnText = new();
@@ -219,6 +220,10 @@ internal sealed class ForgeAnvilModalWidget
         scrolls = _eligibleScratch.Count > ForgeAnvilLayout.MaxVisibleGearRows;
         return Math.Min(ForgeAnvilLayout.MaxVisibleGearRows, _eligibleScratch.Count - _scrollOffset);
     }
+
+    /// <summary>Gets the upgrade the forge would work on <paramref name="item"/>, when it can take one.</summary>
+    internal static EnhancementStep? NextStep(ItemRules rules, in ItemSlot item) =>
+        ItemEnhancementPolicy.TryGetStep(rules, in item, out EnhancementStep? step) ? step : null;
 
     /// <summary>Gets whether protection button <paramref name="index"/> (-1: no scroll) is drawn enabled for a risky step.</summary>
     internal static bool CanPickProtection(EnhancementTable table, EnhancementStep step, ReadOnlySpan<ItemSlot> slots, int index) =>
@@ -741,7 +746,7 @@ internal sealed class ForgeAnvilModalWidget
             NineSliceUiSkin.DrawTruncatedOutlinedString(
                 spriteBatch,
                 font,
-                ForgeOutcomeStyle.DescribeOutcome(shown, shownLevel),
+                ForgeOutcomeStyle.DescribeOutcome(_outcomeText, shown, shownLevel),
                 new Vector2(ox + ForgeAnvilLayout.InfoX, oy + ForgeAnvilLayout.HeadingY),
                 ForgeAnvilLayout.InfoWidth,
                 ForgeOutcomeStyle.OutcomeTextColor(shown),

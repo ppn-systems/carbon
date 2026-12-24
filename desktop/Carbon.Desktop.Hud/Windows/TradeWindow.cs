@@ -19,6 +19,7 @@ public sealed class TradeWindow : HudWindow
 {
     private readonly HudSurface _surface;
     private readonly ItemCard _card = new(showValue: false);
+    private readonly TradeModalWidget _widget = new();
 
     internal TradeWindow(HudSurface surface) => _surface = surface;
 
@@ -29,7 +30,7 @@ public sealed class TradeWindow : HudWindow
         HudUiState state = _surface.State;
         if (state.DisplayedTrader is TraderView trader)
         {
-            TradeModalWidget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.Art, f.ScreenProj, f.World, f.World, trader, state.TradeBasket, state.TradeDragSlot, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.TradeStockScrollOffset, f.TransitionAlpha, state.PointerDown);
+            _widget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.Art, f.ScreenProj, f.World, f.World, trader, state.TradeBasket, state.TradeDragSlot, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.TradeStockScrollOffset, f.TransitionAlpha, state.PointerDown);
             if (state.TradeDragSlot < 0 && f.Mouse is { } mouse &&
                 TradeModalWidget.TryGetHovered(mouse, trader, f.World, f.ViewportWidth, f.ViewportHeight, state.TradeStockScrollOffset, out ItemSlot item, out RectangleF anchor, out int bagSlot))
             {

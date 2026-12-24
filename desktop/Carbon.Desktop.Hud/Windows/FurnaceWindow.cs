@@ -8,12 +8,14 @@ using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Smelting;
 
+using Carbon.Desktop.Abstractions.Localization;
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The furnace window (ADR-053).</summary>
 public sealed class FurnaceWindow : HudWindow
 {
     private readonly HudSurface _surface;
+    private readonly CachedText _timeLeftText = new();
 
     internal FurnaceWindow(HudSurface surface) => _surface = surface;
 
@@ -24,7 +26,7 @@ public sealed class FurnaceWindow : HudWindow
         HudUiState state = _surface.State;
         if (state.DisplayedFurnace is FurnaceView furnace)
         {
-            FurnaceModalWidget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.Art, f.ScreenProj, f.World, furnace, state.FurnaceDragSlot, f.ViewportWidth, f.ViewportHeight, f.Mouse, DateTimeOffset.UtcNow, f.TransitionAlpha, state.PointerDown);
+            FurnaceModalWidget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, _timeLeftText, f.Art, f.ScreenProj, f.World, furnace, state.FurnaceDragSlot, f.ViewportWidth, f.ViewportHeight, f.Mouse, DateTimeOffset.UtcNow, f.TransitionAlpha, state.PointerDown);
         }
     }
 

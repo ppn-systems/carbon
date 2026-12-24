@@ -85,6 +85,7 @@ internal sealed class WorldMapModalWidget : IDisposable
     private readonly WorldMapInputController _input = new();
     private readonly CachedText _exploredCountText = new();
     private readonly CachedText _scaleBarText = new();
+    private readonly CachedText _pinListHeaderText = new();
     private readonly QuestMarkText _questText = new();
     private readonly CachedLabel<(int X, int Y, byte Biome, byte Zone, bool Explored, bool IsProc, int Version)> _cursorReadoutLabel = new();
     private Vector2 _lastMouseCanvas;
@@ -711,7 +712,7 @@ internal sealed class WorldMapModalWidget : IDisposable
         NineSliceUiSkin.DrawCenteredText(spriteBatch, numericFont, _scaleBarText.Format("world_map.scale_bar", new TextArg("count", scaleTiles)),
             new RectangleF(scaleLabel.X, scaleLabel.Y - 16f, scaleLabel.Width, 14f), UiPalette.TextPrimary, outline, UiMetrics.CaptionScale);
 
-        string? cutName = WorldMapSidebarRenderer.DrawText(spriteBatch, font, numericFont, archive, state, in layout, _lastMouseCanvas, out RectangleF cutRow);
+        string? cutName = WorldMapSidebarRenderer.DrawText(spriteBatch, font, numericFont, archive, state, in layout, _lastMouseCanvas, _pinListHeaderText, out RectangleF cutRow);
         if (cutName is not null && _skin is { } skin)
         {
             DrawTooltip(spriteBatch, skin, font, cutName, in cutRow, in layout.Window, viewportWidth, viewportHeight);
