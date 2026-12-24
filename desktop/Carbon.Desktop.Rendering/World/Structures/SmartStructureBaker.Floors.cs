@@ -55,7 +55,7 @@ internal static partial class SmartStructureBaker
 
         if (floorType == StructureKind.StoneFloor)
         {
-            BakeStoneFloorTiles(in t, wtx, wty, x, y, s, u, h, hasN, hasE, hasS, hasW);
+            BakeStoneFloorTiles(in t, wtx, wty, x, y, s, u, hasN, hasE, hasS, hasW, world);
         }
         else
         {
@@ -143,6 +143,71 @@ internal static partial class SmartStructureBaker
         _ = h;
     }
 
+    // Paving: cells of 16 units are grouped into slabs of 1x1, 2x1 and 2x2 cells inside blocks of 2x2 tiles (4x4 cells).
+    // Every other row of blocks is shifted by a tile, so the block edges never line up into a grid. A slab is a pure
+    // function of world cells, so tiles and chunks bake their own part of it and always agree.
+    private const int BlockCells = 4;
+
+    private static readonly ColorRgba s_stone = new(142, 147, 156, 255); // #8E939C
+    private static readonly ColorRgba s_slabLight = new(255, 250, 235, 62);
+    private static readonly ColorRgba s_slabShade = new(18, 22, 40, 86);
+    private static readonly ColorRgba s_crack = new(92, 97, 107, 255);
+    private static readonly ColorRgba s_moss = new(86, 112, 74, 255);
+    private static readonly ColorRgba s_mossLight = new(112, 140, 90, 255);
+    private static readonly ColorRgba s_curb = new(92, 96, 107, 255);
+    private static readonly ColorRgba s_curbLight = new(196, 200, 210, 255);
+    private static readonly ColorRgba s_tuft = new(79, 138, 69, 255);
+    private static readonly ColorRgba s_tuftTip = new(123, 184, 92, 255);
+
+    /// <summary>One paving slab, in world cells of half a tile.</summary>
+    internal readonly record struct Slab(int X, int Y, int Width, int Height, uint Hash);
+
+    /// <summary>Gets the slab that covers the world cell (<paramref name="cellX"/>, <paramref name="cellY"/>).</summary>
+    internal static Slab SlabAt(int cellX, int cellY)
+    {
+        int blockY = FloorDiv(cellY, BlockCells);
+        int shift = (blockY & 1) * (BlockCells / 2);
+        int blockX = FloorDiv(cellX + shift, BlockCells);
+        int originX = (blockX * BlockCells) - shift;
+        int originY = blockY * BlockCells;
+        int localX = cellX - originX;
+        int localY = cellY - originY;
+
+        int taken = 0; // one bit per cell of the block
+        for (int y = 0; y < BlockCells; y++)
+        {
+            for (int x = 0; x < BlockCells; x++)
+            {
+                if ((taken & (1 << ((y * BlockCells) + x))) != 0)
+                {
+                    continue;
+                }
+
+                uint hash = TileHash(originX + x, originY + y);
+                uint pick = hash % 8u;
+                bool wideFits = x + 1 < BlockCells && (taken & (1 << ((y * BlockCells) + x + 1))) == 0;
+                int width = pick < 6u && wideFits ? 2 : 1;
+                int height = pick < 2u && width == 2 && y + 1 < BlockCells ? 2 : 1;
+                for (int dy = 0; dy < height; dy++)
+                {
+                    for (int dx = 0; dx < width; dx++)
+                    {
+                        taken |= 1 << (((y + dy) * BlockCells) + x + dx);
+                    }
+                }
+
+                if (localX >= x && localX < x + width && localY >= y && localY < y + height)
+                {
+                    return new Slab(originX + x, originY + y, width, height, hash);
+                }
+            }
+        }
+
+        throw new InvalidOperationException("every cell of a block belongs to a slab");
+    }
+
+    private static int FloorDiv(int value, int by) => (value >= 0 ? value : value - by + 1) / by;
+
     private static void BakeStoneFloorTiles(
         in SurfaceTarget t,
         int wtx,
@@ -151,59 +216,208 @@ internal static partial class SmartStructureBaker
         float y,
         float s,
         float u,
-        uint h,
         bool hasN,
         bool hasE,
         bool hasS,
-        bool hasW)
+        bool hasW,
+        ChunkWorld2D world)
     {
-        ColorRgba mortar = new(110, 115, 124, 255);
-        ColorRgba stoneBase = new(144, 149, 158, 255);
-        ColorRgba hi = new(255, 255, 255, 42);
-        ColorRgba curb = new(118, 124, 134, 255);
-
-        t.Rect(x, y, s, s, mortar);
-
-        float rowH = 15f * u;
-        float colW = 15f * u;
-        bool stagger = (wty & 1) != 0;
-
-        for (int r = 0; r < 2; r++)
+        int firstX = wtx * 2;
+        int firstY = wty * 2;
+        float cell = s * 0.5f;
+        for (int cy = firstY; cy < firstY + 2; cy++)
         {
-            float py = y + (0.5f * u) + (r * 16f * u);
-            float offset = (r == 1 ^ stagger) ? 5f * u : 0f;
-            for (int c = 0; c < 2; c++)
+            for (int cx = firstX; cx < firstX + 2; cx++)
             {
-                uint cellHash = TileHash((wtx * 2) + c, (wty * 2) + r);
-                ColorRgba slab = VaryColor(stoneBase, cellHash ^ (h & 0xFFU), 12);
-                float px = x + (0.5f * u) + (c * 16f * u) + (c == 0 ? offset * 0.25f : 0f);
-                float w = c == 0 ? colW + (offset * 0.25f) : s - ((c * 16f * u) + (1f * u));
-                t.Rect(px, py, MathF.Min(w, s - (px - x) - (0.5f * u)), rowH, slab);
-                t.Rect(px + (1f * u), py + (1f * u), MathF.Max(2f, w - (3f * u)), 1.1f * u, hi);
+                Slab slab = SlabAt(cx, cy);
+                if (cx != Math.Max(slab.X, firstX) || cy != Math.Max(slab.Y, firstY))
+                {
+                    continue; // an earlier cell of this tile already drew the slab's part in it
+                }
+
+                int endX = Math.Min(slab.X + slab.Width, firstX + 2);
+                int endY = Math.Min(slab.Y + slab.Height, firstY + 2);
+                float px = x + ((cx - firstX) * cell);
+                float py = y + ((cy - firstY) * cell);
+                float w = (endX - cx) * cell;
+                float h = (endY - cy) * cell;
+                t.Rect(px, py, w, h, SlabColor(slab.Hash));
+                if (slab.Y == cy)
+                {
+                    t.Rect(px, py, w, u, s_slabLight);
+                }
+
+                if (slab.X == cx)
+                {
+                    t.Rect(px, py, u, h, s_slabLight);
+                }
+
+                if (slab.Y + slab.Height == endY)
+                {
+                    t.Rect(px, py + h - u, w, u, s_slabShade);
+                }
+
+                if (slab.X + slab.Width == endX)
+                {
+                    t.Rect(px + w - u, py, u, h, s_slabShade);
+                }
+
+                if (slab.X == cx && slab.Y == cy)
+                {
+                    BakeSlabWear(in t, px, py, u, slab);
+                }
             }
         }
 
-        float edge = 2.2f * u;
+        BakePavingEdge(in t, wtx, wty, x, y, s, u, hasN, hasE, hasS, hasW, world);
+    }
+
+    private static ColorRgba SlabColor(uint hash)
+    {
+        float value = ((hash >> 8) % 4u) switch
+        {
+            0u => 0.92f,
+            1u => 0.97f,
+            2u => 1.0f,
+            _ => 1.05f,
+        };
+        return new ColorRgba(
+            (byte)Math.Min(255f, s_stone.R * value),
+            (byte)Math.Min(255f, s_stone.G * value),
+            (byte)Math.Min(255f, s_stone.B * value),
+            255);
+    }
+
+    // A crack on 6 % of the slabs, moss on 5 %, both inside the slab's first cell.
+    private static void BakeSlabWear(in SurfaceTarget t, float px, float py, float u, in Slab slab)
+    {
+        uint roll = (slab.Hash >> 12) % 100u;
+        if (roll < 6u)
+        {
+            float lean = ((slab.Hash >> 25) & 1u) == 0 ? 2f * u : -2f * u;
+            float cx = px + ((6f + ((slab.Hash >> 20) % 4u)) * u);
+            float cy = py + ((2f + ((slab.Hash >> 23) % 3u)) * u);
+            for (int step = 0; step < 3; step++)
+            {
+                float sx = cx + (step * lean);
+                float sy = cy + (step * 3f * u);
+                t.Rect(sx, sy, 1.2f * u, 3.6f * u, s_crack);
+                t.Rect(sx + (lean > 0f ? u : -u), sy + (2.6f * u), 1.4f * u, u, s_crack);
+            }
+        }
+        else if (roll < 11u)
+        {
+            float mx = px + (((slab.Hash >> 20) & 1u) == 0 ? 1f * u : 7f * u);
+            float my = py + (((slab.Hash >> 21) & 1u) == 0 ? 1f * u : 9f * u);
+            t.Rect(mx + (1f * u), my, 5f * u, 2f * u, s_moss);
+            t.Rect(mx, my + (2f * u), 8f * u, 3f * u, s_moss);
+            t.Rect(mx + (3f * u), my + (5f * u), 4f * u, 1.5f * u, s_moss);
+            t.Rect(mx + (2f * u), my + u, 2f * u, 1.5f * u, s_mossLight);
+            t.Rect(mx + (5f * u), my + (3f * u), 1.5f * u, 1.5f * u, s_mossLight);
+        }
+    }
+
+    // The curb where the paving ends, and grass leaning over it where grass grows beyond.
+    private static void BakePavingEdge(
+        in SurfaceTarget t,
+        int wtx,
+        int wty,
+        float x,
+        float y,
+        float s,
+        float u,
+        bool hasN,
+        bool hasE,
+        bool hasS,
+        bool hasW,
+        ChunkWorld2D world)
+    {
+        float curb = 2f * u;
         if (!hasN)
         {
-            t.Rect(x, y, s, edge, curb);
-            t.Rect(x, y, s, 1.1f * u, hi);
-        }
-
-        if (!hasS)
-        {
-            t.Rect(x, y + s - edge, s, edge, curb);
+            t.Rect(x, y, s, curb, s_curb);
+            t.Rect(x, y, s, u, s_curbLight);
         }
 
         if (!hasW)
         {
-            t.Rect(x, y, edge, s, curb);
+            t.Rect(x, y, curb, s, s_curb);
+            t.Rect(x, y, u, s, s_curbLight);
+        }
+
+        if (!hasS)
+        {
+            t.Rect(x, y + s - curb, s, curb, s_curb);
         }
 
         if (!hasE)
         {
-            t.Rect(x + s - edge, y, edge, s, curb);
+            t.Rect(x + s - curb, y, curb, s, s_curb);
         }
+
+        if (!hasN && IsGrass(world, wtx, wty - 1))
+        {
+            BakeTufts(in t, TileHash(wtx, wty * 4), x, y, s, u, 1f, 0f, 0f, 1f);
+        }
+
+        if (!hasS && IsGrass(world, wtx, wty + 1))
+        {
+            BakeTufts(in t, TileHash(wtx, (wty * 4) + 1), x, y + s, s, u, 1f, 0f, 0f, -1f);
+        }
+
+        if (!hasW && IsGrass(world, wtx - 1, wty))
+        {
+            BakeTufts(in t, TileHash(wtx, (wty * 4) + 2), x, y, s, u, 0f, 1f, 1f, 0f);
+        }
+
+        if (!hasE && IsGrass(world, wtx + 1, wty))
+        {
+            BakeTufts(in t, TileHash(wtx, (wty * 4) + 3), x + s, y, s, u, 0f, 1f, -1f, 0f);
+        }
+    }
+
+    private static bool IsGrass(ChunkWorld2D world, int tx, int ty) => world.PeekTileAtWorld(tx, ty).Biome is
+        BiomeKind.LushPlains or BiomeKind.AncientForest or BiomeKind.BlossomWoods or BiomeKind.TropicalJungle or
+        BiomeKind.MistySwamp or BiomeKind.Savanna;
+
+    // Two to four tufts along an edge that starts at (x, y) and runs along (ax, ay); (ix, iy) points into the paving.
+    // Each tuft is three blades reaching 2 to 6 units over the slab.
+    private static void BakeTufts(in SurfaceTarget t, uint hash, float x, float y, float s, float u, float ax, float ay, float ix, float iy)
+    {
+        int tufts = 2 + (int)(hash % 3u);
+        float slot = s / tufts;
+        for (int i = 0; i < tufts; i++)
+        {
+            uint roll = TileHash((int)(hash >> 3), i);
+            float along = (i * slot) + (roll % 5u * u);
+            for (int blade = 0; blade < 3; blade++)
+            {
+                float length = (2f + ((roll >> (4 + (blade * 3))) % 3u) + (blade == 1 ? 2f : 0f)) * u;
+                float at = along + (blade * 1.5f * u);
+                Blade(in t, x + (ax * at), y + (ay * at), ax, ay, ix, iy, 0f, length, 1.5f * u, s_tuft);
+                Blade(in t, x + (ax * at), y + (ay * at), ax, ay, ix, iy, length - (1.5f * u), 1.5f * u, 1.5f * u, s_tuftTip);
+            }
+        }
+    }
+
+    private static void Blade(
+        in SurfaceTarget t,
+        float x,
+        float y,
+        float ax,
+        float ay,
+        float ix,
+        float iy,
+        float from,
+        float length,
+        float thickness,
+        ColorRgba color)
+    {
+        float x0 = x + (ix * from);
+        float y0 = y + (iy * from);
+        float x1 = x + (ix * (from + length)) + (ax * thickness);
+        float y1 = y + (iy * (from + length)) + (ay * thickness);
+        t.Rect(MathF.Min(x0, x1), MathF.Min(y0, y1), MathF.Abs(x1 - x0), MathF.Abs(y1 - y0), color);
     }
 
     private static bool IsBridgeTile(ChunkWorld2D world, int tx, int ty)

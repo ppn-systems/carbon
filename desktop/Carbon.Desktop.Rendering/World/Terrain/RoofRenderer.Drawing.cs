@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using System.Runtime.InteropServices;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building;
@@ -11,8 +11,12 @@ namespace Carbon.Desktop.Rendering.World.Terrain;
 
 internal sealed partial class RoofRenderer
 {
-    /// <summary>Draws every visible roof, cut away over the player's building and faded near it (<see cref="RoofAlphaAt"/>).</summary>
-    public void Draw(GeometryBatch batch, BuildingGrid grid, Vector2 playerWorld, float minX, float minY, float maxX, float maxY, float time)
+    /// <summary>
+    /// Draws every visible house (shadow, front and roof), cut away over the player's building and faded near it
+    /// (<see cref="RoofAlphaAt"/>). Windows light up above <see cref="FacadeRenderer.LitAt"/> of
+    /// <paramref name="night"/>; a default <paramref name="sun"/> draws the static look of the Low preset.
+    /// </summary>
+    public void Draw(GeometryBatch batch, BuildingGrid grid, Vector2 playerWorld, float minX, float minY, float maxX, float maxY, float time, float night, in SunShadow.State sun)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(grid);
@@ -21,34 +25,52 @@ internal sealed partial class RoofRenderer
         {
             _lastActiveBuilding = playerBuilding;
         }
+
+        _cutAway = playerBuilding;
         for (int i = 0; i < _rooms.Count; i++)
         {
+            if (this.TryGetVisible(i, playerWorld, playerBuilding, minX, minY, maxX, maxY, out float alpha))
+            {
+                _facade.DrawShadow(batch, i, in sun, alpha);
+            }
+        }
+
+        float smokeTime = this.ReduceMotion || sun.Length <= 0f ? 0f : time;
+        for (int i = 0; i < _rooms.Count; i++)
+        {
+            if (!this.TryGetVisible(i, playerWorld, playerBuilding, minX, minY, maxX, maxY, out float alpha))
+            {
+                continue;
+            }
+
             RoofRoom room = _rooms[i];
-            float rx0 = room.MinX * _tileSize;
-            float ry0 = room.MinY * _tileSize;
-            float rx1 = (room.MaxX + 1) * _tileSize;
-            float ry1 = (room.MaxY + 1) * _tileSize;
-            if (rx1 < minX || rx0 > maxX || ry1 < minY - _tileSize || ry0 > maxY)
-            {
-                continue;
-            }
-
-            float alpha = this.BuildingAlpha(_buildingOf[i], playerWorld, playerBuilding);
-            if (alpha <= 0.01f)
-            {
-                continue;
-            }
-
+            int used = _facade.DrawFront(batch, grid, i, in room, night, alpha);
             if (room.IsRectangular)
             {
-                _surface.DrawRect(batch, in room, rx0, ry0, rx1, ry1, time, alpha);
-                _facade.DrawFront(batch, in room, rx0, ry0, rx1, ry1, alpha);
+                _surface.DrawRect(
+                    batch, in room, room.MinX * _tileSize, room.MinY * _tileSize, (room.MaxX + 1) * _tileSize, (room.MaxY + 1) * _tileSize,
+                    smokeTime, alpha, MaxQuadsPerHouse - used - 2);
             }
             else
             {
-                _surface.DrawTiles(batch, grid, CollectionsMarshal.AsSpan(_roomTiles).Slice(room.TileStart, room.TileCount), room.Style, alpha);
+                _surface.DrawRuns(batch, i, room.Style, alpha, MaxQuadsPerHouse - used - 2);
             }
         }
+    }
+
+    private bool TryGetVisible(int room, Vector2 playerWorld, int playerBuilding, float minX, float minY, float maxX, float maxY, out float alpha)
+    {
+        RoofRoom r = _rooms[room];
+        const float Reach = 64f; // smoke above and the long shadow beside a house just off screen
+        alpha = 0f;
+        if ((r.MaxX + 1) * _tileSize < minX - Reach || r.MinX * _tileSize > maxX + Reach ||
+            (r.MaxY + 1) * _tileSize < minY - Reach || r.MinY * _tileSize > maxY + Reach)
+        {
+            return false;
+        }
+
+        alpha = this.BuildingAlpha(_buildingOf[room], playerWorld, playerBuilding);
+        return alpha > 0.01f;
     }
 
     /// <summary>Darkens everything outside the active building when the player is indoors (smoothly blended with <paramref name="interiorBlend"/>).</summary>

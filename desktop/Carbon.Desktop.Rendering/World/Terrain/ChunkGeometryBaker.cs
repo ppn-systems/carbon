@@ -109,6 +109,14 @@ internal sealed partial class ChunkGeometryBaker : ICliffSurroundings
             case StructureCategory.Furniture:
             case StructureCategory.None:
             default:
+                // Multi-tile art is drawn once, at its anchor, and so is its shade.
+                bool isAnchor = !hasRecord || (record.AnchorOffsetX == 0 && record.AnchorOffsetY == 0);
+                if (isAnchor && !structure.IsDestroyed && SmartStructureBaker.Stands(structure))
+                {
+                    (int wide, int high) = Footprint(art, in structure, hasRecord ? (int)record.Rotation : 0);
+                    SmartStructureBaker.BakeContactShade(builder, x, y, s, wide, high);
+                }
+
                 if (structure.Type == StructureKind.WoodChest && !structure.IsDestroyed)
                 {
                     ChestPair pair = ChestPairing.Resolve(world.Buildings, wtx, wty);
@@ -127,7 +135,7 @@ internal sealed partial class ChunkGeometryBaker : ICliffSurroundings
                     if (structArt.IsMultiTile)
                     {
                         // Multi-tile art (beds, workbenches, market stalls) is drawn once across the footprint, at its anchor.
-                        if (!hasRecord || (record.AnchorOffsetX == 0 && record.AnchorOffsetY == 0))
+                        if (isAnchor)
                         {
                             VectorMeshBaker.StampFootprintShapes(builder, shapes, x, y, s, structArt.FootprintWidth, structArt.FootprintHeight, hasRecord ? (int)record.Rotation : 0);
                         }
@@ -166,5 +174,18 @@ internal sealed partial class ChunkGeometryBaker : ICliffSurroundings
         {
             builder.AddRectangle(new RectangleF(x, y, s, s), new ColorRgba(20, 30, 45, 35));
         }
+    }
+
+    // Tiles the drawn art covers, as turned: (1, 1) without multi-tile art.
+    private static (int Wide, int High) Footprint(IVectorArtLibrary? art, in StructureTile structure, int turns)
+    {
+        if (art is null || !art.TryGetStructure((byte)structure.Type, out CompiledStructureArt? structArt) || !structArt.IsMultiTile)
+        {
+            return (1, 1);
+        }
+
+        return (turns & 1) == 0
+            ? (structArt.FootprintWidth, structArt.FootprintHeight)
+            : (structArt.FootprintHeight, structArt.FootprintWidth);
     }
 }

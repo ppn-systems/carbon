@@ -150,7 +150,7 @@ internal sealed partial class ChunkGeometryBaker
                 }
 
                 // 2.5D Cliff Drop Faces & Drop Shadows, and the contact shade at the foot of a cliff to the north
-                _cliffs.BakeFoot(builder, lx, ly, tileWorldX, tileWorldY, in tile, tileSize);
+                _cliffs.BakeFoot(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize, art);
                 _cliffs.BakeFaces(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize, art);
 
                 // Foam and spray at the foot of waterfalls

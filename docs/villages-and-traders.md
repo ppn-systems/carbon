@@ -11,6 +11,8 @@ Generated tile-built settlements, deterministic restocking traders, and village 
 - **Materialization (`VillageMaterializer`)**: Idempotently places walls/doors/floors then furniture on `BuildingGrid` with owner `StructureOwners.Village` before chunk population or `MapChunkDelta` dispatch.
 - **Protection (`PlacementValidator` / `StructureOwners`)**: Faction-owned tiles (`>= StructureOwners.FactionRangeStart`) reject player deconstruction, tool damage, and blueprint placement (`ProtectedSettlement`); doors open for everyone.
 - **Art & Roofs**: Multi-tile structures (`size: [w, h]`) stamp at anchor. `RoofRenderer` draws wall-matched roofs, cuts away the occupied building, and fades nearby roofs (0.3 → opaque at 3.5 tiles).
+- **House fronts (`FacadeRenderer`)**: the roof stops short of a south wall that faces the open, and the freed strip shows its front: plaster with timber under shingle and thatch, stone under slate and metal, clay under a flat roof, with a plinth, the door, windows (never over the door or sign) and the trade sign. Windows light at night, at most three lights per house; one window in five stays dark. A house throws a shadow that follows the sun (a fixed strip on Low) and costs at most 150 quads.
+- **Paving, ledges and standing things (baked)**: stone floors are slabs of one, two or four half-tile cells that cross tile borders, curbed where they end and tufted against grass. A ledge is rock in columns with tufts over its lip and stones at its foot (`CliffBaker`). Furniture, pillars and stations throw a contact shade.
 - **NPCs (`SettlementNpcSpawner`)**: 1 guard by the well, 1 blacksmith at the smithy forge, plus traders at `store` and `stall`.
 
 ## 2. Traders & Blacksmith

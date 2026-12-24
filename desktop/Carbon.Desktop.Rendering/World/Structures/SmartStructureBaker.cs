@@ -42,6 +42,30 @@ internal static partial class SmartStructureBaker
         }
     }
 
+    // The shade under things that stand: the shared shadow colour of the look (#121628) in two steps.
+    private static readonly ColorRgba s_contactNear = new(18, 22, 40, 90);
+    private static readonly ColorRgba s_contactFar = new(18, 22, 40, 45);
+
+    /// <summary>
+    /// Bakes the stepped contact shade under a standing thing of a footprint, 0.9 of its width: draw it before the thing.
+    /// </summary>
+    public static void BakeContactShade(ChunkMeshBuilder builder, float x, float y, float s, int tilesWide, int tilesHigh)
+    {
+        float u = s / 32f;
+        float width = tilesWide * s * 0.9f;
+        float left = x + (((tilesWide * s) - width) * 0.5f);
+        float foot = y + (tilesHigh * s) - (4f * u);
+        builder.AddRectangle(new RectangleF(left, foot, width, 4f * u), s_contactNear);
+        builder.AddRectangle(new RectangleF(left + (2f * u), foot + (4f * u), width - (4f * u), 3f * u), s_contactFar);
+    }
+
+    /// <summary>Whether a placed thing stands up from the floor, and so has a foot to shade.</summary>
+    public static bool Stands(StructureTile structure) =>
+        structure.Category is StructureCategory.Pillar or StructureCategory.Station or StructureCategory.Furniture &&
+        structure.Type is not (StructureKind.RugSmall or StructureKind.RugLarge or StructureKind.Painting or
+            StructureKind.Banner or StructureKind.Chandelier or StructureKind.FarmPlot or StructureKind.SpikeTrap or
+            StructureKind.CaveEntrance or StructureKind.CaveExit or StructureKind.WallTorch);
+
     private static bool IsWallConnectable(ChunkWorld2D world, int tx, int ty) =>
         world.Buildings.TryGetStructure(tx, ty, out StructureTile s) &&
         !s.IsDestroyed &&

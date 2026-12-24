@@ -6,7 +6,7 @@ Vector-only 2.5D rendering pipeline targeting integrated GPUs and Mesa llvmpipe 
 
 - **Lighting**: Half-resolution screen-space light map cleared to hourly ambient colour, additive `PointLight` triangle fans (stored at half brightness for up to 2× overbright), multiplied over the world in one composite pass.
 - **Grading, Bloom, Vignette**: Analytic hourly lift/gain/contrast/saturation (`TimeOfDayGrading`), 12-tap bilinear bloom from the light map's overbright channel, radial `smoothstep` vignette, and half-LSB dither — all inside the single composite shader.
-- **Shadows**: Flattened radial contact shadow + hourly skewed sun shadow drawn before Y-sorted props.
+- **Shadows**: Flattened radial contact shadow + hourly skewed sun shadow drawn before Y-sorted props. Houses cast a skewed ground shadow from the same sun; Low draws a fixed strip and freezes chimney smoke.
 - **Foliage, Water & Weather**: Deterministic wind-swayed canopies (`f(time, pos, weather)`), vertex-baked depth tints ([ADR-032](../adr/ADR-032-water-depth-tiers-swimming-diving-and-underwater-life.md)) with shoreline foam/caustics, two-triangle rain streaks, and glowing firefly `PointLight`s.
 
 ## 2. Binding Rules
