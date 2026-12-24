@@ -111,7 +111,7 @@ internal sealed class EconomyService
             ItemSlot stack = new(drop.ItemId, drop.Quantity, Durability: durability);
             Vector2 offset = new(((i % 4) - 1.5f) * 10f, i / 4 * 8f);
             // ADR-101 D5: a party's item drops go to the members near the kill in turn; the piles stay the killer's.
-            LootClaim owned = share is { Count: > 1 }
+            LootClaim owned = share is not null && share.IsShared(killer)
                 ? this.CreateKillClaim(economy.Config.GroundLoot, share.NextLootOwner(killer).Session, tick)
                 : claim;
             _groundLoot.SpawnClaimed(position + offset, in stack, in owned);

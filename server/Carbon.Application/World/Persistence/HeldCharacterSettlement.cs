@@ -104,21 +104,13 @@ internal sealed partial class HeldCharacterSettlement
     }
 
     /// <summary>
-    /// Puts the kept room back on the wallet of a character that left and entered again while held. Call each tick.
+    /// Puts the kept room back on the new wallet of a character that left and entered again while held. Call on entry.
     /// </summary>
-    public void RestoreGoldRoom()
+    public void RestoreGoldRoom(PlayerState state)
     {
-        if (_goldRoom.Count == 0)
+        if (_goldRoom.TryGetValue(state.SourceCharacter.Id, out long gold))
         {
-            return;
-        }
-
-        foreach (PlayerState state in _players.Values)
-        {
-            if (_goldRoom.TryGetValue(state.SourceCharacter.Id, out long gold))
-            {
-                state.Wallet.ReserveGold(gold);
-            }
+            state.Wallet.ReserveGold(gold);
         }
     }
 

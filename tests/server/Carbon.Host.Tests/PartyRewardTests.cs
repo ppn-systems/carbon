@@ -104,6 +104,27 @@ public sealed class PartyRewardTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
+    public async Task Kill_ByAMemberWhoIsDeadOrTooFar_GivesTheItemDropsToTheOnlyNearOne(bool dead)
+    {
+        using PartyFixture game = await PartyFixture.CreateAsync();
+        ulong[] party = await game.PartyAsync("An", "Binh");
+        Vector2 at = game.Game.Position(party[0]) + (dead ? Vector2.Zero : new Vector2(40f * 32f, 0f));
+        game.Game.Player(party[0]).IsDead = dead;
+        game.Game.Place(party[1], at);
+
+        for (int i = 0; i < 100; i++)
+        {
+            game.Kill(party[0], Reward, at: at);
+        }
+
+        (Guid Owner, CurrencyKind Currency)[] stacks = [.. game.GroundLoot(party[0])];
+        stacks.Where(s => s.Currency == 0).Should().NotBeEmpty().And.OnlyContain(s => s.Owner == game.Game.CharacterId(party[1]));
+        stacks.Where(s => s.Currency != 0).Should().OnlyContain(s => s.Owner == game.Game.CharacterId(party[0]));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
     public async Task Kill_WhenNoMemberQualifies_PaysTheKillerAsALonePlayer(bool dead)
     {
         using PartyFixture game = await PartyFixture.CreateAsync();

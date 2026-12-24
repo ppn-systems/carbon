@@ -88,11 +88,7 @@ internal sealed class AuctionWorldService
         return _queue.CompleteAsync(ticket, committed);
     }
 
-    public void DrainLocked()
-    {
-        _settlement.RestoreGoldRoom();
-        _queue.DrainLocked();
-    }
+    public void DrainLocked() => _queue.DrainLocked();
 
     public void CloseLocked() => _queue.CloseLocked();
 

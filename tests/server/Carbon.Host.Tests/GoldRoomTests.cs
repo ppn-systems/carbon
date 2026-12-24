@@ -53,7 +53,7 @@ public sealed class GoldRoomTests
         await f.UntilAsync(entered).ConfigureAwait(true);
 
         // A commit gives nothing back, but the room is kept until the outcome is known.
-        long cap = FillWhileHeld(f.World, ann, away, taken, f.Step);
+        long cap = FillWhileHeld(f.World, ann, away, taken);
         release.SetResult();
         await f.PumpAsync(pending).ConfigureAwait(true);
 
@@ -75,7 +75,7 @@ public sealed class GoldRoomTests
         (Task entered, TaskCompletionSource release) = f.Store.HoldNextCommit();
         Task pending = f.Mail.CommandAsync(Bob, MailRequestKind.Claim, id).AsTask();
         await f.UntilAsync(entered).ConfigureAwait(true);
-        long cap = FillWhileHeld(f.World, bob, away, 100L, f.Step);
+        long cap = FillWhileHeld(f.World, bob, away, 100L);
         release.SetResult();
         await f.PumpAsync(pending).ConfigureAwait(true);
 
@@ -104,7 +104,7 @@ public sealed class GoldRoomTests
         (Task entered, TaskCompletionSource release) = f.Store.HoldNextCommit();
         Task pending = kind == AuctionRequestKind.Buy ? f.Command(Bob, kind, id, 100L) : f.Create(Ann, 0, 1_000L);
         await f.UntilAsync(entered).ConfigureAwait(true);
-        long cap = FillWhileHeld(f.World, record, Away.Online, taken, f.Step);
+        long cap = FillWhileHeld(f.World, record, Away.Online, taken);
         release.SetResult();
         await f.PumpAsync(pending).ConfigureAwait(true);
         f.Sink.Last(actor).Result.Should().Be(AuctionResultCode.StorageFailed);
@@ -131,7 +131,7 @@ public sealed class GoldRoomTests
         await f.UntilAsync(entered).ConfigureAwait(true);
 
         // 1000 less 5% tax.
-        long cap = FillWhileHeld(f.World, ann, away, 950L, f.Step);
+        long cap = FillWhileHeld(f.World, ann, away, 950L);
         release.SetResult();
         await f.PumpAsync(pending).ConfigureAwait(true);
 
@@ -158,7 +158,7 @@ public sealed class GoldRoomTests
         (Task entered, TaskCompletionSource release) = f.Vault.HoldNextCommit();
         Task pending = f.Start(Ann, GuildVaultAction.Donate, gold: 200L);
         await f.UntilAsync(entered).ConfigureAwait(true);
-        long cap = FillWhileHeld(f.World, ann, away, 200L, f.Step);
+        long cap = FillWhileHeld(f.World, ann, away, 200L);
         release.SetResult();
         await f.PumpAsync(pending).ConfigureAwait(true);
         if (!commit)
@@ -174,7 +174,7 @@ public sealed class GoldRoomTests
     /// Earns all the gold the wallet of the held character still takes, which is everything but <paramref name="kept"/>.
     /// Offline, the character only leaves. Returns the wallet cap.
     /// </summary>
-    private static long FillWhileHeld(WorldDirectory world, CharacterRecord record, Away away, long kept, Action<int> step)
+    private static long FillWhileHeld(WorldDirectory world, CharacterRecord record, Away away, long kept)
     {
         PlayerState state = Find(world, record.Id);
         long cap = state.Wallet.GoldCap;
@@ -187,8 +187,8 @@ public sealed class GoldRoomTests
             }
 
             world.TryGetPendingCharacterSnapshot(record.Id, out CharacterRecord? pending).Should().BeTrue();
+            // No tick runs before the gold is earned: the room is there as soon as the character is.
             world.TryEnterWorld(Back, pending!).Status.Should().Be(OpStatus.Ok);
-            step(2);
             state = Find(world, record.Id);
         }
 

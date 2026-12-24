@@ -10,6 +10,7 @@
 > - `server/Carbon.Application/World/Mail/**`, `server/Carbon.Application/World/Auction/**`, `server/Carbon.Application/World/Storage/GuildVaultWorldService.cs`
 > - `server/Carbon.Application/World/Persistence/HeldCharacterSettlement*.cs`
 > - `server/Carbon.Application/World/Parties/**`, `server/Carbon.Application/World/AuthoritativeWorld.Parties.cs`, `server/Carbon.Application/World/AuthoritativeWorld.Creatures.cs`, `server/Carbon.Application/World/AuthoritativeWorld.CombatAndSkills.cs`
+>   - `server/Carbon.Application/World/AuthoritativeWorld.cs` (one call in `TryEnterWorld`, issue #382), `server/Carbon.Application/World/Commerce/EconomyService.cs` (drop owner in `TryRollLoot`, issue #383)
 > - `desktop/Carbon.Desktop.Hud/Mail/**`, `resources/localization/*.ini`
 > - `docs/mail.md`, `docs/party.md`, `docs/economy.md`, `docs/auction-house.md`
 > - `tests/**`
