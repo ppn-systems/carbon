@@ -32,3 +32,5 @@ Known blind spots:
 `DeadCode/` has its own `Directory.Build.props` and `Directory.Packages.props`, so the Roslyn workspace packages never
 reach the product's central package list. `WireAudit/` and `wire-audit.sh` inspect live packet opcodes and field coverage
 ([archived Nov 2026 wire audit](../../docs/archive/2026-11-audits.md)).
+`dotnet artifacts/bin/WireAudit/release/WireAudit.dll --self-test` checks how it classifies an expression and how it
+spreads sides and reachability over callers; `--reverse` reads the sources backwards, and the report must not change.
