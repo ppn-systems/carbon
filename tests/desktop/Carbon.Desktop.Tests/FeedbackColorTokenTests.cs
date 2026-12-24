@@ -35,5 +35,5 @@ public sealed class FeedbackColorTokenTests
     }
 
     private static void Expect(CombatFeedbackEvent ev, ColorRgba color) =>
-        CombatFeedbackTracker.ColorFor(in ev).Should().Be(color, $"{ev} is told apart by its colour");
+        CombatTextFeed.ColorFor(in ev).Should().Be(color, $"{ev} is told apart by its colour");
 }

@@ -48,8 +48,7 @@ internal static class LootLabelRenderer
             Vector2 world2d = r.Position;
             Vector2 screen = cameraRig.Camera.WorldToScreen(in world2d);
             ReadOnlySpan<char> label = FormatLootLabel(in r, buffer);
-            TextMeasureOutcome size = FontOf(in r, font, fontSet).MeasureString(label, TextLayoutOptions.Default, 1f);
-            RectangleF quad = new(MathF.Floor(screen.X - (size.Width * 0.5f)) - 4f, MathF.Floor(screen.Y - Rise), size.Width + 8f, size.Height);
+            RectangleF quad = QuadOf(screen, label, FontOf(in r, font, fontSet));
             NameplateStyle.DrawSoftQuad(batch, in quad, 1f);
         }
     }
@@ -85,12 +84,19 @@ internal static class LootLabelRenderer
         }
     }
 
+    /// <summary>Gets the soft quad of a label: measured with the font the label is drawn in.</summary>
+    internal static RectangleF QuadOf(Vector2 screen, ReadOnlySpan<char> label, BitmapFont labelFont)
+    {
+        TextMeasureOutcome size = labelFont.MeasureString(label, TextLayoutOptions.Default, 1f);
+        return new RectangleF(MathF.Floor(screen.X - (size.Width * 0.5f)) - 4f, MathF.Floor(screen.Y - Rise), size.Width + 8f, size.Height);
+    }
+
     private static bool IsLabelled(in RemoteEntityView r, IWorldReadModel world, BuildingGrid? buildings, RoofRenderer? interiorRoofs, int activeBuilding) =>
         r.Kind == EntityKind.LootDrop && !string.IsNullOrEmpty(r.Name) &&
         Vector2.DistanceSquared(world.LocalPlayerInterpolatedPosition, r.Position) <= LabelRadiusSq &&
         (activeBuilding < 0 || interiorRoofs is null || buildings is null || interiorRoofs.IsWorldPositionInBuilding(buildings, r.Position, activeBuilding));
 
-    private static BitmapFont FontOf(in RemoteEntityView r, BitmapFont font, GameFontSet? fontSet) =>
+    internal static BitmapFont FontOf(in RemoteEntityView r, BitmapFont font, GameFontSet? fontSet) =>
         r.WeaponUpgradeLevel > 0 ? (fontSet?.Arcane ?? font) : font;
 
     private static ReadOnlySpan<char> FormatLootLabel(in RemoteEntityView r, Span<char> buffer)

@@ -104,18 +104,18 @@ public sealed class LunarAtmosphereTests
         float distSq = 260f * 260f;
 
         // Visible during full daylight.
-        NameplateRenderer.ShouldShowMonsterOverlay(in passiveFar, distSq, 0f, ReadOnlySpan<PointLight>.Empty).Should().BeTrue();
+        NameplateLayout.ShouldShowMonsterOverlay(in passiveFar, distSq, 0f, ReadOnlySpan<PointLight>.Empty).Should().BeTrue();
 
         // Hidden at peak night darkness without lights.
-        NameplateRenderer.ShouldShowMonsterOverlay(in passiveFar, distSq, 1f, ReadOnlySpan<PointLight>.Empty).Should().BeFalse();
+        NameplateLayout.ShouldShowMonsterOverlay(in passiveFar, distSq, 1f, ReadOnlySpan<PointLight>.Empty).Should().BeFalse();
 
         // Revealed when standing near a dynamic point light (e.g. campfire).
         PointLight[] lights = [new PointLight(new Vector2(280f, 0f), 150f, new ColorRgba(255, 180, 90), 0.9f)];
-        NameplateRenderer.ShouldShowMonsterOverlay(in passiveFar, distSq, 1f, lights).Should().BeTrue();
+        NameplateLayout.ShouldShowMonsterOverlay(in passiveFar, distSq, 1f, lights).Should().BeTrue();
 
         // Always revealed if damaged or actively attacking.
         RemoteEntityView injuredFar = passiveFar with { CurrentHealth = 80f };
-        NameplateRenderer.ShouldShowMonsterOverlay(in injuredFar, distSq, 1f, ReadOnlySpan<PointLight>.Empty).Should().BeTrue();
+        NameplateLayout.ShouldShowMonsterOverlay(in injuredFar, distSq, 1f, ReadOnlySpan<PointLight>.Empty).Should().BeTrue();
     }
 
     [Fact]

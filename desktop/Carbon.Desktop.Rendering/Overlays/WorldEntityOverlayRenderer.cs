@@ -48,7 +48,7 @@ internal sealed class WorldEntityOverlayRenderer
     {
         _feel = feel;
         PropBarRenderer.DrawGeometry(batch, cameraRig, damagedProps, viewportWidth, viewportHeight, buildings, interiorRoofs, activeBuilding);
-        _plates.Layout(world, art, feedback, cameraRig, font, fontSet, viewportWidth, viewportHeight, animTime, nightDarkness, lights, showRealmTitles, buildings, interiorRoofs, activeBuilding);
+        _plates.Placed.Layout(world, art, feedback, cameraRig, font, fontSet, viewportWidth, viewportHeight, animTime, nightDarkness, lights, showRealmTitles, buildings, interiorRoofs, activeBuilding);
         _plates.DrawGeometry(batch, animTime, feel.ReduceFlashes);
         LootLabelRenderer.DrawGeometry(batch, font, fontSet, cameraRig, world, buildings, interiorRoofs, activeBuilding);
         if (showCombatNumbers)

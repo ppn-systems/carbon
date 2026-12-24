@@ -18,10 +18,10 @@ internal static class NameplateStyle
     private const float QuadCorner = 5f;
 
     /// <summary>A normal name.</summary>
-    public static readonly ColorRgba Name = new(236, 240, 245, 255);
+    public static readonly ColorRgba Name = UiPalette.TextPrimary;
 
     /// <summary>A villager's name (brass).</summary>
-    public static readonly ColorRgba Villager = new(224, 202, 152, 255);
+    public static readonly ColorRgba Villager = UiPalette.TextWarm;
 
     /// <summary>Another player's name.</summary>
     public static readonly ColorRgba Player = new(110, 231, 183, 255);
@@ -29,7 +29,7 @@ internal static class NameplateStyle
     /// <summary>A pet's name.</summary>
     public static readonly ColorRgba Pet = new(153, 246, 228, 255);
 
-    private static readonly ColorRgba s_weaker = new(152, 163, 180, 255);
+    private static readonly ColorRgba s_weaker = UiPalette.TextMuted;
     private static readonly ColorRgba s_stronger = new(251, 146, 60, 255);
     private static readonly ColorRgba s_farStronger = new(240, 82, 82, 255);
 
