@@ -585,7 +585,8 @@ internal sealed class RemoteEntitySession
                 pkt.Damage == 0f && !pkt.IsKilled ? GameText.Get("character.miss") : null, // 0-damage non-kill = dodge (ADR-021)
                 pkt.StatusEffectId,
                 pkt.DefenderNetworkId == _avatar.NetworkId,
-                pkt.StatusEffectLevel));
+                pkt.StatusEffectLevel,
+                TargetNetworkId: pkt.DefenderNetworkId));
         }
 
         if (pkt.IsKilled && pkt.AttackerNetworkId == _avatar.NetworkId)
