@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
@@ -60,13 +61,15 @@ public sealed class WorldTickHostedRunnerTests
         // The final flush is best effort: its failure is logged and does not hide the tick failure.
         RecordingLoop world = new() { ThrowOnTick = 2, FailFlush = true };
         using CancellationTokenSource host = new();
-        WorldTickRunner runner = new(world, NullLogger<WorldTickRunner>.Instance, host.Cancel);
+        WorldTickRunner runner = new(
+            world, NullLogger<WorldTickRunner>.Instance, host.Cancel, flushEveryTicks: null, finalSaveDelay: TimeSpan.FromMilliseconds(1));
 
         WorldTickStopReason outcome = await runner.RunAsync(host.Token).ConfigureAwait(true);
 
-        outcome.Should().Be(WorldTickStopReason.Faulted);
+        outcome.Should().Be(WorldTickStopReason.Faulted, "a lost save does not hide why the run ended");
         host.IsCancellationRequested.Should().BeTrue();
-        world.Calls.Should().EndWith(["FailPendingCommands", "FlushDirtyPersistence", "StopBackgroundBuilds"]);
+        world.Calls.Should().EndWith(
+            ["FailPendingCommands", .. Enumerable.Repeat("FlushDirtyPersistence", 4), "StopBackgroundBuilds"]);
     }
 
     [Fact]
@@ -326,6 +329,8 @@ public sealed class WorldTickHostedRunnerTests
 
             return this.FailFlush ? Task.FromException(new InvalidOperationException("store down")) : Task.CompletedTask;
         }
+
+        public UnsavedWorldRows CountUnsaved() => new(3, 2);
 
         public void FailPendingCommands() => this.Record("FailPendingCommands");
 
