@@ -57,7 +57,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = new(
                 1337UL,
@@ -98,8 +98,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            SqliteSchemaMigrator migrator = new(factory);
-            await migrator.MigrateAsync().ConfigureAwait(true);
+            SqliteSchema schema = new(factory);
+            await schema.EnsureAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
             SqliteChunkDeltaStore chunks = new(factory);
@@ -244,8 +244,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            SqliteSchemaMigrator migrator = new(factory);
-            await migrator.MigrateAsync().ConfigureAwait(true);
+            SqliteSchema schema = new(factory);
+            await schema.EnsureAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
             SqliteChunkDeltaStore chunks = new(factory);
@@ -451,8 +451,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            SqliteSchemaMigrator migrator = new(factory);
-            await migrator.MigrateAsync().ConfigureAwait(true);
+            SqliteSchema schema = new(factory);
+            await schema.EnsureAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
             SqliteChunkDeltaStore chunks = new(factory);
@@ -541,8 +541,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            SqliteSchemaMigrator migrator = new(factory);
-            await migrator.MigrateAsync().ConfigureAwait(true);
+            SqliteSchema schema = new(factory);
+            await schema.EnsureAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
             SqliteChunkDeltaStore chunks = new(factory);
@@ -601,8 +601,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            SqliteSchemaMigrator migrator = new(factory);
-            await migrator.MigrateAsync().ConfigureAwait(true);
+            SqliteSchema schema = new(factory);
+            await schema.EnsureAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
             SqliteChunkDeltaStore chunks = new(factory);
@@ -659,8 +659,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            SqliteSchemaMigrator migrator = new(factory);
-            await migrator.MigrateAsync().ConfigureAwait(true);
+            SqliteSchema schema = new(factory);
+            await schema.EnsureAsync().ConfigureAwait(true);
 
             SqliteCharacterStore characters = new(factory);
             SqliteChunkDeltaStore chunks = new(factory);
@@ -792,8 +792,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            SqliteSchemaMigrator migrator = new(factory);
-            await migrator.MigrateAsync().ConfigureAwait(true);
+            SqliteSchema schema = new(factory);
+            await schema.EnsureAsync().ConfigureAwait(true);
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
@@ -883,8 +883,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            SqliteSchemaMigrator migrator = new(factory);
-            await migrator.MigrateAsync().ConfigureAwait(true);
+            SqliteSchema schema = new(factory);
+            await schema.EnsureAsync().ConfigureAwait(true);
 
             SqliteAccountStore accounts = new(factory);
             GatedCharacterStore characters = new(new SqliteCharacterStore(factory));
@@ -953,8 +953,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            SqliteSchemaMigrator migrator = new(factory);
-            await migrator.MigrateAsync().ConfigureAwait(true);
+            SqliteSchema schema = new(factory);
+            await schema.EnsureAsync().ConfigureAwait(true);
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
@@ -1075,7 +1075,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             RecordingOutboundSink sink = new();
             string configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
             configDir.Should().NotBeNull("the host ships resources/config next to its binaries");
@@ -1166,7 +1166,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = new(
                 1337UL,
@@ -1248,7 +1248,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = new(
                 1337UL,
@@ -1317,7 +1317,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             RecordingOutboundSink sink = new();
 
             // 600 food/min (×0.5 idle) empties the meter fast enough to test in a few hundred ticks.
@@ -1376,7 +1376,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             RecordingOutboundSink sink = new();
 
             // Empty in 12 s idle, then lethal malnutrition after 60 s.
@@ -1432,9 +1432,9 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            SqliteSchemaMigrator migrator = new(factory);
-            await migrator.MigrateAsync().ConfigureAwait(true);
-            await migrator.MigrateAsync().ConfigureAwait(true); // idempotent re-run keeps 0006_character_needs applied once
+            SqliteSchema schema = new(factory);
+            await schema.EnsureAsync().ConfigureAwait(true);
+            await schema.EnsureAsync().ConfigureAwait(true); // the next start leaves the database as it is
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
@@ -1497,7 +1497,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             RecordingOutboundSink sink = new();
 
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
@@ -1560,7 +1560,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             RecordingOutboundSink sink = new();
 
             // 600 food/min (x0.5 idle) makes the player hungry enough to eat within a few seconds.
@@ -1641,7 +1641,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             SqliteCharacterStore characters = new(factory);
             RecordingOutboundSink sink = new();
             NeedsConfig needs = new();
@@ -1722,7 +1722,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             world.LeaveWorld(940UL).Should().BeTrue();
             await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
             CharacterRecord? reloaded = await characters.FindByIdAsync(sleeper.Id).ConfigureAwait(true);
-            reloaded!.NeedsRest.Should().BeApproximately(rested.Rest, 0.5f, "rest is saved on logout (0007_character_rest)");
+            reloaded!.NeedsRest.Should().BeApproximately(rested.Rest, 0.5f, "rest is saved on logout");
         }
         finally
         {
@@ -1775,9 +1775,9 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            SqliteSchemaMigrator migrator = new(factory);
-            await migrator.MigrateAsync().ConfigureAwait(true);
-            await migrator.MigrateAsync().ConfigureAwait(true); // idempotent re-run keeps 0005_character_wallet applied once
+            SqliteSchema schema = new(factory);
+            await schema.EnsureAsync().ConfigureAwait(true);
+            await schema.EnsureAsync().ConfigureAwait(true); // the next start leaves the database as it is
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);
@@ -1858,7 +1858,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = new(
                 1337UL,
@@ -1953,7 +1953,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             RecordingOutboundSink sink = new();
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             AuthoritativeWorld world = new(

@@ -631,35 +631,6 @@ public sealed class GuildVaultTests
         (await open.ConfigureAwait(true)).Status.Should().Be(OpStatus.Forbidden);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Migration0034_UpgradesADatabaseWithGuilds_AndRunsTwice(DatabaseProvider provider)
-    {
-        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
-        // Back to the 0033 schema, with a guild in it.
-        await f.ExecuteSqlAsync("""
-            ALTER TABLE guilds DROP COLUMN vault_level;
-            ALTER TABLE guilds DROP COLUMN donated_gold;
-            ALTER TABLE guild_members DROP COLUMN joined_at_utc;
-            DROP TABLE guild_vault_slots;
-            DROP TABLE guild_vault_log;
-            ALTER TABLE auction_listings DROP COLUMN sockets;
-            ALTER TABLE auction_claims DROP COLUMN sockets;
-            DELETE FROM schema_migrations WHERE id IN ('0034_guild_vault', '0039_gem_sockets');
-            INSERT INTO guilds (guild_id, name, name_key, tag, created_at_utc) VALUES ('aaaaaaaa-0000-0000-0000-000000000001', 'Old', 'old', 'OLD', 0);
-            INSERT INTO guild_members (character_id, guild_id, character_name, rank)
-            VALUES ('aaaaaaaa-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 'Elder', 2);
-            """).ConfigureAwait(true);
-
-        await f.Stores.Migrator.MigrateAsync().ConfigureAwait(true);
-        await f.Stores.Migrator.MigrateAsync().ConfigureAwait(true);
-
-        GuildRecord guild = (await f.Stores.Social.LoadGuildsAsync().ConfigureAwait(true)).Should().ContainSingle().Subject;
-        guild.Members.Should().ContainSingle().Which.JoinedUnixSeconds.Should().Be(0L);
-        GuildVaultRecord vault = await f.Stores.GuildVault.LoadAsync(guild.GuildId).ConfigureAwait(true);
-        (vault.Level, vault.Donated, vault.Slots.Count).Should().Be((1, 0L, 0));
-    }
-
     private static (int Slot, ItemSlot Item)[] Stacks(GuildVaultFixture f, int count) =>
         [.. Enumerable.Range(0, count).Select(i => (i, new ItemSlot(f.Sword, 1, (ulong)(1000 + i), 10f)))];
 

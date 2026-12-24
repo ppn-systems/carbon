@@ -26,7 +26,7 @@ using Carbon.Abstractions.World.Snapshots;
 namespace Carbon.Host.Tests;
 
 /// <summary>
-/// Structured character looks on the server (ADR-042): migration 0022 from the packed byte, validation on create,
+/// Structured character looks on the server (ADR-042): validation on create,
 /// storage, replication, and a race that exists only in config.
 /// </summary>
 public sealed class CharacterLookTests : IDisposable
@@ -57,7 +57,7 @@ public sealed class CharacterLookTests : IDisposable
     public CharacterLookTests()
     {
         _factory = new SqliteConnectionFactory($"Data Source={_dbPath}");
-        new SqliteSchemaMigrator(_factory).MigrateAsync().GetAwaiter().GetResult();
+        new SqliteSchema(_factory).EnsureAsync().GetAwaiter().GetResult();
         _characters = new SqliteCharacterStore(_factory);
     }
 

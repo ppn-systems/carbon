@@ -27,8 +27,8 @@ public sealed class SqlitePersistenceRoundTripTests
     {
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = database.Open();
-        await stores.Migrator.MigrateAsync().ConfigureAwait(true);
-        await stores.Migrator.MigrateAsync().ConfigureAwait(true);
+        await stores.Schema.EnsureAsync().ConfigureAwait(true);
+        await stores.Schema.EnsureAsync().ConfigureAwait(true);
 
         IAccountStore accounts = database.Accounts;
         ICharacterStore characters = database.Characters;
@@ -114,7 +114,7 @@ public sealed class SqlitePersistenceRoundTripTests
     {
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = database.Open();
-        await stores.Migrator.MigrateAsync().ConfigureAwait(true);
+        await stores.Schema.EnsureAsync().ConfigureAwait(true);
 
         IAccountStore accounts = database.Accounts;
         ICharacterStore characters = database.Characters;

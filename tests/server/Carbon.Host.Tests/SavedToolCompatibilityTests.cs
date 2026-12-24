@@ -30,7 +30,7 @@ public sealed class SavedToolCompatibilityTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             SqliteCharacterStore characters = new(factory);
             Guid accountId = Guid.NewGuid();
             (await new SqliteAccountStore(factory).TryCreateAsync(new AccountRecord(accountId, "veteran", "VETERAN", Bytes32.Zero, [2], DateTimeOffset.UnixEpoch, false)).ConfigureAwait(true)).Should().BeTrue();

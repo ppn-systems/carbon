@@ -329,7 +329,7 @@ public sealed class BountyAndWaystoneTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync();
+            await new SqliteSchema(factory).EnsureAsync();
 
             SqliteAccountStore accounts = new(factory);
             SqliteCharacterStore characters = new(factory);

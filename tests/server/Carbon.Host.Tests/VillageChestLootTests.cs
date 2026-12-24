@@ -306,7 +306,7 @@ public sealed class VillageChestLootTests
 
         public static async Task<Fixture> CreateAsync(TestDatabase database)
         {
-            PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+            PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             Fixture fixture = new(database, stores, economy);
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);

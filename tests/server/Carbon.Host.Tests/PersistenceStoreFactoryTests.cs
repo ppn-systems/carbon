@@ -16,19 +16,19 @@ namespace Carbon.Host.Tests;
 public sealed class PersistenceStoreFactoryTests
 {
     [Fact]
-    public async Task Create_Sqlite_WiresMigratorAndAllStoresAndRoundTripsData()
+    public async Task Create_Sqlite_WiresSchemaAndAllStoresAndRoundTripsData()
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-factory-test-{Guid.NewGuid():N}.db");
         try
         {
             using PersistenceStores stores = PersistenceStoreFactory.Create(DatabaseProvider.Sqlite, $"Data Source={dbPath}");
-            stores.Migrator.Should().BeOfType<SqliteSchemaMigrator>();
+            stores.Schema.Should().BeOfType<SqliteSchema>();
             stores.ChunkDeltas.Should().BeOfType<SqliteChunkDeltaStore>();
             stores.TraderStocks.Should().BeOfType<SqliteTraderStockStore>();
             stores.BuildPermissions.Should().BeOfType<SqliteBuildPermissionStore>();
             stores.GameplaySecrets.Should().BeOfType<SqliteGameplaySecretStore>();
 
-            await stores.Migrator.MigrateAsync().ConfigureAwait(true);
+            await stores.Schema.EnsureAsync().ConfigureAwait(true);
 
             byte[] secret = await stores.GameplaySecrets.GetOrCreateAsync(new byte[] { 1, 2, 3, 4 }).ConfigureAwait(true);
             secret.Should().Equal([1, 2, 3, 4]);
@@ -57,7 +57,7 @@ public sealed class PersistenceStoreFactoryTests
             DatabaseProvider.Postgres,
             "Host=127.0.0.1;Port=5432;Database=carbon;Username=carbon;Password=carbon");
 
-        stores.Migrator.Should().BeOfType<PostgresSchemaMigrator>();
+        stores.Schema.Should().BeOfType<PostgresSchema>();
         stores.ChunkDeltas.Should().BeOfType<PostgresChunkDeltaStore>();
         stores.TraderStocks.Should().BeOfType<PostgresTraderStockStore>();
         stores.BuildPermissions.Should().BeOfType<PostgresBuildPermissionStore>();

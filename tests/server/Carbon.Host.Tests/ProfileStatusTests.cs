@@ -30,7 +30,7 @@ public sealed class ProfileStatusTests : IDisposable
     public ProfileStatusTests()
     {
         _factory = new SqliteConnectionFactory($"Data Source={_dbPath}");
-        new SqliteSchemaMigrator(_factory).MigrateAsync().GetAwaiter().GetResult();
+        new SqliteSchema(_factory).EnsureAsync().GetAwaiter().GetResult();
         _accounts = new SqliteAccountStore(_factory);
         _characters = new SqliteCharacterStore(_factory);
     }

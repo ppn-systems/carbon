@@ -45,7 +45,7 @@ public sealed class ConstructionPhase3BuildTests
     {
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = database.Open();
-        await stores.Migrator.MigrateAsync().ConfigureAwait(true);
+        await stores.Schema.EnsureAsync().ConfigureAwait(true);
         IBuildPermissionStore repo = stores.BuildPermissions;
 
         RecordingOutboundSink sink1 = new();

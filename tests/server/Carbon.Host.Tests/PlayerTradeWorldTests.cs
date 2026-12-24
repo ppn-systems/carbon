@@ -530,7 +530,7 @@ public sealed class PlayerTradeWorldTests
         {
             string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-p2p-trade-test-{Guid.NewGuid():N}.db");
             SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             Fixture fixture = new(dbPath, factory, economy);
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);

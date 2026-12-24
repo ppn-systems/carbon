@@ -126,7 +126,7 @@ public sealed class PasswordHashStorageTests
         public static async Task<Server> StartAsync(DatabaseProvider provider)
         {
             TestDatabase database = TestDatabase.Create(provider);
-            return new Server(database, await database.OpenMigratedAsync().ConfigureAwait(true));
+            return new Server(database, await database.OpenWithSchemaAsync().ConfigureAwait(true));
         }
 
         public async Task<Guid> RegisterAsync(string username)

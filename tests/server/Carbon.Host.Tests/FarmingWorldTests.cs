@@ -130,7 +130,7 @@ public sealed class FarmingWorldTests
     public async Task Store_SavesLoadsAndDeletesAPlotWithItsChunkAndCharacter(DatabaseProvider provider)
     {
         using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         Fixture f = new(stores: stores);
         (int x, int y) = f.PlotWithWheat();
         await f.Flush().ConfigureAwait(true);

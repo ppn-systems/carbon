@@ -11,7 +11,7 @@ using Carbon.Abstractions.Social;
 
 namespace Carbon.Infrastructure.Persistence;
 
-/// <summary>Guild war results and renown in SQL (ADR-097 D9, table <c>guild_war_results</c>, migration <c>0038_guild_war</c>).</summary>
+/// <summary>Guild war results and renown in SQL (ADR-097 D9, table <c>guild_war_results</c>).</summary>
 public abstract class SqlGuildWarStore : IGuildWarStore
 {
     private const string LoadSql = """

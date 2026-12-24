@@ -9,7 +9,7 @@ using Carbon.Abstractions.Persistence;
 
 namespace Carbon.Infrastructure.Persistence;
 
-/// <summary>Farm plots in SQL (table <c>farm_plots</c>, migration <c>0040_farm_plots</c>).</summary>
+/// <summary>Farm plots in SQL (table <c>farm_plots</c>).</summary>
 public abstract class SqlFarmPlotStore : SqlCommitStore, IFarmPlotStore
 {
     private const string LoadSql = """

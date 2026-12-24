@@ -54,7 +54,7 @@ public sealed class ConfigSyncLiveTests
         try
         {
             using SqliteConnectionFactory dbFactory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(dbFactory).MigrateAsync().ConfigureAwait(true);
+            await new SqliteSchema(dbFactory).EnsureAsync().ConfigureAwait(true);
             SqliteAccountStore accounts = new(dbFactory);
             SqliteCharacterStore characters = new(dbFactory);
             using AuthService authService = new(accounts, characters, new Pbkdf2PasswordHasher());

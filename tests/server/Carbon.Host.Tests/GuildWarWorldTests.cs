@@ -13,7 +13,6 @@ using Carbon.Combat.War;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Social;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
 using Carbon.Maps.War;
 using Carbon.Testing;
@@ -121,23 +120,6 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         f.StepSeconds(GuildWarRules.SignUpSeconds - 60 + GuildWarRules.ResultSeconds + 1);
 
         (await f.CommandAsync(guilds[9][0], GuildWarAction.Accept).ConfigureAwait(true)).Should().Be(GuildWarResult.None);
-    }
-
-    [Theory]
-    [OnEachProvider]
-    public async Task ADatabaseThatAlreadyHoldsTheGemMigration_StillGetsTheGuildWarOne(DatabaseProvider provider)
-    {
-        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
-        await f.Database.ExecuteAsync(
-            "DROP TABLE guild_war_results; ALTER TABLE guilds DROP COLUMN renown; DELETE FROM schema_migrations WHERE id = '0038_guild_war';")
-            .ConfigureAwait(true);
-
-        using PersistenceStores restarted = await f.Database.OpenMigratedAsync().ConfigureAwait(true);
-
-        (await f.Database.ScalarAsync("SELECT COUNT(*) FROM schema_migrations WHERE id IN ('0038_guild_war', '0039_gem_sockets');").ConfigureAwait(true))
-            .Should().Be(2L);
-        (await f.Database.ScalarAsync("SELECT COUNT(*) FROM guild_war_results, (SELECT renown FROM guilds) AS renowned;").ConfigureAwait(true))
-            .Should().Be(0L);
     }
 
     [Theory]

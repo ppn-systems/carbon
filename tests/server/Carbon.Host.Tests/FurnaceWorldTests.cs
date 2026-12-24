@@ -203,7 +203,7 @@ public sealed class FurnaceWorldTests
         {
             bool owns = database is null;
             database ??= TestDatabase.Create(DatabaseProvider.Sqlite);
-            PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+            PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             Fixture fixture = new(database, owns, stores, economy);
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);

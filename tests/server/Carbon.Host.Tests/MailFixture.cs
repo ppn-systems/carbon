@@ -78,7 +78,7 @@ internal sealed class MailFixture : IDisposable
             _database = previous?._database ?? TestDatabase.Create(provider),
         };
 
-        f.Stores = await f._database.OpenMigratedAsync().ConfigureAwait(true);
+        f.Stores = await f._database.OpenWithSchemaAsync().ConfigureAwait(true);
         f.World = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
         {
             WorldId = template.WorldId,

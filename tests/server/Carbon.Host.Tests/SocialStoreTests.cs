@@ -14,7 +14,7 @@ using Xunit;
 
 namespace Carbon.Host.Tests;
 
-/// <summary>Friend lists and guilds survive a restart (<c>0029_friends_guilds</c>, ADR-060).</summary>
+/// <summary>Friend lists and guilds survive a restart (ADR-060).</summary>
 public sealed class SocialStoreTests
 {
     [Theory]
@@ -23,8 +23,8 @@ public sealed class SocialStoreTests
     {
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = database.Open();
-        await stores.Migrator.MigrateAsync().ConfigureAwait(true);
-        await stores.Migrator.MigrateAsync().ConfigureAwait(true);
+        await stores.Schema.EnsureAsync().ConfigureAwait(true);
+        await stores.Schema.EnsureAsync().ConfigureAwait(true);
         ISocialStore store = stores.Social;
         Guid ann = Guid.NewGuid();
         Guid bob = Guid.NewGuid();

@@ -129,7 +129,7 @@ public sealed class GameplayEntropyTests
 
     [Theory]
     [OnEachProvider]
-    public async Task GameplaySecretStore_GetOrCreate_KeepsTheFirstSecretAcrossConnectionsAndMigrations(DatabaseProvider provider)
+    public async Task GameplaySecretStore_GetOrCreate_KeepsTheFirstSecretAcrossConnectionsAndRestarts(DatabaseProvider provider)
     {
         byte[] first = new byte[GameplayKey.SizeInBytes];
         byte[] second = new byte[GameplayKey.SizeInBytes];
@@ -137,15 +137,15 @@ public sealed class GameplayEntropyTests
         TestGameplayEntropy.Key(2UL).WriteBytes(second);
 
         using TestDatabase database = TestDatabase.Create(provider);
-        using (PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true))
+        using (PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true))
         {
-            await stores.Migrator.MigrateAsync().ConfigureAwait(true);
+            await stores.Schema.EnsureAsync().ConfigureAwait(true);
             (await stores.GameplaySecrets.GetOrCreateAsync(first).ConfigureAwait(true)).Should().Equal(first);
             (await stores.GameplaySecrets.GetOrCreateAsync(second).ConfigureAwait(true))
                 .Should().Equal(first, "a world's secret is written once and never replaced");
         }
 
-        using PersistenceStores reopened = await database.OpenMigratedAsync().ConfigureAwait(true);
+        using PersistenceStores reopened = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         (await reopened.GameplaySecrets.GetOrCreateAsync(second).ConfigureAwait(true))
             .Should().Equal(first, "the secret survives a restart");
     }
@@ -156,7 +156,7 @@ public sealed class GameplayEntropyTests
     {
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = database.Open();
-        await stores.Migrator.MigrateAsync().ConfigureAwait(true);
+        await stores.Schema.EnsureAsync().ConfigureAwait(true);
         IGameplaySecretStore store = stores.GameplaySecrets;
         TraderCatalog catalog = LoadEconomy().Traders!;
         PriceBook prices = LoadEconomy().Prices;
@@ -226,7 +226,7 @@ public sealed class GameplayEntropyTests
         const ulong SecretLabel = 0x5EC2E7UL;
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = database.Open();
-        await stores.Migrator.MigrateAsync().ConfigureAwait(true);
+        await stores.Schema.EnsureAsync().ConfigureAwait(true);
         GameplayEntropy entropy = TestGameplayEntropy.Create(SecretLabel, bootSalt: 0xB007UL);
         AuthoritativeWorld world = new(
             1337UL,

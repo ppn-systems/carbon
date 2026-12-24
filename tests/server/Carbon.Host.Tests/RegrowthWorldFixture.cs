@@ -68,7 +68,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
     {
         bool ownsDatabase = database is null;
         database ??= TestDatabase.Create(DatabaseProvider.Sqlite);
-        PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(false);
+        PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(false);
         IAccountStore accounts = database.Accounts;
         ICharacterStore characters = database.Characters;
         DateTimeOffset now = new(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);
