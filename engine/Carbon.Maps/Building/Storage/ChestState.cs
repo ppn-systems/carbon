@@ -18,6 +18,12 @@ public sealed class ChestState
 
     private readonly StoredItemSlot[] _slots = new StoredItemSlot[SlotCount];
 
+    /// <summary>
+    /// Gets or sets the UTC time in Unix milliseconds the server last filled this chest with loot (ADR-126 D1);
+    /// 0 for a chest it never filled. It is saved even while the chest is empty.
+    /// </summary>
+    public long FilledAtUnixMs { get; set; }
+
     /// <summary>Gets a read-only view of every slot in index order.</summary>
     public ReadOnlySpan<StoredItemSlot> Slots => _slots;
 
@@ -76,10 +82,10 @@ public sealed class ChestState
         _slots[index] = slot.IsEmpty ? StoredItemSlot.Empty : slot;
     }
 
-    /// <summary>Creates an independent copy of this chest's slots.</summary>
+    /// <summary>Creates an independent copy of this chest.</summary>
     public ChestState Clone()
     {
-        ChestState copy = new();
+        ChestState copy = new() { FilledAtUnixMs = this.FilledAtUnixMs };
         Array.Copy(_slots, copy._slots, _slots.Length);
         return copy;
     }

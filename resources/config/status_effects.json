@@ -3,6 +3,7 @@
   "heavyHit": { "effect": "stunned", "minDamageFraction": 0.25 },
   "restedOnWake": { "effect": "rested", "minRestFraction": 0.95 },
   "procLevelScaling": { "monsterLevelsPerEffectLevel": 15, "nightBonusLevels": 1 },
+  "shrines": { "prayerSeconds": 2, "dailyLimit": 3 },
   "effects": [
     { "id": 1, "key": "poisoned", "icon": "status_poisoned", "category": "Debuff", "durationSeconds": 10, "stacking": "Stack", "maxStacks": 3, "tickIntervalSeconds": 2, "isPercentMaxHealth": true, "magnitude": 0.025, "maxLevel": 5, "magnitudePerLevel": 0.0075, "lethal": false, "persist": true },
     { "id": 2, "key": "slowed", "icon": "status_slowed", "category": "Debuff", "durationSeconds": 3, "stacking": "Strongest", "moveSpeedMultiplier": 0.6, "maxLevel": 5, "moveSpeedMultiplierPerLevel": -0.1 },
@@ -29,7 +30,11 @@
     { "id": 23, "key": "vigor", "icon": "status_vigor", "category": "Buff", "durationSeconds": 900, "stacking": "Refresh", "group": "meal", "healthRegenMultiplier": 1.25, "persist": true },
     { "id": 24, "key": "second_wind", "icon": "status_second_wind", "category": "Buff", "durationSeconds": 900, "stacking": "Refresh", "group": "meal", "staminaRegenMultiplier": 1.25, "persist": true },
     { "id": 25, "key": "light_step", "icon": "status_light_step", "category": "Buff", "durationSeconds": 900, "stacking": "Refresh", "group": "meal", "moveSpeedMultiplier": 1.05, "persist": true },
-    { "id": 26, "key": "focus", "icon": "status_focus", "category": "Buff", "durationSeconds": 900, "stacking": "Refresh", "group": "meal", "damageDealtMultiplier": 1.04, "persist": true }
+    { "id": 26, "key": "focus", "icon": "status_focus", "category": "Buff", "durationSeconds": 900, "stacking": "Refresh", "group": "meal", "damageDealtMultiplier": 1.04, "persist": true },
+    { "id": 27, "key": "shrine_bounty", "icon": "status_well_fed", "category": "Buff", "durationSeconds": 600, "stacking": "Refresh", "harvestYieldMultiplier": 1.15, "persist": true },
+    { "id": 28, "key": "shrine_stride", "icon": "status_war_haste", "category": "Buff", "durationSeconds": 600, "stacking": "Refresh", "moveSpeedMultiplier": 1.06, "persist": true },
+    { "id": 29, "key": "shrine_vigor", "icon": "status_rested", "category": "Buff", "durationSeconds": 600, "stacking": "Refresh", "staminaRegenMultiplier": 1.3, "persist": true },
+    { "id": 30, "key": "shrine_sight", "icon": "status_night_vision", "category": "Buff", "durationSeconds": 600, "stacking": "Refresh", "persist": true }
   ],
   "monsterProcs": [
     { "monster": "wild_slime", "effect": "slowed", "chance": 0.35 },
