@@ -10,6 +10,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Graphics.Windowing.Configuration;
 
 namespace Carbon.Desktop.Hud.Settings;
 
@@ -43,6 +44,23 @@ internal static class SettingsOptionLabels
         <= 1.3f => "settings.ui_scale.x1_25",
         <= 1.6f => "settings.ui_scale.x1_5",
         _ => "settings.ui_scale.x2",
+    };
+
+    /// <summary>Gets the localization key for display mode <paramref name="mode"/>.</summary>
+    internal static string WindowModeLabelKey(WindowDisplayMode mode) => mode switch
+    {
+        WindowDisplayMode.Borderless => "settings.window_mode.borderless",
+        WindowDisplayMode.Fullscreen => "settings.window_mode.fullscreen",
+        WindowDisplayMode.Windowed or _ => "settings.window_mode.windowed",
+    };
+
+    /// <summary>Formats a frame cap; 0 is unlimited.</summary>
+    internal static string FrameCapText(int frameCap) => frameCap switch
+    {
+        60 => "60",
+        120 => "120",
+        144 => "144",
+        _ => GameText.Get("settings.frame_cap.unlimited"),
     };
 
     /// <summary>Gets localized On/Off text for a boolean toggle.</summary>

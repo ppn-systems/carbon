@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -12,8 +13,8 @@ namespace Carbon.Desktop.Hud.Banners;
 
 /// <summary>
 /// Screen-edge feedback (ADR-029 D10): a red vignette that fades after the local player takes damage, a pulsing green
-/// edge while poisoned, a dark edge while blind (darker at a smaller view, ADR-036 D9), and a cold blue edge while slowed
-/// or frostbitten. Drawn under every HUD widget.
+/// edge while poisoned, a dark edge while blind (darker at a smaller view, ADR-036 D9), a cold blue edge while slowed
+/// or frostbitten, and, when nothing else claims the edge, a beating red one at low health. Drawn under every HUD widget.
 /// </summary>
 internal sealed class DamageVignetteWidget
 {
@@ -25,8 +26,15 @@ internal sealed class DamageVignetteWidget
     private static readonly ColorRgba s_slow = new(120, 180, 240, 255);
     private static readonly ColorRgba s_blind = new(6, 6, 10, 255);
 
+    private const float BeatRestAlpha = 40f;
+    private const float BeatPeakAlpha = 140f;
+    private const float SteadyAlpha = 45f;
+
+    private bool _lowHealth;
+
     /// <summary>Gets the edge tint and its peak alpha for this frame (alpha 0 = nothing to draw).</summary>
-    internal static (ColorRgba Color, float Alpha) Resolve(IWorldCombatView world, float animTime)
+    internal static (ColorRgba Color, float Alpha) Resolve(
+        IWorldCombatView world, float animTime, bool lowHealth = false, bool reduceFlashes = false)
     {
         ArgumentNullException.ThrowIfNull(world);
         float hit = Math.Clamp(world.LocalDamageVignetteTimer / IWorldCombatView.HitVignetteFadeSeconds, 0f, 1f);
@@ -47,13 +55,27 @@ internal sealed class DamageVignetteWidget
             return (s_poison, 55f + (25f * MathF.Sin(animTime * 3f)));
         }
 
-        return slowed ? (s_slow, 50f) : (default, 0f);
+        if (slowed)
+        {
+            return (s_slow, 50f);
+        }
+
+        return lowHealth ? (s_hit, BeatAlpha(world, animTime, reduceFlashes)) : (default, 0f);
     }
 
-    public void DrawGeometry(GeometryBatch batch, IWorldCombatView world, int viewportWidth, int viewportHeight, float animTime)
+    /// <summary>Advances the low-health state one frame and gets the edge to draw.</summary>
+    internal (ColorRgba Color, float Alpha) Follow(IWorldCombatView world, float animTime, bool inMenu, bool reduceFlashes)
+    {
+        _lowHealth = LowHealthWarning.IsActive(
+            _lowHealth, world.LocalPlayerHealth, world.LocalPlayerMaxHealth, world.LocalDeath is not null, inMenu);
+        return Resolve(world, animTime, _lowHealth, reduceFlashes);
+    }
+
+    public void DrawGeometry(
+        GeometryBatch batch, IWorldCombatView world, int viewportWidth, int viewportHeight, float animTime, bool inMenu, bool reduceFlashes)
     {
         ArgumentNullException.ThrowIfNull(batch);
-        (ColorRgba color, float alpha) = Resolve(world, animTime);
+        (ColorRgba color, float alpha) = this.Follow(world, animTime, inMenu, reduceFlashes);
         if (alpha <= 0.5f)
         {
             return;
@@ -77,6 +99,19 @@ internal sealed class DamageVignetteWidget
             batch.FillRectangle(new RectangleF(inset, inset + BandThickness, BandThickness, h - (BandThickness * 2f)), band);
             batch.FillRectangle(new RectangleF(inset + w - BandThickness, inset + BandThickness, BandThickness, h - (BandThickness * 2f)), band);
         }
+    }
+
+    // One beat at the top of each period, or a steady faint edge for players who turned flashes down.
+    private static float BeatAlpha(IWorldCombatView world, float animTime, bool reduceFlashes)
+    {
+        if (reduceFlashes)
+        {
+            return SteadyAlpha;
+        }
+
+        float period = LowHealthWarning.PeriodSeconds(world.LocalPlayerHealth / world.LocalPlayerMaxHealth);
+        float beat = 0.5f + (0.5f * MathF.Cos(MathF.Tau * animTime / period));
+        return BeatRestAlpha + ((BeatPeakAlpha - BeatRestAlpha) * beat);
     }
 
     private static (bool Poisoned, bool Slowed, float View) ActiveFlags(StatusEffectCatalog catalog, IReadOnlyList<LocalStatusEffect> effects)
