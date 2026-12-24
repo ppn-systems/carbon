@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.Windowing.Abstractions;
@@ -253,8 +254,9 @@ public sealed class GameWindow : IGameWindow
         Vector2D<int> resolution = monitor.VideoMode.Resolution ?? monitor.Bounds.Size;
         DisplayModePlan plan = DisplayModeRules.Plan(this.DisplayMode, monitor.Bounds.Origin, resolution, _windowedSize, _resizable);
         Vector2D<int> position = this.DisplayMode == WindowDisplayMode.Windowed && _windowedPosition is { } remembered
-            ? remembered
-            : plan.Position;
+            && DisplayModeRules.IsTitleBarOnScreen(remembered, plan.Size.X, this.MonitorBounds())
+                ? remembered
+                : plan.Position;
 
         // Sizes reported while switching belong to neither mode, so they are not remembered as the windowed one.
         _switching = true;
@@ -281,6 +283,17 @@ public sealed class GameWindow : IGameWindow
         {
             _switching = false;
         }
+    }
+
+    private List<Rectangle<int>> MonitorBounds()
+    {
+        List<Rectangle<int>> bounds = [];
+        foreach (IMonitor monitor in Silk.NET.Windowing.Monitor.GetMonitors(_silkWindow))
+        {
+            bounds.Add(new Rectangle<int>(monitor.Bounds.Origin, monitor.VideoMode.Resolution ?? monitor.Bounds.Size));
+        }
+
+        return bounds;
     }
 
     private void ApplyFrameRate()

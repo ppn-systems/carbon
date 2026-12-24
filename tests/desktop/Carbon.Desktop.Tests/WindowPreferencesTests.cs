@@ -83,6 +83,17 @@ public sealed class WindowPreferencesTests : IDisposable
         WindowPreferences.LoadOrDefault(_path).Should().Be(window);
     }
 
+    [Fact]
+    public void Binding_Save_LeavesAFileItCannotReadUntouched()
+    {
+        const string malformed = "[general\nlanguage = vi\n";
+        File.WriteAllText(_path, malformed);
+
+        new WindowPreferenceBinding(forcedSize: null, _path).Save(Window(WindowDisplayMode.Borderless, (1440, 810)));
+
+        File.ReadAllText(_path).Should().Be(malformed);
+    }
+
     [Theory]
     [InlineData(60, 120)]
     [InlineData(120, 144)]

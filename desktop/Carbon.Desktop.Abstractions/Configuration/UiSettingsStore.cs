@@ -80,7 +80,23 @@ internal static class UiSettingsStore
     {
         ArgumentNullException.ThrowIfNull(window);
         string path = string.IsNullOrWhiteSpace(filePath) ? s_settingsPath : filePath;
-        Write(LoadOrDefault(path), window, path);
+
+        // The window saves on its own, also on close: it must not replace a file it cannot read with defaults.
+        UiSettings settings = new();
+        try
+        {
+            if (File.Exists(path))
+            {
+                settings.Apply(IniDocument.Load(path));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or IniFormatException)
+        {
+            Console.Error.WriteLine($"[Settings] Window not saved, the settings file cannot be read: {ex.Message}");
+            return;
+        }
+
+        Write(settings, window, path);
     }
 
     private static void Write(UiSettings settings, WindowPreferences window, string path)

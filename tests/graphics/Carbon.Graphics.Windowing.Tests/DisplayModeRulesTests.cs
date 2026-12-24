@@ -56,4 +56,20 @@ public sealed class DisplayModeRulesTests
     public void Plan_Windowed_CentresTheWindowedSizeOnTheMonitor() =>
         DisplayModeRules.Plan(WindowDisplayMode.Windowed, s_origin, s_monitor, s_windowed, resizable: true)
             .Should().Be(new DisplayModePlan(WindowState.Normal, WindowBorder.Resizable, new Vector2D<int>(2560, 360), s_windowed));
+
+    [Fact]
+    public void Plan_WindowedAsHighAsTheMonitor_KeepsRoomForTheTitleBar() =>
+        DisplayModeRules.Plan(WindowDisplayMode.Windowed, s_origin, s_monitor, s_monitor, resizable: true)
+            .Should().Be(new DisplayModePlan(
+                WindowState.Normal, WindowBorder.Resizable, new Vector2D<int>(1920, 32), new Vector2D<int>(2560, 1408)));
+
+    [Theory]
+    [InlineData(100, 100, true)]
+    [InlineData(2500, 100, false)] // on a monitor to the right that is gone
+    [InlineData(100, 0, false)] // the title bar is above the screen
+    [InlineData(100, 1200, false)]
+    public void IsTitleBarOnScreen_NeedsTheTitleBarOnAMonitor(int x, int y, bool expected) =>
+        DisplayModeRules.IsTitleBarOnScreen(
+                new Vector2D<int>(x, y), 1280, [new Rectangle<int>(0, 0, 1920, 1080)])
+            .Should().Be(expected);
 }
