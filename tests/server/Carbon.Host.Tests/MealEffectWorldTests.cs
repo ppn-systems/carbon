@@ -13,6 +13,8 @@ using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
+using Carbon.Survival.Config;
+using Carbon.Survival.Food;
 using FluentAssertions;
 using Xunit;
 
@@ -23,7 +25,7 @@ public sealed class MealEffectWorldTests
 {
     private const ulong Conn = 901UL;
     private const ushort HeartyMealId = 20;
-    private const ushort PoisonedId = 1;
+    private const ushort UnsaddledId = 21;
 
     [Theory]
     [InlineData("cavern_mushroom_stew", 1)]
@@ -33,16 +35,22 @@ public sealed class MealEffectWorldTests
         using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
         using PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
         StatusRecordingSink sink = new();
-        AuthoritativeWorld world = new(
-            1337UL,
-            32f,
-            0.0008f,
-            30,
-            stores.ChunkDeltas,
-            database.Characters,
-            sink,
-            economy: EconomyWhereTheMealCleansesPoison(food),
-            entropy: TestGameplayEntropy.Create(1337UL));
+        string configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
+        NeedsConfig needs = NeedsConfig.LoadFromJson(await File.ReadAllTextAsync(Path.Combine(configDir, "needs.json")).ConfigureAwait(true));
+        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        {
+            WorldSeed = 1337UL,
+            TileSize = 32f,
+            Frequency = 0.0008f,
+            TickRate = 30,
+            ChunkDeltaStore = stores.ChunkDeltas,
+            CharacterStore = database.Characters,
+            OutboundSink = sink,
+            Economy = EconomyWhereTheMealCleansesADebuff(food),
+            NeedsConfig = needs,
+            FoodCatalog = FoodCatalog.LoadFromJson(await File.ReadAllTextAsync(Path.Combine(configDir, "food.json")).ConfigureAwait(true), needs.FoodMax),
+            Entropy = TestGameplayEntropy.Create(1337UL),
+        });
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         bag.SetSlot(0, new ItemSlot(world.Economy!.Items.ResolveId(food), 1));
@@ -60,10 +68,10 @@ public sealed class MealEffectWorldTests
             InventoryBinaryCodec.Serialize(bag),
             DateTimeOffset.UtcNow,
             NeedsFood: 20f,
-            StatusEffects: "v1;poisoned:30000:1:1");
+            StatusEffects: "v1;unsaddled:30000:1:1");
         world.TryEnterWorld(Conn, record).Status.Should().Be(OpStatus.Ok);
         world.StepFixedTick();
-        sink.StatusSyncs.Last().Entries.Should().Contain(e => e.EffectId == PoisonedId);
+        sink.StatusSyncs.Last().Entries.Should().Contain(e => e.EffectId == UnsaddledId);
 
         world.EnqueueAttackInput(Conn, 0UL, new Vector2(world.DefaultSpawnWorldPosition.X + 32f, world.DefaultSpawnWorldPosition.Y), 0)
             .Should().Be(OpStatus.Ok);
@@ -73,18 +81,18 @@ public sealed class MealEffectWorldTests
         }
 
         sink.StatusSyncs.Last().Entries.Should().ContainSingle(e => e.EffectId == HeartyMealId).Which.Level.Should().Be((byte)level);
-        sink.StatusSyncs.Last().Entries.Should().NotContain(e => e.EffectId == PoisonedId);
+        sink.StatusSyncs.Last().Entries.Should().NotContain(e => e.EffectId == UnsaddledId);
     }
 
     // No shipped meal cleanses, so the test gives one the cleansing a potion can have.
-    private static GameEconomy EconomyWhereTheMealCleansesPoison(string food)
+    private static GameEconomy EconomyWhereTheMealCleansesADebuff(string food)
     {
         string dir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
         string items = File.ReadAllText(Path.Combine(dir, GameEconomy.ItemsFile));
         string code = $"\"code\": \"{food}\",";
         items.Should().Contain(code);
         return GameEconomy.Load(
-            items.Replace(code, code + " \"cleansesStatusEffects\": [\"poisoned\"],", StringComparison.Ordinal),
+            items.Replace(code, code + " \"cleansesStatusEffects\": [\"unsaddled\"],", StringComparison.Ordinal),
             File.ReadAllText(Path.Combine(dir, GameEconomy.RecipesFile)),
             File.ReadAllText(Path.Combine(dir, GameEconomy.EconomyFile)),
             File.ReadAllText(Path.Combine(dir, GameEconomy.CraftingFeesFile)),
