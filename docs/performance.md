@@ -73,6 +73,27 @@ ticks (1 player, 50 together, 50 spread, 8 walking):
   less often while nobody was within 1,024 units. A difference reaches a monster that was never that far when a
   neighbour stands somewhere else and no longer pushes it; this was traced for one pair, not for every monster.
 
+### Client start
+
+`master` at `6a1dc9d`, Release, not AOT-published, on a cloud container (4 vCPU Intel Xeon, software OpenGL under Xvfb,
+OpenAL on its null device), three runs, in milliseconds from process start. Timing lines were added for the run and are
+not in the tree. "World entry" signs in automatically against a local server.
+
+| Point | Time |
+| :--- | ---: |
+| First frame (boot splash) | 1,703–1,749 |
+| Title screen, usable | 1,791–1,836 |
+| Longest frame on the first world entry | 796–856 |
+
+| Part | Time | Thread |
+| :--- | ---: | :--- |
+| Runtime start to `Main` | 123–153 | main |
+| Window and OpenGL context | 520–610 | main |
+| Sound effects decoded and uploaded (130 clips) | 746–819 | main |
+| World entry: vector art compiled | 231–306 | main |
+| World entry: rest of the scene load | about 130 | main |
+| World entry: first rendered frame | 399–438 | main |
+
 ### Earlier measurements
 
 Everything below was measured on another cloud container: 4 vCPU Intel Xeon at 2.80 GHz (KVM), 15 GB RAM, Linux, .NET SDK 10.0.405, software
