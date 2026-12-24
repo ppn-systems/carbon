@@ -37,6 +37,8 @@ public sealed class GameplayEntropyGuardTests
         ["FoodPoisoningRoll"] = ["Sample"],
         ["EatActionSystem"] = [".ctor"],
         ["MonsterSpawnerSystem"] = [".ctor"],
+        ["WanderingMonsters"] = [".ctor"],
+        ["MonsterPlacer"] = [".ctor"],
         ["CreatureSystems"] = ["Register"],
         ["EconomySimulator"] = ["Simulate"],
         ["InventoryService"] = [".ctor"],
@@ -58,7 +60,7 @@ public sealed class GameplayEntropyGuardTests
     private static readonly HashSet<string> s_rollCallNames = new(StringComparer.Ordinal)
     {
         "CreateRandom", "RollCriticalHit", "Simulate", "FromBytes",
-        "TraderBook", "EatActionSystem", "MonsterSpawnerSystem", "InventoryService", "EconomyService", "NeedsService",
+        "TraderBook", "EatActionSystem", "MonsterSpawnerSystem", "WanderingMonsters", "MonsterPlacer", "InventoryService", "EconomyService", "NeedsService",
         "TradeService", "PlayerActionService", "CharacterProgressionService", "GameplayEntropy", "StatusEffectService",
         "BountyService", "StepLunarEvents",
     };
