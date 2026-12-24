@@ -22,7 +22,6 @@ using Carbon.Application.World.Admin;
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Boats;
 using Carbon.Application.World.Bounties;
-using Carbon.Application.World.Codex;
 using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Creative;
@@ -229,8 +228,6 @@ public sealed partial class AuthoritativeWorld :
     internal CreativeModeService Creative => _creative;
 
     internal WorldBountyCoordinator BountyCoordinator => _worldBounties;
-
-    internal WorldCodexCoordinator CodexCoordinator => _codex;
 
     // What the features ask of the world.
 
@@ -1194,6 +1191,9 @@ public sealed partial class AuthoritativeWorld :
 
     /// <summary>Gets whether a character that left this world still has to be saved here with the plots.</summary>
     internal bool OwesCharacterSaves => _farming.OwesCharacterSaves;
+
+    /// <summary>Gets the save started by the latest harvest.</summary>
+    internal Task HarvestSave => _farming.HarvestSave;
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitFarmActionAsync(ulong connectionId, FarmActionKind action, int tileX, int tileY) =>

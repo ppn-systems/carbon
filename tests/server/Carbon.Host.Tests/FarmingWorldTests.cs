@@ -289,7 +289,7 @@ public sealed class FarmingWorldTests
         (int x, int y) = f.RipeWheat();
 
         f.Act(FarmActionKind.Harvest, x, y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
-        await f.World.Farming.HarvestSave.ConfigureAwait(true);
+        await f.World.HarvestSave.ConfigureAwait(true);
 
         f.Store.Rows[(x, y)].Crop.Should().Be((byte)CropKind.None);
         f.Store.Commits[^1].Characters.Should().Contain(c => c.Id == f.State(Owner).SourceCharacter.Id);
@@ -307,7 +307,7 @@ public sealed class FarmingWorldTests
         int before = f.Store.Commits.Count;
 
         f.Act(FarmActionKind.Harvest, x, y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
-        await f.World.Farming.HarvestSave.ConfigureAwait(true);
+        await f.World.HarvestSave.ConfigureAwait(true);
 
         f.Store.Commits.Skip(before).SelectMany(c => c.Characters).Should().NotContain(c => c.Id == f.State(Owner).SourceCharacter.Id);
         f.Store.Rows[(x, y)].Crop.Should().Be((byte)CropKind.Wheat, "the plot waits for the bag");

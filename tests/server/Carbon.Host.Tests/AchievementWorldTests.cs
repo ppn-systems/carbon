@@ -91,7 +91,7 @@ public sealed class AchievementWorldTests
     {
         AchievementProbe achievements = new();
         (AuthoritativeWorld world, CharacterRecord hero) = Enter(achievements);
-        await world.CodexCoordinator.WaitForPendingHydrationsAsync();
+        await world.WaitForCodexHydrationAsync();
         world.Players.TryGetByConnection(Conn, out PlayerState? player).Should().BeTrue();
         WorldCodexCoordinator codex = (WorldCodexCoordinator)typeof(AuthoritativeWorld)
             .GetField("_codex", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(world)!;

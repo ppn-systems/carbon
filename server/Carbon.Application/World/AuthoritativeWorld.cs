@@ -254,7 +254,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     private bool _isTickDraining;
 
-    private const int StackCooldownCap = 32;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AuthoritativeWorld"/> class from a bundled dependencies object.
@@ -681,13 +680,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _power, this);
         _reach = new Construction.TileReach(_players, _simulation, _chunkWorld, _construction, _combat, this.TileSize);
         _building = new Construction.BuildingService(
-            _gate, _players, _simulation, _chunkWorld, _construction, _permissions, _doors, _reach, _area, _outbound, _outboundSink,
+            _gate, _players, _simulation, _construction, _permissions, _doors, _reach, _area, _outbound, _outboundSink,
             () => _itemRules, _stamina, this, _flusher, this, this,
             new Construction.PlayerMaterialSource(_construction, _simulation, _groundLoot, _outbound, this), this.TileSize, this.TickRate,
             this.IsBuildingForbidden);
         _harvest = new Props.PropHarvestCommandService(
-            _gate, _players, _simulation, _chunkWorld, _props, _reach, _cooldowns, _stamina, _needs, _area, _updates, _outbound, _outboundSink,
-            () => _itemRules, this, this, this.TileSize, this.TickRate, this.IsBuildingForbidden);
+            _gate, _chunkWorld, _props, _reach, _cooldowns, _stamina, _needs, _area, _updates, _outbound, _outboundSink,
+            () => _itemRules, this, this, this.TickRate, this.IsBuildingForbidden);
         _chunkDeltas = new Replication.ChunkDeltaServer(
             _gate, _players, _simulation, _chunkWorld, _settlements, _cavePortals, _flusher, _logger, this, this.TileSize, this.TickRate,
             ChunkRequestReach);
@@ -958,6 +957,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
     /// <inheritdoc/>
     public IWorldBountyService Bounties => _worldBounties;
+
+    internal Task WaitForCodexHydrationAsync() => _codex.WaitForPendingHydrationsAsync();
 
     /// <summary>Gets the status effect definitions the simulation currently runs on (ADR-029; immutable, swapped atomically).</summary>
     internal StatusEffectCatalog StatusEffects => _statusEffects.Catalog;
@@ -1440,7 +1441,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     {
         int requested = Math.Clamp((int)amount, 1, 1000);
         PlayerStatsSnapshot immediateSync = default;
-        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[StackCooldownCap]);
+        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[Replication.PlayerUpdateReplicator.StackCooldownCap]);
         bool dispatchImmediate = false;
 
         try
@@ -1485,7 +1486,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     public OpStatus TryCharacterRespec(ulong connectionId)
     {
         PlayerStatsSnapshot immediateSync = default;
-        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[StackCooldownCap]);
+        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[Replication.PlayerUpdateReplicator.StackCooldownCap]);
         bool dispatchImmediate = false;
         (ushort SlotIndex, ItemSlot Slot) consumedSlotChange = default;
         bool hasSlotChange = false;
@@ -1598,7 +1599,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     public OpStatus TrySkillTraining(ulong connectionId, ulong npcNetworkId, ushort skillId, Carbon.Contracts.Entities.SkillTrainingOp operation)
     {
         PlayerStatsSnapshot immediateSync = default;
-        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[StackCooldownCap]);
+        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[Replication.PlayerUpdateReplicator.StackCooldownCap]);
         bool dispatchImmediate = false;
 
         try
@@ -1668,7 +1669,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         PlayerStatsSnapshot immediateSync = default;
-        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[StackCooldownCap]);
+        PostLockBuffer<CooldownEntry> cooldownBuffer = new(stackalloc CooldownEntry[Replication.PlayerUpdateReplicator.StackCooldownCap]);
         bool dispatchImmediate = false;
 
         try

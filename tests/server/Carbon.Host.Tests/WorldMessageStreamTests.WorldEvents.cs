@@ -310,7 +310,7 @@ public sealed partial class WorldMessageStreamTests
                 this.Sink.Note($"farm {action} {world.TryFarmAction(connection, action, x, y)}", x - sx, y - sy);
 
                 // A harvest saves at once on a pool thread; it must end before the next tick writes its messages.
-                await world.Farming.HarvestSave.ConfigureAwait(true);
+                await world.HarvestSave.ConfigureAwait(true);
                 step(TickRate);
             }
 
@@ -376,7 +376,7 @@ public sealed partial class WorldMessageStreamTests
             this.Sink.Note("select", world.TrySelectHotbarSlot(Owner, 7));
             plots.FailNext = true;
             this.Sink.Note($"farm harvest {world.TryFarmAction(Owner, FarmActionKind.Harvest, px + 2, py)}");
-            await world.Farming.HarvestSave.ConfigureAwait(true);
+            await world.HarvestSave.ConfigureAwait(true);
             this.Sink.Note("leaving", world.TrySnapshotAndLeaveForTransfer(Owner, out CharacterRecord? left, out _, out _));
             this.Sink.Note("owes", world.OwesCharacterSaves);
             plots.FailNext = true;
