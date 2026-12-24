@@ -62,6 +62,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     private static readonly ColorRgba s_northBadge = new(15, 23, 42, 240);
 
     private readonly MinimapTerrainCache _cache = new();
+    private readonly BalloonLocator _balloon = new();
     private readonly MinimapIcon[] _icons = new MinimapIcon[MaxIcons];
     private readonly IGraphicsDevice _device;
     private Texture2D? _atlas;
@@ -252,7 +253,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
             }
         }
 
-        _iconCount = MinimapIconCollector.Collect(world.ChunkWorld, world.RemoteEntities, npcs, lockedTargetNetworkId, in _view, world.ChunkWorld.TileSize, _icons);
+        _iconCount = MinimapIconCollector.Collect(world.ChunkWorld, world.RemoteEntities, npcs, lockedTargetNetworkId, in _view, world.ChunkWorld.TileSize, _icons, _balloon.Find(world.ChunkWorld));
 
         CompiledItemVectorArt? village = null;
         CompiledItemVectorArt? trader = null;
@@ -299,6 +300,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
                 case MinimapIconKind.MonsterElite:
                 case MinimapIconKind.MonsterBoss:
                 case MinimapIconKind.WanderingTrader:
+                case MinimapIconKind.Airship:
                 default:
                     MapPinGlyphs.DrawActorMarker(batch, icon.Kind, icon.Position);
                     break;

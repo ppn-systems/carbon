@@ -40,6 +40,8 @@ internal sealed class BountyBoardModalWidget
     private readonly CachedText _claimLabel = new();
     private readonly CachedText _deliverLabel = new();
     private readonly CachedText _abandonLabel = new();
+    private readonly CachedText _abandonAskLabel = new();
+    private readonly BountyExpiryText _expiry = new();
     private readonly CachedText _claimedLabel = new();
 
     private readonly record struct ObjectiveKey(
@@ -153,14 +155,19 @@ internal sealed class BountyBoardModalWidget
         string activeText = _activeLimit.Format("bounty.active_limit", new TextArg("count", hasActive ? 1 : 0));
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, activeText, in activeBadge, hasActive ? UiPalette.TextWarm : UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
 
-        string ruleText = hasReady
+        bool asking = board.PendingAbandonSlot is not null;
+        string ruleText = asking
+            ? GameText.Get("bounty.rule_abandon")
+            : hasReady
             ? GameText.Get("bounty.rule_ready")
             : hasActive
                 ? GameText.Get("bounty.rule_busy")
                 : noTurnsLeft
                     ? _exhaustedBanner.Format("bounty.rule_exhausted", new TextArg("max", maxTurns))
                     : GameText.Get("bounty.rule_idle");
-        ColorRgba ruleColor = hasReady
+        ColorRgba ruleColor = asking
+            ? UiPalette.DangerText
+            : hasReady
             ? UiPalette.ConfirmBorder
             : hasActive
                 ? UiPalette.TextWarm
@@ -168,6 +175,12 @@ internal sealed class BountyBoardModalWidget
                     ? UiPalette.DangerText
                     : UiPalette.TextMuted;
         NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, ruleText, in banner, banner.Width - UiMetrics.Space4, ruleColor, UiPalette.TextOutline, UiMetrics.BodyScale);
+
+        if (world.AuthoritativeTimeHour is float hour)
+        {
+            RectangleF footer = BountyBoardLayout.FooterRect(ox, oy);
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, _expiry.For(hour), in footer, UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.CaptionScale);
+        }
 
         int langVersion = GameText.Current.Version;
         int itemCount = world.Items.Rules.ItemCatalog.Count;
@@ -244,7 +257,9 @@ internal sealed class BountyBoardModalWidget
             spriteBatch.DrawOutlinedString(font, ticketLine, new Vector2(rewardBox.X + 178f, rewardBox.Y + 4f), ticketCol, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
 
             RectangleF action = BountyBoardLayout.ActionRect(card);
-            string btnText = this.ResolveButtonLabel(c, hasActive, noTurnsLeft);
+            string btnText = board.PendingAbandonSlot == c.SlotIndex && c.State == BountySlotState.Accepted
+                ? _abandonAskLabel.Format("bounty.abandon_confirm")
+                : this.ResolveButtonLabel(c, hasActive, noTurnsLeft);
             (_, bool enabled) = ResolveButton(c, hasActive, noTurnsLeft);
             UiButton.DrawLabel(spriteBatch, font, btnText, in action, UiButton.Resolve(in action, mouse, pointerDown, enabled), UiMetrics.CaptionScale);
         }

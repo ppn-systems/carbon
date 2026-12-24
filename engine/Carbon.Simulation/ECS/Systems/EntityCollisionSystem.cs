@@ -49,12 +49,13 @@ public static class EntityCollisionSystem
         ComponentPool<Transform2D> transforms = entities.GetPool<Transform2D>();
         ReadOnlySpan<int> slots = colliders.EntitySlots;
         ReadOnlySpan<Collider2D> colSpan = colliders.AsSpan();
+        ComponentPool<Dormant> resting = entities.GetPool<Dormant>();
 
         // Step 1: Synchronize multi-cell spatial grid bounds
         for (int i = 0; i < slots.Length; i++)
         {
             int slot = slots[i];
-            if (colSpan[i].Kind == ColliderKind.None || !transforms.Has(slot))
+            if (colSpan[i].Kind == ColliderKind.None || resting.Has(slot) || !transforms.Has(slot))
             {
                 continue;
             }
@@ -77,7 +78,7 @@ public static class EntityCollisionSystem
             {
                 int slotA = slots[i];
                 Collider2D colA = colSpan[i];
-                if (colA.Kind == ColliderKind.None || colA.Mask == 0U || (colA.IsTrigger && triggerEvents is null) || !transforms.Has(slotA))
+                if (colA.Kind == ColliderKind.None || colA.Mask == 0U || (colA.IsTrigger && triggerEvents is null) || resting.Has(slotA) || !transforms.Has(slotA))
                 {
                     continue;
                 }
@@ -102,7 +103,7 @@ public static class EntityCollisionSystem
                     int otherId = nearbyBuffer[k];
 
                     // Avoid duplicate pairs and self-collision: only test when entityA.Id < otherId
-                    if (slotA >= otherId || !transforms.Has(otherId) || !colliders.TryGet(otherId, out Collider2D colB) || colB.Kind == ColliderKind.None)
+                    if (slotA >= otherId || resting.Has(otherId) || !transforms.Has(otherId) || !colliders.TryGet(otherId, out Collider2D colB) || colB.Kind == ColliderKind.None)
                     {
                         continue;
                     }

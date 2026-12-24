@@ -112,6 +112,16 @@ internal sealed class StaminaService
         return false;
     }
 
+    // The client predicts sprint and swim drain (not build work), so for those the bar goes out at the regular rate, and
+    // at once only when it runs dry.
+    private void SyncIfDrainedEmpty(PlayerState state)
+    {
+        if (state.Stamina.IsExhausted)
+        {
+            state.IsStatsDirty = true;
+        }
+    }
+
     /// <summary>Gets whether a build or demolition job may make progress this tick.</summary>
     /// <param name="state">Player.</param>
     /// <returns><see langword="false"/> while dead, exhausted or empty.</returns>
@@ -166,7 +176,7 @@ internal sealed class StaminaService
         StaminaTickOutcome result = StaminaTick.Step(ref state.Stamina, this.Config, in input);
         if (result.IsDrained)
         {
-            state.IsStatsDirty = true;
+            this.SyncIfDrainedEmpty(state);
         }
 
         return result;

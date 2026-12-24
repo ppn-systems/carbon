@@ -204,9 +204,9 @@ public interface IGameplayController : IQuestActions
     /// <returns><see langword="false"/> when it could not be sent.</returns>
     bool TrySendTowerCommand(TowerAction action, ulong npcNetworkId, byte floor) => false;
 
-    /// <summary>Asks the festival keeper for one of an offer (ADR-109).</summary>
+    /// <summary>Asks the festival keeper for <paramref name="quantity"/> of an offer (ADR-109).</summary>
     /// <returns><see langword="false"/> when it could not be sent.</returns>
-    bool TrySeasonExchange(ulong keeperNetworkId, ushort itemId) => false;
+    bool TrySeasonExchange(ulong keeperNetworkId, ushort itemId, ushort quantity = 1) => false;
 
     /// <summary>Sends a party rift command (ADR-106).</summary>
     /// <param name="action">What to do.</param>

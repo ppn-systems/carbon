@@ -38,6 +38,7 @@ public static class AuctionModalWidget
         IWorldInventoryView inventory,
         AuctionContents contents,
         AuctionViewState view,
+        long gold,
         int viewportWidth,
         int viewportHeight,
         Vector2? mouse,
@@ -56,13 +57,14 @@ public static class AuctionModalWidget
         (float ox, float oy) = AuctionLayout.Origin(viewportWidth, viewportHeight);
         uint chosen = (uint)view.SellSlot < PlayerInventoryLayout.BagLimit ? bag[view.SellSlot].ItemId : 0u;
         view.Labels.Refresh(contents, view, inventory, chosen, font);
+        view.Labels.RefreshWallet(gold);
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawSkin(spriteBatch, skin, contents, view, bag, ox, oy, mouse, pointerDown);
+        DrawSkin(spriteBatch, skin, contents, view, bag, gold, ox, oy, mouse, pointerDown);
         spriteBatch.End();
 
         geometryBatch.Begin(screenProj);
-        DrawGeometry(geometryBatch, font, art, view, bag, ox, oy);
+        DrawGeometry(geometryBatch, font, art, contents, view, bag, gold, ox, oy);
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
@@ -76,6 +78,7 @@ public static class AuctionModalWidget
         AuctionContents contents,
         AuctionViewState view,
         ReadOnlySpan<ItemSlot> bag,
+        long gold,
         float ox,
         float oy,
         Vector2? mouse,
@@ -102,7 +105,8 @@ public static class AuctionModalWidget
                     UiSurface.DrawCard(spriteBatch, skin, AuctionLayout.FoundRow(ox, oy, i));
                     if (!contents.Found[i].Own)
                     {
-                        Button(spriteBatch, skin, AuctionLayout.BuyRect(ox, oy, i), mouse, pointerDown, UiButtonKind.Primary);
+                        UiButtonKind kind = contents.Found[i].Gold > gold ? UiButtonKind.Secondary : UiButtonKind.Primary;
+                        Button(spriteBatch, skin, AuctionLayout.BuyRect(ox, oy, i), mouse, pointerDown, kind);
                     }
                 }
 
@@ -138,12 +142,32 @@ public static class AuctionModalWidget
     }
 
     private static void DrawGeometry(
-        GeometryBatch batch, BitmapFont font, IVectorArtLibrary? art, AuctionViewState view, ReadOnlySpan<ItemSlot> bag, float ox, float oy)
+        GeometryBatch batch,
+        BitmapFont font,
+        IVectorArtLibrary? art,
+        AuctionContents contents,
+        AuctionViewState view,
+        ReadOnlySpan<ItemSlot> bag,
+        long gold,
+        float ox,
+        float oy)
     {
         UiWindowFrame.DrawCloseGlyph(batch, AuctionLayout.Window(ox, oy));
         if (view.Tab == AuctionTab.Search)
         {
             view.Name.DrawCaret(batch, font, AuctionLayout.NameRect(ox, oy));
+            AuctionRow[] rows = view.Labels.Found;
+            for (int i = 0; i < rows.Length && i < contents.Found.Count; i++)
+            {
+                if (!contents.Found[i].Own && contents.Found[i].Gold > gold)
+                {
+                    // Left of the price: the row cannot be paid for, and not only the button's colour says so.
+                    RectangleF row = AuctionLayout.FoundRow(ox, oy, i);
+                    float left = row.X + 524f - font.MeasureString(rows[i].Price, TextLayoutOptions.Default).Width;
+                    UiGlyphs.DrawLacking(batch, new RectangleF(left - 14f, row.Y + 5f, 10f, 10f));
+                }
+            }
+
             return;
         }
 
@@ -180,7 +204,8 @@ public static class AuctionModalWidget
         float oy)
     {
         AuctionLabels labels = view.Labels;
-        UiWindowFrame.DrawTitle(spriteBatch, font, GameText.Get("auction.title"), ox + 16f, oy, AuctionLayout.PanelW - 72f);
+        UiWindowFrame.DrawTitle(spriteBatch, font, GameText.Get("auction.title"), ox + 16f, oy, AuctionLayout.PanelW - 300f);
+        Right(spriteBatch, font, labels.Wallet, ox + AuctionLayout.PanelW - 52f, oy + 12f, UiPalette.TextWarm);
         for (int i = 0; i < s_tabKeys.Length; i++)
         {
             Center(spriteBatch, font, GameText.Get(s_tabKeys[i]), AuctionLayout.TabRect(ox, oy, i));
@@ -225,7 +250,8 @@ public static class AuctionModalWidget
                     Write(spriteBatch, font, line.Item, row.X + 8f, ty, UiPalette.TextPrimary);
                     Write(spriteBatch, font, line.Time, row.X + 362f, ty, UiPalette.TextMuted);
                     Right(spriteBatch, font, line.Price, row.X + 524f, ty, UiPalette.TextWarm);
-                    Center(spriteBatch, font, GameText.Get("auction.cancel"), AuctionLayout.CancelRect(ox, oy, i));
+                    string cancel = view.ConfirmCancel == contents.Mine[i].Id ? "auction.confirm" : "auction.cancel";
+                    Center(spriteBatch, font, GameText.Get(cancel), AuctionLayout.CancelRect(ox, oy, i));
                 }
 
                 for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)

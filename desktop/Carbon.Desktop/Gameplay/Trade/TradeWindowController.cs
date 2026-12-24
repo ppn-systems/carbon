@@ -141,13 +141,19 @@ internal sealed class TradeWindowController(TradeBasket basket)
             case TradeWindowTarget.ClearBuy:
                 _basket.ClearBuy();
                 return null;
+            case TradeWindowTarget.SellScrollUp or TradeWindowTarget.SellScrollDown:
+                _basket.ScrollSell(hit.Target == TradeWindowTarget.SellScrollDown ? 1 : -1, TradeModalWidget.VisibleLines);
+                return null;
+            case TradeWindowTarget.BuyScrollUp or TradeWindowTarget.BuyScrollDown:
+                _basket.ScrollBuy(hit.Target == TradeWindowTarget.BuyScrollDown ? 1 : -1, TradeModalWidget.VisibleLines);
+                return null;
             case TradeWindowTarget.SellButton:
                 return Describe(_basket.PressSell(session, trader.TraderNetworkId));
             case TradeWindowTarget.BuyButton:
                 return Describe(_basket.PressBuy(session, trader, gold));
             case TradeWindowTarget.None or TradeWindowTarget.SellArea or TradeWindowTarget.BuyArea or TradeWindowTarget.SellMinus or
                 TradeWindowTarget.SellPlus or TradeWindowTarget.Repair or TradeWindowTarget.Enhance or
-                TradeWindowTarget.StockScrollUp or TradeWindowTarget.StockScrollDown:
+                TradeWindowTarget.StockScrollUp or TradeWindowTarget.StockScrollDown or TradeWindowTarget.SellMaterials:
                 return null;
             default:
                 return null;

@@ -23,6 +23,10 @@ All use the interact key on a plot within builder reach, and depend on the held 
 | watering can | a water tile | fill to 20 uses |
 | hoe | has a crop | clear |
 
+Holding the key repeats a plant, water or harvest on the next plot in reach, at most four a second, each after the server answered the last. It never clears, and a refusal ends it.
+
+The plot under the cursor, else the nearest one, shows the minutes to harvest and of water left, or that it has stopped and why.
+
 ## Crops
 
 | Crop | Grows for | Seed | Seed also found on |
@@ -53,6 +57,8 @@ Selling what 64 plots grow, raw or cooked, earns at most 40 % of hunting at leve
 ## Saving
 
 Table `farm_plots` (migration `0040_farm_plots`). Plots, the chunks that hold their structures and the characters' bags are saved in one transaction.
+
+A harvest is saved at once, and after that harvest saves start at most once a second, each carrying every harvest since the last one. A guild vault, auction or mail commit that writes the harvester's bag waits for that save first.
 
 A character who leaves the Overworld while plots are unsaved is saved with them. If that save fails, no other world saves the character until a later Overworld flush has committed both; meanwhile their bag is locked and they cannot change world again.
 

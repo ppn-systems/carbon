@@ -41,15 +41,15 @@ internal sealed class SeasonSession(Func<TcpSession?> tcp, SyncedItemCatalog ite
     /// <summary>Adds a firework somebody lit.</summary>
     public void AddFirework(Vector2 position, byte firework) => _fireworks.Add(position, firework);
 
-    /// <summary>Asks the keeper for one of an item; the answer shows in <see cref="View"/>.</summary>
-    public bool TryExchange(ulong keeperNetworkId, ushort itemId)
+    /// <summary>Asks the keeper for <paramref name="quantity"/> of an item; the answer shows in <see cref="View"/>.</summary>
+    public bool TryExchange(ulong keeperNetworkId, ushort itemId, ushort quantity = 1)
     {
         if (_season.Season == SeasonKind.None || keeperNetworkId == 0UL)
         {
             return false;
         }
 
-        _ = this.SendExchangeAsync(keeperNetworkId, itemId);
+        _ = this.SendExchangeAsync(keeperNetworkId, itemId, quantity);
         return true;
     }
 
@@ -82,12 +82,12 @@ internal sealed class SeasonSession(Func<TcpSession?> tcp, SyncedItemCatalog ite
         }
     }
 
-    private async Task SendExchangeAsync(ulong keeperNetworkId, ushort itemId)
+    private async Task SendExchangeAsync(ulong keeperNetworkId, ushort itemId, ushort quantity)
     {
         using PacketScope<SeasonExchange> lease = PacketFactory<SeasonExchange>.Acquire();
         lease.Value.KeeperNetworkId = keeperNetworkId;
         lease.Value.ItemId = itemId;
-        lease.Value.Quantity = 1;
+        lease.Value.Quantity = quantity;
         OpStatus status = await MutationRequests.SendAsync(_tcp(), lease.Value, MutationReplies.SeasonExchange).ConfigureAwait(false);
         string key = status switch
         {

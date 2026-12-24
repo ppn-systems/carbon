@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
@@ -34,6 +35,7 @@ internal sealed partial class HeldCharacterSettlement
     private readonly Func<ItemRules> _itemRules;
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Func<ulong> _currentTick;
+    private readonly Func<Guid, Task> _saveHarvest;
 
     /// <summary>Gold room kept per held character; it outlives the wallet, which is rebuilt when the player enters again.</summary>
     private readonly Dictionary<Guid, long> _goldRoom = [];
@@ -47,7 +49,8 @@ internal sealed partial class HeldCharacterSettlement
         GroundLootService groundLoot,
         Func<ItemRules> itemRules,
         Action<PlayerState> markInventoryDirty,
-        Func<ulong> currentTick)
+        Func<ulong> currentTick,
+        Func<Guid, Task> saveHarvest)
     {
         _players = players;
         _simulation = simulation;
@@ -58,13 +61,17 @@ internal sealed partial class HeldCharacterSettlement
         _itemRules = itemRules;
         _markInventoryDirty = markInventoryDirty;
         _currentTick = currentTick;
+        _saveHarvest = saveHarvest;
     }
 
     /// <summary>Holds the character's saves and gets the older saves the commit must wait for.</summary>
-    public System.Threading.Tasks.Task HoldAsync(Guid characterId)
+    public Task HoldAsync(Guid characterId)
     {
+        // Asked first, so the plots of an unsaved harvest are written before the commit writes the bag with its crop.
+        Task harvest = _saveHarvest(characterId);
         _persistence.Hold(characterId);
-        return _writes.WhenIdleAsync(characterId);
+        Task writes = _writes.WhenIdleAsync(characterId);
+        return harvest.IsCompleted ? writes : Task.WhenAll(harvest, writes);
     }
 
     /// <summary>Builds the record as it will be once <paramref name="stack"/> and <paramref name="gold"/> are received.</summary>

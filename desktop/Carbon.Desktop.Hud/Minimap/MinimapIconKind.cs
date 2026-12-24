@@ -40,4 +40,7 @@ internal enum MinimapIconKind : byte
 
     /// <summary>The wandering trader inside the area of interest (ADR-089).</summary>
     WanderingTrader,
+
+    /// <summary>The airship balloon between Skyhaven and the Overworld (ADR-050).</summary>
+    Airship,
 }

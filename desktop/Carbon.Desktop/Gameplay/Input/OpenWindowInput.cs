@@ -77,7 +77,7 @@ internal sealed class OpenWindowInput(
         {
             bountyBoard.HandleWindowInput(in input, windowWidth, windowHeight);
         }
-        else if (hudInput.RouteWindowClick(session, session, session.Trading, input.MouseScreenPosition, input.LeftClickPressed, windowWidth, windowHeight))
+        else if (hudInput.RouteWindowClick(session, session, session.Trading, input.MouseScreenPosition, input.LeftClickPressed, windowWidth, windowHeight, input.ShiftHeld))
         {
             // A pointer-only window is open: it has had the click.
         }

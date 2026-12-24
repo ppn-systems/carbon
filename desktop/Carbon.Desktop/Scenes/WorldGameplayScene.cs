@@ -113,6 +113,7 @@ public sealed class WorldGameplayScene : GameScene
     private readonly InventoryInputController _inventoryInput;
     private readonly InteractionController _interaction;
     private readonly Func<Vector2, Vector2> _worldToScreen;
+    private readonly Action<int, int> _evictDistantMeshes;
     private Carbon.Graphics.Windowing.Abstractions.IInputState? _boundTextInput;
     private bool _signedOutMenuOpened;
     private int _appliedModAssetsVersion;
@@ -134,6 +135,7 @@ public sealed class WorldGameplayScene : GameScene
         _interaction = new InteractionController(_session);
         _camera = camera;
         _worldToScreen = world => _camera.WorldToScreen(in world);
+        _evictDistantMeshes = (cx, cy) => _worldRenderer?.EvictDistant(cx, cy, 7);
     }
 
     /// <summary>Gets the HUD's window state (tests).</summary>
@@ -436,7 +438,7 @@ public sealed class WorldGameplayScene : GameScene
         int ptx = (int)MathF.Floor(playerPos.X / tileSize);
         int pty = (int)MathF.Floor(playerPos.Y / tileSize);
 
-        _telemetry.Update(context.Window, _session, _session, _worldRenderer.VectorArt, ptx, pty, (cx, cy) => _worldRenderer?.EvictDistant(cx, cy, 7));
+        _telemetry.Update(context.Window, _session, _session, _worldRenderer.VectorArt, ptx, pty, _evictDistantMeshes);
         _hudRenderer?.UpdateExploration(_session, (float)dt, _options.CaptureFrames > 0 || _options.AutoExit ? int.MaxValue : 4);
 
         bool inside = _worldRenderer.TryGetBuildingAt(playerPos, out RectangleF room);

@@ -22,6 +22,8 @@ internal static class MapPinGlyphs
     private static readonly ColorRgba s_starColor = new(196, 148, 255, 255);
     private static readonly ColorRgba s_shrineColor = new(94, 234, 212, 255);
     private static readonly ColorRgba s_bossColor = new(244, 63, 94, 255);
+    private static readonly ColorRgba s_airshipColor = new(248, 113, 80, 255);
+    private static readonly ColorRgba s_airshipBand = new(254, 232, 170, 255);
     private static readonly ColorRgba s_bossRim = new(250, 204, 21, 255);
     private static readonly ColorRgba s_eliteColor = new(249, 115, 22, 255);
     private static readonly ColorRgba s_otherPlayerColor = new(56, 189, 248, 255);
@@ -216,6 +218,20 @@ internal static class MapPinGlyphs
         batch.FillCircle(center, MathF.Max(1.5f, radius * 0.32f), s_bossRim, 8);
     }
 
+    /// <summary>Draws the airship balloon: a round envelope over its basket.</summary>
+    public static void DrawAirshipMarker(GeometryBatch batch, Vector2 center, float radius)
+    {
+        Vector2 envelope = new(center.X, center.Y - (radius * 0.3f));
+        float basket = radius * 0.7f;
+        RectangleF outline = new(center.X - (basket * 0.5f) - 1f, center.Y + (radius * 0.6f) - 1f, basket + 2f, (basket * 0.7f) + 2f);
+        RectangleF fill = new(center.X - (basket * 0.5f), center.Y + (radius * 0.6f), basket, basket * 0.7f);
+        batch.FillCircle(envelope, radius + 1.3f, s_outline, 14);
+        batch.FillRectangle(in outline, s_outline);
+        batch.FillCircle(envelope, radius, s_airshipColor, 14);
+        batch.FillCircle(envelope, radius * 0.4f, s_airshipBand, 10);
+        batch.FillRectangle(in fill, s_airshipBand);
+    }
+
     /// <summary>Draws a replicated actor marker shared between the Minimap and expanded World Map.</summary>
     public static void DrawActorMarker(GeometryBatch batch, MinimapIconKind kind, Vector2 position, float scale = 1f)
     {
@@ -256,6 +272,9 @@ internal static class MapPinGlyphs
                 break;
             case MinimapIconKind.CaveExit:
                 DrawCaveExitMarker(batch, position, 4.8f * scale);
+                break;
+            case MinimapIconKind.Airship:
+                DrawAirshipMarker(batch, position, 5f * scale);
                 break;
             case MinimapIconKind.Monster:
             default:
