@@ -439,6 +439,9 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
             (chunkRadius + 8) * Chunk2D.Size,
             stream);
 
+        // And resolve the landmark sites those chunks will ask for (ADR-114).
+        (_generator as ProceduralWorldGenerator)?.PrewarmSites(centerChunkX, centerChunkY, chunkRadius, stream);
+
         // 1. Load the chunks in range; recycle those far away (their edits stay in the delta store).
         // A chunk another stream (player) still keeps is not evicted by this one.
         _streamer.Stream(centerChunkX, centerChunkY, chunkRadius, evictionRadius, stream);

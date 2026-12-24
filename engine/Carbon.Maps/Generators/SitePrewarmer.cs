@@ -1,0 +1,224 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Maps.Caverns;
+using Carbon.Maps.Data;
+using Carbon.Maps.Landmarks;
+
+namespace Carbon.Maps.Generators;
+
+/// <summary>
+/// Resolves landmark sites and cave cells on the thread pool ahead of the players (ADR-114), so the chunks they are about
+/// to load find them ready. At most <see cref="MaxWorkers"/> jobs run at once (ADR-045 D5); a queued cell no stream still
+/// wants is dropped before it starts (D6); jobs take no world lock (D9) and stop with the server (D10).
+/// </summary>
+internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntranceResolver caves)
+{
+    /// <summary>Chunks beyond the load radius whose sites are wanted.</summary>
+    public const int MarginChunks = 1;
+
+    /// <summary>Background jobs running at once.</summary>
+    public const int MaxWorkers = 2;
+
+    private readonly Lock _gate = new();
+    private readonly Dictionary<ulong, Wanted> _wanted = [];
+    private readonly Queue<Cell> _queue = new();
+    private readonly HashSet<Cell> _queued = [];
+    private readonly Task?[] _workers = new Task?[MaxWorkers];
+    private int _running;
+    private bool _stopped;
+
+    /// <summary>Gets whether no cell is queued or being resolved (tests).</summary>
+    internal bool IsIdle
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _running == 0 && _queue.Count == 0;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Queues what the chunks within <paramref name="chunkRadius"/> + <see cref="MarginChunks"/> of a centre will ask for:
+    /// their landmark sites with one more ring around, and their cave cells. Allocation-free while a stream stays put.
+    /// </summary>
+    public void Request(int centerChunkX, int centerChunkY, int chunkRadius, ulong stream)
+    {
+        int reach = chunkRadius + MarginChunks;
+        int x0 = (centerChunkX - reach) * Chunk2D.Size;
+        int y0 = (centerChunkY - reach) * Chunk2D.Size;
+        int x1 = (centerChunkX + reach) * Chunk2D.Size;
+        int y1 = (centerChunkY + reach) * Chunk2D.Size;
+        Wanted wanted = new(
+            new CellRect(
+                SiteOf(x0) - 1,
+                SiteOf(y0) - 1,
+                SiteOf(x1 + Chunk2D.Size - 1) + 1,
+                SiteOf(y1 + Chunk2D.Size - 1) + 1),
+            new CellRect(CaveOf(x0), CaveOf(y0), CaveOf(x1), CaveOf(y1)));
+
+        lock (_gate)
+        {
+            if (_stopped || (_wanted.TryGetValue(stream, out Wanted old) && old == wanted))
+            {
+                return;
+            }
+
+            _wanted[stream] = wanted;
+            for (int y = wanted.Sites.Y0; y <= wanted.Sites.Y1; y++)
+            {
+                for (int x = wanted.Sites.X0; x <= wanted.Sites.X1; x++)
+                {
+                    if (!landmarks.HasSite(x, y))
+                    {
+                        this.EnqueueLocked(new Cell(false, x, y));
+                    }
+                }
+            }
+
+            for (int y = wanted.Caves.Y0; y <= wanted.Caves.Y1; y++)
+            {
+                for (int x = wanted.Caves.X0; x <= wanted.Caves.X1; x++)
+                {
+                    if (!caves.HasCell(x, y))
+                    {
+                        this.EnqueueLocked(new Cell(true, x, y));
+                    }
+                }
+            }
+
+            while (_running < MaxWorkers && _running < _queue.Count)
+            {
+                this.StartWorkerLocked();
+            }
+        }
+    }
+
+    /// <summary>Forgets what <paramref name="stream"/> wanted (the player left).</summary>
+    public void Release(ulong stream)
+    {
+        lock (_gate)
+        {
+            _ = _wanted.Remove(stream);
+        }
+    }
+
+    /// <summary>Drops the queued cells and takes no more; the running jobs are returned by <see cref="Running"/>.</summary>
+    public void Stop()
+    {
+        lock (_gate)
+        {
+            _stopped = true;
+            _queue.Clear();
+            _queued.Clear();
+        }
+    }
+
+    /// <summary>Gets the jobs still running.</summary>
+    public Task[] Running()
+    {
+        lock (_gate)
+        {
+            List<Task> running = [];
+            foreach (Task? worker in _workers)
+            {
+                if (worker is { IsCompleted: false })
+                {
+                    running.Add(worker);
+                }
+            }
+
+            return [.. running];
+        }
+    }
+
+    private void EnqueueLocked(Cell cell)
+    {
+        if (_queued.Add(cell))
+        {
+            _queue.Enqueue(cell);
+        }
+    }
+
+    private void StartWorkerLocked()
+    {
+        for (int i = 0; i < _workers.Length; i++)
+        {
+            // A worker counts itself out under the lock as its last act, so a free slot always exists here.
+            if (_workers[i] is null or { IsCompleted: true })
+            {
+                _running++;
+                _workers[i] = Task.Run(this.Work);
+                return;
+            }
+        }
+    }
+
+    private void Work()
+    {
+        while (true)
+        {
+            Cell cell;
+            lock (_gate)
+            {
+                if (!this.TryDequeueLocked(out cell))
+                {
+                    _running--;
+                    return;
+                }
+            }
+
+            try
+            {
+                if (cell.IsCave)
+                {
+                    _ = caves.GetCell(cell.X, cell.Y);
+                }
+                else
+                {
+                    _ = landmarks.GetSite(cell.X, cell.Y);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // The river network stopped under this job (shutdown). Anything else faults the tick that asks again.
+            }
+        }
+    }
+
+    // Skips cells that moved out of every stream's range while they waited.
+    private bool TryDequeueLocked(out Cell cell)
+    {
+        while (_queue.TryDequeue(out cell))
+        {
+            _ = _queued.Remove(cell);
+            foreach (Wanted wanted in _wanted.Values)
+            {
+                if ((cell.IsCave ? wanted.Caves : wanted.Sites).Contains(cell.X, cell.Y))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static int SiteOf(int tile) => (int)Math.Floor(tile / (double)PointOfInterestResolver.SiteSize);
+
+    private static int CaveOf(int tile) => CaveEntranceResolver.CellOfTile(tile, 0).CellX;
+
+    private readonly record struct Cell(bool IsCave, int X, int Y);
+
+    private readonly record struct CellRect(int X0, int Y0, int X1, int Y1)
+    {
+        public bool Contains(int x, int y) => x >= this.X0 && x <= this.X1 && y >= this.Y0 && y <= this.Y1;
+    }
+
+    private readonly record struct Wanted(CellRect Sites, CellRect Caves);
+}

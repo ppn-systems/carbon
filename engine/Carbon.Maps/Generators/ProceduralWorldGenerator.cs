@@ -2,6 +2,8 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Threading.Tasks;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
@@ -41,6 +43,7 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator
     private readonly RiverNetwork _rivers;
     private readonly PointOfInterestResolver _landmarks;
     private readonly CaveEntranceResolver _caves;
+    private readonly SitePrewarmer _sites;
     private readonly Lazy<(int X, int Y)> _spawn;
     private readonly ITileStage[] _tileStages;
     private readonly IChunkStage[] _chunkStages;
@@ -117,6 +120,7 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator
         _rivers = new RiverNetwork(seed, elevation);
         _landmarks = new PointOfInterestResolver(seed, this, _rivers, this.Structures);
         _caves = new CaveEntranceResolver(seed, this, _rivers, _landmarks);
+        _sites = new SitePrewarmer(_landmarks, _caves);
         _spawn = new Lazy<(int X, int Y)>(() => SpawnLocator.Locate(this, settings.Frequency));
 
         List<ITileStage> tileStages = [elevation, new ClimateStage(seed), new HydrologyStage(seed, _rivers), new BiomeStage(seed)];
@@ -222,14 +226,41 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator
     public void PrewarmHydrology(int worldTileX, int worldTileY, int radiusTiles, ulong stream = 0) =>
         _rivers.Prewarm(worldTileX, worldTileY, radiusTiles, stream);
 
+    /// <summary>Gets or sets whether sites are resolved ahead of the players (ADR-114; tests turn it off).</summary>
+    internal bool PrewarmsSites { get; set; } = true;
+
+    /// <summary>Gets the background site resolver (tests).</summary>
+    internal SitePrewarmer Sites => _sites;
+
+    // ADR-114 D1: resolve what the chunks about to load around a centre will ask for, on the thread pool.
+    internal void PrewarmSites(int centerChunkX, int centerChunkY, int chunkRadius, ulong stream)
+    {
+        if (this.PrewarmsSites)
+        {
+            _sites.Request(centerChunkX, centerChunkY, chunkRadius, stream);
+        }
+    }
+
     /// <summary>Releases what <paramref name="stream"/> kept cached or wanted planned (the player left).</summary>
     /// <param name="stream">The stream passed to <see cref="PrewarmHydrology"/>.</param>
-    public void ReleaseStream(ulong stream) => _rivers.ReleaseStream(stream);
+    public void ReleaseStream(ulong stream)
+    {
+        _sites.Release(stream);
+        _rivers.ReleaseStream(stream);
+    }
 
-    /// <summary>Stops the generator's background river builds on shutdown.</summary>
+    /// <summary>Stops the generator's background site and river builds on shutdown.</summary>
     /// <param name="timeout">How long to wait for running builds.</param>
     /// <returns><see langword="true"/> if every build finished within <paramref name="timeout"/>.</returns>
-    public bool StopBackgroundBuilds(TimeSpan timeout) => _rivers.StopBackgroundBuilds(timeout);
+    public bool StopBackgroundBuilds(TimeSpan timeout)
+    {
+        // Sites first stop taking work; stopping the rivers then ends the region build a site job may be waiting in.
+        _sites.Stop();
+        long started = Stopwatch.GetTimestamp();
+        bool rivers = _rivers.StopBackgroundBuilds(timeout);
+        TimeSpan left = timeout - Stopwatch.GetElapsedTime(started);
+        return Task.WaitAll(_sites.Running(), left > TimeSpan.Zero ? left : TimeSpan.Zero) && rivers;
+    }
 
     /// <summary>
     /// Samples a single map tile at world tile coordinates with continuous multi-scale coherent noise.
