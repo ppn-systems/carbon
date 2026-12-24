@@ -73,6 +73,38 @@ ticks (1 player, 50 together, 50 spread, 8 walking):
   less often while nobody was within 1,024 units. A difference reaches a monster that was never that far when a
   neighbour stands somewhere else and no longer pushes it; this was traced for one pair, not for every monster.
 
+### Monsters by a budget around each player
+
+What [ADR-118](adr/ADR-118-monster-spawning-by-budget.md) changed, on a cloud container with 4 vCPU, one run of each
+side. "Before" is `master` at `81319ac`, where only the first 64 players had monsters around them.
+
+One spawner scan, run every 15 ticks (`WorldTickBenchmarks`, `SpawnerScan`):
+
+| Players | Before | After |
+| :--- | ---: | ---: |
+| 1 | 1.6 µs | 3.0 µs |
+| 50 together | 26–27 µs | 58 µs |
+| 50 spread | 507 µs | 240 µs |
+| 200 together | 26 µs | 228 µs |
+| 200 spread | 1,081 µs, 2,618 monsters | 1,042–1,092 µs, about 13,900 monsters |
+
+The whole server tick (`TickTimingReport`), mean and p99 in milliseconds:
+
+| Players | Mean before | Mean after | p99 before | p99 after |
+| :--- | ---: | ---: | ---: | ---: |
+| 1 | 0.15 | 0.17 | 0.38 | 0.29 |
+| 50 spread | 12.8 | 15.7 | 19.2 | 22.1 |
+| 50 together | 0.77 | 1.53 | 1.8 | 2.5 |
+| 200 spread | 21.6 | 66.3 | 30.4 | 86.2 |
+| 200 together | 5.1 | 6.6 | 8.5 | 11.4 |
+
+**200 players spread apart no longer fit the 33.3 ms of a tick on this machine.** Every one of them now has about 70
+monsters around them, where 136 of them had none before. The cost is in simulating the monsters, not in the spawner.
+`playerBudget` in `spawning.json` sets how many there are.
+
+A scan reads one monster in eight afresh and goes by the position it kept for the others; before it removes one it reads
+it again.
+
 ### Exploring and standing outdoors
 
 What the tick pays when players travel or stand outdoors, which `TickTimingReport` does not show. Three interleaved runs
