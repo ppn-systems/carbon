@@ -15,7 +15,8 @@ namespace Carbon.Desktop.Rendering.Effects.Skills;
 /// <param name="Seconds">Time into the cast, snapped to a step.</param>
 /// <param name="Duration">How long the action lasts.</param>
 /// <param name="Opacity">Fade of the whole effect.</param>
-internal readonly record struct CastFrame(Vector2 Origin, Vector2 Aim, float Seconds, float Duration, float Opacity)
+/// <param name="ImpactDistance">How far along the aim a ground skill lands; 0 when the cast has no such point.</param>
+internal readonly record struct CastFrame(Vector2 Origin, Vector2 Aim, float Seconds, float Duration, float Opacity, float ImpactDistance = 0f)
 {
     /// <summary>Steps a second every effect moves at.</summary>
     public const float StepsPerSecond = 15f;
@@ -26,11 +27,14 @@ internal readonly record struct CastFrame(Vector2 Origin, Vector2 Aim, float Sec
     /// <summary>Gets the aim angle.</summary>
     public float Angle => MathF.Atan2(this.Aim.Y, this.Aim.X);
 
+    /// <summary>Gets how far through the action the current step is, from 0 to 1.</summary>
+    public float Progress => Math.Clamp(this.Seconds / this.Duration, 0f, 1f);
+
     /// <summary>Gets the number of the current step, from 0.</summary>
     public int Step => (int)MathF.Round(this.Seconds * StepsPerSecond);
 
     /// <summary>Gets the frame at <paramref name="progress"/> of an action of <paramref name="kind"/>.</summary>
-    public static CastFrame At(Vector2 origin, Vector2 aim, ActionAnimationKind kind, float progress)
+    public static CastFrame At(Vector2 origin, Vector2 aim, ActionAnimationKind kind, float progress, float impactDistance = 0f)
     {
         float duration = DurationOf(kind);
         float p = Math.Clamp(progress, 0f, 1f);
@@ -38,7 +42,7 @@ internal readonly record struct CastFrame(Vector2 Origin, Vector2 Aim, float Sec
         float seconds = MathF.Floor((shown * duration * StepsPerSecond) + 1e-3f) / StepsPerSecond;
         float opacity = p < FadeFrom ? 1f : MathF.Ceiling((1f - p) / (1f - FadeFrom) * 3f) / 3f;
         Vector2 unit = aim.LengthSquared() > 1e-4f ? Vector2.Normalize(aim) : Vector2.UnitY;
-        return new CastFrame(origin, unit, seconds, duration, opacity);
+        return new CastFrame(origin, unit, seconds, duration, opacity, impactDistance);
     }
 
     /// <summary>

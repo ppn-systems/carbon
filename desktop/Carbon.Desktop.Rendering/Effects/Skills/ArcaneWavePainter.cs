@@ -16,11 +16,14 @@ internal static class ArcaneWavePainter
     private const float Travel = 0.32f;
     private const int Arcs = 3;
 
+    /// <summary>The colour of the motes that gather before this skill.</summary>
+    public static readonly ColorRgba Mote = new(168, 85, 247);
+
     /// <summary>Paints three stepped arcs running out through the cone, one behind the other.</summary>
     public static void Paint(ref PixelSurface surface, in CastFrame frame)
     {
         Vector2 centre = frame.Origin + new Vector2(0f, -6f);
-        ColorRgba middle = new(168, 85, 247);
+        ColorRgba middle = Mote;
         Span<ColorRgba> inks = [new ColorRgba(88, 28, 135), middle, surface.IsLow ? middle : new ColorRgba(245, 232, 255)];
         Span<byte> grid = stackalloc byte[PixelShapes.GridBytes];
         float time = frame.Timeline((Apart * (Arcs - 1)) + Travel);

@@ -15,16 +15,12 @@ internal static class VfxPixelSnap
     /// <summary>Frames at least this wide or tall are halved.</summary>
     public const int HalvedFrom = 96;
 
-    /// <summary>Gets whether the clip is the shield, sword or clock sign shown above a head.</summary>
-    public static bool IsBadge(VfxClipId clipId) =>
-        clipId is VfxClipId.SpellDefenseLarge or VfxClipId.SpellAttackLarge or VfxClipId.SpellHasteLarge;
-
     /// <summary>Gets how many times a sheet with frames of this size is halved; a badge is halved twice.</summary>
     public static int Halvings(VfxClipId clipId, int frameWidth, int frameHeight)
     {
-        if (IsBadge(clipId))
+        if (VfxBadges.IsBadge(clipId))
         {
-            return 2;
+            return VfxBadges.Halvings;
         }
 
         return Math.Max(frameWidth, frameHeight) >= HalvedFrom ? 1 : 0;

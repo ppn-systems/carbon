@@ -24,7 +24,8 @@ public static class ActionVfxRenderer
         Vector2 direction,
         float progress,
         byte comboStep,
-        uint itemId = 0U)
+        uint itemId = 0U,
+        float impactDistance = 0f)
     {
         ArgumentNullException.ThrowIfNull(batch);
         if (kind == ActionAnimationKind.None || progress >= 1f)
@@ -33,7 +34,27 @@ public static class ActionVfxRenderer
         }
 
         PixelSurface surface = new(batch);
-        Paint(ref surface, origin, kind, direction, progress, comboStep, itemId == StarterGameCatalog.CrystalStaff);
+        Paint(ref surface, origin, kind, direction, progress, comboStep, itemId == StarterGameCatalog.CrystalStaff, impactDistance);
+    }
+
+    /// <summary>Draws the part of an effect that lies behind its caster; call it before the figure is drawn.</summary>
+    public static void DrawBehind(GeometryBatch batch, Vector2 origin, ActionAnimationKind kind, float progress)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        PixelSurface surface = new(batch);
+        PaintBehind(ref surface, origin, kind, progress);
+    }
+
+    /// <summary>Paints the part of an effect that lies behind its caster: the far half of the aegis.</summary>
+    internal static void PaintBehind(ref PixelSurface surface, Vector2 origin, ActionAnimationKind kind, float progress)
+    {
+        if (kind != ActionAnimationKind.GuardAegis || progress >= 1f)
+        {
+            return;
+        }
+
+        CastFrame frame = CastFrame.At(origin, Vector2.UnitY, kind, progress);
+        AegisPainter.Paint(ref surface, in frame, behind: true);
     }
 
     /// <summary>Paints the effect of one action onto <paramref name="surface"/>.</summary>
@@ -44,9 +65,10 @@ public static class ActionVfxRenderer
         Vector2 direction,
         float progress,
         byte comboStep,
-        bool crystalStaff)
+        bool crystalStaff,
+        float impactDistance = 0f)
     {
-        CastFrame frame = CastFrame.At(origin, direction, kind, progress);
+        CastFrame frame = CastFrame.At(origin, direction, kind, progress, impactDistance);
         if (MoteColour(kind) is ColorRgba mote)
         {
             CastMotesPainter.Paint(ref surface, in frame, mote);
@@ -55,16 +77,16 @@ public static class ActionVfxRenderer
         switch (kind)
         {
             case ActionAnimationKind.SwordSlash:
-                WeaponReleasePainter.Slash(ref surface, in frame, progress, comboStep);
+                WeaponReleasePainter.Slash(ref surface, in frame, comboStep);
                 break;
 
             case ActionAnimationKind.BowShot:
             case ActionAnimationKind.MonsterBowShot:
-                WeaponReleasePainter.Bow(ref surface, in frame, progress);
+                WeaponReleasePainter.Bow(ref surface, in frame);
                 break;
 
             case ActionAnimationKind.StaffCast:
-                WeaponReleasePainter.Staff(ref surface, in frame, progress, crystalStaff);
+                WeaponReleasePainter.Staff(ref surface, in frame, crystalStaff);
                 break;
 
             case ActionAnimationKind.SpinSlash:
@@ -104,15 +126,15 @@ public static class ActionVfxRenderer
                 break;
 
             case ActionAnimationKind.MonsterStrike:
-                MonsterAttackPainter.Strike(ref surface, in frame, progress);
+                MonsterAttackPainter.Strike(ref surface, in frame);
                 break;
 
             case ActionAnimationKind.MonsterSpellCast:
-                MonsterAttackPainter.SpellCast(ref surface, in frame, progress);
+                MonsterAttackPainter.SpellCast(ref surface, in frame);
                 break;
 
             case ActionAnimationKind.MonsterHeavySlam:
-                MonsterAttackPainter.Slam(ref surface, in frame, progress);
+                MonsterAttackPainter.Slam(ref surface, in frame);
                 break;
 
             // Hero swings are traced along the held weapon; uses and building show none.
@@ -130,15 +152,15 @@ public static class ActionVfxRenderer
     // The colour of the motes that gather before a skill; other actions have none.
     private static ColorRgba? MoteColour(ActionAnimationKind kind) => kind switch
     {
-        ActionAnimationKind.SpinSlash => new ColorRgba(250, 204, 21),
-        ActionAnimationKind.FlameBurst => new ColorRgba(249, 115, 22),
-        ActionAnimationKind.LightningStrike => new ColorRgba(196, 181, 253),
-        ActionAnimationKind.ArcaneWave => new ColorRgba(168, 85, 247),
-        ActionAnimationKind.EarthSlam => new ColorRgba(253, 186, 116),
-        ActionAnimationKind.ShadowDash => new ColorRgba(167, 139, 250),
-        ActionAnimationKind.VolleyShot => new ColorRgba(253, 224, 71),
-        ActionAnimationKind.SelfAura => new ColorRgba(74, 222, 128),
-        ActionAnimationKind.GuardAegis => new ColorRgba(254, 249, 195),
+        ActionAnimationKind.SpinSlash => SpinSlashPainter.Mote,
+        ActionAnimationKind.FlameBurst => FlameBurstPainter.Mote,
+        ActionAnimationKind.LightningStrike => LightningPainter.Mote,
+        ActionAnimationKind.ArcaneWave => ArcaneWavePainter.Mote,
+        ActionAnimationKind.EarthSlam => EarthSlamPainter.Mote,
+        ActionAnimationKind.ShadowDash => ShadowDashPainter.Mote,
+        ActionAnimationKind.VolleyShot => VolleyPainter.Mote,
+        ActionAnimationKind.SelfAura => HealPainter.Mote,
+        ActionAnimationKind.GuardAegis => AegisPainter.Mote,
         ActionAnimationKind.None
             or ActionAnimationKind.SwordSlash
             or ActionAnimationKind.AxeChop

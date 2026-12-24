@@ -19,12 +19,15 @@ internal static class EarthSlamPainter
     // Rectangles kept for the stones when the cracks are flushed.
     private const int StoneQuads = 70;
 
+    /// <summary>The colour of the motes that gather before this skill.</summary>
+    public static readonly ColorRgba Mote = new(253, 186, 116);
+
     /// <summary>Paints cracks running out from the blow and the stones that hop out of them.</summary>
     public static void Paint(ref PixelSurface surface, in CastFrame frame)
     {
         Vector2 impact = frame.Origin + new Vector2(0f, 3f) + (frame.Aim * 18f);
         ColorRgba middle = new(180, 83, 9);
-        ColorRgba light = new(253, 186, 116);
+        ColorRgba light = Mote;
         Span<ColorRgba> inks = [new ColorRgba(92, 51, 16), middle, surface.IsLow ? middle : light];
         Span<byte> grid = stackalloc byte[PixelShapes.GridBytes];
 

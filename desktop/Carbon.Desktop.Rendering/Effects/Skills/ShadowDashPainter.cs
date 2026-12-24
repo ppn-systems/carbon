@@ -11,6 +11,9 @@ internal static class ShadowDashPainter
 {
     private const float Apart = 17f;
 
+    /// <summary>The colour of the motes that gather before this skill.</summary>
+    public static readonly ColorRgba Mote = new(167, 139, 250);
+
     /// <summary>Paints three fading copies of the figure's shape behind the dash, as bars.</summary>
     public static void Paint(ref PixelSurface surface, in CastFrame frame)
     {
@@ -36,7 +39,7 @@ internal static class ShadowDashPainter
             }
 
             // Lighter for nearer copies.
-            ColorRgba tone = copy == 0 ? new ColorRgba(196, 181, 253) : copy == 1 ? new ColorRgba(167, 139, 250) : new ColorRgba(139, 92, 246);
+            ColorRgba tone = copy == 0 ? new ColorRgba(196, 181, 253) : copy == 1 ? Mote : new ColorRgba(139, 92, 246);
             Span<ColorRgba> inks = [tone.WithAlpha(alphas[copy])];
             shapes.Flush(ref surface, inks, frame.Opacity);
         }

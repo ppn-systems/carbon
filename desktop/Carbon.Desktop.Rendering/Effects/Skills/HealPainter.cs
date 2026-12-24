@@ -14,10 +14,13 @@ internal static class HealPainter
     private const float Apart = 0.04f;
     private const int Motes = 10;
 
+    /// <summary>The colour of the motes that gather before this skill.</summary>
+    public static readonly ColorRgba Mote = new(74, 222, 128);
+
     /// <summary>Paints leaf motes rising around the figure, one after another.</summary>
     public static void Paint(ref PixelSurface surface, in CastFrame frame)
     {
-        ColorRgba middle = new(74, 222, 128);
+        ColorRgba middle = Mote;
         Span<ColorRgba> inks = [new ColorRgba(22, 101, 52), middle, surface.IsLow ? middle : new ColorRgba(220, 252, 231)];
         Span<byte> grid = stackalloc byte[PixelShapes.GridBytes];
         PixelShapes shapes = new(grid, surface.Cell, frame.Origin + new Vector2(0f, -18f), new Vector2(42f, 46f));

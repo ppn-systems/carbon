@@ -35,17 +35,20 @@ Every attack splits into **anticipation** (≤120 ms, shorter than monster teleg
 Skills, monster attacks, releases and projectiles are rectangles of whole art pixels on the world grid. One art pixel is `GeometryBatch.MinLineThickness`; without it (Low, or pixel art off) the grid is 1.5 units.
 
 - Painters live in `Effects/Skills`, one per skill kind, and write through `PixelSurface`; shapes come from `PixelShapes`.
-- Effects move at 15 steps a second in three values: core, middle and a dark rim. Each skill starts with motes closing on the hand for 90 ms.
+- Effects move at 15 steps a second in three values: core, middle and a dark rim. Releases and monster attacks step the same way, and another player's action lasts as long as your own (`ActionDurations`). Each skill starts with motes in its own colour closing on the hand for two steps, about 133 ms.
 - A cast or swing paints at most 150 rectangles. A shape that would not fit what is left is painted on blocks twice as large instead of being cut off.
 - Low halves the motes, uses 10 trail samples and two bands, and drops the core colour.
 - Effects longer than their action play faster and end with it.
+- The lightning bolt ends where the cast lands, which is also where its sheet impact stands (`SkillVfx.ImpactDistance`).
+- The aegis is six small outlined shields on a flattened ring round the waist; the far half is painted before the figure.
+- A released bow leaves a short straight streak and three specks of string dust.
 - Arrows are six cells with a dark outline; bolts are a 5x5 orb whose white core pulses every 80 ms; both trail fading blocks.
 
 ### 3.8 Sheet effects
 
 With pixel art on, `VfxPixelSnap` fits the sheets to the same grid: a sheet pixel covers a whole number of art pixels, the sheet stands on a whole pixel and turns in quarter turns, and sheets with frames of 96 px or more are halved once when they load (the most frequent colour of each 2x2 block). Without pixel art they are drawn as they are.
 
-The shield, sword and clock sheets are badges: drawn small, 56 units above the figure, one after another 150 ms apart and side by side, held 450 ms and faded over 200 ms, alpha-blended so that bright ground does not wash them out. `Reduce Hit Flashes` draws additive sheets at 45% alpha.
+The shield, sword and clock sheets are badges (`VfxBadges`): drawn small, 56 units above the figure, one after another 150 ms apart and side by side, held 450 ms and faded over 200 ms, alpha-blended so that bright ground does not wash them out. `Reduce Hit Flashes` draws additive sheets at 45% alpha.
 
 ## 4. Tooling
 

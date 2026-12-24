@@ -14,12 +14,15 @@ internal static class FlameBurstPainter
     private const int Tongues = 9;
     private const int Embers = 14;
 
+    /// <summary>The colour of the motes that gather before this skill.</summary>
+    public static readonly ColorRgba Mote = new(249, 115, 22);
+
     /// <summary>Paints tongues racing out of the focus, then the embers they leave.</summary>
     public static void Paint(ref PixelSurface surface, in CastFrame frame)
     {
         float time = frame.Timeline(TongueSeconds + EmberSeconds);
         Vector2 centre = frame.Origin + new Vector2(0f, -7f) + (frame.Aim * 16f);
-        ColorRgba middle = new(249, 115, 22);
+        ColorRgba middle = Mote;
         Span<ColorRgba> inks = [new ColorRgba(185, 28, 28), middle, surface.IsLow ? middle : new ColorRgba(255, 243, 176)];
         Span<byte> grid = stackalloc byte[PixelShapes.GridBytes];
         PixelShapes shapes = new(grid, surface.Cell, centre, new Vector2(62f, 70f));

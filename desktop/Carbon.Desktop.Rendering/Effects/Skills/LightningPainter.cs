@@ -9,6 +9,7 @@ namespace Carbon.Desktop.Rendering.Effects.Skills;
 /// <summary>The lightning strike: a jagged bolt and the forks at its foot.</summary>
 internal static class LightningPainter
 {
+    // Drawn length of a cast that names no impact point (a showcase).
     private const float BoltLength = 168f;
     private const float Step = 32f;
     private const int Redraws = 3;
@@ -17,12 +18,16 @@ internal static class LightningPainter
     // Rectangles kept for the forks when the bolt is flushed.
     private const int ForkQuads = 28;
 
+    /// <summary>The colour of the motes that gather before this skill.</summary>
+    public static readonly ColorRgba Mote = new(196, 181, 253);
+
     /// <summary>Paints a jagged bolt across the cast, redrawn a few times, and the forks it leaves on the ground.</summary>
     public static void Paint(ref PixelSurface surface, in CastFrame frame)
     {
-        Vector2 from = frame.Origin + new Vector2(0f, -8f) + (frame.Aim * 14f);
-        Vector2 to = frame.Origin + new Vector2(0f, -2f) + (frame.Aim * BoltLength);
-        ColorRgba middle = new(196, 181, 253);
+        float length = frame.ImpactDistance > 0f ? frame.ImpactDistance : BoltLength;
+        Vector2 from = frame.Origin + new Vector2(0f, -8f) + (frame.Aim * MathF.Min(14f, length * 0.25f));
+        Vector2 to = frame.Origin + (frame.Aim * length);
+        ColorRgba middle = Mote;
         Span<ColorRgba> inks = [new ColorRgba(124, 58, 237), middle, surface.IsLow ? middle : new ColorRgba(255, 255, 255)];
         Span<byte> grid = stackalloc byte[PixelShapes.GridBytes];
         uint seed = 41u + (uint)frame.Step;

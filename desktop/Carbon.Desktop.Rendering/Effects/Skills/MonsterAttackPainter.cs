@@ -14,8 +14,9 @@ internal static class MonsterAttackPainter
     private const int Debris = 6;
 
     /// <summary>Paints the three claw marks of a monster's strike.</summary>
-    public static void Strike(ref PixelSurface surface, in CastFrame frame, float progress)
+    public static void Strike(ref PixelSurface surface, in CastFrame frame)
     {
+        float progress = frame.Progress;
         ColorRgba middle = new(248, 113, 113);
         Span<ColorRgba> inks = [new ColorRgba(127, 29, 29), middle, surface.IsLow ? middle : new ColorRgba(254, 226, 226)];
         Span<byte> grid = stackalloc byte[PixelShapes.GridBytes];
@@ -36,8 +37,9 @@ internal static class MonsterAttackPainter
     }
 
     /// <summary>Paints a monster's spell leaving its hand.</summary>
-    public static void SpellCast(ref PixelSurface surface, in CastFrame frame, float progress)
+    public static void SpellCast(ref PixelSurface surface, in CastFrame frame)
     {
+        float progress = frame.Progress;
         ColorRgba middle = new(168, 85, 247);
         Span<ColorRgba> inks = [new ColorRgba(88, 28, 135), middle, surface.IsLow ? middle : new ColorRgba(250, 232, 255), new ColorRgba(244, 63, 94)];
         Span<byte> grid = stackalloc byte[PixelShapes.GridBytes];
@@ -58,8 +60,9 @@ internal static class MonsterAttackPainter
     }
 
     /// <summary>Paints the ground ring and debris of a monster's slam.</summary>
-    public static void Slam(ref PixelSurface surface, in CastFrame frame, float progress)
+    public static void Slam(ref PixelSurface surface, in CastFrame frame)
     {
+        float progress = frame.Progress;
         ColorRgba middle = new(249, 115, 22);
         Span<ColorRgba> inks = [new ColorRgba(124, 45, 18), middle, surface.IsLow ? middle : new ColorRgba(254, 240, 138)];
         Span<byte> grid = stackalloc byte[PixelShapes.GridBytes];

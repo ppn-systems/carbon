@@ -161,8 +161,9 @@ internal sealed class SpriteVfxLibrary : IDisposable
         {
             int left = (int)frames[i].X;
             int top = (int)frames[i].Y;
-            int frameWidth = Math.Min((int)frames[i].Width, sheet.Width - left);
-            int frameHeight = Math.Min((int)frames[i].Height, sheet.Height - top);
+            // A mod's sheet may be smaller than its frame grid: what lies outside it is empty.
+            int frameWidth = Math.Clamp(sheet.Width - left, 0, (int)frames[i].Width);
+            int frameHeight = frameWidth > 0 ? Math.Clamp(sheet.Height - top, 0, (int)frames[i].Height) : 0;
 
             byte[] picture = new byte[frameWidth * frameHeight * 4];
             for (int row = 0; row < frameHeight; row++)

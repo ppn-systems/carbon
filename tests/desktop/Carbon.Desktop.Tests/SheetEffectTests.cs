@@ -110,6 +110,23 @@ public sealed class SheetEffectTests : IDisposable
         sheet.Pixels.ToArray().Should().Equal([.. red, .. blue]);
     }
 
+    [Theory]
+    [InlineData(100, 100)]
+    [InlineData(40, 40)]
+    public void Halved_SheetSmallerThanItsFrameGrid_LeavesTheRestEmpty(int width, int height)
+    {
+        byte[] pixels = new byte[width * height * 4];
+        pixels.AsSpan().Fill(255);
+        RectangleF[] grid = [new(0, 0, 96, 96), new(96, 0, 96, 96), new(0, 96, 96, 96), new(96, 96, 96, 96)];
+
+        (DecodedImage sheet, RectangleF[] frames) = SpriteVfxLibrary.Halved(new DecodedImage(width, height, pixels), grid, 1);
+
+        frames.Should().HaveCount(4);
+        frames[0].Width.Should().Be((Math.Min(width, 96) + 1) / 2);
+        frames[3].Width.Should().Be((Math.Max(0, width - 96) + 1) / 2);
+        sheet.Width.Should().BePositive();
+    }
+
     [Fact]
     public void Sheets_StandOnWholePixelsAndTurnInQuarters()
     {

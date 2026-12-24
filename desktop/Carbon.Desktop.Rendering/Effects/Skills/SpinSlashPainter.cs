@@ -14,6 +14,9 @@ internal static class SpinSlashPainter
     private const float Turn = MathF.PI * 3f;
     private const int Grit = 6;
 
+    /// <summary>The colour of the motes that gather before this skill.</summary>
+    public static readonly ColorRgba Mote = new(250, 204, 21);
+
     /// <summary>Paints two crescents, half a turn apart, that spin outwards.</summary>
     public static void Paint(ref PixelSurface surface, in CastFrame frame)
     {
@@ -23,7 +26,7 @@ internal static class SpinSlashPainter
         float head = eased * Turn;
         float sweep = -float.Lerp(2.1f, 1.2f, eased);
         Vector2 centre = frame.Origin + new Vector2(0f, -6f);
-        ColorRgba middle = new(250, 204, 21);
+        ColorRgba middle = Mote;
         Span<ColorRgba> inks = [new ColorRgba(180, 83, 9), middle, surface.IsLow ? middle : new ColorRgba(255, 255, 255)];
 
         Span<byte> grid = stackalloc byte[PixelShapes.GridBytes];

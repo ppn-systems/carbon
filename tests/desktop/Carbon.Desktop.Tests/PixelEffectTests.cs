@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Effects.Skills;
 using Carbon.Desktop.Rendering.World;
@@ -14,6 +15,7 @@ using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
+using Carbon.Progression.Skills;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -37,11 +39,13 @@ public sealed class PixelEffectTests
 
     private static CompiledItemVectorArt Item(uint id) => s_art.Value.TryGetItem(id, out CompiledItemVectorArt? art) ? art : throw new InvalidOperationException($"item {id}");
 
-    private static PixelQuad[] Cast(ActionAnimationKind kind, float progress, float artPixel = ArtPixel, Vector2? aim = null)
+    private static readonly Vector2 s_caster = new(300f, 200f);
+
+    private static PixelQuad[] Cast(ActionAnimationKind kind, float progress, float artPixel = ArtPixel, Vector2? aim = null, float impact = 0f)
     {
         PixelQuad[] record = new PixelQuad[PixelSurface.MaxQuads];
         PixelSurface surface = new(record, artPixel);
-        ActionVfxRenderer.Paint(ref surface, new Vector2(300f, 200f), kind, aim ?? Vector2.UnitX, progress, comboStep: 0, crystalStaff: false);
+        ActionVfxRenderer.Paint(ref surface, s_caster, kind, aim ?? Vector2.UnitX, progress, comboStep: 0, crystalStaff: false, impact);
         return record[..surface.Quads];
     }
 
@@ -78,6 +82,10 @@ public sealed class PixelEffectTests
                     ActionVfxRenderer.Paint(ref surface, Vector2.Zero, kind, aim, step / 50f, comboStep: 1, crystalStaff: true);
 
                     surface.Asked.Should().BeLessThanOrEqualTo(PixelSurface.MaxQuads, $"{kind} at {step}/50 toward {aim}");
+
+                    PixelSurface far = new(record, artPixel);
+                    ActionVfxRenderer.Paint(ref far, Vector2.Zero, kind, aim, step / 50f, comboStep: 1, crystalStaff: true, impactDistance: 260f);
+                    far.Asked.Should().BeLessThanOrEqualTo(PixelSurface.MaxQuads, $"{kind} landing far at {step}/50 toward {aim}");
                 }
             }
         }
@@ -87,13 +95,15 @@ public sealed class PixelEffectTests
     [InlineData(ActionAnimationKind.SpinSlash)]
     [InlineData(ActionAnimationKind.FlameBurst)]
     [InlineData(ActionAnimationKind.ArcaneWave)]
+    [InlineData(ActionAnimationKind.MonsterSpellCast)]
+    [InlineData(ActionAnimationKind.StaffCast)]
     public void Paint_MovesFifteenStepsASecond(ActionAnimationKind kind)
     {
-        float step = 1f / (CastFrame.StepsPerSecond * ActionDurations.Seconds(kind));
+        float step = 1f / (CastFrame.StepsPerSecond * CastFrame.At(Vector2.Zero, Vector2.UnitX, kind, 0f).Duration);
 
-        PixelQuad[] early = Cast(kind, step * 2.1f);
-        PixelQuad[] late = Cast(kind, step * 2.8f);
-        PixelQuad[] next = Cast(kind, step * 3.1f);
+        PixelQuad[] early = Cast(kind, step * 1.1f);
+        PixelQuad[] late = Cast(kind, step * 1.8f);
+        PixelQuad[] next = Cast(kind, step * 2.1f);
 
         late.Should().Equal(early, "nothing moves inside one step");
         next.Should().NotEqual(early);
@@ -106,16 +116,19 @@ public sealed class PixelEffectTests
     [InlineData(ActionAnimationKind.ArcaneWave, 0xF5E8FF, 0xA855F7, 0x581C87)]
     [InlineData(ActionAnimationKind.EarthSlam, 0xFDBA74, 0xB45309, 0x5C3310)]
     [InlineData(ActionAnimationKind.SelfAura, 0xDCFCE7, 0x4ADE80, 0x166534)]
-    [InlineData(ActionAnimationKind.GuardAegis, 0xFEF9C3, 0xFACC15, 0x92400E)]
-    public void Paint_EachSkillHasItsThreeValues(ActionAnimationKind kind, int core, int middle, int rim)
+    [InlineData(ActionAnimationKind.GuardAegis, 0xFEF9C3, 0xFACC15, 0x92400E, 0x1F1308)]
+    [InlineData(ActionAnimationKind.ShadowDash, 0xC4B5FD, 0xA78BFA, 0x8B5CF6)]
+    [InlineData(ActionAnimationKind.VolleyShot, 0xF1F5F9, 0xB45309, 0x1F1308, 0xFDE047)]
+    public void Paint_EachSkillHasItsThreeValues(ActionAnimationKind kind, int core, int middle, int rim, int extra = -1)
     {
+        // The fourth colour is a dark line or a tail beside the three values.
         HashSet<(byte R, byte G, byte B)> seen = [];
         for (int step = 0; step < 50; step++)
         {
             seen.UnionWith(Colours(Cast(kind, step / 50f)));
         }
 
-        seen.Should().BeEquivalentTo(new[] { core, middle, rim }.Select(c => ((byte)(c >> 16), (byte)(c >> 8), (byte)c)));
+        seen.Should().BeEquivalentTo(new[] { core, middle, rim, extra }.Where(static c => c >= 0).Select(c => ((byte)(c >> 16), (byte)(c >> 8), (byte)c)));
     }
 
     [Fact]
@@ -130,6 +143,127 @@ public sealed class PixelEffectTests
         CastMotesPainter.Paint(ref low, in frame, new ColorRgba(255, 255, 255));
 
         low.Quads.Should().BeInRange(1, high.Quads * 2 / 3);
+    }
+
+    [Fact]
+    public void Paint_MotesGatherForTwoSteps()
+    {
+        static int Motes(float seconds)
+        {
+            CastFrame frame = CastFrame.At(Vector2.Zero, Vector2.UnitX, ActionAnimationKind.SpinSlash, seconds / ActionDurations.Seconds(ActionAnimationKind.SpinSlash));
+            PixelSurface surface = new(new PixelQuad[PixelSurface.MaxQuads], ArtPixel);
+            CastMotesPainter.Paint(ref surface, in frame, new ColorRgba(255, 255, 255));
+            return surface.Quads;
+        }
+
+        Motes(0f).Should().BePositive();
+        Motes(1.2f / CastFrame.StepsPerSecond).Should().BePositive();
+        Motes(2.2f / CastFrame.StepsPerSecond).Should().Be(0);
+    }
+
+    [Fact]
+    public void Dash_CopiesFadeByDistance()
+    {
+        PixelQuad[] quads = Cast(ActionAnimationKind.ShadowDash, 0.5f);
+
+        quads.Where(static q => q.Colour is { R: 196, G: 181, B: 253 }).Should().OnlyContain(static q => q.Colour.A == 120).And.NotBeEmpty();
+        quads.Where(static q => q.Colour is { R: 167, G: 139, B: 250 }).Should().OnlyContain(static q => q.Colour.A == 70).And.NotBeEmpty();
+        quads.Where(static q => q.Colour is { R: 139, G: 92, B: 246 }).Should().OnlyContain(static q => q.Colour.A == 30).And.NotBeEmpty();
+    }
+
+    [Fact]
+    public void Volley_ThreeArrowsFanTwelveDegreesApart()
+    {
+        Vector2 hand = s_caster + new Vector2(0f, -7f);
+        float[] angles =
+        [
+            .. Cast(ActionAnimationKind.VolleyShot, 0.6f)
+                .Where(static q => q.Colour is { R: 241, G: 245, B: 249 })
+                .Select(q => new Vector2((q.X + (q.Width * 0.5f)) * ArtPixel, (q.Y + (q.Height * 0.5f)) * ArtPixel) - hand)
+                .Select(static v => MathF.Atan2(v.Y, v.X) * 180f / MathF.PI),
+        ];
+
+        angles.Should().Contain(static a => a < -8f && a > -16f);
+        angles.Should().Contain(static a => MathF.Abs(a) < 4f);
+        angles.Should().Contain(static a => a > 8f && a < 16f);
+        angles.Should().OnlyContain(static a => MathF.Abs(a) < 16f);
+    }
+
+    [Fact]
+    public void Spin_CrescentsRunFromTheHandsOutToTheirReach()
+    {
+        static float Extent(float progress)
+        {
+            Vector2 centre = s_caster + new Vector2(0f, -6f);
+            return Cast(ActionAnimationKind.SpinSlash, progress)
+                .SelectMany(static q => new[]
+                {
+                    new Vector2(q.X, q.Y), new Vector2(q.X + q.Width, q.Y),
+                    new Vector2(q.X, q.Y + q.Height), new Vector2(q.X + q.Width, q.Y + q.Height),
+                })
+                .Max(corner => Vector2.Distance(corner * ArtPixel, centre));
+        }
+
+        Extent(0f).Should().BeInRange(30f, 50f);
+        Extent(0.99f).Should().BeInRange(84f, 104f);
+    }
+
+    [Fact]
+    public void Lightning_BoltIsGoneAfterItsThirdRedraw()
+    {
+        static bool Bolt(float step)
+        {
+            float progress = step / (CastFrame.StepsPerSecond * ActionDurations.Seconds(ActionAnimationKind.LightningStrike));
+
+            // Half way along, clear of the motes at the hand and the forks at the foot.
+            return Cast(ActionAnimationKind.LightningStrike, progress)
+                .Any(static q => q.X * ArtPixel > s_caster.X + 50f && q.X * ArtPixel < s_caster.X + 110f);
+        }
+
+        Bolt(3.1f).Should().BeTrue();
+        Bolt(4.1f).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(60f)]
+    [InlineData(240f)]
+    public void Lightning_EndsWhereTheCastLands(float distance)
+    {
+        float far = Cast(ActionAnimationKind.LightningStrike, 0.3f, impact: distance).Max(static q => (q.X + q.Width) * ArtPixel);
+
+        // The forks spread some 30 units round the point of impact.
+        (far - s_caster.X).Should().BeInRange(distance, distance + 36f);
+    }
+
+    [Theory]
+    [InlineData(30f, 40f, 160f, 50f)]
+    [InlineData(900f, 0f, 160f, 160f)]
+    [InlineData(900f, 0f, 0f, 200f)]
+    public void ImpactDistance_IsTheAimPointWithinTheSkillsRange(float x, float y, float range, float expected)
+    {
+        SkillDefinition thunder = SkillCatalog.Skills.TryGet(SkillCatalog.ThunderstrikeId, out SkillDefinition? found)
+            ? found
+            : throw new InvalidOperationException("thunderstrike");
+        SkillSpec spec = thunder.EvaluateRank(1) with { CastRange = range };
+
+        SkillVfx.ImpactDistance(Vector2.Zero, new Vector2(x, y), thunder, in spec).Should().BeApproximately(expected, 0.01f);
+    }
+
+    [Fact]
+    public void Aegis_PaintsItsFarShieldsBehindTheFigure()
+    {
+        PixelQuad[] record = new PixelQuad[PixelSurface.MaxQuads];
+        PixelSurface surface = new(record, ArtPixel);
+        ActionVfxRenderer.PaintBehind(ref surface, s_caster, ActionAnimationKind.GuardAegis, 0.4f);
+        float waist = (s_caster.Y - 10f) / ArtPixel;
+
+        surface.Quads.Should().BePositive();
+        record[..surface.Quads].Should().OnlyContain(q => q.Y < waist, "behind the figure lies the upper half of the ring");
+        Cast(ActionAnimationKind.GuardAegis, 0.4f).Should().Contain(q => q.Y > waist);
+
+        PixelSurface other = new(record, ArtPixel);
+        ActionVfxRenderer.PaintBehind(ref other, s_caster, ActionAnimationKind.SpinSlash, 0.4f);
+        other.Quads.Should().Be(0);
     }
 
     [Fact]

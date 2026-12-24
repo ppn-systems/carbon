@@ -10,7 +10,9 @@ namespace Carbon.Desktop.Rendering.Effects.Skills;
 internal static class CastMotesPainter
 {
     /// <summary>How long the motes close before the cast shows.</summary>
-    public const float Seconds = 0.09f;
+    public const float Seconds = Steps / CastFrame.StepsPerSecond;
+
+    private const int Steps = 2;
 
     private const int Motes = 6;
 
@@ -25,7 +27,7 @@ internal static class CastMotesPainter
         Vector2 hand = frame.Origin + new Vector2(0f, -7f) + (frame.Aim * 9f);
         Span<byte> grid = stackalloc byte[PixelShapes.GridBytes];
         PixelShapes shapes = new(grid, surface.Cell, hand, new Vector2(24f, 24f));
-        float radius = float.Lerp(18f, 7f, frame.Seconds / Seconds);
+        float radius = float.Lerp(18f, 7f, frame.Step / (Steps - 1f));
         int count = surface.IsLow ? Motes / 2 : Motes;
         for (int i = 0; i < count; i++)
         {

@@ -29,56 +29,43 @@ internal static class ProjectileRenderer
         Vector2 pos = proj.Position + new Vector2(0f, -8f);
         PixelSurface surface = new(batch);
         Paint(ref surface, pos, proj.Velocity, proj.ArchetypeId, animTime);
-        AppendLight(lights, pos, proj.ArchetypeId);
+
+        Look look = LookOf(proj.ArchetypeId);
+        if (look.LightRadius > 0f)
+        {
+            lights.Add(new PointLight(pos, look.LightRadius, look.Light, look.LightIntensity));
+        }
     }
 
     /// <summary>Paints one projectile at <paramref name="pos"/> flying along <paramref name="velocity"/>.</summary>
     internal static void Paint(ref PixelSurface surface, Vector2 pos, Vector2 velocity, ushort archetypeId, float animTime)
     {
         Vector2 way = velocity.LengthSquared() > 1e-4f ? Vector2.Normalize(velocity) : Vector2.UnitX;
-        switch (archetypeId)
+        Look look = LookOf(archetypeId);
+        if (look.IsOrb)
         {
-            case 2: // Arcane bolt
-                Bolt(ref surface, pos, way, animTime, new ColorRgba(12, 74, 110), new ColorRgba(56, 189, 248), new ColorRgba(255, 255, 255));
-                break;
-            case 4: // Dark bolt
-                Bolt(ref surface, pos, way, animTime, new ColorRgba(59, 7, 100), new ColorRgba(147, 51, 234), new ColorRgba(255, 255, 255));
-                break;
-            case 6: // Shaman hex bolt
-                Bolt(ref surface, pos, way, animTime, new ColorRgba(112, 26, 117), new ColorRgba(217, 70, 239), new ColorRgba(255, 255, 255));
-                break;
-            case 3: // Crystal arrow
-                Arrow(ref surface, pos, way, new ColorRgba(34, 211, 238), new ColorRgba(224, 242, 254));
-                break;
-            case 5: // Bone arrow
-                Arrow(ref surface, pos, way, new ColorRgba(226, 232, 240), new ColorRgba(244, 63, 94));
-                break;
-            default: // 1: hunting arrow
-                Arrow(ref surface, pos, way, new ColorRgba(180, 83, 9), new ColorRgba(241, 245, 249));
-                break;
+            Bolt(ref surface, pos, way, animTime, look.Rim, look.Body, look.Tip);
+        }
+        else
+        {
+            Arrow(ref surface, pos, way, look.Body, look.Tip);
         }
     }
 
-    private static void AppendLight(List<PointLight> lights, Vector2 pos, ushort archetypeId)
+    // What a shot of each archetype looks like, drawn and lit. An arrow's body is its shaft and its tip the head; an orb's
+    // tip is its core.
+    private static Look LookOf(ushort archetypeId) => archetypeId switch
     {
-        switch (archetypeId)
-        {
-            case 2:
-                lights.Add(new PointLight(pos, 48f, new ColorRgba(56, 189, 248), 0.55f));
-                break;
-            case 4:
-                lights.Add(new PointLight(pos, 42f, new ColorRgba(192, 132, 252), 0.45f));
-                break;
-            case 6:
-                lights.Add(new PointLight(pos, 52f, new ColorRgba(217, 70, 239), 0.55f));
-                break;
-            case 3:
-                lights.Add(new PointLight(pos, 36f, new ColorRgba(34, 211, 238), 0.35f));
-                break;
-            default: // Plain arrows do not glow.
-                break;
-        }
-    }
+        2 => Orb(new ColorRgba(12, 74, 110), new ColorRgba(56, 189, 248), new ColorRgba(56, 189, 248), 48f, 0.55f), // Arcane bolt
+        4 => Orb(new ColorRgba(59, 7, 100), new ColorRgba(147, 51, 234), new ColorRgba(192, 132, 252), 42f, 0.45f), // Dark bolt
+        6 => Orb(new ColorRgba(112, 26, 117), new ColorRgba(217, 70, 239), new ColorRgba(217, 70, 239), 52f, 0.55f), // Shaman hex
+        3 => new Look(false, default, new ColorRgba(34, 211, 238), new ColorRgba(224, 242, 254), new ColorRgba(34, 211, 238), 36f, 0.35f),
+        5 => new Look(false, default, new ColorRgba(226, 232, 240), new ColorRgba(244, 63, 94), default, 0f, 0f), // Bone arrow
+        _ => new Look(false, default, new ColorRgba(180, 83, 9), new ColorRgba(241, 245, 249), default, 0f, 0f), // Hunting arrow
+    };
+
+    private static Look Orb(ColorRgba rim, ColorRgba body, ColorRgba light, float radius, float intensity) =>
+        new(true, rim, body, new ColorRgba(255, 255, 255), light, radius, intensity);
 
     // Six cells long: a four-cell shaft, a pointed head, and a dark outline all round.
     private static void Arrow(ref PixelSurface surface, Vector2 pos, Vector2 way, ColorRgba shaft, ColorRgba head)
@@ -143,4 +130,13 @@ internal static class ProjectileRenderer
             surface.Fill(x, y, size, size, colour.WithAlpha((byte)float.Lerp(200f, 30f, t)));
         }
     }
+
+    private readonly record struct Look(
+        bool IsOrb,
+        ColorRgba Rim,
+        ColorRgba Body,
+        ColorRgba Tip,
+        ColorRgba Light,
+        float LightRadius,
+        float LightIntensity);
 }

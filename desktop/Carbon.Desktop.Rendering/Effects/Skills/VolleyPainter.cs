@@ -11,11 +11,14 @@ internal static class VolleyPainter
 {
     private const float Spread = MathF.PI / 15f;
 
+    /// <summary>The colour of the motes that gather before this skill.</summary>
+    public static readonly ColorRgba Mote = new(253, 224, 71);
+
     /// <summary>Paints three small arrows fanning out, each with a short tail.</summary>
     public static void Paint(ref PixelSurface surface, in CastFrame frame)
     {
         ColorRgba shaft = new(180, 83, 9);
-        Span<ColorRgba> inks = [new ColorRgba(31, 19, 8), shaft, surface.IsLow ? shaft : new ColorRgba(241, 245, 249), new ColorRgba(253, 224, 71, 170)];
+        Span<ColorRgba> inks = [new ColorRgba(31, 19, 8), shaft, surface.IsLow ? shaft : new ColorRgba(241, 245, 249), Mote.WithAlpha(170)];
         float travel = 26f + (72f * Math.Clamp(frame.Seconds / frame.Duration, 0f, 1f));
         Span<byte> grid = stackalloc byte[PixelShapes.GridBytes];
         for (int i = -1; i <= 1; i++)
