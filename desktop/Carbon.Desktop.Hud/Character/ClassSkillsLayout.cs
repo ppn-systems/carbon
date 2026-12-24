@@ -45,6 +45,19 @@ internal static class ClassSkillsLayout
             cardH);
     }
 
+    /// <summary>The socket of a card's skill icon, centred on the card's left column.</summary>
+    public static RectangleF GetIconSocketRect(in PlayerModalLayout layout, int index)
+    {
+        float s = layout.Scale;
+        RectangleF card = GetCardRect(in layout, index);
+        float size = SkillGlyphRenderer.SlotPixels(38f, s);
+        return new RectangleF(
+            card.X + MathF.Max(2f, MathF.Round((27f * s) - (size * 0.5f))),
+            card.Y + MathF.Round((31f * s) - (size * 0.5f)),
+            size,
+            size);
+    }
+
     public static RectangleF GetUpgradeButtonRect(in PlayerModalLayout layout, int index)
     {
         float s = layout.Scale;
@@ -80,9 +93,9 @@ internal static class ClassSkillsLayout
     {
         float s = layout.Scale;
         RectangleF strip = GetBarStripRect(in layout);
-        float slotSize = MathF.Round(30f * s);
+        float slotSize = SkillGlyphRenderer.SlotPixels(30f, s);
         float gap = MathF.Round(4f * s);
         float startX = strip.Right - MathF.Round(10f * s) - ((HudBarLayout.SkillBarSlotCount * slotSize) + ((HudBarLayout.SkillBarSlotCount - 1) * gap));
-        return new RectangleF(startX + (slotIndex * (slotSize + gap)), strip.Y + MathF.Round(13f * s), slotSize, slotSize);
+        return new RectangleF(startX + (slotIndex * (slotSize + gap)), strip.Y + MathF.Round((strip.Height - slotSize) * 0.5f), slotSize, slotSize);
     }
 }
