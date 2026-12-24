@@ -118,7 +118,7 @@
   "decals": [
     {
       "id": "grave_litter",
-      "chance": 0.05,
+      "chance": 0.035,
       "maxCount": 1,
       "placement": "dry",
       "jitter": true,
@@ -149,132 +149,37 @@
     },
     {
       "id": "drift_strokes",
-      "chance": 0.24,
-      "maxCount": 1,
+      "chance": 0.1,
+      "maxCount": 2,
       "placement": "any",
+      "field": "drift",
       "jitter": true,
       "variants": [
         {
           "shapes": [
-            {
-              "kind": "line",
-              "x": 7,
-              "y": 15,
-              "x2": 13.0,
-              "y2": 13.8,
-              "thickness": 1.2,
-              "color": "#FFFFFF90"
-            },
-            {
-              "kind": "line",
-              "x": 13.0,
-              "y": 13.8,
-              "x2": 19.0,
-              "y2": 15,
-              "thickness": 1.2,
-              "color": "#FFFFFF90"
-            },
-            {
-              "kind": "line",
-              "x": 19.0,
-              "y": 15,
-              "x2": 25,
-              "y2": 14.0,
-              "thickness": 1.2,
-              "color": "#FFFFFF90"
-            },
-            {
-              "kind": "line",
-              "x": 10,
-              "y": 16.4,
-              "x2": 14.67,
-              "y2": 15.2,
-              "thickness": 0.9,
-              "color": "#7F95B270"
-            },
-            {
-              "kind": "line",
-              "x": 14.67,
-              "y": 15.2,
-              "x2": 19.33,
-              "y2": 16.4,
-              "thickness": 0.9,
-              "color": "#7F95B270"
-            },
-            {
-              "kind": "line",
-              "x": 19.33,
-              "y": 16.4,
-              "x2": 24,
-              "y2": 15.4,
-              "thickness": 0.9,
-              "color": "#7F95B270"
-            }
+            { "kind": "rect", "x": 7, "y": 14.5, "w": 4, "h": 1.5, "color": "#FFFFFFA0" },
+            { "kind": "rect", "x": 11, "y": 13, "w": 6.4, "h": 1.5, "color": "#FFFFFFC0" },
+            { "kind": "rect", "x": 17.4, "y": 14.5, "w": 4, "h": 1.5, "color": "#FFFFFFA0" },
+            { "kind": "rect", "x": 11, "y": 14.5, "w": 6.4, "h": 1.5, "color": "#8EA2BE90" },
+            { "kind": "rect", "x": 12, "y": 19.5, "w": 2.5, "h": 1.5, "color": "#FFFFFFA0" },
+            { "kind": "rect", "x": 14.5, "y": 18, "w": 4.0, "h": 1.5, "color": "#FFFFFFC0" },
+            { "kind": "rect", "x": 18.5, "y": 19.5, "w": 2.5, "h": 1.5, "color": "#FFFFFFA0" },
+            { "kind": "rect", "x": 14.5, "y": 19.5, "w": 4.0, "h": 1.5, "color": "#8EA2BE90" }
           ]
         },
         {
           "shapes": [
-            {
-              "kind": "line",
-              "x": 9,
-              "y": 19,
-              "x2": 13.67,
-              "y2": 17.8,
-              "thickness": 1.1,
-              "color": "#FFFFFF90"
-            },
-            {
-              "kind": "line",
-              "x": 13.67,
-              "y": 17.8,
-              "x2": 18.33,
-              "y2": 19,
-              "thickness": 1.1,
-              "color": "#FFFFFF90"
-            },
-            {
-              "kind": "line",
-              "x": 18.33,
-              "y": 19,
-              "x2": 23,
-              "y2": 18.0,
-              "thickness": 1.1,
-              "color": "#FFFFFF90"
-            },
-            {
-              "kind": "line",
-              "x": 11,
-              "y": 20.3,
-              "x2": 14.67,
-              "y2": 19.1,
-              "thickness": 0.8,
-              "color": "#7F95B270"
-            },
-            {
-              "kind": "line",
-              "x": 14.67,
-              "y": 19.1,
-              "x2": 18.33,
-              "y2": 20.3,
-              "thickness": 0.8,
-              "color": "#7F95B270"
-            },
-            {
-              "kind": "line",
-              "x": 18.33,
-              "y": 20.3,
-              "x2": 22,
-              "y2": 19.3,
-              "thickness": 0.8,
-              "color": "#7F95B270"
-            }
+            { "kind": "rect", "x": 8, "y": 16.5, "w": 5, "h": 1.5, "color": "#FFFFFFA0" },
+            { "kind": "rect", "x": 13, "y": 15, "w": 8.0, "h": 1.5, "color": "#FFFFFFC0" },
+            { "kind": "rect", "x": 21.0, "y": 16.5, "w": 5, "h": 1.5, "color": "#FFFFFFA0" },
+            { "kind": "rect", "x": 13, "y": 16.5, "w": 8.0, "h": 1.5, "color": "#8EA2BE90" }
           ]
         }
       ]
     },
     {
       "id": "drift",
-      "chance": 0.12,
+      "chance": 0.08,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -394,8 +299,8 @@
       ]
     },
     {
-      "id": "ice",
-      "chance": 0.05,
+      "id": "ice", "field": "litter",
+      "chance": 0.04,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -450,16 +355,16 @@
       ]
     },
     {
-      "id": "frozen_grass",
+      "id": "frozen_grass", "field": "flora",
       "chance": 0.12,
-      "maxCount": 1,
+      "maxCount": 2,
       "placement": "any",
       "jitter": true,
       "variants": [
         {
           "shapes": [
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   13.8,
@@ -477,7 +382,7 @@
               "color": "#7C7A64"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   16.8,
@@ -495,7 +400,7 @@
               "color": "#7C7A64"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   15.1,
@@ -517,7 +422,7 @@
         {
           "shapes": [
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   13.8,
@@ -535,7 +440,7 @@
               "color": "#6E7464"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   16.8,
@@ -553,7 +458,7 @@
               "color": "#6E7464"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   15.1,
@@ -575,8 +480,8 @@
       ]
     },
     {
-      "id": "pebble",
-      "chance": 0.06,
+      "id": "pebble", "field": "litter",
+      "chance": 0.05,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -667,7 +572,7 @@
     },
     {
       "id": "glint",
-      "chance": 0.22,
+      "chance": 0.13,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,

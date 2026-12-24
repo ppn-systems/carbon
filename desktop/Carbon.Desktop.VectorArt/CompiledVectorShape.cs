@@ -85,6 +85,9 @@ public readonly struct CompiledVectorShape
     /// <summary>Cel-shading strength applied to fills; zero draws the fill flat.</summary>
     public float Shade { get; }
 
+    /// <summary>Whether the wind bends this shape: its upper vertices sway and its feet stay.</summary>
+    public bool Bend { get; init; }
+
     /// <summary>Returns a copy of this shape with a different <see cref="Shade"/>.</summary>
     /// <param name="shade">New cel-shading strength.</param>
     public CompiledVectorShape WithShade(float shade) =>
@@ -102,5 +105,8 @@ public readonly struct CompiledVectorShape
             this.OutlineThickness,
             this.PolygonPoints,
             this.Role,
-            shade);
+            shade)
+        {
+            Bend = this.Bend,
+        };
 }

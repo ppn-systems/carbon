@@ -513,6 +513,11 @@ internal static class CvgBlueprintCompiler
                 throw new InvalidDataException($"Biome '{dto.Id}' decal layer '{layer.Id}' has unknown placement '{layer.Placement}' in {filePath}");
             }
 
+            if (!Enum.TryParse(layer.Field, ignoreCase: true, out BiomeDecalField field) || !Enum.IsDefined(field))
+            {
+                throw new InvalidDataException($"Biome '{dto.Id}' decal layer '{layer.Id}' has unknown field '{layer.Field}' in {filePath}");
+            }
+
             BiomeDecalVariant[] variants = new BiomeDecalVariant[layer.Variants.Count];
             for (int v = 0; v < variants.Length; v++)
             {
@@ -530,7 +535,8 @@ internal static class CvgBlueprintCompiler
                 Math.Clamp(layer.MaxCount, 1, 8),
                 placement,
                 layer.Jitter,
-                variants);
+                variants,
+                field);
         }
 
         return layers;

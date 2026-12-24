@@ -440,7 +440,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 continue;
             }
 
-            AmbientAnimator.DrawRipples(_geometryBatch, _terrainRenderer.GetRipples(chunk.Key), _animTime, tileSize, sky, minX, maxX, minY, maxY);
+            AmbientAnimator.DrawRipples(_geometryBatch, _terrainRenderer.GetRipples(chunk.Key), _animTime, tileSize, sky, this.Quality == GraphicsQuality.Low, minX, maxX, minY, maxY);
             AmbientAnimator.DrawWaterfalls(_geometryBatch, _terrainRenderer.GetWaterfalls(chunk.Key), _animTime, minX, maxX, minY, maxY);
         }
 
@@ -641,6 +641,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private void DrawTerrainPass(ChunkWorld2D chunkWorld, in Matrix4x4 viewProj, float tileSize, float minX, float maxX, float minY, float maxY)
     {
         // Pass 1: Static cached terrain VBO chunks
+        _terrainRenderer.DrawSpecks = this.Quality != GraphicsQuality.Low;
+        _terrainRenderer.SetWind(_animTime, this.Quality == GraphicsQuality.Low ? 0f : WindField.Strength(_animTime, _atmosphere.Rain), _geometryBatch.MinLineThickness);
         _terrainRenderer.Begin(in viewProj);
         foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
         {

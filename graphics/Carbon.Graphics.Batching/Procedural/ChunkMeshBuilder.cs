@@ -162,6 +162,29 @@ public sealed class ChunkMeshBuilder
     }
 
     /// <summary>
+    /// Marks the vertices added since <paramref name="firstVertex"/> that stand above the lowest of them to sway with the
+    /// wind (z = 1); those at the foot stay (z = 0). Only for shaders that read z as a bend weight.
+    /// </summary>
+    /// <param name="firstVertex">The first vertex of the shape.</param>
+    /// <param name="footTolerance">How far above the lowest vertex still counts as the foot.</param>
+    public void BendAboveFoot(int firstVertex, float footTolerance)
+    {
+        Span<VertexColor> shape = CollectionsMarshal.AsSpan(_vertices)[firstVertex..];
+        float foot = float.MinValue;
+        foreach (VertexColor vertex in shape)
+        {
+            foot = MathF.Max(foot, vertex.Position.Y);
+        }
+
+        for (int i = 0; i < shape.Length; i++)
+        {
+            VertexColor vertex = shape[i];
+            float weight = vertex.Position.Y < foot - footTolerance ? 1f : 0f;
+            shape[i] = new VertexColor(vertex.Position.X, vertex.Position.Y, weight, vertex.Color);
+        }
+    }
+
+    /// <summary>
     /// Compiles the accumulated tiles and geometry into an immutable GPU-backed <see cref="ChunkMesh2D"/>.
     /// </summary>
     /// <param name="device">The graphics device.</param>

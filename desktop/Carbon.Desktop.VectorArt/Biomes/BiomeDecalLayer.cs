@@ -12,13 +12,15 @@ namespace Carbon.Desktop.VectorArt.Biomes;
 /// <param name="Placement">Where the layer may be stamped.</param>
 /// <param name="Jitter">Whether stamps move randomly inside the tile (else they stay where they were drawn).</param>
 /// <param name="Variants">The drawings to pick from.</param>
+/// <param name="Field">The patches the layer clusters in.</param>
 public sealed record BiomeDecalLayer(
     string Id,
     float Chance,
     int MaxCount,
     BiomeDecalPlacement Placement,
     bool Jitter,
-    BiomeDecalVariant[] Variants)
+    BiomeDecalVariant[] Variants,
+    BiomeDecalField Field = BiomeDecalField.None)
 {
     /// <summary>Gets an empty layer list.</summary>
     public static BiomeDecalLayer[] None { get; } = [];
