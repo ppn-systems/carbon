@@ -42,6 +42,19 @@ public sealed class DefenceWorldTests
     }
 
     [Fact]
+    public async Task Horn_WhileTheServerCloses_StartsNothingAndStaysInTheBag()
+    {
+        using DefenceWorldFixture f = await DefenceWorldFixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterWithPostAsync().ConfigureAwait(true);
+        f.World.Doors.IsClosed = true;
+
+        f.Blow();
+
+        f.World.Defence.Battles.Should().BeEmpty();
+        f.Count(f.Horn).Should().Be(3);
+    }
+
+    [Fact]
     public async Task Horn_BesideTheOwnPost_StartsWaveOneAtTheHighestDefenderLevel()
     {
         using DefenceWorldFixture f = await CreateAsync().ConfigureAwait(true);

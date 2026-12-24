@@ -36,7 +36,7 @@ public static class UiWindowFrame
     public static void Draw(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF window, UiButtonState close, float scale = 1f)
     {
         ArgumentNullException.ThrowIfNull(skin);
-        skin.AddWindowArea(in window);
+        skin.Footprint.Add(in window);
         DrawShadow(spriteBatch, skin, in window);
         skin.DrawFill(spriteBatch, in window, UiPalette.GlassWindow);
         float header = MathF.Round(HeaderHeight * scale);
@@ -96,12 +96,15 @@ public static class UiWindowFrame
             UiMetrics.TitleScale);
 
     /// <summary>Draws a confirm dialog's panel in the geometry pass, with the same shadow, edge and ember line as a window.</summary>
-    public static void DrawDialog(GeometryBatch batch, in RectangleF box)
+    /// <param name="batch">The begun geometry batch.</param>
+    /// <param name="box">The dialog's panel.</param>
+    /// <param name="softShadows">Whether it casts a shadow (<see cref="NineSliceUiSkin.SoftShadows"/>).</param>
+    public static void DrawDialog(GeometryBatch batch, in RectangleF box, bool softShadows)
     {
         ArgumentNullException.ThrowIfNull(batch);
         Span<RectangleF> strips = stackalloc RectangleF[ShadowStrips];
         ShadowRects(in box, strips);
-        for (int i = 0; i < strips.Length; i++)
+        for (int i = 0; softShadows && i < strips.Length; i++)
         {
             batch.FillRectangle(in strips[i], ShadowColor(i));
         }

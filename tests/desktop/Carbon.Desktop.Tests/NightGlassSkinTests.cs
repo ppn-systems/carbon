@@ -8,6 +8,7 @@ using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Graphics.OpenGL.Device;
@@ -53,6 +54,26 @@ public sealed class NightGlassSkinTests : IDisposable
         _skin.SoftShadows = false;
 
         this.Window().Should().OnlyContain(r => r.X >= s_window.X && r.Y >= s_window.Y && r.Right <= s_window.Right && r.Bottom <= s_window.Bottom);
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 12)]
+    public void GeometryDialog_CastsItsShadowOnlyWithSoftShadows(bool softShadows, int shadowStrips)
+    {
+        using GeometryBatch batch = new(_device);
+        FieldInfo vertices = typeof(GeometryBatch).GetField("_vertexCount", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+        batch.Begin();
+        UiWindowFrame.DrawDialog(batch, in s_window, softShadows: false);
+        int plain = (int)vertices.GetValue(batch)!;
+        batch.End();
+        batch.Begin();
+        UiWindowFrame.DrawDialog(batch, in s_window, softShadows);
+        int drawn = (int)vertices.GetValue(batch)!;
+        batch.End();
+
+        (drawn - plain).Should().Be(shadowStrips * 4);
     }
 
     [Fact]
@@ -108,10 +129,10 @@ public sealed class NightGlassSkinTests : IDisposable
     [Fact]
     public void TitleArrival_StaggersTheParts_AndEndsAtOne()
     {
-        TitleWordmark.Arrival(0f, 0).Should().Be(0f);
-        TitleWordmark.Arrival(TitleWordmark.StaggerSeconds, 1).Should().Be(0f, "the second part waits its turn");
-        TitleWordmark.Arrival(0.1f, 0).Should().BeGreaterThan(TitleWordmark.Arrival(0.1f, 1));
-        TitleWordmark.Arrival(TitleWordmark.EntranceSeconds + (3 * TitleWordmark.StaggerSeconds), 3).Should().BeApproximately(1f, 1e-4f);
+        TitleEntrance.Arrival(0f, 0).Should().Be(0f);
+        TitleEntrance.Arrival(TitleEntrance.StaggerSeconds, 1).Should().Be(0f, "the second part waits its turn");
+        TitleEntrance.Arrival(0.1f, 0).Should().BeGreaterThan(TitleEntrance.Arrival(0.1f, 1));
+        TitleEntrance.Arrival(TitleEntrance.PartSeconds + (3 * TitleEntrance.StaggerSeconds), 3).Should().BeApproximately(1f, 1e-4f);
     }
 
     private List<RectangleF> Window() => this.Drawn(() => UiWindowFrame.Draw(_sprites, _skin, in s_window, UiButtonState.Normal));

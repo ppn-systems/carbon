@@ -354,7 +354,7 @@ public sealed class AttackSystem : ISimulationSystem
     {
         Span<Entity> candidates = stackalloc Entity[MaxAreaTargets];
         HitboxQuery.QueryArc(world, origin, state.Direction, radius, halfAngle, candidates, out int count, state.TargetLayerMask, attacker);
-        return this.ApplyHits(world, attacker, in state, candidates[..count]);
+        return this.ApplyHits(world, attacker, in state, origin, candidates[..count]);
     }
 
     private AttackStateComponent ResolveCircle(
@@ -366,13 +366,14 @@ public sealed class AttackSystem : ISimulationSystem
     {
         Span<Entity> candidates = stackalloc Entity[MaxAreaTargets];
         world.OverlapCircle(center, radius, candidates, out int count, state.TargetLayerMask);
-        return this.ApplyHits(world, attacker, in state, candidates[..count]);
+        return this.ApplyHits(world, attacker, in state, center, candidates[..count]);
     }
 
     private AttackStateComponent ApplyHits(
         WorldSimulation world,
         Entity attacker,
         in AttackStateComponent state,
+        Vector2 origin,
         ReadOnlySpan<Entity> candidates)
     {
         AttackHitList hits = state.Hits;
@@ -384,7 +385,7 @@ public sealed class AttackSystem : ISimulationSystem
                 continue;
             }
 
-            if (_effects.ApplyHit(world, attacker, victim, state.Damage))
+            if (_effects.ApplyHit(world, attacker, victim, origin, state.Damage))
             {
                 hits = hits.With(victim);
             }

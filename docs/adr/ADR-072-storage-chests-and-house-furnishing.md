@@ -13,7 +13,7 @@ Village houses (`VillageBuildingRole.House`) could previously generate up to 2 b
 
 - **D1 — Village house furnishing caps & door clearance (`GeneratorVersion = 36`)**:
   - `VillageBuildingFurnisher` limits every `VillageBuildingRole.House` to at most **1 `WoodBed`** and **1 `WoodChest`**.
-  - `VillageBuildingBuilder.TryPlaceChest` enforces door clearance by rejecting any anchor within Chebyshev distance 1 (`dx in [-1..1]`, `dy in [-1..1]`) of any `DoorCell`.
+  - `VillageFurniturePlacer.TryPlaceChest` enforces door clearance by rejecting any anchor within Chebyshev distance 1 (`dx in [-1..1]`, `dy in [-1..1]`) of any `DoorCell`.
   - Bumps `ProceduralWorldGenerator.GeneratorVersion` to **36**.
 - **D2 — 18-slot storage container (`ChestState`)**:
   - Each placed `WoodChest` holds 18 `StoredItemSlot` entries (preserving `ItemId`, `Quantity`, `InstanceId`, `Durability`, `UpgradeLevel`, `FreshnessSeconds`, `EnchantLines`, `EnchantCount`).

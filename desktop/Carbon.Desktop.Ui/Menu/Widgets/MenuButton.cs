@@ -121,7 +121,7 @@ internal sealed class MenuButton
         if (this.Style is MenuButtonStyle.Secondary or MenuButtonStyle.Quit)
         {
             // A translucent face needs glass of its own over the living world behind the menus.
-            UiButton.DrawFace(spriteBatch, skin, in bounds, MenuPalette.ButtonGlass.WithAlphaFactor(this.Appear), press, relief: 0f);
+            UiButton.DrawFace(spriteBatch, skin, in bounds, UiPalette.PlateGlass.WithAlphaFactor(this.Appear), press, relief: 0f);
         }
 
         UiButton.DrawFace(spriteBatch, skin, in bounds, this.ResolveFill().WithAlphaFactor(this.Appear), press, live ? this.Appear : 0f);

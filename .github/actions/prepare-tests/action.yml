@@ -1,0 +1,37 @@
+name: Prepare a test job
+description: The SDK, the NuGet cache and the build output of the job "Build once", ready for `dotnet test --no-build`. Check out first.
+
+inputs:
+  restore:
+    description: Test solutions to restore, separated by white space. Empty restores nothing.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@v6
+      with:
+        global-json-file: global.json
+
+    - uses: actions/cache/restore@v6
+      with:
+        path: ~/.nuget/packages
+        key: ${{ runner.os }}-nuget-v1-${{ hashFiles('**/Directory.Packages.props') }}
+        restore-keys: |
+          ${{ runner.os }}-nuget-v1-
+
+    - uses: actions/download-artifact@v8
+      with:
+        name: build-output
+        path: artifacts
+
+    - name: Restore test dependencies
+      shell: bash
+      env:
+        SOLUTIONS: ${{ inputs.restore }}
+      run: |
+        set -euo pipefail
+        for solution in $SOLUTIONS; do
+          dotnet restore "$solution"
+        done

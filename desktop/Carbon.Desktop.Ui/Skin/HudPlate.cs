@@ -22,7 +22,6 @@ public static class HudPlate
     public const float EdgeWidth = 3f;
 
     private static readonly ColorRgba s_shadow = new(4, 6, 12, 110);
-    private static readonly ColorRgba s_fill = new(11, 15, 24, 214);
     private static readonly ColorRgba s_topLight = new(255, 255, 255, 18);
 
     /// <summary>Draws the plate in a skin pass.</summary>
@@ -38,7 +37,7 @@ public static class HudPlate
 
         // Only the part that shows: under the glass a full shadow would darken the plate itself.
         skin.DrawFill(spriteBatch, new RectangleF(bounds.X, bounds.Bottom, bounds.Width, ShadowOffset), s_shadow.WithAlphaFactor(opacity));
-        skin.DrawFill(spriteBatch, in bounds, s_fill.WithAlphaFactor(opacity));
+        skin.DrawFill(spriteBatch, in bounds, UiPalette.PlateGlass.WithAlphaFactor(opacity));
         skin.DrawOutline(spriteBatch, in bounds, UiPalette.Hairline.WithAlphaFactor(opacity));
         skin.DrawFill(spriteBatch, new RectangleF(bounds.X + 1f, bounds.Y + 1f, bounds.Width - 2f, 1f), s_topLight.WithAlphaFactor(opacity));
         if (accent.A > 0)

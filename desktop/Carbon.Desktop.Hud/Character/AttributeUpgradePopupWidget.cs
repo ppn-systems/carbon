@@ -163,7 +163,7 @@ internal sealed class AttributeUpgradePopupWidget
         // Pass 1 (Geometry): dim the underlying sheet so rows/+ buttons never compete visually.
         geometryBatch.Begin(screenProj);
         geometryBatch.FillRectangle(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), s_scrimColor);
-        UiWindowFrame.DrawDialog(geometryBatch, in popupRect);
+        UiWindowFrame.DrawDialog(geometryBatch, in popupRect, skin.SoftShadows);
         ulong tn = world.LocalPlayerPotential;
         float mark = MathF.Round(12f * s);
         for (int i = 0; i < choiceCount; i++)
