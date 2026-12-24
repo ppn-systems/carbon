@@ -27,8 +27,7 @@ internal static class PlayerTargetWidget
     /// <summary>Most players kept in the target list.</summary>
     public const int MaxTargets = 3;
 
-    private const float X = 16f;
-    private const float Y = 8f;
+    private const float X = HudLeftColumn.X;
     private const float CardW = 232f;
     private const float CardH = 80f;
     private const float IconSize = 26f;
@@ -37,10 +36,10 @@ internal static class PlayerTargetWidget
     private const float TitleScale = 0.78f;
     private const float TitleGap = 6f;
     private const float Pad = 10f;
-    private const float NameY = Y + 5f;
-    private const float TitleBesideY = Y + 7f;
-    private const float TitleBelowY = Y + 22f;
-    private const float BarY = Y + 39f;
+    private const float NameY = 5f;
+    private const float TitleBesideY = 7f;
+    private const float TitleBelowY = 22f;
+    private const float BarY = 39f;
 
     private static readonly ColorRgba s_gold = new(250, 204, 21, 255);
     private static readonly ColorRgba s_goldLight = new(254, 240, 138, 255);
@@ -65,16 +64,19 @@ internal static class PlayerTargetWidget
     public static ReadOnlySpan<PlayerTradeGlyph> Icons => [PlayerTradeGlyph.Trade, PlayerTradeGlyph.Whisper, PlayerTradeGlyph.Friend, PlayerTradeGlyph.Guild, PlayerTradeGlyph.Duel, PlayerTradeGlyph.Party];
 
     /// <summary>Gets the focused player's card.</summary>
-    public static RectangleF CardRect() => new(X, Y, CardW, CardH);
+    public static RectangleF CardRect(float top) => new(X, top, CardW, CardH);
 
     /// <summary>Gets the focused player's health bar.</summary>
-    public static RectangleF HealthRect() => new(X + Pad, BarY, CardW - (Pad * 2f), 6f);
+    public static RectangleF HealthRect(float top) => new(X + Pad, top + BarY, CardW - (Pad * 2f), 6f);
 
     /// <summary>Gets action icon <paramref name="index"/> (see <see cref="Icons"/>).</summary>
-    public static RectangleF IconRect(int index) => new(X + 10f + (index * (IconSize + 6f)), Y + CardH - IconSize - 8f, IconSize, IconSize);
+    public static RectangleF IconRect(int index, float top) => new(X + 10f + (index * (IconSize + 6f)), top + CardH - IconSize - 8f, IconSize, IconSize);
 
     /// <summary>Gets the list row of the <paramref name="index"/>-th other target.</summary>
-    public static RectangleF RowRect(int index) => new(X, Y + CardH + 4f + (index * (RowH + 3f)), CardW, RowH);
+    public static RectangleF RowRect(int index, float top) => new(X, top + CardH + 4f + (index * (RowH + 3f)), CardW, RowH);
+
+    /// <summary>Gets how tall the card and the rows of <paramref name="count"/> targets are.</summary>
+    public static float HeightOf(int count) => count <= 1 ? CardH : RowRect(count - 2, 0f).Bottom;
 
     /// <summary>Resolves the targeted players still in view, focused first.</summary>
     /// <param name="world">The world (remote entities).</param>
@@ -103,17 +105,18 @@ internal static class PlayerTargetWidget
     }
 
     /// <summary>Draws the frames.</summary>
-    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, ReadOnlySpan<RemoteEntityView> targets, Vector2? mouse, int enabledMask = TradeOnly)
+    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, ReadOnlySpan<RemoteEntityView> targets, float top, Vector2? mouse, int enabledMask = TradeOnly)
     {
         if (targets.IsEmpty)
         {
             return;
         }
 
-        skin.DrawPanel(spriteBatch, UiPanelStyle.OrnateHighlight, CardRect(), UiPalette.WindowFill, UiPalette.BorderOuter);
+        RectangleF card = CardRect(top);
+        HudPlate.Draw(spriteBatch, skin, in card);
         for (int i = 0; i < Icons.Length; i++)
         {
-            RectangleF icon = IconRect(i);
+            RectangleF icon = IconRect(i, top);
             bool enabled = IsEnabled(enabledMask, i);
             bool hover = enabled && mouse.HasValue && icon.Contains(mouse.Value);
             skin.DrawButton(spriteBatch, in icon, hover ? UiPalette.SlotHoverFill : enabled ? UiPalette.CardFill : UiPalette.SlotFill, enabled ? UiPalette.BorderActive : UiPalette.BorderSubtle);
@@ -121,13 +124,17 @@ internal static class PlayerTargetWidget
 
         for (int i = 1; i < targets.Length; i++)
         {
-            RectangleF row = RowRect(i - 1);
-            skin.DrawInset(spriteBatch, in row, mouse.HasValue && row.Contains(mouse.Value) ? UiPalette.SlotHoverFill : UiPalette.SlotFill, UiPalette.BorderSubtle);
+            RectangleF row = RowRect(i - 1, top);
+            HudPlate.Draw(spriteBatch, skin, in row);
+            if (mouse.HasValue && row.Contains(mouse.Value))
+            {
+                skin.DrawFill(spriteBatch, in row, UiPalette.Hairline);
+            }
         }
     }
 
     /// <summary>Draws the health bars and icons.</summary>
-    public static void DrawGeometry(GeometryBatch batch, ReadOnlySpan<RemoteEntityView> targets, int enabledMask = TradeOnly)
+    public static void DrawGeometry(GeometryBatch batch, ReadOnlySpan<RemoteEntityView> targets, float top, int enabledMask = TradeOnly)
     {
         if (targets.IsEmpty)
         {
@@ -135,7 +142,7 @@ internal static class PlayerTargetWidget
         }
 
         RemoteEntityView focus = targets[0];
-        RectangleF bar = HealthRect();
+        RectangleF bar = HealthRect(top);
         float ratio = Math.Clamp(focus.CurrentHealth / MathF.Max(1f, focus.MaxHealth), 0f, 1f);
         batch.FillRectangle(new RectangleF(bar.X - 1f, bar.Y - 1f, bar.Width + 2f, bar.Height + 2f), UiPalette.BarRim);
         batch.FillRectangle(bar, UiPalette.SlotFill);
@@ -143,7 +150,7 @@ internal static class PlayerTargetWidget
 
         for (int i = 0; i < Icons.Length; i++)
         {
-            RectangleF icon = IconRect(i);
+            RectangleF icon = IconRect(i, top);
             if (IsEnabled(enabledMask, i))
             {
                 PlayerTradeGlyphs.Draw(batch, Icons[i], icon, s_gold, s_goldLight);
@@ -173,10 +180,11 @@ internal static class PlayerTargetWidget
     /// <param name="font">The frame's font.</param>
     /// <param name="name">The focused player's name.</param>
     /// <param name="title">The title or realm name to show.</param>
+    /// <param name="top">Top of the card.</param>
     /// <param name="scratch">Receives a title wider than the whole card, cut.</param>
     /// <param name="at">Where the returned text starts.</param>
     /// <returns>The text to draw.</returns>
-    public static ReadOnlySpan<char> FitTitle(BitmapFont font, string name, string title, Span<char> scratch, out Vector2 at)
+    public static ReadOnlySpan<char> FitTitle(BitmapFont font, string name, string title, float top, Span<char> scratch, out Vector2 at)
     {
         ArgumentNullException.ThrowIfNull(font);
         ArgumentNullException.ThrowIfNull(title);
@@ -184,11 +192,11 @@ internal static class PlayerTargetWidget
         float width = font.MeasureString(title, TextLayoutOptions.Default, TitleScale).Width;
         if (nameRight + TitleGap + width <= X + CardW - Pad)
         {
-            at = new Vector2(X + CardW - Pad - width, TitleBesideY);
+            at = new Vector2(X + CardW - Pad - width, top + TitleBesideY);
             return title;
         }
 
-        at = new Vector2(X + Pad, TitleBelowY);
+        at = new Vector2(X + Pad, top + TitleBelowY);
         return NineSliceUiSkin.TruncateToWidth(font, title.AsSpan(), CardW - (Pad * 2f), scratch, out _, TitleScale);
     }
 
@@ -198,6 +206,7 @@ internal static class PlayerTargetWidget
         NineSliceUiSkin skin,
         BitmapFont font,
         ReadOnlySpan<RemoteEntityView> targets,
+        float top,
         Vector2? mouse,
         int enabledMask = TradeOnly,
         Carbon.Progression.Config.ProgressionConfig? progression = null,
@@ -211,26 +220,26 @@ internal static class PlayerTargetWidget
 
         ColorRgba black = UiPalette.TextOutline;
         RemoteEntityView focus = targets[0];
-        spriteBatch.DrawOutlinedString(font, focus.Name, new Vector2(X + Pad, NameY), UiPalette.TextWarm, black, 1, FitNameScale(font, focus.Name));
+        spriteBatch.DrawOutlinedString(font, focus.Name, new Vector2(X + Pad, top + NameY), UiPalette.TextWarm, black, 1, FitNameScale(font, focus.Name));
         if (showRealmTitles)
         {
             Carbon.Progression.Config.PowerRealmTierConfig? realm = progression?.PowerRealms.Resolve(focus.Power);
             byte tier = realm?.Tier ?? 1;
             string realmName = titleId.Length > 0 ? AchievementText.Title(titleId) : GameText.PowerRealmName(realm?.Code ?? "forsaken_stray");
             Span<char> scratch = stackalloc char[64];
-            ReadOnlySpan<char> fitted = FitTitle(font, focus.Name, realmName, scratch, out Vector2 titleAt);
+            ReadOnlySpan<char> fitted = FitTitle(font, focus.Name, realmName, top, scratch, out Vector2 titleAt);
             spriteBatch.DrawOutlinedString(font, fitted, titleAt, PowerRealmPalette.Accent(tier), black, 1, TitleScale);
         }
         for (int i = 1; i < targets.Length; i++)
         {
-            RectangleF row = RowRect(i - 1);
+            RectangleF row = RowRect(i - 1, top);
             spriteBatch.DrawOutlinedString(font, targets[i].Name, new Vector2(row.X + 8f, row.Y + 3f), UiPalette.TextPrimary, black, 1, 0.8f);
         }
 
         // The icons speak for themselves; hovering one names it.
         for (int i = 0; mouse.HasValue && i < Icons.Length; i++)
         {
-            RectangleF icon = IconRect(i);
+            RectangleF icon = IconRect(i, top);
             if (!icon.Contains(mouse.Value))
             {
                 continue;
@@ -247,7 +256,7 @@ internal static class PlayerTargetWidget
             });
             TextMeasureOutcome size = font.MeasureString(label, TextLayoutOptions.Default);
             RectangleF card = new(icon.X, icon.Bottom + 4f, MathF.Ceiling(size.Width * 0.85f) + 14f, MathF.Ceiling(size.Height * 0.85f) + 8f);
-            skin.DrawCard(spriteBatch, card, UiPalette.BorderOuter, bodyAlpha: 250);
+            HudPlate.Draw(spriteBatch, skin, in card);
             spriteBatch.DrawOutlinedString(font, label, new Vector2(card.X + 7f, card.Y + 4f), IsEnabled(enabledMask, i) ? UiPalette.TextWarm : UiPalette.TextMuted, black, 1, 0.85f);
         }
     }

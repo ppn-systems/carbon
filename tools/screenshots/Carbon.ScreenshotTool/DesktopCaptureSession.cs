@@ -90,7 +90,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
         private readonly SkillCastCaptureDriver _cast = new(session);
         private readonly SampleStatePreview _sample = new(session, options.UiPreview);
 
-        public DesktopInputFrame PinInput(in DesktopInputFrame input) => _aids.PinMouse(input);
+        public DesktopInputFrame PinInput(in DesktopInputFrame input) => _aids.PinMouse(input, hud);
 
         public void BeforeUpdate(int frame)
         {

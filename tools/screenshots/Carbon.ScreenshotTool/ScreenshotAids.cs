@@ -47,12 +47,12 @@ internal sealed class ScreenshotAids(DesktopOptions options)
     private int _answerFrames;
 
     /// <summary>Pins the cursor when <c>CARBON_CAPTURE_MOUSE</c> is set, so hover states render deterministically.</summary>
-    public DesktopInputFrame PinMouse(DesktopInputFrame input)
+    public DesktopInputFrame PinMouse(DesktopInputFrame input, HudOverlayRenderer hud)
     {
         // party-confirm: one real click on the first member's Kick button, shortly before the capture, so it shows the question.
         if (options.UiPreview == "party-confirm" && ++_inputFrames == 17)
         {
-            RectangleF kick = PartyFrameWidget.KickRect(1);
+            RectangleF kick = PartyFrameWidget.KickRect(1, hud.LeftColumn.Party);
             return input with { MouseScreenPosition = new Vector2(kick.X + (kick.Width / 2f), kick.Y + (kick.Height / 2f)), LeftClickPressed = true };
         }
 

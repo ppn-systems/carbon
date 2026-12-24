@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Pets;
 using Carbon.Desktop.Abstractions.Localization;
 using System;
 using System.Collections.Generic;
@@ -127,6 +128,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.WorldMapWindow = new WorldMapWindow(_surface, _worldMap, _exploration);
 
         _toasts = _elements.Register(new ToastsElement(_surface, _column));
+        _ = _elements.Register(new PlayerFrameElement(_surface));
         _playerTarget = _elements.Register(new PlayerTargetElement(_surface));
         _connection = _elements.Register(new ConnectionBannerElement(_surface));
         _ = _elements.Register(new BountyTrackerElement(_column));
@@ -139,7 +141,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _ = _elements.Register(new MailIconElement(_surface, _column));
         this.MinimapPanel = _elements.Register(new MinimapElement(_surface, _minimap, _exploration, this.WorldMapWindow));
         _ = _elements.Register(new WayArrowsElement(_surface));
-        _ = _elements.Register(new PetFrameElement(_surface, _playerTarget, _toasts.Feed));
+        _ = _elements.Register(new PetFrameElement(_surface, _toasts.Feed));
         _ = _elements.Register(new TradeInviteElement(_surface));
         _ = _elements.Register(new DuelNoticeElement(_surface, _column));
         _ = _elements.Register(new TreasureTrackerElement(_surface, _column));
@@ -533,6 +535,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         HudStep layout = step with { BackgroundMouse = _state.HasActiveModal ? null : mouseScreenPos, Fonts = _resources.ActiveHudFontSet };
         _elements.Prepare(HudComposition.LayoutOrder, in layout);
         this.ArrangeTopStack(world, viewportWidth);
+        this.ArrangeLeftColumn(world, viewportWidth);
     }
 
     /// <summary>Gets where the top-centre cards start this frame (tests).</summary>
@@ -543,6 +546,20 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         !state.IsSingleplayer && state.GuildWar is { } war && !state.HasActiveModal && !state.ModalTransition.IsVisible
             ? GuildWarWidget.CardOf(war)
             : default;
+
+    // The left column's frames, stacked above the chat box.
+    private void ArrangeLeftColumn(IWorldReadModel world, int viewportWidth)
+    {
+        bool shared = !_state.IsSingleplayer;
+        _surface.LeftColumn.Arrange(
+            ChatPanelLayout.GetPanelRect(viewportWidth, _resources.UiScale.CanvasHeight).Y,
+            shared ? _playerTarget.Count : 0,
+            shared ? _state.Party?.Members.Count ?? 0 : 0,
+            PetFrameWidget.IsShown(world.Pets));
+    }
+
+    /// <summary>Gets where the left column's frames stand this frame (drawing and hit testing).</summary>
+    public HudLeftColumn LeftColumn => _surface.LeftColumn;
 
     // Heights of the cards centred at the top, so none covers another.
     private void ArrangeTopStack(IWorldReadModel world, int viewportWidth)
