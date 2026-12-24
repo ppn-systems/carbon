@@ -62,6 +62,7 @@ internal sealed class AiTargetSelector
         entities.IsAlive(target) &&
         entities.HasTransform(target) &&
         !entities.HasComponent<CreativeModeComponent>(target) &&
+        !entities.HasComponent<UntargetableComponent>(target) &&
         (!entities.HasCollider(target) || !entities.GetCollider(target).IsTrigger) &&
         (!entities.HasHealth(target) || !entities.GetHealth(target).IsDead);
 

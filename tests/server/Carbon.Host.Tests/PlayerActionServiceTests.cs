@@ -714,6 +714,8 @@ public sealed class PlayerActionServiceTests
 
         public void Wake(PlayerState state) => this.Wakes++;
 
+        public void EndProtection(PlayerState state) { }
+
         public bool IsAboard(PlayerState state) => false;
 
         public bool IsRiding(PlayerState state) => false;

@@ -408,6 +408,28 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         ulong connectionId, ref CharacterRecord character, CharacterLook? look, long? saveStamp)
     {
         Guid characterId = character.Id;
+
+        // Choosing another character in a fight quits this one like any other way of leaving (ADR-124 D5).
+        if (_connectionWorld.TryGetValue(connectionId, out string? playingId)
+            && _worlds.TryGetValue(playingId, out AuthoritativeWorld? playing)
+            && playing.WouldLingerOnSwitch(connectionId, characterId))
+        {
+            _ = this.LeaveWorld(connectionId);
+        }
+
+        if (this.TryResumeLocked(connectionId, characterId, look) is { } resumed)
+        {
+            return resumed;
+        }
+
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            if (_worldList[i].HoldsAnotherLingering(character.AccountId, characterId))
+            {
+                return new EnterWorldOutcome(OpStatus.Conflict, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+            }
+        }
+
         CharacterRecord peek = this.TryGetPendingCharacterSnapshot(characterId, out CharacterRecord? live) ? live! : character;
         string peekTarget = this.EntryWorldOf(peek);
         for (int i = 0; i < _worldList.Count; i++)
@@ -468,6 +490,40 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         }
 
         return outcome;
+    }
+
+    // ADR-124 D6: the lingering entity goes to the new connection, in whichever world it stands.
+    private EnterWorldOutcome? TryResumeLocked(ulong connectionId, Guid characterId, CharacterLook? look)
+    {
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            AuthoritativeWorld world = _worldList[i];
+            if (world.TryResume(connectionId, characterId, look) is not { } outcome)
+            {
+                continue;
+            }
+
+            if (_connectionWorld.TryGetValue(connectionId, out string? previousId)
+                && !string.Equals(previousId, world.WorldId, StringComparison.OrdinalIgnoreCase)
+                && _worlds.TryGetValue(previousId, out AuthoritativeWorld? previousWorld))
+            {
+                _ = previousWorld.LeaveWorld(connectionId);
+            }
+
+            _connectionWorld[connectionId] = world.WorldId;
+            return outcome;
+        }
+
+        return null;
+    }
+
+    /// <inheritdoc/>
+    public void ExpelAccount(Guid accountId)
+    {
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            _worldList[i].ExpelAccount(accountId);
+        }
     }
 
     private string EntryWorldOf(CharacterRecord character) =>

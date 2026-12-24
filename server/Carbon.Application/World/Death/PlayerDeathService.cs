@@ -12,6 +12,7 @@ using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Application.World.Water;
+using Carbon.Combat;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Economy;
@@ -56,6 +57,7 @@ internal sealed class PlayerDeathService
     private readonly IPlayerFates _fates;
     private readonly IWarFallen _war;
     private readonly IArenaFallen _arenas;
+    private readonly PlayerProtection _protection;
 
     public PlayerDeathService(
         Lock gate,
@@ -78,8 +80,10 @@ internal sealed class PlayerDeathService
         ISurvivalStates survival,
         IPlayerFates fates,
         IWarFallen war,
-        IArenaFallen arenas)
+        IArenaFallen arenas,
+        PlayerProtection protection)
     {
+        _protection = protection;
         _gate = gate;
         _players = players;
         _simulation = simulation;
@@ -144,6 +148,13 @@ internal sealed class PlayerDeathService
             }
 
             this.RespawnLocked(state, teleportToSanctuary: mode == RespawnMode.Sanctuary);
+
+            // ADR-124 D1: whoever stands up where they fell is left alone for a moment.
+            if (mode == RespawnMode.InPlaceWithDiamond)
+            {
+                _protection.GrantLocked(state, FairFightRules.ReviveProtectionSeconds);
+            }
+
             return OpStatus.Ok;
         }
     }
@@ -189,6 +200,7 @@ internal sealed class PlayerDeathService
             return;
         }
 
+        _protection.EndLocked(victim);
         victim.IsDead = true;
         HealthComponent hp = _simulation.Entities.GetHealth(victim.Entity);
         _simulation.Entities.SetHealth(victim.Entity, new HealthComponent(0f, hp.Max));

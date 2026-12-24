@@ -3507,6 +3507,10 @@
       "file": "ui/status_unsaddled.cvg.json"
     },
     {
+      "id": "status_protected",
+      "file": "ui/status_protected.cvg.json"
+    },
+    {
       "id": "repair",
       "file": "ui/repair.cvg.json"
     },

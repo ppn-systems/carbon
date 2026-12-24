@@ -156,6 +156,7 @@ internal sealed class PlayerActionService
         {
             if (!_host.IsAboard(state) && !_host.IsRiding(state))
             {
+                _host.EndProtection(state);
                 this.UseSkill(state, skillSlot);
             }
 
@@ -215,8 +216,9 @@ internal sealed class PlayerActionService
             return;
         }
 
-        // Attacking, harvesting or building stands a resting player up (eating does not).
+        // Attacking, harvesting or building stands a resting player up (eating does not), and gives up protection (ADR-124 D3).
         _host.Wake(state);
+        _host.EndProtection(state);
 
         if (!this.IsCooldownReady(state.Entity, AttackAbilityId))
         {

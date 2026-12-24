@@ -52,6 +52,21 @@ internal sealed class PlayerState(
     /// <summary>Gets or sets the last tick this player took or dealt combat damage (gates out-of-combat regeneration).</summary>
     public ulong LastCombatDamageTick { get; set; }
 
+    /// <summary>Gets or sets the first tick at which the protection of ADR-124 is over; 0 when there is none.</summary>
+    public ulong ProtectedUntilTick { get; set; }
+
+    /// <summary>Gets whether nothing but the player and the water can hurt them at <paramref name="currentTick"/>.</summary>
+    public bool IsProtected(ulong currentTick) => currentTick < this.ProtectedUntilTick;
+
+    /// <summary>Gets or sets the tick a player who quit in combat leaves the world (ADR-124 D5); 0 while connected.</summary>
+    public ulong LingerUntilTick { get; set; }
+
+    /// <summary>Gets whether no connection drives this player any more and they only wait to leave.</summary>
+    public bool IsLingering => this.LingerUntilTick != 0UL;
+
+    /// <summary>Gets or sets whether this player leaves at once when the connection closes: kicked or banned.</summary>
+    public bool MustLeaveAtOnce { get; set; }
+
     /// <summary>Gets or sets this player's place in a bout, a duel (ADR-084) or a guild war (ADR-097); <see langword="null"/> otherwise.</summary>
     public Bouts.BoutFighter? Bout { get; set; }
 
