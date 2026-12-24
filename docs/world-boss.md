@@ -20,7 +20,9 @@ A server restart cancels a running fight; nothing about a turn is saved.
 
 ## Reward
 
-A character qualifies by damage (a share of the boss's maximum health) or by landing enough blows while spending enough time near it. No party is needed. Each character is paid once per turn: gold, materials and sometimes the boss's own material, worth about fifteen minutes of hunting at its level (checked by the balance simulation). Power is no more than an ordinary lair boss gives. A full bag leaves the items at the character's feet, reserved for them. A player who disconnected is paid on return within five minutes.
+A character qualifies by damage (a share of the boss's maximum health) or by landing enough blows while spending enough time near it. No party is needed. Each character is paid once per turn: gold, materials and sometimes the boss's own material, worth about fifteen minutes of hunting at its level (checked by the balance simulation). Power is no more than an ordinary lair boss gives. A full bag leaves the items at the character's feet, reserved for them.
+
+A qualified player is paid within a few seconds in Skyhaven, the Overworld or the caverns, whichever they are in. In the tower, a rift or the war field, or while the bag is locked (a trade, a duel), the share waits until they are free. The five minutes count only while the character is offline: a disconnected player is paid on return within them. Unpaid shares are lost on a server restart.
 
 ## On the client
 

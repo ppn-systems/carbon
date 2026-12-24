@@ -557,8 +557,8 @@ public sealed partial class AuthoritativeWorld
 
     // Trader sales first, then hunts, characters, chunks and plots collected under one lock: a saved bag never runs ahead
     // of its hunt (ADR-088) or of the trader's stock, and a plot never runs ahead of its bag (ADR-103). Call with the
-    // treasure ledger's gate held. The transferred character has left the world, so it is added to the batch by hand.
-    private async Task<List<Exception>?> SaveRowsGatedAsync(CharacterRecord? transferred, CancellationToken ct)
+    // treasure ledger's gate held. Characters owed after a transfer have left the world, so they are added by hand.
+    private async Task<List<Exception>?> SaveRowsGatedAsync(CancellationToken ct)
     {
         List<Exception>? failures = null;
         try
@@ -604,10 +604,20 @@ public sealed partial class AuthoritativeWorld
                 }
             }
 
+            // A record left by a save that failed after its character moved on is older than the owed one.
+            foreach (Guid id in _owedTransfers.Keys)
+            {
+                if (this.FindPlayerByCharacterLocked(id) is null)
+                {
+                    _persistence.DiscardPending(id);
+                }
+            }
+
             batch = _flusher.CollectLocked(_persistence, _players.Values, _currentTick, _time.GetUtcNow());
+            _plotsSaving = batch.Farm is not null;
         }
 
-        CharacterRecord? extra = transferred;
+        bool huntsFailed = false;
         try
         {
             await _treasureLedger.SaveAsync(hunts, ct).ConfigureAwait(false);
@@ -615,6 +625,7 @@ public sealed partial class AuthoritativeWorld
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             (failures ??= []).Add(ex);
+            huntsFailed = true;
             lock (_gate)
             {
                 HashSet<Guid> held = [];
@@ -623,29 +634,28 @@ public sealed partial class AuthoritativeWorld
                     _ = held.Add(deferred.Id);
                 }
 
-                if (extra is not null && (traded.Count > 0 || hunts.HasHuntOf(extra.Id)))
-                {
-                    _ = held.Add(extra.Id);
-                    extra = null;
-                }
-
                 _flusher.HoldBackPlotsLocked(batch, held);
             }
         }
 
-        if (extra is not null)
+        List<CharacterRecord> owed;
+        lock (_gate)
         {
-            batch.Characters.Add(extra);
+            owed = this.AddOwedLocked(batch, hunts, huntsFailed, traded.Count > 0);
         }
 
         await _flusher.SaveAsync(batch, ct).ConfigureAwait(false);
         lock (_gate)
         {
-            // Its caller saves the transferred record again if this failed; it was never marked in flight here.
-            if (extra is not null)
+            this.SettleOwedLocked(batch);
+
+            // The owed records stay owed if this failed; they were never marked in flight here.
+            foreach (CharacterRecord record in owed)
             {
-                _ = batch.Characters.Remove(extra);
+                _ = batch.Characters.Remove(record);
             }
+
+            _plotsSaving = false;
 
             _flusher.CompleteLocked(_persistence, batch);
         }
@@ -674,7 +684,7 @@ public sealed partial class AuthoritativeWorld
         await _treasureLedger.EnterAsync(ct).ConfigureAwait(false);
         try
         {
-            failures = await this.SaveRowsGatedAsync(transferred: null, ct).ConfigureAwait(false);
+            failures = await this.SaveRowsGatedAsync(ct).ConfigureAwait(false);
         }
         finally
         {
