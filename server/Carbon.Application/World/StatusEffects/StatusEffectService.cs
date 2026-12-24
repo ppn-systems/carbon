@@ -152,7 +152,7 @@ internal sealed class StatusEffectService
         return removed;
     }
 
-    /// <summary>Removes every effect (death).</summary>
+    /// <summary>Removes what <paramref name="caster"/> put on <paramref name="entity"/>.</summary>
     public bool RemoveByCaster(Entity entity, Entity caster)
     {
         if (!this.TryGetBuffer(entity, out StatusEffectBuffer buffer))
@@ -170,6 +170,7 @@ internal sealed class StatusEffectService
         return removed;
     }
 
+    /// <summary>Removes every effect (death).</summary>
     public void Clear(Entity entity)
     {
         if (this.TryGetBuffer(entity, out StatusEffectBuffer buffer))

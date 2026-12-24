@@ -156,7 +156,7 @@ internal sealed partial class GuildWarService
             GuildWarAction.Accept or GuildWarAction.Decline => !officer ? this.Refuse(connectionId, GuildWarResult.NotOfficer)
                 : match is not { Phase: GuildWarPhase.Challenged } ? this.Refuse(connectionId, GuildWarResult.NotFound)
                 : match.SideOf(member.GuildId) == 1 ? this.Answer(connectionId, match, action == GuildWarAction.Accept)
-                : action == GuildWarAction.Decline ? this.Withdraw(match)
+                : action == GuildWarAction.Decline && targetTag.Length == 0 ? this.Withdraw(match)
                 : this.Refuse(connectionId, GuildWarResult.NotFound),
             GuildWarAction.SignUp => match is not { Phase: GuildWarPhase.SignUp }
                 ? this.Refuse(connectionId, GuildWarResult.NotFound)
@@ -205,7 +205,7 @@ internal sealed partial class GuildWarService
                 state.Bout = fighter;
                 state.PendingPickupLootId = 0UL;
                 state.HasPendingAttack = false;
-                if (match.Dropped.Remove(home.Id, out (int Side, ulong DownUntilTick) dropped) && match.Phase == GuildWarPhase.Fighting)
+                if (match.Dropped.Remove(home.Id, out (int Side, ulong DownUntilTick, ulong DroppedTick) dropped) && match.Phase == GuildWarPhase.Fighting)
                 {
                     this.Stand(fighter);
 
@@ -246,7 +246,7 @@ internal sealed partial class GuildWarService
         // Gone without asking to: the connection dropped.
         if (match.Phase == GuildWarPhase.Fighting && !fighter.Leaving)
         {
-            match.Dropped[state.SourceCharacter.Id] = (fighter.Side, fighter.DownUntilTick);
+            match.Dropped[state.SourceCharacter.Id] = (fighter.Side, fighter.DownUntilTick, _tick());
         }
 
         // What they cast goes with them: it is scaled to the war's share only while they are an opponent.
@@ -355,7 +355,7 @@ internal sealed partial class GuildWarService
         {
             if (_online[i].Rank is GuildRank.Leader or GuildRank.Officer)
             {
-                _offers.Enqueue(new Offer(_online[i].ConnectionId, SystemNoticeKind.GuildWarChallenge, GuildWarAction.Accept, own.Name));
+                _offers.Enqueue(new Offer(_online[i].ConnectionId, SystemNoticeKind.GuildWarChallenge, GuildWarAction.Accept, own.Name, own.Tag));
             }
         }
 
@@ -377,7 +377,7 @@ internal sealed partial class GuildWarService
         if (arena < 0)
         {
             // The challenge stays open; the answer used up the chat line, so it is offered again.
-            _offers.Enqueue(new Offer(connectionId, SystemNoticeKind.GuildWarChallenge, GuildWarAction.Accept, match.Sides[0].Guild.Name));
+            _offers.Enqueue(new Offer(connectionId, SystemNoticeKind.GuildWarChallenge, GuildWarAction.Accept, match.Sides[0].Guild.Name, match.Sides[0].Guild.Tag));
             return this.Refuse(connectionId, GuildWarResult.NoArena);
         }
 
@@ -390,7 +390,7 @@ internal sealed partial class GuildWarService
             _roster.CollectOnline(match.Sides[side].Guild.GuildId, _online);
             for (int i = 0; i < _online.Count; i++)
             {
-                _offers.Enqueue(new Offer(_online[i].ConnectionId, SystemNoticeKind.GuildWarSignUp, GuildWarAction.SignUp, match.Sides[1 - side].Guild.Name));
+                _offers.Enqueue(new Offer(_online[i].ConnectionId, SystemNoticeKind.GuildWarSignUp, GuildWarAction.SignUp, match.Sides[1 - side].Guild.Name, string.Empty));
             }
         }
 
@@ -493,8 +493,12 @@ internal sealed partial class GuildWarService
         return result;
     }
 
-    /// <summary>An Accept/Decline line to raise; accepting sends <paramref name="OnAccept"/>.</summary>
-    internal readonly record struct Offer(ulong ConnectionId, SystemNoticeKind Kind, GuildWarAction OnAccept, string GuildName);
+    /// <summary>
+    /// An Accept/Decline line to raise; accepting sends <paramref name="OnAccept"/>. Declining a challenge names
+    /// <paramref name="ChallengerTag"/>, so an old line never withdraws the guild's own challenge.
+    /// </summary>
+    internal readonly record struct Offer(
+        ulong ConnectionId, SystemNoticeKind Kind, GuildWarAction OnAccept, string GuildName, string ChallengerTag);
 
     /// <summary>Members to check off the world lock for whether they are free; <paramref name="Busy"/> gets those who are not.</summary>
     internal sealed record RollCall(GuildWarMatch Match, List<GuildWarMember> Members, HashSet<Guid> Busy);

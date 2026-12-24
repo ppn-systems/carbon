@@ -48,9 +48,10 @@ internal sealed class GuildWarMatch(uint id, GuildWarGuild challenger, GuildWarG
     public ulong ForfeitTick { get; set; }
 
     /// <summary>
-    /// Gets the fighters whose connection dropped in the fight, with their side and the tick they would have stood up.
+    /// Gets the fighters whose connection dropped in the fight and who have not come back online since, with their side,
+    /// the tick they would have stood up and the tick they dropped.
     /// </summary>
-    public Dictionary<Guid, (int Side, ulong DownUntilTick)> Dropped { get; } = [];
+    public Dictionary<Guid, (int Side, ulong DownUntilTick, ulong DroppedTick)> Dropped { get; } = [];
 
     /// <summary>Gets the side of a guild, or -1.</summary>
     public int SideOf(Guid guildId) =>

@@ -332,6 +332,54 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
 
     [Theory]
     [OnEachProvider]
+    public async Task AFighterWhoCameBackBeforeTheSideEmptied_IsNotPulledIn(DatabaseProvider provider)
+    {
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 4).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
+        await f.StartWarAsync(a, b).ConfigureAwait(true);
+        GuildWarMember member = f.Roster.Members[a[0]];
+        f.Directory.LeaveWorld(a[0]).Should().BeTrue();
+        _ = f.Roster.Members.Remove(a[0]); // Offline: the roster knows only who is online.
+        await f.Directory.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        f.StepSeconds(2);
+        f.Directory.TryEnterWorld(a[0], await f.SavedAsync(a[0]).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        f.Roster.Members[a[0]] = member;
+        f.StepSeconds(2);
+
+        foreach (ulong connection in a.Skip(1))
+        {
+            await f.CommandAsync(connection, GuildWarAction.Leave).ConfigureAwait(true);
+        }
+
+        f.StepSeconds(GuildWarRules.ForfeitSeconds + 2);
+
+        f.WorldOf(a[0]).Should().BeSameAs(f.Town);
+        f.Last(b[0]).Result.Should().Be(GuildWarResult.Victory);
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task DecliningAnOldChallengeLine_DoesNotWithdrawTheGuildsOwnChallenge(DatabaseProvider provider)
+    {
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
+        PartyFixture.FakeNotices notices = new();
+        f.Directory.Notices = notices;
+        ulong[] a = await f.GuildAsync("AAA", 1).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 1).ConfigureAwait(true);
+        ulong[] c = await f.GuildAsync("CCC", 1).ConfigureAwait(true);
+        await f.CommandAsync(a[0], GuildWarAction.Challenge, "BBB").ConfigureAwait(true);
+        await f.CommandAsync(a[0], GuildWarAction.Decline).ConfigureAwait(true);
+        (await f.CommandAsync(b[0], GuildWarAction.Challenge, "CCC").ConfigureAwait(true)).Should().Be(GuildWarResult.None);
+
+        notices.Answer(b[0], accept: false);
+        f.Step(2);
+
+        f.Last(c[0]).Phase.Should().Be(GuildWarPhase.Challenged);
+    }
+
+    [Theory]
+    [OnEachProvider]
     public async Task WhatAFighterCast_EndsWhenTheyLeaveTheField(DatabaseProvider provider)
     {
         using F f = await F.CreateAsync(provider).ConfigureAwait(true);

@@ -117,7 +117,7 @@ internal sealed partial class GuildWarService
         {
             GuildWarMember member = call.Members[i];
             if (!call.Busy.Contains(member.CharacterId) &&
-                match.Dropped.TryGetValue(member.CharacterId, out (int Side, ulong DownUntilTick) dropped) &&
+                match.Dropped.TryGetValue(member.CharacterId, out (int Side, ulong DownUntilTick, ulong DroppedTick) dropped) &&
                 match.Arriving.TryAdd(member.CharacterId, dropped.Side))
             {
                 _moves.Add(new GuildWarMove(match.Id, member.CharacterId, member.ConnectionId, match.Arena, dropped.Side, Home: null));
@@ -264,6 +264,10 @@ internal sealed partial class GuildWarService
         if (forfeitWinner < 0)
         {
             match.ForfeitTick = 0UL;
+            if (now % _tickRate == 0UL)
+            {
+                this.ForgetReturned(match, now);
+            }
         }
         else if (match.ForfeitTick == 0UL)
         {
@@ -324,11 +328,24 @@ internal sealed partial class GuildWarService
         return count;
     }
 
+    // Back online while both sides stand: they are not called to the field when a side empties later. The second's grace
+    // is for a leaving player, who is off the field a moment before the roster hears of it.
+    private void ForgetReturned(GuildWarMatch match, ulong now)
+    {
+        foreach ((Guid characterId, (int Side, ulong DownUntilTick, ulong DroppedTick) dropped) in match.Dropped)
+        {
+            if (now - dropped.DroppedTick >= _tickRate && _roster.TryGetMemberByCharacter(characterId, out _))
+            {
+                _ = match.Dropped.Remove(characterId);
+            }
+        }
+    }
+
     // Whoever of the empty side lost their connection and is back online is taken to the field again.
     private void CallBack(GuildWarMatch match, int side)
     {
         RollCall? call = null;
-        foreach ((Guid characterId, (int Side, ulong DownUntilTick) dropped) in match.Dropped)
+        foreach ((Guid characterId, (int Side, ulong DownUntilTick, ulong DroppedTick) dropped) in match.Dropped)
         {
             if (dropped.Side == side && !match.Arriving.ContainsKey(characterId) &&
                 _roster.TryGetMemberByCharacter(characterId, out GuildWarMember member) && member.GuildId == match.Sides[side].Guild.GuildId)
