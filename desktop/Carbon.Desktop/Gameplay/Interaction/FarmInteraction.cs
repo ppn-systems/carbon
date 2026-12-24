@@ -74,6 +74,55 @@ internal static class FarmInteraction
         return count;
     }
 
+    /// <summary>
+    /// The plot whose state to show: the one under the cursor if in reach, else the one the key is on, else the nearest.
+    /// </summary>
+    public static FarmPlotView? Shown(IWorldSession session, Vector2? aim, in InteractionTarget current)
+    {
+        if (session.FarmPlots is not { Rules: not null } plots || session.StructureDefinitions is not { } structures)
+        {
+            return null;
+        }
+
+        Vector2 player = session.LocalPlayerInterpolatedPosition;
+        float tile = session.ChunkWorld.TileSize;
+        double now = Stopwatch.GetElapsedTime(0).TotalSeconds;
+        int reach = structures.Rules.BuilderReachTiles;
+        int px = (int)MathF.Floor(player.X / tile);
+        int py = (int)MathF.Floor(player.Y / tile);
+        if (aim is { } point)
+        {
+            int ax = (int)MathF.Floor(point.X / tile);
+            int ay = (int)MathF.Floor(point.Y / tile);
+            if (Math.Abs(ax - px) <= reach && Math.Abs(ay - py) <= reach && plots.TryGet(ax, ay, now, out FarmPlotView aimed))
+            {
+                return aimed;
+            }
+        }
+
+        if (current.Exists && plots.TryGet(current.TileX, current.TileY, now, out FarmPlotView targeted))
+        {
+            return targeted;
+        }
+
+        FarmPlotView? nearest = null;
+        float best = float.MaxValue;
+        for (int y = py - reach; y <= py + reach; y++)
+        {
+            for (int x = px - reach; x <= px + reach; x++)
+            {
+                float distance = Vector2.DistanceSquared(player, new Vector2((x + 0.5f) * tile, (y + 0.5f) * tile));
+                if (distance < best && plots.TryGet(x, y, now, out FarmPlotView view))
+                {
+                    nearest = view;
+                    best = distance;
+                }
+            }
+        }
+
+        return nearest;
+    }
+
     private static InteractionKind Choose(FarmingRules rules, in FarmPlotView plot, ItemCatalogEntry? item, ItemSlot held, bool can)
     {
         if (plot.Crop != CropKind.None && plot.Stage == FarmingRules.RipeStage)

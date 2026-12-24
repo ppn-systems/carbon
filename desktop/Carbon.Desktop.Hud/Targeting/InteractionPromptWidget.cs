@@ -1,13 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Maps.Farming;
 
 namespace Carbon.Desktop.Hud.Targeting;
 
@@ -18,6 +21,7 @@ namespace Carbon.Desktop.Hud.Targeting;
 internal sealed class InteractionPromptWidget
 {
     private const float Height = 24f;
+    private const float StatusHeight = 20f;
     private const float Padding = 6f;
     private const float KeyCapSize = 18f;
     private const float Gap = 6f;
@@ -55,8 +59,32 @@ internal sealed class InteractionPromptWidget
         _ => null,
     };
 
+    /// <summary>Gets the locale key of the line that says how <paramref name="plot"/> is doing.</summary>
+    internal static string StatusKey(in FarmPlotView plot)
+    {
+        if (plot.Crop == CropKind.None)
+        {
+            return plot.Rained ? "farm.status.rain_empty" : plot.WaterMinutes > 0 ? "farm.status.water" : "farm.status.dry_empty";
+        }
+
+        if (plot.Stage == FarmingRules.RipeStage)
+        {
+            return "farm.status.ripe";
+        }
+
+        return plot.Rained ? "farm.status.rain"
+            : plot.WaterMinutes > 0 ? "farm.status.growing"
+            : plot.RoofKeepsRainOff ? "farm.status.stopped_roof"
+            : "farm.status.stopped_dry";
+    }
+
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, in InteractionPrompt prompt)
     {
+        if (this.TryLayoutStatus(font, in prompt, out RectangleF status, out _))
+        {
+            skin.DrawInset(spriteBatch, in status, UiPalette.WindowFill, UiPalette.BorderOuter);
+        }
+
         if (!this.TryLayout(font, in prompt, out RectangleF box, out RectangleF keyCap, out _, out _))
         {
             return;
@@ -68,6 +96,11 @@ internal sealed class InteractionPromptWidget
 
     public void DrawText(SpriteBatch spriteBatch, BitmapFont font, in InteractionPrompt prompt)
     {
+        if (this.TryLayoutStatus(font, in prompt, out RectangleF status, out string line))
+        {
+            NineSliceUiSkin.DrawCenteredText(spriteBatch, font, line, in status, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.CaptionScale);
+        }
+
         if (!this.TryLayout(font, in prompt, out _, out RectangleF keyCap, out RectangleF labelBounds, out string label))
         {
             return;
@@ -75,6 +108,38 @@ internal sealed class InteractionPromptWidget
 
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("interact.key"), in keyCap, UiPalette.TextWarm, UiPalette.TextOutline);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in labelBounds, UiPalette.TextPrimary, UiPalette.TextOutline);
+    }
+
+    private BitmapFont? _statusFont;
+    private FarmPlotView _statusPlot;
+    private int _statusLocaleVersion = -1;
+    private string _status = string.Empty;
+    private float _statusWidth;
+
+    // The line sits above the action box, or where the box would be when the key has nothing to do.
+    private bool TryLayoutStatus(BitmapFont font, in InteractionPrompt prompt, out RectangleF box, out string line)
+    {
+        if (prompt.Plot is not { } plot)
+        {
+            box = default;
+            line = string.Empty;
+            return false;
+        }
+
+        int version = GameText.Current.Version;
+        if (!ReferenceEquals(_statusFont, font) || _statusPlot != plot || _statusLocaleVersion != version)
+        {
+            _statusFont = font;
+            _statusPlot = plot;
+            _statusLocaleVersion = version;
+            _status = GameText.Format(StatusKey(in plot), new TextArg("time", plot.MinutesToHarvest), new TextArg("water", plot.WaterMinutes));
+            _statusWidth = font.MeasureString(_status, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width + (Padding * 2f);
+        }
+
+        line = _status;
+        float bottom = prompt.ScreenAnchor.Y - (LabelKey(prompt.Kind) is null ? 0f : Height + 2f);
+        box = new RectangleF(prompt.ScreenAnchor.X - (_statusWidth * 0.5f), bottom - StatusHeight, _statusWidth, StatusHeight);
+        return true;
     }
 
     private BitmapFont? _cachedFont;

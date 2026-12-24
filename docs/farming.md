@@ -25,6 +25,8 @@ All use the interact key on a plot within builder reach, and depend on the held 
 
 Holding the key repeats a plant, water or harvest on the next plot in reach, at most four a second, each after the server answered the last. It never clears, and a refusal ends it.
 
+The plot under the cursor, else the nearest one, shows the minutes to harvest and of water left, or that it has stopped and why.
+
 ## Crops
 
 | Crop | Grows for | Seed | Seed also found on |

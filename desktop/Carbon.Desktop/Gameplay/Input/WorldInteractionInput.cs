@@ -325,6 +325,7 @@ internal sealed class WorldInteractionInput
             }
         }
 
+        _interaction.Aim(mouseWorld);
         _interaction.UpdateHold(input.InteractHeld, Stopwatch.GetElapsedTime(0).TotalSeconds);
         if (input.InteractOrPickupPressed)
         {
