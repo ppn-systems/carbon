@@ -291,7 +291,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         (_generator, _chunkWorld) = this.InitializeGeneratorAndWorld(structures, dependencies.SharedCaveResolver);
         Farming.FarmPlotBook farmBook = new();
         Construction.BuildRights buildRights = dependencies.SharedBuildRights ?? new Construction.BuildRights();
-        _flusher = new WorldPersistenceFlusher(_chunkWorld, _chunkDeltaStore, dependencies.CharacterStore, dependencies.BuildPermissions, this.WorldId, farmBook, dependencies.FarmPlots, buildRights);
+        CharacterWriteLedger characterWrites = _characterWrites = dependencies.CharacterWrites ?? new CharacterWriteLedger();
+        _flusher = new WorldPersistenceFlusher(_chunkWorld, _chunkDeltaStore, dependencies.CharacterStore, dependencies.BuildPermissions, this.WorldId, farmBook, dependencies.FarmPlots, buildRights, characterWrites);
 
         _simulation = new WorldSimulation(this.TickRate, this.TileSize)
         {
@@ -376,7 +377,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             state => this.MarkCharacterDirtyLocked(state, inventoryChanged: true),
             _codex.RecordItemDiscoveredLocked,
             state => this.IsBagLocked(state.Session.ConnectionId),
-            this.ShareGoldLocked);
+            this.ShareGoldLocked,
+            this.MarkBagExchangedLocked);
         _commerce = new EconomyService(_entropy, this.TickRate, () => _economy, () => _currentTick, _groundLoot, _outbound);
         _progressionService = new CharacterProgressionService(_simulation, dependencies.Progression ?? ProgressionConfig.LoadShippedDefaults(), _creatureCatalog, () => _itemRules,
             () => _currentTick, state => this.MarkCharacterDirtyLocked(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy, () => _skills);
@@ -452,7 +454,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _weatherRules = dependencies.Weather;
         _creatures.Ai.GetDetectionScale = this.DetectionScaleAt;
         _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, () => _currentTick, this.TickRate, () => _skills);
-        CharacterWriteLedger characterWrites = _characterWrites = dependencies.CharacterWrites ?? new CharacterWriteLedger();
         _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, _time, characterWrites);
         _chat = new WorldChat.WorldChatService(_players, _simulation, _outbound, _progressionService, this, this);
         _updates = new PlayerUpdateReplicator(_outbound, _area, _statsSnapshots, _chat, _outboundSink, () => _itemRules, this);
@@ -2049,6 +2050,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _persistence.MarkExchanged(state.SourceCharacter.Id);
         this.OnAchievementDeedLocked(state, AchievementDeed.PropHarvested);
     }
+
+    private void MarkBagExchangedLocked(PlayerState state) => _persistence.MarkExchanged(state.SourceCharacter.Id);
 
     // A chest or furnace move on its own starts no save: it only waits to be saved with its other side.
     private void OnBagExchangedWithChunkLocked(PlayerState state)

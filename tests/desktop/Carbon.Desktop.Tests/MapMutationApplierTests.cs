@@ -8,12 +8,14 @@ using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.World;
 using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Maps.Building.Storage;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -393,6 +395,127 @@ public sealed class MapMutationApplierTests
 
         this.BakeBridge(32, 16).Should().Equal(before);
         _meshChunks.Should().Contain((1, 0));
+    }
+
+    // The delta as the server holds it: the client's own, with what the pushes did not say written over it.
+    private ChunkDelta ServerDelta(Action<ChunkWorld2D> change)
+    {
+        ChunkWorld2D server = new(new ProceduralWorldGenerator(1337UL));
+        _ = server.GetOrCreateChunk(0, 0);
+        if (_world.TryGetDelta(0, 0, out ChunkDelta? held) && held is not null)
+        {
+            _ = server.ImportDelta(ChunkDelta.Deserialize(held.Serialize(0UL), 0UL));
+        }
+
+        change(server);
+        server.TryGetDelta(0, 0, out ChunkDelta? delta).Should().BeTrue();
+        return ChunkDelta.Deserialize(delta!.Serialize(0UL), 0UL);
+    }
+
+    private Dictionary<(int, int), VertexColor[]> BakeAround()
+    {
+        ChunkGeometryBaker baker = new();
+        Dictionary<(int, int), VertexColor[]> meshes = [];
+        for (int cy = -1; cy <= 1; cy++)
+        {
+            for (int cx = -1; cx <= 1; cx++)
+            {
+                ChunkMeshBuilder builder = new();
+                baker.Bake(builder, _world.GetOrCreateChunk(cx, cy), _world, art: null);
+                meshes[(cx, cy)] = builder.Vertices.ToArray();
+            }
+        }
+
+        return meshes;
+    }
+
+    [Theory]
+    [InlineData(16, 1)] // the answer only repeats the push, in the middle of the chunk
+    [InlineData(31, 2)] // on the border
+    public void ApplyChunkRefresh_AfterItsPush_BakesNothingMore(int tileX, int bakes)
+    {
+        _applier.ApplyStructureChanged(_world, tileX, 16, (byte)StructureKind.WoodWall, doorState: 0);
+        _meshChunks.Should().HaveCount(bakes);
+        _meshChunks.Clear();
+
+        _applier.ApplyChunkRefresh(_world, this.ServerDelta(static _ => { }));
+
+        _meshChunks.Should().BeEmpty("the push already queued what the tile reaches");
+    }
+
+    [Theory]
+    [InlineData(StructureKind.WoodWall, 31, 16, 2)]
+    [InlineData(StructureKind.WoodFloor, 31, 16, 2)]
+    [InlineData(StructureKind.WoodFloor, 31, 31, 4)]
+    [InlineData(StructureKind.WoodDoor, 16, 16, 1)]
+    public void ApplyChunkRefresh_ChangeNoPushToldOf_BakesExactlyWhatItReaches(StructureKind kind, int tileX, int tileY, int bakes)
+    {
+        Dictionary<(int, int), VertexColor[]> before = this.BakeAround();
+
+        _applier.ApplyChunkRefresh(_world, this.ServerDelta(server => server.Buildings.ForcePlaceStructure(tileX, tileY, kind)));
+
+        _meshChunks.Should().HaveCount(bakes);
+        Dictionary<(int, int), VertexColor[]> after = this.BakeAround();
+        foreach (((int, int) chunk, VertexColor[] mesh) in after)
+        {
+            if (!_meshChunks.Contains(chunk))
+            {
+                mesh.Should().Equal(before[chunk], "chunk {0} was not queued, so its old mesh must still be right", chunk);
+            }
+        }
+    }
+
+    [Fact]
+    public void ApplyChunkRefresh_DemolishedWallThatOpensALongRoom_BakesTheFarEnd()
+    {
+        for (int x = 4; x <= 45; x++)
+        {
+            _world.Buildings.ForcePlaceStructure(x, 10, StructureKind.WoodWall);
+            _world.Buildings.ForcePlaceStructure(x, 13, StructureKind.WoodWall);
+        }
+
+        for (int y = 11; y <= 12; y++)
+        {
+            _world.Buildings.ForcePlaceStructure(4, y, StructureKind.WoodWall);
+            _world.Buildings.ForcePlaceStructure(45, y, StructureKind.WoodWall);
+        }
+
+        Dictionary<(int, int), VertexColor[]> before = this.BakeAround();
+
+        _applier.ApplyChunkRefresh(_world, this.ServerDelta(static server => server.Buildings.TryDemolishStructure(4, 11).Should().BeTrue()));
+
+        _world.Buildings.IsRoofedAt(40, 11).Should().BeFalse();
+        _meshChunks.Should().Contain((0, 0)).And.Contain((1, 0));
+        foreach (((int, int) chunk, VertexColor[] mesh) in this.BakeAround())
+        {
+            if (!_meshChunks.Contains(chunk))
+            {
+                mesh.Should().Equal(before[chunk], "chunk {0} was not queued", chunk);
+            }
+        }
+    }
+
+    [Fact]
+    public void ApplyChunkRefresh_SiteTheClientOnlyLearnsOfHere_BakesAcrossItsBorder()
+    {
+        _world.Construction.ImportSite(31, 16, StructureKind.WoodWall, StructureRotation.North, 1, 1, ConstructionStage.Blueprint, 0f);
+        ChunkDelta answer = this.ServerDelta(static server => server.Buildings.ForcePlaceStructure(16, 16, StructureKind.WoodFloor));
+        answer.RemoveSite(31, 16); // cancelled on the server
+
+        _applier.ApplyChunkRefresh(_world, answer);
+
+        _meshChunks.Should().Contain((1, 0), "a door across the border turns towards a wall site");
+    }
+
+    [Fact]
+    public void ApplyChunkRefresh_FurnitureFinishedOnABridge_ReachesAlongTheRun()
+    {
+        ChunkDelta answer = this.ServerDelta(static server => server.Buildings.ForcePlaceStructure(16, 16, StructureKind.Furnace));
+        answer.SetStructureRecord(16, 16, new StructureRecord(0UL, 0, 0, StructureRotation.North, StructureKind.WoodBridge));
+
+        _applier.ApplyChunkRefresh(_world, answer);
+
+        _meshChunks.Should().HaveCount(9);
     }
 
     private VertexColor[] BakeBridge(int x, int y)

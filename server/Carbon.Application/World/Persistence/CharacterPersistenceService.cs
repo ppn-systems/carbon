@@ -199,7 +199,7 @@ internal sealed class CharacterPersistenceService
             MaxStamina = state.Stats.MaxStamina,
             SelectedHotbarSlot = state.Session.SelectedHotbarSlot,
             InventoryBlob = blob,
-            UpdatedAtUtc = now,
+            UpdatedAtUtc = _writes.Stamp(now),
             ProgressionBlob = CharacterProgressionBinaryCodec.GetOrSerializeShared(state.Progression),
             Gold = state.Wallet.Gold,
             Diamonds = state.Wallet.Diamonds,

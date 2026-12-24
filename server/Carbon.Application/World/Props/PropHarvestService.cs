@@ -206,14 +206,14 @@ internal sealed class PropHarvestService
             if (!drop.IsEmpty)
             {
                 Vector2 propDropPos = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
-                _groundLoot.Spawn(propDropPos, in drop);
+                _groundLoot.Spawn(propDropPos, in drop, fromProp: true);
                 this.RollEnchantYield(state, rules, propDropPos, drop.ItemId, tileX, tileY);
                 ulong tick = _currentTick();
                 DeterministicRandom bonusRandom = _entropy.KeyAt(tick).CreateRandom(GameplayDomain.VeinBonus, tick, ((ulong)(uint)tileX << 32) | (uint)tileY);
                 ItemSlot bonus = PropHarvestDropResolver.ResolveBonusDrop(rules, harvest, updated.Type, bonusRandom.NextFloat());
                 if (!bonus.IsEmpty)
                 {
-                    _groundLoot.Spawn(propDropPos + new Vector2(6f, 4f), in bonus);
+                    _groundLoot.Spawn(propDropPos + new Vector2(6f, 4f), in bonus, fromProp: true);
                 }
             }
 
@@ -400,7 +400,7 @@ internal sealed class PropHarvestService
             ItemSlot bonus = PropHarvestDropResolver.ResolveBonusDrop(rules, harvest, existing.Type, random.NextFloat());
             if (!bonus.IsEmpty)
             {
-                _groundLoot.Spawn(dropPos + new Vector2(-6f, 4f), in bonus);
+                _groundLoot.Spawn(dropPos + new Vector2(-6f, 4f), in bonus, fromProp: true);
             }
         }
 
@@ -429,7 +429,7 @@ internal sealed class PropHarvestService
         if (bonusItemId != 0U && random.NextFloat() < bonus)
         {
             ItemSlot extra = new(bonusItemId, 1);
-            _groundLoot.Spawn(position + new Vector2(-6f, 4f), in extra);
+            _groundLoot.Spawn(position + new Vector2(-6f, 4f), in extra, fromProp: true);
         }
 
         if (random.NextFloat() < rare)
@@ -443,7 +443,7 @@ internal sealed class PropHarvestService
         if (quantity > 0 && code is not null && rules.ItemCatalog.TryGetByCode(code, out ItemCatalogEntry? item))
         {
             ItemSlot drop = new(item.Id, quantity);
-            _groundLoot.Spawn(position, in drop);
+            _groundLoot.Spawn(position, in drop, fromProp: true);
         }
     }
 

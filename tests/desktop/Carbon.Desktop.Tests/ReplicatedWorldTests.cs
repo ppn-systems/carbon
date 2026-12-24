@@ -102,6 +102,8 @@ public sealed class ReplicatedWorldTests
 
         public void OnChunkDeltaImportedLocked(ChunkDelta delta) => this.Record($"delta {delta.ChunkX},{delta.ChunkY}");
 
+        public void ImportRefreshedChunkLocked(ChunkDelta delta) => this.Record($"refresh {delta.ChunkX},{delta.ChunkY}");
+
         public void ApplyMapPropChanged(int tileX, int tileY, float durability, bool isDestroyed, TreeGrowthStage stage) => this.Record($"prop {tileX},{tileY}");
 
         public void ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged) => this.Record($"structure {tileX},{tileY}");

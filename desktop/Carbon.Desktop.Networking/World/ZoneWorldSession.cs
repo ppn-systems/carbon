@@ -229,7 +229,7 @@ internal sealed class ZoneWorldSession : IDisposable
         foreach (long key in _structureChunks)
         {
             (int cx, int cy) = Chunk2D.UnpackKey(key);
-            _ = this.SyncChunkDeltaAsync(cx, cy);
+            _ = this.SyncChunkDeltaAsync(cx, cy, isStructureRefresh: true);
         }
 
         _structureChunks.Clear();
@@ -271,7 +271,7 @@ internal sealed class ZoneWorldSession : IDisposable
 
     private static double NowSeconds() => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
 
-    private async Task SyncChunkDeltaAsync(int cx, int cy)
+    private async Task SyncChunkDeltaAsync(int cx, int cy, bool isStructureRefresh = false)
     {
         long key = Chunk2D.PackKey(cx, cy);
         int generation = _world.Generation;
@@ -339,7 +339,7 @@ internal sealed class ZoneWorldSession : IDisposable
                 this.ChunkRequests.Received(key, packet.Revision);
 
                 // Imported on the main thread so the renderer never reads a chunk mid-import (audit TS-2).
-                _world.Post(WorldInboxEvent.ForChunkDelta(cx, cy, domainDelta, generation));
+                _world.Post(WorldInboxEvent.ForChunkDelta(cx, cy, domainDelta, generation, isStructureRefresh));
             }
 
             if (_world.Generation == generation)
@@ -372,6 +372,15 @@ internal sealed class ZoneWorldSession : IDisposable
                 {
                 }
             }
+        }
+    }
+
+    /// <summary>Imports the answer to a structure push. Call under the world lock.</summary>
+    public void ImportRefreshedChunk(ChunkDelta delta)
+    {
+        if (_world.ChunkWorld is { } chunkWorld)
+        {
+            _mapMutations.ApplyChunkRefresh(chunkWorld, delta);
         }
     }
 

@@ -39,6 +39,9 @@ internal readonly struct WorldInboxEvent
 
     public bool IsDamaged { get; init; }
 
+    /// <summary>Gets whether the delta answers a structure push, so only what it changed is baked again.</summary>
+    public bool IsStructureRefresh { get; init; }
+
     public int WorldGeneration { get; init; }
 
     public ConstructionMarker Marker { get; init; }
@@ -95,7 +98,7 @@ internal readonly struct WorldInboxEvent
             Frequency = frequency,
         };
 
-    public static WorldInboxEvent ForChunkDelta(int chunkX, int chunkY, ChunkDelta delta, int worldGeneration = 0) =>
+    public static WorldInboxEvent ForChunkDelta(int chunkX, int chunkY, ChunkDelta delta, int worldGeneration = 0, bool isStructureRefresh = false) =>
         new()
         {
             Kind = WorldInboxEventKind.ImportChunkDelta,
@@ -103,6 +106,7 @@ internal readonly struct WorldInboxEvent
             TileY = chunkY,
             Delta = delta,
             WorldGeneration = worldGeneration,
+            IsStructureRefresh = isStructureRefresh,
         };
 
     public static WorldInboxEvent ForPropChanged(int tileX, int tileY, float durability, bool isDestroyed, TreeGrowthStage growthStage) =>
