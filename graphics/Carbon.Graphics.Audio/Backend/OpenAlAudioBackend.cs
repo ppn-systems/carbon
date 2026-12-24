@@ -285,6 +285,10 @@ public sealed unsafe class OpenAlAudioBackend : IAudioBackend
         }
 
         _disposed = true;
+
+        // A newer backend may own the current context (device change, mod reload): delete in ours, then give it back.
+        Context* current = _alc.GetCurrentContext();
+        _ = _alc.MakeContextCurrent(_context);
         foreach (uint source in _voices)
         {
             _al.SourceStop(source);
@@ -303,7 +307,7 @@ public sealed unsafe class OpenAlAudioBackend : IAudioBackend
             _al.DeleteBuffer(clip);
         }
 
-        _ = _alc.MakeContextCurrent(null);
+        _ = _alc.MakeContextCurrent(current == _context ? null : current);
         _alc.DestroyContext(_context);
         _ = _alc.CloseDevice(_device);
         _al.Dispose();

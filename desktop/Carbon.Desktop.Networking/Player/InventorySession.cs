@@ -40,6 +40,9 @@ internal sealed class InventorySession
     private readonly SessionTransport _connection;
     private readonly GameplayCommandSender _commands;
     private readonly SessionFeedback _feedback;
+    private readonly SyncedFoodCatalog _foods;
+    private readonly InventoryGainTracker _gains = new();
+    private bool _loaded;
     private volatile ItemSlot[] _published = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
     private ushort _itemSeqId;
 
@@ -51,7 +54,8 @@ internal sealed class InventorySession
         SyncedItemCatalog items,
         SessionTransport connection,
         GameplayCommandSender commands,
-        SessionFeedback feedback)
+        SessionFeedback feedback,
+        SyncedFoodCatalog foods)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
@@ -60,6 +64,7 @@ internal sealed class InventorySession
         _connection = connection ?? throw new ArgumentNullException(nameof(connection));
         _commands = commands ?? throw new ArgumentNullException(nameof(commands));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
+        _foods = foods ?? throw new ArgumentNullException(nameof(foods));
     }
 
     /// <summary>Gets the slots, written under the world lock.</summary>
@@ -69,7 +74,15 @@ internal sealed class InventorySession
     public byte SelectedSlot { get; set; }
 
     /// <summary>Gets or sets whether the server's snapshot has been read, so a later change is news.</summary>
-    public bool Loaded { get; set; }
+    public bool Loaded
+    {
+        get => _loaded;
+        set
+        {
+            _loaded = value;
+            _gains.Rebase(this.Container); // what is in the bag at either edge of a sync is not news
+        }
+    }
 
     private bool CanSend => _avatar.IsReady && _connection.Tcp is { IsConnected: true };
 
@@ -148,7 +161,7 @@ internal sealed class InventorySession
                 return false;
             }
 
-            dest = this.ResolveQuickMoveTargetSlot(slotIndex, in source);
+            dest = ResolveQuickMoveTargetSlot(this.Container, _items, slotIndex, in source);
         }
 
         return dest >= 0 && this.TryMoveInventorySlot(slotIndex, (ushort)dest);
@@ -411,9 +424,21 @@ internal sealed class InventorySession
     {
         lock (_world.Gate)
         {
-            Vector2 localPos = _avatar.PositionLocked;
-            InventorySlotApplier.Apply(pkt, this.Container, this.Loaded, _items, localPos, _feedback.Combat, _feedback.Notices);
+            if (InventorySlotApplier.Apply(pkt, this.Container) && this.Loaded)
+            {
+                _gains.Touch();
+            }
+
             this.PublishLocked();
+        }
+    }
+
+    /// <summary>Announces what was gained once the pushes have settled.</summary>
+    public void AnnounceGainsLocked(float dt)
+    {
+        if (_gains.Pending)
+        {
+            _gains.Step(dt, this.Container, _items, _foods, _avatar.PositionLocked, _feedback.Combat, _feedback.Notices);
         }
     }
 
@@ -435,24 +460,25 @@ internal sealed class InventorySession
         }
     }
 
-    private int ResolveQuickMoveTargetSlot(ushort slotIndex, in ItemSlot source)
+    /// <summary>Gets where a quick move takes <paramref name="source"/> from <paramref name="slotIndex"/>; <c>-1</c> for nowhere.</summary>
+    internal static int ResolveQuickMoveTargetSlot(InventoryContainer container, SyncedItemCatalog items, ushort slotIndex, in ItemSlot source)
     {
         if (slotIndex < PlayerInventoryLayout.BagLimit &&
-            _items.Rules.Items.TryGet(source.ItemId, out ItemArchetype? def))
+            items.Rules.Items.TryGet(source.ItemId, out ItemArchetype? def))
         {
-            int armorSlot = PlayerInventoryLayout.GetArmorSlotIndex(def.EquipSlot);
-            if (armorSlot >= 0 && armorSlot < this.Container.Capacity)
+            int equipSlot = PlayerInventoryLayout.GetQuickEquipSlotIndex(container.Slots, def.EquipSlot);
+            if (equipSlot >= 0)
             {
-                return armorSlot;
+                return equipSlot;
             }
         }
 
         if (slotIndex >= PlayerInventoryLayout.BagLimit)
         {
-            int bagSlot = this.FindOpenOrMergeSlot(in source, PlayerInventoryLayout.BackpackStart, Math.Min(PlayerInventoryLayout.BagLimit, this.Container.Capacity));
+            int bagSlot = FindOpenOrMergeSlot(container, items, in source, PlayerInventoryLayout.BackpackStart, Math.Min(PlayerInventoryLayout.BagLimit, container.Capacity));
             if (bagSlot < 0)
             {
-                bagSlot = this.FindOpenOrMergeSlot(in source, 0, Math.Min(PlayerInventoryLayout.HotbarCount, this.Container.Capacity));
+                bagSlot = FindOpenOrMergeSlot(container, items, in source, 0, Math.Min(PlayerInventoryLayout.HotbarCount, container.Capacity));
             }
 
             return bagSlot;
@@ -460,19 +486,19 @@ internal sealed class InventorySession
 
         int start = slotIndex < PlayerInventoryLayout.HotbarCount ? PlayerInventoryLayout.BackpackStart : 0;
         int end = slotIndex < PlayerInventoryLayout.HotbarCount
-            ? Math.Min(PlayerInventoryLayout.BagLimit, this.Container.Capacity)
-            : Math.Min(PlayerInventoryLayout.HotbarCount, this.Container.Capacity);
-        return this.FindOpenOrMergeSlot(in source, start, end);
+            ? Math.Min(PlayerInventoryLayout.BagLimit, container.Capacity)
+            : Math.Min(PlayerInventoryLayout.HotbarCount, container.Capacity);
+        return FindOpenOrMergeSlot(container, items, in source, start, end);
     }
 
-    private int FindOpenOrMergeSlot(in ItemSlot source, int startInclusive, int endExclusive)
+    private static int FindOpenOrMergeSlot(InventoryContainer container, SyncedItemCatalog items, in ItemSlot source, int startInclusive, int endExclusive)
     {
         if (source.IsStackable)
         {
-            int maxStack = _items.GetMaxStackSize(source.ItemId);
+            int maxStack = items.GetMaxStackSize(source.ItemId);
             for (int i = startInclusive; i < endExclusive; i++)
             {
-                ItemSlot candidate = this.Container.GetSlot(i);
+                ItemSlot candidate = container.GetSlot(i);
                 if (candidate.ItemId == source.ItemId && candidate.IsStackable && candidate.Quantity < maxStack)
                 {
                     return i;
@@ -482,7 +508,7 @@ internal sealed class InventorySession
 
         for (int i = startInclusive; i < endExclusive; i++)
         {
-            if (this.Container.GetSlot(i).IsEmpty)
+            if (container.GetSlot(i).IsEmpty)
             {
                 return i;
             }

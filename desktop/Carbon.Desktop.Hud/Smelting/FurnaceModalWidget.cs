@@ -30,7 +30,7 @@ namespace Carbon.Desktop.Hud.Smelting;
 /// Draws the furnace window (ADR-053) from the server's last <see cref="FurnaceView"/>: the ore slot over a pixel flame
 /// meter (the burned fuel not yet spent) over the fuel slot, a pixel arrow that fills while a smelt burns (advanced on
 /// the client clock between pushes), the ingot slot, and the bag to load from. Words are kept to short muted captions
-/// (Ore, Fuel, Ingots), the seconds left on the current smelt, one how-to line, and item names (and the furnace name
+/// (Ore, Fuel, Ingots), the seconds left on the current smelt, what the slots take, why a cold furnace stopped, and item names (and the furnace name
 /// over the header icon) in a hover tooltip. Layout lives in <see cref="FurnaceLayout"/>; the server decides everything.
 /// </summary>
 public static class FurnaceModalWidget
@@ -335,6 +335,50 @@ public static class FurnaceModalWidget
         }
     }
 
+    /// <summary>
+    /// Gets why the furnace does not work (a text key), mirroring the order the server's <see cref="FurnaceSmelter"/>
+    /// checks in; <see langword="null"/> while it is lit or has all it needs.
+    /// </summary>
+    internal static string? StoppedKey(FurnaceView furnace, SmeltingTable table)
+    {
+        if (furnace.IsLit)
+        {
+            return null;
+        }
+
+        if (furnace.InputCount == 0 ||
+            !table.TryGetByInput(furnace.InputItemId, out SmeltingRecipe recipe) ||
+            furnace.InputCount < recipe.InputQty)
+        {
+            return "furnace.stopped.no_ore";
+        }
+
+        if (furnace.OutputCount > 0 && furnace.OutputItemId != recipe.OutputItemId)
+        {
+            return "furnace.stopped.output_other";
+        }
+
+        if (furnace.OutputCount + recipe.OutputQty > recipe.OutputMaxStack)
+        {
+            return "furnace.stopped.output_full";
+        }
+
+        int fuel = furnace.FuelCharge + (furnace.FuelCount * table.FuelSmeltsOf(furnace.FuelItemId));
+        return fuel < recipe.FuelSmelts ? "furnace.stopped.no_fuel" : null;
+    }
+
+    private static void DrawStatus(SpriteBatch spriteBatch, BitmapFont font, FurnaceView furnace, SmeltingTable table, float ox, float oy, ColorRgba black)
+    {
+        DrawLine(spriteBatch, font, GameText.Get("furnace.accepts"), FurnaceLayout.AcceptsRect(ox, oy), UiPalette.TextMuted, black);
+        if (StoppedKey(furnace, table) is string stopped)
+        {
+            DrawLine(spriteBatch, font, GameText.Get(stopped), FurnaceLayout.StoppedRect(ox, oy), UiPalette.TextWarm, black);
+        }
+    }
+
+    private static void DrawLine(SpriteBatch spriteBatch, BitmapFont font, string text, RectangleF box, ColorRgba color, ColorRgba black) =>
+        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, text, new Vector2(box.X, box.Y), box.Width, color, black, UiMetrics.BodyScale);
+
     private static void DrawRightAligned(SpriteBatch spriteBatch, BitmapFont font, string text, RectangleF box, ColorRgba black)
     {
         string shown = NineSliceUiSkin.TruncateToWidth(font, text, box.Width, UiMetrics.BodyScale);
@@ -352,6 +396,7 @@ public static class FurnaceModalWidget
         DrawCount(spriteBatch, font, furnace.FuelCount, FurnaceLayout.FuelRect(ox, oy), black);
         DrawCount(spriteBatch, font, furnace.OutputCount, FurnaceLayout.OutputRect(ox, oy), black);
         DrawCaptions(spriteBatch, font, furnace, ox, oy, now, black);
+        DrawStatus(spriteBatch, font, furnace, inventory.Items.Rules.RecipeCatalog.Smelting, ox, oy, black);
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
             if (i != dragSlot && bag[i].Quantity > 1)

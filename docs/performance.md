@@ -73,6 +73,35 @@ ticks (1 player, 50 together, 50 spread, 8 walking):
   less often while nobody was within 1,024 units. A difference reaches a monster that was never that far when a
   neighbour stands somewhere else and no longer pushes it; this was traced for one pair, not for every monster.
 
+### Client start
+
+Before (`master` at `6a1dc9d`) and after the client stopped decoding sounds, compiling vector art and building its
+session in front of the window. Release, not AOT-published, on a cloud container (4 vCPU Intel Xeon, software OpenGL
+under Xvfb, OpenAL on its null device). Three interleaved runs of each side, range across the runs, in milliseconds from
+process start. Timing lines were added for the runs and are not in the tree. "Menu" starts normally; "world" signs in
+automatically against a local server.
+
+| Point | Before | After |
+| :--- | ---: | ---: |
+| First frame, menu (boot splash) | 1,660–1,789 | 809–1,021 |
+| Title screen, menu (after the splash) | 1,800–1,836 | 1,392–1,438 |
+| First frame, world (title screen) | 1,727–2,116 | 1,067–1,205 |
+| Longest frame on the first world entry | 731–788 | 518–581 |
+
+What took the time before, on `master` (three runs):
+
+| Part | Time | Thread before | Now |
+| :--- | ---: | :--- | :--- |
+| Runtime start to `Main` | 123–153 | main | unchanged |
+| `Main` to the load event: session (about 340), window and OpenGL | 520–610 | main | session on a worker |
+| Sound effects decoded and uploaded (130 clips) | 746–819 | main | decoded on workers |
+| World entry: vector art compiled | 231–306 | main | on a worker from start |
+| World entry: rest of the scene load | about 130 | main | unchanged |
+| World entry: first rendered frame | 399–438 | main | unchanged |
+
+The first rendered world frame is now the largest part of world entry. It is in `desktop/Carbon.Desktop.Rendering`.
+All sounds are in about 1.1–1.4 s after process start; a sound asked for earlier is silent.
+
 ### Earlier measurements
 
 Everything below was measured on another cloud container: 4 vCPU Intel Xeon at 2.80 GHz (KVM), 15 GB RAM, Linux, .NET SDK 10.0.405, software
