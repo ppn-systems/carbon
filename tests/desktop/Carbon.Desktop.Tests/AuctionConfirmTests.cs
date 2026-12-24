@@ -14,6 +14,7 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Items.Containers;
+using Carbon.Testing;
 using NSubstitute;
 using Xunit;
 
@@ -54,7 +55,7 @@ public sealed class AuctionConfirmTests : IDisposable
 
         this.Click(AuctionLayout.CancelRect(ox, oy, 0));
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCancel(default);
-        _clock.Advance(1.0);
+        _clock.Advance(TimeSpan.FromSeconds(1.0));
         this.Click(AuctionLayout.CancelRect(ox, oy, 0));
 
         _session.Inner.Auction.Received(1).TryCancel(7UL);

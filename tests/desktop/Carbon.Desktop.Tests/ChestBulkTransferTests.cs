@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -125,17 +126,6 @@ public sealed class ChestBulkTransferTests
         }
 
         return new ChestView(0, 0, 27, slots);
-    }
-
-    private sealed class ManualClock : TimeProvider
-    {
-        private long _now = 1;
-
-        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
-
-        public override long GetTimestamp() => _now;
-
-        public void Advance(TimeSpan by) => _now += by.Ticks;
     }
 
     private sealed class RecordingChest : IChestSession

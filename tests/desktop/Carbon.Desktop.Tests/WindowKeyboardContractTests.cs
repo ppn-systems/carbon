@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -404,7 +405,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         this.PressEnter(interaction);
         auction.DidNotReceiveWithAnyArgs().TryBuy(default, default);
 
-        clock.Advance(0.5);
+        clock.Advance(TimeSpan.FromSeconds(0.5));
         this.PressEnter(interaction);
         auction.Received(1).TryBuy(9UL, 50L);
     }

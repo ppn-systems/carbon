@@ -21,6 +21,7 @@ using Carbon.Desktop.Input;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -38,7 +39,7 @@ public sealed class OfferClosingTests
     [InlineData(SystemNoticeKind.DuelInvite)]
     public void Offer_ClosesWhenItsLifetimeEnds(SystemNoticeKind kind)
     {
-        Clock clock = new();
+        ManualClock clock = new();
         ChatPanelState chat = new(clock);
         ChatLine offer = Offer(kind);
         chat.Add(offer);
@@ -61,7 +62,7 @@ public sealed class OfferClosingTests
     [InlineData(61, false)]
     public void Offer_ReadLate_CountsItsLifeFromItsArrival(int secondsUnread, bool open)
     {
-        Clock clock = new();
+        ManualClock clock = new();
         ChatPanelState chat = new(clock);
         ChatLine offer = Offer(SystemNoticeKind.PartyInvite, clock.Now);
         OfferLifetimes.SecondsOf(SystemNoticeKind.PartyInvite).Should().Be(60);
@@ -75,7 +76,7 @@ public sealed class OfferClosingTests
     [Fact]
     public void Offer_SettledBeforeItWasRead_HasNoButtonsAndALaterOneHas()
     {
-        Clock clock = new();
+        ManualClock clock = new();
         ChatPanelState chat = new(clock);
         ChatLine settled = Offer(SystemNoticeKind.GuildWarChallenge, clock.Now);
         clock.Now = clock.Now.AddSeconds(2);
@@ -228,13 +229,6 @@ public sealed class OfferClosingTests
     private static ChatLine Offer(SystemNoticeKind kind, DateTimeOffset? received = null) =>
         new() { ReceivedAt = received, Channel = ChatChannel.System, NoticeKind = kind, Args = ["Ann", "Wolves"], NoticeId = (uint)kind };
 
-    private sealed class Clock : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = DateTimeOffset.UnixEpoch;
-
-        public override DateTimeOffset GetUtcNow() => this.Now;
-    }
-
     private sealed class Rig : IDisposable
     {
         private readonly HudOverlayRenderer _hud;
@@ -246,7 +240,7 @@ public sealed class OfferClosingTests
             this.Party = new PartyInteraction(this.Session, _hud, new DesktopOptions(), this.Clock);
         }
 
-        public Clock Clock { get; } = new();
+        public ManualClock Clock { get; } = new();
 
         public HudOverlayRenderer Hud => _hud;
 

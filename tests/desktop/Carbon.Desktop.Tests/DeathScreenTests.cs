@@ -15,6 +15,7 @@ using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -62,9 +63,9 @@ public sealed class DeathScreenTests : IDisposable
         DeathScreenWidget widget = new();
 
         widget.GetText(in death, pending).LootLine.Should().Be(GameText.Format("death.gold_dropped", new TextArg("gold", 1250L), new TextArg("time", "5:00")));
-        clock.Advance(60.5);
+        clock.Advance(TimeSpan.FromSeconds(60.5));
         widget.GetText(in death, pending).LootLine.Should().Be(GameText.Format("death.gold_dropped", new TextArg("gold", 1250L), new TextArg("time", "4:00")));
-        clock.Advance(240);
+        clock.Advance(TimeSpan.FromSeconds(240));
         widget.GetText(in death, pending).LootLine.Should().BeEmpty("the gold is gone");
     }
 
