@@ -245,12 +245,14 @@ public sealed class WorldGameplayScene : GameScene
         base.Enter(context);
         _boundTextInput = context.Input;
         _boundTextInput.CharacterReceived += this.OnCharacterReceived;
+        _boundTextInput.BackspaceTyped += this.OnBackspaceTyped;
     }
 
     /// <inheritdoc/>
     public override void Leave(SceneContext context)
     {
         _boundTextInput?.CharacterReceived -= this.OnCharacterReceived;
+        _boundTextInput?.BackspaceTyped -= this.OnBackspaceTyped;
         _boundTextInput = null;
 
         base.Leave(context);
@@ -643,7 +645,7 @@ public sealed class WorldGameplayScene : GameScene
 
     private void OnCharacterReceived(char ch) => _textEntry?.Receive(ch);
 
-
+    private void OnBackspaceTyped() => _textEntry?.Backspace();
 
 
     private static void CaptureManualScreenshot(IGameWindow window, string filePath)

@@ -8,7 +8,7 @@ using Carbon.Desktop.Hud.Windows;
 
 namespace Carbon.Desktop.Gameplay.Input;
 
-/// <summary>Sends a typed character to the one text field that is capturing, or starts a chat command on <c>/</c>.</summary>
+/// <summary>Sends typed characters and Backspaces, in the order they arrive, to the one text field that is capturing, or starts a chat command on <c>/</c>.</summary>
 internal sealed class TextEntry(
     IWorldSession session,
     HudUiState hudState,
@@ -51,6 +51,38 @@ internal sealed class TextEntry(
         else if (ch == '/' && !hudState.HasActiveModal && session.LocalDeath is null)
         {
             hudState.Chat.BeginCommandTyping();
+        }
+    }
+
+    public void Backspace()
+    {
+        if (hudState.IsSocialInputCapturingText)
+        {
+            _ = socialWindow.BackspaceSocialInput();
+        }
+        else if (hudState.IsMailInputCapturingText)
+        {
+            mail.Backspace();
+        }
+        else if (hudState.IsAuctionInputCapturingText)
+        {
+            auction.Backspace();
+        }
+        else if (hudState.IsCreativeSearchCapturingText)
+        {
+            _ = inventoryTab.BackspaceCreativeSearch();
+        }
+        else if (hudState.IsCraftingSearchCapturingText)
+        {
+            _ = hudState.CraftingSearch.Backspace();
+        }
+        else if (hudState.IsWorldMapInputCapturingText)
+        {
+            _ = worldMapWindow.BackspaceWorldMapPinName();
+        }
+        else if (hudState.Chat.IsTyping)
+        {
+            _ = hudState.Chat.Backspace();
         }
     }
 }

@@ -24,4 +24,11 @@ public interface IInputState
     /// Occurs when a printable text character is received from the operating system (for text box input).
     /// </summary>
     event Action<char>? CharacterReceived;
+
+    /// <summary>
+    /// Occurs once per Backspace press, as it arrives, so a text field sees it in order with <see cref="CharacterReceived"/>.
+    /// Input methods such as Unikey replace a letter by sending Backspace and the new letter within one frame.
+    /// A held key raises it once; repeating is the field's own work.
+    /// </summary>
+    event Action? BackspaceTyped;
 }

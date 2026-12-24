@@ -100,7 +100,16 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
         }
     }
 
-    /// <summary>Handles the mouse, the wheel and Backspace for the open window once per frame.</summary>
+    /// <summary>Deletes one character from the box that has the keyboard.</summary>
+    public void Backspace()
+    {
+        if (this.View.Recipient.Backspace() || this.View.Message.Backspace() || this.View.Gold.Backspace())
+        {
+            this.Edited();
+        }
+    }
+
+    /// <summary>Handles the mouse and the wheel for the open window once per frame.</summary>
     /// <param name="input">This frame's input.</param>
     /// <param name="width">Viewport width.</param>
     /// <param name="height">Viewport height.</param>
@@ -115,11 +124,6 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
         this.View.Recipient.Step(dt);
         this.View.Message.Step(dt);
         this.View.Gold.Step(dt);
-        if (input.BackspacePressed && (this.View.Recipient.Backspace() || this.View.Message.Backspace() || this.View.Gold.Backspace()))
-        {
-            this.Edited();
-        }
-
         if (this.View.Tab == MailTab.Inbox && input.ScrollSlotDelta != 0)
         {
             this.Turn(contents, Math.Sign(input.ScrollSlotDelta));

@@ -26,7 +26,7 @@ internal sealed class ChatInput(
     private float _backspaceHeld;
 
     /// <summary>
-    /// Chat input (ADR-058): drains pushed lines, Enter sends the input line (and opens it on the Whisper tab), Backspace deletes (held: repeats),
+    /// Chat input (ADR-058): drains pushed lines, Enter sends the input line (and opens it on the Whisper tab), a held Backspace repeats (<see cref="TextEntry"/> takes the press),
     /// and clicks on the panel (tabs, names, offers) are used before the world sees them. The Social panel and the social
     /// buttons under a player target (ADR-060) take their clicks first.
     /// </summary>
@@ -64,7 +64,6 @@ internal sealed class ChatInput(
             else if (input.BackspacePressed)
             {
                 _backspaceHeld = 0f;
-                _ = chat.Backspace();
             }
             else if (input.BackspaceDown)
             {

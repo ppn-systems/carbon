@@ -131,6 +131,7 @@ internal abstract class MenuScene : GameScene
         this.DetachInput();
         _boundInput = context.Input;
         _boundInput.CharacterReceived += this.ReceiveCharacter;
+        _boundInput.BackspaceTyped += this.OnBackspace;
         _transition.Restart();
         this.Flow.Backdrop.Resume();
         this.Flow.PlayMenuMusic();
@@ -440,9 +441,9 @@ internal abstract class MenuScene : GameScene
 
     private void HandleBackspaceRepeat(in KeyboardSnapshot kb, float dt)
     {
+        // The press itself arrived with the typed letters (BackspaceTyped); only the repeat of a held key is timed here.
         if (kb.IsKeyPressed(Key.Backspace))
         {
-            this.OnBackspace();
             _backspaceHoldTime = 0f;
             _backspaceRepeatTime = 0f;
             return;
@@ -558,6 +559,7 @@ internal abstract class MenuScene : GameScene
         if (_boundInput is { } bound)
         {
             bound.CharacterReceived -= this.ReceiveCharacter;
+            bound.BackspaceTyped -= this.OnBackspace;
             _boundInput = null;
         }
     }
