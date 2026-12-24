@@ -1633,6 +1633,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             {
                 _owedTransfers[transferredRecord.Id] = transferredRecord;
             }
+            else
+            {
+                this.OweUnsavedPlotsLocked(transferredRecord);
+            }
         }
 
         await this.FlushTreasureAsync(ct).ConfigureAwait(false);
