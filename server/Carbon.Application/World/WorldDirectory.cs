@@ -49,6 +49,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
 {
     private readonly Dictionary<string, AuthoritativeWorld> _worlds;
     private readonly List<AuthoritativeWorld> _worldList;
+    private readonly Dictionary<string, IReadOnlyList<WorldPortalLink>> _portals;
     private readonly ConcurrentDictionary<ulong, string> _connectionWorld = new();
     private readonly WorldDirectoryTradeRouter _tradeRouter;
     private readonly WorldDirectorySmeltingRouter _smeltingRouter;
@@ -84,6 +85,12 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
 
         _worlds = new Dictionary<string, AuthoritativeWorld>(catalog.All.Count, StringComparer.OrdinalIgnoreCase);
         _worldList = new List<AuthoritativeWorld>(catalog.All.Count);
+
+        _portals = new Dictionary<string, IReadOnlyList<WorldPortalLink>>(catalog.All.Count, StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < catalog.All.Count; i++)
+        {
+            _portals[catalog.All[i].WorldId] = catalog.All[i].Portals;
+        }
 
         AuthoritativeWorldDependencies[] allDeps = new AuthoritativeWorldDependencies[catalog.All.Count];
         AuthoritativeWorldDependencies? firstDeps = null;
@@ -175,7 +182,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
             () => this.DefaultWorld,
             _worldList,
             _worlds,
-            (connection, world, portal, position, notify, token) => this.ExecuteWorldTransferAsync(connection, world, portal, position, notify, token));
+            // Every journey the router starts is the player's own, which the dead may not take.
+            (connection, world, portal, position, notify, token) => this.ExecuteWorldTransferAsync(connection, world, portal, position, notify, token, refuseDead: true));
         WorldBoss.BossClaimBoard bossClaims = new();
         for (int i = 0; i < _worldList.Count; i++)
         {
@@ -696,7 +704,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
             requirePortalTile: (portalTileX, portalTileY),
             destinationWorldPosition: null,
             notifyOutbound: false,
-            CancellationToken.None);
+            CancellationToken.None,
+            refuseDead: true);
     }
 
     private async ValueTask<WorldTransferOutcome> ExecuteWorldTransferAsync(
@@ -710,7 +719,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         uint warMatchId = 0U,
         bool intoTower = false,
         bool intoRift = false,
-        bool byOperator = false)
+        bool byOperator = false,
+        bool refuseDead = false)
     {
         if (string.IsNullOrWhiteSpace(targetWorldId) || !_worlds.TryGetValue(targetWorldId.Trim(), out AuthoritativeWorld? target))
         {
@@ -741,17 +751,15 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
             return WorldTransferOutcome.Failed(OpStatus.Invalid);
         }
 
-        if (requirePortalTile is { } portal && !source.IsNearPortalTile(connectionId, portal.X, portal.Y))
-        {
-            return WorldTransferOutcome.Failed(OpStatus.OutOfRange);
-        }
-
         bool isCaveTransition = source.WorldKind == WorldKind.Dungeon || target.WorldKind == WorldKind.Dungeon;
         Carbon.Maps.Caverns.CaveEntranceSite caveSite = default;
-        if (requirePortalTile is { } portalCoord && isCaveTransition &&
-            !source.TryResolveCavePortalAt(portalCoord.X, portalCoord.Y, out caveSite))
+        if (requirePortalTile is { } portal)
         {
-            return WorldTransferOutcome.Failed(OpStatus.NotFound);
+            OpStatus refusal = this.CheckPortal(connectionId, source, target, portal, isCaveTransition, out caveSite);
+            if (refusal != OpStatus.Ok)
+            {
+                return WorldTransferOutcome.Failed(refusal);
+            }
         }
 
         CharacterRecord nextRecord;
@@ -760,10 +768,10 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         CharacterWrite write;
         lock (_entry)
         {
-            if (!source.TrySnapshotAndLeaveForTransfer(connectionId, out CharacterRecord? snapshot, out float leaveX, out float leaveY, byOperator)
+            if (!source.TrySnapshotAndLeaveForTransfer(connectionId, out CharacterRecord? snapshot, out float leaveX, out float leaveY, byOperator, refuseDead)
                 || snapshot is null)
             {
-                return WorldTransferOutcome.Failed(OpStatus.NotFound);
+                return WorldTransferOutcome.Failed(refuseDead && source.IsPlayerDead(connectionId) ? OpStatus.Forbidden : OpStatus.NotFound);
             }
 
             if (destinationWorldPosition is { } explicitPos)
@@ -835,6 +843,56 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         }
 
         return transfer;
+    }
+
+    // A packet names a tile and a target, both chosen by the client: the source world must hold a real exit at that tile,
+    // within reach, that leads to that target.
+    private OpStatus CheckPortal(
+        ulong connectionId,
+        AuthoritativeWorld source,
+        AuthoritativeWorld target,
+        (int X, int Y) tile,
+        bool isCaveTransition,
+        out Carbon.Maps.Caverns.CaveEntranceSite caveSite)
+    {
+        caveSite = default;
+        if (isCaveTransition)
+        {
+            // A cave leads between the overworld and the caverns under it, and nowhere else.
+            if (source.WorldKind != WorldKind.Overworld && target.WorldKind != WorldKind.Overworld)
+            {
+                return OpStatus.Invalid;
+            }
+
+            return !source.IsNearPortalTile(connectionId, tile.X, tile.Y) ? OpStatus.OutOfRange
+                : source.TryResolveCavePortalAt(tile.X, tile.Y, out caveSite) ? OpStatus.Ok
+                : OpStatus.NotFound;
+        }
+
+        if (!this.HasPortalTo(source.WorldId, target.WorldId))
+        {
+            return OpStatus.Invalid;
+        }
+
+        return source.TryValidateStructureAccess(connectionId, tile.X, tile.Y, StructureKind.AirshipBalloon, out _)
+            ? OpStatus.Ok
+            : OpStatus.OutOfRange;
+    }
+
+    private bool HasPortalTo(string sourceWorldId, string targetWorldId)
+    {
+        if (_portals.TryGetValue(sourceWorldId, out IReadOnlyList<WorldPortalLink>? links))
+        {
+            for (int i = 0; i < links.Count; i++)
+            {
+                if (string.Equals(links[i].TargetWorldId, targetWorldId, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /// <inheritdoc/>

@@ -126,7 +126,7 @@ public sealed partial class WorldSceneRenderer
         }
     }
 
-    private void CollectActors(IWorldTerrainView world, float minX, float maxX, float minY, float maxY, Vector2 viewCenter)
+    private void CollectActors(IWorldReadModel world, float minX, float maxX, float minY, float maxY, Vector2 viewCenter)
     {
         _actorFeetCount = 0;
         WorldSimulation sim = world.Simulation;
@@ -159,6 +159,13 @@ public sealed partial class WorldSceneRenderer
                 this.AddActorFeet(remote.Position, viewCenter);
                 this.AddMonsterRankAura(in remote);
             }
+        }
+
+        // A collapsing monster stays at its own depth: whoever stands in front of it covers it.
+        int dying = _actors.CollectDyingMonsters(world, _animTime);
+        for (int i = 0; i < dying; i++)
+        {
+            _groundKeys.Add(new GroundSortKey(_actors.DyingMonsterFootY(i), GroundItemKind.DyingMonster, i));
         }
     }
 
@@ -326,6 +333,7 @@ public sealed partial class WorldSceneRenderer
         Prop = 0,
         LocalEntity = 1,
         RemoteEntity = 2,
+        DyingMonster = 3,
     }
 
     private readonly struct GroundSortKey : IComparable<GroundSortKey>
