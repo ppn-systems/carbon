@@ -19,7 +19,6 @@ internal sealed class HostProcess : IDisposable
     private readonly Process _process;
     private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Queue<string> _tail = new();
-    private readonly string _logPath;
     private readonly StreamWriter _log;
     private HostReport? _report;
     private int _errors;
@@ -28,7 +27,6 @@ internal sealed class HostProcess : IDisposable
     private HostProcess(Process process, string logPath, ushort tcpPort)
     {
         _process = process;
-        _logPath = logPath;
         _log = new StreamWriter(logPath) { AutoFlush = true };
         this.TcpPort = tcpPort;
     }
@@ -40,8 +38,6 @@ internal sealed class HostProcess : IDisposable
     /// <summary>Error and critical log lines the host wrote.</summary>
     public int Errors => Volatile.Read(ref _errors);
 
-    public string LogPath => _logPath;
-
     public static async Task<HostProcess> StartAsync(string directory, int? loadBots, int warmupSeconds, CancellationToken ct)
     {
         // Every bot comes from the loopback address, so the limits the server keeps per address are lifted for them.
@@ -51,6 +47,40 @@ internal sealed class HostProcess : IDisposable
         }
 
         ushort tcpPort = FreePort(SocketType.Stream, ProtocolType.Tcp);
+        ProcessStartInfo start = StartInfo(directory, loadBots, warmupSeconds, tcpPort);
+
+        Process process = new() { StartInfo = start };
+        HostProcess host = new(process, Path.Combine(directory, "host.log"), tcpPort);
+        process.OutputDataReceived += (_, e) => host.OnLine(e.Data);
+        process.ErrorDataReceived += (_, e) => host.OnLine(e.Data);
+        process.EnableRaisingEvents = true;
+        process.Exited += (_, _) => host._ready.TrySetException(new InvalidOperationException("The host stopped before it was ready."));
+        _ = process.Start();
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+
+        try
+        {
+            await host._ready.Task.WaitAsync(TimeSpan.FromMinutes(2), ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            host.Dispose();
+            throw;
+        }
+        catch (Exception ex) when (ex is TimeoutException or InvalidOperationException)
+        {
+            string tail = host.Tail();
+            host.Dispose();
+            throw new InvalidOperationException($"{ex.Message}{Environment.NewLine}{tail}");
+        }
+
+        return host;
+    }
+
+    /// <summary>How the host of one run is started.</summary>
+    internal static ProcessStartInfo StartInfo(string directory, int? loadBots, int warmupSeconds, ushort tcpPort)
+    {
         // Under a test runner the current process is not this assembly, so the host is always started through dotnet.
         ProcessStartInfo start = new(Environment.ProcessPath is { } self && IsDotnet(self) ? self : "dotnet")
         {
@@ -83,30 +113,10 @@ internal sealed class HostProcess : IDisposable
             start.Environment["CARBON_MAX_REGISTRATIONS_PER_ADDRESS"] = "0";
         }
 
+        // The host leaves when the tool is gone, however the tool ended.
+        start.Environment["CARBON_PARENT_PID"] = Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture);
         start.WorkingDirectory = directory;
-
-        Process process = new() { StartInfo = start };
-        HostProcess host = new(process, Path.Combine(directory, "host.log"), tcpPort);
-        process.OutputDataReceived += (_, e) => host.OnLine(e.Data);
-        process.ErrorDataReceived += (_, e) => host.OnLine(e.Data);
-        process.EnableRaisingEvents = true;
-        process.Exited += (_, _) => host._ready.TrySetException(new InvalidOperationException("The host stopped before it was ready."));
-        _ = process.Start();
-        process.BeginOutputReadLine();
-        process.BeginErrorReadLine();
-
-        try
-        {
-            await host._ready.Task.WaitAsync(TimeSpan.FromMinutes(2), ct).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is TimeoutException or InvalidOperationException)
-        {
-            string tail = host.Tail();
-            host.Dispose();
-            throw new InvalidOperationException($"{ex.Message}{Environment.NewLine}{tail}");
-        }
-
-        return host;
+        return start;
     }
 
     /// <summary>Resident memory of the host, or 0 once it has exited.</summary>

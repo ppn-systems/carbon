@@ -23,7 +23,7 @@ internal static class HostRole
         using CancellationTokenSource stopped = new();
         Task attached = traffic.AttachAsync(stopped.Token);
 
-        int exitCode = await Carbon.Host.Program.RunAsync([], world => ticks = new TimedTickLoop(world, warmup, () => traffic.HasPlayers))
+        int exitCode = await Carbon.Host.Program.RunAsync([], world => ticks = new TimedTickLoop(world, warmup, () => traffic.HasPlayers, TimeProvider.System))
             .ConfigureAwait(false);
 
         await stopped.CancelAsync().ConfigureAwait(false);

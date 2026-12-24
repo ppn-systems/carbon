@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Servers;
 using System;
 using System.Globalization;
 using System.Net;
@@ -124,7 +125,7 @@ internal sealed record LoadBotsOptions
                 return false;
             }
 
-            options = options with { TcpPort = options.TcpPort ?? 57207 };
+            options = options with { TcpPort = options.TcpPort ?? ServerAddress.DefaultPort };
         }
 
         return true;

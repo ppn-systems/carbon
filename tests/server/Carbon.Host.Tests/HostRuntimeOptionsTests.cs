@@ -238,7 +238,11 @@ public sealed class HostRuntimeOptionsTests
             HostRuntimeOptions.FromIni(ini, Env(("CARBON_MAX_REGISTRATIONS_PER_ADDRESS", "0"))).MaxRegistrationsPerAddress
                 .Should().Be(0);
             Action negative = () => HostRuntimeOptions.FromIni(ini, Env(("CARBON_MAX_REGISTRATIONS_PER_ADDRESS", "-1")));
-            negative.Should().Throw<InvalidOperationException>().WithMessage("*MaxRegistrationsPerAddress*");
+            negative.Should().Throw<InvalidOperationException>().WithMessage("*CARBON_MAX_REGISTRATIONS_PER_ADDRESS*");
+            File.WriteAllText(iniPath, "[HostRuntime]\nMaxRegistrationsPerAddress = -1\n");
+            using IniConfig broken = new(iniPath);
+            Action fromFile = () => HostRuntimeOptions.FromIni(broken);
+            fromFile.Should().Throw<InvalidOperationException>().WithMessage("*MaxRegistrationsPerAddress*");
         }
         finally
         {

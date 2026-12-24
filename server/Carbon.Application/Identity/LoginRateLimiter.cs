@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.Identity;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -12,7 +13,7 @@ namespace Carbon.Application.Identity;
 /// fixed windows, and refuses a key once it reaches its limit until the window expires. Thread-safe; bounded by pruning
 /// expired entries, then any.
 /// </summary>
-internal sealed class LoginRateLimiter(int maxRegistrationsPerAddress = LoginRateLimiter.MaxRegistrationsPerAddressWindow)
+internal sealed class LoginRateLimiter(int maxRegistrationsPerAddress = RegistrationLimits.DefaultPerAddress)
 {
     /// <summary>
     /// Failed logins allowed per account from one address within <see cref="LoginFailureWindow"/> before that address
@@ -40,12 +41,6 @@ internal sealed class LoginRateLimiter(int maxRegistrationsPerAddress = LoginRat
 
     /// <summary>Window over which failed logins are counted; a locked account unlocks when it expires.</summary>
     public static readonly TimeSpan LoginFailureWindow = TimeSpan.FromMinutes(5);
-
-    /// <summary>
-    /// Accounts one client address may register within <see cref="RegistrationWindow"/> unless the server configures
-    /// another limit.
-    /// </summary>
-    public const int MaxRegistrationsPerAddressWindow = 5;
 
     /// <summary>Window over which registrations are counted.</summary>
     public static readonly TimeSpan RegistrationWindow = TimeSpan.FromMinutes(10);

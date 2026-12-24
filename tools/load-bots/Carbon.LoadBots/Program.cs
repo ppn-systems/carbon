@@ -35,7 +35,7 @@ public static class Program
         {
             RunResult result = await LoadRun.RunAsync(options, Console.Out, stop.Token).ConfigureAwait(false);
             await Console.Out.WriteLineAsync(result.Format()).ConfigureAwait(false);
-            return result.Failures().Count == 0 ? 0 : 1;
+            return ExitCode(result);
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
         {
@@ -48,4 +48,7 @@ public static class Program
             return 1;
         }
     }
+
+    /// <summary>The exit code of a run that reached its end.</summary>
+    internal static int ExitCode(RunResult result) => result.Failures().Count == 0 ? 0 : 1;
 }

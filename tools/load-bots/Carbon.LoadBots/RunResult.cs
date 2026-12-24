@@ -22,10 +22,13 @@ internal sealed record RunResult(
     /// Sessions that ended without the tool ending them: what the bots noticed, or the connections the server saw close
     /// beyond the ones the tool closed, whichever is more.
     /// </summary>
-    /// <remarks>A failed sign-in may close its own connection, and fails the run by itself.</remarks>
+    /// <remarks>
+    /// A failed sign-in may have lost its connection by itself, and fails the run anyway; one the tool could still close
+    /// is counted with the tool's own closes.
+    /// </remarks>
     public int UnexpectedDisconnects => Math.Max(
         this.Tally.UnexpectedDisconnects,
-        this.Host is { } host ? host.ClosedSessions - this.Tally.ClosedByTool - this.Tally.FailedSignIns : 0);
+        this.Host is { } host ? host.ClosedSessions - this.Tally.ClosedByTool - this.Tally.FailedOnClosedConnections : 0);
 
     /// <summary>Why the run failed; empty when it passed.</summary>
     public IReadOnlyList<string> Failures()

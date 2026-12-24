@@ -85,7 +85,7 @@ public sealed class AuthService : IAuthService, IDisposable
         IRememberTokenStore? rememberTokens = null,
         Func<RaceCatalog>? races = null,
         SingleplayerAuthOptions? singleplayer = null,
-        int maxRegistrationsPerAddress = LoginRateLimiter.MaxRegistrationsPerAddressWindow)
+        int maxRegistrationsPerAddress = RegistrationLimits.DefaultPerAddress)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(maxRegistrationsPerAddress);
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));

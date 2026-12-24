@@ -26,6 +26,12 @@ internal sealed class BotTally
 
     public int FailedSignIns { get; private set; }
 
+    /// <summary>
+    /// Failed sign-ins whose connection had ended before the tool could close it, so it is not in
+    /// <see cref="ClosedByTool"/>.
+    /// </summary>
+    public int FailedOnClosedConnections { get; private set; }
+
     public int Attacks { get; private set; }
 
     public int ChatsSent { get; private set; }
@@ -78,6 +84,8 @@ internal sealed class BotTally
     }
 
     public void Close() => this.Add(static t => t.ClosedByTool++);
+
+    public void FailOnClosedConnection() => this.Add(static t => t.FailedOnClosedConnections++);
 
     public void Attack() => this.Add(static t => t.Attacks++);
 

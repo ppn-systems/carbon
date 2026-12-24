@@ -33,9 +33,6 @@ internal sealed class Bot : IAsyncDisposable
     /// <summary>A sign-in that has not reached the world by then counts as failed: not every client request gives up by itself.</summary>
     private static readonly TimeSpan s_joinDeadline = TimeSpan.FromSeconds(60);
 
-    /// <summary>The text of the client's "that came too fast" refusal.</summary>
-    private const string TooFastKey = "net.rate_limited";
-
     private readonly int _index;
     private readonly string _name;
     private readonly string _host;
@@ -210,6 +207,7 @@ internal sealed class Bot : IAsyncDisposable
     {
         MultiplayerSession? session = this.NewSession();
         string step = "sign-in";
+        bool failed = false;
         using CancellationTokenSource deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(s_joinDeadline);
         CancellationToken limit = deadline.Token;
@@ -222,12 +220,12 @@ internal sealed class Bot : IAsyncDisposable
             if (!signIn.Succeeded)
             {
                 // A registration whose reply was lost has still made the account, so the next try is the other one.
-                if (!string.Equals(signIn.Message, GameText.Get(TooFastKey), StringComparison.Ordinal))
+                if (!string.Equals(signIn.Message, GameText.Get(RequestRejections.TooFastKey), StringComparison.Ordinal))
                 {
                     _login = _signedUp || !_login;
                 }
 
-                _tally.FailSignIn(signIn.Message);
+                failed = this.Fail(signIn.Message);
                 return;
             }
 
@@ -246,14 +244,14 @@ internal sealed class Bot : IAsyncDisposable
                 (bool created, string why) = await session.CreateCharacterAsync(_name, new CharacterLook(1, 0, [0, 0, 0, 0]), limit).WaitAsync(limit).ConfigureAwait(false);
                 if (!created)
                 {
-                    _tally.FailSignIn(why);
+                    failed = this.Fail(why);
                     return;
                 }
 
                 roster = await session.ListCharactersAsync(limit).WaitAsync(limit).ConfigureAwait(false);
                 if (roster.Count == 0)
                 {
-                    _tally.FailSignIn("no character in the roster");
+                    failed = this.Fail("no character in the roster");
                     return;
                 }
             }
@@ -262,7 +260,7 @@ internal sealed class Bot : IAsyncDisposable
             (bool inWorld, string refusal) = await session.EnterWorldAsync(roster[0].CharacterId, ct: limit).WaitAsync(limit).ConfigureAwait(false);
             if (!inWorld)
             {
-                _tally.FailSignIn(refusal);
+                failed = this.Fail(refusal);
                 return;
             }
 
@@ -282,20 +280,32 @@ internal sealed class Bot : IAsyncDisposable
         }
         catch (OperationCanceledException) when (deadline.IsCancellationRequested)
         {
-            _tally.FailSignIn($"{step} gave no answer within {s_joinDeadline.TotalSeconds:F0} s");
+            failed = this.Fail($"{step} gave no answer within {s_joinDeadline.TotalSeconds:F0} s");
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _tally.FailSignIn(ex.GetType().Name + ": " + ex.Message);
+            failed = this.Fail(ex.GetType().Name + ": " + ex.Message);
         }
         finally
         {
             if (session is not null)
             {
                 _reconnectIn = 5d;
+                if (failed && !session.IsConnected)
+                {
+                    _tally.FailOnClosedConnection();
+                }
+
                 await this.CloseAsync(session).ConfigureAwait(false);
             }
         }
+    }
+
+    /// <summary>Counts a failed sign-in. Returns <see langword="true"/>.</summary>
+    private bool Fail(string reason)
+    {
+        _tally.FailSignIn(reason);
+        return true;
     }
 
     private async Task CloseAsync(MultiplayerSession session)

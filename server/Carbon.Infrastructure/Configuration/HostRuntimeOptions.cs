@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.Identity;
 using System;
 using System.Globalization;
 using Carbon.Abstractions.Configuration;
@@ -22,9 +23,6 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
 
     /// <summary>Default gameplay key rotation period: ten minutes.</summary>
     public const int DefaultGameplayEpochSeconds = 600;
-
-    /// <summary>Default registrations allowed per client address in ten minutes.</summary>
-    public const int DefaultMaxRegistrationsPerAddress = 5;
 
     /// <summary>Gets or sets the active database provider.</summary>
     [IniComment("Active persistence provider: Sqlite or Postgres.")]
@@ -160,7 +158,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
     /// behind one NAT or local proxy shares the address.
     /// </summary>
     [IniComment("Accounts one client address may register in 10 minutes; 0 = no limit.")]
-    public int MaxRegistrationsPerAddress { get; set; } = DefaultMaxRegistrationsPerAddress;
+    public int MaxRegistrationsPerAddress { get; set; } = RegistrationLimits.DefaultPerAddress;
 
     /// <summary>
     /// Gets or sets whether the singleplayer loopback user receives the configured <c>singleplayerCheatsRole</c>
@@ -328,9 +326,9 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             copy.ParentPid = (int)parentPid;
         }
 
-        if (int.TryParse(readEnv("CARBON_MAX_REGISTRATIONS_PER_ADDRESS"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int registrations))
+        if (ReadNumber(readEnv, "CARBON_MAX_REGISTRATIONS_PER_ADDRESS", 0UL, int.MaxValue) is { } registrations)
         {
-            copy.MaxRegistrationsPerAddress = registrations;
+            copy.MaxRegistrationsPerAddress = (int)registrations;
         }
 
         if (readEnv("CARBON_OWNER_ACCOUNTS") is { Length: > 0 } ownerAccounts && !string.IsNullOrWhiteSpace(ownerAccounts))

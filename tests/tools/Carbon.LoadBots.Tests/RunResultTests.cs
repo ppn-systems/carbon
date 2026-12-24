@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using FluentAssertions;
 using Xunit;
 
@@ -50,6 +51,34 @@ public sealed class RunResultTests
         result.Failures().Should().ContainSingle().Which.Should().Contain("sign-in");
         result.Tally.Refusals.Should().Contain(new KeyValuePair<string, int>("refused", 1));
     }
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 2)]
+    public void UnexpectedDisconnects_AFailedSignIn_IsTakenOffOnlyOnce(bool toolClosedIt, int expected)
+    {
+        // The server saw three connections end. The tool closed one for a good session and, if the failed sign-in was
+        // still open, one for that.
+        RunResult result = Result(closedByServer: 3, closedByTool: toolClosedIt ? 2 : 0);
+        if (!toolClosedIt)
+        {
+            result.Tally.FailOnClosedConnection();
+        }
+
+        result.Tally.FailSignIn("refused");
+
+        result.UnexpectedDisconnects.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 1)]
+    public void ExitCode_IsZeroOnlyForARunWithoutFailures(bool hostDied, int expected) =>
+        Program.ExitCode(Result() with { HostDied = hostDied }).Should().Be(expected);
+
+    [Fact]
+    public async Task Main_AHostThatIsNotLoopback_ExitsWithTwo() =>
+        (await Program.Main(["--host", "example.com"])).Should().Be(2);
 
     [Fact]
     public void Failures_ABotThatNeverEntered_FailsTheRun()
