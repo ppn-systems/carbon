@@ -43,14 +43,9 @@ if [[ "${SKIP_BUILD:-0}" != "1" ]]; then
 fi
 [[ -f "$SERVER_DLL" && -f "$CLIENT_DLL" ]] || { echo "capture.sh: build outputs missing (run without SKIP_BUILD)" >&2; exit 2; }
 
-# The client's GLFW comes from the Ultz.Native.GLFW NuGet package. Silk.NET does not look in the runtimes/ folder the
-# build puts it in, so add that folder to the loader path; no system libglfw3 is needed.
-case "$(uname -m)" in
-    aarch64|arm64) NATIVE_RID=linux-arm64 ;;
-    armv7l) NATIVE_RID=linux-arm ;;
-    *) NATIVE_RID=linux-x64 ;;
-esac
-CLIENT_LIBRARY_PATH="$(dirname "$CLIENT_DLL")/runtimes/$NATIVE_RID/native${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+# shellcheck source=client_libs.sh
+source "$TOOL_DIR/client_libs.sh"
+CLIENT_LIBRARY_PATH="$(client_library_path "$CLIENT_DLL")"
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/carbon-shots.XXXXXX")"
 SERVER_PID=""
@@ -187,8 +182,11 @@ while IFS= read -r line <&3 || [[ -n "$line" ]]; do
     fi
 
     if ! run_client "$name" "$client_env" || [[ ! -f "$OUT_DIR/$name.bmp" ]]; then
-        echo "[capture] $name: client produced no capture, last log lines:" >&2
-        tail -n 15 "$WORK/$name.client.log" >&2
+        # A scene that was not reached says so itself; anything else shows the end of the client log.
+        if ! grep -E "^\[Scene\] MISSING" "$WORK/$name.client.log" >&2; then
+            echo "[capture] $name: client produced no capture, last log lines:" >&2
+            tail -n 15 "$WORK/$name.client.log" >&2
+        fi
         failed+=("$name")
     else
         grep -E "^\[(Focus|Terrain|Biome|FrameStats|Subject|Equip)\]" "$WORK/$name.client.log" | sed "s/^/    /" || true

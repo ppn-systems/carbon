@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -14,74 +15,67 @@ using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Scenes;
 using Carbon.Progression.Actors;
 using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Scenes.Director;
-using Carbon.Desktop.Abstractions.Configuration.Servers;
 
 namespace Carbon.ScreenshotTool;
 
 /// <summary>Implements automated menu/world screenshot capture and driver routing for <c>capture.sh</c>.</summary>
 internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSession
 {
+    private static readonly TimeSpan s_menuDeadline = TimeSpan.FromSeconds(60);
+
     private readonly DesktopOptions _options = options ?? throw new ArgumentNullException(nameof(options));
+    private readonly Stopwatch _menuClock = Stopwatch.StartNew();
+    private bool _captured;
+    private bool _gaveUp;
 
     public bool SkipSplash => !string.IsNullOrWhiteSpace(_options.CaptureScene);
 
     public bool TryStartCaptureScene(MenuFlow flow, out Func<GameScene>? nextSceneFactory, out Task<AuthenticationOutcome>? pendingSignIn)
     {
-        nextSceneFactory = null;
+        ArgumentNullException.ThrowIfNull(flow);
         pendingSignIn = null;
-        GameServer server = flow.SelectedServer;
-        switch (flow.Options.CaptureScene)
-        {
-            case "singleplayer":
-                nextSceneFactory = () => new SingleplayerWorldScene(flow);
-                return true;
-            case "language":
-                nextSceneFactory = () => new LanguageScene(flow);
-                return true;
-            case "options":
-                nextSceneFactory = () => new MenuSettingsScene(flow);
-                return true;
-            case "profile":
-                nextSceneFactory = () => new ProfileScene(flow);
-                return true;
-            case "server_join":
-                nextSceneFactory = () => new ServerJoinScene(flow);
-                return true;
-            case "server":
-                nextSceneFactory = () => new ServerSelectScene(flow);
-                return true;
-            case "characters":
-                pendingSignIn = flow.Session.RegisterAsync(server.Host, server.Port, flow.Options.Username, flow.Options.Password);
-                return true;
-            case RosterCapture.SceneName:
-                pendingSignIn = RosterCapture.RegisterWithHeroesAsync(flow.Session, server, flow.Options);
-                return true;
-            default:
-                return false;
-        }
+        nextSceneFactory = MenuCaptureScenes.Open(flow.Options.CaptureScene, flow);
+        return MenuCaptureScenes.Knows(flow.Options.CaptureScene);
     }
 
-    public IMenuSceneCapture CreateMenuCapture(string sceneName)
+    public IMenuSceneCapture CreateMenuCapture(string sceneName) =>
+        new MenuCaptureAdapter(new MenuSceneCapture(_options, sceneName), this);
+
+    // A menu scenario that never shows its screen would otherwise wait until capture.sh kills the client.
+    private void CheckMenuDeadline(SceneContext context, bool captured)
     {
-        string target = string.Equals(sceneName, "characters", StringComparison.Ordinal) &&
-                        string.Equals(_options.CaptureScene, RosterCapture.SceneName, StringComparison.Ordinal)
-            ? RosterCapture.SceneName
-            : sceneName;
-        return new MenuCaptureAdapter(new MenuSceneCapture(_options, target));
+        _captured |= captured;
+        if (_options.CaptureScene.Length == 0 || _captured || _gaveUp)
+        {
+            return;
+        }
+
+        bool known = MenuCaptureScenes.Knows(_options.CaptureScene);
+        if (known && _menuClock.Elapsed < s_menuDeadline)
+        {
+            return;
+        }
+
+        _gaveUp = true;
+        MissingScene.Report(_options, known ? $"the '{_options.CaptureScene}' screen" : $"unknown CARBON_CAPTURE_SCENE '{_options.CaptureScene}'");
+        context.Window.Close();
     }
 
     public IWorldSceneCapture CreateWorldCapture(IWorldSession session, HudOverlayRenderer hud, DesktopOptions worldOptions) =>
         new WorldCaptureAdapter(session, hud, worldOptions);
 
-    private sealed class MenuCaptureAdapter(MenuSceneCapture inner) : IMenuSceneCapture
+    private sealed class MenuCaptureAdapter(MenuSceneCapture inner, DesktopCaptureSession owner) : IMenuSceneCapture
     {
         public bool IsEnabled => inner.IsEnabled;
 
-        public void AfterRender(SceneContext context, bool ready) => inner.AfterRender(context, ready);
+        public void AfterRender(SceneContext context, bool ready)
+        {
+            inner.AfterRender(context, ready);
+            owner.CheckMenuDeadline(context, inner.IsCaptured);
+        }
     }
 
     private sealed class WorldCaptureAdapter(IWorldSession session, HudOverlayRenderer hud, DesktopOptions options) : IWorldSceneCapture
@@ -93,6 +87,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
         private readonly EquipArmorDriver _equip = new(session);
         private readonly CommerceCaptureDriver _commerce = new(session, hud, options.CaptureModal);
         private readonly NoticeCaptureDriver _notices = new(session);
+        private readonly SampleStatePreview _sample = new(session, options.UiPreview);
 
         public DesktopInputFrame PinInput(in DesktopInputFrame input) => _aids.PinMouse(input);
 
@@ -101,6 +96,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
             _enchant.Update(frame);
             _equip.Update(frame);
             _notices.Update(frame);
+            _sample.Update(frame);
         }
 
         public Vector2? ApplyFrameAids(int windowWidth, int windowHeight, CombatFeedbackTracker feedback, int frame)
@@ -151,7 +147,13 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
                 _equip.IsCaptureWaiting(frame) ||
                 _commerce.IsCaptureWaiting(frame) ||
                 _notices.IsCaptureWaiting(frame) ||
-                _subject.IsCaptureWaiting(frame, remotes, water, worldToScreen, context.WindowWidth, context.WindowHeight, playerDead, session.Rift.IsSelfDown));
+                _sample.IsCaptureWaiting(frame) ||
+                _subject.IsCaptureWaiting(frame, remotes, water, worldToScreen, context.WindowWidth, context.WindowHeight, playerDead, session.Rift.IsSelfDown),
+                this.Missing);
         }
+
+        private string? Missing() =>
+            SceneCheck.Missing(options, hud.State, session, hud.HasOpenChatOffer) ??
+            _subject.Failure ?? _commerce.Failure ?? _enchant.Failure ?? _equip.Failure ?? _notices.Failure ?? _sample.Failure;
     }
 }

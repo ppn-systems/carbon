@@ -1,0 +1,104 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Hud;
+using Carbon.ScreenshotTool;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>A screenshot scenario names only scenes the tool can reach, and fails when its scene is not on screen.</summary>
+public sealed class CaptureSceneTests
+{
+    public static TheoryData<string, string> Knobs(string knob)
+    {
+        TheoryData<string, string> data = [];
+        foreach ((string name, string client) in Scenarios())
+        {
+            foreach (string word in client.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (word.StartsWith(knob + "=", StringComparison.Ordinal))
+                {
+                    data.Add(name, word[(knob.Length + 1)..]);
+                }
+            }
+        }
+
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(Knobs), "CARBON_CAPTURE_SCENE")]
+    public void Scenario_MenuScene_IsOneTheToolCanOpen(string scenario, string scene) =>
+        MenuCaptureScenes.Knows(scene).Should().BeTrue($"{scenario} names it");
+
+    [Theory]
+    [MemberData(nameof(Knobs), "CARBON_UI_PREVIEW")]
+    public void Scenario_UiPreview_IsOneTheClientDraws(string scenario, string preview) =>
+        UiPreviews.Knows(preview).Should().BeTrue($"{scenario} names it");
+
+    [Fact]
+    public void Scenarios_Names_AreUniqueAndShortEnoughForAnAccount()
+    {
+        List<string> names = [.. Scenarios().Select(s => s.Name)];
+
+        names.Should().OnlyHaveUniqueItems().And.OnlyContain(n => n.Length <= 18);
+    }
+
+    [Theory]
+    [InlineData("characters")]
+    [InlineData("roster")]
+    public void Knows_RetiredScreen_IsFalse(string scene) => MenuCaptureScenes.Knows(scene).Should().BeFalse();
+
+    [Fact]
+    public void Missing_PlainWorldScenario_IsReached() => Missing(new DesktopOptions()).Should().BeNull();
+
+    [Fact]
+    public void Missing_MenuScenarioThatEnteredTheWorld_NamesTheScreen() =>
+        Missing(new DesktopOptions { CaptureScene = "profile" }).Should().Contain("profile");
+
+    [Fact]
+    public void Missing_UnknownPreview_NamesIt() =>
+        Missing(new DesktopOptions { UiPreview = "signed-in" }).Should().Contain("signed-in");
+
+    [Theory]
+    [InlineData("skills")]
+    [InlineData("map")]
+    [InlineData("nothing")]
+    public void Missing_WindowThatIsNotOpen_NamesIt(string modal) =>
+        Missing(new DesktopOptions { CaptureModal = modal }).Should().Contain(modal);
+
+    [Fact]
+    public void Missing_TraderThatNeverAnswered_NamesTheWindow() =>
+        Missing(new DesktopOptions { OpenTrader = true }).Should().Contain("trader");
+
+    private static string? Missing(DesktopOptions options) =>
+        SceneCheck.Missing(options, new HudUiState(), Substitute.For<IWorldSession>(), chatOffer: false);
+
+    private static IEnumerable<(string Name, string Client)> Scenarios()
+    {
+        string dir = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(dir, "tools", "screenshots", "scenarios.txt")))
+        {
+            dir = Path.GetDirectoryName(dir.TrimEnd(Path.DirectorySeparatorChar))
+                ?? throw new InvalidOperationException("Repository root not found.");
+        }
+
+        foreach (string raw in File.ReadLines(Path.Combine(dir, "tools", "screenshots", "scenarios.txt")))
+        {
+            string line = raw.Split('#')[0].Trim();
+            if (line.Length > 0)
+            {
+                string[] parts = line.Split('|');
+                yield return (parts[0].Trim(), parts.Length > 2 ? parts[2].Trim() : string.Empty);
+            }
+        }
+    }
+}

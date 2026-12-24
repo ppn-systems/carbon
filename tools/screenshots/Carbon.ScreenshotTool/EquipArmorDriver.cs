@@ -34,6 +34,9 @@ internal sealed class EquipArmorDriver(IWorldSession session)
     /// <returns><see langword="true"/> until the armour has been worn for a few frames.</returns>
     public bool IsCaptureWaiting(int frame) => _active && frame < GiveUpFrame && (_wornFrame < 0 || frame < _wornFrame + 300);
 
+    /// <summary>Gets what the driver was asked to do and has not, or <see langword="null"/>.</summary>
+    public string? Failure => _active && _wornFrame < 0 ? "the worn armour" : null;
+
     /// <summary>Advances the driver one frame.</summary>
     /// <param name="frame">Rendered frame count.</param>
     public void Update(int frame)
