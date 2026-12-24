@@ -24,7 +24,7 @@ public static class ItemUseRules
     /// <summary>
     /// The id the potion cooldown is kept under beside the skill cooldowns (<c>GetSkillCooldown</c>); no skill has it.
     /// </summary>
-    public const ushort PotionCooldownId = ushort.MaxValue;
+    public const ushort PotionWaitId = ushort.MaxValue;
 
     /// <summary>Whether the potion cooldown holds back <paramref name="itemId"/>: a consumable that is no meal and no firework.</summary>
     public static bool WaitsForPotionCooldown(IWorldInventoryView world, uint itemId)

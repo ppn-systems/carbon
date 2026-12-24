@@ -258,7 +258,7 @@ internal sealed class LocalPlayerState
         }
 
         // The server does not send the consumable cooldown, so the client's own count survives the push.
-        float potionWait = this.SkillCooldowns.GetValueOrDefault(ItemUseRules.PotionCooldownId);
+        float potionWait = this.SkillCooldowns.GetValueOrDefault(ItemUseRules.PotionWaitId);
         _graceCooldownScratch.Clear();
         if (inPredictionGrace)
         {
@@ -292,7 +292,7 @@ internal sealed class LocalPlayerState
 
         if (potionWait > 0f)
         {
-            this.SkillCooldowns[ItemUseRules.PotionCooldownId] = potionWait;
+            this.SkillCooldowns[ItemUseRules.PotionWaitId] = potionWait;
         }
 
         if (syncedLock > 0f)

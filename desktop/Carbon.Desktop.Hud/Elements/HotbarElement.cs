@@ -43,7 +43,7 @@ public sealed class HotbarElement : HudElementView
     // The same dim and falling veil as a skill's cooldown, over every slot the wait holds back.
     private static void DrawPotionCooldown(in HudFrame f)
     {
-        float remaining = f.World.GetSkillCooldown(ItemUseRules.PotionCooldownId);
+        float remaining = f.World.GetSkillCooldown(ItemUseRules.PotionWaitId);
         if (remaining <= 0f)
         {
             return;

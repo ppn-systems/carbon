@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
@@ -184,7 +183,7 @@ internal sealed class ActionSession
         {
             lock (_world.Gate)
             {
-                _local.SkillCooldowns[ItemUseRules.PotionCooldownId] = ConsumableCooldown.PotionSeconds;
+                _local.SkillCooldowns[ItemUseRules.PotionWaitId] = ConsumableCooldown.PotionSeconds;
             }
         }
 
@@ -429,15 +428,30 @@ internal sealed class ActionSession
         lock (_world.Gate)
         {
             uint itemId = _inventory.Container.GetSlot(_inventory.SelectedSlot).ItemId;
-            return _local.SkillCooldowns.GetValueOrDefault(ItemUseRules.PotionCooldownId) > 0f &&
+            return _local.SkillCooldowns.GetValueOrDefault(ItemUseRules.PotionWaitId) > 0f &&
                 _items.Rules.Items.TryGet(itemId, out ItemArchetype? held) &&
                 held.Category == ItemCategory.Consumable && held.Firework == 0 && !this.IsMeal(itemId);
         }
     }
 
     // Every food.json item carries the "food" tag, which is what this session can read.
-    private bool IsMeal(uint itemId) =>
-        _items.Rules.ItemCatalog.TryGet(itemId, out ItemCatalogEntry? entry) && entry.Tags.Contains("food");
+    private bool IsMeal(uint itemId)
+    {
+        if (!_items.Rules.ItemCatalog.TryGet(itemId, out ItemCatalogEntry? entry))
+        {
+            return false;
+        }
+
+        for (int i = 0; i < entry.Tags.Count; i++)
+        {
+            if (entry.Tags[i] == "food")
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     private static bool IsDrink(ItemArchetype item) =>
         item.HealHealth > 0f || item.RestoreMana > 0f || item.RestoreStamina > 0f ||
