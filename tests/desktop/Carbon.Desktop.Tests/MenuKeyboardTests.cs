@@ -31,8 +31,9 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
             _ = reached.Add(scene.FocusIndex);
         }
 
-        // The cards, Back, and Join, Direct, Add, Edit, Delete and Refresh.
-        reached.Should().BeEquivalentTo(Enumerable.Range(0, _servers.Servers.Count + 7));
+        // The list (on the chosen server), Join, Direct, Add, Edit, Delete, Refresh and Back.
+        int count = _servers.Servers.Count;
+        reached.Should().BeEquivalentTo(Enumerable.Range(count, 7).Append(_servers.Servers.ToList().IndexOf(own)));
     }
 
     [Theory]
@@ -41,6 +42,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
     public void ServerBrowser_DeletingAsksOnceWithCancelFocused(bool confirm)
     {
         GameServer own = _servers.AddUserServer("Mine", "10.0.0.9", 57207);
+        _ = _servers.AddUserServer("Other", "10.0.0.10", 57207);
         _flow.SelectedServer = own;
         using ServerSelectScene scene = new(_flow);
         scene.Enter(_context);

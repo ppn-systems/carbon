@@ -828,29 +828,22 @@ internal sealed class ServerSelectScene : MenuScene
         }
     }
 
-    // Tab walks the cards, then the footer buttons as they read, skipping the disabled ones; Back comes last.
+    // The list is one Tab stop (Up and Down move in it), so the buttons act on the chosen server. Then the footer as
+    // it reads, skipping the disabled ones; Back comes last.
     private void TabFocus(int step)
     {
         int back = _servers.Count;
-        int count = back + RefreshSlot + 1;
-        int position = _focus == back ? count - 1 : _focus > back ? _focus - 1 : _focus;
-        GameServer selected = this.Flow.SelectedServer;
+        const int count = RefreshSlot + 2;
+        int position = _focus < back ? 0 : _focus == back ? count - 1 : _focus - back;
+        bool editable = this.Flow.SelectedServer.IsUserAdded;
         do
         {
             position = (position + step + count) % count;
-            _focus = position == count - 1 ? back : position >= back ? position + 1 : position;
-            if (_focus < back)
-            {
-                selected = _servers[_focus];
-            }
         }
-        while (!selected.IsUserAdded && (_focus == back + EditSlot || _focus == back + DeleteSlot));
+        while ((position == 0 && back == 0) || (!editable && position is EditSlot or DeleteSlot));
 
-        if (_focus < back)
-        {
-            this.Flow.SelectedServer = selected;
-            this.EnsureFocusedVisible();
-        }
+        _focus = position == 0 ? Math.Max(0, _servers.IndexOf(this.Flow.SelectedServer)) : position == count - 1 ? back : back + position;
+        this.EnsureFocusedVisible();
     }
 
     private void EnsureFocusedVisible()
