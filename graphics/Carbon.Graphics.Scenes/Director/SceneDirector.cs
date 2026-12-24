@@ -31,12 +31,7 @@ public sealed class SceneDirector : ISceneDirector
     public IScene? CurrentScene => _sceneStack.Count > 0 ? _sceneStack[^1] : null;
 
     /// <inheritdoc/>
-    public int SceneCount => _sceneStack.Count;
-
-    /// <summary>
-    /// Gets the shared ambient scene context.
-    /// </summary>
-    public SceneContext Context => _context;
+    internal int SceneCount => _sceneStack.Count;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SceneDirector"/> class.
@@ -54,13 +49,6 @@ public sealed class SceneDirector : ISceneDirector
         }
 
         _context = new SceneContext(window, camera, this);
-    }
-
-    /// <inheritdoc/>
-    public void ChangeScene<T>(SceneTransitionPayload? data = null, float transitionDuration = 0f) where T : IScene, new()
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        this.ChangeScene(new T(), data, transitionDuration);
     }
 
     /// <inheritdoc/>
@@ -84,7 +72,7 @@ public sealed class SceneDirector : ISceneDirector
     }
 
     /// <inheritdoc/>
-    public void PushScene(IScene modalScene, SceneTransitionPayload? data = null)
+    internal void PushScene(IScene modalScene, SceneTransitionPayload? data = null)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(modalScene, nameof(modalScene));
@@ -101,7 +89,7 @@ public sealed class SceneDirector : ISceneDirector
     }
 
     /// <inheritdoc/>
-    public bool PopScene()
+    internal bool PopScene()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 

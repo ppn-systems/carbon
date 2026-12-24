@@ -157,7 +157,7 @@ internal static class PlayerModalTabs
             contentH);
     }
 
-    public static PlayerModalLayout ComputeLayout(int viewportWidth, int viewportHeight)
+    internal static PlayerModalLayout ComputeLayout(int viewportWidth, int viewportHeight)
     {
         const float unscaledContentW = (9f * BaseSlotSize) + (8f * BaseSlotGap); // 748
         const float unscaledPanelW = unscaledContentW + (BaseSidePad * 2f); // 796

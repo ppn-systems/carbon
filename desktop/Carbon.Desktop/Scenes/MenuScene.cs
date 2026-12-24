@@ -63,9 +63,6 @@ internal abstract class MenuScene : GameScene
     /// <summary>Gets the menu window rectangle from the last layout, in canvas units (tests check it fits).</summary>
     internal RectangleF PanelBounds { get; private set; }
 
-    /// <summary>Gets the font cache (tests check a steady frame never re-bakes).</summary>
-    internal ScaledFontCache? Fonts => this.Flow.Ui.Fonts;
-
     protected NineSliceUiSkin? Skin { get; private set; }
 
     protected GeometryBatch? Geometry { get; private set; }

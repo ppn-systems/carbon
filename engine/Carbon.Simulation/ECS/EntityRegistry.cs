@@ -50,7 +50,7 @@ public sealed class EntityRegistry
     /// <summary>
     /// Gets the number of currently alive entities.
     /// </summary>
-    public int EntityCount => _aliveCount;
+    internal int EntityCount => _aliveCount;
 
     /// <summary>
     /// Gets the list of currently active entity handles.
@@ -434,33 +434,6 @@ public sealed class EntityRegistry
     /// </summary>
     public bool HasHealth(Entity entity) =>
         this.IsAlive(entity) && _healths.Has(entity.Id);
-
-    /// <summary>
-    /// Clears all entities and components from the manager.
-    /// </summary>
-    public void Clear()
-    {
-        _activeEntities.Clear();
-        _freeSlotQueue.Clear();
-        _aliveCount = 0;
-        _highestId = 0;
-        Array.Fill(_denseIndices, -1);
-
-        for (int i = 0; i < _pools.Length; i++)
-        {
-            _pools[i]?.Clear();
-        }
-
-        for (int i = 0; i < _attachmentStores.Length; i++)
-        {
-            _attachmentStores[i]?.Clear();
-        }
-
-        for (int i = 1; i <= _capacity; i++)
-        {
-            _generations[i]++;
-        }
-    }
 
     private void EnsureAlive(Entity entity)
     {

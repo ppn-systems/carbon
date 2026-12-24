@@ -35,7 +35,7 @@ public sealed class TileObstacleGridTests
         Vector2 position = new(31f, 16f);
         float radius = 5f;
 
-        bool resolved = grid.ResolveCircle(ref position, radius);
+        bool resolved = grid.ResolveCircle(ref position, radius, out _);
 
         Assert.True(resolved);
         // Circle must be pushed to X <= 27 (32 - 5)

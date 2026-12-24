@@ -24,25 +24,6 @@ public sealed class DomainWarp2D
     }
 
     /// <summary>
-    /// Evaluates domain-warped noise at the given coordinates.
-    /// </summary>
-    /// <param name="x">X coordinate.</param>
-    /// <param name="y">Y coordinate.</param>
-    /// <param name="warpStrength">Intensity of the coordinate distortion.</param>
-    /// <param name="octaves">Octaves of the underlying noise.</param>
-    /// <returns>Domain-warped noise value in [0.0, 1.0].</returns>
-    public float Evaluate(float x, float y, float warpStrength = 0.2f, int octaves = 4)
-    {
-        float qx = (_warpX.Evaluate(x, y, 2) * 2f) - 1f;
-        float qy = (_warpY.Evaluate(x + 5.2f, y + 1.3f, 2) * 2f) - 1f;
-
-        float warpedX = x + (qx * warpStrength);
-        float warpedY = y + (qy * warpStrength);
-
-        return _source.Evaluate(warpedX, warpedY, octaves);
-    }
-
-    /// <summary>
     /// Evaluates warped noise at full octaves and captures a coarse octave pass using a single warp sample.
     /// </summary>
     /// <param name="x">X coordinate.</param>

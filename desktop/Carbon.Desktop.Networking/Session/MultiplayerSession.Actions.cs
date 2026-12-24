@@ -23,8 +23,15 @@ public sealed partial class MultiplayerSession
         _actions.TryHarvestNearbyProp(out modifiedChunk);
 
     /// <inheritdoc/>
-    public bool TryPickupLoot(ulong lootNetworkId) =>
-        _actions.TryPickupLoot(lootNetworkId);
+    public bool TryPickupLoot(ulong lootNetworkId)
+    {
+        lock (_world.Gate)
+        {
+            _refusals.CheckPickup(_remotes.Views, lootNetworkId, _inventory.Container, _gameData.Items);
+        }
+
+        return _actions.TryPickupLoot(lootNetworkId);
+    }
 
     /// <inheritdoc/>
     public bool TryAllocateCharacterPoint(PointAllocationKind kind, ushort targetId, ushort amount = 1) =>

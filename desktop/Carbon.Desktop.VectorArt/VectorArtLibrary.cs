@@ -70,13 +70,6 @@ public sealed class VectorArtLibrary : IVectorArtLibrary
     public static VectorArtLibrary LoadFromDirectory(string artRoot, IReadOnlyList<string>? overlayDirectories = null) =>
         VectorArtCatalogLoader.LoadFromDirectory(artRoot, overlayDirectories);
 
-    /// <summary>
-    /// Compiles and merges any <c>.cvg.json</c> entries declared under <c>&lt;artDirectory&gt;/catalog.cvg.json</c> on top
-    /// of this library (last-applied overlay wins per ID or rig path, ADR-069).
-    /// </summary>
-    public void ApplyOverlayDirectory(string artDirectory) =>
-        VectorArtCatalogLoader.ApplyOverlayDirectory(this, artDirectory);
-
     internal void SetCharacterRig(string file, CompiledVectorRig compiled)
     {
         _characterRigs[NormalizeRigPath(file)] = compiled;

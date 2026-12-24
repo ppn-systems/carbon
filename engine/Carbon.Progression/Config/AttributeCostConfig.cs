@@ -26,10 +26,6 @@ public sealed class AttributeCostConfig
     /// <summary>Gets whether this attribute has a hard step cap (<see cref="MaxSteps"/> &gt; 0).</summary>
     public bool IsCapped => this.MaxSteps > 0U;
 
-    /// <summary>Gets the remaining allocatable steps given <paramref name="currentSteps"/> (<see cref="uint.MaxValue"/> when uncapped).</summary>
-    public uint GetRemainingSteps(uint currentSteps) =>
-        this.MaxSteps == 0U ? uint.MaxValue : (currentSteps >= this.MaxSteps ? 0U : this.MaxSteps - currentSteps);
-
     /// <summary>Validates that costs and step caps are within sane bounds.</summary>
     /// <param name="section">Config section name for diagnostics.</param>
     /// <exception cref="InvalidDataException">Thrown when any value is out of range.</exception>

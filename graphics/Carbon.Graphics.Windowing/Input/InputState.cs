@@ -113,48 +113,6 @@ public sealed class InputState : IInputState, IDisposable
         _mouseSnapshot = new MouseSnapshot(_currentMousePos, _previousMousePos, scrollDelta, _currentButtons, _previousButtons);
     }
 
-    /// <inheritdoc/>
-    public bool IsKeyDown(Key key)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        return _keyboardSnapshot.IsKeyDown(key);
-    }
-
-    /// <inheritdoc/>
-    public bool IsKeyPressed(Key key)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        return _keyboardSnapshot.IsKeyPressed(key);
-    }
-
-    /// <inheritdoc/>
-    public bool IsKeyReleased(Key key)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        return _keyboardSnapshot.IsKeyReleased(key);
-    }
-
-    /// <inheritdoc/>
-    public bool IsMouseButtonDown(MouseButton button)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        return _mouseSnapshot.IsButtonDown(button);
-    }
-
-    /// <inheritdoc/>
-    public bool IsMouseButtonPressed(MouseButton button)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        return _mouseSnapshot.IsButtonPressed(button);
-    }
-
-    /// <inheritdoc/>
-    public bool IsMouseButtonReleased(MouseButton button)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        return _mouseSnapshot.IsButtonReleased(button);
-    }
-
     private void OnKeyDown(IKeyboard keyboard, Key key, int keyCode)
     {
         if (_disposed)

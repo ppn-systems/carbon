@@ -43,9 +43,10 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>
-/// One scripted run through rifts, the tower, treasure, fishing, the lucky wheel, weather, seasons and fast travel that
-/// writes every message, reply and saved character in order (ADR-111 D7), and then through the features of a player and
-/// a group (quests to admin commands, in <c>WorldMessageStreamTests.Players.cs</c>). A refactor compares the text of two commits:
+/// One scripted run through rifts, the tower, treasure, fishing, the lucky wheel, weather, seasons, fast travel, pets,
+/// prop regrowth, guild war, world boss, farming and base defence that writes every message, reply and saved character
+/// in order (ADR-111 D7), and then through the features of a player and a group (quests to admin commands, in
+/// <c>WorldMessageStreamTests.Players.cs</c>). A refactor compares the text of two commits:
 /// set <c>CARBON_TRANSCRIPT_OUT</c> to a file and run this test on both.
 /// </summary>
 [Collection(PacketRegistryTestGroup.Name)]
@@ -74,6 +75,10 @@ public sealed partial class WorldMessageStreamTests
                 "SendRiftStatus", "Phase=Ended;EndReason=Completed", "EndReason=TimedOut", "SendTowerStatus", "SendTreasureStatus",
                 "Guarded", "Found", "EndReason=PartyDisbanded", "SendFishingStatus", "Caught", "SendLightningWarning", "SendSeasonStatus", "spin Ok",
                 "exchange Ok", "switch Ok", "SendWorldZoneTransfer", "recalled to \"skyhaven\"", "saved",
+                "Result=Tamed", "Result=Missed", "Result=KnockedOut", "Result=Recovered", "Result=LevelUp", "Result=Fed", "Result=Released",
+                "Presence=Hidden", "plant Ok", "plant Conflict", "regrown", "SendGuildWarStatus", "Phase=Fighting", "Phase=Ended",
+                "SendWorldBossStatus", "WorldBossAnnounced", "WorldBossDefeated", "WorldBossEscaped", "SendFarmPlot", "farm Harvest Ok",
+                "commit refused", "SendDefenceStatus", "Phase=Won", "Phase=PostFallen",
                 .. s_playerFeatureMarks,
             ])
         {
@@ -134,6 +139,11 @@ public sealed partial class WorldMessageStreamTests
             await this.PlayTownAsync().ConfigureAwait(true);
             await this.PlayTowerAsync().ConfigureAwait(true);
             await this.PlayRiftAsync().ConfigureAwait(true);
+            await this.PlayPetsAsync().ConfigureAwait(true);
+            await this.PlayRegrowthAsync().ConfigureAwait(true);
+            await this.PlayWarAsync().ConfigureAwait(true);
+            await this.PlayWorldBossAsync().ConfigureAwait(true);
+            await this.PlayFarmingAndDefenceAsync().ConfigureAwait(true);
             await this.PlayPlayerFeaturesAsync().ConfigureAwait(true);
         }
 

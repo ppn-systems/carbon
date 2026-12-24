@@ -85,4 +85,7 @@ public enum InteractionKind : byte
 
     /// <summary>Open the party rift window at a Rift Keeper NPC (ADR-106).</summary>
     Rift = 17,
+
+    /// <summary>A ground drop the bag has no room for.</summary>
+    PickUpFull = 28,
 }

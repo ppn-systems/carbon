@@ -59,10 +59,6 @@ internal sealed partial class RoofRenderer
     /// <summary>Gets whether the tile (<paramref name="tx"/>, <paramref name="ty"/>) is under a detected roof.</summary>
     public bool IsRoofedTile(int tx, int ty) => _tileToRoom.ContainsKey((tx, ty));
 
-    /// <summary>Gets the room (in world pixels) the position stands in, from the last refresh.</summary>
-    public bool TryGetRoomAt(Vector2 worldPos, out RectangleF room) =>
-        this.TryGetRoomAt(grid: null, worldPos, out room);
-
     /// <summary>Gets the building bounds (in world pixels) the position stands in or is stepping into through an open doorway.</summary>
     public bool TryGetRoomAt(BuildingGrid? grid, Vector2 worldPos, out RectangleF room)
     {
@@ -153,7 +149,7 @@ internal sealed partial class RoofRenderer
     /// <param name="tileY">World tile Y.</param>
     /// <param name="playerWorld">Local player position in world pixels.</param>
     /// <returns>The roof opacity, 0..1.</returns>
-    public float RoofAlphaAt(int tileX, int tileY, Vector2 playerWorld) =>
+    internal float RoofAlphaAt(int tileX, int tileY, Vector2 playerWorld) =>
         _tileToRoom.TryGetValue((tileX, tileY), out int room)
             ? this.BuildingAlpha(_buildingOf[room], playerWorld, this.PlayerBuilding(playerWorld))
             : 1f;

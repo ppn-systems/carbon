@@ -56,9 +56,6 @@ internal sealed class EnchantingPanel
     /// <summary>Gets a value indicating whether a request is waiting for the server.</summary>
     public bool IsPending => _pendingTimer > 0f;
 
-    /// <summary>Gets the picked scroll choice (0 Minor, 1 Greater, 2 Ancient, 3 Cleanse, 4 Reroll).</summary>
-    public int Choice => _choice;
-
     /// <summary>Gets the line picked for a cleanse or reroll (<c>-1</c> = none).</summary>
     public int SelectedLine => _selectedLine;
 

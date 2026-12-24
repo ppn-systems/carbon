@@ -42,7 +42,7 @@ public sealed class ServerDirectory
     /// <param name="startPort">Endpoint port the client was started with.</param>
     /// <returns>The directory.</returns>
     /// <exception cref="FormatException">A listed server lacks a name, host or valid port.</exception>
-    public static ServerDirectory FromIni(IniDocument? document, string startHost, ushort startPort) =>
+    internal static ServerDirectory FromIni(IniDocument? document, string startHost, ushort startPort) =>
         FromIni(document, startHost, startPort, userServers: null, userStore: null);
 
     /// <summary>Builds the directory merging shipped <c>servers.ini</c> entries with optional user-added servers (ADR-064).</summary>

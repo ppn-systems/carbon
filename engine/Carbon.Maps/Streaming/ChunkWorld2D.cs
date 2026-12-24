@@ -208,7 +208,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// <param name="damage">Damage amount.</param>
     /// <param name="updated">The prop after damage.</param>
     /// <returns><c>true</c> when a prop exists on the tile.</returns>
-    public bool TryDamagePropAt(int worldTileX, int worldTileY, float damage, out MapProp updated) =>
+    internal bool TryDamagePropAt(int worldTileX, int worldTileY, float damage, out MapProp updated) =>
         this.TryDamagePropAt(worldTileX, worldTileY, damage, byte.MaxValue, out updated);
 
     /// <summary>
@@ -271,7 +271,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// <param name="previous">Prop snapshot prior to applying this state update.</param>
     /// <param name="updated">Updated prop snapshot.</param>
     /// <returns><see langword="true"/> if a matching prop exists on the tile; otherwise <see langword="false"/>.</returns>
-    public bool TrySetPropStateAt(
+    internal bool TrySetPropStateAt(
         int worldTileX,
         int worldTileY,
         float currentDurability,

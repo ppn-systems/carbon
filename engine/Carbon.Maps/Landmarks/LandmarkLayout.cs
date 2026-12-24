@@ -34,7 +34,7 @@ public sealed class LandmarkLayout
     public ReadOnlySpan<VillagePlot> Plots => _plots;
 
     /// <summary>Gets the centre lines of the village streets, lanes and the spurs to front doors (ADR-027).</summary>
-    public ReadOnlySpan<LandmarkPath> Paths => _paths;
+    internal ReadOnlySpan<LandmarkPath> Paths => _paths;
 
     /// <summary>
     /// Gets the world tiles of the square, the streets, terrace, and door paths that the server paves with a

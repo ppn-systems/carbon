@@ -31,14 +31,6 @@ internal sealed class VillageSiteTerrain
         _cells = new byte[_size * _size];
     }
 
-    public int MinX => _x0 + 1;
-
-    public int MinY => _y0 + 1;
-
-    public int MaxX => _x0 + _size - 2;
-
-    public int MaxY => _y0 + _size - 2;
-
     public bool IsBuildable(int x, int y)
     {
         int i = this.IndexOf(x, y);

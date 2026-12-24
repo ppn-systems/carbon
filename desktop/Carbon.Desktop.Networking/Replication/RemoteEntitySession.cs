@@ -462,7 +462,6 @@ internal sealed class RemoteEntitySession
     }
 
     /// <summary>Seconds the red hit vignette fades over (visual only) after the local player is hit.</summary>
-    private const float HitVignetteFadeSeconds = 0.45f;
 
     public void OnCombatHit(CombatHit pkt)
     {
@@ -479,7 +478,7 @@ internal sealed class RemoteEntitySession
                 if (pkt.Damage > 0f)
                 {
                     _action.HitFlashTimer = 0.16f;
-                    _action.VignetteTimer = HitVignetteFadeSeconds;
+                    _action.VignetteTimer = IWorldCombatView.HitVignetteFadeSeconds;
                 }
 
                 if (pkt.IsKilled)

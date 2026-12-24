@@ -351,20 +351,6 @@ internal sealed class SettingsModalWidget
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.done"), GetDoneButtonRect(ox, oy, w, _page, context.IsSingleplayer), UiPalette.TextPrimary, black, 1f);
     }
 
-    internal static int NextCameraZoomPreset(int current) => UiSettings.NextCameraZoomPreset(current);
-
-    internal static string ZoomLabelKey(int preset) => SettingsOptionLabels.ZoomLabelKey(preset);
-
-    internal static GraphicsQuality NextGraphicsQuality(GraphicsQuality current) => UiSettings.NextGraphicsQuality(current);
-
-    internal static string GraphicsQualityLabelKey(GraphicsQuality quality) => SettingsOptionLabels.GraphicsQualityLabelKey(quality);
-
-    internal static float? NextUiScaleChoice(float? current) => UiSettings.NextUiScaleChoice(current);
-
-    internal static int? NextPixelScaleChoice(int? current) => UiSettings.NextPixelScaleChoice(current);
-
-    internal static string UiScaleLabelKey(float? choice) => SettingsOptionLabels.UiScaleLabelKey(choice);
-
     internal static RectangleF GetMenuBackToGameRectForTesting(int viewportWidth, int viewportHeight)
     {
         (float ox, float oy) = OriginFor(MenuPanelW, MenuPanelH, viewportWidth, viewportHeight);

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using Carbon.Primitives.Validation;
 using Carbon.Simulation.ECS;
 
 namespace Carbon.Combat.Statuses.Config;
@@ -392,11 +393,6 @@ public sealed class StatusEffectCatalog
         }
     }
 
-    private static void RequireRange(float value, float min, float max, string owner, string name)
-    {
-        if (!float.IsFinite(value) || value < min || value > max)
-        {
-            throw new InvalidDataException($"{FileName} '{owner}.{name}' = {value} is outside [{min}, {max}].");
-        }
-    }
+    private static void RequireRange(float value, float min, float max, string owner, string name) =>
+        ConfigRange.Require(value, min, max, FileName, $"{owner}.{name}");
 }

@@ -374,8 +374,8 @@ public sealed class UiScaleTests : IDisposable
         float? choice = null;
         for (int i = 0; i < scaleKeys.Length; i++)
         {
-            SettingsModalWidget.UiScaleLabelKey(choice).Should().Be(scaleKeys[i]);
-            choice = SettingsModalWidget.NextUiScaleChoice(choice);
+            SettingsOptionLabels.UiScaleLabelKey(choice).Should().Be(scaleKeys[i]);
+            choice = UiSettings.NextUiScaleChoice(choice);
         }
 
         choice.Should().BeNull("cycling UI scale wraps back to Auto");

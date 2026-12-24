@@ -8,6 +8,8 @@ using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Interaction;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Progression.Actors;
@@ -112,7 +114,7 @@ internal sealed class InteractionController(IWorldSession session)
         InteractionTarget target = this.Current;
         return target.Kind switch
         {
-            InteractionKind.PickUp => _session.TryPickupLoot(target.NetworkId),
+            InteractionKind.PickUp or InteractionKind.PickUpFull => _session.TryPickupLoot(target.NetworkId),
             InteractionKind.Trade => _session.Trading.TryOpen(target.NetworkId),
             InteractionKind.SkillMaster => openSkillMaster is not null && openSkillMaster(target.NetworkId),
             InteractionKind.LuckyWheel => openLuckyWheel is not null && openLuckyWheel(target.NetworkId),
@@ -179,12 +181,19 @@ internal sealed class InteractionController(IWorldSession session)
         if (!doorsOnly)
         {
             IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
+            Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+            _session.CopyInventorySlots(bag);
             for (int i = 0; i < remotes.Count && count < output.Length; i++)
             {
                 RemoteEntityView e = remotes[i];
                 (InteractionKind kind, float radius) = this.Classify(in e);
                 if (kind != InteractionKind.None && StationReach.CanReachPosition(buildings, player, e.Position, tile, radius))
                 {
+                    if (kind == InteractionKind.PickUp && !LootRoom.Fits(bag, _session.Items.GetMaxStackSize(e.ArchetypeId), in e))
+                    {
+                        kind = InteractionKind.PickUpFull;
+                    }
+
                     output[count++] = new InteractionCandidate(new InteractionTarget(kind, e.Position, e.NetworkId, 0, 0), radius);
                 }
             }

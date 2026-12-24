@@ -101,8 +101,6 @@ public sealed class SceneDirectorModalTests
         FluentActions.Invoking(() => director.Update(0.016)).Should().Throw<ObjectDisposedException>();
         FluentActions.Invoking(director.PopScene).Should().Throw<ObjectDisposedException>();
         FluentActions.Invoking(() => director.Resize(1024, 768)).Should().Throw<ObjectDisposedException>();
-        FluentActions.Invoking(() => director.ChangeScene<ParameterlessScene>()).Should().Throw<ObjectDisposedException>();
     }
 
-    private sealed class ParameterlessScene : GameScene;
 }

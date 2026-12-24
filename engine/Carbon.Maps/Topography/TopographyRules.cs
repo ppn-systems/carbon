@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Maps.Biomes;
 
 namespace Carbon.Maps.Topography;
 
@@ -9,32 +8,6 @@ namespace Carbon.Maps.Topography;
 /// </summary>
 public static class TopographyRules
 {
-    /// <summary>
-    /// Resolves the discrete height level (0: Lowland, 1: Plateau, 2: Mountain) of a tile.
-    /// </summary>
-    /// <param name="elevation">Continuous elevation noise value [0..1].</param>
-    /// <param name="biome">The resolved biome classification.</param>
-    /// <returns>A quantized height level between 0 and 2.</returns>
-    public static byte ResolveHeightLevel(float elevation, BiomeKind biome)
-    {
-        if (biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.BeachSand)
-        {
-            return 0;
-        }
-
-        if (biome is BiomeKind.AlpinePeaks || elevation >= 0.70f)
-        {
-            return 2;
-        }
-
-        if (elevation >= 0.54f)
-        {
-            return 1;
-        }
-
-        return 0;
-    }
-
     /// <summary>Relief from which terrain becomes mountain (height level 2).</summary>
     public const float MountainRelief = 0.75f;
 

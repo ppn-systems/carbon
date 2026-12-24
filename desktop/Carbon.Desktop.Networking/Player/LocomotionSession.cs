@@ -170,15 +170,6 @@ internal sealed class LocomotionSession
             ? default
             : this.Oxygen.ViewAt(_world.ChunkWorld, _avatar.Position);
 
-    public void MakeLocalPlayerSwimmer()
-    {
-        if (_world.Simulation is not null && _world.Simulation.Entities.HasCollider(_avatar.Entity))
-        {
-            Collider2D collider = _world.Simulation.Entities.GetCollider(_avatar.Entity);
-            _world.Simulation.Entities.SetCollider(_avatar.Entity, SwimmingColliders.AsSwimmer(collider));
-        }
-    }
-
     public void SyncCreativePhysicsLocked()
     {
         if (_world.Simulation is null || !_world.Simulation.Entities.IsAlive(_avatar.Entity))

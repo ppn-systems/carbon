@@ -37,7 +37,7 @@ public sealed class ImpactPresenter
     private float _hitStopRemaining;
 
     /// <summary>Gets the current camera trauma (tests and diagnostics).</summary>
-    public float Trauma => _shake.Trauma;
+    internal float Trauma => _shake.Trauma;
 
     /// <summary>Gets or sets the audio sink told about every strike at contact (ADR-057), or <see langword="null"/>.</summary>
     public IWorldSoundSink? SoundSink { get; set; }

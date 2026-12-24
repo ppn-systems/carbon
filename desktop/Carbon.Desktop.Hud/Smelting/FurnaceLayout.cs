@@ -77,6 +77,12 @@ public static class FurnaceLayout
         return new RectangleF(arrow.X, arrow.Bottom + 6f, arrow.Width, 18f);
     }
 
+    /// <summary>Gets the line under the arrow and ingot slot that says what each slot takes.</summary>
+    public static RectangleF AcceptsRect(float ox, float oy) => new(ox + 180f, oy + 196f, PanelW - 204f, 18f);
+
+    /// <summary>Gets the line that says why a cold furnace does not work.</summary>
+    public static RectangleF StoppedRect(float ox, float oy) => new(ox + 180f, oy + 214f, PanelW - 204f, 18f);
+
     /// <summary>Gets bag slot <paramref name="index"/> (0..35: the hotbar row first, then the backpack).</summary>
     public static RectangleF BagRect(float ox, float oy, int index)
     {

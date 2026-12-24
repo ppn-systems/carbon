@@ -88,54 +88,6 @@ public sealed class VendorExchange
     }
 
     /// <summary>
-    /// Sells <paramref name="quantity"/> units to a vendor at the spread-reduced sell price.
-    /// </summary>
-    /// <param name="wallet">Seller wallet.</param>
-    /// <param name="inventory">Seller inventory.</param>
-    /// <param name="itemId">Item to sell.</param>
-    /// <param name="quantity">Positive quantity.</param>
-    /// <param name="tick">Simulation tick.</param>
-    /// <returns>The outcome; on failure nothing changed.</returns>
-    public EconomyOutcome TrySell(Wallet wallet, InventoryContainer inventory, uint itemId, int quantity, ulong tick = 0)
-    {
-        ArgumentNullException.ThrowIfNull(wallet);
-        ArgumentNullException.ThrowIfNull(inventory);
-        if (quantity <= 0)
-        {
-            return EconomyOutcome.Fail(EconomyError.InvalidAmount);
-        }
-
-        if (!this.Prices.Items.TryGet(itemId, out _))
-        {
-            return EconomyOutcome.Fail(EconomyError.UnknownItem);
-        }
-
-        long unit = this.Prices.GetSellPrice(itemId);
-        if (unit <= 0)
-        {
-            return EconomyOutcome.Fail(EconomyError.NotForSale);
-        }
-
-        if (inventory.CountItem(itemId) < quantity)
-        {
-            return EconomyOutcome.Fail(EconomyError.InsufficientItems);
-        }
-
-        if (!TryMultiply(unit, quantity, out long total))
-        {
-            return EconomyOutcome.Fail(EconomyError.InvalidAmount);
-        }
-
-        EconomyOutcome paid = wallet.TryCredit(CurrencyKind.Gold, total, CurrencyReason.VendorSale, tick);
-        if (paid.IsOk)
-        {
-            _ = inventory.TryRemove(itemId, quantity);
-        }
-
-        return paid;
-    }
-
-    /// <summary>
     /// Sells a whole basket of bag lines (ADR-025 D18): every line must name a distinct bag slot that still holds the
     /// item and units the player saw, every item must sell, and the server's total must equal
     /// <paramref name="expectedGold"/>. Then the wallet is paid and every slot is reduced together; on any failure nothing

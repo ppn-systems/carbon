@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 
@@ -95,6 +96,15 @@ internal static class InventoryModalLayout
         float left = ring1.Right + MathF.Round(10f * s);
         float right = stage.Right - MathF.Round(8f * s);
         return new RectangleF(left, doll.Y, MathF.Max(120f, right - left), doll.Height);
+    }
+
+    /// <summary>Gets the sort button, in the header just left of the close button.</summary>
+    internal static RectangleF GetSortButtonRect(in PlayerModalLayout layout)
+    {
+        float s = layout.Scale;
+        RectangleF close = UiWindowFrame.CloseRect(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), s);
+        float width = MathF.Round(92f * s);
+        return new RectangleF(close.X - MathF.Round(8f * s) - width, close.Y, width, close.Height);
     }
 
     internal static RectangleF GetCharacterDetailsButtonRect(in PlayerModalLayout layout) =>

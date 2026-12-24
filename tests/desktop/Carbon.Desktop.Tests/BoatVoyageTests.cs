@@ -73,7 +73,7 @@ public sealed class BoatVoyageTests
         world.Simulation = sim;
         world.ChunkWorld = map;
         ((LocalAvatar)typeof(MultiplayerSession).GetField("_avatar", Private)!.GetValue(client)!).Entity = player;
-        ((LocomotionSession)typeof(MultiplayerSession).GetField("_locomotion", Private)!.GetValue(client)!).MakeLocalPlayerSwimmer();
+        sim.Entities.SetCollider(player, SwimmingColliders.AsSwimmer(sim.Entities.GetCollider(player)));
         client.Inventory.SetSlot(0, bag.GetSlot(0));
         client.Inventory.SetSlot(1, bag.GetSlot(1));
         client.SelectHotbarSlot(0);
