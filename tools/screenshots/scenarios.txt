@@ -139,6 +139,9 @@ menu_start_in      | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=start CARBON_UI_
 menu_login         | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=login
 menu_register      | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=register
 menu_server        | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=server
+menu_profile       | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=profile
+menu_options       | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=options
+menu_worlds        | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=singleplayer
 menu_login_errors  | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=login CARBON_UI_PREVIEW=form-feedback
 menu_register_errs | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=register CARBON_UI_PREVIEW=form-feedback
 

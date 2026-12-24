@@ -14,7 +14,7 @@ namespace Carbon.Desktop.Menu.Backdrop;
 
 /// <summary>
 /// The still things of the camp, all from the art catalog at one art pixel a cell, so a mod that replaces their art
-/// changes the camp too: tent, pack, sword, log, campfire, waystone, lantern, a boulder and bushes.
+/// changes the camp too: tent, pack, sword, log, campfire, waystone, lantern and bushes.
 /// </summary>
 internal static class CampScenery
 {
@@ -36,7 +36,7 @@ internal static class CampScenery
         DrawProp(batch, art, MapPropKind.Bush, layout.TentX - 40, ground - 8, 0.85f);
         DrawCamp(batch, art, "camp_tent", layout.TentX, ground);
         DrawItem(batch, art, IronSword, new Vector2(layout.TentX + 32, ground - 4), 1.05f, MathF.PI * 0.75f);
-        DrawCamp(batch, art, "camp_pack", layout.TentX - 27, ground + 6);
+        DrawCamp(batch, art, "camp_pack", layout.TentX - 27, ground + 2);
         DrawCamp(batch, art, "camp_log", layout.LogX, ground - 1);
         DrawStructure(batch, art, StructureKind.Campfire, layout.FireX, ground + 8);
 
