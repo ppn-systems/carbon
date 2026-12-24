@@ -20,7 +20,8 @@ namespace Carbon.Desktop.Networking.Storage;
 
 /// <summary>
 /// Storage chests (ADR-072): sends <see cref="ChestOpenRequest"/> and <see cref="ChestTransferRequest"/>, and keeps
-/// the latest <see cref="ChestStatus"/> of the chest the player opened.
+/// the latest <see cref="ChestStatus"/> of the chest the player opened. Also the chests in reach (ADR-123): their
+/// totals while a window watches them, and quick stack.
 /// </summary>
 /// <param name="tcp">Gets the TCP session while the world session is ready, else <see langword="null"/>.</param>
 public sealed class ChestSession(Func<TcpSession?> tcp) : IChestSession
@@ -31,6 +32,82 @@ public sealed class ChestSession(Func<TcpSession?> tcp) : IChestSession
     private ChestView? _active;
     private long _requested = long.MinValue;
     private int _openFailureStatus = (int)OpStatus.Ok;
+
+    private StorageTotals _totals = new([], [], 0);
+    private bool _watching;
+    private int _quickStackMoved = -1;
+
+    /// <summary>Gets a number that changes whenever the storage totals do.</summary>
+    public int StorageRevision => Volatile.Read(ref _totals).Revision;
+
+    /// <summary>Gets how many plain units of the item the chests in reach hold.</summary>
+    public int CountInStorage(uint itemId)
+    {
+        StorageTotals totals = Volatile.Read(ref _totals);
+        for (int i = 0; i < totals.ItemIds.Length && i < totals.Totals.Length; i++)
+        {
+            if (totals.ItemIds[i] == itemId)
+            {
+                return totals.Totals[i];
+            }
+        }
+
+        return 0;
+    }
+
+    /// <inheritdoc/>
+    public void WatchStorage(bool watch)
+    {
+        if (watch == _watching || this.Connected() is not TcpSession session)
+        {
+            return;
+        }
+
+        _watching = watch;
+        if (!watch)
+        {
+            this.ForgetTotals();
+        }
+
+        _ = SendAsync<StorageWatchRequest>(session, p => p.Watch = watch);
+    }
+
+    /// <inheritdoc/>
+    public bool TryQuickStack(ulong excludedSlots)
+    {
+        if (this.Connected() is not TcpSession session)
+        {
+            return false;
+        }
+
+        _ = SendAsync<QuickStackRequest>(session, p => p.ExcludedSlots = excludedSlots);
+        return true;
+    }
+
+    /// <inheritdoc/>
+    public int? TryTakeQuickStack()
+    {
+        int moved = Interlocked.Exchange(ref _quickStackMoved, -1);
+        return moved < 0 ? null : moved;
+    }
+
+    /// <summary>Takes pushed storage totals (network thread). A push that arrives after the window closed is dropped.</summary>
+    public void OnNearbyStorage(NearbyStorage pkt)
+    {
+        ArgumentNullException.ThrowIfNull(pkt);
+        if (_watching)
+        {
+            // The pooled packet's arrays are fresh per receive; the copies keep them ours.
+            Volatile.Write(ref _totals, new StorageTotals([.. pkt.ItemIds], [.. pkt.Totals], this.StorageRevision + 1));
+        }
+    }
+
+    /// <summary>Takes the outcome of a quick stack (network thread).</summary>
+    public void OnQuickStack(QuickStackResult pkt)
+    {
+        ArgumentNullException.ThrowIfNull(pkt);
+        Volatile.Write(ref _quickStackMoved, Math.Max(0, pkt.Moved));
+    }
 
     /// <inheritdoc/>
     public ChestView? Active => Volatile.Read(ref _active);
@@ -67,6 +144,9 @@ public sealed class ChestSession(Func<TcpSession?> tcp) : IChestSession
     {
         this.Close();
         Volatile.Write(ref _openFailureStatus, (int)OpStatus.Ok);
+        _watching = false;
+        this.ForgetTotals();
+        Volatile.Write(ref _quickStackMoved, -1);
     }
 
     /// <inheritdoc/>
@@ -187,9 +267,13 @@ public sealed class ChestSession(Func<TcpSession?> tcp) : IChestSession
         return true;
     }
 
+    private void ForgetTotals() => Volatile.Write(ref _totals, new StorageTotals([], [], this.StorageRevision + 1));
+
     private TcpSession? Connected() => _tcp() is { IsConnected: true } session ? session : null;
 
     private static long Pack(int tileX, int tileY) => ((long)tileX << 32) | (uint)tileY;
+
+    private sealed record StorageTotals(ushort[] ItemIds, int[] Totals, int Revision);
 
     private static async Task SendAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(TcpSession session, Action<TPacket> populate)
         where TPacket : PacketBase<TPacket>, IPacketStaticOpcode, new()

@@ -384,6 +384,12 @@ internal sealed class WorldModalInputRouter(
                 inventoryInput.ResetDragState();
                 _ = session.TrySortInventory();
             }
+            else if (input.LeftClickPressed &&
+                     hud.InventoryTab.TryHitTestInventoryQuickStackButton(mouseScreen, windowWidth, windowHeight))
+            {
+                inventoryInput.ResetDragState();
+                _ = session.Storage.TryQuickStack(0UL);
+            }
             else
             {
                 inventoryInput.HandleTabInput(in input, windowWidth, windowHeight);
