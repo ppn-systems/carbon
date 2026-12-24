@@ -1,8 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Carbon.Contracts.Common;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Scenes;
 using FluentAssertions;
@@ -123,6 +125,43 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         this.PressOn(scene, Key.Enter);
         scene.IsCreateMode.Should().BeFalse();
         _worlds.List().Should().BeEmpty("the focus was on Cancel");
+    }
+
+    [Fact]
+    public void Options_TabAndEnterOpenASubPageAndDoneReturns()
+    {
+        using MenuSettingsScene scene = new(_flow, new UiSettings { Language = "en" });
+        scene.Enter(_context);
+
+        for (int i = 0; i < 4; i++)
+        {
+            this.PressOn(scene, Key.Tab);
+        }
+
+        scene.HubFocus.Should().Be(3);
+        this.PressOn(scene, Key.Enter);
+        scene.ActiveView.Should().Be(MenuSettingsScene.SettingsHubPage.Audio);
+
+        // Shift is not held here, so Up from nothing lands on Done, the last stop.
+        this.PressOn(scene, Key.Up);
+        this.PressOn(scene, Key.Enter);
+        scene.ActiveView.Should().Be(MenuSettingsScene.SettingsHubPage.Hub);
+    }
+
+    [Fact]
+    public void AudioOptions_ArrowsMoveAVolumeSlider()
+    {
+        UiSettings settings = UiSettings.LoadOrDefault(Path.Combine(_dir, "settings.ini"));
+        settings.MasterVolume = 50;
+        using MenuSettingsScene scene = new(_flow, settings);
+        scene.Enter(_context);
+        scene.SelectHubView(MenuSettingsScene.SettingsHubPage.Audio);
+
+        this.PressOn(scene, Key.Tab);
+        this.PressOn(scene, Key.Left);
+
+        scene.PageFocus.Should().Be(0);
+        settings.MasterVolume.Should().Be(45);
     }
 
     private void TabUntil(ServerSelectScene scene, System.Func<bool> reached)

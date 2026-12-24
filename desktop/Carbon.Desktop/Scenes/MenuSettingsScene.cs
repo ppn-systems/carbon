@@ -41,6 +41,8 @@ internal sealed class MenuSettingsScene : MenuScene
     private readonly MenuButton _doneButton = new(GameText.Get("settings.done"), MenuButtonStyle.SecondaryEmerald);
 
     private SettingsHubPage _view = SettingsHubPage.Hub;
+    private int _hubFocus = -1;
+    private int _pageFocus = -1;
     private string _activeLanguage;
     private int _draggedAudioSlider = -1;
     private bool _audioDragDirty;
@@ -77,6 +79,12 @@ internal sealed class MenuSettingsScene : MenuScene
 
     /// <summary>Gets the active <see cref="SettingsPage"/> on the embedded widget (tests).</summary>
     internal SettingsPage CurrentPage => _widget.CurrentPage;
+
+    /// <summary>Gets the focused hub button, the button count for Done, or -1 before any key (tests).</summary>
+    internal int HubFocus => _hubFocus;
+
+    /// <summary>Gets the focused row of a sub-page, or -1 before any key (tests).</summary>
+    internal int PageFocus => _pageFocus;
 
     /// <summary>Gets bounds of hub button <paramref name="index"/> (0..7) for testing.</summary>
     internal RectangleF HubButtonBounds(int index) => _hubButtons[index].Bounds;
@@ -122,6 +130,7 @@ internal sealed class MenuSettingsScene : MenuScene
     internal void SelectHubView(SettingsHubPage view)
     {
         _view = view;
+        _pageFocus = -1;
         switch (view)
         {
             case SettingsHubPage.Display:
@@ -199,6 +208,11 @@ internal sealed class MenuSettingsScene : MenuScene
             return;
         }
 
+        if (this.UpdatePageFocus(kb))
+        {
+            return;
+        }
+
         if (!leftDown)
         {
             if (_draggedAudioSlider >= 0)
@@ -231,18 +245,7 @@ internal sealed class MenuSettingsScene : MenuScene
                 }
             }
 
-            SettingsModalAction act = _widget.HandleClick(mousePos, _settings, this.CanvasWidth, this.CanvasHeight);
-            if (_widget.CurrentPage == SettingsPage.Menu)
-            {
-                this.SelectHubView(SettingsHubPage.Hub);
-                return;
-            }
-
-            if (act != SettingsModalAction.None)
-            {
-                this.ApplyChangedSettings();
-            }
-
+            this.ClickPage(mousePos);
             return;
         }
 
@@ -254,9 +257,92 @@ internal sealed class MenuSettingsScene : MenuScene
         }
     }
 
+    private void ClickPage(Vector2 mousePos)
+    {
+        SettingsModalAction act = _widget.HandleClick(mousePos, _settings, this.CanvasWidth, this.CanvasHeight);
+        if (_widget.CurrentPage == SettingsPage.Menu)
+        {
+            this.SelectHubView(SettingsHubPage.Hub);
+            return;
+        }
+
+        if (act != SettingsModalAction.None)
+        {
+            this.ApplyChangedSettings();
+        }
+    }
+
+    // Tab and the arrows walk the rows of a sub-page; Enter or Space clicks the focused one, Left and Right move a slider.
+    private bool UpdatePageFocus(KeyboardSnapshot kb)
+    {
+        int step = FocusStep(kb);
+        if (step != 0)
+        {
+            int count = _widget.FocusCount;
+            _pageFocus = _pageFocus < 0 ? (step > 0 ? 0 : count - 1) : (_pageFocus + step + count) % count;
+            return true;
+        }
+
+        if (_pageFocus < 0)
+        {
+            return false;
+        }
+
+        if (_widget.IsSliderStop(_pageFocus))
+        {
+            int notch = kb.IsKeyPressed(Key.Left) ? -1 : kb.IsKeyPressed(Key.Right) ? 1 : 0;
+            if (notch == 0 || !_widget.StepAudioSlider(_pageFocus, notch, _settings))
+            {
+                return false;
+            }
+
+            _settings.Save();
+            this.ApplyChangedSettings();
+            return true;
+        }
+
+        if (!IsActivate(kb))
+        {
+            return false;
+        }
+
+        RectangleF row = _widget.FocusRect(_pageFocus, this.CanvasWidth, this.CanvasHeight);
+        this.ClickPage(new Vector2(row.X + (row.Width * 0.5f), row.Y + (row.Height * 0.5f)));
+        return true;
+    }
+
+    private static int FocusStep(KeyboardSnapshot kb)
+    {
+        bool shift = kb.IsKeyDown(Key.ShiftLeft) || kb.IsKeyDown(Key.ShiftRight);
+        if (kb.IsKeyPressed(Key.Tab))
+        {
+            return shift ? -1 : 1;
+        }
+
+        return kb.IsKeyPressed(Key.Down) ? 1 : kb.IsKeyPressed(Key.Up) ? -1 : 0;
+    }
+
+    private static bool IsActivate(KeyboardSnapshot kb) =>
+        kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter) || kb.IsKeyPressed(Key.Space);
+
     private void UpdateHub(SceneContext context, KeyboardSnapshot kb, Vector2 mousePos, bool leftDown, bool leftPressed, float dt)
     {
-        if (kb.IsKeyPressed(Key.Escape) || _doneButton.Update(mousePos, leftDown, leftPressed, dt))
+        int step = FocusStep(kb);
+        if (step != 0)
+        {
+            int count = _hubButtons.Length + 1;
+            _hubFocus = _hubFocus < 0 ? (step > 0 ? 0 : count - 1) : (_hubFocus + step + count) % count;
+        }
+
+        bool activate = IsActivate(kb);
+        _doneButton.IsFocused = _hubFocus == _hubButtons.Length;
+        for (int i = 0; i < _hubButtons.Length; i++)
+        {
+            _hubButtons[i].IsFocused = _hubFocus == i;
+        }
+
+        bool done = _doneButton.Update(mousePos, leftDown, leftPressed, dt);
+        if (kb.IsKeyPressed(Key.Escape) || done || (activate && _doneButton.IsFocused))
         {
             ChangeTo(context, () => new StartScene(this.Flow));
             return;
@@ -264,7 +350,8 @@ internal sealed class MenuSettingsScene : MenuScene
 
         for (int i = 0; i < _hubButtons.Length; i++)
         {
-            if (!_hubButtons[i].Update(mousePos, leftDown, leftPressed, dt))
+            bool clicked = _hubButtons[i].Update(mousePos, leftDown, leftPressed, dt);
+            if (!clicked && !(activate && _hubFocus == i))
             {
                 continue;
             }
@@ -334,6 +421,12 @@ internal sealed class MenuSettingsScene : MenuScene
     {
         if (_view != SettingsHubPage.Hub)
         {
+            if (_pageFocus >= 0)
+            {
+                RectangleF row = _widget.FocusRect(_pageFocus, this.CanvasWidth, this.CanvasHeight);
+                MenuButton.DrawFocusRing(geometry, in row, this.Elapsed);
+            }
+
             return;
         }
 

@@ -88,6 +88,28 @@ internal sealed class SettingsModalWidget
         return mousePos.X >= ox && mousePos.X <= ox + w && mousePos.Y >= oy && mousePos.Y <= oy + h;
     }
 
+    /// <summary>Gets the keyboard stops of the Options, Audio or Controls page: each row, then Done.</summary>
+    internal int FocusCount => _page switch
+    {
+        SettingsPage.Options => SettingsOptionsPage.OptionCount + 1,
+        SettingsPage.Audio => SettingsAudioPage.AudioOptionCount + 1,
+        SettingsPage.Controls => 1,
+        SettingsPage.Menu or SettingsPage.Mods or _ => 0,
+    };
+
+    /// <summary>Gets the rectangle of keyboard stop <paramref name="index"/> outside a world.</summary>
+    internal RectangleF FocusRect(int index, int viewportWidth, int viewportHeight)
+    {
+        (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight);
+        return index >= this.FocusCount - 1 ? GetDoneButtonRect(ox, oy, w, _page) : GetOptionButtonRect(ox, oy, index / 2, index % 2);
+    }
+
+    /// <summary>Gets whether keyboard stop <paramref name="index"/> is a volume slider.</summary>
+    internal bool IsSliderStop(int index) => _page == SettingsPage.Audio && index is >= 0 and < SettingsAudioPage.AudioSliderCount;
+
+    internal bool StepAudioSlider(int sliderIndex, int step, UiSettings settings) =>
+        _page == SettingsPage.Audio && SettingsAudioPage.StepSlider(sliderIndex, step, settings);
+
     internal int HitAudioSlider(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         if (_page != SettingsPage.Audio)
