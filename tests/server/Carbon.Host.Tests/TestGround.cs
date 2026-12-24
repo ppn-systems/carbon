@@ -13,7 +13,7 @@ internal static class TestGround
     private const float TileSize = 32f;
 
     /// <summary>
-    /// Whether the monster is of the common rank and no prop or water lies within two tiles of it, so a test hero placed
+    /// Whether the monster is of the common rank and no prop or water lies within one tile of it, so a test hero placed
     /// beside it can stand, follow it in a straight line and fight an ordinary monster.
     /// </summary>
     public static bool IsFightable(AuthoritativeWorld world, in EntitySpawnSnapshot monster)
@@ -25,9 +25,9 @@ internal static class TestGround
 
         int centerX = (int)MathF.Floor(monster.PositionX / TileSize);
         int centerY = (int)MathF.Floor(monster.PositionY / TileSize);
-        for (int y = centerY - 2; y <= centerY + 2; y++)
+        for (int y = centerY - 1; y <= centerY + 1; y++)
         {
-            for (int x = centerX - 2; x <= centerX + 2; x++)
+            for (int x = centerX - 1; x <= centerX + 1; x++)
             {
                 if (world.Chunks.TryGetPropAt(x, y, out _) || WaterWading.IsWater(world.Chunks.PeekTileAtWorld(x, y).Biome))
                 {

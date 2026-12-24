@@ -549,9 +549,8 @@ public sealed class TreasureWorldTests
                 Read("enhancement.json"),
                 Read("repair.json"),
                 treasureJson: treasure);
-            CreatureContent creatures = CreatureContent.LoadDefault();
+            CreatureContent creatures = TestCreatures.WithoutWanderers(); // only guards: a wandering monster must not break a dig
             _creatures = creatures;
-            creatures.Spawning.PlayerBudget = 0; // only guards: a wandering monster must not break a dig
             this.Store = store ?? new InMemoryTreasureHuntStore();
             this.MapId = economy.ItemRules.ItemCatalog.ResolveId("old_treasure_map");
             this.Sink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink();

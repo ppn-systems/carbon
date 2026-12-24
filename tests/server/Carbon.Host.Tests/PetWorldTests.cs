@@ -562,7 +562,7 @@ public sealed class PetWorldTests
             static string Read(string file) => File.ReadAllText(Path.Combine(s_configDir, file));
             this.Economy = GameEconomy.Load(
                 Read("items.json"), Read("recipes.json"), Read("economy.json"), Read("crafting_fees.json"), Read("loot.json"), Read("enhancement.json"), Read("repair.json"));
-            _creatures = CreatureContent.LoadDefault();
+            _creatures = TestCreatures.WithoutWanderers(); // only the monsters a test places
             string pets = Read(PetRules.FileName);
             if (tameChance is not null)
             {
@@ -575,7 +575,6 @@ public sealed class PetWorldTests
             }
 
             _creatures = _creatures with { Pets = PetRules.LoadFromJson(pets, _creatures.Catalog) };
-            _creatures.Spawning.PlayerBudget = 0; // only the monsters a test places
             this.Time = new AdjustableTime();
             this.Sink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink();
             this.World = new AuthoritativeWorld(new AuthoritativeWorldDependencies

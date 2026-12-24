@@ -31,8 +31,7 @@ public sealed partial class WorldMessageStreamTests
         {
             const ulong Fighter = 61UL;
             const ulong Watcher = 62UL;
-            CreatureContent creatures = CreatureContent.LoadDefault();
-            creatures.Spawning.PlayerBudget = 0;
+            CreatureContent creatures = TestCreatures.WithoutWanderers();
             AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
             {
                 WorldSeed = 1337UL,

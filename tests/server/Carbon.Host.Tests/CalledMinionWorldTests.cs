@@ -32,8 +32,7 @@ public sealed class CalledMinionWorldTests
     [InlineData(true)]
     public void Minions_AfterThePlayersLeft_AreGone_AndAnOperatorsMonsterStays(bool summonerDies)
     {
-        CreatureContent creatures = CreatureContent.LoadDefault();
-        creatures.Spawning.PlayerBudget = 0; // nothing but what this test brings
+        CreatureContent creatures = TestCreatures.WithoutWanderers();
         AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
         {
             WorldSeed = 1337UL,
