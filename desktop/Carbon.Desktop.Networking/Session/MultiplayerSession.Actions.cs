@@ -6,11 +6,9 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Player;
-using Carbon.Desktop.Networking.Replication;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Progression.Characters;
@@ -61,8 +59,8 @@ public sealed partial class MultiplayerSession
 
         Vector2 pos = this.LocalPlayerInterpolatedPosition;
         Vector2 delta = aimWorldPosition - pos;
-        _lastAttackDir = delta.LengthSquared() > 1e-4f ? Vector2.Normalize(delta) : Vector2.UnitX;
-        _localFacingDir = _lastAttackDir;
+        _action.AimDirection = delta.LengthSquared() > 1e-4f ? Vector2.Normalize(delta) : Vector2.UnitX;
+        _action.Facing = _action.AimDirection;
 
         ItemSlot activeSlot;
         ItemArchetype? archetype = null;
@@ -88,7 +86,7 @@ public sealed partial class MultiplayerSession
                 archetype = null;
             }
 
-            targetNetId = _lockedTargetNetworkId;
+            targetNetId = _remotes.LockedTargetNetworkId;
             onActionLock = _local.SkillActionLockRemaining > 0.02f;
             skillUnlocked = hasArchetype && archetype is { UnlocksSkillId: > 0 } &&
                 (_local.Progression.IsSkillUnlocked(archetype.UnlocksSkillId) || _local.Progression.GetSkillRank(archetype.UnlocksSkillId) > 0);
@@ -187,19 +185,19 @@ public sealed partial class MultiplayerSession
         }
 
         ActionAnimationKind actionKind = ActionAnimationRules.ResolveActionKind(archetype);
-        byte comboStep = _combo.Next(actionKind, _comboClock);
+        byte comboStep = _action.NextComboStep(actionKind);
         float actionDuration = ActionAnimationRules.ResolveActionDuration(actionKind, comboStep);
-        _currentAction = new ActionState(
+        _action.Action = new ActionState(
             actionKind,
             actionDuration,
             actionDuration,
-            _lastAttackDir,
+            _action.AimDirection,
             activeSlot.ItemId,
             comboStep);
 
         if (actionKind is ActionAnimationKind.Punch or ActionAnimationKind.SwordSlash or ActionAnimationKind.AxeChop or ActionAnimationKind.PickaxeMine or ActionAnimationKind.BowShot or ActionAnimationKind.StaffCast)
         {
-            _attackSwingTimer = actionDuration;
+            _action.SwingTimer = actionDuration;
         }
 
         byte slot = _inventory.SelectedSlot;
@@ -301,12 +299,12 @@ public sealed partial class MultiplayerSession
 
         Vector2 pos = this.LocalPlayerInterpolatedPosition;
         Vector2 delta = aimWorldPosition - pos;
-        Vector2 aimDir = delta.LengthSquared() > 1e-4f ? Vector2.Normalize(delta) : _localFacingDir;
-        _lastAttackDir = aimDir;
-        _localFacingDir = aimDir;
+        Vector2 aimDir = delta.LengthSquared() > 1e-4f ? Vector2.Normalize(delta) : _action.Facing;
+        _action.AimDirection = aimDir;
+        _action.Facing = aimDir;
 
         ActionAnimationKind actionKind = ActionAnimationRules.MapSkillAnimKind(skillDef.AnimArchetype);
-        byte comboStep = _combo.Next(actionKind, _comboClock);
+        byte comboStep = _action.NextComboStep(actionKind);
         float duration = ActionAnimationRules.ResolveActionDuration(actionKind, comboStep);
 
         uint heldItemId;
@@ -314,10 +312,10 @@ public sealed partial class MultiplayerSession
         lock (_world.Gate)
         {
             heldItemId = _inventory.Container.GetSlot(_inventory.SelectedSlot).ItemId;
-            targetNetId = _lockedTargetNetworkId;
+            targetNetId = _remotes.LockedTargetNetworkId;
         }
 
-        _currentAction = new ActionState(
+        _action.Action = new ActionState(
             actionKind,
             duration,
             duration,
@@ -326,99 +324,17 @@ public sealed partial class MultiplayerSession
             comboStep);
         if (actionKind == ActionAnimationKind.SpinSlash)
         {
-            _attackSwingTimer = duration;
+            _action.SwingTimer = duration;
         }
 
         lock (_world.Gate)
         {
-            this.EmitSkillVfxLocked(pos, aimWorldPosition, aimDir, skillDef, in spec, followEntityId: 0UL, followLocal: true);
+            SkillVfx.Emit(_feedback.Vfx, pos, aimWorldPosition, aimDir, skillDef, in spec, followEntityId: 0UL, followLocal: true);
         }
 
         byte abilityCode = AbilityInputEncoding.EncodeSkill(skillId);
         _ = _commands.SendAttackInputAsync(targetNetId, aimWorldPosition, abilityCode);
         return true;
-    }
-
-    private void EmitSkillVfxLocked(
-        Vector2 origin,
-        Vector2 aimTarget,
-        Vector2 aimDir,
-        SkillDefinition skillDef,
-        in SkillSpec spec,
-        ulong followEntityId,
-        bool followLocal)
-    {
-        if (spec.PrimaryVfx == VfxClipId.None)
-        {
-            return;
-        }
-
-        byte tier = spec.VisualTier;
-        float tierScale = tier switch
-        {
-            >= 3 => 1.30f,
-            2 => 1.05f,
-            _ => 0.78f,
-        };
-
-        float rotation = skillDef.EffectKind is SkillEffectKind.ArcStrike or SkillEffectKind.ProjectileVolley or SkillEffectKind.DashStrike
-            ? MathF.Atan2(aimDir.Y, aimDir.X)
-            : 0f;
-        if (skillDef.Id == SkillCatalog.WhirlwindId)
-        {
-            rotation = 0f;
-        }
-
-        Vector2 vfxPos = origin + new Vector2(0f, -8f);
-        if (skillDef.EffectKind == SkillEffectKind.GroundNova)
-        {
-            float aimDist = Vector2.Distance(origin, aimTarget);
-            float clamped = MathF.Min(aimDist, spec.CastRange > 0f ? spec.CastRange : 200f);
-            vfxPos = origin + (aimDir * clamped);
-        }
-        else if (skillDef.EffectKind == SkillEffectKind.DashStrike)
-        {
-            float dash = spec.CastRange > 0f ? spec.CastRange : 72f;
-            _feedback.Vfx.Add(new WorldVfxEvent(VfxClipId.WarpDashLarge, vfxPos, rotation, tierScale * 0.75f, DelaySeconds: 0f));
-            vfxPos += aimDir * dash;
-        }
-
-        bool follow = skillDef.EffectKind is SkillEffectKind.SelfRestore or SkillEffectKind.SelfBuff;
-        uint primaryTint = tier >= 3
-            ? WorldVfxEvent.PackRgba(255, 248, 220, 255)
-            : WorldVfxEvent.ColorWhite;
-
-        _feedback.Vfx.Add(new WorldVfxEvent(
-            spec.PrimaryVfx,
-            vfxPos,
-            rotation,
-            tierScale,
-            primaryTint,
-            FollowEntityId: follow && !followLocal ? followEntityId : 0UL,
-            FollowLocalPlayer: follow && followLocal));
-
-        if (tier >= 2 && skillDef.EffectKind is SkillEffectKind.GroundNova or SkillEffectKind.ArcStrike && skillDef.Id != SkillCatalog.WhirlwindId)
-        {
-            _feedback.Vfx.Add(new WorldVfxEvent(
-                VfxClipId.ChargeUpSmall,
-                origin + new Vector2(0f, -8f),
-                0f,
-                tier >= 3 ? 1.1f : 0.85f,
-                FollowEntityId: followLocal ? 0UL : followEntityId,
-                FollowLocalPlayer: followLocal));
-        }
-
-        if (spec.AccentVfx != VfxClipId.None)
-        {
-            _feedback.Vfx.Add(new WorldVfxEvent(
-                spec.AccentVfx,
-                vfxPos,
-                rotation,
-                tierScale * 1.1f,
-                DelaySeconds: 0.11f,
-                FollowEntityId: follow && !followLocal ? followEntityId : 0UL,
-                FollowLocalPlayer: follow && followLocal));
-        }
     }
 
     /// <inheritdoc/>
@@ -442,75 +358,6 @@ public sealed partial class MultiplayerSession
 
         _ = _commands.SendCreativeFlightRequestAsync(isFlying);
         return true;
-    }
-
-    /// <inheritdoc/>
-    public void SetLockedTarget(ulong networkId)
-    {
-        lock (_world.Gate)
-        {
-            if (networkId == 0UL || !_world.RemoteEntities.TryGetValue(networkId, out RemoteEntityState? target) || target.CurrentHealth <= 0f)
-            {
-                _lockedTargetNetworkId = 0UL;
-                return;
-            }
-
-            _lockedTargetNetworkId = networkId;
-        }
-    }
-
-    /// <inheritdoc/>
-    public bool CycleNearestHostileTarget(float maxRange = 340f)
-    {
-        if (!this.IsReady)
-        {
-            return false;
-        }
-
-        Vector2 pos = this.LocalPlayerInterpolatedPosition;
-        float maxDistSq = maxRange * maxRange;
-        List<(ulong NetworkId, float DistSq)> candidates = [];
-
-        lock (_world.Gate)
-        {
-            foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
-            {
-                RemoteEntityState rs = kvp.Value;
-                if (rs.Kind != EntityKind.Monster || rs.CurrentHealth <= 0f)
-                {
-                    continue;
-                }
-
-                float d2 = Vector2.DistanceSquared(pos, rs.Position);
-                if (d2 <= maxDistSq)
-                {
-                    candidates.Add((rs.NetworkId, d2));
-                }
-            }
-
-            if (candidates.Count == 0)
-            {
-                _lockedTargetNetworkId = 0UL;
-                return false;
-            }
-
-            candidates.Sort(static (a, b) => a.DistSq.CompareTo(b.DistSq));
-            int nextIndex = 0;
-            if (_lockedTargetNetworkId != 0UL)
-            {
-                for (int i = 0; i < candidates.Count; i++)
-                {
-                    if (candidates[i].NetworkId == _lockedTargetNetworkId)
-                    {
-                        nextIndex = (i + 1) % candidates.Count;
-                        break;
-                    }
-                }
-            }
-
-            _lockedTargetNetworkId = candidates[nextIndex].NetworkId;
-            return true;
-        }
     }
 
     /// <inheritdoc/>
@@ -692,9 +539,9 @@ public sealed partial class MultiplayerSession
         }
 
         Vector2 toProp = bestProp.WorldPosition - pos;
-        Vector2 aimDir = toProp.LengthSquared() > 1e-4f ? Vector2.Normalize(toProp) : _localFacingDir;
-        _lastAttackDir = aimDir;
-        _localFacingDir = aimDir;
+        Vector2 aimDir = toProp.LengthSquared() > 1e-4f ? Vector2.Normalize(toProp) : _action.Facing;
+        _action.AimDirection = aimDir;
+        _action.Facing = aimDir;
 
         ItemSlot activeSlot;
         lock (_world.Gate)
@@ -704,10 +551,10 @@ public sealed partial class MultiplayerSession
 
         _ = _gameData.Items.Rules.Items.TryGet(activeSlot.ItemId, out ItemArchetype? activeArchetype);
         ActionAnimationKind harvestKind = ActionAnimationRules.ResolveActionKind(activeArchetype);
-        byte comboStep = _combo.Next(harvestKind, _comboClock);
+        byte comboStep = _action.NextComboStep(harvestKind);
         float harvestDuration = ActionAnimationRules.ResolveActionDuration(harvestKind, comboStep);
-        _attackSwingTimer = harvestDuration;
-        _currentAction = new ActionState(
+        _action.SwingTimer = harvestDuration;
+        _action.Action = new ActionState(
             harvestKind,
             harvestDuration,
             harvestDuration,

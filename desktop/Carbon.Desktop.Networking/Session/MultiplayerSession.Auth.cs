@@ -16,7 +16,6 @@ using Carbon.Contracts.Identity.C2S;
 using Carbon.Contracts.Identity.S2C;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Identity;
 
@@ -106,8 +105,7 @@ public sealed partial class MultiplayerSession
         lock (_world.Gate)
         {
             _world.ClearEntities();
-            _cachedRemoteViews = [];
-            _remoteViewsDirty = true;
+            _remotes.InvalidateLocked();
         }
 
         // Titles and progress are pushed before the reply too.
@@ -142,12 +140,10 @@ public sealed partial class MultiplayerSession
             _anvil.Forge.ResetLocked();
             _anvil.LuckyWheel.ResetLocked();
             _inventory.Loaded = false;
-            _localFacingDir = new Vector2(0f, 1f);
-            _localHitFlashTimer = 0f;
-            _damageVignetteTimer = 0f;
+            _action.Facing = new Vector2(0f, 1f);
+            _action.Reset();
             _statusEffects.Effects = [];
-            _currentAction = ActionState.None;
-            _combo.Reset();
+            _action.ResetCombo();
 
             _avatar.CharacterName = _signIn.TryGetCharacterName(characterId, out string? cachedName)
                 ? cachedName
