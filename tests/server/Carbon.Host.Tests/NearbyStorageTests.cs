@@ -210,6 +210,21 @@ public sealed class NearbyStorageTests
     }
 
     [Fact]
+    public async Task Craft_WhileTheBagIsLocked_TakesNothingFromTheChests()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterAsync(Owner, "Owner").ConfigureAwait(true);
+        await f.EnterAsync(Guest, "Guest").ConfigureAwait(true);
+        f.PlaceChest(2, 0, (f.Log, 4));
+        await f.OpenTradeAsync(Owner, Guest).ConfigureAwait(true);
+
+        // The synchronous form skips the queue's own refusal, as a lock the queue does not know of would.
+        f.World.TryCraftRecipe(Owner, Plank, 1).Should().NotBe(OpStatus.Ok);
+
+        f.InChest(2, 0, f.Log).Should().Be(4);
+    }
+
+    [Fact]
     public async Task Build_PaysFromTheBag_ThenFromTheChests()
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
