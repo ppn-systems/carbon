@@ -91,7 +91,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     void IMinimapTextureSink.UploadChunk(int slotX, int slotY, ReadOnlySpan<byte> rgba) =>
         _atlas?.SetData(rgba, slotX * Chunk2D.Size, slotY * Chunk2D.Size, Chunk2D.Size, Chunk2D.Size);
 
-    /// <summary>Pass 1: frame, map background and the cached terrain chunks.</summary>
+    /// <summary>Pass 1: the round map background and the cached terrain chunks.</summary>
     public void DrawSkin(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
@@ -100,10 +100,12 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(world);
-        RectangleF frame = HudColumnLayout.GetMinimapFrameRect(viewportWidth, this.ColumnInset);
         RectangleF map = HudColumnLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
-        skin.DrawCard(spriteBatch, in frame, UiPalette.BorderOuter, bodyAlpha: 236);
-        skin.DrawInset(spriteBatch, in map, s_mapBackground, UiPalette.BorderSubtle);
+        int strips = MinimapDisc.StripCount(in map);
+        for (int i = 0; i < strips; i++)
+        {
+            skin.DrawFill(spriteBatch, MinimapDisc.Strip(in map, i), s_mapBackground);
+        }
 
         ChunkWorld2D chunkWorld = world.ChunkWorld;
         if (!ReferenceEquals(chunkWorld, _boundWorld) || !ReferenceEquals(art, _boundArt))
@@ -127,7 +129,6 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         float minTy = _view.MinTileY;
         float maxTx = minTx + (_view.RadiusTiles * 2f);
         float maxTy = minTy + (_view.RadiusTiles * 2f);
-        float ppt = _view.PixelsPerTile;
         ColorRgba tint = GetDaylightTint(world.AuthoritativeTimeHour);
         for (int cy = range.MinY; cy <= range.MaxY; cy++)
         {
@@ -149,9 +150,37 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
                     continue;
                 }
 
-                RectangleF source = new((slotX * Chunk2D.Size) + (x0 - tx0), (slotY * Chunk2D.Size) + (y0 - ty0), x1 - x0, y1 - y0);
-                spriteBatch.Draw(_atlas, _view.Project(x0, y0), source, tint, 0f, Vector2.Zero, new Vector2(ppt, ppt));
+                this.DrawChunk(spriteBatch, in map, new RectangleF(x0, y0, x1 - x0, y1 - y0), new Vector2((slotX * Chunk2D.Size) - tx0, (slotY * Chunk2D.Size) - ty0), tint);
             }
+        }
+    }
+
+    // One chunk's part of the view, cut strip by strip to the circle. The atlas offset turns a tile into its texel.
+    private void DrawChunk(SpriteBatch spriteBatch, in RectangleF map, RectangleF tiles, Vector2 atlasOffset, ColorRgba tint)
+    {
+        float ppt = _view.PixelsPerTile;
+        Vector2 min = _view.Project(tiles.X, tiles.Y);
+        Vector2 max = _view.Project(tiles.Right, tiles.Bottom);
+        int first = Math.Max(0, (int)MathF.Floor((min.Y - map.Y) / MinimapDisc.StripHeight));
+        int last = Math.Min(MinimapDisc.StripCount(in map) - 1, (int)MathF.Floor((max.Y - map.Y) / MinimapDisc.StripHeight));
+        for (int i = first; i <= last; i++)
+        {
+            RectangleF strip = MinimapDisc.Strip(in map, i);
+            float left = MathF.Max(min.X, strip.X);
+            float right = MathF.Min(max.X, strip.Right);
+            float top = MathF.Max(min.Y, strip.Y);
+            float bottom = MathF.Min(max.Y, strip.Bottom);
+            if (right <= left || bottom <= top)
+            {
+                continue;
+            }
+
+            RectangleF source = new(
+                atlasOffset.X + _view.MinTileX + ((left - map.X) / ppt),
+                atlasOffset.Y + _view.MinTileY + ((top - map.Y) / ppt),
+                (right - left) / ppt,
+                (bottom - top) / ppt);
+            spriteBatch.Draw(_atlas!, new Vector2(left, top), source, tint, 0f, Vector2.Zero, new Vector2(ppt, ppt));
         }
     }
 
@@ -215,27 +244,12 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         return 1f - daylight;
     }
 
-    /// <summary>Pass 3: the north letter on the top edge and tile coordinates in the footer.</summary>
-    public void DrawText(SpriteBatch spriteBatch, GameFontSet fonts, IWorldTerrainView world, int viewportWidth)
+    /// <summary>Pass 3: the north letter on the top edge.</summary>
+    public void DrawText(SpriteBatch spriteBatch, GameFontSet fonts, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(fonts);
-        ArgumentNullException.ThrowIfNull(world);
-        RectangleF frame = HudColumnLayout.GetMinimapFrameRect(viewportWidth, this.ColumnInset);
         RectangleF map = HudColumnLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
-        ColorRgba outline = UiPalette.TextOutline;
         MinimapBezelPainter.DrawText(spriteBatch, fonts.Ui, in map);
-
-        float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
-        Vector2 pos = world.LocalPlayerInterpolatedPosition;
-        int tileX = (int)MathF.Floor(pos.X / tileSize);
-        int tileY = (int)MathF.Floor(pos.Y / tileSize);
-        Span<char> coordBuf = stackalloc char[32];
-        ReadOnlySpan<char> coords = FormatCoordinates(tileX, tileY, coordBuf);
-        if (!coords.IsEmpty)
-        {
-            RectangleF footerBox = new(map.X, map.Bottom + 1f, map.Width, frame.Bottom - map.Bottom - 2f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, fonts.NumericCaption, coords, in footerBox, UiPalette.TextMuted, outline);
-        }
     }
 
     /// <summary>Formats tile coordinates as <c>"X, Y"</c> into <paramref name="buffer"/> without allocating.</summary>

@@ -21,38 +21,39 @@ internal static class HudColumnLayout
     internal const float TopMargin = 8f;
 
     /// <summary>Height of one row of the status-effect icon strip.</summary>
-    internal const float StatusRowHeight = 40f;
+    internal const float StatusRowHeight = 44f;
 
-    /// <summary>Width of the clock and minimap column.</summary>
-    internal const float ColumnWidth = 196f;
+    /// <summary>Width of the column: the clock, the status strip and every card below them.</summary>
+    internal const float ColumnWidth = 232f;
 
-    /// <summary>Height of the clock panel.</summary>
-    internal const float ClockHeight = 62f;
+    /// <summary>Height of the clock plate by day.</summary>
+    internal const float ClockHeight = 34f;
 
-    /// <summary>Side of the square minimap viewport.</summary>
+    /// <summary>Height the clock plate gains for its second line, at night and during a night event.</summary>
+    internal const float ClockNightLineHeight = 16f;
+
+    /// <summary>Side of the square the round minimap is drawn in.</summary>
     internal const float MapSize = 180f;
 
-    /// <summary>Inner padding of the square minimap frame.</summary>
-    internal const float MapPadding = 8f;
-
-    /// <summary>Footer strip below the map reserved for tile coordinates.</summary>
-    internal const float MapFooterHeight = 12f;
+    /// <summary>Width of the bezel ring outside the round minimap.</summary>
+    internal const float MapBezel = 3f;
 
     /// <summary>Vertical gap between stacked panels.</summary>
     internal const float Gap = 6f;
 
     /// <summary>
-    /// Gets the minimap frame at the top-right corner. <paramref name="columnInset"/> pushes the whole minimap/clock column
-    /// down to make room for a notice above it (the trade request notice, ADR-059); every column helper takes it.
+    /// Gets the minimap's band at the top-right corner: the column's width, the bezel's height.
+    /// <paramref name="columnInset"/> pushes the whole minimap/clock column down to make room for a notice above it (the
+    /// trade request notice, ADR-059); every column helper takes it.
     /// </summary>
     internal static RectangleF GetMinimapFrameRect(int viewportWidth, float columnInset = 0f) =>
-        new(viewportWidth - EdgeMargin - ColumnWidth, TopMargin + columnInset, ColumnWidth, MapSize + (MapPadding * 2f) + MapFooterHeight);
+        new(viewportWidth - EdgeMargin - ColumnWidth, TopMargin + columnInset, ColumnWidth, MapSize + (MapBezel * 2f));
 
-    /// <summary>Gets the square map viewport inside <see cref="GetMinimapFrameRect"/>.</summary>
+    /// <summary>Gets the square of the round map, centred in <see cref="GetMinimapFrameRect"/>.</summary>
     internal static RectangleF GetMinimapMapRect(int viewportWidth, float columnInset = 0f)
     {
         RectangleF frame = GetMinimapFrameRect(viewportWidth, columnInset);
-        return new RectangleF(frame.X + MathF.Floor((frame.Width - MapSize) * 0.5f), frame.Y + MapPadding, MapSize, MapSize);
+        return new RectangleF(frame.X + MathF.Floor((frame.Width - MapSize) * 0.5f), frame.Y + MapBezel, MapSize, MapSize);
     }
 
     /// <summary>Gets the day/night clock panel: under the minimap, or at the top-right corner when the minimap is hidden.</summary>
@@ -80,17 +81,15 @@ internal static class HudColumnLayout
     internal static float GetStackBottom(int viewportWidth, bool showMinimap, int statusRows, float columnInset = 0f) =>
         statusRows > 0 ? GetStatusStripRect(viewportWidth, showMinimap, statusRows, columnInset).Bottom : GetColumnBottom(viewportWidth, showMinimap, columnInset);
 
-    /// <summary>Width of the widest card of the right-hand column (the quest card).</summary>
-    internal const float CardColumnWidth = 300f;
-
-    /// <summary>Distance of the column's cards from the right screen edge.</summary>
-    internal const float CardMargin = 14f;
+    /// <summary>Gets a card of the column: <see cref="ColumnWidth"/> wide with its right edge at the margin.</summary>
+    internal static RectangleF GetCardRect(int viewportWidth, float top, float height) =>
+        new(viewportWidth - EdgeMargin - ColumnWidth, top, ColumnWidth, height);
 
     /// <summary>Top of the toasts while the column's cards show and no top-centre banner reaches further down.</summary>
     internal const float ToastBesideCardsTop = 168f;
 
-    /// <summary>Gets the right edge of the toasts while the column's cards show: left of the widest card.</summary>
-    internal static float GetToastRightBesideCards(int viewportWidth) => viewportWidth - CardMargin - CardColumnWidth - Gap;
+    /// <summary>Gets the right edge of the toasts while the column's cards show: left of the cards.</summary>
+    internal static float GetToastRightBesideCards(int viewportWidth) => viewportWidth - EdgeMargin - ColumnWidth - Gap;
 
     /// <summary>Gets the top of the first toast, under the column and the last status-strip row.</summary>
     internal static float GetToastTop(int viewportWidth, bool showMinimap, int statusRows, float columnInset = 0f) =>

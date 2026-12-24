@@ -471,7 +471,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public Vector2 GetStatusIconCenter(int index, int viewportWidth)
     {
         (_, viewportWidth) = this.ToCanvas(Vector2.Zero, viewportWidth);
-        RectangleF icon = StatusEffectStripLayout.Icon(index, viewportWidth, this.Settings.ShowMinimap, _minimap.ColumnInset);
+        RectangleF icon = StatusEffectStripLayout.Icon(index, viewportWidth, this.Settings.ShowMinimap, _statusStrip.ColumnInset);
         return _resources.UiScale.ToWindow(new Vector2(icon.X + (icon.Width * 0.5f), icon.Y + (icon.Height * 0.5f)));
     }
 
@@ -526,7 +526,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _resources.ReloadFontIfLanguageChanged();
         _elements.Prepare(HudComposition.WorldReadOrder, in step);
         _state.FrameTime = DateTimeOffset.UtcNow;
-        _column.ApplyInset();
+        _column.ApplyInset(DayNightClockWidget.ExtraHeight(world.AuthoritativeTimeHour, world.AuthoritativeIsNight, world.AuthoritativeNightEvent, world.AuthoritativeNightEventPhase));
 
         _state.ModalTransition.ReduceMotion = this.Settings.ReduceMotion;
         _state.StepModalTransition(frameDt);

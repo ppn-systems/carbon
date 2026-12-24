@@ -179,14 +179,10 @@ internal sealed class StatusEffectStripWidget
     {
         ArgumentNullException.ThrowIfNull(skin);
         ArgumentNullException.ThrowIfNull(world);
-        IReadOnlyList<LocalStatusEffect> effects = world.LocalStatusEffects;
-        StatusEffectCatalog catalog = world.StatusEffectDefinitions;
-        int count = Math.Min(_count, effects.Count);
-        for (int i = 0; i < count; i++)
+        if (_count > 0)
         {
-            RectangleF rect = StatusEffectStripLayout.Icon(i, viewportWidth, this.ShowMinimap, this.ColumnInset);
-            bool buff = catalog.TryGet(effects[i].EffectId, out StatusEffectDefinition def) && def.Category == StatusCategory.Buff;
-            StatusEffectIconPainter.DrawSkin(spriteBatch, skin, in rect, buff);
+            RectangleF strip = HudColumnLayout.GetStatusStripRect(viewportWidth, this.ShowMinimap, this.Rows, this.ColumnInset);
+            HudPlate.Draw(spriteBatch, skin, in strip);
         }
 
         if (this.IsPanelOpen)
@@ -195,7 +191,7 @@ internal sealed class StatusEffectStripWidget
         }
         else if (_tooltipText is not null)
         {
-            skin.DrawInset(spriteBatch, _tooltipBox, UiPalette.WindowFill, UiPalette.BorderOuter);
+            HudPlate.Draw(spriteBatch, skin, in _tooltipBox, edge: _tooltipAccent);
         }
     }
 
@@ -213,10 +209,6 @@ internal sealed class StatusEffectStripWidget
             StatusEffectIconPainter.DrawGeometry(batch, catalog, art, effects[i], in rect, marked);
         }
 
-        if (!this.IsPanelOpen && _tooltipText is not null)
-        {
-            batch.FillRectangle(new RectangleF(_tooltipBox.X + 3f, _tooltipBox.Y + 4f, 3f, _tooltipBox.Height - 8f), _tooltipAccent);
-        }
     }
 
     public void DrawText(SpriteBatch spriteBatch, GameFontSet fonts, IWorldCombatView world, int viewportWidth)

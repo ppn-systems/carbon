@@ -55,7 +55,7 @@ internal sealed class MinimapNavigationBanner
         if (archive.TryGetActiveTarget(out MapNavigationTarget activeTarget))
         {
             RectangleF banner = GetRect(viewportWidth, showMinimap, minTop);
-            skin.DrawCard(spriteBatch, in banner, MapPinGlyphs.GetPinColor(activeTarget.Icon), bodyAlpha: 230);
+            HudPlate.Draw(spriteBatch, skin, in banner, edge: MapPinGlyphs.GetPinColor(activeTarget.Icon));
         }
     }
 

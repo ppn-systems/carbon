@@ -2,6 +2,7 @@
 
 using System;
 using System.IO;
+using Carbon.Contracts.Maps;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Maps.Generators;
 using Carbon.Testing;
@@ -62,12 +63,12 @@ public sealed class WorldClockTests
     }
 
     [Theory]
-    [InlineData(nameof(DayPhase.Night), "clock.night_hint")]
-    [InlineData(nameof(DayPhase.Dusk), "clock.dusk_hint")]
-    [InlineData(nameof(DayPhase.Day), null)]
-    [InlineData(nameof(DayPhase.Dawn), null)]
-    public void HintKey_Phase_WarnsAtDuskAndNightOnly(string phase, string? expected) =>
-        DayNightClockWidget.HintKey(Enum.Parse<DayPhase>(phase)).Should().Be(expected);
+    [InlineData(12f, false, NightEventKind.None, NightEventPhase.None, 0f)]
+    [InlineData(18f, false, NightEventKind.None, NightEventPhase.None, 0f)]
+    [InlineData(23f, true, NightEventKind.None, NightEventPhase.None, 16f)]
+    [InlineData(18f, false, NightEventKind.BloodMoon, NightEventPhase.Warning, 16f)]
+    public void ExtraHeight_SecondLine_OnlyAtNightOrDuringANightEvent(float hour, bool isNight, NightEventKind nightEvent, NightEventPhase phase, float expected) =>
+        DayNightClockWidget.ExtraHeight(hour, isNight, nightEvent, phase).Should().Be(expected);
 
     [Theory]
     [InlineData(6.4f, "06:24")]

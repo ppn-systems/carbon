@@ -45,7 +45,7 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column) : HudE
         HudUiState state = surface.State;
         bool covered = state.HasActiveModal || state.ModalTransition.IsVisible || (state.DeathPreview ?? world.LocalDeath) is not null;
         return covered
-            ? (viewportWidth - HudColumnLayout.CardMargin, HudColumnLayout.GetToastTop(viewportWidth, surface.Settings.ShowMinimap, column.StatusRows, column.Inset))
+            ? (viewportWidth - HudColumnLayout.EdgeMargin, HudColumnLayout.GetToastTop(viewportWidth, surface.Settings.ShowMinimap, column.StatusRows, column.StripInset))
             : (HudColumnLayout.GetToastRightBesideCards(viewportWidth), this.TopBesideCards(world));
     }
 

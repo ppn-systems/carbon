@@ -34,6 +34,7 @@ internal sealed class StatusEffectDetailsPanel(DerivedTextCache names, StatusLev
     private readonly CachedText _interval = new();
     private readonly List<string> _lines = new(7);
     private float _descriptionHeight;
+    private ColorRgba _accent;
 
     /// <summary>Gets the panel's rectangle as last prepared.</summary>
     public RectangleF Bounds { get; private set; }
@@ -69,6 +70,7 @@ internal sealed class StatusEffectDetailsPanel(DerivedTextCache names, StatusLev
             _lines.Add(magnitude);
         }
 
+        _accent = def.Category == StatusCategory.Buff ? StatusEffectIconPainter.BuffColor : StatusEffectIconPainter.DebuffColor;
         this.Title = levels.NameWithLevel(names.Text(def.Key, def.Key), effect.Level);
         string description = _descriptions.Text(def.Key, def.Key);
         float textWidth = StatusEffectStripLayout.PanelWidth - (PanelPadding * 2f);
@@ -77,8 +79,11 @@ internal sealed class StatusEffectDetailsPanel(DerivedTextCache names, StatusLev
         this.Bounds = StatusEffectStripLayout.Panel(height, viewportWidth, showMinimap, columnInset);
     }
 
-    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin) =>
-        skin.DrawCard(spriteBatch, this.Bounds, UiPalette.BorderOuter, bodyAlpha: 240);
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin)
+    {
+        RectangleF bounds = this.Bounds;
+        HudPlate.Draw(spriteBatch, skin, in bounds, edge: _accent);
+    }
 
     public void DrawText(SpriteBatch spriteBatch, BitmapFont uiFont, BitmapFont numericFont, StatusEffectDefinition def)
     {

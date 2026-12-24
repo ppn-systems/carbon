@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Combat.Statuses.Config;
+using Carbon.Combat.Statuses;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Ui.Skin;
@@ -16,44 +17,151 @@ using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Hud.StatusEffects;
 
-/// <summary>One icon of the status strip: its backing, art, duration ring, stack count, level numeral and countdown.</summary>
+/// <summary>
+/// One icon of the status strip. A buff is square with a green foot and an up chevron; a debuff has its top corners cut,
+/// a red top and a down chevron, so the two differ by shape as well as colour. The time gone is a clockwise veil over the
+/// icon, and the seconds are written only under <see cref="CountdownBelowSeconds"/>.
+/// </summary>
 internal sealed class StatusEffectIconPainter
 {
-    private const float CountdownPlateHeight = 12f;
+    internal const float CountdownBelowSeconds = 10f;
+    internal const float CornerCut = 7f;
+    private const float EdgeHeight = 2f;
+    private const float ArtInset = 10f;
+    private const int MaxOutline = 6;
 
-    internal static readonly ColorRgba DebuffColor = new(220, 80, 70, 255);
-    internal static readonly ColorRgba BuffColor = new(110, 200, 120, 255);
-    private static readonly ColorRgba s_ring = new(250, 230, 160, 235);
-    private static readonly Vector2[] s_ringPoints = BuildRingPoints(28);
+    internal static readonly ColorRgba DebuffColor = new(188, 76, 82, 255);
+    internal static readonly ColorRgba BuffColor = new(96, 168, 128, 255);
+    private static readonly ColorRgba s_body = new(22, 28, 42, 245);
+    private static readonly ColorRgba s_veil = new(3, 5, 10, 165);
+    private static readonly ColorRgba s_sweepEdge = new(236, 240, 245, 120);
+    private static readonly ColorRgba s_marked = new(236, 240, 245, 170);
+    private static readonly ColorRgba s_numeral = new(224, 202, 152, 255);
 
     private readonly CachedText[] _countdowns;
 
     public StatusEffectIconPainter(int capacity) => _countdowns = CachedText.CreateArray(capacity);
 
-    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF rect, bool buff) =>
-        skin.DrawInset(spriteBatch, rect, UiPalette.WindowFill, buff ? BuffColor : DebuffColor);
+    /// <summary>Returns whether an effect's seconds are written on its icon.</summary>
+    internal static bool ShowsCountdown(in LocalStatusEffect effect) => effect.IsTimed && effect.RemainingSeconds < CountdownBelowSeconds;
+
+    /// <summary>Writes the icon's outline, clockwise from the top edge, and returns its point count.</summary>
+    internal static int Outline(in RectangleF rect, bool buff, Span<Vector2> points)
+    {
+        if (buff)
+        {
+            points[0] = new Vector2(rect.Right, rect.Y);
+            points[1] = new Vector2(rect.Right, rect.Bottom);
+            points[2] = new Vector2(rect.X, rect.Bottom);
+            points[3] = new Vector2(rect.X, rect.Y);
+            return 4;
+        }
+
+        points[0] = new Vector2(rect.Right - CornerCut, rect.Y);
+        points[1] = new Vector2(rect.Right, rect.Y + CornerCut);
+        points[2] = new Vector2(rect.Right, rect.Bottom);
+        points[3] = new Vector2(rect.X, rect.Bottom);
+        points[4] = new Vector2(rect.X, rect.Y + CornerCut);
+        points[5] = new Vector2(rect.X + CornerCut, rect.Y);
+        return 6;
+    }
+
+    /// <summary>
+    /// Writes the veil's edge: the top centre, the outline's corners passed, and the point where the hand of
+    /// <paramref name="covered"/> (0 to 1, clockwise from 12 o'clock) leaves the icon. Returns the point count.
+    /// </summary>
+    internal static int Sweep(in RectangleF rect, bool buff, float covered, Span<Vector2> points)
+    {
+        if (covered <= 0f)
+        {
+            return 0;
+        }
+
+        Span<Vector2> outline = stackalloc Vector2[MaxOutline];
+        int corners = Outline(in rect, buff, outline);
+        Vector2 centre = rect.Center;
+        float end = MathF.Min(1f, covered) * MathF.Tau;
+        Vector2 hand = new(MathF.Sin(end), -MathF.Cos(end));
+        int count = 0;
+        points[count++] = new Vector2(centre.X, rect.Y);
+        Vector2 previous = points[0];
+        float previousAngle = 0f;
+        for (int i = 0; i <= corners; i++)
+        {
+            Vector2 next = i < corners ? outline[i] : points[0];
+            float angle = i < corners ? ClockAngle(next - centre) : MathF.Tau;
+            if (end <= angle && end >= previousAngle)
+            {
+                // Where the hand crosses this side of the outline.
+                Vector2 side = next - previous;
+                float along = Cross(previous - centre, side) / Cross(hand, side);
+                points[count++] = centre + (hand * along);
+                return count;
+            }
+
+            points[count++] = next;
+            previous = next;
+            previousAngle = angle;
+        }
+
+        return count;
+    }
+
+    private static float ClockAngle(Vector2 offset)
+    {
+        float angle = MathF.Atan2(offset.X, -offset.Y);
+        return angle < 0f ? angle + MathF.Tau : angle;
+    }
+
+    private static float Cross(Vector2 a, Vector2 b) => (a.X * b.Y) - (a.Y * b.X);
 
     public static void DrawGeometry(GeometryBatch batch, StatusEffectCatalog catalog, IVectorArtLibrary? art, in LocalStatusEffect effect, in RectangleF rect, bool marked)
     {
-        Vector2 center = new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
-        if (art is not null && catalog.TryGet(effect.EffectId, out StatusEffectDefinition def) &&
-            art.TryGetUiIcon(def.Icon, out CompiledItemVectorArt? icon))
+        bool known = catalog.TryGet(effect.EffectId, out StatusEffectDefinition def);
+        bool buff = known && def.Category == StatusCategory.Buff;
+        Span<Vector2> outline = stackalloc Vector2[MaxOutline];
+        int corners = Outline(in rect, buff, outline);
+        batch.FillConvexPolygon(outline[..corners], s_body);
+        Vector2 center = rect.Center;
+        if (art is not null && known && art.TryGetUiIcon(def.Icon, out CompiledItemVectorArt? icon))
         {
-            VectorRigRenderer.DrawItemIcon(batch, icon, center, rect.Width - 10f);
+            VectorRigRenderer.DrawItemIcon(batch, icon, center, rect.Width - ArtInset);
         }
 
         if (effect.IsTimed)
         {
-            DrawRing(batch, center, (rect.Width * 0.5f) - 1.5f, effect.RemainingFraction);
+            Span<Vector2> sweep = stackalloc Vector2[MaxOutline + 3];
+            int count = Sweep(in rect, buff, 1f - effect.RemainingFraction, sweep);
+            for (int i = 1; i < count; i++)
+            {
+                batch.FillTriangle(center, sweep[i - 1], sweep[i], s_veil);
+            }
 
-            // A dark plate under the countdown keeps it legible over the icon art.
-            batch.FillRectangle(new RectangleF(rect.X + 2f, rect.Bottom - CountdownPlateHeight - 2f, rect.Width - 4f, CountdownPlateHeight), UiPalette.BarShade);
+            if (count > 1)
+            {
+                batch.DrawLine(center, sweep[count - 1], s_sweepEdge, 1f);
+            }
         }
 
         if (marked)
         {
-            batch.DrawRectangle(rect, s_ring, 1f);
+            for (int i = 0; i < corners; i++)
+            {
+                batch.DrawLine(outline[i], outline[(i + 1) % corners], s_marked, 1f);
+            }
         }
+
+        // The meaning, over the veil: the coloured edge and the chevron in the bottom right.
+        Vector2 tip = new(rect.Right - 6f, buff ? rect.Bottom - 10f : rect.Bottom - 4f);
+        float wing = buff ? 4f : -4f;
+        ColorRgba color = buff ? BuffColor : DebuffColor;
+        batch.FillRectangle(
+            buff
+                ? new RectangleF(rect.X, rect.Bottom - EdgeHeight, rect.Width, EdgeHeight)
+                : new RectangleF(rect.X + CornerCut, rect.Y, rect.Width - (CornerCut * 2f), EdgeHeight),
+            color);
+        batch.DrawLine(tip + new Vector2(-4f, wing), tip, color, 2f);
+        batch.DrawLine(tip, tip + new Vector2(4f, wing), color, 2f);
     }
 
     public void DrawText(SpriteBatch spriteBatch, BitmapFont captionFont, in LocalStatusEffect effect, string? numeral, in RectangleF rect, int index)
@@ -65,49 +173,21 @@ internal sealed class StatusEffectIconPainter
             _ = effect.Stacks.TryFormat(stack, out int written, provider: System.Globalization.CultureInfo.InvariantCulture);
             ReadOnlySpan<char> stackSpan = stack[..written];
             float stackW = captionFont.MeasureString(stackSpan, TextLayoutOptions.Default, 1f).Width;
-            spriteBatch.DrawOutlinedString(captionFont, stackSpan, new Vector2(rect.X + rect.Width - stackW - 2f, rect.Y + 1f), UiPalette.TextPrimary, outline, 1, 1f);
+            spriteBatch.DrawOutlinedString(captionFont, stackSpan, new Vector2(MathF.Floor(rect.Right - stackW - 2f), rect.Y + 1f), UiPalette.TextPrimary, outline, 1, 1f);
         }
 
         if (numeral is not null)
         {
-            // Top left: the stack count keeps the top right and the countdown the bottom left.
-            spriteBatch.DrawOutlinedString(captionFont, numeral, new Vector2(rect.X + 2f, rect.Y + 1f), s_ring, outline, 1, 1f);
+            // Top left: the stack count keeps the top right and the countdown the middle.
+            spriteBatch.DrawOutlinedString(captionFont, numeral, new Vector2(rect.X + 2f, rect.Y + 2f), s_numeral, outline, 1, 1f);
         }
 
-        if (effect.IsTimed)
+        if (ShowsCountdown(in effect))
         {
             string countdown = DurationTextFormatter.FormatShort(_countdowns[index], effect.RemainingSeconds);
-            // The next row (or the toasts) sits right under each icon, so the countdown goes inside it, bottom left.
             float countdownW = captionFont.MeasureString(countdown, TextLayoutOptions.Default, 1f).Width;
-            float countdownY = rect.Bottom - CountdownPlateHeight - 2f + MathF.Floor((CountdownPlateHeight - captionFont.LineHeight) * 0.5f);
-            spriteBatch.DrawOutlinedString(captionFont, countdown, new Vector2(MathF.Floor(rect.X + ((rect.Width - countdownW) * 0.5f)), countdownY), UiPalette.TextPrimary, outline, 1, 1f);
+            Vector2 at = new(rect.X + ((rect.Width - countdownW) * 0.5f), rect.Y + ((rect.Height - captionFont.LineHeight) * 0.5f));
+            spriteBatch.DrawOutlinedString(captionFont, countdown, new Vector2(MathF.Floor(at.X), MathF.Floor(at.Y)), UiPalette.TextPrimary, outline, 1, 1f);
         }
-    }
-
-    private static void DrawRing(GeometryBatch batch, Vector2 center, float radius, float fraction)
-    {
-        int segments = s_ringPoints.Length - 1;
-        int lit = (int)MathF.Ceiling(segments * Math.Clamp(fraction, 0f, 1f));
-        for (int s = 0; s < lit; s++)
-        {
-            // Clockwise from 12 o'clock; the lit arc shrinks as the effect runs out.
-            batch.DrawLine(
-                center + (s_ringPoints[s] * radius),
-                center + (s_ringPoints[s + 1] * radius),
-                s_ring,
-                2f);
-        }
-    }
-
-    private static Vector2[] BuildRingPoints(int segments)
-    {
-        Vector2[] pts = new Vector2[segments + 1];
-        for (int s = 0; s <= segments; s++)
-        {
-            float a = (-MathF.PI * 0.5f) + (s * MathF.Tau / segments);
-            pts[s] = new Vector2(MathF.Cos(a), MathF.Sin(a));
-        }
-
-        return pts;
     }
 }

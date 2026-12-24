@@ -15,7 +15,7 @@ namespace Carbon.Desktop.Hud.StatusEffects;
 internal static class StatusEffectStripLayout
 {
     /// <summary>Icon edge length in pixels.</summary>
-    public const float IconSize = 34f;
+    public const float IconSize = 38f;
 
     /// <summary>Horizontal gap between icons.</summary>
     public const float Gap = 6f;
@@ -29,8 +29,8 @@ internal static class StatusEffectStripLayout
     /// <summary>Height of the hover tooltip.</summary>
     public const float TooltipHeight = 26f;
 
-    /// <summary>Space between the strip edge and the icons.</summary>
-    private const float Inset = 3f;
+    /// <summary>Space between the strip's sides and the icons: five icons fill the column.</summary>
+    private const float Inset = 9f;
 
     private const float PanelGap = 8f;
 

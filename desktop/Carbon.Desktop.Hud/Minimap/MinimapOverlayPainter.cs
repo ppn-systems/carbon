@@ -157,7 +157,7 @@ internal sealed class MinimapOverlayPainter
             if (archive.LastDeathTile is (float dtx, float dty))
             {
                 Vector2 dp = view.Project(dtx, dty);
-                if (view.IsInside(dp, 5f))
+                if (MinimapIconCollector.IsInsideCircle(in view, dp, 5f))
                 {
                     MapPinGlyphs.DrawDeathMarker(batch, dp, 4.4f);
                 }
@@ -168,7 +168,7 @@ internal sealed class MinimapOverlayPainter
             {
                 MapPinEntry pin = pins[i];
                 Vector2 pp = view.Project(pin.TileX, pin.TileY);
-                if (view.IsInside(pp, 5f))
+                if (MinimapIconCollector.IsInsideCircle(in view, pp, 5f))
                 {
                     MapPinGlyphs.DrawPin(batch, pp, pin.Icon, 5.2f, isActiveRoute: pin.Id == archive.ActivePinId);
                 }
@@ -184,7 +184,7 @@ internal sealed class MinimapOverlayPainter
 
                 // Clamp directional arrow along the minimap inner border when the target is outside view.
                 Vector2 projected = view.Project(target.TileX, target.TileY);
-                if (!view.IsInside(projected, 7f))
+                if (!MinimapIconCollector.IsInsideCircle(in view, projected, 7f))
                 {
                     Vector2 edgePoint = map.Center + (dir * ((map.Width * 0.5f) - 9f));
                     float pulse = 7.2f + (0.8f * MathF.Sin(animTime * 5f));
@@ -203,7 +203,7 @@ internal sealed class MinimapOverlayPainter
                 QuestGoalGlyph.DrawArea(batch, goal, QuestMarker.AreaRadiusTiles * view.PixelsPerTile, in plot);
             }
 
-            if (!view.IsInside(goal, 7f))
+            if (!MinimapIconCollector.IsInsideCircle(in view, goal, 7f))
             {
                 Vector2 offset = goal - map.Center;
                 goal = map.Center + (Vector2.Normalize(offset) * ((map.Width * 0.5f) - 9f));

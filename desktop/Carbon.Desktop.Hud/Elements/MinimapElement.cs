@@ -52,7 +52,7 @@ public sealed class MinimapElement : HudElementView
     {
         if (_surface.Settings.ShowMinimap)
         {
-            _minimap.DrawText(spriteBatch, f.Fonts, f.World, f.ViewportWidth);
+            _minimap.DrawText(spriteBatch, f.Fonts, f.ViewportWidth);
         }
 
         _banner.DrawText(spriteBatch, f.Fonts, f.World, _exploration.Archive, f.ViewportWidth, _surface.Settings.ShowMinimap, _surface.TopStack.SideTop);
