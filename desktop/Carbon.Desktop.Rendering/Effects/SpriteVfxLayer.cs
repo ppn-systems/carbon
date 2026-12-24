@@ -28,6 +28,24 @@ internal sealed class SpriteVfxLayer
     private int _count;
     private ulong _nextSequence;
 
+    /// <summary>How long a badge stays before it starts to fade.</summary>
+    private const float BadgeHoldSeconds = 0.45f;
+
+    private const float BadgeFadeSeconds = 0.2f;
+    private const float BadgeStaggerSeconds = 0.15f;
+
+    /// <summary>The frame a badge stops on: the last before its sheet turns into a white outline.</summary>
+    private const int BadgeHeldFrame = 6;
+
+    private const float BadgeRise = 56f;
+    private const float BadgeSpacing = 30f;
+
+    /// <summary>World units per sheet pixel of a badge drawn without pixel art, 48 units for its 128-pixel frame.</summary>
+    private const float SmoothBadgeScale = 0.375f;
+
+    /// <summary>Gets or sets what the settings and the frame ask of the sheets.</summary>
+    public VfxPresentation Presentation { get; set; }
+
     /// <summary>Gets or sets the audio sink told about every VFX request (ADR-057), or <see langword="null"/>.</summary>
     public IWorldSoundSink? SoundSink { get; set; }
 
@@ -40,7 +58,7 @@ internal sealed class SpriteVfxLayer
         {
             WorldVfxEvent ev = _drainScratch[i];
             this.SoundSink?.OnWorldVfx(in ev);
-            if (!library.TryGet(ev.ClipId, out SpriteVfxLibrary.LoadedClip clip))
+            if (!library.TryGet(ev.ClipId, this.Presentation.ArtPixel > 0f, out SpriteVfxLibrary.LoadedClip clip))
             {
                 continue;
             }
@@ -63,11 +81,12 @@ internal sealed class SpriteVfxLayer
                 _instances[oldestIdx] = _instances[--_count];
             }
 
-            bool additive = ev.Additive ?? clip.DefaultAdditive;
+            // A badge is a sign to read: added light would wash it to a white blot on bright ground.
+            bool additive = !VfxPixelSnap.IsBadge(ev.ClipId) && (ev.Additive ?? clip.DefaultAdditive);
             uint tint = ev.TintRgba;
             ColorRgba color = new((byte)(tint & 0xFF), (byte)((tint >> 8) & 0xFF), (byte)((tint >> 16) & 0xFF), (byte)((tint >> 24) & 0xFF));
 
-            _instances[_count++] = new ActiveInstance
+            ActiveInstance added = new()
             {
                 Sequence = ++_nextSequence,
                 ClipId = ev.ClipId,
@@ -82,6 +101,12 @@ internal sealed class SpriteVfxLayer
                 FollowEntityId = ev.FollowEntityId,
                 FollowLocalPlayer = ev.FollowLocalPlayer,
             };
+            if (VfxPixelSnap.IsBadge(ev.ClipId))
+            {
+                this.Queue(ref added);
+            }
+
+            _instances[_count++] = added;
         }
 
         IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
@@ -134,7 +159,7 @@ internal sealed class SpriteVfxLayer
         for (int i = 0; i < _count; i++)
         {
             ref readonly ActiveInstance inst = ref _instances[i];
-            if (inst.DelayRemaining > 0f || !inst.Additive || !library.TryGet(inst.ClipId, out _))
+            if (inst.DelayRemaining > 0f || !inst.Additive || !library.TryGet(inst.ClipId, this.Presentation.ArtPixel > 0f, out _))
             {
                 continue;
             }
@@ -144,6 +169,36 @@ internal sealed class SpriteVfxLayer
             lights.Add(new PointLight(inst.Position, radius, inst.Color, 0.75f * fade));
         }
     }
+
+    /// <summary>Puts a badge behind the ones already on the same figure: 150 ms after the last and one place along.</summary>
+    private void Queue(ref ActiveInstance badge)
+    {
+        int ahead = 0;
+        for (int i = 0; i < _count; i++)
+        {
+            ref readonly ActiveInstance other = ref _instances[i];
+            bool sameFigure = VfxPixelSnap.IsBadge(other.ClipId) &&
+                other.FollowEntityId == badge.FollowEntityId &&
+                other.FollowLocalPlayer == badge.FollowLocalPlayer &&
+                (other.FollowLocalPlayer || other.FollowEntityId != 0UL || other.Position == badge.Position);
+            if (!sameFigure)
+            {
+                continue;
+            }
+
+            ahead++;
+            float otherStartsIn = other.DelayRemaining > 0f ? other.DelayRemaining : -other.Elapsed;
+            badge.DelayRemaining = MathF.Max(badge.DelayRemaining, otherStartsIn + BadgeStaggerSeconds);
+        }
+
+        badge.Slot = ahead % 3;
+        badge.Rotation = 0f;
+        badge.Duration = BadgeHoldSeconds + BadgeFadeSeconds;
+    }
+
+    /// <summary>Gets the draw scale of a sheet that asks for <paramref name="scale"/> world units per pixel of its file.</summary>
+    internal static float DrawScale(float scale, float shrink, float artPixel) =>
+        artPixel > 0f ? VfxPixelSnap.SheetScale(scale * shrink, artPixel) : scale;
 
     public void Draw(SpriteBatch spriteBatch, SpriteVfxLibrary library, in Matrix4x4 viewProj, bool additivePass)
     {
@@ -161,7 +216,9 @@ internal sealed class SpriteVfxLayer
         for (int i = 0; i < _count; i++)
         {
             ref readonly ActiveInstance inst = ref _instances[i];
-            if (inst.DelayRemaining > 0f || inst.Additive != additivePass || !library.TryGet(inst.ClipId, out SpriteVfxLibrary.LoadedClip clip))
+            float art = this.Presentation.ArtPixel;
+            if (inst.DelayRemaining > 0f || inst.Additive != additivePass ||
+                !library.TryGet(inst.ClipId, art > 0f, out SpriteVfxLibrary.LoadedClip clip))
             {
                 continue;
             }
@@ -175,22 +232,15 @@ internal sealed class SpriteVfxLayer
                 begun = true;
             }
 
-            int frameIdx = Math.Clamp((int)(inst.Elapsed * clip.Fps) % clip.Frames.Length, 0, clip.Frames.Length - 1);
-            RectangleF src = clip.Frames[frameIdx];
-            float progress = Math.Clamp(inst.Elapsed / inst.Duration, 0f, 1f);
-            byte alpha = progress > 0.8f
-                ? (byte)(inst.Color.A * (1f - ((progress - 0.8f) / 0.2f)))
-                : inst.Color.A;
-
-            ColorRgba drawColor = new(inst.Color.R, inst.Color.G, inst.Color.B, alpha);
+            SheetDraw draw = this.Place(in inst, clip);
             spriteBatch.Draw(
                 clip.Texture,
-                inst.Position,
-                src,
-                drawColor,
-                inst.Rotation,
-                clip.Origin,
-                new Vector2(inst.Scale, inst.Scale),
+                draw.Position,
+                clip.Frames[draw.Frame],
+                new ColorRgba(inst.Color.R, inst.Color.G, inst.Color.B, draw.Alpha),
+                draw.Rotation,
+                art > 0f ? new Vector2(MathF.Round(clip.Origin.X), MathF.Round(clip.Origin.Y)) : clip.Origin,
+                new Vector2(draw.Scale, draw.Scale),
                 SpriteEffects.None,
                 0f,
                 inst.Position.Y,
@@ -203,8 +253,42 @@ internal sealed class SpriteVfxLayer
         }
     }
 
+    /// <summary>Where, how large and how opaque one sheet frame is drawn.</summary>
+    private SheetDraw Place(in ActiveInstance inst, SpriteVfxLibrary.LoadedClip clip)
+    {
+        float art = this.Presentation.ArtPixel;
+        bool badge = VfxPixelSnap.IsBadge(inst.ClipId);
+        Vector2 position = inst.Position;
+        float scale = inst.Scale;
+        float fadeFrom = inst.Duration * 0.8f;
+        int frame = (int)(inst.Elapsed * clip.Fps) % clip.Frames.Length;
+
+        if (badge)
+        {
+            // Slots run centre, right, left, so no two badges of one figure overlap.
+            float along = inst.Slot == 0 ? 0f : inst.Slot == 1 ? BadgeSpacing : -BadgeSpacing;
+            position += new Vector2(along, -BadgeRise);
+            scale = art > 0f ? art / clip.Shrink : SmoothBadgeScale;
+            fadeFrom = BadgeHoldSeconds;
+            frame = Math.Min((int)(inst.Elapsed * clip.Fps), Math.Min(BadgeHeldFrame, clip.Frames.Length - 1));
+        }
+
+        float fade = inst.Elapsed > fadeFrom ? Math.Clamp(1f - ((inst.Elapsed - fadeFrom) / (inst.Duration - fadeFrom)), 0f, 1f) : 1f;
+        byte alpha = (byte)(inst.Color.A * fade * this.Presentation.Opacity(inst.Additive));
+
+        return new SheetDraw(
+            art > 0f ? VfxPixelSnap.Position(position, art) : position,
+            art > 0f ? VfxPixelSnap.Rotation(inst.Rotation) : inst.Rotation,
+            DrawScale(scale, clip.Shrink, art),
+            Math.Clamp(frame, 0, clip.Frames.Length - 1),
+            alpha);
+    }
+
+    private readonly record struct SheetDraw(Vector2 Position, float Rotation, float Scale, int Frame, byte Alpha);
+
     private struct ActiveInstance
     {
+        public int Slot;
         public ulong Sequence;
         public VfxClipId ClipId;
         public Vector2 Position;

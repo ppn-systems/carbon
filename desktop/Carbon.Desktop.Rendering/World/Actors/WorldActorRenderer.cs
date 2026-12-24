@@ -350,7 +350,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
     {
         if (remote.Kind == EntityKind.Projectile)
         {
-            ProjectileRenderer.Draw(batch, in remote, lights);
+            ProjectileRenderer.Draw(batch, in remote, lights, animTime);
             return;
         }
 

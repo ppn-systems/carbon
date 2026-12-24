@@ -4,18 +4,19 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Effects.Skills;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Catalog;
 
 namespace Carbon.Desktop.Rendering.Effects;
 
 /// <summary>
-/// Renders action-specific combat and harvesting VFX ribbons (tapered melee slash arcs,
-/// overhead woodcutter cleaves, and mining shockwave sparks) synchronized with vector rig swings.
+/// Paints the effect of an action over its caster: one look per skill, the casts and strikes of monsters and what leaves a
+/// bow or staff, all in pixels on the world grid. Held weapons trace their own swings (<see cref="WeaponTrailRenderer"/>).
 /// </summary>
 public static class ActionVfxRenderer
 {
-    /// <summary>Draws active player or entity swing trails in world space.</summary>
+    /// <summary>Draws the effect of one action in world space.</summary>
     public static void DrawActionTrail(
         GeometryBatch batch,
         Vector2 origin,
@@ -31,93 +32,93 @@ public static class ActionVfxRenderer
             return;
         }
 
-        Vector2 dir = direction.LengthSquared() > 1e-4f ? Vector2.Normalize(direction) : Vector2.UnitY;
-        float baseAngle = MathF.Atan2(dir.Y, dir.X);
-        float fade = 1f - MathF.Pow(progress, 1.8f);
-        byte alpha = (byte)Math.Clamp(fade * 235f, 0f, 255f);
+        PixelSurface surface = new(batch);
+        Paint(ref surface, origin, kind, direction, progress, comboStep, itemId == StarterGameCatalog.CrystalStaff);
+    }
+
+    /// <summary>Paints the effect of one action onto <paramref name="surface"/>.</summary>
+    internal static void Paint(
+        ref PixelSurface surface,
+        Vector2 origin,
+        ActionAnimationKind kind,
+        Vector2 direction,
+        float progress,
+        byte comboStep,
+        bool crystalStaff)
+    {
+        CastFrame frame = CastFrame.At(origin, direction, kind, progress);
+        if (MoteColour(kind) is ColorRgba mote)
+        {
+            CastMotesPainter.Paint(ref surface, in frame, mote);
+        }
 
         switch (kind)
         {
             case ActionAnimationKind.SwordSlash:
-                WeaponReleasePainter.DrawSwordCleaveRibbon(batch, origin + new Vector2(0f, -6f), baseAngle, progress, comboStep, alpha);
-                break;
-
-            case ActionAnimationKind.AxeChop:
-                WeaponReleasePainter.DrawAxeTimberCleave(batch, origin + new Vector2(0f, -6f), dir, baseAngle, progress, alpha);
-                break;
-
-            case ActionAnimationKind.PickaxeMine:
-                WeaponReleasePainter.DrawPickaxeImpactBurst(
-                    batch,
-                    origin + new Vector2(0f, -6f),
-                    dir,
-                    baseAngle,
-                    progress,
-                    alpha,
-                    isCrystalPick: itemId == StarterGameCatalog.CrystalPickaxe);
-                break;
-
-            case ActionAnimationKind.MonsterStrike:
-                MonsterAttackPainter.DrawMonsterStrikeArc(batch, origin + new Vector2(0f, -4f), baseAngle, progress, alpha);
-                break;
-
-            case ActionAnimationKind.SpinSlash:
-                SpinSlashPainter.DrawWhirlwindNova(batch, origin + new Vector2(0f, -6f), progress, alpha);
-                break;
-
-            case ActionAnimationKind.ArcaneWave:
-                ArcaneWavePainter.DrawArcaneNovaCone(batch, origin + new Vector2(0f, -6f), baseAngle, progress, alpha);
-                break;
-
-            case ActionAnimationKind.SelfAura:
-                HealPainter.DrawVitalSurgeAura(batch, origin + new Vector2(0f, -8f), progress, alpha);
-                break;
-
-            case ActionAnimationKind.EarthSlam:
-                MonsterAttackPainter.DrawMonsterHeavySlam(batch, origin, dir, progress, alpha);
-                break;
-
-            case ActionAnimationKind.ShadowDash:
-                WeaponReleasePainter.DrawSwordCleaveRibbon(batch, origin + new Vector2(0f, -6f), baseAngle, progress, comboStep, alpha);
-                break;
-
-            case ActionAnimationKind.VolleyShot:
-                WeaponReleasePainter.DrawBowReleaseStreak(batch, origin + new Vector2(0f, -6f), dir, progress, alpha);
-                break;
-
-            case ActionAnimationKind.FlameBurst:
-                MonsterAttackPainter.DrawMonsterSpellCastBurst(batch, origin + new Vector2(0f, -8f), dir, progress, alpha);
-                break;
-
-            case ActionAnimationKind.LightningStrike:
-                ArcaneWavePainter.DrawArcaneNovaCone(batch, origin + new Vector2(0f, -6f), baseAngle, progress, alpha);
-                break;
-
-            case ActionAnimationKind.GuardAegis:
-                HealPainter.DrawVitalSurgeAura(batch, origin + new Vector2(0f, -8f), progress, alpha);
+                WeaponReleasePainter.Slash(ref surface, in frame, progress, comboStep);
                 break;
 
             case ActionAnimationKind.BowShot:
-                WeaponReleasePainter.DrawBowReleaseStreak(batch, origin + new Vector2(0f, -6f), dir, progress, alpha);
+            case ActionAnimationKind.MonsterBowShot:
+                WeaponReleasePainter.Bow(ref surface, in frame, progress);
                 break;
 
             case ActionAnimationKind.StaffCast:
-                WeaponReleasePainter.DrawStaffCastBurst(batch, origin + new Vector2(0f, -8f), dir, progress, alpha, isCrystal: itemId == StarterGameCatalog.CrystalStaff);
+                WeaponReleasePainter.Staff(ref surface, in frame, progress, crystalStaff);
                 break;
 
-            case ActionAnimationKind.MonsterBowShot:
-                WeaponReleasePainter.DrawBowReleaseStreak(batch, origin + new Vector2(0f, -6f), dir, progress, alpha);
+            case ActionAnimationKind.SpinSlash:
+                SpinSlashPainter.Paint(ref surface, in frame);
+                break;
+
+            case ActionAnimationKind.FlameBurst:
+                FlameBurstPainter.Paint(ref surface, in frame);
+                break;
+
+            case ActionAnimationKind.LightningStrike:
+                LightningPainter.Paint(ref surface, in frame);
+                break;
+
+            case ActionAnimationKind.ArcaneWave:
+                ArcaneWavePainter.Paint(ref surface, in frame);
+                break;
+
+            case ActionAnimationKind.EarthSlam:
+                EarthSlamPainter.Paint(ref surface, in frame);
+                break;
+
+            case ActionAnimationKind.ShadowDash:
+                ShadowDashPainter.Paint(ref surface, in frame);
+                break;
+
+            case ActionAnimationKind.VolleyShot:
+                VolleyPainter.Paint(ref surface, in frame);
+                break;
+
+            case ActionAnimationKind.SelfAura:
+                HealPainter.Paint(ref surface, in frame);
+                break;
+
+            case ActionAnimationKind.GuardAegis:
+                AegisPainter.Paint(ref surface, in frame);
+                break;
+
+            case ActionAnimationKind.MonsterStrike:
+                MonsterAttackPainter.Strike(ref surface, in frame, progress);
                 break;
 
             case ActionAnimationKind.MonsterSpellCast:
-                MonsterAttackPainter.DrawMonsterSpellCastBurst(batch, origin + new Vector2(0f, -8f), dir, progress, alpha);
+                MonsterAttackPainter.SpellCast(ref surface, in frame, progress);
                 break;
 
             case ActionAnimationKind.MonsterHeavySlam:
-                MonsterAttackPainter.DrawMonsterHeavySlam(batch, origin, dir, progress, alpha);
+                MonsterAttackPainter.Slam(ref surface, in frame, progress);
                 break;
 
+            // Hero swings are traced along the held weapon; uses and building show none.
             case ActionAnimationKind.None:
+            case ActionAnimationKind.AxeChop:
+            case ActionAnimationKind.PickaxeMine:
             case ActionAnimationKind.Punch:
             case ActionAnimationKind.ConsumeItem:
             case ActionAnimationKind.PlaceStructure:
@@ -125,4 +126,32 @@ public static class ActionVfxRenderer
                 break;
         }
     }
+
+    // The colour of the motes that gather before a skill; other actions have none.
+    private static ColorRgba? MoteColour(ActionAnimationKind kind) => kind switch
+    {
+        ActionAnimationKind.SpinSlash => new ColorRgba(250, 204, 21),
+        ActionAnimationKind.FlameBurst => new ColorRgba(249, 115, 22),
+        ActionAnimationKind.LightningStrike => new ColorRgba(196, 181, 253),
+        ActionAnimationKind.ArcaneWave => new ColorRgba(168, 85, 247),
+        ActionAnimationKind.EarthSlam => new ColorRgba(253, 186, 116),
+        ActionAnimationKind.ShadowDash => new ColorRgba(167, 139, 250),
+        ActionAnimationKind.VolleyShot => new ColorRgba(253, 224, 71),
+        ActionAnimationKind.SelfAura => new ColorRgba(74, 222, 128),
+        ActionAnimationKind.GuardAegis => new ColorRgba(254, 249, 195),
+        ActionAnimationKind.None
+            or ActionAnimationKind.SwordSlash
+            or ActionAnimationKind.AxeChop
+            or ActionAnimationKind.PickaxeMine
+            or ActionAnimationKind.MonsterStrike
+            or ActionAnimationKind.ConsumeItem
+            or ActionAnimationKind.PlaceStructure
+            or ActionAnimationKind.BowShot
+            or ActionAnimationKind.StaffCast
+            or ActionAnimationKind.MonsterBowShot
+            or ActionAnimationKind.MonsterSpellCast
+            or ActionAnimationKind.MonsterHeavySlam
+            or ActionAnimationKind.Punch
+            or _ => null,
+    };
 }

@@ -3,71 +3,79 @@
 using System;
 using System.Numerics;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.Effects.Skills;
 
 /// <summary>The strikes, casts and slams of monsters.</summary>
 internal static class MonsterAttackPainter
 {
-    public static void DrawMonsterStrikeArc(
-        GeometryBatch batch,
-        Vector2 origin,
-        float baseAngle,
-        float progress,
-        byte alpha)
+    private const float GroundSquash = 0.6f;
+    private const int Claws = 3;
+    private const int Debris = 6;
+
+    /// <summary>Paints the three claw marks of a monster's strike.</summary>
+    public static void Strike(ref PixelSurface surface, in CastFrame frame, float progress)
     {
-        ColorRgba clawColor = new(248, 113, 113, alpha);
-        ColorRgba core = new(254, 226, 226, (byte)(alpha * 0.9f));
-        float span = 1.4f;
-        float start = baseAngle - (span * 0.5f);
-        float headT = Math.Clamp(progress * 1.3f, 0.1f, 1f);
-        Vector2 prev = Vector2.Zero;
-        bool hasPrev = false;
-
-        for (int i = 0; i <= 7; i++)
+        ColorRgba middle = new(248, 113, 113);
+        Span<ColorRgba> inks = [new ColorRgba(127, 29, 29), middle, surface.IsLow ? middle : new ColorRgba(254, 226, 226)];
+        Span<byte> grid = stackalloc byte[PixelShapes.GridBytes];
+        Vector2 centre = frame.Origin + new Vector2(0f, -4f);
+        PixelShapes shapes = new(grid, surface.Cell, centre + (frame.Aim * 18f), new Vector2(30f, 30f));
+        const float Span = 1.4f;
+        float start = frame.Angle - (Span * 0.5f);
+        float sweep = Span * Math.Clamp(progress * 1.5f, 0.25f, 1f);
+        for (int claw = 0; claw < Claws; claw++)
         {
-            float t = i / 7f;
-            if (t > headT)
-            {
-                break;
-            }
-
-            float ang = start + (span * t);
-            Vector2 p = origin + (new Vector2(MathF.Cos(ang), MathF.Sin(ang)) * 28f);
-            if (hasPrev)
-            {
-                batch.DrawLine(prev, p, clawColor, 3.5f);
-                batch.DrawLine(origin + ((p - origin) * 0.72f), p, core, 1.6f);
-            }
-
-            prev = p;
-            hasPrev = true;
+            float radius = 20f + (claw * 6f);
+            shapes.Arc(centre, radius, start + sweep, -sweep, 3.5f, shapes.Block, 2);
+            shapes.Arc(centre, radius, start + sweep, -sweep * 0.45f, shapes.Block, shapes.Block, 3);
         }
+
+        shapes.Shade(1);
+        shapes.Flush(ref surface, inks, frame.Opacity);
     }
 
-    public static void DrawMonsterSpellCastBurst(GeometryBatch batch, Vector2 origin, Vector2 dir, float progress, byte alpha)
+    /// <summary>Paints a monster's spell leaving its hand.</summary>
+    public static void SpellCast(ref PixelSurface surface, in CastFrame frame, float progress)
     {
-        Vector2 focal = origin + (dir * 14f);
-        ColorRgba outer = new(168, 85, 247, alpha);
-        ColorRgba inner = new(244, 63, 94, (byte)(alpha * 0.85f));
-        batch.DrawCircle(origin, 10f + (progress * 14f), outer, 16, 1.8f);
-        batch.DrawCircle(focal, 4f + (progress * 16f), inner, 14, 2.2f);
-        batch.FillCircle(focal, 5f * (1f - (progress * 0.55f)), new ColorRgba(250, 204, 21, alpha), 10);
+        ColorRgba middle = new(168, 85, 247);
+        Span<ColorRgba> inks = [new ColorRgba(88, 28, 135), middle, surface.IsLow ? middle : new ColorRgba(250, 232, 255), new ColorRgba(244, 63, 94)];
+        Span<byte> grid = stackalloc byte[PixelShapes.GridBytes];
+        Vector2 focus = frame.Origin + new Vector2(0f, -8f) + (frame.Aim * 14f);
+        PixelShapes shapes = new(grid, surface.Cell, focus, new Vector2(30f, 30f));
+        shapes.Ring(focus, 6f + (progress * 17f), shapes.Block, 4);
+        float core = 9f * (1f - (progress * 0.55f));
+        shapes.Square(focus, core + (shapes.Block * 2f), 2);
+        shapes.Square(focus, core * 0.6f, 3);
+        for (int i = 0; i < Debris; i++)
+        {
+            float angle = (i * MathF.Tau / Debris) + (frame.Step * 0.45f);
+            shapes.Square(focus + (new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * (8f + (progress * 18f))), 3f, 2);
+        }
+
+        shapes.Shade(1);
+        shapes.Flush(ref surface, inks, frame.Opacity);
     }
 
-    public static void DrawMonsterHeavySlam(GeometryBatch batch, Vector2 origin, Vector2 dir, float progress, byte alpha)
+    /// <summary>Paints the ground ring and debris of a monster's slam.</summary>
+    public static void Slam(ref PixelSurface surface, in CastFrame frame, float progress)
     {
-        Vector2 impact = origin + (dir * 16f);
-        float radius = 10f + (progress * 30f);
-        batch.DrawCircle(impact, radius, new ColorRgba(249, 115, 22, alpha), 18, 3.0f);
-        batch.DrawCircle(impact, radius * 0.6f, new ColorRgba(254, 240, 138, (byte)(alpha * 0.85f)), 14, 2.0f);
-        for (int s = 0; s < 5; s++)
+        ColorRgba middle = new(249, 115, 22);
+        Span<ColorRgba> inks = [new ColorRgba(124, 45, 18), middle, surface.IsLow ? middle : new ColorRgba(254, 240, 138)];
+        Span<byte> grid = stackalloc byte[PixelShapes.GridBytes];
+        Vector2 impact = frame.Origin + (frame.Aim * 16f);
+        PixelShapes shapes = new(grid, surface.Cell, impact, new Vector2(52f, 40f));
+        float radius = 12f + (progress * 30f);
+        shapes.Ring(impact, radius, 4.5f, 2, GroundSquash);
+        shapes.Ring(impact, radius - 3f, shapes.Block, 3, GroundSquash);
+        for (int i = 0; i < Debris; i++)
         {
-            float ang = -1.1f + (s * 0.55f) + MathF.Atan2(dir.Y, dir.X);
-            Vector2 p0 = impact + (new Vector2(MathF.Cos(ang), MathF.Sin(ang)) * (radius * 0.45f));
-            Vector2 p1 = impact + (new Vector2(MathF.Cos(ang), MathF.Sin(ang)) * (radius * 1.15f));
-            batch.DrawLine(p0, p1, new ColorRgba(251, 146, 60, alpha), 2.2f);
+            float angle = frame.Angle + (i * MathF.Tau / Debris) + 0.3f;
+            Vector2 way = new(MathF.Cos(angle), MathF.Sin(angle) * GroundSquash);
+            shapes.Square(impact + (way * (radius + 4f)) - new Vector2(0f, MathF.Sin(progress * MathF.PI) * 9f), 3f, 2);
         }
+
+        shapes.Shade(1);
+        shapes.Flush(ref surface, inks, frame.Opacity);
     }
 }
