@@ -35,6 +35,12 @@ public interface IMailStore
     /// <summary>Deletes a letter with nothing left to collect.</summary>
     Task<MailResultCode> DeleteAsync(Guid characterId, long mailId, CancellationToken ct = default);
 
+    /// <summary>
+    /// Puts a letter from the game in the inbox (ADR-120 D3): no sender pays for it, and neither the daily send limit nor
+    /// the inbox size refuses it, since what it holds exists nowhere else.
+    /// </summary>
+    Task DeliverAsync(MailRecord mail, long nowUnixMs, CancellationToken ct = default);
+
     /// <summary>Writes the letter and the character in one transaction: all or nothing.</summary>
     /// <returns><see cref="MailResultCode.Ok"/> when committed, else why nothing was written.</returns>
     Task<MailResultCode> CommitAsync(MailCommit commit, CancellationToken ct = default);

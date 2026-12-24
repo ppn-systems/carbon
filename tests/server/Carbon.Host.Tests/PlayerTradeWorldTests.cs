@@ -290,6 +290,28 @@ public sealed class PlayerTradeWorldTests
     }
 
     [Fact]
+    public async Task QuitInCombat_LingeringPlayer_HasTheTradeCancelledAndGetsNoNewOne()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterAsync(ConnA, "Alice", 90).ConfigureAwait(true);
+        await f.EnterAsync(ConnB, "Bob", 40).ConfigureAwait(true);
+        _ = await f.OpenTradeAsync().ConfigureAwait(true);
+        PlayerState bob = f.Player(ConnB);
+        ulong bobNetworkId = bob.Session.PlayerNetworkId;
+        bob.LastCombatDamageTick = f.World.CurrentTick;
+
+        f.World.LeaveWorld(ConnB).Should().BeTrue();
+        f.Step(1);
+
+        bob.IsLingering.Should().BeTrue();
+        f.LastStatus(ConnA).Result.Should().Be(PlayerTradeResult.Disconnected);
+        f.World.PlayerTrades.SessionCount.Should().Be(0);
+        f.Step(6 * 30);
+        (await f.RunTradeAsync(f.World.PlayerTrade.SubmitTradeRequestAsync(ConnA, bobNetworkId)).ConfigureAwait(true))
+            .Should().Be(PlayerTradeResult.Busy);
+    }
+
+    [Fact]
     public async Task Disconnect_MidTrade_CancelsAndRollsBack()
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);

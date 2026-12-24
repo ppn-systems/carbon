@@ -3,6 +3,7 @@
   "id": "crypt_spider",
   "designHeight": 20.0,
   "worldHeight": 25.0,
+  "impactMaterial": "chitin",
   "deathStyle": "dissolve",
   "headTopOffset": 20.0,
   "accentColor": "#A3E635",

@@ -25,19 +25,39 @@ namespace Carbon.Application.World.Players;
 /// Server-side state of one player in the world: session, entity, inventory, pending input, progression, stats,
 /// survival and build state, wallet. Owned by <see cref="AuthoritativeWorld"/> and only touched under its lock.
 /// </summary>
-internal sealed class PlayerState(
-    ConnectedPlayerSession session,
-    Entity entity,
-    CharacterRecord sourceCharacter,
-    InventoryContainer inventory)
+internal sealed class PlayerState
 {
-    public ConnectedPlayerSession Session { get; set; } = session;
-    public Entity Entity { get; } = entity;
-    public CharacterRecord SourceCharacter { get; set; } = sourceCharacter;
+    public PlayerState(ConnectedPlayerSession session, Entity entity, CharacterRecord sourceCharacter, InventoryContainer inventory)
+    {
+        this.Session = session;
+        this.Entity = entity;
+        this.SourceCharacter = sourceCharacter;
+        this.Quest = sourceCharacter.Quest;
+        this.Inventory = inventory;
+        this.Wallet = new(session.PlayerNetworkId);
+        this.ForgetSent();
+    }
+
+    public ConnectedPlayerSession Session { get; set; }
+    public Entity Entity { get; }
+    public CharacterRecord SourceCharacter { get; set; }
 
     /// <summary>Gets or sets the place in the quest chain (ADR-107); the persistence snapshot writes it back.</summary>
-    public CharacterQuest Quest { get; set; } = sourceCharacter.Quest;
-    public InventoryContainer Inventory { get; } = inventory;
+    public CharacterQuest Quest { get; set; }
+    public InventoryContainer Inventory { get; }
+
+    /// <summary>Forgets what the owner was last sent, so that all of it goes out again.</summary>
+    public void ForgetSent()
+    {
+        this.LastClientTick = 0U;
+        this.StatusSyncedVersion = uint.MaxValue;
+        this.StatusSyncedDerived = -1;
+        this.OxygenSyncedPercent = -1;
+        this.OxygenSyncedWater = -1;
+        this.StaminaStatusSent = default;
+        this.ToldSeason = -1;
+    }
+
     public Vector2 PendingDirection { get; set; }
     public Vector2 LastSavedPosition { get; set; }
     public bool IsPendingSprint { get; set; }
@@ -45,12 +65,36 @@ internal sealed class PlayerState(
     public uint LastClientTick { get; set; }
     public bool HasPendingInput { get; set; }
     public bool HasPendingAttack { get; set; }
+
+    /// <summary>The hotbar slot of an attack that waits for the swing cooldown; -1 for an input not yet looked at.</summary>
+    public int HeldAttackSlot { get; set; } = -1;
+
+    /// <summary>The share of a tick the swing cooldowns so far still owe, so attack speed counts below a whole tick.</summary>
+    public float AttackCooldownCarry { get; set; }
+
+    /// <summary>Thorns damage not yet reflected, under one point.</summary>
+    public float ThornsCarry { get; set; }
     public ulong PendingAttackTargetId { get; set; }
     public Vector2 PendingAttackAim { get; set; }
     public byte PendingAttackAbility { get; set; }
     public ulong PendingPickupLootId { get; set; }
     /// <summary>Gets or sets the last tick this player took or dealt combat damage (gates out-of-combat regeneration).</summary>
     public ulong LastCombatDamageTick { get; set; }
+
+    /// <summary>Gets or sets the first tick at which the protection of ADR-124 is over; 0 when there is none.</summary>
+    public ulong ProtectedUntilTick { get; set; }
+
+    /// <summary>Gets whether nothing but the player and the water can hurt them at <paramref name="currentTick"/>.</summary>
+    public bool IsProtected(ulong currentTick) => currentTick < this.ProtectedUntilTick;
+
+    /// <summary>Gets or sets the tick a player who quit in combat leaves the world (ADR-124 D5); 0 while connected.</summary>
+    public ulong LingerUntilTick { get; set; }
+
+    /// <summary>Gets whether no connection drives this player any more and they only wait to leave.</summary>
+    public bool IsLingering => this.LingerUntilTick != 0UL;
+
+    /// <summary>Gets or sets whether this player leaves at once when the connection closes: kicked or banned.</summary>
+    public bool MustLeaveAtOnce { get; set; }
 
     /// <summary>Gets or sets this player's place in a bout, a duel (ADR-084) or a guild war (ADR-097); <see langword="null"/> otherwise.</summary>
     public Bouts.BoutFighter? Bout { get; set; }
@@ -143,15 +187,15 @@ internal sealed class PlayerState(
     public bool IsPersistenceDirty { get; set; }
 
     /// <summary>Gets or sets the status effect buffer version last sent to the owner (ADR-029 D9); max forces a send.</summary>
-    public uint StatusSyncedVersion { get; set; } = uint.MaxValue;
+    public uint StatusSyncedVersion { get; set; }
 
     /// <summary>Gets or sets the derived status signature last sent to the owner; -1 forces a send.</summary>
-    public int StatusSyncedDerived { get; set; } = -1;
+    public int StatusSyncedDerived { get; set; }
     public bool IsInventoryDirty { get; set; }
     public int EatingSlot { get; set; } = -1;
 
     /// <summary>The season this player was last told in this world (ADR-109); -1 before the first update.</summary>
-    public int ToldSeason { get; set; } = -1;
+    public int ToldSeason { get; set; }
 
     /// <summary>Gets or sets whether the pending attack input may only light a firework (a safe zone).</summary>
     public bool PendingAttackFireworkOnly { get; set; }
@@ -171,7 +215,7 @@ internal sealed class PlayerState(
     public ref FishingLine Fishing => ref _fishing;
 
     /// <summary>Server-authoritative gold/diamond balances (in-memory until a persistence ADR lands).</summary>
-    public Wallet Wallet { get; init; } = new(session.PlayerNetworkId);
+    public Wallet Wallet { get; init; }
 
     /// <summary>Diamond bad-luck protection counter.</summary>
     public LootPityState LootPity { get; set; }
@@ -201,10 +245,10 @@ internal sealed class PlayerState(
     public WaterDepthTier WaterTier { get; set; }
 
     /// <summary>Gets or sets the oxygen percent last sent to the owner; -1 forces a send.</summary>
-    public int OxygenSyncedPercent { get; set; } = -1;
+    public int OxygenSyncedPercent { get; set; }
 
     /// <summary>Gets or sets the swim state and tier last sent to the owner, packed as <c>(state &lt;&lt; 8) | tier</c>.</summary>
-    public int OxygenSyncedWater { get; set; } = -1;
+    public int OxygenSyncedWater { get; set; }
 
     /// <summary>
     /// Spends <paramref name="cost"/> mana when available, marking stats dirty on spend.

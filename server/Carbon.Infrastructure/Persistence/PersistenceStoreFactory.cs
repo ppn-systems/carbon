@@ -55,7 +55,8 @@ public static class PersistenceStoreFactory
                     new CachedFarmPlotStore(new PostgresFarmPlotStore(postgresSource), characters),
                     new CachedMailStore(new PostgresMailStore(postgresSource), characters),
                     new PostgresAchievementStore(postgresSource),
-                    new PostgresRiftStore(postgresSource));
+                    new PostgresRiftStore(postgresSource),
+                    new PostgresWorldSettingsStore(postgresSource));
             }
 
             if (provider == DatabaseProvider.Sqlite)
@@ -86,7 +87,8 @@ public static class PersistenceStoreFactory
                     new CachedFarmPlotStore(new SqliteFarmPlotStore(sqliteFactory), characters),
                     new CachedMailStore(new SqliteMailStore(sqliteFactory), characters),
                     new SqliteAchievementStore(sqliteFactory),
-                    new SqliteRiftStore(sqliteFactory));
+                    new SqliteRiftStore(sqliteFactory),
+                    new SqliteWorldSettingsStore(sqliteFactory));
             }
 
             throw new ArgumentOutOfRangeException(nameof(provider), provider, "Unsupported database provider.");

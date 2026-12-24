@@ -21,6 +21,7 @@ using Carbon.Application.World.Stamina;
 using Carbon.Combat.Cooldowns;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Data.Registry;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -57,6 +58,7 @@ public sealed class PlayerActionServiceTests
 
         h.Actions.Attack(h.Player);
 
+        h.Host.ProtectionEnds.Should().Be(0, "drinking a potion keeps the protection");
         h.Simulation.Entities.GetHealth(h.Player.Entity).Current.Should().BeGreaterThan(10f);
         h.Player.Inventory.GetSlot(0).Quantity.Should().Be(1);
         h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeFalse();
@@ -124,6 +126,23 @@ public sealed class PlayerActionServiceTests
 
         h.Player.CurrentMana.Should().BeApproximately(maxMana - expectedMpCost, 0.5f);
         h.Player.CurrentStamina.Should().BeGreaterThan(10f + (maxSta * 0.25f));
+        h.Host.ProtectionEnds.Should().Be(1, "a cast gives up the protection");
+    }
+
+    [Fact]
+    public void UseSkill_PressThatCastsNothing_KeepsTheProtection()
+    {
+        Harness h = new();
+        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.VitalSurgeId);
+        h.Actions.Attack(h.Player); // not learned
+
+        h.Player.Progression.SetSkillRank(SkillCatalog.VitalSurgeId, 1);
+        _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.VitalSurgeId);
+        h.Host.RecomputeDerivedStats(h.Player);
+        h.Player.CurrentMana = 0f;
+        h.Actions.Attack(h.Player); // no mana
+
+        h.Host.ProtectionEnds.Should().Be(0);
     }
 
     [Fact]
@@ -195,6 +214,7 @@ public sealed class PlayerActionServiceTests
         h.Projectiles.Count.Should().Be(1);
         h.IsCooldownReady(PlayerActionService.AttackAbilityId).Should().BeFalse();
         h.Host.Wakes.Should().Be(1);
+        h.Host.ProtectionEnds.Should().Be(1, "a shot gives up the protection");
     }
 
     [Fact]
@@ -597,11 +617,105 @@ public sealed class PlayerActionServiceTests
         h.Player.CurrentStamina.Should().BeApproximately(100f - StaminaTestConfig.BuildWorkPerSecond, 0.01f);
     }
 
+    [Theory]
+    [InlineData(14U, true)]
+    [InlineData(15U, false)]
+    public void Attack_DuringTheCooldown_IsHeldOnlyCloseToItsEnd(uint remainingTicks, bool held)
+    {
+        Harness h = new();
+        h.StartCooldown(PlayerActionService.AttackAbilityId, remainingTicks);
+
+        h.Actions.Attack(h.Player).Should().Be(held);
+    }
+
+    [Fact]
+    public void Attack_Held_IsDroppedWhenAnotherSlotIsSelected()
+    {
+        Harness h = new();
+        h.StartCooldown(PlayerActionService.AttackAbilityId, 5U);
+        h.Actions.Attack(h.Player).Should().BeTrue();
+
+        h.Player.Session = h.Player.Session with { SelectedHotbarSlot = 1 };
+
+        h.Actions.Attack(h.Player).Should().BeFalse();
+        h.Player.Session.SelectedHotbarSlot.Should().Be(1, "the old input does not switch back");
+    }
+
+    [Theory]
+    [InlineData(0.5f, 0.5d)]
+    [InlineData(0.1f, 0.275d)]
+    public void Attack_BladeMasteryCrit_IsOneRollUnderTheCap(float statChance, double expected)
+    {
+        Harness h = new();
+        h.Player.Progression.SetSkillRank(SkillCatalog.BladeMasteryId, 7);
+        h.Hold(new ItemSlot(h.Find(i => (i.Capabilities & ToolCapabilities.MeleeWeapon) != 0 && i.ProjectileSpeed <= 0f).Id, 1, Durability: 1_000_000f));
+
+        CritShare(h, statChance, () => h.Player.PendingAttackAbility = 0).Should().BeApproximately(expected, 0.02d);
+    }
+
+    [Fact]
+    public void UseSkill_TierBonus_ComesOnTopOfTheCritCap()
+    {
+        Harness h = new();
+        h.Player.Progression.SetSkillRank(SkillCatalog.WhirlwindId, 6);
+        _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.WhirlwindId);
+
+        double share = CritShare(h, 0.5f, () => h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.WhirlwindId));
+
+        share.Should().BeApproximately(0.7d, 0.02d, "a tier 3 cast adds 20% to the capped 50%");
+    }
+
+    [Fact]
+    public void Attack_Mastery_UsesTheSkillDefinitionsInForce()
+    {
+        float shipped = SwordDamage(SkillCatalog.Skills);
+        SkillDefinition[] edited = [.. SkillCatalog.Skills.All.ToArray().Select(s => s.Id == SkillCatalog.BladeMasteryId ? s with { DamageBonusRatioPerRank = 0.5f } : s)];
+
+        SwordDamage(new(edited)).Should().BeApproximately(shipped / (1f + (7 * 0.12f)) * 4.5f, 0.05f);
+
+        static float SwordDamage(DefinitionRegistry<ushort, SkillDefinition> skills)
+        {
+            Harness h = new(skills);
+            h.Player.Progression.SetSkillRank(SkillCatalog.BladeMasteryId, 7);
+            h.Hold(new ItemSlot(h.Find(i => (i.Capabilities & ToolCapabilities.MeleeWeapon) != 0 && i.ProjectileSpeed <= 0f).Id, 1));
+            Entity mob = h.SpawnMonster(health: 100_000f);
+            h.Player.Stats = h.Player.Stats with { CritChance = -1f };
+
+            _ = h.Actions.Attack(h.Player);
+
+            return 100_000f - h.Simulation.Entities.GetHealth(mob).Current;
+        }
+    }
+
+    // The share of critical hits over many casts or swings at one monster.
+    private static double CritShare(Harness h, float statChance, Action aim)
+    {
+        Entity mob = h.SpawnMonster(health: 1_000_000f);
+        h.Player.Stats = h.Player.Stats with { CritChance = statChance, MaxMana = 1000f, MaxStamina = 1000f };
+        const int Casts = 6000;
+        float[] taken = new float[Casts];
+        for (int i = 0; i < Casts; i++)
+        {
+            h.Tick += 1000;
+            h.Player.RefillVitals();
+            h.Simulation.Entities.SetHealth(mob, new HealthComponent(1_000_000f, 1_000_000f));
+            h.Simulation.Entities.SetTransform(mob, new Transform2D(h.Simulation.Entities.GetTransform(h.Player.Entity).Position + new Vector2(5f, 0f)));
+            aim();
+            _ = h.Actions.Attack(h.Player);
+            taken[i] = 1_000_000f - h.Simulation.Entities.GetHealth(mob).Current;
+        }
+
+        // Every hit is the plain one or the critical one, which is half as large again or more.
+        float plain = taken.Min();
+        plain.Should().BeGreaterThan(0f);
+        return taken.Count(damage => damage > plain * 1.2f) / (double)Casts;
+    }
+
     private sealed class Harness
     {
         private ulong _nextNetworkId = 9000UL;
 
-        public Harness()
+        public Harness(DefinitionRegistry<ushort, SkillDefinition>? skills = null)
         {
             ChunkWorld2D chunks = new(new ProceduralWorldGenerator(1337UL), 32f, 0.0008f);
             GroundLootService loot = new(this.Simulation, () => this.Rules, () => ++_nextNetworkId, () => this.Tick, (_, _) => { });
@@ -620,7 +734,7 @@ public sealed class PlayerActionServiceTests
                 },
                 (_, _) => { });
             this.Stamina = new StaminaService(this.Simulation, StaminaTestConfig.Create(), this.Outbound);
-            this.Actions = new PlayerActionService(this.Simulation, 30, MonsterLayer, 1U, () => this.Rules, () => this.Tick, this.Outbound, combat, this.Projectiles, props, inventory, needs, this.Stamina, this.Host, TestGameplayEntropy.Create(1UL));
+            this.Actions = new PlayerActionService(this.Simulation, 30, MonsterLayer, 1U, () => this.Rules, () => this.Tick, this.Outbound, combat, this.Projectiles, props, inventory, needs, this.Stamina, this.Host, TestGameplayEntropy.Create(1UL), skills is null ? null : () => skills);
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(
@@ -700,6 +814,8 @@ public sealed class PlayerActionServiceTests
 
         public int EquipmentBroadcasts { get; private set; }
 
+        public int ProtectionEnds { get; private set; }
+
         public void MarkExchanged(PlayerState state)
         {
         }
@@ -713,6 +829,8 @@ public sealed class PlayerActionServiceTests
         }
 
         public void Wake(PlayerState state) => this.Wakes++;
+
+        public void EndProtection(PlayerState state) => this.ProtectionEnds++;
 
         public bool IsAboard(PlayerState state) => false;
 

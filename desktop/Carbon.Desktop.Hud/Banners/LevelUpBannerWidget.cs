@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration;
 using System;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Skin;
@@ -7,7 +8,6 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Desktop.Hud.Settings;
 
 namespace Carbon.Desktop.Hud.Banners;
 
@@ -74,7 +74,7 @@ internal sealed class LevelUpBannerWidget
     {
         _ = statPoints;
         _ = skillPoints;
-        return _points.Format("hud.realm_breakthrough_sub", new TextArg("key", GameText.Get(ControlBindings.Inventory.KeyLabel)));
+        return _points.Format("hud.realm_breakthrough_sub", new TextArg("key", GameText.KeyName(GameAction.Inventory)));
     }
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, int viewportWidth, ushort statPoints, ushort skillPoints)
