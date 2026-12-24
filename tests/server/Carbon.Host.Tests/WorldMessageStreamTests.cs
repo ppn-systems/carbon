@@ -1,0 +1,777 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Numerics;
+using System.Reflection;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World;
+using Carbon.Application.Parties;
+using Carbon.Application.World;
+using Carbon.Application.World.Actors;
+using Carbon.Application.World.Players;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
+using Carbon.Contracts.Social;
+using Carbon.Creatures;
+using Carbon.Creatures.Scaling;
+using Carbon.Creatures.Spawning;
+using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.InMemory;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
+using Carbon.Items.Serialization;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
+using Carbon.Maps.Hydrology;
+using Carbon.Maps.Weather;
+using Carbon.Maps.Worlds;
+using Carbon.Progression.Actors;
+using Carbon.Simulation.ECS;
+using Carbon.Simulation.ECS.Components;
+using FluentAssertions;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Host.Tests;
+
+/// <summary>
+/// One scripted run through rifts, the tower, treasure, fishing, the lucky wheel, weather, seasons and fast travel that
+/// writes every message, reply and saved character in order (ADR-111 D7). A refactor compares the text of two commits:
+/// set <c>CARBON_TRANSCRIPT_OUT</c> to a file and run this test on both.
+/// </summary>
+[Collection(PacketRegistryTestGroup.Name)]
+public sealed class WorldMessageStreamTests
+{
+    private const int TickRate = 30;
+
+    [Fact]
+    public async Task ScriptedRun_ThroughTheWorldFeatures_SendsTheSameStreamEveryTime()
+    {
+        Run first = new();
+        await first.PlayAsync().ConfigureAwait(true);
+        Run second = new();
+        await second.PlayAsync().ConfigureAwait(true);
+
+        string text = first.Sink.Text;
+        if (Environment.GetEnvironmentVariable("CARBON_TRANSCRIPT_OUT") is { Length: > 0 } path)
+        {
+            await File.WriteAllTextAsync(path, text).ConfigureAwait(true);
+        }
+
+        FirstDifference(text, second.Sink.Text).Should().BeNull();
+        first.Ticks.Should().BeGreaterThanOrEqualTo(1200);
+        foreach (string expected in (string[])
+            [
+                "SendRiftStatus", "Phase=Ended;EndReason=Completed", "EndReason=TimedOut", "SendTowerStatus", "SendTreasureStatus",
+                "Guarded", "Found", "EndReason=PartyDisbanded", "SendFishingStatus", "Caught", "SendLightningWarning", "SendSeasonStatus", "spin Ok",
+                "exchange Ok", "switch Ok", "SendWorldZoneTransfer", "recalled to \"skyhaven\"", "saved",
+            ])
+        {
+            text.Contains(expected, StringComparison.Ordinal).Should().BeTrue($"the run must reach '{expected}'");
+        }
+    }
+
+    // The transcript is many megabytes: only the first line that differs is worth printing.
+    private static string? FirstDifference(string expected, string actual)
+    {
+        string[] left = expected.Split('\n');
+        string[] right = actual.Split('\n');
+        for (int i = 0; i < Math.Max(left.Length, right.Length); i++)
+        {
+            string a = i < left.Length ? left[i] : "(end)";
+            string b = i < right.Length ? right[i] : "(end)";
+            if (a != b)
+            {
+                int at = 0;
+                while (at < Math.Min(a.Length, b.Length) && a[at] == b[at])
+                {
+                    at++;
+                }
+
+                int from = Math.Max(0, at - 80);
+                return $"line {i + 1}: {a[from..Math.Min(a.Length, at + 80)]} <> {b[from..Math.Min(b.Length, at + 80)]}";
+            }
+        }
+
+        return null;
+    }
+
+    private sealed class Clock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = new(2026, 12, 24, 5, 0, 0, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow() => this.Now;
+
+        public void Tick() => this.Now += TimeSpan.FromTicks(TimeSpan.TicksPerSecond / TickRate);
+    }
+
+    private sealed class Run
+    {
+        private static readonly Lazy<GameEconomy> s_economy = new(LoadScriptEconomy);
+
+        private readonly Clock _clock = new();
+        private readonly ICharacterStore _characters = Substitute.For<ICharacterStore>();
+        private int _guid;
+        private int _savedCalls;
+
+        public TranscriptSink Sink { get; } = new();
+
+        public int Ticks { get; private set; }
+
+        public async Task PlayAsync()
+        {
+            await this.PlayOverworldAsync().ConfigureAwait(true);
+            await this.PlayTownAsync().ConfigureAwait(true);
+            await this.PlayTowerAsync().ConfigureAwait(true);
+            await this.PlayRiftAsync().ConfigureAwait(true);
+        }
+
+        // ---- shared -------------------------------------------------------------------------------------------------
+
+        private Guid NextGuid() => new($"00000000-0000-0000-0000-{++_guid:D12}");
+
+        private CharacterRecord Character(string name, string worldId, Vector2 at, params (int Slot, string Code, int Count)[] items)
+        {
+            InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
+            foreach ((int slot, string code, int count) in items)
+            {
+                uint id = s_economy.Value.ItemRules.ItemCatalog.ResolveId(code);
+                float durability = s_economy.Value.ItemRules.Items.TryGet(id, out ItemArchetype? def) ? def.MaxDurability : 0f;
+                bag.SetSlot(slot, new ItemSlot(id, (ushort)count, Durability: durability));
+            }
+
+            return new CharacterRecord(
+                this.NextGuid(), this.NextGuid(), name, Power: 500UL, Look: default, PositionX: at.X, PositionY: at.Y,
+                CurrentHealth: 100f, MaxHealth: 100f, SelectedHotbarSlot: 0, InventoryBlob: InventoryBinaryCodec.Serialize(bag),
+                UpdatedAtUtc: _clock.Now, Flags: CharacterTraits.StarterLoadoutGranted, WorldId: worldId);
+        }
+
+        private void NoteSaved()
+        {
+            object?[][] calls = [.. _characters.ReceivedCalls().Select(c => c.GetArguments())];
+            for (; _savedCalls < calls.Length; _savedCalls++)
+            {
+                if (calls[_savedCalls][0] is IReadOnlyList<CharacterRecord> batch)
+                {
+                    foreach (CharacterRecord record in batch.OrderBy(r => r.Id))
+                    {
+                        this.Sink.Note("saved", record with { UpdatedAtUtc = default });
+                    }
+                }
+            }
+        }
+
+        private static object Field(AuthoritativeWorld world, string name) =>
+            typeof(AuthoritativeWorld).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(world)!;
+
+        private static Dictionary<ulong, NpcActorProfile> Actors(AuthoritativeWorld world) =>
+            (Dictionary<ulong, NpcActorProfile>)Field(world, "_actorsByNetworkId");
+
+        private static PlayerState State(AuthoritativeWorld world, ulong connection)
+        {
+            world.Players.TryGetByConnection(connection, out PlayerState? state).Should().BeTrue();
+            return state!;
+        }
+
+        private static Vector2 Position(AuthoritativeWorld world, Entity entity) => world.Simulation.Entities.GetTransform(entity).Position;
+
+        private static void Move(AuthoritativeWorld world, Entity entity, Vector2 position) =>
+            world.Simulation.Entities.SetTransform(entity, world.Simulation.Entities.GetTransform(entity) with { Position = position });
+
+        private static void SetHealth(AuthoritativeWorld world, Entity entity, float current) =>
+            world.Simulation.Entities.SetHealth(entity, new HealthComponent(current, world.Simulation.Entities.GetHealth(entity).Max));
+
+        private static ulong Npc(AuthoritativeWorld world, ushort archetype) =>
+            Actors(world).Where(a => a.Value.Kind == EntityKind.Npc && a.Value.ArchetypeId == archetype).Select(a => a.Key).FirstOrDefault();
+
+        private static Vector2 NpcPosition(AuthoritativeWorld world, ulong networkId)
+        {
+            world.Simulation.TryGetEntityByNetworkId(networkId, out Entity entity).Should().BeTrue();
+            return Position(world, entity);
+        }
+
+        private static List<Entity> Monsters(AuthoritativeWorld world)
+        {
+            List<Entity> monsters = [];
+            foreach (KeyValuePair<ulong, NpcActorProfile> actor in Actors(world).OrderBy(a => a.Key))
+            {
+                if (actor.Value.Kind == EntityKind.Monster && world.Simulation.TryGetEntityByNetworkId(actor.Key, out Entity entity) &&
+                    world.Simulation.Entities.HasTransform(entity))
+                {
+                    monsters.Add(entity);
+                }
+            }
+
+            return monsters;
+        }
+
+        // A real swing at a monster left one hit from death, so the kill takes the path every kill takes.
+        private void Strike(AuthoritativeWorld world, ulong connection, Entity monster, Action<int> step)
+        {
+            Entity hero = State(world, connection).Entity;
+            for (int i = 0; i < 90 && world.Simulation.Entities.IsAlive(monster); i++)
+            {
+                Vector2 at = Position(world, hero) + new Vector2(24f, 0f);
+                Move(world, monster, at);
+                SetHealth(world, monster, 0.5f);
+                SetHealth(world, hero, world.Simulation.Entities.GetHealth(hero).Max);
+                State(world, connection).Inventory.SetSlot(0, ItemSlot.Empty); // a map picked up would start a search
+                this.Sink.Note("swing", world.EnqueueAttackInput(connection, 0UL, at, 0));
+                step(1);
+            }
+        }
+
+        // ---- overworld: weather, fishing, treasure, seasons' tokens ------------------------------------------------
+
+        private async Task PlayOverworldAsync()
+        {
+            const ulong Hero = 1UL;
+            const ulong Partner = 2UL;
+            CreatureContent creatures = CreatureContent.LoadDefault();
+            creatures.Spawning.BaseCellCap = 0;
+            WeatherRules weather = WeatherRules.LoadFromJson(
+                """
+                {
+                  "version": 1, "periodSeconds": 20, "clearPercent": 34, "rainPercent": 33, "thunderPercent": 33,
+                  "rainFishingWaitMultiplier": 0.8, "rainMonsterDetectionMultiplier": 0.85,
+                  "lightningMeanSeconds": 3, "lightningDamageFraction": 0.15, "lightningSpreadTiles": 1
+                }
+                """);
+            AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+            {
+                WorldSeed = 1337UL,
+                TileSize = 32f,
+                Frequency = 0.0008f,
+                TickRate = TickRate,
+                ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
+                CharacterStore = _characters,
+                OutboundSink = this.Sink,
+                Economy = s_economy.Value,
+                Creatures = creatures,
+                Weather = weather,
+                TreasureStore = new InMemoryTreasureHuntStore(),
+                Entropy = TestGameplayEntropy.Create(77UL),
+                Time = _clock,
+                Logger = NullLogger.Instance,
+            });
+
+            void Step(int ticks)
+            {
+                for (int i = 0; i < ticks; i++)
+                {
+                    _clock.Tick();
+                    world.StepFixedTick();
+                    this.Ticks++;
+                }
+            }
+
+            Vector2 spawn = world.DefaultSpawnWorldPosition;
+            int standX = (int)MathF.Floor(spawn.X / 32f);
+            int standY = (int)MathF.Floor(spawn.Y / 32f);
+            for (int y = standY - 1; y <= standY + 3; y++)
+            {
+                for (int x = standX - 2; x <= standX + 8; x++)
+                {
+                    bool water = x >= standX + 3 && y <= standY + 1;
+                    float elevation = water ? WaterDepth.ToElevation(0.02f) : 0.5f;
+                    world.Chunks.SetTileAtWorld(x, y, new MapTile(water ? BiomeKind.ShallowWater : BiomeKind.LushPlains, elevation, 0.5f, 0.5f, false, 0));
+                }
+            }
+
+            Vector2 stand = new((standX + 0.5f) * 32f, (standY + 0.5f) * 32f);
+            CharacterRecord hero = this.Character("Hero", "overworld", stand, (0, "wood_rod", 1), (1, "old_treasure_map", 3));
+            this.Sink.Note("enter", world.TryEnterWorld(Hero, hero));
+            this.Sink.Note("enter", world.TryEnterWorld(Partner, this.Character("Partner", "overworld", stand + new Vector2(0f, 64f))));
+            await world.WaitForTreasureWorkAsync().ConfigureAwait(true);
+            Step(2 * TickRate);
+
+            // Fishing: two landed fish, an early reel and a cast broken by moving.
+            for (int round = 0; round < 4; round++)
+            {
+                Move(world, State(world, Hero).Entity, stand);
+                this.Sink.Note("cast", world.TryFishingCast(Hero, standX + 3, standY));
+                if (round == 2)
+                {
+                    Step(10);
+                    this.Sink.Note("early reel", world.TryFishingReel(Hero));
+                }
+                else if (round == 3)
+                {
+                    Step(10);
+                    Move(world, State(world, Hero).Entity, stand + new Vector2(0f, 20f));
+                }
+                else
+                {
+                    for (int i = 0; i < 14 * TickRate && State(world, Hero).Fishing.Phase != FishingPhase.Bite; i++)
+                    {
+                        Step(1);
+                    }
+
+                    this.Sink.Note("reel", world.TryFishingReel(Hero));
+                }
+
+                Step(TickRate);
+            }
+
+            // Weather: several periods, with strikes, a burning player put out by rain.
+            for (int i = 0; i < 6; i++)
+            {
+                _ = world.StatusService.TryApply(State(world, Hero).Entity, "burning", Carbon.Combat.Statuses.StatusSource.Monster);
+                SetHealth(world, State(world, Hero).Entity, world.Simulation.Entities.GetHealth(State(world, Hero).Entity).Max);
+                Step(12 * TickRate);
+            }
+
+            // Treasure: search, dig far and near, raise the guards, win; then a second hunt given up.
+            await this.HuntAsync(world, Hero, Step).ConfigureAwait(true);
+            TreasureHuntRecord record = world.FindHunt(hero.Id)!.Record;
+            Vector2 centre = new((record.TileX + 0.5f) * 32f, (record.TileY + 0.5f) * 32f);
+            Move(world, State(world, Hero).Entity, centre + new Vector2(20f * 32f, 0f));
+            Step(5);
+            this.Sink.Note("dig", world.TryTreasureAction(Hero, TreasureAction.Dig));
+            Step(8 * TickRate);
+            Move(world, State(world, Hero).Entity, centre);
+            Step(2);
+            this.Sink.Note("dig", world.TryTreasureAction(Hero, TreasureAction.Dig));
+            for (int i = 0; i < 8 * TickRate && !world.FindHunt(hero.Id)!.IsGuarded; i++)
+            {
+                Step(1);
+            }
+
+            foreach (Entity guard in world.FindHunt(hero.Id)!.Guards.ToArray())
+            {
+                this.Strike(world, Hero, guard, Step);
+            }
+
+            Step(1);
+            await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+            Step(3);
+            this.NoteSaved();
+            await this.HuntAsync(world, Hero, Step).ConfigureAwait(true);
+            this.Sink.Note("give up", world.TryTreasureAction(Hero, TreasureAction.GiveUp));
+            Step(2);
+
+            // Elite and boss kills during an event: season tokens and treasure maps.
+            MonsterScaling scaling = new(creatures.Spawning);
+            for (int i = 0; i < 12; i++)
+            {
+                ScaledMonsterStats stats = scaling.Compute(0f, false, creatures.Catalog.GetDefinition(0));
+                Entity monster = MonsterFactory.Spawn(
+                    world.Simulation, creatures.Catalog, 0, Position(world, State(world, Hero).Entity) + new Vector2(24f, 0f), in stats,
+                    creatures.Spawning.MonsterLayer, creatures.Spawning.TargetLayerMask,
+                    rankOverride: i % 4 == 0 ? MonsterRank.Boss : MonsterRank.Elite);
+                Step(1);
+                this.Strike(world, Hero, monster, Step);
+                Step(20);
+            }
+
+            await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+            this.Sink.Note("leave", world.LeaveWorld(Partner));
+            Step(5);
+            this.Sink.Note("leave", world.LeaveWorld(Hero));
+            Step(5);
+            await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+            this.NoteSaved();
+        }
+
+        private async Task HuntAsync(AuthoritativeWorld world, ulong connection, Action<int> step)
+        {
+            PlayerState state = State(world, connection);
+            state.Inventory.SetSlot(0, new ItemSlot(s_economy.Value.ItemRules.ItemCatalog.ResolveId("old_treasure_map"), 2));
+            this.Sink.Note("select", world.TrySelectHotbarSlot(connection, 0));
+            step(3 * TickRate);
+            this.Sink.Note("use map", world.EnqueueAttackInput(connection, 0UL, Position(world, state.Entity) + new Vector2(10f, 0f), 0));
+            step(1);
+            for (int i = 0; i < 3; i++)
+            {
+                await world.WaitForTreasureWorkAsync().ConfigureAwait(true);
+                step((2 * TickRate) + 1);
+                if (world.FindHunt(state.SourceCharacter.Id) is not null)
+                {
+                    return;
+                }
+            }
+        }
+
+        // ---- town: the wheel, the season keeper, fast travel ------------------------------------------------------
+
+        private async Task PlayTownAsync()
+        {
+            const ulong Hero = 11UL;
+            WorldDirectory directory = this.Directory(out _, out _);
+            _ = directory.TryGetWorld("skyhaven", out AuthoritativeWorld? found);
+            AuthoritativeWorld town = found!;
+
+            void Step(int ticks)
+            {
+                for (int i = 0; i < ticks; i++)
+                {
+                    _clock.Tick();
+                    directory.StepFixedTick();
+                    this.Ticks++;
+                }
+            }
+
+            CharacterRecord hero = this.Character(
+                "Spinner", "skyhaven", new Vector2(16f, 80f), (0, "firework_christmas", 3), (1, "home_recall_scroll", 3),
+                (2, "lucky_spin_ticket", 40), (3, "token_christmas", 400));
+            this.Sink.Note("enter", directory.TryEnterWorld(Hero, hero));
+            Step(2 * TickRate);
+
+            ulong teller = Npc(town, WorldActorCatalog.FortuneTeller);
+            Move(town, State(town, Hero).Entity, NpcPosition(town, teller) + new Vector2(32f, 0f));
+            Step(2);
+            for (int i = 0; i < 3; i++)
+            {
+                ValueTask<LuckyWheelSpinReceipt> spin = town.SubmitLuckyWheelSpinAsync(Hero, teller, i == 2 ? (byte)10 : (byte)1);
+                Step(1);
+                LuckyWheelSpinReceipt receipt = await spin.ConfigureAwait(true);
+                this.Sink.Note($"spin {receipt.Status}", receipt);
+            }
+
+            this.Sink.Note("spin direct", town.TrySpinLuckyWheel(Hero, teller, 1));
+            Step(2);
+
+            // Seasons: the calendar's event, the keeper's exchange, the switch and a firework.
+            Step(31);
+            ulong keeper = town.Seasons.KeeperNetworkId;
+            Move(town, State(town, Hero).Entity, NpcPosition(town, keeper) + new Vector2(32f, 0f));
+            Step(2);
+            uint offer = s_economy.Value.Festivals!.Get(Carbon.Contracts.Common.SeasonKind.Christmas)!.Offers[0].ItemId;
+            this.Sink.Note($"exchange {town.TrySeasonExchange(Hero, keeper, (ushort)offer, 1)}");
+            ValueTask<WorldMutationOutcome> exchange = town.SubmitSeasonExchangeAsync(Hero, keeper, (ushort)offer, 2);
+            Step(1);
+            this.Sink.Note("queued exchange", await exchange.ConfigureAwait(true));
+            this.Sink.Note("select", town.TrySelectHotbarSlot(Hero, 0));
+            this.Sink.Note("firework", town.EnqueueAttackInput(Hero, 0UL, Position(town, State(town, Hero).Entity), 0));
+            Step(TickRate);
+            this.Sink.Note($"switch {town.TrySeasonSwitch((ushort)Carbon.Contracts.Common.SeasonKind.None)}");
+            Step(2 * TickRate);
+            ValueTask<WorldMutationOutcome> back = town.SubmitSeasonSwitchAsync(Hero, null);
+            Step(1);
+            this.Sink.Note("queued switch", await back.ConfigureAwait(true));
+            Step(2 * TickRate);
+
+            // Fast travel: the endpoint queries, then a recall scroll used away from town.
+            this.Sink.Note("owner", town.TryGetOwnerId(Hero, out ulong owner), owner);
+            this.Sink.Note("bed", town.TryFindOwnedBed(owner, out int bedX, out int bedY), bedX, bedY);
+            List<(int TileX, int TileY)> stones = [];
+            town.CollectWaystones(owner, stones);
+            this.Sink.Note("waystones", stones.Count, town.SpawnTile.TileX, town.SpawnTile.TileY);
+            this.Sink.Note("near", town.IsNearStructureTile(Hero, 0, 0, StructureKind.Waystone));
+            this.Sink.Note("access", town.TryValidateStructureAccess(Hero, 0, 0, StructureKind.Waystone, out ulong again), again);
+
+            // A town takes no recall scroll: it is used from the overworld.
+            const ulong Walker = 12UL;
+            _ = directory.TryGetWorld("overworld", out AuthoritativeWorld? wild);
+            this.Sink.Note(
+                "enter",
+                directory.TryEnterWorld(Walker, this.Character("Walker", "overworld", wild!.DefaultSpawnWorldPosition, (1, "home_recall_scroll", 2))));
+            Step(TickRate);
+            this.Sink.Note("select", wild.TrySelectHotbarSlot(Walker, 1));
+            this.Sink.Note("recall", wild.EnqueueAttackInput(Walker, 0UL, Position(wild, State(wild, Walker).Entity), 1));
+            Step(2 * TickRate);
+            this.Sink.Note("recalled to", directory.ResolveForConnection(Walker).WorldId);
+            this.Sink.Note("leave", directory.LeaveWorld(Walker));
+            this.Sink.Note("leave", directory.LeaveWorld(Hero));
+            await directory.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+            this.NoteSaved();
+        }
+
+        private WorldDirectory Directory(out PartyService parties, out PartyFixture.FakeNotices notices)
+        {
+            PartyFixture.FakeNotices said = new();
+            PartyService service = new(new PartyRules(), new PartyFixture.FakeSink(), said, time: _clock);
+            InMemoryRiftStore rifts = new();
+            InMemoryTowerStore towers = new();
+            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
+            {
+                WorldId = template.WorldId,
+                WorldKind = template.WorldKind,
+                GeneratorKind = template.GeneratorKind,
+                WorldSeed = template.WorldSeed,
+                TileSize = template.TileSize,
+                Frequency = template.Frequency,
+                TickRate = TickRate,
+                ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
+                CharacterStore = _characters,
+                OutboundSink = this.Sink,
+                Economy = s_economy.Value,
+                Entropy = TestGameplayEntropy.Create(111UL),
+                RiftStore = rifts,
+                TowerStore = towers,
+                Time = _clock,
+                Logger = NullLogger.Instance,
+            });
+            directory.AttachParties(service);
+            _ = directory.TryGetWorld("rift", out AuthoritativeWorld? rift);
+            rift!.Notices = said;
+            parties = service;
+            notices = said;
+            return directory;
+        }
+
+        // ---- tower -----------------------------------------------------------------------------------------------------
+
+        private async Task PlayTowerAsync()
+        {
+            const ulong Hero = 21UL;
+            WorldDirectory directory = this.Directory(out _, out _);
+            _ = directory.TryGetWorld("tower", out AuthoritativeWorld? tower);
+            _ = directory.TryGetWorld("skyhaven", out AuthoritativeWorld? town);
+
+            void Step(int ticks)
+            {
+                for (int i = 0; i < ticks; i++)
+                {
+                    _clock.Tick();
+                    directory.StepFixedTick();
+                    this.Ticks++;
+                }
+            }
+
+            this.Sink.Note("enter", directory.TryEnterWorld(Hero, this.Character("Climber", "skyhaven", new Vector2(-240f, -144f))));
+            Step(2);
+            ulong keeper = Npc(town!, WorldActorCatalog.TowerKeeper);
+            void ToKeeper()
+            {
+                Move(town!, State(town!, Hero).Entity, NpcPosition(town!, keeper));
+                Step(2);
+            }
+
+            async Task SendAsync(TowerAction action, int floor)
+            {
+                ValueTask<Carbon.Abstractions.World.Snapshots.TowerStatusSnapshot> reply =
+                    directory.SubmitTowerCommandAsync(Hero, action, keeper, (byte)floor);
+                if (action == TowerAction.Claim)
+                {
+                    Step(1);
+                }
+
+                this.Sink.Note($"tower {action}", await reply.ConfigureAwait(true));
+            }
+
+            void ClimbOneFloor()
+            {
+                foreach (Entity monster in Monsters(tower!))
+                {
+                    tower!.Simulation.DespawnEntity(monster);
+                }
+
+                Step((10 * TickRate) + 2);
+            }
+
+            ToKeeper();
+            await SendAsync(TowerAction.Query, 0).ConfigureAwait(true);
+            await SendAsync(TowerAction.Enter, 1).ConfigureAwait(true);
+            Step(2 * TickRate);
+            this.Strike(tower!, Hero, Monsters(tower!)[0], Step);
+            for (int floor = 0; floor < 5; floor++)
+            {
+                ClimbOneFloor();
+            }
+
+            await SendAsync(TowerAction.Leave, 0).ConfigureAwait(true);
+            Step(TickRate);
+            ToKeeper();
+            await SendAsync(TowerAction.Claim, 5).ConfigureAwait(true);
+            await SendAsync(TowerAction.Claim, 5).ConfigureAwait(true);
+
+            // Timed out, then killed by the server's own death path.
+            await SendAsync(TowerAction.Enter, 1).ConfigureAwait(true);
+            Step(182 * TickRate);
+            ToKeeper();
+            await SendAsync(TowerAction.Enter, 6).ConfigureAwait(true);
+            Step(TickRate);
+            this.Kill(tower!, Hero);
+            Step(TickRate);
+            this.Sink.Note("world", directory.ResolveForConnection(Hero).WorldId);
+            await directory.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+            this.Sink.Note("leave", directory.LeaveWorld(Hero));
+            await directory.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+            this.NoteSaved();
+        }
+
+        private void Kill(AuthoritativeWorld world, ulong connection)
+        {
+            PlayerState state = State(world, connection);
+            lock (Field(world, "_gate"))
+            {
+                _ = typeof(AuthoritativeWorld).GetMethod("KillPlayerLocked", BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .Invoke(world, [state, 0UL, Position(world, state.Entity), DeathCause.Unknown]);
+            }
+        }
+
+        // ---- rifts -----------------------------------------------------------------------------------------------------
+
+        private async Task PlayRiftAsync()
+        {
+            ulong[] party = [31UL, 32UL, 33UL];
+            string[] names = ["Ann", "Bea", "Cyd"];
+            WorldDirectory directory = this.Directory(out PartyService parties, out PartyFixture.FakeNotices notices);
+            _ = directory.TryGetWorld("rift", out AuthoritativeWorld? found);
+            _ = directory.TryGetWorld("skyhaven", out AuthoritativeWorld? town);
+            AuthoritativeWorld rift = found!;
+
+            void Step(int ticks)
+            {
+                for (int i = 0; i < ticks; i++)
+                {
+                    _clock.Tick();
+                    directory.StepFixedTick();
+                    this.Ticks++;
+                }
+            }
+
+            CharacterRecord[] records = new CharacterRecord[party.Length];
+            for (int i = 0; i < party.Length; i++)
+            {
+                records[i] = this.Character(names[i], "skyhaven", new Vector2(272f, -144f));
+                this.Sink.Note("enter", directory.TryEnterWorld(party[i], records[i]));
+                parties.OnPlayerEntered(party[i], records[i].Id, names[i], party[i]);
+                Step(1);
+                if (i > 0)
+                {
+                    parties.Command(party[0], PartyAction.Invite, names[i]);
+                    notices.Answer(party[i], accept: true);
+                }
+            }
+
+            ulong keeper = Npc(town!, WorldActorCatalog.RiftKeeper);
+            async Task StartAsync(int count)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    Move(town!, State(town!, party[i]).Entity, NpcPosition(town!, keeper));
+                }
+
+                Step(2);
+                this.Sink.Note("open", await directory.SubmitRiftCommandAsync(party[0], RiftAction.Open, keeper, 1).ConfigureAwait(true));
+                for (int i = 1; i < count; i++)
+                {
+                    this.Sink.Note("agree", await directory.SubmitRiftCommandAsync(party[i], RiftAction.Agree, keeper, 1).ConfigureAwait(true));
+                }
+
+                Step(3);
+            }
+
+            void ClearRoom()
+            {
+                foreach (Entity monster in Monsters(rift))
+                {
+                    rift.Simulation.DespawnEntity(monster);
+                }
+
+                Step(4 * TickRate);
+            }
+
+            // Every pair of rules over the runs: fight a little in each, then clear it.
+            (RiftModifier First, RiftModifier Second)[] rules =
+            [
+                (RiftModifier.Volatile, RiftModifier.Vampiric),
+                (RiftModifier.Regenerating, RiftModifier.Withering),
+                (RiftModifier.ToxicFloor, RiftModifier.Swarming),
+                (RiftModifier.Bodyguards, RiftModifier.Fortified),
+                (RiftModifier.Frenzied, RiftModifier.Swift),
+            ];
+            foreach ((RiftModifier first, RiftModifier second) in rules)
+            {
+                rift.RiftLedger!.Hold([.. records.Select(r => r.Id)], first, second, _clock.Now, TimeSpan.FromMinutes(10));
+                await StartAsync(3).ConfigureAwait(true);
+                Step(2 * TickRate);
+                Entity[] standing = [.. Monsters(rift)];
+                SetHealth(rift, standing[0], 1f);
+                this.Strike(rift, party[0], standing[0], Step);
+                SetHealth(rift, standing[1], rift.Simulation.Entities.GetHealth(standing[1]).Max / 2f);
+                Vector2 pool = Position(rift, State(rift, party[1]).Entity);
+                Step(3 * TickRate);
+                this.Kill(rift, party[2]);
+                Step(12 * TickRate);
+                SetHealth(rift, State(rift, party[1]).Entity, 40f);
+                Move(rift, State(rift, party[1]).Entity, pool + new Vector2(96f, 0f));
+                Step(2 * TickRate);
+                SetHealth(rift, State(rift, party[1]).Entity, 90f);
+                for (int room = 0; room < 4; room++)
+                {
+                    ClearRoom();
+                }
+
+                Step(2 * TickRate);
+                await directory.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+                this.NoteSaved();
+            }
+
+            // The party is broken up in the middle of a run, then made again.
+            await StartAsync(3).ConfigureAwait(true);
+            Step(2 * TickRate);
+            foreach (ulong member in party)
+            {
+                parties.Command(member, PartyAction.Leave, string.Empty);
+            }
+
+            Step(2 * TickRate);
+            for (int i = 1; i < party.Length; i++)
+            {
+                parties.Command(party[0], PartyAction.Invite, names[i]);
+                notices.Answer(party[i], accept: true);
+            }
+
+            // One member leaves, one disconnects past the limit, and the rest run out of time.
+            await StartAsync(3).ConfigureAwait(true);
+            Step(2 * TickRate);
+            this.Sink.Note("leave rift", await directory.SubmitRiftCommandAsync(party[2], RiftAction.Leave, keeper, 0).ConfigureAwait(true));
+            Step(TickRate);
+            this.Sink.Note("disconnect", directory.LeaveWorld(party[1]));
+            parties.OnPlayerLeft(party[1]);
+            Step(62 * TickRate);
+            for (int i = 0; i < 900; i++)
+            {
+                SetHealth(rift, State(rift, party[0]).Entity, rift.Simulation.Entities.GetHealth(State(rift, party[0]).Entity).Max);
+                Step(TickRate);
+                if (!ReferenceEquals(directory.ResolveForConnection(party[0]), rift))
+                {
+                    break;
+                }
+            }
+
+            Step(TickRate);
+            this.Sink.Note("leave", directory.LeaveWorld(party[0]));
+            this.Sink.Note("leave", directory.LeaveWorld(party[2]));
+            await directory.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+            this.NoteSaved();
+        }
+
+        private static GameEconomy LoadScriptEconomy()
+        {
+            string source = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
+            string copy = Path.Combine(Path.GetTempPath(), $"carbon-stream-config-{Guid.NewGuid():N}");
+            _ = System.IO.Directory.CreateDirectory(copy);
+            foreach (string file in System.IO.Directory.GetFiles(source))
+            {
+                File.Copy(file, Path.Combine(copy, Path.GetFileName(file)));
+            }
+
+            void Replace(string file, string from, string to)
+            {
+                string path = Path.Combine(copy, file);
+                File.WriteAllText(path, File.ReadAllText(path).Replace(from, to, StringComparison.Ordinal));
+            }
+
+            Replace("treasure.json", "\"minDistanceTiles\": 300", "\"minDistanceTiles\": 30");
+            Replace("treasure.json", "\"maxDistanceTiles\": 1200", "\"maxDistanceTiles\": 60");
+            Replace("treasure.json", "\"eliteMapChance\": 0.035", "\"eliteMapChance\": 1");
+            Replace("treasure.json", "\"fishingMapChance\": 0.0012", "\"fishingMapChance\": 0.5");
+            Replace("seasons.json", "\"tokenDropChance\": 0.", "\"tokenDropChance\": 0.9");
+            GameEconomy economy = GameEconomy.LoadFromDirectory(copy);
+            System.IO.Directory.Delete(copy, recursive: true);
+            return economy;
+        }
+    }
+}
