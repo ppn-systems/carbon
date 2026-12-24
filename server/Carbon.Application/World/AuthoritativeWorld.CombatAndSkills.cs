@@ -540,7 +540,7 @@ public sealed partial class AuthoritativeWorld
 
         public bool TryRequestHomeRecall(PlayerState state) => owner.QueueHomeRecallLocked(state);
 
-        public bool TryStartDefence(PlayerState state) => owner.TryStartDefenceLocked(state);
+        public bool TryStartDefence(PlayerState state) => owner._baseDefence.TryStartDefenceLocked(state);
 
         public bool TryResetAttributesFromConsumable(PlayerState state)
         {

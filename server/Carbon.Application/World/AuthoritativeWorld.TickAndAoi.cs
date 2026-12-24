@@ -154,7 +154,7 @@ public sealed partial class AuthoritativeWorld
             }
             this.ProcessAttackUtilitiesLocked();
             this.StepTreasureLocked();
-            this.StepDefenceLocked();
+            _baseDefence.StepDefenceLocked();
             _worldBoss.StepLocked();
             this.BindSpawnedMonstersLocked();
             this.QueueAttackPhasesLocked();

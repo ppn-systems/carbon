@@ -32,6 +32,7 @@ using Carbon.Application.World.Weather;
 using Carbon.Maps.Weather;
 using Carbon.Simulation.ECS;
 using Carbon.Application.World.Players;
+using Carbon.Maps.Building.Placement;
 using Carbon.Application.World.Farming;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
@@ -55,7 +56,7 @@ namespace Carbon.Application.World;
 public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
     INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
-    IPlayerFates, ISystemNotices, IPlayerVehicles, IBaseDefenders, IPowerRewards, IGatedSaves
+    IPlayerFates, ISystemNotices, IPlayerVehicles, IPowerRewards, IGatedSaves
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
@@ -70,6 +71,10 @@ public sealed partial class AuthoritativeWorld :
     private readonly WarfieldService _warfield;
     private readonly WorldBossService _worldBoss;
     private readonly FarmingService _farming;
+    private readonly BaseDefenceService _baseDefence;
+
+    /// <summary>What breaks and comes back. Construction, farming and replication read it too.</summary>
+    private readonly DefenceGrounds _defence;
 
     /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
     private readonly TreasureHuntLedger _treasureLedger;
@@ -109,21 +114,6 @@ public sealed partial class AuthoritativeWorld :
     bool IPlayerVehicles.IsAboard(PlayerState state) => this.IsAboardLocked(state);
 
     bool IPlayerVehicles.IsRiding(PlayerState state) => this.IsRidingLocked(state);
-
-    // ADR-096: whoever is holding a base against a running battle stays there.
-    bool IBaseDefenders.IsDefendingLocked(PlayerState state)
-    {
-        for (int i = 0; i < _defence.Battles.Count; i++)
-        {
-            DefenceBattle battle = _defence.Battles[i];
-            if (this.IsDefenderNearLocked(state, battle.OwnerId, battle.PostX, battle.PostY))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
 
     private bool IsEventBoss(Entity monster) => _worldBoss.IsEventBoss(monster);
 
@@ -624,4 +614,67 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc/>
     public bool TryPopulateFarmPlotSync(ulong connectionId, int chunkX, int chunkY, int start, FarmPlotSync packet) =>
         _farming.TryPopulateFarmPlotSync(connectionId, chunkX, chunkY, start, packet);
+
+    // Base defence.
+
+    /// <summary>Gets the running battles (test seam).</summary>
+    internal IReadOnlyList<DefenceBattle> DefenceBattles => _defence.Battles;
+
+    /// <summary>Gets the combat power of the player of a connection (test seam).</summary>
+    internal ulong PowerOf(ulong connectionId) => _players.TryGetByConnection(connectionId, out PlayerState? player) ? player.Power : 0UL;
+
+    /// <summary>Gets the equivalent monster stage of a combat power (test seam).</summary>
+    internal int EquivalentStage(ulong power) => _progressionService.Config.GetEquivalentStage(power);
+
+    /// <summary>Holds or releases the saves of a character, as a guild vault commit does (test seam).</summary>
+    internal void HoldSaves(Guid characterId, bool hold)
+    {
+        lock (_gate)
+        {
+            if (hold)
+            {
+                _persistence.Hold(characterId);
+            }
+            else
+            {
+                _persistence.Unhold(characterId);
+            }
+        }
+    }
+
+    /// <summary>Places a finished structure owned by a character, without materials (test seam).</summary>
+    internal BuildOutcomeCode PlaceOwnedStructure(Guid characterId, int tileX, int tileY, StructureKind type, StructureRotation rotation)
+    {
+        lock (_gate)
+        {
+            BuildActor actor = new(StructureOwners.OwnerIdOf(characterId), tileX, tileY, byte.MaxValue);
+            return _construction.PlaceCreativeInstant(in actor, tileX, tileY, type, rotation).Code;
+        }
+    }
+
+    /// <summary>Kills every battle monster through the kill path, as the player of a connection would (test seam).</summary>
+    internal void SlayBattleMonsters(ulong connectionId)
+    {
+        lock (_gate)
+        {
+            if (!_players.TryGetByConnection(connectionId, out PlayerState? player))
+            {
+                return;
+            }
+
+            foreach (DefenceBattle battle in _defence.Battles)
+            {
+                foreach (Entity monster in battle.Monsters)
+                {
+                    if (!_simulation.Entities.IsAlive(monster) || !_simulation.TryGetNetworkIdentity(monster, out NetworkIdentity identity))
+                    {
+                        continue;
+                    }
+
+                    this.OnMonsterKilledLocked(player, identity.NetworkId, _simulation.Entities.GetTransform(monster).Position);
+                    _simulation.DespawnEntity(monster);
+                }
+            }
+        }
+    }
 }
