@@ -39,6 +39,20 @@ public sealed class AiModuleTests
     }
 
     [Fact]
+    public void ThreatTable_UntargetableEntity_IsPassedOverAndForgotten()
+    {
+        EntityRegistry entities = new(16);
+        Entity shielded = entities.CreateEntity();
+        Entity other = entities.CreateEntity();
+        entities.SetComponent(shielded, default(UntargetableComponent));
+        ThreatTable table = new();
+        table.AddThreat(shielded, 100f);
+        table.AddThreat(other, 25f);
+
+        table.SelectHighestThreatTarget(entities).Should().Be(other);
+    }
+
+    [Fact]
     public void ThreatTable_SelectTarget_AppliesSwitchMarginAndTauntWindow()
     {
         EntityRegistry entities = new(16);
