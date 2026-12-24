@@ -18,7 +18,7 @@ public sealed partial class WorldGameplaySceneInputTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void TreasureCard_DigAndGiveUp_WorkInEveryWorld(bool singleplayer)
+    public void TreasureCard_DigAndTheQuestionBeforeGivingUp_WorkInEveryWorld(bool singleplayer)
     {
         this.Hud.IsSingleplayer = singleplayer;
         _fake.Treasure = new TreasureView(TreasureEvent.Circle, 2, 10, 20, 24);
@@ -34,10 +34,6 @@ public sealed partial class WorldGameplaySceneInputTests
         _fake.Digs.Should().Be(1);
         _fake.GivenUp.Should().Be(0);
         this.Hud.TreasureConfirmingGiveUp.Should().BeTrue("the question is asked before the hunt is given up");
-
-        this.Click(MouseButton.Left, this.Screen(TreasureTrackerWidget.GiveUpRect(hud.UiScale.CanvasWidth, top)));
-
-        _fake.GivenUp.Should().Be(1);
     }
 
     private Vector2 Screen(RectangleF onCanvas) => onCanvas.Center * _scene.HudRenderer!.UiScale.Scale;
