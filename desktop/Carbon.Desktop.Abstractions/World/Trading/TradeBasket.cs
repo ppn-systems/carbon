@@ -122,7 +122,8 @@ public sealed class TradeBasket
     }
 
     /// <summary>
-    /// Stages every raw material the trader buys from the backpack, whole stacks; the hotbar is left alone.
+    /// Stages every raw material the trader buys from the backpack, whole stacks; the hotbar is left alone. A raw
+    /// material is a common or uncommon resource that is not a gem, scroll, token, seed or boss trophy.
     /// </summary>
     /// <returns>The number of stacks newly staged or topped up.</returns>
     public int AddRawMaterials(ReadOnlySpan<ItemSlot> bag, TraderView trader, ItemRules rules)
@@ -135,7 +136,7 @@ public sealed class TradeBasket
         {
             if (!bag[i].IsEmpty &&
                 rules.ItemCatalog.TryGet(bag[i].ItemId, out ItemCatalogEntry? entry) &&
-                entry.Category == ItemCategory.Resource &&
+                IsRawMaterial(entry) &&
                 this.AddFromBag(i, bag[i], trader, wholeStack: true))
             {
                 added++;
@@ -146,10 +147,31 @@ public sealed class TradeBasket
     }
 
     /// <summary>Moves the basket's shown lines by <paramref name="delta"/>, keeping a full page of <paramref name="visible"/>.</summary>
-    public void ScrollSell(int delta, int visible) => this.SellScroll = Math.Clamp(this.SellScroll + delta, 0, Math.Max(0, _sell.Count - visible));
+    public void ScrollSell(int delta, int visible) => this.SellScroll = Scrolled(this.SellScroll, delta, _sell.Count - visible);
 
     /// <summary>Moves the cart's shown lines by <paramref name="delta"/>, keeping a full page of <paramref name="visible"/>.</summary>
-    public void ScrollBuy(int delta, int visible) => this.BuyScroll = Math.Clamp(this.BuyScroll + delta, 0, Math.Max(0, _buy.Count - visible));
+    public void ScrollBuy(int delta, int visible) => this.BuyScroll = Scrolled(this.BuyScroll, delta, _buy.Count - visible);
+
+    // Lines removed since the last scroll leave the stored value past the last page.
+    private static int Scrolled(int stored, int delta, int last) => Math.Clamp(Math.Clamp(stored, 0, Math.Max(0, last)) + delta, 0, Math.Max(0, last));
+
+    private static bool IsRawMaterial(ItemCatalogEntry entry)
+    {
+        if (entry.Category != ItemCategory.Resource || entry.Rarity > ItemRarity.Uncommon)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < entry.Tags.Count; i++)
+        {
+            if (entry.Tags[i] is "gem" or "enchanting" or "enhancement" or "token" or "seed" or "boss")
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     /// <summary>Changes a basket line by <paramref name="delta"/> units, within <c>0..</c> the slot's units (0 returns it).</summary>
     public bool AdjustSell(int lineIndex, int delta, in ItemSlot slot)

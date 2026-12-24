@@ -63,6 +63,13 @@ internal sealed class ChestBulkTransfer(TimeProvider time)
         bool take = this.Kind == ChestBulkKind.TakeAll;
         if (_sentSlot >= 0)
         {
+            // Half of a double chest was removed: the slot asked about may be gone.
+            if (chest.Slots.Length < _sentView!.Slots.Length)
+            {
+                this.Stop();
+                return null;
+            }
+
             ItemSlot now = take ? chest.Slots[_sentSlot] : bag[_sentSlot];
             bool answered = !ReferenceEquals(chest, _sentView) && (now.ItemId != _sentItem.ItemId || now.Quantity != _sentItem.Quantity);
             if (!answered)

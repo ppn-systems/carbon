@@ -87,6 +87,21 @@ public sealed class ChestBulkTransferTests
         _session.Sent.Should().BeEmpty();
     }
 
+    [Fact]
+    public void Run_DoubleChestBecomesSingleWhileUnanswered_Stops()
+    {
+        ChestBulkTransfer bulk = new(_clock);
+        bulk.Start(ChestBulkKind.TakeAll);
+        ItemSlot[] slots = new ItemSlot[54];
+        slots[30] = new ItemSlot(Wood, 9);
+        bulk.Step(new ChestView(0, 0, 54, slots), _bag, _session, _rules);
+
+        bulk.Step(Chest(), _bag, _session, _rules).Should().BeNull();
+
+        bulk.Kind.Should().Be(ChestBulkKind.None);
+        _session.Sent.Should().Equal("take 30 x0");
+    }
+
     private static ChestView Chest(params (int Slot, ItemSlot Item)[] items)
     {
         ItemSlot[] slots = new ItemSlot[27];

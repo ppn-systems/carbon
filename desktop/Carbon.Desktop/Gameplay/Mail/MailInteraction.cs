@@ -171,6 +171,13 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
                 break;
             case MailTarget.Reply when opened is not null:
                 this.View.Tab = MailTab.Write;
+                // A letter begun for somebody else must not go to the sender, goods or text.
+                string draftFor = this.View.Recipient.Text.Trim();
+                if (draftFor.Length > 0 && !string.Equals(draftFor, opened.Sender, StringComparison.OrdinalIgnoreCase))
+                {
+                    this.View.ClearLetter();
+                }
+
                 this.View.Recipient.SetText(opened.Sender);
                 this.View.Message.IsFocused = true;
                 break;

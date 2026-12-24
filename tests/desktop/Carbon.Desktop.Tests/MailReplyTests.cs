@@ -37,12 +37,17 @@ public sealed class MailReplyTests : IDisposable
         ((IAsyncDisposable)_session).DisposeAsync().AsTask().GetAwaiter().GetResult();
     }
 
-    [Fact]
-    public void Reply_OpensANewLetterToTheSenderAndKeepsTheRestOfTheDraft()
+    [Theory]
+    [InlineData("", "kept", "7")]
+    [InlineData("ANN", "kept", "7")]
+    [InlineData("Bob", "", "")]
+    public void Reply_KeepsTheDraftOnlyWhenItWasNotForSomebodyElse(string draftFor, string message, string gold)
     {
         _state.Mail = new MailContents(0, 1, [new MailEntry(3UL, true, false, "Ann", "hi", 0L, 60, [])], 20L, 30L, 2, 100_000L);
         _state.MailView.Selected = 3UL;
+        _state.MailView.Recipient.SetText(draftFor);
         _state.MailView.Message.SetText("kept");
+        _state.MailView.Gold.SetText("7");
         (float ox, float oy) = MailLayout.Origin(Width, Height);
         RectangleF reply = MailLayout.ReplyRect(ox, oy);
 
@@ -58,6 +63,7 @@ public sealed class MailReplyTests : IDisposable
 
         _state.MailView.Tab.Should().Be(MailTab.Write);
         _state.MailView.Recipient.Text.Should().Be("Ann");
-        _state.MailView.Message.Text.Should().Be("kept");
+        _state.MailView.Message.Text.Should().Be(message);
+        _state.MailView.Gold.Text.Should().Be(gold);
     }
 }

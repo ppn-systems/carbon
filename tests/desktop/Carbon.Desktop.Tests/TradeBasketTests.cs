@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
@@ -353,6 +354,47 @@ public sealed class TradeBasketTests
         basket.AddRawMaterials(bag, trader, rules).Should().Be(1);
 
         basket.SellLines.Should().Equal(new TradeBasketLine(12, Wood, 7, 2));
+    }
+
+    [Fact]
+    public void AddRawMaterials_LeavesGemsScrollsTokensSeedsTrophiesAndRareGoods()
+    {
+        const ushort WoodLog = 4;
+        const ushort IronOre = 6;
+        ushort[] kept = [388, 263, 462, 408, 351, 255]; // Ruby I, Cleansing Scroll, Moon Coin, Wheat Seed, Warchief Banner, Gold Ingot
+        ushort[] all = [.. kept, IronOre, WoodLog];
+        TraderView trader = View() with { SellItemIds = all, SellPrices = [1, 1, 1, 1, 1, 1, 1, 1] };
+        ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        for (int i = 0; i < all.Length; i++)
+        {
+            bag[PlayerInventoryLayout.HotbarCount + i] = new ItemSlot(all[i], 1);
+        }
+
+        TradeBasket basket = new();
+
+        basket.AddRawMaterials(bag, trader, new SyncedItemCatalog().Rules).Should().Be(2);
+
+        basket.SellLines.Select(line => (ushort)line.ItemId).Should().Equal(IronOre, WoodLog);
+    }
+
+    [Fact]
+    public void ScrollSell_AfterLinesWereRemoved_MovesFromTheLastPage()
+    {
+        TradeBasket basket = new();
+        ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        for (int i = 0; i < 6; i++)
+        {
+            bag[i] = new ItemSlot(Pelt, 1);
+            basket.AddFromBag(i, bag[i], View(), wholeStack: true);
+        }
+
+        basket.ScrollSell(10, TradeModalWidget.VisibleLines);
+        basket.AdjustSell(5, -1, bag[5]);
+        basket.AdjustSell(4, -1, bag[4]);
+
+        basket.ScrollSell(-1, TradeModalWidget.VisibleLines);
+
+        basket.SellScroll.Should().Be(0);
     }
 
     [Fact]
