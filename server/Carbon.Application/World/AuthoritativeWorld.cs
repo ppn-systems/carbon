@@ -1234,6 +1234,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _furnaces.RebuildLocked();
             _chests.RebuildLocked();
             _doors.CloseAutoOpenedLocked();
+
+            // Last: who is watered takes the plots, the sprinklers built again and the rights, which the host loaded before this.
+            _farming.RestoreSprinklersLocked();
         }
     }
 

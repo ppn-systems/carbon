@@ -680,7 +680,7 @@ internal sealed class FarmingService
     }
 
     /// <summary>
-    /// Sets the coverage after the rights are read at boot, without closing any growth: nothing changed while the server
+    /// Sets the coverage once the plots are loaded at boot, without closing any growth: nothing changed while the server
     /// was down. Only a plot that no standing sprinkler served is different: one built again after the restart watered
     /// nothing while it lay in ruins.
     /// </summary>
