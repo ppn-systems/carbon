@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
@@ -304,6 +305,20 @@ public sealed class ChatPanelWidgetTests
             (ChatChannel.System, SystemNoticeKind.None, CommandFeedbackCode.UnknownCommand));
         state.Log.Unread(ChatTab.System).Should().Be(3, "unread counts follow the channel as before");
         state.Log.Unread(ChatTab.World).Should().Be(0);
+    }
+
+    [Fact]
+    public void NameMenu_InviteToParty_SendsTheInvite()
+    {
+        ChatPanelState state = new();
+        ChatPanelWidget widget = new(state);
+        state.OpenMenu("Ann", new Vector2(40f, 200f));
+        List<(PartyAction, string)> sent = [];
+
+        // The fifth entry, after Whisper, Block, Trade and Add friend.
+        _ = widget.HandleClick(new RecordingChatSession(), new Vector2(50f, 200f + 2f + (24f * 4.5f)), 1280, 720, party: (action, name) => sent.Add((action, name)));
+
+        sent.Should().Equal((PartyAction.Invite, "Ann"));
     }
 
     [Fact]

@@ -107,8 +107,8 @@ public sealed class ChatPanelState
     /// <summary>Gets or sets whether the player's rank may invite to the guild (the name menu offers Invite; ADR-060).</summary>
     public bool CanInviteToGuild { get; set; }
 
-    /// <summary>Gets the number of entries of the name context menu: Whisper, Block, Trade (ADR-059), Add friend and, for officers and the leader, Invite to guild (ADR-060).</summary>
-    public int MenuItemCount => this.CanInviteToGuild ? 5 : 4;
+    /// <summary>Gets the number of entries of the name context menu: Whisper, Block, Trade (ADR-059), Add friend, Invite to party (ADR-101) and, for officers and the leader, Invite to guild (ADR-060).</summary>
+    public int MenuItemCount => this.CanInviteToGuild ? 6 : 5;
 
     /// <summary>Gets the entity network id of the player the menu acts on (Trade needs it; 0 when unknown).</summary>
     public ulong MenuSenderId { get; private set; }

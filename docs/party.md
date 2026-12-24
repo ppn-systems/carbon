@@ -5,12 +5,13 @@ only in the server's memory (a restart ends it) and reaches across worlds.
 
 ## Forming and leaving
 
-- Invite by name: `/invite name`, the party icon on the target frame, or the invite button on an online friend or
+- Invite by name: `/invite name`, **Invite to party** in a chat name's menu, the party icon on the target frame, or the invite button on an online friend or
   guild member in the [Social Hub](social.md). The other player answers **Accept** or **Decline** on the chat line,
   or in the Social Hub's Invites tab,
   within 60 seconds.
 - Players who blocked each other cannot invite each other, and a player already in a party cannot be invited.
 - A refused request says why. A block and a party elsewhere read the same, so a block is not revealed.
+- The party frame's **Leave**, **Promote** and **Remove** buttons ask once: a second click within 3 seconds acts.
 - The leader invites, removes, hands over the lead and disbands. When the leader leaves, the member who joined first
   takes over.
 - A member who disconnects keeps the seat for 5 minutes and is back in the party on return.

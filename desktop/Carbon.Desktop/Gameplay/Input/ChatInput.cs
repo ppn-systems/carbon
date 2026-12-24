@@ -49,7 +49,7 @@ internal sealed class ChatInput(
         }
 
         bool usedClick = input.LeftClickPressed &&
-            chatPanel.HandleChatClick(session.Chat, input.MouseScreenPosition, windowWidth, windowHeight, hudState.IsSingleplayer ? null : session.Social, hudState.IsSingleplayer ? null : session.PlayerTrade);
+            chatPanel.HandleChatClick(session.Chat, input.MouseScreenPosition, windowWidth, windowHeight, hudState.IsSingleplayer ? null : session.Social, hudState.IsSingleplayer ? null : session.PlayerTrade, hudState.IsSingleplayer || party is null ? null : party.Send);
         if (chat.IsTyping)
         {
             chatPanel.HandleTypingKeys(session.Chat, input.ChatUpPressed, input.ChatDownPressed, input.ChatTabPressed, input.ShiftHeld);

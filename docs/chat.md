@@ -12,7 +12,7 @@ after a few seconds without activity and comes back when you hover it, when a li
   a refusal) show on every tab. A tab shows a count of lines you have not seen. Clicking
   World, Nearby or Guild also makes it the channel you type on.
 - **Scroll** the history with the mouse wheel over the panel (the last 200 lines are kept).
-- **Click a name** for a menu: Whisper, Block, Trade, Add friend, and Invite to guild for guild officers and the leader
+- **Click a name** for a menu: Whisper, Block, Trade, Add friend, Invite to party, and Invite to guild for guild officers and the leader
   ([friends and guilds](social.md)).
 - **Offers** (trade requests, duel and war challenges, friend, guild and party invites) show **Accept** and **Decline**
   under the line until they are answered or expire. A `!` on the **All** tab stays while one is open. Friend, guild,

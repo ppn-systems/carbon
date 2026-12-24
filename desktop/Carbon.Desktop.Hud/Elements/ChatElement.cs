@@ -87,7 +87,7 @@ public sealed class ChatElement : HudElementView
         _chat.HandleTypingKeys(session, upPressed, downPressed, tabPressed, shiftHeld);
 
     /// <summary>Handles a left click on the _chat panel; returns whether the panel used it (ADR-058).</summary>
-    public bool HandleChatClick(IChatSession session, Vector2 mouseWindowPos, int windowWidth, int windowHeight, ISocialSession? social = null, IPlayerTradeSession? trade = null)
+    public bool HandleChatClick(IChatSession session, Vector2 mouseWindowPos, int windowWidth, int windowHeight, ISocialSession? social = null, IPlayerTradeSession? trade = null, Action<PartyAction, string>? party = null)
     {
         if (!_surface.State.IsVisible || _surface.State.HasActiveModal || _surface.State.IsBuildPaletteShown)
         {
@@ -95,7 +95,7 @@ public sealed class ChatElement : HudElementView
         }
 
         (Vector2 mouse, int width, int height) = _surface.ToCanvas(mouseWindowPos, windowWidth, windowHeight);
-        return _chat.HandleClick(session, mouse, width, height, social, trade);
+        return _chat.HandleClick(session, mouse, width, height, social, trade, party);
     }
 
     /// <summary>Scrolls the _chat log when the wheel turns over it; returns whether it did (ADR-058).</summary>

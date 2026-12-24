@@ -4,6 +4,8 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Hud;
@@ -19,13 +21,20 @@ namespace Carbon.Desktop.Gameplay.Parties;
 /// <param name="session">World session.</param>
 /// <param name="hud">HUD that draws the party frame.</param>
 /// <param name="options">Desktop options (the screenshot tool's <c>CARBON_PARTY</c>).</param>
-internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer hud, DesktopOptions options)
+/// <param name="time">The clock a second click is waited for by.</param>
+internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer hud, DesktopOptions options, TimeProvider? time = null)
 {
+    /// <summary>How long a frame button waits for its second click.</summary>
+    public static readonly TimeSpan ConfirmWindow = TimeSpan.FromSeconds(3);
+
     private const string AutoInvite = "invite:";
 
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
     private readonly DesktopOptions _options = options ?? throw new ArgumentNullException(nameof(options));
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
+    private (PartyAction Action, string Name) _asked;
+    private DateTimeOffset _askedUntil;
     private int _nextAutoFrame;
     private int _joinedFrame;
 
@@ -69,7 +78,7 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
         Vector2 mouse = ui.ToCanvas(input.MouseScreenPosition);
         if (PartyFrameWidget.LeaveRect().Contains(mouse))
         {
-            this.Send(PartyAction.Leave, string.Empty);
+            this.AskOnce(PartyAction.Leave, string.Empty);
             return true;
         }
 
@@ -77,18 +86,35 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
         {
             if (i != party.SelfIndex && PartyFrameWidget.PromoteRect(i).Contains(mouse))
             {
-                this.Send(PartyAction.Promote, party.Members[i].Name);
+                this.AskOnce(PartyAction.Promote, party.Members[i].Name);
                 return true;
             }
 
             if (i != party.SelfIndex && PartyFrameWidget.KickRect(i).Contains(mouse))
             {
-                this.Send(PartyAction.Kick, party.Members[i].Name);
+                this.AskOnce(PartyAction.Kick, party.Members[i].Name);
                 return true;
             }
         }
 
         return PartyFrameWidget.Rect(party).Contains(mouse);
+    }
+
+    // A frame button asks first; only the same click again, soon, sends the request. Typed commands are already deliberate.
+    private void AskOnce(PartyAction action, string name)
+    {
+        DateTimeOffset now = _time.GetUtcNow();
+        if (_asked == (action, name) && now < _askedUntil)
+        {
+            _askedUntil = default;
+            this.Send(action, name);
+            return;
+        }
+
+        _asked = (action, name);
+        _askedUntil = now + ConfirmWindow;
+        string key = action == PartyAction.Leave ? "party.confirm_leave" : action == PartyAction.Kick ? "party.confirm_kick" : "party.confirm_promote";
+        _hud.PushNotification(GameText.Format(key, new TextArg("name", name)), NoticeTone.Warning);
     }
 
     /// <summary>Gets whether a screenshot should wait for the party the <c>CARBON_PARTY</c> mode forms.</summary>

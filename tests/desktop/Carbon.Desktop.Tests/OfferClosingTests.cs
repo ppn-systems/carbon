@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -11,9 +12,12 @@ using Carbon.Desktop.Gameplay.GuildWars;
 using Carbon.Desktop.Gameplay.Parties;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Hud.Social.Tabs;
 using Carbon.Desktop.Networking.GuildWars;
+using Carbon.Desktop.Input;
 using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using FluentAssertions;
 using NSubstitute;
@@ -97,6 +101,54 @@ public sealed class OfferClosingTests
         offer.HasOpenOffer.Should().BeFalse();
     }
 
+    [Fact]
+    public void PartyFrameButtons_AskOnce_AndActOnTheSecondClickInTime()
+    {
+        using Rig rig = new();
+        rig.State.Party = new PartyView([new PartyMemberView("An", true), new PartyMemberView("Binh", true)], 0, 0);
+        RectangleF kick = PartyFrameWidget.KickRect(1);
+        DesktopInputFrame click = Click(new Vector2(kick.X + 4f, kick.Y + 4f));
+
+        rig.Party.HandleHudClick(in click, 1280, 720).Should().BeTrue();
+        rig.Clock.Now += PartyInteraction.ConfirmWindow;
+        _ = rig.Party.HandleHudClick(in click, 1280, 720);
+        _ = rig.Session.Parties.DidNotReceive().TrySend(Arg.Any<PartyAction>(), Arg.Any<string>());
+
+        _ = rig.Party.HandleHudClick(in click, 1280, 720);
+
+        _ = rig.Session.Parties.Received(1).TrySend(PartyAction.Kick, "Binh");
+    }
+
+    private static DesktopInputFrame Click(Vector2 mouse) => new(
+        MoveDirection: Vector2.Zero,
+        Sprint: false,
+        ZoomMultiplier: null,
+        JumpPressed: false,
+        LeftClickPressed: true,
+        LeftMouseDown: true,
+        RightClickPressed: false,
+        RightMouseDown: false,
+        ShiftHeld: false,
+        ScrollSlotDelta: 0,
+        MouseScreenPosition: mouse,
+        NumberSlotPressed: null,
+        SkillSlotPressed: null,
+        ToggleInventoryPressed: false,
+        CycleTargetPressed: false,
+        InteractOrPickupPressed: false,
+        DropItemPressed: false,
+        ToggleCraftPressed: false,
+        ToggleForgePressed: false,
+        ToggleMinimapPressed: false,
+        ToggleRestPressed: false,
+        ToggleHudPressed: false,
+        HarvestPressed: false,
+        ToggleDoorPressed: false,
+        DemolishStructurePressed: false,
+        ToggleDebugPressed: false,
+        ScreenshotPressed: false,
+        EscapePressed: false);
+
     private static ChatLine Offer(SystemNoticeKind kind) =>
         new() { Channel = ChatChannel.System, NoticeKind = kind, Args = ["Ann", "Wolves"], NoticeId = (uint)kind };
 
@@ -115,8 +167,10 @@ public sealed class OfferClosingTests
         {
             _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), this.State, uiSettings: new UiSettings());
             this.Wars = new GuildWarInteraction(this.Session, _hud, new DesktopOptions());
-            this.Party = new PartyInteraction(this.Session, _hud, new DesktopOptions());
+            this.Party = new PartyInteraction(this.Session, _hud, new DesktopOptions(), this.Clock);
         }
+
+        public Clock Clock { get; } = new();
 
         public HudUiState State { get; } = new();
 

@@ -260,8 +260,9 @@ internal sealed class ChatPanelWidget
     /// <param name="viewportHeight">Canvas height.</param>
     /// <param name="social">Friends and guilds, for the name menu's Add friend and Invite to guild (ADR-060).</param>
     /// <param name="trade">Player trade, for the name menu's Trade (ADR-059).</param>
+    /// <param name="party">Sends a party request, for the name menu's Invite to party (ADR-101).</param>
     /// <returns><see langword="true"/> when the click hit the panel or its menu.</returns>
-    internal bool HandleClick(IChatSession session, Vector2 mouse, int viewportWidth, int viewportHeight, ISocialSession? social = null, IPlayerTradeSession? trade = null)
+    internal bool HandleClick(IChatSession session, Vector2 mouse, int viewportWidth, int viewportHeight, ISocialSession? social = null, IPlayerTradeSession? trade = null, Action<PartyAction, string>? party = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed);
@@ -287,6 +288,9 @@ internal sealed class ChatPanelWidget
                     _ = social?.TryFriend(FriendAction.Request, name);
                     return true;
                 case 4:
+                    party?.Invoke(PartyAction.Invite, name);
+                    return true;
+                case 5:
                     _ = social?.TryGuild(GuildAction.Invite, name);
                     return true;
                 default:
@@ -578,6 +582,7 @@ internal sealed class ChatPanelWidget
                 1 => "chat.menu.block",
                 2 => "player_trade.icon.trade",
                 3 => "social.menu.add_friend",
+                4 => "party.icon",
                 _ => "social.menu.invite",
             };
             ColorRgba color = i == 1 ? s_blockDanger : UiPalette.TextPrimary;
