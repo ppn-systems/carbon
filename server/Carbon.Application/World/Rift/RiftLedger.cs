@@ -39,8 +39,8 @@ internal sealed class RiftLedger(IRiftStore store)
     }
 
     /// <summary>Records a cleared tier and takes one of the day's rewards.</summary>
-    /// <returns><see langword="false"/> when the day's rewards were already all taken.</returns>
-    public bool RecordClear(Guid characterId, int tier, int day, int dailyLimit)
+    /// <returns>Whether a day's reward was taken, and whether it was the first clear: judged and raised in one step.</returns>
+    public RiftClear RecordClear(Guid characterId, int tier, int day, int dailyLimit)
     {
         lock (_gate)
         {
@@ -49,7 +49,16 @@ internal sealed class RiftLedger(IRiftStore store)
             bool pays = taken < dailyLimit && day >= row.Day;
             _rows[characterId] = row.Merge(new RiftProgressRecord(tier, day, pays ? taken + 1 : taken));
             _ = _unsaved.Add(characterId);
-            return pays;
+            return new RiftClear(pays, tier > row.BestTier);
+        }
+    }
+
+    /// <summary>Gets whether the character's row is not stored yet.</summary>
+    public bool IsUnsaved(Guid characterId)
+    {
+        lock (_gate)
+        {
+            return _unsaved.Contains(characterId);
         }
     }
 

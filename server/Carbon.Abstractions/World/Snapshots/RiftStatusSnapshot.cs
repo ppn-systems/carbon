@@ -56,6 +56,15 @@ public readonly record struct RiftStatusSnapshot
     /// <summary>Gold paid to this player, with <see cref="RiftEndReason.Completed"/>.</summary>
     public int Gold { get; init; }
 
+    /// <summary>Rift shards this player was given, with <see cref="RiftEndReason.Completed"/>.</summary>
+    public byte Shards { get; init; }
+
+    /// <summary>Ancient scrolls this player was given, with <see cref="RiftEndReason.Completed"/>.</summary>
+    public byte Scrolls { get; init; }
+
+    /// <summary>Whether those items went by mail.</summary>
+    public bool ItemsMailed { get; init; }
+
     /// <summary>The receiver's place in the member list.</summary>
     public byte SelfIndex { get; init; }
 
