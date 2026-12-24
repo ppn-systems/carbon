@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World.Treasure;
 using Carbon.Desktop.Hud.Treasure;
 
@@ -16,10 +17,10 @@ internal sealed class TreasureInteraction
     /// <summary>How long the second click may take.</summary>
     public static readonly TimeSpan ConfirmWindow = TimeSpan.FromSeconds(3);
 
-    private DateTimeOffset _confirmUntil;
+    private readonly AskFirst<(byte Tier, int X, int Y)> _giveUp = new(ConfirmWindow.TotalSeconds);
 
     /// <summary>Gets whether Give up waits for its second click.</summary>
-    public bool IsConfirmingGiveUp(DateTimeOffset now) => now < _confirmUntil;
+    public bool IsConfirmingGiveUp(DateTimeOffset now) => _giveUp.IsAsking(Seconds(now));
 
     /// <summary>Uses a click at canvas position <paramref name="mouse"/>; <see langword="true"/> when the tracker took it.</summary>
     public bool HandleClick(
@@ -43,22 +44,19 @@ internal sealed class TreasureInteraction
 
         if (TreasureTrackerWidget.DigRect(canvasWidth, top).Contains(mouse))
         {
-            _confirmUntil = default;
+            _giveUp.Reset();
             _ = dig();
         }
         else if (TreasureTrackerWidget.GiveUpRect(canvasWidth, top).Contains(mouse))
         {
-            if (this.IsConfirmingGiveUp(now))
+            if (_giveUp.Press((hunt.Tier, hunt.CentreX, hunt.CentreY), Seconds(now)))
             {
-                _confirmUntil = default;
                 _ = giveUp();
-            }
-            else
-            {
-                _confirmUntil = now + ConfirmWindow;
             }
         }
 
         return true;
     }
+
+    private static double Seconds(DateTimeOffset now) => now.ToUnixTimeMilliseconds() / 1000.0;
 }

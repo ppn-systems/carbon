@@ -2,6 +2,8 @@
 
 using System;
 
+using Carbon.Contracts.Social;
+
 namespace Carbon.Combat.War;
 
 /// <summary>The numbers and pure decisions of a guild war (ADR-097).</summary>
@@ -14,10 +16,10 @@ public static class GuildWarRules
     public const int MaxPerSide = 10;
 
     /// <summary>Seconds the challenged guild has to answer.</summary>
-    public const int ChallengeSeconds = 300;
+    public const int ChallengeSeconds = OfferLifetimes.GuildWarSeconds;
 
     /// <summary>Seconds both guilds have to sign fighters up.</summary>
-    public const int SignUpSeconds = 300;
+    public const int SignUpSeconds = OfferLifetimes.GuildWarSeconds;
 
     /// <summary>Seconds the fighters wait in their camps before the fight.</summary>
     public const int DeploySeconds = 10;

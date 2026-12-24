@@ -4,17 +4,12 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Tooltips;
-using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Hud.Auction;
 
@@ -24,7 +19,7 @@ namespace Carbon.Desktop.Hud.Auction;
 /// </summary>
 internal sealed class AuctionTooltip
 {
-    private readonly ItemTooltipBuilder _tooltip = new();
+    private readonly ItemCard _card = new();
 
     /// <summary>Draws the card of the hovered row, when that row holds an item.</summary>
     public void Render(
@@ -41,28 +36,14 @@ internal sealed class AuctionTooltip
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(contents);
-        if (mouse is not Vector2 at || !TryGetHovered(contents, tab, viewportWidth, viewportHeight, at, out ItemSlot item, out int row, out RectangleF rect))
-        {
-            return;
-        }
-
-        Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(bag);
-        _ = _tooltip.Update(world.Items, row, in item, ushort.MaxValue, world.Foods, bag);
-        if (_tooltip.Lines.Count == 0)
+        if (mouse is not Vector2 at || !TryGetHovered(contents, tab, viewportWidth, viewportHeight, at, out ItemSlot item, out _, out RectangleF rect))
         {
             return;
         }
 
         (float ox, float oy) = AuctionLayout.Origin(viewportWidth, viewportHeight);
-        RectangleF tip = TooltipRenderer.Place(_tooltip.Lines, fonts, rect, AuctionLayout.Window(ox, oy), viewportWidth, viewportHeight);
-        ItemRarity rarity = ItemRarityColors.GetRarity(world.Items.Rules, item.ItemId);
-        geometryBatch.Begin(screenProj);
-        TooltipRenderer.DrawPanel(geometryBatch, in tip, rarity == ItemRarity.Common ? UiPalette.BorderOuter : ItemRarityColors.GetBorder(rarity));
-        geometryBatch.End();
-        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        TooltipRenderer.DrawLines(spriteBatch, fonts, _tooltip.Lines, in tip);
-        spriteBatch.End();
+        _card.Render(
+            spriteBatch, geometryBatch, fonts, screenProj, world, in item, in rect, AuctionLayout.Window(ox, oy), viewportWidth, viewportHeight);
     }
 
     /// <summary>Finds the item of the row under <paramref name="mouse"/>; a gold claim has none.</summary>

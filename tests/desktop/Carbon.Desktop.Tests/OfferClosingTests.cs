@@ -112,8 +112,10 @@ public sealed class OfferClosingTests
         rig.Party.HandleHudClick(in click, 1280, 720).Should().BeTrue();
         rig.Clock.Now += PartyInteraction.ConfirmWindow;
         _ = rig.Party.HandleHudClick(in click, 1280, 720);
+        _ = rig.Party.HandleHudClick(in click, 1280, 720);
         _ = rig.Session.Parties.DidNotReceive().TrySend(Arg.Any<PartyAction>(), Arg.Any<string>());
 
+        rig.Clock.Now += TimeSpan.FromSeconds(0.5);
         _ = rig.Party.HandleHudClick(in click, 1280, 720);
 
         _ = rig.Session.Parties.Received(1).TrySend(PartyAction.Kick, "Binh");
