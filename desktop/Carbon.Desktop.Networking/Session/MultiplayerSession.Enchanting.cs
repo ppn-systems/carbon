@@ -31,7 +31,7 @@ public sealed partial class MultiplayerSession
         lock (_world.Gate)
         {
             ItemRules rules = _gameData.Items.Rules;
-            ItemSlot target = _inventory.GetSlot(slotIndex);
+            ItemSlot target = _inventory.Container.GetSlot(slotIndex);
             if (target.IsEmpty)
             {
                 return false;
@@ -42,13 +42,13 @@ public sealed partial class MultiplayerSession
             long gold = action == EnchantAction.Enchant
                 ? rules.Enchantments.GetEnchantGold(tier, target.Enchantments.AppliedCount)
                 : rules.Enchantments.GetServiceGold(tier, target.Enchantments.AppliedCount);
-            if (_inventory.CountItem(scrollItemId) < 1 || _local.Gold < gold)
+            if (_inventory.Container.CountItem(scrollItemId) < 1 || _local.Gold < gold)
             {
                 return false;
             }
         }
 
-        ushort seq = ++_itemSeqId;
+        ushort seq = _inventory.NextSequence();
         _forge.SendEnchant(slotIndex, expectedItemId, action, scrollItemId, lineIndex, seq);
         return true;
     }

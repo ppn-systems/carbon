@@ -18,7 +18,7 @@ public sealed partial class MultiplayerSession
         const CharacterTraits Flying = CharacterTraits.CreativeMode | CharacterTraits.CreativeFlying;
         return this.LocalDeath is not null || (_local.Traits & Flying) == Flying
             ? 0f
-            : BoatRules.HullSpeedOf(_gameData.Items.Rules, _inventory, _selectedSlot);
+            : BoatRules.HullSpeedOf(_gameData.Items.Rules, _inventory.Container, _inventory.SelectedSlot);
     }
 
     private bool IsAboardNow()

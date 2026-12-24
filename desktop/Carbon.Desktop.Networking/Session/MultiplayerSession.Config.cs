@@ -3,7 +3,6 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Combat.Statuses.Config;
 using Carbon.Configuration.Catalog;
 using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Networking.Configuration;
@@ -72,10 +71,7 @@ public sealed partial class MultiplayerSession
     // The parts of a catalog that a feature of the session owns.
     private void ApplyFeatureConfig(ConfigCatalog catalog)
     {
-        if (SyncedStatusEffectCatalog.TryParse(catalog, out StatusEffectCatalog statusEffects))
-        {
-            _statusEffectDefinitions = statusEffects;
-        }
+        _statusEffects.ApplyConfig(catalog);
 
         _ = _stamina.Config.Apply(catalog);
         _season.ApplyConfig(catalog);

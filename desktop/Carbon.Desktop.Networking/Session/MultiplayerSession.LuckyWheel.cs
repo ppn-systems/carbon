@@ -45,7 +45,7 @@ public sealed partial class MultiplayerSession
             }
         }
 
-        ushort seq = ++_itemSeqId;
+        ushort seq = _inventory.NextSequence();
         return _luckyWheel.TrySendSpin(npcNetworkId, spinCount, seq);
     }
 }

@@ -9,7 +9,6 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps.C2S;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
@@ -30,19 +29,31 @@ namespace Carbon.Desktop.Networking.Session;
 public sealed partial class MultiplayerSession
 {
     /// <inheritdoc/>
-    public void SelectHotbarSlot(byte slotIndex)
-    {
-        if (slotIndex >= 9)
-        {
-            return;
-        }
+    public void SelectHotbarSlot(byte slotIndex) => _inventory.SelectHotbarSlot(slotIndex);
 
-        _selectedSlot = slotIndex;
-        if (_connection.IsConnected)
-        {
-            _ = _commands.SendHotbarSlotAsync(slotIndex);
-        }
-    }
+    /// <inheritdoc/>
+    public bool TryMoveInventorySlot(ushort fromSlot, ushort toSlot) => _inventory.TryMoveInventorySlot(fromSlot, toSlot);
+
+    /// <inheritdoc/>
+    public bool TryQuickMoveInventorySlot(ushort slotIndex) => _inventory.TryQuickMoveInventorySlot(slotIndex);
+
+    /// <inheritdoc/>
+    public bool TryDropInventoryItem(ushort slotIndex, int quantity) => _inventory.TryDropInventoryItem(slotIndex, quantity);
+
+    /// <inheritdoc/>
+    public bool TrySplitInventorySlot(ushort fromSlot, int quantity) => _inventory.TrySplitInventorySlot(fromSlot, quantity);
+
+    /// <inheritdoc/>
+    public bool TrySortInventory() => _inventory.TrySortInventory();
+
+    /// <inheritdoc/>
+    public bool TryDestroyInventoryItem(ushort slotIndex, int quantity) => _inventory.TryDestroyInventoryItem(slotIndex, quantity);
+
+    /// <inheritdoc/>
+    public bool TryCreativeSpawnItem(ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.CreativeInventoryOp operation) => _inventory.TryCreativeSpawnItem(itemId, quantity, targetSlot, operation);
+
+    /// <inheritdoc/>
+    public bool TryCraftRecipe(ushort recipeId, ushort quantity = 1) => _inventory.TryCraftRecipe(recipeId, quantity);
 
     /// <inheritdoc/>
     public bool TryTriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk)
@@ -75,7 +86,7 @@ public sealed partial class MultiplayerSession
         bool onActionLock;
         lock (_world.Gate)
         {
-            activeSlot = _inventory.GetSlot(_selectedSlot);
+            activeSlot = _inventory.Container.GetSlot(_inventory.SelectedSlot);
             hasArchetype = activeSlot.ItemId > 0 && _gameData.Items.Rules.Items.TryGet(activeSlot.ItemId, out archetype);
             if (!hasArchetype)
             {
@@ -196,7 +207,7 @@ public sealed partial class MultiplayerSession
             _attackSwingTimer = actionDuration;
         }
 
-        byte slot = _selectedSlot;
+        byte slot = _inventory.SelectedSlot;
         _ = _commands.SendAttackInputAsync(targetNetId, aimWorldPosition, slot);
 
         if (activeSlot.Quantity > 0 && hasArchetype && archetype is { Category: ItemCategory.Placeable or ItemCategory.Tool })
@@ -321,7 +332,7 @@ public sealed partial class MultiplayerSession
         ulong targetNetId;
         lock (_world.Gate)
         {
-            heldItemId = _inventory.GetSlot(_selectedSlot).ItemId;
+            heldItemId = _inventory.Container.GetSlot(_inventory.SelectedSlot).ItemId;
             targetNetId = _lockedTargetNetworkId;
         }
 
@@ -430,63 +441,6 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc/>
-    public bool TryMoveInventorySlot(ushort fromSlot, ushort toSlot)
-    {
-        if (!this.IsReady ||
-            _connection.Tcp is not { IsConnected: true } ||
-            fromSlot >= PlayerInventoryLayout.TotalCapacity ||
-            toSlot >= PlayerInventoryLayout.TotalCapacity ||
-            fromSlot == toSlot)
-        {
-            return false;
-        }
-
-        ushort expectedItemId;
-        lock (_world.Gate)
-        {
-            ItemSlot src = _inventory.GetSlot(fromSlot);
-            ItemSlot dst = _inventory.GetSlot(toSlot);
-            if (src.IsEmpty ||
-                !PlayerInventoryLayout.CanAcceptSlotItem(_gameData.Items.Rules, toSlot, in src, ushort.MaxValue) ||
-                !PlayerInventoryLayout.CanAcceptSlotItem(_gameData.Items.Rules, fromSlot, in dst, ushort.MaxValue))
-            {
-                return false;
-            }
-
-            expectedItemId = (ushort)src.ItemId;
-        }
-
-        ushort seq = ++_itemSeqId;
-        _ = _commands.SendMoveInventorySlotAsync(fromSlot, toSlot, expectedItemId, seq);
-        return true;
-    }
-
-    /// <inheritdoc/>
-    public bool TryQuickMoveInventorySlot(ushort slotIndex)
-    {
-        if (!this.IsReady ||
-            _connection.Tcp is not { IsConnected: true } ||
-            slotIndex >= PlayerInventoryLayout.TotalCapacity)
-        {
-            return false;
-        }
-
-        int dest;
-        lock (_world.Gate)
-        {
-            ItemSlot source = _inventory.GetSlot(slotIndex);
-            if (source.IsEmpty)
-            {
-                return false;
-            }
-
-            dest = this.ResolveQuickMoveTargetSlot(slotIndex, in source);
-        }
-
-        return dest >= 0 && this.TryMoveInventorySlot(slotIndex, (ushort)dest);
-    }
-
-    /// <inheritdoc/>
     public bool TryUpgradeInventoryItem(ushort slotIndex, ushort protectionItemId = 0)
     {
         if (!this.IsReady ||
@@ -501,7 +455,7 @@ public sealed partial class MultiplayerSession
         lock (_world.Gate)
         {
             ItemRules rules = _gameData.Items.Rules;
-            ItemSlot target = _inventory.GetSlot(slotIndex);
+            ItemSlot target = _inventory.Container.GetSlot(slotIndex);
             if (!ItemEnhancementPolicy.TryGetStep(rules, in target, out EnhancementStep? step))
             {
                 return false;
@@ -510,7 +464,7 @@ public sealed partial class MultiplayerSession
             ReadOnlySpan<RecipeIngredient> materials = step.MaterialSpan;
             for (int i = 0; i < materials.Length && missing is null; i++)
             {
-                if (_inventory.CountItem(materials[i].ItemId) < materials[i].Quantity)
+                if (_inventory.Container.CountItem(materials[i].ItemId) < materials[i].Quantity)
                 {
                     missing = GameText.Get("forge.missing_materials");
                 }
@@ -521,7 +475,7 @@ public sealed partial class MultiplayerSession
                 missing = GameText.Get("forge.not_enough_gold");
             }
 
-            if (missing is null && protectionItemId != 0 && _inventory.CountItem(protectionItemId) < 1)
+            if (missing is null && protectionItemId != 0 && _inventory.Container.CountItem(protectionItemId) < 1)
             {
                 missing = GameText.Get("forge.no_scroll");
             }
@@ -537,7 +491,7 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        ushort seq = ++_itemSeqId;
+        ushort seq = _inventory.NextSequence();
         _forge.SendUpgrade(slotIndex, protectionItemId, seq);
         return true;
     }
@@ -589,126 +543,6 @@ public sealed partial class MultiplayerSession
             IsCritical: outcome != EnhancementOutcome.NoChange,
             IsHeal: outcome == EnhancementOutcome.Success,
             Label: GameText.Format(label, levelArg)));
-    }
-
-    /// <inheritdoc/>
-    public bool TryDropInventoryItem(ushort slotIndex, int quantity)
-    {
-        if (!this.IsReady ||
-            _connection.Tcp is not { IsConnected: true } ||
-            slotIndex >= PlayerInventoryLayout.TotalCapacity)
-        {
-            return false;
-        }
-
-        ushort expectedItemId;
-        lock (_world.Gate)
-        {
-            ItemSlot slot = _inventory.GetSlot(slotIndex);
-            if (slot.IsEmpty)
-            {
-                return false;
-            }
-
-            expectedItemId = (ushort)slot.ItemId;
-        }
-
-        ushort seq = ++_itemSeqId;
-        _ = _commands.SendDropInventoryItemAsync(slotIndex, quantity, expectedItemId, seq);
-        return true;
-    }
-
-    /// <inheritdoc/>
-    public bool TrySplitInventorySlot(ushort fromSlot, int quantity)
-    {
-        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || fromSlot >= PlayerInventoryLayout.BagLimit)
-        {
-            return false;
-        }
-
-        ushort expectedItemId;
-        int target;
-        lock (_world.Gate)
-        {
-            ItemSlot source = _inventory.GetSlot(fromSlot);
-            if (source.IsEmpty || !source.IsStackable || quantity <= 0 || quantity >= source.Quantity)
-            {
-                return false;
-            }
-
-            Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-            _inventory.Slots.CopyTo(slots);
-            target = InventoryActionPolicy.FindSplitTargetSlot(slots, fromSlot);
-            expectedItemId = (ushort)source.ItemId;
-            if (target < 0)
-            {
-                _feedback.Notices.Add(HudNotice.Warning(GameText.Get("inventory.split.no_space")));
-                return false;
-            }
-        }
-
-        ushort seq = ++_itemSeqId;
-        _ = _commands.SendSplitInventorySlotAsync(fromSlot, (ushort)target, (ushort)quantity, expectedItemId, seq);
-        return true;
-    }
-
-    /// <inheritdoc/>
-    public bool TrySortInventory()
-    {
-        if (!this.IsReady || _connection.Tcp is not { IsConnected: true })
-        {
-            return false;
-        }
-
-        ushort seq = ++_itemSeqId;
-        _ = _commands.SendSortInventoryAsync(seq);
-        return true;
-    }
-
-    /// <inheritdoc/>
-    public bool TryDestroyInventoryItem(ushort slotIndex, int quantity)
-    {
-        if (!this.IsReady || _connection.Tcp is not { IsConnected: true } || slotIndex >= PlayerInventoryLayout.TotalCapacity)
-        {
-            return false;
-        }
-
-        ushort expectedItemId;
-        lock (_world.Gate)
-        {
-            ItemSlot slot = _inventory.GetSlot(slotIndex);
-            if (slot.IsEmpty)
-            {
-                return false;
-            }
-
-            expectedItemId = (ushort)slot.ItemId;
-        }
-
-        ushort seq = ++_itemSeqId;
-        _ = _commands.SendDestroyInventoryItemAsync(slotIndex, quantity, expectedItemId, seq);
-        return true;
-    }
-
-    /// <inheritdoc/>
-    public bool TryCreativeSpawnItem(
-        ushort itemId,
-        ushort quantity,
-        ushort targetSlot,
-        Carbon.Contracts.Items.CreativeInventoryOp operation)
-    {
-        if (!this.IsReady || _connection.Tcp is not { IsConnected: true })
-        {
-            return false;
-        }
-
-        if ((_local.Traits & Carbon.Contracts.Common.CharacterTraits.CreativeMode) == 0)
-        {
-            return false;
-        }
-
-        _ = _commands.SendCreativeSpawnItemAsync(itemId, quantity, targetSlot, operation);
-        return true;
     }
 
     /// <inheritdoc/>
@@ -872,7 +706,7 @@ public sealed partial class MultiplayerSession
             }
 
             bool isCreative = (_local.Traits & CharacterTraits.CreativeMode) != 0;
-            if (!isCreative && !this.HasBackpackRespecElixirLocked())
+            if (!isCreative && !_inventory.HasRespecElixirLocked())
             {
                 _feedback.Notices.Add(HudNotice.Warning(GameText.Get("character.respec_need_elixir")));
                 return false;
@@ -886,24 +720,6 @@ public sealed partial class MultiplayerSession
 
         _ = _commands.SendCharacterRespecAsync();
         return true;
-    }
-
-    private bool HasBackpackRespecElixirLocked()
-    {
-        int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, _inventory.Capacity);
-        for (int i = 0; i < bagLimit; i++)
-        {
-            ItemSlot slot = _inventory.GetSlot(i);
-            if (!slot.IsEmpty &&
-                slot.Quantity > 0 &&
-                _gameData.Items.Rules.Items.TryGet(slot.ItemId, out ItemArchetype? def) &&
-                def is { ResetsAttributes: true })
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /// <inheritdoc/>
@@ -964,102 +780,6 @@ public sealed partial class MultiplayerSession
         }
 
         _ = _commands.SendPickupLootAsync(lootNetworkId);
-        return true;
-    }
-
-    private int ResolveQuickMoveTargetSlot(ushort slotIndex, in ItemSlot source)
-    {
-        if (slotIndex < PlayerInventoryLayout.BagLimit &&
-            _gameData.Items.Rules.Items.TryGet(source.ItemId, out ItemArchetype? def))
-        {
-            int armorSlot = PlayerInventoryLayout.GetArmorSlotIndex(def.EquipSlot);
-            if (armorSlot >= 0 && armorSlot < _inventory.Capacity)
-            {
-                return armorSlot;
-            }
-        }
-
-        if (slotIndex >= PlayerInventoryLayout.BagLimit)
-        {
-            int bagSlot = this.FindOpenOrMergeSlot(in source, PlayerInventoryLayout.BackpackStart, Math.Min(PlayerInventoryLayout.BagLimit, _inventory.Capacity));
-            if (bagSlot < 0)
-            {
-                bagSlot = this.FindOpenOrMergeSlot(in source, 0, Math.Min(PlayerInventoryLayout.HotbarCount, _inventory.Capacity));
-            }
-
-            return bagSlot;
-        }
-
-        int start = slotIndex < PlayerInventoryLayout.HotbarCount ? PlayerInventoryLayout.BackpackStart : 0;
-        int end = slotIndex < PlayerInventoryLayout.HotbarCount
-            ? Math.Min(PlayerInventoryLayout.BagLimit, _inventory.Capacity)
-            : Math.Min(PlayerInventoryLayout.HotbarCount, _inventory.Capacity);
-        return this.FindOpenOrMergeSlot(in source, start, end);
-    }
-
-    private int FindOpenOrMergeSlot(in ItemSlot source, int startInclusive, int endExclusive)
-    {
-        if (source.IsStackable)
-        {
-            int maxStack = _gameData.Items.GetMaxStackSize(source.ItemId);
-            for (int i = startInclusive; i < endExclusive; i++)
-            {
-                ItemSlot candidate = _inventory.GetSlot(i);
-                if (candidate.ItemId == source.ItemId && candidate.IsStackable && candidate.Quantity < maxStack)
-                {
-                    return i;
-                }
-            }
-        }
-
-        for (int i = startInclusive; i < endExclusive; i++)
-        {
-            if (_inventory.GetSlot(i).IsEmpty)
-            {
-                return i;
-            }
-        }
-
-        return -1;
-    }
-
-    /// <inheritdoc/>
-    public bool TryCraftRecipe(ushort recipeId, ushort quantity = 1)
-    {
-        if (!this.IsReady ||
-            _connection.Tcp is not { IsConnected: true } ||
-            quantity == 0 ||
-            quantity > 64 ||
-            !_gameData.Items.Rules.Recipes.TryGet(recipeId, out CraftingRecipe? recipe))
-        {
-            return false;
-        }
-
-        lock (_world.Gate)
-        {
-            int bagCap = Math.Min(PlayerInventoryLayout.BagLimit, _inventory.Capacity);
-            for (int rIdx = 0; rIdx < recipe.Ingredients.Count; rIdx++)
-            {
-                RecipeIngredient ing = recipe.Ingredients[rIdx];
-                int needed = ing.Quantity * quantity;
-                int avail = 0;
-                for (int s = 0; s < bagCap; s++)
-                {
-                    ItemSlot cur = _inventory.GetSlot(s);
-                    if (cur.ItemId == ing.ItemId && cur.Quantity > 0 && cur.UpgradeLevel == 0)
-                    {
-                        avail += cur.Quantity;
-                    }
-                }
-
-                if (avail < needed)
-                {
-                    return false;
-                }
-            }
-        }
-
-        _ = _commands.SendCraftItemAsync(recipeId, quantity);
         return true;
     }
 
@@ -1126,7 +846,7 @@ public sealed partial class MultiplayerSession
         ItemSlot heldSlot;
         lock (_world.Gate)
         {
-            heldSlot = _inventory.GetSlot(_selectedSlot);
+            heldSlot = _inventory.Container.GetSlot(_inventory.SelectedSlot);
         }
 
         if (this.RefuseSwingWhileExhausted(_gameData.Items.Rules.Items.TryGet(heldSlot.ItemId, out ItemArchetype? held) ? held : null))
@@ -1142,7 +862,7 @@ public sealed partial class MultiplayerSession
         ItemSlot activeSlot;
         lock (_world.Gate)
         {
-            activeSlot = _inventory.GetSlot(_selectedSlot);
+            activeSlot = _inventory.Container.GetSlot(_inventory.SelectedSlot);
         }
 
         _ = _gameData.Items.Rules.Items.TryGet(activeSlot.ItemId, out ItemArchetype? activeArchetype);
@@ -1178,7 +898,7 @@ public sealed partial class MultiplayerSession
 
         lock (_world.Gate)
         {
-            if (!_gameData.Items.Rules.HasBuildToolForTier(_inventory.Slots, def.ToolTier))
+            if (!_gameData.Items.Rules.HasBuildToolForTier(_inventory.Container.Slots, def.ToolTier))
             {
                 return false;
             }
@@ -1209,7 +929,7 @@ public sealed partial class MultiplayerSession
 
         lock (_world.Gate)
         {
-            if (!_gameData.Items.Rules.HasBuildToolForTier(_inventory.Slots, def.ToolTier))
+            if (!_gameData.Items.Rules.HasBuildToolForTier(_inventory.Container.Slots, def.ToolTier))
             {
                 return false;
             }

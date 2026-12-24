@@ -20,7 +20,7 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        _forge.SendSocket(action, slotIndex, socketIndex, gemSlotIndex, ++_itemSeqId, this.OnSocketRefused);
+        _forge.SendSocket(action, slotIndex, socketIndex, gemSlotIndex, _inventory.NextSequence(), this.OnSocketRefused);
         return true;
     }
 

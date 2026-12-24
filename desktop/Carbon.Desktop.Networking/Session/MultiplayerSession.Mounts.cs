@@ -1,10 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
-using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Items.Catalog;
 
 namespace Carbon.Desktop.Networking.Session;
@@ -27,35 +24,18 @@ public sealed partial class MultiplayerSession
             return 0f;
         }
 
-        float speed = MountRules.SpeedOf(_gameData.Items.Rules, _inventory, _selectedSlot);
+        float speed = MountRules.SpeedOf(_gameData.Items.Rules, _inventory.Container, _inventory.SelectedSlot);
         return speed > 0f &&
             MountRules.AllowsRiding(_world.ChunkWorld, _world.Kind, _world.GeneratorKind, _world.Simulation.Entities.GetTransform(_avatar.Entity).Position)
                 ? speed
                 : 0f;
     }
 
-    private bool IsLocalUnsaddled() => this.HasUnsaddled(_localStatusEffects);
-
-    private bool HasUnsaddled(LocalStatusEffect[] effects)
-    {
-        StatusEffectCatalog definitions = _statusEffectDefinitions;
-        for (int i = 0; i < effects.Length; i++)
-        {
-            if (definitions.TryGet(effects[i].EffectId, out StatusEffectDefinition def) &&
-                string.Equals(def.Key, MountRules.UnsaddledEffectKey, StringComparison.Ordinal))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     private bool IsRidingNow()
     {
         lock (_world.Gate)
         {
-            return !this.IsLocalUnsaddled() && this.LocalMountSpeed() > 0f;
+            return !_statusEffects.IsUnsaddled && this.LocalMountSpeed() > 0f;
         }
     }
 }

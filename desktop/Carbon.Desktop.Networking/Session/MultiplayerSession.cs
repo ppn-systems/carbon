@@ -55,7 +55,6 @@ using Carbon.Desktop.Networking.Smelting;
 using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Networking.Storage;
 using Carbon.Desktop.Networking.World;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Repair;
 using Carbon.Maps.Building;
@@ -131,7 +130,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly TowerSession _tower;
     private readonly RiftSession _rift;
     private readonly LocalPlayerState _local = new();
-    private readonly InventoryContainer _inventory = new(PlayerInventoryLayout.TotalCapacity);
+    private readonly StatusEffectState _statusEffects = new();
+    private readonly InventorySession _inventory;
     private readonly PredictionReconciler _reconciler = new(128);
     private readonly SemaphoreSlim _chunkSyncGate = new(MaxConcurrentChunkSyncs, MaxConcurrentChunkSyncs);
     private readonly CancellationTokenSource _disposeCts = new();
@@ -160,22 +160,15 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private Vector2 _pendingServerVelocity;
     private uint _pendingServerAckTick;
     private bool _hasServerReconcile;
-    private byte _selectedSlot;
     private Vector2 _lastAttackDir = Vector2.UnitX;
     private float _attackSwingTimer;
 
-    private const float MinLocalFreshnessSeconds = 0.01f;
-    private ushort _itemSeqId;
     private bool _wasMovingLastTick;
     private bool _pendingJumpThisTick;
     private float _idleKeepAliveTimer;
-    private bool _inventoryLoaded;
     private Vector2 _localFacingDir = new(0f, 1f);
     private float _localHitFlashTimer;
     private float _damageVignetteTimer;
-    private volatile LocalStatusEffect[] _localStatusEffects = [];
-    private volatile ItemSlot[] _publishedSlots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
-    private volatile StatusEffectCatalog _statusEffectDefinitions = StatusEffectCatalog.Empty;
     private ActionState _currentAction = ActionState.None;
     private AttackComboCounter _combo;
     private float _comboClock;
@@ -309,6 +302,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _achievements = new AchievementSession(() => this.IsReady ? _connection.Tcp : null);
         _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null, _achievements.GetTitle);
         _commands = new GameplayCommandSender(this);
+        _inventory = new InventorySession(_world, _avatar, _local, _gameData.Items, _connection, _commands, _feedback);
         _forge = new ForgeSession(() => _connection.Tcp, _world.Gate, this.OnForgeResultLocked, this.OnEnchantResultLocked);
         _luckyWheel = new LuckyWheelSession(() => _connection.Tcp, _world.Gate);
         _tower = new TowerSession(() => _connection.Tcp, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
@@ -489,10 +483,16 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     }
 
     /// <inheritdoc/>
-    public byte SelectedHotbarSlot => _selectedSlot;
+    public byte SelectedHotbarSlot => _inventory.SelectedSlot;
 
     /// <inheritdoc/>
-    public InventoryContainer Inventory => _inventory;
+    public InventoryContainer Inventory => _inventory.Container;
+
+    /// <inheritdoc/>
+    public ItemSlot GetInventorySlot(int slotIndex) => _inventory.GetSlot(slotIndex);
+
+    /// <inheritdoc/>
+    public void CopyInventorySlots(Span<ItemSlot> destination) => _inventory.CopySlots(destination);
 
     /// <inheritdoc/>
     public Vector2 LastAttackDirection => _lastAttackDir;
@@ -507,13 +507,15 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public float LocalHitFlashTimer => _localHitFlashTimer;
 
     /// <inheritdoc/>
-    public IReadOnlyList<LocalStatusEffect> LocalStatusEffects => _localStatusEffects;
+    public IReadOnlyList<LocalStatusEffect> LocalStatusEffects => _statusEffects.Effects;
 
     /// <inheritdoc/>
     public float LocalDamageVignetteTimer => _damageVignetteTimer;
 
     /// <inheritdoc/>
-    public StatusEffectCatalog StatusEffectDefinitions => _statusEffectDefinitions;
+    public StatusEffectCatalog StatusEffectDefinitions => _statusEffects.Definitions;
+
+    internal float GetLocalStatusMoveScale() => _statusEffects.MoveScale();
 
     /// <inheritdoc/>
     public IReadOnlyList<string> MonsterIds => _gameData.EntityNames.MonsterIds;
@@ -556,31 +558,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
     /// <inheritdoc/>
     public uint EnchantResultSerial => _forge.EnchantResultSerial;
-
-    /// <inheritdoc/>
-    public ItemSlot GetInventorySlot(int slotIndex)
-    {
-        ItemSlot[] slots = _publishedSlots;
-        return (uint)slotIndex < (uint)slots.Length ? slots[slotIndex] : ItemSlot.Empty;
-    }
-
-    private void PublishInventorySlotsLocked()
-    {
-        ItemSlot[] snapshot = new ItemSlot[_inventory.Capacity];
-        _inventory.Slots.CopyTo(snapshot);
-        _publishedSlots = snapshot;
-    }
-
-    /// <inheritdoc/>
-    public void CopyInventorySlots(Span<ItemSlot> destination)
-    {
-        lock (_world.Gate)
-        {
-            ReadOnlySpan<ItemSlot> source = _inventory.Slots;
-            int count = Math.Min(destination.Length, source.Length);
-            source[..count].CopyTo(destination);
-        }
-    }
 
     /// <inheritdoc/>
     public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx)
@@ -959,29 +936,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     /// <inheritdoc/>
     public byte GetZoneTier(int tileX, int tileY) => Carbon.Maps.Generators.WorldProgression.GetZoneTier(this.WorldSeed, tileX, tileY);
 
-    /// <summary>
-    /// Counts perishable stacks down locally between server updates (ADR-016). The server stays authoritative: it
-    /// sends the spoiled replacement, and the local countdown never reaches zero (zero means not perishable).
-    /// </summary>
-    private void AgePerishableSlotsLocked(float dt)
-    {
-        bool changed = false;
-        for (int i = 0; i < _inventory.Capacity; i++)
-        {
-            ItemSlot slot = _inventory.GetSlot(i);
-            if (slot.IsPerishable)
-            {
-                _inventory.SetSlot(i, slot with { FreshnessSeconds = MathF.Max(MinLocalFreshnessSeconds, slot.FreshnessSeconds - dt) });
-                changed = true;
-            }
-        }
-
-        if (changed)
-        {
-            this.PublishInventorySlotsLocked();
-        }
-    }
-
     /// <inheritdoc/>
     public void DrainCombatEvents(List<CombatFeedbackEvent> destination) => _feedback.DrainCombat(destination);
 
@@ -1035,15 +989,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             _damageVignetteTimer = MathF.Max(0f, _damageVignetteTimer - fdt);
         }
 
-        // ADR-029 D9: the server sends status effects only when they change; the timers run down here.
-        LocalStatusEffect[] effects = _localStatusEffects;
-        for (int i = 0; i < effects.Length; i++)
-        {
-            if (effects[i].IsTimed && effects[i].RemainingSeconds > 0f)
-            {
-                effects[i] = effects[i] with { RemainingSeconds = MathF.Max(0f, effects[i].RemainingSeconds - fdt) };
-            }
-        }
+        _statusEffects.Tick(fdt);
 
         _forge.TickLocked(fdt);
 
@@ -1059,7 +1005,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
         lock (_world.Gate)
         {
-            this.AgePerishableSlotsLocked(fdt);
+            _inventory.AgePerishableSlotsLocked(fdt);
             _local.TickCooldowns(fdt);
             this.AdvanceRemoteEntityPresentationLocked(fdt);
 
@@ -1120,13 +1066,13 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
                 }
             }
 
-            float statusMoveScale = this.GetLocalStatusMoveScale();
+            float statusMoveScale = _statusEffects.MoveScale();
             bool movementLocked = statusMoveScale <= 0f;
             bool isMoving = !movementLocked && moveDir.LengthSquared() > 0.001f;
             float hullSpeed = this.LocalHullSpeed();
             bool aboard = this.IsLocalAboard();
             float mountSpeed = this.LocalMountSpeed();
-            bool unsaddled = this.IsLocalUnsaddled();
+            bool unsaddled = _statusEffects.IsUnsaddled;
             bool riding = mountSpeed > 0f && !unsaddled;
             bool canSprint = this.PredictStaminaTick(fdt, sprint && isMoving && !aboard && !riding, isMoving);
             this.ComputePredictedMovementAndMana(out float moveSpeedMultiplier, out float manaRegenPerSecond);
@@ -1235,8 +1181,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
                 _gameData.Items.Rules,
                 progression,
                 ushort.MaxValue,
-                _inventory,
-                _selectedSlot,
+                _inventory.Container,
+                _inventory.SelectedSlot,
                 _local.Progression,
                 raceModifiers);
             moveSpeedMultiplier = stats.MoveSpeedMultiplier;
@@ -1246,45 +1192,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
         moveSpeedMultiplier = 1f;
         manaRegenPerSecond = 6f;
-    }
-
-    internal float GetLocalStatusMoveScale()
-    {
-        LocalStatusEffect[] effects = _localStatusEffects;
-        StatusEffectCatalog definitions = _statusEffectDefinitions;
-        float scale = 1f;
-        for (int i = 0; i < effects.Length; i++)
-        {
-            if (!definitions.TryGet(effects[i].EffectId, out StatusEffectDefinition def))
-            {
-                continue;
-            }
-
-            if (def.Stun || def.Root)
-            {
-                return 0f;
-            }
-
-            scale *= def.MoveSpeedMultiplierAt(effects[i].Level);
-        }
-
-        return scale;
-    }
-
-    internal float GetLocalStatusStaminaRegenMultiplier()
-    {
-        LocalStatusEffect[] effects = _localStatusEffects;
-        StatusEffectCatalog definitions = _statusEffectDefinitions;
-        float scale = 1f;
-        for (int i = 0; i < effects.Length; i++)
-        {
-            if (definitions.TryGet(effects[i].EffectId, out StatusEffectDefinition def))
-            {
-                scale *= def.StaminaRegenMultiplierAt(effects[i].Level);
-            }
-        }
-
-        return scale;
     }
 
     /// <summary>Tears down only the UDP datagram transport cleanly so unit tests can verify automatic UDP recovery.</summary>
@@ -1366,9 +1273,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             _world.DirtyChunks.Clear();
             _cavePortals = null;
             _lastStreamedChunkWorld = null;
-            _inventory.Clear();
-            this.PublishInventorySlotsLocked();
-            _inventoryLoaded = false;
+            _inventory.ResetLocked();
             _reconciler.Clear();
             _world.ChunkWorld = null;
             _construction.ClearLocked();
@@ -1381,7 +1286,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             _avatar.VisualOffset = Vector2.Zero;
             _localHitFlashTimer = 0f;
             _damageVignetteTimer = 0f;
-            _localStatusEffects = [];
+            _statusEffects.Effects = [];
             _currentAction = ActionState.None;
             this.ResetStaminaPrediction(100f);
             _local.Reset();

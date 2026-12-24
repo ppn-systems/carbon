@@ -14,17 +14,11 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.C2S;
 using Carbon.Contracts.Identity.S2C;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Identity;
-using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
-using Carbon.Items.Enhancement;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -147,11 +141,11 @@ public sealed partial class MultiplayerSession
             this.ApplyLocalCharacterEntryLocked(enter, resetNeedsAndWallet: true);
             _forge.ResetLocked();
             _luckyWheel.ResetLocked();
-            _inventoryLoaded = false;
+            _inventory.Loaded = false;
             _localFacingDir = new Vector2(0f, 1f);
             _localHitFlashTimer = 0f;
             _damageVignetteTimer = 0f;
-            _localStatusEffects = [];
+            _statusEffects.Effects = [];
             _currentAction = ActionState.None;
             _combo.Reset();
 
@@ -172,7 +166,7 @@ public sealed partial class MultiplayerSession
         _avatar.CharacterId = characterId;
         _connection.OnEnteredWorld();
 
-        await this.FetchInventorySnapshotAsync(tcp, reqOpts, ct).ConfigureAwait(false);
+        await _inventory.FetchSnapshotAsync(tcp, reqOpts, ct).ConfigureAwait(false);
         this.RequestMissingChunkDeltasAround(new Vector2(enter.PositionX, enter.PositionY));
         _ = _bounties.TryQuery();
         _connection.ScheduleUdpReconnect(1.5f);
@@ -273,53 +267,6 @@ public sealed partial class MultiplayerSession
         if (!entered)
         {
             throw new InvalidOperationException(enterMsg);
-        }
-    }
-
-    private async Task FetchInventorySnapshotAsync(TcpSession tcp, RequestOptions reqOpts, CancellationToken ct)
-    {
-        lock (_world.Gate)
-        {
-            _inventoryLoaded = false;
-            _inventory.Clear();
-            this.PublishInventorySlotsLocked();
-        }
-
-        try
-        {
-            using PacketScope<InventoryRequest> lease = PacketFactory<InventoryRequest>.Acquire();
-            await foreach (InventorySlotItem item in tcp.StreamAsync<InventorySlotItem>(
-                lease.Value,
-                reqOpts,
-                ct).ConfigureAwait(false))
-            {
-                if (item.IsTerminator || item.SlotIndex >= _inventory.Capacity)
-                {
-                    continue;
-                }
-
-                ItemSlot rawSlot = new(
-                    item.ItemId,
-                    item.Count,
-                    0UL,
-                    item.Durability,
-                    FreshnessSeconds: item.FreshnessSeconds,
-                    Enchantments: new ItemEnchantments(item.EnchantLines, item.EnchantCount),
-                    Sockets: new ItemSockets(item.Sockets));
-                ItemSlot hydrated = ItemEnhancementPolicy.WithUpgradeLevel(in rawSlot, item.UpgradeLevel);
-                lock (_world.Gate)
-                {
-                    _inventory.SetSlot(item.SlotIndex, in hydrated);
-                    this.PublishInventorySlotsLocked();
-                }
-            }
-        }
-        finally
-        {
-            lock (_world.Gate)
-            {
-                _inventoryLoaded = true;
-            }
         }
     }
 }

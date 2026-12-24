@@ -60,12 +60,12 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<EntityDespawn>(this.OnEntityDespawn));
         tcpSubs.Add(tcp.On<EntityDeltaBatch>(this.OnEntityDeltaBatch));
         tcpSubs.Add(tcp.On<CombatHit>(this.OnCombatHit));
-        tcpSubs.Add(tcp.On<InventorySlotChanged>(this.OnInventorySlotChanged));
+        tcpSubs.Add(tcp.On<InventorySlotChanged>(_inventory.OnSlotChanged));
         tcpSubs.Add(tcp.On<EntityEquipmentChanged>(this.OnEntityEquipmentChanged));
         tcpSubs.Add(tcp.On<PlayerStatsSync>(this.OnPlayerStatsSync));
         tcpSubs.Add(tcp.On<StatusEffectSync>(this.OnStatusEffectSync));
         tcpSubs.Add(tcp.On<StaminaStatusSync>(this.OnStaminaStatusSync));
-        tcpSubs.Add(tcp.On<ItemDurabilityAlert>(this.OnItemDurabilityAlert));
+        tcpSubs.Add(tcp.On<ItemDurabilityAlert>(_inventory.OnDurabilityAlert));
         tcpSubs.Add(tcp.On<WalletSync>(this.OnWalletSync));
         tcpSubs.Add(tcp.On<TraderStock>(_trading.OnStock));
         tcpSubs.Add(tcp.On<FurnaceStatus>(_furnace.OnStatus));
@@ -252,7 +252,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                     this.ApplyReconnectedWorldState(enter);
                     try
                     {
-                        await this.FetchInventorySnapshotAsync(tcp, reqOpts, opCts.Token).ConfigureAwait(false);
+                        await _inventory.FetchSnapshotAsync(tcp, reqOpts, opCts.Token).ConfigureAwait(false);
                     }
                     catch (Exception ex) when (ex is not OutOfMemoryException)
                     {
@@ -307,7 +307,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         _clock.Time = enter.TickRate > 0 ? enter.ServerTick / (double)enter.TickRate : 0.0;
         _hasServerReconcile = false;
         _avatar.VisualOffset = Vector2.Zero;
-        _selectedSlot = enter.SelectedHotbarSlot < 9 ? enter.SelectedHotbarSlot : (byte)0;
+        _inventory.SelectedSlot = enter.SelectedHotbarSlot < 9 ? enter.SelectedHotbarSlot : (byte)0;
         this.ResetStaminaPrediction(enter.CurrentStamina);
         _local.ApplyEnterWorld(enter, resetNeedsAndWallet);
         _remoteViewsDirty = true;
@@ -717,7 +717,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
             Vector2 localPos = _avatar.PositionLocked;
 
-            if (powerGain > 0UL && _inventoryLoaded)
+            if (powerGain > 0UL && _inventory.Loaded)
             {
                 _feedback.Combat.Add(new CombatFeedbackEvent(
                     localPos + new Vector2(0f, -24f),
@@ -951,7 +951,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
             if (pkt.StatusEffectId > 0 &&
                 !pkt.IsKilled &&
-                _statusEffectDefinitions.TryGet(pkt.StatusEffectId, out StatusEffectDefinition stunDef) &&
+                _statusEffects.Definitions.TryGet(pkt.StatusEffectId, out StatusEffectDefinition stunDef) &&
                 stunDef.Stun)
             {
                 _feedback.Vfx.Add(new WorldVfxEvent(
@@ -987,41 +987,13 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         LocalStatusEffect[] effects = CombatPacketViews.ToLocalStatusEffects(pkt);
         lock (_world.Gate)
         {
-            bool unsaddled = this.HasUnsaddled(effects);
-            if (unsaddled != this.IsLocalUnsaddled())
+            bool unsaddled = _statusEffects.HasUnsaddled(effects);
+            if (unsaddled != _statusEffects.IsUnsaddled)
             {
                 _reconciler.SetUnsaddled(unsaddled); // ADR-105 D4: replay the unacknowledged ticks at the new speed
             }
 
-            _localStatusEffects = effects;
-        }
-    }
-
-    private void OnInventorySlotChanged(InventorySlotChanged pkt)
-    {
-        lock (_world.Gate)
-        {
-            Vector2 localPos = _avatar.PositionLocked;
-            InventorySlotApplier.Apply(pkt, _inventory, _inventoryLoaded, _gameData.Items, localPos, _feedback.Combat, _feedback.Notices);
-            this.PublishInventorySlotsLocked();
-        }
-    }
-
-    // ADR-035: an item about to break, or broken and destroyed. The slot itself arrives in InventorySlotChanged.
-    private void OnItemDurabilityAlert(ItemDurabilityAlert pkt)
-    {
-        lock (_world.Gate)
-        {
-            Vector2 localPos = _avatar.PositionLocked;
-            DurabilityAlertFeedback.Apply(
-                pkt.Kind,
-                pkt.ItemId,
-                pkt.UpgradeLevel,
-                _gameData.Items.GetDisplayName(pkt.ItemId),
-                localPos,
-                _feedback.Notices,
-                _feedback.Combat,
-                _feedback.ItemBreaks);
+            _statusEffects.Effects = effects;
         }
     }
 
@@ -1052,7 +1024,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 return;
             }
 
-            _mapMutations.ApplyPropChanged(_world.ChunkWorld, tileX, tileY, durability, isDestroyed, stage, _inventory, _selectedSlot, _gameData.Items);
+            _mapMutations.ApplyPropChanged(_world.ChunkWorld, tileX, tileY, durability, isDestroyed, stage, _inventory.Container, _inventory.SelectedSlot, _gameData.Items);
         }
     }
 

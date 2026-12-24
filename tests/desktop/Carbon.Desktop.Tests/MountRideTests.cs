@@ -78,7 +78,7 @@ public sealed class MountRideTests
         world.Kind = WorldKind.Overworld;
         world.GeneratorKind = "procedural";
         ((LocalAvatar)Field("_avatar").GetValue(client)!).Entity = player;
-        Field("_statusEffectDefinitions").SetValue(client, StatusEffectCatalog.LoadShippedDefaults());
+        ((StatusEffectState)Field("_statusEffects").GetValue(client)!).Definitions = StatusEffectCatalog.LoadShippedDefaults();
         client.Inventory.SetSlot(0, bag.GetSlot(0));
         client.Inventory.SetSlot(1, bag.GetSlot(1));
         client.SelectHotbarSlot(0);

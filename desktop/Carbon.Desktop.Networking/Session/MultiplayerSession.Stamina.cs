@@ -44,8 +44,8 @@ public sealed partial class MultiplayerSession
             _local.RestMode != RestMode.None,
             (RestState)_local.RestState,
             (HungerState)_local.HungerState,
-            this.GetLocalStatusStaminaRegenMultiplier()
-                * EnchantProfile.Sum(_gameData.Items.Rules, _inventory, _selectedSlot, ushort.MaxValue).StaminaRegenScale);
+            _statusEffects.StaminaRegenMultiplier()
+                * EnchantProfile.Sum(_gameData.Items.Rules, _inventory.Container, _inventory.SelectedSlot, ushort.MaxValue).StaminaRegenScale);
         bool isSwimming = this.LocalWater.SwimState >= SwimState.Swimming;
         return _stamina.Tick(deltaSeconds, wantsSprint, in context, _local.MaxStamina, isSwimming);
     }
