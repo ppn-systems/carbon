@@ -45,6 +45,7 @@ internal sealed class RiftService
 
     private readonly RiftRun?[] _riftRuns = new RiftRun?[RiftArenaLayout.ZoneCount];
     private RiftLedger? _riftLedger;
+    private readonly RiftPayouts _payouts;
     private ulong _riftRollOrdinal;
     private ulong _riftWaveOrdinal;
     private readonly Lock _gate;
@@ -92,8 +93,10 @@ internal sealed class RiftService
         ICharacterChanges characters,
         IBagLocks bags,
         IPlayerFates fates,
-        ISystemNotices notices)
+        ISystemNotices notices,
+        RiftPayouts payouts)
     {
+        _payouts = payouts;
         _gate = gate;
         _players = players;
         _simulation = simulation;
@@ -780,7 +783,7 @@ internal sealed class RiftService
             speedScale: run.Has(RiftModifier.Swift) ? RiftRules.SwiftSpeed : 1f);
     }
 
-    // ADR-106 D6: each member present when the boss falls is paid, at most the day's limit.
+    // ADR-106 D6: each member still in the run when the boss falls is paid, at most the day's limit.
     private void CompleteRiftLocked(RiftRun run, RiftTable table)
     {
         int secondsLeft = (int)((run.DeadlineTick - _clock.CurrentTick) / _tickRate);
@@ -788,10 +791,22 @@ internal sealed class RiftService
         int day = RiftRules.DayOf(_time.GetUtcNow());
         foreach (RiftMember member in run.Members)
         {
-            if (member.IsGone || member.ConnectionId == 0UL ||
-                this.RiftLedger is not { } ledger ||
-                !_players.TryGetByConnection(member.ConnectionId, out PlayerState? state))
+            if (member.IsGone || this.RiftLedger is not { } ledger)
             {
+                continue;
+            }
+
+            if (member.ConnectionId == 0UL || !_players.TryGetByConnection(member.ConnectionId, out PlayerState? state))
+            {
+                // Inside the time to come back: the tier and the day's reward now, the gold when they are here again.
+                ledger.Release(member.CharacterId);
+                _grounds.RequestProgressSave();
+                if (ledger.RecordClear(member.CharacterId, run.Tier, day, table.DailyRewards))
+                {
+                    _payouts.Owe(member.CharacterId, gold);
+                }
+
+                this.RemoveRiftMemberLocked(run, member, RiftEndReason.Completed);
                 continue;
             }
 

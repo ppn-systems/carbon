@@ -702,10 +702,17 @@ internal sealed class BaseDefenceService : IBaseDefenders
                 }
 
                 state.Inventory.Slots.CopyTo(_hornBefore);
-                if (state.Inventory.TryAdd(new ItemSlot(horn.Id, 1), horn.MaxStack) != 0)
+
+                // Bag slots only: TryAdd would fill the helmet, armour and accessory slots too.
+                int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
+                Span<ItemSlot> buffer = stackalloc ItemSlot[bagLimit];
+                InventoryDraft draft = InventoryDraft.Begin(state.Inventory, buffer, bagLimit);
+                if (draft.Add(new ItemSlot(horn.Id, 1), horn.MaxStack) != 0)
                 {
                     break;
                 }
+
+                draft.CommitTo(state.Inventory);
 
                 _hornSlots.Clear();
                 InventorySlotRules.CollectModifiedSlots(_hornBefore.AsSpan(0, state.Inventory.Capacity), state.Inventory.Slots, _hornSlots);

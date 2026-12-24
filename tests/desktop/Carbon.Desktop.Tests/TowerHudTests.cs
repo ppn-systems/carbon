@@ -86,8 +86,10 @@ public sealed class TowerHudTests
 
     [Theory]
     [InlineData("tower", false)]
+    [InlineData("rift", false)]
+    [InlineData("warfield", false)]
     [InlineData("overworld", true)]
-    public void LeavingSkyhaven_FliesTheAirship_ExceptIntoTheTower(string destination, bool flies)
+    public void LeavingSkyhaven_FliesTheAirship_ExceptIntoAnArena(string destination, bool flies)
     {
         IWorldReadModel world = Substitute.For<IWorldReadModel>();
         world.WorldId.Returns("skyhaven");

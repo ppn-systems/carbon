@@ -694,6 +694,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _zone.RequestChangedStructureChunks();
     }
 
+    /// <summary>Gets what waits for the frame to show it (tests).</summary>
+    internal SessionFeedback Feedback => _feedback;
+
     /// <inheritdoc/>
     public void Update(double dt, Vector2 moveDir, bool sprint, bool jump = false)
     {
@@ -729,6 +732,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             Vector2 pos = _world.Simulation!.Entities.GetTransform(_avatar.Entity).Position;
             _zone.FollowLocked(pos);
             _refusals.CheckAutoPickup(_remotes.Views, pos, _inventory.Container, _gameData.Items);
+            _feedback.TrimLocked();
         }
     }
 

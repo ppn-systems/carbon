@@ -12,7 +12,7 @@ Every two hours one ground boss appears in the Overworld for everyone to fight (
 | No building | From the announcement until the end nobody can place a structure within the structure clearance of the spot, so the boss cannot be walled in. The client says so. |
 | Appearance | The level follows the median equivalent stage of the players in the Overworld, within the configured bounds. Health starts at a multiple of the lair boss and grows with each newcomer, keeping the share that is left, up to a participant limit. |
 | Fight | It never hits structures and is pulled back past its leash. It calls no minions and drops no ordinary loot. |
-| Quests and achievements | The defeat is a monster kill (and a boss kill for quests) for the characters who qualified, counted when the share is paid. It drops no season token. |
+| Quests and achievements | The defeat is a monster kill of the boss's kind (and a boss kill for quests) for the characters who qualified: quests, achievements, the codex and a bounty contract that names it, counted when the share is paid. It drops no season token. |
 | Damage over time | An effect that takes a share of maximum health counts from the health of the same boss in an ordinary lair at that level, and one pulse never exceeds the damage of the blow that applied it. Ordinary monsters are unchanged. A pulse adds to the character's damage but is no blow, and only a blow makes a player count toward the health growth. |
 | End | It is defeated, or leaves after twenty minutes with no reward for anyone. |
 

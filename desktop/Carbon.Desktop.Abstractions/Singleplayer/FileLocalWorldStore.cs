@@ -162,6 +162,12 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
             return false;
         }
 
+        // Before anything is removed: a delete that fails half way would leave a world without some of its files.
+        if (LocalWorldLock.IsHeld(Path.Combine(worldDir, DatabaseFileName)))
+        {
+            throw new LocalWorldInUseException();
+        }
+
         Directory.Delete(worldDir, recursive: true);
         return true;
     }

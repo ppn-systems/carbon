@@ -12,9 +12,12 @@ using Carbon.Application.Social;
 using Carbon.Contracts.Social;
 using Carbon.Infrastructure.Persistence.InMemory;
 using FluentAssertions;
+using Microsoft.Extensions.Logging;
+using NSubstitute;
 using Xunit;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Progression.Achievements;
+using System.Threading;
 
 namespace Carbon.Host.Tests;
 
@@ -337,6 +340,159 @@ public sealed class SocialServiceTests
     }
 
     [Fact]
+    public async Task StoreAwayForMoreThanFiveFlushes_LosesNothing()
+    {
+        ISocialStore store = EmptyStore();
+        bool down = false;
+        List<string> writes = [];
+        Task Write(string what)
+        {
+            if (down)
+            {
+                return Task.FromException(new InvalidOperationException("away"));
+            }
+
+            writes.Add(what);
+            return Task.CompletedTask;
+        }
+
+        _ = store.DeleteGuildAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => Write("delete guild"));
+        _ = store.RemoveFriendshipAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => Write("remove friend"));
+        ErrorLog log = new();
+        Harness h = Harness.Create(store: store, logger: log);
+        await h.CreateGuildAsync(Ann).ConfigureAwait(true);
+        await h.MakeFriendsAsync(Bob, Cid).ConfigureAwait(true);
+
+        down = true;
+        await h.Social.GuildAsync(Ann, GuildAction.Disband, null, null, null).ConfigureAwait(true);
+        await h.Social.FriendAsync(Bob, FriendAction.Remove, "Cid").ConfigureAwait(true);
+        for (int flush = 0; flush < 12; flush++)
+        {
+            h.Time.Advance(10);
+            await h.Social.FlushAsync().ConfigureAwait(true);
+        }
+
+        log.Errors.Should().Be(0);
+        down = false;
+        await h.Social.FlushAsync().ConfigureAwait(true);
+        writes.Should().BeEquivalentTo(["delete guild", "remove friend"]);
+    }
+
+    [Fact]
+    public async Task FailingSave_HoldsBackOnlyItsOwnGuild_AndIsDroppedAfterAnHour()
+    {
+        ISocialStore store = EmptyStore();
+        int tries = 0;
+        List<string> writes = [];
+        _ = store.SaveGuildAsync(Arg.Any<GuildRecord>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            if (call.Arg<GuildRecord>().Name == "Knights")
+            {
+                tries++;
+                return Task.FromException(new InvalidOperationException("never"));
+            }
+
+            writes.Add(call.Arg<GuildRecord>().Name);
+            return Task.CompletedTask;
+        });
+        _ = store.DeleteGuildAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            writes.Add("delete");
+            return Task.CompletedTask;
+        });
+        ErrorLog log = new();
+        Harness h = Harness.Create(store: store, logger: log);
+        await h.CreateGuildAsync(Ann).ConfigureAwait(true);
+        await h.Social.GuildAsync(Ann, GuildAction.Disband, null, null, null).ConfigureAwait(true);
+        await h.Social.GuildAsync(Bob, GuildAction.Create, null, "Rangers", "RG").ConfigureAwait(true);
+
+        tries.Should().Be(1, "the drain after a command does not try a failed save again");
+        writes.Should().Equal(["Rangers"], "another guild does not wait, the delete of the same guild does");
+
+        h.Time.Advance(3599);
+        await h.Social.FlushAsync().ConfigureAwait(true);
+        log.Errors.Should().Be(0);
+        h.Time.Advance(1);
+        await h.Social.FlushAsync().ConfigureAwait(true);
+
+        log.Errors.Should().Be(1);
+        writes.Should().Equal("Rangers", "delete");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FlushAll_WithADeadStore_EndsAfterAboutTenSeconds_AndLogsWhatIsLeft(bool hangs)
+    {
+        ISocialStore store = EmptyStore();
+        TaskCompletionSource never = new();
+        _ = store.SaveGuildAsync(Arg.Any<GuildRecord>(), Arg.Any<CancellationToken>())
+            .Returns(_ => hangs ? never.Task : Task.FromException(new InvalidOperationException("dead")));
+        ErrorLog log = new();
+        SkippingTime time = new();
+        using SocialService social = new(new SocialRules(), new RecordingSocialSink(), Substitute.For<ISystemNoticeService>(),
+            new ChatProfanityMask([]), store, () => 0L, time: time, logger: log);
+        social.OnPlayerEntered(Ann, Guid.NewGuid(), "Ann", 101UL);
+        Task command = social.GuildAsync(Ann, GuildAction.Create, null, "Knights", "KN").AsTask();
+        DateTimeOffset start = time.GetUtcNow();
+
+        await social.FlushAllAsync().WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(true);
+
+        (time.GetUtcNow() - start).Should().BeCloseTo(TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(1));
+        log.Errors.Should().Be(1);
+        command.IsCompleted.Should().Be(!hangs);
+    }
+
+    private static ISocialStore EmptyStore()
+    {
+        ISocialStore store = Substitute.For<ISocialStore>();
+        _ = store.LoadGuildsAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<GuildRecord>>([]));
+        _ = store.LoadGuildApplicationsAsync(Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<GuildApplicationRecord>>([]));
+        _ = store.LoadFriendsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<FriendRecord>>([]));
+        return store;
+    }
+
+    // Every wait ends at once and moves the clock by its length.
+    private sealed class SkippingTime : TimeProvider
+    {
+        private DateTimeOffset _now = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow() => _now;
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            _now += dueTime;
+            _ = ThreadPool.QueueUserWorkItem(_ => callback(state));
+            return new Done();
+        }
+
+        private sealed class Done : ITimer
+        {
+            public bool Change(TimeSpan dueTime, TimeSpan period) => true;
+
+            public void Dispose()
+            {
+            }
+
+            public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        }
+    }
+
+    private sealed class ErrorLog : ILogger
+    {
+        public int Errors { get; private set; }
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            this.Errors += logLevel == LogLevel.Error ? 1 : 0;
+    }
+
+    [Fact]
     public async Task Restart_RestoresGuildsAndFriends_FromTheStore()
     {
         Harness h = Harness.Create();
@@ -656,11 +812,11 @@ public sealed class SocialServiceTests
     {
         private readonly Dictionary<ulong, (Guid Id, string Name)> _players = [];
 
-        private Harness(SocialRules rules, InMemorySocialStore store, long cost, Guid annId, Guid bobId, Guid cidId)
+        private Harness(SocialRules rules, ISocialStore store, long cost, Guid annId, Guid bobId, Guid cidId, ILogger? logger)
         {
             this.Store = store;
             this.Chat = new ChatService(new ChatRules(), this.ChatSink, new NoNearby(), null, () => 7UL, this.Time);
-            this.Social = new SocialService(rules, this.SocialSink, this.Chat, new ChatProfanityMask(["fuck", "dm"]), store, () => cost, this.Chat, this.Wallet, this.Time);
+            this.Social = new SocialService(rules, this.SocialSink, this.Chat, new ChatProfanityMask(["fuck", "dm"]), store, () => cost, this.Chat, this.Wallet, this.Time, logger: logger);
             this.Chat.GuildChannel = this.Social;
             this.Social.LoadGuilds(store.LoadGuildsAsync().GetAwaiter().GetResult());
             _players[Ann] = (annId, "Ann");
@@ -671,7 +827,7 @@ public sealed class SocialServiceTests
             this.Enter(Cid);
         }
 
-        public InMemorySocialStore Store { get; }
+        public ISocialStore Store { get; }
 
         public RecordingChatSink ChatSink { get; } = new();
 
@@ -685,8 +841,8 @@ public sealed class SocialServiceTests
 
         public SocialService Social { get; }
 
-        public static Harness Create(SocialRules? rules = null, InMemorySocialStore? store = null, long cost = 0, Guid? annId = null, Guid? bobId = null, Guid? cidId = null) =>
-            new(rules ?? new SocialRules(), store ?? new InMemorySocialStore(), cost, annId ?? Guid.NewGuid(), bobId ?? Guid.NewGuid(), cidId ?? Guid.NewGuid());
+        public static Harness Create(SocialRules? rules = null, ISocialStore? store = null, long cost = 0, Guid? annId = null, Guid? bobId = null, Guid? cidId = null, ILogger? logger = null) =>
+            new(rules ?? new SocialRules(), store ?? new InMemorySocialStore(), cost, annId ?? Guid.NewGuid(), bobId ?? Guid.NewGuid(), cidId ?? Guid.NewGuid(), logger);
 
         public Guid Id(ulong connection) => _players[connection].Id;
 
