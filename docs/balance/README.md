@@ -32,7 +32,9 @@ Three engine or server values are mirrored because the tool may not reference th
 The player's behaviour is set in `BalanceProfile` and printed at the top of the report:
 
 - `18 s` between fights; time split `75 %` fighting, `15 %` gathering foliage & veins, `10 %` in town.
-- Sequential gear first: `85 %` of fights target the monster (or vein) that drops a missing material for the current target kit (`1 → 2 → … → 6`), banking low-cap biome drops on the way up and crafting accessories, potions, wards, enchanting scrolls and station masonry from surplus materials above the gear reserve floor.
+- Gear: it wears the highest tier it can pay for now, in any slot. It farms only for the next piece of its lowest kit (`1 → 2 → … → 6`): `85 %` of fights target the monster (or vein) that drops a missing material, and low-cap biome drops are banked on the way up. A melee or bow build never upgrades to a magic focus.
+- Surplus materials above the gear reserve floor become accessories, potions, wards, station masonry, and a stock of scrolls: up to `16` minor, `40` greater and `24` ancient enchanting scrolls and `32` blessed forge scrolls.
+- An enchantment takes the scroll only when the wallet can also pay the gold.
 - Repairs at the blacksmith when spare gold covers the fee (keeping a 2-repair weapon reserve), otherwise station repairs with materials.
 - Bosses: a party of four (`1/4` damage and `SM`/`TN` pool share per member), a quarter of a lair attempt per hour, prioritizing lairs that drop a needed kit catalyst.
 - All **12 Dark Fantasy Power Realms** (`forsaken_stray` `0 SM` → `abyssal_elder_god` `200B SM`) are reported in `realms.csv`: realms reached during the kill-by-kill run use direct run snapshots, while ultra-endgame realms integrate stage combat TTK and `SM`/h with a maxed Tier 6 kit.
@@ -44,8 +46,9 @@ The player's behaviour is set in `BalanceProfile` and printed at the top of the 
 | `income-source` | Critical | A repeatable source (treasure maps, fishing, bounties) brings more than `1.5×` the hunting income (looted gold and sales) of the same gold band. The quest chain is reported and, paying once, not limited. |
 | `wheel-stake` | Critical from stage 35, Warning below | A lucky wheel spin is worth more gold and sale value than the capped bounty gold, at the gold band's stage, that its ticket is rolled in place of. The prizes do not scale with the stage, so below stage 35 a rare spin is luck, not an income. |
 | `gear-missed` | Critical | A gear tier `1..6` kit is not completed during the progression run. |
-| `tier-skip` | Critical | An equipment slot jumps from a lower tier straight past an unequipped intermediate tier. |
+| `tier-skip` | Critical | A slot wears a tier while a lower tier it never wore lies below it. |
 | `gear-order` | Critical | Higher gear tiers complete out of chronological order. |
+| `rift-clock` | Critical | Two members, the smallest party, under the slowest pair of rift rules and with every estimated death charged, clear a tier with less than `5 %` of `runSeconds` left (ADR-106). |
 | `realm-order` | Critical | Higher Dark Fantasy Power Realms fail to require strictly increasing play hours. |
 | `op-boss` | Critical | A legal build (`+0`/`+10`, no or best legal enchant) kills a same-stage land boss in under `60 s`, solo, whether or not it survives, at any stage a lair can exist. |
 | `op-ladder` | Critical | Tier `N` at `+10` with its best enchants is as strong as a `+0` tier `N+2` character at the same stage. |
@@ -53,6 +56,21 @@ The player's behaviour is set in `BalanceProfile` and printed at the top of the 
 | `forge-grind`, `enchant-grind` | Critical | `+10` or a full enchant falls outside the owner's hour targets (prompts `#19` and `#16`), priced in the kill gold earned in the band. |
 | `ttk-outlier` | Warning | A biome monster takes more than `2.5×` the stage's median time-to-kill, or less than `0.4×`. |
 | `gold-sinks`, `pacing`, `dead-material`, `realm-survival` | Warning | Sinks are under the design share; a stage takes over `3×` or under `⅓` of the previous one; an obtained material (`≥ 100` units) is under `5 %` used by crafts, upgrades, repairs and consumables; or normal TTK exceeds normal TTD at a realm threshold. |
+
+### Gear columns
+
+`gear-tiers.csv` has one row per tier. A stage of `0` means never.
+
+| Column | Meaning |
+| --- | --- |
+| `affordable_stage` | First stage at which the wallet and the stock could pay all five pieces of the kit at once. The player buys piece by piece and spends the surplus, so a later tier usually stays `0`. |
+| `first_piece_stage`, `complete_stage`, `complete_hours` | First piece of the tier worn; every slot has reached the tier. |
+| `skipped_slots` | Slots that passed the tier without ever wearing it (`tier-skip`). |
+| `forge_target_stage`, `full_enchant_stage` | The tier's weapon reached `+10`; it holds every enchantment line. |
+
+### Code
+
+`ProgressionSimulator` runs the loop of hours and stages. The character is one `CharacterState`, and each part has one job: `Hunting`, `Spoils` (what a kill gives), `Gathering`, `FarmPlan` (where missing materials come from), `Workshop`, `ReagentBench`, `Supplies`, `RepairBench`, `Wardrobe`, `Forging`, `Training`, `Purse` and `RunRecord`.
 
 ### Income sources
 
