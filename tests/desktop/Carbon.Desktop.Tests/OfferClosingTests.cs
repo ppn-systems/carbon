@@ -4,6 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Social;
+using Carbon.Desktop.Networking.Chat;
+using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
@@ -52,6 +54,54 @@ public sealed class OfferClosingTests
         offer.HasOpenOffer.Should().BeFalse();
         chat.HasOpenOffer.Should().BeFalse();
         chat.LayoutRevision.Should().BeGreaterThan(revision, "the buttons are rebuilt away");
+    }
+
+    [Theory]
+    [InlineData(59, true)]
+    [InlineData(61, false)]
+    public void Offer_ReadLate_CountsItsLifeFromItsArrival(int secondsUnread, bool open)
+    {
+        Clock clock = new();
+        ChatPanelState chat = new(clock);
+        ChatLine offer = Offer(SystemNoticeKind.PartyInvite, clock.Now);
+        OfferLifetimes.SecondsOf(SystemNoticeKind.PartyInvite).Should().Be(60);
+
+        clock.Now = clock.Now.AddSeconds(secondsUnread);
+        chat.Add(offer);
+
+        offer.HasOpenOffer.Should().Be(open);
+    }
+
+    [Fact]
+    public void Offer_SettledBeforeItWasRead_HasNoButtonsAndALaterOneHas()
+    {
+        Clock clock = new();
+        ChatPanelState chat = new(clock);
+        ChatLine settled = Offer(SystemNoticeKind.GuildWarChallenge, clock.Now);
+        clock.Now = clock.Now.AddSeconds(2);
+        chat.CloseOffers(SystemNoticeKind.GuildWarChallenge);
+
+        chat.Add(settled);
+        clock.Now = clock.Now.AddSeconds(2);
+        ChatLine next = Offer(SystemNoticeKind.GuildWarChallenge, clock.Now);
+        chat.Add(next);
+
+        settled.HasOpenOffer.Should().BeFalse();
+        next.HasOpenOffer.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Notice_IsStampedWhenItArrives()
+    {
+        ChatSession session = new(static () => null);
+        using SystemNotice notice = new() { Kind = SystemNoticeKind.PartyInvite, NoticeId = 4U, Args = ["Bo"] };
+        DateTimeOffset before = DateTimeOffset.UtcNow;
+
+        session.OnSystemNotice(notice);
+        List<ChatLine> lines = [];
+        session.DrainIncoming(lines);
+
+        lines.Should().ContainSingle().Which.ReceivedAt.Should().BeOnOrAfter(before).And.BeOnOrBefore(DateTimeOffset.UtcNow);
     }
 
     [Fact]
@@ -175,8 +225,8 @@ public sealed class OfferClosingTests
         ScreenshotPressed: false,
         EscapePressed: false);
 
-    private static ChatLine Offer(SystemNoticeKind kind) =>
-        new() { Channel = ChatChannel.System, NoticeKind = kind, Args = ["Ann", "Wolves"], NoticeId = (uint)kind };
+    private static ChatLine Offer(SystemNoticeKind kind, DateTimeOffset? received = null) =>
+        new() { ReceivedAt = received, Channel = ChatChannel.System, NoticeKind = kind, Args = ["Ann", "Wolves"], NoticeId = (uint)kind };
 
     private sealed class Clock : TimeProvider
     {

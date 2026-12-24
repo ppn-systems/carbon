@@ -234,7 +234,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _fishing = new FishingSession(
             fishing.CastAsync,
             fishing.ReelAsync,
-            key => _feedback.Notify(HudNotice.Warning(GameText.Get(key))),
+            _refusals.OnFishing,
             () =>
             {
                 ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];

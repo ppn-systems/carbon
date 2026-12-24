@@ -36,6 +36,9 @@ public sealed class ChatLine
     /// <summary>Gets the offer id of a system line with Accept/Decline (0 when it offers no choice).</summary>
     public uint NoticeId { get; init; }
 
+    /// <summary>Gets when the line arrived; <see langword="null"/> takes the time the panel reads it.</summary>
+    public DateTimeOffset? ReceivedAt { get; init; }
+
     /// <summary>Gets or sets whether the offer is over: answered, expired or settled elsewhere (the buttons disappear).</summary>
     public bool IsClosed { get; set; }
 

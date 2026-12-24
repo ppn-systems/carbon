@@ -47,6 +47,23 @@ public sealed class ToastFeedTests
         toasts.DisplayText(0).Should().Be("line 2");
     }
 
+    [Theory]
+    [InlineData(NoticeTone.Warning)]
+    [InlineData(NoticeTone.Error)]
+    public void Push_GainsAfterAWarning_LeaveItItsFullTime(NoticeTone tone)
+    {
+        ToastFeedWidget toasts = new();
+        toasts.Push("Your bag is full", tone);
+        for (int i = 0; i < ToastFeedWidget.MaxToasts + 2; i++)
+        {
+            toasts.Push($"+1 item {i}", NoticeTone.Success);
+        }
+
+        toasts.Count.Should().Be(ToastFeedWidget.MaxToasts);
+        toasts.DisplayText(0).Should().Be("Your bag is full");
+        toasts.RemainingSeconds(0).Should().Be(ToastFeedWidget.LifetimeFor("Your bag is full", tone));
+    }
+
     [Fact]
     public void LifetimeFor_WarningsAndLongLines_StayLonger()
     {

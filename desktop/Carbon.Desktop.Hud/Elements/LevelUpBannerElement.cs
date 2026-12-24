@@ -1,17 +1,20 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Graphics.Batching.Sprites;
 
 namespace Carbon.Desktop.Hud.Elements;
 
 /// <summary>The level-up banner at the top centre with the points to spend.</summary>
-internal sealed class LevelUpBannerElement : HudElementView
+internal sealed class LevelUpBannerElement : HudElementView, ITopBanner
 {
     private readonly LevelUpBannerWidget _widget = new();
     private byte _lastSeenRealmTier;
 
     internal override HudElement Element => HudElement.LevelUpBanner;
+
+    public float GetVisibleBottom(IWorldReadModel world) => _widget.VisibleBottom;
 
     public void Show(byte tier, string code, bool hold = false) => _widget.Show(tier, code, hold);
 

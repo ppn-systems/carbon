@@ -13,6 +13,7 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Networking.Replication;
+using Nalix.Codec.ProtocolFrames;
 using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
@@ -43,6 +44,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<TraderStock>(_trading.OnStock));
         tcpSubs.Add(tcp.On<FurnaceStatus>(_furnace.OnStatus));
         tcpSubs.Add(tcp.On<MutationResult>(_refusals.OnResult));
+        tcpSubs.Add(tcp.On<Directive>(_refusals.OnDirective));
         tcpSubs.Add(tcp.On<ChestStatus>(_chest.OnStatus));
         tcpSubs.Add(tcp.On<BountyStatusSync>(_bounties.OnStatus));
         tcpSubs.Add(tcp.On<CodexStatusSync>(_codex.OnStatus));
