@@ -1669,7 +1669,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _persistence.DiscardPending(charId);
             if (snapshot is not null)
             {
-                this.OweUnsavedPlotsLocked(snapshot);
+                _saves.OweUnsavedPlotsLocked(snapshot);
             }
 
             return snapshot is not null;
@@ -1699,19 +1699,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         // Before the first await: a save that fails must leave the record to be retried with the plots.
         lock (_gate)
         {
-            if (_owedTransfers.ContainsKey(transferredRecord.Id))
-            {
-                _owedTransfers[transferredRecord.Id] = transferredRecord;
-            }
-            else
-            {
-                this.OweUnsavedPlotsLocked(transferredRecord);
-            }
+            _saves.KeepTransferredLocked(transferredRecord);
         }
 
         await this.FlushTreasureAsync(ct).ConfigureAwait(false);
         await this.SaveRiftProgressAsync(ct).ConfigureAwait(false); // Before the wallet it paid into.
-        await this.SaveTransferredCharacterAsync(transferredRecord, ct).ConfigureAwait(false);
+        await _saves.SaveTransferredAsync(transferredRecord, ct).ConfigureAwait(false);
         await _worldBounties.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);
         await _codex.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);
     }

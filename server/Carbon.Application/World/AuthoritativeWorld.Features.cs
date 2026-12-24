@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Treasure;
 using Carbon.Application.World.Parties;
 using Carbon.Progression.Characters;
@@ -65,7 +64,7 @@ public sealed partial class AuthoritativeWorld :
     IRiders, ISaplingPlanting, IReservedGround,
     IAuctionWorld, IMailWorld, IGuildVaultWorld,
     IMonsterBlowReactions, IDuelStrikes, ISpawnedMonsterRules,
-    IKillClaims, IKillSharing, IKillSpoils, IOwedTransfers
+    IKillClaims, IKillSharing, IKillSpoils, IUnsavedPlots
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
@@ -891,25 +890,10 @@ public sealed partial class AuthoritativeWorld :
 
     private Task<List<Exception>?> SaveRowsGatedAsync(CancellationToken ct) => _saves.SaveRowsGatedAsync(ct);
 
-    void IOwedTransfers.DiscardStaleLocked()
-    {
-        // A record left by a save that failed after its character moved on is older than the owed one.
-        foreach (Guid id in _owedTransfers.Keys)
-        {
-            if (this.FindPlayerByCharacterLocked(id) is null)
-            {
-                _persistence.DiscardPending(id);
-            }
-        }
-    }
+    /// <summary>Gets whether a character that left this world still has to be saved here with the plots.</summary>
+    internal bool OwesCharacterSaves => _saves.OwesCharacterSaves;
 
-    void IOwedTransfers.PlotsInFlight(bool inFlight) => _plotsSaving = inFlight;
-
-    List<CharacterRecord> IOwedTransfers.AddOwedLocked(
-        WorldPersistenceFlusher.FlushBatch batch, TreasureHuntLedger.Batch hunts, bool huntsFailed, bool traded) =>
-        this.AddOwedLocked(batch, hunts, huntsFailed, traded);
-
-    void IOwedTransfers.SettleOwedLocked(WorldPersistenceFlusher.FlushBatch batch) => this.SettleOwedLocked(batch);
+    bool IUnsavedPlots.HasUnsavedPlotsLocked => _farmStore is not null && _farm.HasChanges;
 
     // Dispatch: what the tick staged goes out, outside the world lock.
 

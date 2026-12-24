@@ -31,7 +31,11 @@ internal sealed class WorldSaveService
     private readonly WorldCodexCoordinator _codex;
     private readonly TowerService _tower;
     private readonly RiftService _rift;
-    private readonly IOwedTransfers _owed;
+    private readonly IUnsavedPlots _plots;
+
+    // Characters that left while plots were unsaved, until a save commits them together.
+    private readonly Dictionary<Guid, CharacterRecord> _owedTransfers = [];
+    private bool _plotsSaving;
     private readonly IWorldClock _clock;
     private readonly TimeProvider _time;
     private readonly Func<Task?> _warSaves;
@@ -48,7 +52,7 @@ internal sealed class WorldSaveService
         WorldCodexCoordinator codex,
         TowerService tower,
         RiftService rift,
-        IOwedTransfers owed,
+        IUnsavedPlots plots,
         IWorldClock clock,
         TimeProvider time,
         Func<Task?> warSaves)
@@ -63,10 +67,79 @@ internal sealed class WorldSaveService
         _codex = codex;
         _tower = tower;
         _rift = rift;
-        _owed = owed;
+        _plots = plots;
         _clock = clock;
         _time = time;
         _warSaves = warSaves;
+    }
+
+    /// <summary>Gets whether a character that left this world still has to be saved here with the plots.</summary>
+    public bool OwesCharacterSaves
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _owedTransfers.Count > 0;
+            }
+        }
+    }
+
+    /// <summary>Owes a leaving character a save with the plots, when any are unsaved. Call under the world lock.</summary>
+    // A character that leaves while plots are unsaved is saved with them, as in a flush: its bag never runs ahead of them.
+    // Until then no other world saves it.
+    public void OweUnsavedPlotsLocked(CharacterRecord character)
+    {
+        if (_plots.HasUnsavedPlotsLocked || _plotsSaving)
+        {
+            _owedTransfers[character.Id] = character;
+            _persistence.Owe(character.Id);
+        }
+    }
+
+    /// <summary>
+    /// Keeps the newest record of a transferred character with the owed ones, or owes it when plots are unsaved. Call
+    /// under the world lock.
+    /// </summary>
+    public void KeepTransferredLocked(CharacterRecord transferredRecord)
+    {
+        if (_owedTransfers.ContainsKey(transferredRecord.Id))
+        {
+            _owedTransfers[transferredRecord.Id] = transferredRecord;
+        }
+        else
+        {
+            this.OweUnsavedPlotsLocked(transferredRecord);
+        }
+    }
+
+    /// <summary>Saves a character that moved to another world, with the plots when it is owed.</summary>
+    public async Task SaveTransferredAsync(CharacterRecord character, CancellationToken ct)
+    {
+        await _treasureLedger.EnterAsync(ct).ConfigureAwait(false);
+        try
+        {
+            bool owed;
+            lock (_gate)
+            {
+                owed = _owedTransfers.ContainsKey(character.Id);
+            }
+
+            if (!owed)
+            {
+                await _flusher.SaveSingleCharacterAsync(character, ct).ConfigureAwait(false);
+                return;
+            }
+
+            if (await this.SaveRowsGatedAsync(ct).ConfigureAwait(false) is { } failures)
+            {
+                throw new AggregateException("The transferred character was not saved.", failures);
+            }
+        }
+        finally
+        {
+            _treasureLedger.Exit();
+        }
     }
 
     /// <summary>Saves trader sales, hunts, characters, chunks and plots. Call with the treasure ledger's gate held.</summary>
@@ -121,10 +194,16 @@ internal sealed class WorldSaveService
             }
 
             // A record left by a save that failed after its character moved on is older than the owed one.
-            _owed.DiscardStaleLocked();
+            foreach (Guid id in _owedTransfers.Keys)
+            {
+                if (_players.FindByCharacter(id) is null)
+                {
+                    _persistence.DiscardPending(id);
+                }
+            }
 
             batch = _flusher.CollectLocked(_persistence, _players.Values, _clock.CurrentTick, _time.GetUtcNow());
-            _owed.PlotsInFlight(batch.Farm is not null);
+            _plotsSaving = batch.Farm is not null;
         }
 
         bool huntsFailed = false;
@@ -151,13 +230,13 @@ internal sealed class WorldSaveService
         List<CharacterRecord> owed;
         lock (_gate)
         {
-            owed = _owed.AddOwedLocked(batch, hunts, huntsFailed, traded.Count > 0);
+            owed = this.AddOwedLocked(batch, hunts, huntsFailed, traded.Count > 0);
         }
 
         await _flusher.SaveAsync(batch, ct).ConfigureAwait(false);
         lock (_gate)
         {
-            _owed.SettleOwedLocked(batch);
+            this.SettleOwedLocked(batch);
 
             // The owed records stay owed if this failed; they were never marked in flight here.
             foreach (CharacterRecord record in owed)
@@ -165,7 +244,7 @@ internal sealed class WorldSaveService
                 _ = batch.Characters.Remove(record);
             }
 
-            _owed.PlotsInFlight(false);
+            _plotsSaving = false;
 
             _flusher.CompleteLocked(_persistence, batch);
         }
@@ -237,5 +316,47 @@ internal sealed class WorldSaveService
         }
 
         throw new AggregateException("Persistence flush failed for more than one store; the failed rows stay dirty for the next flush.", failures);
+    }
+
+    // The owed records join the batch by hand: their characters have left. One whose hunt was not saved waits, and so do
+    // its plots. Returns the added records.
+    private List<CharacterRecord> AddOwedLocked(
+        WorldPersistenceFlusher.FlushBatch batch, TreasureHuntLedger.Batch hunts, bool huntsFailed, bool traded)
+    {
+        List<CharacterRecord> added = [];
+        HashSet<Guid> waiting = [];
+        foreach ((Guid id, CharacterRecord left) in _owedTransfers)
+        {
+            if (huntsFailed && (traded || hunts.HasHuntOf(id)))
+            {
+                _ = waiting.Add(id);
+            }
+            else if (!batch.Characters.Exists(c => c.Id == id))
+            {
+                // Back in this world, the live state is the newer one.
+                added.Add(_persistence.TryGetPending(_players.Values, id, out CharacterRecord? live) ? live! : left);
+            }
+        }
+
+        _flusher.HoldBackPlotsLocked(batch, waiting);
+        batch.Characters.AddRange(added);
+        return added;
+    }
+
+    // Call once the batch is saved: an owed character that was in it, with no failure, is free again.
+    private void SettleOwedLocked(WorldPersistenceFlusher.FlushBatch batch)
+    {
+        if (batch.HasCharacterFailure || batch.HasFarmFailure)
+        {
+            return;
+        }
+
+        foreach (CharacterRecord saved in batch.Characters)
+        {
+            if (_owedTransfers.Remove(saved.Id))
+            {
+                _persistence.Settle(saved.Id);
+            }
+        }
     }
 }
