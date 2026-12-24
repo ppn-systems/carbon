@@ -30,7 +30,7 @@ internal sealed class MapMutationApplier
     private readonly List<HudNotice> _hudNotifications;
 
     /// <summary>Initializes a new instance of the <see cref="MapMutationApplier"/> class.</summary>
-    /// <param name="dirtyChunks">Receives the chunk of every mutated tile.</param>
+    /// <param name="dirtyChunks">Receives the chunks whose terrain or map picture a change alters.</param>
     /// <param name="propImpactEvents">Receives one impact event per prop state change.</param>
     /// <param name="combatEvents">Receives floating damage numbers and tool warnings.</param>
     /// <param name="hudNotifications">Receives tool-tier and tool-misuse warnings.</param>
@@ -67,8 +67,6 @@ internal sealed class MapMutationApplier
         byte selectedSlot,
         SyncedItemCatalog items)
     {
-        _dirtyChunks.Add((Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
-
         if (world.TrySetPropStateAt(
             tileX,
             tileY,
@@ -78,6 +76,12 @@ internal sealed class MapMutationApplier
             out MapProp previous,
             out MapProp updated))
         {
+            // The terrain mesh draws no prop, and the map draws only a tree's canopy: a hit that keeps it dirties nothing.
+            if (ShowsCanopy(in previous) != ShowsCanopy(in updated))
+            {
+                _dirtyChunks.Add((Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
+            }
+
             // ADR-040: a felled tree becomes a stump (it breaks like a destroyed prop); planting or growth skips hit VFX.
             bool felled = updated.GrowthStage == TreeGrowthStage.Stump && previous.GrowthStage != TreeGrowthStage.Stump;
             bool appearedOrRevived = previous.Type == MapPropKind.None || (!isDestroyed && previous.Destructibility.IsDestroyed);
@@ -148,6 +152,8 @@ internal sealed class MapMutationApplier
             }
         }
     }
+
+    private static bool ShowsCanopy(in MapProp prop) => MapProp.IsTree(prop.Type) && prop.HasCanopy;
 
     /// <summary>Applies a structure placement, demolition (<paramref name="structureType"/> 0) or door state.</summary>
     /// <param name="world">The client world.</param>
