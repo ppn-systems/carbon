@@ -123,7 +123,7 @@ internal sealed class LifecycleScene(TranscriptSink text, ScriptClock clock)
         folder.Edit("items.json", "\"name\": \"Wood Axe\"", "\"name\": \"Reloaded Axe\"");
         folder.Edit("needs.json", "\"foodDecayPerMinute\": 1.6667", "\"foodDecayPerMinute\": 30");
         folder.Edit("food.json", "\"nutrition\": 10", "\"nutrition\": 11");
-        folder.Edit("progression.json", "\"baseGold\": 50", "\"baseGold\": 75");
+        folder.Edit("progression.json", "\"nightMultiplier\": 1.35", "\"nightMultiplier\": 1.5");
         folder.Edit("status_effects.json", "\"moveSpeedMultiplier\": 0.6", "\"moveSpeedMultiplier\": 0.5");
         folder.Edit("stamina.json", "\"sprintDrainPerSecond\": 12", "\"sprintDrainPerSecond\": 13");
         folder.Edit("water.json", "\"maxSeconds\": 30", "\"maxSeconds\": 45");
