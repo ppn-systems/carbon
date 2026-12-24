@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 using System;
+using Carbon.Economy.Vendor;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
@@ -214,49 +215,16 @@ internal sealed class InventoryService
         return OpStatus.Ok;
     }
 
-    // The recipe as the bag has to pay it, with what the chests pay left in `missing`. The recipe itself when the bag
-    // pays all, or when bag and chests together are short, so the craft refuses as it always did.
     private static CraftingRecipe SplitBetweenBagAndStorage(
         CraftingRecipe recipe, ReadOnlySpan<ItemSlot> bag, ChestService storage, int[] missing)
     {
-        RecipeIngredient[]? fromBag = null;
-        for (int i = 0; i < recipe.Ingredients.Count; i++)
+        Span<int> stored = stackalloc int[recipe.Ingredients.Count];
+        for (int i = 0; i < stored.Length; i++)
         {
-            RecipeIngredient ingredient = recipe.Ingredients[i];
-
-            // An item listed twice is paid for twice, from the same bag and the same chests.
-            int before = 0;
-            for (int j = 0; j < i; j++)
-            {
-                before += recipe.Ingredients[j].ItemId == ingredient.ItemId ? recipe.Ingredients[j].Quantity : 0;
-            }
-
-            int inBag = Math.Max(0, InventoryContainer.CountItem(bag, ingredient.ItemId) - before);
-            missing[i] = Math.Max(0, ingredient.Quantity - inBag);
-            if (missing[i] == 0)
-            {
-                continue;
-            }
-
-            int stillShort = Math.Max(0, before + ingredient.Quantity - InventoryContainer.CountItem(bag, ingredient.ItemId));
-            if (storage.CountInReachLocked(ingredient.ItemId) < stillShort)
-            {
-                return recipe;
-            }
-
-            if (fromBag is null)
-            {
-                fromBag = new RecipeIngredient[recipe.Ingredients.Count];
-                for (int j = 0; j < fromBag.Length; j++)
-                {
-                    fromBag[j] = recipe.Ingredients[j];
-                }
-            }
-
-            fromBag[i] = ingredient with { Quantity = ingredient.Quantity - missing[i] };
+            stored[i] = storage.CountInReachLocked(recipe.Ingredients[i].ItemId);
         }
 
-        return fromBag is null ? recipe : recipe with { Ingredients = fromBag };
+        return StorageSplit.ForBag(recipe, bag, stored, missing);
     }
 
     /// <summary>

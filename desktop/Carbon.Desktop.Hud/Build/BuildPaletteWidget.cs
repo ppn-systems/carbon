@@ -71,6 +71,7 @@ internal sealed class BuildPaletteWidget
     private readonly bool[] _cardHasHammer = new bool[64];
     private readonly bool[] _cardHasMaterials = new bool[64];
     private readonly int[] _inspectedHave = new int[4];
+    private readonly int[] _inspectedStored = new int[4];
     private readonly CachedText[] _costLabels = [new(), new(), new(), new()];
     private readonly CachedText[] _needHammerByTier = [new(), new(), new(), new(), new(), new()];
     private readonly CachedText _rotateText = new();
@@ -550,7 +551,7 @@ internal sealed class BuildPaletteWidget
     {
         for (int i = 0; i < costs.Count; i++)
         {
-            if (CountItem(inventory, bagSlots, costs[i].ItemId) < costs[i].Quantity)
+            if (CountItem(inventory, bagSlots, costs[i].ItemId) + CountStored(inventory, costs[i].ItemId) < costs[i].Quantity)
             {
                 return false;
             }
@@ -624,12 +625,22 @@ internal sealed class BuildPaletteWidget
             int have = useCachedCounts && c < _inspectedCostCount
                 ? _inspectedHave[c]
                 : CountItem(inventory, slots, cost.ItemId);
+            int stored = useCachedCounts && c < _inspectedCostCount
+                ? _inspectedStored[c]
+                : CountStored(inventory, cost.ItemId);
             string itemName = ResolveItemDisplayName(inventory, cost.ItemId);
-            string formatted = _costLabels[c].Format(
-                "build.palette.material_cost",
-                new TextArg("item", itemName),
-                new TextArg("have", have),
-                new TextArg("need", cost.Quantity));
+            string formatted = stored > 0
+                ? _costLabels[c].Format(
+                    "build.palette.material_cost_storage",
+                    new TextArg("item", itemName),
+                    new TextArg("have", have),
+                    new TextArg("stored", stored),
+                    new TextArg("need", cost.Quantity))
+                : _costLabels[c].Format(
+                    "build.palette.material_cost",
+                    new TextArg("item", itemName),
+                    new TextArg("have", have),
+                    new TextArg("need", cost.Quantity));
             float w = font.MeasureString(formatted, TextLayoutOptions.Default, 0.82f).Width;
             if (rightEdge - w < minLeft)
             {
@@ -637,7 +648,7 @@ internal sealed class BuildPaletteWidget
             }
 
             rightEdge -= w;
-            ColorRgba costColor = have >= cost.Quantity ? s_readyText : s_shortText;
+            ColorRgba costColor = have + stored >= cost.Quantity ? s_readyText : s_shortText;
             spriteBatch.DrawOutlinedString(font, formatted, new Vector2(rightEdge, textY), costColor, outline, 1, 0.82f);
             rightEdge -= 12f;
         }
@@ -684,6 +695,7 @@ internal sealed class BuildPaletteWidget
             for (int c = 0; c < _inspectedCostCount; c++)
             {
                 _inspectedHave[c] = CountItem(inventory, slots, inspectedDef.Cost[c].ItemId);
+                _inspectedStored[c] = CountStored(inventory, inspectedDef.Cost[c].ItemId);
             }
         }
         else
@@ -694,6 +706,9 @@ internal sealed class BuildPaletteWidget
 
         _framePrepared = markPrepared;
     }
+
+    private static int CountStored(IWorldInventoryView inventory, string itemCode) =>
+        inventory.Items.Rules.ItemCatalog.TryGetByCode(itemCode, out ItemCatalogEntry? entry) ? inventory.CountInStorage(entry.Id) : 0;
 
     private static int CountItem(IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> slots, string itemCode)
     {
