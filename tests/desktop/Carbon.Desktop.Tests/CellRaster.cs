@@ -46,10 +46,15 @@ internal sealed class CellRaster(SceneLayout layout) : ICellCanvas
     public static float Luminance(float r, float g, float b) => (0.2126f * r) + (0.7152f * g) + (0.0722f * b);
 
     /// <summary>Paints every layer that needs no art, in the order the menu draws them.</summary>
-    public void Paint(SceneMoment moment, float pointer = 0f)
+    public void Paint(SceneMoment moment, float pointer = 0f, Func<SceneLayer, bool>? skip = null)
     {
         foreach (SceneLayer layer in TitleScene.Layers)
         {
+            if (skip?.Invoke(layer) == true)
+            {
+                continue;
+            }
+
             this.Offset = -(int)MathF.Round(pointer * layer.Depth);
             this.Additive = layer.Kind == SceneLayerKind.Light;
             this.Alpha = layer.Kind == SceneLayerKind.DuskStill ? moment.Dusk : 1f;

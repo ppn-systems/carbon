@@ -48,6 +48,9 @@ internal sealed class MenuBackdrop : IDisposable
     /// <summary>Gets a value indicating whether a frame drawn now would paint the whole picture for the first time.</summary>
     public bool CanPrepare => _art.IsReady && !this.IsSettled;
 
+    /// <summary>Gets the races the hero is drawn with.</summary>
+    public RaceCatalog? Races => _figures.Races;
+
     /// <summary>Takes what the player chose: the hero's look and the comfort and graphics settings.</summary>
     public void Apply(CharacterLook look, RaceCatalog? races, bool reduceMotion, bool reduceFlashes, bool low)
     {
@@ -147,7 +150,9 @@ internal sealed class MenuBackdrop : IDisposable
         SceneMoment still = new(7.3f, moment.Dusk, SteadyLight: true);
         if (art is not null)
         {
-            surfaces.PaintFigures(_layout, art, _figures, moment.Time);
+            // On the low preset the hero holds still; the flame moves.
+            float heroTime = _low ? still.Time : moment.Time;
+            surfaces.PaintFigures(_layout, art, _figures, heroTime, moment.Time, moment.SteadyLight);
         }
 
         surfaces.BeginFrame(grid);

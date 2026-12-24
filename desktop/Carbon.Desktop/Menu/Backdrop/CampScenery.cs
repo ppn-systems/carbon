@@ -41,7 +41,7 @@ internal static class CampScenery
         DrawStructure(batch, art, StructureKind.Campfire, layout.FireX, ground + 8);
 
         DrawStructure(batch, art, StructureKind.Waystone, layout.WaystoneX, ground + 3);
-        DrawItem(batch, art, IronLantern, new Vector2(layout.LanternX - 8, layout.Ground - 22), 0.9f, 0f);
+        DrawItem(batch, art, IronLantern, new Vector2(layout.LanternLightX, layout.LanternLightY), 0.9f, 0f);
         DrawProp(batch, art, MapPropKind.Bush, layout.CottageLeft + 66, ground + 1, 1.0f);
         DrawProp(batch, art, MapPropKind.Bush, layout.CottageLeft - 4, ground + 2, 0.7f);
     }

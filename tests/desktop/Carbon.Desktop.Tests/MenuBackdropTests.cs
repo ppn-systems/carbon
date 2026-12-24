@@ -37,6 +37,7 @@ public sealed class MenuBackdropTests
         using ServerJoinScene scene = new(flow);
 
         scene.Enter(context);
+        flow.Backdrop.Races!.Races.Should().NotBeEmpty("the hero wears the saved look before any server sent its races");
         scene.Update(context, 0.5f);
         float running = flow.Backdrop.Clock.Time;
         running.Should().BeGreaterThan(0f, "the active menu scene drives the backdrop");

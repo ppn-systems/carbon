@@ -29,9 +29,10 @@ internal sealed class FirePool : IScenePart
         Step(canvas, x, y - 4, 26, 13, flicker, 0.090f);
         Step(canvas, x, y - 6, 13, 10, flicker, 0.100f);
 
-        int lantern = layout.LanternX - 8;
-        Step(canvas, lantern, layout.Ground - 22, 13, 13, flicker * 0.4f, 0.055f);
-        Step(canvas, lantern, layout.Ground - 22, 7, 7, flicker * 0.4f, 0.090f);
+        int lantern = layout.LanternLightX;
+        int hang = layout.LanternLightY;
+        Step(canvas, lantern, hang, 13, 13, flicker * 0.4f, 0.055f);
+        Step(canvas, lantern, hang, 7, 7, flicker * 0.4f, 0.090f);
         Step(canvas, lantern, layout.Ground + 3, 16, 3, 0f, 0.070f);
 
         int stone = layout.WaystoneX;

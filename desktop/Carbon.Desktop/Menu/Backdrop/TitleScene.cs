@@ -13,8 +13,8 @@ internal static class TitleScene
     public static IReadOnlyList<SceneLayer> Layers { get; } =
     [
         SceneLayer.Still(0, new SkyPainter(dusk: false)),
-        SceneLayer.Still(0, new StarSky()),
         SceneLayer.Still(0, new SkyPainter(dusk: true), SceneLayerKind.DuskStill),
+        SceneLayer.Still(0, new StarSky()),
         SceneLayer.Moving(0, new StarTwinkle()),
         SceneLayer.Moving(0, new ShootingStar()),
         SceneLayer.Still(1, new MoonPainter()),

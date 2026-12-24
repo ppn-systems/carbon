@@ -45,9 +45,8 @@ internal sealed class ZoneWorldSession : IDisposable
     private readonly ChunkRingStreamer _ring = new();
     private Carbon.Maps.Caverns.CavePortalStreamer? _cavePortals;
 
-    // ADR-045 D7: a generator caches its own world's river regions, so the session keeps one per seed and catalog. The
-    // menu backdrop and the world it enters share it, and so do re-entries into the same world: none rebuilds regions
-    // the other already built.
+    // ADR-045 D7: a generator caches its own world's river regions, so the session keeps one per seed and catalog.
+    // Re-entries into the same world share it: none rebuilds regions an earlier one already built.
     private readonly Lock _generatorGate = new();
     private ProceduralWorldGenerator? _generator;
     private ulong _generatorSeed;

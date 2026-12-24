@@ -20,9 +20,6 @@ namespace Carbon.Desktop.Menu.Backdrop;
 /// </summary>
 internal sealed class SceneSurfaces : IDisposable
 {
-    // The campfire is the focal point of the picture, so its flame is drawn larger than the world shows it.
-    private const float FlameScale = 1.5f;
-
     // Painting into a clear target keeps its colours multiplied by their alpha; blowing them up adds them that way.
     /// <summary>Gets the blend of everything drawn into a picture.</summary>
     public static BlendState PaintBlend { get; } = new(
@@ -95,7 +92,8 @@ internal sealed class SceneSurfaces : IDisposable
     }
 
     /// <summary>Paints this frame's hero and flame.</summary>
-    public void PaintFigures(SceneLayout layout, IVectorArtLibrary art, CampFigures figures, float time)
+    public void PaintFigures(
+        SceneLayout layout, IVectorArtLibrary art, CampFigures figures, float heroTime, float flameTime, bool steadyGlow)
     {
         CellGrid grid = layout.Grid;
         if (_figures is null || _figures.Width != grid.LayerColumns || _figures.Height != grid.Rows)
@@ -108,16 +106,12 @@ internal sealed class SceneSurfaces : IDisposable
         this.BeginTarget(target);
         Matrix4x4 margin = Matrix4x4.CreateTranslation(CellGrid.Margin, 0f, 0f);
         _painter.Begin(Projection(grid.LayerColumns, grid.Rows, margin), PaintBlend);
-        figures.DrawHero(_painter, art, layout, time);
+        figures.DrawHero(_painter, art, layout, heroTime);
         _painter.End();
 
-        Vector2 centre = CampFigures.FireCentre;
-        Matrix4x4 flame = Matrix4x4.CreateTranslation(-centre.X, -centre.Y, 0f)
-            * Matrix4x4.CreateScale(FlameScale / CampScenery.WorldPerCell)
-            * Matrix4x4.CreateTranslation(layout.FireX + CellGrid.Margin, layout.Ground - 1, 0f);
-        _painter.MinLineThickness = CampScenery.WorldPerCell / FlameScale;
-        _painter.Begin(Projection(grid.LayerColumns, grid.Rows, flame), PaintBlend);
-        figures.DrawFlame(_painter, time);
+        _painter.MinLineThickness = CampFigures.FlameLineThickness;
+        _painter.Begin(Projection(grid.LayerColumns, grid.Rows, CampFigures.FlamePlacement(layout) * margin), PaintBlend);
+        figures.DrawFlame(_painter, flameTime, steadyGlow);
         _painter.End();
         _painter.MinLineThickness = 1f;
         _device.StateCache.BindFramebuffer(0);

@@ -57,6 +57,12 @@ internal sealed class SceneLayout(CellGrid grid)
 
     public int LanternX => this.CottageLeft - 13;
 
+    /// <summary>Gets the column the lantern hangs at, from the arm of its post.</summary>
+    public int LanternLightX => this.LanternX - 8;
+
+    /// <summary>Gets the row the lantern hangs at.</summary>
+    public int LanternLightY => this.Ground - 22;
+
     public int WaystoneX => this.CottageLeft - 27;
 
     /// <summary>Gets the column of the cottage's chimney.</summary>

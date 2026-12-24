@@ -23,6 +23,9 @@ namespace Carbon.Desktop.Menu.Backdrop;
 internal sealed class CampFigures
 {
     private const float FireTile = 32f;
+
+    // The campfire is the focal point of the picture, so its flame is drawn larger than the world shows it.
+    private const float FlameScale = 1.5f;
     private static readonly ColorRgba s_shadow = new(18, 22, 40, 150);
     private readonly List<PointLight> _lights = new(1);
     private readonly (int Tx, int Ty)[] _fire = [(0, 0)];
@@ -30,7 +33,7 @@ internal sealed class CampFigures
     /// <summary>Gets or sets the look the hero is drawn with.</summary>
     public CharacterLook Look { get; set; }
 
-    /// <summary>Gets or sets the races of the server, or <see langword="null"/> before the first sync.</summary>
+    /// <summary>Gets or sets the races the look is resolved with: the server's, or the shipped ones before a sync.</summary>
     public RaceCatalog? Races { get; set; }
 
     /// <summary>Draws the hero; one unit of <paramref name="batch"/> is one cell.</summary>
@@ -66,14 +69,24 @@ internal sealed class CampFigures
             art: art);
     }
 
-    /// <summary>Draws the flame; one unit of <paramref name="batch"/> is one world unit around <see cref="FireCentre"/>.</summary>
-    public void DrawFlame(GeometryBatch batch, float time)
+    /// <summary>Gets the thinnest line of the flame: one cell, in world units.</summary>
+    public static float FlameLineThickness => CampScenery.WorldPerCell / FlameScale;
+
+    /// <summary>Returns where the flame's world units land on the cells of the scene.</summary>
+    public static Matrix4x4 FlamePlacement(SceneLayout layout)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
+        return Matrix4x4.CreateTranslation(-FireTile * 0.5f, -FireTile * 0.5f, 0f)
+            * Matrix4x4.CreateScale(FlameScale / CampScenery.WorldPerCell)
+            * Matrix4x4.CreateTranslation(layout.FireX, layout.Ground - 1, 0f);
+    }
+
+    /// <summary>Draws the flame in world units; see <see cref="FlamePlacement"/>.</summary>
+    public void DrawFlame(GeometryBatch batch, float time, bool steadyGlow)
     {
         ArgumentNullException.ThrowIfNull(batch);
         _lights.Clear();
-        CampfireRenderer.DrawVisibleCampfires(batch, _fire, _lights, FireTile, 0f, FireTile, 0f, FireTile, time, collectLights: false);
+        CampfireRenderer.DrawVisibleCampfires(
+            batch, _fire, _lights, FireTile, 0f, FireTile, 0f, FireTile, time, collectLights: false, steadyGlow);
     }
-
-    /// <summary>Gets the point of the world the flame is drawn around.</summary>
-    public static Vector2 FireCentre => new(FireTile * 0.5f, FireTile * 0.5f);
 }

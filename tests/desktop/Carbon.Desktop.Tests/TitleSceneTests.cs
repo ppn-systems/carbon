@@ -83,6 +83,32 @@ public sealed class TitleSceneTests
     }
 
     [Fact]
+    public void Scene_AtTheStartOfDusk_AlreadyShowsItsStars()
+    {
+        SceneLayout layout = new(CellGrid.For(1280, 720));
+        SceneMoment dusk = new(0f, 1f, SteadyLight: true);
+        CellRaster with = new(layout);
+        CellRaster without = new(layout);
+
+        with.Paint(dusk);
+        without.Paint(dusk, skip: static layer => layer.Painting is StarSky);
+
+        int stars = 0;
+        for (int y = 0; y < layout.Horizon / 2; y++)
+        {
+            for (int x = 0; x < layout.Columns; x++)
+            {
+                if (with.Brightness(x, y) > without.Brightness(x, y) + 60f)
+                {
+                    stars++;
+                }
+            }
+        }
+
+        stars.Should().BeGreaterThan(30, "the warm sky of dusk lies under the stars, not over them");
+    }
+
+    [Fact]
     public void Parts_OnceWarm_AllocateNothing()
     {
         SceneLayout layout = new(CellGrid.For(1280, 720));

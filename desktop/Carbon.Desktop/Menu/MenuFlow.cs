@@ -60,6 +60,7 @@ internal sealed class MenuFlow : IDisposable
     private SyncedServerModAssets? _pendingServerAssets;
     private int _pendingServerAssetsDirty;
     private readonly SharedVectorArt _vectorArt;
+    private RaceCatalog? _shippedRaces;
 
     public MenuFlow(
         IWorldSession session,
@@ -289,13 +290,16 @@ internal sealed class MenuFlow : IDisposable
         }
     }
 
-    /// <summary>Gives the backdrop the hero's saved look and the player's comfort and graphics settings.</summary>
-    public void RefreshBackdrop()
+    /// <summary>
+    /// Gives the backdrop the hero's saved look and the player's comfort and graphics settings, from
+    /// <paramref name="inHand"/> when the caller holds them, else from disk.
+    /// </summary>
+    public void RefreshBackdrop(UiSettings? inHand = null)
     {
-        UiSettings profile = this.LoadProfileSettings();
+        UiSettings profile = inHand ?? this.LoadProfileSettings();
         this.Backdrop.Apply(
             profile.GetCharacterLook(),
-            this.Session.Races?.Current,
+            this.Session.Races?.Current ?? (_shippedRaces ??= RaceCatalog.LoadShippedDefaults()),
             profile.ReduceMotion,
             profile.ReduceFlashes,
             profile.EffectiveGraphicsQuality == GraphicsQuality.Low);
