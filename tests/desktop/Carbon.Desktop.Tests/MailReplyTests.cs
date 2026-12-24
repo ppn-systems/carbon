@@ -40,7 +40,7 @@ public sealed class MailReplyTests : IDisposable
     [Fact]
     public void Reply_OpensANewLetterToTheSenderAndKeepsTheRestOfTheDraft()
     {
-        _state.Mail = new MailContents([new MailEntry(3UL, true, false, "Ann", "hi", 0L, 60, [])], 0, 1, 20L, 30L, 2, 100_000L);
+        _state.Mail = new MailContents(0, 1, [new MailEntry(3UL, true, false, "Ann", "hi", 0L, 60, [])], 20L, 30L, 2, 100_000L);
         _state.MailView.Selected = 3UL;
         _state.MailView.Message.SetText("kept");
         (float ox, float oy) = MailLayout.Origin(Width, Height);
