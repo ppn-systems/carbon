@@ -26,6 +26,14 @@
       "frond": "#4EA832",
       "frondDark": "#245C1A",
       "frondHi": "#95E06C"
+    },
+    {
+      "bark": "#8C6A4A",
+      "barkDark": "#5A4034",
+      "coconut": "#5C3A1E",
+      "frond": "#2F8F78",
+      "frondDark": "#12463F",
+      "frondHi": "#74D6A8"
     }
   ],
   "groundShapes": [
@@ -737,5 +745,9 @@
       "ry": 0.9,
       "color": "#9A6B3E"
     }
-  ]
+  ],
+  "crownAnchor": {
+    "x": 11,
+    "y": -18
+  }
 }
