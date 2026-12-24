@@ -10,6 +10,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Combat.Damage;
 using Carbon.Combat.Statuses;
+using Carbon.Creatures.Components;
 using Carbon.Progression.Characters;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Raycast;
@@ -173,7 +174,7 @@ internal sealed class CombatService
                 struck.LastBlow = dealt;
             }
 
-            enchants?.OnHit(attacker, target, targetIdentity.NetworkId, dealt, killed);
+            enchants?.OnHit(attacker, target, targetIdentity.NetworkId, effectiveDamage, killed);
             _onMonsterDamaged?.Invoke(attacker, targetIdentity.NetworkId, effectiveDamage, killed);
 
             if (!killed)
@@ -207,9 +208,8 @@ internal sealed class CombatService
 
                 if (_simulation.Entities.HasVelocity(target) && knockbackSpeed > 0f)
                 {
-                    ref Velocity2D targetVel = ref _simulation.Entities.GetVelocity(target);
-                    targetVel.Linear = aimDir * knockbackSpeed;
-                    _simulation.MarkDirty(target, EntityDirtyMask.Velocity);
+                    // The AI sets velocity every tick, so the push is held by KnockbackSystem, not written here.
+                    _simulation.Entities.SetComponent(target, new KnockbackComponent(aimDir * knockbackSpeed, KnockbackComponent.DurationTicks));
                 }
 
                 // Pack social aggro: data-driven packs (monsters.json behavior.pack) alert same-pack allies in their

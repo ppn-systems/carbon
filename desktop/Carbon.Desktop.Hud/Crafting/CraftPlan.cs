@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Economy.Vendor;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -24,6 +25,7 @@ internal readonly record struct CraftPlan(int Max, CraftBlock Block)
     /// <param name="gold">The player's gold.</param>
     /// <param name="fee">Fee of one craft.</param>
     /// <param name="stationInReach">Whether the recipe's station is in reach.</param>
+    /// <param name="storage">Where the chests in reach are counted (ADR-123); <see langword="null"/> for the bag alone.</param>
     public static CraftPlan Compute(
         InventoryContainer scratch,
         ReadOnlySpan<ItemSlot> slots,
@@ -31,7 +33,8 @@ internal readonly record struct CraftPlan(int Max, CraftBlock Block)
         IStackSizeProvider stacks,
         long gold,
         long fee,
-        bool stationInReach)
+        bool stationInReach,
+        IWorldInventoryView? storage = null)
     {
         ArgumentNullException.ThrowIfNull(scratch);
         ArgumentNullException.ThrowIfNull(recipe);
@@ -41,7 +44,7 @@ internal readonly record struct CraftPlan(int Max, CraftBlock Block)
             return new CraftPlan(0, CraftBlock.Station);
         }
 
-        if (!PlayerInventoryLayout.CanCraft(slots, recipe))
+        if (!CraftStock.CanCraft(storage, slots, recipe))
         {
             return new CraftPlan(0, CraftBlock.Materials);
         }
@@ -57,7 +60,13 @@ internal readonly record struct CraftPlan(int Max, CraftBlock Block)
             scratch.SetSlot(i, i < slots.Length ? slots[i] : ItemSlot.Empty);
         }
 
-        int max = CraftingQuantityRule.CountCrafts(scratch, recipe, stacks, affordable);
+        Span<int> stored = stackalloc int[recipe.Ingredients.Count];
+        for (int i = 0; i < stored.Length; i++)
+        {
+            stored[i] = storage?.CountInStorage(recipe.Ingredients[i].ItemId) ?? 0;
+        }
+
+        int max = CraftingQuantityRule.CountCrafts(scratch, recipe, stacks, affordable, stored);
 
         // Ingredients are there and nothing was crafted: the output does not fit.
         return new CraftPlan(max, max > 0 ? CraftBlock.None : CraftBlock.Room);

@@ -58,4 +58,7 @@ internal enum AchievementDeed : byte
 
     /// <summary>A base defence battle was won. Subject: none.</summary>
     DefenceWon,
+
+    /// <summary>A world boss was brought down with this player qualified for its reward (ADR-120 D8).</summary>
+    WorldBossWon,
 }

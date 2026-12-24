@@ -7,7 +7,7 @@ using System.IO;
 using System.Text;
 using Carbon.Desktop.Abstractions.Configuration;
 using Nalix.Abstractions.Primitives;
-using Carbon.Desktop.Abstractions.Configuration.Ini;
+using Carbon.Configuration.Ini;
 
 namespace Carbon.Desktop.Abstractions.Identity;
 

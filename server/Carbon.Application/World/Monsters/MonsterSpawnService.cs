@@ -7,6 +7,7 @@ using Carbon.AI.Components;
 using Carbon.AI.Systems;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Progression;
@@ -24,6 +25,7 @@ using Carbon.Creatures.Events;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Economy;
+using Carbon.Maps.Navigation;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
 using Carbon.Progression.Actors;
@@ -285,7 +287,7 @@ internal sealed class MonsterSpawnService
             {
                 Vector2 center = _simulation.Entities.GetTransform(util.Attacker).Position;
                 _simulation.OverlapCircle(center, 260f, _nearbyScratch, out int nearbyMobs, _monsterLayer);
-                int allowed = Math.Max(0, 6 - nearbyMobs);
+                int allowed = Math.Max(0, SummonRules.MostStanding - nearbyMobs);
                 int toSpawn = Math.Min(util.SummonCount, allowed);
                 if (toSpawn <= 0)
                 {
@@ -293,15 +295,28 @@ internal sealed class MonsterSpawnService
                 }
 
                 MonsterDefinition summonDef = _creatureCatalog.GetDefinition(summonIndex);
-                float distance = Vector2.Distance(center, _chunkWorld.SpawnWorldPosition);
-                ScaledMonsterStats summonStats = _creatures.Spawner.Scaling.Compute(distance, _creatures.Spawner.IsNight, summonDef);
+                // In an arena a summon is one more monster of the wave: its caller's level, on the arena's curves.
+                ScaledMonsterStats summonStats = _isArenaWorld && _simulation.Entities.TryGetComponent(util.Attacker, out MonsterComponent caller)
+                    ? ArenaGrounds.StatsAt(summonDef, _creatures.Spawner.Scaling.Config.StatCurves, caller.Level)
+                    : _creatures.Spawner.Scaling.Compute(Vector2.Distance(center, _chunkWorld.SpawnWorldPosition), _creatures.Spawner.IsNight, summonDef);
+                // Placed by the ground the summoned species can stand on: the base grid is the walker's, to which deep water
+                // is a wall and the shore is open.
+                ITileWalkabilityGrid? ground = _chunkWorld.NavGrid?.ForTerrainMask(MonsterFactory.TerrainMaskOf(summonDef));
+                Entity quarry = _simulation.Entities.TryGetComponent(util.Attacker, out AiBrainComponent callerBrain) &&
+                    _simulation.Entities.IsAlive(callerBrain.TargetEntity)
+                        ? callerBrain.TargetEntity
+                        : Entity.Null;
                 for (int s = 0; s < toSpawn; s++)
                 {
                     float angle = s / (float)toSpawn * MathF.Tau;
                     Vector2 spawnPos = center + (new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * 46f);
-                    if (_chunkWorld.NavGrid is { } nav &&
-                        !nav.IsWalkable((int)MathF.Floor(spawnPos.X / _tileSize), (int)MathF.Floor(spawnPos.Y / _tileSize)))
+                    if (!this.CanStand(ground, spawnPos))
                     {
+                        if (!this.CanStand(ground, center))
+                        {
+                            continue; // nowhere here to stand: better no minion than one stuck in a wall of its own
+                        }
+
                         spawnPos = center;
                     }
 
@@ -329,7 +344,17 @@ internal sealed class MonsterSpawnService
                         _playerLayer,
                         rankOverride: MonsterRank.Normal,
                         traits: traits);
-                    _creatures.Spawner.TrackCalled(minion);
+                    if (_isArenaWorld)
+                    {
+                        // Swept with its arena, not by the spawner of the open world.
+                        ArenaGrounds.WidenReach(_simulation, minion, _tileSize);
+                    }
+                    else
+                    {
+                        _creatures.Spawner.TrackCalled(minion);
+                    }
+
+                    this.JoinFight(minion, quarry);
                 }
             }
 
@@ -375,6 +400,22 @@ internal sealed class MonsterSpawnService
         }
 
         _simulation.ClearEvents<AttackUtilityEvent>();
+    }
+
+    private bool CanStand(ITileWalkabilityGrid? ground, Vector2 at) =>
+        ground is null || ground.IsWalkable((int)MathF.Floor(at.X / _tileSize), (int)MathF.Floor(at.Y / _tileSize));
+
+    // A minion goes for whoever its caller is fighting, however far its own aggro reaches.
+    private void JoinFight(Entity minion, Entity quarry)
+    {
+        if (!quarry.IsValid)
+        {
+            return;
+        }
+
+        _simulation.Entities.GetAttachmentStore<ThreatTable>().GetOrAdd(minion, static () => new ThreatTable()).AddThreat(quarry, 1f);
+        ref AiBrainComponent brain = ref _simulation.Entities.GetComponent<AiBrainComponent>(minion);
+        brain = brain with { State = AiState.Chase, TargetEntity = quarry };
     }
 
     /// <summary>Stages this tick's attack phases for the players who can see them.</summary>

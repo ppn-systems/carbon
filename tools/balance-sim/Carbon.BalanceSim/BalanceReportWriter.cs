@@ -31,6 +31,7 @@ internal static class BalanceReportWriter
         File.WriteAllText(Path.Combine(directory, "builds.csv"), BuildsCsv(data));
         File.WriteAllText(Path.Combine(directory, "ttk-by-monster.csv"), OutliersCsv(data));
         File.WriteAllText(Path.Combine(directory, "materials.csv"), MaterialsCsv(data));
+        File.WriteAllText(Path.Combine(directory, "income-sources.csv"), IncomeCsv(data));
         File.WriteAllText(Path.Combine(directory, "violations.csv"), ViolationsCsv(data));
     }
 
@@ -127,13 +128,13 @@ internal static class BalanceReportWriter
         Line(md, $"");
         Line(md, $"## Party rifts: a reward vs 20 minutes of hunting (ADR-106)");
         Line(md, $"");
-        Line(md, $"Gold per member without the clock bonus, at most five times a day. Fighting is two members of that stage under the pair of rules that fights longest. The clock column also charges the deaths they would take with no potion, food or dodging, under the worst pair: an upper bound, checked on tier 1 only.");
+        Line(md, $"Gold per member without the clock bonus, at most five times a day. Fighting is two members of that stage under the pair of rules that fights longest. The clock column also charges the deaths they would take with no potion, food or dodging, under the worst pair: an upper bound, checked on tier 1 only. Shard value is what a paid run's rift shards sell for through the recipe that pays most (ADR-120: at most 60% of the gold).");
         Line(md, $"");
-        Line(md, $"| Tier | Level | Gold | Hunting value | Share | Worst pair | Fighting (s) | Clock with deaths (s) | Limit (s) |");
-        Line(md, $"| ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: |");
+        Line(md, $"| Tier | Level | Gold | Hunting value | Share | Worst pair | Fighting (s) | Clock with deaths (s) | Limit (s) | Shard value |");
+        Line(md, $"| ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |");
         foreach (RiftRow r in data.Rifts)
         {
-            Line(md, $"| {r.Tier} | {r.Level} | {r.Gold:N0} | {r.HuntingValue:N0} | {r.Share:P0} | {r.First} + {r.Second} | {r.FightSeconds:0} | {r.WorstSeconds:0} | {r.LimitSeconds} |");
+            Line(md, $"| {r.Tier} | {r.Level} | {r.Gold:N0} | {r.HuntingValue:N0} | {r.Share:P0} | {r.First} + {r.Second} | {r.FightSeconds:0} | {r.WorstSeconds:0} | {r.LimitSeconds} | {r.ShardValue:N0} |");
         }
 
         Line(md, $"");
@@ -176,6 +177,28 @@ internal static class BalanceReportWriter
         foreach (SeasonShopRow s in data.SeasonShops)
         {
             Line(md, $"| {s.Season} | {s.Tokens} | {s.KillsPerHour:0} | {s.Hours:0.0} |");
+        }
+
+        Line(md, $"");
+        Line(md, $"## Income sources against hunting");
+        Line(md, $"");
+        Line(md, $"Gold per hour, items at the best price a trader pays, against the gold looted and sales per hour of the run in the same stages. A repeatable source may not exceed {IncomeSourceRow.Limit:0.0} times hunting. A bounty costs {p.BountyTripSeconds:0} s beside its kills and {p.BossSearchSeconds:0} s to reach each boss or elite.");
+        Line(md, $"");
+        Line(md, $"| Source | Stages | Gold/h | Hunting/h | Share | Repeatable | Basis |");
+        Line(md, $"| --- | --- | ---: | ---: | ---: | --- | --- |");
+        foreach (IncomeSourceRow s in data.Income)
+        {
+            Line(md, $"| {s.Source} | {s.MinLevel}–{s.MaxLevel} | {s.GoldPerHour:N0} | {s.Hunting:N0} | {s.Share:0.00} | {(s.Repeatable ? "yes" : "no")} | {s.Basis} |");
+        }
+
+        Line(md, $"");
+        Line(md, $"Lucky wheel: one spin against its stake, the capped bounty gold given up for its ticket. A spin above the stake is critical from stage {LuckyWheelRewardModel.EnforcedStage} up and a warning below, where the prizes do not scale with the stage and a rare spin is luck, not an income.");
+        Line(md, $"");
+        Line(md, $"| Stages | Spin value | Stake |");
+        Line(md, $"| --- | ---: | ---: |");
+        foreach (LuckyWheelRow w in data.Wheel)
+        {
+            Line(md, $"| {w.MinLevel}–{w.MaxLevel} | {w.ExpectedValue:N0} | {w.Stake:N0} |");
         }
 
         Line(md, $"");
@@ -248,7 +271,7 @@ internal static class BalanceReportWriter
         }
 
         Line(md, $"");
-        Line(md, $"Full tables: `realms.csv`, `levels.csv`, `gold-bands.csv`, `gear-tiers.csv`, `upgrades.csv`, `builds.csv`, `ttk-by-monster.csv`, `materials.csv`, `violations.csv`.");
+        Line(md, $"Full tables: `realms.csv`, `levels.csv`, `gold-bands.csv`, `gear-tiers.csv`, `upgrades.csv`, `builds.csv`, `ttk-by-monster.csv`, `materials.csv`, `income-sources.csv`, `violations.csv`.");
         return md.ToString();
     }
 
@@ -283,6 +306,10 @@ internal static class BalanceReportWriter
     private static string MaterialsCsv(BalanceReportData data) => Csv(
         "material,tier,obtained,used,sold,held,used_share",
         data.Materials.Select(m => F($"{m.Code},{m.Tier},{m.Obtained},{m.Consumed},{m.Sold},{m.Held},{m.UsedShare:0.####}")));
+
+    private static string IncomeCsv(BalanceReportData data) => Csv(
+        "source,min_stage,max_stage,gold_per_hour,hunting_per_hour,share,repeatable",
+        data.Income.Select(s => F($"{s.Source},{s.MinLevel},{s.MaxLevel},{s.GoldPerHour:0},{s.Hunting:0},{s.Share:0.###},{(s.Repeatable ? "yes" : "no")}")));
 
     private static string ViolationsCsv(BalanceReportData data) => Csv(
         "severity,rule,subject,detail",

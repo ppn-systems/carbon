@@ -123,8 +123,8 @@ internal sealed class SocialInvitesTab
             int visible = Math.Max(1, (int)(invitesListRect.Height / rowH));
             int offset = Math.Clamp(state.ScrollRows, 0, Math.Max(0, _offers.Count - visible));
             float rowW = _offers.Count > visible ? invitesListRect.Width - MathF.Round(10f * scale) : invitesListRect.Width;
-            int idx = offset + (int)((mouse.Y - invitesListRect.Y) / rowH);
-            if ((uint)idx < (uint)_offers.Count)
+            int idx = SocialModalLayout.RowAt(mouse.Y, invitesListRect.Y, rowH, offset, visible, _offers.Count);
+            if (idx >= 0)
             {
                 RectangleF rowRect = new(invitesListRect.X, invitesListRect.Y + ((idx - offset) * rowH), rowW, rowH - 2f);
                 ComputeRowActionButtons(rowRect, scale, out RectangleF acceptRect, out RectangleF declineRect);
@@ -154,8 +154,8 @@ internal sealed class SocialInvitesTab
             int visible = Math.Max(1, (int)(appsListRect.Height / rowH));
             int offset = Math.Clamp(state.SecondaryScrollRows, 0, Math.Max(0, apps.Count - visible));
             float rowW = apps.Count > visible ? appsListRect.Width - MathF.Round(10f * scale) : appsListRect.Width;
-            int idx = offset + (int)((mouse.Y - appsListRect.Y) / rowH);
-            if ((uint)idx < (uint)apps.Count)
+            int idx = SocialModalLayout.RowAt(mouse.Y, appsListRect.Y, rowH, offset, visible, apps.Count);
+            if (idx >= 0)
             {
                 RectangleF rowRect = new(appsListRect.X, appsListRect.Y + ((idx - offset) * rowH), rowW, rowH - 2f);
                 ComputeRowActionButtons(rowRect, scale, out RectangleF acceptRect, out RectangleF declineRect);
@@ -188,7 +188,7 @@ internal sealed class SocialInvitesTab
         {
             int count = this.CollectOpenOffers(chat.Log, _offers);
             int visible = Math.Max(1, (int)(invitesListRect.Height / rowH));
-            state.ScrollRows = MenuListScrollbar.StepWheel(state.ScrollRows, delta, count, visible);
+            state.ScrollRows = MenuListScrollbar.StepWheel(wheelDeltaY: -delta, totalCount: count, visibleRows: visible, scrollOffset: state.ScrollRows);
             return true;
         }
 
@@ -197,7 +197,7 @@ internal sealed class SocialInvitesTab
             SocialSnapshot snapshot = social.Snapshot;
             int count = snapshot.InGuild && snapshot.MyRank >= GuildRank.Officer ? snapshot.ApplicationsOrEmpty.Count : 0;
             int visible = Math.Max(1, (int)(appsListRect.Height / rowH));
-            state.SecondaryScrollRows = MenuListScrollbar.StepWheel(state.SecondaryScrollRows, delta, count, visible);
+            state.SecondaryScrollRows = MenuListScrollbar.StepWheel(wheelDeltaY: -delta, totalCount: count, visibleRows: visible, scrollOffset: state.SecondaryScrollRows);
             return true;
         }
 

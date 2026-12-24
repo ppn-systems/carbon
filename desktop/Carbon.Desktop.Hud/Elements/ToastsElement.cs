@@ -45,8 +45,8 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column) : HudE
         HudUiState state = surface.State;
         bool covered = state.HasActiveModal || state.ModalTransition.IsVisible || (state.DeathPreview ?? world.LocalDeath) is not null;
         return covered
-            ? (viewportWidth - HudLayout.CardMargin, HudLayout.GetToastTop(viewportWidth, surface.Settings.ShowMinimap, column.StatusRows, column.Inset))
-            : (HudLayout.GetToastRightBesideCards(viewportWidth), this.TopBesideCards(world));
+            ? (viewportWidth - HudColumnLayout.CardMargin, HudColumnLayout.GetToastTop(viewportWidth, surface.Settings.ShowMinimap, column.StatusRows, column.Inset))
+            : (HudColumnLayout.GetToastRightBesideCards(viewportWidth), this.TopBesideCards(world));
     }
 
     // A long toast reaches under the centred banners, so while one shows the stack starts below it.
@@ -54,13 +54,13 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column) : HudE
     {
         // The war, target, rift and link cards are in the same stack, so its foot counts too.
         float stack = surface.TopStack.Bottom;
-        float top = stack > 0f ? MathF.Max(HudLayout.ToastBesideCardsTop, stack + HudLayout.Gap) : HudLayout.ToastBesideCardsTop;
+        float top = stack > 0f ? MathF.Max(HudColumnLayout.ToastBesideCardsTop, stack + HudColumnLayout.Gap) : HudColumnLayout.ToastBesideCardsTop;
         foreach (ITopBanner banner in _banners)
         {
             float bottom = banner.GetVisibleBottom(world);
             if (bottom > 0f)
             {
-                top = MathF.Max(top, bottom + HudLayout.Gap);
+                top = MathF.Max(top, bottom + HudColumnLayout.Gap);
             }
         }
 

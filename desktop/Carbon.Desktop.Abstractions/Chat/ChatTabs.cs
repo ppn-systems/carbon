@@ -43,7 +43,7 @@ public static class ChatTabs
             SystemNoticeKind.GuildApplicationSent or SystemNoticeKind.GuildApplicationCancelled or
             SystemNoticeKind.GuildApplicationExists or SystemNoticeKind.GuildApplicationLimitReached or
             SystemNoticeKind.GuildApplicationNotFound or SystemNoticeKind.PartyRefused or SystemNoticeKind.PartyDeclined or
-            SystemNoticeKind.FarmPlotLimit or SystemNoticeKind.FarmGroundUnsuitable or SystemNoticeKind.RiftFull or
+            SystemNoticeKind.FarmPlotLimit or SystemNoticeKind.SprinklerLimit or SystemNoticeKind.FarmGroundUnsuitable or SystemNoticeKind.RiftFull or
             SystemNoticeKind.RiftRewardSpent);
     }
 

@@ -429,7 +429,7 @@ public sealed class RepairModalWidget
         CompiledVectorShape[] shapes = anvilArt.Shapes;
         for (int s = 0; s < shapes.Length; s++)
         {
-            VectorRigRenderer.DrawShapeAt(batch, in shapes[s], in pose, origin, scale, scale, hitFlash: 0f, alpha: 255);
+            RigShapePainter.DrawShapeAt(batch, in shapes[s], in pose, origin, scale, scale, hitFlash: 0f, alpha: 255);
         }
     }
 

@@ -111,6 +111,10 @@ internal sealed class PlayerStatsSnapshotBuilder
             {
                 sink.Add(new CooldownEntry(AbilityInputEncoding.ActionLockCooldownId, rem));
             }
+            else if (abilityId == PlayerActionService.ConsumableAbilityId)
+            {
+                sink.Add(new CooldownEntry(AbilityInputEncoding.PotionCooldownId, rem));
+            }
             else if (abilityId >= PlayerActionService.SkillAbilityIdBase)
             {
                 uint rawSkillId = abilityId - PlayerActionService.SkillAbilityIdBase;

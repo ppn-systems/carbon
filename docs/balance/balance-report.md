@@ -8,13 +8,16 @@ Player model: 18 s between fights, 75 % fighting / 15 % mining / 10 % town, 42 %
 
 ## Violations
 
-0 critical (0 not covered by a pending owner decision), 3 warnings.
+0 critical (0 not covered by a pending owner decision), 6 warnings.
 
 | Severity | Rule | Pending | Subject | Detail |
 | --- | --- | --- | --- | --- |
 | Warning | pacing |  | stage 11 | 0.04 h after 0.13 h at stage 10 |
 | Warning | pacing |  | stage 26 | 0.49 h after 0.12 h at stage 25 |
 | Warning | pacing |  | stage 126 | 3.26 h after 10.16 h at stage 125 |
+| Warning | wheel-stake |  | lucky wheel 1-7 | a spin is worth 236 gold, above its stake of 25 |
+| Warning | wheel-stake |  | lucky wheel 8-19 | a spin is worth 236 gold, above its stake of 79 |
+| Warning | wheel-stake |  | lucky wheel 20-34 | a spin is worth 236 gold, above its stake of 156 |
 
 ## Dark Fantasy Power Realms (12 Tiers, ADR-080)
 
@@ -89,39 +92,39 @@ Rewards add up to the milestone, each paid once a week. Items count at vendor se
 
 | Floor | Level | Gold | Item value | Weekly total | Hunting value | Share | Boss floor (s) | Limit (s) |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 5 | 18 | 1,600 | 32 | 1,632 | 1,666 | 98 % | 31 | 180 |
-| 10 | 34 | 2,450 | 93 | 2,543 | 2,581 | 99 % | 52 | 180 |
-| 15 | 51 | 3,400 | 292 | 3,692 | 3,723 | 99 % | 78 | 180 |
-| 20 | 67 | 3,900 | 690 | 4,590 | 4,488 | 102 % | 167 | 180 |
-| 25 | 84 | 4,400 | 1,375 | 5,775 | 5,718 | 101 % | 164 | 180 |
-| 30 | 100 | 4,700 | 2,060 | 6,760 | 6,375 | 106 % | 176 | 180 |
+| 5 | 18 | 1,600 | 32 | 1,632 | 1,666 | 98 % | 56 | 180 |
+| 10 | 34 | 2,450 | 93 | 2,543 | 2,581 | 99 % | 114 | 180 |
+| 15 | 51 | 3,400 | 292 | 3,692 | 3,723 | 99 % | 157 | 180 |
+| 20 | 67 | 3,900 | 690 | 4,590 | 4,488 | 102 % | 152 | 180 |
+| 25 | 84 | 4,400 | 1,375 | 5,775 | 5,718 | 101 % | 161 | 180 |
+| 30 | 100 | 4,700 | 2,060 | 6,760 | 6,375 | 106 % | 163 | 180 |
 
 ## Party rifts: a reward vs 20 minutes of hunting (ADR-106)
 
-Gold per member without the clock bonus, at most five times a day. Fighting is two members of that stage under the pair of rules that fights longest. The clock column also charges the deaths they would take with no potion, food or dodging, under the worst pair: an upper bound, checked on tier 1 only.
+Gold per member without the clock bonus, at most five times a day. Fighting is two members of that stage under the pair of rules that fights longest. The clock column also charges the deaths they would take with no potion, food or dodging, under the worst pair: an upper bound, checked on tier 1 only. Shard value is what a paid run's rift shards sell for through the recipe that pays most (ADR-120: at most 60% of the gold).
 
-| Tier | Level | Gold | Hunting value | Share | Worst pair | Fighting (s) | Clock with deaths (s) | Limit (s) |
-| ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: |
-| 1 | 10 | 195 | 193 | 101 % | Fortified + Swarming | 161 | 588 | 900 |
-| 2 | 15 | 240 | 239 | 100 % | Fortified + Swarming | 168 | 617 | 900 |
-| 3 | 19 | 300 | 301 | 100 % | Fortified + Swarming | 179 | 651 | 900 |
-| 4 | 24 | 335 | 336 | 100 % | Fortified + Swarming | 193 | 654 | 900 |
-| 5 | 29 | 375 | 376 | 100 % | Fortified + Swarming | 178 | 512 | 900 |
-| 6 | 34 | 430 | 430 | 100 % | Vampiric + Swarming | 300 | 1394 | 900 |
-| 7 | 38 | 475 | 475 | 100 % | Vampiric + Swarming | 311 | 1373 | 900 |
-| 8 | 43 | 525 | 527 | 100 % | Vampiric + Swarming | 317 | 1325 | 900 |
-| 9 | 48 | 600 | 599 | 100 % | Vampiric + Swarming | 325 | 1321 | 900 |
-| 10 | 53 | 625 | 627 | 100 % | Vampiric + Swarming | 338 | 1300 | 900 |
-| 11 | 57 | 665 | 664 | 100 % | Vampiric + Swarming | 581 | 3569 | 900 |
-| 12 | 62 | 725 | 726 | 100 % | Vampiric + Swarming | 531 | 3198 | 900 |
-| 13 | 67 | 750 | 748 | 100 % | Fortified + Swarming | 412 | 2269 | 900 |
-| 14 | 72 | 805 | 804 | 100 % | Fortified + Swarming | 380 | 2023 | 900 |
-| 15 | 76 | 885 | 887 | 100 % | Fortified + Swarming | 383 | 1997 | 900 |
-| 16 | 81 | 930 | 930 | 100 % | Fortified + Swarming | 500 | 2175 | 900 |
-| 17 | 86 | 955 | 953 | 100 % | Fortified + Swarming | 456 | 1957 | 900 |
-| 18 | 91 | 995 | 996 | 100 % | Fortified + Swarming | 435 | 1817 | 900 |
-| 19 | 95 | 1,020 | 1,019 | 100 % | Fortified + Swarming | 436 | 1769 | 900 |
-| 20 | 100 | 1,060 | 1,063 | 100 % | Fortified + Swarming | 442 | 1750 | 900 |
+| Tier | Level | Gold | Hunting value | Share | Worst pair | Fighting (s) | Clock with deaths (s) | Limit (s) | Shard value |
+| ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| 1 | 10 | 195 | 193 | 101 % | Fortified + Swarming | 274 | 831 | 900 | 52 |
+| 2 | 15 | 240 | 239 | 100 % | Fortified + Swarming | 297 | 910 | 900 | 52 |
+| 3 | 19 | 300 | 301 | 100 % | Fortified + Swarming | 334 | 973 | 900 | 52 |
+| 4 | 24 | 335 | 336 | 100 % | Frenzied + Vampiric | 389 | 1016 | 900 | 52 |
+| 5 | 29 | 375 | 376 | 100 % | Fortified + Swarming | 337 | 795 | 900 | 104 |
+| 6 | 34 | 430 | 430 | 100 % | Vampiric + Swarming | 559 | 1734 | 900 | 104 |
+| 7 | 38 | 475 | 475 | 100 % | Vampiric + Swarming | 610 | 1719 | 900 | 104 |
+| 8 | 43 | 525 | 527 | 100 % | Vampiric + Swarming | 646 | 1672 | 900 | 104 |
+| 9 | 48 | 600 | 599 | 100 % | Vampiric + Swarming | 692 | 1676 | 900 | 104 |
+| 10 | 53 | 625 | 627 | 100 % | Regenerating + Vampiric | 766 | 1671 | 900 | 156 |
+| 11 | 57 | 665 | 664 | 100 % | Vampiric + Swarming | 809 | 3856 | 900 | 156 |
+| 12 | 62 | 725 | 726 | 100 % | Vampiric + Swarming | 702 | 3459 | 900 | 156 |
+| 13 | 67 | 750 | 748 | 100 % | Vampiric + Swarming | 516 | 2431 | 900 | 156 |
+| 14 | 72 | 805 | 804 | 100 % | Fortified + Swarming | 465 | 2169 | 900 | 156 |
+| 15 | 76 | 885 | 887 | 100 % | Fortified + Swarming | 470 | 2145 | 900 | 208 |
+| 16 | 81 | 930 | 930 | 100 % | Fortified + Swarming | 854 | 2488 | 900 | 208 |
+| 17 | 86 | 955 | 953 | 100 % | Fortified + Swarming | 754 | 2244 | 900 | 208 |
+| 18 | 91 | 995 | 996 | 100 % | Fortified + Swarming | 702 | 2088 | 900 | 208 |
+| 19 | 95 | 1,020 | 1,019 | 100 % | Fortified + Swarming | 710 | 2038 | 900 | 208 |
+| 20 | 100 | 1,060 | 1,063 | 100 % | Fortified + Swarming | 732 | 2021 | 900 | 260 |
 
 ## Base defence: a won battle vs 20 minutes of hunting (ADR-096 D6)
 
@@ -168,6 +171,43 @@ Expected kills of one solo player to the first piece by the direct drop or by cr
 | MidAutumn | 56 | 71 | 9.9 |
 | Halloween | 56 | 71 | 9.9 |
 | Christmas | 56 | 71 | 9.9 |
+
+## Income sources against hunting
+
+Gold per hour, items at the best price a trader pays, against the gold looted and sales per hour of the run in the same stages. A repeatable source may not exceed 1.5 times hunting. A bounty costs 120 s beside its kills and 600 s to reach each boss or elite.
+
+| Source | Stages | Gold/h | Hunting/h | Share | Repeatable | Basis |
+| --- | --- | ---: | ---: | ---: | --- | --- |
+| quests | 1–15 | 1,330 | 667 | 2.00 | no | 25 quests, 1,700 gold once, over 1.3 h |
+| treasure maps | 1–7 | 241 | 365 | 0.66 | yes | 0.78 maps/h x 310 gold |
+| treasure maps | 8–19 | 296 | 798 | 0.37 | yes | 0.96 maps/h x 310 gold |
+| treasure maps | 20–34 | 671 | 1,022 | 0.66 | yes | 0.83 maps/h x 809 gold |
+| treasure maps | 35–54 | 563 | 1,976 | 0.28 | yes | 0.70 maps/h x 809 gold |
+| treasure maps | 55–74 | 1,523 | 2,637 | 0.58 | yes | 0.72 maps/h x 2,128 gold |
+| treasure maps | 75–155 | 1,656 | 5,046 | 0.33 | yes | 0.78 maps/h x 2,128 gold |
+| fishing | 1–7 | 92 | 365 | 0.25 | yes | best rod, water, hour and biome |
+| fishing | 8–19 | 92 | 798 | 0.12 | yes | best rod, water, hour and biome |
+| fishing | 20–34 | 92 | 1,022 | 0.09 | yes | best rod, water, hour and biome |
+| fishing | 35–54 | 92 | 1,976 | 0.05 | yes | best rod, water, hour and biome |
+| fishing | 55–74 | 92 | 2,637 | 0.04 | yes | best rod, water, hour and biome |
+| fishing | 75–155 | 92 | 5,046 | 0.02 | yes | best rod, water, hour and biome |
+| bounties | 1–7 | 488 | 365 | 1.34 | yes | best tier Wood |
+| bounties | 8–19 | 1,008 | 798 | 1.26 | yes | best tier Bronze |
+| bounties | 20–34 | 1,337 | 1,022 | 1.31 | yes | best tier Iron |
+| bounties | 35–54 | 1,800 | 1,976 | 0.91 | yes | best tier Silver |
+| bounties | 55–74 | 2,448 | 2,637 | 0.93 | yes | best tier Gold |
+| bounties | 75–155 | 3,631 | 5,046 | 0.72 | yes | best tier Platinum |
+
+Lucky wheel: one spin against its stake, the capped bounty gold given up for its ticket. A spin above the stake is critical from stage 35 up and a warning below, where the prizes do not scale with the stage and a rare spin is luck, not an income.
+
+| Stages | Spin value | Stake |
+| --- | ---: | ---: |
+| 1–7 | 236 | 25 |
+| 8–19 | 236 | 79 |
+| 20–34 | 236 | 156 |
+| 35–54 | 236 | 240 |
+| 55–74 | 236 | 330 |
+| 75–155 | 236 | 520 |
 
 ## Gear tiers: sequential completion (no player level lock, ADR-080)
 
@@ -277,4 +317,4 @@ Resources whose lifetime use by crafts, forging, enchanting, repairs and consuma
 | forge_ward_scroll | 2 | 80 | 19 | 0 | 61 | 23.7 % |
 | gold_ore | 3 | 153 | 38 | 0 | 115 | 24.8 % |
 
-Full tables: `realms.csv`, `levels.csv`, `gold-bands.csv`, `gear-tiers.csv`, `upgrades.csv`, `builds.csv`, `ttk-by-monster.csv`, `materials.csv`, `violations.csv`.
+Full tables: `realms.csv`, `levels.csv`, `gold-bands.csv`, `gear-tiers.csv`, `upgrades.csv`, `builds.csv`, `ttk-by-monster.csv`, `materials.csv`, `income-sources.csv`, `violations.csv`.

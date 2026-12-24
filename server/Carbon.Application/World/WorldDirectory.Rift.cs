@@ -105,6 +105,11 @@ public sealed partial class WorldDirectory
             return RiftStatusSnapshot.Refused(OpStatus.Invalid, RiftError.InvalidRequest);
         }
 
+        if (_shutdownDoors.IsClosed && action is RiftAction.Open or RiftAction.Agree)
+        {
+            return RiftStatusSnapshot.Refused(OpStatus.Forbidden, RiftError.InvalidRequest);
+        }
+
         if (action is RiftAction.Agree or RiftAction.Decline)
         {
             return this.AnswerRiftOffer(connectionId, characterId, ready, action == RiftAction.Agree);

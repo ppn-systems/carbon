@@ -123,6 +123,14 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     {
     }
 
+    public void SendQuickStack(ulong connectionId, int moved)
+    {
+    }
+
+    public void SendNearbyStorage(ulong connectionId, ushort[] itemIds, int[] totals)
+    {
+    }
+
     public void SendChestStatus(ulong connectionId, in ChestStatusSnapshot status)
     {
     }

@@ -32,17 +32,18 @@ internal sealed class StartScene : MenuScene
     private readonly StartMenuModel _model = new();
     private readonly MenuButton[] _buttons =
     [
-        new(GameText.Get("menu.singleplayer"), MenuButtonStyle.SecondaryEmerald),
-        new(GameText.Get("menu.multiplayer"), MenuButtonStyle.PrimaryGold),
-        new(string.Empty, MenuButtonStyle.NeutralSlate),
-        new(GameText.Get("menu.options"), MenuButtonStyle.NeutralSlate),
-        new(GameText.Get("login.quit"), MenuButtonStyle.DangerRed),
-        new(string.Empty, MenuButtonStyle.NeutralSlate),
+        new(GameText.Get("menu.singleplayer"), MenuButtonStyle.Primary),
+        new(GameText.Get("menu.multiplayer"), MenuButtonStyle.Secondary),
+        new(string.Empty, MenuButtonStyle.Secondary),
+        new(GameText.Get("menu.options"), MenuButtonStyle.Secondary),
+        new(GameText.Get("login.quit"), MenuButtonStyle.Quit),
+        new(string.Empty, MenuButtonStyle.Secondary),
     ];
 
     private readonly string _versionText;
     private Task? _pendingAutoEnter;
     private bool _autoStarted;
+    private bool _entrance;
     private RectangleF _card;
 
     public StartScene(MenuFlow flow)
@@ -62,6 +63,12 @@ internal sealed class StartScene : MenuScene
     internal string ActiveSplashText => this.Flow.ResolveTitleSplash();
 
     /// <inheritdoc/>
+    protected override float TitleArrival => this.ArrivalOf(0);
+
+    /// <inheritdoc/>
+    protected override bool ReadyForCapture => !_entrance || this.Elapsed >= TitleEntrance.PartSeconds + (LastPart * TitleEntrance.StaggerSeconds);
+
+    /// <inheritdoc/>
     protected override bool ShowCardWindow => false;
 
     /// <inheritdoc/>
@@ -73,6 +80,11 @@ internal sealed class StartScene : MenuScene
     /// <inheritdoc/>
     protected override string? FooterHint => null;
 
+    // Parts of the first entrance: the name, Singleplayer, Multiplayer, then the row of small buttons.
+    private const int LastPart = 3;
+
+    private float ArrivalOf(int part) => _entrance ? TitleEntrance.Arrival(this.Elapsed, part) : 1f;
+
     private bool Busy => _pendingAutoEnter is not null;
 
     /// <inheritdoc/>
@@ -81,6 +93,12 @@ internal sealed class StartScene : MenuScene
         ArgumentNullException.ThrowIfNull(context);
         base.Enter(context);
         this.RefreshButtonLabels();
+        _entrance = !this.Flow.TitleShown && this.Flow.Options.MenuMotion && !this.ReducedMotion;
+        this.Flow.TitleShown = true;
+        if (_entrance)
+        {
+            this.SettlePanel();
+        }
         for (int i = 0; i < _buttons.Length; i++)
         {
             this.AttachSounds(_buttons[i]);
@@ -139,6 +157,10 @@ internal sealed class StartScene : MenuScene
         _buttons[(int)StartMenuAction.Profile].Bounds = new RectangleF(profileX, by, langSize, utilityH);
 
         float totalH = by + utilityH - topY + (this.StatusMessage.Length > 0 ? 52f : 0f);
+        _buttons[(int)StartMenuAction.Singleplayer].Appear = this.ArrivalOf(1);
+        _buttons[(int)StartMenuAction.Multiplayer].Appear = this.ArrivalOf(2);
+        _buttons[(int)StartMenuAction.Options].Appear = _buttons[(int)StartMenuAction.Quit].Appear =
+            _buttons[(int)StartMenuAction.Language].Appear = _buttons[(int)StartMenuAction.Profile].Appear = this.ArrivalOf(LastPart);
         _card = new RectangleF(bx, topY, buttonW, totalH);
         return _card;
     }
@@ -245,20 +267,20 @@ internal sealed class StartScene : MenuScene
         }
 
         MenuButton langButton = _buttons[(int)StartMenuAction.Language];
-        RectangleF langRect = langButton.Bounds;
+        RectangleF langRect = langButton.ContentBounds();
         Vector2 globeCenter = new(langRect.X + (langRect.Width * 0.5f), langRect.Y + (langRect.Height * 0.5f));
         ColorRgba iconColor = langButton.IsHovered || langButton.IsFocused
             ? UiPalette.TextWarm
             : UiPalette.TextPrimary;
-        MenuIcons.DrawLanguageGlobe(geometry, globeCenter, 11.5f, iconColor);
+        MenuIcons.DrawLanguageGlobe(geometry, globeCenter, 11.5f, iconColor.WithAlphaFactor(langButton.Appear));
 
         MenuButton profileButton = _buttons[(int)StartMenuAction.Profile];
-        RectangleF profileRect = profileButton.Bounds;
+        RectangleF profileRect = profileButton.ContentBounds();
         Vector2 profileCenter = new(profileRect.X + (profileRect.Width * 0.5f), profileRect.Y + (profileRect.Height * 0.5f));
         ColorRgba profileColor = profileButton.IsHovered || profileButton.IsFocused
             ? UiPalette.TextWarm
             : UiPalette.TextPrimary;
-        MenuIcons.DrawProfileIcon(geometry, profileCenter, 11.5f, profileColor);
+        MenuIcons.DrawProfileIcon(geometry, profileCenter, 11.5f, profileColor.WithAlphaFactor(profileButton.Appear));
     }
 
     /// <inheritdoc/>

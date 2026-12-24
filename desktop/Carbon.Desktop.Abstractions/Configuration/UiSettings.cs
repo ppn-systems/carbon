@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Carbon.Contracts.Identity;
-using Carbon.Desktop.Abstractions.Configuration.Ini;
+using Carbon.Configuration.Ini;
 
 namespace Carbon.Desktop.Abstractions.Configuration;
 
@@ -58,6 +58,9 @@ public sealed class UiSettings
 
     /// <summary>Gets or sets whether hit flashes are softened to a gentle tint (off by default; accessibility).</summary>
     public bool ReduceFlashes { get; set; }
+
+    /// <summary>Gets or sets whether slides, scaling, bounce and camera kicks stop and only fades stay (off by default; accessibility).</summary>
+    public bool ReduceMotion { get; set; }
 
     /// <summary>Gets or sets discrete camera zoom preset (<c>0</c>=Wide, <c>1</c>=Standard, <c>2</c>=Close).</summary>
     public int CameraZoomPreset { get; set; } = 2;
@@ -127,10 +130,8 @@ public sealed class UiSettings
     /// <summary>Gets or sets the audio output device name (empty = system default).</summary>
     public string AudioDevice { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Optional user-assigned key names for the 9 active skill slots (empty = click-only default) (ADR-048).
-    /// </summary>
-    public string[] SkillKeybinds { get; } = [string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty];
+    /// <summary>Gets the player's key bindings (<c>[keybinds]</c>).</summary>
+    public KeyBindings Keys { get; } = new();
 
     /// <summary>
     /// Gets the skill training last seen running per character id, kept until its end has been announced.
@@ -222,6 +223,18 @@ public sealed class UiSettings
         _ => null,
     };
 
+    private IEnumerable<string> ChangedKeyLines()
+    {
+        for (int i = 0; i < KeyBindings.ActionCount; i++)
+        {
+            GameAction action = (GameAction)i;
+            if (this.Keys[action] != KeyBindings.Default(action))
+            {
+                yield return $"{KeyBindings.Id(action)} = {this.Keys[action].ToSetting()}";
+            }
+        }
+    }
+
     internal string[] ToIniLines() =>
     [
         "; Carbon client settings. CARBON_LANG overrides [general] language.",
@@ -234,6 +247,7 @@ public sealed class UiSettings
         $"show_realm_titles = {Bool(this.ShowRealmTitles)}",
         $"screen_shake = {Bool(this.ScreenShake)}",
         $"reduce_flashes = {Bool(this.ReduceFlashes)}",
+        $"reduce_motion = {Bool(this.ReduceMotion)}",
         $"camera_zoom = {this.CameraZoomPreset.ToString(CultureInfo.InvariantCulture)}",
         $"graphics_quality = {(this.GraphicsQuality is { } quality ? GraphicsQualityPolicy.ToSettingValue(quality) : "auto")}",
         $"pixel_art = {Bool(this.PixelArtMode)}",
@@ -253,15 +267,7 @@ public sealed class UiSettings
         $"device = {IniDocument.Escape(this.AudioDevice)}",
         string.Empty,
         "[keybinds]",
-        $"skill_1 = {IniDocument.Escape(this.SkillKeybinds[0])}",
-        $"skill_2 = {IniDocument.Escape(this.SkillKeybinds[1])}",
-        $"skill_3 = {IniDocument.Escape(this.SkillKeybinds[2])}",
-        $"skill_4 = {IniDocument.Escape(this.SkillKeybinds[3])}",
-        $"skill_5 = {IniDocument.Escape(this.SkillKeybinds[4])}",
-        $"skill_6 = {IniDocument.Escape(this.SkillKeybinds[5])}",
-        $"skill_7 = {IniDocument.Escape(this.SkillKeybinds[6])}",
-        $"skill_8 = {IniDocument.Escape(this.SkillKeybinds[7])}",
-        $"skill_9 = {IniDocument.Escape(this.SkillKeybinds[8])}",
+        .. this.ChangedKeyLines(),
         string.Empty,
         "[profile]",
         $"character_name = {IniDocument.Escape(CharacterNameRules.IsValid(this.CharacterName) ? this.CharacterName : DefaultCharacterName)}",
@@ -316,11 +322,12 @@ public sealed class UiSettings
             this.SetAudio(entry.Key, entry.Value);
         }
 
-        for (int i = 0; i < this.SkillKeybinds.Length; i++)
+        foreach (IniEntry entry in document.InSection("keybinds"))
         {
-            if (document.TryGetValue($"keybinds.skill_{i + 1}", out string keyName))
+            // An unknown name or a key that cannot be bound leaves the default.
+            if (KeyBindings.TryGetAction(entry.Key, out GameAction action) && InputBinding.TryParse(entry.Value, out InputBinding binding))
             {
-                this.SkillKeybinds[i] = keyName.Trim();
+                this.Keys.Load(action, binding);
             }
         }
 
@@ -468,6 +475,9 @@ public sealed class UiSettings
                 break;
             case "reduce_flashes" when isBool:
                 this.ReduceFlashes = flag;
+                break;
+            case "reduce_motion" when isBool:
+                this.ReduceMotion = flag;
                 break;
             case "camera_zoom" when int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int zoom):
                 this.CameraZoomPreset = Math.Clamp(zoom, 0, 2);

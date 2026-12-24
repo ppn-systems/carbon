@@ -526,6 +526,12 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public void CopyInventorySlots(Span<ItemSlot> destination) => _inventory.CopySlots(destination);
 
     /// <inheritdoc/>
+    public int CountInStorage(uint itemId) => _chest.CountInStorage(itemId);
+
+    /// <inheritdoc/>
+    public int StorageRevision => _chest.StorageRevision;
+
+    /// <inheritdoc/>
     public Vector2 LastAttackDirection => _action.AimDirection;
 
     /// <inheritdoc/>

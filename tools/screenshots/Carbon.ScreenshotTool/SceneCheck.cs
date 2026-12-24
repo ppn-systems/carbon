@@ -39,7 +39,7 @@ internal static class SceneCheck
             return $"unknown CARBON_UI_PREVIEW '{preview}'";
         }
 
-        if (options.CaptureModal.Length > 0 && !IsModalOpen(options.CaptureModal, state))
+        if (options.CaptureModal.Length > 0 && IsModalOpen(options.CaptureModal, state) is not true)
         {
             return $"the '{options.CaptureModal}' window";
         }
@@ -85,10 +85,13 @@ internal static class SceneCheck
             : null;
     }
 
+    /// <summary>Gets whether <paramref name="modal"/> is a window this check can tell is open.</summary>
+    public static bool KnowsModal(string modal) => IsModalOpen(modal, new HudUiState()) is not null;
+
     // chest, auction and sale_warning are staged by the commerce driver, which reports its own failure.
-    private static bool IsModalOpen(string modal, HudUiState state) => modal switch
+    private static bool? IsModalOpen(string modal, HudUiState state) => modal switch
     {
-        "settings" or "controls" or "audio" => state.ShowSettingsModal,
+        "settings" or "options" or "controls" or "audio" => state.ShowSettingsModal,
         "map" => state.ShowWorldMapModal,
         "pets" => state.ShowPetModal,
         "quests" or "elder" => state.ShowQuestModal,
@@ -96,6 +99,6 @@ internal static class SceneCheck
         "build" => state.BuildPalette.IsOpen,
         "festival" => state.ShowFestivalModal,
         "chest" or "auction" or "sale_warning" => true,
-        _ => false,
+        _ => null,
     };
 }

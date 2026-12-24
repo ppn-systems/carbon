@@ -17,7 +17,7 @@ namespace Carbon.Infrastructure.Persistence.Sqlite;
 public sealed class SqliteSchema : IDatabaseSchema
 {
     /// <summary>The version a database of this build carries.</summary>
-    public const int Version = 1;
+    public const int Version = 2;
 
     private const string SchemaSql = """
         CREATE TABLE schema_version (
@@ -103,6 +103,15 @@ public sealed class SqliteSchema : IDatabaseSchema
         CREATE TABLE gameplay_secret (
             id                INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
             secret            BLOB    NOT NULL,
+            created_at_utc    INTEGER NOT NULL
+        );
+
+        -- ADR-128: what the terrain of this world grows from, one row written on the first boot.
+        CREATE TABLE world_settings (
+            id                INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+            seed              INTEGER NOT NULL,
+            frequency         REAL    NOT NULL,
+            tile_size         REAL    NOT NULL,
             created_at_utc    INTEGER NOT NULL
         );
 

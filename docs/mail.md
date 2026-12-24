@@ -32,6 +32,10 @@ a recipient who is online.
 - Letters are addressed by character id, so a rename or an offline recipient loses nothing. A letter to a deleted
   character returns to its sender.
 
+## Letters from the game
+
+A rift reward that could not go into the bag ([ADR-120](adr/ADR-120-lasting-rift-rewards.md)) arrives as a letter from the **Rift Keeper**. It costs no postage, and neither the daily send limit nor the mailbox size refuses it. Unclaimed, it "returns" to its owner once, like any letter with attachments, and is lost after that.
+
 ## Window
 
 - **Inbox:** 8 letters a page, newest first, with sender, time left and whether something is attached. Opening a letter

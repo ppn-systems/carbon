@@ -6,12 +6,12 @@ The shared parts are in `desktop/Carbon.Desktop.Ui/Skin`. Use them instead of dr
 
 ## Rules
 
-1. **Frame** (`UiWindowFrame`): a flat dark panel with a hairline edge, an ember line on top and a large left title over a hairline. No ornaments. The world behind is dimmed with `UiPalette.Scrim`.
+1. **Frame** (`UiWindowFrame`): a flat dark panel that casts a soft shadow, with a hairline edge, a 2 px ember line in two tones on top, a header band of 38 px and a large left title. No icon, stud or ornament. Confirm dialogs have the same shadow and line. The world behind is dimmed with `UiPalette.Scrim`. The Low preset leaves the shadow out. A window never scales: it rises into place as it opens (`ModalTransition`); with Reduce Motion it only fades.
 2. **Close**: a bare cross at the top right, with a highlight on hover and press. Draw it and hit-test it from `UiWindowFrame.CloseRect`.
-3. **Buttons** (`UiButton`): a flat fill, drawn over the rectangle that is clicked. Primary (ember) is the action the window is for, danger (red) destroys or removes, secondary is everything else. Every button has normal, hover, pressed and disabled. A pressed button also moves its label down by one unit (`UiButton.DrawLabel`).
+3. **Buttons** (`UiButton`): a flat fill, drawn over the rectangle that is clicked, lit by a 2 px line on top and standing on a 3 px lip. Primary (ember) is the action the window is for, danger (red) destroys or removes, secondary is everything else. Every button has normal, hover, pressed and disabled. A pressed button loses its lip, and its face and label move down by two units (`UiButton.DrawLabel`).
 4. **Disabled** is flat grey with dim text, the same for every kind. Disable a button whose action would be refused, and show the reason beside it.
-5. **Cards** (`UiSurface.DrawCard`): a faint fill, no outline.
-6. **Slots and rows** (`UiSurface.DrawSlot`): a faint fill. An empty slot keeps a faint outline so that slots can be counted. Rarity and selection are a bar under the cell, not a border.
+5. **Cards** (`UiSurface.DrawCard`): a faint fill with a lit top edge, no outline.
+6. **Slots and rows** (`UiSurface.DrawSlot`): a faint fill. An empty slot keeps a faint outline so that slots can be counted. Rarity and selection are a bar under the cell, not a border. A hovered slot has four brackets outside it, so hover is told by shape too.
 7. **Text**: the three scales in `UiMetrics` only, always with a width. Check Vietnamese and 1280x720.
 8. **Colour**: only `UiPalette`. No per-window copies of a palette colour.
 9. **Cost**: flat fills from the skin atlas, so a window adds no texture and no draw call.
@@ -30,6 +30,18 @@ One contract for every in-world window (`HudModalKind`), held by `WindowKeyboard
 5. **A text field** keeps its keys: Tab, Enter and the drop key do nothing else while you type.
 
 A window adds its controls in `HudInput.Focus.cs`, from the same rectangles it draws and hit-tests. The audio sliders take their value from where they are clicked, so Tab skips them.
+
+## Key bindings
+
+Every key is one table, `KeyBindings`: the input controller polls it, the Controls page edits it, and hints, keycaps and slot corners name keys from it.
+
+1. `settings.ini` keeps only the changed bindings, in `[keybinds]`. An action has one key, a key with Ctrl, or one of the five mouse buttons.
+2. **Fixed keys**: Esc, Enter, Delete, Backspace, F3 and the zoom keys cannot be bound, and the arrows always move too. Tab can be bound to the target lock only, since it also walks a window's controls. Full screen works while typing, so it takes only a function key, a Ctrl binding or a side mouse button.
+3. **Defaults**: the nine skill slots are Ctrl+1 to Ctrl+9, and plain 1 to 9 pick the hotbar slot. Shift changes no binding, so sprinting and picking a slot work together. A Ctrl binding never stops the walk: the four movement keys keep working with Ctrl held.
+4. **Controls page**: click a row and press a key; Esc keeps the old one, Delete clears it. A key already in use swaps places, and both rows are marked. "Reset to defaults" restores all.
+5. **Locale text** never spells a key. It writes `{key_<id>}`, such as `{key_interact}`, and `LocaleFileStructureTests` refuses a fixed key in brackets.
+
+The Controls page at 1280x720, [English above Vietnamese](hud-ui/controls-page.jpg).
 
 ## Captures
 

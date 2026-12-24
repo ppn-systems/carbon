@@ -53,7 +53,7 @@ public static class BuildingFoundation
         StructureKind.RugSmall or StructureKind.RugLarge or StructureKind.Chair or StructureKind.Bench or
             StructureKind.Painting or StructureKind.Banner or StructureKind.PottedPlant or StructureKind.FlowerVase or
             StructureKind.Fireplace or StructureKind.Chandelier or StructureKind.WeaponRack or StructureKind.FishTank => TerrainAffordance.Light,
-        StructureKind.FarmPlot => TerrainAffordance.Light,
+        StructureKind.FarmPlot or StructureKind.Sprinkler or StructureKind.SteelSprinkler => TerrainAffordance.Light,
         StructureKind.PeachBlossom or StructureKind.KumquatTree or StructureKind.BronzeDrum or StructureKind.StarLantern or
             StructureKind.LionHead or StructureKind.JackOLantern or StructureKind.ChristmasTree or StructureKind.Snowman => TerrainAffordance.Light,
         _ => TerrainAffordance.Heavy

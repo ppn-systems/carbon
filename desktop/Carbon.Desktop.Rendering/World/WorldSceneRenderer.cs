@@ -377,6 +377,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         // Pixel-art mode: outlines and strokes in the world pass stay at least one low-res pixel wide (ADR-051).
         // Set every frame on the world batch, which only this renderer uses; scale 1 leaves the minimum at zero.
         _geometryBatch.MinLineThickness = pixelScale > 1 ? PixelArtPolicy.MinLineWorldWidth(pixelScale, cameraRig.Camera.Zoom) : 0f;
+        _vfxLayer.Presentation = new VfxPresentation(this.Feel.ReduceFlashes, _geometryBatch.MinLineThickness);
         WorldPostPipeline? post = _plan.UsesOffscreenScene ? _lighting.EnsurePostPipeline() : null;
         if (post is not null)
         {
@@ -446,6 +447,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _atmosphere.DrawCloudShadows(_geometryBatch, minX, minY, maxX, maxY);
         }
 
+        _atmosphere.DrawGroundLife(_geometryBatch, world, chunkWorld, tileSize, _lights, this.Quality != GraphicsQuality.Low, minX, minY, maxX, maxY);
+
         // Haze and stains lie on the ground: everything that stands, drops or warns is drawn over them.
         if (this.Quality != GraphicsQuality.Low)
         {
@@ -504,6 +507,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         bool trample = this.Quality != GraphicsQuality.Low;
         _trample.BeginFrame(_animTime);
 
+        this.DrawHouseShadows(chunkWorld, playerPos, minX, minY, maxX, maxY);
         this.DrawFestivalDecorations(world, tileSize);
         this.DrawYSortedPass(world, tileSize, trample);
 
@@ -700,7 +704,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 case GroundItemKind.Prop:
                     ref readonly PropRenderPayload propPayload = ref props[key.Index];
                     float swayX = this.GroundPropSwayX(in propPayload.Prop, tileSize, trample);
-                    VectorPropRenderer.DrawGround(_geometryBatch, in propPayload.Prop, _art, propPayload.ShakeOffset, propPayload.HitFlash, swayX);
+                    VectorPropRenderer.DrawGround(
+                        _geometryBatch, in propPayload.Prop, _art, propPayload.ShakeOffset, propPayload.HitFlash, swayX,
+                        underCanopyShade: this.Quality != GraphicsQuality.Low);
                     break;
                 case GroundItemKind.LocalEntity:
                     _actors.DrawLocalEntity(_geometryBatch, world, entities[key.Index], in _sun, _impact, this.Feel, this.PreviewDowned, _animTime);
@@ -718,12 +724,18 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
     }
 
+    private void DrawHouseShadows(ChunkWorld2D chunkWorld, Vector2 playerPos, float minX, float minY, float maxX, float maxY)
+    {
+        _roofs?.Refresh(chunkWorld.Buildings, minX, minY, maxX, maxY);
+        _roofs?.DrawShadows(_geometryBatch, chunkWorld.Buildings, playerPos, minX, minY, maxX, maxY, this.Quality == GraphicsQuality.Low ? default : _sun);
+    }
+
     private void DrawRoofs(ChunkWorld2D chunkWorld, Vector2 playerPos, float minX, float minY, float maxX, float maxY)
     {
         // Roofs over enclosed rooms (ADR-025), above everything walking inside them; the player's own room stays open.
         _roofs?.Refresh(chunkWorld.Buildings, minX, minY, maxX, maxY);
-        _roofs?.Draw(_geometryBatch, chunkWorld.Buildings, playerPos, minX, minY, maxX, maxY, _animTime);
-        _roofs?.CollectLights(_lights, minX, minY, maxX, maxY, _animTime);
+        _roofs?.Draw(_geometryBatch, chunkWorld.Buildings, playerPos, minX, minY, maxX, maxY, _animTime, _atmosphere.Night, this.Quality == GraphicsQuality.Low ? default : _sun);
+        _roofs?.CollectLights(_lights, minX, minY, maxX, maxY, _animTime, _atmosphere.Night);
     }
 
     private void DrawCanopies(Vector2 playerPos)

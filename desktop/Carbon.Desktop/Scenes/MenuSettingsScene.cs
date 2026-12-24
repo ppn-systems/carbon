@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Hud.Settings;
@@ -23,7 +24,7 @@ namespace Carbon.Desktop.Scenes;
 /// (Zoom, Graphics, Display &amp; Interface, Music &amp; Sounds, Controls, Language, UI Scale, Pixel Art), delegating
 /// detailed pages to <see cref="SettingsModalWidget"/> and dedicated <see cref="LanguageScene"/>.
 /// </summary>
-internal sealed class MenuSettingsScene : MenuScene
+internal sealed class MenuSettingsScene : MenuScene, IKeyCaptureHost
 {
     private const float GridWidth = 660f;
 
@@ -38,7 +39,7 @@ internal sealed class MenuSettingsScene : MenuScene
     private readonly SettingsModalWidget _widget = new();
     private readonly UiSettings _settings;
     private readonly MenuButton[] _hubButtons;
-    private readonly MenuButton _doneButton = new(GameText.Get("settings.done"), MenuButtonStyle.SecondaryEmerald);
+    private readonly MenuButton _doneButton = new(GameText.Get("settings.done"), MenuButtonStyle.Primary);
 
     private SettingsHubPage _view = SettingsHubPage.Hub;
     private int _hubFocus = -1;
@@ -48,6 +49,8 @@ internal sealed class MenuSettingsScene : MenuScene
     private bool _audioDragDirty;
     private Vector2? _hoverPos;
 
+    bool IKeyCaptureHost.IsCapturingKey => _widget.IsCapturingKey;
+
     public MenuSettingsScene(MenuFlow flow, UiSettings? settings = null)
         : base(nameof(MenuSettingsScene), flow, "options")
     {
@@ -55,15 +58,15 @@ internal sealed class MenuSettingsScene : MenuScene
         _activeLanguage = GameText.Current.Language;
         _hubButtons =
         [
-            new(string.Empty, MenuButtonStyle.NeutralSlate),
-            new(string.Empty, MenuButtonStyle.NeutralSlate),
-            new(GameText.Get("options.display_interface"), MenuButtonStyle.NeutralSlate),
-            new(GameText.Get("options.music_sounds"), MenuButtonStyle.NeutralSlate),
-            new(GameText.Get("options.controls"), MenuButtonStyle.NeutralSlate),
-            new(GameText.Get("options.language"), MenuButtonStyle.PrimaryGold),
-            new(string.Empty, MenuButtonStyle.NeutralSlate),
-            new(string.Empty, MenuButtonStyle.NeutralSlate),
-            new(GameText.Get("options.mods"), MenuButtonStyle.NeutralSlate),
+            new(string.Empty, MenuButtonStyle.Secondary),
+            new(string.Empty, MenuButtonStyle.Secondary),
+            new(GameText.Get("options.display_interface"), MenuButtonStyle.Secondary),
+            new(GameText.Get("options.music_sounds"), MenuButtonStyle.Secondary),
+            new(GameText.Get("options.controls"), MenuButtonStyle.Secondary),
+            new(GameText.Get("options.language"), MenuButtonStyle.Secondary),
+            new(string.Empty, MenuButtonStyle.Secondary),
+            new(string.Empty, MenuButtonStyle.Secondary),
+            new(GameText.Get("options.mods"), MenuButtonStyle.Secondary),
         ];
 
         if (flow.Audio is { } audio)
@@ -198,6 +201,12 @@ internal sealed class MenuSettingsScene : MenuScene
         if (_view == SettingsHubPage.Hub)
         {
             this.UpdateHub(context, kb, mousePos, leftDown, leftPressed, dt);
+            return;
+        }
+
+        // A row waiting for a key takes the whole frame: Escape cancels it, Tab and Enter can be bound.
+        if (_widget.PollKeyCapture(in kb, in mouse, _settings, mousePos, this.CanvasWidth, this.CanvasHeight, inWorld: false))
+        {
             return;
         }
 

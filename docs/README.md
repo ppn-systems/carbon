@@ -46,12 +46,13 @@ Active design specifications, architecture decision records, balance reports, an
 
 - [audio.md](audio.md) — 5-bus OpenAL Soft client audio engine, 32-voice pool, ducking, and LUFS mastering ([ADR-057](adr/ADR-057-audio.md)).
 - Art & UI guides: [character-bodies.md](art/character-bodies.md) · [combat-animation.md](art/combat-animation.md) · [graphics-quality.md](art/graphics-quality.md) · [menu-ui.md](art/menu-ui.md) · [ui-audit.md](art/ui-audit.md) · [hud-ui.md](art/hud-ui.md).
-- [persistence.md](persistence.md) — SQLite and PostgreSQL, and how to run the store tests on PostgreSQL.
+- [persistence.md](persistence.md) — SQLite and PostgreSQL, backup and restore, and how to run the store tests on PostgreSQL.
+- [server-operations.md](server-operations.md) — status, health check and stopping a dedicated server.
 - [performance.md](performance.md) — How to measure the server tick and the client frame, current numbers, and next candidates.
 - [balance/README.md](balance/README.md) & [balance/balance-report.md](balance/balance-report.md) — Whole-game `Carbon.BalanceSim` simulation across all 12 Power Realms and 6 gear tiers.
 - [modding/README.md](modding/README.md) ([Tiếng Việt](modding/README.vi.md)) — 3-tier AOT-safe community modding platform, server resource sync, and `Carbon.ModTool`.
 
 ## Decisions & Archive
 
-- [`adr/`](adr/) — Sequential Architecture Decision Records (`ADR-001` through `ADR-124`).
+- [`adr/`](adr/) — Sequential Architecture Decision Records, one file per decision.
 - [`archive/`](archive/README.md) — Historical audit summaries ([2026-11-audits.md](archive/2026-11-audits.md)) and index of superseded ADR clauses. Never implement from archive.

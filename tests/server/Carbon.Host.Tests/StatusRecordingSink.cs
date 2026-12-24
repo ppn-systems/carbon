@@ -89,8 +89,13 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
 
     public Dictionary<ulong, PlayerStatsSnapshot> LastStats { get; } = [];
 
-    public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default) =>
+    public Dictionary<ulong, CooldownEntry[]> LastCooldowns { get; } = [];
+
+    public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default)
+    {
         this.LastStats[connectionId] = snapshot;
+        this.LastCooldowns[connectionId] = cooldowns.ToArray();
+    }
 
     public void SendWalletSync(ulong connectionId, long gold, long diamonds, ulong sequence)
     {
@@ -158,6 +163,14 @@ internal sealed class StatusRecordingSink : IWorldOutboundSink
     }
 
     public void SendFurnaceStatus(ulong connectionId, in FurnaceStatusSnapshot status)
+    {
+    }
+
+    public void SendQuickStack(ulong connectionId, int moved)
+    {
+    }
+
+    public void SendNearbyStorage(ulong connectionId, ushort[] itemIds, int[] totals)
     {
     }
 

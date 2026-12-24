@@ -56,7 +56,7 @@ internal static class TowerRewardModel
 
             MonsterDefinition boss = catalog.GetDefinition(catalog.GetIndex(band.Boss));
             ScaledMonsterStats bossStats = combat.Monster(boss, level, isNight: false, MonsterRank.Boss);
-            double seconds = combat.TimeToKill(hero, in stats, boss, in bossStats);
+            double seconds = combat.TimeToKill(hero, in stats, boss, in bossStats) * band.HealthScale;
 
             // The escort is drawn from the band's monsters, so the mean of them stands for each.
             double escort = 0d;
@@ -68,6 +68,13 @@ internal static class TowerRewardModel
             }
 
             seconds += band.BossEscort * ((escort / band.Monsters.Count) + SecondsBetweenTargets);
+
+            foreach ((string id, int count) in BossSummons.Called(boss, seconds))
+            {
+                MonsterDefinition def = catalog.GetDefinition(catalog.GetIndex(id));
+                ScaledMonsterStats monster = combat.Monster(def, level, isNight: false, MonsterRank.Normal);
+                seconds += count * (combat.TimeToKill(hero, in stats, def, in monster) + SecondsBetweenTargets);
+            }
 
             double hunting = HuntingHours * content.Economy.EstimateBandKillGoldPerHour(level, level);
             rows.Add(new TowerRow(floor, level, gold, itemValue, hunting, seconds, table.FloorSeconds));

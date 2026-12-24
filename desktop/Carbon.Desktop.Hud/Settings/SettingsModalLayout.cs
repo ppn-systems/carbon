@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Settings;
@@ -17,14 +18,14 @@ internal static class SettingsModalLayout
     internal const float MenuServerPanelH = 388f;
     internal const float OptionsPanelW = 660f;
     internal const float OptionsPanelH = 474f;
-    internal const float DisplayPanelH = 452f;
-    internal const float DisplaySingleplayerPanelH = 500f;
-    internal const float ControlsPanelW = 660f;
+    internal const float DisplayPanelH = 482f;
+    internal const float DisplaySingleplayerPanelH = 528f;
+    internal const float ControlsPanelW = 880f;
     internal const float ControlsPanelH = 548f;
     internal const float ModsPanelW = 880f;
     internal const float ModsPanelH = 510f;
     internal const float ControlsFirstRowY = 92f;
-    internal const float ControlsRowStep = 30f;
+    internal const float ControlsRowStep = 24f;
     internal const float ControlsCardHeight = 434f;
     internal const float CheatsConfirmW = 460f;
     internal const float CheatsConfirmH = 224f;
@@ -44,16 +45,33 @@ internal static class SettingsModalLayout
         return (ox, oy, w, h);
     }
 
-    /// <summary>
-    /// Gets the keycap of row <paramref name="index"/> in a Controls column of <paramref name="rowCount"/> rows at
-    /// <paramref name="x"/>. A long column packs its rows closer, so that the last one stays above the Done button.
-    /// </summary>
-    internal static RectangleF GetControlCapRect(float x, float oy, float width, int index, int rowCount)
+    /// <summary>Gets the first action of Controls column <paramref name="column"/> (<c>0..3</c>).</summary>
+    internal static GameAction FirstInColumn(int column) => column switch
     {
-        bool packed = rowCount > 12;
-        float step = packed ? 26f : ControlsRowStep;
-        return new RectangleF(x, oy + ControlsFirstRowY + (index * step), width, packed ? 22f : 24f);
+        0 => GameAction.MoveUp,
+        1 => GameAction.Inventory,
+        2 => GameAction.Hotbar1,
+        _ => GameAction.Skill1,
+    };
+
+    /// <summary>Gets the row of <paramref name="action"/>, keycap and name: what a click starts rebinding.</summary>
+    internal static RectangleF GetControlRowRect(float ox, float oy, GameAction action)
+    {
+        int column = action >= GameAction.Skill1 ? 3 : action >= GameAction.Hotbar1 ? 2 : action >= GameAction.Inventory ? 1 : 0;
+        float x = ox + 20f + (column <= 2 ? column * 250f : 670f);
+        float width = column < 2 ? 250f : 170f;
+        return new RectangleF(x, oy + ControlsFirstRowY + ((action - FirstInColumn(column)) * ControlsRowStep), width, 22f);
     }
+
+    /// <summary>Gets the keycap of <paramref name="action"/> on its row.</summary>
+    internal static RectangleF GetControlCapRect(float ox, float oy, GameAction action)
+    {
+        RectangleF row = GetControlRowRect(ox, oy, action);
+        return new RectangleF(row.X, row.Y, row.Width > 200f ? 78f : 64f, row.Height);
+    }
+
+    /// <summary>Gets the Reset to defaults button of the Controls page.</summary>
+    internal static RectangleF GetControlsResetRect(float ox, float oy) => new(ox + 20f, oy + 496f, 250f, 40f);
 
     /// <summary>Gets an option button rectangle in row <paramref name="row"/> (<c>0..4</c>), col <paramref name="col"/> (<c>0..1</c>).</summary>
     internal static RectangleF GetOptionButtonRect(float ox, float oy, int row, int col) =>
@@ -64,15 +82,15 @@ internal static class SettingsModalLayout
     /// <see cref="GetOptionButtonRect"/>, so that the panel fits the smallest remembered window (960 × 540).
     /// </summary>
     internal static RectangleF GetDisplayOptionRect(float ox, float oy, int index) =>
-        new(ox + 10f + (index % 2 * 328f), oy + 56f + (index / 2 * 48f), 312f, 40f);
+        new(ox + 10f + (index % 2 * 328f), oy + 56f + (index / 2 * 46f), 312f, 40f);
 
     /// <summary>Gets the singleplayer-only Allow Cheats toggle tile on the bottom-left of the Options grid.</summary>
     internal static RectangleF GetLocalCheatsButtonRect(float ox, float oy) =>
-        GetDisplayOptionRect(ox, oy, 14);
+        GetDisplayOptionRect(ox, oy, 16);
 
     /// <summary>Gets the singleplayer-only Game Mode toggle tile on the bottom-right of the Options grid (ADR-078).</summary>
     internal static RectangleF GetLocalGameModeButtonRect(float ox, float oy) =>
-        GetDisplayOptionRect(ox, oy, 15);
+        GetDisplayOptionRect(ox, oy, 17);
 
     internal static (float Ox, float Oy) OriginFor(float w, float h, int viewportWidth, int viewportHeight) =>
         (MathF.Floor((viewportWidth - w) * 0.5f), MathF.Floor((viewportHeight - h) * 0.5f));
@@ -103,8 +121,8 @@ internal static class SettingsModalLayout
         {
             SettingsPage.Controls => oy + 496f,
             SettingsPage.Mods => oy + 456f,
-            SettingsPage.Options when isSingleplayer => oy + 442f,
-            SettingsPage.Options => oy + 394f,
+            SettingsPage.Options when isSingleplayer => oy + 472f,
+            SettingsPage.Options => oy + 426f,
             SettingsPage.Menu or SettingsPage.Audio or _ => oy + 356f,
         };
         return new(ox + MathF.Floor((panelW - 260f) * 0.5f), y, 260f, 40f);

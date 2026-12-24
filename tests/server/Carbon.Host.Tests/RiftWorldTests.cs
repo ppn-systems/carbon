@@ -115,6 +115,25 @@ public sealed class RiftWorldTests
     }
 
     [Fact]
+    public async Task Rift_IsNotOpenedOrAgreedTo_WhileTheServerCloses()
+    {
+        using RiftWorldFixture f = new();
+        Hero[] party = f.Party("An", "Binh");
+        f.Directory.Doors.IsClosed = true;
+
+        RiftStatusSnapshot refused = await f.SendAsync(party[0], RiftAction.Open, 1);
+        refused.Status.Should().Be(OpStatus.Forbidden);
+        refused.Error.Should().Be(RiftError.InvalidRequest);
+
+        f.Directory.Doors.IsClosed = false;
+        (await f.SendAsync(party[0], RiftAction.Open, 1)).Status.Should().Be(OpStatus.Ok);
+        f.Directory.Doors.IsClosed = true;
+        (await f.SendAsync(party[1], RiftAction.Agree)).Status.Should().Be(OpStatus.Forbidden);
+        f.Step(2);
+        party.Should().OnlyContain(hero => f.WorldOf(hero) == f.Town);
+    }
+
+    [Fact]
     public async Task Offer_AMemberWhoReconnects_HasToAgreeAgain()
     {
         using RiftWorldFixture f = new();

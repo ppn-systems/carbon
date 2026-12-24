@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Social;
+using Carbon.Desktop.Abstractions.Configuration;
 using System;
 using System.Linq;
 using System.Numerics;
@@ -84,6 +86,41 @@ public sealed class DesktopInputControllerTests
         DesktopInputController.Poll(Input.Held(key)).AltHeld.Should().BeTrue("alt-click marks a favourite");
 
     [Theory]
+    [InlineData(Key.AltLeft, null, PartyPingKind.Go)]
+    [InlineData(Key.AltRight, Key.ShiftLeft, PartyPingKind.Danger)]
+    [InlineData(Key.AltLeft, Key.ControlRight, PartyPingKind.Loot)]
+    public void Poll_ThePingKeyHeld_AsksForAPingOfTheModifiersKind(Key ping, Key? modifier, PartyPingKind kind)
+    {
+        DesktopInputFrame frame = DesktopInputController.Poll(modifier is { } held ? Input.Held(ping, held) : Input.Held(ping));
+
+        frame.PingHeld.Should().BeTrue();
+        frame.PingPressed.Should().BeFalse();
+        frame.PingKind.Should().Be(kind);
+    }
+
+    [Fact]
+    public void Poll_APingReboundToAMouseButton_PressesAndLeavesAlt()
+    {
+        KeyBindings keys = new();
+        _ = keys.Assign(GameAction.Ping, InputBinding.Of(InputButton.Middle));
+
+        DesktopInputFrame frame = DesktopInputController.Poll(Input.Clicked(MouseButton.Middle, held: false), keys);
+
+        frame.PingPressed.Should().BeTrue();
+        frame.MiddleClickPressed.Should().BeFalse("the button is the ping's now");
+        DesktopInputController.Poll(Input.Held(Key.AltLeft), keys).PingHeld.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Poll_APingReboundToControl_IsNotAlwaysALootPing()
+    {
+        KeyBindings keys = new();
+        _ = keys.Assign(GameAction.Ping, InputBinding.Of(InputKey.ControlLeft));
+
+        DesktopInputController.Poll(Input.Held(Key.ControlLeft), keys).PingKind.Should().Be(PartyPingKind.Go);
+    }
+
+    [Theory]
     [InlineData(1f, -1)]
     [InlineData(-1f, 1)]
     [InlineData(0.005f, 0)]
@@ -115,66 +152,192 @@ public sealed class DesktopInputControllerTests
     }
 
     [Fact]
-    public void Poll_EveryListedSingleKeyBinding_TriggersItsAction()
+    public void Poll_EveryDefaultKey_TriggersItsAction()
     {
-        (ControlBinding Binding, Func<DesktopInputFrame, bool> Fired)[] rows =
+        (GameAction Action, Func<DesktopInputFrame, bool> Fired)[] rows =
         [
-            (ControlBindings.Jump, f => f.JumpPressed),
-            (ControlBindings.LockTarget, f => f.CycleTargetPressed),
-            (ControlBindings.Interact, f => f.InteractOrPickupPressed),
-            (ControlBindings.Harvest, f => f.HarvestPressed),
-            (ControlBindings.Door, f => f.ToggleDoorPressed),
-            (ControlBindings.Drop, f => f.DropItemPressed),
-            (ControlBindings.Rest, f => f.ToggleRestPressed),
-            (ControlBindings.Confirm, f => f.ConfirmPressed),
-            (ControlBindings.Inventory, f => f.ToggleInventoryPressed),
-            (ControlBindings.Craft, f => f.ToggleCraftPressed),
-            (ControlBindings.Forge, f => f.ToggleForgePressed),
-            (ControlBindings.Repair, f => f.ToggleRepairPressed),
-            (ControlBindings.Build, f => f.ToggleBuildPalettePressed),
-            (ControlBindings.Rotate, f => f.RotateBlueprintPressed),
-            (ControlBindings.Demolish, f => f.DemolishStructurePressed),
-            (ControlBindings.Social, f => f.ToggleSocialPressed),
-            (ControlBindings.Map, f => f.ToggleMinimapPressed),
-            (ControlBindings.Codex, f => f.ToggleCodexPressed),
-            (ControlBindings.Pets, f => f.TogglePetsPressed),
-            (ControlBindings.HideHud, f => f.ToggleHudPressed),
-            (ControlBindings.Screenshot, f => f.ScreenshotPressed),
-            (ControlBindings.Menu, f => f.EscapePressed),
+            (GameAction.Jump, f => f.JumpPressed),
+            (GameAction.LockTarget, f => f.CycleTargetPressed),
+            (GameAction.Interact, f => f.InteractOrPickupPressed),
+            (GameAction.Harvest, f => f.HarvestPressed),
+            (GameAction.Door, f => f.ToggleDoorPressed),
+            (GameAction.Drop, f => f.DropItemPressed),
+            (GameAction.Rest, f => f.ToggleRestPressed),
+            (GameAction.Chat, f => f.ChatPressed),
+            (GameAction.Inventory, f => f.ToggleInventoryPressed),
+            (GameAction.Craft, f => f.ToggleCraftPressed),
+            (GameAction.Forge, f => f.ToggleForgePressed),
+            (GameAction.Repair, f => f.ToggleRepairPressed),
+            (GameAction.Build, f => f.ToggleBuildPalettePressed),
+            (GameAction.Rotate, f => f.RotateBlueprintPressed),
+            (GameAction.Demolish, f => f.DemolishStructurePressed),
+            (GameAction.Social, f => f.ToggleSocialPressed),
+            (GameAction.Map, f => f.ToggleMinimapPressed),
+            (GameAction.Codex, f => f.ToggleCodexPressed),
+            (GameAction.Quests, f => f.ToggleQuestsPressed),
+            (GameAction.Pets, f => f.TogglePetsPressed),
+            (GameAction.HideHud, f => f.ToggleHudPressed),
+            (GameAction.Screenshot, f => f.ScreenshotPressed),
         ];
 
-        foreach ((ControlBinding binding, Func<DesktopInputFrame, bool> fired) in rows)
+        foreach ((GameAction action, Func<DesktopInputFrame, bool> fired) in rows)
         {
-            fired(DesktopInputController.Poll(Input.Pressed(binding.Key))).Should().BeTrue($"the Controls page lists {binding.KeyLabel} for {binding.ActionLabel}");
+            fired(DesktopInputController.Poll(Input.Pressed((Key)KeyBindings.Default(action).Key))).Should().BeTrue($"the default key of {action}");
         }
     }
 
     [Fact]
-    public void ControlsPage_EveryRow_IsInsideTheCardAndAboveTheDoneButton()
+    public void Poll_ReboundAction_FiresOnTheNewKeyOnly()
     {
-        (float ox, float oy, float width, _) = SettingsModalLayout.Frame(SettingsPage.Controls, 1280, 720);
+        KeyBindings keys = new();
+        _ = keys.Assign(GameAction.Inventory, InputBinding.Of(InputKey.I));
+
+        DesktopInputController.Poll(Input.Pressed(Key.I), keys).ToggleInventoryPressed.Should().BeTrue();
+        DesktopInputController.Poll(Input.Pressed(Key.E), keys).ToggleInventoryPressed.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Poll_ReboundMovement_KeepsTheArrowKeys()
+    {
+        KeyBindings keys = new();
+        _ = keys.Assign(GameAction.MoveUp, InputBinding.Of(InputKey.I));
+
+        DesktopInputController.Poll(Input.Held(Key.I), keys).MoveDirection.Should().Be(new Vector2(0f, -1f));
+        DesktopInputController.Poll(Input.Held(Key.W), keys).MoveDirection.Should().Be(Vector2.Zero);
+        DesktopInputController.Poll(Input.Held(Key.Up), keys).MoveDirection.Should().Be(new Vector2(0f, -1f));
+    }
+
+    [Theory]
+    [InlineData(Key.ControlLeft)]
+    [InlineData(Key.ControlRight)]
+    public void Poll_CtrlNumber_CastsTheSkillAndLeavesTheHotbar(Key ctrl)
+    {
+        DesktopInputFrame frame = DesktopInputController.Poll(Input.Pressed(ctrl, Key.Number3));
+
+        frame.SkillSlotPressed.Should().Be(2);
+        frame.NumberSlotPressed.Should().BeNull("Ctrl+3 is the third skill, not the third slot");
+    }
+
+    [Fact]
+    public void Poll_NumberAlone_SelectsTheSlotAndCastsNothing()
+    {
+        DesktopInputFrame frame = DesktopInputController.Poll(Input.Pressed(Key.Number3));
+
+        frame.NumberSlotPressed.Should().Be(2);
+        frame.SkillSlotPressed.Should().BeNull();
+    }
+
+    [Fact]
+    public void Poll_SprintingWithAMovementKeyAndANumber_SelectsTheSlot()
+    {
+        DesktopInputFrame frame = DesktopInputController.Poll(Input.Pressed(Key.ShiftLeft, Key.W, Key.Number3));
+
+        frame.Sprint.Should().BeTrue();
+        frame.MoveDirection.Should().Be(new Vector2(0f, -1f));
+        frame.NumberSlotPressed.Should().Be(2);
+        frame.SkillSlotPressed.Should().BeNull();
+    }
+
+    [Fact]
+    public void Poll_SkillOnCtrlWithAMovementKey_CastsWithoutStoppingTheWalk()
+    {
+        KeyBindings keys = new();
+        _ = keys.Assign(GameAction.Skill1, InputBinding.Of(InputKey.W, ctrl: true));
+
+        DesktopInputFrame frame = DesktopInputController.Poll(Input.Pressed(Key.ControlLeft, Key.W), keys);
+
+        frame.SkillSlotPressed.Should().Be(0);
+        frame.MoveDirection.Should().Be(new Vector2(0f, -1f));
+    }
+
+    [Fact]
+    public void Poll_CtrlWithAKeyNoCtrlBindingUses_StillFiresIt()
+    {
+        DesktopInputFrame frame = DesktopInputController.Poll(Input.Pressed(Key.ControlLeft, Key.Space));
+
+        frame.JumpPressed.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Poll_ReboundSprint_ShiftNoLongerSprints()
+    {
+        KeyBindings keys = new();
+        _ = keys.Assign(GameAction.Sprint, InputBinding.Of(InputKey.H));
+
+        DesktopInputController.Poll(Input.Held(Key.H), keys).Sprint.Should().BeTrue();
+        DesktopInputFrame shift = DesktopInputController.Poll(Input.Held(Key.ShiftLeft), keys);
+        shift.Sprint.Should().BeFalse();
+        shift.ShiftHeld.Should().BeTrue("shift-click keeps its meaning in windows");
+    }
+
+    [Fact]
+    public void Poll_ActionOnAMouseButton_FiresAndTakesTheButtonsOwnJob()
+    {
+        KeyBindings keys = new();
+        _ = keys.Assign(GameAction.Jump, InputBinding.Of(InputButton.Middle));
+        _ = keys.Assign(GameAction.Harvest, InputBinding.Of(InputButton.Right));
+
+        DesktopInputFrame middle = DesktopInputController.Poll(Input.Clicked(MouseButton.Middle, held: false), keys);
+        middle.JumpPressed.Should().BeTrue();
+        middle.MiddleClickPressed.Should().BeFalse("the button no longer picks a creative block");
+        DesktopInputFrame right = DesktopInputController.Poll(Input.Clicked(MouseButton.Right, held: false), keys);
+        right.HarvestPressed.Should().BeTrue();
+        right.RightButtonBound.Should().BeTrue("the button no longer demolishes");
+    }
+
+    [Fact]
+    public void Poll_Attack_FollowsItsBinding()
+    {
+        DesktopInputController.Poll(Input.Clicked(MouseButton.Left, held: false)).AttackPressed.Should().BeTrue();
+
+        KeyBindings keys = new();
+        _ = keys.Assign(GameAction.Attack, InputBinding.Of(InputKey.H));
+
+        DesktopInputController.Poll(Input.Clicked(MouseButton.Left, held: false), keys).AttackPressed.Should().BeFalse();
+        DesktopInputController.Poll(Input.Pressed(Key.H), keys).AttackPressed.Should().BeTrue();
+        DesktopInputController.Poll(Input.Held(Key.H), keys).AttackDown.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Poll_AllBindings_AllocatesNothing()
+    {
+        KeyBindings keys = new();
+        Input input = Input.Pressed(Key.ControlLeft, Key.Number1, Key.W);
+        _ = DesktopInputController.Poll(input, keys);
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 100; i++)
+        {
+            _ = DesktopInputController.Poll(input, keys);
+        }
+
+        (GC.GetAllocatedBytesForCurrentThread() - before).Should().Be(0L);
+    }
+
+    [Fact]
+    public void ControlsPage_EveryRow_IsInsideTheCardAndOverlapsNoOther()
+    {
+        (float ox, float oy, float width, float height) = SettingsModalLayout.Frame(SettingsPage.Controls, 1280, 720);
         RectangleF done = SettingsModalLayout.GetDoneButtonRect(ox, oy, width, SettingsPage.Controls);
+        RectangleF reset = SettingsModalLayout.GetControlsResetRect(ox, oy);
         float cardBottom = oy + 52f + SettingsModalLayout.ControlsCardHeight;
+        RectangleF[] rows = [.. Enum.GetValues<GameAction>().Select(a => SettingsModalLayout.GetControlRowRect(ox, oy, a))];
 
-        foreach (int rows in new[] { ControlBindings.Gameplay.Length, ControlBindings.Menus.Length })
+        width.Should().BeLessThanOrEqualTo(1280f);
+        height.Should().BeLessThanOrEqualTo(720f);
+        for (int i = 0; i < rows.Length; i++)
         {
-            RectangleF last = SettingsModalLayout.GetControlCapRect(ox, oy, 68f, rows - 1, rows);
-            last.Bottom.Should().BeLessThanOrEqualTo(cardBottom, $"a column of {rows} rows fits the card");
-            last.Bottom.Should().BeLessThan(done.Y, "the Done button must cover no binding");
+            rows[i].X.Should().BeGreaterThanOrEqualTo(ox);
+            rows[i].Right.Should().BeLessThanOrEqualTo(ox + width);
+            rows[i].Bottom.Should().BeLessThanOrEqualTo(cardBottom - 24f, "the status line stays under every row");
+            for (int j = i + 1; j < rows.Length; j++)
+            {
+                bool apart = rows[i].Right <= rows[j].X || rows[j].Right <= rows[i].X || rows[i].Bottom <= rows[j].Y || rows[j].Bottom <= rows[i].Y;
+                apart.Should().BeTrue($"rows {i} and {j} take separate clicks");
+            }
         }
-    }
 
-    [Fact]
-    public void ControlBindings_ControlsPage_ListsEverySingleKeyOnce()
-    {
-        ControlBinding[] all = [.. ControlBindings.Gameplay, .. ControlBindings.Menus];
-        Key[] keys = [.. all.Where(b => b.Key != Key.Unknown).Select(b => b.Key)];
-        keys.Should().OnlyHaveUniqueItems("one key, one row");
-        keys.Should().Contain([Key.E, Key.F, Key.G, Key.V, Key.U, Key.N, Key.X, Key.Z, Key.R, Key.F1, Key.F12, Key.Slash], "every bound key is discoverable on the Controls page");
-        ControlBindings.Inventory.Key.Should().Be(Key.E);
-        ControlBindings.Interact.Key.Should().Be(Key.F);
-        ControlBindings.Harvest.Key.Should().Be(Key.G);
-        ControlBindings.Door.Key.Should().Be(Key.V);
+        (reset.Right <= done.X).Should().BeTrue("Reset and Done take separate clicks");
     }
 
     private sealed class Input(KeyboardSnapshot keyboard, MouseSnapshot mouse) : IInputState

@@ -9,7 +9,9 @@ using Carbon.Configuration.Catalog;
 using Carbon.Creatures;
 using Carbon.Creatures.Scaling;
 using Carbon.Economy;
+using Carbon.Data.Registry;
 using Carbon.Progression.Config;
+using Carbon.Progression.Skills;
 
 namespace Carbon.BalanceSim;
 
@@ -20,8 +22,9 @@ namespace Carbon.BalanceSim;
 /// </summary>
 internal sealed class BalanceContent
 {
-    private BalanceContent(ConfigCatalog catalog, GameEconomy economy, CreatureContent creatures, ProgressionConfig progression)
+    private BalanceContent(ConfigCatalog catalog, GameEconomy economy, CreatureContent creatures, ProgressionConfig progression, DefinitionRegistry<ushort, SkillDefinition> skills)
     {
+        this.Skills = skills;
         this.Catalog = catalog;
         this.Economy = economy;
         this.Creatures = creatures;
@@ -41,8 +44,14 @@ internal sealed class BalanceContent
     /// <summary>Gets the XP curve, stat and mitigation rules.</summary>
     public ProgressionConfig Progression { get; }
 
+    /// <summary>Gets the skill definitions, whose passive masteries scale damage.</summary>
+    public DefinitionRegistry<ushort, SkillDefinition> Skills { get; }
+
     /// <summary>Gets the monster level and stat scaling.</summary>
     public MonsterScaling Scaling { get; }
+
+    /// <summary>Gets the text of a config document by its base name.</summary>
+    public string Text(string name) => Encoding.UTF8.GetString(this.Catalog.GetUtf8(name));
 
     /// <summary>Loads every <c>*.json</c> document of <paramref name="configDirectory"/>.</summary>
     /// <param name="configDirectory">Usually <c>resources/config</c>.</param>
@@ -61,9 +70,10 @@ internal sealed class BalanceContent
 
         ConfigCatalog catalog = new(1U, entries);
         GameEconomy economy = GameEconomy.Load(catalog);
-        CreatureContent creatures = CreatureContent.FromJson(Text(catalog, CreatureContent.MonstersFileName), Text(catalog, CreatureContent.SpawningFileName));
-        ProgressionConfig progression = ProgressionConfig.LoadFromJson(Text(catalog, "progression.json"));
-        return new BalanceContent(catalog, economy, creatures, progression);
+        CreatureContent creatures = CreatureContent.FromJson(Read(catalog, CreatureContent.MonstersFileName), Read(catalog, CreatureContent.SpawningFileName));
+        ProgressionConfig progression = ProgressionConfig.LoadFromJson(Read(catalog, "progression.json"));
+        DefinitionRegistry<ushort, SkillDefinition> skills = SkillBookCatalog.LoadFromJson(Read(catalog, "skills.json"));
+        return new BalanceContent(catalog, economy, creatures, progression, skills);
     }
 
     /// <summary>Finds <c>resources/config</c> by walking up from <paramref name="start"/>.</summary>
@@ -84,6 +94,6 @@ internal sealed class BalanceContent
         throw new DirectoryNotFoundException($"No resources/config above '{start}'.");
     }
 
-    private static string Text(ConfigCatalog catalog, string fileName) =>
+    private static string Read(ConfigCatalog catalog, string fileName) =>
         Encoding.UTF8.GetString(catalog.GetUtf8(Path.GetFileNameWithoutExtension(fileName)));
 }

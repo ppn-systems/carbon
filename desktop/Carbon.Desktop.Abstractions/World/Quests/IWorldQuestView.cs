@@ -16,11 +16,10 @@ public interface IWorldQuestView
     /// <summary>Gets whether the accepted quest is turned in beside an NPC of <paramref name="archetypeId"/>.</summary>
     bool IsQuestGoalNpc(ushort archetypeId) => false;
 
-    /// <summary>Gets the tile of the accepted quest's goal when it has a fixed place in this world.</summary>
-    bool TryGetQuestMarker(out int tileX, out int tileY)
+    /// <summary>Gets where the accepted quest's unfinished goal is in this world, when that is known.</summary>
+    bool TryGetQuestMarker(out QuestMarker marker)
     {
-        tileX = 0;
-        tileY = 0;
+        marker = default;
         return false;
     }
 }

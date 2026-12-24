@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.AI.Components;
 using Carbon.Application.World.Actors;
@@ -30,6 +31,7 @@ using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
+using Carbon.Maps.Farming;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
@@ -46,6 +48,9 @@ namespace Carbon.Application.World.Defence;
 internal sealed class BaseDefenceService : IBaseDefenders
 {
     private const string WarHornCode = "war_horn";
+
+    /// <summary>Gets the doors a stopping server closes; while closed, no battle starts.</summary>
+    public ShutdownDoors Doors { get; init; } = new();
 
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
@@ -163,6 +168,12 @@ internal sealed class BaseDefenceService : IBaseDefenders
         int tileX = (int)MathF.Floor(position.X / _tileSize);
         int tileY = (int)MathF.Floor(position.Y / _tileSize);
         ulong connectionId = state.Session.ConnectionId;
+        if (this.Doors.IsClosed)
+        {
+            // The horn stays in the bag, as the client's line for a cancelled battle says.
+            return this.RefuseDefenceLocked(connectionId, DefencePhase.Cancelled, tileX, tileY);
+        }
+
         if (_worldKind != WorldKind.Overworld ||
             _chunkWorld.Generator.Landmarks?.IsNearAny(tileX, tileY, _villageSafeMarginTiles) == true)
         {
@@ -618,7 +629,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
 
     /// <summary>
     /// After boot (ADR-096 D8): every structure a saved battle broke is built again, and a battle that was running is
-    /// cancelled with its war horn owed to the blower. Returns the tiles of the farm plots built again.
+    /// cancelled with its war horn owed to the blower. Returns the tiles of the farm plots and sprinklers built again.
     /// </summary>
     public List<(int X, int Y)> CancelSavedDefenceLocked()
     {
@@ -647,7 +658,8 @@ internal sealed class BaseDefenceService : IBaseDefenders
         _construction.FootprintChanged = null;
         foreach ((int x, int y) in ruins)
         {
-            bool plot = _defence.TryGetRuin(x, y, out DefenceRuin? ruin) && ruin!.Type == StructureKind.FarmPlot;
+            bool plot = _defence.TryGetRuin(x, y, out DefenceRuin? ruin) &&
+                FarmingRules.IsFarmStructure(ruin!.Type);
             if (this.RestoreRuinLocked(x, y) && plot)
             {
                 plots.Add((x, y));

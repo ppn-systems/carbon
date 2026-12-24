@@ -17,7 +17,7 @@ namespace Carbon.Infrastructure.Persistence.Postgres;
 public sealed class PostgresSchema : IDatabaseSchema
 {
     /// <summary>The version a database of this build carries.</summary>
-    public const int Version = 1;
+    public const int Version = 2;
 
     private const long SchemaAdvisoryLockId = 0x434152424F4E4442L;
 
@@ -106,6 +106,15 @@ public sealed class PostgresSchema : IDatabaseSchema
         CREATE TABLE gameplay_secret (
             id                SMALLINT    NOT NULL PRIMARY KEY CHECK (id = 1),
             secret            BYTEA       NOT NULL,
+            created_at_utc    TIMESTAMPTZ NOT NULL
+        );
+
+        -- ADR-128: what the terrain of this world grows from, one row written on the first boot.
+        CREATE TABLE world_settings (
+            id                SMALLINT NOT NULL PRIMARY KEY CHECK (id = 1),
+            seed              BIGINT NOT NULL,
+            frequency         DOUBLE PRECISION NOT NULL,
+            tile_size         DOUBLE PRECISION NOT NULL,
             created_at_utc    TIMESTAMPTZ NOT NULL
         );
 

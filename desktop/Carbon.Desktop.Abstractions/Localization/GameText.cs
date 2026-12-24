@@ -2,8 +2,10 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using System.Threading;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 
@@ -16,11 +18,14 @@ namespace Carbon.Desktop.Abstractions.Localization;
 /// </summary>
 public static class GameText
 {
+    private static readonly KeyBindings s_defaultKeys = new();
+
     /// <summary>Environment variable that forces the client language (e.g. <c>CARBON_LANG=vi</c>).</summary>
     public const string LanguageEnvironmentVariable = "CARBON_LANG";
 
     private static readonly Lock s_gate = new();
     private static readonly string[] s_structureKeys = BuildStructureKeys();
+    private static readonly string[] s_structureHintKeys = [.. s_structureKeys.Select(k => k.Length > 0 ? k + ".hint" : k)];
     private static ILocalizer? s_current;
 
     /// <summary>Gets or sets the active localizer (tests may replace it).</summary>
@@ -119,6 +124,28 @@ public static class GameText
             : target.ApplyOverlays(localizationDirectories);
     }
 
+    /// <inheritdoc cref="Localizer.UseKeys"/>
+    public static void UseKeys(KeyBindings keys)
+    {
+        if (Current is Localizer localizer)
+        {
+            localizer.UseKeys(keys);
+        }
+    }
+
+    /// <summary>Gets the bindings in use, as last given to <see cref="UseKeys"/>. Read them; do not change them.</summary>
+    public static KeyBindings Keys => Current is Localizer localizer ? localizer.Keys : s_defaultKeys;
+
+    /// <summary>Gets the name of the key of <paramref name="action"/> as hints write it; allocation-free.</summary>
+    public static string KeyName(GameAction action) => Current is Localizer localizer
+        ? localizer.KeyName(action)
+        : KeyNames.Of(KeyBindings.Default(action), Get);
+
+    /// <inheritdoc cref="Localizer.CompactKeyName"/>
+    public static string CompactKeyName(GameAction action) => Current is Localizer localizer
+        ? localizer.CompactKeyName(action)
+        : KeyNames.Compact(KeyBindings.Default(action));
+
     /// <inheritdoc cref="ILocalizer.Text(string)"/>
     public static string Get(string key) => Current.Text(key);
 
@@ -155,6 +182,18 @@ public static class GameText
         return index > 0 && index < s_structureKeys.Length && s_structureKeys[index].Length > 0
             ? Current.Text(s_structureKeys[index])
             : type.ToString();
+    }
+
+    /// <summary>Returns what a structure does (<c>structure.&lt;snake_case&gt;.hint</c>), or an empty string when it says nothing.</summary>
+    /// <param name="type">The structure type.</param>
+    /// <returns>The hint.</returns>
+    public static string StructureHint(StructureKind type)
+    {
+        int index = (int)type;
+        return index > 0 && index < s_structureHintKeys.Length && s_structureHintKeys[index].Length > 0 &&
+            Current.TryGet(s_structureHintKeys[index], out string hint)
+            ? hint
+            : string.Empty;
     }
 
     /// <summary>Returns the localization key of <paramref name="type"/> (<c>structure.wood_wall</c>).</summary>
