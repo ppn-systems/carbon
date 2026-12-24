@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
@@ -348,6 +349,20 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
 
         Vector2 aim = _camera.ScreenToWorld(in cursor);
         _session.Received(1).TryTriggerPrimaryAction(aim, out Arg.Any<(int, int)>());
+    }
+
+    [Fact]
+    public void LeftClick_WithAnItemTheServerWouldRefuse_SendsNothing()
+    {
+        SyncedSkillCatalog skills = new();
+        _session.Skills.Returns(skills);
+        _session.Items.Returns(new SyncedItemCatalog());
+        _session.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)7);
+        _fake.Inventory[0] = new ItemSlot(222U, 5);
+
+        this.Click(MouseButton.Left, new Vector2(640f, 300f));
+
+        _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default, out _);
     }
 
     [Fact]

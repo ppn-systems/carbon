@@ -146,18 +146,6 @@ internal sealed class ActionSession
                 }
             }
 
-            if (archetype.UnlocksSkillId > 0)
-            {
-                if (!_skills.Current.TryGet(archetype.UnlocksSkillId, out SkillDefinition? scrollSkill) ||
-                    scrollSkill is null ||
-                    !scrollSkill.IsAllowedForRace(_local.RaceId))
-                {
-                    _feedback.Notify(HudNotice.Warning(GameText.Format("hud.skills.req_level", new TextArg("level", scrollSkill?.MinLevel ?? 1))));
-
-                    return false;
-                }
-            }
-
             bool healsHp = archetype.HealHealth > 0f;
             bool healsMp = archetype.RestoreMana > 0f;
             bool healsStam = archetype.RestoreStamina > 0f;
