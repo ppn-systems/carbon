@@ -254,38 +254,6 @@ public sealed partial class AuthoritativeWorld
         byte statusEffectLevel = 0) =>
         _combat.QueueCombatHit(worldPos, attackerNetId, defenderNetId, damage, remainingHealth, isCritical, isKilled, statusEffectId, statusEffectLevel);
 
-    private void GrantPowerAndPotentialLocked(PlayerState state, ulong amount)
-    {
-        if (amount == 0UL)
-        {
-            return;
-        }
-
-        ulong oldPower = state.Power;
-        int oldStage = _progressionService.Config.GetEquivalentStage(oldPower);
-        state.Power = state.Power <= ulong.MaxValue - amount ? state.Power + amount : ulong.MaxValue;
-        state.Potential = state.Potential <= ulong.MaxValue - amount ? state.Potential + amount : ulong.MaxValue;
-
-        bool brokeThrough = _progressionService.Config.PowerRealms.CrossedRealm(oldPower, state.Power, out _);
-        if (brokeThrough)
-        {
-            state.HasLeveledUpPending = true;
-        }
-
-        int newStage = _progressionService.Config.GetEquivalentStage(state.Power);
-        if (brokeThrough || newStage > oldStage)
-        {
-            this.StageLevelChangeLocked(state);
-            if (_simulation.Entities.HasTransform(state.Entity))
-            {
-                this.EnqueueEquipmentBroadcastLocked(state, _simulation.Entities.GetTransform(state.Entity).Position);
-            }
-        }
-
-        state.IsStatsDirty = true;
-        state.IsPersistenceDirty = true;
-    }
-
     private bool DegradeActiveSlotDurabilityLocked(PlayerState state, in ItemSlot activeSlot, float loss, out ItemSlot updatedSlot) =>
         _actions.WearActiveTool(state, in activeSlot, loss, out updatedSlot);
 

@@ -53,7 +53,7 @@ namespace Carbon.Application.World;
 public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
     INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
-    IPlayerFates, ISystemNotices, IPowerAwards,
+    IPlayerFates, ISystemNotices,
     IRiders, ISaplingPlanting, IReservedGround,
     IAuctionWorld, IMailWorld, IGuildVaultWorld
 {
@@ -65,6 +65,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly ArenaGrounds _arenas;
     private readonly TowerService _tower;
     private readonly RiftService _rift;
+    private readonly Progression.PowerAwardService _power;
     private readonly Actors.NpcReach _npcReach;
     private readonly Construction.TileOccupancy _occupancy;
     private readonly Combat.AbilityCooldowns _cooldowns;
@@ -89,8 +90,6 @@ public sealed partial class AuthoritativeWorld :
     ulong IWorldClock.CurrentTick => _currentTick;
 
     bool IWorldClock.IsDrainingCommands => _isTickDraining;
-
-    void IPowerAwards.AwardPower(PlayerState state, ulong amount) => this.GrantPowerAndPotentialLocked(state, amount);
 
     void ICharacterChanges.MarkDirty(PlayerState state, bool inventoryChanged) => this.MarkCharacterDirtyLocked(state, inventoryChanged);
 
@@ -434,6 +433,8 @@ public sealed partial class AuthoritativeWorld :
     private void SnapshotNearbyRecipientsLocked(PlayerState state, ref PostLockBuffer<ulong> buffer) => _area.SnapshotNearby(state, ref buffer);
 
     private void SnapshotAllConnectionsLocked(ref PostLockBuffer<ulong> buffer) => _area.SnapshotEveryone(ref buffer);
+
+    private void GrantPowerAndPotentialLocked(PlayerState state, ulong amount) => _power.AwardPower(state, amount);
 
     private void StageMutationSlotsLocked(ulong connectionId) => _updates.StageSlots(connectionId, _mutationSlotScratch);
 

@@ -295,7 +295,7 @@ public sealed partial class AuthoritativeWorld
             world.GrantPowerAndPotentialLocked(target, amount);
 
         public void StageLevelChangeLocked(PlayerState state) =>
-            world.StageLevelChangeLocked(state);
+            world._power.StageLevelChange(state);
     }
 
     private sealed class PendingAdminAction(WorldAdminRequest request)

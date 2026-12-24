@@ -10,7 +10,6 @@ using System.Threading;
 using System;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Chat;
-using Carbon.Abstractions.World;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Treasure;
 using Carbon.AI.Components;
@@ -328,8 +327,7 @@ public sealed partial class AuthoritativeWorld
     private void SwapOutboundBuffersLocked()
     {
         _outbound.Swap();
-        (_dispatchLevelChanges, _pendingLevelChanges) = (_pendingLevelChanges, _dispatchLevelChanges);
-        _pendingLevelChanges.Clear();
+        _power.SwapLocked();
         _fastTravel.SwapLocked();
         _lifecycleEvents.SwapBuffers();
         _arenas.SwapLocked();
@@ -728,28 +726,10 @@ public sealed partial class AuthoritativeWorld
         this.MirrorDuelInvitesInChat();
         this.DispatchGuildWar();
         this.DispatchWorldBoss();
-        this.DispatchLevelChanges();
+        _power.DispatchLevelChanges(this.Presence);
         this.DispatchHomeRecalls();
         this.DispatchTowerOutputs();
         _lifecycleEvents.DrainAndDispatch(this.LifecycleObserver);
-    }
-
-    private void DispatchLevelChanges()
-    {
-        IPlayerPresenceObserver? presence = this.Presence;
-        if (presence is null || _dispatchLevelChanges.Count == 0)
-        {
-            _dispatchLevelChanges.Clear();
-            return;
-        }
-
-        for (int i = 0; i < _dispatchLevelChanges.Count; i++)
-        {
-            (ulong connectionId, Guid characterId, ulong power) = _dispatchLevelChanges[i];
-            presence.OnPlayerLevelChanged(connectionId, characterId, power);
-        }
-
-        _dispatchLevelChanges.Clear();
     }
 
     /// <summary>

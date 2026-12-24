@@ -185,8 +185,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private RaceCatalog _races = RaceCatalog.LoadShippedDefaults();
     private readonly WorldEnvironmentState _environment = new();
     private readonly Entity[] _combatHitScratch = new Entity[32];
-    private List<(ulong ConnectionId, Guid CharacterId, ulong Power)> _pendingLevelChanges = new(4);
-    private List<(ulong ConnectionId, Guid CharacterId, ulong Power)> _dispatchLevelChanges = new(4);
     private readonly WorldLifecycleEventBuffer _lifecycleEvents = new();
     private readonly System.Collections.Concurrent.ConcurrentQueue<PendingMoveInput> _pendingMoveInputs = new();
 
@@ -406,6 +404,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         CharacterWriteLedger characterWrites = dependencies.CharacterWrites ?? new CharacterWriteLedger();
         _persistence = new CharacterPersistenceService(_simulation, _needs, _statusEffects, _time, characterWrites);
         _updates = new PlayerUpdateReplicator(_outbound, _area, _statsSnapshots, _progressionService, _outboundSink, () => _itemRules, this);
+        _power = new Progression.PowerAwardService(_simulation, _progressionService, _updates);
         _commandExecutor = new WorldCommandExecutor(this);
         _treasureLedger = new TreasureHuntLedger(_gate, dependencies.TreasureStore);
         _playerTrade = new PlayerTradeService(_players, _simulation, this.TileSize, this.TickRate, () => _currentTick, () => _itemRules, _outbound, this.OnPlayerTradedLocked, _logger,
@@ -555,10 +554,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _inventory, _updates, _outbound, _outboundSink, _progressionService, this, this);
         _bag = new Inventory.InventoryCommandService(
             _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, () => _itemRules, _progressionService, this, this,
-            _chunkWorld, _codex, this, this, _fishing, this.TileSize, this.IsArenaWorld);
+            _chunkWorld, _codex, _power, this, _fishing, this.TileSize, this.IsArenaWorld);
         _enhancement = new Inventory.ForgeEnhancementService(
             _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, () => _itemRules, _progressionService, this, this,
-            this, this);
+            _power, this);
         _reach = new Construction.TileReach(_players, _simulation, _chunkWorld, _construction, _combat, this.TileSize);
         _building = new Construction.BuildingService(
             _gate, _players, _simulation, _chunkWorld, _construction, _permissions, _doors, _reach, _area, _outbound, _outboundSink,
@@ -1831,9 +1830,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     public bool IsBagLocked(ulong connectionId) =>
         _playerTrade.IsBagFrozen(connectionId) ||
         (_players.TryGetByConnection(connectionId, out PlayerState? state) && (state.Bout is not null || _persistence.IsHeld(state.SourceCharacter.Id)));
-
-    internal void StageLevelChangeLocked(PlayerState state) =>
-        _pendingLevelChanges.Add((state.Session.ConnectionId, state.SourceCharacter.Id, state.Power));
 
     // Debug overrides (folded from AuthoritativeWorld.DebugOverrides.cs):
     // Developer-only overrides for the screenshot review tool: a forced spawn tile and a start hour. They come
