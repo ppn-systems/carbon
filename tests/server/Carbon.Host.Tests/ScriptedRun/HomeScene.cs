@@ -45,7 +45,7 @@ internal sealed class HomeScene(TranscriptSink text, ScriptClock clock, GameEcon
 
     public async Task PlayAsync(ICollection<string> marks)
     {
-        PartyFixture.FakeNotices notices = new();
+        ScriptNotices notices = new(_services);
         PartyService parties = new(new PartyRules(), _services, notices, time: clock);
         AchievementLedger achievements = new(
             AchievementCatalog.Embedded, new InMemoryAchievementStore(), _services, notices, static power => (int)(power / 100UL));
@@ -61,13 +61,7 @@ internal sealed class HomeScene(TranscriptSink text, ScriptClock clock, GameEcon
         world.Achievements = achievements;
         world.Parties = parties;
         world.Notices = notices;
-        ScriptStage stage = new(
-            clock,
-            () =>
-            {
-                world.StepFixedTick();
-                _services.Flush();
-            });
+        ScriptStage stage = new(clock, world.StepFixedTick, answered: _services.Flush);
 
         Vector2 spawn = world.DefaultSpawnWorldPosition;
         int x = (int)MathF.Floor(spawn.X / 32f);
@@ -90,17 +84,22 @@ internal sealed class HomeScene(TranscriptSink text, ScriptClock clock, GameEcon
         foreach ((ulong connection, CharacterRecord record) in new[] { (Keeper, keeper), (Friend, friend) })
         {
             text.Note("enter", world.TryEnterWorld(connection, record));
+            _services.Flush();
             parties.OnPlayerEntered(connection, record.Id, record.Name, connection);
+            _services.Flush();
             achievements.OnPlayerEntered(connection, record.Id, record.Name, ScriptStage.State(world, connection).Session.PlayerNetworkId);
             await achievements.FlushAsync().ConfigureAwait(false);
+            _services.Flush();
         }
 
         await world.WaitForCodexHydrationAsync().ConfigureAwait(false);
         await world.BountyCoordinator.WaitForPendingHydrationsAsync().ConfigureAwait(false);
         stage.Step(4);
         parties.Command(Keeper, PartyAction.Invite, "Friend");
+        _services.Flush();
         notices.Answer(Friend, accept: true);
-        stage.Step(ScriptClock.TickRate);
+        _services.Flush();
+        stage.Step(TestWorld.TickRate);
 
         await this.SmeltAsync(world, stage, x + 2, y).ConfigureAwait(false);
         await this.HuntContractAsync(world, stage, x - 2, y).ConfigureAwait(false);
@@ -110,12 +109,8 @@ internal sealed class HomeScene(TranscriptSink text, ScriptClock clock, GameEcon
         WorldMutationOutcome respec = await stage.AnswerAsync(world.SubmitCharacterRespecAsync(Keeper)).ConfigureAwait(false);
         text.Note($"respec {respec.Status}", respec);
         stage.Step(2);
-        foreach ((ulong connection, SystemNoticeKind kind, string[] args) in notices.Lines)
-        {
-            text.Note("told", connection, kind, args);
-        }
-
         achievements.Handle(Keeper, AchievementAction.Refresh, string.Empty);
+        _services.Flush();
         stage.Step(2);
         text.Note("leave", world.LeaveWorld(Friend), world.LeaveWorld(Keeper));
         stage.Step(2);
@@ -148,7 +143,7 @@ internal sealed class HomeScene(TranscriptSink text, ScriptClock clock, GameEcon
             Keeper, x, y, FurnaceSlot.Input, take: false, 1, 0, (ushort)_cast.Id("copper_ore"))).ConfigureAwait(false);
         await DoAsync("Fuel", world.Smelting.SubmitFurnaceTransferAsync(
             Keeper, x, y, FurnaceSlot.Fuel, take: false, 2, 0, (ushort)_cast.Id("coal"))).ConfigureAwait(false);
-        stage.Step(11 * ScriptClock.TickRate); // two ores, five seconds each
+        stage.Step(11 * TestWorld.TickRate); // two ores, five seconds each
         await DoAsync("Take", world.Smelting.SubmitFurnaceTransferAsync(
             Keeper, x, y, FurnaceSlot.Output, take: true, 0, 0, (ushort)_cast.Id("copper_ingot"))).ConfigureAwait(false);
         await DoAsync("Close", world.Smelting.SubmitFurnaceOpenAsync(Keeper, x, y, open: false)).ConfigureAwait(false);
@@ -188,7 +183,7 @@ internal sealed class HomeScene(TranscriptSink text, ScriptClock clock, GameEcon
             stage.Step(10);
         }
 
-        stage.Step(ScriptClock.TickRate);
+        stage.Step(TestWorld.TickRate);
         _ = await ActAsync(BountyActionKind.Claim, contract).ConfigureAwait(false);
     }
 

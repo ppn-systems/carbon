@@ -17,6 +17,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Simulation.ECS;
 using Carbon.Testing;
+using static Carbon.Testing.TestWorld;
 
 namespace Carbon.Host.Tests;
 

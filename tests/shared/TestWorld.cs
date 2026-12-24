@@ -13,6 +13,9 @@ namespace Carbon.Testing;
 /// <summary>Worlds built from <see cref="AuthoritativeWorldDependencies"/> with what a test needs filled in.</summary>
 internal static class TestWorld
 {
+    /// <summary>The ticks in a second of every world a test builds.</summary>
+    public const int TickRate = 30;
+
     /// <summary>
     /// The overworld of the shipped catalog at 30 Hz, with stores that keep nothing and no log. A test changes what it
     /// cares about with a <c>with</c> expression.
@@ -22,7 +25,7 @@ internal static class TestWorld
         WorldSeed = 1337UL,
         TileSize = 32f,
         Frequency = 0.0008f,
-        TickRate = 30,
+        TickRate = TickRate,
         ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
         CharacterStore = Substitute.For<ICharacterStore>(),
         OutboundSink = outbound,

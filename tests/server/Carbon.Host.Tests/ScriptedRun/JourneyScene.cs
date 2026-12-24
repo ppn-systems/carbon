@@ -27,6 +27,7 @@ internal sealed class JourneyScene(TranscriptSink text, ScriptClock clock, GameE
     private const ulong Rider = 3001UL;
 
     private readonly ScriptCast _cast = new(clock, economy, scene: 3);
+    private readonly ServiceTranscriptSink _services = new(text);
 
     public async Task PlayAsync(ICollection<string> marks)
     {
@@ -37,7 +38,8 @@ internal sealed class JourneyScene(TranscriptSink text, ScriptClock clock, GameE
             Time = clock,
         });
         await directory.InitializeAllFromStoreAsync().ConfigureAwait(false);
-        ScriptStage stage = new(clock, directory.StepFixedTick);
+        directory.Notices = new ScriptNotices(_services);
+        ScriptStage stage = new(clock, directory.StepFixedTick, answered: _services.Flush);
         _ = directory.TryGetWorld("overworld", out AuthoritativeWorld? found);
         AuthoritativeWorld wild = found!;
         int x = (int)MathF.Floor(wild.DefaultSpawnWorldPosition.X / 32f);
@@ -62,15 +64,15 @@ internal sealed class JourneyScene(TranscriptSink text, ScriptClock clock, GameE
         CharacterRecord rider = _cast.Character(
             "Rider", "overworld", ScriptStage.Centre(x, y), 0L, (0, _cast.Item("brown_horse")), (1, _cast.Item("wood_boat")));
         text.Note("enter", directory.TryEnterWorld(Rider, rider));
-        stage.Step(2 * ScriptClock.TickRate);
+        stage.Step(2 * TestWorld.TickRate);
 
         text.Note("select", wild.TrySelectHotbarSlot(Rider, 0));
-        this.Walk(wild, stage, new Vector2(0f, 1f), 8 * ScriptClock.TickRate, sprint: true);
+        this.Walk(wild, stage, new Vector2(0f, 1f), 8 * TestWorld.TickRate, sprint: true);
         text.Note($"rode {ScriptStage.State(wild, Rider).MountMovingSeconds > 0f}");
 
         ScriptStage.Move(wild, Rider, ScriptStage.Centre(x + 5, y - 9));
         text.Note("select", wild.TrySelectHotbarSlot(Rider, 1));
-        this.Walk(wild, stage, new Vector2(1f, 0f), 6 * ScriptClock.TickRate, sprint: false);
+        this.Walk(wild, stage, new Vector2(1f, 0f), 6 * TestWorld.TickRate, sprint: false);
         text.Note($"sailed {ScriptStage.State(wild, Rider).BoatMovingSeconds > 0f}");
 
         // The balloon beside the spawn goes up to town, and the town's airship comes down again.
@@ -86,7 +88,10 @@ internal sealed class JourneyScene(TranscriptSink text, ScriptClock clock, GameE
         await directory.FlushDirtyPersistenceAsync().ConfigureAwait(false);
 
         foreach (string mark in (string[])
-            ["rode True", "sailed True", "travel skyhaven Ok", "travel overworld Ok", "travel caverns Ok", "now in caverns"])
+            [
+                "rode True", "sailed True", "travel overworld->skyhaven Ok", "travel skyhaven->overworld Ok",
+                "travel overworld->caverns Ok", "travel caverns->overworld Ok",
+            ])
         {
             marks.Add(mark);
         }
@@ -124,9 +129,11 @@ internal sealed class JourneyScene(TranscriptSink text, ScriptClock clock, GameE
     {
         ScriptStage.Move(directory.ResolveForConnection(Rider), Rider, ScriptStage.Centre(tileX, tileY));
         stage.Step(2);
+        string from = directory.ResolveForConnection(Rider).WorldId;
         WorldTransferOutcome outcome = await directory.SubmitPortalInteractAsync(Rider, to, tileX, tileY).ConfigureAwait(false);
-        text.Note($"travel {to} {outcome.Status}", outcome);
+        _services.Flush();
+        text.Note($"travel {from}->{to} {outcome.Status}", outcome);
         text.Note($"now in {directory.ResolveForConnection(Rider).WorldId}");
-        stage.Step(ScriptClock.TickRate);
+        stage.Step(TestWorld.TickRate);
     }
 }

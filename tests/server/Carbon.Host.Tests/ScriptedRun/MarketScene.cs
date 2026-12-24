@@ -48,6 +48,7 @@ internal sealed partial class MarketScene(TranscriptSink text, ScriptClock clock
 {
     private readonly ScriptCast _cast = new(clock, economy, scene: 1);
     private readonly ServiceTranscriptSink _services = new(text);
+    private ScriptNotices? _notices;
 
     public async Task PlayAsync(ICollection<string> marks)
     {
@@ -64,6 +65,8 @@ internal sealed partial class MarketScene(TranscriptSink text, ScriptClock clock
             Time = clock,
         });
         await directory.InitializeAllFromStoreAsync().ConfigureAwait(false);
+        _notices = new ScriptNotices(_services);
+        directory.Notices = _notices;
         ScriptStage stage = new(clock, directory.StepFixedTick, () => directory.Worlds.Any(WorldProbe.HasWaitingWork), _services.Flush);
 
         await this.VisitTraderAsync(directory, stores, stage).ConfigureAwait(false);
@@ -78,7 +81,8 @@ internal sealed partial class MarketScene(TranscriptSink text, ScriptClock clock
                 "SendTraderStock", "trader Buy Ok", "trader Sell Ok", "SendAuctionResult 1101 Create Ok", "SendAuctionResult 1102 Buy Ok",
                 "SendAuctionResult 1101 Claim Ok", "SendAuctionResult 1101 Cancel Ok", "SendMailNotice 1201 Send Ok",
                 "SendMailNotice 1202 Claim Ok", "SendMailNotice 1202 Delete Ok", "Result=Ok;Action=Deposit", "Result=Ok;Action=Withdraw",
-                "Result=Ok;Action=Donate", "SendGuildVaultLog", "Phase=Closed;Result=Completed", "Result=OfferChanged", "Result=NoSpace",
+                "Result=Ok;Action=Donate", "SendGuildVaultLog", "Phase=Closed;Result=Completed", "Phase=Closed;Result=OfferChanged", "Result=NoSpace",
+                "offered 1402 TradeInvite",
             ])
         {
             marks.Add(mark);
@@ -116,6 +120,9 @@ internal sealed partial class MarketScene(TranscriptSink text, ScriptClock clock
 
     [GeneratedRegex(@";Epoch=(?<epoch>\d+);.*?;ItemIds=\[(?<items>[\d,]*)\];UnitPrices=\[(?<prices>[\d,]*)\];")]
     private static partial Regex StockPattern();
+
+    [GeneratedRegex(@";Result=(?<result>\w+);")]
+    private static partial Regex ResultPattern();
 
     private static int[] Numbers(Group list) =>
         [.. list.Value.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(n => int.Parse(n, CultureInfo.InvariantCulture))];
@@ -253,7 +260,7 @@ internal sealed partial class MarketScene(TranscriptSink text, ScriptClock clock
             directory, stores, stage, Leader, "Leader", "skyhaven", chest, 200_000L, (0, _cast.Item("wood_log", 50))).ConfigureAwait(false);
         CharacterRecord member = await this.JoinAsync(directory, stores, stage, Member, "Member", "skyhaven", chest + new Vector2(32f, 0f), 500L)
             .ConfigureAwait(false);
-        PartyFixture.FakeNotices notices = new();
+        ScriptNotices notices = _notices!;
         using SocialService social = new(
             new SocialRules(), _services, notices, new ChatProfanityMask([]), stores.Social, () => 100L, time: clock,
             vault: stores.GuildVault, vaultWorld: directory, vaultConfig: () => economy.Config.Guild, gold: directory);
@@ -261,12 +268,14 @@ internal sealed partial class MarketScene(TranscriptSink text, ScriptClock clock
         foreach ((ulong connection, CharacterRecord record) in new[] { (Leader, leader), (Member, member) })
         {
             social.OnPlayerEntered(connection, record.Id, record.Name, connection);
+            _services.Flush();
         }
 
         await stage.ServeAsync(social.GuildAsync(Leader, GuildAction.Create, null, "Iron Oath", "IO").AsTask()).ConfigureAwait(false);
         await stage.ServeAsync(social.GuildAsync(Leader, GuildAction.Invite, "Member").AsTask()).ConfigureAwait(false);
         notices.Answer(Member, accept: true);
         await social.FlushAsync().ConfigureAwait(false);
+        _services.Flush();
 
         async Task VaultAsync(ulong connection, GuildVaultAction action, byte vaultSlot, ushort bagSlot, ushort quantity, long gold, ushort item) =>
             await stage.ServeAsync(social.GuildVaultAsync(connection, new GuildVaultRequest(action, vaultSlot, bagSlot, quantity, item, gold)).AsTask())
@@ -280,11 +289,6 @@ internal sealed partial class MarketScene(TranscriptSink text, ScriptClock clock
         await VaultAsync(Member, GuildVaultAction.Withdraw, 0, ushort.MaxValue, 5, 0L, log).ConfigureAwait(false);
         await VaultAsync(Leader, GuildVaultAction.Withdraw, 0, ushort.MaxValue, 10, 0L, log).ConfigureAwait(false);
         await VaultAsync(Leader, GuildVaultAction.Open, byte.MaxValue, ushort.MaxValue, 0, 0L, 0).ConfigureAwait(false);
-        foreach ((ulong connection, SystemNoticeKind kind, string[] args) in notices.Lines)
-        {
-            text.Note("offered", connection, kind, args);
-        }
-
         this.NoteBag(directory, Leader);
         this.NoteBag(directory, Member);
         await social.FlushAsync().ConfigureAwait(false);
@@ -319,20 +323,37 @@ internal sealed partial class MarketScene(TranscriptSink text, ScriptClock clock
 
         async Task OpenAsync()
         {
-            stage.Step(61 * ScriptClock.TickRate); // the request limit of a minute
+            stage.Step(61 * TestWorld.TickRate); // the request limit of a minute
             await RunAsync(wild.PlayerTrade.SubmitTradeRequestAsync(Ann, IdOf(Bo))).ConfigureAwait(false);
             await RunAsync(wild.PlayerTrade.SubmitTradeRespondAsync(Bo, IdOf(Ann), accept: true)).ConfigureAwait(false);
         }
 
-        async Task SettleAsync(uint id, Action? duringCountdown = null)
+        // Both lock, wait out the countdown and confirm; the next tick swaps or refuses, and tells both how it ended.
+        async Task<PlayerTradeResult> SettleAsync(uint id, Action? duringCountdown = null)
         {
             await RunAsync(wild.PlayerTrade.SubmitTradeCommandAsync(Ann, id, PlayerTradeAction.Lock, Revision())).ConfigureAwait(false);
             await RunAsync(wild.PlayerTrade.SubmitTradeCommandAsync(Bo, id, PlayerTradeAction.Lock, Revision())).ConfigureAwait(false);
-            stage.Step(3 * ScriptClock.TickRate);
+            stage.Step(3 * TestWorld.TickRate);
             duringCountdown?.Invoke();
             await RunAsync(wild.PlayerTrade.SubmitTradeCommandAsync(Ann, id, PlayerTradeAction.Confirm, Revision())).ConfigureAwait(false);
             await RunAsync(wild.PlayerTrade.SubmitTradeCommandAsync(Bo, id, PlayerTradeAction.Confirm, Revision())).ConfigureAwait(false);
             stage.Step(1);
+            return LastResult();
+        }
+
+        PlayerTradeResult LastResult()
+        {
+            string sent = text.Text;
+            int from = sent.LastIndexOf($"SendPlayerTradeStatus {Ann} ", StringComparison.Ordinal);
+            Match result = ResultPattern().Match(sent, from, sent.IndexOf('\n', from) - from);
+            result.Success.Should().BeTrue("the trade tells how it stands");
+            return Enum.Parse<PlayerTradeResult>(result.Groups["result"].Value);
+        }
+
+        int Held(ulong connection, ushort item)
+        {
+            InventoryContainer bag = ScriptStage.State(wild, connection).Inventory;
+            return Enumerable.Range(0, bag.Capacity).Select(bag.GetSlot).Where(s => s.ItemId == item).Sum(s => s.Quantity);
         }
 
         ushort log = (ushort)_cast.Id("wood_log");
@@ -351,15 +372,21 @@ internal sealed partial class MarketScene(TranscriptSink text, ScriptClock clock
         await RunAsync(wild.PlayerTrade.SubmitTradeOfferAsync(Ann, Session(), 0L, [0], [log], [1])).ConfigureAwait(false);
         await RunAsync(wild.PlayerTrade.SubmitTradeCommandAsync(Bo, Session(), PlayerTradeAction.Lock, read)).ConfigureAwait(false);
 
-        // Ann eats into the offered stack during the countdown: the swap finds less than was offered.
+        // Ann offers the whole stack and uses one up during the countdown: the swap finds less than was offered.
+        await RunAsync(wild.PlayerTrade.SubmitTradeOfferAsync(Ann, Session(), 0L, [0], [log], [40])).ConfigureAwait(false);
         await RunAsync(wild.PlayerTrade.SubmitTradeOfferAsync(Bo, Session(), 25L, [0], [sword], [1])).ConfigureAwait(false);
-        await SettleAsync(Session(), () => ScriptStage.State(wild, Ann).Inventory.TryConsumeOne(0, out _).Should().BeTrue()).ConfigureAwait(false);
+        PlayerTradeResult changed = await SettleAsync(
+            Session(), () => ScriptStage.State(wild, Ann).Inventory.TryConsumeOne(0, out _).Should().BeTrue()).ConfigureAwait(false);
+        changed.Should().Be(PlayerTradeResult.OfferChanged);
+        (Held(Ann, log), Held(Ann, sword), Held(Bo, log), Held(Bo, sword)).Should().Be((39, 0, 0, PlayerInventoryLayout.BagLimit));
 
-        // And now one that goes through: a sword for logs.
+        // And now one that goes through: a sword and some gold for the logs.
         await OpenAsync().ConfigureAwait(false);
         await RunAsync(wild.PlayerTrade.SubmitTradeOfferAsync(Bo, Session(), 25L, [0], [sword], [1])).ConfigureAwait(false);
         await RunAsync(wild.PlayerTrade.SubmitTradeOfferAsync(Ann, Session(), 0L, [0], [log], [39])).ConfigureAwait(false);
-        await SettleAsync(Session()).ConfigureAwait(false);
+        PlayerTradeResult done = await SettleAsync(Session()).ConfigureAwait(false);
+        done.Should().Be(PlayerTradeResult.Completed);
+        (Held(Ann, log), Held(Ann, sword), Held(Bo, log), Held(Bo, sword)).Should().Be((0, 1, 39, PlayerInventoryLayout.BagLimit - 1));
         this.NoteBag(directory, Ann);
         this.NoteBag(directory, Bo);
         text.Note("leave", directory.LeaveWorld(Ann), directory.LeaveWorld(Bo));

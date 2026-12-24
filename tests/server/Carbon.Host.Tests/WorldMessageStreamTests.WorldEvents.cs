@@ -28,6 +28,7 @@ using Nalix.Abstractions.Primitives;
 using NSubstitute;
 
 using Carbon.Testing;
+using static Carbon.Testing.TestWorld;
 
 namespace Carbon.Host.Tests;
 

@@ -24,6 +24,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using FluentAssertions;
+using static Carbon.Testing.TestWorld;
 
 namespace Carbon.Host.Tests;
 

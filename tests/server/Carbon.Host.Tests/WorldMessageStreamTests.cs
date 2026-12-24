@@ -38,6 +38,7 @@ using Carbon.Simulation.ECS.Components;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
+using static Carbon.Testing.TestWorld;
 
 namespace Carbon.Host.Tests;
 
@@ -55,8 +56,6 @@ namespace Carbon.Host.Tests;
 public sealed partial class WorldMessageStreamTests
 {
     private static readonly Lazy<GameEconomy> s_economy = new(LoadScriptEconomy);
-
-    private const int TickRate = 30;
 
     [Fact]
     public async Task ScriptedRun_ThroughTheWorldFeatures_SendsTheSameStreamEveryTime()
@@ -108,30 +107,16 @@ public sealed partial class WorldMessageStreamTests
         return run;
     }
 
+    // The shipped config with treasure close by and maps and tokens often, so that a short run finds them.
     private static GameEconomy LoadScriptEconomy()
     {
-        string source = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-        string copy = Path.Combine(Path.GetTempPath(), $"carbon-stream-config-{Guid.NewGuid():N}");
-        _ = System.IO.Directory.CreateDirectory(copy);
-        foreach (string file in System.IO.Directory.GetFiles(source))
-        {
-            File.Copy(file, Path.Combine(copy, Path.GetFileName(file)));
-        }
-
-        void Replace(string file, string from, string to)
-        {
-            string path = Path.Combine(copy, file);
-            File.WriteAllText(path, File.ReadAllText(path).Replace(from, to, StringComparison.Ordinal));
-        }
-
-        Replace("treasure.json", "\"minDistanceTiles\": 300", "\"minDistanceTiles\": 30");
-        Replace("treasure.json", "\"maxDistanceTiles\": 1200", "\"maxDistanceTiles\": 60");
-        Replace("treasure.json", "\"eliteMapChance\": 0.035", "\"eliteMapChance\": 1");
-        Replace("treasure.json", "\"fishingMapChance\": 0.0012", "\"fishingMapChance\": 0.5");
-        Replace("seasons.json", "\"tokenDropChance\": 0.", "\"tokenDropChance\": 0.9");
-        GameEconomy economy = GameEconomy.LoadFromDirectory(copy);
-        System.IO.Directory.Delete(copy, recursive: true);
-        return economy;
+        using ScriptConfig config = new();
+        config.Edit("treasure.json", "\"minDistanceTiles\": 300", "\"minDistanceTiles\": 30");
+        config.Edit("treasure.json", "\"maxDistanceTiles\": 1200", "\"maxDistanceTiles\": 60");
+        config.Edit("treasure.json", "\"eliteMapChance\": 0.035", "\"eliteMapChance\": 1");
+        config.Edit("treasure.json", "\"fishingMapChance\": 0.0012", "\"fishingMapChance\": 0.5");
+        config.Edit("seasons.json", "\"tokenDropChance\": 0.", "\"tokenDropChance\": 0.9");
+        return GameEconomy.LoadFromDirectory(config.Folder);
     }
 
     // The transcript is many megabytes: only the first line that differs is worth printing.

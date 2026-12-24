@@ -31,20 +31,23 @@ internal sealed class ScriptStage(ScriptClock clock, Action tick, Func<bool>? ha
 
     public static Vector2 Centre(int tileX, int tileY) => new((tileX + 0.5f) * 32f, (tileY + 0.5f) * 32f);
 
+    /// <summary>Ticks, writing out after each tick what was held during it.</summary>
     public void Step(int ticks)
     {
         for (int i = 0; i < ticks; i++)
         {
-            clock.Tick();
-            tick();
+            this.Tick();
+            answered?.Invoke();
         }
     }
 
     /// <summary>Runs the one tick that answers a queued command.</summary>
     public async Task<T> AnswerAsync<T>(ValueTask<T> pending)
     {
-        this.Step(1);
-        return await pending.ConfigureAwait(false);
+        this.Tick();
+        T answer = await pending.ConfigureAwait(false);
+        answered?.Invoke();
+        return answer;
     }
 
     /// <summary>
@@ -58,12 +61,18 @@ internal sealed class ScriptStage(ScriptClock clock, Action tick, Func<bool>? ha
             SpinWait.SpinUntil(() => request.IsCompleted || hasWaitingWork!(), TimeSpan.FromSeconds(30)).Should().BeTrue();
             if (!request.IsCompleted)
             {
-                this.Step(1);
+                this.Tick(); // a service may still be writing: its lines go out once it is done
             }
         }
 
         request.IsCompleted.Should().BeTrue("the request must be answered");
         await request.ConfigureAwait(false);
         answered?.Invoke();
+    }
+
+    private void Tick()
+    {
+        clock.Tick();
+        tick();
     }
 }

@@ -34,6 +34,8 @@ internal sealed class LifecycleScene(TranscriptSink text, ScriptClock clock)
     private const ulong Faller = 4002UL;
     private const ulong Returned = 4003UL;
 
+    private readonly ServiceTranscriptSink _services = new(text);
+
     public async Task PlayAsync(ICollection<string> marks)
     {
         using ScriptConfig folder = new();
@@ -55,7 +57,8 @@ internal sealed class LifecycleScene(TranscriptSink text, ScriptClock clock)
         });
         ServerGameConfig.BindHotReload(config, directory);
         await directory.InitializeAllFromStoreAsync().ConfigureAwait(false);
-        ScriptStage stage = new(clock, directory.StepFixedTick);
+        directory.Notices = new ScriptNotices(_services);
+        ScriptStage stage = new(clock, directory.StepFixedTick, answered: _services.Flush);
         _ = directory.TryGetWorld("overworld", out AuthoritativeWorld? found);
         AuthoritativeWorld wild = found!;
         Vector2 stand = wild.DefaultSpawnWorldPosition + new Vector2(60f * 32f, 0f);
@@ -73,7 +76,7 @@ internal sealed class LifecycleScene(TranscriptSink text, ScriptClock clock)
         CharacterRecord faller = cast.Character("Faller", "overworld", stand + new Vector2(0f, 96f), 500L);
         text.Note("enter", directory.TryEnterWorld(Stayer, stayer));
         text.Note("enter", directory.TryEnterWorld(Faller, faller));
-        stage.Step(4 * ScriptClock.TickRate);
+        stage.Step(4 * TestWorld.TickRate);
 
         this.LoseConnection(directory, wild, creatures, stage, faller);
         this.Reload(folder, config, stage);
@@ -99,15 +102,18 @@ internal sealed class LifecycleScene(TranscriptSink text, ScriptClock clock)
         _ = MonsterFactory.Spawn(
             wild.Simulation, creatures.Catalog, 0, ScriptStage.Position(wild, Faller) + new Vector2(16f, 0f), in stats,
             creatures.Spawning.MonsterLayer, creatures.Spawning.TargetLayerMask);
-        stage.Step(3 * ScriptClock.TickRate);
+        stage.Step(3 * TestWorld.TickRate);
         text.Note("leave", directory.LeaveWorld(Faller));
+        _services.Flush();
         text.Note($"lingering {wild.Players.FindByCharacter(faller.Id) is { IsLingering: true }}");
-        stage.Step(ScriptClock.TickRate);
+        stage.Step(TestWorld.TickRate);
         EnterWorldOutcome back = directory.TryEnterWorld(Returned, faller);
         text.Note($"resumed {back.Status}", back);
-        stage.Step(2 * ScriptClock.TickRate);
+        _services.Flush();
+        stage.Step(2 * TestWorld.TickRate);
         text.Note("leave", directory.LeaveWorld(Returned));
-        stage.Step(60 * ScriptClock.TickRate);
+        _services.Flush();
+        stage.Step(60 * TestWorld.TickRate);
         text.Note($"gone {wild.Players.FindByCharacter(faller.Id) is null}");
     }
 
@@ -126,7 +132,7 @@ internal sealed class LifecycleScene(TranscriptSink text, ScriptClock clock)
         folder.Edit("skills.json", "\"baseManaCost\": 12", "\"baseManaCost\": 13");
         ConfigReloadOutcome outcome = config.Reload();
         text.Note($"reloaded {string.Join(',', outcome.Changed.Order(StringComparer.Ordinal))}", config.ManifestVersion);
-        stage.Step(2 * ScriptClock.TickRate);
+        stage.Step(2 * TestWorld.TickRate);
     }
 
     // A flush the store refuses keeps everything dirty, and the next one stores it.
@@ -160,6 +166,7 @@ internal sealed class LifecycleScene(TranscriptSink text, ScriptClock clock)
 
         // The player leaves and no tick or flush follows, so the last save has a row to lose.
         text.Note("leave", directory.LeaveWorld(Stayer));
+        _services.Flush();
         text.Note("shutting down", directory.CountUnsaved());
         characters.RefuseNext();
         WorldTickRunner runner = new(
@@ -170,13 +177,14 @@ internal sealed class LifecycleScene(TranscriptSink text, ScriptClock clock)
         text.Note("waiting trader", await trader.ConfigureAwait(false));
         text.Note("waiting furnace", await furnace.ConfigureAwait(false));
         text.Note("waiting respec", await respec.ConfigureAwait(false));
+        _services.Flush();
         text.Note($"stopped {reason}", directory.CountUnsaved());
     }
 
     // A few steps, so that there is something to save.
     private static void Walk(AuthoritativeWorld wild, ScriptStage stage)
     {
-        for (int i = 0; i < ScriptClock.TickRate; i++)
+        for (int i = 0; i < TestWorld.TickRate; i++)
         {
             wild.EnqueueMoveInput(Stayer, ScriptStage.State(wild, Stayer).LastClientTick + 1U, new Vector2(1f, 0f), sprint: false);
             stage.Step(1);

@@ -37,6 +37,15 @@ internal sealed class ServiceTranscriptSink(TranscriptSink text)
         }
     }
 
+    /// <summary>Queues a line behind the messages sent before it.</summary>
+    public void Hold(string label, params object?[] values)
+    {
+        lock (_gate)
+        {
+            _held.Enqueue((label, values));
+        }
+    }
+
     public void SendAuctionPage(ulong connectionId, int page, AuctionSearchResult result, Guid viewerAccount, long nowUnixMs) =>
         this.Hold(nameof(SendAuctionPage), connectionId, page, result.Total, this.Listings(result.Listings), viewerAccount, nowUnixMs);
 
@@ -96,14 +105,6 @@ internal sealed class ServiceTranscriptSink(TranscriptSink text)
 
     public void SendPlayerTitles(ReadOnlySpan<ulong> connectionIds, bool replace, string[] names, string[] titleIds) =>
         this.Hold(nameof(SendPlayerTitles), connectionIds.ToArray(), replace, names, titleIds);
-
-    private void Hold(string label, params object?[] values)
-    {
-        lock (_gate)
-        {
-            _held.Enqueue((label, values));
-        }
-    }
 
     private AuctionListingRecord[] Listings(IReadOnlyList<AuctionListingRecord> listings) =>
         [.. listings.Select(l => l with { ListingId = this.Ordinal(l.ListingId) })];

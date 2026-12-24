@@ -29,6 +29,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using static Carbon.Testing.TestWorld;
 
 namespace Carbon.Host.Tests;
 

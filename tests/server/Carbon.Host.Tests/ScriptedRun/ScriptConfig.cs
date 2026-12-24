@@ -21,14 +21,13 @@ internal sealed class ScriptConfig : IDisposable
 
     public string Folder { get; }
 
-    /// <summary>Changes the first occurrence of <paramref name="from"/> in one document.</summary>
+    /// <summary>Changes every <paramref name="from"/> in one document, which must hold at least one.</summary>
     public void Edit(string document, string from, string to)
     {
         string path = Path.Combine(this.Folder, document);
         string text = File.ReadAllText(path);
-        int at = text.IndexOf(from, StringComparison.Ordinal);
-        at.Should().BeGreaterThanOrEqualTo(0, $"{document} must hold {from}");
-        File.WriteAllText(path, string.Concat(text.AsSpan(0, at), to, text.AsSpan(at + from.Length)));
+        text.Should().Contain(from, $"the edit of {document} must change it");
+        File.WriteAllText(path, text.Replace(from, to, StringComparison.Ordinal));
     }
 
     public void Dispose() => System.IO.Directory.Delete(this.Folder, recursive: true);

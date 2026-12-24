@@ -24,6 +24,7 @@ using Carbon.Maps.War;
 using Carbon.Simulation.ECS;
 using Carbon.Testing;
 using Carbon.Simulation.ECS.Components;
+using static Carbon.Testing.TestWorld;
 
 namespace Carbon.Host.Tests;
 
