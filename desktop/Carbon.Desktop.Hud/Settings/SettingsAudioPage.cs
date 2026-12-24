@@ -23,9 +23,6 @@ internal static class SettingsAudioPage
     internal const int AudioSliderCount = 5;
     private const float SliderPadX = 14f;
 
-    // OpenAL Soft puts its own name before each device's; the row has no room for it and it says nothing to a player.
-    private const string DeviceNamePrefix = "OpenAL Soft on ";
-
     internal static int HitSlider(Vector2 mousePos, float ox, float oy)
     {
         for (int idx = 0; idx < AudioSliderCount; idx++)
@@ -197,8 +194,11 @@ internal static class SettingsAudioPage
         return Math.Clamp((int)MathF.Round(Math.Clamp(t, 0f, 1f) * 20f) * 5, 0, 100);
     }
 
+    // OpenAL Soft puts its own name before each device's; the row has no room for it and it says nothing to a player.
     internal static ReadOnlySpan<char> ReadableDeviceName(string device) =>
-        device.StartsWith(DeviceNamePrefix, StringComparison.Ordinal) ? device.AsSpan(DeviceNamePrefix.Length) : device;
+        device.StartsWith("OpenAL Soft on ", StringComparison.Ordinal)
+            ? device.AsSpan(device.IndexOf(" on ", StringComparison.Ordinal) + 4)
+            : device;
 
     internal static string NextAudioDevice(string current, IReadOnlyList<string> devices)
     {
