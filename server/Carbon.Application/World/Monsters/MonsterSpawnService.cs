@@ -1,51 +1,125 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.AI.Systems;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Entropy;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Progression;
+using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.StatusEffects;
+using Carbon.Abstractions.World.Snapshots;
 using Carbon.Combat.Attacks;
 using Carbon.Combat.Stats;
 using Carbon.Contracts.Entities;
+using Carbon.Creatures;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Events;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
-using Carbon.Creatures;
+using Carbon.Economy;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
-using Carbon.Simulation.ECS.Components;
-using Carbon.Simulation.ECS;
-using Carbon.Simulation.World;
-using Carbon.Abstractions.World.Snapshots;
 using Carbon.Progression.Actors;
+using Carbon.Simulation.ECS;
+using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.World;
 
-namespace Carbon.Application.World;
+namespace Carbon.Application.World.Monsters;
 
 /// <summary>
-/// Data-driven creature integration: <see cref="CreatureSystems"/> spawns monsters from <c>resources/config</c>, runs
-/// their attack timelines, and this partial binds them to network identities, routes hits through the authoritative
-/// player damage pipeline, and broadcasts attack phases (ADR-013).
+/// Data-driven creatures (ADR-013): <see cref="CreatureSystems"/> spawns monsters from <c>resources/config</c> and runs
+/// their attack timelines; this class binds them to network identities and sends their attack phases.
 /// </summary>
-public sealed partial class AuthoritativeWorld
+internal sealed class MonsterSpawnService
 {
-    private static CreatureSystems RegisterCreatureSystems(
+    private readonly WorldSimulation _simulation;
+    private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
+    private readonly CreatureSystems _creatures;
+    private readonly MonsterCatalog _creatureCatalog;
+    private readonly ChunkWorld2D _chunkWorld;
+    private readonly StatusEffectService _statusEffects;
+    private readonly CharacterProgressionService _progression;
+    private readonly GameplayEntropy _entropy;
+    private readonly OutboundTickBuffer _outbound;
+    private readonly AreaOfInterest _area;
+    private readonly Func<GameEconomy?> _economy;
+    private readonly Func<ulong> _nextNetworkId;
+    private readonly IWorldClock _clock;
+    private readonly IEventBoss _eventBoss;
+    private readonly ISpawnedMonsterRules _rules;
+    private readonly bool _isArenaWorld;
+    private readonly float _tileSize;
+    private readonly uint _monsterLayer;
+    private readonly uint _playerLayer;
+    private readonly Entity[] _nearbyScratch = new Entity[32];
+    private readonly List<ulong> _recipientsScratch = new(64);
+
+    /// <summary>Initializes a new instance of the <see cref="MonsterSpawnService"/> class.</summary>
+    public MonsterSpawnService(
+        WorldSimulation simulation,
+        Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
+        CreatureSystems creatures,
+        MonsterCatalog creatureCatalog,
+        ChunkWorld2D chunkWorld,
+        StatusEffectService statusEffects,
+        CharacterProgressionService progression,
+        GameplayEntropy entropy,
+        OutboundTickBuffer outbound,
+        AreaOfInterest area,
+        Func<GameEconomy?> economy,
+        Func<ulong> nextNetworkId,
+        IWorldClock clock,
+        IEventBoss eventBoss,
+        ISpawnedMonsterRules rules,
+        bool isArenaWorld,
+        float tileSize,
+        uint monsterLayer,
+        uint playerLayer)
+    {
+        _simulation = simulation;
+        _actorsByNetworkId = actorsByNetworkId;
+        _creatures = creatures;
+        _creatureCatalog = creatureCatalog;
+        _chunkWorld = chunkWorld;
+        _statusEffects = statusEffects;
+        _progression = progression;
+        _entropy = entropy;
+        _outbound = outbound;
+        _area = area;
+        _economy = economy;
+        _nextNetworkId = nextNetworkId;
+        _clock = clock;
+        _eventBoss = eventBoss;
+        _rules = rules;
+        _isArenaWorld = isArenaWorld;
+        _tileSize = tileSize;
+        _monsterLayer = monsterLayer;
+        _playerLayer = playerLayer;
+    }
+
+    /// <summary>Registers the creature systems that spawn monsters and run their attacks.</summary>
+    public static CreatureSystems Register(
         WorldSimulation simulation,
         CreatureContent content,
         ChunkWorld2D chunkWorld,
         IGameplayEntropy entropy,
         float tileSize,
+        uint monsterLayer,
+        uint playerLayer,
         IAttackEffects effects,
         Func<Carbon.Combat.Statuses.Config.StatusEffectCatalog> statusCatalogProvider)
     {
-        if (content.Spawning.MonsterLayer != MonsterLayer || content.Spawning.TargetLayerMask != PlayerLayer)
+        if (content.Spawning.MonsterLayer != monsterLayer || content.Spawning.TargetLayerMask != playerLayer)
         {
             throw new ArgumentException(
-                $"spawning.json monsterLayer/targetLayerMask must be {MonsterLayer}/{PlayerLayer} to match the server collision layers.",
+                $"spawning.json monsterLayer/targetLayerMask must be {monsterLayer}/{playerLayer} to match the server collision layers.",
                 nameof(content));
         }
 
@@ -61,7 +135,7 @@ public sealed partial class AuthoritativeWorld
             chunkWorld.SpawnWorldPosition,
             entropy,
             effects,
-            new AiBehaviorSystem(chunkWorld.NavGrid, tileSize, MonsterLayer),
+            new AiBehaviorSystem(chunkWorld.NavGrid, tileSize, monsterLayer),
             content.Spawning.BossLairs is { } lairs && chunkWorld.Generator is not Carbon.Maps.Caverns.ICavernPocketSites
                 ? new ChunkWorldLairSource(chunkWorld, lairs.LairChance)
                 : null,
@@ -72,7 +146,8 @@ public sealed partial class AuthoritativeWorld
                 : null);
     }
 
-    private void BindSpawnedMonstersLocked()
+    /// <summary>Gives the monsters spawned this tick their network identity, gear and reward.</summary>
+    public void BindSpawned()
     {
         ReadOnlySpan<MonsterSpawnedEvent> spawned = _simulation.ReadEvents<MonsterSpawnedEvent>();
         for (int i = 0; i < spawned.Length; i++)
@@ -84,11 +159,11 @@ public sealed partial class AuthoritativeWorld
             }
 
             MonsterDefinition def = _creatureCatalog.GetDefinition(evt.MonsterIndex);
-            ulong netId = ++_nextNetworkId;
+            ulong netId = _nextNetworkId();
             _simulation.BindNetworkIdentity(evt.Monster, netId);
-            if (evt.Rank == MonsterRank.Boss && evt.Monster != _bossEntity && !this.IsArenaWorld && _simulation.Entities.HasTransform(evt.Monster))
+            if (evt.Rank == MonsterRank.Boss && !_eventBoss.IsEventBoss(evt.Monster) && !_isArenaWorld && _simulation.Entities.HasTransform(evt.Monster))
             {
-                this.QueueBossSpawnNoticeLocked(_simulation.Entities.GetTransform(evt.Monster).Position, def.Id);
+                _rules.AnnounceBossSpawn(_simulation.Entities.GetTransform(evt.Monster).Position, def.Id);
             }
             _ = _simulation.Entities.GetAttachmentStore<ThreatTable>().GetOrAdd(evt.Monster, static () => new ThreatTable());
 
@@ -97,14 +172,14 @@ public sealed partial class AuthoritativeWorld
             MonsterComponent monster = _simulation.Entities.GetComponent<MonsterComponent>(evt.Monster);
 
             // ADR-102: like a battle monster, the event boss wears no gear and pays nothing on the ordinary path.
-            bool isBattleMonster = this.IsBattleMonsterLocked(evt.Monster) || evt.Monster == _bossEntity;
-            DeterministicRandom gearRng = _entropy.KeyAt(_currentTick).CreateRandom(GameplayDomain.MonsterDrop, _currentTick, netId);
+            bool isBattleMonster = _rules.IsBattleMonster(evt.Monster) || _eventBoss.IsEventBoss(evt.Monster);
+            DeterministicRandom gearRng = _entropy.KeyAt(_clock.CurrentTick).CreateRandom(GameplayDomain.MonsterDrop, _clock.CurrentTick, netId);
             MonsterEquipmentLoadout gear = MonsterEquipmentPolicy.Roll(
                 def.ArchetypeId,
                 evt.Level,
                 evt.Rank,
                 evt.IsNight,
-                this.IsArenaWorld ? null : _economy?.Items,
+                _isArenaWorld ? null : _economy()?.Items,
                 ref gearRng);
             if (isBattleMonster)
             {
@@ -113,7 +188,7 @@ public sealed partial class AuthoritativeWorld
 
             // ADR-112 D3: only an ordinary monster of the open world may think less often while nobody is near. Battle
             // monsters, the event boss, bosses, arena monsters and treasure guards stay on every tick.
-            if (!isBattleMonster && !this.IsArenaWorld && evt.Rank != MonsterRank.Boss && !def.IsBoss && !this.IsTreasureGuardLocked(evt.Monster))
+            if (!isBattleMonster && !_isArenaWorld && evt.Rank != MonsterRank.Boss && !def.IsBoss && !_rules.IsTreasureGuard(evt.Monster))
             {
                 brain = brain with { SlowsWhenUnwatched = true };
                 _simulation.Entities.SetComponent(evt.Monster, in brain);
@@ -154,10 +229,10 @@ public sealed partial class AuthoritativeWorld
             }
 
             float rankExpMult = MonsterRankPolicy.GetExperienceMultiplier(_creatures.Spawner.Ranks, evt.Rank);
-            ulong scaledReward = _progressionService.Config.ComputeRankedKillReward(hp.Max, evt.Level, rankExpMult, evt.IsNight);
+            ulong scaledReward = _progression.Config.ComputeRankedKillReward(hp.Max, evt.Level, rankExpMult, evt.IsNight);
             if (evt.IsNight && _creatures.Spawner.IsBloodMoon)
             {
-                float nightMult = MathF.Max(1f, _progressionService.Config.Experience.Kill.NightMultiplier);
+                float nightMult = MathF.Max(1f, _progression.Config.Experience.Kill.NightMultiplier);
                 scaledReward = (ulong)Math.Round(scaledReward * (double)(_creatures.Spawner.BloodMoon.ExperienceMultiplier / nightMult));
             }
 
@@ -188,7 +263,8 @@ public sealed partial class AuthoritativeWorld
         _simulation.ClearEvents<MonsterSpawnedEvent>();
     }
 
-    private void ProcessAttackUtilitiesLocked()
+    /// <summary>Runs what attacks did besides hitting: summons and rallies.</summary>
+    public void ProcessAttackUtilities()
     {
         ReadOnlySpan<AttackUtilityEvent> events = _simulation.ReadEvents<AttackUtilityEvent>();
         for (int i = 0; i < events.Length; i++)
@@ -201,15 +277,15 @@ public sealed partial class AuthoritativeWorld
 
             // AttackSystem.ExecutePhase already applied the authoritative self-heal once on Active tick 1;
             // the host processes only the companion minion summons here to prevent double healing.
-            if (util.SummonCount > 0 && !this.IsBattleMonsterLocked(util.Attacker) &&
-                !this.IsTreasureGuardLocked(util.Attacker) && util.Attacker != _bossEntity &&
+            if (util.SummonCount > 0 && !_rules.IsBattleMonster(util.Attacker) &&
+                !_rules.IsTreasureGuard(util.Attacker) && !_eventBoss.IsEventBoss(util.Attacker) &&
                 _creatureCatalog.TryGetAttackProfileDefinition(util.ProfileId, out AttackProfileDefinition? prof) &&
                 prof is not null &&
                 !string.IsNullOrEmpty(prof.SummonMonsterId) &&
                 _creatureCatalog.TryGetIndex(prof.SummonMonsterId, out ushort summonIndex))
             {
                 Vector2 center = _simulation.Entities.GetTransform(util.Attacker).Position;
-                _simulation.OverlapCircle(center, 260f, _combatHitScratch, out int nearbyMobs, MonsterLayer);
+                _simulation.OverlapCircle(center, 260f, _nearbyScratch, out int nearbyMobs, _monsterLayer);
                 int allowed = Math.Max(0, 6 - nearbyMobs);
                 int toSpawn = Math.Min(util.SummonCount, allowed);
                 if (toSpawn <= 0)
@@ -225,7 +301,7 @@ public sealed partial class AuthoritativeWorld
                     float angle = s / (float)toSpawn * MathF.Tau;
                     Vector2 spawnPos = center + (new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * 46f);
                     if (_chunkWorld.NavGrid is { } nav &&
-                        !nav.IsWalkable((int)MathF.Floor(spawnPos.X / this.TileSize), (int)MathF.Floor(spawnPos.Y / this.TileSize)))
+                        !nav.IsWalkable((int)MathF.Floor(spawnPos.X / _tileSize), (int)MathF.Floor(spawnPos.Y / _tileSize)))
                     {
                         spawnPos = center;
                     }
@@ -233,9 +309,9 @@ public sealed partial class AuthoritativeWorld
                     MonsterTraits traits = MonsterTraits.Summoned;
                     if (summonDef.RareProc is { SpawnChance: > 0f } rareProc)
                     {
-                        double roll = _entropy.KeyAt(_currentTick).Sample(
+                        double roll = _entropy.KeyAt(_clock.CurrentTick).Sample(
                             GameplayDomain.Spawn,
-                            _currentTick,
+                            _clock.CurrentTick,
                             (ulong)util.Attacker.Id,
                             (uint)s);
                         if (roll < rareProc.SpawnChance)
@@ -250,8 +326,8 @@ public sealed partial class AuthoritativeWorld
                         summonIndex,
                         spawnPos,
                         in summonStats,
-                        MonsterLayer,
-                        PlayerLayer,
+                        _monsterLayer,
+                        _playerLayer,
                         rankOverride: MonsterRank.Normal,
                         traits: traits);
                 }
@@ -263,11 +339,11 @@ public sealed partial class AuthoritativeWorld
                     out MonsterRallySpec rally))
             {
                 Vector2 center = _simulation.Entities.GetTransform(util.Attacker).Position;
-                _simulation.OverlapCircle(center, rally.RadiusPx, _combatHitScratch, out int nearbyAllies, MonsterLayer);
+                _simulation.OverlapCircle(center, rally.RadiusPx, _nearbyScratch, out int nearbyAllies, _monsterLayer);
                 bool hasStatus = _statusEffects.Catalog.TryGetByKey(rally.StatusEffectKey, out Carbon.Combat.Statuses.Config.StatusEffectDefinition statusDef);
                 for (int a = 0; a < nearbyAllies; a++)
                 {
-                    Entity ally = _combatHitScratch[a];
+                    Entity ally = _nearbyScratch[a];
                     if (ally == util.Attacker ||
                         !_simulation.Entities.IsAlive(ally) ||
                         !_simulation.Entities.TryGetComponent(ally, out MonsterComponent allyComp))
@@ -301,7 +377,8 @@ public sealed partial class AuthoritativeWorld
         _simulation.ClearEvents<AttackUtilityEvent>();
     }
 
-    private void QueueAttackPhasesLocked()
+    /// <summary>Stages this tick's attack phases for the players who can see them.</summary>
+    public void QueueAttackPhases()
     {
         ReadOnlySpan<AttackPhaseChangedEvent> phases = _simulation.ReadEvents<AttackPhaseChangedEvent>();
         for (int i = 0; i < phases.Length; i++)
@@ -313,17 +390,17 @@ public sealed partial class AuthoritativeWorld
                 continue;
             }
 
-            this.CollectNearbyConnectionsAroundWorldLocked(_simulation.Entities.GetTransform(evt.Attacker).Position, _aoiRecipientsScratch);
-            if (_aoiRecipientsScratch.Count == 0)
+            _area.CollectViewers(_simulation.Entities.GetTransform(evt.Attacker).Position, _recipientsScratch);
+            if (_recipientsScratch.Count == 0)
             {
                 continue;
             }
 
             int offset = _outbound.Pending.Recipients.Count;
-            _outbound.Pending.Recipients.AddRange(_aoiRecipientsScratch);
+            _outbound.Pending.Recipients.AddRange(_recipientsScratch);
             _outbound.Pending.AttackPhases.Add(new OutboundAttackPhase(
                 offset,
-                _aoiRecipientsScratch.Count,
+                _recipientsScratch.Count,
                 new AttackPhaseSnapshot(
                     identity.NetworkId,
                     evt.Kind,

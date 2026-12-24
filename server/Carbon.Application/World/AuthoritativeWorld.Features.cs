@@ -62,7 +62,7 @@ public sealed partial class AuthoritativeWorld :
     IPlayerFates, ISystemNotices,
     IRiders, ISaplingPlanting, IReservedGround,
     IAuctionWorld, IMailWorld, IGuildVaultWorld,
-    IMonsterBlowReactions, IDuelStrikes
+    IMonsterBlowReactions, IDuelStrikes, ISpawnedMonsterRules
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
@@ -72,6 +72,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly ArenaGrounds _arenas;
     private readonly TowerService _tower;
     private readonly RiftService _rift;
+    private readonly Monsters.MonsterSpawnService _monsterSpawns;
     private readonly Combat.PlayerDamageService _damage;
     private readonly Combat.SkillStatusService _skillStatuses;
     private readonly Combat.ProjectileImpactService _projectileImpacts;
@@ -130,7 +131,13 @@ public sealed partial class AuthoritativeWorld :
 
     void IPlayerDeeds.ReachCounter(Guid characterId, AchievementCounter counter, uint value) => this.Achievements?.Reach(characterId, counter, value);
 
-    void IMonsterBinding.BindSpawnedMonsters() => this.BindSpawnedMonstersLocked();
+    void IMonsterBinding.BindSpawnedMonsters() => _monsterSpawns.BindSpawned();
+
+    bool ISpawnedMonsterRules.IsBattleMonster(Entity monster) => this.IsBattleMonsterLocked(monster);
+
+    bool ISpawnedMonsterRules.IsTreasureGuard(Entity monster) => this.IsTreasureGuardLocked(monster);
+
+    void ISpawnedMonsterRules.AnnounceBossSpawn(Vector2 position, string monsterId) => this.QueueBossSpawnNoticeLocked(position, monsterId);
 
     // Tower and the arenas it shares with the rifts.
 

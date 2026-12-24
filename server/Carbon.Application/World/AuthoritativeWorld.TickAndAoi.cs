@@ -148,12 +148,12 @@ public sealed partial class AuthoritativeWorld
             {
                 this.AdvanceFoodSpoilageLocked(SpoilageStepSeconds);
             }
-            this.ProcessAttackUtilitiesLocked();
+            _monsterSpawns.ProcessAttackUtilities();
             this.StepTreasureLocked();
             this.StepDefenceLocked();
             this.StepWorldBossLocked();
-            this.BindSpawnedMonstersLocked();
-            this.QueueAttackPhasesLocked();
+            _monsterSpawns.BindSpawned();
+            _monsterSpawns.QueueAttackPhases();
 
             _projectiles.Step();
 
