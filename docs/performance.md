@@ -73,6 +73,43 @@ ticks (1 player, 50 together, 50 spread, 8 walking):
   less often while nobody was within 1,024 units. A difference reaches a monster that was never that far when a
   neighbour stands somewhere else and no longer pushes it; this was traced for one pair, not for every monster.
 
+### Monsters by a budget around each player
+
+What [ADR-118](adr/ADR-118-monster-spawning-by-budget.md) changed, on a cloud container with 4 vCPU. "Before" is
+`master` at `f2b74ce7`, where only the first 64 players had monsters around them.
+
+One spawner scan, run every 15 ticks (`WorldTickBenchmarks`, `SpawnerScan`, `--job short`):
+
+| Players | Before | After |
+| :--- | ---: | ---: |
+| 1 | 1.8 µs | 3.7 µs |
+| 50 together | 22 µs | 86 µs |
+| 50 spread | 482 µs | 176 µs |
+| 200 together | 26 µs | 467 µs |
+| 200 spread | 871 µs, 2,618 monsters | 214 µs, 2,396 monsters |
+
+The whole server tick (`TickTimingReport`), in milliseconds, the median of three runs of each side taken in turn:
+
+| Players | Mean before | Mean after | p99 before | p99 after |
+| :--- | ---: | ---: | ---: | ---: |
+| 1 | 0.14 | 0.12 | 0.26 | 0.24 |
+| 50 spread | 10.8 | 9.0 | 16.7 | 12.9 |
+| 50 together | 0.69 | 1.46 | 1.2 | 2.3 |
+| 200 spread | 15.9 | 13.5 | 19.1 | 18.3 |
+| 200 spread, pets out | 16.7 | 11.9 | 21.0 | 14.4 |
+| 200 together | 4.7 | 6.3 | 6.3 | 7.8 |
+
+Runs on this machine differ by up to a third, so read small differences as none. Players standing together cost more
+than before because their areas now hold up to three budgets.
+
+Without a world total, 200 spread players had about 13,900 monsters and a tick took 53 ms with resting monsters.
+Resting saves little by itself, because most of a budget stands near enough to matter. `worldBudget` 3,000 keeps the
+number of monsters near what the old spawner held; with 4,000 one run also stayed within the old cost, with less room to
+spare.
+
+A scan reads one monster in eight afresh and goes by the position it kept for the others; before it removes one it reads
+it again.
+
 ### Exploring and standing outdoors
 
 What the tick pays when players travel or stand outdoors, which `TickTimingReport` does not show. Three interleaved runs

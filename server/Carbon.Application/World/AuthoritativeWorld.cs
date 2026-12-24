@@ -461,7 +461,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _commandExecutor = new WorldCommandExecutor(this);
         _treasureLedger = new TreasureHuntLedger(_gate, dependencies.TreasureStore);
         _playerTrade = new PlayerTradeService(_players, _simulation, this.TileSize, this.TickRate, () => _currentTick, () => _itemRules, _outbound, this.OnPlayerTradedLocked, _logger,
-            state => _persistence.IsHeld(state.SourceCharacter.Id));
+            state => _persistence.IsHeld(state.SourceCharacter.Id), () => this.Notices as Carbon.Abstractions.Chat.IChatBlockList);
         _duels = new Duels.DuelService(_players, _simulation, _statusEffects, this.TileSize, this.TickRate, this.WorldKind != WorldKind.TownHub && !this.IsArenaWorld, () => _currentTick,
             connectionId => _playerTrade.TryGetSession(connectionId, out _) || _guildVault!.IsBusy(connectionId), () => this.Notices as Carbon.Abstractions.Chat.IChatBlockList, this.OnDuelStartedLocked, _outbound)
         {
@@ -576,6 +576,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _settlements.SpawnSkyhavenHub();
         }
         _replication = new AoiReplicator(_simulation, _outbound, this.TileSize * 24f, DefaultEntityRadius, new SpawnIdentityLookup(_players, _actorsByNetworkId, _groundLoot, _projectiles, () => _itemRules, this.TickRate, this.TryResolvePetIdentity).Resolve);
+        _creatures.Spawner.ViewHalfExtent = _replication.ViewRadius + SpatialAoiTracker.DefaultExitMargin;
 
         // ADR-111: the features that are classes of their own.
         _fastTravel = new FastTravel.FastTravelService(_gate, _players, _simulation, _chunkWorld, this.TileSize, _logger);
@@ -1840,7 +1841,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         out CharacterRecord? snapshot,
         out float leaveX,
         out float leaveY,
-        bool cancelDuel = false)
+        bool cancelDuel = false,
+        bool refuseDead = false)
     {
         lock (_gate)
         {
@@ -1855,6 +1857,16 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             // A vault commit in flight (ADR-085) holds this world's record; the player moves on once it is known. So does
             // a world that still has to save them with their plots.
             if (_persistence.IsHeld(state.SourceCharacter.Id) || _persistence.IsOwedElsewhere(state.SourceCharacter.Id))
+            {
+                snapshot = null;
+                leaveX = 0f;
+                leaveY = 0f;
+                return false;
+            }
+
+            // Entering a world revives, so the dead leave only by respawning (ADR-031). Asked under the same lock as the
+            // removal: a hit on the tick cannot land in between.
+            if (refuseDead && state.IsDead)
             {
                 snapshot = null;
                 leaveX = 0f;

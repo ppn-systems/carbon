@@ -162,11 +162,7 @@ internal sealed class WorldEntityOverlayRenderer
                 continue;
             }
 
-            Vector2 crownWorld = ResolveHeadCrownWorld(in r, art, world.Races.Current);
-            if (r.Kind == EntityKind.Player)
-            {
-                crownWorld.Y -= MountRenderer.LiftOf(world, r.EquippedWeaponId, r.VisualEffects, r.Position);
-            }
+            Vector2 crownWorld = ResolveHeadCrownWorld(in r, art, world);
 
             Vector2 screenPt = cameraRig.Camera.WorldToScreen(in crownWorld);
             if (screenPt.X < -90f || screenPt.X > viewportWidth + 90f || screenPt.Y < -70f || screenPt.Y > viewportHeight + 70f)
@@ -291,7 +287,7 @@ internal sealed class WorldEntityOverlayRenderer
                 continue;
             }
 
-            Vector2 crownWorld = ResolveHeadCrownWorld(in r, art, world.Races.Current);
+            Vector2 crownWorld = ResolveHeadCrownWorld(in r, art, world);
             Vector2 screenPt = cameraRig.Camera.WorldToScreen(in crownWorld);
             if (screenPt.X < -90f || screenPt.X > viewportWidth + 90f || screenPt.Y < -70f || screenPt.Y > viewportHeight + 70f)
             {
@@ -381,7 +377,11 @@ internal sealed class WorldEntityOverlayRenderer
         }
     }
 
-    private static Vector2 ResolveHeadCrownWorld(in RemoteEntityView remote, IVectorArtLibrary? art, RaceCatalog? races)
+    /// <summary>
+    /// The point above a remote actor's head that its health bar, name and title hang from: the drawn height of its rig
+    /// (rank and pet scale), raised by the saddle when it rides.
+    /// </summary>
+    internal static Vector2 ResolveHeadCrownWorld(in RemoteEntityView remote, IVectorArtLibrary? art, IWorldReadModel world)
     {
         float radius = remote.Radius > 0f ? remote.Radius : 7f;
         float footY = remote.Position.Y + radius;
@@ -391,19 +391,23 @@ internal sealed class WorldEntityOverlayRenderer
         {
             if (remote.Kind is EntityKind.Monster or EntityKind.Pet && art.TryGetMonster(remote.ArchetypeId, out CompiledVectorRig? mr))
             {
-                worldHeight = mr.WorldHeight;
+                worldHeight = ActorClipResolver.DrawnHeight(mr, in remote);
             }
             else if (remote.Kind == EntityKind.Npc && art.TryGetNpc(remote.ArchetypeId, out CompiledVectorRig? nr))
             {
                 worldHeight = nr.WorldHeight;
             }
-            else if (remote.Kind == EntityKind.Player && CharacterLookResolver.TryResolve(art, races, remote.Look, out CompiledVectorRig? cr, out _) && cr is not null)
+            else if (remote.Kind == EntityKind.Player && CharacterLookResolver.TryResolve(art, world.Races.Current, remote.Look, out CompiledVectorRig? cr, out _) && cr is not null)
             {
                 worldHeight = cr.WorldHeight;
             }
         }
 
-        return new Vector2(remote.Position.X, footY - worldHeight - 4f);
+        // A dead player lies on the ground, not in the saddle.
+        float lift = remote.Kind == EntityKind.Player && (remote.MaxHealth <= 0f || remote.CurrentHealth > 0f)
+            ? MountRenderer.LiftOf(world, remote.EquippedWeaponId, remote.VisualEffects, remote.Position)
+            : 0f;
+        return new Vector2(remote.Position.X, footY - worldHeight - lift - 4f);
     }
 
     private static ColorRgba ResolveEntityAccent(in RemoteEntityView remote, IVectorArtLibrary? art)
