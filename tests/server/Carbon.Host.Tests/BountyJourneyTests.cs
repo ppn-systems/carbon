@@ -113,6 +113,41 @@ public sealed class BountyJourneyTests
         await save.ConfigureAwait(true);
     }
 
+    [Fact]
+    public async Task Kill_AfterABoardRequestWhoseLoadFailedAndARelog_Counts()
+    {
+        Journey j = await Journey.StartAsync().ConfigureAwait(true);
+        BountyContractEntry accepted = await j.AcceptAsync(j.Home).ConfigureAwait(true);
+        CharacterRecord snapshot = j.Leave(j.Home);
+        j.Store.LoadFailing = true;
+        j.Enter(j.Home, snapshot);
+        await j.Home.BountyCoordinator.WaitForPendingHydrationsAsync().ConfigureAwait(true);
+        await j.Awaiting(x => x.EntryAsync(x.Home)).Should().ThrowAsync<IOException>().ConfigureAwait(true);
+
+        j.Store.LoadFailing = false;
+        j.Enter(j.Home, j.Leave(j.Home));
+        await j.Home.BountyCoordinator.WaitForPendingHydrationsAsync().ConfigureAwait(true);
+        j.Kill(j.Home, accepted.TargetId);
+
+        (await j.EntryAsync(j.Home).ConfigureAwait(true)).CurrentCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task BoardRequest_WaitingForTheLoadWhileItsPlayerLeaves_Ends()
+    {
+        Journey j = await Journey.StartAsync().ConfigureAwait(true);
+        CharacterRecord snapshot = j.Leave(j.Home);
+        j.Store.HoldLoads();
+        j.Enter(j.Home, snapshot);
+        ValueTask<WorldBountyOutcome> request = j.QueryAsync(j.Home);
+
+        _ = j.Leave(j.Home);
+        j.Store.ReleaseLoads();
+
+        WorldBountyOutcome answer = await request.AsTask().WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true);
+        answer.Status.Should().Be(OpStatus.NotFound);
+    }
+
     private sealed class Journey
     {
         private readonly Guid _heroId = new("6f1f6c2e-52a5-4c3b-9d8e-0f5f2b7a1c11");
@@ -181,6 +216,8 @@ public sealed class BountyJourneyTests
         public async Task<BountyContractEntry> EntryAsync(AuthoritativeWorld world) =>
             (await this.ActAsync(world, BountyActionKind.Query, _slot).ConfigureAwait(true)).Entries[_slot];
 
+        public ValueTask<WorldBountyOutcome> QueryAsync(AuthoritativeWorld world) => this.ActAsync(world, BountyActionKind.Query, _slot);
+
         public ValueTask<WorldBountyOutcome> ClaimAsync(AuthoritativeWorld world) => this.ActAsync(world, BountyActionKind.Claim, _slot);
 
         public void Kill(AuthoritativeWorld world, ushort archetypeId) =>
@@ -234,8 +271,20 @@ public sealed class BountyJourneyTests
     {
         private readonly InMemoryBountyStore _inner = new();
         private TaskCompletionSource? _held;
+        private TaskCompletionSource? _heldLoads;
 
         public bool Failing { get; set; }
+
+        public bool LoadFailing { get; set; }
+
+        public void HoldLoads() => _heldLoads = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void ReleaseLoads()
+        {
+            TaskCompletionSource? held = _heldLoads;
+            _heldLoads = null;
+            held?.SetResult();
+        }
 
         public void Hold() => _held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -246,8 +295,17 @@ public sealed class BountyJourneyTests
             held?.SetResult();
         }
 
-        public Task<IReadOnlyList<BountyProgressRecord>> LoadByCharacterDayAsync(Guid characterId, int dayNumber, CancellationToken ct = default) =>
-            _inner.LoadByCharacterDayAsync(characterId, dayNumber, ct);
+        public async Task<IReadOnlyList<BountyProgressRecord>> LoadByCharacterDayAsync(Guid characterId, int dayNumber, CancellationToken ct = default)
+        {
+            if (_heldLoads is { } held)
+            {
+                await held.Task.WaitAsync(TimeSpan.FromSeconds(10), ct).ConfigureAwait(true);
+            }
+
+            return this.LoadFailing
+                ? throw new IOException("the store is down")
+                : await _inner.LoadByCharacterDayAsync(characterId, dayNumber, ct).ConfigureAwait(true);
+        }
 
         public async Task UpsertAsync(BountyProgressRecord record, CancellationToken ct = default)
         {

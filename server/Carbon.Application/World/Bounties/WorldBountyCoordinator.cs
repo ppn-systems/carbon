@@ -486,15 +486,6 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            lock (_book.Gate)
-            {
-                if (_book.States.TryGetValue(characterId, out BountyProgressBook.Character? charState))
-                {
-                    charState.IsHydrating = false;
-                    _book.DropIfSavedLocked(characterId);
-                }
-            }
-
             _logger.LogWarning(ex, "Background bounty hydration failed for character {CharacterId} (connection {ConnectionId}).", characterId, connectionId);
         }
         finally
@@ -557,6 +548,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
 
         SemaphoreSlim sem = _book.HydrateLocks.GetOrAdd(characterId, static _ => new SemaphoreSlim(1, 1));
         await sem.WaitAsync(ct).ConfigureAwait(false);
+        bool filled = false;
         try
         {
             lock (_book.Gate)
@@ -666,20 +658,28 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                 service.FillCharacterContracts(characterId, dayNumber, Math.Max(1, (int)charState.DailyTurnsUsed), charState.Templates);
                 charState.IsHydrating = false;
 
+                filled = true;
+
                 // The character may have left while the rows were read.
                 _book.DropIfSavedLocked(characterId);
             }
         }
         finally
         {
-            try
+            // A load that failed or was cancelled must not leave the entry loading: no kill would count in any world.
+            if (!filled)
             {
-                _ = sem.Release();
+                lock (_book.Gate)
+                {
+                    if (_book.States.TryGetValue(characterId, out BountyProgressBook.Character? unfilled))
+                    {
+                        unfilled.IsHydrating = false;
+                        _book.DropIfSavedLocked(characterId);
+                    }
+                }
             }
-            catch (ObjectDisposedException)
-            {
-                // Semaphore was disposed after player departure.
-            }
+
+            _ = sem.Release();
         }
     }
 

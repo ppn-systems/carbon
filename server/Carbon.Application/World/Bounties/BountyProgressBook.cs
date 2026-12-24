@@ -73,10 +73,9 @@ internal sealed class BountyProgressBook
         }
 
         _ = this.States.Remove(characterId);
-        if (this.HydrateLocks.TryRemove(characterId, out SemaphoreSlim? sem))
-        {
-            sem.Dispose();
-        }
+
+        // Not disposed: a board request may be waiting on it, and only a release wakes it.
+        _ = this.HydrateLocks.TryRemove(characterId, out _);
     }
 
     /// <summary>Fills <see cref="Batch"/> with what is to be written, of one character or of all.</summary>
