@@ -52,15 +52,16 @@ namespace Carbon.Host.Tests;
 [Collection(PacketRegistryTestGroup.Name)]
 public sealed partial class WorldMessageStreamTests
 {
+    private static readonly Lazy<GameEconomy> s_economy = new(LoadScriptEconomy);
+
     private const int TickRate = 30;
 
     [Fact]
     public async Task ScriptedRun_ThroughTheWorldFeatures_SendsTheSameStreamEveryTime()
     {
-        Run first = new();
-        await first.PlayAsync().ConfigureAwait(true);
-        Run second = new();
-        await second.PlayAsync().ConfigureAwait(true);
+        List<string> marks = [];
+        Run first = await PlayAsync(marks).ConfigureAwait(true);
+        Run second = await PlayAsync([]).ConfigureAwait(true);
 
         string text = first.Sink.Text;
         if (Environment.GetEnvironmentVariable("CARBON_TRANSCRIPT_OUT") is { Length: > 0 } path)
@@ -84,10 +85,47 @@ public sealed partial class WorldMessageStreamTests
                 "uninstall Ok", "door Ok", "no roof Ok", "permission Ok", "harvest Ok", "SendStructureChanged", "SendConstructionChanged",
                 "SendPropChanged", "SendEnhancementAnnouncement", "mended",
                 "SendEntityAttackPhase", "SendSkillCastBroadcast", "respawn", "fallen True",
+                .. marks,
             ])
         {
             text.Contains(expected, StringComparison.Ordinal).Should().BeTrue($"the run must reach '{expected}'");
         }
+    }
+
+    // The run, then the scenes of ScriptedRun/, each of which names what proves it got where it was going.
+    private static async Task<Run> PlayAsync(List<string> marks)
+    {
+        ScriptClock clock = new();
+        Run run = new(clock);
+        await run.PlayAsync().ConfigureAwait(true);
+        await new MarketScene(run.Sink, clock, s_economy.Value).PlayAsync(marks).ConfigureAwait(true);
+        return run;
+    }
+
+    private static GameEconomy LoadScriptEconomy()
+    {
+        string source = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
+        string copy = Path.Combine(Path.GetTempPath(), $"carbon-stream-config-{Guid.NewGuid():N}");
+        _ = System.IO.Directory.CreateDirectory(copy);
+        foreach (string file in System.IO.Directory.GetFiles(source))
+        {
+            File.Copy(file, Path.Combine(copy, Path.GetFileName(file)));
+        }
+
+        void Replace(string file, string from, string to)
+        {
+            string path = Path.Combine(copy, file);
+            File.WriteAllText(path, File.ReadAllText(path).Replace(from, to, StringComparison.Ordinal));
+        }
+
+        Replace("treasure.json", "\"minDistanceTiles\": 300", "\"minDistanceTiles\": 30");
+        Replace("treasure.json", "\"maxDistanceTiles\": 1200", "\"maxDistanceTiles\": 60");
+        Replace("treasure.json", "\"eliteMapChance\": 0.035", "\"eliteMapChance\": 1");
+        Replace("treasure.json", "\"fishingMapChance\": 0.0012", "\"fishingMapChance\": 0.5");
+        Replace("seasons.json", "\"tokenDropChance\": 0.", "\"tokenDropChance\": 0.9");
+        GameEconomy economy = GameEconomy.LoadFromDirectory(copy);
+        System.IO.Directory.Delete(copy, recursive: true);
+        return economy;
     }
 
     // The transcript is many megabytes: only the first line that differs is worth printing.
@@ -115,11 +153,9 @@ public sealed partial class WorldMessageStreamTests
         return null;
     }
 
-    private sealed partial class Run
+    private sealed partial class Run(ScriptClock clock)
     {
-        private static readonly Lazy<GameEconomy> s_economy = new(LoadScriptEconomy);
-
-        private readonly ScriptClock _clock = new();
+        private readonly ScriptClock _clock = clock;
         private readonly ICharacterStore _characters = Substitute.For<ICharacterStore>();
         private int _guid;
         private int _savedCalls;
@@ -722,32 +758,6 @@ public sealed partial class WorldMessageStreamTests
             this.Sink.Note("leave", directory.LeaveWorld(party[2]));
             await directory.FlushDirtyPersistenceAsync().ConfigureAwait(true);
             this.NoteSaved();
-        }
-
-        private static GameEconomy LoadScriptEconomy()
-        {
-            string source = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-            string copy = Path.Combine(Path.GetTempPath(), $"carbon-stream-config-{Guid.NewGuid():N}");
-            _ = System.IO.Directory.CreateDirectory(copy);
-            foreach (string file in System.IO.Directory.GetFiles(source))
-            {
-                File.Copy(file, Path.Combine(copy, Path.GetFileName(file)));
-            }
-
-            void Replace(string file, string from, string to)
-            {
-                string path = Path.Combine(copy, file);
-                File.WriteAllText(path, File.ReadAllText(path).Replace(from, to, StringComparison.Ordinal));
-            }
-
-            Replace("treasure.json", "\"minDistanceTiles\": 300", "\"minDistanceTiles\": 30");
-            Replace("treasure.json", "\"maxDistanceTiles\": 1200", "\"maxDistanceTiles\": 60");
-            Replace("treasure.json", "\"eliteMapChance\": 0.035", "\"eliteMapChance\": 1");
-            Replace("treasure.json", "\"fishingMapChance\": 0.0012", "\"fishingMapChance\": 0.5");
-            Replace("seasons.json", "\"tokenDropChance\": 0.", "\"tokenDropChance\": 0.9");
-            GameEconomy economy = GameEconomy.LoadFromDirectory(copy);
-            System.IO.Directory.Delete(copy, recursive: true);
-            return economy;
         }
     }
 }

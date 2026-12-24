@@ -52,9 +52,10 @@ internal static class WorldProbe
         }
     }
 
-    /// <summary>Whether the auction house, the mail or the guild vault has a step waiting for the next tick.</summary>
-    public static bool HasWaitingCommit(AuthoritativeWorld world) =>
-        HasWaiting(Field<object>(world, "_auction")) || HasWaiting(Field<object>(world, "_mail")) || HasWaiting(Field<object>(world, "_guildVault"));
+    /// <summary>Whether a request waits for the next tick: a commit of the auction house, mail or guild vault, or a fee.</summary>
+    public static bool HasWaitingWork(AuthoritativeWorld world) =>
+        HasWaiting(Field<object>(world, "_auction")) || HasWaiting(Field<object>(world, "_mail")) || HasWaiting(Field<object>(world, "_guildVault")) ||
+        Field<ICollection>(Field<object>(world, "_chat"), "_feeCharges").Count > 0 || Field<WorldCommandQueue>(world, "_commands").Count > 0;
 
     /// <summary>The simulation systems in the order a tick runs them.</summary>
     public static IEnumerable<ISimulationSystem> Systems(AuthoritativeWorld world) =>
