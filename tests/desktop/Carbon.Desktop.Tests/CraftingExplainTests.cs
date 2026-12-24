@@ -49,7 +49,7 @@ public sealed class CraftingExplainTests
     [InlineData(true, 0, 1000, 0, "Materials")]
     [InlineData(true, 20, 4, 0, "Gold")]
     [InlineData(true, 20, 17, 3, "None")]
-    [InlineData(true, 20, 0, 20, "None")]
+    [InlineData(true, 20, 0, 0, "Gold")]
     [InlineData(true, 20, 1000, 20, "None")]
     [InlineData(true, 900, 100000, 64, "None")]
     public void Compute_IsLimitedByStationMaterialsGoldAndTheRequestCap(bool inReach, int wood, long gold, int max, string block)

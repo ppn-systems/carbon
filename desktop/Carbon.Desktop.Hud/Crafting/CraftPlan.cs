@@ -23,7 +23,7 @@ internal readonly record struct CraftPlan(int Max, CraftBlock Block)
     /// <param name="slots">The player's slots.</param>
     /// <param name="recipe">Recipe.</param>
     /// <param name="stacks">Item stack sizes.</param>
-    /// <param name="gold">The player's gold as last synced; <c>0</c> limits nothing.</param>
+    /// <param name="gold">The player's gold.</param>
     /// <param name="fee">Fee of one craft.</param>
     /// <param name="stationInReach">Whether the recipe's station is in reach.</param>
     public static CraftPlan Compute(
@@ -48,9 +48,7 @@ internal readonly record struct CraftPlan(int Max, CraftBlock Block)
             return new CraftPlan(0, CraftBlock.Materials);
         }
 
-        // A balance of zero may only mean that no WalletSync has arrived (none is sent on world entry, issue #410), so
-        // it blocks nothing and the server decides.
-        int affordable = fee > 0 && gold > 0 ? (int)Math.Min(MaxQuantity, gold / fee) : MaxQuantity;
+        int affordable = fee > 0 ? (int)Math.Min(MaxQuantity, gold / fee) : MaxQuantity;
         if (affordable <= 0)
         {
             return new CraftPlan(0, CraftBlock.Gold);
