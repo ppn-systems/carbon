@@ -9,6 +9,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Combat.Statuses;
 using Carbon.Combat.War;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
@@ -202,6 +203,259 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
 
     [Theory]
     [OnEachProvider]
+    public async Task SignUpsBeyondTheBusy_TakeTheirPlace_AndWhoIsLeftOutIsToldOnce(DatabaseProvider provider)
+    {
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 6).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
+        await f.CommandAsync(a[0], GuildWarAction.Challenge, "BBB").ConfigureAwait(true);
+        await f.CommandAsync(b[0], GuildWarAction.Accept).ConfigureAwait(true);
+        foreach (ulong connection in a.Concat(b))
+        {
+            await f.CommandAsync(connection, GuildWarAction.SignUp).ConfigureAwait(true);
+        }
+
+        f.Player(a[1]).IsDead = true;
+        f.StepSeconds(GuildWarRules.SignUpSeconds);
+        f.StepSeconds(GuildWarRules.DeploySeconds + 1);
+
+        a.Where(f.OnField).Should().Equal(a[0], a[2], a[3], a[4]);
+        b.Count(f.OnField).Should().Be(3);
+        Notices(f, a[1]).Should().Equal(GuildWarResult.Busy);
+        Notices(f, a[5]).Should().Equal(GuildWarResult.TeamFull);
+        Notices(f, a[0]).Should().BeEmpty();
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task AFighterTrimmedAtTheStart_IsToldOnce(DatabaseProvider provider)
+    {
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 5).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 4).ConfigureAwait(true);
+        await f.CommandAsync(a[0], GuildWarAction.Challenge, "BBB").ConfigureAwait(true);
+        await f.CommandAsync(b[0], GuildWarAction.Accept).ConfigureAwait(true);
+        foreach (ulong connection in a.Concat(b))
+        {
+            await f.CommandAsync(connection, GuildWarAction.SignUp).ConfigureAwait(true);
+        }
+
+        f.StepSeconds(GuildWarRules.SignUpSeconds);
+        a.Count(f.OnField).Should().Be(5);
+        (await f.CommandAsync(b[3], GuildWarAction.Leave).ConfigureAwait(true)).Should().Be(GuildWarResult.None);
+        f.StepSeconds(GuildWarRules.DeploySeconds + 1);
+
+        a.Count(f.OnField).Should().Be(4);
+        a.SelectMany(c => Notices(f, c)).Should().Equal(GuildWarResult.TeamFull);
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task ASideThatLeaves_LosesAfterThirtySeconds_HoweverFarAhead(DatabaseProvider provider)
+    {
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
+        AchievementProbe achievements = new();
+        f.Field.Achievements = achievements.Ledger;
+        ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
+        await f.StartWarAsync(a, b).ConfigureAwait(true);
+        f.Down(b[0]);
+        f.Down(b[1]);
+        foreach (ulong connection in a)
+        {
+            await f.CommandAsync(connection, GuildWarAction.Leave).ConfigureAwait(true);
+        }
+
+        f.StepSeconds(GuildWarRules.ForfeitSeconds - 1);
+        f.Last(b[0]).Phase.Should().Be(GuildWarPhase.Fighting);
+        f.StepSeconds(2);
+
+        GuildWarStatusSnapshot result = f.Last(b[0]);
+        result.Result.Should().Be(GuildWarResult.Victory);
+        result.OwnScore.Should().BeLessThan(result.EnemyScore, "the side that left was ahead");
+        result.Renown.Should().Be(GuildWarRules.WinRenown);
+        f.Last(a[0]).Result.Should().Be(GuildWarResult.Defeat);
+        f.Last(a[0]).Renown.Should().Be(GuildWarRules.LossRenown);
+        (await achievements.CountAsync(f.CharacterId(b[0]), AchievementCounter.WarWins).ConfigureAwait(true)).Should().Be(1U);
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task WhenTheClockRunsOutOnAnEmptySide_TheSideThatIsThereWins(DatabaseProvider provider)
+    {
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
+        await f.StartWarAsync(a, b).ConfigureAwait(true);
+        f.Down(b[0]);
+        f.StepSeconds(GuildWarRules.FightSeconds - 10);
+        foreach (ulong connection in a)
+        {
+            await f.CommandAsync(connection, GuildWarAction.Leave).ConfigureAwait(true);
+        }
+
+        f.StepSeconds(12);
+
+        f.Last(b[0]).Result.Should().Be(GuildWarResult.Victory);
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task ADroppedFighterWhoReturns_StopsTheCountdown(DatabaseProvider provider)
+    {
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
+        await f.StartWarAsync(a, b).ConfigureAwait(true);
+        f.Down(a[0]);
+        foreach (ulong connection in a)
+        {
+            f.Directory.LeaveWorld(connection).Should().BeTrue();
+        }
+
+        await f.Directory.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        f.StepSeconds(2);
+        f.Directory.TryEnterWorld(a[0], await f.SavedAsync(a[0]).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        f.StepSeconds(2);
+
+        f.OnField(a[0]).Should().BeTrue();
+        f.Last(a[0]).RespawnMs.Should().BePositive("reconnecting does not shorten the wait");
+        f.StepSeconds(GuildWarRules.ForfeitSeconds * 2);
+        f.Last(b[0]).Phase.Should().Be(GuildWarPhase.Fighting);
+
+        // The next time the side empties it has the whole grace again.
+        await f.CommandAsync(a[0], GuildWarAction.Leave).ConfigureAwait(true);
+        f.StepSeconds(GuildWarRules.ForfeitSeconds - 1);
+        f.Last(b[0]).Phase.Should().Be(GuildWarPhase.Fighting);
+        f.StepSeconds(2);
+        f.Last(b[0]).Result.Should().Be(GuildWarResult.Victory);
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task AFighterWhoCameBackBeforeTheSideEmptied_IsNotPulledIn(DatabaseProvider provider)
+    {
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 4).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
+        await f.StartWarAsync(a, b).ConfigureAwait(true);
+        GuildWarMember member = f.Roster.Members[a[0]];
+        f.Directory.LeaveWorld(a[0]).Should().BeTrue();
+        _ = f.Roster.Members.Remove(a[0]); // Offline: the roster knows only who is online.
+        await f.Directory.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        f.StepSeconds(2);
+        f.Directory.TryEnterWorld(a[0], await f.SavedAsync(a[0]).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        f.Roster.Members[a[0]] = member;
+        f.StepSeconds(2);
+
+        foreach (ulong connection in a.Skip(1))
+        {
+            await f.CommandAsync(connection, GuildWarAction.Leave).ConfigureAwait(true);
+        }
+
+        f.StepSeconds(GuildWarRules.ForfeitSeconds + 2);
+
+        f.WorldOf(a[0]).Should().BeSameAs(f.Town);
+        f.Last(b[0]).Result.Should().Be(GuildWarResult.Victory);
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task DecliningAnOldChallengeLine_DoesNotWithdrawTheGuildsOwnChallenge(DatabaseProvider provider)
+    {
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
+        PartyFixture.FakeNotices notices = new();
+        f.Directory.Notices = notices;
+        ulong[] a = await f.GuildAsync("AAA", 1).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 1).ConfigureAwait(true);
+        ulong[] c = await f.GuildAsync("CCC", 1).ConfigureAwait(true);
+        await f.CommandAsync(a[0], GuildWarAction.Challenge, "BBB").ConfigureAwait(true);
+        await f.CommandAsync(a[0], GuildWarAction.Decline).ConfigureAwait(true);
+        (await f.CommandAsync(b[0], GuildWarAction.Challenge, "CCC").ConfigureAwait(true)).Should().Be(GuildWarResult.None);
+
+        notices.Answer(b[0], accept: false);
+        f.Step(2);
+
+        f.Last(c[0]).Phase.Should().Be(GuildWarPhase.Challenged);
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task WhatAFighterCast_EndsWhenTheyLeaveTheField(DatabaseProvider provider)
+    {
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
+        await f.StartWarAsync(a, b).ConfigureAwait(true);
+        StatusEffectBuffer burning = f.Field.Simulation.Entities.GetAttachmentStore<StatusEffectBuffer>()
+            .GetOrAdd(f.Player(b[0]).Entity, static () => new StatusEffectBuffer());
+        _ = burning.ApplyOrRefresh(new ActiveStatusEffect(
+            EffectId: 900U,
+            Caster: f.Player(a[0]).Entity,
+            ControlMask: CrowdControlMask.None,
+            MagnitudePerStack: 0.1f,
+            RemainingTicks: 300U,
+            PulseIntervalTicks: 30U,
+            TicksUntilNextPulse: 30U,
+            Stacks: 1,
+            MaxStacks: 1,
+            IsDamage: true,
+            Lethal: true,
+            IsPercentMaxHealth: true));
+        f.Step(31);
+        f.Health(b[0]).Current.Should().BeLessThan(f.Health(b[0]).Max, "the control: it burns while its caster is there");
+
+        await f.CommandAsync(a[0], GuildWarAction.Leave).ConfigureAwait(true);
+        f.Step(2);
+        f.OnField(a[0]).Should().BeFalse();
+        float left = f.Health(b[0]).Current;
+        f.StepSeconds(6);
+
+        f.Health(b[0]).Current.Should().BeGreaterThanOrEqualTo(left);
+        burning.TryGet(900U, out _).Should().BeFalse();
+    }
+
+    [Theory]
+    [OnEachProvider(GuildWarResult.Declined)]
+    [OnEachProvider(GuildWarResult.Expired)]
+    [OnEachProvider(GuildWarResult.Cancelled)]
+    public async Task AChallengeThatCameToNothing_CoolsThePairForTenMinutes(DatabaseProvider provider, GuildWarResult end)
+    {
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 2).ConfigureAwait(true);
+        ulong[] b = await f.GuildAsync("BBB", 1).ConfigureAwait(true);
+        ulong[] c = await f.GuildAsync("CCC", 1).ConfigureAwait(true);
+        (await f.CommandAsync(a[0], GuildWarAction.Challenge, "BBB").ConfigureAwait(true)).Should().Be(GuildWarResult.None);
+        if (end == GuildWarResult.Declined)
+        {
+            await f.CommandAsync(b[0], GuildWarAction.Decline).ConfigureAwait(true);
+        }
+        else if (end == GuildWarResult.Expired)
+        {
+            f.StepSeconds(GuildWarRules.ChallengeSeconds);
+        }
+        else
+        {
+            (await f.CommandAsync(a[1], GuildWarAction.Decline).ConfigureAwait(true)).Should().Be(GuildWarResult.NotOfficer);
+            (await f.CommandAsync(a[0], GuildWarAction.Decline).ConfigureAwait(true)).Should().Be(GuildWarResult.None);
+        }
+
+        f.Last(b[0]).Result.Should().Be(end);
+        f.Time.Now = f.Time.Now.AddSeconds(GuildWarRules.ChallengeCooldownSeconds - 1);
+        (await f.CommandAsync(a[0], GuildWarAction.Challenge, "BBB").ConfigureAwait(true)).Should().Be(GuildWarResult.Busy);
+        (await f.CommandAsync(b[0], GuildWarAction.Challenge, "AAA").ConfigureAwait(true)).Should().Be(GuildWarResult.Busy);
+        (await f.CommandAsync(c[0], GuildWarAction.Challenge, "BBB").ConfigureAwait(true)).Should().Be(GuildWarResult.None, "only that pair waits");
+        await f.CommandAsync(c[0], GuildWarAction.Decline).ConfigureAwait(true);
+        f.Time.Now = f.Time.Now.AddSeconds(1);
+        (await f.CommandAsync(a[0], GuildWarAction.Challenge, "BBB").ConfigureAwait(true)).Should().Be(GuildWarResult.None);
+    }
+
+    private static IEnumerable<GuildWarResult> Notices(F f, ulong connection) => f.Sink.GuildWarStatuses
+        .Where(s => s.ConnectionId == connection && s.Status.Phase == GuildWarPhase.None)
+        .Select(s => s.Status.Result);
+
+    [Theory]
+    [OnEachProvider]
     public async Task APlayerInATowerRun_IsNotTakenToTheWar(DatabaseProvider provider)
     {
         using F f = await F.CreateAsync(provider).ConfigureAwait(true);
@@ -239,6 +493,7 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         f.StepSeconds(1);
         f.Last(a[0]).Result.Should().Be(GuildWarResult.Expired);
         f.StepSeconds(GuildWarRules.ResultSeconds + 1);
+        f.Time.Now = f.Time.Now.AddSeconds(GuildWarRules.ChallengeCooldownSeconds);
 
         await f.StartWarAsync(a, b).ConfigureAwait(true);
         f.StepSeconds(GuildWarRules.FightSeconds - Carbon.Combat.FairFightRules.WarProtectionSeconds - 3);
