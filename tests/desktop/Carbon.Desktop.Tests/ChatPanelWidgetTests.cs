@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Chat;
 using FluentAssertions;
 using Xunit;
@@ -146,6 +147,162 @@ public sealed class ChatPanelWidgetTests
         state.ShowsWorldFee.Should().BeTrue();
         state.WorldFee = 0;
         state.ShowsWorldFee.Should().BeFalse();
+    }
+
+    [Fact]
+    public void WhisperTab_WithNobodyToAnswer_NeverSendsThePlainLine_AndKeepsIt()
+    {
+        ChatPanelState state = new();
+        ChatPanelWidget widget = new(state);
+        RecordingChatSession session = new();
+        state.SelectTab(ChatTab.World);
+        state.SelectTab(ChatTab.Whisper);
+
+        TypeOnTab(state, "my secret");
+        widget.Submit(session);
+
+        session.Sent.Should().BeEmpty();
+        state.IsTyping.Should().BeTrue();
+        state.Input.Should().Be("my secret");
+        widget.GetInputChannelLabel().Should().Be(GameText.Get("chat.channel.whisper_none"));
+    }
+
+    [Fact]
+    public void WhisperTab_PlainLines_StayPrivateAfterEveryWayOfOpeningTheInput()
+    {
+        ChatPanelState state = new();
+        ChatPanelWidget widget = new(state);
+        RecordingChatSession session = new();
+        state.Add(Whisper("Ann", outgoing: false));
+        state.SelectTab(ChatTab.Whisper);
+
+        // A one-off public command is the player's explicit choice; the next plain line is private again.
+        TypeOnTab(state, "/n hello");
+        widget.Submit(session);
+        TypeOnTab(state, "one");
+        widget.Submit(session);
+        TypeOnTab(state, "/world hello");
+        widget.Submit(session);
+        state.BeginCommandTyping();
+        _ = state.Backspace();
+        Append(state, "two");
+        widget.Submit(session);
+
+        session.Sent.Should().Equal(
+            (ChatChannel.Nearby, string.Empty, "hello"),
+            (ChatChannel.Whisper, "Ann", "one"),
+            (ChatChannel.World, string.Empty, "hello"),
+            (ChatChannel.Whisper, "Ann", "two"));
+    }
+
+    [Theory]
+    [InlineData("/n", ChatTab.Nearby)]
+    [InlineData("/world", ChatTab.World)]
+    [InlineData("/g", ChatTab.Guild)]
+    [InlineData("/p", ChatTab.All)]
+    public void WhisperTab_SwitchingTheOpenInputToAnotherChannel_LeavesTheTab(string command, ChatTab expected)
+    {
+        ChatPanelState state = new();
+        ChatPanelWidget widget = new(state);
+        state.SelectTab(ChatTab.Whisper);
+
+        TypeOnTab(state, command);
+        widget.Submit(new RecordingChatSession());
+
+        state.IsTyping.Should().BeTrue();
+        state.ActiveTab.Should().Be(expected);
+    }
+
+    [Fact]
+    public void WhisperTab_AnUnpaidWorldLine_LeavesTheTabWithItsText()
+    {
+        ChatPanelState state = new() { WorldFee = 2 };
+        ChatPanelWidget widget = new(state);
+        state.SelectTab(ChatTab.Whisper);
+
+        TypeOnTab(state, "/world selling");
+        widget.Submit(new RecordingChatSession(), diamonds: 0);
+
+        state.ActiveTab.Should().Be(ChatTab.World);
+        state.Input.Should().Be("/world selling");
+    }
+
+    [Fact]
+    public void WhisperTab_AnswersTheNewestPartner_AndKeepsTheTargetWhileTyping()
+    {
+        ChatPanelState state = new();
+        ChatPanelWidget widget = new(state);
+        RecordingChatSession session = new();
+        state.Add(Whisper("Ann", outgoing: false));
+        state.Add(Whisper("Bob", outgoing: true));
+        state.SelectTab(ChatTab.Whisper);
+
+        TypeOnTab(state, "for Bob");
+        state.Add(Whisper("Cid", outgoing: false));
+        state.SelectTab(ChatTab.Whisper);
+        widget.Submit(session);
+        state.Add(Whisper("Cid", outgoing: false));
+        TypeOnTab(state, "for Cid");
+        widget.Submit(session);
+
+        session.Sent.Should().Equal((ChatChannel.Whisper, "Bob", "for Bob"), (ChatChannel.Whisper, "Cid", "for Cid"));
+    }
+
+    [Fact]
+    public void Reply_AnswersWhoeverHadWrittenWhenTheLineOpened()
+    {
+        ChatPanelState state = new();
+        ChatPanelWidget widget = new(state);
+        RecordingChatSession session = new();
+        state.Add(Whisper("Ann", outgoing: false));
+
+        Type(state, "/r on my way");
+        state.Add(Whisper("Cid", outgoing: false));
+        widget.Submit(session);
+        Type(state, "/r");
+        widget.Submit(session);
+
+        session.Sent.Should().Equal((ChatChannel.Whisper, "Ann", "on my way"));
+        state.InputChannel.Should().Be(ChatChannel.Whisper);
+        state.WhisperTarget.Should().Be("Ann", "the sent line is now the newest whisper until Ann's copy of it arrives");
+    }
+
+    [Fact]
+    public void Reply_WithNobodyToAnswer_SendsNothing()
+    {
+        ChatPanelState state = new();
+        ChatPanelWidget widget = new(state);
+        RecordingChatSession session = new();
+
+        Type(state, "/r hello");
+        widget.Submit(session);
+
+        session.Sent.Should().BeEmpty();
+        session.SentCommands.Should().BeEmpty();
+        state.Log[0].NoticeKind.Should().Be(SystemNoticeKind.MessageRejected);
+    }
+
+    private static ChatLine Whisper(string name, bool outgoing) =>
+        new() { Channel = ChatChannel.Whisper, SenderName = name, Text = "hi", IsOutgoing = outgoing };
+
+    private static void TypeOnTab(ChatPanelState state, string text)
+    {
+        if (!state.IsTyping)
+        {
+            state.BeginTypingOnTab();
+        }
+
+        _ = state.TakeInput();
+        state.BeginTypingOnTab();
+        Append(state, text);
+    }
+
+    private static void Append(ChatPanelState state, string text)
+    {
+        foreach (char c in text)
+        {
+            _ = state.AppendChar(c);
+        }
     }
 
     private static void Type(ChatPanelState state, string text)

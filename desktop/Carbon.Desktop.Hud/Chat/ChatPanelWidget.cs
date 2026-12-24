@@ -167,13 +167,21 @@ internal sealed class ChatPanelWidget
     {
         ArgumentNullException.ThrowIfNull(session);
         string typed = _state.TakeInput();
-        ChatCommand command = ChatCommand.Parse(typed, _state.InputChannel, _state.WhisperTarget);
+        ChatCommand command = ChatCommand.Parse(typed, _state.InputChannel, _state.WhisperTarget, _state.TypingReplyTarget);
         if (command.Kind == ChatCommandKind.Send && command.Channel == ChatChannel.World && _state.WorldFee > 0 && diamonds < _state.WorldFee)
         {
             // The server checks again; this keeps the text so nothing typed is lost.
             this.UseChannel(command);
+            _state.LeaveWhisperTabFor(command.Channel);
             _state.RestoreInput(typed);
             _state.FlashFeeRefusal();
+            return;
+        }
+
+        // A plain line on a whisper with nobody to send it to stays in the input, whose label says how to name someone.
+        if (command.Kind == ChatCommandKind.Invalid && command.Channel == ChatChannel.Whisper && command.Text.Length > 0 && !command.Text.StartsWith('/'))
+        {
+            _state.RestoreInput(typed);
             return;
         }
 
@@ -183,13 +191,18 @@ internal sealed class ChatPanelWidget
         {
             case ChatCommandKind.Send:
                 this.UseChannel(command);
-                _ = session.TrySend(command.Channel, command.TargetName, command.Text);
+                if (session.TrySend(command.Channel, command.TargetName, command.Text) && command.Channel == ChatChannel.Whisper)
+                {
+                    _state.NoteWhisper(command.TargetName);
+                }
+
                 break;
             case ChatCommandKind.ServerCommand:
                 _ = session.TrySendCommand(command.Text);
                 break;
             case ChatCommandKind.SwitchChannel:
                 this.UseChannel(command);
+                _state.LeaveWhisperTabFor(command.Channel);
                 _state.BeginTyping();
                 break;
             case ChatCommandKind.Block:
@@ -936,10 +949,17 @@ internal sealed class ChatPanelWidget
         spriteBatch.DrawOutlinedString(font, shown, new Vector2(x, y), UiPalette.TextPrimary, UiPalette.TextOutline, 1, TextScale);
     }
 
-    private string GetInputChannelLabel() =>
-        _state.InputChannel == ChatChannel.Whisper
-            ? _whisperInputLabel.Format("chat.channel.whisper", new TextArg("name", _state.WhisperTarget))
-            : ChatLineFormatter.InputLabel(_state.InputChannel, _state.WhisperTarget);
+    internal string GetInputChannelLabel()
+    {
+        if (_state.InputChannel != ChatChannel.Whisper)
+        {
+            return ChatLineFormatter.InputLabel(_state.InputChannel, _state.WhisperTarget);
+        }
+
+        return _state.WhisperTarget.Length == 0
+            ? GameText.Get("chat.channel.whisper_none")
+            : _whisperInputLabel.Format("chat.channel.whisper", new TextArg("name", _state.WhisperTarget));
+    }
 
     private ReadOnlySpan<char> SliceVisibleTail(ReadOnlySpan<char> text, float available)
     {

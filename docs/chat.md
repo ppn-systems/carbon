@@ -26,13 +26,17 @@ shows sample lines; nothing is sent).
 
 ## Typing
 
-**Enter** opens the input line, **Enter** sends, **Esc** cancels. While you type, movement and hotkeys are off.
+**/** opens the input line, **Enter** sends, **Esc** cancels. On the **Whisper** tab **Enter** also opens it, aimed at
+the last player who whispered you, or the last one you whispered if that is newer. The target does not change while you
+type, and a line typed on that tab is only sent as a whisper unless a command names another channel; with nobody to
+answer it stays in the input line. While you type, movement and hotkeys are off.
 Vietnamese works with any input method (Telex/VNI via the system IME): letters typed with separate tone marks are
 combined into the precomposed letter.
 
 | Command | Does |
 | :--- | :--- |
 | `/w name text` | Whisper `text` to `name`. `/w name` alone switches the input line to whisper that player. |
+| `/r text` | Reply to the last whisper. `/r` alone switches the input line to that player. |
 | `/n text` | Nearby: players around you (about 20 tiles). |
 | `/world text` | World: every player online. Costs **1 diamond** per line (shown next to the input). At most one line every 5 seconds. |
 | `/g text` | Guild: your guild members online ([friends and guilds](social.md)). |
