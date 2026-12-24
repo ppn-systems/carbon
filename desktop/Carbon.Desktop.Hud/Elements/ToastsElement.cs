@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Graphics.Batching.Sprites;
 
@@ -12,8 +13,12 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column) : HudE
     public ToastFeedWidget Feed { get; } = new();
 
     private TrainingWatch? _training;
+    private ITopBanner[] _banners = [];
 
     internal override HudElement Element => HudElement.Toasts;
+
+    /// <summary>Sets the top-centre cards the toasts start under while one shows.</summary>
+    internal void MakeRoomFor(params ITopBanner[] banners) => _banners = banners;
 
     internal override void Step(in HudStep step)
     {
@@ -41,6 +46,22 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column) : HudE
         bool covered = state.HasActiveModal || state.ModalTransition.IsVisible || (state.DeathPreview ?? world.LocalDeath) is not null;
         return covered
             ? (viewportWidth - HudLayout.CardMargin, HudLayout.GetToastTop(viewportWidth, surface.Settings.ShowMinimap, column.StatusRows, column.Inset))
-            : (HudLayout.GetToastRightBesideCards(viewportWidth), HudLayout.ToastBesideCardsTop);
+            : (HudLayout.GetToastRightBesideCards(viewportWidth), this.TopBesideCards(world));
+    }
+
+    // A long toast reaches under the centred banners, so while one shows the stack starts below it.
+    private float TopBesideCards(IWorldReadModel world)
+    {
+        float top = HudLayout.ToastBesideCardsTop;
+        foreach (ITopBanner banner in _banners)
+        {
+            float bottom = banner.GetVisibleBottom(world);
+            if (bottom > 0f)
+            {
+                top = MathF.Max(top, bottom + HudLayout.Gap);
+            }
+        }
+
+        return top;
     }
 }

@@ -41,6 +41,9 @@ internal sealed class WorldEventBannerWidget
     /// <summary>Gets whether the banner is currently visible.</summary>
     public bool IsVisible => _remaining > 0f && !string.IsNullOrEmpty(_titleKey);
 
+    /// <summary>Gets the bottom edge of the banner, or <c>0</c> while it is hidden.</summary>
+    public float VisibleBottom => this.IsVisible ? Top + Height : 0f;
+
     /// <summary>Detects server night-event state transitions and advances the banner timer.</summary>
     public void Update(NightEventKind activeEvent, NightEventPhase phase, float frameDt)
     {
@@ -133,7 +136,7 @@ internal sealed class WorldEventBannerWidget
 
     private static ColorRgba WithAlpha(ColorRgba color, byte alpha) => new(color.R, color.G, color.B, alpha);
 
-    private static RectangleF Box(BitmapFont font, int viewportWidth, string title, string subtitle)
+    internal static RectangleF Box(BitmapFont font, int viewportWidth, string title, string subtitle)
     {
         float titleW = font.MeasureString(title, TextLayoutOptions.Default, TitleScale).Width;
         float subW = font.MeasureString(subtitle, TextLayoutOptions.Default, 0.94f).Width;

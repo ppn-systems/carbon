@@ -1,25 +1,36 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using System.Linq;
+using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Bosses;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Treasure;
+using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Graphics.Fonts.TrueType;
 using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Progression.Achievements;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>Where the toasts go: never over a card of the right-hand column.</summary>
+/// <summary>Where the toasts go: never over a card of the right-hand column or a top-centre banner.</summary>
+[Collection("GameText")]
 public sealed class ToastPlacementTests
 {
+    private static readonly string[] s_eventPhases = ["warning", "active", "ended"];
+
     [Theory]
     [InlineData(1280, 720, true)]
     [InlineData(1280, 720, false)]
@@ -63,6 +74,41 @@ public sealed class ToastPlacementTests
         }
     }
 
+    [Theory]
+    [InlineData(1280, 720)]
+    [InlineData(1920, 1080)]
+    public void FiveToasts_WhileAWorldEventAndAnAchievementShow_StartUnderThem(int width, int height)
+    {
+        string previous = GameText.Current.Language;
+        _ = GameText.Current.SetLanguage("vi");
+        try
+        {
+            using BitmapFont font = Bake();
+            using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap: true);
+            IWorldReadModel world = Substitute.For<IWorldReadModel>();
+
+            RectangleF eventBox = LongestWorldEventBox(font, width);
+            hud.PreviewWorldEvent(NightEventKind.BloodMoon, NightEventPhase.Active);
+            AssertToastsClear(hud, world, width, height, eventBox);
+
+            (RectangleF achievementBox, string id) = LongestAchievementBox(font, width);
+            hud.PreviewAchievement(id);
+            AssertToastsClear(hud, world, width, height, eventBox, achievementBox);
+        }
+        finally
+        {
+            _ = GameText.Current.SetLanguage(previous);
+        }
+    }
+
+    [Fact]
+    public void FiveToasts_WithNoBanner_KeepTheirPlace()
+    {
+        using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap: true);
+
+        hud.GetToastAnchor(Substitute.For<IWorldReadModel>(), 1280).Top.Should().Be(HudLayout.ToastBesideCardsTop);
+    }
+
     [Fact]
     public void OverAWindow_TheColumnIsHiddenAndTheToastsKeepTheCorner()
     {
@@ -72,6 +118,50 @@ public sealed class ToastPlacementTests
 
         right.Should().Be(1280f - HudLayout.CardMargin);
         top.Should().Be(HudLayout.GetToastTop(1280, showMinimap: true, statusRows: 0));
+    }
+
+    private static void AssertToastsClear(HudOverlayRenderer hud, IWorldReadModel world, int width, int height, params RectangleF[] banners)
+    {
+        (float right, float top) = hud.GetToastAnchor(world, width);
+        for (int i = 0; i < ToastFeedWidget.MaxToasts; i++)
+        {
+            RectangleF toast = ToastFeedWidget.BoxRect(width * 0.4f, right, top, i);
+            toast.Bottom.Should().BeLessThan(height);
+            foreach (RectangleF banner in banners)
+            {
+                toast.Intersects(banner).Should().BeFalse("toast {0} must not lie on {1}", i, banner);
+            }
+        }
+    }
+
+    private static RectangleF LongestWorldEventBox(BitmapFont font, int width) =>
+        s_eventPhases
+            .Select(phase => WorldEventBannerWidget.Box(
+                font,
+                width,
+                GameText.Get($"event.blood_moon.{phase}_title"),
+                GameText.Get($"event.blood_moon.{phase}_sub")))
+            .MaxBy(static box => box.Width);
+
+    private static (RectangleF Box, string Id) LongestAchievementBox(BitmapFont font, int width)
+    {
+        AchievementBannerWidget widget = new();
+        return AchievementCatalog.Embedded.Achievements
+            .Select(definition =>
+            {
+                widget.Show(definition.Id);
+                return (Box: widget.Box(font, width), definition.Id);
+            })
+            .MaxBy(static entry => entry.Box.Width);
+    }
+
+    private static BitmapFont Bake()
+    {
+        LocaleInfo vi = GameText.Current.Locales.Single(static locale => locale.Code == "vi");
+        return TrueTypeFontLoader.CreateFont(
+            TrueTypeFontLoader.RasterizeAtScale("test", GameFontLoader.LoadFaces(vi, GameFontLoader.TryFindFontsDirectory()!), UnicodeGlyphRanges.LatinFull, 1f),
+            Substitute.For<ITexture>(),
+            1f);
     }
 
     private static HudOverlayRenderer Hud(HudUiState state, bool showMinimap) =>

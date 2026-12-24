@@ -179,7 +179,7 @@ internal static class HudLayout
     /// <summary>Distance of the column's cards from the right screen edge.</summary>
     internal const float CardMargin = 14f;
 
-    /// <summary>Top of the toasts while the column's cards show: under the clock-line banners, above the player.</summary>
+    /// <summary>Top of the toasts while the column's cards show and no top-centre banner reaches further down.</summary>
     internal const float ToastBesideCardsTop = 168f;
 
     /// <summary>Gets the right edge of the toasts while the column's cards show: left of the widest card.</summary>

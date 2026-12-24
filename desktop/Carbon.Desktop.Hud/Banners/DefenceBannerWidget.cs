@@ -35,6 +35,9 @@ internal sealed class DefenceBannerWidget
             new TextArg("seconds", view.Seconds))
         : GameText.Get("defence.banner.restored");
 
+    /// <summary>Gets the bottom edge of the banner showing <paramref name="view"/>, or <c>0</c> while it is hidden.</summary>
+    public static float GetVisibleBottom(DefenceView view) => view.IsVisible ? Top + Height : 0f;
+
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, DefenceView view, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(skin);

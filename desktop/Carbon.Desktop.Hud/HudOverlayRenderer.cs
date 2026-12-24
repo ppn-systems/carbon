@@ -25,6 +25,7 @@ using Carbon.Desktop.Hud.StatusEffects;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World;
+using Carbon.Contracts.Maps;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
@@ -72,6 +73,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly SocialModalWidget _social;
     private readonly PlayerTargetElement _playerTarget;
     private readonly ToastsElement _toasts;
+    private readonly WorldEventBannerElement _worldEvent;
     private readonly ConnectionBannerElement _connection;
     private readonly LevelUpBannerElement _levelUp;
     private readonly AchievementBannerElement _achievement;
@@ -140,8 +142,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.TowerRunDisplay = _elements.Register(new TowerRunElement(_surface));
         this.RiftRunDisplay = _elements.Register(new RiftRunElement(_surface));
         _ = _elements.Register(new InteractPromptElement(_surface));
-        _ = _elements.Register(new WorldEventBannerElement());
-        _ = _elements.Register(new DefenceBannerElement());
+        _worldEvent = _elements.Register(new WorldEventBannerElement());
+        DefenceBannerElement defence = _elements.Register(new DefenceBannerElement());
+        _toasts.MakeRoomFor(_levelUp, _achievement, _worldEvent, defence);
         this.ChatPanel = _elements.Register(new ChatElement(_surface, _chat));
         this.StatusStrip = _elements.Register(new StatusEffectsElement(_surface, _statusStrip));
         _ = _elements.Register(new ModAssetSyncBannerElement(_surface, _connection));
@@ -380,6 +383,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         Carbon.Progression.Config.PowerRealmTierConfig? realm = world.Progression?.Current?.PowerRealms.Resolve(world.LocalPlayerPower);
         _levelUp.Show(realm?.Tier ?? 1, realm?.Code ?? "forsaken_stray", hold: true);
     }
+
+    /// <summary>Shows the banner of a night event's phase.</summary>
+    internal void PreviewWorldEvent(NightEventKind activeEvent, NightEventPhase phase) => _worldEvent.Show(activeEvent, phase);
 
     /// <summary>Holds the achievement banner on screen (screenshot previews).</summary>
     public void PreviewAchievement(string achievementId) => _achievement.Show(achievementId, hold: true);
