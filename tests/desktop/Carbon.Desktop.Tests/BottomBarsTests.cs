@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Common;
@@ -215,7 +216,7 @@ public sealed class BottomBarsTests
         state.Add(new ChatLine { Channel = ChatChannel.Nearby, SenderName = "Bao", Text = "hi" });
 
         int length = chip.Format(label);
-        label[..length].ToString().Should().StartWith("2 [").And.EndWith("]");
+        label[..length].ToString().Should().Be($"2 [{GameText.Get("settings.key.confirm")}]");
     }
 
     private static void Look(SlotReactions reactions, float time, uint[] ids, int[] counts)

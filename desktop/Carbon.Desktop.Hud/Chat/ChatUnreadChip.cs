@@ -72,7 +72,7 @@ internal sealed class ChatUnreadChip
             return 0;
         }
 
-        string key = GameText.Get("key.confirm"); // Enter opens the chat; it cannot be rebound
+        string key = GameText.Get("settings.key.confirm"); // Enter opens the chat; it cannot be rebound
         return label.TryWrite(CultureInfo.InvariantCulture, $"{unread} [{key}]", out int written) ? written : 0;
     }
 
