@@ -95,6 +95,22 @@ public sealed class ExploredMapSaveTests : IDisposable
         smallest.Should().BeLessThan(2048, "nine chunks are 46 KB; the frame only takes references to them");
     }
 
+    [Fact]
+    public void RecordAroundPlayer_ChunkWhoseNeighboursStillStream_WaitsForThem()
+    {
+        _world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 4);
+        ExploredMapArchive archive = new(string.Empty);
+        archive.BindWorld(Seed, "Aria");
+
+        archive.RecordAroundPlayer(_world, null, Vector2.Zero, 0f, exploreRadiusChunks: 1);
+        int early = archive.ExploredChunkCount;
+        _world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 2, evictionRadius: 4);
+        archive.RecordAroundPlayer(_world, null, Vector2.Zero, 0f, exploreRadiusChunks: 1);
+
+        early.Should().Be(1, "only the player's chunk has all four neighbours");
+        archive.ExploredChunkCount.Should().Be(9);
+    }
+
     private static byte[] Pixels(ExploredMapArchive archive, int chunkX, int chunkY)
     {
         archive.TryGetChunkSnapshot(chunkX, chunkY, out ExploredChunkSnapshot? snapshot).Should().BeTrue();

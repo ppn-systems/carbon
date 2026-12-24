@@ -39,9 +39,7 @@ internal sealed class ZoneWorldSession : IDisposable
     private readonly MapMutationApplier _mapMutations;
     private readonly SemaphoreSlim _chunkSyncGate = new(MaxConcurrentChunkSyncs, MaxConcurrentChunkSyncs);
     private readonly HashSet<long> _touchedCaveChunksScratch = new(4);
-    private ChunkWorld2D? _lastStreamedChunkWorld;
-    private int _lastStreamedChunkX;
-    private int _lastStreamedChunkY;
+    private readonly ChunkRingStreamer _ring = new();
     private Carbon.Maps.Caverns.CavePortalStreamer? _cavePortals;
 
     // ADR-045 D7: a generator caches its own world's river regions, so the session keeps one per seed and catalog. The
@@ -167,7 +165,7 @@ internal sealed class ZoneWorldSession : IDisposable
 
         _construction.ClearLocked();
         _cavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(_world.ChunkWorld);
-        this.StreamAndMaterializeAroundLocked(_world.ChunkWorld, initialPos, chunkRadius: 4, evictionRadius: 8);
+        this.RecentreLocked(initialPos);
         _world.Simulation = new WorldSimulation(_clock.TickRate, _avatar.TileSize)
         {
             WorldPhysics = _world.ChunkWorld,
@@ -178,22 +176,23 @@ internal sealed class ZoneWorldSession : IDisposable
         _avatar.RefreshReadyLocked();
     }
 
-    /// <summary>Streams the chunks around <paramref name="pos"/> when the player entered another one, and asks for their changes.</summary>
+    /// <summary>Streams the chunks around <paramref name="pos"/> as the player moves, and asks for their changes.</summary>
     public void FollowLocked(Vector2 pos)
     {
-        ChunkWorld2D chunkWorld = _world.ChunkWorld!;
-        int chunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.X / _avatar.TileSize));
-        int chunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.Y / _avatar.TileSize));
-        if (!ReferenceEquals(_lastStreamedChunkWorld, chunkWorld) || _lastStreamedChunkX != chunkX || _lastStreamedChunkY != chunkY)
+        if (_ring.Follow(_world.ChunkWorld!, pos))
         {
-            this.StreamAndMaterializeAroundLocked(chunkWorld, pos, chunkRadius: 4, evictionRadius: 7);
+            this.MaterializeCavePortalsLocked();
         }
 
         this.RequestMissingChunkDeltasAround(pos);
     }
 
-    /// <summary>Moves a loaded world to where the player rejoined it.</summary>
-    public void RecentreLocked(Vector2 pos) => this.StreamAndMaterializeAroundLocked(_world.ChunkWorld!, pos, chunkRadius: 4, evictionRadius: 8);
+    /// <summary>Moves a loaded world to where the player entered or rejoined it.</summary>
+    public void RecentreLocked(Vector2 pos)
+    {
+        _ring.Recentre(_world.ChunkWorld!, pos);
+        this.MaterializeCavePortalsLocked();
+    }
 
     /// <summary>Forgets the chunk requests: the world they were for is being left.</summary>
     public void ResetRequests() => this.ChunkRequests.Reset();
@@ -203,24 +202,16 @@ internal sealed class ZoneWorldSession : IDisposable
     {
         this.ChunkRequests.Reset();
         _cavePortals = null;
-        _lastStreamedChunkWorld = null;
+        _ring.Reset();
     }
 
     /// <inheritdoc/>
     public void Dispose() => _chunkSyncGate.Dispose();
 
-    private void StreamAndMaterializeAroundLocked(ChunkWorld2D chunkWorld, Vector2 centerWorldPos, int chunkRadius, int evictionRadius)
+    private void MaterializeCavePortalsLocked()
     {
-        chunkWorld.UpdateAroundPosition(centerWorldPos, chunkRadius, evictionRadius);
-
-        int centerChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(centerWorldPos.X / _avatar.TileSize));
-        int centerChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(centerWorldPos.Y / _avatar.TileSize));
-        _lastStreamedChunkWorld = chunkWorld;
-        _lastStreamedChunkX = centerChunkX;
-        _lastStreamedChunkY = centerChunkY;
-
         _touchedCaveChunksScratch.Clear();
-        int placed = _cavePortals?.EnsureAroundChunkRadius(centerChunkX, centerChunkY, chunkRadius, _touchedCaveChunksScratch) ?? 0;
+        int placed = _cavePortals?.EnsureAroundChunkRadius(_ring.CentreX, _ring.CentreY, ChunkRingStreamer.LoadRadius, _touchedCaveChunksScratch) ?? 0;
         if (placed <= 0)
         {
             return;
@@ -267,10 +258,10 @@ internal sealed class ZoneWorldSession : IDisposable
                 return;
             }
 
-            if (ReferenceEquals(_lastStreamedChunkWorld, _world.ChunkWorld))
+            if (ReferenceEquals(_ring.World, _world.ChunkWorld))
             {
-                int curCx = Volatile.Read(ref _lastStreamedChunkX);
-                int curCy = Volatile.Read(ref _lastStreamedChunkY);
+                int curCx = _ring.CentreX;
+                int curCy = _ring.CentreY;
                 if (Math.Abs(cx - curCx) > ChunkDeltaRequests.Radius || Math.Abs(cy - curCy) > ChunkDeltaRequests.Radius)
                 {
                     this.ChunkRequests.Completed(key, ChunkRequestOutcome.NoDelta, NowSeconds());
