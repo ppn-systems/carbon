@@ -1,24 +1,30 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Commerce;
+using Carbon.Application.World.Entropy;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Parties;
+using Carbon.Application.World.Replication;
+using Carbon.Creatures;
+using Carbon.Maps.Streaming;
+using Carbon.Simulation.World;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World;
 using Carbon.Application.World.Actors;
-using Carbon.Application.World.Commands;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Application.World.Treasure;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
+using Carbon.Economy;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Treasure;
 using Carbon.Items.Containers;
@@ -26,10 +32,10 @@ using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Application.World;
+namespace Carbon.Application.World.Treasure;
 
 /// <summary>Treasure maps (ADR-088): use a map, search the circle, dig, beat the guards. The tile never leaves the server.</summary>
-public sealed partial class AuthoritativeWorld
+internal sealed class TreasureService : IFishedMaps
 {
     /// <summary>World units a digger may be nudged before it counts as moving.</summary>
     private const float DigDriftTolerance = 2f;
@@ -48,13 +54,91 @@ public sealed partial class AuthoritativeWorld
     private readonly TreasureHuntLedger _treasureLedger;
     private ulong _treasureNonce;
 
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitTreasureActionAsync(ulong connectionId, TreasureAction action) =>
-        _commands.SubmitAsync(WorldCommandKind.TreasureDig, connectionId, arg0: (ushort)action);
+    private readonly Lock _gate;
+    private readonly PlayerRegistry _players;
+    private readonly WorldSimulation _simulation;
+    private readonly ChunkWorld2D _chunkWorld;
+    private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
+    private readonly CreatureSystems _creatures;
+    private readonly MonsterCatalog _creatureCatalog;
+    private readonly Func<GameEconomy?> _economy;
+    private readonly GameplayEntropy _entropy;
+    private readonly OutboundTickBuffer _outbound;
+    private readonly GroundLootService _groundLoot;
+    private readonly EconomyService _commerce;
+    private readonly PartyShare _partyShare;
+    private readonly ILogger _logger;
+    private readonly string _worldId;
+    private readonly WorldKind _worldKind;
+    private readonly float _tileSize;
+    private readonly ushort _tickRate;
+    private readonly float _frequency;
+    private readonly uint _guardLayer;
+    private readonly uint _targetLayer;
+    private readonly IWorldClock _clock;
+    private readonly ICharacterChanges _characters;
+    private readonly IBagLocks _bags;
+    private readonly IPlayerDeeds _deeds;
+
+    public TreasureService(
+        Lock gate,
+        PlayerRegistry players,
+        WorldSimulation simulation,
+        ChunkWorld2D chunkWorld,
+        Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
+        CreatureSystems creatures,
+        MonsterCatalog creatureCatalog,
+        Func<GameEconomy?> economy,
+        GameplayEntropy entropy,
+        OutboundTickBuffer outbound,
+        GroundLootService groundLoot,
+        EconomyService commerce,
+        PartyShare partyShare,
+        TreasureHuntLedger ledger,
+        ILogger logger,
+        string worldId,
+        WorldKind worldKind,
+        float tileSize,
+        ushort tickRate,
+        float frequency,
+        uint guardLayer,
+        uint targetLayer,
+        IWorldClock clock,
+        ICharacterChanges characters,
+        IBagLocks bags,
+        IPlayerDeeds deeds)
+    {
+        _gate = gate;
+        _players = players;
+        _simulation = simulation;
+        _chunkWorld = chunkWorld;
+        _actorsByNetworkId = actorsByNetworkId;
+        _creatures = creatures;
+        _creatureCatalog = creatureCatalog;
+        _economy = economy;
+        _entropy = entropy;
+        _outbound = outbound;
+        _groundLoot = groundLoot;
+        _commerce = commerce;
+        _partyShare = partyShare;
+        _treasureLedger = ledger;
+        _logger = logger;
+        _worldId = worldId;
+        _worldKind = worldKind;
+        _tileSize = tileSize;
+        _tickRate = tickRate;
+        _frequency = frequency;
+        _guardLayer = guardLayer;
+        _targetLayer = targetLayer;
+        _clock = clock;
+        _characters = characters;
+        _bags = bags;
+        _deeds = deeds;
+    }
 
     /// <summary>
-    /// Digs or gives the hunt up. Synchronous form used by the tick and tests; handlers use
-    /// <see cref="SubmitTreasureActionAsync"/>. A refused request changes nothing.
+    /// Digs or gives the hunt up. Synchronous form used by the tick and tests; handlers queue
+    /// it for the tick. A refused request changes nothing.
     /// </summary>
     public OpStatus TryTreasureAction(ulong connectionId, TreasureAction action)
     {
@@ -65,7 +149,7 @@ public sealed partial class AuthoritativeWorld
                 return OpStatus.Invalid;
             }
 
-            if (_economy?.Treasure is not { } table ||
+            if (_economy()?.Treasure is not { } table ||
                 !_players.TryGetByConnection(connectionId, out PlayerState? state) ||
                 !_simulation.Entities.HasTransform(state.Entity) || !_simulation.Entities.HasHealth(state.Entity))
             {
@@ -86,17 +170,17 @@ public sealed partial class AuthoritativeWorld
                 return OpStatus.Ok;
             }
 
-            if (state.IsDead || this.WorldKind != WorldKind.Overworld)
+            if (state.IsDead || _worldKind != WorldKind.Overworld)
             {
                 return OpStatus.Forbidden;
             }
 
-            if (hunt.DigEndTick != 0UL || hunt.IsGuarded || this.IsBagLocked(connectionId))
+            if (hunt.DigEndTick != 0UL || hunt.IsGuarded || _bags.IsBagLocked(connectionId))
             {
                 return OpStatus.Conflict;
             }
 
-            hunt.DigEndTick = _currentTick + (ulong)MathF.Ceiling(table.Settings.DigSeconds * this.TickRate);
+            hunt.DigEndTick = _clock.CurrentTick + (ulong)MathF.Ceiling(table.Settings.DigSeconds * _tickRate);
             hunt.DigOrigin = _simulation.Entities.GetTransform(state.Entity).Position;
             hunt.DigHealth = _simulation.Entities.GetHealth(state.Entity).Current;
             this.QueueTreasureStatusLocked(connectionId, TreasureEvent.Digging, hunt);
@@ -105,7 +189,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     /// <summary>Tests: waits for pending hunt loads and site searches.</summary>
-    internal async Task WaitForTreasureWorkAsync()
+    public async Task WaitForTreasureWorkAsync()
     {
         List<Task> work = [];
         lock (_gate)
@@ -120,30 +204,12 @@ public sealed partial class AuthoritativeWorld
         await Task.WhenAll(work).ConfigureAwait(false);
     }
 
-    /// <summary>Tests: stacks lying on the ground.</summary>
-    internal int GroundLootCount => _groundLoot.Count;
-
-    /// <summary>Tests: the item of every stack on the ground.</summary>
-    internal IEnumerable<uint> GroundLootItemIds
-    {
-        get
-        {
-            foreach (GroundLootEntry entry in _groundLoot.Entries)
-            {
-                yield return entry.Item.ItemId;
-            }
-        }
-    }
-
-    /// <summary>Tests: the holds and trade marks that decide what a flush saves.</summary>
-    internal Persistence.CharacterPersistenceService Persistence => _persistence;
-
     /// <summary>Tests: the secret hunt of a character.</summary>
-    internal TreasureHunt? FindHunt(Guid characterId) => _hunts.GetValueOrDefault(characterId);
+    public TreasureHunt? FindHunt(Guid characterId) => _hunts.GetValueOrDefault(characterId);
 
-    private bool TryUseTreasureMapLocked(PlayerState state, uint itemId)
+    public bool TryUseTreasureMapLocked(PlayerState state, uint itemId)
     {
-        if (_economy?.Treasure is not { } table || !table.TryGetMap(itemId, out TreasureMap map))
+        if (_economy()?.Treasure is not { } table || !table.TryGetMap(itemId, out TreasureMap map))
         {
             return false;
         }
@@ -157,15 +223,15 @@ public sealed partial class AuthoritativeWorld
             return true;
         }
 
-        if (this.WorldKind != WorldKind.Overworld || _treasureSearches.ContainsKey(id) || _treasureLoads.ContainsKey(id) ||
-            _treasureLedger.HasPaymentLocked(id) || this.IsBagLocked(connectionId) || !_simulation.Entities.HasTransform(state.Entity))
+        if (_worldKind != WorldKind.Overworld || _treasureSearches.ContainsKey(id) || _treasureLoads.ContainsKey(id) ||
+            _treasureLedger.HasPaymentLocked(id) || _bags.IsBagLocked(connectionId) || !_simulation.Entities.HasTransform(state.Entity))
         {
             return true;
         }
 
         Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
-        int x = (int)MathF.Floor(position.X / this.TileSize);
-        int y = (int)MathF.Floor(position.Y / this.TileSize);
+        int x = (int)MathF.Floor(position.X / _tileSize);
+        int y = (int)MathF.Floor(position.Y / _tileSize);
         _treasureSearches.Add(id, new TreasureSearch
         {
             ConnectionId = connectionId,
@@ -173,7 +239,7 @@ public sealed partial class AuthoritativeWorld
             Tier = map.Tier,
             PlayerX = x,
             PlayerY = y,
-            ReadyTick = _currentTick + (ulong)(TreasureStudySeconds * this.TickRate),
+            ReadyTick = _clock.CurrentTick + (ulong)(TreasureStudySeconds * _tickRate),
             Site = this.StartSiteSearchAsync(table, state.Session.PlayerNetworkId, x, y),
         });
         this.QueueTreasureStatusLocked(connectionId, TreasureEvent.Searching, null);
@@ -184,7 +250,7 @@ public sealed partial class AuthoritativeWorld
     {
         ulong seed = this.CreateTreasureRandomLocked(_entropy, ownerId).NextULong();
         Carbon.Maps.Generators.IWorldGenerator generator = _chunkWorld.Generator;
-        float frequency = this.Frequency;
+        float frequency = _frequency;
         int margin = _creatures.Spawner.VillageSafeMarginTiles;
         TreasureDocument settings = table.Settings;
         return Task.Run(() => TreasureSiteSearch.Find(
@@ -198,12 +264,12 @@ public sealed partial class AuthoritativeWorld
     }
 
     private DeterministicRandom CreateTreasureRandomLocked(IGameplayEntropy entropy, ulong ownerId) =>
-        entropy.KeyAt(_currentTick).CreateRandom(GameplayDomain.Treasure, _currentTick, ownerId, ++_treasureNonce);
+        entropy.KeyAt(_clock.CurrentTick).CreateRandom(GameplayDomain.Treasure, _clock.CurrentTick, ownerId, ++_treasureNonce);
 
     /// <summary>Loads the entering character's hunt and shows its circle. Call outside the world lock.</summary>
-    private void StartTreasureLoad(ulong connectionId, PlayerState state)
+    public void StartTreasureLoad(ulong connectionId, PlayerState state)
     {
-        if (this.WorldKind != WorldKind.Overworld || state is null)
+        if (_worldKind != WorldKind.Overworld || state is null)
         {
             return;
         }
@@ -225,7 +291,7 @@ public sealed partial class AuthoritativeWorld
             TreasureHuntRecord? record = await _treasureLedger.LoadAsync(id).ConfigureAwait(false);
             lock (_gate)
             {
-                if (record is not null && record.WorldId == this.WorldId &&
+                if (record is not null && record.WorldId == _worldId &&
                     _players.TryGetByConnection(connectionId, out PlayerState? state) && state.SourceCharacter.Id == id)
                 {
                     TreasureHunt hunt = new(record);
@@ -247,7 +313,7 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
-    private void LeaveTreasureLocked(Guid characterId)
+    public void LeaveTreasureLocked(Guid characterId)
     {
         _ = _treasureSearches.Remove(characterId);
         if (_hunts.Remove(characterId, out TreasureHunt? hunt))
@@ -257,9 +323,9 @@ public sealed partial class AuthoritativeWorld
     }
 
     /// <summary>Finishes searches and digs, watches the guards and drops saved payments. Runs once per tick.</summary>
-    private void StepTreasureLocked()
+    public void StepTreasureLocked()
     {
-        if (_economy?.Treasure is not { } table)
+        if (_economy()?.Treasure is not { } table)
         {
             return;
         }
@@ -297,7 +363,7 @@ public sealed partial class AuthoritativeWorld
         _treasureScratch.Clear();
         foreach (KeyValuePair<Guid, TreasureSearch> pair in _treasureSearches)
         {
-            if (_currentTick >= pair.Value.ReadyTick && pair.Value.Site.IsCompleted)
+            if (_clock.CurrentTick >= pair.Value.ReadyTick && pair.Value.Site.IsCompleted)
             {
                 _treasureScratch.Add(pair.Key);
             }
@@ -314,7 +380,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             // A trade, duel or vault commit holds the bag: the map is taken once it is known.
-            if (this.IsBagLocked(search.ConnectionId))
+            if (_bags.IsBagLocked(search.ConnectionId))
             {
                 continue;
             }
@@ -340,7 +406,7 @@ public sealed partial class AuthoritativeWorld
             TreasureHuntRecord record = new(
                 id,
                 search.Tier,
-                this.WorldId,
+                _worldId,
                 tile.X,
                 tile.Y,
                 tile.X + (int)MathF.Round(MathF.Cos(angle) * reach),
@@ -375,7 +441,7 @@ public sealed partial class AuthoritativeWorld
             if (state.Inventory.GetSlot(i).ItemId == itemId && state.Inventory.TryConsumeOne(i, out ItemSlot updated))
             {
                 _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, i, updated));
-                this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
+                _characters.MarkDirty(state, inventoryChanged: true);
                 return true;
             }
         }
@@ -386,7 +452,7 @@ public sealed partial class AuthoritativeWorld
     // Returns false when the hunt was won and leaves the live set.
     private bool StepHuntLocked(TreasureTable table, Guid characterId, TreasureHunt hunt)
     {
-        PlayerState? state = this.FindPlayerByCharacterLocked(characterId);
+        PlayerState? state = _players.FindByCharacter(characterId);
         if (state is null || !_simulation.Entities.HasTransform(state.Entity) || !_simulation.Entities.HasHealth(state.Entity))
         {
             return true;
@@ -405,7 +471,7 @@ public sealed partial class AuthoritativeWorld
 
         Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
         float health = _simulation.Entities.GetHealth(state.Entity).Current;
-        if (state.IsDead || health < hunt.DigHealth || this.IsBagLocked(connectionId) ||
+        if (state.IsDead || health < hunt.DigHealth || _bags.IsBagLocked(connectionId) ||
             Vector2.DistanceSquared(position, hunt.DigOrigin) > DigDriftTolerance * DigDriftTolerance)
         {
             hunt.DigEndTick = 0UL;
@@ -414,14 +480,14 @@ public sealed partial class AuthoritativeWorld
         }
 
         hunt.DigHealth = health;
-        if (_currentTick < hunt.DigEndTick)
+        if (_clock.CurrentTick < hunt.DigEndTick)
         {
             return true;
         }
 
         hunt.DigEndTick = 0UL;
         TreasureDocument settings = table.Settings;
-        float tiles = Vector2.Distance(position, this.TileCentre(hunt.Record.TileX, hunt.Record.TileY)) / this.TileSize;
+        float tiles = Vector2.Distance(position, this.TileCentre(hunt.Record.TileX, hunt.Record.TileY)) / _tileSize;
         if (tiles <= settings.FindRadiusTiles)
         {
             TreasureEvent raised = this.TryRaiseGuardsLocked(table, state, hunt) ? TreasureEvent.Guarded : TreasureEvent.DigCancelled;
@@ -458,7 +524,7 @@ public sealed partial class AuthoritativeWorld
         if (!lost && hunt.Guards.Count == 0)
         {
             // Won, but nothing is paid while the player's saves are held (ADR-085 D5).
-            if (this.IsBagLocked(connectionId))
+            if (_bags.IsBagLocked(connectionId))
             {
                 return true;
             }
@@ -467,19 +533,19 @@ public sealed partial class AuthoritativeWorld
             _treasureLedger.DeleteLocked(
                 id,
                 new TreasurePayment(id, state.Session.PlayerNetworkId, hunt.Record.Tier, hunt.Record.TileX, hunt.Record.TileY));
-            this.OnAchievementDeedLocked(state, AchievementDeed.TreasureFound, hunt.Record.Tier);
+            _deeds.RecordDeed(state, AchievementDeed.TreasureFound, hunt.Record.Tier);
             _ = Task.Run(this.FlushTreasureSafeAsync);
             return false;
         }
 
         Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
-        float leash = table.Settings.GuardLeashTiles * this.TileSize;
+        float leash = table.Settings.GuardLeashTiles * _tileSize;
         bool away = Vector2.DistanceSquared(position, this.TileCentre(hunt.Record.TileX, hunt.Record.TileY)) > leash * leash;
-        hunt.AwaySinceTick = !away ? 0UL : hunt.AwaySinceTick == 0UL ? _currentTick : hunt.AwaySinceTick;
+        hunt.AwaySinceTick = !away ? 0UL : hunt.AwaySinceTick == 0UL ? _clock.CurrentTick : hunt.AwaySinceTick;
 
         // ADR-088 D3: death or too long away sends the guards off; the hunt stays.
         if (lost || state.IsDead ||
-            (away && _currentTick - hunt.AwaySinceTick >= (ulong)(table.Settings.GuardAwaySeconds * this.TickRate)))
+            (away && _clock.CurrentTick - hunt.AwaySinceTick >= (ulong)(table.Settings.GuardAwaySeconds * _tickRate)))
         {
             this.DespawnGuardsLocked(hunt);
             this.QueueTreasureStatusLocked(connectionId, TreasureEvent.GuardsGone, hunt);
@@ -497,7 +563,7 @@ public sealed partial class AuthoritativeWorld
         for (int attempt = 0; attempt < 96 && hunt.Guards.Count < wanted; attempt++)
         {
             float angle = random.NextFloat() * MathF.Tau;
-            float radius = (2f + (attempt / 12) + random.NextFloat()) * this.TileSize;
+            float radius = (2f + (attempt / 12) + random.NextFloat()) * _tileSize;
             Vector2 position = centre + new Vector2(MathF.Cos(angle) * radius, MathF.Sin(angle) * radius);
             if (_creatures.Spawner.TryPickForGroup(position, random.NextFloat(), out ushort index, out float distance))
             {
@@ -528,7 +594,7 @@ public sealed partial class AuthoritativeWorld
         MonsterDefinition def = _creatureCatalog.GetDefinition(index);
         ScaledMonsterStats stats = _creatures.Spawner.Scaling.Compute(originDistance, _creatures.Spawner.IsNight, def);
         Entity guard = MonsterFactory.Spawn(
-            _simulation, _creatureCatalog, index, position, in stats, MonsterLayer, PlayerLayer, rankOverride: MonsterRank.Normal);
+            _simulation, _creatureCatalog, index, position, in stats, _guardLayer, _targetLayer, rankOverride: MonsterRank.Normal);
         hunt.Guards.Add(guard);
         _ = _treasureGuards.Add(guard);
     }
@@ -549,12 +615,14 @@ public sealed partial class AuthoritativeWorld
         hunt.AwaySinceTick = 0UL;
     }
 
-    private bool IsTreasureGuardLocked(ulong monsterNetworkId) =>
+    public bool IsTreasureGuardLocked(Entity entity) => _treasureGuards.Contains(entity);
+
+    public bool IsTreasureGuardLocked(ulong monsterNetworkId) =>
         _treasureGuards.Count > 0 &&
         _simulation.TryGetEntityByNetworkId(monsterNetworkId, out Entity entity) &&
         _treasureGuards.Contains(entity);
 
-    private bool TryTakeKilledGuardLocked(ulong monsterNetworkId)
+    public bool TryTakeKilledGuardLocked(ulong monsterNetworkId)
     {
         if (!this.IsTreasureGuardLocked(monsterNetworkId) ||
             !_simulation.TryGetEntityByNetworkId(monsterNetworkId, out Entity guard))
@@ -574,7 +642,7 @@ public sealed partial class AuthoritativeWorld
 
     private void DropTreasureLocked(TreasureTable table, TreasurePayment payment)
     {
-        if (_economy is null)
+        if (_economy() is not { } economy)
         {
             return;
         }
@@ -582,13 +650,13 @@ public sealed partial class AuthoritativeWorld
         DeterministicRandom random = this.CreateTreasureRandomLocked(_entropy, payment.NetworkId);
         Span<TreasureDrop> drops = stackalloc TreasureDrop[TreasureTable.MaxDrops];
         int count = table.Roll(table.MapOfTier(payment.Tier), ref random, drops, out long gold);
-        PlayerState? state = this.FindPlayerByCharacterLocked(payment.CharacterId);
+        PlayerState? state = _players.FindByCharacter(payment.CharacterId);
         LootClaim claim = LootClaim.FromRules(
-            _economy.Config.GroundLoot,
+            economy.Config.GroundLoot,
             payment.CharacterId,
             state?.Session.PlayerNetworkId ?? payment.NetworkId,
-            _currentTick,
-            this.TickRate);
+            _clock.CurrentTick,
+            _tickRate);
         Vector2 centre = this.TileCentre(payment.TileX, payment.TileY);
         for (int i = 0; i < count; i++)
         {
@@ -604,9 +672,9 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
-    private void TryDropTreasureMapLocked(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position)
+    public void TryDropTreasureMapLocked(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position)
     {
-        if (_economy?.Treasure is not { } table || meta.Rank < MonsterRank.Elite)
+        if (_economy()?.Treasure is not { } table || meta.Rank < MonsterRank.Elite)
         {
             return;
         }
@@ -622,9 +690,9 @@ public sealed partial class AuthoritativeWorld
         this.DropTreasureMapLocked(_partyShare.NextLootOwner(attacker), table.MapForLevel(meta.Level).ItemId, position);
     }
 
-    private void TryFishUpTreasureMapLocked(PlayerState state, Vector2 position)
+    public void TryFishUpMap(PlayerState state, Vector2 position)
     {
-        if (_economy?.Treasure is not { } table)
+        if (_economy()?.Treasure is not { } table)
         {
             return;
         }
@@ -636,12 +704,9 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
-    /// <summary>The crypt chest seeder, so a test can fill a chest without building a cavern.</summary>
-    internal Caverns.CavernCryptCoordinator Crypts => _crypts;
-
-    private uint RollCryptTreasureMapLocked(int tileX, int tileY)
+    public uint RollCryptTreasureMapLocked(int tileX, int tileY)
     {
-        if (_economy?.Treasure is not { } table)
+        if (_economy()?.Treasure is not { } table)
         {
             return 0U;
         }
@@ -655,29 +720,16 @@ public sealed partial class AuthoritativeWorld
     private void DropTreasureMapLocked(PlayerState owner, uint itemId, Vector2 position)
     {
         LootClaim claim = LootClaim.FromRules(
-            _economy!.Config.GroundLoot,
+            _economy()!.Config.GroundLoot,
             owner.SourceCharacter.Id,
             owner.Session.PlayerNetworkId,
-            _currentTick,
-            this.TickRate);
+            _clock.CurrentTick,
+            _tickRate);
         ItemSlot map = new(itemId, 1);
         _groundLoot.SpawnClaimed(position + new Vector2(-10f, 8f), in map, in claim);
     }
 
-    private PlayerState? FindPlayerByCharacterLocked(Guid characterId)
-    {
-        foreach (KeyValuePair<ulong, PlayerState> pair in _players)
-        {
-            if (pair.Value.SourceCharacter.Id == characterId)
-            {
-                return pair.Value;
-            }
-        }
-
-        return null;
-    }
-
-    private Vector2 TileCentre(int tileX, int tileY) => new((tileX + 0.5f) * this.TileSize, (tileY + 0.5f) * this.TileSize);
+    private Vector2 TileCentre(int tileX, int tileY) => new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
 
     private void QueueTreasureStatusLocked(ulong connectionId, TreasureEvent treasureEvent, TreasureHunt? hunt) =>
         _outbound.Pending.TreasureStatuses.Add(new OutboundTreasureStatus(
@@ -686,9 +738,9 @@ public sealed partial class AuthoritativeWorld
             hunt?.Record.Tier ?? 0,
             hunt?.Record.CentreX ?? 0,
             hunt?.Record.CentreY ?? 0,
-            hunt is null ? (ushort)0 : (ushort)(_economy?.Treasure?.Settings.CircleRadiusTiles ?? 0)));
+            hunt is null ? (ushort)0 : (ushort)(_economy()?.Treasure?.Settings.CircleRadiusTiles ?? 0)));
 
-    private async Task FlushTreasureAsync(CancellationToken ct)
+    public async Task FlushTreasureAsync(CancellationToken ct)
     {
         await _treasureLedger.EnterAsync(ct).ConfigureAwait(false);
         try

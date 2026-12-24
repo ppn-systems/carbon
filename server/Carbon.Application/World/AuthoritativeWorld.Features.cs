@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Actors;
@@ -10,12 +11,14 @@ using Carbon.Application.World.Commands;
 using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Fishing;
 using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Loot;
 using Carbon.Application.World.LuckyWheel;
 using Carbon.Application.World.Weather;
 using Carbon.Maps.Weather;
 using Carbon.Simulation.ECS;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
+using Carbon.Application.World.Treasure;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps;
@@ -31,12 +34,16 @@ namespace Carbon.Application.World;
 /// </summary>
 public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
-    INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IFishedMaps
+    INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
     private readonly WeatherService _weather;
     private readonly FishingService _fishing;
+    private readonly TreasureService _treasure;
+
+    /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
+    private readonly TreasureHuntLedger _treasureLedger;
 
     /// <summary>The weather rules of this world, or null when its weather never changes. Farming reads them too.</summary>
     private readonly WeatherRules? _weatherRules;
@@ -75,8 +82,6 @@ public sealed partial class AuthoritativeWorld :
 
     void IToolWear.WearHeldItem(PlayerState state, in ItemSlot held, float loss) => _ = this.DegradeActiveSlotDurabilityLocked(state, in held, loss, out _);
 
-    void IFishedMaps.TryFishUpMap(PlayerState state, Vector2 position) => this.TryFishUpTreasureMapLocked(state, position);
-
     // Seasons.
 
     internal Seasons.SeasonService Seasons => _seasons;
@@ -101,6 +106,65 @@ public sealed partial class AuthoritativeWorld :
         _seasons.TryDropTokenLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
 
     private bool IsHoldingFireworkLocked(PlayerState state, byte hotbarSlot) => _seasons.IsHoldingFireworkLocked(state, hotbarSlot);
+
+    // Treasure maps.
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitTreasureActionAsync(ulong connectionId, TreasureAction action) =>
+        _commands.SubmitAsync(WorldCommandKind.TreasureDig, connectionId, arg0: (ushort)action);
+
+    /// <inheritdoc cref="TreasureService.TryTreasureAction"/>
+    public OpStatus TryTreasureAction(ulong connectionId, TreasureAction action) => _treasure.TryTreasureAction(connectionId, action);
+
+    /// <summary>Tests: waits for pending hunt loads and site searches.</summary>
+    internal Task WaitForTreasureWorkAsync() => _treasure.WaitForTreasureWorkAsync();
+
+    /// <summary>Tests: stacks lying on the ground.</summary>
+    internal int GroundLootCount => _groundLoot.Count;
+
+    /// <summary>Tests: the item of every stack on the ground.</summary>
+    internal IEnumerable<uint> GroundLootItemIds
+    {
+        get
+        {
+            foreach (GroundLootEntry entry in _groundLoot.Entries)
+            {
+                yield return entry.Item.ItemId;
+            }
+        }
+    }
+
+    /// <summary>Tests: the holds and trade marks that decide what a flush saves.</summary>
+    internal Persistence.CharacterPersistenceService Persistence => _persistence;
+
+    /// <summary>Tests: the secret hunt of a character.</summary>
+    internal TreasureHunt? FindHunt(Guid characterId) => _treasure.FindHunt(characterId);
+
+    /// <summary>The crypt chest seeder, so a test can fill a chest without building a cavern.</summary>
+    internal Caverns.CavernCryptCoordinator Crypts => _crypts;
+
+    private bool TryUseTreasureMapLocked(PlayerState state, uint itemId) => _treasure.TryUseTreasureMapLocked(state, itemId);
+
+    private void StartTreasureLoad(ulong connectionId, PlayerState state) => _treasure.StartTreasureLoad(connectionId, state);
+
+    private void LeaveTreasureLocked(Guid characterId) => _treasure.LeaveTreasureLocked(characterId);
+
+    private void StepTreasureLocked() => _treasure.StepTreasureLocked();
+
+    private bool IsTreasureGuardLocked(ulong monsterNetworkId) => _treasure.IsTreasureGuardLocked(monsterNetworkId);
+
+    private bool IsTreasureGuardLocked(Entity entity) => _treasure.IsTreasureGuardLocked(entity);
+
+    private bool TryTakeKilledGuardLocked(ulong monsterNetworkId) => _treasure.TryTakeKilledGuardLocked(monsterNetworkId);
+
+    private void TryDropTreasureMapLocked(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position) =>
+        _treasure.TryDropTreasureMapLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
+
+    private uint RollCryptTreasureMapLocked(int tileX, int tileY) => _treasure.RollCryptTreasureMapLocked(tileX, tileY);
+
+    private PlayerState? FindPlayerByCharacterLocked(Guid characterId) => _players.FindByCharacter(characterId);
+
+    private Task FlushTreasureAsync(CancellationToken ct) => _treasure.FlushTreasureAsync(ct);
 
     // Fishing.
 

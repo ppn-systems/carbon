@@ -198,7 +198,7 @@ public sealed partial class AuthoritativeWorld
             // AttackSystem.ExecutePhase already applied the authoritative self-heal once on Active tick 1;
             // the host processes only the companion minion summons here to prevent double healing.
             if (util.SummonCount > 0 && !this.IsBattleMonsterLocked(util.Attacker) &&
-                !_treasureGuards.Contains(util.Attacker) && util.Attacker != _bossEntity &&
+                !this.IsTreasureGuardLocked(util.Attacker) && util.Attacker != _bossEntity &&
                 _creatureCatalog.TryGetAttackProfileDefinition(util.ProfileId, out AttackProfileDefinition? prof) &&
                 prof is not null &&
                 !string.IsNullOrEmpty(prof.SummonMonsterId) &&
