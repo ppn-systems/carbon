@@ -1,33 +1,58 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS.Systems;
+using Carbon.Simulation.World;
+using System;
 
-namespace Carbon.Application.World;
+namespace Carbon.Application.World.Boats;
 
 /// <summary>
 /// Boats (ADR-094). Whether a player is on board is derived from the server's own selected hotbar slot and the depth
 /// under them, never from anything the client says. Called only under the world lock.
 /// </summary>
-public sealed partial class AuthoritativeWorld
+internal sealed class BoatService
 {
     private const float BoatWearPeriodSeconds = 60f;
 
+    private readonly WorldSimulation _simulation;
+    private readonly ChunkWorld2D _chunkWorld;
+    private readonly OutboundTickBuffer _outbound;
+    private readonly Func<ItemRules> _itemRules;
+    private readonly IHeldItemWear _wear;
+
+    public BoatService(
+        WorldSimulation simulation,
+        ChunkWorld2D chunkWorld,
+        OutboundTickBuffer outbound,
+        Func<ItemRules> itemRules,
+        IHeldItemWear wear)
+    {
+        _simulation = simulation;
+        _chunkWorld = chunkWorld;
+        _outbound = outbound;
+        _itemRules = itemRules;
+        _wear = wear;
+    }
+
     // The speed of the held boat; 0 for a player who holds none or cannot use one.
-    private float HullSpeedLocked(PlayerState state) =>
+    public float HullSpeedLocked(PlayerState state) =>
         state.IsDead || state.IsCreativeFlying
             ? 0f
-            : BoatRules.HullSpeedOf(_itemRules, state.Inventory, state.Session.SelectedHotbarSlot);
+            : BoatRules.HullSpeedOf(_itemRules(), state.Inventory, state.Session.SelectedHotbarSlot);
 
-    private bool IsAboardLocked(PlayerState state) =>
+    public bool IsAboardLocked(PlayerState state) =>
         _simulation.Entities.HasTransform(state.Entity) &&
         MovementSystem.IsAfloat(this.HullSpeedLocked(state), _simulation.Entities.GetTransform(state.Entity).Position, _chunkWorld);
 
     // One tick under way: every full minute of sailing wears the boat.
-    private void StepBoatWearLocked(PlayerState state, float dt)
+    public void StepBoatWearLocked(PlayerState state, float dt)
     {
         state.BoatMovingSeconds += dt;
         if (state.BoatMovingSeconds >= BoatWearPeriodSeconds)
@@ -38,10 +63,10 @@ public sealed partial class AuthoritativeWorld
     }
 
     // A broken boat leaves its sailor where they are, swimming (ADR-035).
-    private void WearBoatLocked(PlayerState state, float loss)
+    public void WearBoatLocked(PlayerState state, float loss)
     {
         ItemSlot held = state.Inventory.GetSlot(state.Session.SelectedHotbarSlot);
-        if (this.DegradeActiveSlotDurabilityLocked(state, in held, loss, out ItemSlot worn))
+        if (_wear.TryWearHeldItem(state, in held, loss, out ItemSlot worn))
         {
             _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, state.Session.SelectedHotbarSlot, worn));
         }

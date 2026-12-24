@@ -1,16 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
-using System.Collections.Generic;
-using System.Numerics;
-using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World;
 using Carbon.Application.World.Actors;
-using Carbon.Application.World.Commands;
 using Carbon.Application.World.Commerce;
+using Carbon.Application.World.Construction;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Quests;
+using Carbon.Application.World.Progression;
+using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -20,29 +18,78 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Streaming;
 using Carbon.Progression.Quests;
+using Carbon.Simulation.World;
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Threading;
 
-namespace Carbon.Application.World;
+namespace Carbon.Application.World.Quests;
 
 /// <summary>
 /// The quest chain (ADR-107): progress comes from deeds reported where they succeed and from what the player already
 /// has; accept, turn-in and tracking run on the tick.
 /// </summary>
-public sealed partial class AuthoritativeWorld
+internal sealed class QuestService
 {
+    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _mutationSlotScratch = new(8);
+    private readonly Lock _gate;
+    private readonly PlayerRegistry _players;
+    private readonly WorldSimulation _simulation;
+    private readonly ChunkWorld2D _chunkWorld;
+    private readonly ConstructionService _construction;
+    private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
+    private readonly OutboundTickBuffer _outbound;
+    private readonly CharacterProgressionService _progression;
+    private readonly Func<ItemRules> _itemRules;
+    private readonly CharacterPersistenceService _persistence;
     private readonly QuestRules _quests;
+    private readonly bool _isRiftWorld;
+    private readonly IWorldClock _clock;
+    private readonly IBagLocks _bags;
+    private readonly ICharacterChanges _characters;
+    private readonly ISystemNotices _notices;
+    private readonly IPlayerGrowth _growth;
 
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitQuestAcceptAsync(ulong connectionId) =>
-        _commands.SubmitAsync(WorldCommandKind.QuestAccept, connectionId, arg0: 0);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitQuestTurnInAsync(ulong connectionId, ulong npcNetworkId) =>
-        _commands.SubmitEntityCommandAsync(WorldCommandKind.QuestTurnIn, connectionId, npcNetworkId, 0);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitQuestTrackAsync(ulong connectionId, bool tracked) =>
-        _commands.SubmitAsync(WorldCommandKind.QuestTrack, connectionId, arg0: tracked ? (ushort)1 : (ushort)0);
+    public QuestService(
+        Lock gate,
+        PlayerRegistry players,
+        WorldSimulation simulation,
+        ChunkWorld2D chunkWorld,
+        ConstructionService construction,
+        Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
+        OutboundTickBuffer outbound,
+        CharacterProgressionService progression,
+        Func<ItemRules> itemRules,
+        CharacterPersistenceService persistence,
+        QuestRules quests,
+        bool isRiftWorld,
+        IWorldClock clock,
+        IBagLocks bags,
+        ICharacterChanges characters,
+        ISystemNotices notices,
+        IPlayerGrowth growth)
+    {
+        _gate = gate;
+        _players = players;
+        _simulation = simulation;
+        _chunkWorld = chunkWorld;
+        _construction = construction;
+        _actorsByNetworkId = actorsByNetworkId;
+        _outbound = outbound;
+        _progression = progression;
+        _itemRules = itemRules;
+        _persistence = persistence;
+        _quests = quests;
+        _isRiftWorld = isRiftWorld;
+        _clock = clock;
+        _bags = bags;
+        _characters = characters;
+        _notices = notices;
+        _growth = growth;
+    }
 
     /// <summary>Accepts the current quest; what the player already has counts at once.</summary>
     public OpStatus TryAcceptQuest(ulong connectionId)
@@ -78,7 +125,7 @@ public sealed partial class AuthoritativeWorld
         lock (_gate)
         {
             if (!_players.TryGetByConnection(connectionId, out PlayerState? state) || state.IsDead || state.IsCreative ||
-                this.IsBagLocked(connectionId))
+                _bags.IsBagLocked(connectionId))
             {
                 return OpStatus.Forbidden;
             }
@@ -110,9 +157,9 @@ public sealed partial class AuthoritativeWorld
             for (int i = 0; i < quest.Items.Count; i++)
             {
                 uint itemId = _quests.RewardItemId(index, i);
-                float durability = _itemRules.Items.TryGet(itemId, out Carbon.Items.Definitions.ItemArchetype? item) ? item.MaxDurability : 0f;
+                float durability = _itemRules().Items.TryGet(itemId, out Carbon.Items.Definitions.ItemArchetype? item) ? item.MaxDurability : 0f;
                 ItemSlot reward = new(itemId, (ushort)quest.Items[i].Count, 0, durability);
-                if (draft.Add(in reward, _itemRules.GetMaxStackSize(itemId)) != 0)
+                if (draft.Add(in reward, _itemRules().GetMaxStackSize(itemId)) != 0)
                 {
                     return OpStatus.InventoryFull;
                 }
@@ -124,16 +171,16 @@ public sealed partial class AuthoritativeWorld
             _mutationSlotScratch.Clear();
             InventorySlotRules.CollectModifiedSlots(before, state.Inventory.Slots, _mutationSlotScratch);
             this.StageMutationSlotsLocked(connectionId);
-            if (quest.Gold > 0L && state.Wallet.TryCredit(CurrencyKind.Gold, quest.Gold, CurrencyReason.Quest, _currentTick).IsOk)
+            if (quest.Gold > 0L && state.Wallet.TryCredit(CurrencyKind.Gold, quest.Gold, CurrencyReason.Quest, _clock.CurrentTick).IsOk)
             {
                 _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
             }
 
-            this.GrantPowerAndPotentialLocked(state, (ulong)quest.Xp);
-            this.EnqueueStatsSyncLocked(state, leveledUp: state.HasLeveledUpPending);
-            this.QueueSystemNoticeLocked(connectionId, SystemNoticeKind.QuestCompleted, _quests.NoticeArgs(index));
+            _growth.GrantPowerAndPotential(state, (ulong)quest.Xp);
+            _growth.SyncStats(state, leveledUp: state.HasLeveledUpPending);
+            _notices.Queue(connectionId, SystemNoticeKind.QuestCompleted, _quests.NoticeArgs(index));
             this.QueueQuestStatusLocked(state);
-            this.MarkCharacterDirtyLocked(state, inventoryChanged: true);
+            _characters.MarkDirty(state, inventoryChanged: true);
             return OpStatus.Ok;
         }
     }
@@ -156,7 +203,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     /// <summary>The first quest of the chain is taken on entering the game (ADR-107 D2); every entry is told the state.</summary>
-    private void EnterQuestLocked(PlayerState state)
+    public void EnterQuestLocked(PlayerState state)
     {
         if (state.Quest is { Completed: 0, Accepted: false })
         {
@@ -193,11 +240,11 @@ public sealed partial class AuthoritativeWorld
     /// The single place a deed of a player is announced, under the world lock. It allocates nothing; another listener of
     /// the same deeds is added here.
     /// </summary>
-    private void OnPlayerDeedLocked(PlayerState state, PlayerDeed deed, uint target, int count = 1)
+    public void OnPlayerDeedLocked(PlayerState state, PlayerDeed deed, uint target, int count = 1)
     {
         int index = state.Quest.Completed;
         // ADR-106 D6: nothing done inside a rift counts.
-        if (!state.Quest.Accepted || state.IsCreative || this.IsRiftWorld || index >= _quests.Catalog.Count)
+        if (!state.Quest.Accepted || state.IsCreative || _isRiftWorld || index >= _quests.Catalog.Count)
         {
             return;
         }
@@ -223,7 +270,7 @@ public sealed partial class AuthoritativeWorld
     }
 
     /// <summary>Goals read from the character itself: the items it carries and its level.</summary>
-    private void RefreshQuestLocked(PlayerState state)
+    public void RefreshQuestLocked(PlayerState state)
     {
         int index = state.Quest.Completed;
         if (!state.Quest.Accepted || state.IsCreative || index >= _quests.Catalog.Count)
@@ -234,7 +281,7 @@ public sealed partial class AuthoritativeWorld
         QuestDefinition quest = _quests.Catalog[index];
         if (quest.Kind == QuestGoalKind.Realm)
         {
-            this.AdvanceQuestLocked(state, _progressionService.Config.GetEquivalentStage(state.Power));
+            this.AdvanceQuestLocked(state, _progression.Config.GetEquivalentStage(state.Power));
         }
         else if (quest.Kind == QuestGoalKind.Gather)
         {
@@ -269,7 +316,7 @@ public sealed partial class AuthoritativeWorld
         _persistence.MarkDirty(state, inventoryChanged: false);
         if (next == count)
         {
-            this.QueueSystemNoticeLocked(state.Session.ConnectionId, SystemNoticeKind.QuestReady, _quests.NoticeArgs(index));
+            _notices.Queue(state.Session.ConnectionId, SystemNoticeKind.QuestReady, _quests.NoticeArgs(index));
         }
     }
 
@@ -303,22 +350,13 @@ public sealed partial class AuthoritativeWorld
     private bool HasReachedLocked(PlayerState state, BiomeKind biome) =>
         (byte)biome < 32 && ((state.Codex.DiscoveredBiomeMask & (1u << (byte)biome)) != 0U);
 
-    // Construction reports no builder: the finished structure's owner is the player who did it.
-    private void OnStructureCompletedLocked(int tileX, int tileY, StructureKind kind)
-    {
-        _chests.OnStructureCompletedLocked(tileX, tileY, kind);
-        if (_buildingPlayer is { } builder)
-        {
-            this.OnAchievementDeedLocked(builder, AchievementDeed.StructureBuilt, (uint)kind);
-        }
 
-        foreach (KeyValuePair<ulong, PlayerState> player in _players)
+    private void StageMutationSlotsLocked(ulong connectionId)
+    {
+        for (int i = 0; i < _mutationSlotScratch.Count; i++)
         {
-            if (_construction.IsOwnedBy(tileX, tileY, StructureOwners.OwnerIdOf(player.Value.SourceCharacter.Id)))
-            {
-                this.OnPlayerDeedLocked(player.Value, PlayerDeed.Build, (uint)kind);
-                return;
-            }
+            (ushort idx, ItemSlot slot) = _mutationSlotScratch[i];
+            _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(connectionId, idx, slot));
         }
     }
 }
