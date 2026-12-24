@@ -32,7 +32,7 @@ internal sealed class StatusEffectIconPainter
 
     internal static readonly ColorRgba DebuffColor = new(188, 76, 82, 255);
     internal static readonly ColorRgba BuffColor = new(96, 168, 128, 255);
-    private static readonly ColorRgba s_body = new(22, 28, 42, 245);
+    private static readonly ColorRgba s_body = new(38, 46, 66, 245);
     private static readonly ColorRgba s_veil = new(3, 5, 10, 165);
     private static readonly ColorRgba s_sweepEdge = new(236, 240, 245, 120);
     private static readonly ColorRgba s_marked = new(236, 240, 245, 170);
