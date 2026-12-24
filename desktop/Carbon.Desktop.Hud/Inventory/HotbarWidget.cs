@@ -187,10 +187,11 @@ internal sealed class HotbarWidget
         bool hideHotbarSlots = false,
         GraphicsQuality quality = GraphicsQuality.Medium,
         bool reduceMotion = false,
-        bool reduceFlashes = false)
+        bool reduceFlashes = false,
+        bool extras = true)
     {
         _reduceMotion = reduceMotion;
-        _extras = quality != GraphicsQuality.Low;
+        _extras = extras;
         float startX = MathF.Floor((viewportWidth - TotalWidth) * 0.5f);
         float barsY = BarsTop(viewportHeight, hideHotbarSlots);
 

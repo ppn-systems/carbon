@@ -140,6 +140,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _ = _elements.Register(new ClockElement(_surface, _clock));
         _ = _elements.Register(new MailIconElement(_surface, _column));
         this.MinimapPanel = _elements.Register(new MinimapElement(_surface, _minimap, _exploration, this.WorldMapWindow));
+        _ = _elements.Register(new WayArrowsElement(_surface));
         _ = _elements.Register(new PetFrameElement(_surface, _playerTarget, _toasts.Feed));
         _ = _elements.Register(new TradeInviteElement(_surface));
         _ = _elements.Register(new DuelNoticeElement(_surface, _column));
@@ -393,6 +394,16 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Updates chunk exploration history, last-death capture, arrival checks, and async disk save.</summary>
     public void UpdateExploration(IWorldReadModel world, float frameDt, int maxChunksToBake = 4) =>
         _exploration.UpdateExploration(world, _art, _toasts.Feed, frameDt, maxChunksToBake);
+
+    /// <summary>Follows the local player's death while the death screen holds the frame (ADR-122 D2).</summary>
+    public void FollowDeath(IWorldReadModel world)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        _exploration.FollowDeathInWorld(world);
+    }
+
+    /// <summary>Gets the explored map (tests).</summary>
+    internal ExploredMapArchive Explored => _exploration.Archive;
 
     /// <summary>Queues a brief fading notification toast on the right edge of the HUD.</summary>
     /// <param name="message">The localized line.</param>

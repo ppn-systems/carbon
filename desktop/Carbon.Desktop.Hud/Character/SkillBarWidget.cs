@@ -179,8 +179,9 @@ internal sealed class SkillBarWidget
             bool ready = spec.IsReady(cd, gcdRem, world.LocalPlayerMana, world.LocalPlayerMaxMana, world.LocalPlayerStamina, world.LocalPlayerMaxStamina);
 
             int slot = _visibleSlotIndices[i];
-            float scale = GlyphScale * _reactions.IconScale(SlotReactions.Skill(slot), _reduceMotion) * _reactions.ReadyPop(slot, _reduceMotion);
-            SkillGlyphRenderer.Draw(batch, skill.AnimArchetype, new Vector2(sx + (SlotSize * 0.5f), sy + (SlotSize * 0.44f)), accent, ready || cd > 0.02f, spec.VisualTier, scale);
+            // Pixel icons keep whole cells (docs/art/hud-ui.md), so a press sinks one by a unit instead of shrinking it.
+            Vector2 sink = _reactions.IconScale(SlotReactions.Skill(slot), _reduceMotion) < 1f ? Vector2.UnitY : Vector2.Zero;
+            SkillGlyphRenderer.Draw(batch, skill.AnimArchetype, IconCenter(in rect) + sink, accent, ready || cd > 0.02f, spec.VisualTier, GlyphScale);
 
             // Compact rank pips tucked bottom-left below icon, leaving bottom-right clear for mana cost %.
             for (int r = 0; r < rank && r < skill.MaxRank; r++)
@@ -346,6 +347,9 @@ internal sealed class SkillBarWidget
             batch.DrawRectangle(new RectangleF(rect.X - grow, rect.Y - grow, rect.Width + (grow * 2f), rect.Height + (grow * 2f)), s_pressRing with { A = (byte)(255f * alpha) }, 2f);
         }
     }
+
+    /// <summary>Where the icon of the skill in <paramref name="slot"/> is centred.</summary>
+    internal static Vector2 IconCenter(in RectangleF slot) => new(slot.X + (slot.Width * 0.5f), slot.Y + (slot.Height * 0.5f));
 
     // The hovered slot's column over the whole bar, so the tooltip goes above the bar and covers no other slot.
     private static RectangleF TooltipAnchor(in RectangleF frame, float slotX) => new(slotX, frame.Y, SlotSize, frame.Height);

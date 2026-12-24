@@ -14,6 +14,7 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Enhancement;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Config;
+using Carbon.Progression.Quests;
 
 namespace Carbon.BalanceSim;
 
@@ -74,12 +75,24 @@ internal static class BalanceAnalysis
         CheckUpgrades(upgrades, violations);
         IReadOnlyList<SeasonShopRow> seasons = SeasonShopModel.Measure(content.Economy, run);
         SeasonShopModel.Check(seasons, violations);
+        IReadOnlyList<LuckyWheelRow> wheel = LuckyWheelRewardModel.Measure(content.Economy, run);
+        LuckyWheelRewardModel.Check(wheel, violations);
+        IReadOnlyList<IncomeSourceRow> income =
+        [
+            .. QuestRewardModel.Measure(content.Economy, QuestCatalog.LoadFromJson(content.Text("quests")), run),
+            .. TreasureRewardModel.Measure(content, profile, simulator.Combat, run),
+            .. FishingRewardModel.Measure(content.Economy, run),
+            .. BountyRewardModel.Measure(content, profile, simulator.Combat, run, wheel.Count > 0 ? wheel[0].ExpectedValue : 0d),
+        ];
+        IncomeSourceRow.Check(income, violations);
         violations.Sort(static (a, b) => a.Severity != b.Severity ? b.Severity.CompareTo(a.Severity) : string.CompareOrdinal(a.Kind, b.Kind));
         return new BalanceReportData(run, realms, upgrades, builds, ladderRows, combat, outliers, materials, violations, tower)
         {
             Defence = DefenceRewardModel.Measure(content.Economy, run),
             WorldBoss = worldBoss,
             SeasonShops = seasons,
+            Wheel = wheel,
+            Income = income,
             Rifts = rifts,
             Signatures = signatures,
         };
@@ -519,6 +532,12 @@ internal sealed record BalanceReportData(
 
     /// <summary>Gets the party rift tiers (ADR-106).</summary>
     public IReadOnlyList<RiftRow> Rifts { get; init; } = [];
+
+    /// <summary>Gets the gold per hour of every income source other than hunting, by stage band.</summary>
+    public IReadOnlyList<IncomeSourceRow> Income { get; init; } = [];
+
+    /// <summary>Gets one spin of the lucky wheel against its stake.</summary>
+    public IReadOnlyList<LuckyWheelRow> Wheel { get; init; } = [];
 
     /// <summary>Gets the boss signature items.</summary>
     public IReadOnlyList<SignatureRow> Signatures { get; init; } = [];

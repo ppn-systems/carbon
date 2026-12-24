@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Building.Structures;
@@ -10,6 +11,9 @@ namespace Carbon.Desktop.Rendering.World.Structures;
 
 internal static partial class SmartStructureBaker
 {
+    private static readonly ColorRgba s_wallShadeNear = SunShadow.Shade(70);
+    private static readonly ColorRgba s_wallShadeFar = SunShadow.Shade(35);
+
     /// <summary>Bakes a seamless 16-state autotiled wall into <paramref name="builder"/>.</summary>
     public static void BakeWall(
         ChunkMeshBuilder builder,
@@ -38,12 +42,15 @@ internal static partial class SmartStructureBaker
         // Exposed drop shadows only on open South & East faces (never between connected wall tiles)
         if (!hasS)
         {
-            t.Rect(x, y + (32f * u), s, 4f * u, new ColorRgba(0, 0, 0, 62));
+            t.Rect(x, y + (32f * u), s, 3f * u, s_wallShadeNear);
+            t.Rect(x, y + (35f * u), s, 4f * u, s_wallShadeFar);
         }
 
         if (!hasE)
         {
-            t.Rect(x + s, y + (2f * u), 3f * u, hasS ? s - (2f * u) : 30f * u, new ColorRgba(0, 0, 0, 36));
+            float height = hasS ? s - (3f * u) : 29f * u;
+            t.Rect(x + s, y + (3f * u), 3f * u, height, s_wallShadeNear);
+            t.Rect(x + s + (3f * u), y + (3f * u), 4f * u, height, s_wallShadeFar);
         }
 
         // Top crown fills [0..topH]; runs continuously into southern neighbor when hasS is true

@@ -12,6 +12,7 @@ using Carbon.Items.Definitions;
 using Carbon.Graphics.Batching.Sprites;
 
 using System.Numerics;
+using Carbon.Desktop.VectorArt.Items;
 namespace Carbon.Desktop.Hud.Elements;
 
 /// <summary>Vitals and the nine-slot hotbar (bottom centre).</summary>
@@ -36,7 +37,7 @@ public sealed class HotbarElement : HudElementView
     internal override void DrawGeometry(in HudFrame f)
     {
         UiSettings settings = _surface.Settings;
-        _hoveredSlot = _hotbar.DrawGeometry(f.Geometry, f.World, f.World, f.Art, f.Feedback, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, f.AnimTime, hideHotbarSlots: _surface.State.IsBuildPaletteShown, quality: settings.EffectiveGraphicsQuality, reduceMotion: settings.ReduceMotion, reduceFlashes: settings.ReduceFlashes);
+        _hoveredSlot = _hotbar.DrawGeometry(f.Geometry, f.World, f.World, f.Art, f.Feedback, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, f.AnimTime, hideHotbarSlots: _surface.State.IsBuildPaletteShown, quality: ForgeSheen.QualityFor(settings), extras: settings.EffectiveGraphicsQuality != GraphicsQuality.Low, reduceMotion: settings.ReduceMotion, reduceFlashes: settings.ReduceFlashes);
         if (!_surface.State.IsBuildPaletteShown)
         {
             DrawPotionCooldown(in f);
