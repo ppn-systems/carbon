@@ -4,8 +4,7 @@ namespace Carbon.Progression.Config;
 
 /// <summary>
 /// Monster kill experience: <c>clamp(MaxHealthFactor * maxHp + LevelFactor * level, MinXp, MaxXp)</c>, times
-/// <see cref="EliteMultiplier"/> for elites, <see cref="NightMultiplier"/> for night spawns and the level-difference
-/// multiplier.
+/// <see cref="NightMultiplier"/> for night spawns and the level-difference multiplier.
 /// </summary>
 public sealed class KillExperienceConfig
 {
@@ -20,9 +19,6 @@ public sealed class KillExperienceConfig
 
     /// <summary>Gets the upper clamp of the base reward (0 = uncapped, ADR-080).</summary>
     public float MaxXp { get; init; }
-
-    /// <summary>Gets the elite multiplier.</summary>
-    public float EliteMultiplier { get; init; } = 2f;
 
     /// <summary>Gets the night-spawn multiplier.</summary>
     public float NightMultiplier { get; init; } = 1.35f;
