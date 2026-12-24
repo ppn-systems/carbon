@@ -28,7 +28,7 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     private readonly List<CombatFeedbackEvent> _combatScratch = new(16);
     private readonly List<PropImpactEvent> _propImpactScratch = new(16);
     private readonly List<ItemBreakEvent> _itemBreakScratch = new(4);
-    private readonly List<FloatingCombatText> _floatingTexts = new(32);
+    private readonly CombatTextFeed _texts = new();
     private readonly Dictionary<long, PropHitState> _propHits = new(32);
     private readonly List<long> _expiredPropHits = new(16);
     private readonly Dictionary<ulong, float> _entityGhostRatios = new(64);
@@ -39,8 +39,8 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     private ulong _engagedTargetId;
     private float _engagedTargetTimer;
 
-    /// <summary>Gets active floating combat text items for screen-space rendering.</summary>
-    internal IReadOnlyList<FloatingCombatText> FloatingTexts => _floatingTexts;
+    /// <summary>Gets the floating combat texts for screen-space rendering.</summary>
+    internal CombatTextFeed Texts => _texts;
 
     /// <summary>Gets how many debris and shatter particles are alive (tests and diagnostics).</summary>
     internal int LiveParticleCount => _debris.LiveParticleCount;
@@ -120,15 +120,7 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
 
         _combatScratch.Clear();
         combat.DrainCombatEvents(_combatScratch);
-        int recentXpCount = 0;
-        for (int i = 0; i < _floatingTexts.Count; i++)
-        {
-            if (_floatingTexts[i].RemainingSeconds > 0.65f &&
-                _floatingTexts[i].Color.Equals(UiPalette.CombatXp))
-            {
-                recentXpCount++;
-            }
-        }
+        int recentXpCount = _texts.RecentExperienceCount();
 
         for (int i = 0; i < _combatScratch.Count; i++)
         {
@@ -148,26 +140,10 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
                 recentXpCount++;
             }
 
-            _floatingTexts.Add(new FloatingCombatText(ev.WorldPosition + new Vector2(xOffset, yOffset), text, color, scale, 0.95f));
+            _texts.Add(new FloatingCombatText(ev.WorldPosition + new Vector2(xOffset, yOffset), text, color, scale, 0.95f));
         }
 
-        for (int i = _floatingTexts.Count - 1; i >= 0; i--)
-        {
-            FloatingCombatText ft = _floatingTexts[i];
-            float nextLife = ft.RemainingSeconds - frameDt;
-            if (nextLife <= 0f)
-            {
-                _floatingTexts.RemoveAt(i);
-            }
-            else
-            {
-                _floatingTexts[i] = ft with
-                {
-                    Position = ft.Position + new Vector2(0f, -26f * frameDt),
-                    RemainingSeconds = nextLife,
-                };
-            }
-        }
+        _texts.Update(frameDt);
 
         this.UpdateRemoteGhostRatios(terrain.RemoteEntities, frameDt, aimedWorldPos);
     }
