@@ -66,13 +66,13 @@ internal sealed class ServerSelectScene : MenuScene
     private readonly List<Task<TimeSpan?>?> _probes = [];
     private readonly CachedText[] _statusLines = [new(), new(), new(), new(), new()];
 
-    private readonly MenuButton _joinButton = new(GameText.Get("multiplayer.join"), MenuButtonStyle.SecondaryEmerald);
-    private readonly MenuButton _directButton = new(GameText.Get("multiplayer.direct_connect"), MenuButtonStyle.NeutralSlate);
-    private readonly MenuButton _addButton = new(GameText.Get("multiplayer.add"), MenuButtonStyle.PrimaryGold);
-    private readonly MenuButton _editButton = new(GameText.Get("multiplayer.edit"), MenuButtonStyle.NeutralSlate);
-    private readonly MenuButton _deleteButton = new(GameText.Get("multiplayer.delete"), MenuButtonStyle.DangerRed);
-    private readonly MenuButton _refreshButton = new(GameText.Get("multiplayer.refresh"), MenuButtonStyle.NeutralSlate);
-    private readonly MenuButton _backButton = new(GameText.Get("login.back"), MenuButtonStyle.NeutralSlate);
+    private readonly MenuButton _joinButton = new(GameText.Get("multiplayer.join"), MenuButtonStyle.Primary);
+    private readonly MenuButton _directButton = new(GameText.Get("multiplayer.direct_connect"), MenuButtonStyle.Secondary);
+    private readonly MenuButton _addButton = new(GameText.Get("multiplayer.add"), MenuButtonStyle.Secondary);
+    private readonly MenuButton _editButton = new(GameText.Get("multiplayer.edit"), MenuButtonStyle.Secondary);
+    private readonly MenuButton _deleteButton = new(GameText.Get("multiplayer.delete"), MenuButtonStyle.Danger);
+    private readonly MenuButton _refreshButton = new(GameText.Get("multiplayer.refresh"), MenuButtonStyle.Secondary);
+    private readonly MenuButton _backButton = new(GameText.Get("login.back"), MenuButtonStyle.Secondary);
 
     private readonly MenuTextField _nameField = new(
         GameText.Get("multiplayer.field.name"),
@@ -89,11 +89,11 @@ internal sealed class ServerSelectScene : MenuScene
     {
         Icon = MenuFieldIcon.Globe,
     };
-    private readonly MenuButton _confirmFormButton = new(GameText.Get("multiplayer.save"), MenuButtonStyle.SecondaryEmerald);
-    private readonly MenuButton _cancelFormButton = new(GameText.Get("singleplayer.cancel"), MenuButtonStyle.NeutralSlate);
+    private readonly MenuButton _confirmFormButton = new(GameText.Get("multiplayer.save"), MenuButtonStyle.Primary);
+    private readonly MenuButton _cancelFormButton = new(GameText.Get("singleplayer.cancel"), MenuButtonStyle.Secondary);
 
-    private readonly MenuButton _confirmDeleteButton = new(GameText.Get("multiplayer.confirm_delete"), MenuButtonStyle.DangerRed);
-    private readonly MenuButton _cancelDeleteButton = new(GameText.Get("singleplayer.cancel"), MenuButtonStyle.NeutralSlate);
+    private readonly MenuButton _confirmDeleteButton = new(GameText.Get("multiplayer.confirm_delete"), MenuButtonStyle.Danger);
+    private readonly MenuButton _cancelDeleteButton = new(GameText.Get("singleplayer.cancel"), MenuButtonStyle.Secondary);
 
     private CancellationTokenSource? _probing;
     private GameServer? _deletingServer;
@@ -243,7 +243,7 @@ internal sealed class ServerSelectScene : MenuScene
             {
                 int rel = i - _scrollOffset;
                 _cards[i].Bounds = new RectangleF(listX, startY + (rel * RowPitch), ListWidth, RowPitch - 8f);
-                _cards[i].Style = _servers[i] == this.Flow.SelectedServer ? MenuButtonStyle.PrimaryGold : MenuButtonStyle.NeutralSlate;
+                _cards[i].IsSelected = _servers[i] == this.Flow.SelectedServer;
             }
             else
             {

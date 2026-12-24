@@ -18,8 +18,8 @@ internal static class SettingsModalLayout
     internal const float MenuServerPanelH = 388f;
     internal const float OptionsPanelW = 660f;
     internal const float OptionsPanelH = 474f;
-    internal const float DisplayPanelH = 452f;
-    internal const float DisplaySingleplayerPanelH = 500f;
+    internal const float DisplayPanelH = 482f;
+    internal const float DisplaySingleplayerPanelH = 528f;
     internal const float ControlsPanelW = 880f;
     internal const float ControlsPanelH = 548f;
     internal const float ModsPanelW = 880f;
@@ -86,15 +86,15 @@ internal static class SettingsModalLayout
     /// <see cref="GetOptionButtonRect"/>, so that the panel fits the smallest remembered window (960 × 540).
     /// </summary>
     internal static RectangleF GetDisplayOptionRect(float ox, float oy, int index) =>
-        new(ox + 10f + (index % 2 * 328f), oy + 56f + (index / 2 * 48f), 312f, 40f);
+        new(ox + 10f + (index % 2 * 328f), oy + 56f + (index / 2 * 46f), 312f, 40f);
 
     /// <summary>Gets the singleplayer-only Allow Cheats toggle tile on the bottom-left of the Options grid.</summary>
     internal static RectangleF GetLocalCheatsButtonRect(float ox, float oy) =>
-        GetDisplayOptionRect(ox, oy, 14);
+        GetDisplayOptionRect(ox, oy, 16);
 
     /// <summary>Gets the singleplayer-only Game Mode toggle tile on the bottom-right of the Options grid (ADR-078).</summary>
     internal static RectangleF GetLocalGameModeButtonRect(float ox, float oy) =>
-        GetDisplayOptionRect(ox, oy, 15);
+        GetDisplayOptionRect(ox, oy, 17);
 
     internal static (float Ox, float Oy) OriginFor(float w, float h, int viewportWidth, int viewportHeight) =>
         (MathF.Floor((viewportWidth - w) * 0.5f), MathF.Floor((viewportHeight - h) * 0.5f));
@@ -143,9 +143,9 @@ internal static class SettingsModalLayout
         {
             SettingsPage.Controls => oy + 496f,
             SettingsPage.Mods => oy + 456f,
-            SettingsPage.Options when isSingleplayer => oy + 442f,
-            SettingsPage.Options => oy + 394f,
-            SettingsPage.Account => oy + 414f,
+            SettingsPage.Options when isSingleplayer => oy + 472f,
+            SettingsPage.Options => oy + 426f,
+            SettingsPage.Account => oy + 418f,
             SettingsPage.Menu or SettingsPage.Audio or _ => oy + 356f,
         };
         return new(ox + MathF.Floor((panelW - 260f) * 0.5f), y, 260f, 40f);

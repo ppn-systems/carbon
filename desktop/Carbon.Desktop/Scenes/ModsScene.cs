@@ -73,9 +73,9 @@ internal sealed class ModsScene : MenuScene
         isPassword: false,
         maxLength: 48);
 
-    private readonly MenuButton _openFolderButton = new(GameText.Get("settings.mods_open_folder"), MenuButtonStyle.NeutralSlate);
-    private readonly MenuButton _refreshButton = new(GameText.Get("settings.mods_refresh"), MenuButtonStyle.SecondaryEmerald);
-    private readonly MenuButton _doneButton = new(GameText.Get("settings.done"), MenuButtonStyle.PrimaryGold);
+    private readonly MenuButton _openFolderButton = new(GameText.Get("settings.mods_open_folder"), MenuButtonStyle.Secondary);
+    private readonly MenuButton _refreshButton = new(GameText.Get("settings.mods_refresh"), MenuButtonStyle.Secondary);
+    private readonly MenuButton _doneButton = new(GameText.Get("settings.done"), MenuButtonStyle.Primary);
 
     private RectangleF _availableHeaderRect;
     private RectangleF _selectedHeaderRect;

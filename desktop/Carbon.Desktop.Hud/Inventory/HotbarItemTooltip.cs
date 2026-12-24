@@ -40,7 +40,7 @@ internal sealed class HotbarItemTooltip
         float slotX,
         float slotSize)
     {
-        Span<ushort> skillScratch = stackalloc ushort[HudLayout.SkillBarSlotCount];
+        Span<ushort> skillScratch = stackalloc ushort[HudBarLayout.SkillBarSlotCount];
         int visibleSkills = SkillBarWidget.CountVisibleSlots(combat, skillScratch);
         if (visibleSkills == 0)
         {
@@ -49,7 +49,7 @@ internal sealed class HotbarItemTooltip
 
         const float cardW = 264f;
         float tipX = Math.Clamp(MathF.Floor(slotX + (slotSize * 0.5f) - (cardW * 0.5f)), 12f, viewportWidth - cardW - 12f);
-        RectangleF skillFrame = HudLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, visibleSkills);
+        RectangleF skillFrame = HudBarLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, visibleSkills);
         if (tipX < skillFrame.Right && tipX + cardW > skillFrame.X)
         {
             return MathF.Min(defaultTopY, skillFrame.Y - 6f);

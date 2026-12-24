@@ -46,8 +46,8 @@ internal sealed class LocalWorldForm
     {
         Note = GameText.Get("singleplayer.hint.allow_cheats"),
     };
-    private readonly MenuButton _formConfirmButton = new(GameText.Get("singleplayer.create_play"), MenuButtonStyle.SecondaryEmerald);
-    private readonly MenuButton _formCancelButton = new(GameText.Get("singleplayer.cancel"), MenuButtonStyle.NeutralSlate);
+    private readonly MenuButton _formConfirmButton = new(GameText.Get("singleplayer.create_play"), MenuButtonStyle.Primary);
+    private readonly MenuButton _formCancelButton = new(GameText.Get("singleplayer.cancel"), MenuButtonStyle.Secondary);
 
     private SingleplayerWorldScene.WorldScreenMode _mode = SingleplayerWorldScene.WorldScreenMode.Create;
     private LocalWorldEntry? _editingWorld;

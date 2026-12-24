@@ -86,7 +86,7 @@ public sealed class PartyClientTests
         RectangleF frame = PartyFrameWidget.Rect(party);
 
         frame.Bottom.Should().BeLessThanOrEqualTo(Carbon.Desktop.Hud.Chat.ChatPanelLayout.GetPanelRect(1280, 720, collapsed: false).Y);
-        frame.Right.Should().BeLessThan(HudLayout.GetMinimapFrameRect(1280).X);
+        frame.Right.Should().BeLessThan(HudColumnLayout.GetMinimapFrameRect(1280).X);
     }
 
     [Fact]

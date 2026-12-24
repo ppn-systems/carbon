@@ -493,7 +493,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         float frameDt = _options.CaptureFrames > 0 ? 1f / 15f : (float)dt;
         _worldRenderer.EnsureWorldBound(_session);
-        _worldRenderer.Feel = new ImpactFeelOptions(_hudRenderer.Settings.ScreenShake, _hudRenderer.Settings.ReduceFlashes);
+        _worldRenderer.Feel = new ImpactFeelOptions(
+            _hudRenderer.Settings.ScreenShake, _hudRenderer.Settings.ReduceFlashes, _hudRenderer.Settings.ReduceMotion);
         _worldRenderer.QualityChoice = _hudRenderer.Settings.GraphicsQuality; // cosmetic only (ADR-041)
         _worldRenderer.PixelArtMode = _hudRenderer.Settings.PixelArtMode; // cosmetic only (ADR-051)
         _worldRenderer.PixelScaleChoice = _hudRenderer.Settings.PixelScaleChoice;

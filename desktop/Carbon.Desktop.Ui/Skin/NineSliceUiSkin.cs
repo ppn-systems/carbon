@@ -429,6 +429,12 @@ public sealed class NineSliceUiSkin : IDisposable
         }
     }
 
+    /// <summary>Gets or sets whether windows cast a soft shadow; off on the Low preset.</summary>
+    public bool SoftShadows { get; set; } = true;
+
+    /// <summary>Gets where the windows of the current pass were drawn.</summary>
+    public WindowFootprint Footprint { get; } = new();
+
     /// <summary>Draws a flat rectangle from the skin atlas, so it stays in the panels' batch (no extra draw call).</summary>
     public void DrawFill(SpriteBatch spriteBatch, in RectangleF bounds, ColorRgba color)
     {
