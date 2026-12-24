@@ -9,6 +9,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Construction;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
@@ -332,6 +333,59 @@ public sealed class NearbyStorageTests
         f.Count(Owner, f.Log).Should().Be(3);
     }
 
+    [Theory]
+    [InlineData(2, 3)]
+    [InlineData(3, 2)]
+    public async Task QuickStack_IntoADoubleChestWithAFullHalf_UsesTheEmptyHalf(int full, int empty)
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterAsync(Owner, "Owner", (BagSlot, f.Log, 3)).ConfigureAwait(true);
+        int max = f.Economy.ItemRules.GetMaxStackSize((ushort)f.Log);
+        f.PlaceChest(full, 0, [.. Enumerable.Repeat((f.Log, max), ChestState.SlotCount)]);
+        f.PlaceChest(empty, 0);
+
+        (await f.QuickStackAsync(Owner, 0UL).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+
+        f.Sink.QuickStacks.Should().ContainSingle().Which.Moved.Should().Be(3);
+        f.InChest(empty, 0, f.Log).Should().Be(3);
+        f.InChest(full, 0, f.Log).Should().Be(max * ChestState.SlotCount);
+        f.Count(Owner, f.Log).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Craft_FromOneHalfOfADoubleChest_RefreshesTheWindowOpenOnTheOther()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterAsync(Owner, "Owner").ConfigureAwait(true);
+        f.PlaceChest(2, 0, (f.Log, 4));
+        f.PlaceChest(3, 0);
+        await f.OpenAsync(Owner, 3, 0).ConfigureAwait(true);
+        f.Step(1);
+        f.Sink.ChestStatuses.Clear();
+
+        f.World.TryCraftRecipe(Owner, Plank, 1).Should().Be(OpStatus.Ok);
+        f.Step(1);
+
+        f.Sink.ChestStatuses.Should().ContainSingle().Which.Status.TileX.Should().Be(f.X + 3);
+    }
+
+    [Theory]
+    [InlineData(StorageWatchPurpose.Crafting, 1)]
+    [InlineData(StorageWatchPurpose.Building, 0)]
+    public async Task Totals_MeasureAStoreroomFromTheStationForCrafting_AndFromThePlayerForBuilding(StorageWatchPurpose purpose, int entries)
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterAsync(Owner, "Owner").ConfigureAwait(true);
+        f.World.Chunks.Buildings.ForcePlaceStructure(f.X + 3, f.Y, StructureKind.Workbench);
+        f.Room(17, -1, 3, 3);
+        f.PlaceChest(18, 0, (f.Log, 1));
+        f.PlaceChest(18, 1);
+
+        await f.WatchAsync(Owner, watch: true, purpose).ConfigureAwait(true);
+
+        f.Sink.NearbyStorages.Should().ContainSingle().Which.ItemIds.Should().HaveCount(entries);
+    }
+
     private sealed class Fixture : IDisposable
     {
         private readonly TestDatabase _database;
@@ -475,8 +529,9 @@ public sealed class NearbyStorageTests
             (await this.PumpAsync(this.World.Storage.SubmitChestOpenAsync(connection, this.X + dx, this.Y + dy, open: true)).ConfigureAwait(true))
                 .Should().Be(OpStatus.Ok);
 
-        public async Task WatchAsync(ulong connection, bool watch) =>
-            (await this.PumpAsync(this.World.Storage.SubmitStorageWatchAsync(connection, watch)).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        public async Task WatchAsync(ulong connection, bool watch, StorageWatchPurpose purpose = StorageWatchPurpose.Crafting) =>
+            (await this.PumpAsync(this.World.Storage.SubmitStorageWatchAsync(connection, watch ? purpose : StorageWatchPurpose.None)).ConfigureAwait(true))
+                .Should().Be(OpStatus.Ok);
 
         public Task<OpStatus> QuickStackAsync(ulong connection, ulong excluded) =>
             this.PumpAsync(this.World.Storage.SubmitQuickStackAsync(connection, excluded));

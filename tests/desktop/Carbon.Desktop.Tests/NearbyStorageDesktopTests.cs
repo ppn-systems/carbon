@@ -2,6 +2,7 @@
 
 using System;
 using System.Linq;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World;
@@ -75,6 +76,21 @@ public sealed class NearbyStorageDesktopTests
         ChestSession session = new(() => null);
         using NearbyStorage packet = new() { ItemIds = [7], Totals = [9] };
 
+        session.OnNearbyStorage(packet);
+
+        session.CountInStorage(7).Should().Be(0);
+    }
+
+    [Fact]
+    public void ForgetWatch_DropsTheTotalsOfTheWorldLeft_AndTakesNoMore()
+    {
+        ChestSession session = new(() => null);
+        using NearbyStorage packet = new() { ItemIds = [7], Totals = [9] };
+        session.Remember(StorageWatchPurpose.Building);
+        session.OnNearbyStorage(packet);
+        session.CountInStorage(7).Should().Be(9);
+
+        session.ForgetWatch();
         session.OnNearbyStorage(packet);
 
         session.CountInStorage(7).Should().Be(0);

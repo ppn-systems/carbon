@@ -47,8 +47,10 @@ public sealed partial class ItemHandlers
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        bool watch = context.Packet.Watch;
-        WorldMutationOutcome outcome = await _world.Storage.SubmitStorageWatchAsync(connectionId, watch).ConfigureAwait(false);
+        StorageWatchPurpose purpose = context.Packet.Purpose;
+        WorldMutationOutcome outcome = Enum.IsDefined(purpose)
+            ? await _world.Storage.SubmitStorageWatchAsync(connectionId, purpose).ConfigureAwait(false)
+            : new WorldMutationOutcome(OpStatus.Invalid, 0);
         if (outcome.Status != OpStatus.Ok)
         {
             await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.StorageWatch, ct).ConfigureAwait(false);

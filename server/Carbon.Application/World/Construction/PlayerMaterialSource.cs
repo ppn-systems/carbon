@@ -2,6 +2,7 @@
 
 using Carbon.Items.Catalog;
 using System;
+using System.Collections.Generic;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
@@ -28,6 +29,7 @@ internal sealed class PlayerMaterialSource : IMaterialSource
     private readonly ICharacterChanges _changes;
     private readonly IBagLocks _bags;
     private readonly ChestService _storage;
+    private readonly List<ReachedChest> _reach = new(32);
     private PlayerState? _state;
     private (int X, int Y)? _site;
 
@@ -74,8 +76,8 @@ internal sealed class PlayerMaterialSource : IMaterialSource
             return inBag;
         }
 
-        _storage.FindInReachLocked(_state, x, y);
-        return (int)Math.Min(int.MaxValue, (long)inBag + _storage.CountInReachLocked(id));
+        ChestReach reach = _storage.Nearby.FindLocked(_state, x, y, _reach);
+        return (int)Math.Min(int.MaxValue, (long)inBag + _storage.Nearby.CountLocked(in reach, id));
     }
 
     /// <inheritdoc/>
@@ -99,8 +101,8 @@ internal sealed class PlayerMaterialSource : IMaterialSource
 
         if (removed < quantity && _site is (int x, int y))
         {
-            _storage.FindInReachLocked(_state, x, y);
-            removed += _storage.TakeFromReachLocked(id, quantity - removed);
+            ChestReach reach = _storage.Nearby.FindLocked(_state, x, y, _reach);
+            removed += _storage.Nearby.TakeLocked(in reach, id, quantity - removed);
         }
 
         return removed;

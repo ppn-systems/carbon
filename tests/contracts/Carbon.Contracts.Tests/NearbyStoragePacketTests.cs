@@ -29,11 +29,11 @@ public sealed class NearbyStoragePacketTests
     {
         using QuickStackRequest stack = new() { ExcludedSlots = 0x8000_0000_0000_0401UL };
         using QuickStackRequest stackCopy = QuickStackRequest.Deserialize(stack.Serialize());
-        using StorageWatchRequest watch = new() { Watch = true };
+        using StorageWatchRequest watch = new() { Purpose = StorageWatchPurpose.Building };
         using StorageWatchRequest watchCopy = StorageWatchRequest.Deserialize(watch.Serialize());
 
         stackCopy.ExcludedSlots.Should().Be(0x8000_0000_0000_0401UL);
-        watchCopy.Watch.Should().BeTrue();
+        watchCopy.Purpose.Should().Be(StorageWatchPurpose.Building);
     }
 
     [Fact]

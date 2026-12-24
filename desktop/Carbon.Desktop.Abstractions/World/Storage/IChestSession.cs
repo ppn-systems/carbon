@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
 
 namespace Carbon.Desktop.Abstractions.World.Storage;
 
@@ -32,7 +33,7 @@ public interface IChestSession
     /// Asks the server for the totals of the chests in reach while a crafting or build window is open (ADR-123). Safe to
     /// call every frame: only a change is sent.
     /// </summary>
-    void WatchStorage(bool watch)
+    void WatchStorage(StorageWatchPurpose purpose)
     {
     }
 

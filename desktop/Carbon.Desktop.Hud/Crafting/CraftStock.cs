@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Items.Catalog;
+using Carbon.Economy.Vendor;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 
@@ -14,15 +14,12 @@ internal static class CraftStock
     /// <summary>Whether bag and storage together hold one craft's ingredients.</summary>
     public static bool CanCraft(IWorldInventoryView? storage, ReadOnlySpan<ItemSlot> slots, CraftingRecipe recipe)
     {
-        for (int i = 0; i < recipe.Ingredients.Count; i++)
+        Span<int> stored = stackalloc int[recipe.Ingredients.Count];
+        for (int i = 0; i < stored.Length; i++)
         {
-            RecipeIngredient ingredient = recipe.Ingredients[i];
-            if (PlayerInventoryLayout.CountItem(slots, ingredient.ItemId) + (storage?.CountInStorage(ingredient.ItemId) ?? 0) < ingredient.Quantity)
-            {
-                return false;
-            }
+            stored[i] = storage?.CountInStorage(recipe.Ingredients[i].ItemId) ?? 0;
         }
 
-        return true;
+        return StorageSplit.Covers(recipe, slots, stored);
     }
 }

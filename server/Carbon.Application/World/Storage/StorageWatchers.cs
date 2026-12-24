@@ -2,32 +2,65 @@
 
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
-using Carbon.Items.Catalog;
-using Carbon.Maps.Building.Storage;
+using Carbon.Contracts.Items;
+using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Storage;
 
-// ADR-123: the totals of the chests in reach, pushed while a crafting or build window is open.
-internal sealed partial class ChestService
+/// <summary>The totals of the chests in reach, pushed while a crafting or build window is open (ADR-123).</summary>
+internal sealed class StorageWatchers
 {
     /// <summary>The most items one totals push lists.</summary>
     public const int MaxStorageEntries = 256;
 
+    private readonly NearbyChests _nearby;
+    private readonly PlayerRegistry _players;
+    private readonly WorldSimulation _simulation;
+    private readonly float _tileSize;
+    private readonly ushort _tickRate;
+    private readonly OutboundTickBuffer _outbound;
+    private readonly Func<ulong> _currentTick;
     private readonly Dictionary<ulong, StorageWatcher> _watchers = new(8);
     private readonly Dictionary<ushort, long> _totals = new(64);
     private readonly List<(ushort ItemId, int Total)> _sorted = new(64);
+    private readonly List<ReachedChest> _reach = new(32);
 
-    /// <summary>Starts or stops pushing the totals of the chests in reach (synchronous form for the tick and tests).</summary>
-    public OpStatus WatchStorageLocked(ulong connectionId, bool watch)
+    /// <summary>Initializes a new instance of the <see cref="StorageWatchers"/> class.</summary>
+    public StorageWatchers(
+        NearbyChests nearby,
+        PlayerRegistry players,
+        WorldSimulation simulation,
+        float tileSize,
+        ushort tickRate,
+        OutboundTickBuffer outbound,
+        Func<ulong> currentTick)
+    {
+        _nearby = nearby;
+        _players = players;
+        _simulation = simulation;
+        _tileSize = tileSize;
+        _tickRate = tickRate;
+        _outbound = outbound;
+        _currentTick = currentTick;
+    }
+
+    /// <summary>Forgets a leaving player.</summary>
+    public void RemoveLocked(ulong connectionId) => _ = _watchers.Remove(connectionId);
+
+    /// <summary>Starts, changes or stops the pushes to a player.</summary>
+    public OpStatus WatchLocked(ulong connectionId, StorageWatchPurpose purpose)
     {
         if (!_players.TryGetByConnection(connectionId, out PlayerState? state))
         {
             return OpStatus.Forbidden;
         }
 
+        bool watch = purpose != StorageWatchPurpose.None;
         if (!_watchers.TryGetValue(connectionId, out StorageWatcher? watcher))
         {
             if (!watch)
@@ -38,7 +71,7 @@ internal sealed partial class ChestService
             _watchers[connectionId] = watcher = new StorageWatcher();
         }
 
-        watcher.Watching = watch;
+        watcher.Purpose = purpose;
         if (watch)
         {
             // A window that opens is told even when nothing changed since it was last open.
@@ -49,7 +82,8 @@ internal sealed partial class ChestService
         return OpStatus.Ok;
     }
 
-    private void TickWatchersLocked()
+    /// <summary>Pushes what is due.</summary>
+    public void TickLocked()
     {
         if (_watchers.Count == 0)
         {
@@ -58,7 +92,7 @@ internal sealed partial class ChestService
 
         foreach (KeyValuePair<ulong, StorageWatcher> entry in _watchers)
         {
-            if (entry.Value.Watching && _players.TryGetByConnection(entry.Key, out PlayerState? state))
+            if (entry.Value.Purpose != StorageWatchPurpose.None && _players.TryGetByConnection(entry.Key, out PlayerState? state))
             {
                 this.PushTotalsIfDue(state, entry.Value);
             }
@@ -75,7 +109,7 @@ internal sealed partial class ChestService
         }
 
         watcher.NextTick = tick + (ulong)Math.Max(1, (_tickRate + 1) / 2);
-        this.CollectTotals(state);
+        this.CollectTotals(state, watcher.Purpose);
         if (watcher.Sent && Same(watcher.Last, _sorted))
         {
             return;
@@ -94,7 +128,7 @@ internal sealed partial class ChestService
         _outbound.Pending.NearbyStorages.Add(new OutboundNearbyStorage(state.Session.ConnectionId, itemIds, totals));
     }
 
-    private void CollectTotals(PlayerState state)
+    private void CollectTotals(PlayerState state, StorageWatchPurpose purpose)
     {
         _totals.Clear();
         _sorted.Clear();
@@ -103,25 +137,13 @@ internal sealed partial class ChestService
             return;
         }
 
-        (int anchorX, int anchorY) = this.StationAnchorLocked(state);
-        this.FindInReachLocked(state, anchorX, anchorY);
-        ItemRules rules = _itemRules();
-        for (int c = 0; c < _reach.Count; c++)
-        {
-            if (!this.TryGetContents(_reach[c].TileX, _reach[c].TileY, out _, out ChestState? chest))
-            {
-                continue;
-            }
-
-            ReadOnlySpan<StoredItemSlot> slots = chest!.Slots;
-            for (int i = 0; i < slots.Length; i++)
-            {
-                if (IsPlain(in slots[i], rules))
-                {
-                    _totals[slots[i].ItemId] = _totals.GetValueOrDefault(slots[i].ItemId) + slots[i].Quantity;
-                }
-            }
-        }
+        // A building window measures Storeroom chests from the player: the site is not chosen yet.
+        Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
+        (int anchorX, int anchorY) = purpose == StorageWatchPurpose.Building
+            ? ((int)MathF.Floor(position.X / _tileSize), (int)MathF.Floor(position.Y / _tileSize))
+            : _nearby.StationAnchorLocked(state);
+        ChestReach reach = _nearby.FindLocked(state, anchorX, anchorY, _reach);
+        _nearby.AddTotalsLocked(in reach, _totals);
 
         foreach (KeyValuePair<ushort, long> total in _totals)
         {
@@ -155,7 +177,7 @@ internal sealed partial class ChestService
 
     private sealed class StorageWatcher
     {
-        public bool Watching;
+        public StorageWatchPurpose Purpose;
         public bool Sent;
         public ulong NextTick;
         public List<(ushort ItemId, int Total)> Last { get; } = new(32);

@@ -1326,8 +1326,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         public ValueTask<WorldMutationOutcome> SubmitQuickStackAsync(ulong connectionId, ulong excludedSlots) =>
             directory.ResolveForConnection(connectionId).Storage.SubmitQuickStackAsync(connectionId, excludedSlots);
 
-        public ValueTask<WorldMutationOutcome> SubmitStorageWatchAsync(ulong connectionId, bool watch) =>
-            directory.ResolveForConnection(connectionId).Storage.SubmitStorageWatchAsync(connectionId, watch);
+        public ValueTask<WorldMutationOutcome> SubmitStorageWatchAsync(ulong connectionId, StorageWatchPurpose purpose) =>
+            directory.ResolveForConnection(connectionId).Storage.SubmitStorageWatchAsync(connectionId, purpose);
 
         public ValueTask<WorldMutationOutcome> SubmitChestOpenAsync(ulong connectionId, int tileX, int tileY, bool open) =>
             directory.ResolveForConnection(connectionId).Storage.SubmitChestOpenAsync(connectionId, tileX, tileY, open);

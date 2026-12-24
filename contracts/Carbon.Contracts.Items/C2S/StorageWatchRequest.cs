@@ -18,7 +18,7 @@ public sealed partial class StorageWatchRequest : PacketBase<StorageWatchRequest
     /// <inheritdoc/>
     public static ushort StaticOpCode => ItemOpCode.StorageWatch;
 
-    /// <summary><see langword="true"/> to watch, <see langword="false"/> to stop.</summary>
+    /// <summary>The window that is open; <see cref="StorageWatchPurpose.None"/> to stop.</summary>
     [SerializeOrder(0)]
-    public bool Watch { get; set; }
+    public StorageWatchPurpose Purpose { get; set; }
 }

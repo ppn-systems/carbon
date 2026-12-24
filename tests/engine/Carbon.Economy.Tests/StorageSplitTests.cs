@@ -3,6 +3,7 @@
 using Carbon.Economy.Vendor;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
+using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using Xunit;
 
@@ -29,6 +30,28 @@ public sealed class StorageSplitTests
         fromBag.Ingredients[0].Quantity.Should().Be(3 - first);
         fromBag.Ingredients[1].Quantity.Should().Be(2 - second);
     }
+
+    [Theory]
+    [InlineData(1, 1, false)]
+    [InlineData(1, 2, true)]
+    [InlineData(3, 0, true)]
+    public void Covers_AddsStorageToTheBag(int inBag, int inStorage, bool covered)
+    {
+        CraftingRecipe recipe = new(1, [new(1, 3)], new ItemSlot(2, 1));
+
+        StorageSplit.Covers(recipe, [new ItemSlot(1, inBag)], [inStorage]).Should().Be(covered);
+    }
+
+    [Theory]
+    [InlineData(StructureKind.Workbench, CraftingStation.Workbench)]
+    [InlineData(StructureKind.ForgeAnvil, CraftingStation.Forge)]
+    [InlineData(StructureKind.Stove, CraftingStation.Stove)]
+    [InlineData(StructureKind.Campfire, CraftingStation.Stove)]
+    [InlineData(StructureKind.CookingPot, CraftingStation.Stove)]
+    [InlineData(StructureKind.AlchemyBench, CraftingStation.Alchemy)]
+    [InlineData(StructureKind.WoodChest, CraftingStation.None)]
+    public void StationOf_NamesTheStationAStructureServes(StructureKind kind, CraftingStation station) =>
+        CraftingVenueRule.StationOf(kind).Should().Be(station);
 
     [Fact]
     public void ShortTogether_TheRecipeIsLeftWhole()

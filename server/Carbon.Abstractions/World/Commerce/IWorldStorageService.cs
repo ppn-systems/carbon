@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading.Tasks;
+using Carbon.Contracts.Items;
 
 namespace Carbon.Abstractions.World.Commerce;
 
@@ -27,9 +28,9 @@ public interface IWorldStorageService
 
     /// <summary>Queues starting or stopping the totals pushes of the chests in reach (ADR-123).</summary>
     /// <param name="connectionId">Requesting player connection.</param>
-    /// <param name="watch"><see langword="true"/> to start.</param>
+    /// <param name="purpose"><see langword="true"/> to start.</param>
     /// <returns>The outcome.</returns>
-    ValueTask<WorldMutationOutcome> SubmitStorageWatchAsync(ulong connectionId, bool watch);
+    ValueTask<WorldMutationOutcome> SubmitStorageWatchAsync(ulong connectionId, StorageWatchPurpose purpose);
 
     /// <summary>Queues moving items between the bag and a chest slot.</summary>
     /// <param name="connectionId">Requesting player connection.</param>

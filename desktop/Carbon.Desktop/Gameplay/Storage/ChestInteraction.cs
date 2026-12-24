@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
@@ -46,8 +47,10 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
         }
 
         // ADR-123: the windows that count what is in the chests nearby, and the answer to a quick stack.
-        storage.WatchStorage(_hud.State.IsBuildPaletteShown ||
-            (_hud.State.ShowPlayerModal && _hud.State.ActivePlayerTab == PlayerModalTab.Crafting));
+        storage.WatchStorage(
+            _hud.State.ShowPlayerModal && _hud.State.ActivePlayerTab == PlayerModalTab.Crafting ? StorageWatchPurpose.Crafting
+            : _hud.State.IsBuildPaletteShown ? StorageWatchPurpose.Building
+            : StorageWatchPurpose.None);
         if (storage.TryTakeQuickStack() is { } moved)
         {
             _hud.PushNotification(
