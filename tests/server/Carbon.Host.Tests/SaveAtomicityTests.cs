@@ -2,6 +2,7 @@
 
 using System;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -256,6 +257,70 @@ public sealed class SaveAtomicityTests
 
         (await f.SavedCountAsync(alda.Id, f.Log).ConfigureAwait(true)).Should().Be(11);
         (await f.SavedRecordAsync(alda.Id).ConfigureAwait(true)).WorldId.Should().Be(F.Town);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task ZoneChangeAfterPickingUpAnothersHarvest_StoppedAfterAnyWrite_NeverKeepsBothDropAndProp(int writes)
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        _ = await f.JoinAsync(ConnA, "Alda").ConfigureAwait(true);
+        CharacterRecord bren = await f.JoinAsync(ConnB, "Bren").ConfigureAwait(true);
+        _ = await f.World.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true);
+        AuthoritativeWorld land = f.WorldNamed("overworld");
+        (int x, int y) = FindBushBeside(land, ConnA);
+        Vector2 tile = new((x + 0.5f) * land.TileSize, (y + 0.5f) * land.TileSize);
+        _ = await f.World.SubmitAdminWorldTransferAsync(ConnA, "overworld", tile + new Vector2(45f, 0f)).ConfigureAwait(true);
+        for (int tick = 0; tick < 900 && land.Chunks.TryPeekPropAt(x, y, out _); tick++)
+        {
+            _ = land.TryHarvestProp(ConnA, x, y);
+            f.Step(1);
+        }
+
+        land.Chunks.TryPeekPropAt(x, y, out _).Should().BeFalse("Alda felled the bush");
+        _ = await f.World.SubmitAdminWorldTransferAsync(ConnB, "overworld", tile).ConfigureAwait(true);
+        f.Step(2 * 30);
+        f.Bag(ConnB).Should().NotBeEmpty("Bren walked onto what Alda's bush dropped");
+        uint drop = f.Bag(ConnB).Values.First().ItemId;
+
+        f.Power.WritesLeft = writes;
+        try
+        {
+            _ = await f.World.SubmitAdminWorldTransferAsync(ConnB, F.Town).ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is IOException or AggregateException)
+        {
+        }
+
+        if (await f.SavedCountAsync(bren.Id, drop).ConfigureAwait(true) > 0)
+        {
+            (await f.SavedPropGoneAsync(x, y).ConfigureAwait(true)).Should().BeTrue("a saved drop with the bush still standing is a copy");
+        }
+    }
+
+    private static (int X, int Y) FindBushBeside(AuthoritativeWorld land, ulong connection)
+    {
+        land.Players.TryGetByConnection(connection, out PlayerState? player).Should().BeTrue();
+        Vector2 at = land.Simulation.Entities.GetTransform(player!.Entity).Position;
+        int cx = (int)MathF.Floor(at.X / land.TileSize);
+        int cy = (int)MathF.Floor(at.Y / land.TileSize);
+        for (int r = 0; r < 60; r++)
+        {
+            for (int y = cy - r; y <= cy + r; y++)
+            {
+                for (int x = cx - r; x <= cx + r; x++)
+                {
+                    if (land.Chunks.TryPeekPropAt(x, y, out MapProp prop) && prop.Type == MapPropKind.Bush)
+                    {
+                        return (x, y);
+                    }
+                }
+            }
+        }
+
+        throw new InvalidOperationException("no bush near the arrival");
     }
 
     private static uint Horn(F f) => f.Economy.Items.ResolveId("war_horn");

@@ -23,6 +23,7 @@ using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Data;
+using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Maps.Worlds;
@@ -113,6 +114,16 @@ internal sealed class SaveAtomicityFixture : IDisposable
         }
 
         return horns;
+    }
+
+    /// <summary>Whether the saved chunks hold the prop on the tile as destroyed.</summary>
+    public async Task<bool> SavedPropGoneAsync(int tileX, int tileY)
+    {
+        using PersistenceStores fresh = _database.Open();
+        int key = ChunkDelta.ToLocalIndex(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY));
+        return (await fresh.ChunkDeltas.LoadAllAsync().ConfigureAwait(true))
+            .Where(r => r.WorldId == "overworld" && r.ChunkX == Chunk2D.ToChunkCoord(tileX) && r.ChunkY == Chunk2D.ToChunkCoord(tileY))
+            .Any(r => ChunkDelta.Deserialize(r.Payload, 0UL).PropStates.TryGetValue(key, out PropDestructibility state) && state.IsDestroyed);
     }
 
     public AuctionService NewAuction() =>

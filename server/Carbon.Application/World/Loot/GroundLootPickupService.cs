@@ -30,6 +30,7 @@ internal sealed class GroundLootPickupService
     private readonly Action<PlayerState, uint>? _onItemPickedUp;
     private readonly Func<PlayerState, bool>? _isBagLocked;
     private readonly Func<PlayerState, Vector2, long, long>? _shareGold;
+    private readonly Action<PlayerState>? _markExchanged;
     private readonly List<ulong> _pickupScratch = new(32);
 
     public GroundLootPickupService(
@@ -40,8 +41,10 @@ internal sealed class GroundLootPickupService
         OutboundTickBuffer outbound,
         Action<PlayerState> markInventoryDirty,
         Action<PlayerState, uint>? onItemPickedUp = null, Func<PlayerState, bool>? isBagLocked = null,
-        Func<PlayerState, Vector2, long, long>? shareGold = null)
+        Func<PlayerState, Vector2, long, long>? shareGold = null,
+        Action<PlayerState>? markExchanged = null)
     {
+        _markExchanged = markExchanged;
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
         _itemRules = itemRules ?? throw new ArgumentNullException(nameof(itemRules));
@@ -121,6 +124,12 @@ internal sealed class GroundLootPickupService
         }
 
         _markInventoryDirty(state);
+        if (meta.IsFromProp)
+        {
+            // The chunk that no longer holds the prop is saved together with this bag, whoever felled it.
+            _markExchanged?.Invoke(state);
+        }
+
         _onItemPickedUp?.Invoke(state, metaItem.ItemId);
         _groundLoot.ApplyPickup(lootNetId, lootEnt, lootPos, in meta, remainder);
         return true;

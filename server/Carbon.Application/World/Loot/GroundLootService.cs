@@ -133,9 +133,9 @@ internal sealed class GroundLootService
 
     /// <summary>
     /// Drops <paramref name="item"/> at <paramref name="worldPos"/>, topping up a nearby stack of the same stackable item
-    /// first and spawning a new loot entity for whatever does not fit.
+    /// first and spawning a new loot entity for whatever does not fit. <paramref name="fromProp"/> marks what a prop dropped.
     /// </summary>
-    public void Spawn(Vector2 worldPos, in ItemSlot item)
+    public void Spawn(Vector2 worldPos, in ItemSlot item, bool fromProp = false)
     {
         if (item.IsEmpty)
         {
@@ -158,7 +158,7 @@ internal sealed class GroundLootService
                         continue;
                     }
 
-                    if (this.TryMergeIntoStack(existingEnt, netIdentity.NetworkId, existing, in item, worldPos, maxStack))
+                    if (this.TryMergeIntoStack(existingEnt, netIdentity.NetworkId, existing with { IsFromProp = existing.IsFromProp || fromProp }, in item, worldPos, maxStack))
                     {
                         return;
                     }
@@ -175,7 +175,7 @@ internal sealed class GroundLootService
                         continue;
                     }
 
-                    if (this.TryMergeIntoStack(existingEnt, kvp.Key, kvp.Value, in item, worldPos, maxStack))
+                    if (this.TryMergeIntoStack(existingEnt, kvp.Key, kvp.Value with { IsFromProp = kvp.Value.IsFromProp || fromProp }, in item, worldPos, maxStack))
                     {
                         return;
                     }
@@ -183,7 +183,7 @@ internal sealed class GroundLootService
             }
         }
 
-        this.SpawnNewEntity(worldPos, in item);
+        this.SpawnNewEntity(worldPos, in item, fromProp);
     }
 
     /// <summary>
@@ -399,7 +399,7 @@ internal sealed class GroundLootService
         if (leftQty > 0)
         {
             ItemSlot overflow = item with { Quantity = leftQty };
-            this.SpawnNewEntity(worldPos, in overflow);
+            this.SpawnNewEntity(worldPos, in overflow, existing.IsFromProp);
         }
 
         return true;
@@ -468,8 +468,11 @@ internal sealed class GroundLootService
         }
     }
 
-    private void SpawnNewEntity(Vector2 worldPos, in ItemSlot item) =>
-        _ = this.SpawnEntity(worldPos, in item, new LootClaim(Guid.Empty, 0UL, 0UL, this.UnclaimedLifetimeTicks()), 0, 0L);
+    private void SpawnNewEntity(Vector2 worldPos, in ItemSlot item, bool fromProp)
+    {
+        ulong netId = this.SpawnEntity(worldPos, in item, new LootClaim(Guid.Empty, 0UL, 0UL, this.UnclaimedLifetimeTicks()), 0, 0L);
+        _byNetworkId[netId] = _byNetworkId[netId] with { IsFromProp = fromProp };
+    }
 
     /// <summary>
     /// Lifetime of an unclaimed stack (harvest drops, top-ups): <c>economy.json → groundLoot.killLootLifetimeSeconds</c> at
