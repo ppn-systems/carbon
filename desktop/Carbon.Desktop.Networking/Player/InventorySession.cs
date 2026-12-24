@@ -161,7 +161,7 @@ internal sealed class InventorySession
                 return false;
             }
 
-            dest = this.ResolveQuickMoveTargetSlot(slotIndex, in source);
+            dest = ResolveQuickMoveTargetSlot(this.Container, _items, slotIndex, in source);
         }
 
         return dest >= 0 && this.TryMoveInventorySlot(slotIndex, (ushort)dest);
@@ -460,24 +460,25 @@ internal sealed class InventorySession
         }
     }
 
-    private int ResolveQuickMoveTargetSlot(ushort slotIndex, in ItemSlot source)
+    /// <summary>Gets where a quick move takes <paramref name="source"/> from <paramref name="slotIndex"/>; <c>-1</c> for nowhere.</summary>
+    internal static int ResolveQuickMoveTargetSlot(InventoryContainer container, SyncedItemCatalog items, ushort slotIndex, in ItemSlot source)
     {
         if (slotIndex < PlayerInventoryLayout.BagLimit &&
-            _items.Rules.Items.TryGet(source.ItemId, out ItemArchetype? def))
+            items.Rules.Items.TryGet(source.ItemId, out ItemArchetype? def))
         {
-            int armorSlot = PlayerInventoryLayout.GetArmorSlotIndex(def.EquipSlot);
-            if (armorSlot >= 0 && armorSlot < this.Container.Capacity)
+            int equipSlot = PlayerInventoryLayout.GetQuickEquipSlotIndex(container.Slots, def.EquipSlot);
+            if (equipSlot >= 0)
             {
-                return armorSlot;
+                return equipSlot;
             }
         }
 
         if (slotIndex >= PlayerInventoryLayout.BagLimit)
         {
-            int bagSlot = this.FindOpenOrMergeSlot(in source, PlayerInventoryLayout.BackpackStart, Math.Min(PlayerInventoryLayout.BagLimit, this.Container.Capacity));
+            int bagSlot = FindOpenOrMergeSlot(container, items, in source, PlayerInventoryLayout.BackpackStart, Math.Min(PlayerInventoryLayout.BagLimit, container.Capacity));
             if (bagSlot < 0)
             {
-                bagSlot = this.FindOpenOrMergeSlot(in source, 0, Math.Min(PlayerInventoryLayout.HotbarCount, this.Container.Capacity));
+                bagSlot = FindOpenOrMergeSlot(container, items, in source, 0, Math.Min(PlayerInventoryLayout.HotbarCount, container.Capacity));
             }
 
             return bagSlot;
@@ -485,19 +486,19 @@ internal sealed class InventorySession
 
         int start = slotIndex < PlayerInventoryLayout.HotbarCount ? PlayerInventoryLayout.BackpackStart : 0;
         int end = slotIndex < PlayerInventoryLayout.HotbarCount
-            ? Math.Min(PlayerInventoryLayout.BagLimit, this.Container.Capacity)
-            : Math.Min(PlayerInventoryLayout.HotbarCount, this.Container.Capacity);
-        return this.FindOpenOrMergeSlot(in source, start, end);
+            ? Math.Min(PlayerInventoryLayout.BagLimit, container.Capacity)
+            : Math.Min(PlayerInventoryLayout.HotbarCount, container.Capacity);
+        return FindOpenOrMergeSlot(container, items, in source, start, end);
     }
 
-    private int FindOpenOrMergeSlot(in ItemSlot source, int startInclusive, int endExclusive)
+    private static int FindOpenOrMergeSlot(InventoryContainer container, SyncedItemCatalog items, in ItemSlot source, int startInclusive, int endExclusive)
     {
         if (source.IsStackable)
         {
-            int maxStack = _items.GetMaxStackSize(source.ItemId);
+            int maxStack = items.GetMaxStackSize(source.ItemId);
             for (int i = startInclusive; i < endExclusive; i++)
             {
-                ItemSlot candidate = this.Container.GetSlot(i);
+                ItemSlot candidate = container.GetSlot(i);
                 if (candidate.ItemId == source.ItemId && candidate.IsStackable && candidate.Quantity < maxStack)
                 {
                     return i;
@@ -507,7 +508,7 @@ internal sealed class InventorySession
 
         for (int i = startInclusive; i < endExclusive; i++)
         {
-            if (this.Container.GetSlot(i).IsEmpty)
+            if (container.GetSlot(i).IsEmpty)
             {
                 return i;
             }
