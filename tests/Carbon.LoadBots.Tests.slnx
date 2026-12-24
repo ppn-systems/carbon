@@ -1,0 +1,5 @@
+<Solution>
+  <!-- On its own: the live run starts a real server and six real clients, and times out beside a busy test run. -->
+  <Project Path="../tools/load-bots/Carbon.LoadBots/Carbon.LoadBots.csproj" />
+  <Project Path="tools/Carbon.LoadBots.Tests/Carbon.LoadBots.Tests.csproj" />
+</Solution>

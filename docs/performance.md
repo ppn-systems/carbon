@@ -312,7 +312,7 @@ about 8 µs per tick, so it was left as it is.
 `tools/load-bots` ([its README](../tools/load-bots/README.md)) plays 50 accounts against a host it starts itself:
 walking, attacking, chatting and reconnecting for 5 minutes, the first 60 s left out. First results, on a cloud
 container with 4 vCPU Intel Xeon at 2.80 GHz, 15 GB RAM, Linux, .NET SDK 10.0.405, workstation GC, SQLite, the bots
-and the host on the same machine, three runs:
+and the host on the same machine, four runs:
 
 | Figure | Range over the runs |
 | :--- | ---: |
@@ -322,9 +322,9 @@ and the host on the same machine, three runs:
 | Ticks over 33.3 ms | 0 |
 | Sent to each client | 38–40 KiB/s |
 | Received from each client | 2.5–2.8 KiB/s |
-| Server memory, after warm-up to end | 264 to 266 MiB (+1.7% to +3.1%) |
+| Server memory, after warm-up to end | 262 to 266 MiB (+0.9% to +3.1%) |
 
-All three runs passed: 50 registrations, 238 entries of which 188 reconnects, no failed sign-in and no lost
+All four runs passed: 50 registrations, 238 entries of which 188 reconnects, no failed sign-in and no lost
 connection. The bots stand near the town they arrive in, so this is the cost of 50 players together, not spread out,
 and the bytes are those of players who all see each other. The bots' own frames run on the same four cores. The
 server's limits per address were lifted for the bots. In shorter and earlier runs a client request now and then never

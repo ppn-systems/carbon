@@ -383,6 +383,11 @@ jobs:
         run: |
           dotnet build tests/Carbon.Desktop.Tests.slnx -c Release -p:EnableSourceControlManagerQueries=false
 
+      - name: Build load bots test solution
+        if: needs.changes.outputs.desktop == 'true'
+        run: |
+          dotnet build tests/Carbon.LoadBots.Tests.slnx -c Release -p:EnableSourceControlManagerQueries=false
+
       - name: Build architecture test solution
         if: needs.changes.outputs.architecture == 'true'
         run: |
@@ -596,6 +601,11 @@ jobs:
         run: dotnet restore tests/Carbon.Desktop.Tests.slnx
       - name: Test desktop
         run: dotnet test tests/Carbon.Desktop.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/desktop
+      # On its own: it runs a real server and clients against the clock, and times out beside a busy test run.
+      - name: Restore load bots test dependencies
+        run: dotnet restore tests/Carbon.LoadBots.Tests.slnx
+      - name: Test load bots
+        run: dotnet test tests/Carbon.LoadBots.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/desktop/load-bots
       - name: Assert tests actually ran
         run: |
           python3 - <<'PY'

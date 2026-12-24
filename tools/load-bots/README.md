@@ -33,8 +33,8 @@ All bots come from one address, and the server keeps two limits per address. The
 
 With `--tcp-port` set both on that server yourself, or only 5 bots get in and reconnects stall. With
 `--shipped-rate-limits` the throw-away server keeps both as shipped, as for players behind one router. The
-per-request limits on handlers (sign-in: five a second) cannot be configured and stay shared, so the bots sign in two
-a second at first.
+per-request limits on handlers (sign-in: five a second) cannot be configured and stay shared, so all bots together start
+two sign-ins a second, first joins and reconnects alike.
 
 ## The report
 

@@ -15,8 +15,8 @@ internal static class LoadRun
     private const double FrameSeconds = 1d / 30d;
 
     /// <summary>
-    /// Bots that start signing in per second. Well under the five a second the server allows one address, and slow enough
-    /// that the password hashing of fifty registrations is not one queue.
+    /// Sign-ins the bots start per second, first joins and reconnects together. Well under the five a second the server
+    /// allows one address, and slow enough that the password hashing of fifty registrations is not one queue.
     /// </summary>
     private const int JoinsPerSecond = 2;
 
@@ -37,6 +37,7 @@ internal static class LoadRun
         await log.WriteLineAsync($"{options.Bots} bots against {options.Host}:{port} for {options.Seconds} s. Working files: {directory}").ConfigureAwait(false);
 
         BotTally tally = new();
+        SignInPacer pacer = new(TimeSpan.FromSeconds(1d / JoinsPerSecond), TimeProvider.System);
         List<Bot> bots = new(options.Bots);
         List<MemorySample> memory = [];
         Stopwatch clock = Stopwatch.StartNew();
@@ -55,7 +56,7 @@ internal static class LoadRun
                 while (bots.Count < options.Bots && bots.Count <= now * JoinsPerSecond)
                 {
                     int index = bots.Count;
-                    Bot bot = new(index, $"bot{run}{index}", options.Host, port, Path.Combine(directory, $"bot{index}"), options.ReconnectSeconds, tally);
+                    Bot bot = new(index, $"bot{run}{index}", options.Host, port, Path.Combine(directory, $"bot{index}"), options.ReconnectSeconds, tally, pacer);
                     bots.Add(bot);
                     bot.Join(ct);
                 }

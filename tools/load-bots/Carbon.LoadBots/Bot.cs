@@ -13,6 +13,7 @@ using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Session;
 
@@ -32,6 +33,9 @@ internal sealed class Bot : IAsyncDisposable
     /// <summary>A sign-in that has not reached the world by then counts as failed: not every client request gives up by itself.</summary>
     private static readonly TimeSpan s_joinDeadline = TimeSpan.FromSeconds(60);
 
+    /// <summary>The text of the client's "that came too fast" refusal.</summary>
+    private const string TooFastKey = "net.rate_limited";
+
     private readonly int _index;
     private readonly string _name;
     private readonly string _host;
@@ -39,6 +43,7 @@ internal sealed class Bot : IAsyncDisposable
     private readonly string _directory;
     private readonly int _reconnectSeconds;
     private readonly BotTally _tally;
+    private readonly SignInPacer _pacer;
     private readonly Random _random;
     private readonly List<HudNotice> _notices = [];
     private readonly List<ChatLine> _chat = [];
@@ -56,7 +61,7 @@ internal sealed class Bot : IAsyncDisposable
     /// <summary>Sign in rather than register: the account exists, or the last registration may have gone through.</summary>
     private bool _login;
 
-    public Bot(int index, string name, string host, ushort port, string directory, int reconnectSeconds, BotTally tally)
+    public Bot(int index, string name, string host, ushort port, string directory, int reconnectSeconds, BotTally tally, SignInPacer pacer)
     {
         _index = index;
         _name = name;
@@ -65,6 +70,7 @@ internal sealed class Bot : IAsyncDisposable
         _directory = directory;
         _reconnectSeconds = reconnectSeconds;
         _tally = tally;
+        _pacer = pacer;
         _random = new Random(index);
     }
 
@@ -209,13 +215,18 @@ internal sealed class Bot : IAsyncDisposable
         CancellationToken limit = deadline.Token;
         try
         {
+            await _pacer.WaitAsync(limit).ConfigureAwait(false);
             AuthenticationOutcome signIn = _login
                 ? await session.LoginAsync(_host, _port, _name, Password, limit).WaitAsync(limit).ConfigureAwait(false)
                 : await session.RegisterAsync(_host, _port, _name, Password, limit).WaitAsync(limit).ConfigureAwait(false);
             if (!signIn.Succeeded)
             {
                 // A registration whose reply was lost has still made the account, so the next try is the other one.
-                _login = _signedUp || !_login;
+                if (!string.Equals(signIn.Message, GameText.Get(TooFastKey), StringComparison.Ordinal))
+                {
+                    _login = _signedUp || !_login;
+                }
+
                 _tally.FailSignIn(signIn.Message);
                 return;
             }
