@@ -21,6 +21,7 @@ internal sealed class AiStateMachine
 {
     private const float FleeProbeDistance = 28f;
     private const uint PatrolDefaultWaitTicks = 20;
+    private const int UnstuckTicks = 35;
 
     /// <summary>Share of max health a leashed monster regains per second while walking home.</summary>
     private const float LeashRegenFractionPerSecond = 0.125f;
@@ -296,6 +297,12 @@ internal sealed class AiStateMachine
                 return;
             }
 
+            // Stuck on the path it has: search again now and then, not on every tick.
+            if (brain.StuckTicks > 0 && brain.StuckTicks % UnstuckTicks == 0)
+            {
+                brain = brain with { RepathCooldownTicks = 0 };
+            }
+
             float speedMult = physics is not null ? physics.GetMoveSpeedMultiplier(pos, terrain.Mask) : 1f;
             Vector2 moveDir = _steerer.ComputeChaseDirection(
                 world,
@@ -311,9 +318,8 @@ internal sealed class AiStateMachine
                 toTarget,
                 context.NeighborScratch,
                 ref context.Budget);
-            if (brain.StuckTicks >= 35 && moveDir != Vector2.Zero)
+            if (brain.StuckTicks >= UnstuckTicks && moveDir != Vector2.Zero)
             {
-                brain = brain with { RepathCooldownTicks = 0 };
                 if (AiSteering.TryFindOpenDirection(world, pos, moveDir, FleeProbeDistance, brain.UnstuckStrafeSign, out Vector2 unstuckDir))
                 {
                     moveDir = unstuckDir;
@@ -637,7 +643,11 @@ internal sealed class AiStateMachine
         {
             // A marcher goes back to marching instead: walking home heals and, when stuck, teleports.
             State = brain.Marches ? AiState.Idle : AiState.ReturnHome,
-            StuckTicks = brain.Marches ? (ushort)0 : brain.StuckTicks,
+            // What stuck the chase says nothing about the way home: kept, the first step home would already count as
+            // stuck there and teleport the monster home at full health.
+            StuckTicks = 0,
+            LastProgressPosition = default,
+            UnstuckStrafeSign = 0,
             TargetEntity = Entity.Null,
             WindupRemainingTicks = 0,
             RepathCooldownTicks = 0,
