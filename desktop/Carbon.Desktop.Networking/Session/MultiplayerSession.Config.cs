@@ -78,11 +78,8 @@ public sealed partial class MultiplayerSession
         }
 
         _ = _stamina.Config.Apply(catalog);
-        this.ApplyFestivals(catalog);
-        if (_farmingRules.Apply(catalog))
-        {
-            _farmPlots.Rules = _farmingRules.Current;
-        }
+        _season.ApplyConfig(catalog);
+        _farming.ApplyConfig(catalog);
 
         if (_waterRules.Apply(catalog) && _world.ChunkWorld is not null)
         {

@@ -102,6 +102,11 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly DeathSession _death;
     private readonly FishingSession _fishing;
     private readonly TreasureSession _treasure;
+    private readonly TreasureRequests _treasureRequests;
+    private readonly DefenceSession _defence;
+    private readonly FarmingSession _farming;
+    private readonly QuestSession _quests;
+    private readonly SeasonSession _season;
     private readonly LightningSession _lightning = new(TimeProvider.System);
     private readonly RepairSession _repair;
     private readonly FurnaceSession _furnace;
@@ -276,10 +281,18 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _signIn = new SignInSession(_connection, this.ClearWorldState, look => _local.Look = look);
         _mapMutations = new MapMutationApplier(_world.DirtyChunks, _feedback.PropImpacts, _feedback.Combat, _feedback.Notices);
         _trading = new TraderSession(() => this.IsReady ? _connection.Tcp : null, text => { _feedback.Notify(HudNotice.Info(text)); });
-        _fishing = new FishingSession(this.SendFishingCastAsync, this.SendFishingReelAsync, this.ShowFishingRefusal);
-        _treasure = new TreasureSession(this.ShowTreasureAnswer);
-        _defence = new DefenceSession(this.ShowDefenceNotice);
-        _death = new DeathSession(this.SendRespawnRequestAsync, id => _gameData.EntityNames.Resolve(EntityKind.Monster, id, LootCurrency.None, null));
+        TcpSession? Tcp() => _connection.Tcp;
+        TcpSession? ReadyTcp() => this.IsReady ? _connection.Tcp : null;
+        FishingRequests fishing = new(Tcp);
+        _fishing = new FishingSession(fishing.CastAsync, fishing.ReelAsync, key => _feedback.Notify(HudNotice.Warning(GameText.Get(key))));
+        void Answer(string key) => _feedback.Notify(HudNotice.Info(GameText.Get(key)));
+        _treasure = new TreasureSession(Answer);
+        _treasureRequests = new TreasureRequests(Tcp, _treasure, Answer);
+        _defence = new DefenceSession((phase, seconds) => _feedback.Notify(DefenceSession.NoticeFor(phase, seconds)));
+        _death = new DeathSession(new RespawnRequests(Tcp, _feedback).SendAsync, this.ResolveMonsterNameKey);
+        _farming = new FarmingSession(ReadyTcp, _feedback);
+        _quests = new QuestSession(ReadyTcp, _gameData.Quests, _gameData.Npcs, _feedback);
+        _season = new SeasonSession(Tcp, _gameData.Items);
         _repair = new RepairSession(() => this.IsReady ? _connection.Tcp : null, text => { _feedback.Notify(HudNotice.Info(text)); });
         _playerTrade = new PlayerTradeSession(() => this.IsReady ? _connection.Tcp : null);
         _duels = new DuelSession(() => this.IsReady ? _connection.Tcp : null);
@@ -298,7 +311,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _commands = new GameplayCommandSender(this);
         _forge = new ForgeSession(() => _connection.Tcp, _world.Gate, this.OnForgeResultLocked, this.OnEnchantResultLocked);
         _luckyWheel = new LuckyWheelSession(() => _connection.Tcp, _world.Gate);
-        _tower = new TowerSession(() => _connection.Tcp, this.ShowTowerEnd);
+        _tower = new TowerSession(() => _connection.Tcp, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
         _rift = new RiftSession(() => _connection.Tcp);
     }
 
@@ -1333,12 +1346,12 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _gameData.ModAssets.ClearSessionAssets();
         _death.Reset();
         _fishing.Reset();
-        _farmPlots.Reset();
+        _farming.Reset();
         _treasure.Reset();
         _worldBoss.Reset();
-        this.ResetSeason();
+        _season.Reset();
         _tower.Reset();
-        this.ResetQuest();
+        _quests.Reset();
         _rift.Reset();
         _defence.Reset();
         _lightning.Reset();
