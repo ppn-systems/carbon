@@ -1,10 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Configuration.Modding;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
@@ -382,7 +384,8 @@ internal sealed class WorldLoadingScene : MenuScene
         try
         {
             LocalWorldEndpoint endpoint = await this.Flow.LocalWorld.StartAsync(_world, ct).ConfigureAwait(false);
-            LocalWorldEntry updated = this.Flow.Worlds.TouchLastPlayed(_world.Id);
+            await this.Flow.Leaving.WaitAsync(ct).ConfigureAwait(false);
+            LocalWorldEntry updated = this.TouchLastPlayed();
             _phaseCode = (int)LoadingPhase.Authenticating;
 
             AuthenticationOutcome auth = await this.Flow.Session.LoginAsync(endpoint.Host, endpoint.TcpPort, endpoint.Username, endpoint.Secret, ct).ConfigureAwait(false);
@@ -421,7 +424,30 @@ internal sealed class WorldLoadingScene : MenuScene
         {
             await Console.Error.WriteLineAsync($"[Singleplayer] Failed to launch local world: {ex.Message}").ConfigureAwait(false);
             await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
-            return new LaunchOutcome(false, null, default, GameText.Get("singleplayer.error.start_failed"), false);
+            return new LaunchOutcome(false, null, default, this.DescribeStartFailure(), false);
+        }
+    }
+
+    // The local server refuses a bad pack and only stops, so the pack is looked for here to name it.
+    private string DescribeStartFailure()
+    {
+        List<ModLeftOut> leftOut = [];
+        _ = ModDiscovery.DiscoverAvailable(this.Flow.Options.ResolveEffectiveModsDirectory(), leftOut);
+        return leftOut.Count > 0 ? ModsScene.Describe(leftOut) : GameText.Get("singleplayer.error.start_failed");
+    }
+
+    // Only the order of the list depends on it: a world that cannot be written still opens.
+    private LocalWorldEntry TouchLastPlayed()
+    {
+        try
+        {
+            return this.Flow.Worlds.TouchLastPlayed(_world.Id);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"[Singleplayer] Could not write the world: {ex.Message}");
+            this.Flow.Tell(GameText.Get("singleplayer.status.save_failed"));
+            return _world;
         }
     }
 

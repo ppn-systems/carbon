@@ -18,12 +18,6 @@ public interface IPartyRoster
     /// <returns>The number of members, or 0 when the character is in no party.</returns>
     int CopyMembers(Guid characterId, Span<PartyMemberRef> members);
 
-    /// <summary>The leader of <paramref name="characterId"/>'s party.</summary>
-    bool TryGetLeader(Guid characterId, out Guid leaderId);
-
-    /// <summary>The number of the party <paramref name="characterId"/> is in; numbers are never used twice.</summary>
-    bool TryGetPartyId(Guid characterId, out long partyId);
-
     /// <summary>Whether the party still exists.</summary>
     bool Exists(long partyId);
 

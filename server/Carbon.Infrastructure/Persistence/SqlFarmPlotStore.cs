@@ -38,7 +38,7 @@ public abstract class SqlFarmPlotStore : SqlCommitStore, IFarmPlotStore
     {
         DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = Command(conn, null, LoadSql, ("@world", worldId));
+        DbCommand cmd = SqlStatements.Command(conn, null, LoadSql, ("@world", worldId));
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);

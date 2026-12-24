@@ -105,11 +105,11 @@ internal sealed class WorldBossFixture
 
     public ISystemNoticeService Notices { get; } = Substitute.For<ISystemNoticeService>();
 
-    public float BossHealth => this.World.Simulation.Entities.GetHealth(this.World.WorldBossEntity).Current;
+    public float BossHealth => this.World.Simulation.Entities.GetHealth(this.World.WorldBoss.WorldBossEntity).Current;
 
-    public float BossMaxHealth => this.World.Simulation.Entities.GetHealth(this.World.WorldBossEntity).Max;
+    public float BossMaxHealth => this.World.Simulation.Entities.GetHealth(this.World.WorldBoss.WorldBossEntity).Max;
 
-    public Vector2 BossPosition => this.World.Simulation.Entities.GetTransform(this.World.WorldBossEntity).Position;
+    public Vector2 BossPosition => this.World.Simulation.Entities.GetTransform(this.World.WorldBoss.WorldBossEntity).Position;
 
     public void Enter(ulong connection) => this.World.TryEnterWorld(connection, _characters[connection]).Status.Should().Be(OpStatus.Ok);
 
@@ -144,7 +144,7 @@ internal sealed class WorldBossFixture
     /// <summary>Steps until a running spot search has ended and, inside the window, the turn was announced.</summary>
     public void Settle()
     {
-        while (this.World.WorldBossSearching)
+        while (this.World.WorldBoss.WorldBossSearching)
         {
             this.Step(1);
         }
@@ -157,7 +157,7 @@ internal sealed class WorldBossFixture
     {
         this.At(-600);
         this.At(0);
-        this.World.WorldBossPhase.Should().Be(Carbon.Contracts.Maps.WorldBossPhase.Active);
+        this.World.WorldBoss.WorldBossPhase.Should().Be(Carbon.Contracts.Maps.WorldBossPhase.Active);
         this.Protect();
     }
 

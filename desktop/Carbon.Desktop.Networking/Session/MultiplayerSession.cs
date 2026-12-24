@@ -793,17 +793,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     {
         _gameData.ModAssets.ClearSessionAssets();
         _chat.Reset();
-        _death.Reset();
-        _fishing.Reset();
-        _farming.Reset();
-        _treasure.Reset();
-        _worldBoss.Reset();
-        _season.Reset();
-        _tower.Reset();
-        _quests.Reset();
-        _rift.Reset();
-        _defence.Reset();
-        _lightning.Reset();
+        this.DropServerViews();
+        _mail.Reset();
         lock (_world.Gate)
         {
             _world.DiscardPending();
@@ -822,20 +813,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             _world.Seed = 0UL;
             _correction.Consume();
             _avatar.VisualOffset = Vector2.Zero;
-            _action.Reset();
-            _statusEffects.Effects = [];
             _locomotion.Stamina.Reset(100f);
             _local.Reset();
             _remotes.ResetLocked();
-            _sky.Reset();
-            _anvil.Forge.ResetLocked();
-            _anvil.LuckyWheel.ResetLocked();
         }
-
-        _chest.Close();
-        _playerTrade.Reset();
-        _duels.Reset();
-        _party.Reset();
-        _pets.Reset();
     }
 }

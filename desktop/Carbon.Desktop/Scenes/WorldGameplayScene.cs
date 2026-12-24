@@ -357,7 +357,8 @@ public sealed class WorldGameplayScene : GameScene
 
         // One target per frame: the E prompt is drawn over it and E acts on it (InteractionController).
         _ = _interaction.Refresh();
-        if (_hudState.ShowSettingsModal)
+        // A hidden HUD draws no window, so none takes input from the player who cannot see it.
+        if (_hudState.ShowSettingsModal && _hudState.IsVisible)
         {
             _ = _hudRenderer.SettingsWindow.HandleSettingsScroll(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
             _modalRouter!.HandleSettingsModalClick(in input, context.WindowWidth, context.WindowHeight);
@@ -370,7 +371,7 @@ public sealed class WorldGameplayScene : GameScene
         }
 
         bool chatUsedClick = _chatInput!.Route(in input, context.WindowWidth, context.WindowHeight, (float)dt);
-        if (input.LeftClickPressed && _hudState.HasActiveModal)
+        if (input.LeftClickPressed && _hudState.HasActiveModal && _hudState.IsVisible)
         {
             _flow.Audio?.Click();
         }
@@ -393,18 +394,15 @@ public sealed class WorldGameplayScene : GameScene
 
         if (!_windowInput!.Handle(in input, context.WindowWidth, context.WindowHeight, (float)dt) &&
             !_hudState.Chat.IsTyping && !chatUsedClick &&
-            !(input.LeftClickPressed && _hudRenderer?.RiftRunDisplay.HandleRiftRunClick(_session, _session, input.MouseScreenPosition, context.WindowWidth) == true) &&
-            !(input.LeftClickPressed && _hudRenderer?.TowerRunDisplay.HandleTowerRunClick(_session, _session, input.MouseScreenPosition, context.WindowWidth) == true) && (_hudState.IsSingleplayer ||
-            (_party?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true &&
-            _guildWars?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true &&
-            _duels?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true &&
-            _playerTrade?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true)) &&
-            !this.HandleTreasureClick(in input, context.WindowWidth, context.WindowHeight))
+            !this.HandleHudButtons(in input, context.WindowWidth, context.WindowHeight))
         {
             _worldInput!.Handle(in input, _mouseWorldPosition, context.WindowWidth, context.WindowHeight);
         }
 
-        _modalRouter.HandleCarriedDrop(in input);
+        if (_hudState.IsVisible)
+        {
+            _modalRouter.HandleCarriedDrop(in input);
+        }
 
         if (!_hudState.IsCapturingText && input.ToggleDebugPressed)
         {
@@ -609,6 +607,11 @@ public sealed class WorldGameplayScene : GameScene
 
     private void FlushSessionFeeds()
     {
+        if (_flow.TakeNotice() is { } fileNotice)
+        {
+            _hudRenderer!.PushNotification(fileNotice, NoticeTone.Warning);
+        }
+
         _dirtyChunksScratch.Clear();
         _session.DrainDirtyChunks(_dirtyChunksScratch);
         for (int i = 0; i < _dirtyChunksScratch.Count; i++)
@@ -666,6 +669,18 @@ public sealed class WorldGameplayScene : GameScene
             Console.WriteLine($"[Screenshot Error] {ex.Message}");
         }
     }
+
+    // The buttons drawn over the world. A hidden HUD has none, so its click is the world's.
+    private bool HandleHudButtons(in DesktopInputFrame input, int width, int height) =>
+        _hudState.IsVisible &&
+        ((input.LeftClickPressed && _hudRenderer?.RiftRunDisplay.HandleRiftRunClick(_session, _session, input.MouseScreenPosition, width) == true) ||
+        (input.LeftClickPressed && _hudRenderer?.TowerRunDisplay.HandleTowerRunClick(_session, _session, input.MouseScreenPosition, width) == true) ||
+        (!_hudState.IsSingleplayer &&
+            (_party?.HandleHudClick(in input, width, height) == true ||
+            _guildWars?.HandleHudClick(in input, width, height) == true ||
+            _duels?.HandleHudClick(in input, width, height) == true ||
+            _playerTrade?.HandleHudClick(in input, width, height) == true)) ||
+        this.HandleTreasureClick(in input, width, height));
 
     // A click on the hunt's card must not also swing at the world behind it.
     private bool HandleTreasureClick(in DesktopInputFrame input, int width, int height)

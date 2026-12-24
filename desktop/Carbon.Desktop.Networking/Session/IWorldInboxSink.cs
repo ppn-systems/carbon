@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Props.Growth;
@@ -11,7 +10,7 @@ namespace Carbon.Desktop.Networking.Session;
 internal interface IWorldInboxSink
 {
     /// <summary>Rebuilds or re-centres the world after a reconnect.</summary>
-    void RebuildWorldForRejoin(Vector2 rejoinPos, ulong worldSeed, float frequency);
+    void RebuildWorldForRejoin(in WorldInboxEvent evt);
 
     /// <summary>Reacts to a chunk delta just imported into the chunk world.</summary>
     void OnChunkDeltaImportedLocked(ChunkDelta delta);

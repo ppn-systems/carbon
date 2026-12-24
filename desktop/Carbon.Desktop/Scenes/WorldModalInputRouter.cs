@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.IO;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Configuration.Modding;
@@ -185,7 +186,17 @@ internal sealed class WorldModalInputRouter(
         {
             if (options.ResolveEffectiveModsDirectory() is { Length: > 0 } modsDir)
             {
-                ModToggleStore.Save(modsDir, hud.ModSettings.BuildToggleDocument());
+                try
+                {
+                    ModToggleStore.Save(modsDir, hud.ModSettings.BuildToggleDocument());
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    Console.Error.WriteLine($"[Mods] Could not write the pack choices: {ex.Message}");
+                    hud.PushNotification(GameText.Get("settings.mods_save_failed"), NoticeTone.Warning);
+                    hud.ModSettings.Load(modsDir, session.ServerModAssets?.ServerMods ?? [], session.IsConnected);
+                    return;
+                }
             }
 
             hud.ModSettings.MarkSaved();
@@ -222,10 +233,21 @@ internal sealed class WorldModalInputRouter(
                 _ = flow.LocalWorld.TrySetGameMode(Carbon.Contracts.Common.GameMode.Survival);
             }
 
-            LocalWorldEntry updated = flow.Worlds.Update(activeWorld.Id, activeWorld.Name, nextCheats);
-            flow.ActiveLocalWorld = updated;
-            hudState.LocalCheatsEnabled = updated.AllowCheats;
-            hudState.LocalCheatsUsed = updated.CheatsUsed;
+            try
+            {
+                LocalWorldEntry updated = flow.Worlds.Update(activeWorld.Id, activeWorld.Name, nextCheats);
+                flow.ActiveLocalWorld = updated;
+                hudState.LocalCheatsEnabled = updated.AllowCheats;
+                hudState.LocalCheatsUsed = updated.CheatsUsed;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // The running world has the change already; only the file is behind.
+                Console.Error.WriteLine($"[Worlds] Could not write the world: {ex.Message}");
+                hud.PushNotification(GameText.Get("singleplayer.status.save_failed"), NoticeTone.Warning);
+                hudState.LocalCheatsEnabled = nextCheats;
+                hudState.LocalCheatsUsed |= nextCheats;
+            }
             hud.PushNotification(
                 GameText.Get(nextCheats ? "settings.local_cheats_enabled" : "settings.local_cheats_disabled"),
                 NoticeTone.Info);

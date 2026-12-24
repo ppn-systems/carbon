@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.IO;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
@@ -399,7 +400,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
             else if (this.Pressed(_confirmDeleteButton, ListFocus.ConfirmDelete, activate, mousePos, leftDown, leftPressed, dt) &&
                      _selectedIndex >= 0 && _selectedIndex < _filteredWorlds.Count)
             {
-                this.DeleteSelectedWorld();
+                this.DeleteWorld(_filteredWorlds[_selectedIndex].Id);
             }
 
             return;
@@ -504,24 +505,6 @@ internal sealed class SingleplayerWorldScene : MenuScene
         _searchField.IsFocused = _focus == ListFocus.Search;
     }
 
-    private void DeleteSelectedWorld()
-    {
-        bool open = false;
-        try
-        {
-            _ = this.Flow.Worlds.Delete(_filteredWorlds[_selectedIndex].Id);
-        }
-        catch (LocalWorldInUseException)
-        {
-            open = true;
-        }
-
-        _confirmingDelete = false;
-        _focus = ListFocus.List;
-        this.ReloadWorlds();
-        this.SetStatus(GameText.Get(open ? "singleplayer.error.world_open" : "singleplayer.status.deleted"), isError: open);
-    }
-
     private void CancelDelete()
     {
         _confirmingDelete = false;
@@ -577,7 +560,20 @@ internal sealed class SingleplayerWorldScene : MenuScene
 
     private void SubmitCreateWorld(SceneContext? context)
     {
-        (LocalWorldEntry world, bool created) = _form.Submit(this.Flow.Worlds);
+        LocalWorldEntry world;
+        bool created;
+        try
+        {
+            (world, created) = _form.Submit(this.Flow.Worlds);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The form stays, so nothing typed is lost.
+            Console.Error.WriteLine($"[Worlds] Could not write the world: {ex.Message}");
+            this.SetStatus(GameText.Get("singleplayer.status.save_failed"), isError: true);
+            return;
+        }
+
         _form.Close();
         _mode = WorldScreenMode.List;
         if (created)
@@ -837,8 +833,41 @@ internal sealed class SingleplayerWorldScene : MenuScene
 
     private void ReloadWorlds(string? selectId = null)
     {
-        _allWorlds = this.Flow.Worlds.List();
+        try
+        {
+            _allWorlds = this.Flow.Worlds.List();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"[Worlds] Could not read the worlds folder: {ex.Message}");
+            _allWorlds = [];
+            this.SetStatus(GameText.Get("singleplayer.status.read_failed"), isError: true);
+        }
+
         this.ApplyFilter(selectId);
+    }
+
+    private void DeleteWorld(string id)
+    {
+        _confirmingDelete = false;
+        _focus = ListFocus.List;
+        try
+        {
+            _ = this.Flow.Worlds.Delete(id);
+            this.SetStatus(GameText.Get("singleplayer.status.deleted"), isError: false);
+        }
+        catch (LocalWorldInUseException)
+        {
+            this.SetStatus(GameText.Get("singleplayer.error.world_open"), isError: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Console.Error.WriteLine($"[Worlds] Could not delete the world: {ex.Message}");
+            this.SetStatus(GameText.Get("singleplayer.status.delete_failed"), isError: true);
+        }
+
+        // Shows what is left, whether or not all of it went.
+        this.ReloadWorlds();
     }
 
     private void ApplyFilter(string? selectId = null)

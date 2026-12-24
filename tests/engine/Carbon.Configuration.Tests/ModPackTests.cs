@@ -114,6 +114,28 @@ public sealed class ModPackTests : IDisposable
     }
 
     [Fact]
+    public void DiscoverAvailable_DependentOfACycle_IsLeftOutWhereTheServerRefuses()
+    {
+        string mods = Path.Combine(_tempRoot, "behind-cycle");
+        this.WriteUnpackedMod(mods, "alpha", """{"id":"alpha","name":"Alpha","version":"1.0.0","dependencies":["beta"]}""");
+        this.WriteUnpackedMod(mods, "beta", """{"id":"beta","name":"Beta","version":"1.0.0","dependencies":["alpha"]}""");
+        this.WriteUnpackedMod(mods, "gamma", """{"id":"gamma","name":"Gamma","version":"1.0.0","dependencies":["alpha"]}""");
+        this.WriteUnpackedMod(mods, "sound", """{"id":"sound","name":"Sound","version":"1.0.0"}""");
+        List<ModLeftOut> leftOut = [];
+
+        IReadOnlyList<ModPack> loaded = ModDiscovery.DiscoverAvailable(mods, leftOut);
+
+        loaded.Should().ContainSingle().Which.Manifest.Id.Should().Be("sound");
+        leftOut.Should().BeEquivalentTo(
+        [
+            new ModLeftOut("alpha", ModLeftOutReason.DependencyCycle, "beta"),
+            new ModLeftOut("beta", ModLeftOutReason.DependencyCycle, "alpha"),
+            new ModLeftOut("gamma", ModLeftOutReason.DependencyCycle, "alpha"),
+        ]);
+        FluentActions.Invoking(() => ModDiscovery.Discover(mods)).Should().Throw<InvalidDataException>();
+    }
+
+    [Fact]
     public void ConfigJsonMerger_MergesKeyedArraysNestedSpawnsAppendRemoveAndReplace()
     {
         byte[] baseItems = Encoding.UTF8.GetBytes("""

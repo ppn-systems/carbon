@@ -33,7 +33,7 @@ public abstract class SqlGuildWarStore : IGuildWarStore
     {
         DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = Command(conn, null, LoadSql, ("@since", sinceUnixMs));
+        DbCommand cmd = SqlStatements.Command(conn, null, LoadSql, ("@since", sinceUnixMs));
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
@@ -41,9 +41,9 @@ public abstract class SqlGuildWarStore : IGuildWarStore
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
             results.Add(new GuildWarResultRecord(
-                Id(reader, 0),
-                Id(reader, 1),
-                Id(reader, 2),
+                SqlStatements.ReadId(reader, 0),
+                SqlStatements.ReadId(reader, 1),
+                SqlStatements.ReadId(reader, 2),
                 Convert.ToInt64(reader.GetValue(3), CultureInfo.InvariantCulture),
                 Number(reader, 4),
                 Number(reader, 5),
@@ -61,7 +61,7 @@ public abstract class SqlGuildWarStore : IGuildWarStore
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
-        await ExecuteAsync(
+        await SqlStatements.ExecuteAsync(
             conn,
             tx,
             InsertSql,
@@ -74,8 +74,8 @@ public abstract class SqlGuildWarStore : IGuildWarStore
             ("@secondScore", result.SecondScore),
             ("@firstRenown", result.FirstRenown),
             ("@secondRenown", result.SecondRenown)).ConfigureAwait(false);
-        await ExecuteAsync(conn, tx, RenownSql, ct, ("@renown", result.FirstRenown), ("@guild", this.IdValue(result.FirstGuildId))).ConfigureAwait(false);
-        await ExecuteAsync(conn, tx, RenownSql, ct, ("@renown", result.SecondRenown), ("@guild", this.IdValue(result.SecondGuildId))).ConfigureAwait(false);
+        await SqlStatements.ExecuteAsync(conn, tx, RenownSql, ct, ("@renown", result.FirstRenown), ("@guild", this.IdValue(result.FirstGuildId))).ConfigureAwait(false);
+        await SqlStatements.ExecuteAsync(conn, tx, RenownSql, ct, ("@renown", result.SecondRenown), ("@guild", this.IdValue(result.SecondGuildId))).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 
@@ -85,36 +85,5 @@ public abstract class SqlGuildWarStore : IGuildWarStore
     /// <summary>Gets the parameter value of an id column.</summary>
     protected abstract object IdValue(Guid id);
 
-    private static Guid Id(DbDataReader reader, int ordinal)
-    {
-        object value = reader.GetValue(ordinal);
-        return value is Guid id ? id : Guid.Parse((string)value, CultureInfo.InvariantCulture);
-    }
-
     private static int Number(DbDataReader reader, int ordinal) => Convert.ToInt32(reader.GetValue(ordinal), CultureInfo.InvariantCulture);
-
-    private static DbCommand Command(DbConnection conn, DbTransaction? tx, string sql, params (string Name, object Value)[] parameters)
-    {
-        DbCommand cmd = conn.CreateCommand();
-#pragma warning disable CA2100 // SQL is a compile-time constant; values are parameters.
-        cmd.CommandText = sql;
-#pragma warning restore CA2100
-        cmd.Transaction = tx;
-        for (int i = 0; i < parameters.Length; i++)
-        {
-            DbParameter p = cmd.CreateParameter();
-            p.ParameterName = parameters[i].Name;
-            p.Value = parameters[i].Value;
-            _ = cmd.Parameters.Add(p);
-        }
-
-        return cmd;
-    }
-
-    private static async Task ExecuteAsync(DbConnection conn, DbTransaction tx, string sql, CancellationToken ct, params (string Name, object Value)[] parameters)
-    {
-        DbCommand cmd = Command(conn, tx, sql, parameters);
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        _ = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-    }
 }
