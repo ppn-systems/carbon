@@ -24,7 +24,6 @@ public sealed class CompiledVectorRig
     public CompiledVectorRig(
         string id,
         string title,
-        string subtitle,
         byte level,
         ColorRgba accentColor,
         float designHeight,
@@ -43,7 +42,6 @@ public sealed class CompiledVectorRig
 
         this.Id = id;
         this.Title = title;
-        this.Subtitle = subtitle;
         this.Level = level;
         this.AccentColor = accentColor;
         this.DesignHeight = MathF.Max(1f, designHeight);
@@ -87,9 +85,6 @@ public sealed class CompiledVectorRig
 
     /// <summary>UI display title.</summary>
     public string Title { get; }
-
-    /// <summary>UI rank/role subtitle.</summary>
-    public string Subtitle { get; }
 
     /// <summary>Display level / tier.</summary>
     public byte Level { get; }
