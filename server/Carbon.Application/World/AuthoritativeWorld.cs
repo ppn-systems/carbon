@@ -528,6 +528,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _luckyWheel = new LuckyWheel.LuckyWheelService(
             _gate, _players, _simulation, _actorsByNetworkId, _npcs, () => _itemRules, () => _economy, _entropy, _outbound, _outboundSink,
             this, this, this, this);
+        _weather = new Weather.WeatherService(
+            _weatherRules, _players, _simulation, _chunkWorld, _environment, _statusEffects, _combat, _actorsByNetworkId, _entropy,
+            _outbound, _time, this.WorldKind, this.TileSize, this.TickRate, PlayerLayer | MonsterLayer, this, this, this, this);
 
         this.PrepareWorldBossSites();
     }

@@ -3,64 +3,117 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.AI.Components;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.AI.Components;
+using Carbon.Application.World.Actors;
+using Carbon.Application.World.Combat;
+using Carbon.Application.World.Entropy;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Application.World.Weather;
+using Carbon.Application.World.StatusEffects;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
+using Carbon.Maps.Streaming;
 using Carbon.Maps.Weather;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.World;
 
-namespace Carbon.Application.World;
+namespace Carbon.Application.World.Weather;
 
 /// <summary>
 /// Weather that changes by itself and matters (ADR-091): the Overworld picks a weather each period with the secret key,
 /// rain shortens fishing waits, puts out burning and shortens how far monsters see, and storms add lightning. "Outdoors"
 /// is a tile without a roof. A roof is looked up only when something is about to happen to an actor, never for every
-/// player on every tick. Without weather rules nothing here changes anything.
+/// player on every tick. Without weather rules nothing here changes anything. Call under the world lock.
 /// </summary>
-public sealed partial class AuthoritativeWorld
+internal sealed class WeatherService : IRain
 {
     private const int StrikeTargetCap = 64;
 
     private readonly List<PendingStrike> _pendingStrikes = new(16);
     private readonly Entity[] _strikeScratch = new Entity[StrikeTargetCap];
+    private readonly List<ulong> _viewersScratch = new(64);
     private readonly WeatherRules? _weatherRules;
+    private readonly PlayerRegistry _players;
+    private readonly WorldSimulation _simulation;
+    private readonly ChunkWorld2D _chunkWorld;
+    private readonly WorldEnvironmentState _environment;
+    private readonly StatusEffectService _statusEffects;
+    private readonly CombatService _combat;
+    private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
+    private readonly GameplayEntropy _entropy;
+    private readonly OutboundTickBuffer _outbound;
+    private readonly TimeProvider _time;
+    private readonly WorldKind _worldKind;
+    private readonly float _tileSize;
+    private readonly ushort _tickRate;
+    private readonly uint _strikeLayers;
+    private readonly IWorldClock _clock;
+    private readonly INearbyViewers _viewers;
+    private readonly IPlayerHitReactions _hits;
+    private readonly IEventBoss _boss;
     private long _weatherPeriod = long.MinValue;
     private bool _stormRunning;
 
-    private bool IsRainingLocked =>
-        _weatherRules is not null && this.WorldKind == WorldKind.Overworld && _environment.Weather != WeatherKind.Clear;
-
-    private bool IsUnderRoof(Vector2 position) => _chunkWorld.Buildings.IsRoofedAt(
-        (int)MathF.Floor(position.X / this.TileSize),
-        (int)MathF.Floor(position.Y / this.TileSize));
-
-    internal float DetectionScaleAt(Vector2 position) =>
-        this.IsRainingLocked && !this.IsUnderRoof(position) ? _weatherRules!.RainMonsterDetectionMultiplier : 1f;
-
-    /// <summary>Test seam: the weather right now.</summary>
-    internal WeatherKind CurrentWeather
+    public WeatherService(
+        WeatherRules? weatherRules,
+        PlayerRegistry players,
+        WorldSimulation simulation,
+        ChunkWorld2D chunkWorld,
+        WorldEnvironmentState environment,
+        StatusEffectService statusEffects,
+        CombatService combat,
+        Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
+        GameplayEntropy entropy,
+        OutboundTickBuffer outbound,
+        TimeProvider time,
+        WorldKind worldKind,
+        float tileSize,
+        ushort tickRate,
+        uint strikeLayers,
+        IWorldClock clock,
+        INearbyViewers viewers,
+        IPlayerHitReactions hits,
+        IEventBoss boss)
     {
-        get
-        {
-            lock (_gate)
-            {
-                return _environment.Weather;
-            }
-        }
+        _weatherRules = weatherRules;
+        _players = players;
+        _simulation = simulation;
+        _chunkWorld = chunkWorld;
+        _environment = environment;
+        _statusEffects = statusEffects;
+        _combat = combat;
+        _actorsByNetworkId = actorsByNetworkId;
+        _entropy = entropy;
+        _outbound = outbound;
+        _time = time;
+        _worldKind = worldKind;
+        _tileSize = tileSize;
+        _tickRate = tickRate;
+        _strikeLayers = strikeLayers;
+        _clock = clock;
+        _viewers = viewers;
+        _hits = hits;
+        _boss = boss;
     }
 
-    /// <summary>Test seam: the status effects, to set an actor burning.</summary>
-    internal StatusEffects.StatusEffectService StatusService => _statusEffects;
+    public bool IsRaining =>
+        _weatherRules is not null && _worldKind == WorldKind.Overworld && _environment.Weather != WeatherKind.Clear;
+
+    private bool IsUnderRoof(Vector2 position) => _chunkWorld.Buildings.IsRoofedAt(
+        (int)MathF.Floor(position.X / _tileSize),
+        (int)MathF.Floor(position.Y / _tileSize));
+
+    public float DetectionScaleAt(Vector2 position) =>
+        this.IsRaining && !this.IsUnderRoof(position) ? _weatherRules!.RainMonsterDetectionMultiplier : 1f;
 
     // A new period replaces the weather, an admin's /weather included (ADR-091 D2); inside a period nothing is touched.
-    private void StepWeatherLocked()
+    public void StepWeatherLocked()
     {
         if (_weatherRules is null)
         {
@@ -74,7 +127,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         _weatherPeriod = period;
-        WeatherKind weather = this.WorldKind == WorldKind.Overworld
+        WeatherKind weather = _worldKind == WorldKind.Overworld
             ? _weatherRules.Resolve(_entropy.WeatherKey, period)
             : WeatherKind.Clear;
         if (weather == _environment.Weather)
@@ -83,7 +136,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         _environment.SetWeather(weather);
-        WorldEnvironmentSnapshot snapshot = _environment.Snapshot(_currentTick);
+        WorldEnvironmentSnapshot snapshot = _environment.Snapshot(_clock.CurrentTick);
         foreach (KeyValuePair<ulong, PlayerState> pair in _players)
         {
             _outbound.Pending.EnvironmentSyncs.Add((pair.Key, snapshot));
@@ -91,9 +144,9 @@ public sealed partial class AuthoritativeWorld
     }
 
     // ADR-091 D3: rain puts out burning on anyone under the open sky, players and monsters alike.
-    private void ExtinguishInRainLocked()
+    public void ExtinguishInRainLocked()
     {
-        if (!this.IsRainingLocked)
+        if (!this.IsRaining)
         {
             return;
         }
@@ -122,11 +175,11 @@ public sealed partial class AuthoritativeWorld
     }
 
     // Lands the strikes that are due, then, in a storm, warns of the next ones.
-    private void StepLightningLocked()
+    public void StepLightningLocked()
     {
         for (int i = _pendingStrikes.Count - 1; i >= 0; i--)
         {
-            if (_currentTick >= _pendingStrikes[i].StrikeTick)
+            if (_clock.CurrentTick >= _pendingStrikes[i].StrikeTick)
             {
                 Vector2 position = _pendingStrikes[i].Position;
                 _pendingStrikes.RemoveAt(i);
@@ -134,7 +187,7 @@ public sealed partial class AuthoritativeWorld
             }
         }
 
-        bool storm = this.IsRainingLocked && _environment.Weather == WeatherKind.Thunder;
+        bool storm = this.IsRaining && _environment.Weather == WeatherKind.Thunder;
         if (!storm)
         {
             if (_stormRunning)
@@ -153,17 +206,17 @@ public sealed partial class AuthoritativeWorld
         foreach (KeyValuePair<ulong, PlayerState> pair in _players)
         {
             PlayerState state = pair.Value;
-            if (_currentTick < state.NextStrikeTick)
+            if (_clock.CurrentTick < state.NextStrikeTick)
             {
                 continue;
             }
 
-            DeterministicRandom random = _entropy.KeyAt(_currentTick).CreateRandom(GameplayDomain.Weather, _currentTick, state.Session.PlayerNetworkId, 3UL);
+            DeterministicRandom random = _entropy.KeyAt(_clock.CurrentTick).CreateRandom(GameplayDomain.Weather, _clock.CurrentTick, state.Session.PlayerNetworkId, 3UL);
             bool due = state.NextStrikeTick != 0UL;
 
             // Uniform in half to one and a half times the mean.
             float seconds = _weatherRules!.LightningMeanSeconds * (0.5f + random.NextFloat());
-            state.NextStrikeTick = _currentTick + (ulong)MathF.Ceiling(seconds * this.TickRate);
+            state.NextStrikeTick = _clock.CurrentTick + (ulong)MathF.Ceiling(seconds * _tickRate);
             if (due)
             {
                 this.WarnStrikeNearLocked(state, ref random);
@@ -185,10 +238,10 @@ public sealed partial class AuthoritativeWorld
         }
 
         float angle = random.NextFloat() * MathF.Tau;
-        float distance = MathF.Sqrt(random.NextFloat()) * _weatherRules!.LightningSpreadTiles * this.TileSize;
+        float distance = MathF.Sqrt(random.NextFloat()) * _weatherRules!.LightningSpreadTiles * _tileSize;
         Vector2 position = player + new Vector2(MathF.Cos(angle) * distance, MathF.Sin(angle) * distance);
-        int tileX = (int)MathF.Floor(position.X / this.TileSize);
-        int tileY = (int)MathF.Floor(position.Y / this.TileSize);
+        int tileX = (int)MathF.Floor(position.X / _tileSize);
+        int tileY = (int)MathF.Floor(position.Y / _tileSize);
 
         // Never into a village, nor so close that the ring reaches into one.
         if (_chunkWorld.Buildings.IsRoofedAt(tileX, tileY) ||
@@ -197,12 +250,12 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
-        ulong strikeTick = _currentTick + (ulong)MathF.Ceiling(LightningWarning.WarningSeconds * this.TickRate);
+        ulong strikeTick = _clock.CurrentTick + (ulong)MathF.Ceiling(LightningWarning.WarningSeconds * _tickRate);
         _pendingStrikes.Add(new PendingStrike(position, strikeTick));
-        this.CollectNearbyConnectionsAroundWorldLocked(position, _aoiRecipientsScratch);
-        for (int i = 0; i < _aoiRecipientsScratch.Count; i++)
+        _viewers.CollectViewers(position, _viewersScratch);
+        for (int i = 0; i < _viewersScratch.Count; i++)
         {
-            _outbound.Pending.LightningWarnings.Add(new OutboundLightningWarning(_aoiRecipientsScratch[i], position.X, position.Y, strikeTick));
+            _outbound.Pending.LightningWarnings.Add(new OutboundLightningWarning(_viewersScratch[i], position.X, position.Y, strikeTick));
         }
     }
 
@@ -215,12 +268,12 @@ public sealed partial class AuthoritativeWorld
             return;
         }
 
-        float radius = LightningWarning.RadiusTiles * this.TileSize;
-        _simulation.OverlapCircle(position, radius, _strikeScratch, out int count, PlayerLayer | MonsterLayer);
+        float radius = LightningWarning.RadiusTiles * _tileSize;
+        _simulation.OverlapCircle(position, radius, _strikeScratch, out int count, _strikeLayers);
         for (int i = 0; i < count; i++)
         {
             Entity target = _strikeScratch[i];
-            if (target == _bossEntity || !_simulation.Entities.IsAlive(target) || !_simulation.Entities.HasTransform(target) ||
+            if (_boss.IsEventBoss(target) || !_simulation.Entities.IsAlive(target) || !_simulation.Entities.HasTransform(target) ||
                 !_simulation.Entities.HasHealth(target))
             {
                 continue;
@@ -243,7 +296,7 @@ public sealed partial class AuthoritativeWorld
                 float left = MathF.Max(0f, hp.Current - damage);
                 _simulation.Entities.SetHealth(target, new HealthComponent(left, hp.Max));
                 _simulation.MarkDirty(target, Carbon.Simulation.Networking.EntityDirtyMask.Health);
-                this.QueueCombatHitLocked(at, 0UL, monster.NetworkId, hp.Current - left, left, false, left <= 0f);
+                _combat.QueueCombatHit(at, 0UL, monster.NetworkId, hp.Current - left, left, false, left <= 0f);
                 if (left <= 0f)
                 {
                     _ = _actorsByNetworkId.Remove(monster.NetworkId);
@@ -264,17 +317,10 @@ public sealed partial class AuthoritativeWorld
         float left = MathF.Max(1f, hp.Current - damage);
         _simulation.Entities.SetHealth(state.Entity, new HealthComponent(left, hp.Max));
         _simulation.MarkDirty(state.Entity, Carbon.Simulation.Networking.EntityDirtyMask.Health);
-        state.LastCombatDamageTick = _currentTick;
+        state.LastCombatDamageTick = _clock.CurrentTick;
         state.IsStatsDirty = true;
         state.IsPersistenceDirty = true;
-        if (this.IsAboardLocked(state))
-        {
-            this.WearBoatLocked(state, _chunkWorld.WaterRules.BoatWearPerHit);
-        }
-
-        this.UnsaddleOnHitLocked(state);
-        this.WakeLocked(state);
-        this.InterruptMealOnDamageLocked(state);
-        this.QueueCombatHitLocked(at, 0UL, state.Session.PlayerNetworkId, hp.Current - left, left, false, false);
+        _hits.OnHit(state);
+        _combat.QueueCombatHit(at, 0UL, state.Session.PlayerNetworkId, hp.Current - left, left, false, false);
     }
 }

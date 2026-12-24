@@ -2,13 +2,18 @@
 
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.LuckyWheel;
+using Carbon.Application.World.Weather;
+using Carbon.Maps.Weather;
+using Carbon.Simulation.ECS;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
 
@@ -19,10 +24,15 @@ namespace Carbon.Application.World;
 /// forwards its ports to them and serves the narrow interfaces they ask for. They hold their own state.
 /// </summary>
 public sealed partial class AuthoritativeWorld :
-    IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender
+    IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
+    INearbyViewers, IPlayerHitReactions, IEventBoss
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
+    private readonly WeatherService _weather;
+
+    /// <summary>The weather rules of this world, or null when its weather never changes. Farming reads them too.</summary>
+    private readonly WeatherRules? _weatherRules;
 
     // What the features ask of the world.
 
@@ -34,6 +44,49 @@ public sealed partial class AuthoritativeWorld :
 
     void ISlotSender.SendSlots(ulong connectionId, ReadOnlySpan<(ushort SlotIndex, ItemSlot Slot)> slots) =>
         SendSlotsOutbound(_outboundSink, connectionId, slots);
+
+    void INearbyViewers.CollectViewers(Vector2 target, List<ulong> output) => this.CollectNearbyConnectionsAroundWorldLocked(target, output);
+
+    void IPlayerHitReactions.OnHit(PlayerState state)
+    {
+        if (this.IsAboardLocked(state))
+        {
+            this.WearBoatLocked(state, _chunkWorld.WaterRules.BoatWearPerHit);
+        }
+
+        this.UnsaddleOnHitLocked(state);
+        this.WakeLocked(state);
+        this.InterruptMealOnDamageLocked(state);
+    }
+
+    bool IEventBoss.IsEventBoss(Entity monster) => this.IsEventBoss(monster);
+
+    // Weather.
+
+    private bool IsRainingLocked => _weather.IsRaining;
+
+    /// <summary>Test seam: the weather right now.</summary>
+    internal WeatherKind CurrentWeather
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _environment.Weather;
+            }
+        }
+    }
+
+    /// <summary>Test seam: the status effects, to set an actor burning.</summary>
+    internal StatusEffects.StatusEffectService StatusService => _statusEffects;
+
+    internal float DetectionScaleAt(Vector2 position) => _weather.DetectionScaleAt(position);
+
+    private void StepWeatherLocked() => _weather.StepWeatherLocked();
+
+    private void ExtinguishInRainLocked() => _weather.ExtinguishInRainLocked();
+
+    private void StepLightningLocked() => _weather.StepLightningLocked();
 
     // Lucky wheel.
 
