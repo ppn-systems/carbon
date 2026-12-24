@@ -2,19 +2,11 @@
 
 using System;
 using System.Buffers.Binary;
-using System.Collections.Generic;
 using System.Linq;
-using Carbon.Contracts.Entities;
-using Carbon.Creatures.Definitions;
-using Carbon.Creatures.Scaling;
-using Carbon.Creatures.Spawning.Config;
 using Carbon.Economy;
 using Carbon.Economy.Currency;
-using Carbon.Economy.Death;
 using Carbon.Economy.Enchanting;
 using Carbon.Economy.Enhancement;
-using Carbon.Economy.Loot;
-using Carbon.Items.Catalog;
 using Carbon.Primitives.Random;
 using Carbon.Progression.Config;
 
@@ -24,91 +16,72 @@ namespace Carbon.BalanceSim;
 /// Plays one average character from equivalent stage 1 (<c>Power = 100</c>) to <see cref="BalanceProfile.TargetLevel"/>,
 /// kill by kill, against the real ADR-080 config: land spawn tables and elite/rank rolls, uncapped <c>SM + TN</c> kill
 /// rewards, Power Realm-gated 9-attribute TN allocation, 7-rank timed skill training, loot rolls with rank bonus rolls,
-/// repair, death gold loss, boss lairs, sequential tier gear + accessories crafted without level locks, stock-first
-/// alchemy/station crafting of potions, scrolls and masonry, and the real <see cref="ForgeEnhancer"/> and
-/// <see cref="Enchanter"/>. Deterministic for a given <see cref="BalanceProfile.RunKey"/>.
+/// repair, death gold loss, boss lairs, tier gear + accessories crafted without level locks, stock-first alchemy/station
+/// crafting of potions, scrolls and masonry, and the real <see cref="ForgeEnhancer"/> and <see cref="Enchanter"/>.
+/// It runs the loop of hours and stages; what the character does in them is in the parts it calls.
+/// Deterministic for a given <see cref="BalanceProfile.RunKey"/>.
 /// </summary>
 internal sealed class ProgressionSimulator
 {
     private const int MaxSimulationSteps = 180_000;
 
-    private readonly BalanceContent _content;
     private readonly BalanceProfile _profile;
-    private readonly GameEconomy _economy;
-    private readonly ItemRules _rules;
     private readonly ProgressionConfig _progression;
     private readonly CombatModel _combat;
-    private readonly CraftPlanner _planner;
     private readonly GearLadder _ladder;
-    private readonly GameplayKey _key;
-    private readonly List<SpawnTable> _landTables;
-    private readonly MonsterDefinition[] _landBosses;
     private readonly BandLedger _ledger;
     private readonly CharacterState _state;
     private readonly Purse _purse;
     private readonly Training _training;
     private readonly RunRecord _record;
     private readonly FarmPlan _farmPlan;
-    private readonly Workshop _workshop;
     private readonly RepairBench _bench;
     private readonly Wardrobe _wardrobe;
     private readonly Forging _forging;
     private readonly ReagentBench _reagents;
     private readonly Supplies _supplies;
-    private readonly Spoils _spoils;
     private readonly Gathering _gathering;
-    private DeterministicRandom _random;
-    private double _hourDanger;
-    private int _hourKills;
-    private double _deathCarry;
-    private double _bossCarry;
-    private int _bossKills;
-    private int _bossAbandoned;
-    private int _deaths;
+    private readonly Hunting _hunting;
 
     public ProgressionSimulator(BalanceContent content, BalanceProfile profile)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(profile);
-        _content = content;
+        GameEconomy economy = content.Economy;
+        GameplayKey key = RunKey(profile.RunKey);
+        CraftPlanner planner = new(economy);
         _profile = profile;
-        _economy = content.Economy;
-        _rules = _economy.ItemRules;
         _progression = content.Progression;
         _combat = new CombatModel(content, profile);
-        _key = RunKey(profile.RunKey);
-        _planner = new CraftPlanner(_economy);
-        _ladder = new GearLadder(_economy.Items, profile.TargetLevel, _economy.ItemRules.ItemSets);
-        _random = new DeterministicRandom(profile.RunKey ^ 0x9E3779B97F4A7C15UL);
-        _landTables = [.. content.Creatures.Spawning.SpawnTables];
-        _landBosses = [.. content.Creatures.Spawning.LandBossLairs.Select(l => content.Creatures.Catalog.GetDefinition(content.Creatures.Catalog.GetIndex(l.Monster)))];
+        _ladder = new GearLadder(economy.Items, profile.TargetLevel, economy.ItemRules.ItemSets);
         _ledger = new BandLedger(_ladder);
-        _state = new CharacterState(_combat, new Wallet(Forging.OwnerId, _economy.Config.Currencies.GoldCap, _economy.Config.Currencies.DiamondCap, _ledger));
-        _purse = new Purse(profile, _economy, _state, _ledger);
+        _state = new CharacterState(_combat, new Wallet(Forging.OwnerId, economy.Config.Currencies.GoldCap, economy.Config.Currencies.DiamondCap, _ledger));
+        _purse = new Purse(profile, economy, _state, _ledger);
         _training = new Training(profile, _progression, _state);
         _record = new RunRecord(profile, _progression, _state);
-        _farmPlan = new FarmPlan(content, profile, _ladder, _planner, _state);
-        _workshop = new Workshop(_economy, _planner, _state, _purse, _farmPlan);
-        _bench = new RepairBench(profile, _economy, _state, _workshop);
-        _wardrobe = new Wardrobe(profile, _economy, _ladder, _planner, _state, _purse, _workshop, _farmPlan);
-        _forging = new Forging(profile, _economy, _ladder, _planner, _state, _purse, _workshop, _wardrobe, _key);
-        _reagents = new ReagentBench(_economy, _ladder, _planner, _state, _purse, _workshop, _farmPlan, _wardrobe);
-        _supplies = new Supplies(_economy, _ladder, _state, _purse, _workshop, _wardrobe);
-        _spoils = new Spoils(content, _state, _training, _key);
-        _gathering = new Gathering(profile, _economy, _ladder, _state);
+        _farmPlan = new FarmPlan(content, profile, _ladder, planner, _state);
+        Workshop workshop = new(economy, planner, _state, _purse, _farmPlan);
+        _bench = new RepairBench(profile, economy, _state, workshop);
+        _wardrobe = new Wardrobe(profile, economy, _ladder, planner, _state, _purse, workshop, _farmPlan);
+        _forging = new Forging(profile, economy, _ladder, planner, _state, _purse, workshop, _wardrobe, key);
+        _reagents = new ReagentBench(economy, _ladder, planner, _state, _purse, workshop, _farmPlan, _wardrobe);
+        _supplies = new Supplies(economy, _ladder, _state, _purse, workshop, _wardrobe);
+        _gathering = new Gathering(profile, economy, _ladder, _state);
+        Spoils spoils = new(content, _state, _training, key);
+        _hunting = new Hunting(content, profile, _combat, _ladder, _state, _record, _farmPlan, _gathering, spoils);
     }
 
     /// <summary>Gets the gear ladder the run climbs.</summary>
     public GearLadder Ladder => _ladder;
+
+    /// <summary>Gets the fight model.</summary>
+    public CombatModel Combat => _combat;
 
     /// <summary>Gets the forge.</summary>
     internal Forging Forging => _forging;
 
     /// <summary>Gets the simulated character.</summary>
     internal CharacterState State => _state;
-
-    /// <summary>Gets the fight model.</summary>
-    public CombatModel Combat => _combat;
 
     /// <summary>Builds the gameplay roll key of a run label (the simulator's seed).</summary>
     /// <param name="label">Run label.</param>
@@ -130,12 +103,13 @@ internal sealed class ProgressionSimulator
         double tick = _profile.TickMinutes * 60d;
         double next = tick;
         int steps = 0;
+        Action<double> afterFight = this.AfterFight;
         while (_state.Hero.Level < _profile.TargetLevel && steps++ < MaxSimulationSteps)
         {
-            this.KillOne();
+            _hunting.HuntOne(_wardrobe.LowestBest, afterFight);
             if (_state.Seconds >= next)
             {
-                this.Tick(tick / 3600d);
+                this.Tick(tick / 3600d, afterFight);
                 next += tick;
             }
         }
@@ -144,6 +118,76 @@ internal sealed class ProgressionSimulator
         _training.SpendPotential();
         _record.CloseLevel(_wardrobe.GearText());
         _ledger.Close(_state.Hero.Level, _state.Seconds / 3600d, _state.Wallet.Gold);
+        return this.Result();
+    }
+
+    // One interval beside the fighting. The order is part of the run: each step spends what the ones before it left.
+    private void Tick(double hours, Action<double> afterFight)
+    {
+        int level = _state.Hero.Level;
+        _purse.EstimateIncome(hours);
+
+        _training.Advance();
+        _training.SpendPotential();
+
+        _gathering.Gather(level, _wardrobe.LowestWorn, hours);
+        _hunting.Die(level, hours);
+        _hunting.FightBosses(level, hours, afterFight);
+        _purse.SellSurplus();
+        _farmPlan.Clear();
+        _farmPlan.BankExpiringKitMaterials(_wardrobe.LowestBest);
+        _reagents.PrepareTargetKit();
+        _wardrobe.UpgradeGear();
+        _wardrobe.UpgradeAccessories();
+        _forging.Forge();
+        _forging.Enchant();
+        _supplies.Stock(level, hours);
+        _purse.SellSurplus();
+        _hunting.BeginInterval();
+    }
+
+    // The realm and stages a kill reached, then the wear of the fight on the weapon.
+    private void AfterFight(double fightSeconds)
+    {
+        PowerRealmTierConfig realm = _progression.PowerRealms.Resolve(_state.Hero.Power);
+        if (_record.IsNewRealm(realm.Tier))
+        {
+            _training.Advance();
+            _training.SpendPotential();
+            _record.ReachRealm(realm.Tier, _training.HighestRank);
+        }
+
+        int newStage = Math.Min(_profile.TargetLevel, _progression.GetEquivalentStage(_state.Hero.Power));
+        while (_state.Hero.Level < newStage)
+        {
+            _record.CloseLevel(_wardrobe.GearText());
+            _state.Hero.Level++;
+            this.OnLevelReached();
+        }
+
+        // A weapon that breaks for want of repairs is gone: the best one the character can still make takes its place.
+        if (_bench.WearWeapon(fightSeconds))
+        {
+            _wardrobe.LoseWeapon();
+            _wardrobe.RecoverBrokenWeapon();
+        }
+    }
+
+    private void OnLevelReached()
+    {
+        _training.SpendPotential();
+        _ledger.Close(_state.Hero.Level - 1, _state.Seconds / 3600d, _state.Wallet.Gold);
+        if (_state.Hero.Level == 1 || _ladder.RequiredLevel.Contains(_state.Hero.Level))
+        {
+            _wardrobe.UpgradeGear();
+            _wardrobe.UpgradeAccessories();
+        }
+
+        _record.BeginLevel();
+    }
+
+    private SimulationResult Result()
+    {
         PowerRealmTierConfig finalRealm = _progression.PowerRealms.Resolve(_state.Hero.Power);
         return new SimulationResult
         {
@@ -165,227 +209,10 @@ internal sealed class ProgressionSimulator
             FinalRealmCode = finalRealm.Code,
             SkillsTrained = _training.SkillsTrained,
             HighestSkillRank = _training.HighestRank,
-            BossKills = _bossKills,
-            BossAbandoned = _bossAbandoned,
-            Deaths = _deaths,
+            BossKills = _hunting.BossKills,
+            BossAbandoned = _hunting.BossAbandoned,
+            Deaths = _hunting.Deaths,
             ForgeDestroys = _forging.Destroys,
         };
     }
-
-    private void KillOne()
-    {
-        bool isNight = _random.NextFloat() < _profile.NightShare;
-        int targetKitTier = Math.Min(_ladder.TierCount, _wardrobe.LowestBest + 1);
-        bool behindOnKit = _wardrobe.LowestBest < _ladder.TierCount &&
-            _state.Hero.Level > (targetKitTier < _ladder.TierCount ? _ladder.BandEnd(targetKitTier) : _ladder.RequiredLevel[targetKitTier] + 15);
-        double farmChance = behindOnKit ? Math.Max(_profile.FarmShare, 0.85d) : _profile.FarmShare;
-        bool farming = _farmPlan.Targets.Count > 0 && _random.NextFloat() < farmChance;
-        (ushort Index, int Level) target = farming ? _farmPlan.Targets[_random.NextInt(0, _farmPlan.Targets.Count)] : default;
-        if (farming && target.Index == FarmPlan.MiningTarget)
-        {
-            _gathering.MineForAMinute(target.Level);
-            return;
-        }
-
-        int level = farming ? target.Level : _state.Hero.Level;
-        (MonsterDefinition def, MonsterRank rank) = farming ? this.Ranked(target.Index, level, isNight) : this.PickMonster(level, isNight);
-        ScaledMonsterStats monster = _combat.Monster(def, level, isNight, rank);
-        double ttk = _combat.TimeToKill(_state.Hero, in _state.Stats, def, in monster);
-        double ttd = _combat.TimeToDie(def, in monster, rank, in _state.Stats);
-        _record.CountKill(ttk, ttd);
-        _hourDanger += double.IsPositiveInfinity(ttd) ? 0d : ttk / ttd;
-        _hourKills++;
-        _state.Seconds += (ttk + _profile.SecondsBetweenKills) / _profile.CombatShare;
-
-        this.GrantKill(def, in monster, rank, isNight);
-        this.Wear(ttk);
-    }
-
-    private (MonsterDefinition Def, MonsterRank Rank) PickMonster(int level, bool isNight)
-    {
-        MonsterCatalog catalog = _content.Creatures.Catalog;
-        for (int attempt = 0; attempt < 64; attempt++)
-        {
-            SpawnTable table = _landTables[_random.NextInt(0, _landTables.Count)];
-            float total = 0f;
-            foreach (SpawnTableEntry entry in table.Entries)
-            {
-                total += Eligible(catalog, entry, level) ? Weight(entry, isNight) : 0f;
-            }
-
-            if (total <= 0f)
-            {
-                continue;
-            }
-
-            float roll = _random.NextFloat() * total;
-            ushort index = 0;
-            foreach (SpawnTableEntry entry in table.Entries)
-            {
-                if (!Eligible(catalog, entry, level))
-                {
-                    continue;
-                }
-
-                index = catalog.GetIndex(entry.Monster);
-                roll -= Weight(entry, isNight);
-                if (roll < 0f)
-                {
-                    break;
-                }
-            }
-
-            return this.Ranked(index, level, isNight);
-        }
-
-        throw new InvalidOperationException($"No land monster spawns at level {level}.");
-    }
-
-    // The spawner's elite-variant swap and rank roll for a picked species.
-    private (MonsterDefinition Def, MonsterRank Rank) Ranked(ushort index, int level, bool isNight)
-    {
-        MonsterCatalog catalog = _content.Creatures.Catalog;
-        SpawningConfig spawning = _content.Creatures.Spawning;
-        float eliteChance = isNight ? spawning.Night.EliteChance : spawning.DayEliteChance;
-        if (_random.NextFloat() < eliteChance && catalog.TryGetEliteVariant(index, out ushort eliteIndex) && catalog.GetDefinition(eliteIndex).IsSpawnableAt(level))
-        {
-            index = eliteIndex;
-        }
-
-        MonsterDefinition def = catalog.GetDefinition(index);
-        MonsterRank rank = MonsterRankPolicy.RollRank(_content.Creatures.Spawning.Ranks, def.IsBoss, def.IsElite, _combat.DistanceFor(level), isNight, _random.NextFloat());
-        return (def, rank);
-    }
-
-    private static bool Eligible(MonsterCatalog catalog, SpawnTableEntry entry, int level) =>
-        catalog.TryGetIndex(entry.Monster, out ushort index) && catalog.GetDefinition(index).IsSpawnableAt(level);
-
-    private static float Weight(SpawnTableEntry entry, bool isNight) => isNight ? entry.NightWeight ?? entry.Weight : entry.Weight;
-
-    private void GrantKill(MonsterDefinition def, in ScaledMonsterStats monster, MonsterRank rank, bool isNight, int partyDivisor = 1)
-    {
-        _spoils.Take(def, in monster, rank, isNight, partyDivisor);
-
-        PowerRealmTierConfig realm = _progression.PowerRealms.Resolve(_state.Hero.Power);
-        if (_record.IsNewRealm(realm.Tier))
-        {
-            _training.Advance();
-            _training.SpendPotential();
-            _record.ReachRealm(realm.Tier, _training.HighestRank);
-        }
-
-        int newStage = Math.Min(_profile.TargetLevel, _progression.GetEquivalentStage(_state.Hero.Power));
-        while (_state.Hero.Level < newStage)
-        {
-            _record.CloseLevel(_wardrobe.GearText());
-            _state.Hero.Level++;
-            this.OnLevelReached();
-        }
-    }
-
-    private void Tick(double hours)
-    {
-        int level = _state.Hero.Level;
-        _purse.EstimateIncome(hours);
-
-        _training.Advance();
-        _training.SpendPotential();
-
-        _gathering.Gather(level, _wardrobe.LowestWorn, hours);
-        this.Die(level, hours);
-        this.FightBosses(level, hours);
-        _purse.SellSurplus();
-        _farmPlan.Clear();
-        _farmPlan.BankExpiringKitMaterials(_wardrobe.LowestBest);
-        _reagents.PrepareTargetKit();
-        _wardrobe.UpgradeGear();
-        _wardrobe.UpgradeAccessories();
-        _forging.Forge();
-        _forging.Enchant();
-        _supplies.Stock(level, hours);
-        _purse.SellSurplus();
-        _hourKills = 0;
-        _hourDanger = 0d;
-    }
-
-    private void Die(int level, double hours)
-    {
-        // Deaths scale with danger: the share of its health the character loses per fight against the reference half.
-        double danger = _hourKills == 0 ? 0d : _hourDanger / _hourKills;
-        _deathCarry += _profile.BaseDeathsPerHour * hours * Math.Clamp(danger / 0.5d, 0.25d, 3d);
-        int clampedLevel = Math.Clamp(level, 1, _economy.Config.MaxLevel);
-        while (_deathCarry >= 1d)
-        {
-            _deathCarry -= 1d;
-            _deaths++;
-            long loss = DeathGoldPenalty.ComputeLoss(_economy.Config.DeathPenalty, _state.Wallet.Gold, clampedLevel);
-            _ = _state.Wallet.TrySpend(CurrencyKind.Gold, loss, CurrencyReason.DeathDrop, _state.Tick);
-            _state.Seconds += _profile.DeathDowntimeSeconds;
-        }
-    }
-
-    private void FightBosses(int level, double hours)
-    {
-        _bossCarry += _profile.BossAttemptsPerHour * hours;
-        while (_bossCarry >= 1d && _landBosses.Length > 0)
-        {
-            _bossCarry -= 1d;
-            MonsterDefinition boss = this.PickBoss(level);
-            ScaledMonsterStats stats = _combat.Monster(boss, level, isNight: false, MonsterRank.Boss);
-            int party = Math.Max(1, _profile.BossPartySize);
-            double ttk = _combat.TimeToKill(_state.Hero, in _state.Stats, boss, in stats) / party;
-            double ttd = _combat.TimeToDie(boss, in stats, MonsterRank.Boss, in _state.Stats) * party;
-            if (ttk > _profile.MaxBossFightSeconds || ttd <= ttk)
-            {
-                _bossAbandoned++;
-                _state.Seconds += 120d;
-                continue;
-            }
-
-            _bossKills++;
-            _state.Seconds += ttk + 120d;
-            this.GrantKill(boss, in stats, MonsterRank.Boss, isNight: false, partyDivisor: party);
-            this.Wear(ttk);
-        }
-    }
-
-    private MonsterDefinition PickBoss(int level)
-    {
-        if (_farmPlan.WantedBossDrop != 0U)
-        {
-            foreach (MonsterDefinition candidate in _landBosses)
-            {
-                if (_economy.Loot.TryGet(candidate.LootTableId, out LootTable? table) && FarmPlan.Drops(table, _farmPlan.WantedBossDrop, level))
-                {
-                    return candidate;
-                }
-            }
-        }
-
-        return _landBosses[_random.NextInt(0, _landBosses.Length)];
-    }
-
-    // A weapon that breaks for want of repairs is gone: the best one the character can still make takes its place.
-    private void Wear(double fightSeconds)
-    {
-        if (_bench.WearWeapon(fightSeconds))
-        {
-            _wardrobe.LoseWeapon();
-            _wardrobe.RecoverBrokenWeapon();
-        }
-    }
-
-    private void OnLevelReached()
-    {
-        _training.SpendPotential();
-        _ledger.Close(_state.Hero.Level - 1, _state.Seconds / 3600d, _state.Wallet.Gold);
-        if (_state.Hero.Level == 1 || _ladder.RequiredLevel.Contains(_state.Hero.Level))
-        {
-            _wardrobe.UpgradeGear();
-            _wardrobe.UpgradeAccessories();
-        }
-
-        _record.BeginLevel();
-    }
-
 }
