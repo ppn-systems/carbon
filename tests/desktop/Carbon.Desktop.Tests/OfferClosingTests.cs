@@ -121,6 +121,30 @@ public sealed class OfferClosingTests
         _ = rig.Session.Parties.Received(1).TrySend(PartyAction.Kick, "Binh");
     }
 
+    [Fact]
+    public void PartyFrameButtons_DoubleClick_AsksOnce_AndAnotherButtonAsksAtOnce()
+    {
+        using Rig rig = new();
+        rig.State.Party = new PartyView([new PartyMemberView("An", true), new PartyMemberView("Binh", true)], 0, 0);
+        RectangleF kick = PartyFrameWidget.KickRect(1);
+        DesktopInputFrame click = Click(new Vector2(kick.X + 4f, kick.Y + 4f));
+        RectangleF promote = PartyFrameWidget.PromoteRect(1);
+        DesktopInputFrame other = Click(new Vector2(promote.X + 4f, promote.Y + 4f));
+
+        _ = rig.Party.HandleHudClick(in click, 1280, 720);
+        string asked = rig.Hud.Toasts.DisplayText(0);
+        rig.Clock.Now += TimeSpan.FromSeconds(0.1);
+        _ = rig.Party.HandleHudClick(in click, 1280, 720);
+
+        rig.Hud.Toasts.Count.Should().Be(1);
+        rig.Hud.Toasts.DisplayText(0).Should().Be(asked, "one question, not one counted twice");
+
+        _ = rig.Party.HandleHudClick(in other, 1280, 720);
+
+        rig.Hud.Toasts.Count.Should().Be(2);
+        _ = rig.Session.Parties.DidNotReceive().TrySend(Arg.Any<PartyAction>(), Arg.Any<string>());
+    }
+
     private static DesktopInputFrame Click(Vector2 mouse) => new(
         MoveDirection: Vector2.Zero,
         Sprint: false,
@@ -173,6 +197,8 @@ public sealed class OfferClosingTests
         }
 
         public Clock Clock { get; } = new();
+
+        public HudOverlayRenderer Hud => _hud;
 
         public HudUiState State { get; } = new();
 

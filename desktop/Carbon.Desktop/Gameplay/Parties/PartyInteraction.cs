@@ -103,6 +103,12 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
     private void AskOnce(PartyAction action, string name)
     {
         double now = _time.GetUtcNow().ToUnixTimeMilliseconds() / 1000.0;
+        if (_ask.IsDoubleClick(now) && _ask.WasAskedAbout((action, name)))
+        {
+            // Asked a moment ago: the same notice again would only read as two of them.
+            return;
+        }
+
         if (_ask.Press((action, name), now))
         {
             this.Send(action, name);

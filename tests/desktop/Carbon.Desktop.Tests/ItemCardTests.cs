@@ -7,7 +7,9 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Auction;
+using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Items.Definitions;
@@ -125,25 +127,92 @@ public sealed class ItemCardTests
         }
     }
 
-    [Fact]
-    public async Task HeldWeaponHoveredInTheBag_IsNotComparedWithItself()
+    [Theory]
+    [InlineData(Window.Trader)]
+    [InlineData(Window.Chest)]
+    [InlineData(Window.GuildVault)]
+    [InlineData(Window.PlayerTrade)]
+    public async Task HeldWeaponHoveredInTheBag_IsNotComparedWithItself(Window window)
     {
         RecordingWorldSession world = new();
         try
         {
             world[0] = new ItemSlot(Sword, 1, Durability: 100f);
             string header = GameText.Format("tooltip.compare.header", new TextArg("name", NameOf(world, Sword)));
-            TradeModalLayout layout = TradeModalLayout.BuildLayout(1280, 720, 0, 0);
-            TraderView trader = new(1UL, TraderKind.General, 1L, default, [], [], [], [], [], [], false);
 
-            TradeModalWidget.TryGetHovered(Center(layout.BagCell(0)), trader, world, 1280, 720, 0, out ItemSlot item, out _, out int slot).Should().BeTrue();
+            (ItemSlot item, int slot) = HoverBag(window, world);
 
+            item.ItemId.Should().Be(Sword);
+            slot.Should().Be(0);
             new ItemCard().Fill(world, in item, slot).Select(line => line.Text).Should().NotContain(header);
         }
         finally
         {
             await world.DisposeAsync();
         }
+    }
+
+    [Fact]
+    public async Task CreativeCard_OfAnItemNumberedPastTheBag_IsNotCalledEquipped()
+    {
+        RecordingWorldSession world = new();
+        try
+        {
+            uint id = world.Items.Rules.ItemCatalog.All.ToArray().First(item => item.Id >= PlayerInventoryLayout.BagLimit).Id;
+
+            string[] lines = [.. new CreativeCatalogPanel(new HudUiState()).FillCard(world, id).Select(line => line.Text)];
+
+            lines.Should().NotBeEmpty();
+            lines.Should().NotContain(line => line.Contains(GameText.Get("tooltip.equipped")));
+        }
+        finally
+        {
+            await world.DisposeAsync();
+        }
+    }
+
+    // The item and inventory slot a window hands its card for the cursor over the first cell of the bag it shows.
+    private static (ItemSlot Item, int Slot) HoverBag(Window window, RecordingWorldSession world)
+    {
+        ItemSlot item = default;
+        int slot = -1;
+        bool found = false;
+        switch (window)
+        {
+            case Window.Trader:
+                TraderView trader = new(1UL, TraderKind.General, 1L, default, [], [], [], [], [], [], false);
+                found = TradeModalWidget.TryGetHovered(
+                    Center(TradeModalLayout.BuildLayout(1280, 720, 0, 0).BagCell(0)), trader, world, 1280, 720, 0, out item, out _, out slot);
+                break;
+            case Window.Chest:
+                (float cx, float cy) = ChestLayout.Origin(1280, 720);
+                ChestView chest = new(0, 0, ChestLayout.SingleChestSlots, new ItemSlot[ChestLayout.SingleChestSlots]);
+                found = ChestModalWidget.TryGetHovered(
+                    Center(ChestLayout.BagRect(cx, cy, 0)), chest, world, 1280, 720, out item, out _, out slot);
+                break;
+            case Window.GuildVault:
+                (float vx, float vy) = GuildVaultLayout.Origin(1280, 720);
+                found = GuildVaultModalWidget.TryGetHovered(
+                    Center(GuildVaultLayout.BagRect(vx, vy, 0)),
+                    new GuildVaultContents(2, 54, 0L, 0L, 1L, 5, new ItemSlot[54], []), world, 1280, 720, out item, out _, out slot);
+                break;
+            case Window.PlayerTrade:
+                (float tx, float ty) = PlayerTradeLayout.Origin(1280, 720);
+                PlayerTradeView offer = new(1U, PlayerTradePhase.Open, 2UL, "Ann", 1U, default, false, false, false, false, 0L, 0L, [], []);
+                Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+                world.CopyInventorySlots(bag);
+                found = PlayerTradeModalWidget.TryGetHoveredItem(
+                    offer, bag, tx, ty, Center(PlayerTradeLayout.BagRect(tx, ty, 0)), out item, out slot);
+                break;
+            case Window.Auction:
+            case Window.Mail:
+            default:
+                // These two show no bag beside their items.
+                break;
+        }
+
+        found.Should().BeTrue(window.ToString());
+        return (item, slot);
     }
 
     // The item and inventory slot each window hands its card for the cursor over one of that item.

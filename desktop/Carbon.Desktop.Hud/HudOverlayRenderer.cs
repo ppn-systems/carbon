@@ -373,6 +373,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <param name="tone">How the toast reads (its colours and how long it stays).</param>
     public void PushNotification(string message, NoticeTone tone = NoticeTone.Info) => _toasts.Feed.Push(message, tone);
 
+    /// <summary>Gets the toasts on screen.</summary>
+    internal ToastFeedWidget Toasts => _toasts.Feed;
+
     /// <summary>Holds the realm breakthrough banner on screen for the current realm (screenshot previews).</summary>
     public void PreviewLevelUp(IWorldReadModel world)
     {

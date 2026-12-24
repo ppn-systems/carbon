@@ -412,8 +412,7 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
             this.TryHitTestCatalogItem(mp, in layout, world.Items.Rules.ItemCatalog, out ItemCatalogEntry? entry) &&
             entry is not null)
         {
-            ItemSlot previewSlot = new(entry.Id, 1);
-            _ = _card.Fill(world, in previewSlot, (int)entry.Id);
+            _ = this.FillCard(world, entry.Id);
             RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_card.Lines, fonts, in layout, this.HoveredRect(mp, in layout), viewportWidth, viewportHeight, UiMetrics.BodyScale);
             ItemCard.DrawPanel(batch, world, entry.Id, in tip, layout.Scale);
         }
@@ -473,11 +472,17 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
             this.TryHitTestCatalogItem(mp, in layout, world.Items.Rules.ItemCatalog, out ItemCatalogEntry? entry) &&
             entry is not null)
         {
-            ItemSlot previewSlot = new(entry.Id, 1);
-            _ = _card.Fill(world, in previewSlot, (int)entry.Id);
+            _ = this.FillCard(world, entry.Id);
             RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_card.Lines, fonts, in layout, this.HoveredRect(mp, in layout), viewportWidth, viewportHeight, UiMetrics.BodyScale);
             TooltipRenderer.DrawLines(spriteBatch, fonts, _card.Lines, in tip, layout.Scale, UiMetrics.BodyScale);
         }
+    }
+
+    // A catalog item sits in no inventory slot, so its card says nothing of being equipped.
+    internal IReadOnlyList<ItemTooltipLine> FillCard(IWorldReadModel world, uint itemId)
+    {
+        ItemSlot preview = new(itemId, 1);
+        return _card.Fill(world, in preview);
     }
 
     // The tab, trash slot or catalog cell under the mouse, for the tooltip's anchor.
