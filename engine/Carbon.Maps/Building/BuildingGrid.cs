@@ -500,26 +500,22 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         bool hasNaturalSolidProp,
         out StructureTile placedStructure)
     {
-        TerrainAffordance affordance = BuildingFoundation.GetAffordance(biome);
-        bool hasExistingStructure = _structures.ContainsKey((worldTileX, worldTileY));
+        // A kind the catalog does not know has no tile to place.
+        if (!_catalog.TryGet(structureType, out StructureDefinition definition))
+        {
+            placedStructure = StructureTile.Empty;
+            return PlacementValidationOutcome.InsufficientAffordance;
+        }
 
-        bool known = _catalog.TryGet(structureType, out StructureDefinition definition);
-        PlacementValidationOutcome result = known
-            ? BuildingFoundation.ValidatePlacement(affordance, definition.Affordance, hasNaturalSolidProp, hasExistingStructure)
-            : BuildingFoundation.ValidatePlacement(affordance, structureType, hasNaturalSolidProp, hasExistingStructure);
+        PlacementValidationOutcome result = BuildingFoundation.ValidatePlacement(
+            BuildingFoundation.GetAffordance(biome), definition.Affordance, hasNaturalSolidProp, _structures.ContainsKey((worldTileX, worldTileY)));
         if (result != PlacementValidationOutcome.Success)
         {
             placedStructure = StructureTile.Empty;
             return result;
         }
 
-        // A kind the catalog does not know has no tile to place.
-        StructureTile blueprint = known ? definition.CreateTile() : StructureTile.Empty;
-        if (!blueprint.IsOccupied)
-        {
-            placedStructure = StructureTile.Empty;
-            return PlacementValidationOutcome.InsufficientAffordance;
-        }
+        StructureTile blueprint = definition.CreateTile();
 
         if (WallAutotiler.CanConnectToWall(blueprint.Category))
         {

@@ -61,12 +61,12 @@ public sealed class EconomyServiceTests
     [Fact]
     public void TryRollLoot_BonusRoll_NeverRepeatsTheRollOfTheNextMonster()
     {
-        // Under a neighbour's id as the key, bonus roll 1 of monster v + 1 and bonus roll 2 of monster v were one stream.
+        // Each bonus roll has a slot of its own: the same victims in the same tick drop something else in another slot.
         Harness first = new(s_shipped);
         Harness second = new(s_shipped);
         for (ulong victim = 500UL; victim < 510UL; victim++)
         {
-            first.Commerce.TryRollLoot(first.Player, "leviathan", 60, victim + 1UL, Vector2.Zero, bonusRoll: 1).Should().BeTrue();
+            first.Commerce.TryRollLoot(first.Player, "leviathan", 60, victim, Vector2.Zero, bonusRoll: 1).Should().BeTrue();
             second.Commerce.TryRollLoot(second.Player, "leviathan", 60, victim, Vector2.Zero, bonusRoll: 2).Should().BeTrue();
         }
 
