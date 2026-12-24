@@ -30,7 +30,7 @@ public sealed class ChestDeltaCodecTests
         delta.SetChest(4, 9, chest);
 
         byte[] encoded = ChunkDeltaCodec.Serialize(delta, currentTick: 100UL);
-        ChunkDelta decoded = ChunkDeltaCodec.Deserialize(encoded, currentTick: 100UL);
+        ChunkDelta decoded = ChunkDeltaCodec.Deserialize(encoded, currentTick: 100UL, TestStructures.Shipped);
 
         decoded.TryGetChest(4, 9, out ChestState? loaded).Should().BeTrue();
         loaded.Should().NotBeNull();
@@ -59,7 +59,7 @@ public sealed class ChestDeltaCodecTests
         chest.SetSlot(3, new StoredItemSlot(ItemId: 405, Quantity: 1, Sockets: 0x0501));
         delta.SetChest(4, 9, chest);
 
-        ChunkDelta decoded = ChunkDeltaCodec.Deserialize(ChunkDeltaCodec.Serialize(delta, currentTick: 1UL), currentTick: 1UL);
+        ChunkDelta decoded = ChunkDeltaCodec.Deserialize(ChunkDeltaCodec.Serialize(delta, currentTick: 1UL), currentTick: 1UL, TestStructures.Shipped);
 
         decoded.TryGetChest(4, 9, out ChestState? loaded).Should().BeTrue();
         loaded!.GetSlot(3).Sockets.Should().Be(0x0501);
@@ -71,7 +71,7 @@ public sealed class ChestDeltaCodecTests
         byte[] bytes = new ChunkDelta(2, 5).Serialize(currentTick: 1UL);
         bytes[0] = 1;
 
-        Assert.Throws<FormatException>(() => ChunkDeltaCodec.Deserialize(bytes, currentTick: 1UL));
+        Assert.Throws<FormatException>(() => ChunkDeltaCodec.Deserialize(bytes, currentTick: 1UL, TestStructures.Shipped));
     }
 
     [Theory]
@@ -88,7 +88,7 @@ public sealed class ChestDeltaCodecTests
         byte[] payload = ChunkDeltaCodec.Serialize(source, currentTick: 50UL);
         payload[0] = version;
 
-        Action act = () => _ = ChunkDeltaCodec.Deserialize(payload, currentTick: 50UL);
+        Action act = () => _ = ChunkDeltaCodec.Deserialize(payload, currentTick: 50UL, TestStructures.Shipped);
 
         act.Should().Throw<FormatException>();
     }

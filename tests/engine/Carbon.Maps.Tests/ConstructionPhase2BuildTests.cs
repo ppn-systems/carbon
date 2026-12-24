@@ -179,7 +179,7 @@ public sealed class ConstructionPhase2BuildTests
         original.SetNoRoof(4, 7, noRoof: true);
 
         byte[] encoded = original.Serialize(currentTick: 100UL);
-        ChunkDelta restored = ChunkDelta.Deserialize(encoded, currentTick: 100UL);
+        ChunkDelta restored = ChunkDelta.Deserialize(encoded, currentTick: 100UL, TestStructures.Shipped);
 
         restored.Structures[ChunkDelta.ToLocalIndex(2, 3)].DoorState.Should().Be(DoorState.HoldOpen);
         ConstructionSite restoredSite = restored.Sites[ChunkDelta.ToLocalIndex(5, 6)];

@@ -31,7 +31,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
 
     // Light-giving structures by cell. A cell's array is replaced, never changed, so a query allocates nothing.
     private readonly ConcurrentDictionary<(int X, int Y), LightSource[]> _lightCells = new();
-    private readonly StructureCatalog _lights;
+    private readonly StructureCatalog _catalog;
     private readonly int _maxLightRadius;
     private readonly ConcurrentDictionary<(int X, int Y), bool> _roofCache = new();
     private readonly ConcurrentDictionary<(int X, int Y), byte> _noRoofTiles = new();
@@ -56,12 +56,12 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     {
     }
 
-    /// <summary>Initializes a standalone grid whose light radii are those of <paramref name="catalog"/>.</summary>
+    /// <summary>Initializes a standalone grid whose structures are those of <paramref name="catalog"/>.</summary>
     /// <param name="catalog">The structures of the host; <see langword="null"/> for the shipped ones.</param>
     public BuildingGrid(StructureCatalog? catalog)
     {
-        _lights = catalog ?? s_embeddedCatalog.Value;
-        _maxLightRadius = MaxLightRadius(_lights);
+        _catalog = catalog ?? s_embeddedCatalog.Value;
+        _maxLightRadius = MaxLightRadius(_catalog);
         _isConnectableDelegate = this.IsConnectableAt;
         _supportsRoofDelegate = this.SupportsRoofAt;
         _isRoomBoundaryDelegate = this.IsRoomBoundaryAt;
@@ -323,7 +323,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     private int LightRadiusOf(in StructureTile tile) =>
         !tile.IsDestroyed &&
         (tile.Type != StructureKind.Furnace || tile.DoorState == DoorState.Open) &&
-        _lights.TryGet(tile.Type, out StructureDefinition definition)
+        _catalog.TryGet(tile.Type, out StructureDefinition definition)
             ? definition.LightRadiusTiles
             : 0;
 
@@ -503,7 +503,8 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         TerrainAffordance affordance = BuildingFoundation.GetAffordance(biome);
         bool hasExistingStructure = _structures.ContainsKey((worldTileX, worldTileY));
 
-        PlacementValidationOutcome result = s_embeddedCatalog.Value.TryGet(structureType, out StructureDefinition definition)
+        bool known = _catalog.TryGet(structureType, out StructureDefinition definition);
+        PlacementValidationOutcome result = known
             ? BuildingFoundation.ValidatePlacement(affordance, definition.Affordance, hasNaturalSolidProp, hasExistingStructure)
             : BuildingFoundation.ValidatePlacement(affordance, structureType, hasNaturalSolidProp, hasExistingStructure);
         if (result != PlacementValidationOutcome.Success)
@@ -512,7 +513,13 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
             return result;
         }
 
-        StructureTile blueprint = CreateBlueprint(structureType);
+        // A kind the catalog does not know has no tile to place.
+        StructureTile blueprint = known ? definition.CreateTile() : StructureTile.Empty;
+        if (!blueprint.IsOccupied)
+        {
+            placedStructure = StructureTile.Empty;
+            return PlacementValidationOutcome.InsufficientAffordance;
+        }
 
         if (WallAutotiler.CanConnectToWall(blueprint.Category))
         {
@@ -551,7 +558,12 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     /// <inheritdoc/>
     public void ForcePlaceStructure(int worldTileX, int worldTileY, StructureKind structureType)
     {
-        StructureTile blueprint = CreateBlueprint(structureType);
+        if (!_catalog.TryGet(structureType, out StructureDefinition definition))
+        {
+            return;
+        }
+
+        StructureTile blueprint = definition.CreateTile();
 
         if (WallAutotiler.CanConnectToWall(blueprint.Category))
         {
@@ -1058,8 +1070,8 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     }
 
     /// <summary>
-    /// Creates the default full-health tile of a structure type. Used when decoding wire deltas, which carry only the
-    /// type and current durability; values must match <c>resources/config/structures.json</c>.
+    /// Creates the full-health tile of a structure type from the shipped catalog, for world generation that has no
+    /// catalog of the host at hand.
     /// </summary>
     /// <param name="type">The structure type.</param>
     /// <returns>The default tile, or <see cref="StructureTile.Empty"/> for unknown types.</returns>

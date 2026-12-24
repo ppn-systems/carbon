@@ -20,7 +20,7 @@ public sealed class StoredFormatTests
     private const string Progression = "0205000000000000000101000300020068E5CF8B010000000700000001000309000000000100000000000000000000000000";
     private const string Inventory = "0228000100050001000000010000004D000000000000000000344300000000000000000000000000000000";
     private const string Chunk =
-        "02010003000000FCFFFFFF0000000000000000000000000000000000000000010024010111950101000000B168DE3A000000000080984208000000000102030500000000040000";
+        "04010003000000FCFFFFFF0000000000000000000000000000000000000000010024010111950101000000B168DE3A000000000080984208000000000102030500000000040000";
 
     [Fact]
     public void Progression_StoredBlob_LoadsAndWritesBackUnchanged()
@@ -47,7 +47,7 @@ public sealed class StoredFormatTests
     [Fact]
     public void Chunk_StoredBlob_LoadsAndWritesBackUnchanged()
     {
-        ChunkDelta delta = ChunkDeltaCodec.Deserialize(Convert.FromHexString(Chunk), currentTick: 100UL);
+        ChunkDelta delta = ChunkDeltaCodec.Deserialize(Convert.FromHexString(Chunk), currentTick: 100UL, TestStructures.Shipped);
 
         delta.TryGetChest(4, 9, out _).Should().BeTrue();
         ChunkDeltaCodec.Serialize(delta, currentTick: 100UL).Should().Equal(Convert.FromHexString(Chunk));
