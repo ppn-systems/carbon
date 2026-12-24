@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Auction;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.LuckyWheel;
 using Carbon.Desktop.Hud.Mail;
@@ -22,6 +23,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Fonts.TrueType;
 using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Progression.Achievements;
 using Carbon.Progression.Config;
 using FluentAssertions;
 using NSubstitute;
@@ -62,6 +64,36 @@ public sealed class PriceLineFitTests
             }
 
             wrong.Should().BeEmpty();
+        }
+        finally
+        {
+            GameText.Current = previous;
+        }
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("vi")]
+    public void AchievementProgress_StaysClearOfTheTitleButton(string code)
+    {
+        ILocalizer previous = GameText.Current;
+        try
+        {
+            _ = GameText.Initialize(code);
+            using BitmapFont font = Bake(code);
+            CodexModalLayout layout = CodexModalLayout.Compute(1280, 720);
+            foreach (AchievementDefinition row in AchievementCatalog.Embedded.Achievements)
+            {
+                for (int index = 0; index < CodexAchievementsPage.VisibleRows && row.Title.Length > 0; index++)
+                {
+                    float width = CodexAchievementsPage.ProgressWidth(in layout, index, row);
+                    float right = layout.GetAchievementRowRect(index).X + (8f * layout.Scale) + width;
+
+                    right.Should().BeLessThanOrEqualTo(layout.GetUseTitleRect(index).X);
+                    font.MeasureString(string.Create(CultureInfo.InvariantCulture, $"{row.Goal}/{row.Goal}"), scale: Body)
+                        .Width.Should().BeLessThanOrEqualTo(width, "the count is never cut");
+                }
+            }
         }
         finally
         {

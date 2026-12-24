@@ -52,6 +52,12 @@ internal sealed class ForgeAnvilModalWidget
     private readonly CachedText[] _scrollChoices = CachedText.CreateArray(4);
 
     private int _selectedSlot = -1;
+    private ItemIdentity _selectedItem;
+    private int _selectedTwins;
+    private bool _picked;
+
+    // True until this opening of the window has suggested an item: a lost item is never replaced by another.
+    private bool _maySuggest = true;
     private int _scrollOffset;
     private int _protectionChoice = -1;
     private uint _lastTargetItemId;
@@ -75,7 +81,7 @@ internal sealed class ForgeAnvilModalWidget
             {
                 _enchantMode = value;
                 _socketMode &= !value;
-                _selectedSlot = -1;
+                this.DropSuggestion();
                 _scrollOffset = 0;
             }
         }
@@ -94,7 +100,7 @@ internal sealed class ForgeAnvilModalWidget
             {
                 _socketMode = value;
                 _enchantMode &= !value;
-                _selectedSlot = -1;
+                this.DropSuggestion();
                 _scrollOffset = 0;
             }
         }
@@ -248,7 +254,8 @@ internal sealed class ForgeAnvilModalWidget
             RectangleF row = ForgeAnvilLayout.GetGearRowRect(ox, oy, i);
             if (row.Contains(mousePos))
             {
-                _selectedSlot = _eligibleScratch[_scrollOffset + i];
+                this.Choose(_eligibleScratch[_scrollOffset + i], slots);
+                _picked = true;
                 return true;
             }
         }
@@ -256,36 +263,105 @@ internal sealed class ForgeAnvilModalWidget
         return false;
     }
 
+    /// <summary>Forgets the chosen item: the window is closed, and its next opening may suggest one again.</summary>
+    public void Forget()
+    {
+        _selectedSlot = -1;
+        _picked = false;
+        _maySuggest = true;
+    }
+
+    /// <summary>
+    /// Returns the slot the forge acts on, or <c>-1</c>. That is the item the player picked (or the one this opening
+    /// suggested) while it is still in its slot; once it is gone nothing is chosen until the player picks again.
+    /// </summary>
     public int ResolveTargetSlot(IWorldInventoryView world)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
         this.CollectEligibleSlots(world.Items.Rules, slots);
 
-        if (_selectedSlot >= 0 && _eligibleScratch.Contains((ushort)_selectedSlot))
+        if (_selectedSlot >= 0 && !this.IsStillThere(slots))
         {
-            return _selectedSlot;
+            _selectedSlot = -1;
         }
 
-        if (_eligibleScratch.Count > 0)
+        if (_selectedSlot < 0 && _maySuggest && _eligibleScratch.Count > 0)
         {
-            _selectedSlot = _eligibleScratch[0];
+            int suggested = _eligibleScratch[0];
             if (this.Vfx.IsPreview)
             {
                 // Screenshot previews frame the most enhanced item, where every outcome is possible.
                 for (int i = 1; i < _eligibleScratch.Count; i++)
                 {
-                    if (slots[_eligibleScratch[i]].UpgradeLevel > slots[_selectedSlot].UpgradeLevel)
+                    if (slots[_eligibleScratch[i]].UpgradeLevel > slots[suggested].UpgradeLevel)
                     {
-                        _selectedSlot = _eligibleScratch[i];
+                        suggested = _eligibleScratch[i];
                     }
                 }
             }
 
-            return _selectedSlot;
+            this.Choose(suggested, slots);
         }
 
-        return -1;
+        // An item the current tab cannot work on stays chosen for the tab that can.
+        return _selectedSlot >= 0 && _eligibleScratch.Contains((ushort)_selectedSlot) ? _selectedSlot : -1;
+    }
+
+    private void Choose(int slot, ReadOnlySpan<ItemSlot> slots)
+    {
+        _selectedSlot = slot;
+        _selectedItem = ItemIdentity.Of(in slots[slot]);
+        _selectedTwins = CountTwins(slots, _selectedItem);
+        _maySuggest = false;
+    }
+
+    // A suggestion the player never touched is made again for the other tab; a pick, or a loss, stands.
+    private void DropSuggestion()
+    {
+        if (!_picked && _selectedSlot >= 0)
+        {
+            this.Forget();
+        }
+    }
+
+    // The item in the slot may change in place (the forge's own work), but another item moved there is not it.
+    private bool IsStillThere(ReadOnlySpan<ItemSlot> slots)
+    {
+        ItemSlot now = slots[_selectedSlot];
+        if (now.IsEmpty || now.ItemId != _selectedItem.ItemId || now.InstanceId != _selectedItem.InstanceId)
+        {
+            return false;
+        }
+
+        ItemIdentity identity = ItemIdentity.Of(in now);
+        if (identity != _selectedItem)
+        {
+            // Worked in place there is one item fewer like the old one; moved, it is still somewhere.
+            if (CountTwins(slots, _selectedItem) >= _selectedTwins)
+            {
+                return false;
+            }
+
+            _selectedItem = identity;
+        }
+
+        _selectedTwins = CountTwins(slots, _selectedItem);
+        return true;
+    }
+
+    private static int CountTwins(ReadOnlySpan<ItemSlot> slots, ItemIdentity item)
+    {
+        int count = 0;
+        for (int i = 0; i < slots.Length; i++)
+        {
+            if (!slots[i].IsEmpty && ItemIdentity.Of(in slots[i]) == item)
+            {
+                count++;
+            }
+        }
+
+        return count;
     }
 
     public void DrawSkin(
@@ -875,4 +951,10 @@ internal sealed class ForgeAnvilModalWidget
         }
     }
 
+
+    // What tells one piece of gear from another; wear and quantity do not.
+    private readonly record struct ItemIdentity(uint ItemId, ulong InstanceId, byte UpgradeLevel, ItemEnchantments Enchantments, ItemSockets Sockets)
+    {
+        public static ItemIdentity Of(in ItemSlot slot) => new(slot.ItemId, slot.InstanceId, slot.UpgradeLevel, slot.Enchantments, slot.Sockets);
+    }
 }
