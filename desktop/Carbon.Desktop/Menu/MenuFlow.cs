@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Configuration.Modding.Assets;
@@ -88,7 +89,9 @@ internal sealed class MenuFlow : IDisposable
         _localModAssets = modAssets ?? ModAssetRoots.Empty;
         _serverModAssets = session.ServerModAssets ?? SyncedServerModAssets.Empty;
         this.ModAssets = ModAssetRoots.Compose(_serverModAssets, _localModAssets);
-        this.SelectedServer = servers.Find(options.ServerHost, options.ServerTcpPort) ?? servers.Servers[0];
+        // An automatic sign-in joins the server of the options, listed or not.
+        this.SelectedServer = servers.Find(options.ServerHost, options.ServerTcpPort)
+            ?? (options.AutoLogin ? new GameServer(ServerDirectory.CustomId, string.Empty, options.ServerHost, options.ServerTcpPort) : servers.Servers[0]);
         _vectorArt = new SharedVectorArt(this.ModAssets.Art);
         this.Backdrop = new MenuBackdrop(options.Seed, options.MenuMotion, session.TryCreateWorldGenerator, _vectorArt);
         session.ServerModAssetsChanged += this.OnServerModAssetsChanged;
@@ -148,6 +151,14 @@ internal sealed class MenuFlow : IDisposable
 
     /// <summary>Gets or sets the server Login, Register and Continue connect to.</summary>
     public GameServer SelectedServer { get; set; }
+
+    /// <summary>
+    /// Gets the name of where the player is playing: the single-player world, or the server's address and port
+    /// (ADR-116 D1). A local world's port changes on every start, so it is named by its id.
+    /// </summary>
+    internal string PlayPlace => this.IsSingleplayer && this.ActiveLocalWorld is { } world
+        ? $"world:{world.Id}"
+        : string.Create(CultureInfo.InvariantCulture, $"server:{this.SelectedServer.Host.ToLowerInvariant()}:{this.SelectedServer.Port}");
 
     /// <summary>Gets or sets the client audio service (ADR-057); <see langword="null"/> in tests and tools.</summary>
     public GameAudio? Audio { get; set; }

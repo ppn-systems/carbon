@@ -1,0 +1,107 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Collections.Generic;
+using System.Numerics;
+using System.Threading.Tasks;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>A consumable used through the client, answered by the server's own rule.</summary>
+[Collection(LiveHostGroup.Name)]
+public sealed class ConsumableUseLiveTests
+{
+    private const uint WhirlwindScroll = 222U;
+    private const ushort Whirlwind = 1;
+
+    [Fact]
+    public async Task Scroll_OfALearnedSkill_RaisesItByOneRank()
+    {
+        LiveHero hero = await LiveHero.EnterAsync(
+            bag => bag.SetSlot(0, new ItemSlot(WhirlwindScroll, 10)),
+            progression => progression.SetSkillRank(Whirlwind, 1),
+            power: 1_000_000_000UL).ConfigureAwait(true);
+        await using (hero.ConfigureAwait(true))
+        {
+            hero.Client.GetSkillRank(Whirlwind).Should().Be(1);
+
+            _ = hero.Client.TryTriggerPrimaryAction(hero.Client.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f), out _);
+
+            (await hero.StepAsync(60, () => hero.Client.GetSkillRank(Whirlwind) == 2).ConfigureAwait(true))
+                .Should().BeTrue("the server raises a learned skill (ADR-080)");
+        }
+    }
+
+    [Fact]
+    public async Task Potion_DuringItsCooldown_IsNeitherPlayedNorSent()
+    {
+        LiveHero hero = await LiveHero.EnterAsync(bag => bag.SetSlot(0, new ItemSlot(Id("mana_tonic"), 5))).ConfigureAwait(true);
+        await using (hero.ConfigureAwait(true))
+        {
+            Vector2 aim = hero.Client.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f);
+            _ = hero.Client.TryTriggerPrimaryAction(aim, out _);
+            hero.Client.GetSkillCooldown(ItemUseRules.PotionWaitId).Should().Be(ConsumableCooldown.PotionSeconds);
+            (await hero.StepAsync(25, () => !hero.Client.CurrentAction.IsActive).ConfigureAwait(true)).Should().BeTrue();
+
+            _ = hero.Client.TryTriggerPrimaryAction(aim, out _);
+
+            hero.Client.CurrentAction.IsActive.Should().BeFalse("the click is within the cooldown");
+            hero.Client.GetSkillCooldown(ItemUseRules.PotionWaitId).Should().BeInRange(0.01f, 1.4f, "a stats push keeps the count and the click does not restart it");
+        }
+    }
+
+    [Fact]
+    public async Task SkillTraining_TheServerRefuses_IsSaid()
+    {
+        LiveHero hero = await LiveHero.EnterAsync(_ => { }).ConfigureAwait(true);
+        await using (hero.ConfigureAwait(true))
+        {
+            List<HudNotice> notices = [];
+            hero.Client.DrainHudNotifications(notices);
+            notices.Clear();
+
+            _ = hero.Client.TrySkillTraining(0UL, Whirlwind, SkillTrainingOp.Cancel);
+            _ = await hero.StepAsync(
+                60,
+                () =>
+                {
+                    hero.Client.DrainHudNotifications(notices);
+                    return notices.Count > 0;
+                }).ConfigureAwait(true);
+
+            notices.Should().Contain(HudNotice.Warning(GameText.Get("skill_master.refused")), "nothing is in training");
+        }
+    }
+
+    [Fact]
+    public async Task SkillKey_WhileRiding_SaysSkillsCannotBeUsed()
+    {
+        LiveHero hero = await LiveHero.EnterAsync(
+            bag => bag.SetSlot(0, new ItemSlot(Id("forest_stag"), 1, InstanceId: 1, Durability: 800f)),
+            progression => progression.SetSkillRank(Whirlwind, 1)).ConfigureAwait(true);
+        await using (hero.ConfigureAwait(true))
+        {
+            await hero.StepAsync(30).ConfigureAwait(true);
+            List<HudNotice> notices = [];
+            hero.Client.DrainHudNotifications(notices);
+            notices.Clear();
+
+            hero.Client.TryCastSkill(Whirlwind, hero.Client.LocalPlayerInterpolatedPosition).Should().BeFalse();
+
+            hero.Client.DrainHudNotifications(notices);
+            notices.Should().Contain(HudNotice.Warning(GameText.Get("hud.skills.no_cast_riding")));
+        }
+    }
+
+    private static uint Id(string code) => ItemRules.LoadShippedDefaults().ItemCatalog.ResolveId(code);
+}
+

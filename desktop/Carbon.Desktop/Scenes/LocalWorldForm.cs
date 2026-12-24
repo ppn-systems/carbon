@@ -20,6 +20,15 @@ namespace Carbon.Desktop.Scenes;
 /// <summary>The Create New World and Edit World form of <see cref="SingleplayerWorldScene"/>.</summary>
 internal sealed class LocalWorldForm
 {
+    // Tab order of the form. The seed exists only for a new world, and the mode only while it can change.
+    private const int NameFocus = 0;
+    private const int SeedFocus = 1;
+    private const int ModeFocus = 2;
+    private const int CheatsFocus = 3;
+    private const int ConfirmFocus = 4;
+    private const int CancelFocus = 5;
+    private const int FocusCount = 6;
+
     private readonly MenuTextField _nameField = new(
         GameText.Get("singleplayer.field.name"),
         GameText.Get("singleplayer.hint.name"),
@@ -103,7 +112,7 @@ internal sealed class LocalWorldForm
     {
         _mode = SingleplayerWorldScene.WorldScreenMode.Create;
         _editingWorld = null;
-        _formFieldFocus = 0;
+        _formFieldFocus = NameFocus;
         _formConfirmButton.Text = GameText.Get("singleplayer.create_play");
         _nameField.Text = GameText.Get("singleplayer.default_name");
         _seedField.Text = string.Empty;
@@ -122,7 +131,7 @@ internal sealed class LocalWorldForm
         ArgumentNullException.ThrowIfNull(source);
         _mode = SingleplayerWorldScene.WorldScreenMode.Create;
         _editingWorld = null;
-        _formFieldFocus = 0;
+        _formFieldFocus = NameFocus;
         _formConfirmButton.Text = GameText.Get("singleplayer.create_play");
         _nameField.Text = GameText.Format("singleplayer.copy_name", new TextArg("name", source.Name));
         _seedField.Text = source.Seed.ToString(CultureInfo.InvariantCulture);
@@ -141,7 +150,7 @@ internal sealed class LocalWorldForm
         ArgumentNullException.ThrowIfNull(world);
         _mode = SingleplayerWorldScene.WorldScreenMode.Edit;
         _editingWorld = world;
-        _formFieldFocus = 0;
+        _formFieldFocus = NameFocus;
         _formConfirmButton.Text = GameText.Get("multiplayer.save");
         _nameField.Text = world.Name;
         _seedField.Text = string.Empty;
@@ -210,25 +219,36 @@ internal sealed class LocalWorldForm
             return FormAction.Cancel;
         }
 
-        if (_mode == SingleplayerWorldScene.WorldScreenMode.Create && kb.IsKeyPressed(Key.Tab))
+        if (!busy && kb.IsKeyPressed(Key.Tab))
         {
-            _formFieldFocus = (_formFieldFocus + 1) % 2;
+            this.MoveFocus(kb.IsKeyDown(Key.ShiftLeft) || kb.IsKeyDown(Key.ShiftRight) ? -1 : 1);
         }
 
         if (!busy && leftPressed)
         {
             if (_nameField.Bounds.Contains(mousePos))
             {
-                _formFieldFocus = 0;
+                _formFieldFocus = NameFocus;
             }
             else if (_mode == SingleplayerWorldScene.WorldScreenMode.Create && _seedField.Bounds.Contains(mousePos))
             {
-                _formFieldFocus = 1;
+                _formFieldFocus = SeedFocus;
             }
         }
 
-        _nameField.IsFocused = !busy && _formFieldFocus == 0;
-        _seedField.IsFocused = !busy && _mode == SingleplayerWorldScene.WorldScreenMode.Create && _formFieldFocus == 1;
+        bool enter = kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter);
+        bool activate = !busy && (enter || kb.IsKeyPressed(Key.Space));
+        if (activate && _formFieldFocus == CheatsFocus)
+        {
+            _allowCheatsCheckbox.IsChecked = !_allowCheatsCheckbox.IsChecked;
+        }
+
+        _nameField.IsFocused = !busy && _formFieldFocus == NameFocus;
+        _seedField.IsFocused = !busy && _mode == SingleplayerWorldScene.WorldScreenMode.Create && _formFieldFocus == SeedFocus;
+        _gameModePicker.IsFocused = !busy && _formFieldFocus == ModeFocus;
+        _allowCheatsCheckbox.IsFocused = !busy && _formFieldFocus == CheatsFocus;
+        _formConfirmButton.IsFocused = _formFieldFocus == ConfirmFocus;
+        _formCancelButton.IsFocused = _formFieldFocus == CancelFocus;
         _nameField.Update(dt, mousePos, leftPressed: false);
         if (_mode == SingleplayerWorldScene.WorldScreenMode.Create)
         {
@@ -249,26 +269,36 @@ internal sealed class LocalWorldForm
             _gameModePicker.IsEnabled = true;
         }
 
-        if (_gameModePicker.IsEnabled && _gameModePicker.Update(mousePos, leftDown, !busy && leftPressed, dt) != 0)
+        _ = _gameModePicker.Update(mousePos, leftDown, !busy && leftPressed, dt);
+        if (_gameModePicker.IsFocused)
         {
-            this.RefreshGameModePickerText();
+            int step = kb.IsKeyPressed(Key.Left) ? -1 : kb.IsKeyPressed(Key.Right) || activate ? 1 : 0;
+            _ = _gameModePicker.Step(step);
         }
-        else
-        {
-            this.RefreshGameModePickerText();
-        }
+
+        this.RefreshGameModePickerText();
 
         _formConfirmButton.IsEnabled = !busy;
         _formConfirmButton.IsBusy = busy;
         _formCancelButton.IsEnabled = !busy;
 
-        if (_formCancelButton.Update(mousePos, leftDown, leftPressed, dt))
+        if (_formCancelButton.Update(mousePos, leftDown, leftPressed, dt) || (activate && _formFieldFocus == CancelFocus))
         {
             return FormAction.Cancel;
         }
 
-        bool enter = kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter);
-        return _formConfirmButton.Update(mousePos, leftDown, leftPressed, dt) || (!busy && enter) ? FormAction.Submit : FormAction.None;
+        // Enter in a text field submits; on the mode and cheats rows it belongs to the row.
+        bool submit = (!busy && enter && _formFieldFocus is NameFocus or SeedFocus) || (activate && _formFieldFocus == ConfirmFocus);
+        return _formConfirmButton.Update(mousePos, leftDown, leftPressed, dt) || submit ? FormAction.Submit : FormAction.None;
+    }
+
+    private void MoveFocus(int step)
+    {
+        do
+        {
+            _formFieldFocus = (_formFieldFocus + step + FocusCount) % FocusCount;
+        }
+        while ((_formFieldFocus == SeedFocus && this.IsEdit) || (_formFieldFocus == ModeFocus && !_gameModePicker.IsEnabled));
     }
 
     public void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin)
@@ -293,6 +323,7 @@ internal sealed class LocalWorldForm
             _seedField.DrawCursorGeometry(geometry, font);
         }
 
+        _gameModePicker.DrawOverlay(geometry);
         _allowCheatsCheckbox.DrawGeometry(geometry);
         _formConfirmButton.DrawOverlay(geometry);
         _formCancelButton.DrawOverlay(geometry);

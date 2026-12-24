@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Fonts;
@@ -25,6 +26,7 @@ namespace Carbon.Desktop.Scenes;
 /// <summary>
 /// Full-screen studio boot splash screen (ADR-064) shown briefly on normal launch while fonts and backdrop warm up,
 /// then smoothly transitioning to <see cref="StartScene"/>. Auto-skips immediately for automated login or captures.
+/// A player who has never saved a language picks one on <see cref="LanguageScene"/> first.
 /// </summary>
 internal sealed class BootSplashScene : GameScene
 {
@@ -35,13 +37,17 @@ internal sealed class BootSplashScene : GameScene
     private static readonly ColorRgba s_barTrack = new(14, 18, 28, 255);
 
     private readonly MenuFlow _flow;
+    private readonly Func<string, string?> _readEnv;
     private GeometryBatch? _geometry;
     private float _elapsed;
     private bool _finished;
 
-    public BootSplashScene(MenuFlow flow)
-        : base(nameof(BootSplashScene)) =>
+    public BootSplashScene(MenuFlow flow, Func<string, string?>? readEnv = null)
+        : base(nameof(BootSplashScene))
+    {
         _flow = flow ?? throw new ArgumentNullException(nameof(flow));
+        _readEnv = readEnv ?? Environment.GetEnvironmentVariable;
+    }
 
     /// <summary>Gets current fill progress from 0 to 1 (tests).</summary>
     internal float Progress => Math.Clamp(_elapsed / SplashSeconds, 0f, 1f);
@@ -169,10 +175,10 @@ internal sealed class BootSplashScene : GameScene
     private void Finish(SceneContext context)
     {
         _finished = true;
-        StartScene? next = null;
+        GameScene? next = null;
         try
         {
-            next = new StartScene(_flow);
+            next = this.CreateNext();
             context.Scenes.ChangeScene(next, transitionDuration: _flow.Options.AutoLogin || _flow.Capture?.SkipSplash == true ? 0f : 0.18f);
             next = null;
         }
@@ -180,5 +186,20 @@ internal sealed class BootSplashScene : GameScene
         {
             next?.Dispose();
         }
+    }
+
+    // Automatic sign-in, captures and CARBON_LANG already decided how the game starts, so none of them is asked.
+    private GameScene CreateNext()
+    {
+        if (!_flow.Options.AutoLogin && _flow.Capture is null && string.IsNullOrEmpty(_readEnv(GameText.LanguageEnvironmentVariable)))
+        {
+            UiSettings settings = _flow.LoadProfileSettings();
+            if (settings.Language.Length == 0)
+            {
+                return new LanguageScene(_flow, settings: settings, isFirstStart: true);
+            }
+        }
+
+        return new StartScene(_flow);
     }
 }
