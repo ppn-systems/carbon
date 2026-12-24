@@ -63,7 +63,6 @@ internal sealed class WarFighter(GuildWarMatch match, int side, PlayerState stat
         CurrentStamina = this.Home.CurrentStamina,
         NeedsFood = this.Home.NeedsFood,
         NeedsMalnutrition = this.Home.NeedsMalnutrition,
-        NeedsPoisonSeconds = this.Home.NeedsPoisonSeconds,
         NeedsRest = this.Home.NeedsRest,
         StatusEffects = this.Home.StatusEffects,
     };

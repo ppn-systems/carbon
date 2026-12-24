@@ -4,7 +4,6 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Items;
 using Carbon.Infrastructure.Persistence;
@@ -69,7 +68,6 @@ public sealed class StoreRoundTripTests
             MaxStamina = 4f,
             Class = HeroArchetypeClass.Ranger,
             Flags = (CharacterTraits)ulong.MaxValue,
-            UnlockedSkills = (CharacterSkillMask)ulong.MaxValue,
             ProgressionBlob = [7, 0, 7],
             Gold = long.MaxValue,
             Diamonds = long.MaxValue - 1,
@@ -77,7 +75,6 @@ public sealed class StoreRoundTripTests
             DiamondPity = int.MaxValue,
             NeedsFood = 11f,
             NeedsMalnutrition = 12f,
-            NeedsPoisonSeconds = 13f,
             NeedsRest = 14f,
             StatusEffects = "poison:3;'quoted' – Việt",
             WorldId = "skyhaven",

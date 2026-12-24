@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 
 namespace Carbon.Abstractions.Persistence;
@@ -13,7 +12,7 @@ namespace Carbon.Abstractions.Persistence;
 /// </summary>
 /// <remarks>
 /// <c>Gold</c>, <c>Diamonds</c>, <c>WalletSequence</c> and <c>DiamondPity</c> persist the server-authoritative
-/// wallet (ADR-012). <c>NeedsFood</c>, <c>NeedsMalnutrition</c> and <c>NeedsPoisonSeconds</c> persist survival
+/// wallet (ADR-012). <c>NeedsFood</c> and <c>NeedsMalnutrition</c> persist survival
 /// needs (ADR-015); a negative <c>NeedsFood</c> means "never saved" and spawns the character fully fed. <c>NeedsRest</c>
 /// persists the rest need (ADR-018); a negative value spawns the character fully rested. <c>StatusEffects</c> persists
 /// the active status effects marked <c>persist</c> as <c>key:remainingMs:stacks</c> entries joined by <c>;</c> (ADR-029 D8).
@@ -41,7 +40,6 @@ public sealed record CharacterRecord(
     float MaxStamina = 100f,
     HeroArchetypeClass Class = HeroArchetypeClass.Vanguard,
     CharacterTraits Flags = CharacterTraits.StarterLoadoutGranted,
-    CharacterSkillMask UnlockedSkills = CharacterSkillMask.None,
     byte[]? ProgressionBlob = null,
     long Gold = 0L,
     long Diamonds = 0L,
@@ -49,7 +47,6 @@ public sealed record CharacterRecord(
     int DiamondPity = 0,
     float NeedsFood = -1f,
     float NeedsMalnutrition = 0f,
-    float NeedsPoisonSeconds = 0f,
     float NeedsRest = -1f,
     string StatusEffects = "",
     string WorldId = "skyhaven",

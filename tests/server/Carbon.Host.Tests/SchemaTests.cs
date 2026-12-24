@@ -30,8 +30,8 @@ public sealed class SchemaTests
         "CREATE TABLE schema_version (version INTEGER NOT NULL); INSERT INTO schema_version VALUES (2);";
 
     /// <summary>
-    /// The files under <c>Schema/</c> were first read from a database that the 45 migrations had built. A change to
-    /// the schema changes them, and raises the version.
+    /// The files under <c>Schema/</c> were first read from a database that the 45 migrations had built, less the
+    /// two columns of <c>characters</c> that nothing needs. A change to the schema changes them, and raises the version.
     /// </summary>
     [Theory]
     [OnEachProvider]

@@ -79,7 +79,6 @@ column characters.max_stamina REAL not null default 100.0
 column characters.name TEXT not null
 column characters.needs_food REAL not null default -1
 column characters.needs_malnutrition REAL not null default 0
-column characters.needs_poison_seconds REAL not null default 0
 column characters.needs_rest REAL not null default -1
 column characters.pets BLOB
 column characters.position_x REAL not null
@@ -95,7 +94,6 @@ column characters.return_position_x REAL not null default 0
 column characters.return_position_y REAL not null default 0
 column characters.return_world_id TEXT not null default 'overworld'
 column characters.selected_hotbar_slot INTEGER not null default 0
-column characters.skill_flags INTEGER not null default 0
 column characters.status_effects TEXT not null default ''
 column characters.updated_at_utc INTEGER not null
 column characters.wallet_sequence INTEGER not null default 0

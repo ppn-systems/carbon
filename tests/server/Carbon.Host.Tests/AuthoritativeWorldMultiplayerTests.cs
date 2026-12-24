@@ -2,6 +2,7 @@
 
 using Carbon.Contracts.Items;
 using System;
+using System.Globalization;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -1013,12 +1014,12 @@ public sealed class AuthoritativeWorldMultiplayerTests
             reloaded.Should().NotBeNull();
             reloaded!.Class.Should().Be(HeroArchetypeClass.Arcanist);
             reloaded.Flags.Should().HaveFlag(CharacterTraits.StarterLoadoutGranted);
-            CharacterSkillMasks.HasSkill(reloaded.UnlockedSkills, SkillCatalog.ArcaneNovaId).Should().BeTrue();
 
             CharacterProgressionState reloadedProg = new();
             CharacterProgressionBinaryCodec.TryDeserializeInto(reloaded.ProgressionBlob ?? [], reloadedProg).Should().BeTrue();
             reloadedProg.GetAttribute(PrimaryAttributeId.MaxHealth).Should().Be(2);
             reloadedProg.GetSkillRank(SkillCatalog.ArcaneNovaId).Should().Be(1);
+            CharacterSkillMasks.HasSkill(reloadedProg.UnlockedSkillMask, SkillCatalog.ArcaneNovaId).Should().BeTrue();
 
             EntitySpawnSnapshot? mobSpawn = null;
             for (int probeX = 2; probeX <= 7 && mobSpawn is null; probeX++)
@@ -1425,7 +1426,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
     }
 
     [Fact]
-    public async Task NeedsPersistence_SurvivesLogoutAndMigration_AndNeverSavedCharactersSpawnFed()
+    public async Task NeedsPersistence_SurvivesLogout_AndNeverSavedCharactersSpawnFed()
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-needs-persist-{Guid.NewGuid():N}.db");
         try
@@ -1449,15 +1450,14 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 Guid.NewGuid(), accountId, "Famished", 1, default,
                 world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y,
                 100f, 100f, 0, [], now,
-                NeedsFood: 20f, NeedsMalnutrition: 0.3f, NeedsPoisonSeconds: 30f, StatusEffects: "v1;poisoned:30000:1:1");
-            CharacterRecord fresh = famished with { Id = Guid.NewGuid(), Name = "Fresh", NeedsFood = -1f, NeedsMalnutrition = 0f, NeedsPoisonSeconds = 0f };
+                NeedsFood: 20f, NeedsMalnutrition: 0.3f, StatusEffects: "v1;poisoned:30000:1:1");
+            CharacterRecord fresh = famished with { Id = Guid.NewGuid(), Name = "Fresh", NeedsFood = -1f, NeedsMalnutrition = 0f };
             (await characters.TryCreateAsync(famished).ConfigureAwait(true)).Should().BeTrue();
             (await characters.TryCreateAsync(fresh).ConfigureAwait(true)).Should().BeTrue();
 
             CharacterRecord? stored = await characters.FindByIdAsync(famished.Id).ConfigureAwait(true);
             stored!.NeedsFood.Should().Be(20f);
             stored.NeedsMalnutrition.Should().Be(0.3f);
-            stored.NeedsPoisonSeconds.Should().Be(30f);
 
             world.TryEnterWorld(910UL, stored).Status.Should().Be(OpStatus.Ok);
             world.TryEnterWorld(911UL, (await characters.FindByIdAsync(fresh.Id).ConfigureAwait(true))!).Status.Should().Be(OpStatus.Ok);
@@ -1468,7 +1468,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             restored.HungerState.Should().Be(1, "20 % food is Hungry");
             restored.Malnutrition.Should().BeApproximately(0.3f, 0.01f);
             restored.FoodPoisoned.Should().BeTrue();
-            sink.NeedsSyncs.Last(n => n.ConnectionId == 911UL).Needs.Food.Should().BeGreaterThan(99f, "characters saved before 0006 spawn fully fed");
+            sink.NeedsSyncs.Last(n => n.ConnectionId == 911UL).Needs.Food.Should().BeGreaterThan(99f, "a character whose needs were never saved spawns fully fed");
 
             StepTicks(world, 60);
             world.LeaveWorld(910UL).Should().BeTrue();
@@ -1477,7 +1477,8 @@ public sealed class AuthoritativeWorldMultiplayerTests
             CharacterRecord? reloaded = await characters.FindByIdAsync(famished.Id).ConfigureAwait(true);
             reloaded!.NeedsFood.Should().BeInRange(19f, 20f, "two seconds of decay are saved on logout");
             reloaded.NeedsMalnutrition.Should().BeInRange(0.29f, 0.3f, "malnutrition recovers slowly while fed");
-            reloaded.NeedsPoisonSeconds.Should().BeInRange(27.5f, 28.5f, "poisoning keeps counting down");
+            int.Parse(reloaded.StatusEffects.Split(':')[1], CultureInfo.InvariantCulture)
+                .Should().BeInRange(27_500, 28_500, "poisoning keeps counting down");
         }
         finally
         {

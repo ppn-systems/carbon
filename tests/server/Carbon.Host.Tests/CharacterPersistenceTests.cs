@@ -10,7 +10,6 @@ using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Creatures;
 using Carbon.Items.Catalog;
@@ -129,14 +128,6 @@ public sealed class CharacterPersistenceTests
         inventory.GetSlot(1).Durability.Should().Be(pickMax - 10f, "worn gear keeps its wear");
         inventory.GetSlot(2).Durability.Should().Be(axeMax * 1.25f, "a +5 axe may hold 125 % of the base max (enhancement.json)");
         inventory.GetSlot(3).Should().Be(new ItemSlot(StarterGameCatalog.WoodLog, 12));
-    }
-
-    [Fact]
-    public void LoadProgression_LegacySkillMaskOnly_IsCarriedOver()
-    {
-        CharacterRecord legacy = Character() with { ProgressionBlob = null, UnlockedSkills = (CharacterSkillMask)0b101UL };
-
-        CharacterPersistenceService.LoadProgression(legacy).UnlockedSkillMask.Should().Be((CharacterSkillMask)0b101UL);
     }
 
     [Fact]
