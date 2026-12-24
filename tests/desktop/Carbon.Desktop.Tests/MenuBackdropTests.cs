@@ -38,15 +38,15 @@ public sealed class MenuBackdropTests
 
         scene.Enter(context);
         scene.Update(context, 0.5f);
-        float running = flow.Backdrop.Time;
+        float running = flow.Backdrop.Clock.Time;
         running.Should().BeGreaterThan(0f, "the active menu scene drives the backdrop");
 
         scene.Leave(context);
-        flow.Backdrop.IsPaused.Should().BeTrue();
+        flow.Backdrop.Clock.IsPaused.Should().BeTrue();
         flow.Backdrop.Advance(1f);
-        flow.Backdrop.Time.Should().Be(running, "nothing moves while no menu scene is active");
+        flow.Backdrop.Clock.Time.Should().Be(running, "nothing moves while no menu scene is active");
 
         scene.Enter(context);
-        flow.Backdrop.IsPaused.Should().BeFalse();
+        flow.Backdrop.Clock.IsPaused.Should().BeFalse();
     }
 }

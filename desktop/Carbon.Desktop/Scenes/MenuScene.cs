@@ -152,6 +152,7 @@ internal abstract class MenuScene : GameScene
             this.SetStatus(notice, isError: true);
         }
 
+        this.Flow.RefreshBackdrop();
         this.Flow.Backdrop.Resume();
         this.Flow.PlayMenuMusic();
     }
@@ -171,8 +172,18 @@ internal abstract class MenuScene : GameScene
     {
         this.DetachInput();
         this.Flow.Backdrop.Pause();
+        if (this.EnteringWorld)
+        {
+            // No menu draws the backdrop again until the player comes back; free its meshes for the world.
+            this.Flow.Backdrop.ReleaseGpu();
+        }
+
         base.Leave(context);
     }
+
+    // Where the pointer is across the window, -1 at the left edge and 1 at the right.
+    private static float PointerAcross(SceneContext context) =>
+        context.WindowWidth > 0 ? (context.Input.Mouse.Position.X / context.WindowWidth * 2f) - 1f : 0f;
 
     /// <inheritdoc/>
     public override void Update(SceneContext context, double dt)
@@ -182,7 +193,7 @@ internal abstract class MenuScene : GameScene
         _ = this.Flow.PollModAssetRefresh();
         this.Elapsed += (float)dt;
         _transition.Advance((float)dt);
-        this.Flow.Backdrop.Advance((float)dt);
+        this.Flow.Backdrop.Advance((float)dt, PointerAcross(context));
         if (this.Flow.Ui.NeedsFontReload)
         {
             IGraphicsDevice device = context.Device;
@@ -240,7 +251,7 @@ internal abstract class MenuScene : GameScene
         bool showStatus = this.StatusMessage.Length > 0;
 
         bool mergeOverlay = this.UseFullWidthBandLayout || this.BackdropScrim.A > 0;
-        this.Flow.Backdrop.Render(geometry, width, height, endBatch: !mergeOverlay);
+        this.Flow.Backdrop.Render(context.Device, geometry, width, height, endBatch: !mergeOverlay);
 
         if (this.UseFullWidthBandLayout)
         {
@@ -341,7 +352,7 @@ internal abstract class MenuScene : GameScene
         }
 
         base.Render(context, spriteBatch, dt);
-        _capture?.AfterRender(context, this.ReadyForCapture && _transition.IsDone);
+        _capture?.AfterRender(context, this.ReadyForCapture && _transition.IsDone && this.Flow.Backdrop.IsSettled);
     }
 
     /// <summary>Gets the canvas width in layout units (the window width divided by <see cref="UiScale"/>).</summary>

@@ -3621,6 +3621,18 @@
     {
       "id": "minimap_smith",
       "file": "ui/minimap_smith.cvg.json"
+    },
+    {
+      "id": "camp_tent",
+      "file": "camp/tent.cvg.json"
+    },
+    {
+      "id": "camp_log",
+      "file": "camp/log.cvg.json"
+    },
+    {
+      "id": "camp_pack",
+      "file": "camp/pack.cvg.json"
     }
   ],
   "treeSapling": {
