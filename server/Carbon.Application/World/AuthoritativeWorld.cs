@@ -523,6 +523,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
         _replication = new AoiReplicator(_simulation, _outbound, this.TileSize * 24f, DefaultEntityRadius, new SpawnIdentityLookup(_players, _actorsByNetworkId, _groundLoot, _projectiles, () => _itemRules, this.TickRate, this.TryResolvePetIdentity).Resolve);
 
+        // ADR-111: the features that are classes of their own.
+        _fastTravel = new FastTravel.FastTravelService(_gate, _players, _simulation, _chunkWorld, this.TileSize, _logger);
+
         this.PrepareWorldBossSites();
     }
 
