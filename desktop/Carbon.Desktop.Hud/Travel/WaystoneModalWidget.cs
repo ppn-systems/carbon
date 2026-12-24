@@ -19,7 +19,11 @@ namespace Carbon.Desktop.Hud.Travel;
 /// <summary>The waystone window (ADR-126): the destinations with distance and bearing, and the name of the stone used.</summary>
 internal sealed class WaystoneModalWidget
 {
-    private static readonly string[] s_bearings = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
+    private static readonly string[] s_bearings =
+    [
+        "waystone.bearing.n", "waystone.bearing.ne", "waystone.bearing.e", "waystone.bearing.se",
+        "waystone.bearing.s", "waystone.bearing.sw", "waystone.bearing.w", "waystone.bearing.nw",
+    ];
 
     private readonly CachedLabel<(uint Serial, int Entry, int Version)>[] _names =
         CachedLabel<(uint Serial, int Entry, int Version)>.Rows(WaystoneWindowLayout.Rows);
@@ -171,7 +175,7 @@ internal sealed class WaystoneModalWidget
             (view.Serial, index, version),
             _ => GameText.Format(
                 "waystone.place",
-                new TextArg("world", GameText.Get("waystone.world." + entry.WorldId)),
+                new TextArg("world", GameText.Get(WorldKeyOf(entry.WorldId))),
                 new TextArg("biome", GameText.Get(GameText.BiomeKey(entry.Biome)))));
         NineSliceUiSkin.DrawTruncatedOutlinedString(
             spriteBatch, font, place, new Vector2(rect.X + 10f, rect.Y + 18f), 300f, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
@@ -192,6 +196,14 @@ internal sealed class WaystoneModalWidget
         _ => entry.Name,
     };
 
+    private static string WorldKeyOf(string worldId) => worldId switch
+    {
+        "overworld" => "party.world.overworld",
+        "skyhaven" => "party.world.skyhaven",
+        "caverns" => "party.world.caverns",
+        _ => "party.world.elsewhere",
+    };
+
     private static string WayOf(in WaystoneDestinationView entry, int fromTileX, int fromTileY, bool sameWorld, bool isHere)
     {
         if (isHere)
@@ -205,6 +217,6 @@ internal sealed class WaystoneModalWidget
             : GameText.Format(
                 "waystone.way",
                 new TextArg("tiles", WaystoneRows.DistanceTiles(fromTileX, fromTileY, entry.TileX, entry.TileY)),
-                new TextArg("bearing", GameText.Get("waystone.bearing." + s_bearings[bearing])));
+                new TextArg("bearing", GameText.Get(s_bearings[bearing])));
     }
 }

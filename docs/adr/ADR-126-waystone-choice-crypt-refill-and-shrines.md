@@ -29,7 +29,7 @@ first places it. The `AncientShrine` prop exists and does nothing.
   `WaystoneList` (`0x1111`) answers both: the traveller's waystones of all worlds (at most 32), the home bed and
   Skyhaven, each with id, name, kind, world, tile and biome.
 - **D7.** Travel is `PortalInteract` with the target `waystone:to:<id>`, answered by `WorldZoneTransfer` as before.
-  On that tick the server checks the reach to the waystone used, that the chosen destination is still one of the
+  The server checks the reach to the waystone used, that the chosen destination is still one of the
   traveller's, and that the traveller is not in combat or in a duel. The world transfer keeps its own rules.
 - **D8.** A waystone name is at most 24 characters, lower case `a-z` and `0-9` as a character name, and passes the
   masked words of `chat.json`. It is stored with the structure in the chunk delta. Only the owner renames it, and

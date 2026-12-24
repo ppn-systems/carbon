@@ -69,6 +69,8 @@ All bosses (`isBoss: true`) scale across open stages, enforce `≥ 18` windup ti
 | `gnoll_warchief` (140) | Savanna | Leap/cleave; `≤75%` summons 2 `gnoll_raider`; `≤40%` summons 2 `gnoll_trapper` | `warchief_banner` |
 | `crypt_warden` (145) | Subterranean Boss Crypt ([ADR-077](adr/ADR-077-dungeon-lighting-boss-crypts-alchemy-bounties-and-waystones.md)) | Necrotic crypt guardian guarding Boss Crypt Chests | Ancient scrolls, gems, boss loot |
 
+When the crypt warden dies, its emptied chest can fill again ([travel-and-shrines.md](travel-and-shrines.md)).
+
 See `docs/screenshots/bosses_showcase.png` and `docs/screenshots/boss_attack_phases.png`.
 
 Eight of the ground species also appear on a schedule for everyone to fight ([world-boss.md](world-boss.md)).
