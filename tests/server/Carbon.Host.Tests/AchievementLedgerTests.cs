@@ -6,16 +6,15 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Infrastructure.Persistence;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Application.Achievements;
 using Carbon.Contracts.Social;
 using Carbon.Infrastructure.Persistence.InMemory;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Progression.Achievements;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -81,34 +80,27 @@ public sealed class AchievementLedgerTests
         restarted.Statuses[^1].Earned.Should().Contain("kill_100");
     }
 
-    [Fact]
-    public async Task ExistingCharacter_FirstLoadedInCreativeMode_KeepsItsHistory()
+    [Theory]
+    [OnEachProvider]
+    public async Task ExistingCharacter_FirstLoadedInCreativeMode_KeepsItsHistory(DatabaseProvider provider)
     {
-        string path = Path.Combine(Path.GetTempPath(), $"carbon-achievements-{Guid.NewGuid():N}.db");
-        try
-        {
-            using SqliteConnectionFactory factory = new($"Data Source={path}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync();
-            SqliteAchievementStore store = new(factory);
-            Guid ann = Guid.NewGuid();
-            AchievementProbe probe = new(store, new FixedHistory(AchievementCounter.MonsterKills, 500U));
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = database.Open();
+        await stores.Migrator.MigrateAsync();
+        IAchievementStore store = stores.Achievements;
+        Guid ann = Guid.NewGuid();
+        AchievementProbe probe = new(store, new FixedHistory(AchievementCounter.MonsterKills, 500U));
 
-            probe.Ledger.SetCreative(ann, creative: true);
-            probe.Ledger.OnPlayerEntered(Ann, ann, "Ann", 101UL, power: 0UL);
-            await probe.Ledger.WaitForLoadsAsync();
-            probe.Ledger.SetCreative(ann, creative: false);
-            probe.Ledger.Add(ann, AchievementCounter.MonsterKills);
-            await probe.Ledger.FlushAsync();
+        probe.Ledger.SetCreative(ann, creative: true);
+        probe.Ledger.OnPlayerEntered(Ann, ann, "Ann", 101UL, power: 0UL);
+        await probe.Ledger.WaitForLoadsAsync();
+        probe.Ledger.SetCreative(ann, creative: false);
+        probe.Ledger.Add(ann, AchievementCounter.MonsterKills);
+        await probe.Ledger.FlushAsync();
 
-            CharacterAchievementRecord? record = await store.LoadAsync(ann);
-            record!.Counters.Should().Contain("MonsterKills=501;");
-            record.Earned.Should().Contain("kill_100");
-        }
-        finally
-        {
-            SqliteConnection.ClearAllPools();
-            File.Delete(path);
-        }
+        CharacterAchievementRecord? record = await store.LoadAsync(ann);
+        record!.Counters.Should().Contain("MonsterKills=501;");
+        record.Earned.Should().Contain("kill_100");
     }
 
     [Fact]
@@ -202,29 +194,22 @@ public sealed class AchievementLedgerTests
         (await probe.CountAsync(ann, AchievementCounter.Fished)).Should().Be(50U);
     }
 
-    [Fact]
-    public async Task SqliteStore_RoundTripsAndReplaces()
+    [Theory]
+    [OnEachProvider]
+    public async Task Store_RoundTripsAndReplaces(DatabaseProvider provider)
     {
-        string path = Path.Combine(Path.GetTempPath(), $"carbon-achievements-{Guid.NewGuid():N}.db");
-        try
-        {
-            using SqliteConnectionFactory factory = new($"Data Source={path}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync();
-            SqliteAchievementStore store = new(factory);
-            Guid character = Guid.NewGuid();
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = database.Open();
+        await stores.Migrator.MigrateAsync();
+        IAchievementStore store = stores.Achievements;
+        Guid character = Guid.NewGuid();
 
-            (await store.LoadAsync(character)).Should().BeNull();
-            await store.UpsertAsync(new CharacterAchievementRecord(character, "Fished=1;", "fish_1", string.Empty));
-            CharacterAchievementRecord latest = new(character, "Fished=250;", "fish_1;fish_250", "angler");
-            await store.UpsertAsync(latest);
+        (await store.LoadAsync(character)).Should().BeNull();
+        await store.UpsertAsync(new CharacterAchievementRecord(character, "Fished=1;", "fish_1", string.Empty));
+        CharacterAchievementRecord latest = new(character, "Fished=250;", "fish_1;fish_250", "angler");
+        await store.UpsertAsync(latest);
 
-            (await store.LoadAsync(character)).Should().Be(latest);
-        }
-        finally
-        {
-            SqliteConnection.ClearAllPools();
-            File.Delete(path);
-        }
+        (await store.LoadAsync(character)).Should().Be(latest);
     }
 
     [Fact]

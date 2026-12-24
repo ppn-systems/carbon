@@ -13,7 +13,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Creatures;
 using Carbon.Economy;
 using Carbon.Economy.Currency;
-using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Infrastructure.Persistence;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Progression.Actors;
@@ -194,14 +194,14 @@ public sealed class QuestRuleTests
         f.World.TryAcceptQuest(Conn).Should().Be(OpStatus.Forbidden);
     }
 
-    [Fact]
-    public async Task Restart_KeepsTheChainAndNeverPaysAgain()
+    [Theory]
+    [OnEachProvider]
+    public async Task Restart_KeepsTheChainAndNeverPaysAgain(DatabaseProvider provider)
     {
-        string path = Path.Combine(Path.GetTempPath(), $"carbon-quest-{Guid.NewGuid():N}.db");
-        using SqliteConnectionFactory factory = new($"Data Source={path}");
-        await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
-        SqliteAccountStore accounts = new(factory);
-        SqliteCharacterStore characters = new(factory);
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
+        IAccountStore accounts = database.Accounts;
+        ICharacterStore characters = database.Characters;
         Guid account = Guid.NewGuid();
         (await accounts.TryCreateAsync(new AccountRecord(account, "quester", "QUESTER", Nalix.Abstractions.Primitives.Bytes32.Zero, [1], DateTimeOffset.UtcNow, false)).ConfigureAwait(true)).Should().BeTrue();
         CharacterRecord hero = QuestWorldFixture.NewHero(s_economy, 0, 0, new CharacterQuest(2, true, 0L, false)) with { AccountId = account };

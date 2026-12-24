@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -12,14 +11,13 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Items.Sockets;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
 using Xunit;
 using Carbon.Progression.Achievements;
@@ -36,10 +34,12 @@ public sealed class GemSocketWorldTests
     private const ushort SwordSlot = 0;
     private const ushort GemSlot = 1;
 
-    [Fact]
-    public async Task Socketing_AtAForge_MovesTheGemChargesTheFeeAndPersists()
+    [Theory]
+    [OnEachProvider]
+    public async Task Socketing_AtAForge_MovesTheGemChargesTheFeeAndPersists(DatabaseProvider provider)
     {
-        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create(provider);
+        using Fixture f = await Fixture.CreateAsync(database: database).ConfigureAwait(true);
         AchievementProbe achievements = new();
         f.World.Achievements = achievements.Ledger;
         CharacterRecord smith = await f.CreateAsync("Jeweller", gold: 10_000, (SwordSlot, f.Saber()), (GemSlot, new ItemSlot(Ruby, 1))).ConfigureAwait(true);
@@ -134,17 +134,19 @@ public sealed class GemSocketWorldTests
         f.Bag()[SwordSlot].Should().Be(socketed);
     }
 
-    [Fact]
-    public async Task SocketedItem_KeepsItsGemsAcrossAServerRestart()
+    [Theory]
+    [OnEachProvider]
+    public async Task SocketedItem_KeepsItsGemsAcrossAServerRestart(DatabaseProvider provider)
     {
-        using Fixture first = await Fixture.CreateAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create(provider);
+        using Fixture first = await Fixture.CreateAsync(database: database).ConfigureAwait(true);
         CharacterRecord record = await first.CreateAsync("Sleeper", 10_000, (SwordSlot, first.Saber()), (GemSlot, new ItemSlot(Ruby, 1))).ConfigureAwait(true);
         first.World.TryEnterWorld(Player, record).Status.Should().Be(OpStatus.Ok);
         first.World.TrySocketItem(Player, SocketAction.Insert, SwordSlot, 0, GemSlot).Status.Should().Be(OpStatus.Ok);
         ItemSlot socketed = first.Bag()[SwordSlot];
         await first.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
 
-        using Fixture second = await Fixture.CreateAsync(path: first.DatabasePath).ConfigureAwait(true);
+        using Fixture second = await Fixture.CreateAsync(database: database).ConfigureAwait(true);
         second.World.TryEnterWorld(Player, (await second.Characters.FindByIdAsync(record.Id).ConfigureAwait(true))!).Status.Should().Be(OpStatus.Ok);
 
         second.Bag()[SwordSlot].Should().Be(socketed);
@@ -175,47 +177,46 @@ public sealed class GemSocketWorldTests
 
     private sealed class Fixture : IDisposable
     {
-        private readonly SqliteConnectionFactory _factory;
+        private readonly PersistenceStores _stores;
         private readonly Guid _accountId = Guid.NewGuid();
-        private readonly bool _ownsFile;
+        private readonly bool _ownsDatabase;
 
-        private Fixture(string path, bool ownsFile, SqliteConnectionFactory factory, GameEconomy economy)
+        private Fixture(TestDatabase database, bool ownsDatabase, PersistenceStores stores, GameEconomy economy)
         {
-            this.DatabasePath = path;
-            _ownsFile = ownsFile;
-            _factory = factory;
+            this.Database = database;
+            _ownsDatabase = ownsDatabase;
+            _stores = stores;
             this.Economy = economy;
-            this.Characters = new SqliteCharacterStore(factory);
+            this.Characters = database.Characters;
             this.World = new AuthoritativeWorld(
                 1337UL,
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaStore(factory),
+                stores.ChunkDeltas,
                 this.Characters,
                 this.Sink,
                 economy: economy,
                 entropy: TestGameplayEntropy.Create(1UL));
         }
 
-        public string DatabasePath { get; }
+        public TestDatabase Database { get; }
 
         public GameEconomy Economy { get; }
 
-        public SqliteCharacterStore Characters { get; }
+        public ICharacterStore Characters { get; }
 
         public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
 
         public AuthoritativeWorld World { get; }
 
-        public static async Task<Fixture> CreateAsync(bool forge = true, string? path = null)
+        public static async Task<Fixture> CreateAsync(bool forge = true, TestDatabase? database = null)
         {
-            bool ownsFile = path is null;
-            path ??= Path.Combine(Path.GetTempPath(), $"carbon-gem-test-{Guid.NewGuid():N}.db");
-            SqliteConnectionFactory factory = new($"Data Source={path}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            bool ownsDatabase = database is null;
+            database ??= TestDatabase.Create(DatabaseProvider.Sqlite);
+            PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
-            Fixture fixture = new(path, ownsFile, factory, economy);
+            Fixture fixture = new(database, ownsDatabase, stores, economy);
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);
             if (forge)
             {
@@ -224,8 +225,8 @@ public sealed class GemSocketWorldTests
                 fixture.World.Chunks.Buildings.ForcePlaceStructure(tx + 1, ty, StructureKind.ForgeAnvil);
             }
 
-            (await new SqliteAccountStore(factory).TryCreateAsync(new AccountRecord(
-                fixture._accountId, $"gem-{fixture._accountId:N}", $"GEM-{fixture._accountId:N}", Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+            (await database.Accounts.TryCreateAsync(new AccountRecord(
+                fixture._accountId, $"gem-{fixture._accountId:N}"[..24], $"GEM-{fixture._accountId:N}"[..24], Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             return fixture;
         }
@@ -270,11 +271,10 @@ public sealed class GemSocketWorldTests
 
         public void Dispose()
         {
-            _factory.Dispose();
-            SqliteConnection.ClearAllPools();
-            if (_ownsFile && File.Exists(this.DatabasePath))
+            _stores.Dispose();
+            if (_ownsDatabase)
             {
-                File.Delete(this.DatabasePath);
+                this.Database.Dispose();
             }
         }
     }

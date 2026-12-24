@@ -2,46 +2,30 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Windows;
 using System.Numerics;
-using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Achievements;
-using Carbon.Desktop.Abstractions.World.PlayerTrade;
-using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Banners;
-using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Build;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Clock;
 using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Hud.Duels;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
-using Carbon.Desktop.Hud.PlayerTrade;
-using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.StatusEffects;
-using Carbon.Desktop.Hud.Targeting;
-using Carbon.Desktop.Hud.Treasure;
-using Carbon.Desktop.Hud.Water;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Hud.GuildWars;
-using Carbon.Desktop.Abstractions.World.Parties;
-using Carbon.Desktop.Hud.Party;
-using Carbon.Desktop.Hud.Pets;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -52,8 +36,6 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Desktop.Hud.Rift;
-using Carbon.Desktop.Hud.Tower;
 
 namespace Carbon.Desktop.Hud;
 
@@ -63,50 +45,36 @@ namespace Carbon.Desktop.Hud;
 /// </summary>
 public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 {
-    private readonly OxygenBarWidget _oxygenBar = new();
-    private readonly TowerRunWidget _towerRun = new();
-    private readonly RiftRunWidget _riftRun = new();
     private readonly HudResourceSet _resources;
+    private readonly HudSurface _surface;
+    private readonly HudElementRegistry _elements = new();
+    private readonly HudColumn _column;
     private readonly WorldExplorationTracker _exploration = new();
-    private readonly HudModalDispatcher _modalDispatch;
+    private readonly HudWindowRegistry _windows = new();
     private IVectorArtLibrary? _art;
-    private readonly MonsterTargetWidget _targetWidget = new();
-    private readonly RemoteEntityView[] _playerTargets = new RemoteEntityView[PlayerTargetWidget.MaxTargets];
-    private int _playerTargetCount;
     private readonly MinimapRadarWidget _minimap;
     private readonly WorldMapModalWidget _worldMap;
     private readonly DayNightClockWidget _clock = new();
     private readonly HotbarWidget _hotbar = new();
-    private readonly DeathScreenWidget _deathScreen = new();
     private readonly SkillBarWidget _skillBar = new();
     private readonly HudUiState _state;
     private readonly InventoryModalWidget _bagModal;
     private readonly CharacterSheetModalWidget _characterModal = new();
     private readonly CraftingModalWidget _craftModal = new();
-    private readonly RepairModalWidget _repairWidget = new();
     private readonly ClassSkillsModalWidget _skillsModal = new();
     private readonly ForgeAnvilModalWidget _forgeModal = new();
     private readonly SettingsModalWidget _settingsModal = new();
     private readonly BuildPaletteWidget _buildPalette = new();
-    private readonly ToastFeedWidget _toasts = new();
-    private readonly ConnectionBannerWidget _connectionBanner = new();
-    private readonly ModAssetSyncBannerWidget _modSyncBanner = new();
     private readonly ModPackIconCache _modIconCache = new();
-    private readonly LevelUpBannerWidget _levelUp = new();
-    private readonly AchievementBannerWidget _achievementBanner = new();
-    private readonly WorldEventBannerWidget _worldEventBanner = new();
-    private readonly DefenceBannerWidget _defenceBanner = new();
-    private byte _lastSeenRealmTier;
     private readonly StatusEffectStripWidget _statusStrip = new();
-    private readonly InteractionPromptWidget _interactionPrompt = new();
     private readonly DamageVignetteWidget _vignette = new();
     private readonly ChatPanelWidget _chat;
     private readonly SocialModalWidget _social;
-    private readonly BountyTrackerWidget _bountyTracker = new();
-    private readonly QuestTrackerWidget _questTracker = new();
-    private readonly TreasureTrackerWidget _treasureTracker = new();
-    private readonly Bosses.WorldBossWidget _worldBoss = new();
-    private readonly MailIconWidget _mailIcon = new();
+    private readonly PlayerTargetElement _playerTarget;
+    private readonly ToastsElement _toasts;
+    private readonly ConnectionBannerElement _connection;
+    private readonly LevelUpBannerElement _levelUp;
+    private readonly AchievementBannerElement _achievement;
 
     private float _animTime;
     private bool _disposed;
@@ -140,38 +108,160 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _art = artRepository ?? VectorArtLibrary.LoadOrDefault();
         _minimap = new MinimapRadarWidget(device);
         _worldMap = new WorldMapModalWidget(device);
-        _modalDispatch = new HudModalDispatcher(
-            _settingsModal,
-            _bagModal,
-            _characterModal,
-            _craftModal,
-            _skillsModal,
-            _forgeModal,
-            _repairWidget,
-            _worldMap,
-            _social);
-        this.Input = new HudInput(
-            _state,
-            this.Settings,
-            _resources,
-            _art,
-            _exploration,
-            _modalDispatch,
-            _minimap,
-            _worldMap,
-            _hotbar,
-            _skillBar,
-            _bagModal,
-            _characterModal,
-            _craftModal,
-            _skillsModal,
-            _forgeModal,
-            _settingsModal,
-            _buildPalette,
-            _statusStrip,
-            _chat,
-            _social);
+        _surface = new HudSurface(_state, this.Settings, _resources) { Art = _art };
+        _column = new HudColumn(_surface, _minimap, _worldMap, _clock, _statusStrip);
+
+        // Every element is registered here, once; HudComposition alone says where and when it draws.
+        this.WorldMapWindow = new WorldMapWindow(_surface, _worldMap, _exploration);
+
+        _toasts = _elements.Register(new ToastsElement(_surface, _column));
+        _playerTarget = _elements.Register(new PlayerTargetElement(_surface));
+        _connection = _elements.Register(new ConnectionBannerElement(_surface));
+        BountyTrackerElement bountyTracker = _elements.Register(new BountyTrackerElement(_column));
+        _levelUp = _elements.Register(new LevelUpBannerElement(bountyTracker));
+        _achievement = _elements.Register(new AchievementBannerElement());
+        this.SkillBar = _elements.Register(new SkillBarElement(_surface, _skillBar, _column));
+        _ = _elements.Register(new UnderwaterVeilElement());
+        _ = _elements.Register(new TargetFrameElement());
+        _ = _elements.Register(new ClockElement(_surface, _clock));
+        _ = _elements.Register(new MailIconElement(_surface, _column));
+        this.MinimapPanel = _elements.Register(new MinimapElement(_surface, _minimap, _exploration, this.WorldMapWindow));
+        _ = _elements.Register(new PetFrameElement(_playerTarget, _toasts.Feed));
+        _ = _elements.Register(new TradeInviteElement(_surface));
+        _ = _elements.Register(new DuelNoticeElement(_surface, _column));
+        _ = _elements.Register(new TreasureTrackerElement(_surface, _column));
+        _ = _elements.Register(new WorldBossElement(_column));
+        _ = _elements.Register(new GuildWarElement(_surface));
+        _ = _elements.Register(new QuestTrackerElement(_column));
+        _ = _elements.Register(new PartyFrameElement(_surface));
+        this.Hotbar = _elements.Register(new HotbarElement(_surface, _hotbar));
+        this.BuildPalette = _elements.Register(new BuildPaletteElement(_surface, _buildPalette));
+        _ = _elements.Register(new OxygenBarElement());
+        this.TowerRunDisplay = _elements.Register(new TowerRunElement(_surface));
+        this.RiftRunDisplay = _elements.Register(new RiftRunElement(_surface));
+        _ = _elements.Register(new InteractPromptElement(_surface));
+        _ = _elements.Register(new WorldEventBannerElement());
+        _ = _elements.Register(new DefenceBannerElement());
+        this.ChatPanel = _elements.Register(new ChatElement(_surface, _chat));
+        this.StatusStrip = _elements.Register(new StatusEffectsElement(_surface, _statusStrip));
+        _ = _elements.Register(new ModAssetSyncBannerElement(_surface, _connection));
+        _ = _elements.Register(new DeathVeilElement());
+        this.DeathScreenPanel = _elements.Register(new DeathScreenElement(_surface));
+
+        // Every window is registered here, once, under its HudModalKind; HudComposition says which one is on top.
+        this.InventoryTab = new InventoryTab(_surface, _bagModal);
+        this.CharacterTab = new CharacterTab(_surface, _characterModal);
+        this.CraftingTab = new CraftingTab(_surface, _craftModal);
+        this.SkillsTab = new SkillsTab(_surface, _skillsModal);
+        _ = _windows.Register(new PlayerWindow(_surface, this.InventoryTab, this.CharacterTab, this.CraftingTab, this.SkillsTab));
+        this.SettingsWindow = _windows.Register(new SettingsWindow(_surface, _settingsModal, _modIconCache));
+        this.TradeWindow = _windows.Register(new TradeWindow(_surface));
+        this.ForgeWindow = _windows.Register(new ForgeWindow(_surface, _forgeModal));
+        _ = _windows.Register(this.WorldMapWindow);
+        this.SocialWindow = _windows.Register(new SocialWindow(_surface, _social, _playerTarget));
+        this.CodexWindow = _windows.Register(new CodexWindow(_surface));
+        this.PetsWindow = _windows.Register(new PetsWindow(_surface));
+        this.SkillMasterWindow = _windows.Register(new SkillMasterWindow(_surface));
+        this.LuckyWheelWindow = _windows.Register(new LuckyWheelWindow(_surface));
+        this.TowerWindow = _windows.Register(new TowerWindow(_surface));
+        this.QuestWindow = _windows.Register(new QuestWindow(_surface));
+        this.FestivalWindow = _windows.Register(new FestivalWindow(_surface));
+        this.RiftWindow = _windows.Register(new RiftWindow(_surface));
+        _ = _windows.Register(new RepairWindow(_surface));
+        _ = _windows.Register(new FurnaceWindow(_surface));
+        _ = _windows.Register(new ChestWindow(_surface));
+        _ = _windows.Register(new GuildVaultWindow(_surface));
+        _ = _windows.Register(new AuctionWindow(_surface));
+        _ = _windows.Register(new MailWindow(_surface));
+        _ = _windows.Register(new BountyBoardWindow(_surface));
+        _ = _windows.Register(new PlayerTradeWindow(_surface));
+
+        this.Input = new HudInput(_surface, _windows, this.WorldMapWindow, this.CodexWindow, this.PetsWindow, this.StatusStrip);
     }
+
+    /// <summary>Gets the registered elements (tests).</summary>
+    internal HudElementRegistry Elements => _elements;
+
+    /// <summary>Gets the registered windows (tests).</summary>
+    internal HudWindowRegistry Windows => _windows;
+
+    /// <summary>Gets the minimap and its hit-tests.</summary>
+    public MinimapElement MinimapPanel { get; }
+
+    /// <summary>Gets the skill bar and its hit-test.</summary>
+    public SkillBarElement SkillBar { get; }
+
+    /// <summary>Gets the hotbar and its hit-test.</summary>
+    public HotbarElement Hotbar { get; }
+
+    /// <summary>Gets the creative build palette and its clicks.</summary>
+    public BuildPaletteElement BuildPalette { get; }
+
+    /// <summary>Gets the tower run display and its Leave button.</summary>
+    public TowerRunElement TowerRunDisplay { get; }
+
+    /// <summary>Gets the rift run display and its Leave button.</summary>
+    public RiftRunElement RiftRunDisplay { get; }
+
+    /// <summary>Gets the chat panel and its clicks.</summary>
+    public ChatElement ChatPanel { get; }
+
+    /// <summary>Gets the status effect strip and its clicks.</summary>
+    public StatusEffectsElement StatusStrip { get; }
+
+    /// <summary>Gets the death screen and its button rectangles.</summary>
+    public DeathScreenElement DeathScreenPanel { get; }
+
+    /// <summary>Gets the Inventory tab of the player window.</summary>
+    public InventoryTab InventoryTab { get; }
+
+    /// <summary>Gets the Character tab of the player window.</summary>
+    public CharacterTab CharacterTab { get; }
+
+    /// <summary>Gets the Crafting tab of the player window.</summary>
+    public CraftingTab CraftingTab { get; }
+
+    /// <summary>Gets the Skills tab of the player window.</summary>
+    public SkillsTab SkillsTab { get; }
+
+    /// <summary>Gets the settings window.</summary>
+    public SettingsWindow SettingsWindow { get; }
+
+    /// <summary>Gets the trader window.</summary>
+    public TradeWindow TradeWindow { get; }
+
+    /// <summary>Gets the forge window.</summary>
+    public ForgeWindow ForgeWindow { get; }
+
+    /// <summary>Gets the world map window.</summary>
+    public WorldMapWindow WorldMapWindow { get; }
+
+    /// <summary>Gets the Social window.</summary>
+    public SocialWindow SocialWindow { get; }
+
+    /// <summary>Gets the Codex window.</summary>
+    public CodexWindow CodexWindow { get; }
+
+    /// <summary>Gets the pet window.</summary>
+    public PetsWindow PetsWindow { get; }
+
+    /// <summary>Gets the Skill Master window.</summary>
+    public SkillMasterWindow SkillMasterWindow { get; }
+
+    /// <summary>Gets the Lucky Wheel window.</summary>
+    public LuckyWheelWindow LuckyWheelWindow { get; }
+
+    /// <summary>Gets the tower window.</summary>
+    public TowerWindow TowerWindow { get; }
+
+    /// <summary>Gets the quest book.</summary>
+    public QuestWindow QuestWindow { get; }
+
+    /// <summary>Gets the festival shop.</summary>
+    public FestivalWindow FestivalWindow { get; }
+
+    /// <summary>Gets the rift window.</summary>
+    public RiftWindow RiftWindow { get; }
 
     /// <summary>Gets the HUD's hit-tests, clicks, scrolls and text input (window pixels in, mapped onto the canvas).</summary>
     public HudInput Input { get; }
@@ -208,7 +298,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     {
         _art = art;
         _modIconCache.Clear();
-        this.Input.UpdateVectorArt(art);
+        _surface.Art = art;
     }
 
     /// <inheritdoc/>
@@ -238,11 +328,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     /// <inheritdoc/>
     bool IInventoryInputHud.TryHitTestInventorySlot(Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort slotIndex) =>
-        this.Input.TryHitTestInventorySlot(mousePos, viewportWidth, viewportHeight, out slotIndex);
+        this.InventoryTab.TryHitTestInventorySlot(mousePos, viewportWidth, viewportHeight, out slotIndex);
 
     /// <inheritdoc/>
     InventoryDialogButton IInventoryInputHud.HitTestInventoryDialog(Vector2 mousePos, int viewportWidth, int viewportHeight) =>
-        this.Input.HitTestInventoryDialog(mousePos, viewportWidth, viewportHeight);
+        this.InventoryTab.HitTestInventoryDialog(mousePos, viewportWidth, viewportHeight);
 
     /// <summary>Gets the active page of the Settings modal (for tests).</summary>
     internal SettingsPage CurrentSettingsPage => _settingsModal.CurrentPage;
@@ -274,137 +364,14 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Accepts the newest unanswered chat offer (<c>CARBON_PARTY=accept</c>).</summary>
     public bool AcceptOpenChatOffer(IChatSession session) => _chat.AcceptOpenOffer(session);
 
-    /// <summary>Drains pushed chat lines and advances the chat panel's idle fade (ADR-058).</summary>
-    /// <param name="session">Chat session.</param>
-    /// <param name="frameDt">Frame seconds.</param>
-    /// <param name="mouseWindowPos">Mouse in window pixels, if any.</param>
-    /// <param name="windowWidth">Window width.</param>
-    /// <param name="windowHeight">Window height.</param>
-    /// <param name="world">Optional live world read model for player and catalog command completions.</param>
-    /// <param name="social">Optional social session for online friend/guild player command completions.</param>
-    public void UpdateChat(
-        IChatSession session,
-        float frameDt,
-        Vector2? mouseWindowPos,
-        int windowWidth,
-        int windowHeight,
-        IWorldReadModel? world = null,
-        ISocialSession? social = null)
-    {
-        (Vector2 mouse, int width, int height) = this.ToCanvas(mouseWindowPos ?? Vector2.Zero, windowWidth, windowHeight);
-        bool mouseOverHud = mouseWindowPos is not null && _state.IsVisible && !_state.HasActiveModal && !this.IsBuildPaletteVisible;
-        _chat.Update(session, frameDt, mouseOverHud ? mouse : null, width, height, world, social);
-    }
-
-    /// <summary>
-    /// Takes the latest friends and guild (ADR-060): the Social panel's rows and hover, the chat name menu's guild entry,
-    /// the dimmed Guild chat tab and the usable icons of the player target frame.
-    /// </summary>
-    /// <param name="social">Friends and guilds.</param>
-    /// <param name="selfName">The local character's name.</param>
-    /// <param name="frameDt">Frame seconds.</param>
-    /// <param name="mouseWindowPos">Mouse in window pixels, if any.</param>
-    /// <param name="windowWidth">Window width.</param>
-    /// <param name="windowHeight">Window height.</param>
-    /// <param name="chatSession">Optional chat session for accepting/declining offers or unblocking players.</param>
-    /// <param name="localBalance">Local player's current gold balance for founding-cost checks.</param>
-    public void UpdateSocial(
-        ISocialSession social,
-        string selfName,
-        float frameDt,
-        Vector2? mouseWindowPos,
-        int windowWidth,
-        int windowHeight,
-        IChatSession? chatSession = null,
-        long localBalance = 0L)
-    {
-        ArgumentNullException.ThrowIfNull(social);
-        (Vector2 mouse, _, _) = this.ToCanvas(mouseWindowPos ?? Vector2.Zero, windowWidth, windowHeight);
-        bool mouseOverModal = mouseWindowPos is not null && _state.IsVisible && _state.CurrentModalKind == HudModalKind.Social;
-        _social.Update(social, selfName, frameDt, mouseOverModal ? mouse : null, chatSession, localBalance);
-
-        SocialSnapshot snapshot = social.Snapshot;
-        _state.Chat.InGuild = snapshot.InGuild;
-        _state.Chat.CanInviteToGuild = snapshot.MyRank >= GuildRank.Officer;
-        _state.PlayerTargetActions = _playerTargetCount > 0
-            ? PlayerTargetActions(snapshot, _playerTargets[0].Name ?? string.Empty, social.GetGuildTag(_playerTargets[0].Name ?? string.Empty)) |
-              PartyActionBit(_state.Party, _playerTargets[0].Name ?? string.Empty)
-            : PlayerTargetWidget.TradeOnly;
-    }
-
-    /// <summary>
-    /// Gets the player target frame icons the local player can use on <paramref name="targetName"/> (ADR-060): Trade, Duel and
-    /// Whisper always, Add friend when not a friend yet, Invite to guild when the local rank may invite and the target is
-    /// in no guild.
-    /// </summary>
-    /// <param name="snapshot">The local player's friends and guild.</param>
-    /// <param name="targetName">The focused player.</param>
-    /// <param name="targetTag">The focused player's guild tag (empty when in no guild).</param>
-    /// <returns>Bit <c>i</c> enables <see cref="PlayerTargetWidget.Icons"/>[i].</returns>
-    internal static int PlayerTargetActions(SocialSnapshot snapshot, string targetName, string targetTag)
-    {
-        ArgumentNullException.ThrowIfNull(snapshot);
-        int mask = 0b1_0011;
-        if (targetName.Length > 0 && !snapshot.IsFriend(targetName))
-        {
-            mask |= 0b0100;
-        }
-
-        bool member = false;
-        for (int i = 0; i < snapshot.Members.Count; i++)
-        {
-            member |= string.Equals(snapshot.Members[i].Name, targetName, StringComparison.OrdinalIgnoreCase);
-        }
-
-        if (targetName.Length > 0 && snapshot.MyRank >= GuildRank.Officer && !member && targetTag.Length == 0)
-        {
-            mask |= 0b1000;
-        }
-
-        return mask;
-    }
-
-    /// <summary>The target frame's party invite bit: set when the local player may invite the target.</summary>
-    internal static int PartyActionBit(PartyView? party, string targetName)
-    {
-        if (targetName.Length == 0 || (party is not null && (!party.IsLeader || party.Members.Count >= Carbon.Contracts.Social.SocialLimits.MaxPartyMembers)))
-        {
-            return 0;
-        }
-
-        for (int i = 0; party is not null && i < party.Members.Count; i++)
-        {
-            if (string.Equals(party.Members[i].Name, targetName, StringComparison.OrdinalIgnoreCase))
-            {
-                return 0;
-            }
-        }
-
-        return 1 << PlayerTargetWidget.PartyIcon;
-    }
-
-    /// <summary>Sends or runs the typed chat line (ADR-058).</summary>
-    /// <param name="session">Chat session.</param>
-    /// <param name="diamonds">The player's diamond balance (for the World fee).</param>
-    /// <param name="social">Friends and guilds, for <c>/friend</c>, <c>/gcreate</c> and the other social commands (ADR-060).</param>
-    /// <param name="duel">Challenges the named player, for <c>/duel</c> (ADR-084).</param>
-    /// <param name="war">Challenges the guild with the tag, for <c>/war</c> (ADR-097).</param>
-    /// <param name="party">Sends a party request, for <c>/invite</c> and the other party commands (ADR-101).</param>
-    public void SubmitChat(IChatSession session, long diamonds, ISocialSession? social = null, Action<string>? duel = null, Action<string>? war = null, Action<PartyAction, string>? party = null) =>
-        _chat.Submit(session, diamonds, social, duel, war, party);
-
-    /// <summary>Processes Up/Down history &amp; autocomplete selection plus Tab completion while typing (ADR-065).</summary>
-    public void HandleChatTypingKeys(IChatSession session, bool upPressed, bool downPressed, bool tabPressed, bool shiftHeld) =>
-        _chat.HandleTypingKeys(session, upPressed, downPressed, tabPressed, shiftHeld);
-
     /// <summary>Updates chunk exploration history, last-death capture, arrival checks, and async disk save.</summary>
     public void UpdateExploration(IWorldReadModel world, float frameDt, int maxChunksToBake = 4) =>
-        _exploration.UpdateExploration(world, _art, _toasts, frameDt, maxChunksToBake);
+        _exploration.UpdateExploration(world, _art, _toasts.Feed, frameDt, maxChunksToBake);
 
     /// <summary>Queues a brief fading notification toast on the right edge of the HUD.</summary>
     /// <param name="message">The localized line.</param>
     /// <param name="tone">How the toast reads (its colours and how long it stays).</param>
-    public void PushNotification(string message, NoticeTone tone = NoticeTone.Info) => _toasts.Push(message, tone);
+    public void PushNotification(string message, NoticeTone tone = NoticeTone.Info) => _toasts.Feed.Push(message, tone);
 
     /// <summary>Holds the realm breakthrough banner on screen for the current realm (screenshot previews).</summary>
     public void PreviewLevelUp(IWorldReadModel world)
@@ -415,18 +382,16 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     }
 
     /// <summary>Holds the achievement banner on screen (screenshot previews).</summary>
-    public void PreviewAchievement(string achievementId) => _achievementBanner.Show(achievementId, hold: true);
+    public void PreviewAchievement(string achievementId) => _achievement.Show(achievementId, hold: true);
 
     /// <summary>Gets the server link state the banner shows (the preview's, else the session's as of the last <see cref="Update"/>).</summary>
-    public SessionLinkState LinkState => _connectionBanner.State;
+    public SessionLinkState LinkState => _connection.State;
 
     /// <summary>Gets the forge hammer animation (outcome VFX and SFX cues, ADR-020).</summary>
     public ForgeEnhancementVfx ForgeVfx => _forgeModal.Vfx;
 
     /// <summary>Returns the protection scroll picked in the forge window for the selected item (<c>0</c> for none).</summary>
     public ushort ResolveForgeProtection(IWorldReadModel world) => _forgeModal.ResolveProtection(world);
-
-    private bool IsBuildPaletteVisible => _state.IsBuildPaletteShown;
 
     /// <summary>Gets the window-pixel centre of inventory slot <paramref name="slotIndex"/> (screenshot previews).</summary>
     public Vector2 GetInventorySlotCenter(int slotIndex, int viewportWidth, int viewportHeight)
@@ -468,29 +433,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Opens the details of <paramref name="effectId"/> (screenshot previews).</summary>
     public void OpenStatusEffectDetails(ushort effectId) => _statusStrip.Open(effectId);
 
-    private readonly GuildWarWidget _guildWarPanel = new();
-    private readonly PetFrameWidget _petFrame = new();
-
-    // Under the player target card and its rows, which take the top left corner while something is targeted.
-    private float PetFrameTop => _state.IsSingleplayer || _playerTargetCount == 0
-        ? HudLayout.TopMargin
-        : (_playerTargetCount == 1 ? PlayerTargetWidget.CardRect() : PlayerTargetWidget.RowRect(_playerTargetCount - 2)).Bottom + 8f;
-    private readonly PartyFrameWidget _partyFrame = new();
-
-    // The duel notice sits under the trade request when both show.
-    private float DuelNoticeTop => _state.TradeInvite is not null ? PlayerTradeInviteWidget.ColumnInset : 0f;
-
-    // ADR-059: while a trade request shows, its notice takes the slot above the minimap and the column moves down.
-    private void ApplyColumnInset()
-    {
-        float inset = this.DuelNoticeTop + (_state.Duel is not null ? DuelWidget.ColumnInset : 0f);
-        _minimap.ColumnInset = inset;
-        _minimap.Party = _state.Party;
-        _worldMap.Party = _state.Party;
-        _clock.ColumnInset = inset;
-        _statusStrip.ColumnInset = inset;
-    }
-
     /// <summary>
     /// Advances the HUD's per-frame model once, before <see cref="Render"/>: the animation clock, forge, toasts, exploration,
     /// target frames, the trade clock, the column inset, the modal transition and the status strip / skill bar layout.
@@ -525,30 +467,20 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _animTime += frameDt;
         _state.IsCreativeMode = world.IsLocalPlayerCreative;
         _state.CreativeCatalog.SearchInput.Step(frameDt);
-        _forgeModal.Update(frameDt, world);
-        _petFrame.Step(world, _toasts);
-        _toasts.Step(frameDt);
-        _worldEventBanner.Update(world.AuthoritativeNightEvent, world.AuthoritativeNightEventPhase, frameDt);
-        _connectionBanner.Update(_state.LinkPreview ?? world.LinkState, frameDt);
-        _modSyncBanner.Update(_state.ModSyncPreview ?? world.ModAssetSyncProgress, _connectionBanner.IsVisible, frameDt);
-        this.StepLevelUpBanner(world, frameDt);
-        _achievementBanner.Step(frameDt, world as IAchievementSession);
+        this.ForgeWindow.Step(frameDt, world);
+        HudStep step = new(world, frameDt, viewportWidth, BackgroundMouse: null, feedback, aimedWorldPos);
+        _elements.Step(HudComposition.StepOrder, in step);
         _exploration.TrackWorldTransition(world);
 
         _resources.EnsureReady();
         _resources.ReloadFontIfLanguageChanged();
-        _targetWidget.UpdateTarget(world, feedback, aimedWorldPos);
-        _playerTargetCount = PlayerTargetWidget.Resolve(world, _state.PlayerTargets, _playerTargets);
+        _elements.Prepare(HudComposition.WorldReadOrder, in step);
         _state.FrameTime = DateTimeOffset.UtcNow;
-        this.ApplyColumnInset();
+        _column.ApplyInset();
 
         _state.StepModalTransition(frameDt);
-        Vector2? bgMouse = _state.HasActiveModal ? null : mouseScreenPos;
-        // The death screen goes on top (ADR-031): while dead the strip draws nothing and takes no clicks.
-        _statusStrip.IsSuppressed = (_state.DeathPreview ?? world.LocalDeath) is not null;
-        _statusStrip.ShowMinimap = this.Settings.ShowMinimap;
-        _statusStrip.Prepare(world, _resources.ActiveHudFontSet.Ui, bgMouse, viewportWidth);
-        _ = this.PrepareSkillBar(viewportWidth); // After the strip: the skill bar starts under its last row.
+        HudStep layout = step with { BackgroundMouse = _state.HasActiveModal ? null : mouseScreenPos, Fonts = _resources.ActiveHudFontSet };
+        _elements.Prepare(HudComposition.LayoutOrder, in layout);
     }
 
     /// <summary>
@@ -593,12 +525,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _vignette.DrawGeometry(_resources.GeometryBatch, world, viewportWidth, viewportHeight, _animTime);
         _resources.GeometryBatch.End();
 
-        HudFrame frame = new(world, hudFonts, viewportWidth, viewportHeight, bgMouse, feedback, PlayerCanvasPos: playerCanvasPos);
+        HudFrame frame = new(world, hudFonts, _resources.GeometryBatch, _resources.UiSkin, _art, _animTime, viewportWidth, viewportHeight, bgMouse, feedback, PlayerCanvasPos: playerCanvasPos);
         if (!_state.HasActiveModal && !_state.ModalTransition.IsVisible)
         {
             // Hide the main HUD overlay whenever a modal is open (or still animating out) so the workspace fills the screen without clutter.
             this.DrawElements(HudComposition.MainHud, spriteBatch, screenProj, in frame);
-            if (_chat.HasOverlay && !this.IsBuildPaletteVisible)
+            if (_chat.HasOverlay && !_state.IsBuildPaletteShown)
             {
                 _chat.DrawMenuOverlay(spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFont, in screenProj, viewportWidth, viewportHeight, hudFonts.Caption);
             }
@@ -610,24 +542,13 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         float canvasWidth = windowWidth / _resources.UiScale.Scale;
         float canvasHeight = windowHeight / _resources.UiScale.Scale;
         Matrix4x4 panelProj = Matrix4x4.CreateScale(transition.Scale, transition.Scale, 1f, new Vector3(canvasWidth * 0.5f, canvasHeight * 0.5f, 0f)) * screenProj;
-        _modalDispatch.RenderActiveModal(
-            _state,
-            this.Settings,
-            world,
-            _art,
-            _exploration.Archive,
-            spriteBatch,
-            _resources.GeometryBatch,
-            _resources.UiSkin,
-            hudFonts,
-            in screenProj,
-            in panelProj,
-            viewportWidth,
-            viewportHeight,
-            mouseScreenPos,
-            _animTime,
-            _modIconCache,
-            _resources.Device);
+        if ((_state.HasActiveModal || transition.IsVisible) && _windows[_state.DisplayedModalKind] is HudWindow window)
+        {
+            HudWindowFrame windowFrame = new(
+                world, _art, spriteBatch, _resources.GeometryBatch, _resources.UiSkin, hudFonts, screenProj, panelProj,
+                viewportWidth, viewportHeight, mouseScreenPos, _animTime, transition.Alpha);
+            window.Render(in windowFrame);
+        }
 
         // The death screen covers everything else while the player is dead (ADR-031).
         if ((_state.DeathPreview ?? world.LocalDeath) is DeathView death)
@@ -652,12 +573,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             this.DrawElements(HudComposition.CoveredNotices, spriteBatch, screenProj, in frame);
         }
 
-        if (_connectionBanner.IsVisible)
+        if (_elements[HudElement.ConnectionBanner].IsShown)
         {
             this.DrawElements(HudComposition.ConnectionBanner, spriteBatch, screenProj, in frame);
         }
 
-        if (_modSyncBanner.IsVisible)
+        if (_elements[HudElement.ModAssetSyncBanner].IsShown)
         {
             this.DrawElements(HudComposition.ModAssetSyncBanner, spriteBatch, screenProj, in frame);
         }
@@ -705,524 +626,20 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private void DrawElements(ReadOnlySpan<HudElement> elements, SpriteBatch spriteBatch, Matrix4x4 screenProj, in HudFrame frame)
     {
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        for (int i = 0; i < elements.Length; i++)
-        {
-            this.DrawElementSkin(elements[i], spriteBatch, in frame);
-        }
-
+        _elements.DrawSkins(elements, spriteBatch, in frame);
         spriteBatch.End();
 
-        int hoveredSlot = -1;
-        ushort hoveredSkill = 0;
         _resources.GeometryBatch.Begin(screenProj);
-        for (int i = 0; i < elements.Length; i++)
-        {
-            this.DrawElementGeometry(elements[i], in frame, ref hoveredSlot, ref hoveredSkill);
-        }
-
+        _elements.DrawGeometries(elements, in frame);
         _resources.GeometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        for (int i = 0; i < elements.Length; i++)
-        {
-            this.DrawElementText(elements[i], spriteBatch, in frame, hoveredSlot, hoveredSkill);
-        }
-
+        _elements.DrawTexts(elements, spriteBatch, in frame);
         spriteBatch.End();
     }
 
-    private void DrawElementSkin(HudElement element, SpriteBatch spriteBatch, in HudFrame f)
-    {
-        switch (element)
-        {
-            case HudElement.TargetFrame:
-                _targetWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth);
-                break;
-            case HudElement.PlayerTargetFrame:
-                if (!_state.IsSingleplayer)
-                {
-                    PlayerTargetWidget.DrawSkin(spriteBatch, _resources.UiSkin, _playerTargets.AsSpan(0, _playerTargetCount), f.BackgroundMouse, _state.PlayerTargetActions);
-                }
-
-                break;
-            case HudElement.PetFrame:
-                PetFrameWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.World.Pets, this.PetFrameTop);
-                break;
-            case HudElement.Party:
-                if (!_state.IsSingleplayer && _state.Party is { } partySkin)
-                {
-                    PartyFrameWidget.DrawSkin(spriteBatch, _resources.UiSkin, partySkin, f.BackgroundMouse);
-                }
-
-                break;
-            case HudElement.GuildWar:
-                if (!_state.IsSingleplayer && _state.GuildWar is { } warSkin)
-                {
-                    GuildWarWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, warSkin, f.BackgroundMouse);
-                }
-
-                break;
-            case HudElement.DuelNotice:
-                if (!_state.IsSingleplayer && _state.Duel is { } duelSkin)
-                {
-                    DuelWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, this.DuelNoticeTop, duelSkin, f.BackgroundMouse);
-                }
-
-                break;
-            case HudElement.TradeInvite:
-                if (!_state.IsSingleplayer && _state.TradeInvite is not null)
-                {
-                    PlayerTradeInviteWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, f.BackgroundMouse);
-                }
-
-                break;
-            case HudElement.Mail:
-                if (_state.MailUnread > 0)
-                {
-                    MailIconWidget.DrawSkin(spriteBatch, _resources.UiSkin, HudLayout.GetClockRect(f.ViewportWidth, this.Settings.ShowMinimap, _clock.ColumnInset));
-                }
-
-                break;
-            case HudElement.Clock:
-                _clock.DrawSkin(
-                    spriteBatch,
-                    _resources.UiSkin,
-                    f.ViewportWidth,
-                    this.Settings.ShowMinimap,
-                    f.World.AuthoritativeTimeHour,
-                    f.World.AuthoritativeIsNight,
-                    f.World.AuthoritativeNightEvent,
-                    f.World.AuthoritativeNightEventPhase);
-                break;
-            case HudElement.Minimap:
-                MinimapRadarWidget.DrawNavigationBannerSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, this.Settings.ShowMinimap, _exploration.Archive);
-                if (this.Settings.ShowMinimap)
-                {
-                    _minimap.DrawSkin(spriteBatch, _resources.UiSkin, f.World, _art, f.ViewportWidth);
-                }
-                break;
-            case HudElement.Hotbar:
-                _hotbar.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.ViewportWidth, f.ViewportHeight, hideHotbarSlots: this.IsBuildPaletteVisible);
-                break;
-            case HudElement.BuildPalette:
-                if (this.IsBuildPaletteVisible)
-                {
-                    _buildPalette.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.World, _state.BuildPalette, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse);
-                }
-
-                break;
-            case HudElement.SkillBar:
-                _skillBar.KeyLabels = this.Settings.SkillKeybinds;
-                _skillBar.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.ViewportWidth, f.ViewportHeight, hideBar: this.IsBuildPaletteVisible);
-                break;
-            case HudElement.Toasts:
-                _toasts.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth, HudLayout.GetToastTop(f.ViewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows, _minimap.ColumnInset));
-                break;
-            case HudElement.StatusEffects:
-                _statusStrip.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.ViewportWidth);
-                break;
-            case HudElement.DeathScreen:
-                DeathScreenWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.RespawnPending, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, f.World.LocalPlayerDiamonds);
-                break;
-            case HudElement.InteractPrompt:
-                if (!_state.HasActiveModal && _state.InteractPrompt is InteractionPrompt prompt)
-                {
-                    InteractionPrompt onCanvas = prompt with { ScreenAnchor = _resources.UiScale.ToCanvas(prompt.ScreenAnchor) };
-                    _interactionPrompt.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, in onCanvas);
-                }
-
-                break;
-            case HudElement.LevelUpBanner:
-                _levelUp.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth, 0, 0);
-                break;
-            case HudElement.AchievementBanner:
-                _achievementBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
-                break;
-            case HudElement.WorldEventBanner:
-                _worldEventBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
-                break;
-            case HudElement.DefenceBanner:
-                _defenceBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.World.LocalDefence, f.ViewportWidth);
-                break;
-            case HudElement.TowerRun:
-                TowerView run = f.World.Tower;
-                TowerRunWidget.DrawSkin(spriteBatch, _resources.UiSkin, in run, f.ViewportWidth, f.BackgroundMouse, this.State.PointerDown);
-                break;
-            case HudElement.RiftRun:
-                RiftView rift = f.World.Rift;
-                RiftRunWidget.DrawSkin(spriteBatch, _resources.UiSkin, in rift, f.ViewportWidth, f.BackgroundMouse, this.State.PointerDown);
-                break;
-            case HudElement.ConnectionBanner:
-                _connectionBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
-                break;
-            case HudElement.ModAssetSyncBanner:
-                _modSyncBanner.DrawSkin(spriteBatch, _resources.UiSkin, f.Font, f.ViewportWidth);
-                break;
-            case HudElement.Chat:
-                if (!this.IsBuildPaletteVisible)
-                {
-                    _chat.DrawSkin(spriteBatch, _resources.UiSkin, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight);
-                }
-
-                break;
-            case HudElement.TreasureTracker:
-                if (f.World.LocalTreasure is { IsShown: true } card)
-                {
-                    TreasureTrackerWidget.DrawSkin(spriteBatch, _resources.UiSkin, in card, f.ViewportWidth, this.GetTreasureTrackerTop(f.ViewportWidth), f.BackgroundMouse, _state.TreasureConfirmingGiveUp);
-                }
-
-                break;
-            case HudElement.WorldBoss:
-                if (f.World.WorldBoss.IsShown)
-                {
-                    Bosses.WorldBossWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.ViewportWidth, this.GetWorldBossTop(f.World, f.ViewportWidth));
-                }
-
-                break;
-            case HudElement.QuestTracker:
-                QuestTrackerWidget.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.ViewportWidth, this.GetQuestTrackerTop(f.World, f.ViewportWidth));
-                break;
-            case HudElement.BountyTracker:
-                _bountyTracker.DrawSkin(spriteBatch, _resources.UiSkin, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.World, f.ViewportWidth));
-                break;
-            case HudElement.DeathVeil:
-            case HudElement.UnderwaterVeil:
-            case HudElement.OxygenBar:
-            default:
-                break;
-        }
-    }
-
-    private void DrawElementGeometry(HudElement element, in HudFrame f, ref int hoveredSlot, ref ushort hoveredSkill)
-    {
-        switch (element)
-        {
-            case HudElement.TargetFrame:
-                _targetWidget.DrawGeometry(_resources.GeometryBatch, _art, f.ViewportWidth, _animTime);
-                break;
-            case HudElement.PlayerTargetFrame:
-                if (!_state.IsSingleplayer)
-                {
-                    PlayerTargetWidget.DrawGeometry(_resources.GeometryBatch, _playerTargets.AsSpan(0, _playerTargetCount), _state.PlayerTargetActions);
-                }
-
-                break;
-            case HudElement.PetFrame:
-                PetFrameWidget.DrawGeometry(_resources.GeometryBatch, f.World, _art, this.PetFrameTop, _animTime);
-                break;
-            case HudElement.Party:
-                if (!_state.IsSingleplayer && _state.Party is { } partyGeometry)
-                {
-                    PartyFrameWidget.DrawGeometry(_resources.GeometryBatch, partyGeometry);
-                }
-
-                break;
-            case HudElement.GuildWar:
-                if (!_state.IsSingleplayer && _state.GuildWar is { } warGeometry)
-                {
-                    GuildWarWidget.DrawGeometry(_resources.GeometryBatch, f.ViewportWidth, warGeometry);
-                }
-
-                break;
-            case HudElement.DuelNotice:
-                if (!_state.IsSingleplayer && _state.Duel is { } duelGeometry)
-                {
-                    DuelWidget.DrawGeometry(_resources.GeometryBatch, f.ViewportWidth, this.DuelNoticeTop, duelGeometry, _state.FrameTime);
-                }
-
-                break;
-            case HudElement.TradeInvite:
-                if (!_state.IsSingleplayer && _state.TradeInvite is PlayerTradeInviteView inviteGeometry)
-                {
-                    PlayerTradeInviteWidget.DrawGeometry(_resources.GeometryBatch, f.ViewportWidth, inviteGeometry, _state.FrameTime);
-                }
-
-                break;
-            case HudElement.Mail:
-                if (_state.MailUnread > 0)
-                {
-                    MailIconWidget.DrawGeometry(_resources.GeometryBatch, HudLayout.GetClockRect(f.ViewportWidth, this.Settings.ShowMinimap, _clock.ColumnInset));
-                }
-
-                break;
-            case HudElement.Clock:
-                _clock.DrawGeometry(
-                    _resources.GeometryBatch,
-                    f.ViewportWidth,
-                    this.Settings.ShowMinimap,
-                    f.World.AuthoritativeTimeHour,
-                    f.World.AuthoritativeMoonPhase,
-                    f.World.AuthoritativeNightEvent,
-                    f.World.AuthoritativeNightEventPhase);
-                break;
-            case HudElement.Minimap:
-                if (this.Settings.ShowMinimap)
-                {
-                    _minimap.DrawGeometry(_resources.GeometryBatch, f.World, f.World, f.World.LockedTargetNetworkId, _art, f.ViewportWidth, _exploration.Archive, _animTime);
-                }
-
-                MinimapRadarWidget.DrawNavigationOverlayGeometry(_resources.GeometryBatch, f.World, _exploration.Archive, f.ViewportWidth, this.Settings.ShowMinimap, _animTime, f.PlayerCanvasPos);
-                break;
-            case HudElement.Hotbar:
-                hoveredSlot = _hotbar.DrawGeometry(_resources.GeometryBatch, f.World, f.World, _art, f.Feedback, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, _animTime, hideHotbarSlots: this.IsBuildPaletteVisible, quality: this.Settings.EffectiveGraphicsQuality);
-                break;
-            case HudElement.BuildPalette:
-                if (this.IsBuildPaletteVisible)
-                {
-                    _buildPalette.DrawGeometry(_resources.GeometryBatch, f.World, f.World, _art, _state.BuildPalette, f.ViewportWidth, f.ViewportHeight);
-                }
-
-                break;
-            case HudElement.SkillBar:
-                hoveredSkill = _skillBar.DrawGeometry(_resources.GeometryBatch, f.World, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, hideBar: this.IsBuildPaletteVisible);
-                break;
-            case HudElement.StatusEffects:
-                _statusStrip.DrawGeometry(_resources.GeometryBatch, f.World, _art, f.ViewportWidth);
-                break;
-            case HudElement.DeathVeil:
-                DeathScreenWidget.DrawVeil(_resources.GeometryBatch, f.ViewportWidth, f.ViewportHeight);
-                break;
-            case HudElement.UnderwaterVeil:
-                WaterView water = f.World.LocalWater;
-                UnderwaterLook look = UnderwaterLook.For(in water);
-                UnderwaterFilterWidget.DrawGeometry(_resources.GeometryBatch, in look, f.ViewportWidth, f.ViewportHeight, _animTime);
-                break;
-            case HudElement.OxygenBar:
-                WaterView breath = f.World.LocalWater;
-                OxygenBarWidget.DrawGeometry(_resources.GeometryBatch, in breath, f.ViewportWidth, f.ViewportHeight, _animTime);
-                break;
-            case HudElement.Chat:
-                if (!this.IsBuildPaletteVisible)
-                {
-                    _chat.DrawGeometry(_resources.GeometryBatch, _art, f.ViewportWidth, f.ViewportHeight);
-                }
-
-                break;
-            case HudElement.Toasts:
-            case HudElement.ConnectionBanner:
-            case HudElement.TowerRun:
-            case HudElement.RiftRun:
-                break;
-            case HudElement.ModAssetSyncBanner:
-                _modSyncBanner.DrawGeometry(_resources.GeometryBatch, f.Font, f.ViewportWidth);
-                break;
-            case HudElement.QuestTracker:
-                QuestTrackerWidget.DrawGeometry(_resources.GeometryBatch, f.World, f.ViewportWidth, this.GetQuestTrackerTop(f.World, f.ViewportWidth));
-                break;
-            case HudElement.LevelUpBanner:
-            case HudElement.BountyTracker:
-                _bountyTracker.DrawGeometry(_resources.GeometryBatch, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.World, f.ViewportWidth));
-                break;
-            case HudElement.WorldEventBanner:
-            case HudElement.DefenceBanner:
-            case HudElement.AchievementBanner:
-            case HudElement.DeathScreen:
-            case HudElement.InteractPrompt:
-            case HudElement.TreasureTracker:
-            case HudElement.WorldBoss:
-            default:
-                break;
-        }
-    }
-
-    private void DrawElementText(HudElement element, SpriteBatch spriteBatch, in HudFrame f, int hoveredSlot, ushort hoveredSkill)
-    {
-        switch (element)
-        {
-            case HudElement.TargetFrame:
-                _targetWidget.DrawText(spriteBatch, f.Fonts, _art, f.ViewportWidth);
-                break;
-            case HudElement.PlayerTargetFrame:
-                if (!_state.IsSingleplayer)
-                {
-                    PlayerTargetWidget.DrawText(spriteBatch, _resources.UiSkin, f.Fonts.Ui, _playerTargets.AsSpan(0, _playerTargetCount), f.BackgroundMouse, _state.PlayerTargetActions, f.World.Progression?.Current, this.Settings.ShowRealmTitles, f.World.GetPlayerTitle(_playerTargets[0].Name ?? string.Empty));
-                }
-
-                break;
-            case HudElement.Party:
-                if (!_state.IsSingleplayer && _state.Party is { } partyText)
-                {
-                    _partyFrame.DrawText(spriteBatch, f.Fonts.Ui, partyText, f.World.Progression?.Current);
-                }
-
-                break;
-            case HudElement.PetFrame:
-                _petFrame.DrawText(spriteBatch, f.Fonts.Ui, f.World, this.PetFrameTop);
-                break;
-            case HudElement.GuildWar:
-                if (!_state.IsSingleplayer && _state.GuildWar is { } warText)
-                {
-                    _guildWarPanel.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight, warText, _state.FrameTime);
-                }
-
-                break;
-            case HudElement.DuelNotice:
-                if (!_state.IsSingleplayer && _state.Duel is { } duelText)
-                {
-                    DuelWidget.DrawText(spriteBatch, _resources.UiSkin, f.Fonts.Ui, f.ViewportWidth, f.ViewportHeight, this.DuelNoticeTop, duelText, _state.FrameTime, f.BackgroundMouse);
-                }
-
-                break;
-            case HudElement.TradeInvite:
-                if (!_state.IsSingleplayer && _state.TradeInvite is PlayerTradeInviteView inviteText)
-                {
-                    PlayerTradeInviteWidget.DrawText(spriteBatch, f.Fonts.Ui, f.ViewportWidth, inviteText, _state.FrameTime);
-                }
-
-                break;
-            case HudElement.Mail:
-                if (_state.MailUnread > 0)
-                {
-                    _mailIcon.DrawText(spriteBatch, f.Font, HudLayout.GetClockRect(f.ViewportWidth, this.Settings.ShowMinimap, _clock.ColumnInset), _state.MailUnread);
-                }
-
-                break;
-            case HudElement.Clock:
-                _clock.DrawText(
-                    spriteBatch,
-                    f.Fonts.Ui,
-                    f.ViewportWidth,
-                    this.Settings.ShowMinimap,
-                    f.World.AuthoritativeTimeHour,
-                    f.World.AuthoritativeIsNight,
-                    f.World.AuthoritativeDayNumber,
-                    f.World.AuthoritativeMoonPhase,
-                    f.World.AuthoritativeNightEvent,
-                    f.World.AuthoritativeNightEventPhase);
-                break;
-            case HudElement.Minimap:
-                if (this.Settings.ShowMinimap)
-                {
-                    _minimap.DrawText(spriteBatch, f.Fonts, f.World, f.ViewportWidth);
-                }
-
-                MinimapRadarWidget.DrawNavigationBannerText(spriteBatch, f.Fonts, f.World, _exploration.Archive, f.ViewportWidth, this.Settings.ShowMinimap);
-                break;
-            case HudElement.Hotbar:
-                _hotbar.DrawText(spriteBatch, f.Fonts, f.World, f.World, f.ViewportWidth, f.ViewportHeight, hoveredSlot, hideHotbarSlots: this.IsBuildPaletteVisible);
-                break;
-            case HudElement.BuildPalette:
-                if (this.IsBuildPaletteVisible)
-                {
-                    _buildPalette.DrawText(spriteBatch, f.Fonts.Ui, f.World, f.World, _state.BuildPalette, f.ViewportWidth, f.ViewportHeight);
-                }
-
-                break;
-            case HudElement.SkillBar:
-                _skillBar.DrawText(spriteBatch, f.Fonts, f.World, f.ViewportWidth, f.ViewportHeight, hoveredSkill, hideBar: this.IsBuildPaletteVisible);
-                break;
-            case HudElement.Toasts:
-                _toasts.DrawText(spriteBatch, f.Font, f.Fonts.Numeric, f.ViewportWidth, HudLayout.GetToastTop(f.ViewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows, _minimap.ColumnInset));
-                break;
-            case HudElement.InteractPrompt:
-                if (!_state.HasActiveModal && _state.InteractPrompt is InteractionPrompt prompt)
-                {
-                    InteractionPrompt onCanvas = prompt with { ScreenAnchor = _resources.UiScale.ToCanvas(prompt.ScreenAnchor) };
-                    _interactionPrompt.DrawText(spriteBatch, f.Fonts.Ui, in onCanvas);
-                }
-
-                break;
-            case HudElement.StatusEffects:
-                _statusStrip.DrawText(spriteBatch, f.Fonts, f.World, f.ViewportWidth);
-                break;
-            case HudElement.DeathScreen when f.Death is DeathView death:
-                _deathScreen.DrawText(spriteBatch, f.Fonts.Ui, in death, f.RespawnPending, f.ViewportWidth, f.ViewportHeight, f.World.LocalPlayerDiamonds);
-                break;
-            case HudElement.OxygenBar:
-                WaterView breath = f.World.LocalWater;
-                _oxygenBar.DrawText(spriteBatch, f.Fonts.Ui, in breath, f.ViewportWidth, f.ViewportHeight);
-                break;
-            case HudElement.TowerRun:
-                TowerView tower = f.World.Tower;
-                _towerRun.DrawText(spriteBatch, f.Fonts.Ui, in tower, f.ViewportWidth);
-                break;
-            case HudElement.RiftRun:
-                RiftView riftRun = f.World.Rift;
-                _riftRun.DrawText(spriteBatch, f.Fonts.Ui, in riftRun, f.ViewportWidth);
-                break;
-            case HudElement.LevelUpBanner:
-                _levelUp.DrawText(spriteBatch, f.Font, f.ViewportWidth, 0, 0);
-                break;
-            case HudElement.AchievementBanner:
-                _achievementBanner.DrawText(spriteBatch, f.Font, f.ViewportWidth);
-                break;
-            case HudElement.WorldEventBanner:
-                _worldEventBanner.DrawText(spriteBatch, f.Font, f.ViewportWidth);
-                break;
-            case HudElement.DefenceBanner:
-                _defenceBanner.DrawText(spriteBatch, f.Font, f.World.LocalDefence, f.ViewportWidth);
-                break;
-            case HudElement.ConnectionBanner:
-                _connectionBanner.DrawText(spriteBatch, f.Font, f.ViewportWidth);
-                break;
-            case HudElement.ModAssetSyncBanner:
-                _modSyncBanner.DrawText(spriteBatch, f.Font, f.ViewportWidth);
-                break;
-            case HudElement.Chat:
-                if (!this.IsBuildPaletteVisible)
-                {
-                    _chat.DrawText(spriteBatch, f.Fonts.Ui, f.Fonts.NumericCaption, f.ViewportWidth, f.ViewportHeight, f.World.LocalPlayerDiamonds);
-                }
-
-                break;
-            case HudElement.TreasureTracker:
-                if (f.World.LocalTreasure is { IsShown: true } hunt)
-                {
-                    _treasureTracker.DrawText(spriteBatch, f.Font, in hunt, f.ViewportWidth, this.GetTreasureTrackerTop(f.ViewportWidth), _state.TreasureConfirmingGiveUp);
-                }
-
-                break;
-            case HudElement.WorldBoss:
-                if (f.World.WorldBoss is { IsShown: true } boss)
-                {
-                    _worldBoss.DrawText(spriteBatch, f.Font, in boss, DateTimeOffset.UtcNow, f.World.ChunkWorld.TileSize, f.ViewportWidth, this.GetWorldBossTop(f.World, f.ViewportWidth));
-                }
-
-                break;
-            case HudElement.QuestTracker:
-                _questTracker.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, this.GetQuestTrackerTop(f.World, f.ViewportWidth));
-                break;
-            case HudElement.BountyTracker:
-                _bountyTracker.DrawText(spriteBatch, f.Font, f.World, f.ViewportWidth, this.GetBountyTrackerTop(f.World, f.ViewportWidth));
-                break;
-            case HudElement.DeathVeil:
-            case HudElement.DeathScreen:
-            case HudElement.UnderwaterVeil:
-            default:
-                break;
-        }
-    }
-
     /// <summary>Gets where the treasure tracker starts: at the foot of the right-hand column.</summary>
-    public float GetTreasureTrackerTop(int viewportWidth) =>
-        HudLayout.GetStackBottom(viewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows, _minimap.ColumnInset) + HudLayout.Gap;
-
-    // The boss card sits under a hunt's card.
-    private float GetWorldBossTop(IWorldReadModel world, int viewportWidth) =>
-        this.GetTreasureTrackerTop(viewportWidth) + (world.LocalTreasure.IsShown ? TreasureTrackerWidget.Height + HudLayout.Gap : 0f);
-
-    // The quest card moves down while a hunt's or the boss's card shows above it.
-    private float GetQuestTrackerTop(IWorldReadModel world, int viewportWidth) =>
-        this.GetWorldBossTop(world, viewportWidth) + (world.WorldBoss.IsShown ? Bosses.WorldBossWidget.Height + HudLayout.Gap : 0f);
-
-    // The bounty rows start under the quest card.
-    private float GetBountyTrackerTop(IWorldReadModel world, int viewportWidth) =>
-        this.GetQuestTrackerTop(world, viewportWidth) + (QuestTrackerWidget.IsShown(world) ? QuestTrackerWidget.Height + HudLayout.Gap : 0f);
-
-    /// <summary>Per-frame inputs shared by every element of a draw list.</summary>
-    private readonly record struct HudFrame(
-        IWorldReadModel World,
-        GameFontSet Fonts,
-        int ViewportWidth,
-        int ViewportHeight,
-        Vector2? BackgroundMouse,
-        CombatFeedbackTracker? Feedback,
-        DeathView? Death = null,
-        bool RespawnPending = false,
-        Vector2? PlayerCanvasPos = null)
-    {
-        public BitmapFont Font => this.Fonts.Ui;
-    }
+    public float GetTreasureTrackerTop(int viewportWidth) => _column.TreasureTrackerTop(viewportWidth);
 
     /// <summary>Maps a window-pixel point and window size onto the UI-scale canvas.</summary>
     private (Vector2 Point, int Width, int Height) ToCanvas(Vector2 windowPoint, int windowWidth, int windowHeight) =>
@@ -1231,28 +648,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Maps a window-pixel point and window width onto the canvas, with the window height last seen (width-only callers).</summary>
     private (Vector2 Point, int Width) ToCanvas(Vector2 windowPoint, int windowWidth) =>
         _resources.ToCanvas(windowPoint, windowWidth);
-
-    private void StepLevelUpBanner(IWorldReadModel world, float frameDt)
-    {
-        if (world.Progression?.Current?.PowerRealms.Resolve(world.LocalPlayerPower) is { } realm)
-        {
-            if (_lastSeenRealmTier != 0 && realm.Tier > _lastSeenRealmTier)
-            {
-                _levelUp.Show(realm.Tier, realm.Code);
-            }
-
-            _lastSeenRealmTier = realm.Tier;
-        }
-
-        _levelUp.Step(frameDt);
-    }
-
-    /// <summary>Keeps the skill bar under the minimap/clock column and the status strip (<see cref="HudLayout"/>); always returns <see langword="true"/>.</summary>
-    private bool PrepareSkillBar(int viewportWidth)
-    {
-        _skillBar.MinTop = HudLayout.GetSkillBarMinTop(viewportWidth, this.Settings.ShowMinimap, _statusStrip.Rows, _minimap.ColumnInset);
-        return true;
-    }
 
     /// <inheritdoc/>
     public void Dispose()

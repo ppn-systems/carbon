@@ -127,7 +127,7 @@ public sealed class HudUiScaleTests : IDisposable
             large.X.Should().BeApproximately(small.X * 1.5f, 0.01f);
             large.Y.Should().BeApproximately(small.Y * 1.5f, 0.01f);
 
-            _hud.Input.TryHitTestInventorySlot(large, 1920, 1080, out ushort hit).Should().BeTrue();
+            _hud.InventoryTab.TryHitTestInventorySlot(large, 1920, 1080, out ushort hit).Should().BeTrue();
             hit.Should().Be((ushort)slot);
         }
     }
@@ -138,8 +138,8 @@ public sealed class HudUiScaleTests : IDisposable
         int hits = 0;
         foreach (Vector2 canvas in CanvasGrid(step: 4f))
         {
-            bool small = _hud.Input.TryHitTestHotbar(canvas, 1280, 720, out byte smallSlot);
-            bool large = _hud.Input.TryHitTestHotbar(canvas * 1.5f, 1920, 1080, out byte largeSlot);
+            bool small = _hud.Hotbar.TryHitTestHotbar(canvas, 1280, 720, out byte smallSlot);
+            bool large = _hud.Hotbar.TryHitTestHotbar(canvas * 1.5f, 1920, 1080, out byte largeSlot);
             large.Should().Be(small, $"hotbar at {canvas}");
             largeSlot.Should().Be(smallSlot);
             hits += small ? 1 : 0;
@@ -155,9 +155,9 @@ public sealed class HudUiScaleTests : IDisposable
         int zoomed = 0;
         foreach (Vector2 canvas in CanvasGrid(step: 8f))
         {
-            bool small = _hud.Input.TryZoomMinimap(canvas, 1, 1280) && _hud.Input.TryZoomMinimap(canvas, -1, 1280);
+            bool small = _hud.MinimapPanel.TryZoomMinimap(canvas, 1, 1280) && _hud.MinimapPanel.TryZoomMinimap(canvas, -1, 1280);
             _ = _hud.Input.IsPointInActiveModal(Vector2.Zero, 1920, 1080);
-            bool large = _hud.Input.TryZoomMinimap(canvas * 1.5f, 1, 1920) && _hud.Input.TryZoomMinimap(canvas * 1.5f, -1, 1920);
+            bool large = _hud.MinimapPanel.TryZoomMinimap(canvas * 1.5f, 1, 1920) && _hud.MinimapPanel.TryZoomMinimap(canvas * 1.5f, -1, 1920);
             large.Should().Be(small, $"minimap wheel at {canvas}");
             zoomed += small ? 1 : 0;
             _ = _hud.Input.IsPointInActiveModal(Vector2.Zero, 1280, 720);
@@ -169,8 +169,8 @@ public sealed class HudUiScaleTests : IDisposable
     [Fact]
     public void RespawnButton_AtFullHd_IsOnePointFiveTimesItsOneXRectangle()
     {
-        RectangleF small = _hud.Input.GetRespawnButtonRect(1280, 720);
-        RectangleF large = _hud.Input.GetRespawnButtonRect(1920, 1080);
+        RectangleF small = _hud.DeathScreenPanel.GetRespawnButtonRect(1280, 720);
+        RectangleF large = _hud.DeathScreenPanel.GetRespawnButtonRect(1920, 1080);
 
         large.X.Should().BeApproximately(small.X * 1.5f, 0.01f);
         large.Y.Should().BeApproximately(small.Y * 1.5f, 0.01f);
@@ -287,8 +287,8 @@ public sealed class HudUiScaleTests : IDisposable
             _ui.Resize(1920, 1080);
             _ = _ui.Font;
             _ = _hud.Input.IsPointInActiveModal(slot, 1920, 1080);
-            _ = _hud.Input.TryHitTestInventorySlot(slot, 1920, 1080, out _);
-            _ = _hud.Input.TryHitTestHotbar(slot, 1920, 1080, out _);
+            _ = _hud.InventoryTab.TryHitTestInventorySlot(slot, 1920, 1080, out _);
+            _ = _hud.Hotbar.TryHitTestHotbar(slot, 1920, 1080, out _);
         });
 
         window.Bytes.Should().Be(0, window.ToString());

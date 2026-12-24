@@ -454,13 +454,11 @@ internal sealed class ClassSkillsModalWidget
 
     public void DrawTopOverlayGeometry(
         GeometryBatch batch,
-        BitmapFont font,
         IWorldReadModel world,
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos)
     {
-        _ = font; // the tooltip measures with the fonts of the text pass, which has every role it needs
         this.PopulateTabSkills(world);
         world.CopyEquippedSkillSlots(_equippedSlots);
         _tooltip.DrawGeometry(batch, world, _allSkills, _skills, _equippedSlots, _showPassives, viewportWidth, viewportHeight, mouseScreenPos);

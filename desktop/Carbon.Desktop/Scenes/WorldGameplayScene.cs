@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Hud;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -12,7 +12,6 @@ using Silk.NET.OpenGL;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.CaptureHooks;
@@ -42,7 +41,6 @@ using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
-using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
@@ -51,10 +49,8 @@ using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Progression.Actors;
 
@@ -65,7 +61,7 @@ namespace Carbon.Desktop.Scenes;
 /// <see cref="CameraRig2D"/> tracking, <see cref="WorldSceneRenderer"/> passes, <see cref="HudOverlayRenderer"/> HUD/Minimap,
 /// modal routing, telemetry, and capture hooks.
 /// </summary>
-public sealed partial class WorldGameplayScene : GameScene
+public sealed class WorldGameplayScene : GameScene
 {
     private readonly MenuFlow _flow;
     private readonly WorldSoundProbe _soundProbe = new();
@@ -90,7 +86,6 @@ public sealed partial class WorldGameplayScene : GameScene
     private GuildVaultInteraction? _guildVault;
     private AuctionInteraction? _auction;
     private MailInteraction? _mail;
-    private float _sinceLastSpacePress = 999f;
     private BountyBoardInteraction? _bountyBoard;
     private PlayerTradeInteraction? _playerTrade;
     private readonly TreasureInteraction _treasure = new();
@@ -102,6 +97,14 @@ public sealed partial class WorldGameplayScene : GameScene
     private GameplayHotkeyRouter? _hotkeys;
     private WorldInteractionInput? _worldInput;
     private WorldModalInputRouter? _modalRouter;
+    private OpenWindowInput? _windowInput;
+    private HotbarKeys? _hotbarKeys;
+    private WindowReach? _windowReach;
+    private ChatInput? _chatInput;
+    private TextEntry? _textEntry;
+    private CreativeFlight? _flight;
+    private ForgeStation? _forge;
+    private RiftAutomation? _riftAutomation;
     private Task? _pendingLogoutTask;
 
     private Vector2 _mouseScreenPosition;
@@ -111,9 +114,7 @@ public sealed partial class WorldGameplayScene : GameScene
     private readonly InteractionController _interaction;
     private readonly Func<Vector2, Vector2> _worldToScreen;
     private Carbon.Graphics.Windowing.Abstractions.IInputState? _boundTextInput;
-    private bool _forgePreviewStarted;
     private bool _signedOutMenuOpened;
-    private float _chatBackspaceHeld;
     private int _appliedModAssetsVersion;
 
     /// <summary>
@@ -187,7 +188,8 @@ public sealed partial class WorldGameplayScene : GameScene
         _riftAutomation = new RiftAutomation(_session, _hudRenderer, _options);
         _worldCapture = _flow.Capture?.CreateWorldCapture(_session, _hudRenderer, _options);
         _trade = new TradeInteraction(_session, _hudRenderer, _options, this.IsTraderNpc, this.OpenForgeWindow, () => _repair.Open(RepairVenue.Blacksmith));
-        _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _repair, this.ToggleForgeStationModal);
+        _forge = new ForgeStation(_session, _hudRenderer.PushNotification, _hudRenderer.ForgeVfx, _hudState, _inventoryInput, _options);
+        _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _repair, _forge.Toggle);
         _worldInput = new WorldInteractionInput(_session, _hudRenderer, _inventoryInput, _interaction, _trade, _camera, this.OpenForgeWindow, _bountyBoard.Open);
         _modalRouter = new WorldModalInputRouter(
             _session,
@@ -198,6 +200,12 @@ public sealed partial class WorldGameplayScene : GameScene
             _flow,
             this.ApplyZoomPreset,
             task => _pendingLogoutTask = task);
+        _windowInput = new OpenWindowInput(_session, _hudRenderer.Input, _hudState, _modalRouter, _trade, _repair, _furnace, _chest, _guildVault, _auction, _mail, _bountyBoard, _playerTrade);
+        _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState, _inventoryInput);
+        _windowReach = new WindowReach(_session, _hudState, _options);
+        _chatInput = new ChatInput(_session, _hudRenderer.ChatPanel, _hudRenderer.SocialWindow, _hudState, _duels, _guildWars, _party);
+        _textEntry = new TextEntry(_session, _hudState, _hudRenderer.SocialWindow, _hudRenderer.InventoryTab, _hudRenderer.WorldMapWindow, _mail, _auction);
+        _flight = new CreativeFlight(_session, _hudRenderer.PushNotification, _hudState, _options);
         if (!_options.MacroView)
         {
             this.ApplyZoomPreset(_hudRenderer.Settings.CameraZoomPreset);
@@ -341,7 +349,7 @@ public sealed partial class WorldGameplayScene : GameScene
         _ = _interaction.Refresh();
         if (_hudState.ShowSettingsModal)
         {
-            _ = _hudRenderer.Input.HandleSettingsScroll(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
+            _ = _hudRenderer.SettingsWindow.HandleSettingsScroll(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
             _modalRouter!.HandleSettingsModalClick(in input, context.WindowWidth, context.WindowHeight);
 
             // Another window's key switches to it from the pause menu too; the HUD stays as it is under a menu.
@@ -351,7 +359,7 @@ public sealed partial class WorldGameplayScene : GameScene
             return;
         }
 
-        bool chatUsedClick = this.RouteChatInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
+        bool chatUsedClick = _chatInput!.Route(in input, context.WindowWidth, context.WindowHeight, (float)dt);
         if (input.LeftClickPressed && _hudState.HasActiveModal)
         {
             _flow.Audio?.Click();
@@ -360,179 +368,23 @@ public sealed partial class WorldGameplayScene : GameScene
         _hotkeys!.RouteToggles(in input);
         _worldInput!.TrackMoveDirection(input.MoveDirection);
 
-        if (_options.ForgePreview is not null && !_forgePreviewStarted)
-        {
-            this.StartForgePreview(_options.ForgePreview);
-        }
+        _forge!.StartPreviewOnce();
 
-        // Close with 10 px hysteresis beyond StationReach.NpcPx so standing right on the 175 px boundary doesn't flicker.
-        if (_hudState.ShowForgeModal && _options.ForgePreview is null && _options.EnchantPreview is null && !_session.IsNearForgeStation(StationReach.NpcPx + 10f))
-        {
-            _hudState.ShowForgeModal = false;
-        }
-
-        if (_hudState.ShowLuckyWheelModal && !IsWithinNpcReach(_session, _hudState.LuckyWheelNpcNetworkId, StationReach.NpcPx + 10f))
-        {
-            _hudState.ShowLuckyWheelModal = false;
-        }
-
-        if (_hudState.ShowQuestModal && _hudState.QuestNpcNetworkId != 0UL &&
-            !IsWithinNpcReach(_session, _hudState.QuestNpcNetworkId, StationReach.NpcPx + 10f))
-        {
-            _hudState.ShowQuestModal = false;
-        }
-
-        if (_hudState.ShowTowerModal && !IsWithinNpcReach(_session, _hudState.TowerNpcNetworkId, StationReach.NpcPx + 10f))
-        {
-            _hudState.ShowTowerModal = false;
-        }
-
-        if (_hudState.ShowFestivalModal && !IsWithinNpcReach(_session, _hudState.FestivalKeeperNetworkId, StationReach.NpcPx + 10f))
-        {
-            _hudState.ShowFestivalModal = false;
-        }
-
-        this.FollowRift();
+        _windowReach!.Update();
 
         _modalRouter!.HandleScrollWheel(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
 
-        if (!_hudState.IsCapturingText &&
-            input.NumberSlotPressed is byte slotIdx)
-        {
-            if (_hudState.ShowPlayerModal &&
-                _hudState.ActivePlayerTab == PlayerModalTab.Inventory &&
-                _session.IsLocalPlayerCreative &&
-                !_hudState.CreativeCatalog.IsSurvivalTab &&
-                _hudRenderer is not null &&
-                _hudRenderer.Input.TryHitTestCreativeCatalogItem(_session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight, out ushort catItemId, out int maxStack))
-            {
-                _ = _session.TryCreativeSpawnItem(
-                    catItemId,
-                    (ushort)Math.Clamp(input.ShiftHeld ? maxStack : 1, 1, ushort.MaxValue),
-                    slotIdx,
-                    Carbon.Contracts.Items.CreativeInventoryOp.SetSlot);
-            }
-            else if (!_inventoryInput.TryBindHoveredSlotToHotbar(slotIdx, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight))
-            {
-                if (_hudState.BuildPalette.IsOpen)
-                {
-                    _hudState.BuildPalette.Close();
-                }
-
-                _session.SelectHotbarSlot(slotIdx);
-            }
-        }
+        _hotbarKeys!.Handle(in input, context.WindowWidth, context.WindowHeight);
 
         if (!_hudState.ShowPlayerModal || _hudState.ActivePlayerTab != PlayerModalTab.Inventory)
         {
             _hudRenderer?.InventoryDialog.Close();
         }
 
-        if (_hudState.ShowPlayerModal)
-        {
-            _modalRouter.HandlePlayerModalInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
-        }
-        else if (_hudState.ShowForgeModal)
-        {
-            _modalRouter.HandleForgeModalInput(in input, context.WindowWidth, context.WindowHeight);
-        }
-        else if (_hudState.Trader is not null)
-        {
-            _trade?.HandleWindowInput(input, context.WindowWidth, context.WindowHeight);
-        }
-        else if (_hudState.Repair.IsOpen)
-        {
-            _repair?.HandleWindowInput(input, context.WindowWidth, context.WindowHeight);
-        }
-        else if (_hudState.Furnace is not null)
-        {
-            _furnace?.HandleWindowInput(input, context.WindowWidth, context.WindowHeight);
-        }
-        else if (_hudState.Chest is not null)
-        {
-            _chest?.HandleWindowInput(input, context.WindowWidth, context.WindowHeight);
-        }
-        else if (_hudState.GuildVault is not null)
-        {
-            _guildVault?.HandleWindowInput(input, context.WindowWidth, context.WindowHeight);
-        }
-        else if (_hudState.Auction is not null)
-        {
-            _auction?.HandleWindowInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
-        }
-        else if (_hudState.Mail is not null)
-        {
-            _mail?.HandleWindowInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
-        }
-        else if (_hudState.ShowBountyBoardModal)
-        {
-            _bountyBoard?.HandleWindowInput(in input, context.WindowWidth, context.WindowHeight);
-        }
-        else if (_hudState.ShowSkillMasterModal)
-        {
-            if (input.LeftClickPressed)
-            {
-                _ = _hudRenderer?.Input.HandleSkillMasterClick(_session, _session, _session.Trading, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
-            }
-        }
-        else if (_hudState.ShowLuckyWheelModal)
-        {
-            if (input.LeftClickPressed)
-            {
-                _ = _hudRenderer?.Input.HandleLuckyWheelClick(_session, _session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
-            }
-        }
-        else if (_hudState.ShowRiftModal)
-        {
-            if (input.LeftClickPressed)
-            {
-                _ = _hudRenderer?.Input.HandleRiftClick(_session, _session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
-            }
-        }
-        else if (_hudState.ShowTowerModal)
-        {
-            if (input.LeftClickPressed)
-            {
-                _ = _hudRenderer?.Input.HandleTowerClick(_session, _session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
-            }
-        }
-        else if (_hudState.ShowPetModal)
-        {
-            _ = _hudRenderer?.Input.HandlePetClick(_session, _session, input.MouseScreenPosition, input.LeftClickPressed, context.WindowWidth, context.WindowHeight);
-        }
-        else if (_hudState.ShowQuestModal)
-        {
-            if (input.LeftClickPressed)
-            {
-                _ = _hudRenderer?.Input.HandleQuestClick(_session, _session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
-            }
-        }
-        else if (_hudState.ShowFestivalModal)
-        {
-            if (input.LeftClickPressed)
-            {
-                _ = _hudRenderer?.Input.HandleFestivalClick(_session, _session, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
-            }
-        }
-        else if (_hudState.ShowCodexModal)
-        {
-            _ = _hudRenderer?.Input.HandleCodexClick(_session, input.MouseScreenPosition, input.LeftClickPressed, context.WindowWidth, context.WindowHeight);
-        }
-        else if (!_hudState.IsSingleplayer && _hudState.PlayerTrade is not null)
-        {
-            _playerTrade?.HandleWindowInput(in input, context.WindowWidth, context.WindowHeight);
-        }
-        else if (_hudState.ShowWorldMapModal)
-        {
-            _modalRouter.HandleWorldMapModalInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
-        }
-        else if (!_hudState.IsSingleplayer && _hudState.ShowSocialModal)
-        {
-            _modalRouter.HandleSocialModalInput(in input, context.WindowWidth, context.WindowHeight, (float)dt);
-        }
-        else if (!_hudState.Chat.IsTyping && !chatUsedClick &&
-            !(input.LeftClickPressed && _hudRenderer?.Input.HandleRiftRunClick(_session, _session, input.MouseScreenPosition, context.WindowWidth) == true) &&
-            !(input.LeftClickPressed && _hudRenderer?.Input.HandleTowerRunClick(_session, _session, input.MouseScreenPosition, context.WindowWidth) == true) && (_hudState.IsSingleplayer ||
+        if (!_windowInput!.Handle(in input, context.WindowWidth, context.WindowHeight, (float)dt) &&
+            !_hudState.Chat.IsTyping && !chatUsedClick &&
+            !(input.LeftClickPressed && _hudRenderer?.RiftRunDisplay.HandleRiftRunClick(_session, _session, input.MouseScreenPosition, context.WindowWidth) == true) &&
+            !(input.LeftClickPressed && _hudRenderer?.TowerRunDisplay.HandleTowerRunClick(_session, _session, input.MouseScreenPosition, context.WindowWidth) == true) && (_hudState.IsSingleplayer ||
             (_party?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true &&
             _guildWars?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true &&
             _duels?.HandleHudClick(in input, context.WindowWidth, context.WindowHeight) != true &&
@@ -572,33 +424,8 @@ public sealed partial class WorldGameplayScene : GameScene
         {
             move = _worldCapture.SteerMovement(move, _session.RemoteEntities, _session.LocalPlayerInterpolatedPosition);
         }
-        _sinceLastSpacePress = MathF.Min(999f, _sinceLastSpacePress + (float)dt);
-        bool canJumpInput = !_hudState.IsCapturingText && !_hudState.HasActiveModal;
         bool sprint = !_hudState.IsCapturingText && input.Sprint;
-        bool jump = (canJumpInput && input.JumpPressed) ||
-            string.Equals(_options.UiPreview, "jump", StringComparison.OrdinalIgnoreCase);
-        if (canJumpInput && input.JumpPressed && _session.IsLocalPlayerCreative)
-        {
-            if (_sinceLastSpacePress <= 0.32f)
-            {
-                bool nextFlight = !_session.IsLocalPlayerCreativeFlying;
-                _ = _session.TrySetCreativeFlight(nextFlight);
-                _hudRenderer?.PushNotification(
-                    GameText.Get(nextFlight ? "creative.flight_enabled" : "creative.flight_disabled"),
-                    NoticeTone.Info);
-                _sinceLastSpacePress = 999f;
-                jump = false;
-            }
-            else
-            {
-                _sinceLastSpacePress = 0f;
-            }
-        }
-
-        if (_session.IsLocalPlayerCreativeFlying)
-        {
-            jump = false;
-        }
+        bool jump = _flight!.Jump(in input, (float)dt);
 
         _session.Update(dt, move, sprint, jump);
 
@@ -680,7 +507,7 @@ public sealed partial class WorldGameplayScene : GameScene
             _worldRenderer.TimeOfDayHour,
             _worldRenderer.NightFactor,
             _worldRenderer.RainIntensity);
-        this.PlayLuckyWheelAudioCues();
+        LuckyWheelSounds.Play(_hudRenderer.LuckyWheelWindow, _flow.Audio);
 
         base.Render(context, spriteBatch, dt);
 
@@ -720,31 +547,9 @@ public sealed partial class WorldGameplayScene : GameScene
         _cameraRig?.Resize(width, height);
     }
 
-    /// <summary>
-    /// Opens the forge enhancement window (ADR-024). This is the one entry point for every forge context: the
-    /// <c>U</c> key, interacting at a placed Forge Anvil, and clicking any NPC whose spec has
-    /// <see cref="NpcCapabilities.ForgeArtisan"/> (the sanctuary or a village blacksmith). The server accepts the enhance
-    /// command near the same stations (<c>InventoryService.IsNearForgeStation</c>).
-    /// </summary>
+    /// <summary>Opens the forge window; the one entry point for every forge context (<see cref="ForgeStation.Open"/>).</summary>
     /// <returns><see langword="true"/> when the window is open; <see langword="false"/> when no forge station is in reach.</returns>
-    public bool OpenForgeWindow()
-    {
-        if (_hudRenderer is null)
-        {
-            return false;
-        }
-
-        if (!_session.IsNearForgeStation())
-        {
-            _hudRenderer.PushNotification(GameText.Get("forge.need_station"), NoticeTone.Warning);
-            return false;
-        }
-
-        _hudState.CloseAllModals();
-        _inventoryInput.ResetDragState();
-        _hudState.ShowForgeModal = true;
-        return true;
-    }
+    public bool OpenForgeWindow() => _forge?.Open() == true;
 
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
@@ -828,182 +633,16 @@ public sealed partial class WorldGameplayScene : GameScene
         _cameraRig.SetZoom(zoom);
     }
 
-    /// <summary>
-    /// Opens the forge window and freezes its animation on one outcome for screenshot review (<c>CARBON_FORGE_PREVIEW</c>).
-    /// Visual only: no request is sent, so it cannot change any item.
-    /// </summary>
-    private void StartForgePreview(string spec)
-    {
-        _forgePreviewStarted = true;
-        string[] parts = spec.Split(':', 2, StringSplitOptions.TrimEntries);
-        EnhancementOutcome outcome = parts[0].ToUpperInvariant() switch
-        {
-            "SUCCESS" => EnhancementOutcome.Success,
-            "NOCHANGE" => EnhancementOutcome.NoChange,
-            "DOWNGRADE" => EnhancementOutcome.Downgrade,
-            "DESTROYED" => EnhancementOutcome.Destroyed,
-            _ => EnhancementOutcome.None,
-        };
-        float seconds = 0f;
-        bool frozen = parts.Length == 2 && float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out seconds);
-        _hudState.ShowForgeModal = true;
-        _hudRenderer!.ForgeVfx.Preview(outcome, seconds, frozen);
-        Console.WriteLine($"[ForgePreview] {outcome} {(frozen ? $"frozen at {seconds.ToString(CultureInfo.InvariantCulture)} s" : "playing")}");
-    }
 
-    private void ToggleForgeStationModal()
-    {
-        if (_hudRenderer is not null && _hudState.ShowForgeModal)
-        {
-            _hudState.ShowForgeModal = false;
-            return;
-        }
-
-        _ = this.OpenForgeWindow();
-    }
 
     /// <summary>Gets whether an NPC archetype trades (the village and sanctuary traders, ADR-025).</summary>
     private bool IsTraderNpc(in RemoteEntityView entity) =>
         entity.Kind == EntityKind.Npc && (_session.GetNpcCapabilities(entity.ArchetypeId) & NpcCapabilities.Trader) != 0;
 
-    private void OnCharacterReceived(char ch)
-    {
-        if (_hudState.IsSocialInputCapturingText)
-        {
-            _ = _hudRenderer?.Input.AppendSocialChar(ch);
-        }
-        else if (_hudState.IsMailInputCapturingText)
-        {
-            _mail?.TypeChar(ch);
-        }
-        else if (_hudState.IsAuctionInputCapturingText)
-        {
-            _auction?.TypeChar(ch);
-        }
-        else if (_hudState.IsCreativeSearchCapturingText)
-        {
-            _ = _hudRenderer?.Input.AppendCreativeSearchChar(ch);
-        }
-        else if (_hudState.IsWorldMapInputCapturingText)
-        {
-            _ = _hudRenderer?.Input.AppendWorldMapPinChar(ch);
-        }
-        else if (_hudState.Chat.IsTyping)
-        {
-            _ = _hudState.Chat.AppendChar(ch);
-        }
-        else if (ch == '/' && !_hudState.HasActiveModal && _session.LocalDeath is null)
-        {
-            _hudState.Chat.BeginCommandTyping();
-        }
-    }
+    private void OnCharacterReceived(char ch) => _textEntry?.Receive(ch);
 
-    /// <summary>
-    /// Chat input (ADR-058): drains pushed lines, Enter opens the input line and sends it, Backspace deletes (held: repeats),
-    /// and clicks on the panel (tabs, names, offers) are used before the world sees them. The Social panel and the social
-    /// buttons under a player target (ADR-060) take their clicks first.
-    /// </summary>
-    /// <returns><see langword="true"/> when the chat panel used this frame's left click.</returns>
-    private bool RouteChatInput(in DesktopInputFrame input, int windowWidth, int windowHeight, float dt)
-    {
-        ChatPanelState chat = _hudState.Chat;
-        _hudRenderer!.UpdateChat(_session.Chat, dt, input.MouseScreenPosition, windowWidth, windowHeight, _session, _hudState.IsSingleplayer ? null : _session.Social);
-        if (!_hudState.IsSingleplayer)
-        {
-            _hudRenderer.UpdateSocial(
-                _session.Social,
-                _session.ActiveCharacterName,
-                dt,
-                input.MouseScreenPosition,
-                windowWidth,
-                windowHeight,
-                _session.Chat,
-                _session.LocalPlayerGold);
-        }
 
-        bool usedClick = input.LeftClickPressed &&
-            _hudRenderer.Input.HandleChatClick(_session.Chat, input.MouseScreenPosition, windowWidth, windowHeight, _hudState.IsSingleplayer ? null : _session.Social, _hudState.IsSingleplayer ? null : _session.PlayerTrade);
-        if (chat.IsTyping)
-        {
-            _hudRenderer.HandleChatTypingKeys(_session.Chat, input.ChatUpPressed, input.ChatDownPressed, input.ChatTabPressed, input.ShiftHeld);
-            if (input.ConfirmPressed)
-            {
-                _hudRenderer.SubmitChat(_session.Chat, _session.LocalPlayerDiamonds, _hudState.IsSingleplayer ? null : _session.Social, _hudState.IsSingleplayer || _duels is null ? null : _duels.InviteByName, _hudState.IsSingleplayer || _guildWars is null ? null : _guildWars.Challenge, _hudState.IsSingleplayer || _party is null ? null : _party.Send);
-            }
-            else if (input.BackspacePressed)
-            {
-                _chatBackspaceHeld = 0f;
-                _ = chat.Backspace();
-            }
-            else if (input.BackspaceDown)
-            {
-                _chatBackspaceHeld += dt;
-                if (_chatBackspaceHeld >= 0.36f)
-                {
-                    _chatBackspaceHeld -= 0.055f;
-                    _ = chat.Backspace();
-                }
-            }
-        }
 
-        return usedClick;
-    }
-
-    private void PlayLuckyWheelAudioCues()
-    {
-        if (_hudRenderer is null)
-        {
-            return;
-        }
-
-        _hudRenderer.Input.ConsumeLuckyWheelAudio(
-            out bool pegTick,
-            out bool spinStarted,
-            out bool spinLanded,
-            out bool jackpotLanded,
-            out bool spinRefused);
-        if (spinStarted)
-        {
-            _flow.Audio?.Play(AudioCueIds.EnchantRoll);
-        }
-
-        if (pegTick)
-        {
-            _flow.Audio?.Play(AudioCueIds.UiHover);
-        }
-
-        if (spinLanded)
-        {
-            _flow.Audio?.Play(jackpotLanded ? AudioCueIds.ForgeSuccess : AudioCueIds.EnchantSuccess);
-        }
-
-        if (spinRefused)
-        {
-            _flow.Audio?.Play(AudioCueIds.UiError);
-        }
-    }
-
-    private static bool IsWithinNpcReach(IWorldSession session, ulong npcNetworkId, float maxDistance)
-    {
-        if (npcNetworkId == 0UL)
-        {
-            return false;
-        }
-
-        Vector2 playerPos = session.LocalPlayerInterpolatedPosition;
-        float maxDistSq = maxDistance * maxDistance;
-        IReadOnlyList<RemoteEntityView> remotes = session.RemoteEntities;
-        for (int i = 0; i < remotes.Count; i++)
-        {
-            RemoteEntityView remote = remotes[i];
-            if (remote.NetworkId == npcNetworkId && remote.Kind == EntityKind.Npc)
-            {
-                return Vector2.DistanceSquared(playerPos, remote.Position) <= maxDistSq;
-            }
-        }
-
-        return false;
-    }
 
     private static void CaptureManualScreenshot(IGameWindow window, string filePath)
     {

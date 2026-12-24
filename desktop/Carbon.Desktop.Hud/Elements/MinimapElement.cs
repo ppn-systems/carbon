@@ -1,0 +1,102 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Minimap;
+using Carbon.Graphics.Batching.Sprites;
+
+using System;
+using System.Numerics;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Minimap.Pins;
+namespace Carbon.Desktop.Hud.Elements;
+
+/// <summary>The radar minimap (when enabled in the settings) with the navigation banner and overlay.</summary>
+public sealed class MinimapElement : HudElementView
+{
+    private readonly HudSurface _surface;
+    private readonly MinimapRadarWidget _minimap;
+    private readonly WorldExplorationTracker _exploration;
+    private readonly WorldMapWindow _worldMap;
+
+    internal MinimapElement(HudSurface surface, MinimapRadarWidget minimap, WorldExplorationTracker exploration, WorldMapWindow worldMap)
+    {
+        _surface = surface;
+        _minimap = minimap;
+        _exploration = exploration;
+        _worldMap = worldMap;
+    }
+
+    internal override HudElement Element => HudElement.Minimap;
+
+    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    {
+        MinimapRadarWidget.DrawNavigationBannerSkin(spriteBatch, f.Skin, f.ViewportWidth, _surface.Settings.ShowMinimap, _exploration.Archive);
+        if (_surface.Settings.ShowMinimap)
+        {
+            _minimap.DrawSkin(spriteBatch, f.Skin, f.World, f.Art, f.ViewportWidth);
+        }
+    }
+
+    internal override void DrawGeometry(in HudFrame f)
+    {
+        if (_surface.Settings.ShowMinimap)
+        {
+            _minimap.DrawGeometry(f.Geometry, f.World, f.World, f.World.LockedTargetNetworkId, f.Art, f.ViewportWidth, _exploration.Archive, f.AnimTime);
+        }
+
+        MinimapRadarWidget.DrawNavigationOverlayGeometry(f.Geometry, f.World, _exploration.Archive, f.ViewportWidth, _surface.Settings.ShowMinimap, f.AnimTime, f.PlayerCanvasPos);
+    }
+
+    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    {
+        if (_surface.Settings.ShowMinimap)
+        {
+            _minimap.DrawText(spriteBatch, f.Fonts, f.World, f.ViewportWidth);
+        }
+
+        MinimapRadarWidget.DrawNavigationBannerText(spriteBatch, f.Fonts, f.World, _exploration.Archive, f.ViewportWidth, _surface.Settings.ShowMinimap);
+    }
+
+    /// <summary>Handles clicking the active HUD navigation banner: <c>[X]</c> stops navigation; the banner body centers the World Map on the target.</summary>
+    public bool TryHandleMinimapNavigationBannerClick(IWorldReadModel world, Vector2 mousePos, int viewportWidth)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        (mousePos, viewportWidth) = _surface.ToCanvas(mousePos, viewportWidth);
+        if (!_surface.State.IsVisible || _surface.State.HasActiveModal || !_exploration.Archive.TryGetActiveTarget(out MapNavigationTarget target))
+        {
+            return false;
+        }
+
+        if (MinimapRadarWidget.GetNavigationCloseRect(viewportWidth, _surface.Settings.ShowMinimap).Contains(mousePos))
+        {
+            _exploration.Archive.ClearActiveNavigation();
+            return true;
+        }
+
+        if (MinimapRadarWidget.GetNavigationBannerRect(viewportWidth, _surface.Settings.ShowMinimap).Contains(mousePos))
+        {
+            _worldMap.OpenWorldMapModal(world);
+            _surface.State.WorldMap.CenterOnTile(target.TileX, target.TileY);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Returns whether <paramref name="mousePos"/> clicks on the visible radar _minimap.</summary>
+    public bool TryHitTestMinimap(Vector2 mousePos, int viewportWidth)
+    {
+        (mousePos, viewportWidth) = _surface.ToCanvas(mousePos, viewportWidth);
+        return _surface.State.IsVisible && _surface.Settings.ShowMinimap && !_surface.State.HasActiveModal && MinimapRadarWidget.ContainsPoint(mousePos, viewportWidth, _minimap.ColumnInset);
+    }
+
+    /// <summary>Zooms the _minimap when the cursor is over it; returns whether the wheel was consumed.</summary>
+    /// <param name="mousePos">Cursor position.</param>
+    /// <param name="steps">Positive to zoom in.</param>
+    /// <param name="viewportWidth">Viewport width.</param>
+    public bool TryZoomMinimap(Vector2 mousePos, int steps, int viewportWidth)
+    {
+        (mousePos, viewportWidth) = _surface.ToCanvas(mousePos, viewportWidth);
+        return _surface.State.IsVisible && _surface.Settings.ShowMinimap && !_surface.State.HasActiveModal && _minimap.TryZoom(mousePos, steps, viewportWidth);
+    }
+}

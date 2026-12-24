@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -13,7 +12,7 @@ using Carbon.Application.World.Construction;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
@@ -24,7 +23,6 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
 using Xunit;
 
@@ -201,49 +199,39 @@ public sealed class ChestServiceTests
         (await f.OpenAsync(GuestConn, villageChestX, villageChestY, open: true).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
     }
 
-    [Fact]
-    public async Task Chest_ContentsSurviveSaveAndRestart()
+    [Theory]
+    [OnEachProvider]
+    public async Task Chest_ContentsSurviveSaveAndRestart(DatabaseProvider provider)
     {
-        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-chest-persist-{Guid.NewGuid():N}.db");
-        try
+        using TestDatabase database = TestDatabase.Create(provider);
+        int chestX;
+        int chestY;
+        uint woodLogId;
+        using (Fixture first = await Fixture.CreateAsync(database).ConfigureAwait(true))
         {
-            int chestX;
-            int chestY;
-            uint woodLogId;
-            using (Fixture first = await Fixture.CreateAsync(dbPath).ConfigureAwait(true))
-            {
-                await first.EnterPlayerAsync(
-                    OwnerConn,
-                    first.OwnerCharId,
-                    "Saver",
-                    bag =>
-                    {
-                        bag.SetSlot(WoodLogBagSlot, new ItemSlot(first.WoodLog, 9));
-                        bag.SetSlot(SwordBagSlot, new ItemSlot(first.WoodSword, 1, InstanceId: 5UL, Durability: 60f, Sockets: new ItemSockets(0x0D02)));
-                    }).ConfigureAwait(true);
-                (await first.PutAsync(OwnerConn, first.ChestX, first.ChestY, 3, WoodLogBagSlot, 0, (ushort)first.WoodLog).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
-                (await first.PutAsync(OwnerConn, first.ChestX, first.ChestY, 4, SwordBagSlot, 0, (ushort)first.WoodSword).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
-                await first.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
-                chestX = first.ChestX;
-                chestY = first.ChestY;
-                woodLogId = first.WoodLog;
-            }
+            await first.EnterPlayerAsync(
+                OwnerConn,
+                first.OwnerCharId,
+                "Saver",
+                bag =>
+                {
+                    bag.SetSlot(WoodLogBagSlot, new ItemSlot(first.WoodLog, 9));
+                    bag.SetSlot(SwordBagSlot, new ItemSlot(first.WoodSword, 1, InstanceId: 5UL, Durability: 60f, Sockets: new ItemSockets(0x0D02)));
+                }).ConfigureAwait(true);
+            (await first.PutAsync(OwnerConn, first.ChestX, first.ChestY, 3, WoodLogBagSlot, 0, (ushort)first.WoodLog).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+            (await first.PutAsync(OwnerConn, first.ChestX, first.ChestY, 4, SwordBagSlot, 0, (ushort)first.WoodSword).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+            await first.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+            chestX = first.ChestX;
+            chestY = first.ChestY;
+            woodLogId = first.WoodLog;
+        }
 
-            using Fixture second = await Fixture.CreateAsync(dbPath, placeChest: false).ConfigureAwait(true);
-            second.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(chestX), Chunk2D.ToChunkCoord(chestY), out ChunkDelta? delta).Should().BeTrue();
-            delta!.TryGetChest(Chunk2D.ToLocalCoord(chestX), Chunk2D.ToLocalCoord(chestY), out ChestState? loaded).Should().BeTrue();
-            loaded!.GetSlot(3).ItemId.Should().Be((ushort)woodLogId);
-            loaded.GetSlot(3).Quantity.Should().Be(9);
-            loaded.GetSlot(4).Sockets.Should().Be(0x0D02);
-        }
-        finally
-        {
-            SqliteConnection.ClearAllPools();
-            if (File.Exists(dbPath))
-            {
-                File.Delete(dbPath);
-            }
-        }
+        using Fixture second = await Fixture.CreateAsync(database, placeChest: false).ConfigureAwait(true);
+        second.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(chestX), Chunk2D.ToChunkCoord(chestY), out ChunkDelta? delta).Should().BeTrue();
+        delta!.TryGetChest(Chunk2D.ToLocalCoord(chestX), Chunk2D.ToLocalCoord(chestY), out ChestState? loaded).Should().BeTrue();
+        loaded!.GetSlot(3).ItemId.Should().Be((ushort)woodLogId);
+        loaded.GetSlot(3).Quantity.Should().Be(9);
+        loaded.GetSlot(4).Sockets.Should().Be(0x0D02);
     }
 
     [Fact]
@@ -287,76 +275,66 @@ public sealed class ChestServiceTests
         drops.Should().Contain(d => d.ArchetypeId == f.WoodSword && d.LootCount == 1);
     }
 
-    [Fact]
-    public async Task Chest_DoubleChest_PairsAdjacentTiles_SyncsBothHalves_AndPersistsAcrossRestart()
+    [Theory]
+    [OnEachProvider]
+    public async Task Chest_DoubleChest_PairsAdjacentTiles_SyncsBothHalves_AndPersistsAcrossRestart(DatabaseProvider provider)
     {
-        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-double-chest-{Guid.NewGuid():N}.db");
-        try
+        using TestDatabase database = TestDatabase.Create(provider);
+        int leftX;
+        int rightX;
+        int y;
+        uint woodLogId;
+        uint woodSwordId;
+        using (Fixture f = await Fixture.CreateAsync(database).ConfigureAwait(true))
         {
-            int leftX;
-            int rightX;
-            int y;
-            uint woodLogId;
-            uint woodSwordId;
-            using (Fixture f = await Fixture.CreateAsync(dbPath).ConfigureAwait(true))
-            {
-                leftX = f.ChestX;
-                rightX = f.ChestX + 1;
-                y = f.ChestY;
-                woodLogId = f.WoodLog;
-                woodSwordId = f.WoodSword;
+            leftX = f.ChestX;
+            rightX = f.ChestX + 1;
+            y = f.ChestY;
+            woodLogId = f.WoodLog;
+            woodSwordId = f.WoodSword;
 
-                f.PlacePlayerChest(leftX, y, f.OwnerCharId);
-                f.PlacePlayerChest(rightX, y, f.OwnerCharId);
+            f.PlacePlayerChest(leftX, y, f.OwnerCharId);
+            f.PlacePlayerChest(rightX, y, f.OwnerCharId);
 
-                await f.EnterPlayerAsync(
-                    OwnerConn,
-                    f.OwnerCharId,
-                    "LeftViewer",
-                    bag => bag.SetSlot(WoodLogBagSlot, new ItemSlot(f.WoodLog, 14))).ConfigureAwait(true);
-                await f.EnterPlayerAsync(
-                    GuestConn,
-                    f.GuestCharId,
-                    "RightViewer",
-                    bag => bag.SetSlot(SwordBagSlot, new ItemSlot(f.WoodSword, 1, Durability: 75f))).ConfigureAwait(true);
+            await f.EnterPlayerAsync(
+                OwnerConn,
+                f.OwnerCharId,
+                "LeftViewer",
+                bag => bag.SetSlot(WoodLogBagSlot, new ItemSlot(f.WoodLog, 14))).ConfigureAwait(true);
+            await f.EnterPlayerAsync(
+                GuestConn,
+                f.GuestCharId,
+                "RightViewer",
+                bag => bag.SetSlot(SwordBagSlot, new ItemSlot(f.WoodSword, 1, Durability: 75f))).ConfigureAwait(true);
 
-                f.World.TryUpdateBuildPermission(OwnerConn, "RightViewer", allow: true).Should().Be(OpStatus.Ok);
+            f.World.TryUpdateBuildPermission(OwnerConn, "RightViewer", allow: true).Should().Be(OpStatus.Ok);
 
-                (await f.OpenAsync(OwnerConn, leftX, y, open: true).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
-                (await f.OpenAsync(GuestConn, rightX, y, open: true).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
-                f.Sink.ChestStatuses.Should().Contain(x => x.ConnectionId == OwnerConn && x.Status.TileX == leftX && x.Status.Capacity == 54);
-                f.Sink.ChestStatuses.Should().Contain(x => x.ConnectionId == GuestConn && x.Status.TileX == rightX && x.Status.Capacity == 54);
+            (await f.OpenAsync(OwnerConn, leftX, y, open: true).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+            (await f.OpenAsync(GuestConn, rightX, y, open: true).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+            f.Sink.ChestStatuses.Should().Contain(x => x.ConnectionId == OwnerConn && x.Status.TileX == leftX && x.Status.Capacity == 54);
+            f.Sink.ChestStatuses.Should().Contain(x => x.ConnectionId == GuestConn && x.Status.TileX == rightX && x.Status.Capacity == 54);
 
-                f.Sink.ChestStatuses.Clear();
-                (await f.PutAsync(OwnerConn, leftX, y, 0, WoodLogBagSlot, 0, (ushort)f.WoodLog).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
-                (await f.PutAsync(GuestConn, rightX, y, 53, SwordBagSlot, 0, (ushort)f.WoodSword).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+            f.Sink.ChestStatuses.Clear();
+            (await f.PutAsync(OwnerConn, leftX, y, 0, WoodLogBagSlot, 0, (ushort)f.WoodLog).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+            (await f.PutAsync(GuestConn, rightX, y, 53, SwordBagSlot, 0, (ushort)f.WoodSword).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
 
-                // Viewer watching the right half receives its own tile coordinate with both halves populated.
-                f.Sink.ChestStatuses.Should().Contain(x =>
-                    x.ConnectionId == GuestConn &&
-                    x.Status.TileX == rightX &&
-                    x.Status.Capacity == 54 &&
-                    x.Status.Primary != null &&
-                    x.Status.Primary.GetSlot(0).Quantity == 14 &&
-                    x.Status.Secondary != null &&
-                    x.Status.Secondary.GetSlot(26).ItemId == (ushort)f.WoodSword);
+            // Viewer watching the right half receives its own tile coordinate with both halves populated.
+            f.Sink.ChestStatuses.Should().Contain(x =>
+                x.ConnectionId == GuestConn &&
+                x.Status.TileX == rightX &&
+                x.Status.Capacity == 54 &&
+                x.Status.Primary != null &&
+                x.Status.Primary.GetSlot(0).Quantity == 14 &&
+                x.Status.Secondary != null &&
+                x.Status.Secondary.GetSlot(26).ItemId == (ushort)f.WoodSword);
 
-                await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
-            }
-
-            using Fixture reloaded = await Fixture.CreateAsync(dbPath, placeChest: false).ConfigureAwait(true);
-            reloaded.Chest(leftX, y)!.GetSlot(0).ItemId.Should().Be((ushort)woodLogId);
-            reloaded.Chest(leftX, y)!.GetSlot(0).Quantity.Should().Be(14);
-            reloaded.Chest(rightX, y)!.GetSlot(26).ItemId.Should().Be((ushort)woodSwordId);
+            await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
         }
-        finally
-        {
-            SqliteConnection.ClearAllPools();
-            if (File.Exists(dbPath))
-            {
-                File.Delete(dbPath);
-            }
-        }
+
+        using Fixture reloaded = await Fixture.CreateAsync(database, placeChest: false).ConfigureAwait(true);
+        reloaded.Chest(leftX, y)!.GetSlot(0).ItemId.Should().Be((ushort)woodLogId);
+        reloaded.Chest(leftX, y)!.GetSlot(0).Quantity.Should().Be(14);
+        reloaded.Chest(rightX, y)!.GetSlot(26).ItemId.Should().Be((ushort)woodSwordId);
     }
 
     [Fact]
@@ -433,26 +411,27 @@ public sealed class ChestServiceTests
 
     private sealed class Fixture : IDisposable
     {
-        private readonly string _dbPath;
+        private readonly TestDatabase _database;
+        private readonly PersistenceStores _stores;
         private readonly bool _ownsDb;
         private readonly Guid _accountId = Guid.NewGuid();
-        private readonly SqliteAccountStore _accounts;
+        private readonly IAccountStore _accounts;
         private bool _accountCreated;
 
-        private Fixture(string dbPath, bool ownsDb, SqliteConnectionFactory factory, GameEconomy economy)
+        private Fixture(TestDatabase database, bool ownsDb, PersistenceStores stores, GameEconomy economy)
         {
-            _dbPath = dbPath;
+            _database = database;
+            _stores = stores;
             _ownsDb = ownsDb;
-            this.Factory = factory;
             this.Economy = economy;
-            _accounts = new SqliteAccountStore(factory);
-            this.Characters = new SqliteCharacterStore(factory);
+            _accounts = database.Accounts;
+            this.Characters = database.Characters;
             this.World = new AuthoritativeWorld(
                 1337UL,
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaStore(factory),
+                stores.ChunkDeltas,
                 this.Characters,
                 this.Sink,
                 economy: economy,
@@ -461,11 +440,9 @@ public sealed class ChestServiceTests
 
         public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
 
-        public SqliteConnectionFactory Factory { get; }
-
         public GameEconomy Economy { get; }
 
-        public SqliteCharacterStore Characters { get; }
+        public ICharacterStore Characters { get; }
 
         public AuthoritativeWorld World { get; }
 
@@ -485,14 +462,13 @@ public sealed class ChestServiceTests
 
         public uint WoodSword => this.Economy.Items.ResolveId("wood_sword");
 
-        public static async Task<Fixture> CreateAsync(string? dbPath = null, bool placeChest = true)
+        public static async Task<Fixture> CreateAsync(TestDatabase? database = null, bool placeChest = true)
         {
-            bool owns = dbPath is null;
-            dbPath ??= Path.Combine(Path.GetTempPath(), $"carbon-chest-test-{Guid.NewGuid():N}.db");
-            SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            bool owns = database is null;
+            database ??= TestDatabase.Create(DatabaseProvider.Sqlite);
+            PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
-            Fixture fixture = new(dbPath, owns, factory, economy);
+            Fixture fixture = new(database, owns, stores, economy);
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);
             if (placeChest)
             {
@@ -595,11 +571,10 @@ public sealed class ChestServiceTests
 
         public void Dispose()
         {
-            this.Factory.Dispose();
-            SqliteConnection.ClearAllPools();
-            if (_ownsDb && File.Exists(_dbPath))
+            _stores.Dispose();
+            if (_ownsDb)
             {
-                File.Delete(_dbPath);
+                _database.Dispose();
             }
         }
     }

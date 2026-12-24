@@ -114,27 +114,27 @@ internal sealed class WorldInteractionInput
         if (input.LeftClickPressed)
         {
             Vector2 mouseScreen = input.MouseScreenPosition;
-            if (_hud.Input.TryHandleMinimapNavigationBannerClick(_session, mouseScreen, width))
+            if (_hud.MinimapPanel.TryHandleMinimapNavigationBannerClick(_session, mouseScreen, width))
             {
                 // Navigation banner consumed the click.
             }
-            else if (_hud.Input.TryHitTestMinimap(mouseScreen, width))
+            else if (_hud.MinimapPanel.TryHitTestMinimap(mouseScreen, width))
             {
                 _hud.Input.OpenWorldMapModal(_session);
             }
-            else if (_hud.Input.TryHandleBuildPaletteClick(_session, mouseScreen, width, height))
+            else if (_hud.BuildPalette.TryHandleBuildPaletteClick(_session, mouseScreen, width, height))
             {
                 // Architect palette consumed the click.
             }
-            else if (_hud.Input.TryHandleStatusStripClick(_session, mouseScreen, width))
+            else if (_hud.StatusStrip.TryHandleStatusStripClick(_session, mouseScreen, width))
             {
                 // An icon opened its details, or a click outside closed them.
             }
-            else if (_hud.Input.TryHitTestHotbar(mouseScreen, width, height, out byte hotbarSlot))
+            else if (_hud.Hotbar.TryHitTestHotbar(mouseScreen, width, height, out byte hotbarSlot))
             {
                 _session.SelectHotbarSlot(hotbarSlot);
             }
-            else if (_hud.Input.TryHitTestSkill(_session, mouseScreen, width, height, out ushort skillFromClick))
+            else if (_hud.SkillBar.TryHitTestSkill(_session, mouseScreen, width, height, out ushort skillFromClick))
             {
                 _ = _session.TryCastSkill(skillFromClick, this.ResolveSmartSkillAim());
             }
@@ -190,7 +190,7 @@ internal sealed class WorldInteractionInput
                             Vector2.DistanceSquared(aimWorld, entity.Position) <= (24f * 24f) &&
                             Vector2.DistanceSquared(_session.LocalPlayerInterpolatedPosition, entity.Position) <= (StationReach.NpcPx * StationReach.NpcPx))
                         {
-                            _hud.Input.OpenLuckyWheelModal(_session, entity.NetworkId);
+                            _hud.LuckyWheelWindow.Open(_session, entity.NetworkId);
                             openedForgeNpc = true;
                             break;
                         }
@@ -217,7 +217,7 @@ internal sealed class WorldInteractionInput
                             Vector2.DistanceSquared(aimWorld, entity.Position) <= (24f * 24f) &&
                             Vector2.DistanceSquared(_session.LocalPlayerInterpolatedPosition, entity.Position) <= (StationReach.NpcPx * StationReach.NpcPx))
                         {
-                            _hud.Input.OpenRiftModal(_session, entity.NetworkId);
+                            _hud.RiftWindow.Open(_session, entity.NetworkId);
                             openedForgeNpc = true;
                             break;
                         }
@@ -226,7 +226,7 @@ internal sealed class WorldInteractionInput
                             Vector2.DistanceSquared(aimWorld, entity.Position) <= (24f * 24f) &&
                             Vector2.DistanceSquared(_session.LocalPlayerInterpolatedPosition, entity.Position) <= (StationReach.NpcPx * StationReach.NpcPx))
                         {
-                            _hud.Input.OpenTowerModal(_session, entity.NetworkId);
+                            _hud.TowerWindow.Open(_session, entity.NetworkId);
                             openedForgeNpc = true;
                             break;
                         }
@@ -289,10 +289,10 @@ internal sealed class WorldInteractionInput
         else if (input.LeftMouseDown && !_session.CurrentAction.IsActive && !palette.HasActiveTool)
         {
             Vector2 mouseScreen = input.MouseScreenPosition;
-            if (!_hud.Input.IsOverBuildPalette(mouseScreen, width, height) &&
-                !_hud.Input.IsOverStatusStrip(_session, mouseScreen, width) &&
-                !_hud.Input.TryHitTestHotbar(mouseScreen, width, height, out _) &&
-                !_hud.Input.TryHitTestSkill(_session, mouseScreen, width, height, out _))
+            if (!_hud.BuildPalette.IsOverBuildPalette(mouseScreen, width, height) &&
+                !_hud.StatusStrip.IsOverStatusStrip(_session, mouseScreen, width) &&
+                !_hud.Hotbar.TryHitTestHotbar(mouseScreen, width, height, out _) &&
+                !_hud.SkillBar.TryHitTestSkill(_session, mouseScreen, width, height, out _))
             {
                 Span<ItemSlot> curSlots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
                 _session.CopyInventorySlots(curSlots);
@@ -309,7 +309,7 @@ internal sealed class WorldInteractionInput
             }
         }
         else if (input.RightClickPressed &&
-                 _hud.Input.TryHitTestHotbar(input.MouseScreenPosition, width, height, out byte quickSlot))
+                 _hud.Hotbar.TryHitTestHotbar(input.MouseScreenPosition, width, height, out byte quickSlot))
         {
             _ = _session.TryQuickMoveInventorySlot(quickSlot);
         }
@@ -337,12 +337,12 @@ internal sealed class WorldInteractionInput
                 },
                 npcId =>
                 {
-                    _hud.Input.OpenLuckyWheelModal(_session, npcId);
+                    _hud.LuckyWheelWindow.Open(_session, npcId);
                     return true;
                 },
                 npcId =>
                 {
-                    _hud.Input.OpenTowerModal(_session, npcId);
+                    _hud.TowerWindow.Open(_session, npcId);
                     return true;
                 },
                 npcId =>
@@ -357,7 +357,7 @@ internal sealed class WorldInteractionInput
                 },
                 npcId =>
                 {
-                    _hud.Input.OpenRiftModal(_session, npcId);
+                    _hud.RiftWindow.Open(_session, npcId);
                     return true;
                 });
         }
@@ -374,7 +374,7 @@ internal sealed class WorldInteractionInput
 
         if (input.DemolishStructurePressed ||
             (input.RightClickPressed &&
-             !_hud.Input.TryHitTestHotbar(input.MouseScreenPosition, width, height, out _)))
+             !_hud.Hotbar.TryHitTestHotbar(input.MouseScreenPosition, width, height, out _)))
         {
             if (palette.HasActiveTool && input.RightClickPressed)
             {
