@@ -78,8 +78,8 @@ public sealed class SkillCardNumbersTests
         progression.SetSkillRank(skillId, rank);
         float multiplier = skillId is SkillCatalog.ArcaneFocusId or SkillCatalog.BowMasteryId
             && rules.Items.TryGet(held.ItemId, out ItemArchetype? ranged)
-                ? SkillMasteryPolicy.EvaluateRanged(ranged, progression).DamageMultiplier
-                : SkillMasteryPolicy.EvaluateMelee(rules, in held, progression).DamageMultiplier;
+                ? SkillMasteryPolicy.EvaluateRanged(ranged, SkillCatalog.Skills, progression).DamageMultiplier
+                : SkillMasteryPolicy.EvaluateMelee(rules, SkillCatalog.Skills, in held, progression).DamageMultiplier;
         return (int)MathF.Round((multiplier - 1f) * 100f);
     }
 }

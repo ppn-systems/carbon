@@ -20,7 +20,7 @@ public sealed class BalanceSimMirrorTests
     [Fact]
     public void GetAttackCooldownTicks_At30Hz_MatchesBalanceSimSwing()
     {
-        uint ticks = PlayerActionService.GetAttackCooldownTicks(30, 1f);
+        float ticks = PlayerActionService.GetAttackCooldownTicks(30, 1f);
 
         (ticks / 30d).Should().Be(0.5d, "BalanceProfile.BaseSwingSeconds mirrors the base swing at the 30 Hz tick rate");
     }

@@ -131,6 +131,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly Construction.TileOccupancy _occupancy;
 
     private readonly Combat.AbilityCooldowns _cooldowns;
+    private readonly Combat.CooldownLedger _cooldownLedger;
 
     private readonly Construction.TileReach _reach;
 
@@ -206,6 +207,8 @@ public sealed partial class AuthoritativeWorld :
     // The classes that do the work, for tests that drive one directly.
 
     internal Combat.PlayerDamageService Damage => _damage;
+
+    internal Combat.CombatService Combat => _combat;
 
     internal Combat.MonsterRewardService Rewards => _rewards;
 

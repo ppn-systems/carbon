@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Data.Registry;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -15,40 +16,34 @@ namespace Carbon.Progression.Skills;
 /// </summary>
 public static class SkillMasteryPolicy
 {
-    private const float BladeDamagePerRank = 0.12f;
     private const float BladeCritPerRank = 0.025f;
-    private const float ToolCombatDamagePerRank = 0.10f;
-    private const float UnarmedDamagePerRank = 0.18f;
     private const float UnarmedCritPerRank = 0.025f;
-    private const float ArcaneDamagePerRank = 0.14f;
     private const float ArcaneManaReductionPerRank = 0.06f;
     private const float ArcaneMinManaCostRatio = 0.50f;
-    private const float BowDamagePerRank = 0.12f;
     private const float BowProjectileSpeedPerRank = 0.06f;
     private const float ToolHarvestBonusPerRank = 0.12f;
     private const float UnarmedHarvestBonusPerRank = 0.10f;
 
     /// <summary>
-    /// The combat damage multiplier the mastery <paramref name="skillId"/> gives at <paramref name="rank"/>; 1 for any other skill.
-    /// The server strikes with it and the skill card shows it.
+    /// The combat damage multiplier a passive mastery gives at <paramref name="rank"/>, from its
+    /// <c>damageBonusRatioPerRank</c> in <c>skills.json</c>; 1 for any other skill. The server strikes with it and the
+    /// skill card shows it.
     /// </summary>
-    public static float DamageMultiplier(ushort skillId, int rank) => 1f + (rank * skillId switch
+    public static float DamageMultiplier(SkillDefinition skill, int rank)
     {
-        SkillCatalog.BladeMasteryId => BladeDamagePerRank,
-        SkillCatalog.AxeMasteryId or SkillCatalog.PickaxeMasteryId => ToolCombatDamagePerRank,
-        SkillCatalog.UnarmedMasteryId => UnarmedDamagePerRank,
-        SkillCatalog.ArcaneFocusId => ArcaneDamagePerRank,
-        SkillCatalog.BowMasteryId => BowDamagePerRank,
-        _ => 0f,
-    });
+        ArgumentNullException.ThrowIfNull(skill);
+        return skill.IsPassive ? 1f + (rank * skill.DamageBonusRatioPerRank) : 1f;
+    }
 
     /// <summary>Evaluates melee or bare-hand combat mastery bonuses for <paramref name="activeSlot"/>.</summary>
     public static MeleeMasteryBonus EvaluateMelee(
         ItemRules rules,
+        DefinitionRegistry<ushort, SkillDefinition> skills,
         in ItemSlot activeSlot,
         CharacterProgressionState progression)
     {
         ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(skills);
         ArgumentNullException.ThrowIfNull(progression);
 
         if (!activeSlot.IsEmpty && rules.Items.TryGet(activeSlot.ItemId, out ItemArchetype? def) && def is not null)
@@ -56,19 +51,19 @@ public static class SkillMasteryPolicy
             if ((def.Capabilities & ToolCapabilities.MeleeWeapon) != 0)
             {
                 byte bladeRank = progression.GetSkillRank(SkillCatalog.BladeMasteryId);
-                return new MeleeMasteryBonus(DamageMultiplier(SkillCatalog.BladeMasteryId, bladeRank), bladeRank * BladeCritPerRank);
+                return new MeleeMasteryBonus(DamageMultiplier(skills, SkillCatalog.BladeMasteryId, bladeRank), bladeRank * BladeCritPerRank);
             }
 
             if ((def.Capabilities & ToolCapabilities.ChopFlora) != 0)
             {
                 byte axeRank = progression.GetSkillRank(SkillCatalog.AxeMasteryId);
-                return new MeleeMasteryBonus(DamageMultiplier(SkillCatalog.AxeMasteryId, axeRank), 0f);
+                return new MeleeMasteryBonus(DamageMultiplier(skills, SkillCatalog.AxeMasteryId, axeRank), 0f);
             }
 
             if ((def.Capabilities & ToolCapabilities.MineMineral) != 0)
             {
                 byte pickRank = progression.GetSkillRank(SkillCatalog.PickaxeMasteryId);
-                return new MeleeMasteryBonus(DamageMultiplier(SkillCatalog.PickaxeMasteryId, pickRank), 0f);
+                return new MeleeMasteryBonus(DamageMultiplier(skills, SkillCatalog.PickaxeMasteryId, pickRank), 0f);
             }
 
             if (def.Category is ItemCategory.Weapon or ItemCategory.Tool)
@@ -78,15 +73,17 @@ public static class SkillMasteryPolicy
         }
 
         byte unarmedRank = progression.GetSkillRank(SkillCatalog.UnarmedMasteryId);
-        return new MeleeMasteryBonus(DamageMultiplier(SkillCatalog.UnarmedMasteryId, unarmedRank), unarmedRank * UnarmedCritPerRank);
+        return new MeleeMasteryBonus(DamageMultiplier(skills, SkillCatalog.UnarmedMasteryId, unarmedRank), unarmedRank * UnarmedCritPerRank);
     }
 
     /// <summary>Evaluates ranged staff (<see cref="SkillCatalog.ArcaneFocusId"/>) or bow (<see cref="SkillCatalog.BowMasteryId"/>) mastery bonuses.</summary>
     public static RangedMasteryBonus EvaluateRanged(
         ItemArchetype rangedDef,
+        DefinitionRegistry<ushort, SkillDefinition> skills,
         CharacterProgressionState progression)
     {
         ArgumentNullException.ThrowIfNull(rangedDef);
+        ArgumentNullException.ThrowIfNull(skills);
         ArgumentNullException.ThrowIfNull(progression);
 
         bool usesSpellPower = (rangedDef.Capabilities & ToolCapabilities.MagicFocus) != 0;
@@ -94,7 +91,7 @@ public static class SkillMasteryPolicy
         {
             byte focusRank = progression.GetSkillRank(SkillCatalog.ArcaneFocusId);
             return new RangedMasteryBonus(
-                DamageMultiplier: DamageMultiplier(SkillCatalog.ArcaneFocusId, focusRank),
+                DamageMultiplier: DamageMultiplier(skills, SkillCatalog.ArcaneFocusId, focusRank),
                 ManaCostMultiplier: MathF.Max(ArcaneMinManaCostRatio, 1f - (focusRank * ArcaneManaReductionPerRank)),
                 ProjectileSpeedMultiplier: 1f,
                 UsesSpellPower: true);
@@ -102,11 +99,14 @@ public static class SkillMasteryPolicy
 
         byte bowRank = progression.GetSkillRank(SkillCatalog.BowMasteryId);
         return new RangedMasteryBonus(
-            DamageMultiplier: DamageMultiplier(SkillCatalog.BowMasteryId, bowRank),
+            DamageMultiplier: DamageMultiplier(skills, SkillCatalog.BowMasteryId, bowRank),
             ManaCostMultiplier: 1f,
             ProjectileSpeedMultiplier: 1f + (bowRank * BowProjectileSpeedPerRank),
             UsesSpellPower: false);
     }
+
+    private static float DamageMultiplier(DefinitionRegistry<ushort, SkillDefinition> skills, ushort skillId, int rank) =>
+        skills.TryGet(skillId, out SkillDefinition? skill) ? DamageMultiplier(skill, rank) : 1f;
 
     /// <summary>Evaluates prop-harvesting speed multiplier from Axe, Pickaxe, or Unarmed mastery.</summary>
     public static float EvaluateHarvestMultiplier(
