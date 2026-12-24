@@ -28,6 +28,10 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
     private readonly ConcurrentDictionary<(int X, int Y), byte> _campfires = new();
     private readonly ConcurrentDictionary<(int X, int Y), byte> _campfireCells = new();
     private readonly ConcurrentDictionary<(int X, int Y), byte> _spikeTraps = new();
+
+    // Light-giving structures by cell. A cell's array is replaced, never changed, so a query allocates nothing.
+    private readonly ConcurrentDictionary<(int X, int Y), LightSource[]> _lightCells = new();
+    private static readonly Lazy<int> s_maxLightRadius = new(MaxLightRadius);
     private readonly ConcurrentDictionary<(int X, int Y), bool> _roofCache = new();
     private readonly ConcurrentDictionary<(int X, int Y), byte> _noRoofTiles = new();
     private static readonly Lazy<StructureCatalog> s_embeddedCatalog = new(StructureCatalog.LoadEmbedded);
@@ -256,8 +260,112 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         return false;
     }
 
+    /// <inheritdoc/>
+    public bool IsInLight(int worldTileX, int worldTileY)
+    {
+        if (_lightCells.IsEmpty)
+        {
+            return false;
+        }
+
+        int reach = s_maxLightRadius.Value;
+        int minBx = (worldTileX - reach) >> StructureCellShift;
+        int maxBx = (worldTileX + reach) >> StructureCellShift;
+        int minBy = (worldTileY - reach) >> StructureCellShift;
+        int maxBy = (worldTileY + reach) >> StructureCellShift;
+        for (int by = minBy; by <= maxBy; by++)
+        {
+            for (int bx = minBx; bx <= maxBx; bx++)
+            {
+                if (!_lightCells.TryGetValue((bx, by), out LightSource[]? lights))
+                {
+                    continue;
+                }
+
+                for (int i = 0; i < lights.Length; i++)
+                {
+                    long dx = lights[i].X - worldTileX;
+                    long dy = lights[i].Y - worldTileY;
+                    if ((dx * dx) + (dy * dy) <= (long)lights[i].Radius * lights[i].Radius)
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static int MaxLightRadius()
+    {
+        int max = 0;
+        foreach (StructureDefinition definition in s_embeddedCatalog.Value.Definitions)
+        {
+            max = Math.Max(max, definition.LightRadiusTiles);
+        }
+
+        return max;
+    }
+
+    // A furnace gives light only while it burns (its lit state is the open door state, see SetFurnaceLit).
+    private static int LightRadiusOf(in StructureTile tile) =>
+        !tile.IsDestroyed &&
+        (tile.Type != StructureKind.Furnace || tile.DoorState == DoorState.Open) &&
+        s_embeddedCatalog.Value.TryGet(tile.Type, out StructureDefinition definition)
+            ? definition.LightRadiusTiles
+            : 0;
+
+    private void SetLight(int worldTileX, int worldTileY, int radius)
+    {
+        (int X, int Y) cell = (worldTileX >> StructureCellShift, worldTileY >> StructureCellShift);
+        _ = _lightCells.TryGetValue(cell, out LightSource[]? lights);
+        int at = -1;
+        for (int i = 0; lights is not null && i < lights.Length; i++)
+        {
+            if (lights[i].X == worldTileX && lights[i].Y == worldTileY)
+            {
+                at = i;
+                break;
+            }
+        }
+
+        if (radius <= 0)
+        {
+            if (at < 0)
+            {
+                return;
+            }
+
+            if (lights!.Length == 1)
+            {
+                _ = _lightCells.TryRemove(cell, out _);
+                return;
+            }
+
+            LightSource[] fewer = new LightSource[lights.Length - 1];
+            Array.Copy(lights, fewer, at);
+            Array.Copy(lights, at + 1, fewer, at, fewer.Length - at);
+            _lightCells[cell] = fewer;
+            return;
+        }
+
+        LightSource light = new(worldTileX, worldTileY, radius);
+        if (at >= 0 && lights![at] == light)
+        {
+            return;
+        }
+
+        LightSource[] next = new LightSource[at >= 0 ? lights!.Length : (lights?.Length ?? 0) + 1];
+        lights?.CopyTo(next, 0);
+        next[at >= 0 ? at : next.Length - 1] = light;
+        _lightCells[cell] = next;
+    }
+
     private void TrackSpecialStructures(int worldTileX, int worldTileY, in StructureTile tile)
     {
+        this.SetLight(worldTileX, worldTileY, LightRadiusOf(in tile));
+
         if (tile.Type == StructureKind.Campfire && !tile.IsDestroyed)
         {
             _campfires[(worldTileX, worldTileY)] = 1;
@@ -283,6 +391,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
 
     private void UntrackSpecialStructures(int worldTileX, int worldTileY)
     {
+        this.SetLight(worldTileX, worldTileY, 0);
         _ = _campfires.TryRemove((worldTileX, worldTileY), out _);
         if (_spikeTraps.TryRemove((worldTileX, worldTileY), out _))
         {
@@ -647,6 +756,7 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
 
         updatedStructure = current.WithDoorState(nextState);
         _structures[(worldTileX, worldTileY)] = updatedStructure;
+        this.SetLight(worldTileX, worldTileY, LightRadiusOf(in updatedStructure));
         _ = Interlocked.Increment(ref _revision);
         _onStructureChanged?.Invoke(worldTileX, worldTileY, updatedStructure);
         return true;

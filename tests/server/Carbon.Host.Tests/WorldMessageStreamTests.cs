@@ -257,7 +257,7 @@ public sealed partial class WorldMessageStreamTests
             const ulong Hero = 1UL;
             const ulong Partner = 2UL;
             CreatureContent creatures = CreatureContent.LoadDefault();
-            creatures.Spawning.BaseCellCap = 0;
+            creatures.Spawning.PlayerBudget = 0;
             WeatherRules weather = WeatherRules.LoadFromJson(
                 """
                 {

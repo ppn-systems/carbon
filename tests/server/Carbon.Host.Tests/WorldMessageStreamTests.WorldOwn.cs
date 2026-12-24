@@ -74,7 +74,7 @@ public sealed partial class WorldMessageStreamTests
         {
             const ulong Hero = 41UL;
             CreatureContent creatures = CreatureContent.LoadDefault();
-            creatures.Spawning.BaseCellCap = 0;
+            creatures.Spawning.PlayerBudget = 0;
             AuthoritativeWorld world = this.Wild(creatures);
             Action<int> step = this.Stepper(world.StepFixedTick);
             Vector2 spawn = world.DefaultSpawnWorldPosition;
@@ -273,7 +273,7 @@ public sealed partial class WorldMessageStreamTests
         {
             const ulong Hero = 51UL;
             CreatureContent creatures = CreatureContent.LoadDefault();
-            creatures.Spawning.BaseCellCap = 0;
+            creatures.Spawning.PlayerBudget = 0;
             AuthoritativeWorld world = this.Wild(creatures, RegrowthWorldFixture.Rules(forageSeconds: 4, deferWithinTiles: 3, bushSeconds: 6));
             Action<int> step = this.Stepper(world.StepFixedTick);
             this.Sink.Note("enter", world.TryEnterWorld(Hero, this.Character("Grower", "overworld", world.DefaultSpawnWorldPosition)));

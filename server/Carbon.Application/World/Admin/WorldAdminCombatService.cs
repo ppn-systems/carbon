@@ -150,7 +150,6 @@ internal sealed class WorldAdminCombatService
         ScaledMonsterStats baseStats = _creatures.Spawner.Scaling.Compute(originDist, isNight, def);
         MonsterRank rank = def.IsBoss ? MonsterRank.Boss : (def.IsElite ? MonsterRank.Elite : MonsterRank.Normal);
         ScaledMonsterStats stats = MonsterRankPolicy.ApplyRank(_creatures.Spawner.Ranks, in baseStats, rank);
-        CellCoord cell = _creatures.Spawner.GetCell(center);
 
         float spread = _tileSize * 2f;
         for (int i = 0; i < count; i++)

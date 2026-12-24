@@ -24,26 +24,47 @@ public sealed class SpawningConfig
     /// <summary>Gets the extra tile margin kept clear of monsters around generated villages and shrines.</summary>
     public int VillageSafeMarginTiles { get; set; } = 20;
 
-    /// <summary>Gets the safe tile radius kept clear of monsters around intact campfires.</summary>
-    public int CampfireSafeMarginTiles { get; set; } = 10;
+    /// <summary>
+    /// Gets how many monsters a lone player has within <see cref="SpawnRadius"/> by day (ADR-118 D1). <c>0</c> means no
+    /// wandering monsters at all: the spawner places none by itself.
+    /// </summary>
+    public int PlayerBudget { get; set; } = 70;
 
-    /// <summary>Gets the spawn / AoI density cell size in world units.</summary>
-    public float CellSize { get; set; } = 512f;
+    /// <summary>Gets the share of a budget each further player in the same area adds.</summary>
+    public float GroupBudgetShare { get; set; } = 0.5f;
 
-    /// <summary>Gets the radius, in cells, around each spawn anchor that the spawner keeps populated.</summary>
-    public int ActivationRadiusCells { get; set; } = 2;
+    /// <summary>Gets the most a group may multiply the budget by.</summary>
+    public float GroupBudgetMaxMultiplier { get; set; } = 3f;
 
-    /// <summary>Gets the minimum distance from any anchor at which a monster may appear.</summary>
-    public float MinSpawnDistanceFromAnchor { get; set; }
+    /// <summary>
+    /// Gets the radius around a player in which monsters spawn and count for their budget, and in which another player
+    /// counts as being in the same area.
+    /// </summary>
+    public float SpawnRadius { get; set; } = 1792f;
 
-    /// <summary>Gets the maximum distance from any anchor within which normal monsters may spawn (0 = unlimited inside active cells).</summary>
-    public float MaxSpawnDistanceFromAnchor { get; set; } = 1800f;
+    /// <summary>Gets how near a monster may appear on the first fill after a player enters a world.</summary>
+    public float FirstFillMinDistance { get; set; } = 384f;
 
-    /// <summary>Gets the distance from all anchors beyond which idle normal monsters begin despawning (0 = disabled).</summary>
-    public float DespawnDistanceFromAnchor { get; set; } = 2400f;
+    /// <summary>Gets the ticks in which an empty area fills to half its budget; the fill slows as the area fills.</summary>
+    public uint FillHalfTicks { get; set; } = 300;
 
-    /// <summary>Gets how many ticks an unengaged monster must remain beyond <see cref="DespawnDistanceFromAnchor"/> before despawning.</summary>
-    public uint DespawnIdleTicks { get; set; } = 600;
+    /// <summary>Gets how many killed monsters a minute are replaced for one player who stays on one spot.</summary>
+    public float RefillPerMinute { get; set; } = 25f;
+
+    /// <summary>Gets how many kills on one spot are replaced at the fill pace before <see cref="RefillPerMinute"/> caps it.</summary>
+    public int RefillBurst { get; set; } = 20;
+
+    /// <summary>Gets the distance from every player beyond which an idle monster leaves at random.</summary>
+    public float DespawnNearDistance { get; set; } = 1280f;
+
+    /// <summary>Gets the distance from every player beyond which an idle monster leaves at once.</summary>
+    public float DespawnFarDistance { get; set; } = 2400f;
+
+    /// <summary>Gets the mean ticks an idle monster between the two distances stays.</summary>
+    public uint DespawnMeanTicks { get; set; } = 900;
+
+    /// <summary>Gets the ticks a damaged monster stays, however far the players are.</summary>
+    public uint DespawnHurtGraceTicks { get; set; } = 600;
 
     /// <summary>Gets the probability (<c>[0, 1]</c>) that a pack-enabled monster spawns additional packmates nearby.</summary>
     public float PackSpawnChance { get; set; } = 0.35f;
@@ -58,22 +79,13 @@ public sealed class SpawningConfig
     public float PackMaxRadius { get; set; } = 104f;
 
     /// <summary>
-    /// Gets how many candidate positions a cell samples per spawn opportunity before giving up until its next
-    /// interval (rejections: safe zone, anchor distance, blocked tile, no monster eligible at the level).
+    /// Gets how many positions are tried for each monster wanted (rejections: safe zone, a player's view, light, blocked
+    /// tile, no monster eligible at the level).
     /// </summary>
     public int PlacementAttempts { get; set; } = 6;
 
-    /// <summary>Gets the daytime maximum number of live spawned monsters per cell.</summary>
-    public int BaseCellCap { get; set; } = 3;
-
-    /// <summary>Gets the minimum ticks between two spawn attempts in the same cell.</summary>
-    public uint SpawnIntervalTicks { get; set; } = 100;
-
-    /// <summary>Gets the ticks a cell waits after one of its monsters dies before it may spawn again.</summary>
-    public uint RespawnDelayTicks { get; set; } = 600;
-
-    /// <summary>Gets how often (in ticks) the spawner evaluates cells.</summary>
-    public uint ScanIntervalTicks { get; set; } = 10;
+    /// <summary>Gets how often (in ticks) the spawner looks at the players and their monsters.</summary>
+    public uint ScanIntervalTicks { get; set; } = 15;
 
     /// <summary>Gets the collider layer assigned to spawned monsters.</summary>
     public uint MonsterLayer { get; set; } = 4;
@@ -133,7 +145,7 @@ public sealed class SpawningConfig
     {
         SpawningConfig copy = (SpawningConfig)this.MemberwiseClone();
         copy.SafeZoneRadius = 0f;
-        copy.BaseCellCap = 0;
+        copy.PlayerBudget = 0;
         copy.BossLairs = null;
         copy.LandBossLairs = [];
         copy.CavernBossLairs = null;
@@ -141,17 +153,17 @@ public sealed class SpawningConfig
     }
 
     /// <summary>
-    /// Returns a shallow copy tuned for subterranean cavern dungeons: slower random spawns, slower kill respawns,
-    /// lower cell density, no surface night/Blood Moon surges, and no surface boss lairs (keeps <see cref="CavernBossLairs"/>; ADR-076).
+    /// Returns a shallow copy tuned for subterranean cavern dungeons: a smaller budget, a slower fill and refill, no surface night/Blood Moon surges, and no surface boss lairs (keeps <see cref="CavernBossLairs"/>; ADR-076).
     /// </summary>
     public SpawningConfig ForDungeon()
     {
         DungeonSpawningConfig d = this.Dungeon ?? new DungeonSpawningConfig();
         SpawningConfig copy = (SpawningConfig)this.MemberwiseClone();
         copy.SafeZoneRadius = 0f;
-        copy.BaseCellCap = d.BaseCellCap;
-        copy.SpawnIntervalTicks = d.SpawnIntervalTicks;
-        copy.RespawnDelayTicks = d.RespawnDelayTicks;
+        copy.PlayerBudget = d.PlayerBudget;
+        copy.FillHalfTicks = d.FillHalfTicks;
+        copy.RefillPerMinute = d.RefillPerMinute;
+        copy.RefillBurst = d.RefillBurst;
         copy.PackSpawnChance = d.PackSpawnChance;
         copy.MaxPackExtra = d.MaxPackExtra;
         copy.Night = new NightConfig
@@ -189,12 +201,24 @@ public sealed class SpawningConfig
     /// <exception cref="ArgumentException">Thrown when a value is inconsistent.</exception>
     public void Validate()
     {
-        if (this.SafeZoneRadius < 0f || this.VillageSafeMarginTiles < 0 || this.CampfireSafeMarginTiles < 0 ||
-            this.CellSize <= 0f || this.ActivationRadiusCells < 0 || this.BaseCellCap < 0 || this.PlacementAttempts < 1 ||
-            this.MaxSpawnDistanceFromAnchor < 0f || this.DespawnDistanceFromAnchor < 0f ||
+        if (this.SafeZoneRadius < 0f || this.VillageSafeMarginTiles < 0 || this.PlacementAttempts < 1 ||
             this.MaxPackExtra < 0 || this.PackMinRadius < 0f || this.PackMaxRadius < this.PackMinRadius)
         {
-            throw new ArgumentException("Spawner safe zone, cell size, activation radius, and cap must be non-negative; placement attempts must be positive.");
+            throw new ArgumentException("Spawner safe zone, village margin and pack values must be non-negative; placement attempts must be positive.");
+        }
+
+        if (this.PlayerBudget < 0 || this.GroupBudgetShare < 0f || this.GroupBudgetMaxMultiplier < 1f ||
+            this.FirstFillMinDistance < 0f || this.SpawnRadius <= this.FirstFillMinDistance ||
+            this.FillHalfTicks == 0 || this.RefillPerMinute < 0f || this.RefillBurst < 1)
+        {
+            throw new ArgumentException(
+                "Spawner budget needs playerBudget >= 0, groupBudgetShare >= 0, groupBudgetMaxMultiplier >= 1, spawnRadius > " +
+                "firstFillMinDistance >= 0, fillHalfTicks > 0, refillPerMinute >= 0 and refillBurst >= 1.");
+        }
+
+        if (this.DespawnNearDistance < 0f || this.DespawnFarDistance < this.DespawnNearDistance || this.DespawnMeanTicks == 0)
+        {
+            throw new ArgumentException("Spawner despawn distances need 0 <= despawnNearDistance <= despawnFarDistance and despawnMeanTicks > 0.");
         }
 
         if (!IsProbability(this.PackSpawnChance))
@@ -202,19 +226,9 @@ public sealed class SpawningConfig
             throw new ArgumentException("PackSpawnChance must lie in [0, 1].");
         }
 
-        if (this.MaxSpawnDistanceFromAnchor > 0f && this.MaxSpawnDistanceFromAnchor <= this.MinSpawnDistanceFromAnchor)
+        if (this.ScanIntervalTicks == 0)
         {
-            throw new ArgumentException("MaxSpawnDistanceFromAnchor must exceed MinSpawnDistanceFromAnchor when enabled.");
-        }
-
-        if (this.DespawnDistanceFromAnchor > 0f && this.MaxSpawnDistanceFromAnchor > 0f && this.DespawnDistanceFromAnchor < this.MaxSpawnDistanceFromAnchor)
-        {
-            throw new ArgumentException("DespawnDistanceFromAnchor must be >= MaxSpawnDistanceFromAnchor when both are enabled.");
-        }
-
-        if (this.ScanIntervalTicks == 0 || this.SpawnIntervalTicks == 0)
-        {
-            throw new ArgumentException("Spawner scan and spawn intervals must be positive.");
+            throw new ArgumentException("Spawner scan interval must be positive.");
         }
 
         if (!IsProbability(this.DayEliteChance) || !IsProbability(this.Night.EliteChance))
@@ -315,10 +329,10 @@ public sealed class SpawningConfig
         }
 
         if (this.Dungeon is { } dungeon &&
-            (dungeon.ExitSafeMarginTiles < 0 || dungeon.BaseCellCap < 0 || dungeon.SpawnIntervalTicks == 0 ||
-             dungeon.RespawnDelayTicks == 0 || !IsProbability(dungeon.PackSpawnChance) || dungeon.MaxPackExtra < 0))
+            (dungeon.ExitSafeMarginTiles < 0 || dungeon.PlayerBudget < 0 || dungeon.FillHalfTicks == 0 ||
+             dungeon.RefillPerMinute < 0f || dungeon.RefillBurst < 1 || !IsProbability(dungeon.PackSpawnChance) || dungeon.MaxPackExtra < 0))
         {
-            throw new ArgumentException("Dungeon spawning overrides must be non-negative with positive spawnIntervalTicks and respawnDelayTicks, and valid packSpawnChance.");
+            throw new ArgumentException("Dungeon spawning overrides need a non-negative budget, margin and pack values, a positive fill time and burst.");
         }
     }
 

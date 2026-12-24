@@ -77,7 +77,7 @@ public sealed partial class WorldMessageStreamTests
         private async Task PlayWorkshopAsync()
         {
             CreatureContent creatures = CreatureContent.LoadDefault();
-            creatures.Spawning.BaseCellCap = 0;
+            creatures.Spawning.PlayerBudget = 0;
             AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
             {
                 WorldSeed = 1337UL,

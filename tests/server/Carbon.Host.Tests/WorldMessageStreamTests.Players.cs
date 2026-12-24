@@ -76,7 +76,7 @@ public sealed partial class WorldMessageStreamTests
         private async Task PlayPlayerFeaturesAsync()
         {
             CreatureContent creatures = CreatureContent.LoadDefault();
-            creatures.Spawning.BaseCellCap = 0;
+            creatures.Spawning.PlayerBudget = 0;
             AchievementProbe achievements = new();
             PartyFixture.FakeNotices notices = new();
             PartyService parties = new(new PartyRules(), new PartyFixture.FakeSink(), notices, time: _clock);

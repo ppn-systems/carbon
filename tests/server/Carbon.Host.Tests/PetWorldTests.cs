@@ -575,7 +575,7 @@ public sealed class PetWorldTests
             }
 
             _creatures = _creatures with { Pets = PetRules.LoadFromJson(pets, _creatures.Catalog) };
-            _creatures.Spawning.BaseCellCap = 0; // only the monsters a test places
+            _creatures.Spawning.PlayerBudget = 0; // only the monsters a test places
             this.Time = new AdjustableTime();
             this.Sink = new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink();
             this.World = new AuthoritativeWorld(new AuthoritativeWorldDependencies
