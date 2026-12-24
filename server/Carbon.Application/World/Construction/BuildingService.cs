@@ -125,8 +125,8 @@ internal sealed class BuildingService
             }
 
             // A kit in the hand is its own tool: the same placement by the primary action asks for no hammer and no sight.
-            bool inHand = this.IsHoldingKitForLocked(state, structureType);
-            if (requireBuildTool && !inHand && !this.HasBuildToolForLocked(state, structureType))
+            bool inHand = _itemRules().IsKitInHand(state.Inventory.Slots, state.Session.SelectedHotbarSlot, structureType);
+            if (requireBuildTool && !this.CanPlaceLocked(state, structureType))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
@@ -169,7 +169,7 @@ internal sealed class BuildingService
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
 
-            if (requireBuildTool && !this.HasBuildToolForLocked(state, structureType))
+            if (requireBuildTool && !this.CanPlaceLocked(state, structureType))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
@@ -208,20 +208,14 @@ internal sealed class BuildingService
         }
     }
 
-    private bool IsHoldingKitForLocked(PlayerState state, StructureKind structureType)
-    {
-        ReadOnlySpan<ItemSlot> slots = state.Inventory.Slots;
-        return state.Session.SelectedHotbarSlot < slots.Length &&
-            !slots[state.Session.SelectedHotbarSlot].IsEmpty &&
-            _itemRules().Items.TryGet(slots[state.Session.SelectedHotbarSlot].ItemId, out ItemArchetype? held) &&
-            held.Category == ItemCategory.Placeable &&
-            held.PlaceableStructureType == (byte)structureType;
-    }
-
-    private bool HasBuildToolForLocked(PlayerState state, StructureKind structureType) =>
-        state.IsCreative ||
-        (_construction.Catalog.TryGet(structureType, out StructureDefinition def) &&
-         _itemRules().HasBuildToolForTier(state.Inventory.Slots, def.ToolTier));
+    // A structure the catalog does not know asks for a tier no tool has, so only the kit or creative mode gets past.
+    private bool CanPlaceLocked(PlayerState state, StructureKind structureType) =>
+        _itemRules().CanPlaceStructure(
+            state.Inventory.Slots,
+            state.Session.SelectedHotbarSlot,
+            structureType,
+            _construction.Catalog.TryGet(structureType, out StructureDefinition def) ? def.ToolTier : byte.MaxValue,
+            state.IsCreative);
 
     /// <summary>Synchronous form used by the tick and tests; handlers use the matching <c>Submit*Async</c> (ADR-017).</summary>
     public WorldMutationOutcome TryDemolishStructure(ulong connectionId, int tileX, int tileY)
