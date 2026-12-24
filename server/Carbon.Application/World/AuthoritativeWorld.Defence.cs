@@ -472,7 +472,7 @@ public sealed partial class AuthoritativeWorld
         _ = _defence.Battles.Remove(battle);
         foreach ((int x, int y) in battle.Broken)
         {
-            this.RestoreRuinLocked(x, y);
+            _ = this.RestoreRuinLocked(x, y);
         }
 
         ulong cooldown = (ulong)this.DefenceRules.CooldownSeconds * this.TickRate;
@@ -487,11 +487,11 @@ public sealed partial class AuthoritativeWorld
         }
     }
 
-    private void RestoreRuinLocked(int anchorX, int anchorY)
+    private bool RestoreRuinLocked(int anchorX, int anchorY)
     {
         if (!_defence.TryGetRuin(anchorX, anchorY, out DefenceRuin? ruin) || ruin is null)
         {
-            return;
+            return false;
         }
 
         bool restored = _construction.Restore(anchorX, anchorY, ruin);
@@ -501,6 +501,15 @@ public sealed partial class AuthoritativeWorld
             Carbon.Maps.Building.Furnaces.FurnaceState furnace = ruin.Furnace;
             _furnaces.RestoreLocked(anchorX, anchorY, in furnace);
         }
+        else if (_farm.TryGet(anchorX, anchorY, out Farming.FarmPlot plot) && plot.IsBroken)
+        {
+            // ADR-113 D3: the tile was taken, so the crop goes with the ruin.
+            _farm.Remove(plot);
+            this.QueueFarmPlotLocked(plot, removed: true);
+            this.ReconcilePlotsLocked(anchorX, anchorY, 1, 1);
+        }
+
+        return restored;
     }
 
     /// <summary>The reward belongs to who blew the horn (ADR-096 D6), or to a defender still there when they are gone.</summary>
@@ -566,9 +575,9 @@ public sealed partial class AuthoritativeWorld
 
     /// <summary>
     /// After boot (ADR-096 D8): every structure a saved battle broke is built again, and a battle that was running is
-    /// cancelled with its war horn owed to the blower.
+    /// cancelled with its war horn owed to the blower. Returns the tiles of the farm plots built again.
     /// </summary>
-    private void CancelSavedDefenceLocked()
+    private List<(int X, int Y)> CancelSavedDefenceLocked()
     {
         List<(int X, int Y)> ruins = [];
         List<(int X, int Y, DefenceMark Mark)> marks = [];
@@ -589,10 +598,20 @@ public sealed partial class AuthoritativeWorld
             }
         }
 
+        // The plot rows are not read in yet (ADR-113 D4): the hook would give each rebuilt plot an empty one.
+        List<(int X, int Y)> plots = [];
+        Action<int, int, int, int>? footprintChanged = _construction.FootprintChanged;
+        _construction.FootprintChanged = null;
         foreach ((int x, int y) in ruins)
         {
-            this.RestoreRuinLocked(x, y);
+            bool plot = _defence.TryGetRuin(x, y, out DefenceRuin? ruin) && ruin!.Type == StructureKind.FarmPlot;
+            if (this.RestoreRuinLocked(x, y) && plot)
+            {
+                plots.Add((x, y));
+            }
         }
+
+        _construction.FootprintChanged = footprintChanged;
 
         foreach ((int x, int y, DefenceMark saved) in marks)
         {
@@ -605,6 +624,8 @@ public sealed partial class AuthoritativeWorld
                 _owedHorns.Add((x, y, mark.OwnerId));
             }
         }
+
+        return plots;
     }
 
     /// <summary>Gives each owed war horn back once its blower is in the world with room in a bag that is not locked.</summary>
