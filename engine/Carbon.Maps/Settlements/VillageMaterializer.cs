@@ -9,6 +9,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Settlements.Buildings;
+using Carbon.Primitives.Math;
 
 namespace Carbon.Maps.Settlements;
 
@@ -39,7 +40,7 @@ public sealed class VillageMaterializer
 
     /// <summary>Gets the site (<see cref="PointOfInterestResolver.SiteSize"/> tiles) that owns a chunk.</summary>
     public static (int SiteX, int SiteY) SiteOfChunk(int chunkX, int chunkY) =>
-        (FloorDiv(chunkX * Chunk2D.Size, PointOfInterestResolver.SiteSize), FloorDiv(chunkY * Chunk2D.Size, PointOfInterestResolver.SiteSize));
+        (DeterministicMath.FloorDiv(chunkX * Chunk2D.Size, PointOfInterestResolver.SiteSize), DeterministicMath.FloorDiv(chunkY * Chunk2D.Size, PointOfInterestResolver.SiteSize));
 
     /// <summary>Gets the village plots of a site (empty when the site holds no village).</summary>
     public ReadOnlySpan<VillagePlot> PlotsOf(int siteX, int siteY) =>
@@ -143,6 +144,4 @@ public sealed class VillageMaterializer
             p.FloorBeneath));
         return true;
     }
-
-    private static int FloorDiv(int a, int b) => a >= 0 ? a / b : ((a + 1) / b) - 1;
 }

@@ -24,6 +24,17 @@ internal static class SocialModalLayout
     public const float DirectoryRowHeight = 48f;
     public const float BannerHeight = 54f;
 
+    /// <summary>
+    /// Gets the list index of the drawn row under <paramref name="y"/>, or -1. A list draws
+    /// <paramref name="visibleRows"/> whole rows from <paramref name="offset"/>; the strip under the last one is no row.
+    /// </summary>
+    public static int RowAt(float y, float listTop, float rowHeight, int offset, int visibleRows, int count)
+    {
+        int row = (int)MathF.Floor((y - listTop) / rowHeight);
+        int index = offset + row;
+        return row >= 0 && row < visibleRows && index < count ? index : -1;
+    }
+
     public static RectangleF WindowRect(int viewportWidth, int viewportHeight)
     {
         float scale = Scale(viewportWidth, viewportHeight);

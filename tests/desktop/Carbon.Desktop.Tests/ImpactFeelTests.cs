@@ -285,4 +285,23 @@ public sealed class ImpactFeelTests
             File.Delete(path);
         }
     }
+
+    [Fact]
+    public void UiSettings_ReduceMotion_IsOffByDefaultAndRoundTrips()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"carbon-settings-{Guid.NewGuid():N}.ini");
+        try
+        {
+            new UiSettings().ReduceMotion.Should().BeFalse();
+            ImpactFeelOptions.Default.ReduceMotion.Should().BeFalse();
+            new UiSettings { ReduceMotion = true }.Save(path);
+
+            File.ReadAllText(path).Should().Contain("reduce_motion = true");
+            UiSettings.LoadOrDefault(path).ReduceMotion.Should().BeTrue();
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
 }

@@ -47,6 +47,12 @@ public static class DeterministicMath
     /// <returns>cos(x).</returns>
     public static float Cos(float x) => Sin(x + HalfPi);
 
+    /// <summary>Integer division rounded toward negative infinity, so tiles left of the origin fall in the right cell.</summary>
+    /// <param name="value">Dividend, of any sign.</param>
+    /// <param name="divisor">Divisor; must be positive.</param>
+    /// <returns>The largest integer not above <paramref name="value"/> / <paramref name="divisor"/>.</returns>
+    public static int FloorDiv(int value, int divisor) => value >= 0 ? value / divisor : ((value + 1) / divisor) - 1;
+
     /// <summary>Reduces an angle in radians into [-pi, pi] deterministically.</summary>
     /// <param name="radians">Input angle in radians.</param>
     /// <returns>Wrapped angle in [-pi, pi].</returns>

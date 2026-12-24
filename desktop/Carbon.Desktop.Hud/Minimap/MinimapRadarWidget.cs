@@ -33,7 +33,7 @@ using Carbon.Primitives.Math;
 namespace Carbon.Desktop.Hud.Minimap;
 
 /// <summary>
-/// Minimap in the right-hand HUD column (<see cref="HudLayout"/>, under the clock and clear of the status-effect strip).
+/// Minimap in the right-hand HUD column (<see cref="HudColumnLayout"/>, under the clock and clear of the status-effect strip).
 /// Terrain comes from <see cref="MinimapTerrainCache"/>: one GL atlas texel per tile, a chunk is baked when it first
 /// enters the view and re-baked only when the session reports it dirty. Markers come from
 /// <see cref="MinimapIconCollector"/> (villages, traders, blacksmiths, players and monsters already in the AoI). The
@@ -93,9 +93,9 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
          (int)MathF.Floor(_view.MinTileY + ((canvasPos.Y - _view.MapRect.Y) / MathF.Max(0.001f, _view.PixelsPerTile))));
 
     /// <summary>Returns whether <paramref name="mousePos"/> is over the map.</summary>
-    public static bool ContainsPoint(Vector2 mousePos, int viewportWidth, float columnInset = 0f) => HudLayout.GetMinimapMapRect(viewportWidth, columnInset).Contains(mousePos);
+    public static bool ContainsPoint(Vector2 mousePos, int viewportWidth, float columnInset = 0f) => HudColumnLayout.GetMinimapMapRect(viewportWidth, columnInset).Contains(mousePos);
 
-    /// <summary>Gets or sets how far the column is pushed down for a notice above the minimap (<see cref="HudLayout.GetMinimapFrameRect"/>).</summary>
+    /// <summary>Gets or sets how far the column is pushed down for a notice above the minimap (<see cref="HudColumnLayout.GetMinimapFrameRect"/>).</summary>
     public float ColumnInset { get; set; }
 
     /// <summary>Zooms in (<paramref name="steps"/> &gt; 0) or out when the cursor is over the map.</summary>
@@ -119,12 +119,12 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     internal static RectangleF GetNavigationBannerRect(int viewportWidth, bool showMinimap = true, float minTop = 0f)
     {
         RectangleF anchor = showMinimap
-            ? HudLayout.GetMinimapFrameRect(viewportWidth)
-            : HudLayout.GetClockRect(viewportWidth, showMinimap: false);
+            ? HudColumnLayout.GetMinimapFrameRect(viewportWidth)
+            : HudColumnLayout.GetClockRect(viewportWidth, showMinimap: false);
         const float bannerW = 174f;
         const float bannerH = 34f;
         // The mail envelope has the place beside the clock, so the banner stays left of its column.
-        RectangleF clock = HudLayout.GetClockRect(viewportWidth, showMinimap);
+        RectangleF clock = HudColumnLayout.GetClockRect(viewportWidth, showMinimap);
         float right = Mail.MailIconWidget.Rect(in clock).X - 6f;
         return new RectangleF(MathF.Max(8f, right - bannerW), MathF.Max(anchor.Y, minTop), bannerW, bannerH);
     }
@@ -161,8 +161,8 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(world);
-        RectangleF frame = HudLayout.GetMinimapFrameRect(viewportWidth, this.ColumnInset);
-        RectangleF map = HudLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
+        RectangleF frame = HudColumnLayout.GetMinimapFrameRect(viewportWidth, this.ColumnInset);
+        RectangleF map = HudColumnLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
         skin.DrawCard(spriteBatch, in frame, UiPalette.BorderOuter, bodyAlpha: 236);
         skin.DrawInset(spriteBatch, in map, s_mapBackground, UiPalette.BorderSubtle);
 
@@ -229,7 +229,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(npcs);
-        RectangleF map = HudLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
+        RectangleF map = HudColumnLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
         ColorRgba wash = GetNightWash(world.AuthoritativeTimeHour);
         if (wash.A > 0)
         {
@@ -525,8 +525,8 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     {
         ArgumentNullException.ThrowIfNull(fonts);
         ArgumentNullException.ThrowIfNull(world);
-        RectangleF frame = HudLayout.GetMinimapFrameRect(viewportWidth, this.ColumnInset);
-        RectangleF map = HudLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
+        RectangleF frame = HudColumnLayout.GetMinimapFrameRect(viewportWidth, this.ColumnInset);
+        RectangleF map = HudColumnLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
         ColorRgba outline = UiPalette.TextOutline;
         RectangleF northBox = new(map.X + (map.Width * 0.5f) - 9f, map.Y + NorthBadgeInset - 9f, 18f, 18f);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, fonts.Ui, GameText.Get("minimap.north"), in northBox, UiPalette.TextWarm, outline, 0.85f);
