@@ -17,6 +17,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Quests;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -70,6 +71,7 @@ internal sealed class RiftService
     private readonly IBagLocks _bags;
     private readonly IPlayerFates _fates;
     private readonly ISystemNotices _notices;
+    private readonly IPlayerDeeds _deeds;
 
     public RiftService(
         Lock gate,
@@ -94,8 +96,10 @@ internal sealed class RiftService
         IBagLocks bags,
         IPlayerFates fates,
         ISystemNotices notices,
-        RiftPayouts payouts)
+        RiftPayouts payouts,
+        IPlayerDeeds deeds)
     {
+        _deeds = deeds;
         _payouts = payouts;
         _gate = gate;
         _players = players;
@@ -812,6 +816,7 @@ internal sealed class RiftService
 
             ledger.Release(member.CharacterId);
             _grounds.RequestProgressSave();
+            _deeds.RecordQuestDeed(state, PlayerDeed.RiftTier, 0U, run.Tier);
             long paid = 0L;
             if (!state.Wallet.CanReceive(CurrencyKind.Gold, gold))
             {

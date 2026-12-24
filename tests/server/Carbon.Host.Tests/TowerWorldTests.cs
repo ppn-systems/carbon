@@ -511,6 +511,40 @@ public sealed class TowerWorldTests
     private static int Count(TowerWorldFixture f, TowerWorldFixture.Climber climber, uint itemId) =>
         f.State(climber).Inventory.Slots.ToArray().Where(s => s.ItemId == itemId).Sum(s => s.Quantity);
 
+    [Fact]
+    public async Task ClearedFloor_IsTheProgressOfTheTowerQuest_NotACountOfClears()
+    {
+        using TowerWorldFixture f = new();
+        TowerWorldFixture.Climber hero = f.Join();
+        f.State(hero).Quest = QuestWorldFixture.QuestAt("tower_five");
+        await f.EnterAsync(hero);
+
+        f.ClimbOneFloor();
+        f.ClimbOneFloor();
+
+        f.State(hero).Quest.Progress.Should().Be(2L);
+    }
+
+    [Fact]
+    public async Task StoredBest_CountsAtOnceWhenTheQuestIsTaken_AndAgainOnEntry()
+    {
+        InMemoryTowerStore store = new();
+        using TowerWorldFixture f = new(store);
+        TowerWorldFixture.Climber hero = f.Join();
+        await store.SaveHighestFloorAsync(hero.Record.Id, 12).ConfigureAwait(true);
+        f.State(hero).Quest = QuestWorldFixture.QuestAt("tower_ten", accepted: false);
+
+        f.Town.TryAcceptQuest(hero.Connection).Should().Be(OpStatus.Ok);
+        await f.Town.QuestBestRead.ConfigureAwait(true);
+
+        f.State(hero).Quest.Progress.Should().Be(10L);
+
+        // A character who comes back with the quest open is told what the store holds by then.
+        TowerWorldFixture.Climber back = f.Join("Returner", QuestWorldFixture.QuestAt("tower_fifteen"));
+        await f.Town.QuestBestRead.ConfigureAwait(true);
+        f.State(back).Quest.Progress.Should().Be(0L, "nothing is stored for this one");
+    }
+
     private static void AssertReturnedAlive(TowerWorldFixture f, TowerWorldFixture.Climber hero, TowerEndReason reason)
     {
         f.Sink.TowerStatuses.Count(s => s.ConnectionId == hero.Connection && s.Status.Phase == TowerPhase.Ended).Should().Be(1);

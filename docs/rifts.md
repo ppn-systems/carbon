@@ -29,7 +29,7 @@ Twenty tiers, monsters from level 10 to level 100. Each character has its own be
 - The run is lost when the clock reaches zero.
 - A disconnected member has 60 seconds to come back to the current room. After that they are sent to Skyhaven and the others go on.
 - The run ends for everyone if the party disbands. Leaving or being removed from the party does not take a member out of a run already started, and nobody can be added to it.
-- Nothing can be built, dropped or rested in, and no one rides. Monsters give no gold, items, power, experience, quest or achievement progress, event tokens or taming. Pets stay outside.
+- Nothing can be built, dropped or rested in, and no one rides. Monsters give no gold, items, power, experience, quest or achievement progress, event tokens or taming. Clearing the run counts toward a quest that asks for a rift tier ([quests](quests.md)). Pets stay outside.
 - Every way a run ends returns the players to Skyhaven, alive, with nothing lost. A server restart does the same.
 
 ## Rules

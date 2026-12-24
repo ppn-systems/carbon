@@ -27,7 +27,7 @@ internal static class CharacterStoreSql
                gold, diamonds, wallet_sequence, diamond_pity,
                needs_food, needs_malnutrition, needs_rest, status_effects,
                world_id, return_world_id, return_position_x, return_position_y, has_return_position, last_online_utc,
-               quests_done, quest_accepted, quest_progress, quest_hidden, pets
+               quests_done, quest_accepted, quest_progress, quest_hidden, pets, quest_id
         FROM characters
         WHERE account_id = @account_id
         ORDER BY name ASC;
@@ -41,7 +41,7 @@ internal static class CharacterStoreSql
                gold, diamonds, wallet_sequence, diamond_pity,
                needs_food, needs_malnutrition, needs_rest, status_effects,
                world_id, return_world_id, return_position_x, return_position_y, has_return_position, last_online_utc,
-               quests_done, quest_accepted, quest_progress, quest_hidden, pets
+               quests_done, quest_accepted, quest_progress, quest_hidden, pets, quest_id
         FROM characters
         WHERE id = @id
         LIMIT 1;
@@ -63,8 +63,8 @@ internal static class CharacterStoreSql
             gold, diamonds, wallet_sequence, diamond_pity,
             needs_food, needs_malnutrition, needs_rest, status_effects,
             world_id, return_world_id, return_position_x, return_position_y, has_return_position, last_online_utc,
-            quests_done, quest_accepted, quest_progress, quest_hidden, pets)
-        VALUES (@id, @account_id, @name, @power, @appearance, @px, @py, @hp, @max_hp, @slot, @inv, @updated, @potential, @mp, @max_mp, @stam, @max_stam, @class_id, @cflags, @pblob, @gold, @diamonds, @wseq, @pity, @nfood, @nmal, @nrest, @nstatus, @world_id, @rworld_id, @rpx, @rpy, @has_ret, @last_online_utc, @q_done, @q_accepted, @q_progress, @q_hidden, @pets)
+            quests_done, quest_accepted, quest_progress, quest_hidden, pets, quest_id)
+        VALUES (@id, @account_id, @name, @power, @appearance, @px, @py, @hp, @max_hp, @slot, @inv, @updated, @potential, @mp, @max_mp, @stam, @max_stam, @class_id, @cflags, @pblob, @gold, @diamonds, @wseq, @pity, @nfood, @nmal, @nrest, @nstatus, @world_id, @rworld_id, @rpx, @rpy, @has_ret, @last_online_utc, @q_done, @q_accepted, @q_progress, @q_hidden, @pets, @q_id)
         ON CONFLICT DO NOTHING;
         """;
 
@@ -105,7 +105,8 @@ internal static class CharacterStoreSql
             quest_accepted = @q_accepted,
             quest_progress = @q_progress,
             quest_hidden = @q_hidden,
-            pets = @pets
+            pets = @pets,
+            quest_id = @q_id
         WHERE id = @id;
         """;
 
@@ -163,7 +164,8 @@ internal static class CharacterStoreSql
                 reader.GetInt32(34),
                 isSqlite ? reader.GetInt32(35) != 0 : reader.GetBoolean(35),
                 reader.GetInt64(36),
-                isSqlite ? reader.GetInt32(37) != 0 : reader.GetBoolean(37)),
+                isSqlite ? reader.GetInt32(37) != 0 : reader.GetBoolean(37),
+                reader.GetString(39) is { Length: > 0 } questId ? questId : null),
             await reader.IsDBNullAsync(38, ct).ConfigureAwait(false) ? null : await reader.GetFieldValueAsync<byte[]>(38, ct).ConfigureAwait(false));
     }
 
@@ -204,6 +206,7 @@ internal static class CharacterStoreSql
         _ = parameters.Add(new NpgsqlParameter("q_accepted", NpgsqlDbType.Boolean) { Value = c.Quest.Accepted });
         _ = parameters.Add(new NpgsqlParameter("q_progress", NpgsqlDbType.Bigint) { Value = c.Quest.Progress });
         _ = parameters.Add(new NpgsqlParameter("q_hidden", NpgsqlDbType.Boolean) { Value = c.Quest.Hidden });
+        _ = parameters.Add(new NpgsqlParameter("q_id", NpgsqlDbType.Text) { Value = c.Quest.QuestId ?? string.Empty });
         _ = parameters.Add(new NpgsqlParameter("pets", NpgsqlDbType.Bytea) { Value = (object?)c.Pets ?? DBNull.Value });
     }
 
@@ -256,6 +259,7 @@ internal static class CharacterStoreSql
         private readonly SqliteParameter _questAccepted = parameters.Add("@q_accepted", SqliteType.Integer);
         private readonly SqliteParameter _questProgress = parameters.Add("@q_progress", SqliteType.Integer);
         private readonly SqliteParameter _questHidden = parameters.Add("@q_hidden", SqliteType.Integer);
+        private readonly SqliteParameter _questId = parameters.Add("@q_id", SqliteType.Text);
         private readonly SqliteParameter _pets = parameters.Add("@pets", SqliteType.Blob);
 
         public void Bind(CharacterRecord c)
@@ -295,6 +299,7 @@ internal static class CharacterStoreSql
             _questAccepted.Value = c.Quest.Accepted ? 1 : 0;
             _questProgress.Value = c.Quest.Progress;
             _questHidden.Value = c.Quest.Hidden ? 1 : 0;
+            _questId.Value = c.Quest.QuestId ?? string.Empty;
             _pets.Value = (object?)c.Pets ?? DBNull.Value;
         }
     }

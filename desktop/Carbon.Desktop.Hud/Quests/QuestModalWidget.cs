@@ -58,6 +58,14 @@ internal sealed class QuestModalWidget
         return view.Received && !view.Accepted && view.Completed < world.Quests.Count;
     }
 
+    /// <summary>Gets whether the current quest needs other players and may be passed over.</summary>
+    public static bool CanSkip(IWorldReadModel world)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        QuestView view = world.Quest;
+        return view.Received && view.Completed < world.Quests.Count && world.Quests[view.Completed].CanSkip;
+    }
+
     /// <summary>Draws the window on the shared night glass frame.</summary>
     public void Render(
         SpriteBatch spriteBatch,
@@ -88,11 +96,17 @@ internal sealed class QuestModalWidget
         UiSurface.DrawCard(spriteBatch, skin, in card);
         if (hasQuest)
         {
-            RectangleF primary = QuestWindowLayout.Primary(in panel);
+            bool canSkip = CanSkip(world);
+            RectangleF primary = QuestWindowLayout.Primary(in panel, canSkip);
             bool enabled = accept || CanTurnIn(world, npcNetworkId);
             UiButton.Draw(spriteBatch, skin, in primary, UiButtonKind.Primary, UiButton.Resolve(in primary, mouse, pointerDown, enabled));
-            RectangleF track = QuestWindowLayout.Track(in panel);
+            RectangleF track = QuestWindowLayout.Track(in panel, canSkip);
             UiButton.Draw(spriteBatch, skin, in track, UiButtonKind.Primary, UiButton.Resolve(in track, mouse, pointerDown));
+            if (canSkip)
+            {
+                RectangleF skip = QuestWindowLayout.Skip(in panel);
+                UiButton.Draw(spriteBatch, skin, in skip, UiButtonKind.Primary, UiButton.Resolve(in skip, mouse, pointerDown));
+            }
         }
 
         spriteBatch.End();
@@ -164,11 +178,17 @@ internal sealed class QuestModalWidget
         string reward = _reward.Get((world, quest, world.Items.Rules.ItemCatalog.Count, version), static k => RewardLine(k.World, k.Quest));
         spriteBatch.DrawOutlinedString(font, reward, new Vector2(x, card.Y + 220f), new TextLayoutOptions(maxWidth: width, wordWrap: true), UiPalette.TextWarm, outline, 1, UiMetrics.BodyScale);
 
-        RectangleF primary = QuestWindowLayout.Primary(in panel);
+        bool canSkip = CanSkip(world);
+        RectangleF primary = QuestWindowLayout.Primary(in panel, canSkip);
         bool enabled = CanAccept(world) || CanTurnIn(world, npcNetworkId);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(view.Accepted ? "quest.turn_in" : "quest.accept"), in primary, enabled ? UiPalette.TextPrimary : UiPalette.TextDisabled, outline, UiMetrics.BodyScale);
-        RectangleF track = QuestWindowLayout.Track(in panel);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(view.Tracked ? "quest.untrack" : "quest.track"), in track, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
+        RectangleF track = QuestWindowLayout.Track(in panel, canSkip);
+        NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, GameText.Get(view.Tracked ? "quest.untrack" : "quest.track"), in track, track.Width - 8f, UiPalette.TextPrimary, outline, canSkip ? UiMetrics.CaptionScale : UiMetrics.BodyScale);
+        if (canSkip)
+        {
+            RectangleF skip = QuestWindowLayout.Skip(in panel);
+            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, GameText.Get("quest.skip"), in skip, skip.Width - 8f, UiPalette.TextPrimary, outline, UiMetrics.CaptionScale);
+        }
     }
 
     private static int SpeakerOf(IWorldReadModel world, ulong npcNetworkId)

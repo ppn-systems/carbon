@@ -89,6 +89,8 @@ public sealed class QuestRules
                 QuestGoalKind.Reach => Named<BiomeKind>(quest, out BiomeKind biome) ? (uint)biome : throw Unknown(quest, quest.Target),
                 QuestGoalKind.Talk => npcs.TryGetByCode(quest.Target, out NpcArchetypeSpec npc) ? npc.ArchetypeId : throw Unknown(quest, quest.Target),
                 QuestGoalKind.None or QuestGoalKind.Sleep or QuestGoalKind.Fish or QuestGoalKind.Enhance or QuestGoalKind.Realm or
+                QuestGoalKind.TowerFloor or QuestGoalKind.RiftTier or QuestGoalKind.WorldBoss or QuestGoalKind.Socket or
+                QuestGoalKind.Harvest or QuestGoalKind.Tame or
                 _ => quest.Target.Length == 0 ? 0U : throw Unknown(quest, quest.Target),
             };
 

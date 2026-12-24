@@ -940,6 +940,10 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         this.ResolveForConnection(connectionId).SubmitQuestTrackAsync(connectionId, tracked);
 
     /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitQuestSkipAsync(ulong connectionId) =>
+        this.ResolveForConnection(connectionId).SubmitQuestSkipAsync(connectionId);
+
+    /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSeasonExchangeAsync(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
         this.ResolveForConnection(connectionId).SubmitSeasonExchangeAsync(connectionId, keeperNetworkId, itemId, quantity);
 

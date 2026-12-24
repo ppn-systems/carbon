@@ -1343,6 +1343,16 @@ public sealed partial class AuthoritativeWorld :
     public ValueTask<WorldMutationOutcome> SubmitQuestTrackAsync(ulong connectionId, bool tracked) =>
         _commands.SubmitAsync(WorldCommandKind.QuestTrack, connectionId, arg0: tracked ? (ushort)1 : (ushort)0);
 
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitQuestSkipAsync(ulong connectionId) =>
+        _commands.SubmitAsync(WorldCommandKind.QuestSkip, connectionId, arg0: 0);
+
+    /// <inheritdoc cref="QuestService.TrySkipQuest"/>
+    public OpStatus TrySkipQuest(ulong connectionId) => _questService.TrySkipQuest(connectionId);
+
+    /// <summary>Gets the last read of a stored tower or rift best that a quest started (tests wait on it).</summary>
+    internal Task QuestBestRead => _questService.BestRead;
+
     /// <inheritdoc cref="QuestService.TryAcceptQuest"/>
     public OpStatus TryAcceptQuest(ulong connectionId) => _questService.TryAcceptQuest(connectionId);
 

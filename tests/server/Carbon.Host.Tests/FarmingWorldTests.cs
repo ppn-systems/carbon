@@ -576,6 +576,26 @@ public sealed class FarmingWorldTests
         public override DateTimeOffset GetUtcNow() => this.Now;
     }
 
+    [Fact]
+    public void Harvest_CountsForTheQuestOnlyOnTheHarvestersOwnPlot()
+    {
+        Fixture f = new();
+        (int x, int y) = f.RipeWheat();
+        f.World.TryUpdateBuildPermission(Owner, "Other", allow: true).Should().Be(OpStatus.Ok);
+        f.State(Owner).Quest = QuestWorldFixture.QuestAt("mastery_harvest");
+        f.State(Other).Quest = QuestWorldFixture.QuestAt("mastery_harvest");
+
+        f.Act(FarmActionKind.Harvest, x, y, Fixture.EmptySlot, Other).Should().Be(OpStatus.Ok);
+
+        f.State(Other).Quest.Progress.Should().Be(0L, "a guest's harvest is not from an own plot");
+        f.State(Owner).Quest.Progress.Should().Be(0L);
+
+        (x, y) = f.RipeRow(1)[0];
+        f.Act(FarmActionKind.Harvest, x, y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
+
+        f.State(Owner).Quest.Progress.Should().Be(1L);
+    }
+
     private sealed class Fixture
     {
         public const byte SeedSlot = 0;

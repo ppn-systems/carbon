@@ -44,7 +44,8 @@ public sealed class QuestWindow : HudWindow
         }
 
         ulong npc = _surface.State.QuestNpcNetworkId;
-        if (QuestWindowLayout.Primary(in panel).Contains(p.Mouse))
+        bool canSkip = QuestModalWidget.CanSkip(p.World);
+        if (QuestWindowLayout.Primary(in panel, canSkip).Contains(p.Mouse))
         {
             if (QuestModalWidget.CanAccept(p.World))
             {
@@ -55,9 +56,13 @@ public sealed class QuestWindow : HudWindow
                 _ = p.Controller.TrySendQuestCommand(QuestAction.TurnIn, npc, tracked: false);
             }
         }
-        else if (QuestWindowLayout.Track(in panel).Contains(p.Mouse) && p.World.Quest.Received)
+        else if (QuestWindowLayout.Track(in panel, canSkip).Contains(p.Mouse) && p.World.Quest.Received)
         {
             _ = p.Controller.TrySendQuestCommand(QuestAction.Track, npc, !p.World.Quest.Tracked);
+        }
+        else if (canSkip && QuestWindowLayout.Skip(in panel).Contains(p.Mouse))
+        {
+            _ = p.Controller.TrySendQuestCommand(QuestAction.Skip, npc, tracked: false);
         }
 
         return true;
@@ -66,8 +71,13 @@ public sealed class QuestWindow : HudWindow
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
         RectangleF panel = QuestWindowLayout.Panel(width, height);
-        targets.Add(QuestWindowLayout.Primary(in panel));
-        targets.Add(QuestWindowLayout.Track(in panel));
+        bool canSkip = QuestModalWidget.CanSkip(world);
+        targets.Add(QuestWindowLayout.Primary(in panel, canSkip));
+        targets.Add(QuestWindowLayout.Track(in panel, canSkip));
+        if (canSkip)
+        {
+            targets.Add(QuestWindowLayout.Skip(in panel));
+        }
         targets.Add(QuestWindowLayout.Close(in panel));
     }
 }

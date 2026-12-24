@@ -285,6 +285,7 @@ public sealed class WorldCommandExecutorTests
         public OpStatus TryTurnInQuest(ulong connectionId, ulong npcNetworkId) => this.Slot($"TurnInQuest {connectionId} {npcNetworkId}");
 
         public OpStatus TryTrackQuest(ulong connectionId, bool tracked) => this.Slot($"TrackQuest {connectionId} {tracked}");
+        public OpStatus TrySkipQuest(ulong connectionId) => this.Slot($"SkipQuest {connectionId}");
 
         public OpStatus TryFishingReel(ulong connectionId) => this.Slot($"FishingReel {connectionId}");
 

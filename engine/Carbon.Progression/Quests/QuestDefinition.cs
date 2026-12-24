@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace Carbon.Progression.Quests;
 
@@ -12,7 +13,7 @@ public sealed record QuestDefinition
     /// <summary>Stable lower_snake id.</summary>
     public string Id { get; set; } = string.Empty;
 
-    /// <summary>Chapter, 1 to 5.</summary>
+    /// <summary>Chapter, 1 to 10.</summary>
     public int Chapter { get; set; }
 
     /// <summary>What is asked.</summary>
@@ -21,7 +22,10 @@ public sealed record QuestDefinition
     /// <summary>What it is asked of; see <see cref="QuestGoalKind"/>.</summary>
     public string Target { get; set; } = string.Empty;
 
-    /// <summary>How many times, or the level for <see cref="QuestGoalKind.Realm"/>.</summary>
+    /// <summary>
+    /// How many times; the level for <see cref="QuestGoalKind.Realm"/>, the floor for <see cref="QuestGoalKind.TowerFloor"/>,
+    /// the tier for <see cref="QuestGoalKind.RiftTier"/>.
+    /// </summary>
     public int Count { get; set; } = 1;
 
     /// <summary>Gold paid on turn-in.</summary>
@@ -29,6 +33,10 @@ public sealed record QuestDefinition
 
     /// <summary>Experience paid on turn-in.</summary>
     public long Xp { get; set; }
+
+    /// <summary>Whether the quest needs other players and so may be skipped, for no reward (ADR-121 D3).</summary>
+    [JsonIgnore]
+    public bool CanSkip => this.Kind is QuestGoalKind.RiftTier or QuestGoalKind.WorldBoss;
 
     /// <summary>Items given on turn-in.</summary>
     public IReadOnlyList<QuestRewardItem> Items { get; set; } = [];

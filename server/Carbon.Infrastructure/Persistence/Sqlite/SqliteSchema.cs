@@ -17,7 +17,7 @@ namespace Carbon.Infrastructure.Persistence.Sqlite;
 public sealed class SqliteSchema : IDatabaseSchema
 {
     /// <summary>The version a database of this build carries.</summary>
-    public const int Version = 1;
+    public const int Version = 2;
 
     private const string SchemaSql = """
         CREATE TABLE schema_version (
@@ -74,7 +74,8 @@ public sealed class SqliteSchema : IDatabaseSchema
             quests_done          INTEGER NOT NULL DEFAULT 0, -- ADR-107 D8: in this row, so a reward commits with it
             quest_accepted       INTEGER NOT NULL DEFAULT 0,
             quest_progress       INTEGER NOT NULL DEFAULT 0,
-            quest_hidden         INTEGER NOT NULL DEFAULT 0
+            quest_hidden         INTEGER NOT NULL DEFAULT 0,
+            quest_id             TEXT  NOT NULL DEFAULT ''
         );
         CREATE INDEX ix_characters_account_id ON characters(account_id);
         CREATE UNIQUE INDEX ux_characters_lower_name ON characters(LOWER(name));

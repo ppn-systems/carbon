@@ -87,6 +87,7 @@ column characters.power int8 not null default 100
 column characters.progression_blob bytea not null default '\x'::bytea
 column characters.quest_accepted bool not null default false
 column characters.quest_hidden bool not null default false
+column characters.quest_id text not null default ''::text
 column characters.quest_progress int8 not null default 0
 column characters.quests_done int4 not null default 0
 column characters.return_position_x float4 not null default 0

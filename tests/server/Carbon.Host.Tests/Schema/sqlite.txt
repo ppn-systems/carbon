@@ -88,6 +88,7 @@ column characters.power INTEGER not null default 100
 column characters.progression_blob BLOB not null default X''
 column characters.quest_accepted INTEGER not null default 0
 column characters.quest_hidden INTEGER not null default 0
+column characters.quest_id TEXT not null default ''
 column characters.quest_progress INTEGER not null default 0
 column characters.quests_done INTEGER not null default 0
 column characters.return_position_x REAL not null default 0

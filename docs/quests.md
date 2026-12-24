@@ -1,13 +1,14 @@
 # Quests
 
-One chain of 25 quests in five chapters that leads a new player from the first night to the first boss. Decided by [ADR-107](adr/ADR-107-quest-chain.md). The chain lives in `resources/config/quests.json`, which clients receive; the text is in the locale files under `quest.<id>.*`.
+One chain of 55 quests in ten chapters that leads a new player from the first night to level 80 and the top of the tower. Decided by [ADR-107](adr/ADR-107-quest-chain.md) and [ADR-121](adr/ADR-121-quest-chapters-6-to-10.md). The chain lives in `resources/config/quests.json`, which clients receive; the text is in the locale files under `quest.<id>.*`.
 
 ## Playing it
 
 - The first quest is taken on entering the game. Every later one is taken and turned in from the quest book.
 - The book opens with `L` (rebindable), or by talking to the Elder in Skyhaven.
 - One line under the right-hand HUD column shows the goal and its count. The book turns it off and on.
-- A talk quest is turned in beside its NPC. In Skyhaven, the minimap and the world map mark that NPC.
+- A talk quest is turned in beside its NPC. In Skyhaven, the minimap and the world map mark the NPCs that stand at a fixed place; the Tower Keeper is not marked.
+- A quest that needs other players (a rift tier, a world boss) has a **Skip** button in the book. It pays nothing. The chain has a solo quest right before each of them.
 - Creative mode takes, counts and pays nothing.
 
 ## What counts
@@ -21,18 +22,23 @@ One chain of 25 quests in five chapters that leads a new player from the first n
 | Reach | Stepping into the biome; a biome already in the Codex counts at once. |
 | Realm | The character's level. A level already reached counts at once. |
 | Sleep, Fish, Enhance | Resting at a bed, a landed catch, a successful enhancement. |
+| TowerFloor, RiftTier | The floor or tier cleared. The best one already stored counts at once. |
+| WorldBoss | Earning a share of a scheduled world boss. |
+| Socket | Setting a gem into a socket. |
+| Harvest | Harvesting a crop from your own plot; a guest's harvest does not count. |
+| Tame | A tamed beast. |
 | Talk | Turning in beside the NPC. |
 
-Apart from the finished states above, only what happens after a quest is taken counts. Progress never goes down.
+Apart from the finished states above, only what happens after a quest is taken counts. Progress never goes down. Inside a rift only the rift tier counts.
 
 A build goal reads only the chunks the server has in memory, so a structure far away, or in another world, may have to be built again.
 
 ## Rewards
 
-Gold (`CurrencyReason.Quest`), experience and items, paid once. With no room for the items nothing is paid and the quest stays open. The whole chain is worth about three hours of hunting at the levels of its chapters.
+Gold (`CurrencyReason.Quest`), experience and items, paid once. With no room for the items nothing is paid and the quest stays open. Chapters 1 to 5 are worth about three hours of hunting at the levels of their chapters. Chapters 6 to 10 are worth about fifteen: about 10 minutes of hunting in gold (never more than 20) and 20 minutes in Power for each quest, plus consumables.
 
 ## Server
 
-The client sends `QuestCommand` (accept, turn in, track) and shows `QuestStatus`. The quest state is saved in the character's row, so a reward and the step past its quest are written together. A deed is reported where it succeeds, through `OnPlayerDeedLocked` in `QuestService`.
+The client sends `QuestCommand` (accept, turn in, track) and shows `QuestStatus`. The quest state is saved in the character's row, so a reward and the step past its quest are written together. The row keeps the id of the current quest, and entering a world finds its place by that id: reordering the chain keeps each character on the same quest, and a character whose quest was removed starts the quest at the same count anew. A deed is reported where it succeeds, through `OnPlayerDeedLocked` in `QuestService`.
 
 Editing `quests.json` needs a server restart. The server refuses to start when a quest names a monster, item, structure, biome or NPC that does not exist.

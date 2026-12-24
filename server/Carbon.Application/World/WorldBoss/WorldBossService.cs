@@ -882,6 +882,7 @@ internal sealed class WorldBossService : IEventBoss
         // It is a monster kill for quests and achievements, for those who qualified only. No season token (ADR-109).
         _deeds.RecordDeed(state, AchievementDeed.MonsterKilled, claim.Archetype);
         _deeds.RecordQuestDeed(state, PlayerDeed.Kill, claim.Archetype);
+        _deeds.RecordQuestDeed(state, PlayerDeed.WorldBoss, claim.Archetype);
         this.CountedAsKind?.Invoke(state, claim.Archetype);
         _changes.MarkDirty(state, inventoryChanged: _slotScratch.Count > 0);
 
