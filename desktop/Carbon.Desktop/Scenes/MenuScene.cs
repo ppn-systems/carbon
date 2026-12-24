@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Configuration.Modding.Assets;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Menu;
@@ -69,6 +70,15 @@ internal abstract class MenuScene : GameScene
 
     protected float Elapsed { get; private set; }
 
+    /// <summary>Gets the player's ReduceMotion setting, read when the screen is entered.</summary>
+    protected bool ReducedMotion { get; private set; }
+
+    /// <summary>Gets how far the title has arrived, 0 to 1.</summary>
+    protected virtual float TitleArrival => 1f;
+
+    /// <summary>Puts the panel in its place at once, for a screen that has an entrance of its own.</summary>
+    protected void SettlePanel() => _transition.Settle();
+
     protected string StatusMessage { get; set; } = string.Empty;
 
     /// <summary>Gets the status text shown on the panel banner (tests).</summary>
@@ -133,6 +143,10 @@ internal abstract class MenuScene : GameScene
         _boundInput.CharacterReceived += this.ReceiveCharacter;
         _boundInput.BackspaceTyped += this.OnBackspace;
         _transition.Restart();
+        UiSettings settings = this.Flow.LoadProfileSettings();
+        this.ReducedMotion = settings.ReduceMotion;
+        _transition.ReduceMotion = settings.ReduceMotion;
+        this.Skin?.SoftShadows = settings.EffectiveGraphicsQuality != GraphicsQuality.Low;
         if (this.Flow.TakeNotice() is { } notice)
         {
             this.SetStatus(notice, isError: true);
@@ -255,13 +269,13 @@ internal abstract class MenuScene : GameScene
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: panel);
         if (this.ShowCardWindow)
         {
-            skin.DrawWindow(spriteBatch, in card, UiPalette.BorderOuter, bodyAlpha: 242);
+            UiWindowFrame.DrawDialog(spriteBatch, skin, in card);
         }
 
         this.DrawSkins(spriteBatch, skin);
         if (showStatus)
         {
-            skin.DrawInset(spriteBatch, in statusPill, UiPalette.SlotFill, this.StatusIsError ? UiPalette.DangerBorder : UiPalette.BorderSubtle);
+            HudPlate.Draw(spriteBatch, skin, in statusPill, edge: this.StatusIsError ? UiPalette.DangerBorder : default);
         }
 
         spriteBatch.End();
@@ -284,7 +298,7 @@ internal abstract class MenuScene : GameScene
         if (this.ShowGlobalTitle)
         {
             BitmapFont displayFont = this.Flow.Ui.FontSet?.DisplayTitle ?? this.Flow.Ui.GetFont(GameFontRole.Display) ?? font;
-            this.DrawTitle(spriteBatch, displayFont, font, canvasWidth, this.GetTitleTop(canvasHeight));
+            this.DrawTitle(spriteBatch, skin, displayFont, font, canvasWidth, this.GetTitleTop(canvasHeight));
         }
 
         this.DrawFooter(spriteBatch, font, canvasWidth, canvasHeight);
@@ -313,7 +327,7 @@ internal abstract class MenuScene : GameScene
         if (showStatus)
         {
             ColorRgba statusColor = this.StatusIsError ? MenuPalette.ErrorText : UiPalette.TextPrimary;
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, this.StatusMessage, new Vector2(statusPill.X + 10f, statusPill.Y + 7f), statusPill.Width - 20f, statusColor, black, 1f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, this.StatusMessage, new Vector2(statusPill.X + 12f, statusPill.Y + 7f), statusPill.Width - 22f, statusColor, black, 1f);
         }
 
         spriteBatch.End();
@@ -322,8 +336,8 @@ internal abstract class MenuScene : GameScene
         {
             // The contents rise out of the panel body: a body-coloured veil over them fades away.
             geometry.Begin(panel);
-            RectangleF inner = new(card.X + 8f, card.Y + 8f, card.Width - 16f, card.Height - 16f);
-            geometry.FillRectangle(in inner, UiPalette.WindowFill.WithAlpha(255).WithAlphaFactor(_transition.Veil));
+            RectangleF inner = new(card.X + 4f, card.Y + 4f, card.Width - 8f, card.Height - 8f);
+            geometry.FillRectangle(in inner, UiPalette.GlassWindow.WithAlpha(255).WithAlphaFactor(_transition.Veil));
             geometry.End();
         }
 
@@ -479,25 +493,22 @@ internal abstract class MenuScene : GameScene
     /// <summary>Top of the title block: the same on every menu screen, so it never jumps when the screen changes.</summary>
     protected static float TitleTop(int height) => MathF.Max(12f, MathF.Floor((height - 600f) * 0.5f));
 
-    private void DrawTitle(SpriteBatch spriteBatch, BitmapFont displayFont, BitmapFont uiFont, int width, float top)
+    private void DrawTitle(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont displayFont, BitmapFont uiFont, int width, float top)
     {
-        ColorRgba black = UiPalette.TextOutline;
-        string title = GameText.Get("login.title");
-        TextMeasureOutcome titleMeasure = displayFont.MeasureString(title, TextLayoutOptions.Default, 3f);
-        Vector2 titlePos = new(MathF.Floor((width - titleMeasure.Width) * 0.5f), top);
-        spriteBatch.DrawOutlinedString(displayFont, title, titlePos + new Vector2(0f, 3f), new ColorRgba(60, 40, 18, 200), black, 2, 3f);
-        spriteBatch.DrawOutlinedString(displayFont, title, titlePos, UiPalette.TextWarm, black, 2, 3f);
+        float arrival = this.TitleArrival;
+        TitleWordmark.Draw(spriteBatch, skin, displayFont, GameText.Get("login.title"), width * 0.5f, top, arrival);
 
         bool useSplash = this.UseRandomSplashSubtitle;
         string subtitle = useSplash ? this.Flow.ResolveTitleSplash() : GameText.Get("login.subtitle");
         ColorRgba subtitleColor = useSplash ? new ColorRgba(248, 224, 132, 255) : UiPalette.TextMuted;
-        float subtitleScale = useSplash && this.Flow.Options.MenuMotion
+        float subtitleScale = useSplash && this.Flow.Options.MenuMotion && !this.ReducedMotion
             ? 1.0f + (0.032f * MathF.Sin(this.Elapsed * 3.4f))
             : 1.0f;
         TextMeasureOutcome subMeasure = uiFont.MeasureString(subtitle, TextLayoutOptions.Default, subtitleScale);
         float subX = MathF.Floor((width - subMeasure.Width) * 0.5f);
-        float subY = MathF.Floor(top + 62f - ((subMeasure.Height - uiFont.LineHeight) * 0.5f));
-        spriteBatch.DrawOutlinedString(uiFont, subtitle, new Vector2(subX, subY), subtitleColor, black, 1, subtitleScale);
+        float subY = MathF.Floor(top + TitleWordmark.SubtitleOffset - ((subMeasure.Height - uiFont.LineHeight) * 0.5f));
+        spriteBatch.DrawOutlinedString(
+            uiFont, subtitle, new Vector2(subX, subY), subtitleColor.WithAlphaFactor(arrival), UiPalette.TextOutline.WithAlphaFactor(arrival), 1, subtitleScale);
     }
 
     private void DrawFooter(SpriteBatch spriteBatch, BitmapFont font, int width, int height)
@@ -538,7 +549,7 @@ internal abstract class MenuScene : GameScene
         RectangleF box = new(MathF.Floor(canvasWidth - boxW - 14f), 10f, boxW, 32f);
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: proj);
-        skin.DrawInset(spriteBatch, in box, UiPalette.WindowFill, UiPalette.BorderActive);
+        HudPlate.Draw(spriteBatch, skin, in box, accent: UiPalette.Ember);
         spriteBatch.End();
 
         geometry.Begin(proj);

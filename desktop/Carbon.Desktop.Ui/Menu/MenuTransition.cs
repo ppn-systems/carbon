@@ -22,6 +22,9 @@ internal sealed class MenuTransition
 
     public MenuTransition(bool animate) => _animate = animate;
 
+    /// <summary>Gets or sets the ReduceMotion setting: the panel does not slide, its contents still fade in.</summary>
+    public bool ReduceMotion { get; set; }
+
     /// <summary>Gets the linear progress, 0 (just entered) to 1 (settled).</summary>
     public float Progress => _animate ? MathF.Min(1f, _elapsed / Seconds) : 1f;
 
@@ -36,10 +39,13 @@ internal sealed class MenuTransition
     }
 
     /// <summary>Gets the panel's vertical offset in pixels (down while arriving).</summary>
-    public float Offset => MathF.Round((1f - this.Eased) * SlidePixels);
+    public float Offset => this.ReduceMotion ? 0f : MathF.Round((1f - this.Eased) * SlidePixels);
 
     /// <summary>Gets the opacity of the body-coloured veil over the panel's contents (1 hides them, 0 shows them).</summary>
     public float Veil => 1f - this.Eased;
+
+    /// <summary>Jumps to the settled state, for a screen that has an entrance of its own.</summary>
+    public void Settle() => _elapsed = Seconds;
 
     /// <summary>Gets whether the entrance has finished.</summary>
     public bool IsDone => this.Progress >= 1f;

@@ -43,7 +43,7 @@ internal sealed class LanguageScene : MenuScene
     {
         Icon = MenuFieldIcon.Globe,
     };
-    private readonly MenuButton _doneButton = new(GameText.Get("settings.done"), MenuButtonStyle.SecondaryEmerald);
+    private readonly MenuButton _doneButton = new(GameText.Get("settings.done"), MenuButtonStyle.Primary);
 
     private int _selectedIndex;
     private Focus _focus = Focus.List;
@@ -129,7 +129,7 @@ internal sealed class LanguageScene : MenuScene
                 int idx = _scrollOffset + i;
                 bool active = string.Equals(_filtered[idx].Code, GameText.Current.Language, StringComparison.Ordinal);
                 _rowButtons[i].Bounds = new RectangleF(listX, startY + (i * RowPitch), ListWidth, RowPitch - 8f);
-                _rowButtons[i].Style = active ? MenuButtonStyle.PrimaryGold : MenuButtonStyle.NeutralSlate;
+                _rowButtons[i].IsSelected = active;
             }
             else
             {
