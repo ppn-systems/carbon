@@ -105,30 +105,30 @@ internal static class TorsoArmorModels
         new(PartTone.Second, false, false, (-0.6f, -20.6f), (0.6f, -20.6f), (0.6f, -4.4f), (-0.6f, -4.4f)),
     ];
 
-    private static readonly RigPart[] s_tunicShoulderFrontSideBack =
+    private static readonly RigPart[] s_tunicShoulder =
     [
         new(PartTone.Main, true, true, (-2.2f, -1.8f), (1.4f, -2.2f), (2.8f, -0.2f), (2.6f, 2.6f), (-1.0f, 2.6f), (-2.6f, 0.4f)),
         new(PartTone.Second, false, false, (-1.0f, 1.4f), (2.7f, 1.2f), (2.6f, 2.6f), (-1.0f, 2.6f)),
     ];
 
-    private static readonly RigPart[] s_jerkinShoulderFrontSideBack =
+    private static readonly RigPart[] s_jerkinShoulder =
     [
         new(PartTone.Second, true, true, (-2.4f, -2.0f), (2.2f, -2.0f), (3.8f, -0.2f), (2.0f, 1.0f), (-1.6f, 0.6f), (-2.8f, -0.6f)),
     ];
 
-    private static readonly RigPart[] s_cuirassShoulderFrontSideBack =
+    private static readonly RigPart[] s_cuirassShoulder =
     [
         new(PartTone.Main, true, true, (-3.2f, 1.6f), (-3.4f, -2.0f), (-1.2f, -4.0f), (2.4f, -3.8f), (4.8f, -1.4f), (4.6f, 2.2f)),
         new(PartTone.Trim, false, false, (-3.2f, 0.6f), (4.7f, 1.0f), (4.6f, 2.2f), (-3.2f, 1.6f)),
     ];
 
-    private static readonly RigPart[] s_scaleShoulderFrontSideBack =
+    private static readonly RigPart[] s_scaleShoulder =
     [
         new(PartTone.Trim, true, false, (0.4f, -2.4f), (5.8f, -6.8f), (4.0f, -0.6f)),
         new(PartTone.Second, true, true, (-2.8f, 1.0f), (-2.4f, -2.2f), (1.6f, -3.0f), (3.8f, -1.0f), (3.4f, 1.6f), (0.0f, 2.4f)),
     ];
 
-    private static readonly RigPart[] s_robeShoulderFrontSideBack =
+    private static readonly RigPart[] s_robeShoulder =
     [
         new(PartTone.Main, true, true, (-1.8f, -2.0f), (1.8f, -1.8f), (4.8f, 6.8f), (1.8f, 8.4f), (-1.8f, 7.2f), (-2.4f, 1.0f)),
         new(PartTone.Trim, false, false, (-1.9f, 5.8f), (4.4f, 5.6f), (4.8f, 6.8f), (-1.8f, 7.2f)),
@@ -136,31 +136,25 @@ internal static class TorsoArmorModels
 
     internal static ReadOnlySpan<RigPart> Of(ArmourStyle style, RigView view) => style switch
     {
-        ArmourStyle.Jerkin => Pick(view, s_jerkinFrontSide, s_jerkinFrontSide, s_jerkinBack),
-        ArmourStyle.Cuirass => Pick(view, s_cuirassFrontSide, s_cuirassFrontSide, s_cuirassBack),
-        ArmourStyle.Scale => Pick(view, s_scaleFrontSide, s_scaleFrontSide, s_scaleBack),
-        ArmourStyle.Robe => Pick(view, s_robeFrontSide, s_robeFrontSide, s_robeBack),
+        ArmourStyle.Jerkin => Pick(view, s_jerkinFrontSide, s_jerkinBack),
+        ArmourStyle.Cuirass => Pick(view, s_cuirassFrontSide, s_cuirassBack),
+        ArmourStyle.Scale => Pick(view, s_scaleFrontSide, s_scaleBack),
+        ArmourStyle.Robe => Pick(view, s_robeFrontSide, s_robeBack),
         ArmourStyle.Tunic or ArmourStyle.Cap or ArmourStyle.Hood or ArmourStyle.Greathelm or ArmourStyle.Crown or ArmourStyle.Circlet or
             ArmourStyle.Horned or ArmourStyle.Chitin or ArmourStyle.Wrap or ArmourStyle.Greaves or ArmourStyle.Plate or
-            ArmourStyle.Shoe or ArmourStyle.TallBoot or ArmourStyle.Sabaton or ArmourStyle.None or _ => Pick(view, s_tunicFrontSide, s_tunicFrontSide, s_tunicBack),
+            ArmourStyle.Shoe or ArmourStyle.TallBoot or ArmourStyle.Sabaton or ArmourStyle.None or _ => Pick(view, s_tunicFrontSide, s_tunicBack),
     };
 
-    internal static ReadOnlySpan<RigPart> Shoulder(ArmourStyle style, RigView view) => style switch
+    internal static ReadOnlySpan<RigPart> Shoulder(ArmourStyle style) => style switch
     {
-        ArmourStyle.Jerkin => Pick(view, s_jerkinShoulderFrontSideBack, s_jerkinShoulderFrontSideBack, s_jerkinShoulderFrontSideBack),
-        ArmourStyle.Cuirass => Pick(view, s_cuirassShoulderFrontSideBack, s_cuirassShoulderFrontSideBack, s_cuirassShoulderFrontSideBack),
-        ArmourStyle.Scale => Pick(view, s_scaleShoulderFrontSideBack, s_scaleShoulderFrontSideBack, s_scaleShoulderFrontSideBack),
-        ArmourStyle.Robe => Pick(view, s_robeShoulderFrontSideBack, s_robeShoulderFrontSideBack, s_robeShoulderFrontSideBack),
+        ArmourStyle.Jerkin => s_jerkinShoulder,
+        ArmourStyle.Cuirass => s_cuirassShoulder,
+        ArmourStyle.Scale => s_scaleShoulder,
+        ArmourStyle.Robe => s_robeShoulder,
         ArmourStyle.Tunic or ArmourStyle.Cap or ArmourStyle.Hood or ArmourStyle.Greathelm or ArmourStyle.Crown or ArmourStyle.Circlet or
             ArmourStyle.Horned or ArmourStyle.Chitin or ArmourStyle.Wrap or ArmourStyle.Greaves or ArmourStyle.Plate or
-            ArmourStyle.Shoe or ArmourStyle.TallBoot or ArmourStyle.Sabaton or ArmourStyle.None or _ => Pick(view, s_tunicShoulderFrontSideBack, s_tunicShoulderFrontSideBack, s_tunicShoulderFrontSideBack),
+            ArmourStyle.Shoe or ArmourStyle.TallBoot or ArmourStyle.Sabaton or ArmourStyle.None or _ => s_tunicShoulder,
     };
 
-    private static RigPart[] Pick(RigView view, RigPart[] front, RigPart[] side, RigPart[] back) => view switch
-    {
-        RigView.Side => side,
-        RigView.Back => back,
-        RigView.Front => front,
-        _ => front,
-    };
+    private static RigPart[] Pick(RigView view, RigPart[] frontAndSide, RigPart[] back) => view == RigView.Back ? back : frontAndSide;
 }

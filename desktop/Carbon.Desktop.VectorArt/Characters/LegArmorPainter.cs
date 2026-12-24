@@ -40,7 +40,7 @@ internal static class LegArmorPainter
                 new ColorRgba(146, 64, 14, 255),
                 new ColorRgba(217, 119, 6, 255),
                 eq.ArmorFx.LegsLevel);
-            DrawPair(batch, rig, in bones, origin, sx, sy, view, LegArmorModels.Leg(ArmorFinish.StyleOf(eq.LegsId, art), view), colours, ArmorFinish.AuraLight(eq.ArmorFx.LegsGlow, fxTime), hitFlash);
+            DrawPair(batch, rig, in bones, origin, sx, sy, view, LegArmorModels.Leg(ArmorFinish.StyleOf(eq.LegsId, art)), colours, ArmorFinish.AuraLight(eq.ArmorFx.LegsGlow, fxTime), hitFlash);
         }
 
         if (eq.FeetId != 0)

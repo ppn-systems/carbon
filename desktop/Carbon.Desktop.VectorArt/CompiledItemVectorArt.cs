@@ -59,9 +59,10 @@ public sealed class CompiledItemVectorArt
     /// <summary>Trim/highlight accent color applied to worn armor overlay composites.</summary>
     public ColorRgba ArmorTrimColor { get; }
 
-    /// <summary>Cut of the worn piece (when item is equipment).</summary>
+    /// <summary>How the item is carried when not in use.</summary>
     internal HeldRestStyle HeldRest { get; init; }
 
+    /// <summary>Cut of the worn piece (when item is equipment).</summary>
     internal ArmourStyle ArmorStyle { get; init; }
 
     /// <summary>Cape colour of a worn chest piece; transparent for the plain cape.</summary>

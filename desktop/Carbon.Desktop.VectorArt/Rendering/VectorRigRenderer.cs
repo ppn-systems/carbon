@@ -119,6 +119,11 @@ public static class VectorRigRenderer
         }
 
         RigView view = RigPoser.ViewOf(isNorth, isSide);
+        if (!RigPoser.ShowsHeldItem(clipName))
+        {
+            equippedItem = null;
+        }
+
         HeldRestStyle rest = equippedItem?.HeldRest ?? HeldRestStyle.Free;
         float restWeight = RigPoser.Pose(rig, bones, view, clipName, equippedItem, in action, swingTimer);
         bool raisedFront = isModularHuman && RigPoser.IsRaised(rig, bones, view, VectorBoneId.ArmFront, clipName);

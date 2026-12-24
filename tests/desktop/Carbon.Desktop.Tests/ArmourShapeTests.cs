@@ -33,10 +33,10 @@ public sealed class ArmourShapeTests
     public void Heads_EveryStyle_HasItsOwnOutline() => ShouldAllDiffer(s_heads, s => Outline(HeadArmorModels.Of(s, RigView.Front), HeadArmorModels.Of(s, RigView.Side)));
 
     [Fact]
-    public void Chests_EveryStyle_HasItsOwnOutline() => ShouldAllDiffer(s_chests, s => Outline(TorsoArmorModels.Of(s, RigView.Front), TorsoArmorModels.Shoulder(s, RigView.Front)));
+    public void Chests_EveryStyle_HasItsOwnOutline() => ShouldAllDiffer(s_chests, s => Outline(TorsoArmorModels.Of(s, RigView.Front), TorsoArmorModels.Shoulder(s)));
 
     [Fact]
-    public void Legs_EveryStyle_HasItsOwnOutline() => ShouldAllDiffer(s_legs, s => Outline(LegArmorModels.Leg(s, RigView.Front), LegArmorModels.Leg(s, RigView.Side)));
+    public void Legs_EveryStyle_HasItsOwnOutline() => ShouldAllDiffer(s_legs, s => Outline(LegArmorModels.Leg(s), []));
 
     [Fact]
     public void Feet_EveryStyle_HasItsOwnOutline() => ShouldAllDiffer(s_feet, s => Outline(LegArmorModels.Foot(s, RigView.Front), LegArmorModels.Foot(s, RigView.Side)));

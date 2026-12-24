@@ -72,6 +72,26 @@ public sealed class RigPoserTests
     }
 
     [Theory]
+    [InlineData("eat", false)]
+    [InlineData("downed", false)]
+    [InlineData("sleep", false)]
+    [InlineData("idle", true)]
+    public void DrawEntityRig_EatingOrLying_LeavesTheHeldItemOut(string clip, bool drawn)
+    {
+        CompiledVectorRig rig = HeroArt.Rig("base_hero.cvg.json");
+        HeroArt.Library.TryGetItem(3, out CompiledItemVectorArt? sword).Should().BeTrue();
+        HeadlessGeometry geometry = new(1.5f);
+
+        VectorRigRenderer.DrawEntityRig(geometry.Batch, rig, new Vector2(100f, 100f), Direction8.East, clip, 0.4f, isNormalized: false);
+        int emptyHanded = geometry.VertexCount;
+        geometry.Clear();
+        VectorRigRenderer.DrawEntityRig(geometry.Batch, rig, new Vector2(100f, 100f), Direction8.East, clip, 0.4f, isNormalized: false, equippedItem: sword);
+
+        // The bare fist is part of the empty-handed figure too, so only the item tells them apart.
+        (geometry.VertexCount > emptyHanded).Should().Be(drawn);
+    }
+
+    [Theory]
     [InlineData("base_hero.cvg.json", Direction8.South, false)]
     [InlineData("base_hero.cvg.json", Direction8.East, false)]
     [InlineData("base_hero.cvg.json", Direction8.South, true)]

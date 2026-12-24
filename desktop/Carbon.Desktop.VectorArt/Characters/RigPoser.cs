@@ -92,6 +92,9 @@ internal static class RigPoser
         return restWeight;
     }
 
+    /// <summary>Gets whether the held item is drawn: eating and lying, the blade would cross the face.</summary>
+    internal static bool ShowsHeldItem(string clip) => !IsLying(clip) && !string.Equals(clip, "eat", StringComparison.Ordinal);
+
     /// <summary>Gets whether an arm's hand is above its shoulder, so the arm passes in front of the head.</summary>
     internal static bool IsRaised(CompiledVectorRig rig, ReadOnlySpan<BonePose> bones, RigView view, VectorBoneId arm, string clip)
     {

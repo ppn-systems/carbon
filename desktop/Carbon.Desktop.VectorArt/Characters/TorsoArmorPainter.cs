@@ -58,7 +58,7 @@ internal static class TorsoArmorPainter
             body.Draw(TorsoArmorModels.Of(style, view), colours);
         }
 
-        ReadOnlySpan<RigPart> shoulder = TorsoArmorModels.Shoulder(style, view);
+        ReadOnlySpan<RigPart> shoulder = TorsoArmorModels.Shoulder(style);
         Vector2 frontPivot = rig.GetBonePivot(VectorBoneId.ArmFront);
         PartPainter front = new(batch, frontPivot, in bones[(int)VectorBoneId.ArmFront], origin, sx, sy, hitFlash)
         {
