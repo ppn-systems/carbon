@@ -48,6 +48,35 @@ Tables in `loot.json` (keyed by `lootTableId`, themed + `generic` tags only) rol
 
 **Party rifts** pay each member gold for a cleared run, about 20 minutes of hunting at the tier's level (20% more with five minutes left), at most five times a UTC day; monsters inside pay nothing ([rifts.md](rifts.md), [ADR-106](adr/ADR-106-party-rifts.md)).
 
+### Boss signature items
+
+Each of the ten bosses has one piece of its own: a sword, an axe, a bow, a staff or an accessory. None is armour or sold by a vendor.
+
+| Boss | Piece | Tier | Trophy |
+| :--- | :--- | ---: | :--- |
+| `gnoll_warchief` | `warchief_fang_talisman` (accessory) | 4 | `warchief_banner` |
+| `tidecaller_hydra` | `hydra_scale_pendant` (accessory) | 4 | `hydra_fang` |
+| `sun_scarab_pharaoh` | `sun_scarab_brooch` (accessory) | 4 | `pharaoh_ankh` |
+| `elder_rootwarden` | `rootwarden_seed_charm` (accessory) | 5 | `rootwarden_heart` |
+| `mire_matriarch` | `matriarch_venom_locket` (accessory) | 5 | `matriarch_gland` |
+| `glacial_titan` | `titan_frost_signet` (accessory) | 5 | `frost_heart` |
+| `crypt_warden` | `warden_grave_axe` (axe) | 5 | `warden_sigil` |
+| `crimson_overlord` | `overlord_bloodblade` (sword) | 6 | `overlord_horn` |
+| `tempest_roc` | `roc_galeforce_bow` (bow) | 6 | `tempest_plume` |
+| `abyss_leviathan` | `leviathan_tide_staff` (staff) | 6 | `leviathan_scale` |
+
+A piece comes three ways. Its chances are server-only:
+
+- **The boss itself**: its own chance per kill (`signature` in `loot.json`, 2 %), rolled once, never again by a bonus roll of the same kill.
+- **Crafting**: ten of the boss's trophy plus materials of the tier.
+- **The scheduled world boss**: each qualified character rolls the piece of that species (`signatureChance` in `world_boss.json`, 1 %). Its expected value is paid for out of the share.
+
+A piece is at most 5 % stronger than the best crafted one of its tier and kind, and leans on a stat that one lacks: the weapons add attack speed; the accessories add mana (tier 4) or defence (tier 5). [`balance-report.md`](balance/balance-report.md) lists the expected kills for each piece and its strength.
+
+![The new icons](screenshots/boss-gear/icons.png)
+
+The sheet is drawn from the art files as SVG, not captured from the client.
+
 ## 4. Crafting & Smelting (`Carbon.Items.Crafting`)
 
 Instant server-side craft on the world tick (`InventoryService.Craft` → `CraftingCheckout.TryCraft`):
@@ -55,7 +84,7 @@ Instant server-side craft on the world tick (`InventoryService.Craft` → `Craft
 - **No player level lock ([ADR-080](adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md))**: Any player with the station, materials, and fee can craft and equip any tier; `unlockLevel` / `requiredLevel` serve solely as tier-band metadata.
 - **Multi-output**: `outputs[0]` primary + optional byproducts; never consumes forge-upgraded gear.
 - **Nearby chests ([ADR-123](adr/ADR-123-craft-from-nearby-chests.md))**: the bag pays first, then wooden chests within 8 tiles that the player may open, or within 16 tiles of the station for a chest in a Storeroom; only plain stacks, never a crypt, village, faction or guild chest, or one another player has open. Nothing is taken while the bag is locked or the output does not fit. The crafting window shows `bag + storage`.
-- **Quick stack**: the bag window's button moves bag stacks (not the hotbar) into chests in reach that already hold that item.
+- **Quick stack**: the bag window's button moves bag stacks (not the hotbar, not favourites) into chests in reach that already hold that item.
 - **Furnace ([ADR-053](adr/ADR-053-smelting-furnace.md))**: `furnace` recipes smelt `1 → 1` over time using fuel units instead of gold fees ([smelting.md](smelting.md)). `SmeltingArbitrageTests` guarantees no trader buy→smelt→sell arbitrage while keeping ingot sell value ≥ ore sell value:
 
 | Tier | Ore (base) | Ingot (base) | Fuel units | Cheapest ore buy | Ore sell | Ingot sell |
@@ -123,3 +152,9 @@ Seasonal event tokens are a separate, non-gold currency: they drop from same-sta
 The **Fortune Teller** (`id: 210`, `NpcCapabilities.LuckyWheel`) in Skyhaven Sanctuary and Overworld village plazas redeems `lucky_spin_ticket` (`id: 369`, awarded from daily bounties and Boss Crypts) for server-authoritative rolls (`0x40F0`/`0x40F1`, `GameplayDomain.LuckyWheel`) across a 16-wedge multi-tier prize pool (`TotalWeight = 10,000`). Only the visual wedge layout (`lucky_wheel.json`) syncs to clients; roll weights live exclusively in server-only `lucky_wheel_odds.json`:
 - **Spin modes**: `1×` (`1` ticket) and `10×` (`10` tickets). Pre-roll capacity checks verify `freeBagSlots >= spinCount` (after ticket deduction) and wallet headroom (`MaxGoldPerSpin × spinCount`, `MaxDiamondsPerSpin × spinCount`) before drawing entropy so every possible roll fits atomically with zero reroll bias.
 - **Server prize distribution**: Uncommon (`49.0%`: `greater_health_potion ×4`, `2,000` Gold pouches, `dungeon_ward_elixir ×2`, `forge_ward_scroll ×2`, `enchant_scroll_minor ×2`), Rare (`32.0%`: `ember_tonic ×2`, `rough_gem ×3`, `cleansing_scroll ×2`, `reroll_scroll ×2`, `blessed_forge_scroll ×2`), Epic (`14.5%`: `enchant_scroll_greater ×1`, `emberite_ingot ×3`, `30` Diamond caches, `marrow_cleansing_elixir ×1`), and Legendary Jackpots (`4.5%`: `starfall_ingot ×3` and `enchant_scroll_ancient ×1`).
+
+## 8. Keeping Materials (client only)
+
+- **Favourites:** `Alt`+click an item in the bag to mark it with a star, saved per character on the client. Adding materials to the trade basket and storing matching items in a chest skip favourites; dropping, destroying or selling one by hand asks first.
+- **Pinned recipes:** pin up to 3 recipes in the crafting window to follow materials and fee under the quest tracker, with one notice when a recipe becomes craftable.
+- **Sources:** item tooltips and missing-material rows say where each raw material is found, never at what rate; clicking a crafted ingredient opens its recipe.

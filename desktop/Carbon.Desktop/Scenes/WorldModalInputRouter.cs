@@ -388,7 +388,7 @@ internal sealed class WorldModalInputRouter(
                      hud.InventoryTab.TryHitTestInventoryQuickStackButton(mouseScreen, windowWidth, windowHeight))
             {
                 inventoryInput.ResetDragState();
-                _ = session.Storage.TryQuickStack(0UL);
+                inventoryInput.RequestQuickStack();
             }
             else
             {
@@ -648,7 +648,7 @@ internal sealed class WorldModalInputRouter(
             {
                 ushort slot = (ushort)inventoryInput.CarriedSlot;
                 inventoryInput.ResetDragState();
-                _ = session.TryDestroyInventoryItem(slot, 0);
+                inventoryInput.RequestDestroy(slot);
             }
             else if (hudState.CreativeCatalog.CarriedItemId != 0)
             {
@@ -656,8 +656,7 @@ internal sealed class WorldModalInputRouter(
             }
             else if (input.ShiftHeld)
             {
-                _ = session.TryCreativeSpawnItem(0, 0, 0, Carbon.Contracts.Items.CreativeInventoryOp.ClearBackpack);
-                hud.PushNotification(GameText.Get("creative.bag_cleared"), NoticeTone.Info);
+                inventoryInput.RequestClearBag();
             }
 
             return true;
@@ -741,7 +740,7 @@ internal sealed class WorldModalInputRouter(
                 {
                     ushort slot = (ushort)inventoryInput.CarriedSlot;
                     inventoryInput.ResetDragState();
-                    _ = session.TryDestroyInventoryItem(slot, 0);
+                    inventoryInput.RequestDestroy(slot);
                 }
                 else if (input.ShiftHeld)
                 {

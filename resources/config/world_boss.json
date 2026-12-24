@@ -22,38 +22,47 @@
   "rewardHuntingHours": 0.25,
   "materialShare": 0.4,
   "bossMaterialChance": 0.1,
+  "signatureChance": 0.01,
   "species": [
     {
       "monster": "gnoll_warchief",
-      "material": "warchief_banner"
+      "material": "warchief_banner",
+      "signature": "warchief_fang_talisman"
     },
     {
       "monster": "crimson_overlord",
-      "material": "overlord_horn"
+      "material": "overlord_horn",
+      "signature": "overlord_bloodblade"
     },
     {
       "monster": "glacial_titan",
-      "material": "frost_heart"
+      "material": "frost_heart",
+      "signature": "titan_frost_signet"
     },
     {
       "monster": "elder_rootwarden",
-      "material": "rootwarden_heart"
+      "material": "rootwarden_heart",
+      "signature": "rootwarden_seed_charm"
     },
     {
       "monster": "mire_matriarch",
-      "material": "matriarch_gland"
+      "material": "matriarch_gland",
+      "signature": "matriarch_venom_locket"
     },
     {
       "monster": "tempest_roc",
-      "material": "tempest_plume"
+      "material": "tempest_plume",
+      "signature": "roc_galeforce_bow"
     },
     {
       "monster": "sun_scarab_pharaoh",
-      "material": "pharaoh_ankh"
+      "material": "pharaoh_ankh",
+      "signature": "sun_scarab_brooch"
     },
     {
       "monster": "tidecaller_hydra",
-      "material": "hydra_fang"
+      "material": "hydra_fang",
+      "signature": "hydra_scale_pendant"
     }
   ],
   "materials": [

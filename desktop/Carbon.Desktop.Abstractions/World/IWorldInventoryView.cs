@@ -36,6 +36,9 @@ public interface IWorldInventoryView
     /// <summary>Gets a number that changes whenever <see cref="CountInStorage"/> may answer differently.</summary>
     int StorageRevision => 0;
 
+    /// <summary>Gets whether the whole bag has arrived from the server since the last sync began.</summary>
+    bool IsInventoryLoaded => true;
+
     /// <summary>Copies the player's inventory slots into <paramref name="destination"/> under session synchronization.</summary>
     void CopyInventorySlots(Span<ItemSlot> destination);
 

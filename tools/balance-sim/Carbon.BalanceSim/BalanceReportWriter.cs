@@ -157,6 +157,18 @@ internal static class BalanceReportWriter
         }
 
         Line(md, $"");
+        Line(md, $"## Boss signature items: kills to get one, and strength against the best crafted piece of the tier");
+        Line(md, $"");
+        Line(md, $"Expected kills of one solo player to the first piece by the direct drop or by crafting it from trophies (target {SignatureItemModel.MinKills}–{SignatureItemModel.MaxKills}); other materials and other uses of the trophy are not counted.");
+        Line(md, $"");
+        Line(md, $"| Boss | Item | Tier | Kills, drop only | Kills, craft only | Kills, both | Against | Strength |");
+        Line(md, $"| --- | --- | ---: | ---: | ---: | ---: | --- | ---: |");
+        foreach (SignatureRow g in data.Signatures)
+        {
+            Line(md, $"| {g.Boss} | {g.Item} | {g.Tier} | {g.DropKills:0.0} | {g.CraftKills:0.0} | {g.Kills:0.0} | {g.Crafted} | {g.Strength:0.00} |");
+        }
+
+        Line(md, $"");
         Line(md, $"## Seasonal events: hours of hunting for a whole shop (ADR-109 D3)");
         Line(md, $"");
         Line(md, $"| Event | Tokens | Kills per hour | Hours |");

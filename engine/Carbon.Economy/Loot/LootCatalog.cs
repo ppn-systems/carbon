@@ -102,7 +102,8 @@ public sealed class LootCatalog
 
             LootEntry[] guaranteed = CompileEntries(definition.Guaranteed, items, config, id, weighted: false);
             LootEntry[] weighted = CompileEntries(definition.Entries, items, config, id, weighted: true);
-            tables[i] = new LootTable(definition, guaranteed, weighted, config);
+            uint signature = CompileSignature(definition, items, id);
+            tables[i] = new LootTable(definition, guaranteed, weighted, signature, config);
         }
 
         return new LootCatalog(tables);
@@ -118,6 +119,23 @@ public sealed class LootCatalog
     {
         ArgumentNullException.ThrowIfNull(sourceId);
         return _tables.TryGetValue(sourceId, out table);
+    }
+
+    private static uint CompileSignature(LootTableDefinition definition, ItemCatalog items, string tableId)
+    {
+        if (definition.Signature is not { } signature)
+        {
+            return 0U;
+        }
+
+        if (!items.TryGetByCode(signature.Item, out ItemCatalogEntry? item))
+        {
+            throw new InvalidDataException($"Loot table '{tableId}' references unknown item '{signature.Item}'.");
+        }
+
+        Require(definition.Boss, tableId, "only a boss table may have a signature piece");
+        Require(signature.ChancePpm is > 0 and <= 1_000_000, tableId, "signature chancePpm must be in [1, 1000000]");
+        return item.Id;
     }
 
     private static LootEntry[] CompileEntries(

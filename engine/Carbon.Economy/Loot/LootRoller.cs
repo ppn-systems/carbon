@@ -105,6 +105,12 @@ public static class LootRoller
 
         long gold = RollGold(table, context, ref random);
         int diamonds = RollDiamond(table, context, ref random, ref pity, out bool pityTriggered);
+        // Rolled last, so the draws before it are the same with and without one; once per kill, never on a bonus roll.
+        if (table.SignatureItemId != 0U && !context.IsBonusRoll && random.NextInt(0, (int)Million) < table.SignatureChancePpm)
+        {
+            truncated |= !Emit(output, ref count, table.SignatureItemId, 1);
+        }
+
         return new LootRollOutcome(count, gold, diamonds, truncated, pityTriggered);
     }
 
