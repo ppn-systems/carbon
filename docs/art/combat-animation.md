@@ -25,7 +25,9 @@ Every attack splits into **anticipation** (≤120 ms, shorter than monster teleg
   - **Hit-stop (`HitStop`)**: 50–90 ms client-only pose freeze on attacker (`50 + up to 40 ms` by damage share); target flash holds; simulation/cooldown keep running.
   - **Screen shake (`TraumaShake`)**: Trauma `[0,1]` decays at `2.5/s`; offset = `trauma² × 3` units on world view only. Disabled completely when `Screen Shake on Hits` is off.
   - **Hit flash**: 120 ms white tint on target only; `Reduce Hit Flashes` scales to 35%.
-  - **Particles**: Directional flesh/wood/stone bursts from a fixed 256-particle pool.
+  - **Particles**: Directional bursts from a fixed 256-particle pool, coloured by what was struck: flesh, wood, stone, bone, slime, spectral, ember or chitin (`impactMaterial` in each monster rig; `Reduce Flashes` leaves the bright glints out of all but flesh).
+  - **Others' hits**: a hit by anyone else on a monster throws a half-size burst only (no hit-stop, shake or flash), at most 8 a frame and only on screen.
+  - **Kills**: 1.6× the burst, and a stain for 6 s (at most 24, the oldest replaced). The `Low` preset shows no allies' bursts and no stains.
   - **Presentation timing**: Local hero hit feedback waits up to 120 ms until `HeroAttackPose.ImpactFraction`, then plays together; never obscures monster telegraphs.
 - **§3.5 Trail**: Sampled along the weapon tip from the strike to now (18 points, 10 on Low; no history buffers), painted in pixels. Three bands across: the outer quarter white at alpha 240 (gold at forge +1..+5, cyan at +6 and up), the middle in the item accent at 190, the inner in the accent darkened to 55% at 100. Alpha and width fall towards the tail, which ends in one block. Axes and pickaxes swing it 1.5 times as thick. After the strike it breaks into dashes over 90 ms. Bare hands draw a 14-unit speed wedge and, for 66 ms from contact, a four-point star at the knuckles.
 - **§3.6 Performance**: Zero steady-state allocations (`stackalloc` poses, trails and grids, fixed structs) inside the existing `GeometryBatch`: no new pass, no new draw call.
