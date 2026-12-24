@@ -225,6 +225,20 @@ public sealed class PlayerTradeClientTests
         keys.Should().Contain(["player_trade.icon.trade", "player_trade.icon.whisper", "player_trade.icon.friend", "player_trade.icon.guild", "player_trade.request_sent"]);
     }
 
+    [Theory]
+    [InlineData("en.ini", "soon")]
+    [InlineData("vi.ini", "sắp có")]
+    public void TargetFrameActions_ThatWork_AreNotLabelledAsComing(string file, string coming)
+    {
+        IEnumerable<string> labels = File.ReadAllLines(Path.Combine(FindRepoRoot(), "resources", "localization", file))
+            .SkipWhile(static l => l != "[player_trade]")
+            .Skip(1)
+            .TakeWhile(static l => !l.StartsWith('['))
+            .Where(static l => l.StartsWith("icon.", StringComparison.Ordinal));
+
+        labels.Should().HaveCount(4).And.NotContain(l => l.Contains(coming, StringComparison.OrdinalIgnoreCase));
+    }
+
     private static bool Overlaps(RectangleF a, RectangleF b) =>
         a.X < b.Right && b.X < a.Right && a.Y < b.Bottom && b.Y < a.Bottom;
 

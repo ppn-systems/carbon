@@ -12,11 +12,15 @@ namespace Carbon.Desktop.Abstractions.Chat;
 /// </summary>
 public static class LocalChatCommandCatalog
 {
+    /// <summary>The verb that answers the last whisper.</summary>
+    public const string ReplyVerb = "r";
+
     private static readonly LocalChatCommandDefinition[] s_all =
     [
         new("w", ChatCommandKind.Send, ChatChannel.Whisper, "cmd.syntax.w", ExpectsPlayerFirstArg: true),
         new("whisper", ChatCommandKind.Send, ChatChannel.Whisper, "cmd.syntax.whisper", ExpectsPlayerFirstArg: true),
         new("tell", ChatCommandKind.Send, ChatChannel.Whisper, "cmd.syntax.tell", ExpectsPlayerFirstArg: true),
+        new(ReplyVerb, ChatCommandKind.Send, ChatChannel.Whisper, "cmd.syntax.r", ExpectsPlayerFirstArg: false),
         new("n", ChatCommandKind.SwitchChannel, ChatChannel.Nearby, "cmd.syntax.n", ExpectsPlayerFirstArg: false),
         new("nearby", ChatCommandKind.SwitchChannel, ChatChannel.Nearby, "cmd.syntax.nearby", ExpectsPlayerFirstArg: false),
         new("s", ChatCommandKind.SwitchChannel, ChatChannel.Nearby, "cmd.syntax.s", ExpectsPlayerFirstArg: false),

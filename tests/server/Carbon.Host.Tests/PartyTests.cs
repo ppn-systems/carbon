@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -52,7 +53,27 @@ public sealed class PartyTests
         game.Invite(an, binh);
 
         game.Notices.Offers.Should().Be(0);
-        game.Notices.Lines.Should().Contain(line => line.Connection == an && line.Kind == SystemNoticeKind.PartyRefused);
+        Refusals(game, an).Should().Equal(("Binh", PartyRefusal.Unavailable));
+    }
+
+    [Fact]
+    public async Task Refusals_SayWhy_AndABlockReadsLikeAPartyElsewhere()
+    {
+        using PartyFixture game = await PartyFixture.CreateAsync();
+        ulong[] party = await game.PartyAsync("An", "Binh", "Chi", "Dung", "Em");
+        ulong loner = await game.EnterAsync("Giang");
+
+        game.Parties.Command(loner, PartyAction.Leave, null);
+        game.Invite(loner, party[1]);
+        game.Parties.Command(party[1], PartyAction.Disband, null);
+        game.Parties.Command(party[0], PartyAction.Kick, "Giang");
+        game.Parties.Command(party[0], PartyAction.Promote, "An");
+        game.Invite(party[0], loner);
+        game.Invite(party[1], loner);
+
+        Refusals(game, loner).Should().Equal((string.Empty, PartyRefusal.NoParty), ("Binh", PartyRefusal.Unavailable));
+        Refusals(game, party[1]).Should().Equal((string.Empty, PartyRefusal.NotLeader), ("Giang", PartyRefusal.NotLeader));
+        Refusals(game, party[0]).Should().Equal(("Giang", PartyRefusal.NotMember), ("An", PartyRefusal.Self), ("Giang", PartyRefusal.Full));
     }
 
     [Fact]
@@ -170,4 +191,9 @@ public sealed class PartyTests
         PartyVitalsSnapshot[] sent = [.. game.Sink.Vitals.Where(v => v.Slot == 1).Select(v => v.Vitals)];
         sent.Zip(sent.Skip(1)).Should().OnlyContain(pair => pair.First != pair.Second, "vitals go out only when they changed");
     }
+
+    private static IEnumerable<(string Name, string Reason)> Refusals(PartyFixture game, ulong connection) =>
+        game.Notices.Lines
+            .Where(line => line.Connection == connection && line.Kind == SystemNoticeKind.PartyRefused)
+            .Select(static line => (line.Args[0], line.Args[1]));
 }

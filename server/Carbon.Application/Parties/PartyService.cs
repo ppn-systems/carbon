@@ -82,7 +82,7 @@ public sealed partial class PartyService : IPartyService, IPartyRoster, IPlayerP
 
             if (!_partyOf.TryGetValue(me.Id, out Party? party))
             {
-                this.RefuseLocked(connectionId, string.Empty);
+                this.RefuseLocked(connectionId, string.Empty, PartyRefusal.NoParty);
                 return;
             }
 
@@ -94,7 +94,7 @@ public sealed partial class PartyService : IPartyService, IPartyRoster, IPlayerP
 
             if (party.LeaderId != me.Id)
             {
-                this.RefuseLocked(connectionId, string.Empty);
+                this.RefuseLocked(connectionId, string.Empty, PartyRefusal.NotLeader);
                 return;
             }
 
@@ -107,7 +107,7 @@ public sealed partial class PartyService : IPartyService, IPartyRoster, IPlayerP
             int index = party.Seats.FindIndex(seat => string.Equals(seat.Name, target, StringComparison.OrdinalIgnoreCase));
             if (index < 0 || party.Seats[index].CharacterId == me.Id)
             {
-                this.RefuseLocked(connectionId, target);
+                this.RefuseLocked(connectionId, target, index < 0 ? PartyRefusal.NotMember : PartyRefusal.Self);
             }
             else if (action == PartyAction.Kick)
             {
@@ -314,9 +314,13 @@ public sealed partial class PartyService : IPartyService, IPartyRoster, IPlayerP
             return;
         }
 
-        if (target.Id == inviterId || this.BlockedEitherWay(connectionId, inviterName, targetConnection, target.Name) || !this.CanJoinLocked(inviterId, target.Id))
+        // What is wrong on the inviter's side comes first, so the answer about the other player never depends on a block.
+        string? refusal = target.Id == inviterId ? PartyRefusal.Self
+            : this.SeatRefusalLocked(inviterId) ??
+              (_partyOf.ContainsKey(target.Id) || this.BlockedEitherWay(connectionId, inviterName, targetConnection, target.Name) ? PartyRefusal.Unavailable : null);
+        if (refusal is not null)
         {
-            this.RefuseLocked(connectionId, target.Name);
+            this.RefuseLocked(connectionId, target.Name, refusal);
             return;
         }
 
@@ -362,9 +366,12 @@ public sealed partial class PartyService : IPartyService, IPartyRoster, IPlayerP
                 return;
             }
 
-            if (this.BlockedEitherWay(inviter, inviterName, invitee, inviteeName) || !this.CanJoinLocked(inviterId, inviteeId))
+            string? refusal = this.SeatRefusalLocked(inviterId) == PartyRefusal.Full ? PartyRefusal.Full
+                : this.BlockedEitherWay(inviter, inviterName, invitee, inviteeName) || !this.CanJoinLocked(inviterId, inviteeId) ? PartyRefusal.Unavailable
+                : null;
+            if (refusal is not null)
             {
-                this.RefuseLocked(invitee, inviterName);
+                this.RefuseLocked(invitee, inviterName, refusal);
                 return;
             }
 
@@ -385,8 +392,14 @@ public sealed partial class PartyService : IPartyService, IPartyRoster, IPlayerP
 
     /// <summary>The invitee is in no party, and the inviter is in none or leads one with a free seat.</summary>
     private bool CanJoinLocked(Guid inviterId, Guid inviteeId) =>
-        !_partyOf.ContainsKey(inviteeId) &&
-        (!_partyOf.TryGetValue(inviterId, out Party? party) || (party.LeaderId == inviterId && party.Seats.Count < PartyRewardSplit.MaxMembers));
+        !_partyOf.ContainsKey(inviteeId) && this.SeatRefusalLocked(inviterId) is null;
+
+    /// <summary>Why the inviter cannot seat anybody, or <see langword="null"/> when they can.</summary>
+    private string? SeatRefusalLocked(Guid inviterId) =>
+        !_partyOf.TryGetValue(inviterId, out Party? party) ? null
+        : party.LeaderId != inviterId ? PartyRefusal.NotLeader
+        : party.Seats.Count >= PartyRewardSplit.MaxMembers ? PartyRefusal.Full
+        : null;
 
     private bool BlockedEitherWay(ulong first, string firstName, ulong second, string secondName) =>
         _blocks is not null && (_blocks.IsBlocking(first, secondName) || _blocks.IsBlocking(second, firstName));
@@ -483,5 +496,6 @@ public sealed partial class PartyService : IPartyService, IPartyRoster, IPlayerP
         }
     }
 
-    private void RefuseLocked(ulong connectionId, string name) => _notices.Notify(connectionId, SystemNoticeKind.PartyRefused, name);
+    private void RefuseLocked(ulong connectionId, string name, string reason) =>
+        _notices.Notify(connectionId, SystemNoticeKind.PartyRefused, name, reason);
 }

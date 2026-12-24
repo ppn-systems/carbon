@@ -1,0 +1,59 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
+using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.S2C;
+using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Networking.Chat;
+using Carbon.Desktop.Networking.Session;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+public sealed class ChatSessionTests
+{
+    [Fact]
+    public async Task LeavingTheWorld_DropsAQueuedWhisper_SoTheNextCharacterNeverSeesIt()
+    {
+        MultiplayerSession session = new(new DesktopOptions());
+        await using ConfiguredAsyncDisposable disposal = session.ConfigureAwait(false);
+        ChatSession chat = (ChatSession)session.Chat;
+        using (ChatMessage whisper = new() { Channel = ChatChannel.Whisper, SenderName = "Ann", Text = "for you only" })
+        {
+            chat.OnChatMessage(whisper);
+        }
+
+        await session.LogoutAsync().ConfigureAwait(true);
+
+        List<ChatLine> lines = [];
+        chat.DrainIncoming(lines);
+        lines.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task TheNextEntry_GetsItsFeeAndCommandsAfterTheReset()
+    {
+        MultiplayerSession session = new(new DesktopOptions());
+        await using ConfiguredAsyncDisposable disposal = session.ConfigureAwait(false);
+        ChatSession chat = (ChatSession)session.Chat;
+        using ChatSettings settings = new() { WorldFeeDiamonds = 2 };
+        using CommandTreeSync commands = new() { Entries = ["kick||/kick <name>"] };
+        chat.OnChatSettings(settings);
+        chat.OnCommandTreeSync(commands);
+
+        await session.LogoutAsync().ConfigureAwait(true);
+
+        chat.WorldFeeDiamonds.Should().Be(0);
+        chat.AvailableCommands.Should().BeEmpty();
+
+        chat.OnChatSettings(settings);
+        chat.OnCommandTreeSync(commands);
+
+        chat.WorldFeeDiamonds.Should().Be(2);
+        chat.AvailableCommands.Should().NotBeEmpty();
+    }
+}
