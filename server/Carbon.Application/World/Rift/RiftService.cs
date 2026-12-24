@@ -74,7 +74,6 @@ internal sealed class RiftService
     private readonly IBagLocks _bags;
     private readonly IPlayerFates _fates;
     private readonly ISystemNotices _notices;
-    private readonly IPlayerDeeds _deeds;
 
     public RiftService(
         Lock gate,
