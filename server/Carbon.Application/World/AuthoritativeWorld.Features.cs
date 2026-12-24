@@ -5,16 +5,21 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Commands;
 using Carbon.Application.World.FastTravel;
+using Carbon.Application.World.Fishing;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.LuckyWheel;
 using Carbon.Application.World.Weather;
 using Carbon.Maps.Weather;
 using Carbon.Simulation.ECS;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Quests;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps;
 using Carbon.Items.Containers;
+using Carbon.Maps.Hydrology;
 using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Application.World;
@@ -25,11 +30,12 @@ namespace Carbon.Application.World;
 /// </summary>
 public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
-    INearbyViewers, IPlayerHitReactions, IEventBoss
+    INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IFishedMaps
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
     private readonly WeatherService _weather;
+    private readonly FishingService _fishing;
 
     /// <summary>The weather rules of this world, or null when its weather never changes. Farming reads them too.</summary>
     private readonly WeatherRules? _weatherRules;
@@ -61,9 +67,38 @@ public sealed partial class AuthoritativeWorld :
 
     bool IEventBoss.IsEventBoss(Entity monster) => this.IsEventBoss(monster);
 
-    // Weather.
+    void IPlayerDeeds.RecordDeed(PlayerState state, AchievementDeed deed, uint subject, uint amount) =>
+        this.OnAchievementDeedLocked(state, deed, subject, amount);
 
-    private bool IsRainingLocked => _weather.IsRaining;
+    void IPlayerDeeds.RecordQuestDeed(PlayerState state, PlayerDeed deed, uint target, int count) => this.OnPlayerDeedLocked(state, deed, target, count);
+
+    void IToolWear.WearHeldItem(PlayerState state, in ItemSlot held, float loss) => _ = this.DegradeActiveSlotDurabilityLocked(state, in held, loss, out _);
+
+    void IFishedMaps.TryFishUpMap(PlayerState state, Vector2 position) => this.TryFishUpTreasureMapLocked(state, position);
+
+    // Fishing.
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitFishingCastAsync(ulong connectionId, int tileX, int tileY) =>
+        _commands.SubmitAsync(WorldCommandKind.FishingCast, connectionId, tileX: tileX, tileY: tileY);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitFishingReelAsync(ulong connectionId) =>
+        _commands.SubmitAsync(WorldCommandKind.FishingReel, connectionId, tileX: 0, tileY: 0);
+
+    /// <inheritdoc cref="FishingService.TryFishingCast"/>
+    public OpStatus TryFishingCast(ulong connectionId, int tileX, int tileY) => _fishing.TryFishingCast(connectionId, tileX, tileY);
+
+    /// <inheritdoc cref="FishingService.TryFishingReel"/>
+    public OpStatus TryFishingReel(ulong connectionId) => _fishing.TryFishingReel(connectionId);
+
+    private void StepFishingLocked() => _fishing.StepLocked();
+
+    private void EndFishingLocked(PlayerState state, FishingPhase result) => _fishing.EndLocked(state, result);
+
+    private WaterDepthTier FishingTierLocked(int tileX, int tileY) => _fishing.TierAt(tileX, tileY);
+
+    // Weather.
 
     /// <summary>Test seam: the weather right now.</summary>
     internal WeatherKind CurrentWeather
