@@ -46,9 +46,9 @@ internal sealed class ProfileScene : MenuScene
     private readonly MenuTextField _nameField;
     private readonly MenuPicker[] _rows = CreatePickers();
     private readonly MenuToggle _bodyToggle = new(string.Empty, string.Empty);
-    private readonly MenuButton _randomizeButton = new(GameText.Get("character.randomize"), MenuButtonStyle.NeutralSlate);
-    private readonly MenuButton _saveButton = new(GameText.Get("profile.save"), MenuButtonStyle.SecondaryEmerald);
-    private readonly MenuButton _cancelButton = new(GameText.Get("profile.cancel"), MenuButtonStyle.NeutralSlate);
+    private readonly MenuButton _randomizeButton = new(GameText.Get("character.randomize"), MenuButtonStyle.Secondary);
+    private readonly MenuButton _saveButton = new(GameText.Get("profile.save"), MenuButtonStyle.Primary);
+    private readonly MenuButton _cancelButton = new(GameText.Get("profile.cancel"), MenuButtonStyle.Secondary);
     private readonly CachedText[] _optionRowText = [new(), new(), new(), new(), new(), new()];
     private readonly CachedText[] _traitIndexText = [new(), new(), new(), new(), new(), new()];
 

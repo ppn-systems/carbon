@@ -13,7 +13,7 @@ namespace Carbon.Desktop.Hud.Water;
 
 /// <summary>
 /// The oxygen bar (ADR-032 D13): shown while diving and until the breath has refilled, just above the vitals
-/// (<see cref="HudLayout.GetOxygenBarRect"/>). It turns red and pulses when the breath is nearly gone, and reads
+/// (<see cref="HudBarLayout.GetOxygenBarRect"/>). It turns red and pulses when the breath is nearly gone, and reads
 /// "Out of air!" once the player is drowning. All text comes from the <c>[water]</c> section.
 /// </summary>
 internal sealed class OxygenBarWidget
@@ -40,7 +40,7 @@ internal sealed class OxygenBarWidget
             return;
         }
 
-        RectangleF rect = HudLayout.GetOxygenBarRect(viewportWidth, viewportHeight);
+        RectangleF rect = HudBarLayout.GetOxygenBarRect(viewportWidth, viewportHeight);
         float fraction = water.OxygenFraction;
         batch.FillRectangle(new RectangleF(rect.X - 1f, rect.Y - 1f, rect.Width + 2f, rect.Height + 2f), UiPalette.Hairline with { A = 90 });
         batch.FillRectangle(rect, UiPalette.SlotFill);
@@ -83,7 +83,7 @@ internal sealed class OxygenBarWidget
             return;
         }
 
-        RectangleF rect = HudLayout.GetOxygenBarRect(viewportWidth, viewportHeight);
+        RectangleF rect = HudBarLayout.GetOxygenBarRect(viewportWidth, viewportHeight);
         string text = this.Label(in water);
         NineSliceUiSkin.DrawCenteredText(
             spriteBatch,

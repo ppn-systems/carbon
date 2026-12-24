@@ -57,7 +57,7 @@ internal sealed class PetFrameWidget
         }
 
         RectangleF frame = PartyFrameWidget.Rect(party);
-        return margin + Height + HudLayout.Gap > frame.Y && margin < frame.Bottom ? frame.Bottom + HudLayout.Gap : margin;
+        return margin + Height + HudColumnLayout.Gap > frame.Y && margin < frame.Bottom ? frame.Bottom + HudColumnLayout.Gap : margin;
     }
 
     /// <summary>Says each result of the server once.</summary>

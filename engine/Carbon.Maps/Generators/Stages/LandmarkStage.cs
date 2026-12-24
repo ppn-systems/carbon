@@ -3,6 +3,7 @@
 using System;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
+using Carbon.Primitives.Math;
 
 namespace Carbon.Maps.Generators.Stages;
 
@@ -23,8 +24,8 @@ public sealed class LandmarkStage : IChunkStage
 
         int x0 = context.ChunkX * Chunk2D.Size;
         int y0 = context.ChunkY * Chunk2D.Size;
-        int sx = FloorDiv(x0, PointOfInterestResolver.SiteSize);
-        int sy = FloorDiv(y0, PointOfInterestResolver.SiteSize);
+        int sx = DeterministicMath.FloorDiv(x0, PointOfInterestResolver.SiteSize);
+        int sy = DeterministicMath.FloorDiv(y0, PointOfInterestResolver.SiteSize);
 
         // SiteMargin = 24 keeps centers strictly inside their owning site, so only owning site (sx, sy) can hold POIs
         // except very wide harbor piers near a boundary. Checking only (sx, sy) is fast and avoids redundant lookups.
@@ -39,6 +40,4 @@ public sealed class LandmarkStage : IChunkStage
             }
         }
     }
-
-    private static int FloorDiv(int a, int b) => a >= 0 ? a / b : ((a + 1) / b) - 1;
 }
