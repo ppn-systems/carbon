@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using Carbon.Items.Rift;
 using FluentAssertions;
 using Xunit;
 
@@ -204,6 +205,15 @@ public sealed class ItemReachabilityTests
                 {
                     Add(offer.GetProperty("item").GetString()!, "festival_keeper");
                 }
+            }
+        }
+
+        // A cleared rift pays shards (ADR-120); the code is RiftRules.ShardItem, which the server grants.
+        using (JsonDocument rift = JsonDocument.Parse(ShippedConfig.Read("rift.json")))
+        {
+            if (rift.RootElement.GetProperty("bands").GetArrayLength() > 0)
+            {
+                Add(RiftRules.ShardItem, "rift");
             }
         }
 

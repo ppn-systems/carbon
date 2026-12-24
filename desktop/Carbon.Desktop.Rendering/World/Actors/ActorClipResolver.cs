@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Feedback;
@@ -146,6 +147,24 @@ internal static class ActorClipResolver
             MonsterRank.Normal or MonsterRank.Boss or _ => 1.0f,
         };
         return rankScale > 1.0f ? rig.WorldHeight * rankScale : 0f;
+    }
+
+    // ADR-104 D4: a pet is smaller than its wild kin and grows visibly at level 10 and again at level 20.
+    private static float PetScale(int level) => level >= 20 ? 0.95f : level >= 10 ? 0.8f : 0.65f;
+
+    /// <summary>
+    /// Gets the height an actor's rig is drawn at: monsters grow with their rank and pets with their level. Everything
+    /// placed relative to an actor's head (name plate, health bar, costume) measures from this.
+    /// </summary>
+    public static float DrawnHeight(CompiledVectorRig rig, in RemoteEntityView remote)
+    {
+        float height = remote.Kind switch
+        {
+            EntityKind.Monster => ResolveMonsterRankHeight(rig, remote.Rank),
+            EntityKind.Pet => rig.WorldHeight * PetScale(remote.Level),
+            EntityKind.Player or EntityKind.Npc or EntityKind.Projectile or EntityKind.LootDrop or _ => 0f,
+        };
+        return height > 0f ? height : rig.WorldHeight;
     }
 
     public static float? ReleaseVfxProgress(ActionAnimationKind kind, byte comboStep, float progress)

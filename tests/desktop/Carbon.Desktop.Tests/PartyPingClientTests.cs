@@ -102,12 +102,11 @@ public sealed class PartyPingClientTests : IDisposable
     }
 
     [Theory]
-    [InlineData(false, false, PartyPingKind.Go)]
-    [InlineData(true, false, PartyPingKind.Danger)]
-    [InlineData(false, true, PartyPingKind.Loot)]
-    public void AltClickInTheWorld_PingsTheTileUnderTheCursor_AndDoesNothingElse(bool shift, bool ctrl, PartyPingKind kind)
+    [InlineData(PartyPingKind.Go)]
+    [InlineData(PartyPingKind.Danger)]
+    public void AClickWithThePingKeyHeld_PingsTheTileUnderTheCursor_AndDoesNothingElse(PartyPingKind kind)
     {
-        DesktopInputFrame click = Frame(new Vector2(640f, 360f)) with { LeftClickPressed = true, AltHeld = true, ShiftHeld = shift, CtrlHeld = ctrl };
+        DesktopInputFrame click = Frame(new Vector2(640f, 360f)) with { LeftClickPressed = true, PingHeld = true, PingKind = kind };
 
         // With the HUD hidden its hit tests stay out of the way of the substituted world.
         _state.IsVisible = false;
@@ -118,11 +117,22 @@ public sealed class PartyPingClientTests : IDisposable
     }
 
     [Fact]
+    public void APingBoundToAMouseButton_PingsOnItsPressAlone()
+    {
+        DesktopInputFrame press = Frame(new Vector2(640f, 360f)) with { PingPressed = true, PingKind = PartyPingKind.Go };
+
+        _state.IsVisible = false;
+        _input.Handle(in press, new Vector2((3 * 32) + 1f, (4 * 32) + 1f), Width, Height);
+
+        _sent.Received(1).TryPing(3, 4, PartyPingKind.Go);
+    }
+
+    [Fact]
     public void AMiddleClickOnTheRadar_PingsTheTileThere()
     {
         Vector2 onRadar = Enumerable.Range(0, Height / 8).SelectMany(y => Enumerable.Range(0, Width / 8).Select(x => new Vector2(x * 8, y * 8)))
             .First(p => _hud.MinimapPanel.TryGetMinimapTile(p, Width, out _, out _));
-        DesktopInputFrame click = Frame(onRadar) with { MiddleClickPressed = true };
+        DesktopInputFrame click = Frame(onRadar) with { MiddleClickPressed = true, PingKind = PartyPingKind.Go };
 
         _input.Handle(in click, Vector2.Zero, Width, Height);
         DesktopInputFrame elsewhere = Frame(new Vector2(640f, 360f)) with { MiddleClickPressed = true };
@@ -154,7 +164,7 @@ public sealed class PartyPingClientTests : IDisposable
         _hud.WorldMapWindow.TryGetTileAt(onTerrain, Width, Height, out int x, out int y).Should().BeTrue();
         WorldModalInputRouter router = new(
             _session, _hud, _state, new InventoryInputController(_session), new DesktopOptions(), null!, static _ => { }, static _ => { });
-        DesktopInputFrame click = Frame(onTerrain) with { MiddleClickPressed = true, ShiftHeld = true };
+        DesktopInputFrame click = Frame(onTerrain) with { MiddleClickPressed = true, PingKind = PartyPingKind.Danger };
 
         router.HandleWorldMapModalInput(in click, Width, Height, 0.016f);
 

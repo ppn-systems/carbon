@@ -77,6 +77,9 @@ internal sealed class WorldSoundProbe
         {
             Listener = listener,
             PlayerPosition = player,
+            TileSize = tileSize,
+            Health = session.LocalPlayerHealth,
+            MaxHealth = session.LocalPlayerMaxHealth,
             Moving = move != Vector2.Zero,
             Sprinting = sprint,
             JumpHeight = session.LocalPlayerJumpHeight,

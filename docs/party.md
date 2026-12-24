@@ -58,7 +58,7 @@ A member points at a tile for the party ([ADR-122](adr/ADR-122-way-finding-death
 
 | Click | Ping | Mark |
 | :--- | :--- | :--- |
-| Middle click on the minimap or the World Map, or Alt+click in the world | Go here | Ring |
+| Middle click on the minimap or the World Map, or hold Ping (Alt by default, rebindable) and click in the world | Go here | Ring |
 | The same with Shift | Danger | Triangle |
 | The same with Ctrl | Loot | Square |
 

@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Graphics.Audio.Voices;
+using Carbon.Maps.Biomes;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
 using Carbon.Desktop.Abstractions.Audio;
@@ -28,6 +29,9 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
     /// <summary>Distance (world pixels) at which a wounded boss counts as engaged.</summary>
     public const float BossEngageDistance = 640f;
+
+    /// <summary>How far music and ambience go down while the heart beats.</summary>
+    public const float HeartbeatDuckDecibels = -4f;
 
     private const int MaxTrackedProjectiles = 64;
     private const int MaxTrackedStatusActors = 64;
@@ -54,10 +58,19 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private AudioVoiceHandle _furnaceLoop;
     private AudioVoiceHandle _campfireLoop;
     private AudioVoiceHandle _rainLoop;
+    private readonly ActorVoices _voices;
+    private readonly ThunderQueue _thunder = new();
+    private BiomeBed _bed;
+    private bool _lowHealth;
+    private float _beatTimer;
 
     /// <summary>Initializes a new instance of the <see cref="WorldSoundDirector"/> class.</summary>
     /// <param name="audio">Audio service.</param>
-    public WorldSoundDirector(GameAudio audio) => _audio = audio ?? throw new ArgumentNullException(nameof(audio));
+    public WorldSoundDirector(GameAudio audio)
+    {
+        _audio = audio ?? throw new ArgumentNullException(nameof(audio));
+        _voices = new ActorVoices(audio);
+    }
 
     /// <summary>Gets the music cue the director last asked for (tests, diagnostics).</summary>
     public string? DesiredMusic { get; private set; }
@@ -85,9 +98,12 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
         this.UpdateMovement(in frame, dt);
         this.UpdateEdges(in frame);
+        this.UpdateThunder(in frame, dt);
+        this.UpdateHeartbeat(in frame, dt);
+        _voices.Advance(dt);
         this.UpdateLoops(in frame);
         this.UpdateRemotes(in frame, remotes);
-        this.UpdateBeds(in frame);
+        this.UpdateBeds(in frame, dt);
         _previous = frame;
     }
 
@@ -134,20 +150,31 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             _combatTimer = CombatLingerSeconds;
             _audio.PlayAt(hit.IsCritical ? AudioCueIds.Crit : AudioCueIds.Hit, hit.WorldPosition);
         }
-        else
+
+        DefenderVoice defender = _voices.Hit(hit.DefenderNetworkId, hit.WorldPosition, hit.IsKilled);
+        if (defender == DefenderVoice.Player)
+        {
+            _audio.PlayAt(AudioCueIds.OtherPlayerHurt, hit.WorldPosition);
+        }
+        else if (defender == DefenderVoice.Unknown && !hit.IsLocalAttacker)
         {
             _audio.PlayAt(AudioCueIds.MonsterHurt, hit.WorldPosition);
         }
 
-        if (hit.IsKilled)
+        if (!hit.IsKilled)
         {
-            bool boss = hit.DefenderNetworkId != 0 && hit.DefenderNetworkId == _bossId;
-            _audio.PlayAt(boss ? AudioCueIds.BossDeath : AudioCueIds.MonsterDeath, hit.WorldPosition);
-            if (boss)
-            {
-                _bossId = 0;
-                _bossEnraged = false;
-            }
+            return;
+        }
+
+        if (hit.DefenderNetworkId != 0 && hit.DefenderNetworkId == _bossId)
+        {
+            _audio.PlayAt(AudioCueIds.BossDeath, hit.WorldPosition);
+            _bossId = 0;
+            _bossEnraged = false;
+        }
+        else if (defender == DefenderVoice.Unknown)
+        {
+            _audio.PlayAt(AudioCueIds.MonsterDeath, hit.WorldPosition);
         }
     }
 
@@ -265,12 +292,6 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             _audio.PlayAt(AudioCueIds.Splash, frame.FloatPosition);
         }
 
-        // ADR-091: a warned strike landed.
-        if (frame.LandedStrikes != _previous.LandedStrikes)
-        {
-            _audio.PlayAt(AudioCueIds.ProjectileImpact, frame.StrikePosition);
-        }
-
         if (frame.Dead && !_previous.Dead)
         {
             _audio.Play(AudioCueIds.PlayerDeath);
@@ -342,6 +363,9 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             _projectileCount = 0;
             _statusActorCount = 0;
             _remotesPrimed = false;
+            _voices.Reset();
+            _thunder.Clear();
+            _bed = default;
         }
 
         if ((frame.LocalVisualEffects & ActorVisualEffectMask.Slimed) != 0 &&
@@ -354,6 +378,37 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             (_previous.LocalVisualEffects & ActorVisualEffectMask.WarHaste) == 0)
         {
             _audio.Play(AudioCueIds.StatusWarHaste);
+        }
+    }
+
+    // ADR-091: a warned strike landed; its thunder arrives later the farther it fell.
+    private void UpdateThunder(in WorldSoundFrame frame, float dt)
+    {
+        _thunder.Update(_audio, dt);
+        if (frame.LandedStrikes != _previous.LandedStrikes)
+        {
+            _thunder.Add(frame.StrikePosition, Vector2.Distance(frame.StrikePosition, frame.PlayerPosition) / frame.TileSize);
+            _thunder.Update(_audio, 0f);
+        }
+    }
+
+    private void UpdateHeartbeat(in WorldSoundFrame frame, float dt)
+    {
+        _lowHealth = LowHealthWarning.IsActive(_lowHealth, frame.Health, frame.MaxHealth, frame.Dead, frame.Modal != HudModalKind.None);
+        if (!_lowHealth)
+        {
+            _beatTimer = 0f;
+            return;
+        }
+
+        // Held a few frames at a time, so it ends by itself when the director stops running.
+        _audio.Engine.HoldBedDuck(HeartbeatDuckDecibels, 0.25f);
+        float period = LowHealthWarning.PeriodSeconds(frame.Health / frame.MaxHealth);
+        _beatTimer = MathF.Min(_beatTimer - dt, period);
+        if (_beatTimer <= 0f)
+        {
+            _audio.Play(AudioCueIds.Heartbeat);
+            _beatTimer += period;
         }
     }
 
@@ -397,6 +452,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView entity = remotes[i];
+            _voices.Observe(in entity);
             if (entity.Kind == EntityKind.Projectile && seen < MaxTrackedProjectiles)
             {
                 _seenIds[seen] = entity.NetworkId;
@@ -485,9 +541,10 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _bossEnraged = boss != 0 && bossEnraged;
     }
 
-    private void UpdateBeds(in WorldSoundFrame frame)
+    private void UpdateBeds(in WorldSoundFrame frame, float dt)
     {
-        string ambience = WorldSoundCues.AmbienceCue(frame.Biome, frame.Night);
+        BiomeKind biome = _bed.Follow(frame.Biome, dt);
+        string ambience = WorldSoundCues.AmbienceCue(biome, frame.Night);
         if (!string.Equals(ambience, this.DesiredAmbience, StringComparison.Ordinal))
         {
             this.DesiredAmbience = ambience;
@@ -501,7 +558,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
         string music = _audio.CombatMusic && _bossId != 0 ? AudioCueIds.MusicBoss
             : _audio.CombatMusic && _combatTimer > 0f ? AudioCueIds.MusicCombat
-            : WorldSoundCues.ExplorationMusic(frame.WorldKind, frame.Biome, frame.Night);
+            : WorldSoundCues.ExplorationMusic(frame.WorldKind, biome, frame.Night);
         if (!string.Equals(music, this.DesiredMusic, StringComparison.Ordinal))
         {
             this.DesiredMusic = music;

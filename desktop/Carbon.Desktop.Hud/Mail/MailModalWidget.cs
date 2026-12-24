@@ -115,7 +115,11 @@ public static class MailModalWidget
                 UiSurface.DrawSlot(spriteBatch, skin, in rect, false, Hovered(rect, mouse), default);
             }
 
-            Button(spriteBatch, skin, MailLayout.ReplyRect(ox, oy), mouse, pointerDown, UiButtonKind.Secondary);
+            // A letter from the game has nobody to answer.
+            if (opened.Sender.Length > 0)
+            {
+                Button(spriteBatch, skin, MailLayout.ReplyRect(ox, oy), mouse, pointerDown, UiButtonKind.Secondary);
+            }
 
             Button(
                 spriteBatch, skin, opened.HasContents ? MailLayout.ClaimRect(ox, oy) : MailLayout.DeleteRect(ox, oy), mouse, pointerDown,
@@ -227,7 +231,11 @@ public static class MailModalWidget
             }
 
             Write(spriteBatch, font, labels.From, detail.X + 14f, detail.Y + 12f, UiPalette.TextWarm);
-            Center(spriteBatch, font, GameText.Get("mail.reply"), MailLayout.ReplyRect(ox, oy));
+            if (opened.Sender.Length > 0)
+            {
+                Center(spriteBatch, font, GameText.Get("mail.reply"), MailLayout.ReplyRect(ox, oy));
+            }
+
             Write(spriteBatch, font, labels.Time, detail.X + 14f, detail.Y + 36f, UiPalette.TextMuted);
             for (int i = 0; i < labels.Body.Count; i++)
             {

@@ -22,7 +22,7 @@ A request is refused when:
 | :--- | :--- |
 | Too far | The players are more than **4 tiles** apart. |
 | In combat | Either player dealt or took a hit in the last **5 s**. |
-| Busy | Either player is dead, in a trade, has sent a request, or already has one waiting. |
+| Busy | Either player is dead, in a trade, has sent a request, or already has one waiting; also when one of the two blocks the other (neither is told which). |
 | Too many requests | More than **3 sent requests in a minute** (refused ones do not count). |
 | Wait before asking again | The player declined you less than **30 s** ago. |
 
@@ -51,7 +51,7 @@ sell to a trader or load a furnace until it ends.
 | Both confirmed | Trade complete: the items and the gold change hands. |
 | Cancel, closing the window | Trade cancelled. |
 | Walking more than 4 tiles apart, combat, death | Too far away / In combat / Busy. |
-| The other player logs off | Player left. |
+| The other player logs off | Player left. A player who quit in a fight stays in the world for a while and gets no new request ([death-and-leaving.md](death-and-leaving.md)). |
 | Not enough room in a bag | Bag full. Nothing moved; make room and trade again. |
 | An offered item changed (used, worn, eaten) | Offer changed. Nothing moved. |
 | Gold above a balance or the gold cap | Gold limit. Nothing moved. |

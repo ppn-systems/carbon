@@ -3,6 +3,7 @@
   "id": "shore_crab",
   "designHeight": 20.0,
   "worldHeight": 22.0,
+  "impactMaterial": "chitin",
   "headTopOffset": 18.0,
   "accentColor": "#F97316",
   "bonePivots": {

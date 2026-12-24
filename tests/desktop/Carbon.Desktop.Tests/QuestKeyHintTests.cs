@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Quests;
-using Carbon.Desktop.Hud.Settings;
 using FluentAssertions;
 using Xunit;
 
@@ -25,7 +25,7 @@ public sealed class QuestKeyHintTests
             GameText.Current = localizer;
 
             QuestModalWidget.BodyText("first_night").Should()
-                .Contain($" {GameText.Get(ControlBindings.Rest.KeyLabel)} ").And.NotContain("{");
+                .Contain($" {GameText.KeyName(GameAction.Rest)} ").And.NotContain("{");
         }
         finally
         {

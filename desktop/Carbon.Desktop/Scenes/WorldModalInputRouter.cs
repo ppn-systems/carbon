@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using Carbon.Configuration.Modding;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
-using Carbon.Desktop.Gameplay.Parties;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
@@ -81,10 +80,10 @@ internal sealed class WorldModalInputRouter(
             _backspaceRepeatTime = 0f;
         }
 
-        if (input.MiddleClickPressed &&
+        if ((input.MiddleClickPressed || input.PingPressed) &&
             hud.WorldMapWindow.TryGetTileAt(input.MouseScreenPosition, windowWidth, windowHeight, out int pingX, out int pingY))
         {
-            _ = session.Parties.TryPing(pingX, pingY, PartyPingInput.KindOf(in input));
+            _ = session.Parties.TryPing(pingX, pingY, input.PingKind);
         }
 
         _ = hud.WorldMapWindow.HandleWorldMapInput(
@@ -649,7 +648,7 @@ internal sealed class WorldModalInputRouter(
             {
                 ushort slot = (ushort)inventoryInput.CarriedSlot;
                 inventoryInput.ResetDragState();
-                _ = session.TryDestroyInventoryItem(slot, 0);
+                inventoryInput.RequestDestroy(slot);
             }
             else if (hudState.CreativeCatalog.CarriedItemId != 0)
             {
@@ -657,8 +656,7 @@ internal sealed class WorldModalInputRouter(
             }
             else if (input.ShiftHeld)
             {
-                _ = session.TryCreativeSpawnItem(0, 0, 0, Carbon.Contracts.Items.CreativeInventoryOp.ClearBackpack);
-                hud.PushNotification(GameText.Get("creative.bag_cleared"), NoticeTone.Info);
+                inventoryInput.RequestClearBag();
             }
 
             return true;
@@ -742,7 +740,7 @@ internal sealed class WorldModalInputRouter(
                 {
                     ushort slot = (ushort)inventoryInput.CarriedSlot;
                     inventoryInput.ResetDragState();
-                    _ = session.TryDestroyInventoryItem(slot, 0);
+                    inventoryInput.RequestDestroy(slot);
                 }
                 else if (input.ShiftHeld)
                 {

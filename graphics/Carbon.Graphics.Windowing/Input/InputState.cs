@@ -23,6 +23,7 @@ public sealed class InputState : IInputState, IDisposable
     private readonly bool[] _pressedKeyLatch = new bool[MaxKeys];
     private readonly bool[] _currentKeys = new bool[MaxKeys];
     private readonly bool[] _previousKeys = new bool[MaxKeys];
+    private readonly bool[] _swallowedKeys = new bool[MaxKeys];
 
     private readonly bool[] _liveButtons = new bool[MaxMouseButtons];
     private readonly bool[] _pressedButtonLatch = new bool[MaxMouseButtons];
@@ -49,6 +50,21 @@ public sealed class InputState : IInputState, IDisposable
 
     /// <inheritdoc/>
     public event Action? BackspaceTyped;
+
+    /// <summary>
+    /// Occurs once per Alt+Enter press; any other full screen key is the game's to read. The Enter of Alt+Enter never reaches <see cref="Keyboard"/>, so it does
+    /// not also open the chat or confirm a dialog.
+    /// </summary>
+    public event Action? FullscreenShortcutPressed;
+
+    /// <summary>Reads the cursor position again: a display mode change moves the window under a still mouse.</summary>
+    public void RefreshMousePosition()
+    {
+        if (!_disposed && _mouse is not null)
+        {
+            _liveMousePos = new Vector2(_mouse.Position.X, _mouse.Position.Y);
+        }
+    }
 
     /// <summary>
     /// Initializes a new instance of the <see cref="InputState"/> class wrapping a Silk.NET input context.
@@ -127,7 +143,26 @@ public sealed class InputState : IInputState, IDisposable
         if (idx >= 0 && idx < MaxKeys)
         {
             // Only the change from up to down is a press; an auto-repeated key-down is not.
+            if (_swallowedKeys[idx])
+            {
+                return;
+            }
+
             bool pressed = !_liveKeys[idx];
+            bool altEnter = (key == Key.Enter || key == Key.KeypadEnter) &&
+                (_liveKeys[(int)Key.AltLeft] || _liveKeys[(int)Key.AltRight]);
+            if (altEnter)
+            {
+                if (pressed)
+                {
+                    this.FullscreenShortcutPressed?.Invoke();
+                }
+
+                // Neither held nor latched, so no frame sees it, and its repeats are ignored until it is released.
+                _swallowedKeys[idx] = true;
+                return;
+            }
+
             _liveKeys[idx] = true;
             _pressedKeyLatch[idx] = true;
             if (pressed && key == Key.Backspace)
@@ -148,6 +183,7 @@ public sealed class InputState : IInputState, IDisposable
         if (idx >= 0 && idx < MaxKeys)
         {
             _liveKeys[idx] = false;
+            _swallowedKeys[idx] = false;
         }
     }
 

@@ -6,7 +6,6 @@ using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Gameplay.Parties;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
@@ -142,10 +141,10 @@ internal sealed class WorldInteractionInput
             {
                 _ = _session.TryCastSkill(skillFromClick, this.ResolveSmartSkillAim());
             }
-            else if (input.AltHeld)
+            else if (input.PingHeld)
             {
-                // ADR-122: Alt+click points at the ground for the party and does nothing else.
-                _ = _session.Parties.TryPing(aimTileX, aimTileY, PartyPingInput.KindOf(in input));
+                // ADR-122: a click with the ping key held points at the ground for the party and does nothing else.
+                _ = _session.Parties.TryPing(aimTileX, aimTileY, input.PingKind);
             }
             else if (palette.ToolMode == BuildToolMode.Place && palette.SelectedStructure != StructureKind.None)
             {
@@ -289,14 +288,14 @@ internal sealed class WorldInteractionInput
                         int clickTileY = (int)MathF.Floor(aimWorld.Y / tileSize);
                         _ = _session.TryPlaceStructure(clickTileX, clickTileY, heldStructure, this.RotationFor(palette, heldStructure));
                     }
-                    else
+                    else if (input.AttackPressed)
                     {
                         this.Strike(aimWorld);
                     }
                 }
             }
         }
-        else if (input.LeftMouseDown && !input.AltHeld && !_session.CurrentAction.IsActive && !palette.HasActiveTool)
+        else if (input.AttackDown && !input.AttackPressed && !input.PingHeld && !_session.CurrentAction.IsActive && !palette.HasActiveTool)
         {
             Vector2 mouseScreen = input.MouseScreenPosition;
             if (!hudShown ||
@@ -319,10 +318,16 @@ internal sealed class WorldInteractionInput
                 }
             }
         }
-        else if (input.RightClickPressed && hudShown &&
+        else if (input.RightClickPressed && !input.RightButtonBound && hudShown &&
                  _hud.Hotbar.TryHitTestHotbar(input.MouseScreenPosition, width, height, out byte quickSlot))
         {
             _ = _session.TryQuickMoveInventorySlot(quickSlot);
+        }
+
+        // An attack bound away from the left button strikes on its own press; the click above is then only a click.
+        if (input.AttackPressed && !input.LeftClickPressed && !palette.HasActiveTool)
+        {
+            this.Strike(mouseWorld);
         }
 
         if (!rotatedThisFrame && input.SkillSlotPressed is byte slotIdx)
@@ -385,15 +390,17 @@ internal sealed class WorldInteractionInput
             _ = _interaction.TryToggleNearestDoor();
         }
 
+        // The right button demolishes on its own unless an action is bound to it.
+        bool rightClick = input.RightClickPressed && !input.RightButtonBound;
         if (input.DemolishStructurePressed ||
-            (input.RightClickPressed &&
+            (rightClick &&
              !(hudShown && _hud.Hotbar.TryHitTestHotbar(input.MouseScreenPosition, width, height, out _))))
         {
-            if (palette.HasActiveTool && input.RightClickPressed)
+            if (palette.HasActiveTool && rightClick)
             {
                 palette.ClearTool();
             }
-            else if (input.RightClickPressed && IsHoldingBuildHammer(_session) && !palette.IsOpen)
+            else if (rightClick && IsHoldingBuildHammer(_session) && !palette.IsOpen)
             {
                 palette.IsOpen = true;
             }
@@ -403,10 +410,15 @@ internal sealed class WorldInteractionInput
             }
         }
 
-        if (input.MiddleClickPressed && hudShown &&
+        if ((input.MiddleClickPressed || input.PingPressed) && hudShown &&
             _hud.MinimapPanel.TryGetMinimapTile(input.MouseScreenPosition, width, out int pingX, out int pingY))
         {
-            _ = _session.Parties.TryPing(pingX, pingY, PartyPingInput.KindOf(in input));
+            _ = _session.Parties.TryPing(pingX, pingY, input.PingKind);
+        }
+        else if (input.PingPressed)
+        {
+            // A ping bound to a mouse button needs no click.
+            _ = _session.Parties.TryPing(aimTileX, aimTileY, input.PingKind);
         }
         else if (input.MiddleClickPressed && _session.IsLocalPlayerCreative)
         {

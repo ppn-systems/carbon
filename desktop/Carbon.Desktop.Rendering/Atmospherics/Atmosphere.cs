@@ -6,6 +6,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
+using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -166,6 +167,27 @@ internal sealed class Atmosphere
     /// <summary>Gets the current thunder lightning flash brightness (<c>0..1</c>).</summary>
     internal float LightningFlash => _lightningFlash;
 
+    /// <summary>
+    /// Gets or sets whether the thunderstorm's flashes are softened (<c>reduce_flashes</c>): the brightening of the ambient
+    /// light and the rectangle over the view both use the hit flashes' reduced strength.
+    /// </summary>
+    public bool ReduceFlashes { get; set; }
+
+    /// <summary>Gets or sets the colour of the biome's ambient light (<see cref="BiomeMood.AmbientTint"/>).</summary>
+    public Vector3 AmbientTint { get; set; } = Vector3.One;
+
+    /// <summary>Gets or sets how much a landed lightning strike raises the ambient light now (0 = none).</summary>
+    public float StrikeBoost { get; set; }
+
+    /// <summary>Gets the ambient light the scene is lit with: <see cref="Ambient"/> in the biome's colour, raised by a strike.</summary>
+    public Vector3 SceneAmbient => this.Ambient * this.AmbientTint * (1f + this.StrikeBoost);
+
+    // The thunderstorm flash as it is shown.
+    private float ShownLightningFlash => new ImpactFeelOptions(ReduceFlashes: this.ReduceFlashes).ScaleFlash(_lightningFlash);
+
+    /// <summary>Gets the opacity of the rectangle a thunderstorm flash lays over the view (0..140).</summary>
+    internal byte FlashOverlayAlpha => (byte)Math.Clamp(MathF.Round(this.ShownLightningFlash * 115f), 0f, 140f);
+
     /// <summary>Gets the rain intensity 0..1.</summary>
     public float Rain { get; private set; }
 
@@ -277,9 +299,10 @@ internal sealed class Atmosphere
             light *= 0.85f;
         }
 
-        if (_lightningFlash > 0.01f)
+        float flash = this.ShownLightningFlash;
+        if (flash > 0.01f)
         {
-            light = Vector3.Lerp(light, new Vector3(1.1f, 1.15f, 1.25f), Math.Clamp(_lightningFlash * 0.65f, 0f, 1f));
+            light = Vector3.Lerp(light, new Vector3(1.1f, 1.15f, 1.25f), Math.Clamp(flash * 0.65f, 0f, 1f));
         }
 
         if (this.NightVisionActive)
@@ -382,7 +405,7 @@ internal sealed class Atmosphere
     /// <summary>The ambient pass: multiplies the whole view by the light colour.</summary>
     public void DrawAmbient(GeometryBatch batch, float minX, float minY, float maxX, float maxY)
     {
-        Vector3 l = this.Ambient;
+        Vector3 l = this.SceneAmbient;
         if (l.X > 0.995f && l.Y > 0.995f && l.Z > 0.995f)
         {
             return;
@@ -600,9 +623,9 @@ internal sealed class Atmosphere
             this.DrawRain(batch, minX, minY, maxX, maxY);
         }
 
-        if (_lightningFlash > 0.02f)
+        byte flashAlpha = this.FlashOverlayAlpha;
+        if (flashAlpha > 2)
         {
-            byte flashAlpha = (byte)Math.Clamp(MathF.Round(_lightningFlash * 115f), 0f, 140f);
             batch.FillRectangle(
                 new RectangleF(minX - 64f, minY - 64f, maxX - minX + 128f, maxY - minY + 128f),
                 new ColorRgba(210, 228, 255, flashAlpha));

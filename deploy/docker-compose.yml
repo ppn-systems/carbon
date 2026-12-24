@@ -21,7 +21,8 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile.host
     restart: unless-stopped
-    # SIGTERM saves the world before the server exits: up to 5 s for world generation builds on top of the final flush.
+    # SIGTERM saves the world before the server exits: up to 15 s for the final save (ADR-128) and 5 s for world
+    # generation builds.
     # Docker's default of 10 s leaves little room for a slow database.
     stop_grace_period: 30s
     depends_on:
@@ -37,6 +38,8 @@ services:
       CARBON_WS_HOST: "+"
       CARBON_WS_PORT: "57206"
       CARBON_WS_PATH: /ws/
+    volumes:
+      - carbon_hostdata:/data
     ports:
       - "57206:57206"
       - "57207:57207"
@@ -44,3 +47,4 @@ services:
 
 volumes:
   carbon_pgdata:
+  carbon_hostdata:
