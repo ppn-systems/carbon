@@ -172,13 +172,13 @@ internal sealed class WorldPersistenceFlusher
 
     /// <summary>
     /// Puts back, for the next flush, the characters whose treasure hunt was not saved (ADR-088: a saved bag never runs
-    /// ahead of its hunt). One of them having traded puts the whole batch back, so partners stay saved together
-    /// (ADR-059 D4). Call under the world lock, before <see cref="SaveAsync"/>.
+    /// ahead of its hunt). <paramref name="holdAll"/> puts the whole batch back, so what was exchanged stays saved
+    /// together (ADR-059 D4). Call under the world lock, before <see cref="SaveAsync"/>.
     /// </summary>
     public static List<CharacterRecord> DeferUnsavedHunts(
-        CharacterPersistenceService characters, FlushBatch batch, TreasureHuntLedger.Batch hunts, List<Guid> traded)
+        CharacterPersistenceService characters, FlushBatch batch, TreasureHuntLedger.Batch hunts, List<Guid> traded, bool holdAll)
     {
-        List<CharacterRecord> deferred = traded.Count > 0
+        List<CharacterRecord> deferred = holdAll
             ? [.. batch.Characters]
             : batch.Characters.FindAll(c => hunts.HasHuntOf(c.Id));
         _ = batch.Characters.RemoveAll(deferred.Contains);
@@ -256,6 +256,9 @@ internal sealed class WorldPersistenceFlusher
         public bool HasChunkFailure { get; set; }
 
         public bool HasCharacterFailure { get; set; }
+
+        /// <summary>Gets the owed records whose characters this batch writes as they were owed or newer.</summary>
+        public List<CharacterRecord> CoveredOwed { get; } = [];
 
         public FarmPlotBatch? Farm { get; set; }
 

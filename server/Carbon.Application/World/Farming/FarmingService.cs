@@ -758,10 +758,15 @@ internal sealed class FarmingService
             {
                 _ = waiting.Add(id);
             }
-            else if (!batch.Characters.Exists(c => c.Id == id))
+            else if (batch.Characters.Find(c => c.Id == id) is not { } collected)
             {
                 // Back in this world, the live state is the newer one.
                 added.Add(_persistence.TryGetPending(_players.Values, id, out CharacterRecord? live) ? live! : left);
+                batch.CoveredOwed.Add(left);
+            }
+            else if (ReferenceEquals(collected, left))
+            {
+                batch.CoveredOwed.Add(left);
             }
         }
 
@@ -770,7 +775,8 @@ internal sealed class FarmingService
         return added;
     }
 
-    // Call once the batch is saved: an owed character that was in it, with no failure, is free again.
+    // Call once the batch is saved: an owed character is free again only if the batch wrote what is owed. A record owed
+    // after the batch was collected is newer than the one written and waits for the next save.
     public void SettleOwedLocked(WorldPersistenceFlusher.FlushBatch batch)
     {
         if (batch.HasCharacterFailure || batch.HasFarmFailure)
@@ -778,10 +784,11 @@ internal sealed class FarmingService
             return;
         }
 
-        foreach (CharacterRecord saved in batch.Characters)
+        foreach (CharacterRecord saved in batch.CoveredOwed)
         {
-            if (_owedTransfers.Remove(saved.Id))
+            if (_owedTransfers.TryGetValue(saved.Id, out CharacterRecord? owed) && ReferenceEquals(owed, saved))
             {
+                _ = _owedTransfers.Remove(saved.Id);
                 _persistence.Settle(saved.Id);
             }
         }

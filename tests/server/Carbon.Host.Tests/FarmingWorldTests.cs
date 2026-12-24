@@ -409,6 +409,65 @@ public sealed class FarmingWorldTests
         f.Store.Rows[plots[1]].Crop.Should().Be((byte)CropKind.None);
     }
 
+    [Fact]
+    public async Task OwedTraveller_WhoseHuntIsNotSaved_KeepsTheChunksBackToo()
+    {
+        BrokenHuntStore hunts = new();
+        Fixture f = new(hunts: hunts);
+        (int x, int y) = f.RipeWheat();
+        await f.Flush().ConfigureAwait(true);
+        hunts.Fails = true;
+        await f.StartHuntAsync().ConfigureAwait(true);
+        f.Act(FarmActionKind.Harvest, x, y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
+        await f.World.HarvestSave.ConfigureAwait(true);
+        f.World.TrySnapshotAndLeaveForTransfer(Owner, out _, out _, out _).Should().BeTrue();
+        f.World.TryPlaceStructure(Other, f.StandX + 3, f.StandY + 2, StructureKind.FarmPlot).Status.Should().Be(OpStatus.Ok);
+        for (int tick = 0; tick < 300; tick++)
+        {
+            f.World.StepFixedTick();
+        }
+
+        f.World.Chunks.Buildings.TryGetStructure(f.StandX + 3, f.StandY + 2, out _).Should().BeTrue("the plot is built and paid");
+        Guid other = f.State(Other).SourceCharacter.Id;
+        int before = f.Store.Commits.Count;
+
+        Func<Task> flush = f.Flush;
+        await flush.Should().ThrowAsync<Exception>().ConfigureAwait(true);
+
+        f.Store.Commits.Skip(before).SelectMany(c => c.Characters).Should().NotContain(
+            c => c.Id == other, "what was exchanged is saved together, and the traveller waits for its hunt");
+        await f.Characters.DidNotReceiveWithAnyArgs().SaveBatchAsync(default!, default).ConfigureAwait(true);
+        await f.Chunks.DidNotReceiveWithAnyArgs().SaveBatchAsync(default!, default).ConfigureAwait(true);
+    }
+
+    [Fact]
+    public async Task Demolish_Returns_AreStoredWithTheChunkBeforeACommitWritesTheBag()
+    {
+        Fixture f = new();
+        (int x, int y) = (f.StandX + 3, f.StandY + 2);
+        f.World.TryPlaceStructure(Owner, x, y, StructureKind.FarmPlot).Status.Should().Be(OpStatus.Ok);
+        for (int i = 0; i < 300; i++)
+        {
+            f.World.StepFixedTick();
+        }
+
+        f.World.Chunks.Buildings.TryGetStructure(x, y, out _).Should().BeTrue("the plot is built");
+        await f.Flush().ConfigureAwait(true);
+        f.World.TryDemolishStructure(Owner, x, y).Status.Should().Be(OpStatus.Ok);
+        for (int i = 0; i < 300; i++)
+        {
+            f.World.StepFixedTick();
+        }
+
+        f.World.Chunks.Buildings.TryGetStructure(x, y, out _).Should().BeFalse("the plot is down");
+        int before = f.Store.Commits.Count;
+
+        MailTicket claim = await ClaimMailAsync(f, f.State(Owner).SourceCharacter.Id).ConfigureAwait(true);
+
+        claim.Result.Should().Be(MailResultCode.Ok);
+        f.Store.Commits.Skip(before).Should().Contain(c => c.Chunks.Count > 0 && c.Characters.Count > 0);
+    }
+
     // A commit may save first and ask again, which takes more than one tick.
     private static async Task<MailTicket> ClaimMailAsync(Fixture f, Guid owner)
     {

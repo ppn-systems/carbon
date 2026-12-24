@@ -413,7 +413,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 this.MarkCharacterDirtyLocked(state, inventoryChanged: false);
             })
         {
-            Harvested = state => this.OnAchievementDeedLocked(state, AchievementDeed.PropHarvested),
+            Harvested = this.OnPropHarvestedLocked,
         };
         _projectiles = new ProjectileService(_simulation, _chunkWorld, WorldLayers.Monster, () => ++_nextNetworkId, new ProjectileHits(this));
 
@@ -2028,6 +2028,14 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
 
         this.RefreshQuestLocked(state);
+    }
+
+    // What a felled prop drops reaches the bag, so the bag is saved together with the chunk that no longer holds the prop.
+    private void OnPropHarvestedLocked(PlayerState state)
+    {
+        _persistence.MarkDirty(state, inventoryChanged: false);
+        _persistence.MarkExchanged(state.SourceCharacter.Id);
+        this.OnAchievementDeedLocked(state, AchievementDeed.PropHarvested);
     }
 
     // A chest or furnace move on its own starts no save: it only waits to be saved with its other side.

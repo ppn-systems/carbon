@@ -248,7 +248,7 @@ internal sealed class WorldCodexCoordinator
     // A whole row is written each time, so two flushes side by side could leave the older one: one at a time.
     private async Task FlushAllAsync(CancellationToken ct)
     {
-        await this.RetryLoadsAsync().ConfigureAwait(false);
+        await this.RetryLoadsAsync(ct).ConfigureAwait(false);
         await this.WriteUnsavedAsync(ct).ConfigureAwait(false);
 
         List<CharacterCodexRecord> dirty = [];
@@ -306,7 +306,7 @@ internal sealed class WorldCodexCoordinator
     }
 
     // A load that failed is repeated, and awaited so the last flush of a shutdown still adds this visit.
-    private async Task RetryLoadsAsync()
+    private async Task RetryLoadsAsync(CancellationToken ct)
     {
         List<PlayerState> unread = [];
         lock (_gate)
@@ -322,7 +322,13 @@ internal sealed class WorldCodexCoordinator
 
         foreach (PlayerState player in unread)
         {
-            await this.HydratePlayerAsync(player).ConfigureAwait(false);
+            ct.ThrowIfCancellationRequested();
+
+            // A store that does not answer is asked once per flush, not once per player.
+            if (!await this.HydratePlayerAsync(player, ct).ConfigureAwait(false))
+            {
+                return;
+            }
         }
     }
 
@@ -365,6 +371,17 @@ internal sealed class WorldCodexCoordinator
             finally
             {
                 _unsaved.EndWrite(visit, written);
+            }
+
+            if (!written)
+            {
+                // The other visits stay waiting for the next flush.
+                foreach (CharacterCodexRecord waiting in visits.GetRange(visits.IndexOf(visit) + 1, visits.Count - visits.IndexOf(visit) - 1))
+                {
+                    _unsaved.EndWrite(waiting, written: false);
+                }
+
+                return;
             }
         }
     }
@@ -443,7 +460,7 @@ internal sealed class WorldCodexCoordinator
         }
     }
 
-    private async Task HydratePlayerAsync(PlayerState player)
+    private async Task<bool> HydratePlayerAsync(PlayerState player, CancellationToken ct = default)
     {
         lock (_gate)
         {
@@ -460,7 +477,7 @@ internal sealed class WorldCodexCoordinator
             }
             else if (_store is not null)
             {
-                loaded = await _store.LoadAsync(player.SourceCharacter.Id).ConfigureAwait(false);
+                loaded = await _store.LoadAsync(player.SourceCharacter.Id, ct).ConfigureAwait(false);
                 if (loaded is not null)
                 {
                     _transferCache?.Store(loaded);
@@ -474,12 +491,12 @@ internal sealed class WorldCodexCoordinator
                 if (!_players.TryGetByConnection(player.Session.ConnectionId, out PlayerState? current) ||
                     !ReferenceEquals(current, player))
                 {
-                    return;
+                    return true;
                 }
 
                 if (player.Codex.IsHydrated || !_unsaved.TryTake(player.SourceCharacter.Id, version, out CharacterCodexRecord? earlier))
                 {
-                    return;
+                    return true;
                 }
 
                 if (loaded is not null)
@@ -518,6 +535,7 @@ internal sealed class WorldCodexCoordinator
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             _logger?.LogWarning(ex, "Failed to hydrate codex for character {CharacterId}", player.SourceCharacter.Id);
+            return false;
         }
         finally
         {
@@ -526,6 +544,8 @@ internal sealed class WorldCodexCoordinator
                 _ = _loading.Remove(player);
             }
         }
+
+        return true;
     }
 
     // What entering found (the spawn biome, carried items) is discovered before the codex is read, so it is reported here.

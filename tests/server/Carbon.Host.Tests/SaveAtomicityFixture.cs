@@ -285,6 +285,21 @@ internal sealed class SaveAtomicityFixture : IDisposable
     {
         public int WritesLeft { get; set; } = int.MaxValue;
 
+        /// <summary>Set to make the next commit wait: <see cref="Waiting"/> completes once it does.</summary>
+        public TaskCompletionSource? Gate { get; set; }
+
+        public TaskCompletionSource Waiting { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task PassGateAsync()
+        {
+            if (this.Gate is { } gate)
+            {
+                this.Gate = null;
+                this.Waiting.SetResult();
+                await gate.Task.ConfigureAwait(false);
+            }
+        }
+
         public void Write()
         {
             if (this.WritesLeft <= 0)
@@ -330,6 +345,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
 
         public async Task CommitAsync(FarmCommit commit, CancellationToken ct = default)
         {
+            await power.PassGateAsync().ConfigureAwait(false);
             power.Write();
             await inner.CommitAsync(commit, ct).ConfigureAwait(false);
         }

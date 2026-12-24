@@ -4,7 +4,9 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
+using Carbon.Infrastructure.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Codex;
@@ -15,6 +17,8 @@ using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using FluentAssertions;
 using Xunit;
+using Carbon.Contracts.Items;
+using Carbon.Maps.Props;
 using F = Carbon.Host.Tests.SaveAtomicityFixture;
 
 namespace Carbon.Host.Tests;
@@ -118,6 +122,74 @@ public sealed class SaveAtomicityTests
             .Should().Be(10);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task ZoneChangeWhileAFlushIsWriting_StoppedAfterAnyWrite_NeitherDoublesNorLoses(int writes)
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        CharacterRecord alda = await f.JoinAsync(ConnA, "Alda", (0, f.Log, 15)).ConfigureAwait(true);
+        f.PlaceChest();
+        await f.MoveChestAsync(ConnA, take: false, bagSlot: 0, quantity: 5).ConfigureAwait(true);
+        await f.TryFlushAsync().ConfigureAwait(true);
+        await f.MoveChestAsync(ConnA, take: false, bagSlot: 0, quantity: 1).ConfigureAwait(true);
+
+        // The flush has collected chest and bag and is in the store while the player takes and leaves.
+        TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        f.Power.Gate = gate;
+        Task flush = f.TryFlushAsync();
+        await f.Power.Waiting.Task.ConfigureAwait(true);
+        await f.MoveChestAsync(ConnA, take: true, bagSlot: ushort.MaxValue, quantity: 4).ConfigureAwait(true);
+        Task transfer = f.World.SubmitAdminWorldTransferAsync(ConnA, "overworld").AsTask();
+
+        f.Power.WritesLeft = 1 + writes;
+        gate.SetResult();
+        await flush.ConfigureAwait(true);
+        try
+        {
+            await transfer.ConfigureAwait(true);
+        }
+        catch (Exception ex) when (ex is IOException or AggregateException)
+        {
+        }
+
+        int chest = await f.SavedChestLogsAsync().ConfigureAwait(true);
+        (chest + await f.SavedCountAsync(alda.Id, f.Log).ConfigureAwait(true)).Should().Be(15);
+    }
+
+    [Fact]
+    public async Task PropHarvest_IsStoredBeforeACommitWritesTheBag()
+    {
+        (int x, int y) = RegrowthWorldFixture.FindProp(p => p.Type == MapPropKind.Bush, outsideClearing: true);
+        using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
+        using RegrowthWorldFixture f = await RegrowthWorldFixture
+            .CreateAsync(RegrowthWorldFixture.Rules(), x, y, ItemSlot.Empty, standOnTile: true, database: database)
+            .ConfigureAwait(true);
+        _ = f.StrikeUntil(x, y, probe => probe.Destroyed);
+        using PersistenceStores stores = database.Open();
+        (await stores.ChunkDeltas.LoadAllAsync().ConfigureAwait(true)).Should().BeEmpty("nothing was flushed yet");
+
+        f.World.Players.TryGetByConnection(RegrowthWorldFixture.Conn, out PlayerState? player).Should().BeTrue();
+        Guid owner = player!.SourceCharacter.Id;
+        MailTicket claim = new()
+        {
+            ConnectionId = RegrowthWorldFixture.Conn,
+            Kind = MailRequestKind.Claim,
+            Mail = new MailRecord(1L, Guid.NewGuid(), "Sender", owner, "Grower", string.Empty, 5L, [], long.MaxValue),
+        };
+        Task answered = f.World.PrepareMailAsync(claim).AsTask();
+        for (int i = 0; i < 4000 && !answered.IsCompleted; i++)
+        {
+            f.World.StepFixedTick();
+            _ = await Task.WhenAny(answered, Task.Delay(2)).ConfigureAwait(true);
+        }
+
+        await answered.ConfigureAwait(true);
+        claim.Result.Should().Be(MailResultCode.Ok);
+        (await stores.ChunkDeltas.LoadAllAsync().ConfigureAwait(true)).Should().NotBeEmpty("the felled prop is stored first");
+    }
+
     [Fact]
     public async Task WarFighter_SelectedOnASecondConnection_LivesOnceWithOneBag()
     {
@@ -188,16 +260,47 @@ public sealed class SaveAtomicityTests
         saved.HasDiscoveredItem(f.Log).Should().BeTrue();
     }
 
+    [Fact]
+    public async Task Codex_WhoseStoreIsDown_IsAskedOncePerFlush()
+    {
+        FlakyCodexStore codex = new(CodexBinaryCodec.Serialize(Guid.NewGuid(), new PlayerCodexState(), DateTimeOffset.UnixEpoch)) { Fails = true };
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        AuthoritativeWorld world = new(new AuthoritativeWorldDependencies
+        {
+            ChunkDeltaStore = NSubstitute.Substitute.For<IChunkDeltaStore>(),
+            CharacterStore = NSubstitute.Substitute.For<ICharacterStore>(),
+            CodexStore = codex,
+            OutboundSink = new NullOutboundSink(),
+            WorldSeed = 1337UL,
+            TileSize = 32f,
+            Frequency = 0.0008f,
+            TickRate = 30,
+        });
+        world.TryEnterWorld(ConnA, await f.CreateCharacterAsync("Alda").ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        world.TryEnterWorld(ConnB, await f.CreateCharacterAsync("Bren").ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        await world.WaitForCodexHydrationAsync().ConfigureAwait(true);
+        int before = codex.Loads;
+
+        await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+
+        (codex.Loads - before).Should().Be(1);
+    }
+
     private sealed class FlakyCodexStore(CharacterCodexRecord row) : ICodexStore
     {
+        public int Loads { get; private set; }
+
         public CharacterCodexRecord Row { get; private set; } = row;
 
         public bool Fails { get; set; }
 
         public int Writes { get; private set; }
 
-        public Task<CharacterCodexRecord?> LoadAsync(Guid characterId, CancellationToken ct = default) =>
-            this.Fails ? throw new IOException("the store is down") : Task.FromResult<CharacterCodexRecord?>(this.Row);
+        public Task<CharacterCodexRecord?> LoadAsync(Guid characterId, CancellationToken ct = default)
+        {
+            this.Loads++;
+            return this.Fails ? throw new IOException("the store is down") : Task.FromResult<CharacterCodexRecord?>(this.Row);
+        }
 
         public Task UpsertAsync(CharacterCodexRecord record, CancellationToken ct = default)
         {
