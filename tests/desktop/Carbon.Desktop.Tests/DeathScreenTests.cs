@@ -20,7 +20,6 @@ using FluentAssertions;
 using NSubstitute;
 using Xunit;
 using Carbon.Desktop.Hud.Banners;
-using Carbon.Desktop.Hud.Settings;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 
@@ -92,7 +91,7 @@ public sealed class DeathScreenTests : IDisposable
     {
         DeathView death = new(DeathCause.Starvation, 0);
         DeathScreenText text = new DeathScreenWidget().GetText(in death, pending: false);
-        text.SpawnSubtext.Should().Contain(GameText.Get(ControlBindings.Confirm.KeyLabel), "Enter also respawns");
+        text.SpawnSubtext.Should().Contain(GameText.Get("settings.key.confirm"), "Enter also respawns");
     }
 
     [Theory]

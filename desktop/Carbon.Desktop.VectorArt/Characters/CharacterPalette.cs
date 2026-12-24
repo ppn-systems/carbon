@@ -33,4 +33,21 @@ public readonly record struct CharacterPalette(
         new ColorRgba(30, 58, 138, 255),
         0,
         0);
+
+    /// <summary>Gets the colour a rig shape draws with: the look's colour for a tagged skin or hair role on a modular rig.</summary>
+    internal ColorRgba ColorOf(in CompiledVectorShape shape, bool supportsModularHuman)
+    {
+        if (!supportsModularHuman)
+        {
+            return shape.Color;
+        }
+
+        return shape.Role switch
+        {
+            VectorPaletteRole.Skin => this.Skin,
+            VectorPaletteRole.SkinShadow => this.SkinShadow,
+            VectorPaletteRole.Hair => this.Hair,
+            VectorPaletteRole.None or VectorPaletteRole.Eye or _ => shape.Color,
+        };
+    }
 }

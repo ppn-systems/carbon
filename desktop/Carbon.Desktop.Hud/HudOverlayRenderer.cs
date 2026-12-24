@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Localization;
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Hud.Rift;
@@ -105,6 +106,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     {
         ArgumentNullException.ThrowIfNull(device);
         this.Settings = uiSettings ?? UiSettings.LoadOrDefault();
+        GameText.UseKeys(this.Settings.Keys);
         bool ownsUi = uiScale is null;
         UiScaleState ui = uiScale ?? new UiScaleState(() => this.Settings.UiScaleChoice);
         ui.Choice = this.Settings.UiScaleChoice;

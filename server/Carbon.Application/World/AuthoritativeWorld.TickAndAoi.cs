@@ -145,13 +145,9 @@ public sealed partial class AuthoritativeWorld
                 PlayerState state = kvp.Value;
                 if (state.HasPendingAttack)
                 {
-                    // ADR-029 D5: a stunned player's attack input is dropped.
-                    if (!_statusEffects.IsStunned(state.Entity))
-                    {
-                        _actions.Attack(state);
-                    }
-
-                    state.HasPendingAttack = false;
+                    // ADR-029 D5: a stunned player's attack input is dropped. One that came just before the swing cooldown
+                    // ends stays for the tick it ends on.
+                    state.HasPendingAttack = !_statusEffects.IsStunned(state.Entity) && _actions.Attack(state);
                 }
             }
 

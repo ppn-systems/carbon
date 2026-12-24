@@ -38,7 +38,7 @@ public sealed class PlayerTargetTitleLayoutTests
             .SkipWhile(static line => line != "[title]").Skip(1)
             .TakeWhile(static line => line.Length > 0 && line[0] != '[')
             .Select(static line => line[(line.IndexOf('=', StringComparison.Ordinal) + 1)..].Trim())];
-        titles.Should().HaveCount(15);
+        titles.Should().HaveCount(17);
         Span<char> scratch = stackalloc char[64];
 
         foreach (string title in titles)

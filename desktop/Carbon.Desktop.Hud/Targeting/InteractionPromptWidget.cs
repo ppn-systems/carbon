@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration;
 using System;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Localization;
@@ -15,7 +16,7 @@ using Carbon.Maps.Farming;
 namespace Carbon.Desktop.Hud.Targeting;
 
 /// <summary>
-/// Draws the interact-key prompt ("[E] Open") above the one target the key acts on. Text comes from the
+/// Draws the interact-key prompt ("[F] Open") above the one target the key acts on. Text comes from the
 /// <c>[interact]</c> locale section; nothing is allocated per frame.
 /// </summary>
 internal sealed class InteractionPromptWidget
@@ -108,7 +109,7 @@ internal sealed class InteractionPromptWidget
             return;
         }
 
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("interact.key"), in keyCap, UiPalette.TextWarm, UiPalette.TextOutline);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, _cachedKeyName, in keyCap, UiPalette.TextWarm, UiPalette.TextOutline);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, label, in labelBounds, UiPalette.TextPrimary, UiPalette.TextOutline);
     }
 
@@ -149,6 +150,8 @@ internal sealed class InteractionPromptWidget
     private int _cachedLocaleVersion = -1;
     private string _cachedLabel = string.Empty;
     private float _cachedLabelWidth;
+    private string _cachedKeyName = string.Empty;
+    private float _cachedKeyCapWidth = KeyCapSize;
 
     private bool TryLayout(BitmapFont font, in InteractionPrompt prompt, out RectangleF box, out RectangleF keyCap, out RectangleF labelBounds, out string label)
     {
@@ -168,15 +171,17 @@ internal sealed class InteractionPromptWidget
             _cachedLocaleVersion = version;
             _cachedLabel = GameText.Get(key);
             _cachedLabelWidth = font.MeasureString(_cachedLabel, TextLayoutOptions.Default, 1f).Width;
+            _cachedKeyName = GameText.KeyName(GameAction.Interact);
+            _cachedKeyCapWidth = MathF.Max(KeyCapSize, font.MeasureString(_cachedKeyName, TextLayoutOptions.Default, 1f).Width + 8f);
         }
 
         label = _cachedLabel;
         float labelWidth = _cachedLabelWidth;
-        float width = Padding + KeyCapSize + Gap + labelWidth + Padding;
+        float width = Padding + _cachedKeyCapWidth + Gap + labelWidth + Padding;
         float x = prompt.ScreenAnchor.X - (width * 0.5f);
         float y = prompt.ScreenAnchor.Y - Height;
         box = new RectangleF(x, y, width, Height);
-        keyCap = new RectangleF(x + Padding, y + ((Height - KeyCapSize) * 0.5f), KeyCapSize, KeyCapSize);
+        keyCap = new RectangleF(x + Padding, y + ((Height - KeyCapSize) * 0.5f), _cachedKeyCapWidth, KeyCapSize);
         labelBounds = new RectangleF(keyCap.Right + Gap, y, labelWidth, Height);
         return true;
     }

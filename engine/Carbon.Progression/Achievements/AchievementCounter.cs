@@ -73,4 +73,10 @@ public enum AchievementCounter : byte
 
     /// <summary>Base defence battles won.</summary>
     DefencesWon = 20,
+
+    /// <summary>Highest rift tier cleared (ADR-120).</summary>
+    RiftTier = 21,
+
+    /// <summary>World boss kills the character qualified for.</summary>
+    WorldBossWins = 22,
 }

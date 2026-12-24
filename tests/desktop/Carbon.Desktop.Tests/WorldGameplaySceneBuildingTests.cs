@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration;
 using System;
 using System.Linq;
 using System.Numerics;
@@ -7,7 +8,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Networking.World;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -64,7 +64,7 @@ public sealed partial class WorldGameplaySceneInputTests
                 {
                     answer.Should().Be(BuildMutationOutcome.Fail(code).ToOpStatus(), "{0} turned {1}", piece.Type, expected);
                 }
-                this.Press(ControlBindings.Rotate.Key);
+                this.Press((Key)KeyBindings.Default(GameAction.Rotate).Key);
             }
         }
     }
@@ -80,7 +80,7 @@ public sealed partial class WorldGameplaySceneInputTests
         _session.Items.Returns(new SyncedItemCatalog());
         this.Hud.BuildPalette.SelectStructure(piece.Type, piece.Category);
         this.Hud.BuildPalette.DrawMode = Abstractions.World.Construction.BuildDrawMode.Line;
-        this.Press(ControlBindings.Rotate.Key);
+        this.Press((Key)KeyBindings.Default(GameAction.Rotate).Key);
 
         this.Drag(new Vector2(520f, 300f), new Vector2(760f, 300f));
 
@@ -96,7 +96,7 @@ public sealed partial class WorldGameplaySceneInputTests
         _session.StructureDefinitions.Returns(catalog);
         _session.Items.Returns(items);
         _fake.Inventory[0] = new ItemSlot(entry!.Id, 1);
-        this.Press(ControlBindings.Rotate.Key);
+        this.Press((Key)KeyBindings.Default(GameAction.Rotate).Key);
 
         this.Click(MouseButton.Left, new Vector2(640f, 300f));
 
@@ -148,6 +148,21 @@ public sealed partial class WorldGameplaySceneInputTests
         BuildingSession.IsKitInHand(rules, slots, 1, type).Should().BeTrue();
         BuildingSession.IsKitInHand(rules, slots, 0, type).Should().BeFalse();
         BuildingSession.IsKitInHand(rules, slots, 1, StructureKind.WoodWall).Should().BeFalse();
+    }
+
+    [Fact]
+    public void AttackOnAKey_WithABuildToolActive_DoesNotStrike()
+    {
+        StructureCatalog catalog = StructureCatalog.LoadEmbedded();
+        catalog.TryGet(StructureKind.WoodWall, out StructureDefinition piece).Should().BeTrue();
+        _session.StructureDefinitions.Returns(catalog);
+        _session.Items.Returns(new SyncedItemCatalog());
+        _ = _scene.Settings.Keys.Assign(GameAction.Attack, InputBinding.Of(InputKey.H));
+        this.Hud.BuildPalette.SelectStructure(piece.Type, piece.Category);
+
+        this.Press(Key.H);
+
+        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int ChunkX, int ChunkY)>());
     }
 
     private void Drag(Vector2 from, Vector2 to)

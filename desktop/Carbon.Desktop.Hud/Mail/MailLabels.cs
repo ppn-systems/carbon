@@ -91,7 +91,7 @@ public sealed class MailLabels
         for (int i = 0; i < rows.Length; i++)
         {
             MailEntry letter = contents.Letters[i];
-            string sender = letter.Returned ? GameText.Format("mail.returned", new TextArg("name", letter.Sender)) : letter.Sender;
+            string sender = letter.Returned ? GameText.Format("mail.returned", new TextArg("name", Name(letter))) : Name(letter);
             string info = Left(letter.SecondsLeft);
             if (letter.HasContents)
             {
@@ -106,7 +106,7 @@ public sealed class MailLabels
         this.Page = string.Create(CultureInfo.InvariantCulture, $"{contents.Page + 1}/{pages}");
 
         MailEntry? opened = Opened(contents, view);
-        this.From = opened is null ? string.Empty : GameText.Format(opened.Returned ? "mail.returned" : "mail.from", new TextArg("name", opened.Sender));
+        this.From = opened is null ? string.Empty : GameText.Format(opened.Returned ? "mail.returned" : "mail.from", new TextArg("name", Name(opened)));
         this.Time = opened is null ? string.Empty : Left(opened.SecondsLeft);
         this.Gold = opened is { Gold: > 0L } ? GameText.Format("mail.gold", new TextArg("gold", MailText.Gold(opened.Gold))) : string.Empty;
         this.Body = opened is null ? [] : Wrap(opened.Text, font, DetailWidth);
@@ -125,6 +125,9 @@ public sealed class MailLabels
         this.Postage = GameText.Format("mail.postage", new TextArg("gold", MailText.Gold(postage)));
         this.Total = GameText.Format("mail.total", new TextArg("gold", MailText.Gold(postage + gold)));
     }
+
+    // A letter from the game carries no name (ADR-120 D3).
+    private static string Name(MailEntry letter) => letter.Sender.Length == 0 ? GameText.Get("rift.sender") : letter.Sender;
 
     private static string Left(int seconds) => seconds >= 86_400
         ? GameText.Format("mail.days_left", new TextArg("count", seconds / 86_400))

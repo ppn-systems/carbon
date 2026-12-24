@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -8,11 +9,9 @@ using Carbon.Configuration.Catalog;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Codex;
 using Carbon.Desktop.Hud.Codex;
-using Carbon.Desktop.Hud.Settings;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Biomes;
 using FluentAssertions;
-using Silk.NET.Input;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -20,11 +19,7 @@ namespace Carbon.Desktop.Tests;
 public sealed class CodexAndWardrobeDesktopTests
 {
     [Fact]
-    public void ControlBindings_CodexIsBoundToJ_AndPresentInMenus()
-    {
-        ControlBindings.Codex.Key.Should().Be(Key.J);
-        ControlBindings.Menus.ToArray().Should().Contain(ControlBindings.Codex);
-    }
+    public void KeyBindings_CodexIsBoundToJ() => KeyBindings.Default(GameAction.Codex).Should().Be(InputBinding.Of(InputKey.J));
 
     [Fact]
     public void CodexView_TracksKillsBiomesAndItems()

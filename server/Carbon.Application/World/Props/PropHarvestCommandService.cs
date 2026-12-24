@@ -155,7 +155,7 @@ internal sealed class PropHarvestCommandService
                     return new WorldMutationOutcome(OpStatus.RateLimited, 0);
                 }
 
-                _cooldowns.Start(state.Entity, AttackAbilityId, _needs.ScaleAttackCooldown(state.Entity, PlayerActionService.GetAttackCooldownTicks(_tickRate, state.Stats.AttackSpeedMultiplier)));
+                _cooldowns.Start(state.Entity, AttackAbilityId, PlayerActionService.TakeAttackCooldownTicks(_tickRate, state, _needs));
 
                 _slotScratch.Clear();
                 PropStrikeOutcome strike = _props.Strike(state, tileX, tileY, in existing, in activeSlot, replicateToolWear: false, out ItemSlot? toolWear);

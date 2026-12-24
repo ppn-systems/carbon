@@ -101,6 +101,14 @@ internal static class PersistenceStoreSql
 
     internal const string GameplaySecretSelectSql = "SELECT secret FROM gameplay_secret WHERE id = 1;";
 
+    internal const string WorldSettingsInsertIfAbsentSql = """
+        INSERT INTO world_settings (id, seed, frequency, tile_size, created_at_utc)
+        VALUES (1, @seed, @frequency, @tile, @created)
+        ON CONFLICT (id) DO NOTHING;
+        """;
+
+    internal const string WorldSettingsSelectSql = "SELECT seed, frequency, tile_size FROM world_settings WHERE id = 1;";
+
     internal const string RememberTokenFindSql = """
         SELECT account_id, expires_at_utc FROM remember_tokens WHERE token_hash = @hash LIMIT 1;
         """;
@@ -247,6 +255,41 @@ internal static class PersistenceStoreSql
 
         await tx.CommitAsync(ct).ConfigureAwait(false);
         return secret;
+    }
+
+    internal static async Task<WorldSettingsRecord> GetOrCreateWorldSettingsAsync(
+        DbConnection conn,
+        WorldSettingsRecord candidate,
+        bool isSqlite,
+        CancellationToken ct)
+    {
+        DbCommand insert = conn.CreateCommand();
+        await using (ConfiguredAsyncDisposable insertScope = insert.ConfigureAwait(false))
+        {
+            insert.CommandText = WorldSettingsInsertIfAbsentSql;
+            AddParameter(insert, "@seed", unchecked((long)candidate.Seed));
+            AddParameter(insert, "@frequency", (double)candidate.Frequency);
+            AddParameter(insert, "@tile", (double)candidate.TileSize);
+            AddParameter(insert, "@created", isSqlite ? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() : DateTimeOffset.UtcNow);
+            _ = await insert.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        }
+
+        DbCommand select = conn.CreateCommand();
+        await using ConfiguredAsyncDisposable selectScope = select.ConfigureAwait(false);
+        select.CommandText = WorldSettingsSelectSql;
+        DbDataReader reader = await select.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
+        return await reader.ReadAsync(ct).ConfigureAwait(false)
+            ? new WorldSettingsRecord(unchecked((ulong)reader.GetInt64(0)), (float)reader.GetDouble(1), (float)reader.GetDouble(2))
+            : throw new InvalidOperationException("world_settings has no row after insert.");
+    }
+
+    private static void AddParameter(DbCommand command, string name, object value)
+    {
+        DbParameter parameter = command.CreateParameter();
+        parameter.ParameterName = name;
+        parameter.Value = value;
+        _ = command.Parameters.Add(parameter);
     }
 
     /// <summary>Joins block-list names into the <c>chat_moderation.blocked_names</c> column (one name per line).</summary>

@@ -197,7 +197,7 @@ public sealed class HudModalLayoutCharacterizationTests
         Expect(SettingsModalLayout.GetMenuSignOutRect(10f, 20f), 20f, 340f, 440f, 42f);
         SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720).Should().Be((310f, 134f, 660f, 452f));
         SettingsModalLayout.Frame(SettingsPage.Audio, 1280, 720).Should().Be((310f, 123f, 660f, 474f));
-        SettingsModalLayout.Frame(SettingsPage.Controls, 1280, 720).Should().Be((310f, 86f, 660f, 548f));
+        SettingsModalLayout.Frame(SettingsPage.Controls, 1280, 720).Should().Be((200f, 86f, 880f, 548f));
         SettingsModalLayout.Frame(SettingsPage.Mods, 1280, 720).Should().Be((200f, 105f, 880f, 510f));
     }
 

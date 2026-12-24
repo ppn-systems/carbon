@@ -64,6 +64,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     private readonly Seasons.SeasonSwitch _sharedSeasonSwitch = new();
     private readonly Persistence.FlushTurns _flushes = new();
     private readonly Persistence.CharacterWriteLedger _characterWrites = new();
+    private readonly Combat.CooldownLedger _cooldowns = new();
 
     // A character is taken out of one world and put into another in one step, so it is never read or live twice.
     private readonly Lock _entry = new();
@@ -105,6 +106,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
                 TileSize = template.TileSize,
                 Frequency = template.Frequency,
                 CharacterWrites = _characterWrites,
+                SharedCooldowns = _cooldowns,
                 SharedSeasonSwitch = _sharedSeasonSwitch,
                 SharedBuildRights = _buildRights,
                 SharedRiftPayouts = _riftPayouts,
@@ -1227,6 +1229,20 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         {
             await achievements.FlushAsync(ct).ConfigureAwait(false);
         }
+    }
+
+    /// <inheritdoc/>
+    public UnsavedWorldRows CountUnsaved()
+    {
+        // A character owed by one world may be held by another: counted once.
+        HashSet<Guid> characters = [];
+        int chunks = 0;
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            chunks += _worldList[i].AddUnsaved(characters);
+        }
+
+        return new UnsavedWorldRows(characters.Count, chunks);
     }
 
     /// <inheritdoc/>
