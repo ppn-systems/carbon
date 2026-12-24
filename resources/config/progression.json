@@ -23,7 +23,6 @@
       "levelFactor": 4,
       "minXp": 25,
       "maxXp": 0,
-      "eliteMultiplier": 2,
       "nightMultiplier": 1.35,
       "levelDifference": {
         "graceLevels": 5,
@@ -33,16 +32,6 @@
         "maxMultiplier": 1.25
       }
     }
-  },
-  "statPoints": {
-    "brackets": [
-      { "fromLevel": 2, "toLevel": 20, "pointsPerLevel": 4 },
-      { "fromLevel": 21, "toLevel": 50, "pointsPerLevel": 5 },
-      { "fromLevel": 51, "toLevel": 80, "pointsPerLevel": 6 },
-      { "fromLevel": 81, "toLevel": 99, "pointsPerLevel": 7 }
-    ],
-    "milestoneEvery": 10,
-    "milestoneBonus": 5
   },
   "baseStats": {
     "maxHealth": 100,
@@ -70,11 +59,6 @@
     "maxStamina": { "maxStamina": 10 },
     "critical": { "critChance": 0.01, "critDamage": 0.03 },
     "agility": { "attackSpeed": 0.01, "moveSpeed": 0.0075, "evasion": 2.0 }
-  },
-  "attributeCost": {
-    "baseCost": 100,
-    "linearCost": 35,
-    "quadraticCost": 2
   },
   "attributeCosts": {
     "maxHealth": { "baseCost": 100, "linearCost": 35, "quadraticCost": 2, "maxSteps": 0 },
@@ -129,10 +113,5 @@
     "physical": { "k": 50, "perAttackerLevel": 5, "cap": 0.75 },
     "magical": { "k": 50, "perAttackerLevel": 5, "cap": 0.75 },
     "evasion": { "k": 100, "perAttackerLevel": 2, "cap": 0.3 }
-  },
-  "respec": {
-    "freeThroughLevel": 10,
-    "baseGold": 50,
-    "goldPerLevel": 20
   }
 }

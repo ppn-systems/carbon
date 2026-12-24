@@ -173,7 +173,7 @@
   "decals": [
     {
       "id": "grave_litter",
-      "chance": 0.05,
+      "chance": 0.035,
       "maxCount": 1,
       "placement": "dry",
       "jitter": true,
@@ -204,7 +204,7 @@
     },
     {
       "id": "crack",
-      "chance": 0.24,
+      "chance": 0.17,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -283,8 +283,8 @@
       ]
     },
     {
-      "id": "pebble",
-      "chance": 0.18,
+      "id": "pebble", "field": "litter",
+      "chance": 0.15,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -534,16 +534,16 @@
       ]
     },
     {
-      "id": "dry_grass",
+      "id": "dry_grass", "field": "flora",
       "chance": 0.12,
-      "maxCount": 1,
+      "maxCount": 2,
       "placement": "any",
       "jitter": true,
       "variants": [
         {
           "shapes": [
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   13.8,
@@ -561,7 +561,7 @@
               "color": "#8A7040"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   16.8,
@@ -579,7 +579,7 @@
               "color": "#8A7040"
             },
             {
-              "kind": "polygon",
+              "kind": "polygon", "bend": true,
               "points": [
                 [
                   15.1,
@@ -601,7 +601,7 @@
       ]
     },
     {
-      "id": "scrub",
+      "id": "scrub", "field": "flora",
       "chance": 0.035,
       "maxCount": 1,
       "placement": "any",

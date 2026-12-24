@@ -51,7 +51,8 @@ internal static class SocialConfirmDialog
         int viewportWidth,
         int viewportHeight,
         Vector2? mousePos,
-        bool pointerDown)
+        bool pointerDown,
+        bool softShadows)
     {
         if (!state.HasConfirmDialog)
         {
@@ -60,7 +61,7 @@ internal static class SocialConfirmDialog
 
         ComputeRects(viewportWidth, viewportHeight, out RectangleF windowRect, out RectangleF boxRect, out RectangleF confirmRect, out RectangleF cancelRect);
         batch.FillRectangle(windowRect, UiPalette.Scrim);
-        UiWindowFrame.DrawDialog(batch, in boxRect);
+        UiWindowFrame.DrawDialog(batch, in boxRect, softShadows);
         UiButton.Draw(batch, in confirmRect, ConfirmKind(state.ConfirmKind), UiButton.Resolve(in confirmRect, mousePos, pointerDown));
         UiButton.Draw(batch, in cancelRect, UiButtonKind.Secondary, UiButton.Resolve(in cancelRect, mousePos, pointerDown));
     }

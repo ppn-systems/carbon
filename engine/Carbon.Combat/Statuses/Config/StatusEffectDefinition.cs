@@ -75,6 +75,9 @@ public sealed class StatusEffectDefinition
     /// <summary>Gets the stamina regeneration multiplier while active.</summary>
     public float StaminaRegenMultiplier { get; set; } = 1f;
 
+    /// <summary>Gets the harvest yield multiplier while active (ADR-126 D11).</summary>
+    public float HarvestYieldMultiplier { get; set; } = 1f;
+
     /// <summary>Gets whether the effect survives a relog (ADR-029 D8).</summary>
     public bool Persist { get; set; }
 

@@ -141,8 +141,8 @@
   },
   "decals": [
     {
-      "id": "rock",
-      "chance": 0.18,
+      "id": "rock", "field": "litter",
+      "chance": 0.17,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -392,8 +392,8 @@
       ]
     },
     {
-      "id": "drift_strokes",
-      "chance": 0.12,
+      "id": "drift_strokes", "field": "drift",
+      "chance": 0.11,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -460,7 +460,7 @@
     },
     {
       "id": "crack",
-      "chance": 0.08,
+      "chance": 0.055,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -499,7 +499,7 @@
       ]
     },
     {
-      "id": "lichen",
+      "id": "lichen", "field": "flora",
       "chance": 0.06,
       "maxCount": 1,
       "placement": "any",
@@ -537,7 +537,7 @@
     },
     {
       "id": "glint",
-      "chance": 0.2,
+      "chance": 0.13,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,

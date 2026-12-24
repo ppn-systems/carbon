@@ -137,6 +137,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly HeldCharacterSettlement _settlement;
 
     private readonly CavernCryptCoordinator _crypts;
+    private readonly Shrines.ShrineService _shrines;
 
     private readonly WorldBountyCoordinator _worldBounties;
 
@@ -535,6 +536,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             () => _currentTick);
         _crypts = new CavernCryptCoordinator(
             this.RollCryptTreasureMapLocked,
+            _chunkWorld,
+            _players,
+            this,
+            _monsterIdByArchetype,
+            () => _economy?.Treasure?.Settings.CryptRefillHours ?? 0f,
+            _time,
             _simulation,
             _actorsByNetworkId,
             _chests,
@@ -592,7 +599,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _creatures.Spawner.ViewHalfExtent = _replication.ViewRadius + SpatialAoiTracker.DefaultExitMargin;
 
         // ADR-111: the features that are classes of their own.
-        _fastTravel = new FastTravel.FastTravelService(_gate, _players, _simulation, _chunkWorld, this.TileSize, _logger);
+        _fastTravel = new FastTravel.FastTravelService(
+            _gate, _players, _simulation, _chunkWorld, this.TileSize, this.Frequency, dependencies.NameMask, _flusher.MarkTileDirty, _logger);
         _luckyWheel = new LuckyWheel.LuckyWheelService(
             _gate, _players, _simulation, _actorsByNetworkId, _npcs, () => _itemRules, () => _economy, _entropy, _outbound, _outboundSink,
             this, this, this, this);
@@ -713,6 +721,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, () => _itemRules, _progressionService, this, this,
             _power, this);
         _reach = new Construction.TileReach(_players, _simulation, _chunkWorld, _construction, _combat, this.TileSize);
+        _shrines = new Shrines.ShrineService(
+            _players, _simulation, _chunkWorld, _reach, _statusEffects, _outbound, this, this, _time, state => _mounts.IsRidingLocked(state), this.TickRate);
+        _props.YieldMultiplier = state => _statusEffects.GetHarvestYieldMultiplier(state.Entity);
         if (dependencies.ClosedArrivalGround)
         {
             _arrivalGround = new Hosting.ArrivalGround(
@@ -745,7 +756,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _rewards = new Combat.MonsterRewardService(
             _simulation, _actorsByNetworkId, _progressionService, _commerce, _environment, _creatures, _entropy, () => _itemRules, _partyShare,
             _worldBounties, _codex, _lifecycleEvents, () => this.LifecycleObserver is not null, _monsterIdByArchetype, this, _power, this, this,
-            this, this, this, this.WorldId, this.TickRate, this.IsArenaWorld);
+            this, this, this, this.WorldId, this.TickRate, this.IsArenaWorld,
+            (archetypeId, home) => _crypts.OnMonsterDiedLocked(archetypeId, home));
         _siege = new Construction.MonsterSiegeService(
             _simulation, _actorsByNetworkId, _chunkWorld, _construction, _defence, _combat, this, () => _worldBoss.NetworkId, this.TickRate, this.TileSize);
 
@@ -1347,6 +1359,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             state.Companion.IsDirty = !state.Pets.IsEmpty;
             _commerce.QueueWalletSync(state);
             this.EnterQuestLocked(state);
+            _shrines.SendSnapshotLocked(state);
             _treasure.ResendLocked(connectionId, characterId);
 
             if (look is { } wanted && !state.SourceCharacter.Look.Equals(wanted) && _races.Check(in wanted) == CharacterLookStatus.Valid)
@@ -1553,6 +1566,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 Math.Max(1, _environment.ComputeDayNumber(_currentTick, this.TickRate)));
             _codex.SeedEntryStateLocked(playerState, spawnBiome);
             this.EnterQuestLocked(playerState);
+            _shrines.SendSnapshotLocked(playerState);
             enteredPlayer = playerState;
             if (refunded || diedBeforeLogout || completedTraining || unsaved)
             {
@@ -2214,6 +2228,27 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         int portalTileX,
         int portalTileY) =>
         ValueTask.FromResult(WorldTransferOutcome.Failed(OpStatus.NotFound));
+
+    /// <inheritdoc/>
+    public async ValueTask<WaystoneListOutcome> SubmitWaystoneCommandAsync(
+        ulong connectionId,
+        Carbon.Contracts.Maps.WaystoneCommandKind kind,
+        int tileX,
+        int tileY,
+        string name)
+    {
+        if (kind == Carbon.Contracts.Maps.WaystoneCommandKind.Rename)
+        {
+            WorldMutationOutcome renamed = await this.SubmitWaystoneRenameAsync(connectionId, tileX, tileY, name).ConfigureAwait(false);
+            if (renamed.Status != OpStatus.Ok)
+            {
+                return WaystoneListOutcome.Failed(renamed.Status);
+            }
+        }
+
+        AuthoritativeWorld[] alone = [this];
+        return FastTravel.WaystoneLists.Build(this, alone, this, connectionId, tileX, tileY);
+    }
 
     /// <inheritdoc/>
     public void FailPendingCommands()

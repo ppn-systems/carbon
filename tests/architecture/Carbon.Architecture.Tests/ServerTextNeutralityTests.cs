@@ -35,6 +35,10 @@ public sealed class ServerTextNeutralityTests
         "WorldZoneTransfer.WorldId",
         "WorldZoneTransfer.GeneratorKind",
 
+        // Waystones (ADR-126): names their owners chose, and world ids the client localizes.
+        "WaystoneList.Names",
+        "WaystoneList.WorldIds",
+
         // Names players chose.
         "CharacterSummary.Name",
         "EnhancementAnnouncement.PlayerName",

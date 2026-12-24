@@ -2,6 +2,8 @@
 
 using System;
 using System.IO;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Carbon.Contracts.Entities;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -41,6 +43,55 @@ public sealed class ProgressionConfigTests
         for (int lv = 1; lv <= s_config.MaxLevel; lv++)
         {
             fromDisk.GetStagePowerThreshold(lv).Should().Be(s_config.GetStagePowerThreshold(lv), "the embedded copy is built from resources/config");
+        }
+    }
+
+    [Fact]
+    public void ShippedFile_AttributeCostsRealmsAndKillRewards_AreWhatTheConfigEvaluates()
+    {
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(Path.Combine(FindConfigDirectory(), "progression.json")));
+        JsonElement root = document.RootElement;
+
+        foreach (PrimaryAttributeId attribute in s_attributes)
+        {
+            string key = JsonNamingPolicy.CamelCase.ConvertName(attribute.ToString());
+            JsonElement shipped = root.GetProperty("attributeCosts").GetProperty(key);
+            AttributeCostConfig cost = s_config.GetAttributeCost(attribute);
+            cost.BaseCost.Should().Be(shipped.GetProperty("baseCost").GetUInt64(), key);
+            cost.LinearCost.Should().Be(shipped.GetProperty("linearCost").GetUInt64(), key);
+            cost.QuadraticCost.Should().Be(shipped.GetProperty("quadraticCost").GetUInt64(), key);
+            cost.MaxSteps.Should().Be(shipped.GetProperty("maxSteps").GetUInt32(), key);
+        }
+
+        JsonElement tiers = root.GetProperty("powerRealms").GetProperty("tiers");
+        s_config.PowerRealms.Tiers.Should().HaveCount(tiers.GetArrayLength());
+        for (int i = 0; i < tiers.GetArrayLength(); i++)
+        {
+            PowerRealmTierConfig realm = s_config.PowerRealms.Tiers[i];
+            realm.Tier.Should().Be(tiers[i].GetProperty("tier").GetByte());
+            realm.Code.Should().Be(tiers[i].GetProperty("code").GetString());
+            realm.MinPower.Should().Be(tiers[i].GetProperty("minPower").GetUInt64());
+            realm.MaxCoreSteps.Should().Be(tiers[i].GetProperty("maxCoreSteps").GetUInt32());
+            realm.MaxSpecialSteps.Should().Be(tiers[i].GetProperty("maxSpecialSteps").GetUInt32());
+        }
+
+        JsonElement kill = root.GetProperty("experience").GetProperty("kill");
+        kill.GetProperty("maxXp").GetSingle().Should().Be(0f, "the expected value below applies no upper clamp");
+        foreach (int level in (int[])[1, 7, 30, 99, 250])
+        {
+            foreach (float health in (float[])[0f, 40f, 777f, 12_345f, 5_000_000f])
+            {
+                foreach (bool night in (bool[])[false, true])
+                {
+                    double raw = (health * (double)kill.GetProperty("maxHealthFactor").GetSingle()) +
+                        (level * (double)kill.GetProperty("levelFactor").GetSingle());
+                    double pool = Math.Max(kill.GetProperty("minXp").GetSingle(), raw);
+                    pool *= night ? kill.GetProperty("nightMultiplier").GetSingle() : 1.0;
+                    ulong expected = (ulong)Math.Round((ulong)Math.Round(pool) * (double)2.2f);
+
+                    s_config.ComputeRankedKillReward(health, level, 2.2f, night).Should().Be(expected, $"level {level}, health {health}, night {night}");
+                }
+            }
         }
     }
 
@@ -274,11 +325,9 @@ public sealed class ProgressionConfigTests
     [InlineData("\"maxLevel\": 99", "\"maxLevel\": 1")]
     [InlineData("{ \"level\": 5, \"xp\": 1700 }", "{ \"level\": 5, \"xp\": 300 }")]
     [InlineData("{ \"level\": 98, \"xp\": 870000 }", "{ \"level\": 97, \"xp\": 870000 }")]
-    [InlineData("{ \"fromLevel\": 21, \"toLevel\": 50", "{ \"fromLevel\": 22, \"toLevel\": 50")]
     [InlineData("\"critChance\": 0.5,", "\"critChance\": 1.5,")]
     [InlineData("\"maxHealth\": { \"maxHealth\": 24 },", "\"maxHealth\": { \"maxHealth\": -24 },")]
     [InlineData("\"cap\": 0.75 },\n    \"magical\"", "\"cap\": 1.0 },\n    \"magical\"")]
-    [InlineData("\"baseGold\": 50,", "\"baseGold\": -1,")]
     [InlineData("\"schemaVersion\": 1,", "\"schemaVersion\": 1, \"perLevel\": {},")]
     [InlineData("\"schemaVersion\": 1,", "\"schemaVersion\": 1, \"unknownField\": 3,")]
     [InlineData("\"attack\": 1,", "\"attack\": 0.5,")]
@@ -289,6 +338,38 @@ public sealed class ProgressionConfigTests
         string broken = json.Replace(find, replace, StringComparison.Ordinal);
 
         Action load = () => ProgressionConfig.LoadFromJson(broken);
+        load.Should().Throw<InvalidDataException>();
+    }
+
+    [Theory]
+    [InlineData("\"schemaVersion\": 1,", "\"schemaVersion\": 1, \"statPoints\": {},")]
+    [InlineData("\"schemaVersion\": 1,", "\"schemaVersion\": 1, \"attributeCost\": {},")]
+    [InlineData("\"schemaVersion\": 1,", "\"schemaVersion\": 1, \"respec\": {},")]
+    [InlineData("\"nightMultiplier\": 1.35,", "\"nightMultiplier\": 1.35, \"eliteMultiplier\": 2,")]
+    public void LoadFromJson_RemovedKey_IsRefusedAsUnknown(string find, string replace) =>
+        this.LoadFromJson_InvalidValue_Throws(find, replace);
+
+    [Theory]
+    [InlineData("attributeCosts", null)]
+    [InlineData("attributeCosts", "maxHealth")]
+    [InlineData("attributeCosts", "maxMana")]
+    [InlineData("attributeCosts", "attack")]
+    [InlineData("attributeCosts", "spellPower")]
+    [InlineData("attributeCosts", "defense")]
+    [InlineData("attributeCosts", "magicResist")]
+    [InlineData("attributeCosts", "maxStamina")]
+    [InlineData("attributeCosts", "critical")]
+    [InlineData("attributeCosts", "agility")]
+    [InlineData("powerRealms", null)]
+    [InlineData("powerRealms", "tiers")]
+    public void LoadFromJson_MissingCurveOrRealms_IsRefusedInsteadOfFilledFromCode(string section, string? entry)
+    {
+        JsonObject root = JsonNode.Parse(File.ReadAllText(Path.Combine(FindConfigDirectory(), "progression.json")))!.AsObject();
+        JsonObject parent = entry is null ? root : root[section]!.AsObject();
+        parent.Remove(entry ?? section).Should().BeTrue();
+
+        Action load = () => ProgressionConfig.LoadFromJson(root.ToJsonString());
+
         load.Should().Throw<InvalidDataException>();
     }
 

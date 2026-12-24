@@ -135,8 +135,8 @@
   },
   "decals": [
     {
-      "id": "pebbles",
-      "chance": 0.25,
+      "id": "pebbles", "field": "litter",
+      "chance": 0.2,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -151,7 +151,7 @@
     },
     {
       "id": "crack",
-      "chance": 0.14,
+      "chance": 0.1,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -166,8 +166,8 @@
       ]
     },
     {
-      "id": "bone_scraps",
-      "chance": 0.10,
+      "id": "bone_scraps", "field": "litter",
+      "chance": 0.07,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -182,7 +182,7 @@
     },
     {
       "id": "dark_ichor",
-      "chance": 0.08,
+      "chance": 0.05,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -197,7 +197,7 @@
     },
     {
       "id": "glow_fissure",
-      "chance": 0.07,
+      "chance": 0.05,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -214,7 +214,7 @@
     },
     {
       "id": "web_strand",
-      "chance": 0.09,
+      "chance": 0.06,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,

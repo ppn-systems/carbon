@@ -3,21 +3,18 @@
 using System;
 using System.Buffers;
 using System.Numerics;
-using Carbon.Physics.Contacts;
-using Carbon.Physics.Narrowphase;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Separation;
 using Carbon.Physics.Shapes;
 using Carbon.Simulation.ECS.Components;
-using Carbon.Simulation.Events;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.Spatial;
 
 namespace Carbon.Simulation.ECS.Systems;
 
 /// <summary>
-/// Resolves entity-to-entity physical collisions (Circle and AABB) and trigger overlap events using the spatial hash
-/// grid broadphase. Hot path zero heap allocation using stack scratch buffers.
+/// Resolves entity-to-entity physical collisions (Circle and AABB) using the spatial hash grid broadphase.
+/// Hot path zero heap allocation using stack scratch buffers.
 /// </summary>
 public static class EntityCollisionSystem
 {
@@ -25,11 +22,10 @@ public static class EntityCollisionSystem
 
     /// <summary>
     /// Synchronizes entity positions into the spatial hash grid, resolves solid collisions (Circle and AABB),
-    /// emits <see cref="TriggerOverlapEvent"/> notifications for trigger colliders, and marks moved entities dirty.
+    /// and marks moved entities dirty. Trigger colliders push nobody.
     /// </summary>
     /// <param name="entities">The entity manager.</param>
     /// <param name="spatialGrid">The spatial partitioning grid.</param>
-    /// <param name="triggerEvents">Optional event buffer receiving trigger overlap notifications.</param>
     /// <param name="markDirty">Optional callback invoked when entity transforms change due to separation.</param>
     /// <param name="worldPhysics">
     /// World geometry the separated bodies are resolved against again (DET-3): movement has already kept them out of walls,
@@ -38,7 +34,6 @@ public static class EntityCollisionSystem
     public static void Update(
         EntityRegistry entities,
         SpatialHashGrid2D spatialGrid,
-        SimulationEventBuffer<TriggerOverlapEvent>? triggerEvents,
         Action<Entity, EntityDirtyMask>? markDirty = null,
         IWorldPhysics2D? worldPhysics = null)
     {
@@ -78,7 +73,7 @@ public static class EntityCollisionSystem
             {
                 int slotA = slots[i];
                 Collider2D colA = colSpan[i];
-                if (colA.Kind == ColliderKind.None || colA.Mask == 0U || (colA.IsTrigger && triggerEvents is null) || resting.Has(slotA) || !transforms.Has(slotA))
+                if (colA.Kind == ColliderKind.None || colA.Mask == 0U || colA.IsTrigger || resting.Has(slotA) || !transforms.Has(slotA))
                 {
                     continue;
                 }
@@ -103,7 +98,7 @@ public static class EntityCollisionSystem
                     int otherId = nearbyBuffer[k];
 
                     // Avoid duplicate pairs and self-collision: only test when entityA.Id < otherId
-                    if (slotA >= otherId || resting.Has(otherId) || !transforms.Has(otherId) || !colliders.TryGet(otherId, out Collider2D colB) || colB.Kind == ColliderKind.None)
+                    if (slotA >= otherId || resting.Has(otherId) || !transforms.Has(otherId) || !colliders.TryGet(otherId, out Collider2D colB) || colB.Kind == ColliderKind.None || colB.IsTrigger)
                     {
                         continue;
                     }
@@ -121,24 +116,6 @@ public static class EntityCollisionSystem
                     }
 
                     ref Transform2D transB = ref transforms.Get(otherId);
-
-                    if (colA.IsTrigger || colB.IsTrigger)
-                    {
-                        if (triggerEvents is not null && TestOverlap(transA.Position, in colA, transB.Position, in colB))
-                        {
-                            if (colA.IsTrigger)
-                            {
-                                triggerEvents.Publish(new TriggerOverlapEvent(entityA, entityB));
-                            }
-
-                            if (colB.IsTrigger)
-                            {
-                                triggerEvents.Publish(new TriggerOverlapEvent(entityB, entityA));
-                            }
-                        }
-
-                        continue;
-                    }
 
                     Vector2 posA = transA.Position;
                     Vector2 posB = transB.Position;
@@ -186,27 +163,6 @@ public static class EntityCollisionSystem
             Aabb2D box = collider.Box;
             _ = worldPhysics.ResolveAabbCollision(ref position, in box, out _);
         }
-    }
-
-    private static bool TestOverlap(Vector2 posA, in Collider2D colA, Vector2 posB, in Collider2D colB)
-    {
-        CollisionContact contact;
-        if (colA.Kind == ColliderKind.Circle && colB.Kind == ColliderKind.Circle)
-        {
-            return CollisionDetector.TestCircleCircle(new Circle2D(posA, colA.Radius), new Circle2D(posB, colB.Radius), out contact) && contact.HasCollision;
-        }
-
-        if (colA.Kind == ColliderKind.Aabb && colB.Kind == ColliderKind.Aabb)
-        {
-            return CollisionDetector.TestAabbAabb(colA.Box.Offset(posA), colB.Box.Offset(posB), out contact) && contact.HasCollision;
-        }
-
-        if (colA.Kind == ColliderKind.Circle && colB.Kind == ColliderKind.Aabb)
-        {
-            return CollisionDetector.TestCircleAabb(new Circle2D(posA, colA.Radius), colB.Box.Offset(posB), out contact) && contact.HasCollision;
-        }
-
-        return CollisionDetector.TestCircleAabb(new Circle2D(posB, colB.Radius), colA.Box.Offset(posA), out contact) && contact.HasCollision;
     }
 
     private static bool ResolveSolidOverlap(ref Vector2 posA, in Collider2D colA, ref Vector2 posB, in Collider2D colB)
