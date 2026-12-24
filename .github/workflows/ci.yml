@@ -247,6 +247,11 @@ jobs:
         run: |
           dotnet build tests/Carbon.Desktop.Tests.slnx -c Release -p:EnableSourceControlManagerQueries=false
 
+      - name: Build load bots test solution
+        if: needs.changes.outputs.desktop == 'true'
+        run: |
+          dotnet build tests/Carbon.LoadBots.Tests.slnx -c Release -p:EnableSourceControlManagerQueries=false
+
       - name: Build architecture test solution
         if: needs.changes.outputs.architecture == 'true'
         run: |
@@ -280,7 +285,7 @@ jobs:
   test-suites:
     name: Test suites
     needs: [changes, build-all]
-    if: needs.changes.outputs.dedup_hit != 'true' && (needs.changes.outputs.contracts == 'true' || needs.changes.outputs.engine == 'true' || needs.changes.outputs.graphics == 'true' || needs.changes.outputs.server == 'true' || needs.changes.outputs.architecture == 'true')
+    if: needs.changes.outputs.dedup_hit != 'true' && (needs.changes.outputs.contracts == 'true' || needs.changes.outputs.engine == 'true' || needs.changes.outputs.graphics == 'true' || needs.changes.outputs.server == 'true' || needs.changes.outputs.architecture == 'true' || needs.changes.outputs.desktop == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -294,6 +299,7 @@ jobs:
             ${{ needs.changes.outputs.graphics == 'true' && 'tests/Carbon.Graphics.Tests.slnx' || '' }}
             ${{ needs.changes.outputs.server == 'true' && 'tests/Carbon.Server.Tests.slnx' || '' }}
             ${{ needs.changes.outputs.architecture == 'true' && 'tests/Carbon.Architecture.Tests.slnx' || '' }}
+            ${{ needs.changes.outputs.desktop == 'true' && 'tests/Carbon.LoadBots.Tests.slnx' || '' }}
       - name: Test contracts
         id: contracts
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' && needs.changes.outputs.contracts == 'true' }}
@@ -314,6 +320,11 @@ jobs:
         id: architecture
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' && needs.changes.outputs.architecture == 'true' }}
         run: dotnet test tests/Carbon.Architecture.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/architecture
+      # Here, where suites run one after another: it times a real server and clients, which a busy run starves.
+      - name: Test load bots
+        id: load-bots
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' && needs.changes.outputs.desktop == 'true' }}
+        run: dotnet test tests/Carbon.LoadBots.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/load-bots
       - name: Name the suites that failed or ran no test
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         env:
@@ -323,6 +334,7 @@ jobs:
             ${{ needs.changes.outputs.graphics == 'true' && format('graphics=artifacts/test-results/graphics={0}', steps.graphics.outcome) || '' }}
             ${{ needs.changes.outputs.server == 'true' && format('server-config=artifacts/test-results/server-config={0}', steps.server-config.outcome) || '' }}
             ${{ needs.changes.outputs.architecture == 'true' && format('architecture=artifacts/test-results/architecture={0}', steps.architecture.outcome) || '' }}
+            ${{ needs.changes.outputs.desktop == 'true' && format('load-bots=artifacts/test-results/load-bots={0}', steps.load-bots.outcome) || '' }}
         run: python3 -I tools/ci/trx.py check $SUITES
       - name: Upload test results
         if: always()
