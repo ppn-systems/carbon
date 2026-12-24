@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Items.Containers;
+using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Windows;
 
@@ -16,6 +17,7 @@ namespace Carbon.Desktop.Hud.Windows;
 public sealed class TradeWindow : HudWindow
 {
     private readonly HudSurface _surface;
+    private readonly ItemHoverCard _card = new(showValue: false);
 
     internal TradeWindow(HudSurface surface) => _surface = surface;
 
@@ -27,6 +29,13 @@ public sealed class TradeWindow : HudWindow
         if (state.DisplayedTrader is TraderView trader)
         {
             TradeModalWidget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.Art, f.ScreenProj, f.World, f.World, trader, state.TradeBasket, state.TradeDragSlot, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.TradeStockScrollOffset, f.TransitionAlpha, state.PointerDown);
+            if (state.TradeDragSlot < 0 && f.Mouse is { } mouse &&
+                TradeModalWidget.TryGetHovered(mouse, trader, f.World, f.ViewportWidth, f.ViewportHeight, state.TradeStockScrollOffset, out ItemSlot item, out RectangleF anchor))
+            {
+                (float ox, float oy) = TradeModalLayout.Origin(f.ViewportWidth, f.ViewportHeight);
+                RectangleF window = new(ox, oy, TradeModalLayout.PanelW, TradeModalLayout.PanelH);
+                _card.Render(f.SpriteBatch, f.Geometry, f.Fonts, f.ScreenProj, f.World, in item, in anchor, in window, f.ViewportWidth, f.ViewportHeight);
+            }
         }
     }
 
@@ -59,6 +68,14 @@ public sealed class TradeWindow : HudWindow
             }
         }
 
+        TradeBasket basket = _surface.State.TradeBasket;
+        AddLineTargets(targets, layout.CartCard, basket.BuyLines.Count, isBuy: true);
+        if (_surface.State.Trader is { } trader && TradeModalWidget.BuysFromPlayers(trader))
+        {
+            AddLineTargets(targets, layout.SellCard, basket.SellLines.Count, isBuy: false);
+            targets.Add(TradeModalLayout.MaterialsRect(layout.SellCard));
+        }
+
         targets.Add(TradeModalLayout.ClearRect(layout.CartCard));
         targets.Add(TradeModalLayout.ActionRect(layout.CartCard));
         targets.Add(TradeModalLayout.ClearRect(layout.SellCard));
@@ -66,5 +83,21 @@ public sealed class TradeWindow : HudWindow
         targets.Add(layout.RepairButton);
         targets.Add(layout.EnhanceButton);
         targets.Add(layout.CloseButton);
+    }
+
+    private static void AddLineTargets(HudFocusTargets targets, RectangleF card, int lines, bool isBuy)
+    {
+        if (lines > TradeModalWidget.VisibleLines)
+        {
+            targets.Add(TradeModalLayout.LinesUpRect(card, isBuy));
+            targets.Add(TradeModalLayout.LinesDownRect(card, isBuy));
+        }
+
+        for (int i = 0; i < Math.Min(TradeModalWidget.VisibleLines, lines); i++)
+        {
+            RectangleF line = TradeModalLayout.LineRect(card, i);
+            targets.Add(TradeModalLayout.MinusRect(line));
+            targets.Add(TradeModalLayout.PlusRect(line));
+        }
     }
 }

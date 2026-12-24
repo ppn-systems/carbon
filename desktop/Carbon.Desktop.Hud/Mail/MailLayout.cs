@@ -47,6 +47,13 @@ public static class MailLayout
     /// <summary>Gets attached stack <paramref name="index"/> of the opened letter.</summary>
     public static RectangleF DetailSlot(float ox, float oy, int index) => new(ox + 292f + (index * 42f), oy + 372f, 36f, 36f);
 
+    /// <summary>Gets the reply button, at the top right of the opened letter.</summary>
+    public static RectangleF ReplyRect(float ox, float oy)
+    {
+        RectangleF detail = DetailRect(ox, oy);
+        return new RectangleF(detail.Right - 104f, detail.Y + 8f, 92f, 26f);
+    }
+
     /// <summary>Gets the claim button.</summary>
     public static RectangleF ClaimRect(float ox, float oy) => new(ox + 292f, oy + 480f, 168f, 30f);
 
@@ -126,6 +133,7 @@ public static class MailLayout
 
             return ClaimRect(ox, oy).Contains(point) ? MailTarget.Claim
                 : DeleteRect(ox, oy).Contains(point) ? MailTarget.Delete
+                : ReplyRect(ox, oy).Contains(point) ? MailTarget.Reply
                 : PreviousRect(ox, oy).Contains(point) ? MailTarget.Previous
                 : NextRect(ox, oy).Contains(point) ? MailTarget.Next
                 : MailTarget.None;

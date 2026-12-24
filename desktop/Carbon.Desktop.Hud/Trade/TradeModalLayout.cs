@@ -103,6 +103,16 @@ internal readonly record struct TradeModalLayout(
 
     internal static RectangleF PlusRect(RectangleF line) => new(line.Right - 76f, line.Y + 2f, 20f, LineH - 4f);
 
+    /// <summary>The first basket or cart line shown, for a stored scroll that may have outrun its lines.</summary>
+    internal static int LineScroll(int scroll, int lines, int visible) => Math.Clamp(scroll, 0, Math.Max(0, lines - visible));
+
+    // The cart's header also holds the wallet, so its arrows sit further left.
+    internal static RectangleF LinesUpRect(RectangleF card, bool isBuy) => new(card.Right - (isBuy ? 196f : 170f), card.Y + 4f, 20f, 19f);
+
+    internal static RectangleF LinesDownRect(RectangleF card, bool isBuy) => new(card.Right - (isBuy ? 172f : 146f), card.Y + 4f, 20f, 19f);
+
+    internal static RectangleF MaterialsRect(RectangleF sellCard) => new(sellCard.Right - 118f, sellCard.Y + 4f, 110f, 19f);
+
     internal static RectangleF ActionRect(RectangleF card) => new(card.Right - 10f - ActionW, card.Bottom - 32f, ActionW, 24f);
 
     internal static RectangleF ClearRect(RectangleF card) => new(card.Right - 16f - ActionW - ClearW, card.Bottom - 32f, ClearW, 24f);

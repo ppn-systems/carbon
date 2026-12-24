@@ -17,7 +17,7 @@ The server's clock decides what runs. The client is told with `SeasonStatus` and
 
 ## Festival shop
 
-The keeper trades tokens for decorations, festival food and fireworks. Goods and prices are in [`festival.json`](../resources/config/festival.json). Nothing there is sold to NPCs or is stronger than its ordinary counterpart. One of everything costs about ten hours of hunting; `Carbon.BalanceSim` checks this.
+The keeper trades tokens for decorations, festival food and fireworks; with Shift held one click asks for five. Goods and prices are in [`festival.json`](../resources/config/festival.json). Nothing there is sold to NPCs or is stronger than its ordinary counterpart. One of everything costs about ten hours of hunting; `Carbon.BalanceSim` checks this.
 
 Tokens and goods stay after the event: tokens buy again next year, decorations can still be placed, food eaten and fireworks lit.
 

@@ -91,6 +91,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
         private readonly CaptureSubject _subject = new(options.CaptureSubject);
         private readonly EnchantCaptureDriver _enchant = new(session, hud, options);
         private readonly EquipArmorDriver _equip = new(session);
+        private readonly CommerceCaptureDriver _commerce = new(session, hud, options.CaptureModal);
         private readonly NoticeCaptureDriver _notices = new(session);
 
         public DesktopInputFrame PinInput(in DesktopInputFrame input) => _aids.PinMouse(input);
@@ -135,7 +136,8 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
             bool playerDead)
         {
             bool shopWaiting = options.CaptureModal == "festival" && !this.OpenFestivalShop(remotes);
-            if (frame == 15 && options.CaptureModal.Length > 0 && options.CaptureModal != "festival")
+            _commerce.Update(frame, remotes);
+            if (frame == 15 && options.CaptureModal.Length > 0 && options.CaptureModal != "festival" && !CommerceCaptureDriver.Opens(options.CaptureModal))
             {
                 CaptureModalOpener.Open(hud, session, options.CaptureModal);
             }
@@ -147,6 +149,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
                 shopWaiting ||
                 _enchant.IsCaptureWaiting(frame) ||
                 _equip.IsCaptureWaiting(frame) ||
+                _commerce.IsCaptureWaiting(frame) ||
                 _notices.IsCaptureWaiting(frame) ||
                 _subject.IsCaptureWaiting(frame, remotes, water, worldToScreen, context.WindowWidth, context.WindowHeight, playerDead, session.Rift.IsSelfDown));
         }

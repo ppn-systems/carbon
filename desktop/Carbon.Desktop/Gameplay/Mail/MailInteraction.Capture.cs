@@ -105,7 +105,7 @@ internal sealed partial class MailInteraction
             ItemSlot item = BagSlots.Read(_session, i);
             if (!item.IsEmpty)
             {
-                this.View.Toggle(i);
+                this.View.Toggle(i, in item);
                 attached++;
             }
         }

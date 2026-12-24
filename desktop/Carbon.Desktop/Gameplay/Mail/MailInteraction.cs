@@ -12,6 +12,7 @@ using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Input;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
@@ -57,6 +58,7 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
             }
         }
 
+        this.LetGoOfChangedAttachments();
         MailContents? active = mail.Active;
         if (active is not null &&
             ((_shown && _hud.State.Mail is null) ||
@@ -167,6 +169,18 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
             case MailTarget.Delete when opened is { HasContents: false }:
                 _ = _session.Mail.TryDelete(opened.Id);
                 break;
+            case MailTarget.Reply when opened is not null:
+                this.View.Tab = MailTab.Write;
+                // A letter begun for somebody else must not go to the sender, goods or text.
+                string draftFor = this.View.Recipient.Text.Trim();
+                if (draftFor.Length > 0 && !string.Equals(draftFor, opened.Sender, StringComparison.OrdinalIgnoreCase))
+                {
+                    this.View.ClearLetter();
+                }
+
+                this.View.Recipient.SetText(opened.Sender);
+                this.View.Message.IsFocused = true;
+                break;
             case MailTarget.Previous:
                 this.Turn(contents, -1);
                 break;
@@ -174,7 +188,7 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
                 this.Turn(contents, 1);
                 break;
             case MailTarget.BagSlot when !BagSlots.Read(_session, index).IsEmpty:
-                this.View.Toggle(index);
+                this.View.Toggle(index, BagSlots.Read(_session, index));
                 break;
             case MailTarget.Attached:
                 this.View.Detach(index);
@@ -191,6 +205,7 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
             case MailTarget.Message:
             case MailTarget.Gold:
             case MailTarget.BagSlot:
+            case MailTarget.Reply:
             default:
                 break;
         }
@@ -246,6 +261,17 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
         if (page != contents.Page)
         {
             _ = _session.Mail.TryPage(page);
+        }
+    }
+
+    // An attached place lets go when its slot holds something else: the letter must not send an item never chosen.
+    private void LetGoOfChangedAttachments()
+    {
+        if (this.View.HasAttachments)
+        {
+            Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+            _session.CopyInventorySlots(bag);
+            this.View.LetGo(bag[..PlayerInventoryLayout.BagLimit]);
         }
     }
 

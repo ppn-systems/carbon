@@ -22,6 +22,8 @@ public sealed class AuctionLabels
     private AuctionContents? _contents;
     private int _revision = -1;
     private int _version;
+    private long _gold = -1L;
+    private int _goldVersion;
 
     /// <summary>Gets the search rows.</summary>
     public AuctionRow[] Found { get; private set; } = [];
@@ -58,6 +60,22 @@ public sealed class AuctionLabels
 
     /// <summary>Gets the line saying what the seller receives.</summary>
     public string Proceeds { get; private set; } = string.Empty;
+
+    /// <summary>Gets the line saying how much gold the player has.</summary>
+    public string Wallet { get; private set; } = string.Empty;
+
+    /// <summary>Rebuilds the gold line when the amount or the language changes.</summary>
+    /// <param name="gold">The player's gold.</param>
+    public void RefreshWallet(long gold)
+    {
+        int version = GameText.Current.Version;
+        if (_gold != gold || _goldVersion != version)
+        {
+            _gold = gold;
+            _goldVersion = version;
+            this.Wallet = GameText.Format("auction.wallet", new TextArg("gold", AuctionText.Gold(gold)));
+        }
+    }
 
     /// <summary>Rebuilds the strings when something they show has changed.</summary>
     /// <param name="contents">What the server pushed.</param>

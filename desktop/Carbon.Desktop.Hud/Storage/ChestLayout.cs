@@ -62,7 +62,13 @@ public static class ChestLayout
     public static RectangleF HeaderIconRect(float ox, float oy) => new(ox + 21f, oy + 4f, 24f, 24f);
 
     /// <summary>Gets the header title bounds.</summary>
-    public static RectangleF TitleRect(float ox, float oy) => new(ox + 52f, oy + 7f, 280f, 22f);
+    public static RectangleF TitleRect(float ox, float oy) => new(ox + 52f, oy + 7f, 160f, 22f);
+
+    /// <summary>Gets the "take all" button.</summary>
+    public static RectangleF TakeAllRect(float ox, float oy) => new(ox + PanelW - 310f, oy + 9f, 100f, 26f);
+
+    /// <summary>Gets the "store what is already here" button.</summary>
+    public static RectangleF StoreMatchingRect(float ox, float oy) => new(ox + PanelW - 204f, oy + 9f, 156f, 26f);
 
     /// <summary>Gets the close button bounds.</summary>
     public static RectangleF CloseRect(float ox, float oy) => UiWindowFrame.CloseRect(new RectangleF(ox, oy, PanelW, 0f));
@@ -114,6 +120,16 @@ public static class ChestLayout
         if (CloseRect(ox, oy).Contains(mouse))
         {
             return ChestTarget.Close;
+        }
+
+        if (TakeAllRect(ox, oy).Contains(mouse))
+        {
+            return ChestTarget.TakeAll;
+        }
+
+        if (StoreMatchingRect(ox, oy).Contains(mouse))
+        {
+            return ChestTarget.StoreMatching;
         }
 
         int chestSlots = ChestSlots(capacity);

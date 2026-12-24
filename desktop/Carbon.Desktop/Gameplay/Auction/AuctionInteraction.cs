@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Auction;
@@ -145,6 +146,8 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
     {
         ulong confirmingBuy = this.View.ConfirmBuy;
         bool confirmingSell = this.View.ConfirmSell;
+        ulong confirmingCancel = this.View.ConfirmCancel;
+        this.View.ConfirmCancel = 0UL;
         this.View.ConfirmBuy = 0UL;
         this.View.ConfirmSell = false;
         this.View.Name.IsFocused = target == AuctionTarget.Name;
@@ -180,6 +183,12 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
             case AuctionTarget.Buy when index < contents.Found.Count && !contents.Found[index].Own:
                 AuctionEntry found = contents.Found[index];
 
+                if (found.Gold > _session.LocalPlayerGold)
+                {
+                    _hud.PushNotification(GameText.Get("auction.error.not_enough_gold"), NoticeTone.Warning);
+                    break;
+                }
+
                 // Gold leaves the wallet for good: the first click asks, the second buys, at the price on screen.
                 if (confirmingBuy == found.Id)
                 {
@@ -192,7 +201,16 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
 
                 break;
             case AuctionTarget.Cancel when index < contents.Mine.Count:
-                _ = _session.Auction.TryCancel(contents.Mine[index].Id);
+                // The listing fee is not given back: the first click asks, the second cancels.
+                if (confirmingCancel == contents.Mine[index].Id)
+                {
+                    _ = _session.Auction.TryCancel(contents.Mine[index].Id);
+                }
+                else
+                {
+                    this.View.ConfirmCancel = contents.Mine[index].Id;
+                }
+
                 break;
             case AuctionTarget.BagSlot when !BagSlots.Read(_session, index).IsEmpty:
                 this.View.SellSlot = index;
