@@ -199,7 +199,7 @@ public sealed class AuthServiceLoginThrottlingTests
         Harness h = new();
         using AuthService auth = h.CreateService();
         const string address = "203.0.113.10";
-        for (int i = 0; i < LoginRateLimiter.MaxRegistrationsPerAddressWindow; i++)
+        for (int i = 0; i < RegistrationLimits.DefaultPerAddress; i++)
         {
             (await auth.RegisterAsync($"newcomer{i}", Password, WireProtocol.Version, address).ConfigureAwait(true)).Status
                 .Should().Be(AuthStatus.Ok);
@@ -207,7 +207,7 @@ public sealed class AuthServiceLoginThrottlingTests
 
         (await auth.RegisterAsync("one_more", Password, WireProtocol.Version, address).ConfigureAwait(true)).Status
             .Should().Be(AuthStatus.Locked);
-        h.Hasher.HashCalls.Should().Be(LoginRateLimiter.MaxRegistrationsPerAddressWindow);
+        h.Hasher.HashCalls.Should().Be(RegistrationLimits.DefaultPerAddress);
         (await auth.RegisterAsync("elsewhere", Password, WireProtocol.Version, "198.51.100.4").ConfigureAwait(true)).Status
             .Should().Be(AuthStatus.Ok, "other addresses keep their own budget");
 
@@ -215,6 +215,25 @@ public sealed class AuthServiceLoginThrottlingTests
 
         (await auth.RegisterAsync("one_more", Password, WireProtocol.Version, address).ConfigureAwait(true)).Status
             .Should().Be(AuthStatus.Ok);
+    }
+
+    [Theory]
+    [InlineData(2, 2)]
+    [InlineData(0, 8)]
+    public async Task RegisterAsync_ConfiguredLimit_ReplacesTheDefaultAndZeroSetsNone(int limit, int accepted)
+    {
+        Harness h = new();
+        using AuthService auth = h.CreateService(limit);
+        const string address = "203.0.113.10";
+
+        int ok = 0;
+        for (int i = 0; i < 8; i++)
+        {
+            AuthOutcome outcome = await auth.RegisterAsync($"newcomer{i}", Password, WireProtocol.Version, address).ConfigureAwait(true);
+            ok += outcome.Status == AuthStatus.Ok ? 1 : 0;
+        }
+
+        ok.Should().Be(accepted);
     }
 
     [Fact]
@@ -252,7 +271,8 @@ public sealed class AuthServiceLoginThrottlingTests
 
         public ManualTimeProvider Time { get; } = new(new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero));
 
-        public AuthService CreateService() => new(this.Accounts, Substitute.For<ICharacterStore>(), this.Hasher, this.Time);
+        public AuthService CreateService(int maxRegistrationsPerAddress = RegistrationLimits.DefaultPerAddress) =>
+            new(this.Accounts, Substitute.For<ICharacterStore>(), this.Hasher, this.Time, maxRegistrationsPerAddress: maxRegistrationsPerAddress);
     }
 
     /// <summary>Accepts only <see cref="Password"/> and counts verifications.</summary>

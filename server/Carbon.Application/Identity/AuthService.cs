@@ -33,7 +33,7 @@ public sealed class AuthService : IAuthService, IDisposable
     private readonly ICharacterStore _characters;
     private readonly IPasswordHasher _hasher;
     private readonly TimeProvider _time;
-    private readonly LoginRateLimiter _throttle = new();
+    private readonly LoginRateLimiter _throttle;
     private readonly LoginAttemptGate _attempts;
     private readonly RememberTokenIssuer _rememberTokens;
     private readonly CharacterCreator _creator;
@@ -77,6 +77,9 @@ public sealed class AuthService : IAuthService, IDisposable
     /// </param>
     /// <param name="races">Returns the world's current race catalog; defaults to the shipped <c>races.json</c> (ADR-042).</param>
     /// <param name="singleplayer">Optional singleplayer host authentication isolation settings (ADR-064).</param>
+    /// <param name="maxRegistrationsPerAddress">
+    /// Accounts one client address may register in ten minutes; 0 sets no limit.
+    /// </param>
     public AuthService(
         IAccountStore accounts,
         ICharacterStore characters,
@@ -86,12 +89,15 @@ public sealed class AuthService : IAuthService, IDisposable
         Func<ProgressionConfig>? progression = null,
         IRememberTokenStore? rememberTokens = null,
         Func<RaceCatalog>? races = null,
-        SingleplayerAuthOptions? singleplayer = null)
+        SingleplayerAuthOptions? singleplayer = null,
+        int maxRegistrationsPerAddress = RegistrationLimits.DefaultPerAddress)
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(maxRegistrationsPerAddress);
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _characters = characters ?? throw new ArgumentNullException(nameof(characters));
         _hasher = hasher ?? throw new ArgumentNullException(nameof(hasher));
         _time = time ?? TimeProvider.System;
+        _throttle = new LoginRateLimiter(maxRegistrationsPerAddress);
         _attempts = new LoginAttemptGate(_throttle, _time);
         _singleplayer = singleplayer ?? SingleplayerAuthOptions.Disabled;
         this.Kicked = new KickedAccounts(_time);

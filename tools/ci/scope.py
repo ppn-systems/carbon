@@ -39,6 +39,8 @@ RULES = (
     (("desktop/*", "tools/screenshots/*"), {"desktop", "architecture", "smoke"}),
     (("resources/*",), {"engine", "server", "desktop", "architecture"}),
     (("tools/balance-sim/*", "tools/worldgen-preview/*", "tools/mod-tool/*"), {"engine", "architecture"}),
+    # Load bots play the real client against the real host, and their tests are built with the desktop tier.
+    (("tools/load-bots/*", "tests/tools/Carbon.LoadBots.Tests/*"), {"desktop", "architecture"}),
     (("tools/benchmarks/*",), {"benchmarks", "architecture"}),
     (("tools/ci/postgres_tests.py",), {"server", "architecture"}),
     (("tools/ci/*",), {"architecture"}),
@@ -158,6 +160,8 @@ def self_test():
     check("resources/config/items.json", ["engine", "server", "desktop", "architecture", "image"])
     for path in ("tools/balance-sim/A.cs", "tools/worldgen-preview/A.cs", "tools/mod-tool/A.cs"):
         check(path, ["engine", "architecture"])
+    for path in ("tools/load-bots/A.cs", "tests/tools/Carbon.LoadBots.Tests/A.cs"):
+        check(path, ["desktop", "architecture"])
     check("tools/benchmarks/A.cs", ["benchmarks", "architecture"])
     check("tools/ci/postgres_tests.py", ["server", "architecture"])
     check("tools/ci/verify.sh", ["architecture"])

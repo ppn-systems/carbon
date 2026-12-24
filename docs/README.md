@@ -33,6 +33,7 @@ Active design specifications, architecture decision records, balance reports, an
 
 ## Multiplayer & Social
 
+- [server-settings.md](server-settings.md) — `server.ini`: limits per client address and password hashing.
 - [death-and-leaving.md](death-and-leaving.md) — Protection after standing up and staying in the world when quitting a fight ([ADR-124](adr/ADR-124-fair-fights.md)).
 - [chat.md](chat.md) — Always-on chat panel, channels, Diamond World fee, rate-limit mutes, and `ISystemNoticeService` ([ADR-058](adr/ADR-058-chat.md)).
 - [social.md](social.md) — Social & Guild Hub (`[O]`), Friends, Guild ranks, Guild Directory, and presence metadata ([ADR-060](adr/ADR-060-friends-guilds.md), [ADR-066](adr/ADR-066-social-hub-guild-directory-and-presence-metadata.md)).
@@ -46,7 +47,6 @@ Active design specifications, architecture decision records, balance reports, an
 
 - [audio.md](audio.md) — 5-bus OpenAL Soft client audio engine, 32-voice pool, ducking, and LUFS mastering ([ADR-057](adr/ADR-057-audio.md)).
 - Art & UI guides: [character-bodies.md](art/character-bodies.md) · [combat-animation.md](art/combat-animation.md) · [graphics-quality.md](art/graphics-quality.md) · [menu-ui.md](art/menu-ui.md) · [ui-audit.md](art/ui-audit.md) · [hud-ui.md](art/hud-ui.md).
-- [server-settings.md](server-settings.md) — `server.ini`: limits per client address and password hashing.
 - [persistence.md](persistence.md) — SQLite and PostgreSQL, backup and restore, and how to run the store tests on PostgreSQL.
 - [server-operations.md](server-operations.md) — status, health check and stopping a dedicated server.
 - [performance.md](performance.md) — How to measure the server tick and the client frame, current numbers, and next candidates.

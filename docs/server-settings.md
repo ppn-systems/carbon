@@ -1,6 +1,7 @@
 # Server settings
 
-The server writes `config/server.ini` when it first starts and reads it on every start.
+The server writes `config/server.ini` when it first starts and reads it on every start. A `CARBON_*` variable, where
+one exists, wins over the file.
 
 ## Limits per client address
 
@@ -9,6 +10,7 @@ therefore limited per connection, and the connection limits leave room for 32 pl
 
 | Setting | Default | Meaning |
 | :--- | ---: | :--- |
+| `[HostRuntime] MaxRegistrationsPerAddress` (`CARBON_MAX_REGISTRATIONS_PER_ADDRESS`) | 5 | Accounts one address may register in 10 minutes. 0 sets no limit; a negative number stops the start. |
 | `[TokenBucket] Partition` | `Connection` | Request budgets are per connection, not per address. |
 | `[TokenBucket] CapacityTokens`, `RefillTokensPerSecond` | 150, 150 | Requests one player may send at once, and how fast that budget comes back. |
 | `[TokenBucket] EndpointAggregateMultiplier` | 64 | One address together may send this many times one connection's limit. |
@@ -32,9 +34,10 @@ Why these numbers:
 A refused connection attempt or a banned address gets no answer: the client says the server is unreachable. A player
 over the request budget during sign-in is told that the server is busy and how long to wait.
 
-The limits on passwords and registrations stay per address and are not in this file: 5 wrong passwords for one account
-and 20 in all per 5 minutes, and 5 registrations per 10 minutes. Attempts sent at once, over any number of
-connections, count one by one.
+Raise the registration limit for a server behind a local proxy, or where many players join from one network.
+
+The limits on failed sign-ins stay per address and cannot be changed: 5 wrong passwords for one account and 20 in all
+per 5 minutes. Attempts sent at once, over any number of connections, count one by one.
 
 **An existing `server.ini` keeps its old values.** The server writes these limits on the first run only. To take them,
 stop the server and set the values by hand, or delete the whole file and start again. Deleting only the three sections
