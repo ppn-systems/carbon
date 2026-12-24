@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
 using Carbon.Desktop.VectorArt.Compilation;
 
 namespace Carbon.Desktop.VectorArt;
@@ -24,8 +25,9 @@ public sealed class CompiledPropArt
         float rareLastVariantChance,
         CompiledPropLight? light,
         CompiledVectorShape[][] groundVariants,
-        CompiledVectorShape[][] canopyVariants,
-        CompiledVectorShape[][] remnantVariants)
+        CompiledVectorShape[][][] canopyCrowns,
+        CompiledVectorShape[][] remnantVariants,
+        Vector2 crownAnchor)
     {
         this.PropType = propType;
         this.Id = id;
@@ -38,8 +40,9 @@ public sealed class CompiledPropArt
         this.RareLastVariantChance = Math.Clamp(rareLastVariantChance, 0f, 1f);
         this.Light = light;
         this.GroundVariants = groundVariants;
-        this.CanopyVariants = canopyVariants;
+        this.CanopyCrowns = canopyCrowns;
         this.RemnantVariants = remnantVariants;
+        this.CrownAnchor = crownAnchor;
     }
 
     /// <summary>Numeric prop type matching <c>MapPropKind</c>.</summary>
@@ -75,11 +78,18 @@ public sealed class CompiledPropArt
     /// <summary>Pre-baked ground/trunk primitive arrays indexed by palette variant.</summary>
     public CompiledVectorShape[][] GroundVariants { get; }
 
-    /// <summary>Pre-baked canopy primitive arrays indexed by palette variant.</summary>
-    public CompiledVectorShape[][] CanopyVariants { get; }
+    /// <summary>Pre-baked canopy primitive arrays indexed by crown shape, then by palette variant.</summary>
+    public CompiledVectorShape[][][] CanopyCrowns { get; }
 
     /// <summary>Pre-baked destroyed remnant primitive arrays indexed by palette variant.</summary>
     public CompiledVectorShape[][] RemnantVariants { get; }
+
+    /// <summary>Where the crown meets its trunk, in design units.</summary>
+    public Vector2 CrownAnchor { get; }
+
+    /// <summary>Deterministically picks the crown shape of an instance hash (0 when there is only one).</summary>
+    public int SelectCrownIndex(uint hash) =>
+        this.CanopyCrowns.Length <= 1 ? 0 : (int)(VectorArtHash.Hash01(hash, 402) * this.CanopyCrowns.Length) % this.CanopyCrowns.Length;
 
     /// <summary>Deterministically picks a palette variant index for an instance hash in <c>O(1)</c>.</summary>
     public int SelectVariantIndex(uint hash, out bool isRareVariant)

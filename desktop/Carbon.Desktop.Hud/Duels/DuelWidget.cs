@@ -39,7 +39,7 @@ internal static class DuelWidget
 
     /// <summary>Gets the notice, <paramref name="top"/> below the top of the right-hand column.</summary>
     public static RectangleF Rect(int viewportWidth, float top) =>
-        new(viewportWidth - HudLayout.EdgeMargin - HudLayout.ColumnWidth, HudLayout.TopMargin + top, HudLayout.ColumnWidth, Height);
+        new(viewportWidth - HudColumnLayout.EdgeMargin - HudColumnLayout.ColumnWidth, HudColumnLayout.TopMargin + top, HudColumnLayout.ColumnWidth, Height);
 
     /// <summary>Gets the right button: decline, withdraw or forfeit.</summary>
     public static RectangleF CancelRect(int viewportWidth, float top)

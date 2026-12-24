@@ -568,7 +568,8 @@ internal sealed class InventoryModalWidget(HudUiState state)
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos,
-        int hoveredSlot)
+        int hoveredSlot,
+        bool softShadows)
     {
         PlayerModalLayout layout = this.ComputeCurrentLayout(viewportWidth, viewportHeight);
         float s = layout.Scale;
@@ -577,7 +578,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         if (this.Dialog.IsOpen)
         {
-            _dialog.DrawGeometry(batch, world, art, in layout, mouseScreenPos, state.PointerDown);
+            _dialog.DrawGeometry(batch, world, art, in layout, mouseScreenPos, state.PointerDown, softShadows);
             return;
         }
 

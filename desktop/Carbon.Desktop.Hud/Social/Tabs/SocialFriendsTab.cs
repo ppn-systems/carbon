@@ -204,8 +204,8 @@ internal sealed class SocialFriendsTab
             int visible = Math.Max(1, (int)(listRect.Height / rowH));
             int maxOffset = Math.Max(0, items.Count - visible);
             state.ScrollRows = Math.Clamp(state.ScrollRows, 0, maxOffset);
-            int rowIdx = state.ScrollRows + (int)((mouse.Y - listRect.Y) / rowH);
-            if ((uint)rowIdx < (uint)items.Count)
+            int rowIdx = SocialModalLayout.RowAt(mouse.Y, listRect.Y, rowH, state.ScrollRows, visible, items.Count);
+            if (rowIdx >= 0)
             {
                 state.SelectedFriendName = items[rowIdx].Name;
             }
@@ -261,7 +261,7 @@ internal sealed class SocialFriendsTab
         float rowH = MathF.Round(SocialModalLayout.RowHeight * scale);
         ComputeRects(content, scale, out _, out _, out _, out _, out RectangleF listRect, out _, out _, out _, out _, out _);
         int visible = Math.Max(1, (int)(listRect.Height / rowH));
-        state.ScrollRows = MenuListScrollbar.StepWheel(state.ScrollRows, delta, count, visible);
+        state.ScrollRows = MenuListScrollbar.StepWheel(wheelDeltaY: -delta, totalCount: count, visibleRows: visible, scrollOffset: state.ScrollRows);
         return true;
     }
 

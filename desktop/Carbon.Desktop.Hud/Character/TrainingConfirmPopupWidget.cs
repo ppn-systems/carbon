@@ -98,7 +98,7 @@ internal sealed class TrainingConfirmPopupWidget
 
         geometryBatch.Begin(screenProj);
         geometryBatch.FillRectangle(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), s_scrimColor);
-        UiWindowFrame.DrawDialog(geometryBatch, in popup);
+        UiWindowFrame.DrawDialog(geometryBatch, in popup, skin.SoftShadows);
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);

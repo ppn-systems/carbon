@@ -66,7 +66,7 @@ public sealed class VectorArtCatalogTests
             propArt!.GroundVariants.Length.Should().BeGreaterThanOrEqualTo(1);
             if (propArt.HasCanopy)
             {
-                propArt.CanopyVariants[0].Length.Should().BeGreaterThan(0);
+                propArt.CanopyCrowns[0][0].Length.Should().BeGreaterThan(0);
             }
 
             if (MapProp.IsTree(propType))

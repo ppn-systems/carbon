@@ -69,7 +69,7 @@ game to duplicate either: the design must make a dupe impossible, not unlikely.
   player and small icons (Trade; Whisper, Friend and Guild as disabled placeholders until those systems land — wired by [ADR-060](ADR-060-friends-guilds.md) D10), with the
   other recent player targets (up to 3) as compact rows; clicking the frame cycles the focus, Esc clears the list. An
   incoming request shows as a small notice in a slot directly above the minimap (the minimap, clock and status column
-  moves down by the notice's height while it shows, the `columnInset` of the `HudLayout` column helpers): a trade icon, the requester's
+  moves down by the notice's height while it shows, the `columnInset` of the `HudColumnLayout` helpers): a trade icon, the requester's
   name (a marquee when too long), Accept and Decline, and a bar that runs down to the expiry. The trade window shows both
   offers, the gold, lock and confirm badges, and Lock / Confirm (with the countdown) / Cancel. It is visual only: the
   words are the partner's name, numbers and the hovered item's tooltip (enchant lines included). Closing the window

@@ -40,8 +40,8 @@ public sealed class HydrologyCacheTests
 
         _ = first.GetDistance(RegionCentre(40), RegionCentre(0));
 
-        first.RegionBuilds.Should().Be(1, "the first world's region stays cached, however the second world trims its own");
-        second.RegionBuilds.Should().Be(21, "the second world builds its own regions instead of reading the first's");
+        first.Regions.RegionBuilds.Should().Be(1, "the first world's region stays cached, however the second world trims its own");
+        second.Regions.RegionBuilds.Should().Be(21, "the second world builds its own regions instead of reading the first's");
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed class HydrologyCacheTests
     {
         RiverNetwork network = Create(maxCachedRegions: 3);
         Prewarm(network, RegionCentre(60), stream: 7UL);
-        int builds = network.RegionBuilds;
+        int builds = network.Regions.RegionBuilds;
 
         for (int rx = 61; rx <= 100; rx++)
         {
@@ -57,7 +57,7 @@ public sealed class HydrologyCacheTests
         }
 
         _ = network.GetDistance(RegionCentre(60), RegionCentre(0));
-        network.RegionBuilds.Should().Be(builds + 40, "the pinned region is read from the cache, not built again");
+        network.Regions.RegionBuilds.Should().Be(builds + 40, "the pinned region is read from the cache, not built again");
     }
 
     [Fact]
@@ -105,14 +105,14 @@ public sealed class HydrologyCacheTests
         Prewarm(network, RegionCentre(60), stream: 7UL);
         network.ReleaseStream(7UL);
 
-        for (int rx = 61; rx <= 61 + RiverNetwork.PinMargin; rx++)
+        for (int rx = 61; rx <= 61 + RiverRegionCache.PinMargin; rx++)
         {
             _ = network.GetDistance(RegionCentre(rx), RegionCentre(0));
         }
 
-        int builds = network.RegionBuilds;
+        int builds = network.Regions.RegionBuilds;
         _ = network.GetDistance(RegionCentre(60), RegionCentre(0));
-        network.RegionBuilds.Should().Be(builds + 1, "once released, the region is trimmed like any other");
+        network.Regions.RegionBuilds.Should().Be(builds + 1, "once released, the region is trimmed like any other");
     }
 
     [Fact]
@@ -123,14 +123,14 @@ public sealed class HydrologyCacheTests
         int radius = RiverNetwork.RegionSize;
         Prewarm(network, RegionCentre(70), stream: 1UL, radius);
         Prewarm(network, RegionCentre(80), stream: 2UL, radius);
-        int builds = network.RegionBuilds;
+        int builds = network.Regions.RegionBuilds;
 
         for (int rx = 100; rx <= 130; rx++)
         {
             _ = network.GetDistance(RegionCentre(rx), RegionCentre(0));
         }
 
-        int afterOthers = network.RegionBuilds;
+        int afterOthers = network.Regions.RegionBuilds;
         for (int dy = -1; dy <= 1; dy++)
         {
             for (int dx = -1; dx <= 1; dx++)
@@ -141,8 +141,8 @@ public sealed class HydrologyCacheTests
         }
 
         builds.Should().Be(18);
-        network.RegionBuilds.Should().Be(afterOthers, "none of the 18 pinned regions was trimmed");
-        network.CachedRegions.Should().BeGreaterThanOrEqualTo(18);
+        network.Regions.RegionBuilds.Should().Be(afterOthers, "none of the 18 pinned regions was trimmed");
+        network.Regions.CachedRegions.Should().BeGreaterThanOrEqualTo(18);
     }
 
     [Fact]
@@ -155,12 +155,12 @@ public sealed class HydrologyCacheTests
             Prewarm(network, RegionCentre(70), stream, RiverNetwork.RegionSize);
         }
 
-        for (int rx = 100; rx < 110 + RiverNetwork.PinMargin; rx++)
+        for (int rx = 100; rx < 110 + RiverRegionCache.PinMargin; rx++)
         {
             _ = network.GetDistance(RegionCentre(rx), RegionCentre(0));
         }
 
-        network.CachedRegions.Should().Be(9 + RiverNetwork.PinMargin, "the nine pinned regions plus the margin");
+        network.Regions.CachedRegions.Should().Be(9 + RiverRegionCache.PinMargin, "the nine pinned regions plus the margin");
     }
 
     [Fact]
@@ -178,13 +178,13 @@ public sealed class HydrologyCacheTests
             _ = network.GetDistance(RegionCentre(rx), RegionCentre(0));
         }
 
-        int builds = network.RegionBuilds;
+        int builds = network.Regions.RegionBuilds;
         for (int rx = 90; rx < 100; rx++)
         {
             _ = network.GetDistance(RegionCentre(rx), RegionCentre(0));
         }
 
-        network.RegionBuilds.Should().Be(builds, "ten unpinned regions fit in the margin above the 18 pinned ones, so none was trimmed");
+        network.Regions.RegionBuilds.Should().Be(builds, "ten unpinned regions fit in the margin above the 18 pinned ones, so none was trimmed");
     }
 
     [Fact]
@@ -198,13 +198,13 @@ public sealed class HydrologyCacheTests
         lock (world.Gate)
         {
             world.Generator.PrewarmHydrology(RegionCentre(90), RegionCentre(90), RiverNetwork.RegionSize, stream: 3UL);
-            started = rivers.PendingBuilds > 0;
-            finished = SpinWait.SpinUntil(() => rivers.PendingBuilds == 0, s_timeout);
+            started = rivers.Regions.PendingBuilds > 0;
+            finished = SpinWait.SpinUntil(() => rivers.Regions.PendingBuilds == 0, s_timeout);
         }
 
         started.Should().BeTrue("the prewarm started background builds");
         finished.Should().BeTrue("the builds completed while this thread held the world gate");
-        rivers.RegionBuilds.Should().Be(9);
+        rivers.Regions.RegionBuilds.Should().Be(9);
     }
 
     [Fact]
@@ -225,11 +225,11 @@ public sealed class HydrologyCacheTests
         {
             RiverNetwork network = Create(maxCachedRegions: 128);
             network.Prewarm(RegionCentre(200), RegionCentre(200), RiverNetwork.RegionSize * 3, stream: 1UL);
-            network.PendingBuilds.Should().BeGreaterThan(0, "the prewarm queued background builds");
+            network.Regions.PendingBuilds.Should().BeGreaterThan(0, "the prewarm queued background builds");
 
             network.StopBackgroundBuilds(s_timeout).Should().BeTrue("every build finished or was skipped");
-            network.PendingBuilds.Should().Be(0);
-            network.RegionBuilds.Should().BeLessThan(49, "builds not started before the stop were skipped");
+            network.Regions.PendingBuilds.Should().Be(0);
+            network.Regions.RegionBuilds.Should().BeLessThan(49, "builds not started before the stop were skipped");
 
             GC.Collect();
             GC.WaitForPendingFinalizers();
@@ -252,7 +252,7 @@ public sealed class HydrologyCacheTests
     private static void Prewarm(RiverNetwork network, int centreX, ulong stream, int radius = 0)
     {
         network.Prewarm(centreX, RegionCentre(0), radius, stream);
-        SpinWait.SpinUntil(() => network.PendingBuilds == 0, s_timeout).Should().BeTrue("the prewarm builds finish");
+        SpinWait.SpinUntil(() => network.Regions.PendingBuilds == 0, s_timeout).Should().BeTrue("the prewarm builds finish");
     }
 
     private static int RegionCentre(int region) => (region * RiverNetwork.RegionSize) + (RiverNetwork.RegionSize / 2);
