@@ -14,6 +14,9 @@ public sealed class StatusEffectsDocument
     /// <summary>Gets the wake-up buff rule, or <see langword="null"/> for none.</summary>
     public RestedOnWakeRule? RestedOnWake { get; set; }
 
+    /// <summary>Gets the shrine rule.</summary>
+    public ShrineRule Shrines { get; set; } = new();
+
     /// <summary>Gets the effect definitions.</summary>
     public StatusEffectDefinition[] Effects { get; set; } = [];
 

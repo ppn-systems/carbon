@@ -58,6 +58,9 @@ public sealed record AuthoritativeWorldDependencies
     /// <summary>Gets the outbound packet sink.</summary>
     public required IWorldOutboundSink OutboundSink { get; init; }
 
+    /// <summary>Gets the words a player-given waystone name may not contain (<c>chat.json</c>, ADR-126 D8).</summary>
+    public Carbon.Application.Chat.ChatProfanityMask? NameMask { get; init; }
+
     /// <summary>Gets the optional time provider.</summary>
     public TimeProvider? Time { get; init; }
 

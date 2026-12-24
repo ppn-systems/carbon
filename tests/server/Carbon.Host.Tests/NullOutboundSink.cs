@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Items;
 using System;
@@ -84,6 +85,10 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     }
 
     public void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, Carbon.Abstractions.World.Snapshots.FarmPlotSnapshot plot)
+    {
+    }
+
+    public void SendShrineStatus(ulong connectionId, ShrinePhase phase, ushort blessingId, int day, int[] tileXs, int[] tileYs)
     {
     }
 

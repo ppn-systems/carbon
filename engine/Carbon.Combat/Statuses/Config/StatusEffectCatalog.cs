@@ -56,6 +56,9 @@ public sealed class StatusEffectCatalog
             _procs.Add(new MonsterProcEntry(proc.Monster, _byKey[proc.Effect], proc.Chance, proc.Level, proc.DurationSeconds, proc.MinDamageFraction));
         }
 
+        this.ShrinePrayerSeconds = document.Shrines.PrayerSeconds;
+        this.ShrineDailyLimit = document.Shrines.DailyLimit;
+
         if (document.ProcLevelScaling is { } scaling)
         {
             this.MonsterLevelsPerEffectLevel = scaling.MonsterLevelsPerEffectLevel;
@@ -65,6 +68,12 @@ public sealed class StatusEffectCatalog
 
     /// <summary>Gets a catalog with no effects (nothing is ever applied).</summary>
     public static StatusEffectCatalog Empty { get; } = new(new StatusEffectsDocument { SchemaVersion = 1 });
+
+    /// <summary>Gets how long a prayer at a shrine takes, in seconds.</summary>
+    public float ShrinePrayerSeconds { get; }
+
+    /// <summary>Gets how many shrines a character may use in one UTC day.</summary>
+    public int ShrineDailyLimit { get; }
 
     /// <summary>Gets every definition in document order.</summary>
     public IReadOnlyList<StatusEffectDefinition> Effects { get; }
@@ -312,6 +321,7 @@ public sealed class StatusEffectCatalog
             RequireRange(def.MoveSpeedMultiplier, 0.05f, 3f, def.Key, "moveSpeedMultiplier");
             RequireRange(def.HealthRegenMultiplier, 0f, 10f, def.Key, "healthRegenMultiplier");
             RequireRange(def.StaminaRegenMultiplier, 0f, 10f, def.Key, "staminaRegenMultiplier");
+            RequireRange(def.HarvestYieldMultiplier, 1f, 3f, def.Key, "harvestYieldMultiplier");
             RequireRange(def.MaxLevel, 1f, byte.MaxValue, def.Key, "maxLevel");
             RequireRange(def.MoveSpeedMultiplierPerLevel, -1f, 1f, def.Key, "moveSpeedMultiplierPerLevel");
             RequireRange(def.HealthRegenMultiplierPerLevel, -1f, 1f, def.Key, "healthRegenMultiplierPerLevel");
@@ -336,6 +346,14 @@ public sealed class StatusEffectCatalog
                 throw new InvalidDataException($"{FileName} effect '{def.Key}' has a magnitude but no tickIntervalSeconds.");
             }
         }
+
+        if (document.Shrines is null)
+        {
+            throw new InvalidDataException($"{FileName} needs a shrines block.");
+        }
+
+        RequireRange(document.Shrines.PrayerSeconds, 0.1f, 30f, "shrines", "prayerSeconds");
+        RequireRange(document.Shrines.DailyLimit, 1f, 16f, "shrines", "dailyLimit");
 
         if (document.HeavyHit is { } heavy)
         {

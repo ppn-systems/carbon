@@ -89,6 +89,8 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<WorldBossStatus>(_worldBoss.OnStatus));
         tcpSubs.Add(tcp.On<TowerStatus>(this.OnTowerStatus));
         tcpSubs.Add(tcp.On<RiftStatus>(this.OnRiftStatus));
+        tcpSubs.Add(tcp.On<WaystoneList>(_travel.OnWaystoneList));
+        tcpSubs.Add(tcp.On<ShrineStatus>(_travel.OnShrineStatus));
         tcpSubs.Add(tcp.On<DefenceStatus>(_defence.OnStatus));
         tcpSubs.Add(tcp.On<LightningWarning>(this.OnLightningWarning));
         tcpSubs.Add(tcp.On<SeasonStatus>(_season.OnStatus));
@@ -147,6 +149,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         _season.Reset();
         _tower.Reset();
         _rift.Reset();
+        _travel.Reset();
         _defence.Reset();
         _lightning.Reset();
         _quests.Reset();
