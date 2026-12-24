@@ -74,6 +74,8 @@ internal sealed class MenuSettingsScene : MenuScene
         this.RefreshHubLabels();
     }
 
+    private SettingsModalContext ModalContext => new(Window: this.Flow.Window);
+
     /// <summary>Gets the active hub or sub-page view (tests).</summary>
     internal SettingsHubPage ActiveView => _view;
 
@@ -262,7 +264,7 @@ internal sealed class MenuSettingsScene : MenuScene
 
     private void ClickPage(Vector2 mousePos)
     {
-        SettingsModalAction act = _widget.HandleClick(mousePos, _settings, this.CanvasWidth, this.CanvasHeight);
+        SettingsModalAction act = _widget.HandleClick(mousePos, _settings, this.CanvasWidth, this.CanvasHeight, this.ModalContext);
         if (_widget.CurrentPage == SettingsPage.Menu)
         {
             this.SelectHubView(SettingsHubPage.Hub);
@@ -407,7 +409,7 @@ internal sealed class MenuSettingsScene : MenuScene
     {
         if (_view != SettingsHubPage.Hub)
         {
-            _widget.DrawSkin(spriteBatch, skin, _settings, this.CanvasWidth, this.CanvasHeight, _hoverPos);
+            _widget.DrawSkin(spriteBatch, skin, _settings, this.CanvasWidth, this.CanvasHeight, _hoverPos, this.ModalContext);
             return;
         }
 
@@ -446,7 +448,7 @@ internal sealed class MenuSettingsScene : MenuScene
     {
         if (_view != SettingsHubPage.Hub)
         {
-            _widget.DrawText(spriteBatch, font, _settings, this.CanvasWidth, this.CanvasHeight, isSingleplayer: false, showTitle: false);
+            _widget.DrawText(spriteBatch, font, _settings, this.CanvasWidth, this.CanvasHeight, this.ModalContext, showTitle: false);
             return;
         }
 

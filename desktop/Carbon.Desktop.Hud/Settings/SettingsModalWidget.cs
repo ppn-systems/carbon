@@ -145,6 +145,11 @@ internal sealed class SettingsModalWidget
             return GetDoneButtonRect(ox, oy, w, _page);
         }
 
+        if (_page == SettingsPage.Options)
+        {
+            return GetDisplayOptionRect(ox, oy, index);
+        }
+
         if (_page != SettingsPage.Controls)
         {
             return GetOptionButtonRect(ox, oy, index / 2, index % 2);
@@ -516,14 +521,14 @@ internal sealed class SettingsModalWidget
     internal static RectangleF GetDoneButtonRectForTesting(int viewportWidth, int viewportHeight, bool controlsPage, bool isSingleplayer = false)
     {
         float w = controlsPage ? ControlsPanelW : OptionsPanelW;
-        float h = controlsPage ? ControlsPanelH : (isSingleplayer ? OptionsSingleplayerPanelH : OptionsPanelH);
+        float h = controlsPage ? ControlsPanelH : (isSingleplayer ? DisplaySingleplayerPanelH : DisplayPanelH);
         (float ox, float oy) = OriginFor(w, h, viewportWidth, viewportHeight);
         return GetDoneButtonRect(ox, oy, w, controlsPage ? SettingsPage.Controls : SettingsPage.Options, isSingleplayer);
     }
 
     internal static RectangleF GetLocalCheatsButtonRectForTesting(int viewportWidth, int viewportHeight)
     {
-        (float ox, float oy) = OriginFor(OptionsPanelW, OptionsSingleplayerPanelH, viewportWidth, viewportHeight);
+        (float ox, float oy) = OriginFor(OptionsPanelW, DisplaySingleplayerPanelH, viewportWidth, viewportHeight);
         return GetLocalCheatsButtonRect(ox, oy);
     }
 

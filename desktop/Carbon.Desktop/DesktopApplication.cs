@@ -68,11 +68,10 @@ internal static class DesktopApplication
         WindowSettings settings = new()
         {
             Title = GameText.Get("hud.window.app_title"),
-            Width = options.WindowSize.Width,
-            Height = options.WindowSize.Height,
-            IsVSyncEnabled = true,
             IsResizable = true,
         };
+        WindowPreferenceBinding windowPreferences = new(options.WindowSize);
+        windowPreferences.Configure(settings);
         TryApplyWindowIcon(settings);
 
         using GameWindow window = new(settings);
@@ -104,6 +103,7 @@ internal static class DesktopApplication
                     modAssets: modAssets)
                 {
                     Audio = audio,
+                    Window = w,
                     Capture = capture,
                 };
                 menuFlow.WarmVectorArt();
@@ -126,6 +126,7 @@ internal static class DesktopApplication
                 sceneDirector?.Update(dt);
                 audio?.Update((float)dt);
             };
+            window.DisplayChanged += windowPreferences.Save;
             window.FocusChanged += (_, focused) => audio?.SetWindowFocused(focused);
             window.Render += (_, dt) =>
             {
@@ -137,8 +138,9 @@ internal static class DesktopApplication
                 }
             };
             window.Resize += (_, width, height) => sceneDirector?.Resize(width, height);
-            window.Closing += _ =>
+            window.Closing += closing =>
             {
+                windowPreferences.Save(closing);
                 sceneDirector?.Dispose();
                 sceneDirector = null;
                 menuFlow?.Dispose();

@@ -45,7 +45,8 @@ public sealed class SettingsWindow : HudWindow
             state.LocalCheatsEnabled,
             state.LocalCheatsUsed,
             f.World.IsLocalPlayerCreative ? Contracts.Common.GameMode.Creative : Contracts.Common.GameMode.Survival,
-            InWorld: true);
+            InWorld: true,
+            Window: _surface.Window);
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         _widget.DrawSkin(f.SpriteBatch, f.Skin, _surface.Settings, f.ViewportWidth, f.ViewportHeight, f.Mouse, context, _modIcons, device);
         f.SpriteBatch.End();
@@ -119,7 +120,8 @@ public sealed class SettingsWindow : HudWindow
                     _surface.State.LocalCheatsEnabled,
                     _surface.State.LocalCheatsUsed,
                     _surface.State.IsCreativeMode ? Contracts.Common.GameMode.Creative : Contracts.Common.GameMode.Survival,
-                    InWorld: true))
+                    InWorld: true,
+                    Window: _surface.Window))
             : SettingsModalAction.None;
         _surface.Resources.UiScale.Choice = _surface.Settings.UiScaleChoice; // a new UI scale applies at once, in the world and back in the menus
         return action;
@@ -163,7 +165,7 @@ public sealed class SettingsWindow : HudWindow
             case SettingsPage.Options:
                 for (int i = 0; i < SettingsOptionsPage.OptionCount; i++)
                 {
-                    targets.Add(SettingsModalLayout.GetOptionButtonRect(ox, oy, i / 2, i % 2));
+                    targets.Add(SettingsModalLayout.GetDisplayOptionRect(ox, oy, i));
                 }
 
                 if (solo)
