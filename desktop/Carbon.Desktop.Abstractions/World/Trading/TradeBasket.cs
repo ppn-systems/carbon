@@ -65,7 +65,7 @@ public sealed class TradeBasket
     public bool IsBuyPending { get; private set; }
 
     /// <summary>Gets whether nothing is staged.</summary>
-    public bool IsEmpty => _sell.Count == 0 && _buy.Count == 0;
+    internal bool IsEmpty => _sell.Count == 0 && _buy.Count == 0;
 
     /// <summary>Gets the units of <paramref name="bagSlot"/> set aside in the basket.</summary>
     public int ReservedAt(int bagSlot)

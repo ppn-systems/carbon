@@ -66,16 +66,6 @@ public sealed class GameWindow : IGameWindow
     }
 
     /// <inheritdoc/>
-    public bool IsVSyncEnabled
-    {
-        get => _silkWindow.VSync;
-        set => _silkWindow.VSync = value;
-    }
-
-    /// <inheritdoc/>
-    public bool IsClosing => _silkWindow.IsClosing;
-
-    /// <inheritdoc/>
     public event Action<IGameWindow>? Load;
 
     /// <inheritdoc/>

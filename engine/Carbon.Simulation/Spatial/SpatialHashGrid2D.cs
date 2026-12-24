@@ -34,7 +34,7 @@ public sealed class SpatialHashGrid2D
     /// <summary>
     /// Gets the total number of non-empty cells currently managed in the grid.
     /// </summary>
-    public int ActiveCellCount => _cells.Count;
+    internal int ActiveCellCount => _cells.Count;
 
     /// <summary>
     /// Gets the total number of tracked entities in the grid.
@@ -135,16 +135,6 @@ public sealed class SpatialHashGrid2D
 
         return false;
     }
-
-    /// <summary>
-    /// Queries all entities residing in the 9 adjacent cells (3x3 neighborhood) centered on the given cell.
-    /// Hot-path zero allocation: outputs into user-provided <see cref="Span{T}"/>.
-    /// </summary>
-    /// <param name="centerCell">Center cell coordinate.</param>
-    /// <param name="resultsBuffer">Output span to write found entity IDs.</param>
-    /// <param name="count">Output total count of entities written.</param>
-    public void QueryNeighbors(in CellCoord centerCell, Span<int> resultsBuffer, out int count) =>
-        this.QueryCellRadius(in centerCell, cellRadius: 1, resultsBuffer, out count);
 
     /// <summary>
     /// Queries all entities residing within a Chebyshev cell radius around <paramref name="centerCell"/>.
@@ -368,22 +358,6 @@ public sealed class SpatialHashGrid2D
         CellCoord minCoord = this.WorldToCell(new Vector2(center.X - radius, center.Y - radius));
         CellCoord maxCoord = this.WorldToCell(new Vector2(center.X + radius, center.Y + radius));
         this.QueryRegion(in minCoord, in maxCoord, resultsBuffer, out count);
-    }
-
-    /// <summary>
-    /// Clears all cells and entity mappings from the grid, recycling buckets back to the internal pool.
-    /// </summary>
-    public void Clear()
-    {
-        foreach (List<int> bucket in _cells.Values)
-        {
-            bucket.Clear();
-            _bucketPool.Push(bucket);
-        }
-
-        _cells.Clear();
-        _occupancy.Clear();
-        _entityBounds.Clear();
     }
 
     private bool UpdateBounds(int entityId, CellCoord newMin, CellCoord newMax)

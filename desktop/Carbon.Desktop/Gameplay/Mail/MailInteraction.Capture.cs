@@ -6,6 +6,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Items.Catalog;
@@ -101,7 +102,7 @@ internal sealed partial class MailInteraction
         Type(this.View.Gold, "500");
         for (int i = 0, attached = 0; i < PlayerInventoryLayout.BagLimit && attached < 2; i++)
         {
-            ItemSlot item = this.BagItem(i);
+            ItemSlot item = BagSlots.Read(_session, i);
             if (!item.IsEmpty)
             {
                 this.View.Toggle(i, in item);

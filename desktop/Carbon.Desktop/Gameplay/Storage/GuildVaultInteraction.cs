@@ -6,12 +6,10 @@ using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Input;
-using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
-using Carbon.Maps.Building;
 
 namespace Carbon.Desktop.Gameplay.Storage;
 
@@ -22,7 +20,6 @@ namespace Carbon.Desktop.Gameplay.Storage;
 internal sealed class GuildVaultInteraction(IWorldSession session, HudOverlayRenderer hud)
 {
     private const float DragThreshold = 6f;
-    private const float CloseSlackTiles = 0.5f;
 
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
@@ -91,7 +88,7 @@ internal sealed class GuildVaultInteraction(IWorldSession session, HudOverlayRen
         if (input.RightClickPressed)
         {
             this.ResetPress();
-            if (target == GuildVaultTarget.BagSlot && this.BagItem(index) is { IsEmpty: false } stack)
+            if (target == GuildVaultTarget.BagSlot && BagSlots.Read(_session, index) is { IsEmpty: false } stack)
             {
                 int quantity = input.ShiftHeld ? Math.Min(ushort.MaxValue, (stack.Quantity + 1) / 2) : 1;
                 _ = _session.Social.Vault.TryDeposit(byte.MaxValue, (ushort)index, (ushort)stack.ItemId, (ushort)quantity);
@@ -159,7 +156,7 @@ internal sealed class GuildVaultInteraction(IWorldSession session, HudOverlayRen
                 this.View.ConfirmDonate = index;
             }
         }
-        else if (target == GuildVaultTarget.BagSlot && !this.BagItem(index).IsEmpty)
+        else if (target == GuildVaultTarget.BagSlot && !BagSlots.Read(_session, index).IsEmpty)
         {
             _pressedBagSlot = index;
             _pressedAt = mouse;
@@ -179,7 +176,7 @@ internal sealed class GuildVaultInteraction(IWorldSession session, HudOverlayRen
         this.ResetPress();
 
         // A click moves the stack to the other side; a drag also picks the slot it lands in.
-        if (fromBag >= 0 && this.BagItem(fromBag) is { IsEmpty: false } held)
+        if (fromBag >= 0 && BagSlots.Read(_session, fromBag) is { IsEmpty: false } held)
         {
             if (!dragged && target == GuildVaultTarget.BagSlot && index == fromBag)
             {
@@ -204,13 +201,6 @@ internal sealed class GuildVaultInteraction(IWorldSession session, HudOverlayRen
         }
     }
 
-    private ItemSlot BagItem(int slot)
-    {
-        Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        _session.CopyInventorySlots(bag);
-        return (uint)slot < PlayerInventoryLayout.BagLimit ? bag[slot] : ItemSlot.Empty;
-    }
-
     private void ResetPress()
     {
         _pressedBagSlot = -1;
@@ -227,9 +217,6 @@ internal sealed class GuildVaultInteraction(IWorldSession session, HudOverlayRen
             return false;
         }
 
-        float tile = _session.ChunkWorld.TileSize;
-        Vector2 me = _session.LocalPlayerInterpolatedPosition;
-        float reach = StationReach.StructureTiles + CloseSlackTiles;
-        return MathF.Abs((me.X / tile) - (tileX + 0.5f)) <= reach && MathF.Abs((me.Y / tile) - (tileY + 0.5f)) <= reach;
+        return StationWindowReach.IsWithin(_session, tileX, tileY);
     }
 }

@@ -34,7 +34,7 @@ public sealed class ItemSetCatalog
     public static ItemSetCatalog Empty { get; } = new([], []);
 
     /// <summary>Gets every set in file order.</summary>
-    public ReadOnlySpan<ItemSetDefinition> All => _sets.AsSpan();
+    internal ReadOnlySpan<ItemSetDefinition> All => _sets.AsSpan();
 
     /// <summary>Looks up the set <paramref name="itemId"/> belongs to.</summary>
     /// <param name="itemId">Item id.</param>

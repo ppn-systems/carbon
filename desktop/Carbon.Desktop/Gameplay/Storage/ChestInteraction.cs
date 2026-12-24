@@ -7,12 +7,12 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Storage;
+using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Input;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Maps.Building;
 
 namespace Carbon.Desktop.Gameplay.Storage;
 
@@ -24,7 +24,6 @@ namespace Carbon.Desktop.Gameplay.Storage;
 internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer hud, TimeProvider? time = null)
 {
     private const float DragThreshold = 6f;
-    private const float CloseSlackTiles = 0.5f;
 
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
@@ -53,7 +52,7 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
              _hud.State.Trader is not null ||
              _hud.State.Repair.IsOpen ||
              _hud.State.Furnace is not null ||
-             !this.IsNear(active.TileX, active.TileY)))
+             !StationWindowReach.CanStillReach(_session, active.TileX, active.TileY)))
         {
             storage.Close();
             active = null;
@@ -182,7 +181,7 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
     {
         if (target == ChestTarget.BagSlot && this.IsOccupiedBagSlot(index))
         {
-            this.PutIntoChest(chest, index, byte.MaxValue, Portion(this.BagItem(index).Quantity, half));
+            this.PutIntoChest(chest, index, byte.MaxValue, Portion(BagSlots.Read(_session, index).Quantity, half));
         }
         else if (target == ChestTarget.ChestSlot && (uint)index < (uint)chest.Slots.Length && !chest.Slots[index].IsEmpty)
         {
@@ -191,13 +190,6 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
     }
 
     private static ushort Portion(int quantity, bool half) => (ushort)(half ? Math.Min(ushort.MaxValue, (quantity + 1) / 2) : 1);
-
-    private ItemSlot BagItem(int slot)
-    {
-        Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        _session.CopyInventorySlots(bag);
-        return bag[slot];
-    }
 
     private void PutIntoChest(ChestView chest, int bagSlot, byte targetChestSlot, ushort quantity = 0)
     {
@@ -248,15 +240,5 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
         _dragging = false;
         _hud.State.ChestDragBagSlot = -1;
         _hud.State.ChestDragChestSlot = -1;
-    }
-
-    private bool IsNear(int tileX, int tileY)
-    {
-        float tile = _session.ChunkWorld.TileSize;
-        Vector2 me = _session.LocalPlayerInterpolatedPosition;
-        float reach = StationReach.StructureTiles + CloseSlackTiles;
-        return MathF.Abs((me.X / tile) - (tileX + 0.5f)) <= reach &&
-               MathF.Abs((me.Y / tile) - (tileY + 0.5f)) <= reach &&
-               StationReach.CanReachTile(_session.ChunkWorld.Buildings, me, tile, tileX, tileY, (int)MathF.Ceiling(reach));
     }
 }

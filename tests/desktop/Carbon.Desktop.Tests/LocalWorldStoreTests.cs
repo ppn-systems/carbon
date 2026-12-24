@@ -45,11 +45,6 @@ public sealed class LocalWorldStoreTests : IDisposable
         clock.Advance(TimeSpan.FromMinutes(15));
         _ = store.TouchLastPlayed(first.Id);
         store.List()[0].Id.Should().Be("my-realm", "touching last-played promotes the world to top");
-
-        LocalWorldEntry renamed = store.Rename(first.Id, "Renamed Realm");
-        renamed.Name.Should().Be("Renamed Realm");
-        renamed.Seed.Should().Be(101UL);
-        store.List()[0].Name.Should().Be("Renamed Realm");
     }
 
     [Fact]

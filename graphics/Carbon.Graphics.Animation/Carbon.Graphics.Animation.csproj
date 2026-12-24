@@ -6,4 +6,8 @@
     <ItemGroup>
         <ProjectReference Include="..\Carbon.Graphics.Batching\Carbon.Graphics.Batching.csproj" />
     </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Graphics.Animation.Tests" />
+    </ItemGroup>
 </Project>

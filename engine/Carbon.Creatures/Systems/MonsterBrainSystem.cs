@@ -16,7 +16,6 @@ using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
-using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 
 namespace Carbon.Creatures.Systems;
@@ -113,7 +112,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
                     _ = _attacks.Cancel(world, entity);
                 }
 
-                SetVelocity(world, entity, Vector2.Zero);
+                world.SetLinearVelocity(entity, Vector2.Zero);
                 continue;
             }
 
@@ -158,7 +157,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
                 canRetreat = EnsureRetreatResolved(world, pos, dir, side, speed, ref retreatProbed, ref canRetreat, ref retreatVelocity);
                 if (canRetreat)
                 {
-                    SetVelocity(world, entity, retreatVelocity);
+                    world.SetLinearVelocity(entity, retreatVelocity);
                     continue;
                 }
             }
@@ -177,7 +176,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
                 Vector2 slotVelocity = SteerToSlot(world, physics, terrainMask, entity, pos, in brain, targetPos, behavior.SurroundRadius, speed, slotScratch, Vector2.Zero);
                 if (slotVelocity != Vector2.Zero)
                 {
-                    SetVelocity(world, entity, slotVelocity);
+                    world.SetLinearVelocity(entity, slotVelocity);
                     continue;
                 }
             }
@@ -268,7 +267,7 @@ public sealed class MonsterBrainSystem : ISimulationSystem
                 velocity = Vector2.Zero;
             }
 
-            SetVelocity(world, entity, velocity);
+            world.SetLinearVelocity(entity, velocity);
         }
     }
 
@@ -529,19 +528,4 @@ public sealed class MonsterBrainSystem : ISimulationSystem
         entities.IsAlive(target) &&
         entities.HasTransform(target) &&
         (!entities.HasHealth(target) || !entities.GetHealth(target).IsDead);
-
-    private static void SetVelocity(WorldSimulation world, Entity entity, Vector2 linear)
-    {
-        if (!world.Entities.HasVelocity(entity))
-        {
-            return;
-        }
-
-        ref Velocity2D velocity = ref world.Entities.GetVelocity(entity);
-        if (velocity.Linear != linear)
-        {
-            velocity.Linear = linear;
-            world.MarkDirty(entity, EntityDirtyMask.Velocity);
-        }
-    }
 }

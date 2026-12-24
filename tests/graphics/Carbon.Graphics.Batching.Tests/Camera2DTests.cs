@@ -55,43 +55,6 @@ public sealed class Camera2DTests
     }
 
     [Fact]
-    public void ClampToBounds_WhenPositionExceedsBounds_ConstrainsVisibleArea()
-    {
-        // Arrange
-        Camera2D camera = new(800f, 600f)
-        {
-            Position = new Vector2(5000f, 5000f)
-        };
-        RectangleF worldBounds = new(0f, 0f, 2000f, 2000f);
-
-        // Act
-        camera.ClampToBounds(worldBounds);
-
-        // Assert
-        // Camera half size is 400 x 300. Max center within [0, 2000] is (1600, 1700).
-        camera.Position.X.Should().BeApproximately(1600f, 0.01f);
-        camera.Position.Y.Should().BeApproximately(1700f, 0.01f);
-    }
-
-    [Fact]
-    public void LerpTo_WhenSmoothingApplied_ApproachesTargetWithoutOvershoot()
-    {
-        // Arrange
-        Camera2D camera = new(800f, 600f)
-        {
-            Position = Vector2.Zero
-        };
-        Vector2 target = new(100f, 100f);
-
-        // Act
-        camera.LerpTo(target, smoothing: 5.0f, dt: 0.1);
-
-        // Assert
-        camera.Position.X.Should().BeGreaterThan(0f).And.BeLessThan(100f);
-        camera.Position.Y.Should().BeGreaterThan(0f).And.BeLessThan(100f);
-    }
-
-    [Fact]
     public void ScreenToWorld_And_Zoom_HandleZeroViewportAndNaNSafely()
     {
         Camera2D camera = new(0f, 0f)

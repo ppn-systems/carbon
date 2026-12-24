@@ -11,12 +11,12 @@ using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Auction;
 using Carbon.Desktop.Input;
 using Carbon.Economy.Auction;
 using Carbon.Economy.Config;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building;
@@ -212,7 +212,7 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
                 }
 
                 break;
-            case AuctionTarget.BagSlot when !this.BagItem(index).IsEmpty:
+            case AuctionTarget.BagSlot when !BagSlots.Read(_session, index).IsEmpty:
                 this.View.SellSlot = index;
                 break;
             case AuctionTarget.Sell:
@@ -238,7 +238,7 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
 
     private void Sell(AuctionContents contents, bool confirmed)
     {
-        ItemSlot item = this.View.SellSlot < 0 ? ItemSlot.Empty : this.BagItem(this.View.SellSlot);
+        ItemSlot item = this.View.SellSlot < 0 ? ItemSlot.Empty : BagSlots.Read(_session, this.View.SellSlot);
         long price = this.Price();
         if (item.IsEmpty)
         {
@@ -330,13 +330,6 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
         }
 
         return ids.Count == 0 ? [0] : ids;
-    }
-
-    private ItemSlot BagItem(int slot)
-    {
-        Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        _session.CopyInventorySlots(bag);
-        return (uint)slot < PlayerInventoryLayout.BagLimit ? bag[slot] : ItemSlot.Empty;
     }
 
     private bool IsNear()

@@ -45,8 +45,9 @@ public sealed class NoiseTests
 
         for (int i = 0; i < 20; i++)
         {
-            float v1 = w1.Evaluate(i * 0.1f, i * 0.2f);
-            float v2 = w2.Evaluate(i * 0.1f, i * 0.2f);
+            float v1 = w1.EvaluateWithCoarse(i * 0.1f, i * 0.2f, 0.2f, 4, 2, out float c1);
+            float v2 = w2.EvaluateWithCoarse(i * 0.1f, i * 0.2f, 0.2f, 4, 2, out float c2);
+            Assert.Equal(c1, c2);
             Assert.Equal(v1, v2);
         }
     }

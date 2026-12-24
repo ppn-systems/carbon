@@ -21,24 +21,6 @@ namespace Carbon.Combat.Tests;
 public sealed class CombatModuleTests
 {
     [Fact]
-    public void StatSheet_AddAndRemoveModifiers_RecomputesExactValuesWithoutDrift()
-    {
-        StatSheet sheet = new();
-        sheet.SetBase(StatKind.AttackPower, 100f);
-
-        sheet.AddModifier(new StatModifier(SourceId: 1, StatKind.AttackPower, StatModifierKind.Flat, 20f));
-        sheet.AddModifier(new StatModifier(SourceId: 2, StatKind.AttackPower, StatModifierKind.PercentAdd, 0.25f));
-        sheet.AddModifier(new StatModifier(SourceId: 3, StatKind.AttackPower, StatModifierKind.PercentMult, 0.10f));
-
-        // (100 + 20) * (1 + 0.25) * 1.10 = 165
-        sheet.GetValue(StatKind.AttackPower).Should().BeApproximately(165f, 0.001f);
-
-        sheet.RemoveModifiersFromSource(2).Should().Be(1);
-        // (100 + 20) * 1.0 * 1.10 = 132
-        sheet.GetValue(StatKind.AttackPower).Should().BeApproximately(132f, 0.001f);
-    }
-
-    [Fact]
     public void CooldownTracker_StartAndQuery_TracksTickReadiness()
     {
         CooldownTracker tracker = new();

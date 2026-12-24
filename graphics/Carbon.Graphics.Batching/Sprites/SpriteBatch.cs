@@ -122,26 +122,6 @@ public sealed class SpriteBatch : IDisposable
     }
 
     /// <summary>
-    /// Enqueues a sprite for rendering with basic position and optional tint color.
-    /// </summary>
-    /// <param name="texture">The GPU texture to draw.</param>
-    /// <param name="position">The top-left world position.</param>
-    /// <param name="color">The tint color, or white if omitted.</param>
-    public void Draw(ITexture texture, Vector2 position, ColorRgba? color = null) =>
-        this.Draw(
-            texture,
-            position,
-            null,
-            color ?? ColorRgba.White,
-            0f,
-            Vector2.Zero,
-            Vector2.One,
-            SpriteEffects.None,
-            0f,
-            position.Y,
-            0);
-
-    /// <summary>
     /// Enqueues a sprite for rendering into a target destination rectangle.
     /// </summary>
     /// <param name="texture">The GPU texture to draw.</param>

@@ -42,9 +42,6 @@ public readonly record struct AttackStateComponent(
     /// <summary>Gets a value indicating whether an attack is in progress.</summary>
     public bool IsBusy => this.Phase != AttackPhase.None;
 
-    /// <summary>Gets the normalized progress <c>[0, 1]</c> through the current phase.</summary>
-    public float PhaseProgress => this.PhaseDurationTicks == 0 ? 0f : (float)this.PhaseElapsedTicks / this.PhaseDurationTicks;
-
     /// <summary>Gets the normalized progress <c>[0, 1]</c> through the whole attack timeline.</summary>
     public float TotalProgress => this.TotalDurationTicks == 0 ? 0f : (float)this.TotalElapsedTicks / this.TotalDurationTicks;
 }

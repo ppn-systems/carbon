@@ -23,4 +23,10 @@
         <EmbeddedResource Include="..\..\resources\config\gems.json" LogicalName="Carbon.Items.Config.gems.json" />
         <EmbeddedResource Include="..\..\resources\config\lucky_wheel.json" LogicalName="Carbon.Items.Config.lucky_wheel.json" />
     </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Desktop.Tests" />
+        <InternalsVisibleTo Include="Carbon.Economy.Tests" />
+        <InternalsVisibleTo Include="Carbon.Items.Tests" />
+    </ItemGroup>
 </Project>

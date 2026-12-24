@@ -323,9 +323,6 @@ public sealed class AiModuleTests
     {
         private bool _allowCliffs;
 
-        public Carbon.Maps.Navigation.TileWalkability GetWalkability(int worldTileX, int worldTileY) =>
-            Carbon.Maps.Navigation.TileWalkability.WalkableNormal;
-
         public float GetMoveCost(int worldTileX, int worldTileY) => 1f;
 
         public bool IsWalkable(int worldTileX, int worldTileY) => true;

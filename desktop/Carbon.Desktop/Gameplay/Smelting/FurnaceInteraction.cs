@@ -4,18 +4,19 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Smelting;
-using Carbon.Desktop.Input;
+using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Smelting;
+using Carbon.Desktop.Input;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Smelting;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
-using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Gameplay.Smelting;
 
@@ -23,8 +24,9 @@ namespace Carbon.Desktop.Gameplay.Smelting;
 /// The scene's side of a furnace (ADR-053): mirrors the server's furnace into the HUD, closes the window when the HUD
 /// closed it or the player walked away, and turns the mouse into transfers with the same press / drag / release rules as
 /// the trade window: a click on a bag item loads it into the slot it belongs in (ore on top, fuel below), a drag drops it
-/// on the slot it is released over, and a click on a furnace slot takes it back into the bag. Items the furnace cannot
-/// take are refused here with a toast, before anything is sent; the server checks every transfer again.
+/// on the slot it is released over, and a click on a furnace slot takes it back into the bag. A transfer the furnace
+/// cannot make (wrong item, the slot holds another item or is full, no bag room) is refused here with a toast that says
+/// why, before anything is sent; the server checks every transfer again.
 /// </summary>
 /// <param name="session">World session.</param>
 /// <param name="hud">HUD that draws the window.</param>
@@ -35,7 +37,6 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
     private const float DragThreshold = 6f;
 
     /// <summary>UI: tiles beyond the server's station reach at which an open furnace window closes (hysteresis).</summary>
-    private const float CloseSlackTiles = 0.5f;
 
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
@@ -57,7 +58,7 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
         FurnaceView? active = smelting.Active;
         if (active is not null &&
             ((_shown && _hud.State.Furnace is null) || _hud.State.ShowPlayerModal || _hud.State.ShowForgeModal ||
-             _hud.State.Trader is not null || _hud.State.Repair.IsOpen || _hud.State.Chest is not null || !this.IsNear(active.TileX, active.TileY)))
+             _hud.State.Trader is not null || _hud.State.Repair.IsOpen || _hud.State.Chest is not null || !StationWindowReach.CanStillReach(_session, active.TileX, active.TileY)))
         {
             smelting.Close();
             active = null;
@@ -143,18 +144,61 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
                 _dragging = false;
                 return;
             case FurnaceTarget.Input when furnace.InputCount > 0:
-                _ = _session.Smelting.TryTake(FurnaceSlot.Input, furnace.InputItemId);
+                this.Take(FurnaceSlot.Input, furnace.InputItemId);
                 return;
             case FurnaceTarget.Fuel when furnace.FuelCount > 0:
-                _ = _session.Smelting.TryTake(FurnaceSlot.Fuel, furnace.FuelItemId);
+                this.Take(FurnaceSlot.Fuel, furnace.FuelItemId);
                 return;
             case FurnaceTarget.Output when furnace.OutputCount > 0:
-                _ = _session.Smelting.TryTake(FurnaceSlot.Output, furnace.OutputItemId);
+                this.Take(FurnaceSlot.Output, furnace.OutputItemId);
                 return;
             case FurnaceTarget.None or FurnaceTarget.Close or FurnaceTarget.Input or FurnaceTarget.Fuel or FurnaceTarget.Output:
             default:
                 return;
         }
+    }
+
+    private void Take(FurnaceSlot slot, ushort itemId)
+    {
+        Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        _session.CopyInventorySlots(bag);
+        if (TakeRefusal(bag, itemId, _session.Items.GetMaxStackSize(itemId)) is string refusal)
+        {
+            _hud.PushNotification(GameText.Get(refusal), NoticeTone.Warning);
+            return;
+        }
+
+        _ = _session.Smelting.TryTake(slot, itemId);
+    }
+
+    /// <summary>Gets why the bag cannot take <paramref name="itemId"/> back (a text key); <see langword="null"/> when it can.</summary>
+    internal static string? TakeRefusal(ReadOnlySpan<ItemSlot> bag, ushort itemId, int maxStack)
+    {
+        for (int i = 0; i < PlayerInventoryLayout.BagLimit && i < bag.Length; i++)
+        {
+            if (bag[i].IsEmpty || (bag[i].ItemId == itemId && bag[i].IsStackable && bag[i].Quantity < maxStack))
+            {
+                return null;
+            }
+        }
+
+        return "refusal.bag_full";
+    }
+
+    /// <summary>Gets why a furnace slot cannot take <paramref name="itemId"/> (a text key); <see langword="null"/> when it can.</summary>
+    internal static string? PutRefusal(FurnaceView furnace, FurnaceSlot slot, ushort itemId, int maxStack)
+    {
+        (ushort heldId, ushort heldCount) = slot == FurnaceSlot.Input
+            ? (furnace.InputItemId, furnace.InputCount)
+            : (furnace.FuelItemId, furnace.FuelCount);
+        if (heldCount == 0)
+        {
+            return null;
+        }
+
+        return heldId != itemId ? "furnace.error.slot_taken"
+            : heldCount >= maxStack ? "furnace.error.slot_full"
+            : null;
     }
 
     // Loads a bag stack: into the slot it was dropped on, or (a click) the slot it belongs in.
@@ -195,17 +239,14 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
             return;
         }
 
-        _ = _session.Smelting.TryPut(target, (ushort)bagSlot, 0, (ushort)item.ItemId);
-    }
+        if (_hud.State.Furnace is FurnaceView furnace &&
+            PutRefusal(furnace, target, (ushort)item.ItemId, _session.Items.GetMaxStackSize((ushort)item.ItemId)) is string blocked)
+        {
+            _hud.PushNotification(GameText.Get(blocked), NoticeTone.Warning);
+            return;
+        }
 
-    private bool IsNear(int tileX, int tileY)
-    {
-        float tile = _session.ChunkWorld.TileSize;
-        Vector2 me = _session.LocalPlayerInterpolatedPosition;
-        float reach = StationReach.StructureTiles + CloseSlackTiles;
-        return MathF.Abs((me.X / tile) - (tileX + 0.5f)) <= reach &&
-               MathF.Abs((me.Y / tile) - (tileY + 0.5f)) <= reach &&
-               StationReach.CanReachTile(_session.ChunkWorld.Buildings, me, tile, tileX, tileY, (int)MathF.Ceiling(reach));
+        _ = _session.Smelting.TryPut(target, (ushort)bagSlot, 0, (ushort)item.ItemId);
     }
 
     private bool TryFindNearestFurnace(out int x, out int y)

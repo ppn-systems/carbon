@@ -7,6 +7,7 @@ using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.World.GuildWars;
 using Carbon.Desktop.Hud.GuildWars;
+using Carbon.Desktop.Hud.Text;
 using Carbon.Desktop.Networking.GuildWars;
 using FluentAssertions;
 using Xunit;
@@ -78,7 +79,7 @@ public sealed class GuildWarClientTests
     [InlineData(900d, "15:00")]
     [InlineData(2.1d, "0:03")]
     [InlineData(-1d, "0:00")]
-    public void Clock_ShowsAWholeFight(double seconds, string shown) => GuildWarWidget.Clock(TimeSpan.FromSeconds(seconds)).Should().Be(shown);
+    public void Clock_ShowsAWholeFight(double seconds, string shown) => MatchClock.Format(TimeSpan.FromSeconds(seconds)).Should().Be(shown);
 
     private sealed class Clock : TimeProvider
     {

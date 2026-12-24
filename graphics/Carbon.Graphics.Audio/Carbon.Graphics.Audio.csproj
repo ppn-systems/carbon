@@ -5,6 +5,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Desktop.Tests" />
         <InternalsVisibleTo Include="Carbon.Graphics.Audio.Tests" />
     </ItemGroup>
 

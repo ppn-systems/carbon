@@ -34,7 +34,7 @@ internal sealed class TradeWindowController(TradeBasket basket)
     private bool _wasDown;
 
     /// <summary>Gets the basket and cart.</summary>
-    public TradeBasket Basket => _basket;
+    internal TradeBasket Basket => _basket;
 
     /// <summary>Gets the bag slot being dragged, or -1.</summary>
     public int DraggedSlot => _dragging ? _pressedSlot : -1;

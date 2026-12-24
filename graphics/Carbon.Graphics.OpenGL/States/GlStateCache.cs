@@ -36,33 +36,18 @@ public sealed class GlStateCache
     private uint _viewportWidth;
     private uint _viewportHeight;
 
-    private bool _scissorEnabled;
-    private int _scissorX = -1;
-    private int _scissorY = -1;
-    private uint _scissorWidth;
-    private uint _scissorHeight;
     private Vector4 _clearColor;
     private bool _hasClearColor;
 
     /// <summary>
     /// Gets the currently cached viewport rectangle (X, Y, Width, Height) without querying the GPU.
     /// </summary>
-    public (int X, int Y, uint Width, uint Height) Viewport => (_viewportX, _viewportY, _viewportWidth, _viewportHeight);
-
-    /// <summary>
-    /// Gets the currently cached scissor rectangle and its enabled status without querying the GPU.
-    /// </summary>
-    public (int X, int Y, uint Width, uint Height, bool Enabled) Scissor => (_scissorX, _scissorY, _scissorWidth, _scissorHeight, _scissorEnabled);
-
-    /// <summary>
-    /// Gets the currently cached color blend state.
-    /// </summary>
-    public BlendState CurrentBlendState => _currentBlendState;
+    internal (int X, int Y, uint Width, uint Height) Viewport => (_viewportX, _viewportY, _viewportWidth, _viewportHeight);
 
     /// <summary>
     /// Gets the currently cached depth stencil state.
     /// </summary>
-    public DepthStencilState CurrentDepthState => _currentDepthState;
+    internal DepthStencilState CurrentDepthState => _currentDepthState;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GlStateCache"/> class.
@@ -249,40 +234,6 @@ public sealed class GlStateCache
     }
 
     /// <summary>
-    /// Configures the scissor test rectangle, avoiding duplicate glScissor calls.
-    /// </summary>
-    /// <param name="enabled">Whether scissor testing is enabled.</param>
-    /// <param name="x">The left coordinate.</param>
-    /// <param name="y">The bottom coordinate.</param>
-    /// <param name="width">The width in pixels.</param>
-    /// <param name="height">The height in pixels.</param>
-    public void SetScissor(bool enabled, int x = 0, int y = 0, uint width = 0, uint height = 0)
-    {
-        if (enabled)
-        {
-            if (!_scissorEnabled)
-            {
-                _gl.Enable(EnableCap.ScissorTest);
-                _scissorEnabled = true;
-            }
-
-            if (_scissorX != x || _scissorY != y || _scissorWidth != width || _scissorHeight != height)
-            {
-                _scissorX = x;
-                _scissorY = y;
-                _scissorWidth = width;
-                _scissorHeight = height;
-                _gl.Scissor(x, y, width, height);
-            }
-        }
-        else if (_scissorEnabled)
-        {
-            _gl.Disable(EnableCap.ScissorTest);
-            _scissorEnabled = false;
-        }
-    }
-
-    /// <summary>
     /// Clears any cached reference to the specified texture handle across all texture units.
     /// Prevents stale cache hits if OpenGL recycles deleted texture handles.
     /// </summary>
@@ -382,11 +333,6 @@ public sealed class GlStateCache
         _viewportY = -1;
         _viewportWidth = 0;
         _viewportHeight = 0;
-        _scissorEnabled = false;
-        _scissorX = -1;
-        _scissorY = -1;
-        _scissorWidth = 0;
-        _scissorHeight = 0;
         _clearColor = default;
         _hasClearColor = false;
     }

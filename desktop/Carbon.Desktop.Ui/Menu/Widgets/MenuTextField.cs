@@ -92,9 +92,6 @@ internal sealed class MenuTextField
     /// <summary>Gets the line under the field.</summary>
     public string FeedbackMessage { get; private set; } = string.Empty;
 
-    /// <summary>Gets a counter that changes whenever the text changes.</summary>
-    public int Revision => _revision;
-
     /// <summary>Gets the length of the text without copying it.</summary>
     public int Length => _buffer.Length;
 

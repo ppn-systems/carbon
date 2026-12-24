@@ -64,7 +64,6 @@ internal sealed class Atmosphere
         (24.0f, new Vector3(0.24f, 0.29f, 0.47f)),
     ];
 
-
     /// <summary>Initializes a new instance of the <see cref="Atmosphere"/> class.</summary>
     /// <param name="startHour">Hour of day at start (0..24).</param>
     /// <param name="dayLengthSeconds">Real seconds per in-game day.</param>
@@ -189,7 +188,7 @@ internal sealed class Atmosphere
     }
 
     /// <summary>Gets the animation clock in seconds (what rain, clouds and fireflies move with).</summary>
-    public float AnimationTime => _anim;
+    internal float AnimationTime => _anim;
 
     /// <summary>Gets the clock birds and pollen motes fly by: the animation clock, so they keep moving online.</summary>
     internal float LifeClock => _anim;
@@ -507,7 +506,7 @@ internal sealed class Atmosphere
     /// Adds the player's lantern at night: a small warm light at <paramref name="player"/> that keeps the hero and the
     /// ground at their feet readable, fading in with <see cref="Night"/>. Cosmetic only.
     /// </summary>
-    public void CollectPlayerLantern(List<PointLight> lights, Vector2 player)
+    internal void CollectPlayerLantern(List<PointLight> lights, Vector2 player)
     {
         ArgumentNullException.ThrowIfNull(lights);
         if (this.Night > 0.05f)

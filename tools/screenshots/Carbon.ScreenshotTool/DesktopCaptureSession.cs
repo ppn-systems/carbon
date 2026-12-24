@@ -92,6 +92,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
         private readonly EnchantCaptureDriver _enchant = new(session, hud, options);
         private readonly EquipArmorDriver _equip = new(session);
         private readonly CommerceCaptureDriver _commerce = new(session, hud, options.CaptureModal);
+        private readonly NoticeCaptureDriver _notices = new(session);
 
         public DesktopInputFrame PinInput(in DesktopInputFrame input) => _aids.PinMouse(input);
 
@@ -99,6 +100,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
         {
             _enchant.Update(frame);
             _equip.Update(frame);
+            _notices.Update(frame);
         }
 
         public Vector2? ApplyFrameAids(int windowWidth, int windowHeight, CombatFeedbackTracker feedback, int frame)
@@ -148,6 +150,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
                 _enchant.IsCaptureWaiting(frame) ||
                 _equip.IsCaptureWaiting(frame) ||
                 _commerce.IsCaptureWaiting(frame) ||
+                _notices.IsCaptureWaiting(frame) ||
                 _subject.IsCaptureWaiting(frame, remotes, water, worldToScreen, context.WindowWidth, context.WindowHeight, playerDead, session.Rift.IsSelfDown));
         }
     }

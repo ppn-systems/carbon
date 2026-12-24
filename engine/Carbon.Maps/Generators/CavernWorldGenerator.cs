@@ -79,7 +79,7 @@ public sealed class CavernWorldGenerator : IWorldGenerator, ICavernPocketSites
     public PointOfInterestResolver? Landmarks => null;
 
     /// <summary>Gets the cave entrance resolver shared with the Overworld.</summary>
-    public CaveEntranceResolver Caves => _caves;
+    internal CaveEntranceResolver Caves => _caves;
 
     /// <inheritdoc/>
     CaveEntranceResolver? IWorldGenerator.Caves => _caves;

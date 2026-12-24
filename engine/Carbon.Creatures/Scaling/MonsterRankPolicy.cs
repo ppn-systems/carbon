@@ -104,17 +104,6 @@ public static class MonsterRankPolicy
     /// <summary>Extra status effect level added to monster procs for higher ranks.</summary>
     public static int GetStatusProcLevelBonus(MonsterRanksConfig ranks, MonsterRank rank) => TierFor(ranks, rank).StatusProcLevelBonus;
 
-    /// <summary>Localization key for the rank title badge (empty for <see cref="MonsterRank.Normal"/>).</summary>
-    public static string GetTitleKey(MonsterRank rank) => rank switch
-    {
-        MonsterRank.Veteran => "monster.rank.veteran",
-        MonsterRank.Elite => "monster.rank.elite",
-        MonsterRank.Champion => "monster.rank.champion",
-        MonsterRank.Mythic => "monster.rank.mythic",
-        MonsterRank.Boss => "monster.rank.boss",
-        MonsterRank.Normal or _ => string.Empty,
-    };
-
     private static MonsterRankTierConfig TierFor(MonsterRanksConfig ranks, MonsterRank rank)
     {
         ArgumentNullException.ThrowIfNull(ranks);

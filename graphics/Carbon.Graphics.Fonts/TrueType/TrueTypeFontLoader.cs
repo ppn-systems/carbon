@@ -26,7 +26,7 @@ public static class TrueTypeFontLoader
     /// <param name="ttfData">Raw bytes of the <c>.ttf</c> file.</param>
     /// <param name="pixelSize">Target pixel height.</param>
     /// <returns>CPU-side packed atlas pixels and glyph metrics.</returns>
-    public static TrueTypeRasterizedFont RasterizeAscii(string name, ReadOnlySpan<byte> ttfData, float pixelSize = 16f)
+    internal static TrueTypeRasterizedFont RasterizeAscii(string name, ReadOnlySpan<byte> ttfData, float pixelSize = 16f)
     {
         ArgumentException.ThrowIfNullOrEmpty(name, nameof(name));
         return Rasterize(name, [new FontFaceSource(name, ttfData.ToArray(), pixelSize)], UnicodeGlyphRanges.Ascii);
@@ -140,28 +140,6 @@ public static class TrueTypeFontLoader
         TrueTypeTableReader.HasGlyph(ttfData, codePoint);
 
     /// <summary>
-    /// Rasterizes a TrueType font payload (printable ASCII) and uploads the packed atlas onto <paramref name="device"/>.
-    /// </summary>
-    /// <param name="name">Friendly font identifier.</param>
-    /// <param name="device">Active graphics device.</param>
-    /// <param name="ttfData">Raw bytes of the <c>.ttf</c> file.</param>
-    /// <param name="pixelSize">Target pixel height.</param>
-    /// <returns>GPU-backed <see cref="BitmapFont"/>.</returns>
-    public static BitmapFont CreateFromTrueType(string name, IGraphicsDevice device, ReadOnlySpan<byte> ttfData, float pixelSize = 16f) =>
-        CreateFromTrueType(name, device, [new FontFaceSource(name, ttfData.ToArray(), pixelSize)], UnicodeGlyphRanges.Ascii, texelsPerUnit: 1f);
-
-    /// <summary>
-    /// Rasterizes an ordered face stack over <paramref name="ranges"/> and uploads the packed atlas onto <paramref name="device"/>.
-    /// </summary>
-    /// <param name="name">Friendly font identifier.</param>
-    /// <param name="device">Active graphics device.</param>
-    /// <param name="faces">Ordered face stack (primary first).</param>
-    /// <param name="ranges">Code-point ranges to bake.</param>
-    /// <returns>GPU-backed <see cref="BitmapFont"/>.</returns>
-    public static BitmapFont CreateFromTrueType(string name, IGraphicsDevice device, IReadOnlyList<FontFaceSource> faces, IReadOnlyList<CodePointRange> ranges) =>
-        CreateFromTrueType(name, device, faces, ranges, texelsPerUnit: 1f);
-
-    /// <summary>
     /// Rasterizes an ordered face stack <paramref name="texelsPerUnit"/> times larger than each face's pixel size and uploads
     /// it as a font that lays text out exactly like the unscaled one (<see cref="BitmapFontAtlas.TexelsPerUnit"/>): for a UI
     /// drawn <paramref name="texelsPerUnit"/> times larger, every glyph texel then covers one screen pixel.
@@ -224,7 +202,7 @@ public static class TrueTypeFontLoader
     /// <param name="ranges">Code-point ranges to bake.</param>
     /// <param name="texelsPerUnit">The UI scale the font is baked for (1 = the faces' own size).</param>
     /// <returns>The packed atlas and metrics, in texels.</returns>
-    public static TrueTypeRasterizedFont RasterizeAtScale(string name, IReadOnlyList<FontFaceSource> faces, IReadOnlyList<CodePointRange> ranges, float texelsPerUnit)
+    internal static TrueTypeRasterizedFont RasterizeAtScale(string name, IReadOnlyList<FontFaceSource> faces, IReadOnlyList<CodePointRange> ranges, float texelsPerUnit)
     {
         ArgumentNullException.ThrowIfNull(faces);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(texelsPerUnit, nameof(texelsPerUnit));
@@ -255,7 +233,7 @@ public static class TrueTypeFontLoader
     /// <param name="texture">The texture holding the atlas pixels; the font owns it from here.</param>
     /// <param name="texelsPerUnit">The UI scale the atlas was baked for.</param>
     /// <returns>The font.</returns>
-    public static BitmapFont CreateFont(TrueTypeRasterizedFont rasterized, ITexture texture, float texelsPerUnit = 1f)
+    internal static BitmapFont CreateFont(TrueTypeRasterizedFont rasterized, ITexture texture, float texelsPerUnit = 1f)
     {
         ArgumentNullException.ThrowIfNull(rasterized);
         return CreateFontCore(rasterized.Name, rasterized.Metrics, rasterized.Glyphs, texture, texelsPerUnit);

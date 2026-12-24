@@ -8,7 +8,6 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Nalix.Abstractions;
 using Nalix.Abstractions.Networking;
-using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Framework.Injection;
@@ -28,6 +27,7 @@ internal sealed partial class WorldOutboundSink : IWorldOutboundSink
 {
     private readonly SessionTransportRegistry _transportRegistry;
     private readonly ILogger<WorldOutboundSink> _logger;
+    private readonly DatagramSender _datagrams;
     private readonly TypedObjectPool<DeltaColumns> _deltaColumns;
     private readonly TypedObjectPool<StatusEffectColumns> _statusEffectColumns;
     private readonly TypedObjectPool<CooldownColumns> _cooldownColumns;
@@ -44,6 +44,7 @@ internal sealed partial class WorldOutboundSink : IWorldOutboundSink
     {
         _transportRegistry = transportRegistry ?? throw new ArgumentNullException(nameof(transportRegistry));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _datagrams = new DatagramSender(_logger, TimeProvider.System);
         _deltaColumns = ObjectPool.Default.CreateTypedPool<DeltaColumns>();
         _statusEffectColumns = ObjectPool.Default.CreateTypedPool<StatusEffectColumns>();
         _cooldownColumns = ObjectPool.Default.CreateTypedPool<CooldownColumns>();
@@ -193,26 +194,6 @@ internal sealed partial class WorldOutboundSink : IWorldOutboundSink
         else
         {
             ArrayPool<byte>.Shared.Return(buffer);
-        }
-    }
-
-    private static async ValueTask SendSerializedDatagramAsync(
-        IDatagramTransport transport,
-        IPacket packet,
-        DeliveryMethod method,
-        byte channel,
-        IBufferPoolManager? bufferPool)
-    {
-        int length = packet.Length;
-        byte[] buffer = RentBuffer(bufferPool, length);
-        try
-        {
-            int written = packet.Serialize(buffer.AsSpan(0, length));
-            await transport.SendAsync(buffer.AsMemory(0, written), method, channel, CancellationToken.None).ConfigureAwait(false);
-        }
-        finally
-        {
-            ReturnBuffer(bufferPool, buffer);
         }
     }
 

@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.GuildWars;
+using Carbon.Desktop.Hud.Text;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -35,7 +36,6 @@ internal sealed class GuildWarWidget
     private static readonly ColorRgba s_gold = new(250, 204, 21, 255);
 
     // Texts built once each, or once per server message: the frame path does not allocate in steady state.
-    private static readonly string?[] s_clock = new string?[901];
     private static readonly string?[] s_scores = new string?[1024];
     private GuildWarView? _textFor;
     private int _textVersion;
@@ -68,13 +68,6 @@ internal sealed class GuildWarWidget
     {
         RectangleF r = Rect(viewportWidth, war);
         return new RectangleF(MathF.Floor(r.X + ((r.Width - ButtonWidth) * 0.5f)), r.Bottom - ButtonHeight - 6f, ButtonWidth, ButtonHeight);
-    }
-
-    /// <summary>Gets <paramref name="time"/> as <c>m:ss</c>, rounded up.</summary>
-    public static string Clock(TimeSpan time)
-    {
-        int seconds = Math.Clamp((int)Math.Ceiling(time.TotalSeconds), 0, s_clock.Length - 1);
-        return s_clock[seconds] ??= string.Create(CultureInfo.InvariantCulture, $"{seconds / 60}:{seconds % 60:00}");
     }
 
     /// <summary>Draws the frames.</summary>
@@ -127,7 +120,7 @@ internal sealed class GuildWarWidget
         DrawCentred(spriteBatch, font, this._title, centre, r.Y + 6f, UiPalette.TextWarm, 0.9f);
         if (war.Phase != GuildWarPhase.Ended)
         {
-            string clock = Clock(war.EndsAt - now);
+            string clock = MatchClock.Format(war.EndsAt - now);
             float width = font.MeasureString(clock, TextLayoutOptions.Default).Width * 0.9f;
             spriteBatch.DrawOutlinedString(font, clock, new Vector2(r.Right - width - 10f, r.Y + 6f), UiPalette.TextPrimary, outline, 1, 0.9f);
         }
@@ -166,7 +159,7 @@ internal sealed class GuildWarWidget
         {
             float x = viewportWidth * 0.5f;
             DrawCentred(spriteBatch, font, GameText.Get("guild_war.respawn"), x, viewportHeight * 0.3f, s_enemy, 1.4f);
-            DrawCentred(spriteBatch, font, Clock(respawn - now), x, (viewportHeight * 0.3f) + 26f, s_enemy, 2.4f);
+            DrawCentred(spriteBatch, font, MatchClock.Format(respawn - now), x, (viewportHeight * 0.3f) + 26f, s_enemy, 2.4f);
         }
     }
 

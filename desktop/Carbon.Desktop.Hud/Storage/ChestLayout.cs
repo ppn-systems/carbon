@@ -31,7 +31,7 @@ public static class ChestLayout
     public const int DoubleChestRows = 6;
 
     /// <summary>Total slots displayed in a double chest grid.</summary>
-    public const int DoubleChestSlots = Columns * DoubleChestRows;
+    internal const int DoubleChestSlots = Columns * DoubleChestRows;
 
     private const float HeaderH = 44f;
     private const float SlotGap = 4f;

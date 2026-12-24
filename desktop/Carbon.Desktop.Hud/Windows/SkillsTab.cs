@@ -23,8 +23,6 @@ public sealed class SkillsTab : HudPlayerTab
         _widget = widget;
     }
 
-    internal override PlayerModalTab Tab => PlayerModalTab.Skills;
-
     internal override void Render(in HudWindowFrame f)
     {
         bool pointerDown = _surface.State.PointerDown;

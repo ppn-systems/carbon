@@ -78,6 +78,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly DesktopOptions _options;
     private readonly GameConfigSession _gameData;
     private readonly SessionFeedback _feedback;
+    private readonly RefusalNotices _refusals;
     private readonly LocalAvatar _avatar;
     private readonly SignInSession _signIn;
     private readonly ServerClock _clock = new();
@@ -223,6 +224,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _onConnectionLost = this.OnConnectionLost;
         _gameData = new GameConfigSession(options, _connection, this.ApplyFeatureConfig);
         _feedback = new SessionFeedback(_world.Gate);
+        _refusals = new RefusalNotices(_feedback.Notify, static () => Environment.TickCount64);
         _avatar = new LocalAvatar(_world);
         _signIn = new SignInSession(_connection, this.ClearWorldState, look => _local.Look = look);
         _trading = new TraderSession(() => this.IsReady ? _connection.Tcp : null, text => { _feedback.Notify(HudNotice.Info(text)); });
@@ -264,7 +266,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _achievements = new AchievementSession(() => this.IsReady ? _connection.Tcp : null);
         _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null, _achievements.GetTitle);
         _commands = new GameplayCommandSender(this);
-        _inventory = new InventorySession(_world, _avatar, _local, _gameData.Items, _connection, _commands, _feedback);
+        _inventory = new InventorySession(_world, _avatar, _local, _gameData.Items, _connection, _commands, _feedback, _gameData.Foods);
         _locomotion = new LocomotionSession(
             _world, _avatar, _local, _gameData.Items, _inventory, _statusEffects, _feedback,
             () => this.LocalDeath is not null,
@@ -554,9 +556,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public float ForgeFeedbackTimer => _anvil.Forge.FeedbackTimer;
 
     /// <inheritdoc/>
-    public bool LastForgeSucceeded => _anvil.Forge.LastSucceeded;
-
-    /// <inheritdoc/>
     public EnhancementOutcome LastForgeOutcome => _anvil.Forge.LastOutcome;
 
     /// <inheritdoc/>
@@ -589,11 +588,11 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     /// <inheritdoc/>
     public bool IsConnected => _connection.IsConnected;
 
-    /// <inheritdoc/>
-    public bool IsAuthenticated => _connection.IsAuthenticated;
+    /// <summary>Gets a value indicating whether the session has authenticated an account.</summary>
+    internal bool IsAuthenticated => _connection.IsAuthenticated;
 
-    /// <inheritdoc/>
-    public bool IsUdpActive => _connection.IsUdpActive;
+    /// <summary>Gets a value indicating whether the authenticated UDP fast channel is connected.</summary>
+    internal bool IsUdpActive => _connection.IsUdpActive;
 
     /// <inheritdoc/>
     public ChunkWorld2D? TryGetChunkWorld()
@@ -609,8 +608,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     /// <inheritdoc/>
     public CharacterLook LocalPlayerLook => _local.Look;
 
-    /// <inheritdoc/>
-    public string ConnectionLabel =>
+    /// <summary>Gets the localized, player-facing connection state; never a transport name.</summary>
+    internal string ConnectionLabel =>
         !this.IsConnected
             ? (_connection.IsTcpReconnectInFlight ? GameText.Get("net.status_reconnecting") : GameText.Get("net.status_offline"))
             : GameText.Get("net.status_online");
@@ -713,6 +712,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         lock (_world.Gate)
         {
             _inventory.AgePerishableSlotsLocked(fdt);
+            _inventory.AnnounceGainsLocked(fdt);
             _local.TickCooldowns(fdt);
             _remotes.AdvanceLocked(fdt);
             _remotes.DropLostTargetLocked();
@@ -721,6 +721,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
             Vector2 pos = _world.Simulation!.Entities.GetTransform(_avatar.Entity).Position;
             _zone.FollowLocked(pos);
+            _refusals.CheckAutoPickup(_remotes.Views, pos, _inventory.Container, _gameData.Items);
         }
     }
 

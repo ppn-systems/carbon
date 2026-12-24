@@ -5,7 +5,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Hud.Duels;
+using Carbon.Desktop.Hud.Text;
 using Carbon.Desktop.Networking.Duels;
 using FluentAssertions;
 using Xunit;
@@ -47,5 +47,5 @@ public sealed class DuelClientTests
     [InlineData(180d, "3:00")]
     [InlineData(2.1d, "0:03")]
     [InlineData(-1d, "0:00")]
-    public void Clock_RoundsUp(double seconds, string shown) => DuelWidget.Clock(TimeSpan.FromSeconds(seconds)).Should().Be(shown);
+    public void Clock_RoundsUp(double seconds, string shown) => MatchClock.Format(TimeSpan.FromSeconds(seconds)).Should().Be(shown);
 }
