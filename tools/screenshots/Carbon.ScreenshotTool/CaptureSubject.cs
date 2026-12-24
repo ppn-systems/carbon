@@ -25,6 +25,14 @@ internal sealed class CaptureSubject(string subject)
     /// <summary>Frames to wait for a fall: the party has to form and the monsters have to win first.</summary>
     private const int MaxFallWaitFrames = 6000;
 
+    /// <summary>
+    /// Time the player must have lain before the shot: the pose blends in from the standing one, and the monsters need a
+    /// moment to turn to someone else and uncover the body. Well inside the ten seconds before a rift raises it.
+    /// </summary>
+    private const long FallSettleMs = 2000L;
+
+    private long _fellAtMs;
+
     /// <summary>Share of the window width on each side a monster must be clear of to count as framed (the HUD columns).</summary>
     private const float SideMargin = 0.25f;
 
@@ -65,7 +73,7 @@ internal sealed class CaptureSubject(string subject)
             "petfight" => CountPetFightsOnScreen(world, worldToScreen, width, height),
             "swim" => water.SwimState == SwimState.Swimming ? 1 : 0,
             "dive" => water.SwimState == SwimState.Diving ? 1 : 0,
-            "fallen" => playerFallen ? 1 : 0,
+            "fallen" => this.HasLain(playerFallen) ? 1 : 0,
             _ => -1,
         };
         if (playerDead)
@@ -88,6 +96,13 @@ internal sealed class CaptureSubject(string subject)
         }
 
         return true;
+    }
+
+    private bool HasLain(bool fallen)
+    {
+        long now = Environment.TickCount64;
+        _fellAtMs = !fallen ? 0L : _fellAtMs == 0L ? now : _fellAtMs;
+        return fallen && now - _fellAtMs >= FallSettleMs;
     }
 
     /// <summary>
