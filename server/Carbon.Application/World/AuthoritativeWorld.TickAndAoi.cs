@@ -104,10 +104,7 @@ public sealed partial class AuthoritativeWorld
             this.War?.TickLocked();
             this.DrainNearbyLookupsLocked();
             this.DrainFeeChargesLocked();
-            if (!_pendingAdminActions.IsEmpty)
-            {
-                this.DrainAdminActionsLocked();
-            }
+            _admin.DrainLocked();
 
             foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {

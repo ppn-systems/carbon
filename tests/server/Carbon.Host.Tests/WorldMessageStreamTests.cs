@@ -44,8 +44,9 @@ namespace Carbon.Host.Tests;
 
 /// <summary>
 /// One scripted run through rifts, the tower, treasure, fishing, the lucky wheel, weather, seasons, fast travel, pets,
-/// prop regrowth, guild war,
-/// world boss, farming and base defence that writes every message, reply and saved character in order (ADR-111 D7). A refactor compares the text of two commits:
+/// prop regrowth, guild war, world boss, farming and base defence that writes every message, reply and saved character
+/// in order (ADR-111 D7), and then through the features of a player and a group (quests to admin commands, in
+/// <c>WorldMessageStreamTests.Players.cs</c>). A refactor compares the text of two commits:
 /// set <c>CARBON_TRANSCRIPT_OUT</c> to a file and run this test on both.
 /// </summary>
 [Collection(PacketRegistryTestGroup.Name)]
@@ -78,6 +79,7 @@ public sealed partial class WorldMessageStreamTests
                 "Presence=Hidden", "plant Ok", "plant Conflict", "regrown", "SendGuildWarStatus", "Phase=Fighting", "Phase=Ended",
                 "SendWorldBossStatus", "WorldBossAnnounced", "WorldBossDefeated", "WorldBossEscaped", "SendFarmPlot", "farm Harvest Ok",
                 "commit refused", "SendDefenceStatus", "Phase=Won", "Phase=PostFallen",
+                .. s_playerFeatureMarks,
             ])
         {
             text.Contains(expected, StringComparison.Ordinal).Should().BeTrue($"the run must reach '{expected}'");
@@ -142,6 +144,7 @@ public sealed partial class WorldMessageStreamTests
             await this.PlayWarAsync().ConfigureAwait(true);
             await this.PlayWorldBossAsync().ConfigureAwait(true);
             await this.PlayFarmingAndDefenceAsync().ConfigureAwait(true);
+            await this.PlayPlayerFeaturesAsync().ConfigureAwait(true);
         }
 
         // ---- shared -------------------------------------------------------------------------------------------------

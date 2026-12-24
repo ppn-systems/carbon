@@ -175,7 +175,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly OutboundTickBuffer _outbound = new();
     private readonly List<ulong> _aoiRecipientsScratch = new(64);
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _mutationSlotScratch = new(8);
-    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _spoiledSlotsScratch = new(8);
     private readonly List<CooldownEntry> _immediateCooldownScratch = new(16);
     private readonly List<ulong> _killedByTrapScratch = new(4);
     private PropHarvestTable _propHarvest = PropHarvestTable.LoadEmbedded();
@@ -391,11 +390,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             () => _progressionService.Config);
         _oxygen = new OxygenService(_simulation, _chunkWorld, _statusEffects, _outbound, this.IsAboardLocked);
         _playerEntry = new PlayerEntryService(_simulation, () => _itemRules, () => _economy, () => _races, _progressionService, _needs, _statusEffects, _inventory, _commerce);
-        this.ConfigureAccessPolicy(
-            dependencies.SingleplayerMode,
-            dependencies.SingleplayerDefaultGameMode,
-            dependencies.SingleplayerCheatsOverride,
-            dependencies.RoleTracker);
         _weatherRules = dependencies.Weather;
         _creatures.Ai.GetDetectionScale = this.DetectionScaleAt;
         _statsSnapshots = new PlayerStatsSnapshotBuilder(_simulation, _progressionService, _needs, () => _currentTick, this.TickRate, () => _skills);
@@ -471,7 +465,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             () => _currentTick,
             this.TileSize,
             MonsterLayer);
-        _quests = QuestRules.Compile(dependencies.Quests ?? Carbon.Progression.Quests.QuestCatalog.Embedded, _creatureCatalog, _itemRules.ItemCatalog, _npcs);
         _construction.SetStructureLifecycleCallbacks(_chests.OnStructureRemovedLocked, this.OnStructureCompletedLocked);
         _defence = new DefenceGrounds(_chunkWorld, _construction.Permissions, _flusher.MarkTileDirty)
         {
@@ -562,6 +555,60 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _creatureCatalog, _monsterIdByArchetype, creatureContent.Pets, () => _itemRules, () => ++_nextNetworkId, _entropy, _outbound,
             _time, this.IsArenaWorld, this.TileSize, this.TickRate, MonsterLayer, DefaultEntityRadius, this, this, this, this, _treasure,
             this);
+
+        _achievementRecorder = new Deeds.AchievementRecorder(this.IsRiftWorld);
+
+        QuestRules quests = QuestRules.Compile(
+            dependencies.Quests ?? Carbon.Progression.Quests.QuestCatalog.Embedded, _creatureCatalog, _itemRules.ItemCatalog, _npcs);
+        _questService = new Quests.QuestService(
+            _gate, _players, _simulation, _chunkWorld, _construction, _actorsByNetworkId, _outbound, _progressionService, () => _itemRules,
+            _persistence, quests, this.IsRiftWorld, this, this, this, this, this);
+
+        _chat = new WorldChat.WorldChatService(_players, _simulation, _outbound, _progressionService, this, this);
+
+        _partyRewards = new Parties.PartyRewards(
+            _gate, _players, _simulation, _outbound, _partyShare, _progressionService, this.WorldId, this.TileSize, this, this, this);
+
+        _boats = new Boats.BoatService(_simulation, _chunkWorld, _outbound, () => _itemRules, this);
+
+        _mounts = new Mounts.MountService(
+            _simulation, _chunkWorld, _statusEffects, _outbound, () => _itemRules, this.WorldKind, this.GeneratorKind, this, this);
+
+        _survival = new Needs.SurvivalService(
+            _gate, _players, _simulation, _chunkWorld, _needs, () => _itemRules, _statusEffects, _outbound, _codex, _actions,
+            new Needs.RoomComfort(_simulation, _chunkWorld, _construction, _needs, this.TileSize), this.TileSize, this.TickRate,
+            this.IsArenaWorld, this, this, this, this, this, this, this);
+
+        _death = new Death.PlayerDeathService(
+            _gate, _players, _simulation, _chunkWorld, _outbound, () => _economy, _actorsByNetworkId, _statusEffects, _persistence,
+            _commerce, _progressionService, _duels, this.WorldKind, this.IsTowerWorld, this.IsRiftWorld, this, this, this, this, this, this);
+
+        _statusPulses = new StatusEffects.StatusPulseService(
+            _players, _simulation, _statusEffects, _oxygen, _needs, _outbound, _actorsByNetworkId, this, this, this, this, this);
+
+        _bouts = new Bouts.BoutService(
+            _simulation, _combat, _statusEffects, _enchantHooks, _progressionService, _duels, () => this.Notices, this, this, this, this, this);
+
+        _creative = new Creative.CreativeModeService(
+            _gate, _players, _simulation, () => _itemRules, _playerTrade, _outbound, _outboundSink, _statsSnapshots, _codex, _progressionService,
+            DefaultEntityRadius, PlayerLayer, this, this, _achievementRecorder, this, this, this);
+        this.ConfigureAccessPolicy(
+            dependencies.SingleplayerMode,
+            dependencies.SingleplayerDefaultGameMode,
+            dependencies.SingleplayerCheatsOverride,
+            dependencies.RoleTracker);
+
+        Admin.AdminTargets adminTargets = new(_players, _simulation);
+        Admin.WorldSelectorEvaluator selectors = new(
+            this.TileSize, _simulation, _chunkWorld, _players, _actorsByNetworkId, _creatureCatalog, adminTargets);
+        _admin = new Admin.WorldAdminService(
+            _gate, this.WorldId, this.TileSize, _players, _simulation, _chunkWorld, _generator, _environment, _progressionService, this, adminTargets,
+            new Admin.WorldAdminNavigationService(this.WorldId, this.TileSize, _simulation, _chunkWorld, adminTargets, selectors, this, this),
+            new Admin.WorldAdminInventoryService(_simulation, _outbound, () => _itemRules, _groundLoot, adminTargets, this, this, this, this),
+            new Admin.WorldAdminCombatService(
+                this.TileSize, MonsterLayer, PlayerLayer, _simulation, _chunkWorld, _players, _actorsByNetworkId, _creatureCatalog, _creatures,
+                _statusEffects, adminTargets, selectors, this, this, this, this, _creative),
+            new Admin.WorldAdminEnvironmentService(this.TickRate, _environment, _players, _outbound, this));
 
         _worldBoss.PrepareSites();
     }

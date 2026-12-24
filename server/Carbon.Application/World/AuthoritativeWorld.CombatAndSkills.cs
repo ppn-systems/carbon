@@ -513,7 +513,7 @@ public sealed partial class AuthoritativeWorld
     /// <summary><see cref="IPlayerActionContext"/> for <see cref="PlayerActionService"/>. Invoked inside the locked simulation tick.</summary>
     private sealed class PlayerActionHost(AuthoritativeWorld owner) : IPlayerActionContext
     {
-        public void MarkCharacterDirty(PlayerState state, bool inventoryChanged) => owner.MarkCharacterDirtyLocked(state, inventoryChanged);
+        public void MarkDirty(PlayerState state, bool inventoryChanged) => owner.MarkCharacterDirtyLocked(state, inventoryChanged);
 
         public void Wake(PlayerState state) => owner.WakeLocked(state);
 
