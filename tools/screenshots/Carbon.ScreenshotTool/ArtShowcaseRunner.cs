@@ -163,23 +163,31 @@ internal static class ArtShowcaseRunner
         };
 
         using GameWindow window = new(settings);
-        int framesRendered = 0;
+        bool rendered = false;
+        string? failure = "the window drew no frame";
 
         window.Render += (w, _) =>
         {
-            if (framesRendered == 0)
+            if (!rendered)
             {
-                RenderAndCapture(w, outputDir);
-                framesRendered++;
+                rendered = true;
+                failure = RenderAndCapture(w, outputDir);
                 w.Close();
             }
         };
 
         window.Run();
-        return framesRendered > 0 ? 0 : 1;
+        if (failure is null)
+        {
+            return 0;
+        }
+
+        Console.Error.WriteLine($"showcase: {failure}");
+        return 1;
     }
 
-    private static void RenderAndCapture(IGameWindow window, string outputDir)
+    /// <summary>Draws every sheet; returns why one could not be drawn, or <see langword="null"/> when all were.</summary>
+    private static string? RenderAndCapture(IGameWindow window, string outputDir)
     {
         int w = window.Width;
         int h = window.Height;
@@ -188,7 +196,13 @@ internal static class ArtShowcaseRunner
         VectorArtLibrary? art = VectorArtLibrary.LoadOrDefault();
         if (art is null)
         {
-            return;
+            return "no art: resources/art/catalog.cvg.json was not found above the tool or the working directory";
+        }
+
+        ItemRules itemRules = ItemRules.LoadShippedDefaults(); // offline capture tool: no server, so the shipped tables
+        if (MissingArt(art, itemRules) is { } missing)
+        {
+            return $"the art has no {missing}, so some sheets cannot be drawn";
         }
 
         using GeometryBatch geom = new(window.Device);
@@ -202,7 +216,6 @@ internal static class ArtShowcaseRunner
             window.Device.SetClearColor(new Vector4(0.08f, 0.10f, 0.14f, 1.0f));
             window.Device.Clear(ClearBufferMask.ColorBufferBit);
 
-            ItemRules itemRules = ItemRules.LoadShippedDefaults(); // offline capture tool: no server, so the shipped tables
             int bandCount = Math.Max(s_monsterLineup.Length, s_biomeLineup.Length);
             (ushort, string, ActionAnimationKind, string, string)[] original = new (ushort, string, ActionAnimationKind, string, string)[s_monsterLineup.Length];
             for (int i = 0; i < s_monsterLineup.Length; i++)
@@ -334,7 +347,16 @@ internal static class ArtShowcaseRunner
             font.Dispose();
             whitePixel.Dispose();
         }
+
+        return null;
     }
+
+    // The filmstrip and gear sheets skip themselves without these.
+    private static string? MissingArt(VectorArtLibrary art, ItemRules rules) =>
+        art.DefaultCharacterRig is null ? "character rig"
+        : !art.TryGetMonster(WorldActorCatalog.WildSlime, out _) ? "wild slime rig"
+        : !art.TryGetItem(rules.ItemCatalog.ResolveId("iron_sword"), out _) ? "iron_sword"
+        : null;
 
     private static readonly ushort[] s_dayNightLineup =
     [

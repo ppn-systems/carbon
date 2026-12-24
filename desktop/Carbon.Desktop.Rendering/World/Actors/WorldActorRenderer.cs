@@ -172,6 +172,10 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     internal static RigOverlay StillOverlay(ImpactFeelOptions feel) =>
         feel.ReduceFlashes || feel.ReduceMotion ? RigOverlay.Still : RigOverlay.None;
 
+    /// <summary>Gets the time an idle clip is sampled at: held on its first pose with reduced motion.</summary>
+    internal static float IdleTime(ImpactFeelOptions feel, string clip, float time) =>
+        feel.ReduceMotion && clip == "idle" ? 0f : time;
+
     /// <summary>Resolves whether the local player is slowed and their active status-effect visual mask in a single pass (ADR-029).</summary>
     internal static (bool IsSlowed, ActorVisualEffectMask VisualEffects) ResolveLocalStatusVisuals(IWorldCombatView world)
     {

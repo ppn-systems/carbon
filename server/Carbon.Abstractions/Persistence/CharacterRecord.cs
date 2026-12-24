@@ -56,4 +56,5 @@ public sealed record CharacterRecord(
     bool HasReturnPosition = false,
     long LastOnlineUtcMs = 0L,
     CharacterQuest Quest = default,
-    byte[]? Pets = null);
+    byte[]? Pets = null,
+    CharacterShrines Shrines = default);

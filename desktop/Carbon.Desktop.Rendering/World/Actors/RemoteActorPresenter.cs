@@ -213,6 +213,11 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                 }
             }
 
+            if (!norm && remote.Kind is EntityKind.Monster or EntityKind.Npc)
+            {
+                eval = WorldActorRenderer.IdleTime(feel, clip, eval);
+            }
+
             float remoteRunLean = 0f;
             if (rig is not null && !norm && clip == WalkClip)
             {

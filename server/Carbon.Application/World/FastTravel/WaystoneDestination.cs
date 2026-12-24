@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps;
+
 namespace Carbon.Application.World.FastTravel;
 
 /// <summary>
@@ -13,4 +15,4 @@ public readonly record struct WaystoneDestination(
     string WorldId,
     int TileX,
     int TileY,
-    WaystoneTargetKind Kind);
+    WaystoneDestinationKind Kind);

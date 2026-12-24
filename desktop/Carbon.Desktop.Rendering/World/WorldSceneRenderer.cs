@@ -9,6 +9,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Rendering.Atmospherics;
@@ -49,6 +50,8 @@ namespace Carbon.Desktop.Rendering.World;
 public sealed partial class WorldSceneRenderer : IDisposable
 {
     /// <summary>Most actor feet kept for trampling each frame; nearer-to-view actors win when there are more.</summary>
+    private static readonly ColorRgba s_spentShrineShade = new(12, 16, 28, 140);
+
     private const int MaxActorFeet = 64;
 
     private readonly IGraphicsDevice _device;
@@ -79,7 +82,6 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly List<PointLight> _lights = new(128);
     private readonly WorldEffectsPass _effects = new();
     private readonly LootDropTracker _loot = new();
-    private readonly LootRowPreview? _lootRow;
     private readonly GroundPass _ground;
     private readonly BiomeMoodField _moodField = new();
     private BiomeMood _mood = BiomeMood.Neutral;
@@ -125,7 +127,6 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _modVfxDirectories = [.. resolvedMods.Vfx];
         _art = artRepository ?? VectorArtLibrary.LoadOrDefault(overlayDirectories: resolvedMods.Art);
         _ground = new GroundPass(_loot);
-        _lootRow = string.Equals(options.UiPreview, LootRowPreview.Name, StringComparison.OrdinalIgnoreCase) ? new LootRowPreview() : null;
         _actors = new WorldActorRenderer(_art, _loot);
         _atmosphere = new Atmosphere(options.StartHour, options.DayLengthSeconds, options.WeatherRainOverride);
         _qualityOverride = options.GraphicsQualityOverride;
@@ -678,6 +679,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                     VectorPropRenderer.DrawGround(
                         _geometryBatch, in propPayload.Prop, _art, propPayload.ShakeOffset, propPayload.HitFlash, swayX,
                         underCanopyShade: this.Quality != GraphicsQuality.Low);
+                    this.DimSpentShrine(world, in propPayload.Prop, tileSize);
                     break;
                 case GroundItemKind.LocalEntity:
                     _actors.DrawLocalEntity(_geometryBatch, world, entities[key.Index], _impact, this.Feel, this.PreviewDowned, this.Quality == GraphicsQuality.Low, _animTime);
@@ -692,6 +694,19 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 default:
                     break;
             }
+        }
+    }
+
+    // ADR-126: a shrine the player prayed at today lies in shade until the next UTC day.
+    private void DimSpentShrine(IWorldReadModel world, in MapProp prop, float tileSize)
+    {
+        if (prop.Type == MapPropKind.AncientShrine &&
+            world.Shrines.IsSpent(
+                (int)MathF.Floor(prop.WorldPositionX / tileSize),
+                (int)MathF.Floor(prop.WorldPositionY / tileSize),
+                ShrineView.DayOf(DateTimeOffset.UtcNow)))
+        {
+            _geometryBatch.FillCircle(prop.WorldPosition + new Vector2(0f, -8f), 18f * prop.Scale, s_spentShrineShade, segments: 16);
         }
     }
 

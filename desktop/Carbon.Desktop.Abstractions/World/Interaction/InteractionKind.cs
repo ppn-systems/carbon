@@ -88,4 +88,7 @@ public enum InteractionKind : byte
 
     /// <summary>A ground drop the bag has no room for.</summary>
     PickUpFull = 28,
+
+    /// <summary>Pray at an ancient shrine (ADR-126).</summary>
+    Shrine = 29,
 }

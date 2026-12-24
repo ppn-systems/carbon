@@ -121,6 +121,7 @@ internal sealed class InteractionController(IWorldSession session)
     /// <param name="openQuests">Optional callback opening the quest book beside the target NPC network ID.</param>
     /// <param name="openFestival">Optional callback opening the festival shop for the target NPC network ID.</param>
     /// <param name="openRift">Optional callback opening the party rift window for the target NPC network ID.</param>
+    /// <param name="openWaystone">Optional callback opening the waystone window at <c>(tileX, tileY)</c>.</param>
     /// <returns><see langword="true"/> when a request was sent or a window opened.</returns>
     public bool TryInteract(
         Func<bool> openForge,
@@ -130,7 +131,8 @@ internal sealed class InteractionController(IWorldSession session)
         Func<ulong, bool>? openTower = null,
         Func<ulong, bool>? openQuests = null,
         Func<ulong, bool>? openFestival = null,
-        Func<ulong, bool>? openRift = null)
+        Func<ulong, bool>? openRift = null,
+        Func<int, int, bool>? openWaystone = null)
     {
         ArgumentNullException.ThrowIfNull(openForge);
         InteractionTarget target = this.Current;
@@ -150,7 +152,8 @@ internal sealed class InteractionController(IWorldSession session)
             InteractionKind.Portal => this.TriggerPortalInteract(target.TileX, target.TileY),
             InteractionKind.EnterCave => this.RequestPortalTransfer(WorldPortalTargets.Caverns, target.TileX, target.TileY),
             InteractionKind.ExitCave => this.RequestPortalTransfer(WorldPortalTargets.Overworld, target.TileX, target.TileY),
-            InteractionKind.Waystone => this.RequestPortalTransfer(WorldPortalTargets.WaystoneNext, target.TileX, target.TileY),
+            InteractionKind.Waystone => openWaystone is not null && openWaystone(target.TileX, target.TileY),
+            InteractionKind.Shrine => _session.TryPrayAtShrine(target.TileX, target.TileY),
             InteractionKind.BountyBoard => openBountyBoard is not null && openBountyBoard(target.TileX, target.TileY),
             InteractionKind.Furnace => _session.Smelting.TryOpen(target.TileX, target.TileY),
             InteractionKind.Chest => _session.Storage.TryOpen(target.TileX, target.TileY),
@@ -238,6 +241,12 @@ internal sealed class InteractionController(IWorldSession session)
             {
                 int x = ptx + dx;
                 int y = pty + dy;
+                if (!doorsOnly && ShrineInteraction.TryGetCandidate(_session, buildings, player, tile, x, y, out InteractionCandidate shrine))
+                {
+                    output[count++] = shrine;
+                    continue;
+                }
+
                 if (!buildings.TryGetStructure(x, y, out StructureTile st) || st.IsDestroyed)
                 {
                     continue;

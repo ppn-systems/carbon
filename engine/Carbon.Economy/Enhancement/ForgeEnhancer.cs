@@ -77,17 +77,7 @@ public static class ForgeEnhancer
         }
 
         // Every check before any spend, so a rejection changes nothing.
-        ReadOnlySpan<RecipeIngredient> materials = step.MaterialSpan;
-        for (int i = 0; i < materials.Length; i++)
-        {
-            int needed = materials[i].Quantity + (materials[i].ItemId == protectionItemId ? 1 : 0);
-            if (inventory.CountItem(materials[i].ItemId) < needed)
-            {
-                return ForgeAttempt.Rejected(OpStatus.Conflict);
-            }
-        }
-
-        if (protectionItemId != 0U && inventory.CountItem(protectionItemId) < 1)
+        if (ItemEnhancementPolicy.CheckStock(inventory.Slots, step, protectionItemId) != EnhancementStock.Ok)
         {
             return ForgeAttempt.Rejected(OpStatus.Conflict);
         }
@@ -103,6 +93,7 @@ public static class ForgeEnhancer
             return ForgeAttempt.Rejected(OpStatus.Conflict);
         }
 
+        ReadOnlySpan<RecipeIngredient> materials = step.MaterialSpan;
         for (int i = 0; i < materials.Length; i++)
         {
             _ = inventory.TryRemove(materials[i].ItemId, materials[i].Quantity);

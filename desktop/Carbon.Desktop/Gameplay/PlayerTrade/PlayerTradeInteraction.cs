@@ -61,11 +61,18 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
     /// <summary>Gets whether a screenshot should wait for the trade UI the <c>CARBON_PLAYER_TRADE</c> mode drives.</summary>
     /// <param name="frame">Frame counter.</param>
     /// <returns><see langword="true"/> while the capture should wait (up to frame 1500).</returns>
-    public bool IsCaptureWaiting(int frame) => frame < 1500 && _options.PlayerTradeAuto switch
+    public bool IsCaptureWaiting(int frame) => frame < 1500 && !IsSceneShown(_options.PlayerTradeAuto, _hud.State, _session.PlayerTrade);
+
+    /// <summary>
+    /// Gets whether what <paramref name="mode"/> names is on screen: a targeted player (<c>target</c>), also with their
+    /// request (<c>invite</c>), or both offers in a locked trade (<c>accept</c>). Other modes name nothing.
+    /// </summary>
+    internal static bool IsSceneShown(string? mode, HudUiState state, IPlayerTradeSession trade) => mode switch
     {
-        "target" => _hud.State.TradeInvite is null || _hud.State.PlayerTargets.Count == 0,
-        "accept" => _session.PlayerTrade.Active is not { Phase: PlayerTradePhase.Locked } || _session.PlayerTrade.Active.TheirLines.Count == 0,
-        _ => false,
+        "target" => state.PlayerTargets.Count > 0,
+        "invite" => state.PlayerTargets.Count > 0 && state.TradeInvite is not null,
+        "accept" => trade.Active is { Phase: PlayerTradePhase.Locked, TheirLines.Count: > 0 },
+        _ => true,
     };
 
     /// <summary>Mirrors the trade and the waiting request into the HUD once a frame.</summary>

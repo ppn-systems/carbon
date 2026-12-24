@@ -3,7 +3,7 @@
 - **Date**: 2026-11-27
 - **Status**: Accepted
 - **Amends**: [ADR-014](ADR-014-server-authoritative-config.md), [ADR-030](ADR-030-classless-empty-handed-start.md), [ADR-005](ADR-005-data-driven-sprite-animation-and-combat-vfx-pipeline.md)
-- **Scope**: `contracts/Carbon.Contracts.Identity`, `contracts/Carbon.Contracts.Entities`, `engine/Carbon.Items/Races`, `server/`, `desktop/`, `resources/config`, `resources/art`, `resources/localization`, `tests/`
+- **Scope**: `contracts/Carbon.Contracts.Identity`, `contracts/Carbon.Contracts.Entities`, `engine/Carbon.Progression/Races`, `server/`, `desktop/`, `resources/config`, `resources/art`, `resources/localization`, `tests/`
 
 ## Context
 

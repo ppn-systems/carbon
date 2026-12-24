@@ -69,6 +69,14 @@ public sealed class MonsterScaling
     }
 
     /// <summary>
+    /// Gets the whole level of the area <paramref name="distance"/> world units from the origin: the level a monster
+    /// spawned there has, and that its species must hold.
+    /// </summary>
+    /// <param name="distance">Distance from the world origin.</param>
+    /// <param name="bandIndex">Index of the containing band (band count beyond the last band).</param>
+    public int LevelAt(float distance, out int bandIndex) => (int)MathF.Floor(this.EvaluateLevel(distance, out bandIndex));
+
+    /// <summary>
     /// Computes the level and scaled stats of <paramref name="def"/> spawned <paramref name="distance"/> world units
     /// from the world origin, optionally empowered by night and active Blood Moon (ADR-068).
     /// </summary>
@@ -81,7 +89,7 @@ public sealed class MonsterScaling
     {
         ArgumentNullException.ThrowIfNull(def);
 
-        int level = (int)MathF.Floor(this.EvaluateLevel(distance, out int bandIndex));
+        int level = this.LevelAt(distance, out int bandIndex);
         return this.ComputeAtLevel(level, bandIndex, isNight, def, isBloodMoon);
     }
 

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-// Dead-code finder for the round-3 audit (docs/audit/2026-11-round3.md).
+// Dead-code finder for the round-3 audit (docs/archive/2026-11-audits.md).
 //
 //   dotnet run --project tools/audit/DeadCode -c Release -- <repo-root> <out.tsv>
 //

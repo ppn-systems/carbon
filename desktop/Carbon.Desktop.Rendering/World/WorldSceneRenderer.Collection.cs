@@ -161,16 +161,6 @@ public sealed partial class WorldSceneRenderer
             }
         }
 
-        if (_lootRow is not null)
-        {
-            IReadOnlyList<RemoteEntityView> row = _lootRow.Drops(world, world.LocalPlayerInterpolatedPosition);
-            for (int i = 0; i < row.Count; i++)
-            {
-                _groundKeys.Add(new GroundSortKey(row[i].Position.Y, GroundItemKind.RemoteEntity, _groundRemotes.Count));
-                _groundRemotes.Add(row[i]);
-            }
-        }
-
         // A collapsing monster stays at its own depth: whoever stands in front of it covers it.
         int dying = _actors.CollectDyingMonsters(world, _animTime);
         for (int i = 0; i < dying; i++)

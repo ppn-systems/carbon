@@ -3,6 +3,9 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using System.Reflection;
+using Carbon.Contracts.Common;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Tests.Fakes;
@@ -102,8 +105,43 @@ public sealed class ForgeScrollAndLineTests : IDisposable
     {
         uint id = (uint)Enumerable.Range(1, 2000).First(i => _items.Rules.Items.TryGet((uint)i, out ItemArchetype? d) && d.Code == code);
 
-        ForgeAnvilModalWidget.TryGetWearOnly(_items.Rules, id, out _).Should().Be(wearOnly);
+        ItemEnhancementPolicy.TryGetWearOnly(_items.Rules, id, out _).Should().Be(wearOnly);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EnchantResult_PlaysOnTheEnchantedItemOnly(bool resultArrivesFirst)
+    {
+        _forge.EnchantMode = true;
+        _world.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
+        _world.Inventory[1] = new ItemSlot(StarterGameCatalog.IronSword, 1, UpgradeLevel: 1);
+        this.PickRow(0);
+        _forge.Update(0.016f, _world);
+        if (resultArrivesFirst)
+        {
+            this.Receive(slot: 0);
+            this.ShowsAResult().Should().BeTrue();
+            this.PickRow(1);
+        }
+        else
+        {
+            this.PickRow(1);
+            this.Receive(slot: 0);
+        }
+
+        this.ShowsAResult().Should().BeFalse("the burst and the flash belong to the item in slot 0");
+    }
+
+    private void Receive(ushort slot)
+    {
+        _world.Inner.LastEnchantResult.Returns(new EnchantOutcomeView(EnchantError.None, EnchantAction.Enchant, slot, 0, 1, 1));
+        _world.Inner.EnchantResultSerial.Returns(1U);
+        _forge.Update(0.016f, _world);
+    }
+
+    private bool ShowsAResult() =>
+        (float)typeof(EnchantingPanel).GetField("_resultTimer", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_forge.Enchanting)! > 0f;
 
     // An iron sword at the first level that can break, one scroll that guards it in the bag.
     private (EnhancementTable Table, EnhancementStep Step, int Choice) RiskySword()

@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Reflection;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Widgets;
@@ -42,9 +41,7 @@ internal sealed class StartScene : MenuScene
     ];
 
     private readonly string _versionText;
-    private Task<AuthenticationOutcome>? _pendingSignIn;
     private Task? _pendingAutoEnter;
-    private Task<(bool Succeeded, string Message)>? _pendingEnterWorld;
     private bool _autoStarted;
     private bool _entrance;
     private RectangleF _card;
@@ -88,7 +85,7 @@ internal sealed class StartScene : MenuScene
 
     private float ArrivalOf(int part) => _entrance ? TitleEntrance.Arrival(this.Elapsed, part) : 1f;
 
-    private bool Busy => _pendingSignIn is not null || _pendingAutoEnter is not null || _pendingEnterWorld is not null;
+    private bool Busy => _pendingAutoEnter is not null;
 
     /// <inheritdoc/>
     public override void Enter(SceneContext context)
@@ -114,15 +111,11 @@ internal sealed class StartScene : MenuScene
 
         _autoStarted = true;
         if (this.Flow.Capture is not null &&
-            this.Flow.Capture.TryStartCaptureScene(this.Flow, out Func<GameScene>? captureScene, out Task<AuthenticationOutcome>? captureSignIn))
+            this.Flow.Capture.TryStartCaptureScene(this.Flow, out Func<GameScene>? captureScene))
         {
             if (captureScene is not null)
             {
                 ChangeTo(context, captureScene);
-            }
-            else if (captureSignIn is not null)
-            {
-                _pendingSignIn = captureSignIn;
             }
 
             return;
@@ -340,50 +333,6 @@ internal sealed class StartScene : MenuScene
             {
                 Console.Error.WriteLine($"[Auth] Automatic sign-in failed: {ex.Message}");
                 this.SetStatus(GameText.Get("auth.server_unreachable"), isError: true);
-            }
-        }
-
-        if (_pendingSignIn is { IsCompleted: true } signIn)
-        {
-            _pendingSignIn = null;
-            try
-            {
-                AuthenticationOutcome result = signIn.GetAwaiter().GetResult();
-                if (result.Succeeded)
-                {
-                    this.SetStatus(GameText.Get("login.status.entering_world"), isError: false);
-                    _pendingEnterWorld = this.Flow.EnterWorldWithProfileAsync();
-                    return false;
-                }
-
-                this.SetStatus(result.Message, isError: true);
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                Console.Error.WriteLine($"[Auth] Sign-in failed: {ex.Message}");
-                this.SetStatus(GameText.Get("login.status.auth_error"), isError: true);
-            }
-        }
-
-        if (_pendingEnterWorld is { IsCompleted: true } enter)
-        {
-            _pendingEnterWorld = null;
-            try
-            {
-                (bool succeeded, string msg) = enter.GetAwaiter().GetResult();
-                if (succeeded)
-                {
-                    this.EnteringWorld = true;
-                    ChangeTo(context, () => new WorldGameplayScene(this.Flow));
-                    return true;
-                }
-
-                this.SetStatus(msg, isError: true);
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                Console.Error.WriteLine($"[Auth] World entry failed: {ex.Message}");
-                this.SetStatus(GameText.Get("login.status.auth_error"), isError: true);
             }
         }
 
