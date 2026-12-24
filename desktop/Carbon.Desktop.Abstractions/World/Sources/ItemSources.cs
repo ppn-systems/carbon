@@ -72,6 +72,7 @@ public static class ItemSources
         ["sun_bass"] = [new(ItemSourceKind.Fishing, "", "found.fishing")],
         ["tempest_plume"] = [new(ItemSourceKind.Monster, "tempest_roc", "monster.tempest_roc.name")],
         ["tomato"] = [new(ItemSourceKind.Farming, "tomato", "found.farming")],
+        ["warden_sigil"] = [new(ItemSourceKind.Monster, "crypt_warden", "monster.crypt_warden.name")],
         ["warchief_banner"] = [new(ItemSourceKind.Monster, "gnoll_warchief", "monster.gnoll_warchief.name")],
         ["wheat"] = [new(ItemSourceKind.Farming, "wheat", "found.farming"), new(ItemSourceKind.Trader, "provisioner", "found.trader.provisioner")],
         ["wild_mushroom"] = [new(ItemSourceKind.Prop, "mushroomCluster", "found.prop.mushroom_clusters"), new(ItemSourceKind.Prop, "toxicSporeVent", "found.prop.spore_vents")],
