@@ -280,6 +280,17 @@ public sealed class WorldChangesWhileAwayLiveTests
                 }
             }
 
+            // Anchor, rotation and floor beneath of every tile, which the structure push does not carry.
+            foreach ((string name, (int X, int Y) tile) in new[] { ("wall", this.Wall), ("door", this.Door), ("jamb", this.Jamb), ("plot", this.Plot) })
+            {
+                string server = Record(this.World.Chunks, tile);
+                string client = Record(this.Client.ChunkWorld, tile);
+                if (server != client)
+                {
+                    differences += $"{name} record: server {server}, client {client}; ";
+                }
+            }
+
             bool serverSite = this.World.Chunks.Construction.TryGetSiteAt(this.Site.X, this.Site.Y, out _, out _, out _);
             bool clientSite = this.Client.ChunkWorld.Construction.TryGetSiteAt(this.Site.X, this.Site.Y, out _, out _, out _);
             if (serverSite != clientSite)
@@ -308,6 +319,9 @@ public sealed class WorldChangesWhileAwayLiveTests
             world.Buildings.TryGetStructure(tile.X, tile.Y, out StructureTile found) && !found.IsDestroyed
                 ? $"{found.Type}/{found.DoorState}"
                 : "none";
+
+        private static string Record(ChunkWorld2D world, (int X, int Y) tile) =>
+            world.Construction.TryGetRecord(tile.X, tile.Y, out StructureRecord record) ? record.ToString() : "none";
 
         private static string Tree(ChunkWorld2D world, (int X, int Y) tile) =>
             world.TryGetPropAt(tile.X, tile.Y, out MapProp prop)

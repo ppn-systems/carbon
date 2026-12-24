@@ -39,6 +39,7 @@ internal sealed class ZoneWorldSession : IDisposable
 
     private readonly MapMutationApplier _mapMutations;
     private readonly SemaphoreSlim _chunkSyncGate = new(MaxConcurrentChunkSyncs, MaxConcurrentChunkSyncs);
+    private readonly HashSet<long> _structureChunks = [];
     private readonly HashSet<long> _touchedCaveChunksScratch = new(4);
     private readonly ChunkRingStreamer _ring = new();
     private Carbon.Maps.Caverns.CavePortalStreamer? _cavePortals;
@@ -211,6 +212,27 @@ internal sealed class ZoneWorldSession : IDisposable
 
     /// <inheritdoc/>
     public void Dispose() => _chunkSyncGate.Dispose();
+
+    /// <summary>
+    /// Asks again for the delta of every chunk a structure appeared, changed or vanished in since the last call: the push
+    /// names no anchor, rotation or floor beneath, the delta does. Call on the main thread after the inbox is applied, so
+    /// a burst of pushes costs one request per chunk.
+    /// </summary>
+    public void RequestChangedStructureChunks()
+    {
+        if (_structureChunks.Count == 0)
+        {
+            return;
+        }
+
+        foreach (long key in _structureChunks)
+        {
+            (int cx, int cy) = Chunk2D.UnpackKey(key);
+            _ = this.SyncChunkDeltaAsync(cx, cy);
+        }
+
+        _structureChunks.Clear();
+    }
 
     private void MaterializeCavePortalsLocked()
     {
@@ -403,7 +425,14 @@ internal sealed class ZoneWorldSession : IDisposable
                 return;
             }
 
+            byte before = _world.ChunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile existing) && !existing.IsDestroyed
+                ? (byte)existing.Type
+                : (byte)0;
             _mapMutations.ApplyStructureChanged(_world.ChunkWorld, tileX, tileY, structureType, doorState, isDamaged);
+            if (before != structureType)
+            {
+                _ = _structureChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
+            }
         }
     }
 }

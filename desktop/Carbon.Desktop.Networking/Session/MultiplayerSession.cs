@@ -688,7 +688,11 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public void DrainHudNotifications(List<HudNotice> destination) => _feedback.DrainNotices(destination);
 
     /// <summary>Applies queued network world mutations on the calling (main) thread, under the world lock.</summary>
-    private void DrainWorldInbox() => _world.Drain(this);
+    private void DrainWorldInbox()
+    {
+        _world.Drain(this);
+        _zone.RequestChangedStructureChunks();
+    }
 
     /// <inheritdoc/>
     public void Update(double dt, Vector2 moveDir, bool sprint, bool jump = false)
