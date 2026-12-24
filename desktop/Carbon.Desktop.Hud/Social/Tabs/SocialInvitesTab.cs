@@ -399,7 +399,7 @@ internal sealed class SocialInvitesTab
 
             SocialSkinPrimitives.DrawRowText(spriteBatch, ui, app.Name, new Vector2(MathF.Floor(rowRect.X + 20f), MathF.Floor(rowRect.Y + 5f)), maxW, app.Online ? UiPalette.TextPrimary : UiPalette.TextMuted, pointer, in rowRect, UiMetrics.BodyScale);
             string sub = r < CachedRowCapacity
-                ? _appSubs[r].Get((app.Power, app.ClassId, SocialTimeFormatter.LastOnlineBucket(app.AppliedUnixSeconds, nowUtc), GameText.Current.Version), _ => $"{SocialTimeFormatter.LevelAndClass(app.Power, app.ClassId)} · {SocialTimeFormatter.FormatLastOnline(app.AppliedUnixSeconds, nowUtc)}")
+                ? _appSubs[r].Get((app.Power, app.ClassId, SocialTimeFormatter.LastOnlineBucket(app.AppliedUnixSeconds, nowUtc), GameText.Current.Version), static k => $"{SocialTimeFormatter.LevelAndClass(k.Power, k.ClassId)} · {SocialTimeFormatter.FormatBucket(k.Bucket)}")
                 : $"{SocialTimeFormatter.LevelAndClass(app.Power, app.ClassId)} · {SocialTimeFormatter.FormatLastOnline(app.AppliedUnixSeconds, nowUtc)}";
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, sub.AsSpan(), new Vector2(MathF.Floor(rowRect.X + 20f), MathF.Floor(rowRect.Y + 25f)), maxW, UiPalette.TextMuted, UiPalette.TextOutline, 1f);
 

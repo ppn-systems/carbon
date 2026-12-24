@@ -46,12 +46,12 @@ public sealed class TradeModalWidget
     private const float Body = UiMetrics.BodyScale;
     private const float Caption = UiMetrics.CaptionScale;
 
-    private readonly CachedText _restockText = new();
     private readonly CachedLabel<(int Seconds, int Version, bool Departs)> _restockLabel = new();
-    private readonly CachedText _buyTotalText = new();
-    private readonly CachedText _sellTotalText = new();
     private readonly CachedLabel<(long Total, int Version)> _buyTotalLabel = new();
     private readonly CachedLabel<(long Total, int Version)> _sellTotalLabel = new();
+    private readonly CachedLabel<(int Left, int Version)>[] _stockLeftLabels = CachedLabel<(int Left, int Version)>.Rows(MaxStockRows);
+    private readonly CachedLabel<(string Name, int Level, int Version)>[] _buyNames = CachedLabel<(string Name, int Level, int Version)>.Rows(VisibleLines);
+    private readonly CachedLabel<(string Name, int Level, int Version)>[] _sellNames = CachedLabel<(string Name, int Level, int Version)>.Rows(VisibleLines);
 
     private readonly record struct BasketCardSpec(
         RectangleF Card,
@@ -563,7 +563,7 @@ public sealed class TradeModalWidget
         bool pointerDown)
     {
         this.DrawHeaderText(spriteBatch, font, in layout, trader);
-        DrawStockText(spriteBatch, font, in layout, inventory, economy, trader, basket, mouse, pointerDown);
+        this.DrawStockText(spriteBatch, font, in layout, inventory, economy, trader, basket, mouse, pointerDown);
         DrawBagText(spriteBatch, font, in layout, slots, trader, basket);
 
         long balance = trader.UsesDiamonds ? economy.LocalPlayerDiamonds : economy.LocalPlayerGold;
@@ -592,11 +592,11 @@ public sealed class TradeModalWidget
         int seconds = trader.SecondsUntilRestock(DateTimeOffset.UtcNow);
         string restock = _restockLabel.Get(
             (seconds, GameText.Current.Version, !BuysFromPlayers(trader)),
-            k => _restockText.Format(k.Departs ? "trade.leaves_in" : "trade.restock_in", new TextArg("time", DurationTextFormatter.FormatClock(k.Seconds))));
+            static k => GameText.Format(k.Departs ? "trade.leaves_in" : "trade.restock_in", new TextArg("time", DurationTextFormatter.FormatClock(k.Seconds))));
         PutRight(spriteBatch, font, restock, layout.Ox + PanelW - 48f, layout.Oy + 13f, PanelW * 0.35f, UiPalette.TextMuted);
     }
 
-    private static void DrawStockText(
+    private void DrawStockText(
         SpriteBatch spriteBatch,
         BitmapFont font,
         in TradeModalLayout layout,
@@ -628,7 +628,9 @@ public sealed class TradeModalWidget
                 Body);
             string leftText = trader.Remaining[idx] == 0
                 ? GameText.Get("trade.sold_out")
-                : GameText.Format("trade.left", new TextArg("count", Math.Max(0, left)));
+                : _stockLeftLabels[i].Get(
+                    (Math.Max(0, left), GameText.Current.Version),
+                    static k => GameText.Format("trade.left", new TextArg("count", k.Left)));
             Put(spriteBatch, font, leftText, new Vector2(row.X + 192f, row.Y + 12f), 58f, soldOut ? UiPalette.DangerText : UiPalette.TextMuted);
             _ = trader.UnitPrices[idx].TryFormat(numBuf, out int priceLen, "N0", CultureInfo.InvariantCulture);
             long balance = trader.UsesDiamonds ? economy.LocalPlayerDiamonds : economy.LocalPlayerGold;
@@ -741,7 +743,9 @@ public sealed class TradeModalWidget
             string name = world.Items.GetDisplayName(line.ItemId);
             if (line.UpgradeLevel > 0)
             {
-                name = GameText.Format("trade_basket.enhanced_name", new TextArg("name", name), new TextArg("level", line.UpgradeLevel));
+                name = (spec.IsBuy ? _buyNames : _sellNames)[i].Get(
+                    (name, line.UpgradeLevel, GameText.Current.Version),
+                    static k => GameText.Format("trade_basket.enhanced_name", new TextArg("name", k.Name), new TextArg("level", k.Level)));
             }
 
             float nameMax = minus.X - (row.X + 26f) - 6f;
@@ -772,11 +776,9 @@ public sealed class TradeModalWidget
         }
 
         RectangleF action = ActionRect(card);
-        CachedText totalCache = spec.IsBuy ? _buyTotalText : _sellTotalText;
-        CachedLabel<(long Total, int Version)> totalLabelCache = spec.IsBuy ? _buyTotalLabel : _sellTotalLabel;
-        string totalText = totalLabelCache.Get(
+        string totalText = (spec.IsBuy ? _buyTotalLabel : _sellTotalLabel).Get(
             (spec.Total, GameText.Current.Version),
-            k => totalCache.Format("trade_basket.total", new TextArg("gold", k.Total.ToString("N0", CultureInfo.InvariantCulture))));
+            static k => GameText.Format("trade_basket.total", new TextArg("gold", k.Total.ToString("N0", CultureInfo.InvariantCulture))));
         NineSliceUiSkin.DrawTruncatedOutlinedString(
             spriteBatch,
             font,
