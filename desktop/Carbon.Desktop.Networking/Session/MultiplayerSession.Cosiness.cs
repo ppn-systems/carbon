@@ -22,7 +22,7 @@ public sealed partial class MultiplayerSession
             lock (_world.Gate)
             {
                 ChunkWorld2D? world = _world.ChunkWorld;
-                if (world is null || _structures.Current is not { } catalog || _world.Simulation is null || !_world.Simulation.Entities.IsAlive(_avatar.Entity))
+                if (world is null || _gameData.Structures.Current is not { } catalog || _world.Simulation is null || !_world.Simulation.Entities.IsAlive(_avatar.Entity))
                 {
                     return 0;
                 }

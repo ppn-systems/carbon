@@ -52,10 +52,10 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 {
     private void SubscribeTcp(TcpSession tcp, CompositeSubscription tcpSubs)
     {
-        _config.ResetForNewConnection();
-        _modAssets.ResetForNewConnection();
-        tcpSubs.Add(tcp.On<ConfigManifest>(_config.OnConfigManifest));
-        tcpSubs.Add(tcp.On<ModAssetManifest>(_modAssets.OnAssetManifest));
+        _gameData.Config.ResetForNewConnection();
+        _gameData.ModAssets.ResetForNewConnection();
+        tcpSubs.Add(tcp.On<ConfigManifest>(_gameData.Config.OnConfigManifest));
+        tcpSubs.Add(tcp.On<ModAssetManifest>(_gameData.ModAssets.OnAssetManifest));
         tcpSubs.Add(tcp.On<EntitySpawn>(this.OnEntitySpawn));
         tcpSubs.Add(tcp.On<EntityDespawn>(this.OnEntityDespawn));
         tcpSubs.Add(tcp.On<EntityDeltaBatch>(this.OnEntityDeltaBatch));
@@ -614,7 +614,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
         RemoteEntityState state = RemoteEntityState.FromSpawn(
             pkt,
-            _entityNames.Resolve(pkt.Kind, pkt.ArchetypeId, pkt.LootCurrency, pkt.Kind == EntityKind.Npc ? _npcs.Current.GetSpec(pkt.ArchetypeId).Name : null));
+            _gameData.EntityNames.Resolve(pkt.Kind, pkt.ArchetypeId, pkt.LootCurrency, pkt.Kind == EntityKind.Npc ? _gameData.Npcs.Current.GetSpec(pkt.ArchetypeId).Name : null));
 
         lock (_world.Gate)
         {
@@ -685,7 +685,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     {
         lock (_world.Gate)
         {
-            string item = _items.GetDisplayName(pkt.ItemId);
+            string item = _gameData.Items.GetDisplayName(pkt.ItemId);
             string who = string.IsNullOrWhiteSpace(pkt.PlayerName) ? GameText.Get("forge.announce.someone") : pkt.PlayerName;
             if (pkt.Outcome is EnhancementOutcome.Success or EnhancementOutcome.Destroyed)
             {
@@ -769,7 +769,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                         ? ActionAnimationKind.MonsterHeavySlam
                         : ActionAnimationKind.MonsterStrike;
                 }
-                else if (_skills.Current.TryGet(pkt.AbilitySlot, out SkillDefinition? skillDef) && skillDef is not null)
+                else if (_gameData.Skills.Current.TryGet(pkt.AbilitySlot, out SkillDefinition? skillDef) && skillDef is not null)
                 {
                     caster.ActiveActionKind = ActionAnimationRules.MapSkillAnimKind(skillDef.AnimArchetype);
                     Vector2 aimDir = delta.LengthSquared() > 1e-4f ? Vector2.Normalize(delta) : caster.FacingDir;
@@ -940,7 +940,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
                 ActionAnimationKind attackerKind = attackerState.Kind is EntityKind.Monster or EntityKind.Pet
                     ? ActionAnimationKind.MonsterStrike
-                    : ActionAnimationRules.ResolveActionKind(_items.Rules.Items.TryGet(attackerState.EquippedWeaponId, out ItemArchetype? attackerWeapon) ? attackerWeapon : null);
+                    : ActionAnimationRules.ResolveActionKind(_gameData.Items.Rules.Items.TryGet(attackerState.EquippedWeaponId, out ItemArchetype? attackerWeapon) ? attackerWeapon : null);
                 attackerState.StartSwing(attackerKind, 0.30f, _comboClock);
             }
 
@@ -1002,7 +1002,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         lock (_world.Gate)
         {
             Vector2 localPos = _avatar.PositionLocked;
-            InventorySlotApplier.Apply(pkt, _inventory, _inventoryLoaded, _items, localPos, _feedback.Combat, _feedback.Notices);
+            InventorySlotApplier.Apply(pkt, _inventory, _inventoryLoaded, _gameData.Items, localPos, _feedback.Combat, _feedback.Notices);
             this.PublishInventorySlotsLocked();
         }
     }
@@ -1017,7 +1017,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 pkt.Kind,
                 pkt.ItemId,
                 pkt.UpgradeLevel,
-                _items.GetDisplayName(pkt.ItemId),
+                _gameData.Items.GetDisplayName(pkt.ItemId),
                 localPos,
                 _feedback.Notices,
                 _feedback.Combat,
@@ -1052,7 +1052,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 return;
             }
 
-            _mapMutations.ApplyPropChanged(_world.ChunkWorld, tileX, tileY, durability, isDestroyed, stage, _inventory, _selectedSlot, _items);
+            _mapMutations.ApplyPropChanged(_world.ChunkWorld, tileX, tileY, durability, isDestroyed, stage, _inventory, _selectedSlot, _gameData.Items);
         }
     }
 

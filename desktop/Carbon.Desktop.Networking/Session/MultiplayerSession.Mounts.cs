@@ -27,7 +27,7 @@ public sealed partial class MultiplayerSession
             return 0f;
         }
 
-        float speed = MountRules.SpeedOf(_items.Rules, _inventory, _selectedSlot);
+        float speed = MountRules.SpeedOf(_gameData.Items.Rules, _inventory, _selectedSlot);
         return speed > 0f &&
             MountRules.AllowsRiding(_world.ChunkWorld, _world.Kind, _world.GeneratorKind, _world.Simulation.Entities.GetTransform(_avatar.Entity).Position)
                 ? speed

@@ -30,7 +30,7 @@ public sealed partial class MultiplayerSession
         ushort expectedItemId;
         lock (_world.Gate)
         {
-            ItemRules rules = _items.Rules;
+            ItemRules rules = _gameData.Items.Rules;
             ItemSlot target = _inventory.GetSlot(slotIndex);
             if (target.IsEmpty)
             {
@@ -66,7 +66,7 @@ public sealed partial class MultiplayerSession
         }
 
         if (!result.Succeeded || result.Action == EnchantAction.Cleanse ||
-            !_items.Rules.Enchantments.TryGet(result.EnchantId, out EnchantDefinition def))
+            !_gameData.Items.Rules.Enchantments.TryGet(result.EnchantId, out EnchantDefinition def))
         {
             return;
         }

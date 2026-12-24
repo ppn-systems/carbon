@@ -76,7 +76,7 @@ public sealed partial class MultiplayerSession
         lock (_world.Gate)
         {
             activeSlot = _inventory.GetSlot(_selectedSlot);
-            hasArchetype = activeSlot.ItemId > 0 && _items.Rules.Items.TryGet(activeSlot.ItemId, out archetype);
+            hasArchetype = activeSlot.ItemId > 0 && _gameData.Items.Rules.Items.TryGet(activeSlot.ItemId, out archetype);
             if (!hasArchetype)
             {
                 archetype = null;
@@ -133,7 +133,7 @@ public sealed partial class MultiplayerSession
                     return false;
                 }
 
-                if (!_skills.Current.TryGet(archetype.UnlocksSkillId, out SkillDefinition? scrollSkill) ||
+                if (!_gameData.Skills.Current.TryGet(archetype.UnlocksSkillId, out SkillDefinition? scrollSkill) ||
                     scrollSkill is null ||
                     !scrollSkill.IsAllowedForRace(this.LocalPlayerRaceId) ||
                     playerLevel < scrollSkill.MinLevel)
@@ -246,7 +246,7 @@ public sealed partial class MultiplayerSession
             _connection.Tcp is not { IsConnected: true } ||
             this.IsAboardNow() ||
             this.IsRidingNow() ||
-            !_skills.Current.TryGet(skillId, out SkillDefinition? skillDef) ||
+            !_gameData.Skills.Current.TryGet(skillId, out SkillDefinition? skillDef) ||
             skillDef is null)
         {
             return false;
@@ -447,8 +447,8 @@ public sealed partial class MultiplayerSession
             ItemSlot src = _inventory.GetSlot(fromSlot);
             ItemSlot dst = _inventory.GetSlot(toSlot);
             if (src.IsEmpty ||
-                !PlayerInventoryLayout.CanAcceptSlotItem(_items.Rules, toSlot, in src, ushort.MaxValue) ||
-                !PlayerInventoryLayout.CanAcceptSlotItem(_items.Rules, fromSlot, in dst, ushort.MaxValue))
+                !PlayerInventoryLayout.CanAcceptSlotItem(_gameData.Items.Rules, toSlot, in src, ushort.MaxValue) ||
+                !PlayerInventoryLayout.CanAcceptSlotItem(_gameData.Items.Rules, fromSlot, in dst, ushort.MaxValue))
             {
                 return false;
             }
@@ -500,7 +500,7 @@ public sealed partial class MultiplayerSession
         string? missing = null;
         lock (_world.Gate)
         {
-            ItemRules rules = _items.Rules;
+            ItemRules rules = _gameData.Items.Rules;
             ItemSlot target = _inventory.GetSlot(slotIndex);
             if (!ItemEnhancementPolicy.TryGetStep(rules, in target, out EnhancementStep? step))
             {
@@ -555,7 +555,7 @@ public sealed partial class MultiplayerSession
             return;
         }
 
-        string name = _items.GetDisplayName(itemId);
+        string name = _gameData.Items.GetDisplayName(itemId);
         (string note, string label) = outcome switch
         {
             EnhancementOutcome.Success => ("forge.note.success", "forge.label.success"),
@@ -878,7 +878,7 @@ public sealed partial class MultiplayerSession
                 return false;
             }
 
-            refundedPotential = _progression.Current?.ComputeTotalSpentPotential(_local.Progression) ?? 0UL;
+            refundedPotential = _gameData.Progression.Current?.ComputeTotalSpentPotential(_local.Progression) ?? 0UL;
             _feedback.Notices.Add(HudNotice.Info(GameText.Format(
                 "character.respec_sent",
                 new TextArg("tn", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatExact(refundedPotential)))));
@@ -896,7 +896,7 @@ public sealed partial class MultiplayerSession
             ItemSlot slot = _inventory.GetSlot(i);
             if (!slot.IsEmpty &&
                 slot.Quantity > 0 &&
-                _items.Rules.Items.TryGet(slot.ItemId, out ItemArchetype? def) &&
+                _gameData.Items.Rules.Items.TryGet(slot.ItemId, out ItemArchetype? def) &&
                 def is { ResetsAttributes: true })
             {
                 return true;
@@ -970,7 +970,7 @@ public sealed partial class MultiplayerSession
     private int ResolveQuickMoveTargetSlot(ushort slotIndex, in ItemSlot source)
     {
         if (slotIndex < PlayerInventoryLayout.BagLimit &&
-            _items.Rules.Items.TryGet(source.ItemId, out ItemArchetype? def))
+            _gameData.Items.Rules.Items.TryGet(source.ItemId, out ItemArchetype? def))
         {
             int armorSlot = PlayerInventoryLayout.GetArmorSlotIndex(def.EquipSlot);
             if (armorSlot >= 0 && armorSlot < _inventory.Capacity)
@@ -1001,7 +1001,7 @@ public sealed partial class MultiplayerSession
     {
         if (source.IsStackable)
         {
-            int maxStack = _items.GetMaxStackSize(source.ItemId);
+            int maxStack = _gameData.Items.GetMaxStackSize(source.ItemId);
             for (int i = startInclusive; i < endExclusive; i++)
             {
                 ItemSlot candidate = _inventory.GetSlot(i);
@@ -1030,7 +1030,7 @@ public sealed partial class MultiplayerSession
             _connection.Tcp is not { IsConnected: true } ||
             quantity == 0 ||
             quantity > 64 ||
-            !_items.Rules.Recipes.TryGet(recipeId, out CraftingRecipe? recipe))
+            !_gameData.Items.Rules.Recipes.TryGet(recipeId, out CraftingRecipe? recipe))
         {
             return false;
         }
@@ -1129,7 +1129,7 @@ public sealed partial class MultiplayerSession
             heldSlot = _inventory.GetSlot(_selectedSlot);
         }
 
-        if (this.RefuseSwingWhileExhausted(_items.Rules.Items.TryGet(heldSlot.ItemId, out ItemArchetype? held) ? held : null))
+        if (this.RefuseSwingWhileExhausted(_gameData.Items.Rules.Items.TryGet(heldSlot.ItemId, out ItemArchetype? held) ? held : null))
         {
             return false;
         }
@@ -1145,7 +1145,7 @@ public sealed partial class MultiplayerSession
             activeSlot = _inventory.GetSlot(_selectedSlot);
         }
 
-        _ = _items.Rules.Items.TryGet(activeSlot.ItemId, out ItemArchetype? activeArchetype);
+        _ = _gameData.Items.Rules.Items.TryGet(activeSlot.ItemId, out ItemArchetype? activeArchetype);
         ActionAnimationKind harvestKind = ActionAnimationRules.ResolveActionKind(activeArchetype);
         byte comboStep = _combo.Next(harvestKind, _comboClock);
         float harvestDuration = ActionAnimationRules.ResolveActionDuration(harvestKind, comboStep);
@@ -1171,14 +1171,14 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        if (_structures.Current is not { } catalog || !catalog.TryGet(structureType, out StructureDefinition def))
+        if (_gameData.Structures.Current is not { } catalog || !catalog.TryGet(structureType, out StructureDefinition def))
         {
             return false;
         }
 
         lock (_world.Gate)
         {
-            if (!_items.Rules.HasBuildToolForTier(_inventory.Slots, def.ToolTier))
+            if (!_gameData.Items.Rules.HasBuildToolForTier(_inventory.Slots, def.ToolTier))
             {
                 return false;
             }
@@ -1202,14 +1202,14 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        if (_structures.Current is not { } catalog || !catalog.TryGet(structureType, out StructureDefinition def))
+        if (_gameData.Structures.Current is not { } catalog || !catalog.TryGet(structureType, out StructureDefinition def))
         {
             return false;
         }
 
         lock (_world.Gate)
         {
-            if (!_items.Rules.HasBuildToolForTier(_inventory.Slots, def.ToolTier))
+            if (!_gameData.Items.Rules.HasBuildToolForTier(_inventory.Slots, def.ToolTier))
             {
                 return false;
             }

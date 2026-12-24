@@ -58,7 +58,7 @@ public sealed partial class MultiplayerSession
 
         try
         {
-            _festivals = FestivalCatalog.LoadFromJson(System.Text.Encoding.UTF8.GetString(entry.Utf8.Span), _items.Rules.ItemCatalog);
+            _festivals = FestivalCatalog.LoadFromJson(System.Text.Encoding.UTF8.GetString(entry.Utf8.Span), _gameData.Items.Rules.ItemCatalog);
         }
         catch (System.IO.InvalidDataException)
         {

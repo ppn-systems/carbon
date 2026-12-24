@@ -7,7 +7,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Quests;
@@ -24,14 +23,13 @@ namespace Carbon.Desktop.Networking.Session;
 /// <summary>The quest chain (ADR-107): the server's last status and the requests that change it.</summary>
 public sealed partial class MultiplayerSession
 {
-    private readonly SyncedQuestCatalog _questCatalog = new();
     private QuestSnapshot _quest = new(default);
 
     /// <inheritdoc/>
     public QuestView Quest => Volatile.Read(ref _quest).View;
 
     /// <inheritdoc/>
-    public QuestCatalog Quests => _questCatalog.Current;
+    public QuestCatalog Quests => _gameData.Quests.Current;
 
     /// <inheritdoc/>
     public bool IsQuestGoalNpc(ushort archetypeId) =>
@@ -80,7 +78,7 @@ public sealed partial class MultiplayerSession
         QuestCatalog quests = this.Quests;
         return view.Accepted && view.Completed < quests.Count &&
             quests[view.Completed] is { Kind: QuestGoalKind.Talk } quest &&
-            _npcs.Current.TryGetByCode(quest.Target, out npc);
+            _gameData.Npcs.Current.TryGetByCode(quest.Target, out npc);
     }
 
     private void OnQuestStatus(QuestStatus pkt) =>

@@ -252,8 +252,8 @@ public sealed partial class MultiplayerSession
         else
         {
             // The starter look is the creator's default from the server's races.json (ADR-042).
-            _ = _races.Apply(await this.WaitForGameConfigAsync(ct).ConfigureAwait(false));
-            CharacterLook starterLook = SignInSession.StarterLook(_races.Current, _options.CharacterBodyCode);
+            _ = _gameData.Races.Apply(await this.WaitForGameConfigAsync(ct).ConfigureAwait(false));
+            CharacterLook starterLook = SignInSession.StarterLook(_gameData.Races.Current, _options.CharacterBodyCode);
             (bool created, string createMsg) = await this.CreateCharacterAsync(_options.CharacterName, starterLook, ct: ct).ConfigureAwait(false);
             if (!created)
             {

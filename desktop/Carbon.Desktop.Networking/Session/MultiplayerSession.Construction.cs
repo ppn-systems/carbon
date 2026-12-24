@@ -29,13 +29,12 @@ namespace Carbon.Desktop.Networking.Session;
 /// </summary>
 public sealed partial class MultiplayerSession
 {
-    private readonly SyncedStructureCatalog _structures = new();
 
     /// <inheritdoc/>
-    public float BuildReachTiles => _structures.Current?.Rules.PlacementReachTiles ?? 0f;
+    public float BuildReachTiles => _gameData.Structures.Current?.Rules.PlacementReachTiles ?? 0f;
 
     /// <inheritdoc/>
-    public StructureCatalog? StructureDefinitions => _structures.Current;
+    public StructureCatalog? StructureDefinitions => _gameData.Structures.Current;
 
     private readonly ConstructionSession _construction = new();
 
@@ -55,7 +54,7 @@ public sealed partial class MultiplayerSession
     /// <exception cref="InvalidOperationException">Thrown before the first config sync.</exception>
     internal ProceduralWorldGenerator CreateWorldGenerator(ulong seed)
     {
-        StructureCatalog structures = _structures.Current ?? throw new InvalidOperationException("structures.json has not been synced from the server yet.");
+        StructureCatalog structures = _gameData.Structures.Current ?? throw new InvalidOperationException("structures.json has not been synced from the server yet.");
         lock (_generatorGate)
         {
             if (_generator is null || _generatorSeed != seed || !ReferenceEquals(_generatorStructures, structures))
@@ -71,11 +70,11 @@ public sealed partial class MultiplayerSession
 
     /// <inheritdoc/>
     public ProceduralWorldGenerator? TryCreateWorldGenerator(ulong seed) =>
-        _structures.Current is null ? null : this.CreateWorldGenerator(seed);
+        _gameData.Structures.Current is null ? null : this.CreateWorldGenerator(seed);
 
     internal Carbon.Maps.Generators.IWorldGenerator CreateZoneGenerator(string generatorKind, ulong seed, float frequency, float tileSize)
     {
-        StructureCatalog structures = _structures.Current ?? throw new InvalidOperationException("structures.json has not been synced from the server yet.");
+        StructureCatalog structures = _gameData.Structures.Current ?? throw new InvalidOperationException("structures.json has not been synced from the server yet.");
         bool isProcedural =
             !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.SkyhavenKind, StringComparison.OrdinalIgnoreCase) &&
             !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.CavernKind, StringComparison.OrdinalIgnoreCase) &&
@@ -169,7 +168,7 @@ public sealed partial class MultiplayerSession
     {
         width = 1;
         height = 1;
-        if (_structures.Current is not { } catalog || !catalog.TryGet(type, out StructureDefinition definition))
+        if (_gameData.Structures.Current is not { } catalog || !catalog.TryGet(type, out StructureDefinition definition))
         {
             return BuildOutcomeCode.UnknownStructure;
         }
@@ -212,10 +211,10 @@ public sealed partial class MultiplayerSession
     {
         lock (_world.Gate)
         {
-            _construction.ApplyMarkerLocked(in marker, _world.ChunkWorld, _structures.Current);
+            _construction.ApplyMarkerLocked(in marker, _world.ChunkWorld, _gameData.Structures.Current);
         }
     }
 
     /// <summary>Refreshes site markers from a chunk delta just imported under the world lock.</summary>
-    void IWorldInboxSink.OnChunkDeltaImportedLocked(ChunkDelta delta) => _construction.OnChunkDeltaImportedLocked(delta, _structures.Current);
+    void IWorldInboxSink.OnChunkDeltaImportedLocked(ChunkDelta delta) => _construction.OnChunkDeltaImportedLocked(delta, _gameData.Structures.Current);
 }

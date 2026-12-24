@@ -14,7 +14,6 @@ using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
@@ -42,6 +41,7 @@ using Carbon.Desktop.Abstractions.World.Achievements;
 using Carbon.Desktop.Networking.Achievements;
 using Carbon.Progression.Achievements;
 using Carbon.Desktop.Networking.Codex;
+using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Crafting;
 using Carbon.Desktop.Networking.Duels;
@@ -88,14 +88,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private const int MaxConcurrentChunkSyncs = 4;
 
     private readonly DesktopOptions _options;
-    private readonly SyncedItemCatalog _items = new();
-    private readonly SyncedFoodCatalog _foods = new();
-    private readonly SyncedProgressionConfig _progression = new();
-    private readonly SyncedRaceCatalog _races = new();
-    private readonly SyncedSkillCatalog _skills = new();
-    private readonly SyncedMonsterCatalog _monsters = new();
-    private readonly SyncedNpcCatalog _npcs = new();
-    private readonly EntityNameKeys _entityNames;
+    private readonly GameConfigSession _gameData;
     private readonly ChunkDeltaRequests _chunkRequests = new();
     private readonly RemoteViewBuffer _remoteViewsA = new();
     private readonly RemoteViewBuffer _remoteViewsB = new();
@@ -127,7 +120,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly ChatSession _chat;
     private readonly SocialSession _social;
     private readonly AchievementSession _achievements;
-    private readonly SyncedAchievementCatalog _achievementCatalog = new();
     private readonly GameplayCommandSender _commands;
     private readonly ForgeSession _forge;
     private readonly LuckyWheelSession _luckyWheel;
@@ -179,7 +171,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private volatile LocalStatusEffect[] _localStatusEffects = [];
     private volatile ItemSlot[] _publishedSlots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
     private volatile StatusEffectCatalog _statusEffectDefinitions = StatusEffectCatalog.Empty;
-    private volatile string[] _knownWorldIds = LoadEmbeddedWorldIds();
     private ActionState _currentAction = ActionState.None;
     private AttackComboCounter _combo;
     private float _comboClock;
@@ -246,7 +237,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public AchievementView Achievements => _achievements.View;
 
     /// <inheritdoc/>
-    public AchievementCatalog AchievementCatalog => _achievementCatalog.Current;
+    public AchievementCatalog AchievementCatalog => _gameData.Achievements.Current;
 
     /// <inheritdoc/>
     public string GetPlayerTitle(string playerName) => _achievements.GetTitle(playerName);
@@ -279,9 +270,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             _disposeCts.Token);
         _onConnectionLost = this.OnConnectionLost;
         _fullReconnect = this.ReconnectFullSessionBackgroundAsync;
-        _config = this.CreateConfigSync();
-        _modAssets = this.CreateModAssetSync();
-        _entityNames = new EntityNameKeys(_items);
+        _gameData = new GameConfigSession(options, _connection, this.ApplyFeatureConfig);
         _feedback = new SessionFeedback(_world.Gate);
         _avatar = new LocalAvatar(_world);
         _signIn = new SignInSession(_connection, this.ClearWorldState, look => _local.Look = look);
@@ -290,7 +279,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _fishing = new FishingSession(this.SendFishingCastAsync, this.SendFishingReelAsync, this.ShowFishingRefusal);
         _treasure = new TreasureSession(this.ShowTreasureAnswer);
         _defence = new DefenceSession(this.ShowDefenceNotice);
-        _death = new DeathSession(this.SendRespawnRequestAsync, id => _entityNames.Resolve(EntityKind.Monster, id, LootCurrency.None, null));
+        _death = new DeathSession(this.SendRespawnRequestAsync, id => _gameData.EntityNames.Resolve(EntityKind.Monster, id, LootCurrency.None, null));
         _repair = new RepairSession(() => this.IsReady ? _connection.Tcp : null, text => { _feedback.Notify(HudNotice.Info(text)); });
         _playerTrade = new PlayerTradeSession(() => this.IsReady ? _connection.Tcp : null);
         _duels = new DuelSession(() => this.IsReady ? _connection.Tcp : null);
@@ -514,10 +503,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public StatusEffectCatalog StatusEffectDefinitions => _statusEffectDefinitions;
 
     /// <inheritdoc/>
-    public IReadOnlyList<string> MonsterIds => _entityNames.MonsterIds;
+    public IReadOnlyList<string> MonsterIds => _gameData.EntityNames.MonsterIds;
 
     /// <inheritdoc/>
-    public string? ResolveMonsterNameKey(ushort archetypeId) => _entityNames.Resolve(EntityKind.Monster, archetypeId, LootCurrency.None, null);
+    public string? ResolveMonsterNameKey(ushort archetypeId) => _gameData.EntityNames.Resolve(EntityKind.Monster, archetypeId, LootCurrency.None, null);
 
     /// <inheritdoc/>
     public ActionState CurrentAction => _currentAction;
@@ -614,7 +603,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     /// <inheritdoc/>
     public int GetRepairStationTier(RepairVenue venue)
     {
-        RepairTable table = _items.Rules.Repair;
+        RepairTable table = _gameData.Items.Rules.Repair;
         if (!this.IsReady || _world.ChunkWorld is null || venue == RepairVenue.None)
         {
             return 0;
@@ -835,7 +824,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public string WorldId => _world.Id;
 
     /// <inheritdoc/>
-    public IReadOnlyList<string> KnownWorldIds => _knownWorldIds;
+    public IReadOnlyList<string> KnownWorldIds => _gameData.KnownWorldIds;
 
     /// <inheritdoc/>
     public WorldKind WorldKind => _world.Kind;
@@ -952,7 +941,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             : NightEventPhase.None;
 
     /// <inheritdoc/>
-    public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => _npcs.Current.GetSpec(archetypeId).Capabilities;
+    public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => _gameData.Npcs.Current.GetSpec(archetypeId).Capabilities;
 
     /// <inheritdoc/>
     public byte GetZoneTier(int tileX, int tileY) => Carbon.Maps.Generators.WorldProgression.GetZoneTier(this.WorldSeed, tileX, tileY);
@@ -1226,11 +1215,11 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
     internal void ComputePredictedMovementAndMana(out float moveSpeedMultiplier, out float manaRegenPerSecond)
     {
-        if (_progression.Current is { } progression)
+        if (_gameData.Progression.Current is { } progression)
         {
-            StatBlock? raceModifiers = _races.Current?.GetStatModifiers(_local.Look);
+            StatBlock? raceModifiers = _gameData.Races.Current?.GetStatModifiers(_local.Look);
             DerivedCharacterStats stats = CharacterStatCalculator.Compute(
-                _items.Rules,
+                _gameData.Items.Rules,
                 progression,
                 ushort.MaxValue,
                 _inventory,
@@ -1326,8 +1315,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         {
             await _connection.TearDownTransportsAsync().ConfigureAwait(false);
             this.ClearWorldState();
-            _config.DiscardPendingManifest();
-            _modAssets.DiscardPendingManifest();
+            _gameData.Config.DiscardPendingManifest();
+            _gameData.ModAssets.DiscardPendingManifest();
         }
         finally
         {
@@ -1341,7 +1330,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
     private void ClearWorldState()
     {
-        _modAssets.ClearSessionAssets();
+        _gameData.ModAssets.ClearSessionAssets();
         _death.Reset();
         _fishing.Reset();
         _farmPlots.Reset();

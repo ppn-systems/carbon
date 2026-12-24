@@ -38,7 +38,7 @@ public sealed partial class MultiplayerSession
 
         lock (_world.Gate)
         {
-            LuckyWheelTable table = _items.Rules.LuckyWheel;
+            LuckyWheelTable table = _gameData.Items.Rules.LuckyWheel;
             if (!table.IsConfigured || !table.TryGetTicketCost(spinCount, out _))
             {
                 return false;
