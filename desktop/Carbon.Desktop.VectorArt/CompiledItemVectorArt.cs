@@ -60,6 +60,8 @@ public sealed class CompiledItemVectorArt
     public ColorRgba ArmorTrimColor { get; }
 
     /// <summary>Cut of the worn piece (when item is equipment).</summary>
+    internal HeldRestStyle HeldRest { get; init; }
+
     internal ArmourStyle ArmorStyle { get; init; }
 
     /// <summary>Cape colour of a worn chest piece; transparent for the plain cape.</summary>

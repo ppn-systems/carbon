@@ -21,12 +21,13 @@ internal sealed class HeadlessGeometry
     private static readonly FieldInfo s_hasBegun = Field("_hasBegun");
 
     private readonly VertexColor[] _vertices = new VertexColor[32768];
+    private readonly ushort[] _indices = new ushort[65536];
 
     public HeadlessGeometry(float minLineThickness = 0f)
     {
         this.Batch = (GeometryBatch)RuntimeHelpers.GetUninitializedObject(typeof(GeometryBatch));
         s_vertices.SetValue(this.Batch, _vertices);
-        s_indices.SetValue(this.Batch, new ushort[65536]);
+        s_indices.SetValue(this.Batch, _indices);
         s_hasBegun.SetValue(this.Batch, true);
         this.Batch.MinLineThickness = minLineThickness;
     }
@@ -36,6 +37,8 @@ internal sealed class HeadlessGeometry
     public int VertexCount => (int)s_vertexCount.GetValue(this.Batch)!;
 
     public ReadOnlySpan<VertexColor> Vertices => _vertices.AsSpan(0, this.VertexCount);
+
+    public ReadOnlySpan<ushort> Indices => _indices.AsSpan(0, (int)s_indexCount.GetValue(this.Batch)!);
 
     /// <summary>Forgets what was queued. Allocates (boxing), so call it outside an allocation window.</summary>
     public void Clear()

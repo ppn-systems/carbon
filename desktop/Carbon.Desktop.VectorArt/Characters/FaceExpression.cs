@@ -5,17 +5,14 @@ using System;
 namespace Carbon.Desktop.VectorArt.Characters;
 
 /// <summary>
-/// The face of a modular character: a pure function of what it plays, how hurt it is, the clock and who it is. It blinks
-/// every 2.4 to 5.5 seconds (the blink stays with reduced motion), squints when hit, keeps its eyes shut when down or
+/// The face of a modular character: a pure function of what it plays, whether it was just hit, the clock and who it is. It blinks
+/// every 2.4 to 5.5 seconds (the blink stays with reduced motion), squints for as long as the hit lasts, keeps its eyes shut when down or
 /// asleep and chews while eating.
 /// </summary>
 /// <param name="Eyes">The eyes.</param>
 /// <param name="Mouth">The mouth.</param>
 internal readonly record struct FaceExpression(EyeState Eyes, MouthState Mouth)
 {
-    /// <summary>Hurt layer weight above which the face winces.</summary>
-    internal const float HurtThreshold = 0.3f;
-
     /// <summary>Seconds of one bite of the eating rhythm.</summary>
     internal const float BiteSeconds = 0.56f;
 
@@ -29,14 +26,15 @@ internal readonly record struct FaceExpression(EyeState Eyes, MouthState Mouth)
     internal const float SlotSeconds = 3.95f;
     internal const float Jitter = 0.775f;
 
-    internal static FaceExpression Of(string clip, float hurtWeight, float time, int actorSeed)
+    internal static FaceExpression Of(string clip, float hitRemaining, float time, int actorSeed)
     {
         if (string.Equals(clip, "downed", StringComparison.Ordinal) || string.Equals(clip, "sleep", StringComparison.Ordinal))
         {
             return new FaceExpression(EyeState.Closed, MouthState.Rest);
         }
 
-        if (hurtWeight > HurtThreshold)
+        // The whole hit window, which the session counts down from the hit.
+        if (hitRemaining > 0f)
         {
             return new FaceExpression(EyeState.Squint, MouthState.Hurt);
         }

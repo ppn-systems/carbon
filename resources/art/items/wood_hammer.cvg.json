@@ -5,6 +5,7 @@
   "displayName": "Wood Builder's Hammer",
   "tier": 1,
   "categoryLabel": "Builder Tool",
+  "heldRest": "shoulder",
   "accentColor": "#D97706",
   "gripX": -4.5,
   "gripY": 4.5,

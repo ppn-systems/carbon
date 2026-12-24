@@ -27,11 +27,12 @@ One world pixel is one art pixel (about 1.5 design units at 900p). The light com
 | Part | Rule | Code |
 | :--- | :--- | :--- |
 | Hair | Four styles, each a layer behind the body and a layer over the face; a hat cuts only the front layer, a great helm hides both. | `Characters/HairRenderer`, `HairModels` |
-| Face | A pure function of clip, hurt weight, time and actor: blink every 2.4–5.5 s, wince while the hurt weight is over 0.3, eyes shut when down or asleep, chewing while eating. | `Characters/FaceExpression`, `FaceRenderer` |
+| Face | A pure function of clip, hurt weight, time and actor: blink every 2.4–5.5 s, wince for the whole hit window (160 ms), eyes shut when down or asleep, chewing while eating. | `Characters/FaceExpression`, `FaceRenderer` |
 | Armour | `armorVisual.style` names the cut: head `cap`, `hood`, `greathelm`, `crown`, `circlet`, `horned`, `chitin`; chest `tunic`, `jerkin`, `cuirass`, `scale`, `robe`; legs `wrap`, `greaves`, `plate`; feet `shoe`, `tall_boot`, `sabaton`. Styles differ by outline; values step from helmet (brightest) to boots (darkest). | `Characters/*ArmorPainter`, `*ArmorModels` |
 | Forge and enchant | Forge tints the metal; an enchant colours the lit edge and sends motes. Neither touches the outline. | `Characters/ArmorFinish` |
 | Cape | Worn with a chest piece: `armorVisual.capeColor`, or plain red. | `Characters/CapeRenderer` |
-| Held item | At rest by category: a sword up and back in the hand (on the back seen from behind), axes and pickaxes on the shoulder, a staff upright, a bow at the side. An attack leaves the rest pose in 40 ms. | `Characters/HeldRest` |
+| Held item | The item's `heldRest` (`sword`, `shoulder`, `staff`, `bow`; absent for in the hand): a sword up and forward, clear of the body (on the back seen from behind), axes and pickaxes on the shoulder, a staff upright, a bow at the side. An attack leaves the rest pose in 40 ms. | `Characters/HeldRest` |
+| Posing | What a modular rig adds to its clips (profile shoulders, run lean, carrying arm) is one class, used by the renderer and the weapon trail. A raised arm is drawn over the hair. | `Characters/RigPoser` |
 
 On the Low preset the light and shade strips are not drawn; the shapes stay.
 

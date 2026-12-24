@@ -1,9 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.IO;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Desktop.VectorArt.Compilation;
 using FluentAssertions;
 using Xunit;
 
@@ -14,29 +17,56 @@ public sealed class HeldRestTests
     private const float QuarterTurn = MathF.PI / 4f;
 
     [Fact]
-    public void Of_TheShippedCategories_CarriesEachKindItsWay()
+    public void ShippedItems_EveryWeaponAndTool_NamesHowItIsCarried()
     {
-        Style(3).Should().Be(HeldRestStyle.Sword);
-        Style(1).Should().Be(HeldRestStyle.Shoulder);
-        Style(2).Should().Be(HeldRestStyle.Shoulder);
-        Style(24).Should().Be(HeldRestStyle.Bow);
-        Style(25).Should().Be(HeldRestStyle.Staff);
-        Style(13).Should().Be(HeldRestStyle.Free);
-
-        static HeldRestStyle Style(uint item)
+        (uint Item, HeldRestStyle Carried)[] expected =
+        [
+            (3, HeldRestStyle.Sword), (1, HeldRestStyle.Shoulder), (2, HeldRestStyle.Shoulder), (24, HeldRestStyle.Bow),
+            (25, HeldRestStyle.Staff), (13, HeldRestStyle.Free),
+        ];
+        foreach ((uint item, HeldRestStyle carried) in expected)
         {
-            HeroArt.Library.TryGetItem(item, out VectorArt.CompiledItemVectorArt? art).Should().BeTrue();
-            return HeldRest.Of(art!.CategoryLabel);
+            HeroArt.Library.TryGetItem(item, out CompiledItemVectorArt? art).Should().BeTrue();
+            art!.HeldRest.Should().Be(carried, $"item {item}");
+        }
+
+        string[] weapons = ["Melee Weapon", "Heavy Weapon", "Timber Tool", "Mining Tool", "Builder Tool", "Pickaxe", "Staff", "Ranged Bow"];
+        string items = Path.Combine(VectorArtValidator.TryFindArtRootDirectory()!, "items");
+        foreach (string file in Directory.GetFiles(items, "*.cvg.json"))
+        {
+            CompiledItemVectorArt art = CvgBlueprintCompiler.CompileItem(file);
+            if (Array.Exists(weapons, w => art.CategoryLabel.EndsWith(w, StringComparison.Ordinal)))
+            {
+                art.HeldRest.Should().NotBe(HeldRestStyle.Free, Path.GetFileName(file));
+            }
         }
     }
 
     [Fact]
-    public void Rotation_ASwordFacingEast_PointsUpAndBackAtSixtyTwoDegrees()
+    public void Compile_AnUnknownHeldRest_IsRejected()
+    {
+        string file = Path.Combine(VectorArtValidator.TryFindArtRootDirectory()!, "items", "iron_sword.cvg.json");
+        string odd = Path.Combine(Path.GetTempPath(), $"odd_sword_{Guid.NewGuid():N}.cvg.json");
+        File.WriteAllText(odd, File.ReadAllText(file).Replace("\"sword\"", "\"juggled\"", StringComparison.Ordinal));
+        try
+        {
+            Action compile = () => CvgBlueprintCompiler.CompileItem(odd);
+
+            compile.Should().Throw<InvalidDataException>().WithMessage("*juggled*");
+        }
+        finally
+        {
+            File.Delete(odd);
+        }
+    }
+
+    [Fact]
+    public void Rotation_ASwordFacingEast_PointsUpAndForwardAtSixtyTwoDegrees()
     {
         // Item art points up-right by 45 degrees, so the blade's angle is the rotation less a quarter turn.
         float tip = HeldRest.Rotation(HeldRestStyle.Sword, RigView.Side, mirrored: false) - QuarterTurn;
 
-        (tip * 180f / MathF.PI).Should().BeApproximately(-118f, 0.01f);
+        (tip * 180f / MathF.PI).Should().BeApproximately(-62f, 0.01f);
     }
 
     [Fact]

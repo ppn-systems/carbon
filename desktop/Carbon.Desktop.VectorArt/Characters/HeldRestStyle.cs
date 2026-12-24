@@ -8,7 +8,7 @@ internal enum HeldRestStyle : byte
     /// <summary>In the hand at the item's own rest angle.</summary>
     Free,
 
-    /// <summary>Grip in the hand, blade up and back; on the back when seen from behind.</summary>
+    /// <summary>Grip in the hand, blade up and forward; on the back when seen from behind.</summary>
     Sword,
 
     /// <summary>On the shoulder, head behind the hero's head.</summary>

@@ -16,9 +16,6 @@ internal static class TorsoArmorPainter
     // A chest seen in profile is narrower than from the front.
     private const float ProfileWidth = 0.85f;
 
-    // The near shoulder of the profile rig.
-    private static readonly Vector2 s_profileShoulder = new(2.2f, -19.4f);
-
     internal static void Draw(
         GeometryBatch batch,
         CompiledVectorRig rig,
@@ -32,7 +29,8 @@ internal static class TorsoArmorPainter
         float hitFlash,
         byte forgeLevel = 0,
         byte glow = 0,
-        float fxTime = 0f)
+        float fxTime = 0f,
+        ArmLayer layer = default)
     {
         if (chestId == 0)
         {
@@ -55,18 +53,24 @@ internal static class TorsoArmorPainter
             ScaleX = view == RigView.Side ? ProfileWidth : 1f,
             Aura = aura,
         };
-        body.Draw(TorsoArmorModels.Of(style, view), colours);
+        if (!layer.ArmsOnly)
+        {
+            body.Draw(TorsoArmorModels.Of(style, view), colours);
+        }
 
         ReadOnlySpan<RigPart> shoulder = TorsoArmorModels.Shoulder(style, view);
         Vector2 frontPivot = rig.GetBonePivot(VectorBoneId.ArmFront);
         PartPainter front = new(batch, frontPivot, in bones[(int)VectorBoneId.ArmFront], origin, sx, sy, hitFlash)
         {
-            Offset = view == RigView.Side ? s_profileShoulder : frontPivot,
+            Offset = view == RigView.Side ? RigPoser.ProfileNearShoulder : frontPivot,
             Aura = aura,
         };
-        front.Draw(shoulder, colours);
+        if (layer.Draws(VectorBoneId.ArmFront))
+        {
+            front.Draw(shoulder, colours);
+        }
 
-        if (view != RigView.Side)
+        if (view != RigView.Side && layer.Draws(VectorBoneId.ArmBack))
         {
             Vector2 backPivot = rig.GetBonePivot(VectorBoneId.ArmBack);
             PartPainter back = new(batch, backPivot, in bones[(int)VectorBoneId.ArmBack], origin, sx, sy, hitFlash)

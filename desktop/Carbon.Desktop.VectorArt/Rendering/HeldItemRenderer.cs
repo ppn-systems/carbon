@@ -30,6 +30,7 @@ internal static class HeldItemRenderer
         in BonePose frontArmPose,
         in ActionState action,
         float swingTimer,
+        float restWeight,
         byte weaponUpgradeLevel = 0,
         float stretchX = 1f,
         float stretchY = 1f,
@@ -43,7 +44,7 @@ internal static class HeldItemRenderer
             return;
         }
 
-        HeldItemPose held = EquippedItemPose.Compute(rig, item, footPos, dir8, uniformScale, mirrorX, in frontArmPose, in action, swingTimer, stretchX, stretchY);
+        HeldItemPose held = EquippedItemPose.Compute(rig, item, footPos, dir8, uniformScale, mirrorX, in frontArmPose, in action, swingTimer, restWeight, stretchX, stretchY);
         float totalRot = held.Rotation;
         float itemScale = held.Scale;
         Vector2 itemCenter = held.Center;

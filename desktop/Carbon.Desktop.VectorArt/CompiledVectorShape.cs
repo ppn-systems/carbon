@@ -41,7 +41,9 @@ public readonly struct CompiledVectorShape
         this.PolygonPoints = polygonPoints;
         this.Role = role;
         this.Shade = shade;
-        (this.LightBand, this.DarkBand) = ShadeRamp.For(color, shade);
+        (this.LightBand, this.DarkBand) = role is VectorPaletteRole.Skin or VectorPaletteRole.SkinShadow
+            ? ShadeRamp.ForSkin(color, shade)
+            : ShadeRamp.For(color, shade);
     }
 
     /// <summary>Primitive shape type.</summary>

@@ -96,4 +96,19 @@ public sealed class ShadeRampTests
         bottom.B.Should().BeGreaterThan(bottom.R);
         top.R.Should().BeGreaterThan(top.B);
     }
+
+    [Fact]
+    public void ForSkin_TheShade_StaysWarmAndCloseToTheSkin()
+    {
+        // Arrange: the palest shipped skin, hue 25 degrees.
+        ColorRgba skin = new(0xF5, 0xC6, 0xA5, 255);
+
+        // Act
+        (_, ColorRgba shade) = ShadeRamp.ForSkin(skin);
+
+        // Assert: value times 0.86, and the hue turned by 6 degrees toward the cool side, not into mauve.
+        shade.R.Should().Be(211);
+        float hue = 60f * (shade.G - shade.B) / (shade.R - shade.B);
+        hue.Should().BeInRange(18f, 21f);
+    }
 }

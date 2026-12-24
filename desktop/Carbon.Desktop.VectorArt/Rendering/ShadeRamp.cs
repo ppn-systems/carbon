@@ -20,6 +20,10 @@ internal static class ShadeRamp
     private const float CoolTurn = 16f;
     private const float DarkSaturation = 1.12f;
     private const float DarkValue = 0.76f;
+
+    // Skin keeps nearly its own hue in the shade: turned as far as cloth it goes mauve and reads as stubble.
+    private const float SkinCoolTurn = 6f;
+    private const float SkinDarkValue = 0.86f;
     private const float GreySaturation = 0.10f;
     private const float GreyDarkMix = 0.18f;
     private const float GreyLightMix = 0.10f;
@@ -63,6 +67,25 @@ internal static class ShadeRamp
             value * (1f - ((1f - DarkValue) * effective)),
             baseColor.A);
         return (top, bottom);
+    }
+
+    /// <summary>Returns the bands of a skin colour: the usual light, and a shade that stays warm and close to it.</summary>
+    /// <param name="skin">Skin colour used for the middle band.</param>
+    /// <param name="strength">Shading strength; zero returns the skin colour for both bands.</param>
+    public static (ColorRgba Top, ColorRgba Bottom) ForSkin(ColorRgba skin, float strength = 1f)
+    {
+        if (strength <= 0f)
+        {
+            return (skin, skin);
+        }
+
+        (float hue, float saturation, float value) = ToHsv(skin);
+        ColorRgba bottom = FromHsv(
+            Turn(hue, CoolHue, SkinCoolTurn * strength),
+            saturation,
+            value * (1f - ((1f - SkinDarkValue) * strength)),
+            skin.A);
+        return (For(skin, strength).Top, bottom);
     }
 
     // Moves a hue toward a target by at most step degrees, the short way round the wheel.

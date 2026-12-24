@@ -28,15 +28,15 @@ public sealed class EquippedItemPoseTests
 
     public static TheoryData<string, float, float, float, float, float, float> Golden => new()
     {
-        { "rest_east", 101.536667f, 194.521866f, 100.53759f, 191.685715f, -1.12409019f, 0.472499967f },
-        { "rest_west_mirrored", 98.4633331f, 194.521866f, 99.46241f, 191.685715f, 5.83647919f, 0.472499967f },
+        { "rest_east", 101.536667f, 194.521866f, 102.948357f, 191.866867f, -0.296706021f, 0.472499967f },
+        { "rest_west_mirrored", 98.4633331f, 194.521866f, 97.0516434f, 191.866867f, 5.00909472f, 0.472499967f },
         { "swing_timer_only", 104.261925f, 195.449753f, 101.509178f, 196.659821f, 3.51283026f, 0.472499967f },
-        { "slash_wrist_curve", 102.864052f, 194.889038f, 103.922485f, 197.703568f, -4.28669071f, 0.472499967f },
+        { "slash_wrist_curve", 102.864052f, 194.889038f, 103.922485f, 197.703568f, 1.99649477f, 0.472499967f },
         { "slash_backhand_north", 104.724503f, 193.25f, 106.605881f, 195.595703f, 1.68020105f, 0.472499967f },
         { "bow_before_release", 104.031532f, 194.937805f, 107.037102f, 195.029526f, 0.815904498f, 0.472499967f },
         { "bow_after_release", 101.331093f, 194.429749f, 104.33667f, 194.521408f, 0.815886319f, 0.472499967f },
-        { "spin_even", 101.536667f, 194.521866f, 100.53759f, 191.685715f, -1.12409019f, 0.472499967f },
-        { "spin_odd", 98.4633331f, 194.521866f, 99.46241f, 191.685715f, 5.83647919f, 0.472499967f },
+        { "spin_even", 101.536667f, 194.521866f, 102.948357f, 191.866867f, -0.296706021f, 0.472499967f },
+        { "spin_odd", 98.4633331f, 194.521866f, 97.0516434f, 191.866867f, 5.00909472f, 0.472499967f },
         { "punch_holding_item", 102.634384f, 194.850739f, 103.901161f, 192.475464f, -0.295452356f, 0.422999978f },
         { "staff_cast", 105.402969f, 194.709396f, 106.246964f, 196.151047f, 1.82655358f, 0.472499967f },
     };
@@ -52,7 +52,7 @@ public sealed class EquippedItemPoseTests
         ActionState action = EquippedItemPoseCases.Action(kind, item, combo, progress);
         BonePose arm = EquippedItemPoseCases.Arm(in action);
 
-        HeldItemPose pose = EquippedItemPose.Compute(rig, itemArt!, new Vector2(100f, 200f), dir, 0.5f, mirror, in arm, in action, swing, 1.1f, 0.9f);
+        HeldItemPose pose = EquippedItemPose.Compute(rig, itemArt!, new Vector2(100f, 200f), dir, 0.5f, mirror, in arm, in action, swing, HeldRest.Weight(in action), 1.1f, 0.9f);
 
         pose.Hand.X.Should().BeApproximately(handX, Tolerance, name);
         pose.Hand.Y.Should().BeApproximately(handY, Tolerance, name);

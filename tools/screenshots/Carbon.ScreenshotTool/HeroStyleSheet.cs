@@ -249,6 +249,6 @@ internal static class HeroStyleSheet
             equipment: equipment,
             art: art,
             overlayTime: time,
-            layers: new RigPoseLayers { HurtWeight = hurt });
+            layers: new RigPoseLayers { HurtWeight = hurt, HitRemaining = hurt > 0f ? 0.1f : 0f });
     }
 }

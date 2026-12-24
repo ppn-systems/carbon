@@ -17,7 +17,7 @@ Every attack splits into **anticipation** (≤120 ms, shorter than monster teleg
 
 - **Pose-to-pose keyframes**: `Start` (`inOut`) → `Anticipation` (`out` snap into strike) → `Contact` (squash `scaleY≈0.94`, `scaleX≈1.05`, `out`) → `Follow-through` (head/cape lag 1 key, `inOut`) → `Recovery` (`inOut`).
 - **Combos**: Bare hands alternate jab/hook; 1H weapons cycle forehand/backhand/thrust within 0.9 s; axes/pickaxes use overhead; bows draw/hold/release; staves raise and push.
-- **Attachment & Commit**: Held item angle = arm angle + wrist curve; rig shifts up to 2.5 units toward aim during active window across all 8 facings. Without an attack the item takes the rest pose of its category ([character bodies](character-bodies.md) §3); an attack leaves it in 40 ms, contact frames and timing unchanged.
+- **Attachment & Commit**: Held item angle = arm angle + wrist curve; rig shifts up to 2.5 units toward aim during active window across all 8 facings. Without an attack the item takes the rest pose its art names (`heldRest`) ([character bodies](character-bodies.md) §3); an attack leaves it in 40 ms, contact frames and timing unchanged.
 - **Locomotion**: walk and run have 8 keys (contact, down, pass, up for each foot); feet lift 2.6 units walking and 4 running, a run leans 12° where the lean can be seen (profile).
 
 ## 3. Impact Feel, Trails & Performance
