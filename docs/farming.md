@@ -23,6 +23,8 @@ All use the interact key on a plot within builder reach, and depend on the held 
 | watering can | a water tile | fill to 20 uses |
 | hoe | has a crop | clear |
 
+Holding the key repeats a plant, water or harvest on the next plot in reach, at most four a second, each after the server answered the last. It never clears, and a refusal ends it.
+
 ## Crops
 
 | Crop | Grows for | Seed | Seed also found on |

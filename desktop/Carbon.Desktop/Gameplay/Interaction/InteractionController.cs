@@ -47,6 +47,7 @@ internal sealed class InteractionController(IWorldSession session)
     private const float PromptHeightPixels = 26f;
 
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
+    private FarmRepeat? _farmRepeat;
 
     /// <summary>Gets the target of the interact key this frame (also what the prompt shows).</summary>
     public InteractionTarget Current { get; private set; }
@@ -110,6 +111,7 @@ internal sealed class InteractionController(IWorldSession session)
     {
         ArgumentNullException.ThrowIfNull(openForge);
         InteractionTarget target = this.Current;
+        (_farmRepeat ??= new FarmRepeat(_session)).Begin(in target);
         return target.Kind switch
         {
             InteractionKind.PickUp => _session.TryPickupLoot(target.NetworkId),
@@ -140,6 +142,11 @@ internal sealed class InteractionController(IWorldSession session)
             _ => false,
         };
     }
+
+    /// <summary>Repeats the farm action of a held interact key (<see cref="FarmRepeat"/>).</summary>
+    /// <param name="held">Whether the key is still down.</param>
+    /// <param name="now">A monotonic clock in seconds.</param>
+    public void UpdateHold(bool held, double now) => _farmRepeat?.Update(held, now);
 
     private bool TriggerPortalInteract(int tileX, int tileY)
     {

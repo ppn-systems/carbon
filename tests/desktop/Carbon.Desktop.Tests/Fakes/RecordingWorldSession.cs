@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Contracts.Maps;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
@@ -133,6 +135,11 @@ internal sealed class RecordingWorldSession : IWorldSession
 
     public bool TryUpdateBuildPermission(string targetCharacterName, bool allow) => this.Record($"Perm({targetCharacterName},{allow})");
 
+    /// <summary>Gets or sets the farm plots (null: no farming).</summary>
+    public FarmPlotStore? FarmPlots { get; set; }
+
+    public bool TryFarm(FarmActionKind action, int tileX, int tileY) => this.Record($"Farm({action},{tileX},{tileY})");
+
     public bool TryPickupLoot(ulong lootNetworkId) => this.Record($"PickUp({lootNetworkId})");
 
     private bool Record(string command)
@@ -149,7 +156,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public bool IsConnected => Unused<bool>();
     public bool IsUdpActive => Unused<bool>();
     public float BuildReachTiles => Unused<float>();
-    public StructureCatalog? StructureDefinitions => Unused<StructureCatalog?>();
+    public StructureCatalog? StructureDefinitions => this.FarmPlots is null ? Unused<StructureCatalog?>() : StructureCatalog.LoadEmbedded();
     public string ConnectionLabel => Unused<string>();
     public SessionLinkState LinkState => Unused<SessionLinkState>();
     public string ActiveCharacterName => Unused<string>();
@@ -184,7 +191,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public HeroArchetypeClass LocalPlayerClass => Unused<HeroArchetypeClass>();
     public CharacterTraits LocalCharacterTraits => Unused<CharacterTraits>();
     public CharacterSkillMask LocalUnlockedSkillMask => Unused<CharacterSkillMask>();
-    public byte SelectedHotbarSlot => Unused<byte>();
+    public byte SelectedHotbarSlot => this.FarmPlots is null ? Unused<byte>() : (byte)0;
     public InventoryContainer Inventory => Unused<InventoryContainer>();
     public Vector2 LastAttackDirection => Unused<Vector2>();
     public float AttackSwingTimer => Unused<float>();

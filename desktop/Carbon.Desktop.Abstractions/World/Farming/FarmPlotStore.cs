@@ -22,6 +22,26 @@ public sealed class FarmPlotStore
     public FarmingRules? Rules { get; set; }
 
     private bool _raining;
+    private int _answered;
+    private int _refused;
+
+    /// <summary>Gets how many farm requests the server has answered.</summary>
+    public int AnsweredActions => Volatile.Read(ref _answered);
+
+    /// <summary>Gets how many of them it refused.</summary>
+    public int RefusedActions => Volatile.Read(ref _refused);
+
+    /// <summary>Takes the server's answer to one farm request.</summary>
+    public void NoteAnswer(bool accepted)
+    {
+        // The refusal first: a reader that sees the answer must see it too.
+        if (!accepted)
+        {
+            _ = Interlocked.Increment(ref _refused);
+        }
+
+        _ = Interlocked.Increment(ref _answered);
+    }
 
     /// <summary>Takes a push; <paramref name="now"/> is the client clock in seconds.</summary>
     public void Apply(FarmPlotSync packet, double now)

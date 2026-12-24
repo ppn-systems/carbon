@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.Contracts.Entities;
@@ -324,6 +325,7 @@ internal sealed class WorldInteractionInput
             }
         }
 
+        _interaction.UpdateHold(input.InteractHeld, Stopwatch.GetElapsedTime(0).TotalSeconds);
         if (input.InteractOrPickupPressed)
         {
             _ = _interaction.TryInteract(
