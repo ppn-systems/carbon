@@ -73,6 +73,23 @@ public sealed class ShrineWorldTests
     }
 
     [Fact]
+    public void Pray_HitAfterAHeal_IsStillBroken_ThoughHealthIsAboveWhereItStarted()
+    {
+        Fixture f = new();
+        f.World.Simulation.Entities.SetHealth(f.Hero.Entity, new HealthComponent(50f, 100f));
+        f.Pray().Should().Be(OpStatus.Ok);
+        f.Step(5);
+        f.World.Simulation.Entities.SetHealth(f.Hero.Entity, new HealthComponent(80f, 100f));
+        f.Step(5);
+        f.World.Simulation.Entities.SetHealth(f.Hero.Entity, new HealthComponent(70f, 100f));
+
+        f.Step(PrayerTicks);
+
+        f.Blessings().Should().BeEmpty();
+        f.Sink.ShrineStatuses.Select(s => s.Phase).Should().Contain(ShrinePhase.Interrupted);
+    }
+
+    [Fact]
     public void Pray_AtTheSameShrine_IsRefusedUntilTheNextUtcDay()
     {
         Fixture f = new();

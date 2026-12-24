@@ -1569,6 +1569,8 @@ public sealed partial class AuthoritativeWorld :
     void IBoutPulses.Settle(PlayerState state, BoutFighter fighter, in StatusPulseEvent pulse) =>
         this.SettleBoutPulseLocked(state, fighter, in pulse);
 
+    void IMonsterPulses.Died(ushort archetypeId, Vector2 home) => _crypts.OnMonsterDiedLocked(archetypeId, home);
+
     void IMonsterPulses.Hurt(PlayerState caster, ulong monsterNetworkId, float damage, bool killed)
     {
         // The event boss counts its damage apart (ADR-102).

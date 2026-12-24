@@ -163,7 +163,6 @@ public sealed partial class AuthoritativeWorld
             this.StepLightningLocked();
             this.ProcessDespawnedEntitiesLocked();
             this.StepFishingLocked();
-            _shrines.StepLocked();
             _farming.StepHarvestSaveLocked();
             this.StepTowerLocked();
             this.StepRiftLocked();
@@ -260,6 +259,8 @@ public sealed partial class AuthoritativeWorld
 
                 _stamina.QueueStatusIfChanged(observer);
             }
+
+            _shrines.StepLocked(); // after the loop above, which regenerates health
 
             _replication.ClearDirtyFlags();
 

@@ -58,7 +58,7 @@ first places it. The `AncientShrine` prop exists and does nothing.
 
 ### Saved data
 
-- **D15.** The chunk delta format becomes 3 and both database schema versions become 2 (ADR-119: no migration).
+- **D15.** The chunk delta format becomes 3 and both database schema versions become 3 (ADR-119: no migration).
 
 ## Alternatives considered
 

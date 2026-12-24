@@ -149,9 +149,9 @@ internal sealed class StatusPulseService
                     {
                         _monsters.Killed(dotCaster, monsterNet.NetworkId, mPos);
                     }
-                    else
+                    else if (_actorsByNetworkId.Remove(monsterNet.NetworkId, out NpcActorProfile meta))
                     {
-                        _ = _actorsByNetworkId.Remove(monsterNet.NetworkId);
+                        _monsters.Died(meta.ArchetypeId, meta.HomePos); // ADR-126 D2
                     }
 
                     _simulation.DespawnEntity(pulse.Target);

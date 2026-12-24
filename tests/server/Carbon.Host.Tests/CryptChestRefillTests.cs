@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
+using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
 using Carbon.Creatures;
@@ -103,6 +104,24 @@ public sealed class CryptChestRefillTests
 
         f.KillByHand(f.SpawnWarden());
 
+        f.Chest!.IsEmpty.Should().BeFalse();
+    }
+
+    [Fact]
+    public void AWardenBledToDeathWithNoCasterInTheWorld_FillsTheChest()
+    {
+        Fixture f = new();
+        _ = f.Seed();
+        f.Empty();
+        f.Time.Advance(TimeSpan.FromHours(3));
+        Entity warden = f.SpawnWarden();
+        f.World.Simulation.Entities.SetHealth(warden, new HealthComponent(0.5f, 100f));
+
+        _ = f.World.StatusRules.Attach(warden);
+        f.World.StatusRules.Apply(warden, "bleeding", StatusSource.None).Should().BeTrue();
+        f.Step(90);
+
+        f.World.Simulation.Entities.IsAlive(warden).Should().BeFalse();
         f.Chest!.IsEmpty.Should().BeFalse();
     }
 

@@ -103,7 +103,7 @@ internal sealed class ShrineService
         return OpStatus.Ok;
     }
 
-    /// <summary>Breaks disturbed prayers and blesses finished ones. Runs once per tick.</summary>
+    /// <summary>Breaks disturbed prayers and blesses finished ones. Runs once per tick, after anything that heals.</summary>
     public void StepLocked()
     {
         foreach (KeyValuePair<ulong, PlayerState> pair in _players)
@@ -123,6 +123,11 @@ internal sealed class ShrineService
             {
                 state.Prayer = null;
                 this.BlessLocked(state, in prayer);
+            }
+            else
+            {
+                // A heal must not hide a later, smaller hit: the next step compares with the health of this one.
+                state.Prayer = prayer with { Health = _simulation.Entities.GetHealth(state.Entity).Current };
             }
         }
     }

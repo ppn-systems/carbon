@@ -13,6 +13,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Maps.Biomes;
 
 namespace Carbon.Desktop.Hud.Travel;
 
@@ -25,14 +26,14 @@ internal sealed class WaystoneModalWidget
         "waystone.bearing.s", "waystone.bearing.sw", "waystone.bearing.w", "waystone.bearing.nw",
     ];
 
-    private readonly CachedLabel<(uint Serial, int Entry, int Version)>[] _names =
-        CachedLabel<(uint Serial, int Entry, int Version)>.Rows(WaystoneWindowLayout.Rows);
+    private readonly CachedLabel<(WaystoneDestinationKind Kind, string Name, int Version)>[] _names =
+        CachedLabel<(WaystoneDestinationKind Kind, string Name, int Version)>.Rows(WaystoneWindowLayout.Rows);
 
-    private readonly CachedLabel<(uint Serial, int Entry, int Version)>[] _places =
-        CachedLabel<(uint Serial, int Entry, int Version)>.Rows(WaystoneWindowLayout.Rows);
+    private readonly CachedLabel<(string WorldId, BiomeKind Biome, int Version)>[] _places =
+        CachedLabel<(string WorldId, BiomeKind Biome, int Version)>.Rows(WaystoneWindowLayout.Rows);
 
-    private readonly CachedLabel<(uint Serial, int Entry, int Version)>[] _ways =
-        CachedLabel<(uint Serial, int Entry, int Version)>.Rows(WaystoneWindowLayout.Rows);
+    private readonly CachedLabel<(int FromX, int FromY, int ToX, int ToY, bool SameWorld, bool Here, int Version)>[] _ways =
+        CachedLabel<(int FromX, int FromY, int ToX, int ToY, bool SameWorld, bool Here, int Version)>.Rows(WaystoneWindowLayout.Rows);
 
     private readonly CachedLabel<(int Page, int Pages, int Version)> _page = new();
 
@@ -168,32 +169,33 @@ internal sealed class WaystoneModalWidget
         WaystoneDestinationView entry = view.Entries![index];
         RectangleF rect = WaystoneWindowLayout.Row(in panel, row);
         ColorRgba outline = UiPalette.TextOutline;
-        string name = _names[row].Get((view.Serial, index, version), _ => NameOf(entry));
+        string name = _names[row].Get((entry.Kind, entry.Name, version), static k => NameOf(k.Kind, k.Name));
         NineSliceUiSkin.DrawTruncatedOutlinedString(
             spriteBatch, font, name, new Vector2(rect.X + 10f, rect.Y + 2f), 260f, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
         string place = _places[row].Get(
-            (view.Serial, index, version),
-            _ => GameText.Format(
+            (entry.WorldId, entry.Biome, version),
+            static k => GameText.Format(
                 "waystone.place",
-                new TextArg("world", GameText.Get(WorldKeyOf(entry.WorldId))),
-                new TextArg("biome", GameText.Get(GameText.BiomeKey(entry.Biome)))));
+                new TextArg("world", GameText.Get(WorldKeyOf(k.WorldId))),
+                new TextArg("biome", GameText.Get(GameText.BiomeKey(k.Biome)))));
         NineSliceUiSkin.DrawTruncatedOutlinedString(
             spriteBatch, font, place, new Vector2(rect.X + 10f, rect.Y + 18f), 300f, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
 
         // A distance between two worlds means nothing, so only the traveller's own world shows one.
-        (int tileX, int tileY) = (view.TileX, view.TileY);
         bool sameWorld = string.Equals(entry.WorldId, currentWorldId, StringComparison.OrdinalIgnoreCase);
-        string way = _ways[row].Get((view.Serial, index, version), _ => WayOf(entry, tileX, tileY, sameWorld, isHere));
+        string way = _ways[row].Get(
+            (view.TileX, view.TileY, entry.TileX, entry.TileY, sameWorld, isHere, version),
+            static k => WayOf(k.FromX, k.FromY, k.ToX, k.ToY, k.SameWorld, k.Here));
         NineSliceUiSkin.DrawTruncatedOutlinedString(
             spriteBatch, font, way, new Vector2(rect.X + 340f, rect.Y + 10f), 170f, UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
     }
 
-    private static string NameOf(in WaystoneDestinationView entry) => entry.Kind switch
+    private static string NameOf(WaystoneDestinationKind kind, string name) => kind switch
     {
         WaystoneDestinationKind.HomeBed => GameText.Get("waystone.home"),
         WaystoneDestinationKind.Skyhaven => GameText.Get("waystone.skyhaven"),
-        WaystoneDestinationKind.Waystone => entry.Name.Length > 0 ? entry.Name : GameText.Get("waystone.unnamed"),
-        _ => entry.Name,
+        WaystoneDestinationKind.Waystone => name.Length > 0 ? name : GameText.Get("waystone.unnamed"),
+        _ => name,
     };
 
     private static string WorldKeyOf(string worldId) => worldId switch
@@ -204,19 +206,19 @@ internal sealed class WaystoneModalWidget
         _ => "party.world.elsewhere",
     };
 
-    private static string WayOf(in WaystoneDestinationView entry, int fromTileX, int fromTileY, bool sameWorld, bool isHere)
+    private static string WayOf(int fromTileX, int fromTileY, int toTileX, int toTileY, bool sameWorld, bool isHere)
     {
         if (isHere)
         {
             return GameText.Get("waystone.here");
         }
 
-        int bearing = WaystoneRows.Bearing(fromTileX, fromTileY, entry.TileX, entry.TileY);
+        int bearing = WaystoneRows.Bearing(fromTileX, fromTileY, toTileX, toTileY);
         return !sameWorld || bearing < 0
             ? string.Empty
             : GameText.Format(
                 "waystone.way",
-                new TextArg("tiles", WaystoneRows.DistanceTiles(fromTileX, fromTileY, entry.TileX, entry.TileY)),
+                new TextArg("tiles", WaystoneRows.DistanceTiles(fromTileX, fromTileY, toTileX, toTileY)),
                 new TextArg("bearing", GameText.Get(s_bearings[bearing])));
     }
 }
