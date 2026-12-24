@@ -66,7 +66,7 @@ public sealed class GearEconomyTests(ITestOutputHelper output)
     public void Loot_EveryDroppedResource_IsSellableToATrader()
     {
         TraderCatalog traders = TraderCatalog.LoadFromJson(ShippedConfig.Read("traders.json"), ShippedConfig.Items, ShippedConfig.Economy);
-        PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy, traders);
+        PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy, ShippedConfig.CraftingFees, traders);
         List<string> unsold = [];
         foreach (ItemCatalogEntry item in DroppedResources())
         {

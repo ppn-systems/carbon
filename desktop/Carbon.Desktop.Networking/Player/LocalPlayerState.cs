@@ -134,17 +134,33 @@ internal sealed class LocalPlayerState
         this.SkillActionLockDuration = 0f;
     }
 
+    /// <summary>
+    /// Forgets the wallet and the needs of the character played before. Call it before asking to enter the world: the
+    /// server pushes both on entry, and they may arrive before the reply (issue #410).
+    /// </summary>
+    public void ResetWalletAndNeeds()
+    {
+        _ = Interlocked.Exchange(ref _gold, 0L);
+        _ = Interlocked.Exchange(ref _diamonds, 0L);
+        this.WalletSequence = 0UL;
+        this.HasWalletSync = false;
+        this.Food = 100f;
+        this.MaxFood = 100f;
+        this.HungerState = 0;
+        this.Malnutrition = 0f;
+        this.Mood = 50f;
+        this.FoodPoisoned = false;
+        this.EatProgress = -1f;
+        this.Rest = 100f;
+        this.MaxRest = 100f;
+        this.RestState = 0;
+        this.RestMode = RestMode.None;
+    }
+
     /// <summary>Populates local character state from a <see cref="CharacterEnterWorld"/> response.</summary>
-    public void ApplyEnterWorld(
-        CharacterEnterWorld enter,
-        bool resetNeedsAndWallet)
+    public void ApplyEnterWorld(CharacterEnterWorld enter)
     {
         ArgumentNullException.ThrowIfNull(enter);
-
-        if (resetNeedsAndWallet)
-        {
-            this.ResetWalletAndNeeds();
-        }
 
         this.Power = Math.Max(100UL, enter.Power);
         this.Potential = enter.Potential;
@@ -404,25 +420,6 @@ internal sealed class LocalPlayerState
         this.RestMode = mode;
         this.RestState = restState;
         this.HungerState = hungerState;
-    }
-
-    private void ResetWalletAndNeeds()
-    {
-        _ = Interlocked.Exchange(ref _gold, 0L);
-        _ = Interlocked.Exchange(ref _diamonds, 0L);
-        this.WalletSequence = 0UL;
-        this.HasWalletSync = false;
-        this.Food = 100f;
-        this.MaxFood = 100f;
-        this.HungerState = 0;
-        this.Malnutrition = 0f;
-        this.Mood = 50f;
-        this.FoodPoisoned = false;
-        this.EatProgress = -1f;
-        this.Rest = 100f;
-        this.MaxRest = 100f;
-        this.RestState = 0;
-        this.RestMode = RestMode.None;
     }
 
     /// <summary>Gets the race, 1 until a look says otherwise.</summary>

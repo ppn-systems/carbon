@@ -59,7 +59,7 @@ public sealed class WanderingTraderTests
     public void Wares_EveryRoll_CostsTwoToThreeTimesTheListPriceForGold()
     {
         s_catalog.TryGet(WanderingSchedule.ProfileId, out TraderProfile profile).Should().BeTrue();
-        PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy);
+        PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy, ShippedConfig.CraftingFees);
         Span<TraderStockSlot> slots = stackalloc TraderStockSlot[TraderCatalog.MaxSlots];
         HashSet<uint> seen = [];
         for (long epoch = 0; epoch < 500; epoch++)
@@ -113,7 +113,7 @@ public sealed class WanderingTraderTests
     public void Wares_AreNeverBoughtBack()
     {
         s_catalog.TryGet(WanderingSchedule.ProfileId, out TraderProfile profile).Should().BeTrue();
-        PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy);
+        PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy, ShippedConfig.CraftingFees);
 
         profile.BuyRatioPercent.Should().Be(0);
         foreach (TraderStockEntry entry in profile.Entries)

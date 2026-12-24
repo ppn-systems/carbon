@@ -21,7 +21,7 @@ public sealed class TradeBatchTests
     private const int Bag = PlayerInventoryLayout.BagLimit;
 
     private static readonly GameplayKey s_stockKey = TestGameplayKeys.Key(2026UL);
-    private static readonly PriceBook s_prices = new(ShippedConfig.Items, ShippedConfig.Economy);
+    private static readonly PriceBook s_prices = new(ShippedConfig.Items, ShippedConfig.Economy, ShippedConfig.CraftingFees);
     private static readonly Lazy<TraderCatalog> s_catalog = new(() => TraderCatalog.LoadFromJson(ShippedConfig.Read("traders.json"), ShippedConfig.Items, ShippedConfig.Economy));
 
     private static uint Crystal => ShippedConfig.Items.ResolveId("mana_crystal");

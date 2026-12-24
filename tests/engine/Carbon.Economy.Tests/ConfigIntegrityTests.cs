@@ -158,7 +158,7 @@ public sealed class ConfigIntegrityTests
     [Fact]
     public void Recipes_NeverDestroyBaseValue()
     {
-        PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy);
+        PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy, ShippedConfig.CraftingFees);
         foreach (CraftingRecipe recipe in ShippedConfig.Recipes.All)
         {
             prices.GetOutputValue(recipe).Should().BeGreaterThanOrEqualTo(
@@ -170,7 +170,7 @@ public sealed class ConfigIntegrityTests
     [Fact]
     public void Vendor_BuyCraftSellLoops_NeverMintGold()
     {
-        PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy);
+        PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy, ShippedConfig.CraftingFees);
         foreach (ItemCatalogEntry item in ShippedConfig.Items.All)
         {
             long buy = prices.GetBuyPrice(item.Id);
@@ -351,7 +351,7 @@ public sealed class ConfigIntegrityTests
     public void Traders_ShippedBuybackRatiosAndStockPrices_NeverAllowArbitrage()
     {
         TraderCatalog catalog = TraderCatalog.LoadFromJson(ShippedConfig.Read("traders.json"), ShippedConfig.Items, ShippedConfig.Economy);
-        PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy, catalog);
+        PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy, ShippedConfig.CraftingFees, catalog);
 
         foreach (TraderProfile profile in catalog.Profiles)
         {

@@ -19,7 +19,7 @@ public sealed class EconomyBalanceSimulatorTests
 {
     private const int Hours = 20;
     private static readonly int[] s_levels = [1, 5, 9, 10, 15, 20, 24, 25, 30, 35, 40, 45, 49, 50, 55, 60, 65, 70, 74, 75, 80, 85, 90, 95, 100];
-    private static GameEconomy Economy => GameEconomy.Load(ShippedConfig.Read("items.json"), ShippedConfig.Read("recipes.json"), ShippedConfig.Read("economy.json"), ShippedConfig.Read("loot.json"));
+    private static GameEconomy Economy => GameEconomy.Load(ShippedConfig.Read("items.json"), ShippedConfig.Read("recipes.json"), ShippedConfig.Read("economy.json"), ShippedConfig.Read("crafting_fees.json"), ShippedConfig.Read("loot.json"));
 
     [Fact]
     public void Simulate_PlayerHoursAtEveryStage_NetGoldAndSinkShareStayInsideDesignBands()

@@ -367,7 +367,7 @@ public sealed class WeatherWorldTests
                 .Replace("\"minWaitSeconds\": 6, \"maxWaitSeconds\": 12", "\"minWaitSeconds\": 6, \"maxWaitSeconds\": 6", StringComparison.Ordinal);
             static string Read(string file) => File.ReadAllText(Path.Combine(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!, file));
             GameEconomy economy = GameEconomy.Load(
-                Read("items.json"), Read("recipes.json"), Read("economy.json"), Read("loot.json"), Read("enhancement.json"), Read("repair.json"), fishingJson: fishing);
+                Read("items.json"), Read("recipes.json"), Read("economy.json"), Read("crafting_fees.json"), Read("loot.json"), Read("enhancement.json"), Read("repair.json"), fishingJson: fishing);
 
             this.World = new AuthoritativeWorld(new AuthoritativeWorldDependencies
             {
