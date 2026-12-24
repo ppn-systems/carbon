@@ -62,6 +62,12 @@ public sealed class ChatPanelState
     /// <summary>Gets the typed text.</summary>
     public string Input => _inputText;
 
+    /// <summary>Gets the newest answer to something the player did (<see cref="ChatTabs.IsAnswer"/>), if any.</summary>
+    public ChatLine? LatestAnswer { get; private set; }
+
+    /// <summary>Gets how many answers have arrived.</summary>
+    public int AnswerCount { get; private set; }
+
     /// <summary>Gets or sets how many rows the log is scrolled up from the newest.</summary>
     public int ScrollRows { get; set; }
 
@@ -183,6 +189,12 @@ public sealed class ChatPanelState
         if (lifetime > 0)
         {
             line.ExpiresAt = _time.GetUtcNow().AddSeconds(lifetime);
+        }
+
+        if (ChatTabs.IsAnswer(line))
+        {
+            this.LatestAnswer = line;
+            this.AnswerCount++;
         }
 
         this.Log.Add(line, this.ActiveTab);

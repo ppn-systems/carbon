@@ -4,12 +4,14 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
+using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Social;
 using FluentAssertions;
+using NSubstitute;
 using Xunit;
 using Carbon.Desktop.Hud.Social.Tabs;
 using Carbon.Desktop.Hud.Targeting;
@@ -177,6 +179,34 @@ public sealed class SocialPanelTests
         PlayerTargetElement.Actions(officer, "Cid", "KN").Should().Be(0b1_0111, "already in this guild");
         PlayerTargetWidget.IsEnabled(0b0101, 2).Should().BeTrue();
         PlayerTargetWidget.IsEnabled(0b0101, 1).Should().BeFalse();
+    }
+
+    [Fact]
+    public void SocialWindow_ShowsTheAnswerToWhatWasDoneInIt_AndKeepsAWrongName()
+    {
+        SocialModalState state = new();
+        SocialModalWidget widget = new(state);
+        ChatPanelState chat = new();
+        chat.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.PlayerNotFound, Args = ["Old"] });
+        state.Open(SocialTab.Friends);
+        widget.ReadAnswer(chat).Should().BeNull("an answer from before the window opened says nothing about it");
+        ISocialSession social = Substitute.For<ISocialSession>();
+        _ = social.TryFriend(FriendAction.Request, "Bbo").Returns(true);
+        state.AddFriendInput.IsFocused = true;
+        state.AddFriendInput.SetText("Bbo");
+
+        widget.HandleEnterPressed(social, 0L).Should().BeTrue();
+        ChatLine refused = new() { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.PlayerNotFound, Args = ["Bbo"] };
+        chat.Add(refused);
+        chat.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.Announcement, Args = ["restart"] });
+
+        widget.ReadAnswer(chat).Should().BeSameAs(refused, "news is not an answer");
+        state.AddFriendInput.Text.Should().Be("Bbo");
+
+        state.AddFriendInput.SetText("bob");
+        chat.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.FriendRequestSent, Args = ["Bob"] });
+        _ = widget.ReadAnswer(chat);
+        state.AddFriendInput.Text.Should().BeEmpty("the accepted name is done with");
     }
 
     [Fact]

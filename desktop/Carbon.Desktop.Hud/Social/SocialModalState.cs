@@ -158,6 +158,9 @@ public sealed class SocialModalState
     /// <summary>Gets the seconds left in which a second click on an armed button confirms it.</summary>
     public float ConfirmLeft { get; private set; }
 
+    /// <summary>Gets how many times the window has been opened.</summary>
+    public int OpenCount { get; private set; }
+
     /// <summary>Opens or closes the panel.</summary>
     public void Toggle()
     {
@@ -174,6 +177,11 @@ public sealed class SocialModalState
     /// <summary>Opens the modal on a tab.</summary>
     public void Open(SocialTab tab)
     {
+        if (!this.IsOpen)
+        {
+            this.OpenCount++;
+        }
+
         this.IsOpen = true;
         this.SelectTab(tab);
     }
