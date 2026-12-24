@@ -409,6 +409,100 @@ public sealed class ChestServiceTests
         f.Sink.ChestStatuses.Should().ContainSingle(x => x.ConnectionId == OwnerConn && x.Status.Capacity == 27);
     }
 
+    [Fact]
+    public async Task HeldGear_PutIntoAndTakenOutOfAChest_StatsAndLookFollowInTheSameTick()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterPlayerAsync(OwnerConn, f.OwnerCharId, "Holder", bag => bag.SetSlot(0, f.HaleSword())).ConfigureAwait(true);
+        await f.EnterPlayerAsync(GuestConn, f.GuestCharId, "Watcher", _ => { }).ConfigureAwait(true);
+        float bare = f.Sink.LatestStats[GuestConn].MaxHealth;
+        float armed = f.Sink.LatestStats[OwnerConn].MaxHealth;
+        armed.Should().BeGreaterThan(bare, "the enchanted sword gives health from the first tick on");
+        (await f.OpenAsync(OwnerConn, f.ChestX, f.ChestY, open: true).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+
+        f.Sink.EquipmentChanges.Clear();
+        (await f.PutAsync(OwnerConn, f.ChestX, f.ChestY, 0, 0, 0, (ushort)f.WoodSword).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        f.Sink.LatestStats[OwnerConn].MaxHealth.Should().Be(bare, "the sword is in the chest, so its health is gone");
+        f.Sink.EquipmentChanges.Should().ContainSingle().Which.WeaponId.Should().Be(0);
+
+        f.Sink.EquipmentChanges.Clear();
+        (await f.TakeAsync(OwnerConn, f.ChestX, f.ChestY, 0, 0, 0, (ushort)f.WoodSword).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        f.Sink.LatestStats[OwnerConn].MaxHealth.Should().Be(armed);
+        f.Sink.EquipmentChanges.Should().ContainSingle().Which.WeaponId.Should().Be((ushort)f.WoodSword);
+    }
+
+    [Fact]
+    public async Task BagChangeThatLeavesTheGearAlone_SendsNoExtraStatsAndNoLook()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterPlayerAsync(
+            OwnerConn,
+            f.OwnerCharId,
+            "Holder",
+            bag =>
+            {
+                bag.SetSlot(0, f.HaleSword());
+                bag.SetSlot(12, new ItemSlot(f.WoodLog, 10));
+                bag.SetSlot(13, new ItemSlot(f.WoodLog, 3));
+            }).ConfigureAwait(true);
+        (await f.OpenAsync(OwnerConn, f.ChestX, f.ChestY, open: true).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        f.Step(10);
+        f.Sink.StatsSyncs.Clear();
+        f.Sink.EquipmentChanges.Clear();
+
+        (await f.PutAsync(OwnerConn, f.ChestX, f.ChestY, 0, 12, 0, (ushort)f.WoodLog).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        f.World.TryDestroyInventoryItem(OwnerConn, 13, 1).Should().Be(OpStatus.Ok);
+        f.Step(9);
+
+        f.Sink.StatsSyncs.Should().HaveCount(1, "only the periodic sync falls into these ten ticks");
+        f.Sink.EquipmentChanges.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task WeaponCraftedIntoTheHeldSlot_IsShownAndCountedAtOnce()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterPlayerAsync(
+            OwnerConn,
+            f.OwnerCharId,
+            "Crafter",
+            bag =>
+            {
+                bag.SetSlot(10, new ItemSlot(f.Economy.Items.ResolveId("wood_plank"), 3));
+                bag.SetSlot(11, new ItemSlot(f.Economy.Items.ResolveId("plant_fiber"), 2));
+            }).ConfigureAwait(true);
+        f.Step(10);
+        f.Sink.StatsSyncs.Clear();
+        f.Sink.EquipmentChanges.Clear();
+
+        f.World.TryCraftRecipe(OwnerConn, 62, 1).Should().Be(OpStatus.Ok);
+        f.Step(1);
+
+        f.FindBagItem(OwnerConn, f.WoodSword).Quantity.Should().Be(1);
+        f.Sink.StatsSyncs.Should().NotBeEmpty();
+        f.Sink.EquipmentChanges.Should().ContainSingle().Which.WeaponId.Should().Be((ushort)f.WoodSword);
+    }
+
+    [Fact]
+    public async Task HeldWeaponDroppedAndPickedUpAgain_StatsFollowThePickup()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterPlayerAsync(OwnerConn, f.OwnerCharId, "Holder", bag => bag.SetSlot(0, f.HaleSword())).ConfigureAwait(true);
+        float armed = f.Sink.LatestStats[OwnerConn].MaxHealth;
+
+        f.World.TryDropInventoryItem(OwnerConn, 0, 1).Should().Be(OpStatus.Ok);
+        f.Step(1);
+        f.Sink.LatestStats[OwnerConn].MaxHealth.Should().BeLessThan(armed);
+
+        f.Step(30);
+        ulong loot = f.Sink.Spawns.Last(s => s.ConnectionId == OwnerConn && s.Snapshot.Kind == EntityKind.LootDrop).Snapshot.NetworkId;
+        f.World.EnqueuePickupLoot(OwnerConn, loot).Should().Be(OpStatus.Ok);
+        f.Step(2);
+
+        f.FindBagItem(OwnerConn, f.WoodSword).Quantity.Should().Be(1);
+        f.Sink.LatestStats[OwnerConn].MaxHealth.Should().Be(armed);
+    }
+
     private sealed class Fixture : IDisposable
     {
         private readonly TestDatabase _database;
@@ -461,6 +555,12 @@ public sealed class ChestServiceTests
         public uint WoodLog => this.Economy.Items.ResolveId("wood_log");
 
         public uint WoodSword => this.Economy.Items.ResolveId("wood_sword");
+
+        public ItemSlot HaleSword()
+        {
+            default(ItemEnchantments).TryAppend(new EnchantLine(13, 1), out ItemEnchantments lines).Should().BeTrue();
+            return new ItemSlot(this.WoodSword, 1, InstanceId: 909UL, Durability: 70f, Enchantments: lines);
+        }
 
         public static async Task<Fixture> CreateAsync(TestDatabase? database = null, bool placeChest = true)
         {

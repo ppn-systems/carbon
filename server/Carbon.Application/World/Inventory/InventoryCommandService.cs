@@ -366,9 +366,8 @@ internal sealed class InventoryCommandService
                     state.Session = state.Session with { SelectedHarvestTier = newTier };
                 }
                 bool gearChanged = InventorySlotRules.TouchesGear(_slotScratch, selected);
-                bool statsChanged = gearChanged || command.Kind is InventorySlotCommandKind.Drop or InventorySlotCommandKind.Destroy;
 
-                if (statsChanged)
+                if (gearChanged)
                 {
                     _progression.RecomputeDerivedStats(state);
                 }
@@ -378,7 +377,7 @@ internal sealed class InventoryCommandService
                 if (_clock.IsDrainingCommands)
                 {
                     _updates.StageSlots(connectionId, _slotScratch);
-                    if (statsChanged)
+                    if (gearChanged)
                     {
                         _updates.StageStats(state, leveledUp: false);
                     }
@@ -390,15 +389,11 @@ internal sealed class InventoryCommandService
                 }
                 else
                 {
-                    if (statsChanged)
+                    if (gearChanged)
                     {
                         statsSnap = _updates.BuildStats(state, clearLevelUpPending: false);
                         _updates.SnapshotCooldowns(state, ref cooldownBuffer);
                         hasStats = true;
-                    }
-
-                    if (gearChanged)
-                    {
                         look = EquipmentLook.Of(state, _itemRules().Enchantments);
                         _area.SnapshotNearby(state, ref recipientBuffer);
                     }

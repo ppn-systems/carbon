@@ -170,6 +170,8 @@ internal sealed class PlayerEntryService
             character.WalletSequence);
         _commerce.QueueWalletSync(playerState);
         startProg.CopyTo(playerState.Progression);
+        // Those nearby get the look with the spawn; the first tick derives the stats and enchants from the same gear.
+        playerState.LookGear = GearSignature.Of(playerState);
         return playerState;
     }
 }

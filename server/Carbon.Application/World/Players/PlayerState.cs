@@ -94,6 +94,12 @@ internal sealed class PlayerState(
     /// <param name="profile">New profile.</param>
     public void SetEnchants(in EnchantProfile profile) => _enchants = profile;
 
+    /// <summary>Gets or sets the gear <see cref="Stats"/> were last computed from.</summary>
+    public GearSignature StatsGear { get; set; }
+
+    /// <summary>Gets or sets the gear of the look last sent to those nearby.</summary>
+    public GearSignature LookGear { get; set; }
+
     /// <summary>Gets or sets the seconds since the last Renewal Weave repair (ADR-052).</summary>
     public float MendSeconds { get; set; }
     public float CurrentMana { get; set; } = 80f;
