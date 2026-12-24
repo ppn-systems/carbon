@@ -45,7 +45,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
     private readonly ItemCard _card = new();
     private readonly CharacterStatsPreview _statsPreview = new();
-    private readonly InventoryConfirmDialog _dialog = new();
+    private readonly InventoryConfirmDialog _dialog = new(state.Marks);
     private readonly CreativeCatalogPanel _creativePanel = new(state);
     private readonly List<SkillDefinition> _skillScratch = new(8);
     private readonly CachedLabel<int>[] _slotQuantities = CachedLabel<int>.Rows(PlayerInventoryLayout.TotalCapacity);
@@ -328,6 +328,11 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
                 EnhancementSlotOverlay.DrawFrame(batch, in rect, tierLevel, s);
 
+                if (state.Marks.IsFavorite(item.ItemId))
+                {
+                    UiGlyphs.DrawStar(batch, new Vector2(rect.X + MathF.Round(8f * s), rect.Y + MathF.Round(8f * s)), MathF.Round(6f * s), UiPalette.TextWarm);
+                }
+
                 if (world.Items.Rules.Items.TryGet(item.ItemId, out ItemArchetype? def) && def.MaxDurability > 0f)
                 {
                     byte upg = ItemEnhancementPolicy.GetUpgradeLevel(in item);
@@ -581,7 +586,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         if (hoveredSlot >= 0 && hoveredSlot < slots.Length && !slots[hoveredSlot].IsEmpty && mouseScreenPos.HasValue)
         {
-            _ = _card.Fill(world, in slots[hoveredSlot], hoveredSlot);
+            _ = _card.Fill(world, in slots[hoveredSlot], hoveredSlot, state.Marks.IsFavorite(slots[hoveredSlot].ItemId));
             RectangleF tip = ComputeTooltipRect(_card.Lines, fonts, in layout, InventoryModalLayout.GetSlotRect(in layout, hoveredSlot), viewportWidth, viewportHeight);
             ItemCard.DrawPanel(batch, world, slots[hoveredSlot].ItemId, in tip, s);
         }
@@ -638,7 +643,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         if (hoveredSlot >= 0 && mouseScreenPos.HasValue && hoveredSlot < slots.Length && !slots[hoveredSlot].IsEmpty)
         {
-            _ = _card.Fill(world, in slots[hoveredSlot], hoveredSlot);
+            _ = _card.Fill(world, in slots[hoveredSlot], hoveredSlot, state.Marks.IsFavorite(slots[hoveredSlot].ItemId));
             RectangleF tip = ComputeTooltipRect(_card.Lines, fonts, in layout, InventoryModalLayout.GetSlotRect(in layout, hoveredSlot), viewportWidth, viewportHeight);
             TooltipRenderer.DrawLines(spriteBatch, fonts, _card.Lines, in tip, layout.Scale, layout.TextScale);
         }

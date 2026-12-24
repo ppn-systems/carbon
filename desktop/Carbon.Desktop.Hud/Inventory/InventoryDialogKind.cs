@@ -13,4 +13,10 @@ public enum InventoryDialogKind : byte
 
     /// <summary>Confirm dropping a valuable item on the ground.</summary>
     ConfirmDrop = 2,
+
+    /// <summary>Confirm destroying a favourite item.</summary>
+    ConfirmDestroy = 3,
+
+    /// <summary>Confirm clearing a bag that holds a favourite item.</summary>
+    ConfirmClearBag = 4,
 }

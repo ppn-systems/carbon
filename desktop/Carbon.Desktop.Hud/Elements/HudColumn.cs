@@ -54,7 +54,14 @@ internal sealed class HudColumn(HudSurface surface, MinimapRadarWidget minimap, 
     public float QuestTrackerTop(IWorldReadModel world, int viewportWidth) =>
         this.WorldBossTop(world, viewportWidth) + (world.WorldBoss.IsShown ? WorldBossWidget.Height + HudLayout.Gap : 0f);
 
-    // The bounty rows start under the quest card.
-    public float BountyTrackerTop(IWorldReadModel world, int viewportWidth) =>
+    /// <summary>Gets or sets the height of the pinned recipes' card; 0 while it does not show.</summary>
+    public float PinnedHeight { get; set; }
+
+    // The pinned recipes start under the quest card.
+    public float PinnedTrackerTop(IWorldReadModel world, int viewportWidth) =>
         this.QuestTrackerTop(world, viewportWidth) + (QuestTrackerWidget.IsShown(world) ? QuestTrackerWidget.Height + HudLayout.Gap : 0f);
+
+    // The bounty rows start under the pinned recipes.
+    public float BountyTrackerTop(IWorldReadModel world, int viewportWidth) =>
+        this.PinnedTrackerTop(world, viewportWidth) + (this.PinnedHeight > 0f ? this.PinnedHeight + HudLayout.Gap : 0f);
 }
