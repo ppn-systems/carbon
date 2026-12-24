@@ -176,6 +176,7 @@ internal sealed class AiStateMachine
         {
             // Base defence (ADR-096 D2): with nobody to fight, walk on to the guard post at HomePosition. A blocked
             // marcher keeps pushing at whatever is in the way; the server breaks the plot's structures for it.
+            // A marcher ignores the speed of the ground on purpose: a battle keeps its time.
             Vector2 toPost = brain.HomePosition - pos;
             float distanceSq = toPost.LengthSquared();
             Vector2 march = distanceSq > 256f ? toPost / MathF.Sqrt(distanceSq) : Vector2.Zero;
