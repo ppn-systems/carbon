@@ -398,7 +398,7 @@ public sealed class CommandUxTests
     {
         foreach (LocalChatCommandDefinition spec in LocalChatCommandCatalog.All)
         {
-            ChatCommand parsed = ChatCommand.Parse($"/{spec.Verb} target extra", ChatChannel.Nearby, whisperTarget: null, replyTarget: "Ann");
+            ChatCommand parsed = ChatCommand.Parse($"/{spec.Verb} target extra", ChatChannel.Nearby, whisperTarget: null);
             parsed.Kind.Should().NotBe(ChatCommandKind.ServerCommand, $"/{spec.Verb} is registered as a local chat command");
             parsed.Kind.Should().NotBe(ChatCommandKind.Invalid, $"/{spec.Verb} with arguments should parse cleanly");
         }

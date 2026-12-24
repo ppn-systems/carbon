@@ -140,17 +140,9 @@ public sealed class SocialModalState
     /// <summary>Gets whether any text input inside the Social modal currently captures keyboard input.</summary>
     public bool IsCapturingText => this.IsOpen && this.FocusedInput is not null;
 
-    /// <summary>Gets how many times the window has been opened.</summary>
-    public int OpenCount { get; private set; }
-
     /// <summary>Opens the modal on a tab.</summary>
     public void Open(SocialTab tab)
     {
-        if (!this.IsOpen)
-        {
-            this.OpenCount++;
-        }
-
         this.IsOpen = true;
         this.SelectTab(tab);
     }

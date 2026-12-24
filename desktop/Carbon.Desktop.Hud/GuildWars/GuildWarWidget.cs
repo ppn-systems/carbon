@@ -18,7 +18,7 @@ namespace Carbon.Desktop.Hud.GuildWars;
 
 /// <summary>
 /// The guild war panel at the top centre (ADR-097): the opponent and the clock, on the field also the score and the three
-/// flags, and one button (sign up, or leave); an open challenge against the guild has two (accept, decline). A flag is told apart by shape and word as well as by colour: a square is
+/// flags, and one button (sign up, or leave). A flag is told apart by shape and word as well as by colour: a square is
 /// ours, a triangle the enemy's, a ring nobody's. A downed fighter sees the respawn wait large.
 /// </summary>
 internal sealed class GuildWarWidget
@@ -28,7 +28,6 @@ internal sealed class GuildWarWidget
     private const float FieldHeight = 96f;
     private const float ButtonWidth = 128f;
     private const float ButtonHeight = 22f;
-    private const float ButtonGap = 8f;
     private const float FlagSpacing = 76f;
 
     private static readonly ColorRgba s_own = new(96, 165, 250, 255);
@@ -60,28 +59,15 @@ internal sealed class GuildWarWidget
         {
             GuildWarPhase.SignUp => war.SignedUp ? GuildWarAction.Leave : GuildWarAction.SignUp,
             GuildWarPhase.Deploying or GuildWarPhase.Fighting => war.SignedUp ? GuildWarAction.Leave : GuildWarAction.None,
-            GuildWarPhase.Challenged => war.Incoming ? GuildWarAction.Accept : GuildWarAction.None,
-            GuildWarPhase.None or GuildWarPhase.Ended or _ => GuildWarAction.None,
+            GuildWarPhase.None or GuildWarPhase.Challenged or GuildWarPhase.Ended or _ => GuildWarAction.None,
         };
     }
-
-    /// <summary>Gets what the second button does; <see cref="GuildWarAction.None"/> when there is one button or none.</summary>
-    public static GuildWarAction SecondButtonAction(GuildWarView war) =>
-        ButtonAction(war) == GuildWarAction.Accept ? GuildWarAction.Decline : GuildWarAction.None;
 
     /// <summary>Gets the button.</summary>
     public static RectangleF ButtonRect(int viewportWidth, GuildWarView war)
     {
         RectangleF r = Rect(viewportWidth, war);
-        float shift = SecondButtonAction(war) == GuildWarAction.None ? 0f : (ButtonWidth + ButtonGap) * 0.5f;
-        return new RectangleF(MathF.Floor(r.X + ((r.Width - ButtonWidth) * 0.5f) - shift), r.Bottom - ButtonHeight - 6f, ButtonWidth, ButtonHeight);
-    }
-
-    /// <summary>Gets the second button, right of the first.</summary>
-    public static RectangleF SecondButtonRect(int viewportWidth, GuildWarView war)
-    {
-        RectangleF first = ButtonRect(viewportWidth, war);
-        return new RectangleF(first.Right + ButtonGap, first.Y, first.Width, first.Height);
+        return new RectangleF(MathF.Floor(r.X + ((r.Width - ButtonWidth) * 0.5f)), r.Bottom - ButtonHeight - 6f, ButtonWidth, ButtonHeight);
     }
 
     /// <summary>Draws the frames.</summary>
@@ -97,26 +83,9 @@ internal sealed class GuildWarWidget
 
         RectangleF button = ButtonRect(viewportWidth, war);
         UiButton.Draw(spriteBatch, skin, in button, ButtonKind(action), UiButton.Resolve(in button, mouse, pointerDown: false));
-        GuildWarAction second = SecondButtonAction(war);
-        if (second != GuildWarAction.None)
-        {
-            RectangleF other = SecondButtonRect(viewportWidth, war);
-            UiButton.Draw(spriteBatch, skin, in other, ButtonKind(second), UiButton.Resolve(in other, mouse, pointerDown: false));
-        }
     }
 
-    private static UiButtonKind ButtonKind(GuildWarAction action) =>
-        action is GuildWarAction.Leave or GuildWarAction.Decline ? UiButtonKind.Danger : UiButtonKind.Primary;
-
-    private static string ButtonKey(GuildWarAction action)
-    {
-        if (action is GuildWarAction.Accept or GuildWarAction.Decline)
-        {
-            return action == GuildWarAction.Accept ? "chat.offer.accept" : "chat.offer.decline";
-        }
-
-        return action == GuildWarAction.Leave ? "guild_war.leave" : "guild_war.sign_up";
-    }
+    private static UiButtonKind ButtonKind(GuildWarAction action) => action == GuildWarAction.Leave ? UiButtonKind.Danger : UiButtonKind.Primary;
 
     /// <summary>Draws the flags.</summary>
     public static void DrawGeometry(GeometryBatch batch, int viewportWidth, GuildWarView war)
@@ -166,9 +135,8 @@ internal sealed class GuildWarWidget
             DrawFlagWord(spriteBatch, font, "guild_war.flag.centre", war.CentreFlag, centre, r.Y + 46f);
             DrawFlagWord(spriteBatch, font, "guild_war.flag.south", war.SouthFlag, centre + FlagSpacing, r.Y + 46f);
         }
-        else if (SecondButtonAction(war) == GuildWarAction.None)
+        else
         {
-            // An open challenge has no fighters yet, and its two buttons take this line.
             DrawCentred(spriteBatch, font, this._counts, centre, r.Y + 23f, UiPalette.TextMuted, 0.8f);
         }
 
@@ -176,13 +144,7 @@ internal sealed class GuildWarWidget
         if (action != GuildWarAction.None)
         {
             RectangleF button = ButtonRect(viewportWidth, war);
-            UiButton.DrawLabel(spriteBatch, font, GameText.Get(ButtonKey(action)), in button, UiButtonState.Normal, 0.85f);
-            GuildWarAction second = SecondButtonAction(war);
-            if (second != GuildWarAction.None)
-            {
-                RectangleF other = SecondButtonRect(viewportWidth, war);
-                UiButton.DrawLabel(spriteBatch, font, GameText.Get(ButtonKey(second)), in other, UiButtonState.Normal, 0.85f);
-            }
+            UiButton.DrawLabel(spriteBatch, font, GameText.Get(action == GuildWarAction.Leave ? "guild_war.leave" : "guild_war.sign_up"), in button, UiButtonState.Normal, 0.85f);
         }
 
         if (war.Phase == GuildWarPhase.Ended)

@@ -25,9 +25,7 @@ internal sealed class PartyFrameWidget
     private const float Width = 232f;
     private const float HeaderHeight = 24f;
     private const float RowHeight = 40f;
-    private const float ButtonWidth = 52f;
-    private const float ButtonHeight = 16f;
-    private const float ButtonGap = 3f;
+    private const float ButtonSize = 16f;
     private const float TileSize = 32f;
 
     private static readonly ColorRgba s_gold = new(250, 204, 21, 255);
@@ -50,11 +48,10 @@ internal sealed class PartyFrameWidget
     public static RectangleF RowRect(int index) => new(X + 4f, Y + HeaderHeight + (index * RowHeight), Width - 8f, RowHeight - 2f);
 
     /// <summary>Gets the leader's promote button on row <paramref name="index"/>.</summary>
-    public static RectangleF PromoteRect(int index) =>
-        new(RowRect(index).Right - (ButtonWidth * 2f) - ButtonGap - 2f, RowRect(index).Y + 2f, ButtonWidth, ButtonHeight);
+    public static RectangleF PromoteRect(int index) => new(RowRect(index).Right - (ButtonSize * 2f) - 6f, RowRect(index).Y + 2f, ButtonSize, ButtonSize);
 
     /// <summary>Gets the leader's remove button on row <paramref name="index"/>.</summary>
-    public static RectangleF KickRect(int index) => new(RowRect(index).Right - ButtonWidth - 2f, RowRect(index).Y + 2f, ButtonWidth, ButtonHeight);
+    public static RectangleF KickRect(int index) => new(RowRect(index).Right - ButtonSize - 2f, RowRect(index).Y + 2f, ButtonSize, ButtonSize);
 
     /// <summary>Draws the frames.</summary>
     public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, PartyView party, Vector2? mouse)
@@ -104,24 +101,23 @@ internal sealed class PartyFrameWidget
             PartyMemberView member = party.Members[i];
             RectangleF row = RowRect(i);
             bool buttons = party.IsLeader && i != party.SelfIndex;
-            float nameWidth = buttons ? PromoteRect(i).X - row.X - 9f : row.Width - 62f;
+            float nameWidth = buttons ? row.Width - 92f : row.Width - 62f;
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, this._names[i], new Vector2(row.X + 6f, row.Y + 2f), nameWidth, i == party.LeaderIndex ? s_gold : UiPalette.TextPrimary, outline, 0.8f);
             string status = this._status[i];
             if (status.Length > 0)
             {
                 ColorRgba color = member.IsDead ? s_dead : UiPalette.TextMuted;
-                // The leader's buttons take the top line, so the status moves to the realm's.
-                float statusY = buttons ? row.Y + 30f : row.Y + 3f;
-                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, status, new Vector2(row.Right - 58f, statusY), 56f, color, outline, buttons ? 0.55f : 0.68f);
+                float statusX = buttons ? PromoteRect(i).X - 58f : row.Right - 58f;
+                NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, status, new Vector2(statusX, row.Y + 3f), 56f, color, outline, 0.68f);
             }
 
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, this._realms[i], new Vector2(row.X + 6f, row.Y + 31f), row.Width - (buttons ? 70f : 12f), UiPalette.TextMuted, outline, 0.55f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, this._realms[i], new Vector2(row.X + 6f, row.Y + 31f), row.Width - 12f, UiPalette.TextMuted, outline, 0.55f);
             if (buttons)
             {
                 RectangleF promote = PromoteRect(i);
                 RectangleF kick = KickRect(i);
-                UiButton.DrawLabel(spriteBatch, font, GameText.Get("party.promote"), in promote, UiButtonState.Normal, 0.65f);
-                UiButton.DrawLabel(spriteBatch, font, GameText.Get("party.kick"), in kick, UiButtonState.Normal, 0.65f);
+                UiButton.DrawLabel(spriteBatch, font, "^", in promote, UiButtonState.Normal, 0.75f);
+                UiButton.DrawLabel(spriteBatch, font, "x", in kick, UiButtonState.Normal, 0.75f);
             }
         }
     }
