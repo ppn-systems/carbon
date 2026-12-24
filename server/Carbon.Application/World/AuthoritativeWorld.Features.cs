@@ -980,6 +980,25 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc/>
     public Task FlushDirtyPersistenceAsync(CancellationToken ct = default) => _saves.FlushAsync(ct);
 
+    /// <inheritdoc/>
+    public UnsavedWorldRows CountUnsaved()
+    {
+        HashSet<Guid> characters = [];
+        int chunks = this.AddUnsaved(characters);
+        return new UnsavedWorldRows(characters.Count, chunks);
+    }
+
+    /// <summary>Adds this world's unsaved characters and returns how many of its chunks are unsaved.</summary>
+    internal int AddUnsaved(HashSet<Guid> characters)
+    {
+        lock (_gate)
+        {
+            _persistence.AddUnsaved(_players.Values, characters);
+            characters.UnionWith(_farming.OwedCharacters);
+            return _flusher.CountUnsavedChunksLocked();
+        }
+    }
+
     private Task<List<Exception>?> SaveRowsGatedAsync(CancellationToken ct) => _saves.SaveRowsGatedAsync(ct);
 
     // Dispatch: what the tick staged goes out, outside the world lock.

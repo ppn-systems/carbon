@@ -23,6 +23,9 @@ public interface IWorldSimulationLoop
     /// <summary>Flushes dirty chunk deltas and active player character state to the configured stores.</summary>
     Task FlushDirtyPersistenceAsync(CancellationToken ct = default);
 
+    /// <summary>Counts what a flush still has to write, one running now included.</summary>
+    UnsavedWorldRows CountUnsaved();
+
     /// <summary>Completes every queued, unprocessed world command with a failure status (host shutdown, ADR-017 D4).</summary>
     void FailPendingCommands();
 

@@ -1223,6 +1223,20 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     }
 
     /// <inheritdoc/>
+    public UnsavedWorldRows CountUnsaved()
+    {
+        // A character owed by one world may be held by another: counted once.
+        HashSet<Guid> characters = [];
+        int chunks = 0;
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            chunks += _worldList[i].AddUnsaved(characters);
+        }
+
+        return new UnsavedWorldRows(characters.Count, chunks);
+    }
+
+    /// <inheritdoc/>
     public void FailPendingCommands()
     {
         for (int i = 0; i < _worldList.Count; i++)
