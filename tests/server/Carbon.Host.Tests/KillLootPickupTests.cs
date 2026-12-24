@@ -247,6 +247,7 @@ public sealed class KillLootPickupTests
             File.ReadAllText(Path.Combine(dir, GameEconomy.ItemsFile)),
             File.ReadAllText(Path.Combine(dir, GameEconomy.RecipesFile)),
             patchEconomy(economyJson),
+            File.ReadAllText(Path.Combine(dir, GameEconomy.CraftingFeesFile)),
             File.ReadAllText(Path.Combine(dir, GameEconomy.LootFile)));
     }
 

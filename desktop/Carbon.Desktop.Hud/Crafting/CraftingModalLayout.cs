@@ -8,8 +8,7 @@ namespace Carbon.Desktop.Hud.Crafting;
 
 /// <summary>
 /// Rectangles of the crafting tab (<see cref="CraftingModalWidget"/>) inside the player window: filter tabs, recipe list,
-/// showcase, ingredients and craft buttons. Pure geometry shared by drawing and hit-testing; extracted from the widget
-/// with values unchanged.
+/// search box, showcase, ingredients, quantity and craft button. Pure geometry shared by drawing and hit-testing.
 /// </summary>
 internal static class CraftingModalLayout
 {
@@ -71,6 +70,14 @@ internal static class CraftingModalLayout
         return new RectangleF(showcase.X, showcase.Bottom + MathF.Round(8f * s), showcase.Width, MathF.Round(28f * s));
     }
 
+    internal static RectangleF GetSearchRect(in PlayerModalLayout layout)
+    {
+        float s = layout.Scale;
+        RectangleF leftPane = GetLeftPaneRect(in layout);
+        float pad = MathF.Round(8f * s);
+        return new RectangleF(leftPane.X + pad, leftPane.Y + pad, leftPane.Width - (pad * 2f), MathF.Round(28f * s));
+    }
+
     internal static RectangleF GetRecipeRowRect(in PlayerModalLayout layout, int shownIndex)
     {
         float s = layout.Scale;
@@ -80,9 +87,9 @@ internal static class CraftingModalLayout
         float rowW = leftPane.Width - (pad * 2f) - scrollW - MathF.Round(6f * s);
         return new RectangleF(
             leftPane.X + pad,
-            leftPane.Y + pad + (shownIndex * MathF.Round(56f * s)),
+            GetSearchRect(in layout).Bottom + MathF.Round(6f * s) + (shownIndex * MathF.Round(52f * s)),
             rowW,
-            MathF.Round(52f * s));
+            MathF.Round(48f * s));
     }
 
     internal static RectangleF GetScrollUpRect(in PlayerModalLayout layout)
@@ -91,7 +98,7 @@ internal static class CraftingModalLayout
         RectangleF leftPane = GetLeftPaneRect(in layout);
         float pad = MathF.Round(8f * s);
         float scrollW = MathF.Round(18f * s);
-        return new RectangleF(leftPane.Right - pad - scrollW, leftPane.Y + pad, scrollW, MathF.Round(22f * s));
+        return new RectangleF(leftPane.Right - pad - scrollW, GetSearchRect(in layout).Bottom + MathF.Round(6f * s), scrollW, MathF.Round(22f * s));
     }
 
     internal static RectangleF GetScrollDownRect(in PlayerModalLayout layout)
@@ -105,8 +112,8 @@ internal static class CraftingModalLayout
     }
 
     /// <summary>
-    /// Lays out ingredient row <paramref name="index"/> of <paramref name="count"/> between the stats strip and the craft
-    /// buttons. Rows keep their natural 38px height (44px pitch) and shrink evenly only when every row would not fit.
+    /// Lays out ingredient row <paramref name="index"/> of <paramref name="count"/> between the stats strip and the reason
+    /// line. Rows keep their natural 38px height (44px pitch) and shrink evenly only when every row would not fit.
     /// </summary>
     internal static RectangleF GetIngredientRect(in PlayerModalLayout layout, int index, int count)
     {
@@ -114,7 +121,7 @@ internal static class CraftingModalLayout
         RectangleF rightPane = GetRightPaneRect(in layout);
         float pad = MathF.Round(12f * s);
         float top = rightPane.Y + MathF.Round(154f * s);
-        float bottom = GetCraft1ButtonRect(in layout).Y - MathF.Round(10f * s);
+        float bottom = GetReasonRect(in layout).Y - MathF.Round(4f * s);
         float gap = MathF.Round(6f * s);
         float naturalPitch = MathF.Round(44f * s);
         float pitch = MathF.Floor(MathF.Min(naturalPitch, (bottom - top + gap) / Math.Max(1, count)));
@@ -125,28 +132,41 @@ internal static class CraftingModalLayout
             MathF.Max(1f, pitch - gap));
     }
 
-    internal static RectangleF GetCraft1ButtonRect(in PlayerModalLayout layout)
+    /// <summary>The line saying why the recipe cannot be crafted, above the quantity row.</summary>
+    internal static RectangleF GetReasonRect(in PlayerModalLayout layout)
     {
         float s = layout.Scale;
-        RectangleF rightPane = GetRightPaneRect(in layout);
+        RectangleF row = GetMinusRect(in layout);
+        float height = MathF.Round(20f * s);
         float pad = MathF.Round(12f * s);
-        float gap = MathF.Round(8f * s);
-        float totalW = rightPane.Width - (pad * 2f);
-        float btnW = MathF.Floor((totalW - gap) * 0.56f);
-        float btnH = MathF.Round(38f * s);
-        return new RectangleF(rightPane.X + pad, rightPane.Bottom - pad - btnH, btnW, btnH);
+        RectangleF rightPane = GetRightPaneRect(in layout);
+        return new RectangleF(rightPane.X + pad, row.Y - height - MathF.Round(4f * s), rightPane.Width - (pad * 2f), height);
     }
 
-    internal static RectangleF GetCraft5ButtonRect(in PlayerModalLayout layout)
+    internal static RectangleF GetMinusRect(in PlayerModalLayout layout) => GetActionRect(in layout, 0f, 34f);
+
+    internal static RectangleF GetQuantityRect(in PlayerModalLayout layout) => GetActionRect(in layout, 38f, 40f);
+
+    internal static RectangleF GetPlusRect(in PlayerModalLayout layout) => GetActionRect(in layout, 82f, 34f);
+
+    internal static RectangleF GetMaxRect(in PlayerModalLayout layout) => GetActionRect(in layout, 120f, 64f);
+
+    internal static RectangleF GetCraftButtonRect(in PlayerModalLayout layout)
+    {
+        float s = layout.Scale;
+        RectangleF rightPane = GetRightPaneRect(in layout);
+        RectangleF max = GetMaxRect(in layout);
+        float x = max.Right + MathF.Round(8f * s);
+        return new RectangleF(x, max.Y, rightPane.Right - MathF.Round(12f * s) - x, max.Height);
+    }
+
+    // A control of the bottom row, at an unscaled offset from the pane's inner left edge.
+    private static RectangleF GetActionRect(in PlayerModalLayout layout, float offset, float width)
     {
         float s = layout.Scale;
         RectangleF rightPane = GetRightPaneRect(in layout);
         float pad = MathF.Round(12f * s);
-        float gap = MathF.Round(8f * s);
-        float totalW = rightPane.Width - (pad * 2f);
-        float w1 = MathF.Floor((totalW - gap) * 0.56f);
-        float btnW = totalW - gap - w1;
-        float btnH = MathF.Round(38f * s);
-        return new RectangleF(rightPane.Right - pad - btnW, rightPane.Bottom - pad - btnH, btnW, btnH);
+        float height = MathF.Round(38f * s);
+        return new RectangleF(rightPane.X + pad + MathF.Round(offset * s), rightPane.Bottom - pad - height, MathF.Round(width * s), height);
     }
 }

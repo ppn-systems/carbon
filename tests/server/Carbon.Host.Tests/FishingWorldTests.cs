@@ -507,6 +507,7 @@ public sealed class FishingWorldTests
                 Read("items.json"),
                 Read("recipes.json"),
                 Read("economy.json"),
+                Read("crafting_fees.json"),
                 Read("loot.json"),
                 Read("enhancement.json"),
                 Read("repair.json"),

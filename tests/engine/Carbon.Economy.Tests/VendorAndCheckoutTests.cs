@@ -14,7 +14,7 @@ namespace Carbon.Economy.Tests;
 
 public sealed class VendorAndCheckoutTests
 {
-    private static readonly PriceBook s_prices = new(ShippedConfig.Items, ShippedConfig.Economy);
+    private static readonly PriceBook s_prices = new(ShippedConfig.Items, ShippedConfig.Economy, ShippedConfig.CraftingFees);
 
     private static uint Id(string code) => ShippedConfig.Items.ResolveId(code);
 

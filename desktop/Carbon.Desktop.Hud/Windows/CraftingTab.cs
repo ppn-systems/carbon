@@ -21,6 +21,7 @@ public sealed class CraftingTab : HudPlayerTab
     {
         _surface = surface;
         _widget = widget;
+        _widget.SearchInput = surface.State.CraftingSearch;
     }
 
     internal override void Render(in HudWindowFrame f)
@@ -31,11 +32,19 @@ public sealed class CraftingTab : HudPlayerTab
         f.SpriteBatch.End();
 
         f.Geometry.Begin(f.ScreenProj);
-        _widget.DrawGeometry(f.Geometry, f.World, f.Art, f.ViewportWidth, f.ViewportHeight);
+        _widget.DrawGeometry(f.Geometry, f.World, f.Art, f.Font, f.ViewportWidth, f.ViewportHeight);
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         _widget.DrawText(f.SpriteBatch, f.Font, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, pointerDown);
+        f.SpriteBatch.End();
+
+        f.Geometry.Begin(f.ScreenProj);
+        _widget.DrawTooltipPanel(f.Geometry, f.Fonts, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse);
+        f.Geometry.End();
+
+        f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
+        _widget.DrawTooltipText(f.SpriteBatch, f.Fonts, f.ViewportWidth, f.ViewportHeight);
         f.SpriteBatch.End();
     }
 
@@ -82,12 +91,15 @@ public sealed class CraftingTab : HudPlayerTab
         }
 
         targets.Add(CraftingModalLayout.GetCraftableFilterRect(in layout));
+        targets.Add(CraftingModalLayout.GetSearchRect(in layout));
         for (int i = 0; i < CraftingModalWidget.MaxVisibleCards; i++)
         {
             targets.Add(CraftingModalLayout.GetRecipeRowRect(in layout, i));
         }
 
-        targets.Add(CraftingModalLayout.GetCraft1ButtonRect(in layout));
-        targets.Add(CraftingModalLayout.GetCraft5ButtonRect(in layout));
+        targets.Add(CraftingModalLayout.GetMinusRect(in layout));
+        targets.Add(CraftingModalLayout.GetPlusRect(in layout));
+        targets.Add(CraftingModalLayout.GetMaxRect(in layout));
+        targets.Add(CraftingModalLayout.GetCraftButtonRect(in layout));
     }
 }
