@@ -14,7 +14,6 @@ using Carbon.Application.Identity;
 using Carbon.Application.Permissions;
 using Carbon.Application.Social;
 using Carbon.Application.World;
-using Carbon.Abstractions.World;
 using Carbon.Application.World.Entropy;
 using Carbon.Configuration.Catalog;
 using Carbon.Configuration.Modding;
