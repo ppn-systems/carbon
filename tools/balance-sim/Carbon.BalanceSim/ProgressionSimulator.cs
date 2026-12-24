@@ -1080,56 +1080,18 @@ internal sealed class ProgressionSimulator
         int targetKitTier = Math.Min(_ladder.TierCount, _slotBest.Min() + 1);
         for (int s = 0; s < GearLadder.Slots.Length; s++)
         {
-            // ADR-080 retired level locks; the player completes each tier's 5-piece kit (1 -> 2 -> ... -> 6) before
-            // pushing the next tier, while immediately recovering any broken weapon.
+            // ADR-080 retired level locks: the player wears the highest tier it can pay for now. It farms only for the next
+            // piece of the lowest kit (1 -> 2 -> ... -> 6), and recovers a broken weapon at once.
             int nextTier = _slotTier[s] == 0
                 ? Math.Max(1, Math.Min(targetKitTier, _slotBest[s]))
                 : _slotTier[s] + 1;
-            if (nextTier > targetKitTier || _slotTier[s] >= targetKitTier)
+            for (int tier = _ladder.TierCount; tier >= nextTier; tier--)
             {
-                continue;
-            }
-
-            IReadOnlyList<ItemCatalogEntry> candidates = _ladder.Candidates(nextTier, s);
-            if (s == 0 && prefersPhysical)
-            {
-                candidates = [.. candidates.OrderByDescending(c => (c.Capabilities & ToolCapabilities.MagicFocus) == 0)];
-            }
-
-            bool wanted = false;
-            foreach (ItemCatalogEntry item in candidates)
-            {
-                // Keep enough gold to repair the active weapon unless we are replacing the weapon itself.
-                long repairCushion = s == 0 ? 0L : this.WeaponRepairReserve();
-                if (!this.TryBuy([(item.Id, 1L)], level, repairCushion, farmMissing: !wanted))
+                if (this.TryWear(s, tier, farm: tier == nextTier && nextTier <= targetKitTier, prefersPhysical))
                 {
-                    if (!wanted)
-                    {
-                        this.QueueAllMissingItemMaterials(item.Id);
-                    }
-
-                    wanted = true;
-                    continue;
+                    changed = true;
+                    break;
                 }
-
-                if (nextTier > _slotBest[s] + 1 && _slotBest[s] > 0)
-                {
-                    for (int skipped = _slotBest[s] + 1; skipped < nextTier; skipped++)
-                    {
-                        _skipped[skipped]++;
-                    }
-                }
-
-                _slotTier[s] = nextTier;
-                _slotBest[s] = Math.Max(_slotBest[s], nextTier);
-                this.Equip(CharacterLoadout.SlotOf(GearLadder.Slots[s]), new ItemSlot(item.Id, 1, ++_instance, item.MaxDurability));
-                if (_firstPiece[nextTier] == 0)
-                {
-                    _firstPiece[nextTier] = level;
-                }
-
-                changed = true;
-                break;
             }
         }
 
@@ -1147,6 +1109,53 @@ internal sealed class ProgressionSimulator
                 _completeHours[tier] = _seconds / 3600d;
             }
         }
+    }
+
+    // Buys or crafts the first piece of a tier the character can pay for now and wears it. A tier passed on the way to it
+    // that was never worn counts as skipped. When farming, the missing materials of the best piece are queued.
+    private bool TryWear(int slotIndex, int tier, bool farm, bool prefersPhysical)
+    {
+        IReadOnlyList<ItemCatalogEntry> candidates = _ladder.Candidates(tier, slotIndex);
+        if (slotIndex == 0 && prefersPhysical)
+        {
+            // A higher focus is no upgrade for a build that fights with steel or bow.
+            candidates = [.. candidates.Where(c => (c.Capabilities & ToolCapabilities.MagicFocus) == 0)];
+        }
+
+        int level = _hero.Level;
+        bool wanted = false;
+        foreach (ItemCatalogEntry item in candidates)
+        {
+            // Keep enough gold to repair the active weapon unless we are replacing the weapon itself.
+            long repairCushion = slotIndex == 0 ? 0L : this.WeaponRepairReserve();
+            if (!this.TryBuy([(item.Id, 1L)], level, repairCushion, farmMissing: farm && !wanted, keepReserve: farm))
+            {
+                if (farm && !wanted)
+                {
+                    this.QueueAllMissingItemMaterials(item.Id);
+                }
+
+                wanted = true;
+                continue;
+            }
+
+            for (int skipped = _slotBest[slotIndex] + 1; skipped < tier; skipped++)
+            {
+                _skipped[skipped]++;
+            }
+
+            _slotTier[slotIndex] = tier;
+            _slotBest[slotIndex] = Math.Max(_slotBest[slotIndex], tier);
+            this.Equip(CharacterLoadout.SlotOf(GearLadder.Slots[slotIndex]), new ItemSlot(item.Id, 1, ++_instance, item.MaxDurability));
+            if (_firstPiece[tier] == 0)
+            {
+                _firstPiece[tier] = level;
+            }
+
+            return true;
+        }
+
+        return false;
     }
 
     private void UpgradeAccessories()
@@ -1301,7 +1310,7 @@ internal sealed class ProgressionSimulator
     // Plans the items and, when the wallet covers the plan plus `extraGold` and keeps the reserve for upgrades, pays
     // the fees and vendor gold and hands the items over (taken from the stockpile, crafted or bought). Gear itself is
     // not held back by the reserve.
-    private bool TryBuy(IReadOnlyList<(uint ItemId, long Quantity)> wants, int level, long extraGold, bool farmMissing = false)
+    private bool TryBuy(IReadOnlyList<(uint ItemId, long Quantity)> wants, int level, long extraGold, bool farmMissing = false, bool keepReserve = true)
     {
         if (!_planner.TryPlan(_stock, wants, level, out CraftPlan plan, allowVendorBuy: true, scoreSource: this.ScoreMaterialSource))
         {
@@ -1314,7 +1323,7 @@ internal sealed class ProgressionSimulator
         }
 
         long budget = _wallet.Gold - extraGold;
-        if (extraGold > 0 && !farmMissing && plan.Gold + extraGold > this.Spare())
+        if (keepReserve && extraGold > 0 && !farmMissing && plan.Gold + extraGold > this.Spare())
         {
             return false;
         }

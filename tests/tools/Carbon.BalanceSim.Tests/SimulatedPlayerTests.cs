@@ -1,6 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.IO;
+using System.Linq;
+using System.Text.Json.Nodes;
+using Carbon.Items.Definitions;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -38,5 +42,48 @@ public sealed class SimulatedPlayerTests
 
         player.Stock.Count(scroll).Should().Be(taken ? 0L : 1L);
         player.Wallet.Gold.Should().Be(gold);
+    }
+
+    [Fact]
+    public void Run_CheapHigherTierPiece_IsWornAndReportedAsTierSkip()
+    {
+        BalanceContent content = WithCheapChest(tier: 3);
+        BalanceReportData data = BalanceAnalysis.Analyze(content, BalanceProfile.Fast);
+
+        data.Run.GearTiers[1].SkippedSlots.Should().BeGreaterThan(0);
+        data.Critical.Should().Contain(v => v.Kind == "tier-skip" && v.Subject == "tier 2");
+    }
+
+    // The shipped config with the kit chest piece of one tier costing a single log.
+    private static BalanceContent WithCheapChest(int tier)
+    {
+        GearLadder ladder = new(s_content.Value.Economy.Items, BalanceProfile.Fast.TargetLevel, s_content.Value.Economy.ItemRules.ItemSets);
+        int chest = Array.IndexOf(GearLadder.Slots, EquipmentSlotKind.Chest);
+        string code = ladder.Kit(tier, chest)!.Code;
+        DirectoryInfo copy = Directory.CreateTempSubdirectory("balance-config");
+        try
+        {
+            foreach (string file in Directory.GetFiles(RepositoryPaths.ConfigDirectory, "*.json"))
+            {
+                File.Copy(file, Path.Combine(copy.FullName, Path.GetFileName(file)));
+            }
+
+            string path = Path.Combine(copy.FullName, "recipes.json");
+            JsonNode recipes = JsonNode.Parse(File.ReadAllText(path))!;
+            foreach (JsonNode recipe in recipes["recipes"]!.AsArray().Select(r => r!))
+            {
+                if ((string?)recipe["outputs"]![0]!["item"] == code)
+                {
+                    recipe["ingredients"] = new JsonArray(new JsonObject { ["item"] = "wood_log", ["qty"] = 1 });
+                }
+            }
+
+            File.WriteAllText(path, recipes.ToJsonString());
+            return BalanceContent.LoadFromDirectory(copy.FullName);
+        }
+        finally
+        {
+            copy.Delete(recursive: true);
+        }
     }
 }
