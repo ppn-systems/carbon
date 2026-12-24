@@ -48,6 +48,31 @@ public sealed class MailReplyTests : IDisposable
         _state.MailView.Recipient.SetText(draftFor);
         _state.MailView.Message.SetText("kept");
         _state.MailView.Gold.SetText("7");
+        this.ClickReply();
+
+        _state.MailView.Tab.Should().Be(MailTab.Write);
+        _state.MailView.Recipient.Text.Should().Be("Ann");
+        _state.MailView.Message.Text.Should().Be(message);
+        _state.MailView.Gold.Text.Should().Be(gold);
+    }
+
+    [Fact]
+    public void Reply_OnALetterFromTheGame_DoesNothing()
+    {
+        _state.Mail = new MailContents(0, 1, [new MailEntry(3UL, true, false, string.Empty, string.Empty, 0L, 60, [])], 20L, 30L, 2, 100_000L);
+        _state.MailView.Selected = 3UL;
+        _state.MailView.Recipient.SetText("Bob");
+        _state.MailView.Message.SetText("kept");
+
+        this.ClickReply();
+
+        _state.MailView.Tab.Should().Be(MailTab.Inbox);
+        _state.MailView.Recipient.Text.Should().Be("Bob");
+        _state.MailView.Message.Text.Should().Be("kept");
+    }
+
+    private void ClickReply()
+    {
         (float ox, float oy) = MailLayout.Origin(Width, Height);
         RectangleF reply = MailLayout.ReplyRect(ox, oy);
 
@@ -60,10 +85,5 @@ public sealed class MailReplyTests : IDisposable
             Width,
             Height,
             0.016f);
-
-        _state.MailView.Tab.Should().Be(MailTab.Write);
-        _state.MailView.Recipient.Text.Should().Be("Ann");
-        _state.MailView.Message.Text.Should().Be(message);
-        _state.MailView.Gold.Text.Should().Be(gold);
     }
 }

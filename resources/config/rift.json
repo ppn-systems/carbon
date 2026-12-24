@@ -39,7 +39,8 @@
         "blood_bat"
       ],
       "count": 5,
-      "boss": "slime_king",
+      "boss": "gnoll_warchief",
+      "healthScale": 0.4,
       "bossEscort": 2
     },
     {
@@ -49,7 +50,8 @@
         "skeleton_archer"
       ],
       "count": 5,
-      "boss": "orc_warlord",
+      "boss": "glacial_titan",
+      "healthScale": 0.65,
       "bossEscort": 2
     },
     {
@@ -59,7 +61,8 @@
         "bog_lurker"
       ],
       "count": 6,
-      "boss": "orc_warlord",
+      "boss": "elder_rootwarden",
+      "healthScale": 0.45,
       "bossEscort": 2
     },
     {
@@ -69,7 +72,8 @@
         "abyss_gazer"
       ],
       "count": 6,
-      "boss": "crypt_warden",
+      "boss": "crimson_overlord",
+      "healthScale": 1.0,
       "bossEscort": 2
     }
   ]

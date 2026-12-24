@@ -18,4 +18,7 @@ public sealed record RiftBandEntry
 
     /// <summary>Gets or sets the monsters beside the boss.</summary>
     public int BossEscort { get; set; }
+
+    /// <summary>Gets or sets what the boss's health is multiplied by, to fit the clock of the run.</summary>
+    public float HealthScale { get; set; } = 1f;
 }

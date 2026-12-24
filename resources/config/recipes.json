@@ -6106,6 +6106,166 @@
           "qty": 1
         }
       ]
+    },
+    {
+      "id": 231,
+      "code": "rift_ancient_scroll",
+      "station": "alchemy",
+      "unlockLevel": 1,
+      "skill": "none",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "rift_shard",
+          "qty": 12
+        }
+      ],
+      "outputs": [
+        {
+          "item": "enchant_scroll_ancient",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 232,
+      "code": "rift_rough_gems",
+      "station": "alchemy",
+      "unlockLevel": 1,
+      "skill": "none",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "rift_shard",
+          "qty": 8
+        }
+      ],
+      "outputs": [
+        {
+          "item": "rough_gem",
+          "qty": 3
+        }
+      ]
+    },
+    {
+      "id": 233,
+      "code": "rift_bronze_drum",
+      "station": "alchemy",
+      "unlockLevel": 1,
+      "skill": "none",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "rift_shard",
+          "qty": 15
+        }
+      ],
+      "outputs": [
+        {
+          "item": "bronze_drum",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 234,
+      "code": "rift_ruby_3",
+      "station": "alchemy",
+      "unlockLevel": 1,
+      "skill": "none",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "rift_shard",
+          "qty": 40
+        }
+      ],
+      "outputs": [
+        {
+          "item": "ruby_3",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 235,
+      "code": "rift_sapphire_3",
+      "station": "alchemy",
+      "unlockLevel": 1,
+      "skill": "none",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "rift_shard",
+          "qty": 40
+        }
+      ],
+      "outputs": [
+        {
+          "item": "sapphire_3",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 236,
+      "code": "rift_emerald_3",
+      "station": "alchemy",
+      "unlockLevel": 1,
+      "skill": "none",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "rift_shard",
+          "qty": 40
+        }
+      ],
+      "outputs": [
+        {
+          "item": "emerald_3",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 237,
+      "code": "rift_topaz_3",
+      "station": "alchemy",
+      "unlockLevel": 1,
+      "skill": "none",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "rift_shard",
+          "qty": 40
+        }
+      ],
+      "outputs": [
+        {
+          "item": "topaz_3",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 238,
+      "code": "rift_amethyst_3",
+      "station": "alchemy",
+      "unlockLevel": 1,
+      "skill": "none",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "rift_shard",
+          "qty": 40
+        }
+      ],
+      "outputs": [
+        {
+          "item": "amethyst_3",
+          "qty": 1
+        }
+      ]
     }
   ],
   "fuels": [

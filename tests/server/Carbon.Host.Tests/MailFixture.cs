@@ -357,6 +357,8 @@ internal sealed class MailFixture : IDisposable
 
         public Task<bool> IsCommittedAsync(Guid operationId, CancellationToken ct = default) => this.Seen().IsCommittedAsync(operationId, ct);
 
+        public Task DeliverAsync(MailRecord mail, long nowUnixMs, CancellationToken ct = default) => this.Seen().DeliverAsync(mail, nowUnixMs, ct);
+
         public async Task<MailResultCode> CommitAsync(MailCommit commit, CancellationToken ct = default)
         {
             IMailStore store = this.Seen();
