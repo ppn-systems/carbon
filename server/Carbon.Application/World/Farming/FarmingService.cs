@@ -87,6 +87,10 @@ internal sealed class FarmingService
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
     private ulong _farmNonce;
     private bool _harvestSaveQueued;
+    private bool _harvestSaveDue;
+    private ulong _nextHarvestSaveTick;
+    private readonly HashSet<Guid> _unsavedHarvesters = [];
+    private readonly ushort _tickRate;
     private bool _plotsSaving;
 
     // Characters that left while plots were unsaved, until a save commits them together.
@@ -117,6 +121,7 @@ internal sealed class FarmingService
         WorldKind worldKind,
         float tileSize,
         IWorldClock clock,
+        ushort tickRate,
         ICharacterChanges changes,
         IBagLocks bags,
         IPlayerVehicles vehicles,
@@ -150,6 +155,7 @@ internal sealed class FarmingService
         _worldKind = worldKind;
         _tileSize = tileSize;
         _clock = clock;
+        _tickRate = tickRate;
         _changes = changes;
         _bags = bags;
         _vehicles = vehicles;
@@ -268,7 +274,7 @@ internal sealed class FarmingService
             this.StageBagChangesLocked(state, before);
             if (action == FarmActionKind.Harvest)
             {
-                this.StartHarvestSaveLocked();
+                this.RequestHarvestSaveLocked(state.SourceCharacter.Id);
             }
 
             return OpStatus.Ok;
@@ -783,12 +789,48 @@ internal sealed class FarmingService
     /// <summary>Gets the save started by the latest harvest.</summary>
     public Task HarvestSave { get; private set; } = Task.CompletedTask;
 
-    // A harvested crop is in the bag before its plot is saved, and another commit may write the bag: save both at once.
+    // A harvested crop is in the bag before its plot is saved, so both are saved together: at once, and then at most
+    // once a second however fast players reap. A save not yet collected takes the later harvests with it.
+    private void RequestHarvestSaveLocked(Guid characterId)
+    {
+        if (_farmStore is null)
+        {
+            return;
+        }
+
+        _ = _unsavedHarvesters.Add(characterId);
+        _harvestSaveDue = true;
+        this.StepHarvestSaveLocked();
+    }
+
+    /// <summary>Starts the harvest save that is due.</summary>
+    public void StepHarvestSaveLocked()
+    {
+        if (_harvestSaveDue && _clock.CurrentTick >= _nextHarvestSaveTick)
+        {
+            this.StartHarvestSaveLocked();
+        }
+    }
+
+    // Another commit is about to write this bag on its own (ADR-085), so the plots it gained from are saved first.
+    public Task SaveHarvestBeforeHoldLockedAsync(Guid characterId)
+    {
+        if (_harvestSaveDue && _unsavedHarvesters.Contains(characterId))
+        {
+            this.StartHarvestSaveLocked();
+        }
+
+        return this.HarvestSave;
+    }
+
     private void StartHarvestSaveLocked()
     {
-        if (_farmStore is not null && !_harvestSaveQueued)
+        _harvestSaveDue = false;
+        _unsavedHarvesters.Clear();
+        if (!_harvestSaveQueued)
         {
             _harvestSaveQueued = true;
+            _nextHarvestSaveTick = _clock.CurrentTick + _tickRate;
             this.HarvestSave = Task.Run(this.SaveHarvestAsync);
         }
     }

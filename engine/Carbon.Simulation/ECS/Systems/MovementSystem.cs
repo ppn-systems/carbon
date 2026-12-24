@@ -49,6 +49,7 @@ public static class MovementSystem
         ComponentPool<Velocity2D> velocities = entities.GetPool<Velocity2D>();
         ComponentPool<Transform2D> transforms = entities.GetPool<Transform2D>();
         ComponentPool<Collider2D> colliders = entities.GetPool<Collider2D>();
+        ComponentPool<Dormant> resting = entities.GetPool<Dormant>();
 
         ReadOnlySpan<int> slots = velocities.EntitySlots;
         Span<Velocity2D> velSpan = velocities.AsSpan();
@@ -56,7 +57,7 @@ public static class MovementSystem
         for (int i = 0; i < slots.Length; i++)
         {
             int slot = slots[i];
-            if (!transforms.Has(slot))
+            if (resting.Has(slot) || !transforms.Has(slot))
             {
                 continue;
             }

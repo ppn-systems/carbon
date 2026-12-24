@@ -510,7 +510,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             (tx, ty) => _guildVault!.IsGuildChest(tx, ty));
         HeldCharacterSettlement settlement = _settlement = new(
             _players, _simulation, _persistence, characterWrites, _outbound, _groundLoot, () => _itemRules,
-            s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true), () => _currentTick);
+            s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true), () => _currentTick,
+            this.SaveHarvestBeforeHoldLockedAsync);
         _auction = new Auction.AuctionWorldService(
             _players, _simulation, _persistence, settlement, () => _itemRules, () => _economy, _npcReach.IsNearAuctioneer,
             this.IsPerishableFoodLocked, s => this.MarkCharacterDirtyLocked(s, inventoryChanged: true), this.IsBagLocked, () => _currentTick);
@@ -611,7 +612,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _farming = new Farming.FarmingService(
             dependencies, _gate, _players, _simulation, _chunkWorld, _construction, farmBook, _commands, () => _itemRules, _codex, _entropy,
             _outbound, _time, _logger, _fishing, _defence, _weatherRules, _treasureLedger, _flusher, _persistence, this.WorldId,
-            this.WorldKind, this.TileSize, this, this, this, this, this, this, this.AppendTileRecipientsLocked);
+            this.WorldKind, this.TileSize, this, this.TickRate, this, this, this, this, this, this.AppendTileRecipientsLocked);
         _baseDefence = new Defence.BaseDefenceService(
             _players, _simulation, _chunkWorld, _actorsByNetworkId, _creatures, _creatureCatalog, _construction, _defence, _furnaces,
             _farming, _progressionService, _flusher, _commerce, () => _itemRules, _entropy, _outbound, this.WorldKind,
@@ -1120,10 +1121,16 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <inheritdoc/>
     public Vector2 DefaultSpawnWorldPosition => _chunkWorld.SpawnWorldPosition;
 
+    /// <summary>The store this world's chunk rows come from.</summary>
+    internal IChunkDeltaStore ChunkDeltaStore => _chunkDeltaStore;
+
     /// <summary>Hydrates persisted chunk deltas and trader state from storage into the world before accepting players.</summary>
-    public async Task InitializeFromStoreAsync(CancellationToken ct = default)
+    public async Task InitializeFromStoreAsync(CancellationToken ct = default) =>
+        await this.InitializeFromStoreAsync(await _chunkDeltaStore.LoadAllAsync(ct).ConfigureAwait(false), ct).ConfigureAwait(false);
+
+    /// <summary>The same, from chunk rows already read, which several worlds share.</summary>
+    internal async Task InitializeFromStoreAsync(IReadOnlyList<ChunkDeltaRecord> deltas, CancellationToken ct)
     {
-        IReadOnlyList<ChunkDeltaRecord> deltas = await _chunkDeltaStore.LoadAllAsync(ct).ConfigureAwait(false);
         IReadOnlyList<TraderStockRecord> sales = await _trade.ReadSalesAsync(ct).ConfigureAwait(false);
         IReadOnlyList<FarmPlotRecord> plots = await _farming.ReadFarmPlotsAsync(ct).ConfigureAwait(false);
         lock (_gate)

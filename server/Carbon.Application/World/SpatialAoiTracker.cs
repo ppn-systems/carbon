@@ -148,6 +148,12 @@ public sealed class SpatialAoiTracker
             }
         }
 
+        // Everyone seen now is known by here, so equal counts prove that nobody left.
+        if (known.Count == _currentIds.Count)
+        {
+            return;
+        }
+
         foreach (ulong oldId in known)
         {
             if (!_currentIds.Contains(oldId))
