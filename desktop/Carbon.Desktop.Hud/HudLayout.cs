@@ -101,9 +101,6 @@ internal static class HudLayout
     /// <summary>Inner padding around the active skill bar.</summary>
     internal const float SkillBarPad = 5f;
 
-    /// <summary>Total pixel width of an N-slot horizontal active skill bar frame.</summary>
-    internal static float SkillBarFrameWidth => GetSkillBarFrameWidth(SkillBarSlotCount);
-
     /// <summary>Total pixel height of a single-row active skill bar frame.</summary>
     internal static float SkillBarFrameHeight => SkillBarSlotSize + (SkillBarPad * 2f);
 

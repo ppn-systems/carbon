@@ -44,9 +44,6 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     /// <summary>Gets how many debris and shatter particles are alive (tests and diagnostics).</summary>
     internal int LiveParticleCount => _debris.LiveParticleCount;
 
-    /// <summary>Gets the smoothed ghost-damage HP ratio (<c>[0..1]</c>) for the local player.</summary>
-    public float LocalGhostHpRatio => _vitals.HpGhost;
-
     /// <summary>Gets the eased vitals meter fills and ghost trails, stepped once per frame in <see cref="Update"/>.</summary>
     internal VitalsDisplayState Vitals => _vitals;
 

@@ -152,9 +152,6 @@ public sealed class SocialModalState
     /// <summary>Gets the context menu's top-left corner.</summary>
     public Vector2 MenuAnchor { get; private set; }
 
-    /// <summary>Gets the context menu's entries.</summary>
-    public List<SocialMenuAction> MenuItems => _menuItems;
-
     /// <summary>Gets whether the context menu is open.</summary>
     public bool IsMenuOpen => this.MenuName.Length > 0;
 

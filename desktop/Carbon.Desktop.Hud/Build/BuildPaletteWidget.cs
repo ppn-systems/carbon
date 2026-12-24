@@ -32,7 +32,6 @@ internal sealed class BuildPaletteWidget
 {
     private const float ItemIconScale = 1.15f;
 
-    private static readonly ColorRgba s_inspectorFill = new(8, 12, 20, 185);
     private static readonly ColorRgba s_readyDot = new(74, 222, 128, 255);
     private static readonly ColorRgba s_missingMatDot = new(251, 191, 36, 255);
     private static readonly ColorRgba s_shortText = new(252, 165, 165, 255);

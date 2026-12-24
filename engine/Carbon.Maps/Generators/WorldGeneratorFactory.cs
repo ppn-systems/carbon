@@ -11,9 +11,6 @@ namespace Carbon.Maps.Generators;
 /// </summary>
 public static class WorldGeneratorFactory
 {
-    /// <summary>Generator kind identifier for procedural surface Overworld maps.</summary>
-    public const string ProceduralKind = "procedural";
-
     /// <summary>Generator kind identifier for the hand-crafted Skyhaven hub.</summary>
     public const string SkyhavenKind = "skyhaven";
 

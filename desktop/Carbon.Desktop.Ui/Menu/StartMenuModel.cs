@@ -24,9 +24,6 @@ internal sealed class StartMenuModel
     /// <summary>Gets all title screen actions in keyboard focus order.</summary>
     public IReadOnlyList<StartMenuAction> Actions => s_actions;
 
-    /// <summary>Gets the keyboard focus order.</summary>
-    public IReadOnlyList<StartMenuAction> FocusOrder => s_actions;
-
     /// <summary>Gets or sets the action currently with keyboard focus.</summary>
     public StartMenuAction Focus { get; set; } = StartMenuAction.Singleplayer;
 
