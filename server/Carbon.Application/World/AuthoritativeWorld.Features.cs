@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Parties;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Skills;
 using Carbon.Combat.Attacks;
@@ -62,7 +63,8 @@ public sealed partial class AuthoritativeWorld :
     IPlayerFates, ISystemNotices,
     IRiders, ISaplingPlanting, IReservedGround,
     IAuctionWorld, IMailWorld, IGuildVaultWorld,
-    IMonsterBlowReactions, IDuelStrikes, ISpawnedMonsterRules
+    IMonsterBlowReactions, IDuelStrikes, ISpawnedMonsterRules,
+    IKillClaims, IKillSharing, IKillSpoils
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
@@ -72,6 +74,8 @@ public sealed partial class AuthoritativeWorld :
     private readonly ArenaGrounds _arenas;
     private readonly TowerService _tower;
     private readonly RiftService _rift;
+    private readonly Combat.MonsterRewardService _rewards;
+    private readonly Construction.MonsterSiegeService _siege;
     private readonly Monsters.MonsterSpawnService _monsterSpawns;
     private readonly Combat.PlayerDamageService _damage;
     private readonly Combat.SkillStatusService _skillStatuses;
@@ -467,6 +471,68 @@ public sealed partial class AuthoritativeWorld :
         float attackProcChance = 1f,
         byte attackProcLevel = 1) =>
         _damage.Apply(victim, attackerNetId, targetEntity, targetNetId, defPos, rawDamage, kind, attackProcEffectKey, attackProcChance, attackProcLevel);
+
+    private void OnMonsterDamagedLocked(PlayerState attacker, ulong monsterNetworkId, float effectiveDamage, bool isKilled) =>
+        _rewards.OnDamaged(attacker, monsterNetworkId, effectiveDamage, isKilled);
+
+    private void OnMonsterKilledLocked(PlayerState attacker, ulong monsterNetworkId, Vector2 position) =>
+        _rewards.OnKilled(attacker, monsterNetworkId, position);
+
+    void IKillClaims.NoteBlow(PlayerState attacker, ulong monsterNetworkId) => this.NotePetOwnerTargetLocked(attacker, monsterNetworkId);
+
+    bool IKillClaims.TryTakeBlow(PlayerState attacker, ulong monsterNetworkId, float damage) =>
+        this.TryRecordWorldBossBlowLocked(attacker, monsterNetworkId, damage);
+
+    bool IKillClaims.IsUnpaid(ulong monsterNetworkId) => this.IsTreasureGuardLocked(monsterNetworkId);
+
+    bool IKillClaims.TryTakeKill(ulong monsterNetworkId) => this.TryTakeKilledGuardLocked(monsterNetworkId);
+
+    bool IKillClaims.TryTakeBossKill(ulong monsterNetworkId) => this.TryTakeKilledWorldBossLocked(monsterNetworkId);
+
+    void IKillClaims.ArenaKill(Vector2 position) => this.OnRiftMonsterKilledLocked(position);
+
+    NpcActorProfile IKillSharing.NoteTameDamage(PlayerState attacker, ulong monsterNetworkId, NpcActorProfile meta, float damage) =>
+        this.NoteTameDamageLocked(attacker, monsterNetworkId, meta, damage);
+
+    PartyShare IKillSharing.Collect(PlayerState actor, Vector2 centre) => this.CollectPartyShareLocked(actor, centre);
+
+    void IKillSharing.Grant(PartyShare share, ulong basePoints, ushort monsterLevel) => this.GrantPartyRewardLocked(share, basePoints, monsterLevel);
+
+    void IKillSpoils.DropOnGround(Vector2 position, in ItemSlot item) => this.SpawnGroundLootLocked(position, in item);
+
+    void IKillSpoils.TryDropTreasureMap(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position) =>
+        this.TryDropTreasureMapLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
+
+    void IKillSpoils.TryDropSeasonToken(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position) =>
+        this.TryDropSeasonTokenLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
+
+    void IKillSpoils.GrowPet(PlayerState owner, int monsterLevel) => this.GrowPetLocked(owner, monsterLevel);
+
+    private bool ApplyMonsterHitsFromScratchLocked(
+        PlayerState attacker,
+        Vector2 attackerPos,
+        Vector2 aimDir,
+        int hitCount,
+        float damage,
+        bool isCritical,
+        float knockbackSpeed,
+        bool weaponStrike = false) =>
+        _combat.ApplyMonsterHits(attacker, attackerPos, aimDir, _combatHitScratch.AsSpan(0, hitCount), damage, isCritical, knockbackSpeed, weaponStrike);
+
+    private void QueueCombatHitLocked(
+        Vector2 worldPos,
+        ulong attackerNetId,
+        ulong defenderNetId,
+        float damage,
+        float remainingHealth,
+        bool isCritical,
+        bool isKilled,
+        ushort statusEffectId = 0,
+        byte statusEffectLevel = 0) =>
+        _combat.QueueCombatHit(worldPos, attackerNetId, defenderNetId, damage, remainingHealth, isCritical, isKilled, statusEffectId, statusEffectLevel);
+
+    private bool DegradeActiveSlotDurabilityLocked(PlayerState state, in ItemSlot activeSlot, float loss, out ItemSlot updatedSlot) =>
+        _actions.WearActiveTool(state, in activeSlot, loss, out updatedSlot);
 
     private void ClearAggroAgainstTargetLocked(Entity victim, Vector2 deathPos) => _damage.DropAggro(victim, deathPos);
 

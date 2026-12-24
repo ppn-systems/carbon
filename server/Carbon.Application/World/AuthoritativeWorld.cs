@@ -177,7 +177,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _mutationSlotScratch = new(8);
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _spoiledSlotsScratch = new(8);
     private readonly List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)> _respawnedPropsScratch = new(16);
-    private readonly List<ulong> _killedByTrapScratch = new(4);
     private readonly Func<int, int, bool> _isPropTileBlocked;
     private readonly Func<int, int, bool> _isPropTileWatched;
     private PropRegrowthRules _propRegrowth;
@@ -581,6 +580,13 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _monsterSpawns = new Monsters.MonsterSpawnService(
             _simulation, _actorsByNetworkId, _creatures, _creatureCatalog, _chunkWorld, _statusEffects, _progressionService, _entropy,
             _outbound, _area, () => _economy, () => ++_nextNetworkId, this, this, this, this.IsArenaWorld, this.TileSize, MonsterLayer, PlayerLayer);
+
+        _rewards = new Combat.MonsterRewardService(
+            _simulation, _actorsByNetworkId, _progressionService, _commerce, _environment, _creatures, _entropy, () => _itemRules, _partyShare,
+            _worldBounties, _codex, _lifecycleEvents, () => this.LifecycleObserver is not null, _monsterIdByArchetype, this, _power, this, this,
+            this, this, this, this.WorldId, this.TickRate, this.IsArenaWorld);
+        _siege = new Construction.MonsterSiegeService(
+            _simulation, _actorsByNetworkId, _chunkWorld, _construction, _defence, _combat, this, () => _bossNetworkId, this.TickRate, this.TileSize);
 
         this.PrepareWorldBossSites();
     }

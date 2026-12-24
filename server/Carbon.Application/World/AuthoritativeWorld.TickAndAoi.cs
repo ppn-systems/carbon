@@ -12,8 +12,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Chat;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Treasure;
-using Carbon.AI.Components;
-using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.StatusEffects;
@@ -23,13 +21,11 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
 using Carbon.Economy.Trading;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
-using Carbon.Simulation.ECS;
 using Carbon.Simulation.Events;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
@@ -175,7 +171,7 @@ public sealed partial class AuthoritativeWorld
             this.StepPetsLocked(dt);
             _building.StepJobs(dt);
             _doors.StepAutoDoorsLocked();
-            this.ProcessMonsterStructureInteractionsLocked();
+            _siege.Step();
             this.StepLightningLocked();
             this.ProcessDespawnedEntitiesLocked();
             this.StepFishingLocked();
@@ -759,100 +755,6 @@ public sealed partial class AuthoritativeWorld
                 TimeSpan.FromSeconds(PlayerTradeService.RequestTimeoutSeconds),
                 accept => _ = _playerTrade.SubmitTradeRespondAsync(target, requester, accept).AsTask(),
                 offer.RequesterName);
-        }
-    }
-
-    private void ProcessMonsterStructureInteractionsLocked()
-    {
-        if (_actorsByNetworkId.Count == 0)
-        {
-            return;
-        }
-
-        bool checkSiegeThisTick = (_currentTick % this.TickRate) == 0UL;
-        bool hasTraps = _chunkWorld.Buildings.HasActiveTraps;
-        if (!checkSiegeThisTick && !hasTraps)
-        {
-            return;
-        }
-
-        _killedByTrapScratch.Clear();
-        float invTile = 1f / this.TileSize;
-
-        foreach (KeyValuePair<ulong, NpcActorProfile> kvp in _actorsByNetworkId)
-        {
-            NpcActorProfile meta = kvp.Value;
-            if (meta.Kind != EntityKind.Monster)
-            {
-                continue;
-            }
-
-            if (!_simulation.TryGetEntityByNetworkId(kvp.Key, out Entity ent) ||
-                !_simulation.Entities.IsAlive(ent) ||
-                !_simulation.Entities.HasTransform(ent))
-            {
-                continue;
-            }
-
-            Vector2 pos = _simulation.Entities.GetTransform(ent).Position;
-            int mtx = (int)MathF.Floor(pos.X * invTile);
-            int mty = (int)MathF.Floor(pos.Y * invTile);
-
-            // ADR-096: a battle monster only touches the plot under attack; DefenceService drives its siege.
-            if (hasTraps && kvp.Key != _bossNetworkId &&
-                (!meta.IsBattleMonster || _defence.PlotAt(mtx, mty) is not null) &&
-                _construction.TryGetTrapDamage(mtx, mty, out float trapDamage) &&
-                _simulation.Entities.HasHealth(ent))
-            {
-                HealthComponent hp = _simulation.Entities.GetHealth(ent);
-                if (!hp.IsDead)
-                {
-                    HealthComponent damaged = new(MathF.Max(0f, hp.Current - trapDamage), hp.Max);
-                    _simulation.Entities.SetHealth(ent, in damaged);
-                    _simulation.MarkDirty(ent, EntityDirtyMask.Health);
-                    this.QueueCombatHitLocked(pos, kvp.Key, kvp.Key, trapDamage, damaged.Current, isCritical: false, isKilled: damaged.IsDead);
-                    _ = _construction.DamageStructureFromMonster(mtx, mty, 1_000f);
-                    if (damaged.IsDead)
-                    {
-                        _killedByTrapScratch.Add(kvp.Key);
-                        continue;
-                    }
-                }
-            }
-
-            if (checkSiegeThisTick && !meta.IsBattleMonster &&
-                _simulation.Entities.TryGetComponent(ent, out AiBrainComponent brain) &&
-                brain.State == AiState.Chase &&
-                brain.TargetEntity.IsValid &&
-                _simulation.Entities.HasTransform(brain.TargetEntity))
-            {
-                Vector2 targetPos = _simulation.Entities.GetTransform(brain.TargetEntity).Position;
-                Vector2 delta = targetPos - pos;
-                int stepX = MathF.Abs(delta.X) >= MathF.Abs(delta.Y) ? Math.Sign(delta.X) : 0;
-                int stepY = MathF.Abs(delta.Y) > MathF.Abs(delta.X) ? Math.Sign(delta.Y) : 0;
-                if (stepX != 0 || stepY != 0)
-                {
-                    int targetTileX = mtx + stepX;
-                    int targetTileY = mty + stepY;
-                    if (_chunkWorld.Buildings.TryGetStructure(targetTileX, targetTileY, out StructureTile targetStruct) &&
-                        targetStruct.IsSolid &&
-                        targetStruct.Category != StructureCategory.Door)
-                    {
-                        _ = _construction.DamageStructureFromMonster(targetTileX, targetTileY, MathF.Max(10f, meta.AttackDamage));
-                    }
-                }
-            }
-        }
-
-        for (int i = 0; i < _killedByTrapScratch.Count; i++)
-        {
-            ulong netId = _killedByTrapScratch[i];
-            if (_simulation.TryGetEntityByNetworkId(netId, out Entity deadEnt))
-            {
-                _simulation.DespawnEntity(deadEnt);
-            }
-
-            _ = _actorsByNetworkId.Remove(netId);
         }
     }
 

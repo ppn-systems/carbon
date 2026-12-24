@@ -28,7 +28,6 @@ public sealed class WorldCompositionTests
         "AuthoritativeWorld.AdminCommands.cs",
         "AuthoritativeWorld.Boats.cs",
         "AuthoritativeWorld.Chat.cs",
-        "AuthoritativeWorld.CombatAndSkills.cs",
         "AuthoritativeWorld.Cosiness.cs",
         "AuthoritativeWorld.Creative.cs",
         "AuthoritativeWorld.Death.cs",
