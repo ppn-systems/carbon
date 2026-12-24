@@ -569,6 +569,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             new Needs.RoomComfort(_simulation, _chunkWorld, _construction, _needs, this.TileSize), this.TileSize, this.TickRate,
             this.IsArenaWorld, this, this, this, this, this, this, this);
 
+        _death = new Death.PlayerDeathService(
+            _gate, _players, _simulation, _chunkWorld, _outbound, () => _economy, _actorsByNetworkId, _statusEffects, _persistence,
+            _commerce, _progressionService, _duels, this.WorldKind, this.IsTowerWorld, this.IsRiftWorld, this, this, this, this, this, this);
+
         this.PrepareWorldBossSites();
     }
 

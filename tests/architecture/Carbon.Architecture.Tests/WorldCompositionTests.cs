@@ -29,7 +29,6 @@ public sealed class WorldCompositionTests
         "AuthoritativeWorld.CombatAndSkills.cs",
         "AuthoritativeWorld.Creative.cs",
         "AuthoritativeWorld.Creatures.cs",
-        "AuthoritativeWorld.Death.cs",
         "AuthoritativeWorld.Defence.cs",
         "AuthoritativeWorld.Duels.cs",
         "AuthoritativeWorld.Economy.cs",

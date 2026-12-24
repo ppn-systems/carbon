@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Death;
+using Carbon.Contracts.Entities;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Mounts;
 using Carbon.Application.World.Boats;
@@ -54,7 +56,7 @@ public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
     INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
     IPlayerFates, ISystemNotices,
-    IPlayerGrowth, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICombatHits, IBoutDefeats, ICasts
+    IPlayerGrowth, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICombatHits, IBoutDefeats, ICasts, ISurvivalStates, IWarFallen, IArenaFallen
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
@@ -84,6 +86,8 @@ public sealed partial class AuthoritativeWorld :
     private const float SpoilageStepSeconds = 1f;
 
     private readonly SurvivalService _survival;
+
+    private readonly PlayerDeathService _death;
 
     /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
     private readonly TreasureHuntLedger _treasureLedger;
@@ -615,4 +619,31 @@ public sealed partial class AuthoritativeWorld :
     private void WakeLocked(PlayerState state) => _survival.WakeLocked(state);
 
     private void ResetNeedsAfterDeathLocked(PlayerState state) => _survival.ResetNeedsAfterDeathLocked(state);
+
+    void ISurvivalStates.Wake(PlayerState state) => this.WakeLocked(state);
+
+    void ISurvivalStates.ResetAfterDeath(PlayerState state) => this.ResetNeedsAfterDeathLocked(state);
+
+    void IWarFallen.Down(PlayerState state, bool byEnemy) => _war?.DownLocked(state, byEnemy);
+
+    void IArenaFallen.DieInTower(PlayerState victim) => this.DieInTowerLocked(victim);
+
+    void IArenaFallen.DieInRift(PlayerState victim) => this.DieInRiftLocked(victim);
+
+    // Death and respawn.
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary) =>
+        _commands.SubmitAsync(WorldCommandKind.Respawn, connectionId, (ushort)mode);
+
+    /// <inheritdoc cref="PlayerDeathService.TryRespawn"/>
+    public OpStatus TryRespawn(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary) => _death.TryRespawn(connectionId, mode);
+
+    /// <inheritdoc cref="PlayerDeathService.IsPlayerDead"/>
+    public bool IsPlayerDead(ulong connectionId) => _death.IsPlayerDead(connectionId);
+
+    private void KillPlayerLocked(PlayerState victim, ulong killerNetworkId, Vector2 deathPos, DeathCause cause) =>
+        _death.KillPlayerLocked(victim, killerNetworkId, deathPos, cause);
+
+    private void RespawnLocked(PlayerState state, bool teleportToSanctuary) => _death.RespawnLocked(state, teleportToSanctuary);
 }
