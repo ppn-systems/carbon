@@ -90,7 +90,7 @@ public sealed partial class AuthoritativeWorld :
     IPlayerFates, ISystemNotices, IPlayerVehicles, IPowerRewards, IGatedSaves,
     IPlayerGrowth, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICombatHits, IBoutDefeats, ICasts, ISurvivalStates, IWarFallen, IArenaFallen, IBoutPulses, IMonsterPulses, IMealInterrupts, IRiders, IWornGear, IBoutExits, IWorldPopulation,
     ISaplingPlanting, IReservedGround, IAuctionWorld, IMailWorld, IGuildVaultWorld,
-    IMonsterBlowReactions, IDuelStrikes, ISpawnedMonsterRules, IKillClaims, IKillSharing, IKillSpoils
+    IMonsterBlowReactions, IDuelStrikes, ILingerHost, ISpawnedMonsterRules, IKillClaims, IKillSharing, IKillSpoils
 {
     private readonly FastTravelService _fastTravel;
 
@@ -117,6 +117,8 @@ public sealed partial class AuthoritativeWorld :
     private readonly Monsters.MonsterSpawnService _monsterSpawns;
 
     private readonly Combat.PlayerDamageService _damage;
+    private readonly Players.PlayerProtection _protection;
+    private readonly Players.LingerService _linger;
 
     private readonly Combat.SkillStatusService _skillStatuses;
 
@@ -1027,6 +1029,8 @@ public sealed partial class AuthoritativeWorld :
         public void MarkExchanged(PlayerState state) => owner._persistence.MarkExchanged(state.SourceCharacter.Id);
 
         public void Wake(PlayerState state) => owner.WakeLocked(state);
+
+        public void EndProtection(PlayerState state) => owner._protection.EndLocked(state);
 
         public bool IsAboard(PlayerState state) => owner.IsAboardLocked(state);
 
