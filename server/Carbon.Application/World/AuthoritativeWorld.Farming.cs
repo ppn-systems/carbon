@@ -12,7 +12,9 @@ using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Farming;
+using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Treasure;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
@@ -22,6 +24,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Building.Structures;
@@ -46,6 +49,10 @@ public sealed partial class AuthoritativeWorld
     private Func<long, bool>? _rainsIn;
     private ulong _farmNonce;
     private bool _harvestSaveQueued;
+    private bool _plotsSaving;
+
+    // Characters that left while plots were unsaved, until a save commits them together.
+    private readonly Dictionary<Guid, CharacterRecord> _owedTransfers = [];
 
     private void ConfigureFarming(AuthoritativeWorldDependencies dependencies)
     {
@@ -285,8 +292,8 @@ public sealed partial class AuthoritativeWorld
     }
 
     private long GrownAtLocked(FarmPlot plot, long now) =>
-        plot.Crop == CropKind.None
-            ? 0
+        plot.Crop == CropKind.None || plot.IsBroken
+            ? plot.GrownSeconds
             : CropGrowth.GrownAt(
                 plot.GrownSeconds,
                 plot.SettledAt,
@@ -310,7 +317,7 @@ public sealed partial class AuthoritativeWorld
             plot.TileX,
             plot.TileY,
             (byte)plot.Crop,
-            (byte)((plot.Roofed ? FarmPlotSync.FlagRoofed : 0) | (removed ? FarmPlotSync.FlagRemoved : 0)),
+            (byte)((plot.Roofed ? FarmPlotSync.FlagRoofed : 0) | (removed || plot.IsBroken ? FarmPlotSync.FlagRemoved : 0)),
             (int)this.GrownAtLocked(plot, now),
             (int)Math.Max(0, plot.WateredUntil - now));
 
@@ -442,6 +449,29 @@ public sealed partial class AuthoritativeWorld
         {
             if (exists && plot.OwnerId == owner)
             {
+                if (plot.IsBroken)
+                {
+                    plot.IsBroken = false;
+                    plot.SettledAt = Math.Max(plot.SettledAt, this.UtcSeconds);
+                    _farm.MarkDirty(plot);
+                    this.QueueFarmPlotLocked(plot, removed: false);
+                }
+
+                return;
+            }
+
+            // ADR-113 D1: a plot broken in a running battle keeps its row, crop and place in the owner's count.
+            if (!exists && _defence.IsLocked(tileX, tileY) && _defence.TryGetRuin(tileX, tileY, out DefenceRuin? ruin) &&
+                ruin!.Type == StructureKind.FarmPlot)
+            {
+                if (!plot.IsBroken)
+                {
+                    this.SettleLocked(plot, this.UtcSeconds);
+                    plot.IsBroken = true;
+                    _farm.MarkDirty(plot);
+                    this.QueueFarmPlotLocked(plot, removed: true);
+                }
+
                 return;
             }
 
@@ -528,24 +558,34 @@ public sealed partial class AuthoritativeWorld
     }
 
     // A character that leaves while plots are unsaved is saved with them, as in a flush: its bag never runs ahead of them.
+    // Until then no other world saves it.
+    private void OweUnsavedPlotsLocked(CharacterRecord character)
+    {
+        if (_farmStore is not null && (_farm.HasChanges || _plotsSaving))
+        {
+            _owedTransfers[character.Id] = character;
+            _persistence.Owe(character.Id);
+        }
+    }
+
     private async Task SaveTransferredCharacterAsync(CharacterRecord character, CancellationToken ct)
     {
         await _treasureLedger.EnterAsync(ct).ConfigureAwait(false);
         try
         {
-            bool plotsUnsaved;
+            bool owed;
             lock (_gate)
             {
-                plotsUnsaved = _farmStore is not null && _farm.HasChanges;
+                owed = _owedTransfers.ContainsKey(character.Id);
             }
 
-            if (!plotsUnsaved)
+            if (!owed)
             {
                 await _flusher.SaveSingleCharacterAsync(character, ct).ConfigureAwait(false);
                 return;
             }
 
-            if (await this.SaveRowsGatedAsync(character, ct).ConfigureAwait(false) is { } failures)
+            if (await this.SaveRowsGatedAsync(ct).ConfigureAwait(false) is { } failures)
             {
                 throw new AggregateException("The transferred character was not saved.", failures);
             }
@@ -553,6 +593,48 @@ public sealed partial class AuthoritativeWorld
         finally
         {
             _treasureLedger.Exit();
+        }
+    }
+
+    // The owed records join the batch by hand: their characters have left. One whose hunt was not saved waits, and so do
+    // its plots. Returns the added records.
+    private List<CharacterRecord> AddOwedLocked(
+        WorldPersistenceFlusher.FlushBatch batch, TreasureHuntLedger.Batch hunts, bool huntsFailed, bool traded)
+    {
+        List<CharacterRecord> added = [];
+        HashSet<Guid> waiting = [];
+        foreach ((Guid id, CharacterRecord left) in _owedTransfers)
+        {
+            if (huntsFailed && (traded || hunts.HasHuntOf(id)))
+            {
+                _ = waiting.Add(id);
+            }
+            else if (!batch.Characters.Exists(c => c.Id == id))
+            {
+                // Back in this world, the live state is the newer one.
+                added.Add(_persistence.TryGetPending(_players.Values, id, out CharacterRecord? live) ? live! : left);
+            }
+        }
+
+        _flusher.HoldBackPlotsLocked(batch, waiting);
+        batch.Characters.AddRange(added);
+        return added;
+    }
+
+    // Call once the batch is saved: an owed character that was in it, with no failure, is free again.
+    private void SettleOwedLocked(WorldPersistenceFlusher.FlushBatch batch)
+    {
+        if (batch.HasCharacterFailure || batch.HasFarmFailure)
+        {
+            return;
+        }
+
+        foreach (CharacterRecord saved in batch.Characters)
+        {
+            if (_owedTransfers.Remove(saved.Id))
+            {
+                _persistence.Settle(saved.Id);
+            }
         }
     }
 
@@ -581,7 +663,7 @@ public sealed partial class AuthoritativeWorld
                     _harvestSaveQueued = false;
                 }
 
-                if (await this.SaveRowsGatedAsync(transferred: null, CancellationToken.None).ConfigureAwait(false) is { } failures)
+                if (await this.SaveRowsGatedAsync(CancellationToken.None).ConfigureAwait(false) is { } failures)
                 {
                     _logger.LogWarning(new AggregateException(failures), "Saving a harvest failed; the next flush retries.");
                 }
@@ -600,8 +682,9 @@ public sealed partial class AuthoritativeWorld
     private async Task<IReadOnlyList<FarmPlotRecord>> ReadFarmPlotsAsync(CancellationToken ct) =>
         _farmStore is null ? [] : await _farmStore.LoadAsync(this.WorldId, ct).ConfigureAwait(false);
 
-    // The buildings are already in: a row without its plot is dropped.
-    private void ImportFarmPlotsLocked(IReadOnlyList<FarmPlotRecord> records)
+    // The buildings are already in: a row without its plot is dropped. A plot rebuilt just now did not grow while it was
+    // in ruins (ADR-113 D4).
+    private void ImportFarmPlotsLocked(IReadOnlyList<FarmPlotRecord> records, List<(int X, int Y)> rebuilt)
     {
         foreach (FarmPlotRecord record in records)
         {
@@ -627,6 +710,17 @@ public sealed partial class AuthoritativeWorld
             {
                 _farm.Remove(plot);
             }
+            else if (rebuilt.Contains((record.TileX, record.TileY)))
+            {
+                plot.SettledAt = Math.Max(plot.SettledAt, this.UtcSeconds);
+                _farm.MarkDirty(plot);
+            }
+        }
+
+        // A rebuilt plot that had no row gets an empty one.
+        foreach ((int x, int y) in rebuilt)
+        {
+            this.ReconcilePlotsLocked(x, y, 1, 1);
         }
     }
 }

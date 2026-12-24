@@ -39,7 +39,7 @@ The top of the screen shows the wave, the monsters left, the post's durability a
 
 ## After the battle
 
-- Every structure of the plot broken during the battle is rebuilt at `restoreDurabilityFraction` durability, with its owner, rotation, the floor below and its content. A furnace keeps what was in it. Spike traps and the guard post are not rebuilt.
+- Every structure of the plot broken during the battle is rebuilt at `restoreDurabilityFraction` durability, with its owner, rotation, the floor below and its content. A furnace keeps what was in it. Spike traps and the guard post are not rebuilt. A farm plot comes back with its crop ([farming](farming.md)).
 - Breaking a plot structure during the battle drops no material.
 - The tiles of broken structures are **locked** until the battle ends: nothing can be placed, removed, repaired or built there. This is why a rebuilt structure never collides with something put in its place.
 - A won battle bursts a reward out of the post: gold and building materials with a chance of a rough gem, about 20 minutes of hunting at that level (see [balance report](balance/balance-report.md)). It is claimed by the player who blew the horn, or by a present defender. The table is `defence_reward` in `loot.json`, which the client never receives.

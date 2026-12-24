@@ -9,12 +9,50 @@ namespace Carbon.Application.World.Persistence;
 
 /// <summary>
 /// Counts the character saves that are on their way to the store, across every world, so a guild vault commit (ADR-085)
-/// is written after all older ones. Thread-safe.
+/// is written after all older ones; and which characters only one world may save, because it holds farm plots they
+/// changed (ADR-103 D9). Thread-safe.
 /// </summary>
 internal sealed class CharacterWriteLedger
 {
     private readonly Lock _gate = new();
     private readonly Dictionary<Guid, (int Count, TaskCompletionSource? Idle)> _writes = [];
+
+    private readonly Dictionary<Guid, object> _owed = [];
+    private volatile int _owedCount;
+
+    /// <summary>Only <paramref name="owner"/> may save the character until <see cref="Settle"/>.</summary>
+    public void Owe(Guid characterId, object owner)
+    {
+        lock (_gate)
+        {
+            _owed[characterId] = owner;
+            _owedCount = _owed.Count;
+        }
+    }
+
+    /// <summary>The owner saved the character.</summary>
+    public void Settle(Guid characterId)
+    {
+        lock (_gate)
+        {
+            _ = _owed.Remove(characterId);
+            _owedCount = _owed.Count;
+        }
+    }
+
+    /// <summary>Gets whether another than <paramref name="owner"/> still owes the character its save.</summary>
+    public bool IsOwedElsewhere(Guid characterId, object owner)
+    {
+        if (_owedCount == 0)
+        {
+            return false;
+        }
+
+        lock (_gate)
+        {
+            return _owed.TryGetValue(characterId, out object? holder) && !ReferenceEquals(holder, owner);
+        }
+    }
 
     /// <summary>A save of the character was handed out.</summary>
     public void Begin(Guid characterId)

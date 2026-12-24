@@ -25,4 +25,10 @@ internal sealed class FarmPlot
 
     /// <summary>Whether a roof kept rain off since <see cref="SettledAt"/>. Not saved: the buildings give it back.</summary>
     public bool Roofed { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether a battle broke the structure and it waits to be rebuilt (ADR-113): the crop does not grow and
+    /// nobody can tend it. Not stored: the ruin in the chunk says it.
+    /// </summary>
+    public bool IsBroken { get; set; }
 }

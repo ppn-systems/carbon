@@ -164,8 +164,10 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
             _worldList,
             _worlds,
             (connection, world, portal, position, notify, token) => this.ExecuteWorldTransferAsync(connection, world, portal, position, notify, token));
+        WorldBoss.BossClaimBoard bossClaims = new();
         for (int i = 0; i < _worldList.Count; i++)
         {
+            _worldList[i].BossClaims = bossClaims;
             _worldList[i].SetHomeRecallCallback(_fastTravelRouter.ExecuteHomeRecallAsync);
             _worldList[i].WorldBossNotices = this.NotifyEveryWorld;
         }

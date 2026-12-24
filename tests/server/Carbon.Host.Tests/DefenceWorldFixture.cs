@@ -17,6 +17,7 @@ using Carbon.Contracts.Items;
 using Carbon.Creatures.Components;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Data;
+using Carbon.Maps.Farming;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
 using Carbon.Economy;
@@ -61,6 +62,9 @@ internal sealed class DefenceWorldFixture : IDisposable
     public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; private set; } = new();
 
     public GameEconomy Economy { get; }
+
+    /// <summary>Gets the clock the farm plots grow by.</summary>
+    public FarmClock Clock { get; } = new();
 
     public int SpawnX => (int)MathF.Floor(this.World.DefaultSpawnWorldPosition.X / TileSize);
 
@@ -328,5 +332,16 @@ internal sealed class DefenceWorldFixture : IDisposable
         OutboundSink = _quietSink ?? this.Sink,
         Economy = this.Economy,
         Entropy = TestGameplayEntropy.Create(Seed),
+        Time = this.Clock,
+        FarmPlots = new SqliteFarmPlotStore(_factory),
+        Farming = FarmingRules.LoadFromJson(File.ReadAllText(Path.Combine(s_configDir, "farming.json"))),
+        FarmingOdds = FarmingRules.LoadOdds(File.ReadAllText(Path.Combine(s_configDir, "farming_odds.json"))),
     });
+
+    public sealed class FarmClock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = new(2026, 1, 2, 3, 4, 5, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow() => this.Now;
+    }
 }

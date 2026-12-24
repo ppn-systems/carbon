@@ -8,7 +8,8 @@ Build a plot, plant a seed, keep it watered, harvest. Decided by [ADR-103](adr/A
 - One character owns at most 64 plots, blueprints included. Refusals arrive as a system notice.
 - Who may build or open a chest may tend the plot: the owner and everyone the owner granted build permission. There is no automatic guild permission.
 - A plot can be walked on. Demolishing it removes the crop with it.
-- A plot broken by a raid or a monster loses its crop; one that is rebuilt comes back empty. A broken plot does not count toward the 64, so rebuilding after a battle can pass the limit; new builds are then refused until the count is below it.
+- A plot broken in a [defence battle](base-defence.md) keeps its crop, grown time and watered-until time while it waits to be rebuilt ([ADR-113](adr/ADR-113-farm-plots-in-a-defence-battle.md)). It does not grow, nobody can tend it, and it still counts toward the 64. A server restart in the middle of the battle gives the same result. If the tile has been taken and the plot cannot be rebuilt, the crop is lost.
+- A plot broken or demolished outside a battle loses its crop.
 
 ## Actions
 
@@ -52,6 +53,8 @@ Selling what 64 plots grow, raw or cooked, earns at most 40 % of hunting at leve
 ## Saving
 
 Table `farm_plots` (migration `0040_farm_plots`). Plots, the chunks that hold their structures and the characters' bags are saved in one transaction.
+
+A character who leaves the Overworld while plots are unsaved is saved with them. If that save fails, no other world saves the character until a later Overworld flush has committed both; meanwhile their bag is locked and they cannot change world again.
 
 ## Screens
 
