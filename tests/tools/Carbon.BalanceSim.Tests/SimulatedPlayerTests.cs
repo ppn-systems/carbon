@@ -42,7 +42,7 @@ public sealed class SimulatedPlayerTests
         player.State.Stock.Obtain(scroll, 1L);
         player.State.Wallet.Restore(gold, 0, 0);
 
-        player.TryTakeEnchantScroll(scroll, enchantGold: 500L, kitDone: false).Should().Be(taken);
+        player.Forging.TryTakeEnchantScroll(scroll, enchantGold: 500L, kitDone: false).Should().Be(taken);
 
         player.State.Stock.Count(scroll).Should().Be(taken ? 0L : 1L);
         player.State.Wallet.Gold.Should().Be(gold);

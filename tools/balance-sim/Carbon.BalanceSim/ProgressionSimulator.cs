@@ -4,7 +4,6 @@ using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Linq;
-using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
@@ -19,8 +18,6 @@ using Carbon.Economy.Loot;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Enhancement;
 using Carbon.Primitives.Random;
 using Carbon.Progression.Config;
 
@@ -36,11 +33,8 @@ namespace Carbon.BalanceSim;
 /// </summary>
 internal sealed class ProgressionSimulator
 {
-    private const int MaxForgeAttemptsPerHour = 12;
-    private const int MaxEnchantsPerHour = 2;
     private const int MaxSimulationSteps = 180_000;
     private const int ReachStages = 3;
-    private const ulong OwnerId = 1UL;
 
     // Surplus stockpile sinks a survival/dungeon player crafts periodically once materials exceed Workshop.SurplusCraftFloor.
     private static readonly (string Code, int BatchPerHour, bool AllowVendorHerbs)[] s_stockConsumableCrafts =
@@ -87,8 +81,7 @@ internal sealed class ProgressionSimulator
     private readonly Workshop _workshop;
     private readonly RepairBench _bench;
     private readonly Wardrobe _wardrobe;
-    private readonly int[] _forgeTarget;
-    private readonly int[] _fullEnchant;
+    private readonly Forging _forging;
     private readonly double[] _veinCarry;
     private DeterministicRandom _random;
     private LootPityState _pity;
@@ -99,7 +92,6 @@ internal sealed class ProgressionSimulator
     private int _bossKills;
     private int _bossAbandoned;
     private int _deaths;
-    private int _forgeDestroys;
     private double _consumableCarry;
 
     public ProgressionSimulator(BalanceContent content, BalanceProfile profile)
@@ -112,14 +104,14 @@ internal sealed class ProgressionSimulator
         _rules = _economy.ItemRules;
         _progression = content.Progression;
         _combat = new CombatModel(content, profile);
+        _key = RunKey(profile.RunKey);
         _planner = new CraftPlanner(_economy);
         _ladder = new GearLadder(_economy.Items, profile.TargetLevel, _economy.ItemRules.ItemSets);
-        _key = RunKey(profile.RunKey);
         _random = new DeterministicRandom(profile.RunKey ^ 0x9E3779B97F4A7C15UL);
         _landTables = [.. content.Creatures.Spawning.SpawnTables];
         _landBosses = [.. content.Creatures.Spawning.LandBossLairs.Select(l => content.Creatures.Catalog.GetDefinition(content.Creatures.Catalog.GetIndex(l.Monster)))];
         _ledger = new BandLedger(_ladder);
-        _state = new CharacterState(_combat, new Wallet(OwnerId, _economy.Config.Currencies.GoldCap, _economy.Config.Currencies.DiamondCap, _ledger));
+        _state = new CharacterState(_combat, new Wallet(Forging.OwnerId, _economy.Config.Currencies.GoldCap, _economy.Config.Currencies.DiamondCap, _ledger));
         _purse = new Purse(profile, _economy, _state, _ledger);
         _training = new Training(profile, _progression, _state);
         _record = new RunRecord(profile, _progression, _state);
@@ -127,14 +119,15 @@ internal sealed class ProgressionSimulator
         _workshop = new Workshop(_economy, _planner, _state, _purse, _farmPlan);
         _bench = new RepairBench(profile, _economy, _state, _workshop);
         _wardrobe = new Wardrobe(profile, _economy, _ladder, _planner, _state, _purse, _workshop, _farmPlan);
-        int tiers = _ladder.TierCount + 1;
-        _forgeTarget = new int[tiers];
-        _fullEnchant = new int[tiers];
+        _forging = new Forging(profile, _economy, _ladder, _planner, _state, _purse, _workshop, _wardrobe, _key);
         _veinCarry = new double[profile.Veins.Count];
     }
 
     /// <summary>Gets the gear ladder the run climbs.</summary>
     public GearLadder Ladder => _ladder;
+
+    /// <summary>Gets the forge.</summary>
+    internal Forging Forging => _forging;
 
     /// <summary>Gets the simulated character.</summary>
     internal CharacterState State => _state;
@@ -182,7 +175,7 @@ internal sealed class ProgressionSimulator
             Profile = _profile,
             Levels = _record.Levels,
             GoldBands = _ledger.Rows,
-            GearTiers = [.. Enumerable.Range(1, _ladder.TierCount).Select(t => _wardrobe.Row(t, _forgeTarget[t], _fullEnchant[t]))],
+            GearTiers = [.. Enumerable.Range(1, _ladder.TierCount).Select(t => _wardrobe.Row(t, _forging.ForgeTargetLevel(t), _forging.FullEnchantLevel(t)))],
             Snapshots = _record.Snapshots,
             RealmReachHours = _record.RealmReachHours,
             RealmReachKills = _record.RealmReachKills,
@@ -200,7 +193,7 @@ internal sealed class ProgressionSimulator
             BossKills = _bossKills,
             BossAbandoned = _bossAbandoned,
             Deaths = _deaths,
-            ForgeDestroys = _forgeDestroys,
+            ForgeDestroys = _forging.Destroys,
         };
     }
 
@@ -397,8 +390,8 @@ internal sealed class ProgressionSimulator
         this.PreCraftTargetKitReagents();
         _wardrobe.UpgradeGear();
         _wardrobe.UpgradeAccessories();
-        this.Forge();
-        this.Enchant();
+        _forging.Forge();
+        _forging.Enchant();
         this.CraftStockpileSupplies(level, hours);
         _purse.SellSurplus();
         _hourKills = 0;
@@ -610,121 +603,6 @@ internal sealed class ProgressionSimulator
             }
         }
     }
-
-    private void Forge()
-    {
-        int tier = _wardrobe.WeaponTier;
-        int targetUpgrade = _wardrobe.KitDone ? _profile.ForgeTarget : Math.Min(5, _profile.ForgeTarget);
-        for (int attempt = 0; attempt < MaxForgeAttemptsPerHour && tier > 0; attempt++)
-        {
-            ItemSlot weapon = _state.Hero.Weapon;
-            byte upgrade = ItemEnhancementPolicy.GetUpgradeLevel(in weapon);
-            if (weapon.IsEmpty || upgrade >= targetUpgrade || !ItemEnhancementPolicy.TryGetStep(_rules, in weapon, out EnhancementStep? step))
-            {
-                return;
-            }
-
-            uint protection = this.PickProtection(step);
-            List<(uint, long)> wants = [];
-            foreach (Items.Crafting.RecipeIngredient material in step.MaterialSpan)
-            {
-                wants.Add((material.ItemId, material.Quantity));
-            }
-
-            if (protection != 0U)
-            {
-                wants.Add((protection, 1L));
-            }
-
-            if (!_workshop.TryBuy(wants, _state.Hero.Level, step.Gold, farmMissing: _wardrobe.WeaponTier == _ladder.TierCount))
-            {
-                return;
-            }
-
-            InventoryContainer work = new(16);
-            work.SetSlot(0, weapon);
-            int slot = 1;
-            foreach ((uint id, long quantity) in wants)
-            {
-                work.SetSlot(slot++, new ItemSlot(id, (int)quantity));
-            }
-
-            _state.Tick++;
-            DeterministicRandom random = ForgeEnhancer.CreateRandom(_key, _state.Tick, OwnerId, _state.Tick);
-            ForgeAttempt result = ForgeEnhancer.TryEnhance(_rules, _state.Wallet, work, 0, protection, ref random, _state.Tick);
-            if (result.Status != OpStatus.Ok)
-            {
-                throw new InvalidOperationException($"Forge refused with {result.Status} after the simulator paid for it.");
-            }
-
-            if (result.IsDestroyed)
-            {
-                _forgeDestroys++;
-                _wardrobe.LoseWeapon();
-                return;
-            }
-
-            _state.Equip(CharacterLoadout.WeaponSlot, work.GetSlot(0));
-            if (result.NewLevel >= _profile.ForgeTarget && _forgeTarget[tier] == 0)
-            {
-                _forgeTarget[tier] = _state.Hero.Level;
-            }
-        }
-    }
-
-    // The simulator's scroll policy (UpgradeCostModel.Protection), when the player can get the scroll.
-    private uint PickProtection(EnhancementStep step)
-    {
-        uint scroll = UpgradeCostModel.Protection(_rules, step);
-        return scroll != 0U && _planner.TryPlan(_state.Stock, [(scroll, 1L)], _state.Hero.Level, out CraftPlan plan) && plan.Gold <= _purse.Spare() ? scroll : 0U;
-    }
-
-    private void Enchant()
-    {
-        int tier = _wardrobe.WeaponTier;
-        EnchantmentCatalog catalog = _rules.Enchantments;
-        int maxLines = tier > 0
-            ? (_wardrobe.KitDone ? catalog.GetMaxLines(tier) : Math.Min(2, catalog.GetMaxLines(tier)))
-            : 0;
-        for (int n = 0; n < MaxEnchantsPerHour && tier > 0; n++)
-        {
-            ItemSlot weapon = _state.Hero.Weapon;
-            if (weapon.IsEmpty || weapon.Enchantments.Count >= maxLines)
-            {
-                return;
-            }
-
-            uint scroll = UpgradeCostModel.CheapestScroll(catalog, tier);
-            if (scroll == 0U || !this.TryTakeEnchantScroll(scroll, Enchanter.GetEnchantGold(_rules, in weapon), _wardrobe.KitDone))
-            {
-                return;
-            }
-
-            InventoryContainer work = new(4);
-            work.SetSlot(0, weapon);
-            work.SetSlot(1, new ItemSlot(scroll, 1));
-            _state.Tick++;
-            DeterministicRandom random = Enchanter.CreateRandom(_key, _state.Tick, OwnerId, _state.Tick);
-            EnchantAttempt attempt = Enchanter.TryApply(_rules, _state.Wallet, work, 0, 0U, EnchantAction.Enchant, scroll, 0, ref random, _state.Tick);
-            _state.Equip(CharacterLoadout.WeaponSlot, work.GetSlot(0));
-            if (!attempt.IsOk)
-            {
-                _state.Stock.Obtain(scroll, work.CountItem(scroll));
-                return;
-            }
-
-            if (work.GetSlot(0).Enchantments.Count >= catalog.GetMaxLines(tier) && _fullEnchant[tier] == 0)
-            {
-                _fullEnchant[tier] = _state.Hero.Level;
-            }
-        }
-    }
-
-    // Takes the scroll of one enchantment only when the wallet can pay for the enchantment too: both or neither.
-    // With the kit done a scroll may be bought; before that only a stocked or home-made one is used, and 600 gold stays.
-    internal bool TryTakeEnchantScroll(uint scroll, long enchantGold, bool kitDone) => kitDone
-        ? _workshop.TryBuy([(scroll, 1L)], _state.Hero.Level, enchantGold)
-        : _workshop.TryBuyFromStock([(scroll, 1L)], spareGoldOnly: true, keepGold: enchantGold + 600L);
 
     // A weapon that breaks for want of repairs is gone: the best one the character can still make takes its place.
     private void Wear(double fightSeconds)
