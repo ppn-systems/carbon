@@ -2,9 +2,9 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Infrastructure.Persistence;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
@@ -16,10 +16,8 @@ using Carbon.Economy.Trading;
 using Carbon.Economy.Vendor;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence.InMemory;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Primitives.Random;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -129,69 +127,51 @@ public sealed class GameplayEntropyTests
         entropy.KeyAt(10UL).Should().Be(TestGameplayEntropy.Create(77UL, bootSalt: 3UL).KeyAt(10UL));
     }
 
-    [Fact]
-    public async Task SqliteGameplaySecretStore_GetOrCreate_KeepsTheFirstSecretAcrossConnectionsAndMigrations()
+    [Theory]
+    [OnEachProvider]
+    public async Task GameplaySecretStore_GetOrCreate_KeepsTheFirstSecretAcrossConnectionsAndMigrations(DatabaseProvider provider)
     {
-        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-gameplay-secret-{Guid.NewGuid():N}.db");
-        try
-        {
-            byte[] first = new byte[GameplayKey.SizeInBytes];
-            byte[] second = new byte[GameplayKey.SizeInBytes];
-            TestGameplayEntropy.Key(1UL).WriteBytes(first);
-            TestGameplayEntropy.Key(2UL).WriteBytes(second);
+        byte[] first = new byte[GameplayKey.SizeInBytes];
+        byte[] second = new byte[GameplayKey.SizeInBytes];
+        TestGameplayEntropy.Key(1UL).WriteBytes(first);
+        TestGameplayEntropy.Key(2UL).WriteBytes(second);
 
-            using (SqliteConnectionFactory factory = new($"Data Source={dbPath}"))
-            {
-                SqliteSchemaMigrator migrator = new(factory);
-                await migrator.MigrateAsync().ConfigureAwait(true);
-                await migrator.MigrateAsync().ConfigureAwait(true);
-                (await new SqliteGameplaySecretStore(factory).GetOrCreateAsync(first).ConfigureAwait(true)).Should().Equal(first);
-                (await new SqliteGameplaySecretStore(factory).GetOrCreateAsync(second).ConfigureAwait(true))
-                    .Should().Equal(first, "a world's secret is written once and never replaced");
-            }
-
-            SqliteConnection.ClearAllPools();
-            using SqliteConnectionFactory reopened = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(reopened).MigrateAsync().ConfigureAwait(true);
-            (await new SqliteGameplaySecretStore(reopened).GetOrCreateAsync(second).ConfigureAwait(true))
-                .Should().Equal(first, "the secret survives a restart");
-        }
-        finally
+        using TestDatabase database = TestDatabase.Create(provider);
+        using (PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true))
         {
-            SqliteConnection.ClearAllPools();
-            File.Delete(dbPath);
+            await stores.Migrator.MigrateAsync().ConfigureAwait(true);
+            (await stores.GameplaySecrets.GetOrCreateAsync(first).ConfigureAwait(true)).Should().Equal(first);
+            (await stores.GameplaySecrets.GetOrCreateAsync(second).ConfigureAwait(true))
+                .Should().Equal(first, "a world's secret is written once and never replaced");
         }
+
+        using PersistenceStores reopened = await database.OpenMigratedAsync().ConfigureAwait(true);
+        (await reopened.GameplaySecrets.GetOrCreateAsync(second).ConfigureAwait(true))
+            .Should().Equal(first, "the secret survives a restart");
     }
 
-    [Fact]
-    public async Task TraderStock_PersistedSecret_IsStableAcrossARestartWithANewBootSalt()
+    [Theory]
+    [OnEachProvider]
+    public async Task TraderStock_PersistedSecret_IsStableAcrossARestartWithANewBootSalt(DatabaseProvider provider)
     {
-        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-gameplay-trader-{Guid.NewGuid():N}.db");
-        try
-        {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
-            SqliteGameplaySecretStore store = new(factory);
-            TraderCatalog catalog = LoadEconomy().Traders!;
-            PriceBook prices = LoadEconomy().Prices;
-            TraderIdentity trader = new(4242UL, "merchant", 0);
-            const long Now = 1_800_000_000L;
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = database.Open();
+        await stores.Migrator.MigrateAsync().ConfigureAwait(true);
+        IGameplaySecretStore store = stores.GameplaySecrets;
+        TraderCatalog catalog = LoadEconomy().Traders!;
+        PriceBook prices = LoadEconomy().Prices;
+        TraderIdentity trader = new(4242UL, "merchant", 0);
+        const long Now = 1_800_000_000L;
 
-            GameplayEntropy beforeRestart = await GameplayEntropy.LoadAsync(store, null, null, TickRate).ConfigureAwait(true);
-            GameplayEntropy afterRestart = await GameplayEntropy.LoadAsync(store, null, null, TickRate).ConfigureAwait(true);
-            GameplayEntropy otherWorld = TestGameplayEntropy.Create(999UL);
+        GameplayEntropy beforeRestart = await GameplayEntropy.LoadAsync(store, null, null, TickRate).ConfigureAwait(true);
+        GameplayEntropy afterRestart = await GameplayEntropy.LoadAsync(store, null, null, TickRate).ConfigureAwait(true);
+        GameplayEntropy otherWorld = TestGameplayEntropy.Create(999UL);
 
-            TraderOffer[] before = Offers(new TraderBook(beforeRestart.TraderStockKey), catalog, prices, trader, Now);
-            Offers(new TraderBook(afterRestart.TraderStockKey), catalog, prices, trader, Now)
-                .Should().Equal(before, "trader stock per restock epoch must not reshuffle when the server restarts");
-            Offers(new TraderBook(otherWorld.TraderStockKey), catalog, prices, trader, Now)
-                .Should().NotEqual(before, "stock follows the secret, so knowing the world seed does not reveal it");
-        }
-        finally
-        {
-            SqliteConnection.ClearAllPools();
-            File.Delete(dbPath);
-        }
+        TraderOffer[] before = Offers(new TraderBook(beforeRestart.TraderStockKey), catalog, prices, trader, Now);
+        Offers(new TraderBook(afterRestart.TraderStockKey), catalog, prices, trader, Now)
+            .Should().Equal(before, "trader stock per restock epoch must not reshuffle when the server restarts");
+        Offers(new TraderBook(otherWorld.TraderStockKey), catalog, prices, trader, Now)
+            .Should().NotEqual(before, "stock follows the secret, so knowing the world seed does not reveal it");
     }
 
     [Fact]
@@ -239,59 +219,52 @@ public sealed class GameplayEntropyTests
         read.Should().Throw<InvalidOperationException>().Which.Message.Should().NotContain(raw);
     }
 
-    [Fact]
-    public async Task S2CPackets_CarryingTheWorldSeed_NeverContainTheGameplaySecret()
+    [Theory]
+    [OnEachProvider]
+    public async Task S2CPackets_CarryingTheWorldSeed_NeverContainTheGameplaySecret(DatabaseProvider provider)
     {
         const ulong SecretLabel = 0x5EC2E7UL;
-        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-gameplay-leak-{Guid.NewGuid():N}.db");
-        try
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = database.Open();
+        await stores.Migrator.MigrateAsync().ConfigureAwait(true);
+        GameplayEntropy entropy = TestGameplayEntropy.Create(SecretLabel, bootSalt: 0xB007UL);
+        AuthoritativeWorld world = new(
+            1337UL,
+            32f,
+            0.0008f,
+            TickRate,
+            stores.ChunkDeltas,
+            database.Characters,
+            new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
+            entropy: entropy);
+        await world.InitializeFromStoreAsync().ConfigureAwait(true);
+        CharacterRecord hero = new(Guid.NewGuid(), Guid.NewGuid(), "Leaky", 1, default, world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y, 100f, 100f, 0, [], DateTimeOffset.UtcNow);
+        EnterWorldOutcome entered = world.TryEnterWorld(7UL, hero);
+        entered.Status.Should().Be(OpStatus.Ok);
+        world.StepFixedTick();
+
+        // Built exactly as IdentityHandlers.SendEnterWorldAsync builds it: the only packet that carries the world seed.
+        using CharacterEnterWorld enter = new()
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
-            GameplayEntropy entropy = TestGameplayEntropy.Create(SecretLabel, bootSalt: 0xB007UL);
-            AuthoritativeWorld world = new(
-                1337UL,
-                32f,
-                0.0008f,
-                TickRate,
-                new SqliteChunkDeltaStore(factory),
-                new SqliteCharacterStore(factory),
-                new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
-                entropy: entropy);
-            await world.InitializeFromStoreAsync().ConfigureAwait(true);
-            CharacterRecord hero = new(Guid.NewGuid(), Guid.NewGuid(), "Leaky", 1, default, world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y, 100f, 100f, 0, [], DateTimeOffset.UtcNow);
-            EnterWorldOutcome entered = world.TryEnterWorld(7UL, hero);
-            entered.Status.Should().Be(OpStatus.Ok);
-            world.StepFixedTick();
+            Status = entered.Status,
+            PlayerNetworkId = entered.PlayerNetworkId,
+            WorldSeed = entered.WorldSeed,
+            TileSize = entered.TileSize,
+            Frequency = entered.Frequency,
+            ServerTick = entered.ServerTick,
+            TickRate = entered.TickRate,
+        };
 
-            // Built exactly as IdentityHandlers.SendEnterWorldAsync builds it: the only packet that carries the world seed.
-            using CharacterEnterWorld enter = new()
+        List<byte[]> secrets = SecretMaterial(TestGameplayEntropy.Key(SecretLabel), entropy, world.CurrentTick);
+        foreach (byte[] wire in new[] { enter.Serialize() })
+        {
+            foreach (byte[] secret in secrets)
             {
-                Status = entered.Status,
-                PlayerNetworkId = entered.PlayerNetworkId,
-                WorldSeed = entered.WorldSeed,
-                TileSize = entered.TileSize,
-                Frequency = entered.Frequency,
-                ServerTick = entered.ServerTick,
-                TickRate = entered.TickRate,
-            };
-
-            List<byte[]> secrets = SecretMaterial(TestGameplayEntropy.Key(SecretLabel), entropy, world.CurrentTick);
-            foreach (byte[] wire in new[] { enter.Serialize() })
-            {
-                foreach (byte[] secret in secrets)
-                {
-                    wire.AsSpan().IndexOf(secret).Should().Be(-1, "no S2C packet may carry the gameplay secret or a subkey");
-                }
+                wire.AsSpan().IndexOf(secret).Should().Be(-1, "no S2C packet may carry the gameplay secret or a subkey");
             }
+        }
 
-            entered.WorldSeed.Should().Be(1337UL, "clients still receive the public terrain seed");
-        }
-        finally
-        {
-            SqliteConnection.ClearAllPools();
-            File.Delete(dbPath);
-        }
+        entered.WorldSeed.Should().Be(1337UL, "clients still receive the public terrain seed");
     }
 
     /// <summary>Every 8-byte half of the secret, the trader key and the live roll key.</summary>

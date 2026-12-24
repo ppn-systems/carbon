@@ -12,12 +12,11 @@ using Carbon.Combat.War;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Social;
-using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
 using Carbon.Maps.War;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -39,10 +38,11 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         Restart,
     }
 
-    [Fact]
-    public async Task Challenge_RefusesWhoMayNot()
+    [Theory]
+    [OnEachProvider]
+    public async Task Challenge_RefusesWhoMayNot(DatabaseProvider provider)
     {
-        using F f = await F.CreateAsync().ConfigureAwait(true);
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
         ulong[] a = await f.GuildAsync("AAA", 2).ConfigureAwait(true);
         ulong[] b = await f.GuildAsync("BBB", 1).ConfigureAwait(true);
         ulong[] c = await f.GuildAsync("CCC", 1).ConfigureAwait(true);
@@ -66,10 +66,11 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         f.Last(a[0]).Result.Should().Be(GuildWarResult.Declined);
     }
 
-    [Fact]
-    public async Task AFifthWar_IsRefused()
+    [Theory]
+    [OnEachProvider]
+    public async Task AFifthWar_IsRefused(DatabaseProvider provider)
     {
-        using F f = await F.CreateAsync().ConfigureAwait(true);
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
         List<ulong[]> guilds = [];
         for (int i = 0; i < 10; i++)
         {
@@ -94,10 +95,11 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         f.Last(guilds[8][0]).Phase.Should().Be(GuildWarPhase.Challenged, "the challenge stays open");
     }
 
-    [Fact]
-    public async Task AChallengeRefusedForWantOfAnArena_IsAcceptedOnceOneIsFree()
+    [Theory]
+    [OnEachProvider]
+    public async Task AChallengeRefusedForWantOfAnArena_IsAcceptedOnceOneIsFree(DatabaseProvider provider)
     {
-        using F f = await F.CreateAsync().ConfigureAwait(true);
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
         List<ulong[]> guilds = [];
         for (int i = 0; i < 10; i++)
         {
@@ -120,31 +122,28 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         (await f.CommandAsync(guilds[9][0], GuildWarAction.Accept).ConfigureAwait(true)).Should().Be(GuildWarResult.None);
     }
 
-    [Fact]
-    public async Task ADatabaseThatAlreadyHoldsTheGemMigration_StillGetsTheGuildWarOne()
+    [Theory]
+    [OnEachProvider]
+    public async Task ADatabaseThatAlreadyHoldsTheGemMigration_StillGetsTheGuildWarOne(DatabaseProvider provider)
     {
-        using F f = await F.CreateAsync().ConfigureAwait(true);
-        using (SqliteConnection connection = await f.Factory.OpenAsync().ConfigureAwait(true))
-        {
-            using SqliteCommand undo = connection.CreateCommand();
-            undo.CommandText = "DROP TABLE guild_war_results; ALTER TABLE guilds DROP COLUMN renown; DELETE FROM schema_migrations WHERE id = '0038_guild_war';";
-            await undo.ExecuteNonQueryAsync().ConfigureAwait(true);
-        }
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
+        await f.Database.ExecuteAsync(
+            "DROP TABLE guild_war_results; ALTER TABLE guilds DROP COLUMN renown; DELETE FROM schema_migrations WHERE id = '0038_guild_war';")
+            .ConfigureAwait(true);
 
-        await new SqliteSchemaMigrator(f.Factory).MigrateAsync().ConfigureAwait(true);
+        using PersistenceStores restarted = await f.Database.OpenMigratedAsync().ConfigureAwait(true);
 
-        using SqliteConnection check = await f.Factory.OpenAsync().ConfigureAwait(true);
-        using SqliteCommand count = check.CreateCommand();
-        count.CommandText = "SELECT COUNT(*) FROM schema_migrations WHERE id IN ('0038_guild_war', '0039_gem_sockets');";
-        (await count.ExecuteScalarAsync().ConfigureAwait(true)).Should().Be(2L);
-        count.CommandText = "SELECT COUNT(*) FROM guild_war_results, (SELECT renown FROM guilds);";
-        (await count.ExecuteScalarAsync().ConfigureAwait(true)).Should().Be(0L);
+        (await f.Database.ScalarAsync("SELECT COUNT(*) FROM schema_migrations WHERE id IN ('0038_guild_war', '0039_gem_sockets');").ConfigureAwait(true))
+            .Should().Be(2L);
+        (await f.Database.ScalarAsync("SELECT COUNT(*) FROM guild_war_results, (SELECT renown FROM guilds) AS renowned;").ConfigureAwait(true))
+            .Should().Be(0L);
     }
 
-    [Fact]
-    public async Task SignUp_NeedsADayInTheGuild_TakesTenAtMost_AndTheBiggerSideOneMore()
+    [Theory]
+    [OnEachProvider]
+    public async Task SignUp_NeedsADayInTheGuild_TakesTenAtMost_AndTheBiggerSideOneMore(DatabaseProvider provider)
     {
-        using F f = await F.CreateAsync().ConfigureAwait(true);
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
         ulong[] a = await f.GuildAsync("AAA", 11).ConfigureAwait(true);
         ulong[] b = await f.GuildAsync("BBB", 4).ConfigureAwait(true);
         GuildWarMember young = f.Roster.Members[b[3]];
@@ -172,10 +171,11 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         f.Last(a[0]).Phase.Should().Be(GuildWarPhase.Fighting);
     }
 
-    [Fact]
-    public async Task FewerThanThreeOnASide_EndsTheWar_AndMovesNobody()
+    [Theory]
+    [OnEachProvider]
+    public async Task FewerThanThreeOnASide_EndsTheWar_AndMovesNobody(DatabaseProvider provider)
     {
-        using F f = await F.CreateAsync().ConfigureAwait(true);
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
         ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
         ulong[] b = await f.GuildAsync("BBB", 2).ConfigureAwait(true);
         await f.CommandAsync(a[0], GuildWarAction.Challenge, "BBB").ConfigureAwait(true);
@@ -191,10 +191,11 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         a.Concat(b).Should().NotContain(c => f.OnField(c));
     }
 
-    [Fact]
-    public async Task PlayersWhoTradeOrAreDead_AreNotTakenToTheWar()
+    [Theory]
+    [OnEachProvider]
+    public async Task PlayersWhoTradeOrAreDead_AreNotTakenToTheWar(DatabaseProvider provider)
     {
-        using F f = await F.CreateAsync().ConfigureAwait(true);
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
         ulong[] a = await f.GuildAsync("AAA", 5).ConfigureAwait(true);
         ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
         await f.CommandAsync(a[0], GuildWarAction.Challenge, "BBB").ConfigureAwait(true);
@@ -215,10 +216,11 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         f.OnField(a[4]).Should().BeFalse("they are dead");
     }
 
-    [Fact]
-    public async Task APlayerInATowerRun_IsNotTakenToTheWar()
+    [Theory]
+    [OnEachProvider]
+    public async Task APlayerInATowerRun_IsNotTakenToTheWar(DatabaseProvider provider)
     {
-        using F f = await F.CreateAsync().ConfigureAwait(true);
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
         ulong[] a = await f.GuildAsync("AAA", 4).ConfigureAwait(true);
         ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
         await f.CommandAsync(a[0], GuildWarAction.Challenge, "BBB").ConfigureAwait(true);
@@ -240,10 +242,11 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         f.WorldOf(a[3]).WorldId.Should().Be("tower");
     }
 
-    [Fact]
-    public async Task Challenge_AndFight_RunOutOfTime()
+    [Theory]
+    [OnEachProvider]
+    public async Task Challenge_AndFight_RunOutOfTime(DatabaseProvider provider)
     {
-        using F f = await F.CreateAsync().ConfigureAwait(true);
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
         ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
         ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
         await f.CommandAsync(a[0], GuildWarAction.Challenge, "BBB").ConfigureAwait(true);
@@ -262,10 +265,11 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         f.Roster.Renown.Values.Should().Equal(GuildWarRules.LossRenown, GuildWarRules.LossRenown);
     }
 
-    [Fact]
-    public async Task Flags_AndDowns_Score_AndSixHundredEndsTheWar()
+    [Theory]
+    [OnEachProvider]
+    public async Task Flags_AndDowns_Score_AndSixHundredEndsTheWar(DatabaseProvider provider)
     {
-        using F f = await F.CreateAsync().ConfigureAwait(true);
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
         AchievementProbe achievements = new();
         f.Field.Achievements = achievements.Ledger;
         ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
@@ -307,10 +311,11 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         (await achievements.CountAsync(f.CharacterId(b[0]), AchievementCounter.WarWins).ConfigureAwait(true)).Should().Be(0U);
     }
 
-    [Fact]
-    public async Task Blows_ReachOnlyTheOtherSide_AndNobodyDiesOrPaysOrGains()
+    [Theory]
+    [OnEachProvider]
+    public async Task Blows_ReachOnlyTheOtherSide_AndNobodyDiesOrPaysOrGains(DatabaseProvider provider)
     {
-        using F f = await F.CreateAsync().ConfigureAwait(true);
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
         ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
         ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
         await f.StartWarAsync(a, b).ConfigureAwait(true);
@@ -350,10 +355,11 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         (f.Player(a[0]).Power, f.Player(a[0]).Potential, f.Player(a[0]).Wallet.Gold).Should().Be((power, potential, gold));
     }
 
-    [Fact]
-    public async Task ShotsStillInTheAir_WhenTheWarEnds_HurtNobody()
+    [Theory]
+    [OnEachProvider]
+    public async Task ShotsStillInTheAir_WhenTheWarEnds_HurtNobody(DatabaseProvider provider)
     {
-        using F f = await F.CreateAsync().ConfigureAwait(true);
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
         ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
         ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
         await f.StartWarAsync(a, b).ConfigureAwait(true);
@@ -382,15 +388,15 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData(WayOut.End)]
-    [InlineData(WayOut.Leave)]
-    [InlineData(WayOut.Disconnect)]
-    [InlineData(WayOut.LeftGuild)]
-    [InlineData(WayOut.Disbanded)]
-    [InlineData(WayOut.Restart)]
-    public async Task EveryWayOut_PutsThePlayerBackAsTheyWere(WayOut way)
+    [OnEachProvider(WayOut.End)]
+    [OnEachProvider(WayOut.Leave)]
+    [OnEachProvider(WayOut.Disconnect)]
+    [OnEachProvider(WayOut.LeftGuild)]
+    [OnEachProvider(WayOut.Disbanded)]
+    [OnEachProvider(WayOut.Restart)]
+    public async Task EveryWayOut_PutsThePlayerBackAsTheyWere(DatabaseProvider provider, WayOut way)
     {
-        using F f = await F.CreateAsync().ConfigureAwait(true);
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
         ulong[] a = await f.GuildAsync("AAA", 4).ConfigureAwait(true);
         ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
         ulong who = a[1];
@@ -449,10 +455,11 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         Bag(f, who).Should().Equal(bag);
     }
 
-    [Fact]
-    public async Task DailyLimits_HoldAcrossARestart_AndStartAgainAfterMidnight()
+    [Theory]
+    [OnEachProvider]
+    public async Task DailyLimits_HoldAcrossARestart_AndStartAgainAfterMidnight(DatabaseProvider provider)
     {
-        using F f = await F.CreateAsync().ConfigureAwait(true);
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
         ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
         List<ulong[]> others = [];
         foreach (string tag in new[] { "BBB", "CCC", "DDD", "EEE" })
@@ -477,10 +484,11 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         (await FightAsync(f, a, others[1]).ConfigureAwait(true)).Should().Be(20);
     }
 
-    [Fact]
-    public async Task ACancelledWar_CountsForNothing()
+    [Theory]
+    [OnEachProvider]
+    public async Task ACancelledWar_CountsForNothing(DatabaseProvider provider)
     {
-        using F f = await F.CreateAsync().ConfigureAwait(true);
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
         ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
         ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
         await f.StartWarAsync(a, b).ConfigureAwait(true);
@@ -497,10 +505,11 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         (await f.Results.LoadResultsSinceAsync(0L).ConfigureAwait(true)).Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task TwoWarsSideBySide_NeverTouchEachOther()
+    [Theory]
+    [OnEachProvider]
+    public async Task TwoWarsSideBySide_NeverTouchEachOther(DatabaseProvider provider)
     {
-        using F f = await F.CreateAsync().ConfigureAwait(true);
+        using F f = await F.CreateAsync(provider).ConfigureAwait(true);
         ulong[] a = await f.GuildAsync("AAA", 3).ConfigureAwait(true);
         ulong[] b = await f.GuildAsync("BBB", 3).ConfigureAwait(true);
         ulong[] c = await f.GuildAsync("CCC", 3).ConfigureAwait(true);
@@ -532,10 +541,11 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         c.Concat(d).Should().OnlyContain(x => f.OnField(x));
     }
 
-    [Fact]
-    public async Task TickWithTwentyFighters_AllocatesNothingInSteadyState()
+    [Theory]
+    [OnEachProvider]
+    public async Task TickWithTwentyFighters_AllocatesNothingInSteadyState(DatabaseProvider provider)
     {
-        using F f = await F.CreateAsync(new NullOutboundSink()).ConfigureAwait(true);
+        using F f = await F.CreateAsync(provider, new NullOutboundSink()).ConfigureAwait(true);
         ulong[] a = await f.GuildAsync("AAA", 10).ConfigureAwait(true);
         ulong[] b = await f.GuildAsync("BBB", 10).ConfigureAwait(true);
         // What the battlefield's tick costs with nobody on it, whatever the worlds do by themselves.
