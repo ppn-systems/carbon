@@ -6,7 +6,7 @@ Vector-only 2.5D rendering pipeline targeting integrated GPUs and Mesa llvmpipe 
 
 - **Lighting**: Half-resolution screen-space light map cleared to hourly ambient colour, additive `PointLight` triangle fans (stored at half brightness for up to 2× overbright), multiplied over the world in one composite pass.
 - **Grading, Bloom, Vignette**: Analytic hourly lift/gain/contrast/saturation (`TimeOfDayGrading`), 12-tap bilinear bloom from the light map's overbright channel, radial `smoothstep` vignette, and half-LSB dither — all inside the single composite shader.
-- **Shadows**: Flattened radial contact shadow + hourly skewed sun shadow drawn before Y-sorted props.
+- **Shadows**: Flattened radial contact shadow + hourly skewed sun shadow drawn before Y-sorted props. Houses cast a skewed ground shadow from the same sun; Low draws a fixed strip and freezes chimney smoke.
 - **Foliage, Water & Weather**: Deterministic wind-swayed canopies (`f(time, pos, weather)`), vertex-baked depth tints ([ADR-032](../adr/ADR-032-water-depth-tiers-swimming-diving-and-underwater-life.md)) with shoreline foam/caustics, two-triangle rain streaks, and glowing firefly `PointLight`s.
 
 - **Biome mood** (`BiomeMoods`): the ground under the player multiplies the hour's grade (gain 0.92–1.08, saturation 0.85–1.12, lift) and the ambient light, cross-faded over 2 s; a new group must be sampled twice before it counts, so a border does not flicker. Gain, lift and ambient tint fade to no change at night, so every biome night is as dark as ADR-068 sets it. Plains, savanna and coast are neutral; forest and jungle deep green; swamp green and washed out; desert and mesa warm; tundra and alpine cold blue; ashland red-brown.

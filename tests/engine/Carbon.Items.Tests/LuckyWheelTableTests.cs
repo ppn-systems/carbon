@@ -28,7 +28,7 @@ public sealed class LuckyWheelTableTests
         table.MultiSpinCount.Should().Be(10);
         table.MultiSpinCost.Should().Be(10);
         table.Wedges.Length.Should().Be(16);
-        table.MaxGoldPerSpin.Should().Be(2_000);
+        table.MaxGoldPerSpin.Should().Be(1_000);
         table.MaxDiamondsPerSpin.Should().Be(30);
 
         table.TryGetTicketCost(1, out int oneCost).Should().BeTrue();
