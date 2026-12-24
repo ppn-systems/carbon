@@ -113,6 +113,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly GameplayCommandSender _commands;
     private readonly TowerSession _tower;
     private readonly RiftSession _rift;
+    private readonly TravelSession _travel;
     private readonly LocalPlayerState _local = new();
     private readonly ActionSession _actions;
     private readonly GrowthSession _growth;
@@ -302,6 +303,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _anvil = new AnvilSession(_world, _avatar, _local, _gameData.Items, _connection, _inventory, _feedback);
         _tower = new TowerSession(() => _connection.Tcp, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
         _rift = new RiftSession(() => _connection.Tcp);
+        _travel = new TravelSession(() => _connection.Tcp, () => _world.Id, _feedback.Notify);
         _entry = new WorldEntrySession(
             _world, _avatar, _local, _clock, _connection, _signIn, _gameData, _zone, _movement, _correction, _inventory, _locomotion,
             _remotes, _action, _statusEffects, _anvil, _feedback, _sky, _achievements, _bounties, _chest, _tower, options.CharacterName,

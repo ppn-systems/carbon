@@ -1,0 +1,102 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using System.Threading.Tasks;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.LuckyWheel;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Atlases;
+using Carbon.Graphics.Fonts.Model;
+using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Graphics.OpenGL.Device;
+using Carbon.Graphics.OpenGL.Textures;
+using Carbon.Items.Containers;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>A spin the server refuses names what the asked number of spins needs.</summary>
+[Collection("GameText")]
+public sealed class LuckyWheelRefusalTests : IDisposable
+{
+    private readonly GraphicsDevice _device = new(HeadlessGl.Create());
+    private readonly SpriteBatch _sprites;
+    private readonly GeometryBatch _geometry;
+    private readonly NineSliceUiSkin _skin;
+    private readonly Texture2D _texture;
+    private readonly BitmapFont _font;
+    private readonly GameFontSet _fonts;
+
+    public LuckyWheelRefusalTests()
+    {
+        _sprites = new SpriteBatch(_device);
+        _geometry = new GeometryBatch(_device);
+        _skin = NineSliceUiSkin.Load(_device);
+        _texture = new Texture2D(_device.Gl, _device.StateCache, 16, 16);
+        BitmapFontAtlas atlas = new(_texture);
+        atlas.AddGlyph(new FontGlyph(' ', new RectangleF(0f, 0f, 8f, 16f), 0f, 0f, 8f));
+        _font = new BitmapFont("test", atlas, new FontMetrics(fontSize: 16f, lineHeight: 20f, baseLine: 16f, spaceWidth: 6f));
+        _fonts = new GameFontSet(_font);
+    }
+
+    public void Dispose()
+    {
+        _fonts.Dispose();
+        _font.Dispose();
+        _texture.Dispose();
+        _skin.Dispose();
+        _geometry.Dispose();
+        _sprites.Dispose();
+        _device.Dispose();
+    }
+
+    [Theory]
+    [InlineData(LuckyWheelError.InsufficientTickets, "lucky_wheel.err_insufficient_tickets", "cost")]
+    [InlineData(LuckyWheelError.InventoryFull, "lucky_wheel.err_inventory_full", "slots")]
+    public async Task ResolveStatusBanner_WhenTheServerRefusesATenSpin_NamesTen(LuckyWheelError error, string key, string argument)
+    {
+        ILocalizer previous = GameText.Current;
+        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
+        _ = localizer.SetLanguage("en");
+        GameText.Current = localizer;
+        try
+        {
+            SyncedItemCatalog items = new();
+            SubstituteWorldSession world = new();
+            await using (world.ConfigureAwait(true))
+            {
+                world.Inner.Items.Returns(items);
+                world.Inventory[0] = new ItemSlot(items.Rules.LuckyWheel.TicketItemId, 10);
+                LuckyWheelModalWidget widget = new();
+                widget.OnOpened(world);
+                (float ox, float oy) = LuckyWheelModalWidget.Origin(1280, 720);
+                RectangleF multi = LuckyWheelModalWidget.GetMultiSpinButtonRect(ox, oy);
+                widget.TryHandleClick(world, new Vector2(multi.X + 4f, multi.Y + 4f), 1280, 720, out _)
+                    .Should().Be(LuckyWheelModalWidget.ActionKind.SpinMulti);
+
+                world.Inner.LastLuckyWheelResult.Returns(new LuckyWheelOutcomeView(OpStatus.Conflict, error, 0, []));
+                world.Inner.LuckyWheelResultSerial.Returns(1U);
+                widget.Render(_sprites, _geometry, _skin, _fonts, null, Matrix4x4.Identity, world, 1280, 720, null, 0f);
+
+                widget.ResolveStatusBanner(world, items.Rules.LuckyWheel, pending: false).Text
+                    .Should().Be(GameText.Format(key, new TextArg(argument, 10)));
+            }
+        }
+        finally
+        {
+            GameText.Current = previous;
+        }
+    }
+}

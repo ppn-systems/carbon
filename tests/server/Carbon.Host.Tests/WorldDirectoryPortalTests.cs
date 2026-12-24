@@ -90,7 +90,7 @@ public sealed class WorldDirectoryPortalTests
 
     [Theory]
     [InlineData(WorldPortalTargets.WaystoneHome)]
-    [InlineData(WorldPortalTargets.WaystoneNext)]
+    [InlineData(WorldPortalTargets.WaystoneTravelPrefix + "1")]
     public async Task PortalInteract_OfADeadPlayerAtAWaystone_IsRefused(string target)
     {
         WorldDirectory directory = await CreateAsync(WorldTemplateCatalog.LoadEmbedded()).ConfigureAwait(true);

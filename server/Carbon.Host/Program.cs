@@ -48,7 +48,13 @@ public static class Program
     internal static readonly string[] ServerOnlyDocuments = ["chat", "economy", "farming_odds", "fishing", "loot", "lucky_wheel_odds", "pets", "rift", "roles", "seasons", "spawning", "tower", "traders", "treasure", "weather", "world_boss"];
 
     /// <summary>Checks the database schema, initializes the authoritative world, and runs listeners until shutdown.</summary>
-    public static async Task<int> Main(string[] args)
+    public static Task<int> Main(string[] args) => RunAsync(args, static world => world);
+
+    /// <summary>
+    /// <see cref="Main"/> with <paramref name="tickLoop"/> wrapping the world the tick runner drives, so that
+    /// <c>tools/load-bots</c> can time the ticks of this host.
+    /// </summary>
+    internal static async Task<int> RunAsync(string[] args, Func<IWorldSimulationLoop, IWorldSimulationLoop> tickLoop)
     {
         ArgumentNullException.ThrowIfNull(args);
 
@@ -146,7 +152,11 @@ public static class Program
             ? WorldTemplateCatalog.LoadFromJson(worldsEntry.Utf8.Span)
             : WorldTemplateCatalog.LoadFromFileOrEmbedded(System.IO.Path.Combine(config.Directory, "worlds.json"));
 
+        ChatRules chatRules = ChatRules.LoadFromFileOrDefault(System.IO.Path
+                                       .Combine(config.Directory, "chat.json"));
+        ChatProfanityMask nameMask = new(chatRules.MaskedWords);
         ShutdownDoors doors = new();
+
         WorldDirectory world = new(worldCatalog, template => new AuthoritativeWorldDependencies
         {
             WorldId = template.WorldId,
@@ -171,6 +181,7 @@ public static class Program
             Stamina = gameData.Stamina,
             Logger = logger,
             BuildPermissions = stores.BuildPermissions,
+            NameMask = nameMask,
             ClosedArrivalGround = !options.Singleplayer,
             BountyStore = stores.Bounties,
             CodexStore = stores.Codex,
@@ -192,9 +203,6 @@ public static class Program
         }
 
         // ADR-058: chat routes outside the world lock; the world answers Nearby lookups on its tick and feeds the roster.
-        ChatRules chatRules = ChatRules.LoadFromFileOrDefault(System.IO.Path
-                                       .Combine(config.Directory, "chat.json"));
-
         ChatService chat = new(
             chatRules,
             outboundSink,
@@ -210,7 +218,7 @@ public static class Program
             new SocialRules(),
             outboundSink,
             chat,
-            new ChatProfanityMask(chatRules.MaskedWords),
+            nameMask,
             stores.Social,
             () => world.DefaultWorld.GuildCreateGold,
             blocks: chat,
@@ -294,7 +302,8 @@ public static class Program
             () => world.DefaultWorld.ItemRules,
             () => world.DefaultWorld.Progression,
             stores.RememberTokens,
-            () => world.DefaultWorld.Races, singleplayerAuth)
+            () => world.DefaultWorld.Races, singleplayerAuth,
+            options.MaxRegistrationsPerAddress)
         {
             Doors = doors,
             DebugKit = new DebugStarterKit
@@ -432,7 +441,7 @@ public static class Program
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 
         // Audit TS-5: a failed tick stops the network app too, and the process exits non-zero so its supervisor restarts it.
-        WorldTickRunner tickRunner = new(world, loggerFactory.CreateLogger<WorldTickRunner>(), cts.Cancel, social.FlushAsync, social.FlushAllAsync)
+        WorldTickRunner tickRunner = new(tickLoop(world), loggerFactory.CreateLogger<WorldTickRunner>(), cts.Cancel, social.FlushAsync, social.FlushAllAsync)
         {
             Statistics = statistics,
         };

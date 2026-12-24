@@ -15,13 +15,16 @@ and reports tokens that do not resolve in the repository at HEAD:
            (Nalix, .NET), so they are reported in a separate section with the
            file:line of every mention.
 
+History is listed under a heading of its own and is not a fault: a symbol named by an ADR that is past
+"Proposed", by an execution prompt or by the archive was true when it was written. So are the paths of
+execution prompts and the archive; a path in an ADR is kept correct.
+
 With --instructions only AGENTS.md and the skills are checked, and strictly: every PascalCase
 identifier must exist in the tree or be listed in EXTERNAL_NAMES, links and files named in shell
 blocks must exist, front matter must be valid, and the skill table in AGENTS.md must list exactly
 the skills that exist.  Untracked files count, so it can run before the commit.
 
-Usage:  python3 -I tools/audit/stale_doc_refs.py [--repo PATH] [--include-audit | --instructions]
-          --include-audit  also scan docs/audit/*.md (historical reports; noisy)
+Usage:  python3 -I tools/audit/stale_doc_refs.py [--repo PATH] [--instructions]
           --instructions   strict check of AGENTS.md and .claude/skills (exit 1 on any finding)
 Stdlib only; makes no changes.  Exit code 1 if a PATH token is missing.
 """
@@ -57,6 +60,11 @@ EXTERNAL_HINT = {"Span", "ReadOnlySpan", "Memory", "Task", "ValueTask", "List", 
 EXTERNAL_NAMES = {"HasFlag", "Haiku", "Sonnet", "Verification"}
 # Folders the instructions describe that exist only once something has been put into them.
 ON_DEMAND = ("docs/execution", "resources/thirdparty", "artifacts", "deploy/.env")
+# Files the docs name that exist only on a running or built installation: the player's mod list, a mod pack's icon, and
+# the native OpenAL library that its package puts next to the app.
+RUNTIME_FILES = {"mods/mods.json", "pack.png", "soft_oal.dll"}
+# Records of what was planned or done: neither their paths nor their symbols are maintained.
+RECORDS = ("docs/execution/", "docs/archive/")
 INSTRUCTIONS = ("AGENTS.md", ".claude/skills")
 SKILLS_DIR = ".claude/skills"
 LINK_RE = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
@@ -70,12 +78,16 @@ def git_ls(repo: str, *patterns: str) -> list[str]:
     return sorted(p for p in out.split("\0") if p)
 
 
-def doc_files(repo: str, include_audit: bool) -> list[str]:
-    pats = ["AGENTS.md", "README.md", "docs/*.md", "docs/adr/*.md", ".claude/skills/*.md"]
-    if include_audit:
-        pats.append("docs/audit/*.md")
-    files = set(git_ls(repo, *pats))
-    return sorted(f for f in files if include_audit or not f.startswith("docs/audit/"))
+def doc_files(repo: str) -> list[str]:
+    return git_ls(repo, "AGENTS.md", "README.md", "docs/*.md", "docs/adr/*.md", ".claude/skills/*.md")
+
+
+def keeps_old_names(doc: str, text: str) -> bool:
+    """Whether a symbol that no longer exists is history in this document: a record, or a decided ADR."""
+    if doc.startswith(RECORDS):
+        return True
+    head = "\n".join(text.splitlines()[:12])
+    return doc.startswith("docs/adr/") and not re.search(r"Status\W*Proposed", head)
 
 
 def tokens(text: str):
@@ -206,7 +218,6 @@ def check_instructions(repo: str) -> int:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--repo", default=os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-    ap.add_argument("--include-audit", action="store_true")
     ap.add_argument("--instructions", action="store_true", help="strict check of AGENTS.md and the skills only")
     a = ap.parse_args()
     repo = a.repo
@@ -229,9 +240,13 @@ def main() -> int:
                 pass
 
     missing_paths: list[str] = []
+    old_paths: list[str] = []
     missing_symbols: dict[str, list[str]] = defaultdict(list)
-    for doc in doc_files(repo, a.include_audit):
+    old_symbols: dict[str, list[str]] = defaultdict(list)
+    for doc in doc_files(repo):
         text = open(os.path.join(repo, doc), encoding="utf-8", errors="replace").read()
+        paths = old_paths if doc.startswith(RECORDS) else missing_paths
+        symbols = old_symbols if keeps_old_names(doc, text) else missing_symbols
         ddir = os.path.dirname(doc)
         for line, tok in tokens(text):
             raw = tok.split(":")[0] if re.search(r":\d", tok) else tok  # strip file:line suffixes
@@ -251,15 +266,15 @@ def main() -> int:
                     cut = min([i for i in (raw.find(c) for c in "*<>{}$|") if i >= 0] or [len(raw)])
                     prefix = raw[:cut].rsplit("/", 1)[0] if "/" in raw[:cut] else ""
                     if prefix and "/" in prefix and prefix not in dirs and not any(d.endswith("/" + prefix) for d in dirs):
-                        missing_paths.append(f"{doc}:{line}  `{tok}` (prefix {prefix}/ missing)")
+                        paths.append(f"{doc}:{line}  `{tok}` (prefix {prefix}/ missing)")
                     continue
                 cand = raw[2:] if raw.startswith("./") else raw
                 norm = os.path.normpath(os.path.join(ddir, cand)).replace("\\", "/")
                 ok = (cand in tracked_set or cand in dirs or norm in tracked_set or norm in dirs
                       or ("/" not in cand and cand in by_base)
                       or any(p.endswith("/" + cand) for p in tracked) or any(d.endswith("/" + cand) for d in dirs))
-                if not ok:
-                    missing_paths.append(f"{doc}:{line}  `{tok}`")
+                if not ok and cand not in RUNTIME_FILES:
+                    paths.append(f"{doc}:{line}  `{tok}`")
                 continue
             m = SYMBOL_RE.match(raw)
             if m and not is_placeholder(raw.split("(")[0]):
@@ -269,17 +284,25 @@ def main() -> int:
                 if not re.search(r"[a-z]", head) or not re.search(r"[A-Z].*[A-Z]|[a-z]", head[1:]):
                     continue
                 if head not in idents:
-                    missing_symbols[head].append(f"{doc}:{line}")
+                    symbols[head].append(f"{doc}:{line}")
+
+    def print_symbols(found: dict[str, list[str]]) -> None:
+        for sym in sorted(found):
+            locs = found[sym]
+            print(f"MISSING-SYMBOL {sym}  ({len(locs)}x) " + ", ".join(locs[:6]) + (" ..." if len(locs) > 6 else ""))
 
     print("== PATH references that do not exist at HEAD ==")
     for p in missing_paths:
         print("MISSING-PATH", p)
     print(f"missing paths: {len(missing_paths)}")
     print("\n== SYMBOL references not found in any tracked .cs (stale or external) ==")
-    for sym in sorted(missing_symbols):
-        locs = missing_symbols[sym]
-        print(f"MISSING-SYMBOL {sym}  ({len(locs)}x) " + ", ".join(locs[:6]) + (" ..." if len(locs) > 6 else ""))
+    print_symbols(missing_symbols)
     print(f"missing symbols: {len(missing_symbols)}")
+    print("\n== History: accepted ADRs, execution prompts and the archive (not faults) ==")
+    for p in old_paths:
+        print("OLD-PATH", p)
+    print_symbols(old_symbols)
+    print(f"old paths: {len(old_paths)}, old symbols: {len(old_symbols)}")
     return 1 if missing_paths else 0
 
 

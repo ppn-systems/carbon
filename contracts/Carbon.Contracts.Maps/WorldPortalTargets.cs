@@ -17,8 +17,8 @@ public static class WorldPortalTargets
     /// <summary>Target identifier for the subterranean Cavern dungeon world.</summary>
     public const string Caverns = "caverns";
 
-    /// <summary>Target identifier for cycling to the next unlocked Waystone.</summary>
-    public const string WaystoneNext = "waystone:next";
+    /// <summary>Prefix of the target that travels to one listed waystone destination; the id follows (ADR-126 D7).</summary>
+    public const string WaystoneTravelPrefix = "waystone:to:";
 
     /// <summary>Target identifier for recalling to the player's bound Home Bed or Waystone.</summary>
     public const string WaystoneHome = "waystone:home";

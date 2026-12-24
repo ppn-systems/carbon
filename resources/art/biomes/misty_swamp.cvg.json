@@ -133,7 +133,7 @@
   "decals": [
     {
       "id": "grave_litter",
-      "chance": 0.05,
+      "chance": 0.035,
       "maxCount": 1,
       "placement": "dry",
       "jitter": true,
@@ -164,7 +164,7 @@
     },
     {
       "id": "puddle",
-      "chance": 0.14,
+      "chance": 0.11,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -230,8 +230,8 @@
       ]
     },
     {
-      "id": "reeds",
-      "chance": 0.2,
+      "id": "reeds", "field": "flora",
+      "chance": 0.17,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -275,7 +275,7 @@
               "color": "#6E8A44"
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 14.0,
               "y": 8.5,
               "w": 2.0,
@@ -314,7 +314,7 @@
               "color": "#5E7A3C"
             },
             {
-              "kind": "rect",
+              "kind": "rect", "bend": true,
               "x": 14.0,
               "y": 8.5,
               "w": 2.0,
@@ -326,8 +326,8 @@
       ]
     },
     {
-      "id": "algae",
-      "chance": 0.3,
+      "id": "algae", "field": "litter",
+      "chance": 0.22,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -436,7 +436,7 @@
     },
     {
       "id": "mist",
-      "chance": 0.05,
+      "chance": 0.035,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,

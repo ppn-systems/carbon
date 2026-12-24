@@ -32,11 +32,49 @@ internal static class Program
 
     private static int Main(string[] args)
     {
-        string root = args.Length > 0 ? Path.GetFullPath(args[0]) : FindRepoRoot();
-        Analyzer analyzer = new(root);
+        if (args is ["--self-test"])
+        {
+            return SelfTest.Run();
+        }
+
+        // --reverse reads the source roots and their files backwards: the report must come out the same.
+        bool reverse = args.Contains("--reverse", StringComparer.Ordinal);
+        string? path = args.FirstOrDefault(static a => a != "--reverse");
+        string root = path is null ? FindRepoRoot() : Path.GetFullPath(path);
+        Analyzer analyzer = new(root, ReadSources(root, reverse));
         analyzer.Run();
         Console.Out.Write(analyzer.Render());
         return 0;
+    }
+
+    private static IEnumerable<(string Path, string Source)> ReadSources(string root, bool reverse)
+    {
+        IEnumerable<string> dirs = reverse ? s_sourceRoots.Reverse() : s_sourceRoots;
+        foreach (string dir in dirs)
+        {
+            string full = Path.Combine(root, dir);
+            if (!Directory.Exists(full))
+            {
+                continue;
+            }
+
+            List<string> files = [.. Directory.EnumerateFiles(full, "*.cs", SearchOption.AllDirectories).Order(StringComparer.Ordinal)];
+            if (reverse)
+            {
+                files.Reverse();
+            }
+
+            foreach (string file in files)
+            {
+                string rel = Path.GetRelativePath(root, file).Replace('\\', '/');
+                if (rel.Contains("/obj/", StringComparison.Ordinal) || rel.Contains("/bin/", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                yield return (rel, File.ReadAllText(file));
+            }
+        }
     }
 
     private static string FindRepoRoot()
@@ -109,18 +147,25 @@ internal static class Program
 
     internal sealed class Analyzer
     {
-        private readonly string _root;
+        private readonly string? _root;
+        private readonly IEnumerable<(string Path, string Source)> _sources;
         private readonly Dictionary<ISymbol, PacketInfo> _packets = new(SymbolEqualityComparer.Default);
         private readonly Dictionary<ISymbol, FieldUse> _fields = new(SymbolEqualityComparer.Default);
         private readonly Dictionary<ISymbol, HashSet<ISymbol>> _callers = new(SymbolEqualityComparer.Default);
-        private readonly Dictionary<ISymbol, HashSet<Side>> _sideMemo = new(SymbolEqualityComparer.Default);
-        private readonly Dictionary<ISymbol, bool> _reachMemo = new(SymbolEqualityComparer.Default);
+        private Dictionary<ISymbol, HashSet<Side>> _sides = [];
+        private Dictionary<ISymbol, HashSet<bool>> _reached = [];
         private readonly Dictionary<ISymbol, Dictionary<Side, int>> _contractTypeRefs = new(SymbolEqualityComparer.Default);
         private readonly Dictionary<ISymbol, HashSet<Side>> _enumMemberRefs = new(SymbolEqualityComparer.Default);
         private readonly List<(string Name, ushort Value)> _opCodeConstants = [];
         private CSharpCompilation? _compilation;
 
-        public Analyzer(string root) => _root = root;
+        /// <param name="root">Repository whose build output supplies library types; <see langword="null"/> for the runtime alone.</param>
+        /// <param name="sources">Repository-relative path and text of every source file.</param>
+        public Analyzer(string? root, IEnumerable<(string Path, string Source)> sources)
+        {
+            _root = root;
+            _sources = sources;
+        }
 
         public void Run()
         {
@@ -134,6 +179,8 @@ internal static class Program
             {
                 this.CollectCallers(tree);
             }
+
+            this.SpreadOverCallers();
 
             foreach (SyntaxTree tree in _compilation.SyntaxTrees)
             {
@@ -151,7 +198,7 @@ internal static class Program
             sb.AppendLine();
             sb.AppendLine("| Opcode | Constant | Packet | Dir | Sent by | Handled by | Fields |");
             sb.AppendLine("| :--- | :--- | :--- | :--- | :--- | :--- | ---: |");
-            foreach ((string name, ushort value) in _opCodeConstants.OrderBy(static c => c.Value))
+            foreach ((string name, ushort value) in _opCodeConstants.OrderBy(static c => c.Value).ThenBy(static c => c.Name, StringComparer.Ordinal))
             {
                 PacketInfo? p = packets.FirstOrDefault(x => x.OpCode == value);
                 sb.Append(inv, $"| `0x{value:X4}` | `{name}` | ");
@@ -194,7 +241,8 @@ internal static class Program
             foreach (KeyValuePair<ISymbol, HashSet<Side>> e in _enumMemberRefs
                          .Where(static e => e.Value.Count == 0)
                          .OrderBy(static e => e.Key.ContainingType.Name, StringComparer.Ordinal)
-                         .ThenBy(static e => e.Key.Name, StringComparer.Ordinal))
+                         .ThenBy(static e => e.Key.Name, StringComparer.Ordinal)
+                         .ThenBy(static e => e.Key.ToDisplayString(), StringComparer.Ordinal))
             {
                 sb.AppendLine(inv, $"- `{e.Key.ContainingType.Name}.{e.Key.Name}`");
             }
@@ -252,30 +300,15 @@ internal static class Program
         {
             List<SyntaxTree> trees = [];
             CSharpParseOptions options = new(LanguageVersion.Preview);
-            foreach (string dir in s_sourceRoots)
+            foreach ((string path, string source) in _sources)
             {
-                string full = Path.Combine(_root, dir);
-                if (!Directory.Exists(full))
-                {
-                    continue;
-                }
-
-                foreach (string file in Directory.EnumerateFiles(full, "*.cs", SearchOption.AllDirectories))
-                {
-                    string rel = Path.GetRelativePath(_root, file).Replace('\\', '/');
-                    if (rel.Contains("/obj/", StringComparison.Ordinal) || rel.Contains("/bin/", StringComparison.Ordinal))
-                    {
-                        continue;
-                    }
-
-                    trees.Add(CSharpSyntaxTree.ParseText(File.ReadAllText(file), options, rel));
-                }
+                trees.Add(CSharpSyntaxTree.ParseText(source, options, path));
             }
 
             Dictionary<string, MetadataReference> refs = new(StringComparer.OrdinalIgnoreCase);
             string runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
             AddReferences(refs, Directory.EnumerateFiles(runtimeDir, "*.dll"));
-            string artifacts = Path.Combine(_root, "artifacts", "bin");
+            string? artifacts = _root is null ? null : Path.Combine(_root, "artifacts", "bin");
             if (Directory.Exists(artifacts))
             {
                 AddReferences(refs, Directory.EnumerateFiles(artifacts, "*.dll", SearchOption.AllDirectories)
@@ -500,72 +533,130 @@ internal static class Program
             return null;
         }
 
-        /// <summary>The sides whose code reaches <paramref name="member"/>, following callers through shared code.</summary>
-        private HashSet<Side> SidesOf(ISymbol member)
+        /// <summary>
+        /// Computes, forward from where each answer starts, which sides reach every member and which members an
+        /// entry point reaches. Members that call each other get the same answer whatever order they were read in.
+        /// </summary>
+        private void SpreadOverCallers()
         {
-            if (_sideMemo.TryGetValue(member, out HashSet<Side>? memo))
+            Dictionary<ISymbol, List<ISymbol>> callees = new(SymbolEqualityComparer.Default);
+            HashSet<ISymbol> members = new(SymbolEqualityComparer.Default);
+            void Edge(ISymbol from, ISymbol to)
             {
-                return memo;
-            }
-
-            HashSet<Side> sides = [];
-            _sideMemo[member] = sides; // cycle guard
-            Location? loc = member.Locations.FirstOrDefault(static l => l.IsInSource);
-            Side own = loc is null ? Side.Shared : SideOf(loc.SourceTree!.FilePath);
-            if (own != Side.Shared)
-            {
-                sides.Add(own);
-                return sides;
-            }
-
-            if (_callers.TryGetValue(member, out HashSet<ISymbol>? callers))
-            {
-                foreach (ISymbol c in callers)
+                if (!callees.TryGetValue(from, out List<ISymbol>? list))
                 {
-                    sides.UnionWith(this.SidesOf(c));
+                    list = [];
+                    callees[from] = list;
+                }
+
+                list.Add(to);
+                members.Add(from);
+                members.Add(to);
+            }
+
+            foreach ((ISymbol callee, HashSet<ISymbol> callers) in _callers)
+            {
+                foreach (ISymbol caller in callers)
+                {
+                    Edge(caller, callee);
                 }
             }
 
-            if (member.ContainingType is { } containing && member is not INamedTypeSymbol)
+            IEnumerable<ISymbol> Callees(ISymbol member) => callees.TryGetValue(member, out List<ISymbol>? list) ? list : [];
+
+            _reached = Spread(members.Where(IsEntryPoint).Select(static m => (m, true)), Callees, SymbolEqualityComparer.Default);
+
+            // Field initializers and type-level code run for whoever reaches the type.
+            foreach (IFieldSymbol field in members.OfType<IFieldSymbol>().ToList())
             {
-                // Field initializers and type-level code run for whoever reaches the type.
-                if (member is IFieldSymbol)
-                {
-                    sides.UnionWith(this.SidesOf(containing));
-                }
+                Edge(field.ContainingType, field);
             }
 
-            return sides;
+            // A member of a side belongs to that side only; shared code belongs to every side that calls it.
+            _sides = Spread(
+                members.Where(static m => OwnSide(m) != Side.Shared).Select(static m => (m, OwnSide(m))),
+                member => Callees(member).Where(static c => OwnSide(c) == Side.Shared),
+                SymbolEqualityComparer.Default);
         }
 
         /// <summary>
-        /// Whether production code can reach <paramref name="member"/>: it is an entry point (a packet handler, a
-        /// <c>Main</c>, a constructor, or a member the framework calls because it overrides or implements a library
-        /// member), or some reachable member references it.
+        /// Carries each seed's mark to every node that <paramref name="next"/> leads to, with a work list until no
+        /// node gains a mark.
         /// </summary>
-        private bool IsReachable(ISymbol member)
+        private static Dictionary<TNode, HashSet<TMark>> Spread<TNode, TMark>(
+            IEnumerable<(TNode Node, TMark Mark)> seeds,
+            Func<TNode, IEnumerable<TNode>> next,
+            IEqualityComparer<TNode> comparer)
+            where TNode : notnull
         {
-            if (_reachMemo.TryGetValue(member, out bool known))
+            Dictionary<TNode, HashSet<TMark>> marks = new(comparer);
+            Queue<(TNode Node, TMark Mark)> work = new(seeds);
+            while (work.TryDequeue(out (TNode Node, TMark Mark) item))
             {
-                return known;
+                if (!marks.TryGetValue(item.Node, out HashSet<TMark>? set))
+                {
+                    set = [];
+                    marks[item.Node] = set;
+                }
+
+                if (!set.Add(item.Mark))
+                {
+                    continue;
+                }
+
+                foreach (TNode node in next(item.Node))
+                {
+                    work.Enqueue((node, item.Mark));
+                }
             }
 
-            _reachMemo[member] = false; // cycle guard
-            bool entry = member switch
-            {
-                IMethodSymbol { MethodKind: MethodKind.Constructor or MethodKind.StaticConstructor } => true,
-                IMethodSymbol { Name: "Main" } => true,
-                IMethodSymbol m when m.GetAttributes().Any(static a => a.AttributeClass?.Name == "PacketOpcodeAttribute") => true,
-                IMethodSymbol { OverriddenMethod: { } o } when !o.Locations.Any(static l => l.IsInSource) => true,
-                IPropertySymbol { OverriddenProperty: { } o } when !o.Locations.Any(static l => l.IsInSource) => true,
-                INamedTypeSymbol or IFieldSymbol => true,
-                _ => ImplementsLibraryMember(member),
-            };
-
-            bool reached = entry || (_callers.TryGetValue(member, out HashSet<ISymbol>? callers) && callers.Any(this.IsReachable));
-            _reachMemo[member] = reached;
-            return reached;
+            return marks;
         }
+
+        private static Side OwnSide(ISymbol member)
+        {
+            Location? loc = member.Locations.FirstOrDefault(static l => l.IsInSource);
+            return loc is null ? Side.Shared : SideOf(loc.SourceTree!.FilePath);
+        }
+
+        /// <summary>The sides whose code reaches <paramref name="member"/>, following callers through shared code.</summary>
+        private HashSet<Side> SidesOf(ISymbol member)
+        {
+            Side own = OwnSide(member);
+            if (own != Side.Shared)
+            {
+                return [own];
+            }
+
+            if (_sides.TryGetValue(member, out HashSet<Side>? sides))
+            {
+                return sides;
+            }
+
+            // A field nothing is called from is not in the graph, yet its type may be.
+            return member is IFieldSymbol ? this.SidesOf(member.ContainingType) : [];
+        }
+
+        /// <summary>
+        /// Whether production code can reach <paramref name="member"/>: it is an entry point, or a member that is
+        /// reached references it.
+        /// </summary>
+        private bool IsReachable(ISymbol member) => IsEntryPoint(member) || _reached.ContainsKey(member);
+
+        /// <summary>
+        /// A packet handler, a <c>Main</c>, a constructor, or a member the framework calls because it overrides or
+        /// implements a library member.
+        /// </summary>
+        private static bool IsEntryPoint(ISymbol member) => member switch
+        {
+            IMethodSymbol { MethodKind: MethodKind.Constructor or MethodKind.StaticConstructor } => true,
+            IMethodSymbol { Name: "Main" } => true,
+            IMethodSymbol m when m.GetAttributes().Any(static a => a.AttributeClass?.Name == "PacketOpcodeAttribute") => true,
+            IMethodSymbol { OverriddenMethod: { } o } when !o.Locations.Any(static l => l.IsInSource) => true,
+            IPropertySymbol { OverriddenProperty: { } o } when !o.Locations.Any(static l => l.IsInSource) => true,
+            INamedTypeSymbol or IFieldSymbol => true,
+            _ => ImplementsLibraryMember(member),
+        };
 
         private static bool ImplementsLibraryMember(ISymbol member)
         {
@@ -738,11 +829,17 @@ internal static class Program
             }
         }
 
-        private static (bool Read, bool Write) Classify(SimpleNameSyntax name)
+        internal static (bool Read, bool Write) Classify(SimpleNameSyntax name)
         {
             SyntaxNode expr = name.Parent is MemberAccessExpressionSyntax ma && ma.Name == name ? ma
                 : name.Parent is MemberBindingExpressionSyntax mb ? mb.Parent is ConditionalAccessExpressionSyntax ca ? ca : mb
                 : name;
+
+            // `x!` is the null-forgiving operator, not an operation on x.
+            while (expr.Parent is PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.SuppressNullableWarningExpression } forgiven)
+            {
+                expr = forgiven;
+            }
 
             if (expr.Parent is AssignmentExpressionSyntax assign && assign.Left == expr)
             {
@@ -754,7 +851,8 @@ internal static class Program
                 return (arg.RefKindKeyword.IsKind(SyntaxKind.RefKeyword), true);
             }
 
-            if (expr.Parent is PostfixUnaryExpressionSyntax or PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.PreIncrementExpression or (int)SyntaxKind.PreDecrementExpression })
+            if (expr.Parent is PostfixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.PostIncrementExpression or (int)SyntaxKind.PostDecrementExpression }
+                or PrefixUnaryExpressionSyntax { RawKind: (int)SyntaxKind.PreIncrementExpression or (int)SyntaxKind.PreDecrementExpression })
             {
                 return (true, true);
             }

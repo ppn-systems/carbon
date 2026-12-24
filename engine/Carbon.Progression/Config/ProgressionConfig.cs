@@ -12,8 +12,7 @@ namespace Carbon.Progression.Config;
 
 /// <summary>
 /// Character progression tuning loaded from <c>resources/config/progression.json</c> (ADR-021): the experience curve,
-/// kill experience, attribute point budget, per-attribute stat growth, caps, mitigation curves and the
-/// respec price. The server builds it from its config snapshot and clients read the same synced document, so both
+/// kill experience, attribute cost curves, per-attribute stat growth, caps and mitigation curves. The server builds it from its config snapshot and clients read the same synced document, so both
 /// sides evaluate identical numbers. Evaluation is allocation-free; tables are precomputed by <see cref="LoadFromJson"/>.
 /// </summary>
 public sealed class ProgressionConfig
@@ -35,24 +34,18 @@ public sealed class ProgressionConfig
     /// <summary>Gets the experience curve and kill formula.</summary>
     public ExperienceConfig Experience { get; init; } = new();
 
-    /// <summary>Gets the attribute point budget.</summary>
-    public StatPointsConfig StatPoints { get; init; } = new();
-
     /// <summary>Gets the level-1 stats of a character with no points and no gear.</summary>
     public StatBlock BaseStats { get; init; } = new();
 
     /// <summary>Gets the stats gained per step in each direct attribute.</summary>
     public AttributeEffectsConfig Attributes { get; init; } = new();
 
-    /// <summary>Gets the default escalating Potential (TN) cost curve per attribute step (ADR-080).</summary>
-    public AttributeCostConfig AttributeCost { get; init; } = new();
+    /// <summary>Gets the per-attribute Potential (TN) cost curves and step caps (ADR-080).</summary>
+    public required AttributeCostsConfig AttributeCosts { get; init; }
 
-    /// <summary>Gets optional per-attribute Potential (TN) cost curves and step caps (ADR-080).</summary>
-    public AttributeCostsConfig? AttributeCosts { get; init; }
-
-    /// <summary>Returns the TN cost curve and step cap for <paramref name="attribute"/>, falling back to <see cref="AttributeCost"/>.</summary>
-    public AttributeCostConfig GetAttributeCost(PrimaryAttributeId attribute) =>
-        this.AttributeCosts?.Get(attribute) ?? this.AttributeCost;
+    /// <summary>Returns the TN cost curve and step cap for <paramref name="attribute"/>.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="attribute"/> is not a direct attribute.</exception>
+    public AttributeCostConfig GetAttributeCost(PrimaryAttributeId attribute) => this.AttributeCosts.Get(attribute);
 
     /// <summary>
     /// Computes 100% of total Potential (TN) spent across all 9 direct attributes (<c>0..8</c>) using 128-bit saturating arithmetic (ADR-081).
@@ -155,9 +148,6 @@ public sealed class ProgressionConfig
     /// <summary>Gets the mitigation and evasion curves.</summary>
     public MitigationConfig Mitigation { get; init; } = new();
 
-    /// <summary>Gets the attribute reset price.</summary>
-    public RespecConfig Respec { get; init; } = new();
-
     /// <summary>Parses, validates and prepares a <c>progression.json</c> payload.</summary>
     /// <param name="json">JSON object text.</param>
     /// <returns>The ready-to-use configuration.</returns>
@@ -230,7 +220,7 @@ public sealed class ProgressionConfig
     }
 
     /// <summary>Computes the base SM/TN reward a monster pays, before the stage-difference multiplier (uncapped when MaxXp == 0, ADR-080).</summary>
-    public ulong ComputeBaseKillReward(float monsterMaxHealth, int monsterLevel, bool isElite, bool isNight)
+    public ulong ComputeBaseKillReward(float monsterMaxHealth, int monsterLevel, bool isNight)
     {
         KillExperienceConfig kill = this.Experience.Kill;
         double raw = (Math.Max(0.0, monsterMaxHealth) * kill.MaxHealthFactor) + (Math.Max(1, monsterLevel) * (double)kill.LevelFactor);
@@ -240,7 +230,6 @@ public sealed class ProgressionConfig
             xp = Math.Min(xp, kill.MaxXp);
         }
 
-        xp *= isElite ? kill.EliteMultiplier : 1.0;
         xp *= isNight ? kill.NightMultiplier : 1.0;
         return xp >= ulong.MaxValue ? ulong.MaxValue : (ulong)Math.Round(xp);
     }
@@ -248,7 +237,7 @@ public sealed class ProgressionConfig
     /// <summary>Computes the ranked SM/TN reward a monster pays, before the stage-difference multiplier (ADR-080).</summary>
     public ulong ComputeRankedKillReward(float monsterMaxHealth, int monsterLevel, float rankExperienceMultiplier, bool isNight)
     {
-        ulong baseReward = this.ComputeBaseKillReward(monsterMaxHealth, monsterLevel, isElite: false, isNight);
+        ulong baseReward = this.ComputeBaseKillReward(monsterMaxHealth, monsterLevel, isNight);
         double scaled = baseReward * (double)rankExperienceMultiplier;
         return scaled >= ulong.MaxValue ? ulong.MaxValue : (ulong)Math.Round(scaled);
     }
@@ -459,15 +448,14 @@ public sealed class ProgressionConfig
             throw new InvalidDataException("progression.json maxLevel must be in [2, 999].");
         }
 
-        if (this.Experience is null || this.StatPoints is null || this.BaseStats is null ||
-            this.Attributes is null || this.Caps is null || this.Mitigation is null || this.Respec is null ||
-            this.Experience.Kill?.LevelDifference is null || this.Experience.XpToNext is null || this.StatPoints.Brackets is null)
+        if (this.Experience is null || this.BaseStats is null || this.Attributes is null || this.AttributeCosts is null ||
+            this.Caps is null || this.Mitigation is null || this.Experience.Kill?.LevelDifference is null ||
+            this.Experience.XpToNext is null)
         {
             throw new InvalidDataException("progression.json is missing a section.");
         }
 
         this.ValidateExperience();
-        this.ValidateStatPoints();
         this.ValidateStats();
         this.Mitigation.Physical.Validate("physical");
         this.Mitigation.Magical.Validate("magical");
@@ -478,12 +466,6 @@ public sealed class ProgressionConfig
         }
 
         this.PowerRealms.Validate();
-
-        if (this.Respec.FreeThroughLevel < 0 || this.Respec.BaseGold < 0 || this.Respec.GoldPerLevel < 0 ||
-            this.Respec.BaseGold > 1_000_000_000L || this.Respec.GoldPerLevel > 10_000_000L)
-        {
-            throw new InvalidDataException("progression.json respec needs freeThroughLevel, baseGold and goldPerLevel >= 0 (and sane).");
-        }
     }
 
     private void ValidateExperience()
@@ -518,7 +500,6 @@ public sealed class ProgressionConfig
         if (!(kill.MaxHealthFactor >= 0f && kill.MaxHealthFactor <= 100f) ||
             !(kill.LevelFactor >= 0f && kill.LevelFactor <= 10_000f) ||
             !(kill.MinXp >= 0f && (kill.MaxXp == 0f || (kill.MinXp <= kill.MaxXp && kill.MaxXp <= 1_000_000_000f))) ||
-            !(kill.EliteMultiplier >= 1f && kill.EliteMultiplier <= 100f) ||
             !(kill.NightMultiplier >= 1f && kill.NightMultiplier <= 10f))
         {
             throw new InvalidDataException("progression.json experience.kill is out of range (factors >= 0, minXp <= maxXp, multipliers >= 1).");
@@ -531,32 +512,6 @@ public sealed class ProgressionConfig
             !(diff.MaxMultiplier >= 1f && diff.MaxMultiplier <= 10f))
         {
             throw new InvalidDataException("progression.json experience.kill.levelDifference is out of range.");
-        }
-    }
-
-    private void ValidateStatPoints()
-    {
-        IReadOnlyList<StatPointBracket> brackets = this.StatPoints.Brackets;
-        int expectedFrom = 2;
-        for (int i = 0; i < brackets.Count; i++)
-        {
-            StatPointBracket b = brackets[i] ?? throw new InvalidDataException("progression.json statPoints.brackets has a null entry.");
-            if (b.FromLevel != expectedFrom || b.ToLevel < b.FromLevel || b.PointsPerLevel < 0 || b.PointsPerLevel > 100)
-            {
-                throw new InvalidDataException($"progression.json statPoints.brackets must be contiguous from level 2 with 0..100 points per level (bracket {i}).");
-            }
-
-            expectedFrom = b.ToLevel + 1;
-        }
-
-        if (expectedFrom != this.MaxLevel + 1)
-        {
-            throw new InvalidDataException($"progression.json statPoints.brackets must cover levels 2..{this.MaxLevel}.");
-        }
-
-        if (this.StatPoints.MilestoneEvery < 0 || this.StatPoints.MilestoneBonus < 0 || this.StatPoints.MilestoneBonus > 1000)
-        {
-            throw new InvalidDataException("progression.json statPoints milestoneEvery and milestoneBonus must be >= 0.");
         }
     }
 
@@ -578,8 +533,7 @@ public sealed class ProgressionConfig
         this.Attributes.MaxStamina.ValidateGrowth("attributes.maxStamina");
         this.Attributes.Critical.ValidateGrowth("attributes.critical");
         this.Attributes.Agility.ValidateGrowth("attributes.agility");
-        this.AttributeCost.Validate("attributeCost");
-        this.AttributeCosts?.Validate();
+        this.AttributeCosts.Validate();
 
         StatCapsConfig c = this.Caps;
         if (!(c.CritChance > 0f && c.CritChance <= 1f) ||
@@ -623,21 +577,6 @@ public sealed class ProgressionConfig
             xp[lv] = (uint)Math.Round(value);
         }
 
-        int running = 0;
-        for (int lv = 2; lv <= this.MaxLevel; lv++)
-        {
-            running += this.PointsForBracket(lv);
-            if (this.StatPoints.MilestoneEvery > 0 && lv % this.StatPoints.MilestoneEvery == 0)
-            {
-                running += this.StatPoints.MilestoneBonus;
-            }
-
-            if (running > ushort.MaxValue)
-            {
-                throw new InvalidDataException("progression.json grants more than 65535 total attribute points.");
-            }
-        }
-
         ulong[] stagePower = new ulong[this.MaxLevel + 1];
         stagePower[1] = 100UL;
         for (int lv = 2; lv <= this.MaxLevel; lv++)
@@ -646,20 +585,6 @@ public sealed class ProgressionConfig
         }
 
         _cumulativeStagePower = stagePower;
-    }
-
-    private int PointsForBracket(int level)
-    {
-        IReadOnlyList<StatPointBracket> brackets = this.StatPoints.Brackets;
-        for (int i = 0; i < brackets.Count; i++)
-        {
-            if (level >= brackets[i].FromLevel && level <= brackets[i].ToLevel)
-            {
-                return brackets[i].PointsPerLevel;
-            }
-        }
-
-        return 0;
     }
 
     private struct StatAccumulator
