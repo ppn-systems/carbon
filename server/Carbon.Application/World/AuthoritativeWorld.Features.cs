@@ -1023,29 +1023,29 @@ public sealed partial class AuthoritativeWorld :
             ITileWalkabilityGrid? land = TerrainMask.IsWaterBound(mask) ? owner._chunkWorld.NavGrid : null;
             ITileWalkabilityGrid? water = land?.ForTerrainMask(mask);
 
-            // An aim point led into a wall would hide everybody, the one leaning on that wall included: the blow then
-            // comes from the attacker.
-            if (entities.HasTransform(attacker) && this.IsInsideWall(world, origin, water, land))
+            // An aim point the attacker cannot see, or one led into a wall, would hide everybody on the attacker's side
+            // of it: the blow then comes from the attacker.
+            if (entities.HasTransform(attacker))
             {
-                origin = entities.GetTransform(attacker).Position;
+                Vector2 from = entities.GetTransform(attacker).Position;
+                if (origin != from && (!this.Sees(water, land, from, origin) || (water is null && IsInsideSolid(world, origin))))
+                {
+                    origin = from;
+                }
             }
 
-            Vector2 at = entities.GetTransform(victim).Position;
-            return water is not null
-                ? WaterSight.IsClear(water, land!, origin, at, owner.TileSize)
-                : owner._combat.HasLineOfSight(origin, at);
+            return this.Sees(water, land, origin, entities.GetTransform(victim).Position);
         }
 
         // Deep water is solid to the terrain raycast, so a water creature reads the grids, as it does for its sight.
-        private bool IsInsideWall(WorldSimulation world, Vector2 point, ITileWalkabilityGrid? water, ITileWalkabilityGrid? land)
-        {
-            if (water is not null)
-            {
-                int x = (int)MathF.Floor(point.X / owner.TileSize);
-                int y = (int)MathF.Floor(point.Y / owner.TileSize);
-                return !water.IsWalkable(x, y) && !land!.IsWalkable(x, y);
-            }
+        private bool Sees(ITileWalkabilityGrid? water, ITileWalkabilityGrid? land, Vector2 from, Vector2 to) =>
+            water is not null
+                ? WaterSight.IsClear(water, land!, from, to, owner.TileSize)
+                : owner._combat.HasLineOfSight(from, to);
 
+        // The sight rule stops short of its end, so a point just inside a wall still looks seen.
+        private static bool IsInsideSolid(WorldSimulation world, Vector2 point)
+        {
             Ray2D probe = new(point, Vector2.UnitX, 0.01f);
             return world.Raycast(in probe, out _);
         }

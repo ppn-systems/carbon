@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Combat.Attacks;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Components;
@@ -17,7 +18,7 @@ namespace Carbon.Creatures.Systems;
 /// Holds the velocity of a pushed monster for <see cref="KnockbackComponent.DurationTicks"/> ticks. The AI, brain and
 /// attack systems all set velocity every tick, so this runs after them in <see cref="SimulationPhase.PreUpdate"/> and
 /// before movement, which keeps a pushed monster out of walls and, for a water creature, inside its water. Elites take
-/// half the push; bosses and rooted monsters take none. Zero-allocation per tick.
+/// half the push; bosses, rooted monsters and a monster winding up or making a leap take none. Zero-allocation per tick.
 /// </summary>
 public sealed class KnockbackSystem : ISimulationSystem
 {
@@ -56,7 +57,7 @@ public sealed class KnockbackSystem : ISimulationSystem
             KnockbackComponent knockback = entities.GetComponent<KnockbackComponent>(entity);
             float scale = this.ScaleOf(entities, entity);
             Vector2 push = knockback.Velocity * scale;
-            if (knockback.TicksRemaining == 0 || scale <= 0f || IsRooted(entities, entity))
+            if (knockback.TicksRemaining == 0 || scale <= 0f || IsRooted(entities, entity) || IsLeaping(entities, entity))
             {
                 // Whatever steers the monster has already set this tick's velocity; only a push nobody replaced is left.
                 if (entities.HasVelocity(entity) && entities.GetVelocity(entity).Linear == push)
@@ -87,6 +88,12 @@ public sealed class KnockbackSystem : ISimulationSystem
 
         return monster.IsElite ? EliteScale : 1f;
     }
+
+    // A leap lands in the circle it announced, so a push that meets one is dropped.
+    private static bool IsLeaping(EntityRegistry entities, Entity entity) =>
+        entities.TryGetComponent(entity, out AttackStateComponent attack) &&
+        attack.Kind == AttackKind.Leap &&
+        attack.Phase is AttackPhase.Windup or AttackPhase.Travel;
 
     private static bool IsRooted(EntityRegistry entities, Entity entity) =>
         entities.GetAttachmentStore<StatusEffectBuffer>().TryGet(entity, out StatusEffectBuffer? statuses) &&

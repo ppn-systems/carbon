@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Carbon.AI.Components;
+using Carbon.Combat.Attacks;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Entities;
@@ -85,6 +86,30 @@ public sealed class MonsterFightTests
         arena.Step(3);
 
         arena.Position(monster).Should().Be(start);
+    }
+
+    [Theory]
+    [InlineData(AttackPhase.Windup)]
+    [InlineData(AttackPhase.Travel)]
+    public void Knockback_LeapingMonster_LandsWhereTheLeapWasAimed(AttackPhase phase)
+    {
+        Arena arena = new();
+        Entity monster = arena.SpawnChaser("wild_slime", new Vector2(500f, 320f), MonsterRank.Normal);
+        Vector2 aim = new(420f, 320f);
+        arena.BeginLeap(monster, "wild_slime", aim);
+        while (arena.Attack(monster).Phase != phase)
+        {
+            arena.Step(1);
+        }
+
+        arena.Hit(monster, Vector2.UnitY * Push);
+        while (arena.Attack(monster).Phase is AttackPhase.Windup or AttackPhase.Travel)
+        {
+            arena.Step(1);
+        }
+
+        Vector2.Distance(arena.Position(monster), aim).Should().BeLessThan(0.5f);
+        arena.World.Entities.HasComponent<KnockbackComponent>(monster).Should().BeFalse();
     }
 
     [Fact]
@@ -176,6 +201,20 @@ public sealed class MonsterFightTests
             AiBrainComponent brain = this.World.Entities.GetComponent<AiBrainComponent>(monster);
             this.World.Entities.SetComponent(monster, brain with { State = AiState.Chase, TargetEntity = this.Player });
             return monster;
+        }
+
+        public AttackStateComponent Attack(Entity monster) => this.World.Entities.GetComponent<AttackStateComponent>(monster);
+
+        public void BeginLeap(Entity monster, string species, Vector2 aim)
+        {
+            this.Catalog.GetAttackProfileRange(this.Catalog.GetIndex(species), out ushort first, out int count);
+            ushort leap = first;
+            while (_systems.Attacks.GetProfile(leap).Kind != AttackKind.Leap && leap < first + count - 1)
+            {
+                leap++;
+            }
+
+            _systems.Attacks.TryBeginAttack(this.World, monster, leap, this.Player, aim, 1f, _config.TargetLayerMask, _tick).Should().BeTrue();
         }
 
         // What CombatService does to a surviving monster.

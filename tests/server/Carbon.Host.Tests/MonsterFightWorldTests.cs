@@ -40,7 +40,8 @@ public sealed class MonsterFightWorldTests
     [InlineData(AttackKind.Melee, null, 0, true)]
     [InlineData(AttackKind.Melee, 1, 0, false)]
     [InlineData(AttackKind.Spell, null, 0, true)] // ground circle aimed at the player
-    [InlineData(AttackKind.Spell, 1, 0, true)] // aimed beyond the wall: it bursts on the player's side
+    [InlineData(AttackKind.Spell, 1, 0, false)] // aimed behind a wall the attacker cannot see past: it shields the player
+    [InlineData(AttackKind.Spell, -1, -2, true)] // aimed behind a wall: a player on the attacker's side is still hit
     [InlineData(AttackKind.Spell, 1, 2, false)] // aimed on the attacker's side: the wall shields the player
     [InlineData(AttackKind.Spell, 1, 1, false)] // aimed into the wall: it comes from the attacker
     [InlineData(AttackKind.Spell, -1, -1, true)] // aimed into the wall behind the player: the attacker sees them
@@ -56,17 +57,28 @@ public sealed class MonsterFightWorldTests
         fight.Attack(boss, "crimson_overlord", kind, fight.At(aimColumn)).Should().Be(hit);
     }
 
+    [Fact]
+    public void Attack_GroundCircleOnAPointTheAttackerSees_ReachesAPlayerFromThatPoint()
+    {
+        Fight fight = new();
+        fight.BuildTile(1); // hides the player from the attacker, but not the point a row and more above
+        Entity boss = fight.Spawn("crimson_overlord", fight.At(2));
+
+        fight.Attack(boss, "crimson_overlord", AttackKind.Spell, fight.At(1) + new Vector2(0f, -64f)).Should().BeTrue();
+    }
+
     [Theory]
-    [InlineData(false, 0, true)]
-    [InlineData(true, 0, true)] // aimed beyond the wall: it bursts on the swimmer's side
-    [InlineData(true, 2, false)] // aimed on the eel's side: the wall shields the swimmer
-    public void Attack_ByAWaterCreatureOnASwimmer_LooksThroughItsWaterButNotThroughWalls(bool walled, int aimColumn, bool hit)
+    [InlineData(null, 0, true)]
+    [InlineData(1, 0, false)] // aimed behind a wall the eel cannot see past
+    [InlineData(1, 2, false)] // aimed on the eel's side: the wall shields the swimmer
+    [InlineData(-1, -2, true)] // aimed behind a wall: a swimmer on the eel's side is still hit
+    public void Attack_ByAWaterCreatureOnASwimmer_LooksThroughItsWaterButNotThroughWalls(int? wallColumn, int aimColumn, bool hit)
     {
         Fight fight = new();
         fight.Flood(-6, 6, WaterDepthTier.Abyss);
-        if (walled)
+        if (wallColumn is { } column)
         {
-            fight.Build(1);
+            fight.Build(column);
         }
 
         Entity eel = fight.Spawn("abyss_eel", fight.At(2));
@@ -154,6 +166,10 @@ public sealed class MonsterFightWorldTests
                     .Should().Be(PlacementValidationOutcome.Success);
             }
         }
+
+        public void BuildTile(int column) =>
+            this.World.Chunks.Buildings.TryPlaceStructure(_tileX + column, _tileY, StructureKind.StoneWall, BiomeKind.LushPlains, false, out _)
+                .Should().Be(PlacementValidationOutcome.Success);
 
         public void Flood(int fromColumn, int toColumn, WaterDepthTier tier)
         {
