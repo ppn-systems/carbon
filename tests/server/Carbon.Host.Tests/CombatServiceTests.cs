@@ -16,6 +16,7 @@ using Carbon.Combat.Damage;
 using Carbon.Combat.Stats;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Combat.Statuses;
+using Carbon.Creatures.Components;
 using Carbon.Items.Containers;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Raycast;
@@ -55,7 +56,7 @@ public sealed class CombatServiceTests
         h.Simulation.Entities.GetHealth(mob).Current.Should().Be(40f);
         h.Simulation.Entities.GetComponent<AiBrainComponent>(mob).State.Should().Be(AiState.Chase);
         h.Simulation.Entities.GetComponent<AiBrainComponent>(mob).TargetEntity.Should().Be(h.Player.Entity);
-        h.Simulation.Entities.GetVelocity(mob).Linear.Should().Be(new Vector2(135f, 0f));
+        h.Simulation.Entities.GetComponent<KnockbackComponent>(mob).Should().Be(new KnockbackComponent(new Vector2(135f, 0f), KnockbackComponent.DurationTicks));
         h.Simulation.Entities.GetAttachmentStore<ThreatTable>().TryGet(mob, out _).Should().BeTrue();
         OutboundCombatHit hit = h.Outbound.Pending.CombatHits.Should().ContainSingle().Subject;
         hit.DefenderNetworkId.Should().Be(500UL);
