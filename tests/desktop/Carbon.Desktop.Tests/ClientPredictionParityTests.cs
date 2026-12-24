@@ -115,14 +115,14 @@ public sealed class ClientPredictionParityTests
 
         ReplicatedWorld world = (ReplicatedWorld)typeof(MultiplayerSession).GetField("_world", Private)!.GetValue(session)!;
         world.Simulation = sim;
-        typeof(MultiplayerSession).GetField("_localPlayer", Private)!.SetValue(session, player);
+        ((LocalAvatar)typeof(MultiplayerSession).GetField("_avatar", Private)!.GetValue(session)!).Entity = player;
         world.ChunkWorld = new Carbon.Maps.Streaming.ChunkWorld2D(
             new Carbon.Maps.Generators.ProceduralWorldGenerator(1337UL),
             tileSize: 32f);
 
         // Frame 1 (60 Hz = 16.67ms): accumulator hasn't reached 33.3ms (0 ticks), so jump must stay latched.
         session.Update(1.0 / 60.0, System.Numerics.Vector2.UnitX, sprint: false, jump: true);
-        PredictionReconciler reconciler = (PredictionReconciler)typeof(MultiplayerSession).GetField("_reconciler", Private)!.GetValue(session)!;
+        PredictionReconciler reconciler = ((MovementSession)typeof(MultiplayerSession).GetField("_movement", Private)!.GetValue(session)!).Reconciler;
         reconciler.BufferedTickCount.Should().Be(0);
         TerrainMask.IsJumping(sim.Entities.GetCollider(player).Mask).Should().BeFalse();
 

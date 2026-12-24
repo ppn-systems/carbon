@@ -1,7 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.World;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;
@@ -25,7 +26,7 @@ public sealed class ClientReachTests
     [InlineData(16f, 16f, 70f, 16f, false)] // aim point 54 px away but tile (2,0)'s centre 64 px: the server refuses it
     [InlineData(28f, 16f, 95f, 30f, true)] // aim point 68 px away, tile centre 52 px: the server strikes it
     public void IsToolStrikeInReach_AimedTile_MatchesTheServersTileCentreReach(float px, float py, float ax, float ay, bool expected) =>
-        MultiplayerSession.IsToolStrikeInReach(new Vector2(px, py), new Vector2(ax, ay), TileSize).Should().Be(expected);
+        ActionSession.IsToolStrikeInReach(new Vector2(px, py), new Vector2(ax, ay), TileSize).Should().Be(expected);
 
     [Theory]
     [InlineData(16f, 16f, 140f, 20f, true)] // tile (4,0)'s centre (144,16) is 128 px = 4 tiles away: the edge of the reach
@@ -33,7 +34,7 @@ public sealed class ClientReachTests
     [InlineData(16f, 16f, 145f, 31f, true)] // aim point 129.9 px away but the tile centre 128 px: the server places it
     [InlineData(10f, 16f, 132f, 16f, false)] // aim point 122 px away but tile (4,0)'s centre 134 px: the server refuses it
     public void IsPlacementInReach_AimedTile_MatchesTheServersTileCentreReach(float px, float py, float ax, float ay, bool expected) =>
-        MultiplayerSession.IsPlacementInReach(new Vector2(px, py), new Vector2(ax, ay), TileSize, reachTiles: 4f).Should().Be(expected);
+        BuildingSession.IsPlacementInReach(new Vector2(px, py), new Vector2(ax, ay), TileSize, reachTiles: 4f).Should().Be(expected);
 
     [Theory]
     [InlineData(5, true)]
@@ -43,7 +44,7 @@ public sealed class ClientReachTests
         BuildingGrid grid = new();
         grid.ForcePlaceStructure(tilesAway, 0, StructureKind.ForgeAnvil);
 
-        MultiplayerSession.IsAnvilInReach(grid, new Vector2(0.5f * TileSize, 0.5f * TileSize), TileSize).Should().Be(expected);
+        StationSession.IsAnvilInReach(grid, new Vector2(0.5f * TileSize, 0.5f * TileSize), TileSize).Should().Be(expected);
     }
 
     [Fact]
@@ -52,6 +53,6 @@ public sealed class ClientReachTests
         BuildingGrid grid = new();
         grid.ForcePlaceStructure(1, 0, StructureKind.Workbench);
 
-        MultiplayerSession.IsAnvilInReach(grid, new Vector2(0.5f * TileSize, 0.5f * TileSize), TileSize).Should().BeFalse();
+        StationSession.IsAnvilInReach(grid, new Vector2(0.5f * TileSize, 0.5f * TileSize), TileSize).Should().BeFalse();
     }
 }
