@@ -8,13 +8,16 @@ Player model: 18 s between fights, 75 % fighting / 15 % mining / 10 % town, 42 %
 
 ## Violations
 
-0 critical (0 not covered by a pending owner decision), 3 warnings.
+0 critical (0 not covered by a pending owner decision), 6 warnings.
 
 | Severity | Rule | Pending | Subject | Detail |
 | --- | --- | --- | --- | --- |
 | Warning | pacing |  | stage 11 | 0.04 h after 0.13 h at stage 10 |
 | Warning | pacing |  | stage 26 | 0.49 h after 0.12 h at stage 25 |
 | Warning | pacing |  | stage 126 | 3.26 h after 10.16 h at stage 125 |
+| Warning | wheel-stake |  | lucky wheel 1-7 | a spin is worth 236 gold, above its stake of 25 |
+| Warning | wheel-stake |  | lucky wheel 8-19 | a spin is worth 236 gold, above its stake of 79 |
+| Warning | wheel-stake |  | lucky wheel 20-34 | a spin is worth 236 gold, above its stake of 156 |
 
 ## Dark Fantasy Power Realms (12 Tiers, ADR-080)
 
@@ -169,6 +172,43 @@ Expected kills of one solo player to the first piece by the direct drop or by cr
 | Halloween | 56 | 71 | 9.9 |
 | Christmas | 56 | 71 | 9.9 |
 
+## Income sources against hunting
+
+Gold per hour, items at the best price a trader pays, against the gold looted and sales per hour of the run in the same stages. A repeatable source may not exceed 1.5 times hunting. A bounty costs 120 s beside its kills and 600 s to reach each boss or elite.
+
+| Source | Stages | Gold/h | Hunting/h | Share | Repeatable | Basis |
+| --- | --- | ---: | ---: | ---: | --- | --- |
+| quests | 1–15 | 1,330 | 667 | 2.00 | no | 25 quests, 1,700 gold once, over 1.3 h |
+| treasure maps | 1–7 | 241 | 365 | 0.66 | yes | 0.78 maps/h x 310 gold |
+| treasure maps | 8–19 | 296 | 798 | 0.37 | yes | 0.96 maps/h x 310 gold |
+| treasure maps | 20–34 | 671 | 1,022 | 0.66 | yes | 0.83 maps/h x 809 gold |
+| treasure maps | 35–54 | 563 | 1,976 | 0.28 | yes | 0.70 maps/h x 809 gold |
+| treasure maps | 55–74 | 1,523 | 2,637 | 0.58 | yes | 0.72 maps/h x 2,128 gold |
+| treasure maps | 75–155 | 1,656 | 5,046 | 0.33 | yes | 0.78 maps/h x 2,128 gold |
+| fishing | 1–7 | 92 | 365 | 0.25 | yes | best rod, water, hour and biome |
+| fishing | 8–19 | 92 | 798 | 0.12 | yes | best rod, water, hour and biome |
+| fishing | 20–34 | 92 | 1,022 | 0.09 | yes | best rod, water, hour and biome |
+| fishing | 35–54 | 92 | 1,976 | 0.05 | yes | best rod, water, hour and biome |
+| fishing | 55–74 | 92 | 2,637 | 0.04 | yes | best rod, water, hour and biome |
+| fishing | 75–155 | 92 | 5,046 | 0.02 | yes | best rod, water, hour and biome |
+| bounties | 1–7 | 488 | 365 | 1.34 | yes | best tier Wood |
+| bounties | 8–19 | 1,008 | 798 | 1.26 | yes | best tier Bronze |
+| bounties | 20–34 | 1,337 | 1,022 | 1.31 | yes | best tier Iron |
+| bounties | 35–54 | 1,800 | 1,976 | 0.91 | yes | best tier Silver |
+| bounties | 55–74 | 2,448 | 2,637 | 0.93 | yes | best tier Gold |
+| bounties | 75–155 | 3,631 | 5,046 | 0.72 | yes | best tier Platinum |
+
+Lucky wheel: one spin against its stake, the capped bounty gold given up for its ticket. A spin above the stake is critical from stage 35 up and a warning below, where the prizes do not scale with the stage and a rare spin is luck, not an income.
+
+| Stages | Spin value | Stake |
+| --- | ---: | ---: |
+| 1–7 | 236 | 25 |
+| 8–19 | 236 | 79 |
+| 20–34 | 236 | 156 |
+| 35–54 | 236 | 240 |
+| 55–74 | 236 | 330 |
+| 75–155 | 236 | 520 |
+
 ## Gear tiers: sequential completion (no player level lock, ADR-080)
 
 | Tier | Ref stages | First piece stage | Kit complete stage | Hours at completion | Skipped slots | Weapon +10 stage | Weapon fully enchanted stage |
@@ -277,4 +317,4 @@ Resources whose lifetime use by crafts, forging, enchanting, repairs and consuma
 | forge_ward_scroll | 2 | 80 | 19 | 0 | 61 | 23.7 % |
 | gold_ore | 3 | 153 | 38 | 0 | 115 | 24.8 % |
 
-Full tables: `realms.csv`, `levels.csv`, `gold-bands.csv`, `gear-tiers.csv`, `upgrades.csv`, `builds.csv`, `ttk-by-monster.csv`, `materials.csv`, `violations.csv`.
+Full tables: `realms.csv`, `levels.csv`, `gold-bands.csv`, `gear-tiers.csv`, `upgrades.csv`, `builds.csv`, `ttk-by-monster.csv`, `materials.csv`, `income-sources.csv`, `violations.csv`.

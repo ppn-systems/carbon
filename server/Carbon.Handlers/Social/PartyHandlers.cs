@@ -41,4 +41,17 @@ public sealed class PartyHandlers
 
         _parties.Command(_transports.ResolveLogicalConnectionId(context.Connection), action, context.Packet.TargetName);
     }
+
+    /// <summary>Opcode <c>0x500C</c>. Pings a tile for the sender's party; the service checks it.</summary>
+    /// <param name="context">The packet context.</param>
+    [PacketOpcode(SocialOpCode.PartyPing)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5)]
+    public void HandlePartyPing(IPacketContext<PartyPing> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        PartyPing ping = context.Packet;
+        _parties.Ping(_transports.ResolveLogicalConnectionId(context.Connection), ping.TileX, ping.TileY, ping.Kind);
+    }
 }

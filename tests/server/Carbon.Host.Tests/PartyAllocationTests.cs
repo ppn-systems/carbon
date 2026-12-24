@@ -4,6 +4,7 @@ using System;
 using System.Globalization;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
+using Carbon.Contracts.Social;
 using Carbon.Application.Parties;
 using Carbon.Testing;
 using FluentAssertions;
@@ -76,6 +77,10 @@ public sealed class PartyAllocationTests
     private sealed class QuietSink : IPartyOutboundSink
     {
         public int Vitals { get; private set; }
+
+        public void SendPartyPing(ReadOnlySpan<ulong> recipientConnectionIds, string senderName, int tileX, int tileY, PartyPingKind kind)
+        {
+        }
 
         public void SendPartyStatus(ulong connectionId, PartyStatusView view)
         {

@@ -61,6 +61,15 @@ public sealed class BuiltInCommandDependencies
     /// <summary>Gets optional operational lifecycle port used by <c>/reload</c> and <c>/stop</c>.</summary>
     public IServerLifecyclePort? ServerLifecycle { get; init; }
 
+    /// <summary>Gets the announced shutdown behind <c>/stop &lt;seconds&gt;</c>.</summary>
+    public StopCountdown? StopCountdown { get; init; }
+
+    /// <summary>Gets the numbers <c>/status</c> prints.</summary>
+    public IServerStatusPort? ServerStatus { get; init; }
+
+    /// <summary>Gets the database backup <c>/backup</c> writes.</summary>
+    public IServerBackupPort? ServerBackup { get; init; }
+
     /// <summary>Gets optional catalog exposing loaded community mod packs for <c>/mods</c> (ADR-069).</summary>
     public IModCatalog? ModCatalog { get; init; }
 
