@@ -399,11 +399,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
             else if (this.Pressed(_confirmDeleteButton, ListFocus.ConfirmDelete, activate, mousePos, leftDown, leftPressed, dt) &&
                      _selectedIndex >= 0 && _selectedIndex < _filteredWorlds.Count)
             {
-                _ = this.Flow.Worlds.Delete(_filteredWorlds[_selectedIndex].Id);
-                _confirmingDelete = false;
-                _focus = ListFocus.List;
-                this.ReloadWorlds();
-                this.SetStatus(GameText.Get("singleplayer.status.deleted"), isError: false);
+                this.DeleteSelectedWorld();
             }
 
             return;
@@ -506,6 +502,24 @@ internal sealed class SingleplayerWorldScene : MenuScene
         while (!hasSelection && _focus is ListFocus.Play or ListFocus.Edit or ListFocus.Delete or ListFocus.Recreate);
 
         _searchField.IsFocused = _focus == ListFocus.Search;
+    }
+
+    private void DeleteSelectedWorld()
+    {
+        bool open = false;
+        try
+        {
+            _ = this.Flow.Worlds.Delete(_filteredWorlds[_selectedIndex].Id);
+        }
+        catch (LocalWorldInUseException)
+        {
+            open = true;
+        }
+
+        _confirmingDelete = false;
+        _focus = ListFocus.List;
+        this.ReloadWorlds();
+        this.SetStatus(GameText.Get(open ? "singleplayer.error.world_open" : "singleplayer.status.deleted"), isError: open);
     }
 
     private void CancelDelete()

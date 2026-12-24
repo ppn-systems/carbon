@@ -407,6 +407,11 @@ internal sealed class WorldLoadingScene : MenuScene
             await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
             return new LaunchOutcome(false, null, default, string.Empty, true);
         }
+        catch (LocalWorldInUseException)
+        {
+            await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);
+            return new LaunchOutcome(false, null, default, GameText.Get("singleplayer.error.world_open"), false);
+        }
         catch (FileNotFoundException)
         {
             await this.Flow.LocalWorld.StopAsync().ConfigureAwait(false);

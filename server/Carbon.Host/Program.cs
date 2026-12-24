@@ -75,6 +75,18 @@ public static class Program
             logger.LogInformation("Loaded server configuration from {Path}.", ConfigurationManager.Instance.ConfigFilePath);
         }
 
+        // A local world is one SQLite file that the host holds in memory and writes whole, so only one host may have it.
+        // Taken before the database is touched and declared before the stores, so it is freed after their last write.
+        bool isLocalWorld = options.Singleplayer && options.Provider == Carbon.Abstractions.Persistence.DatabaseProvider.Sqlite;
+        using System.IO.FileStream? worldLock = isLocalWorld
+            ? await WorldLock.TryAcquireAsync(options.ConnectionString, WorldLock.OldHostWait).ConfigureAwait(false)
+            : null;
+        if (isLocalWorld && worldLock is null)
+        {
+            await Console.Error.WriteLineAsync("This world is already open in another game.").ConfigureAwait(false);
+            return WorldLock.AlreadyOpenExitCode;
+        }
+
         using PersistenceStores stores = PersistenceStoreFactory.Create(options.Provider, options.ConnectionString);
         await stores.Migrator.MigrateAsync().ConfigureAwait(false);
 
