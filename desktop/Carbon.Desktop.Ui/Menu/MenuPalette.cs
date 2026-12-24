@@ -30,9 +30,6 @@ internal static class MenuPalette
     /// <summary>The hover border of a field that is not focused.</summary>
     public static readonly ColorRgba HoverBorder = new(140, 152, 172, 240);
 
-    /// <summary>Glass under a secondary button, so its faint face reads over the world behind the menus.</summary>
-    public static readonly ColorRgba ButtonGlass = new(11, 15, 24, 214);
-
     /// <summary>Fill of a disabled button.</summary>
     public static readonly ColorRgba DisabledFill = new(24, 29, 39, 200);
 

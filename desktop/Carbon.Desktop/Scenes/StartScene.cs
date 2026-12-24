@@ -69,7 +69,7 @@ internal sealed class StartScene : MenuScene
     protected override float TitleArrival => this.ArrivalOf(0);
 
     /// <inheritdoc/>
-    protected override bool ReadyForCapture => !_entrance || this.Elapsed >= TitleWordmark.EntranceSeconds + (LastPart * TitleWordmark.StaggerSeconds);
+    protected override bool ReadyForCapture => !_entrance || this.Elapsed >= TitleEntrance.PartSeconds + (LastPart * TitleEntrance.StaggerSeconds);
 
     /// <inheritdoc/>
     protected override bool ShowCardWindow => false;
@@ -86,7 +86,7 @@ internal sealed class StartScene : MenuScene
     // Parts of the first entrance: the name, Singleplayer, Multiplayer, then the row of small buttons.
     private const int LastPart = 3;
 
-    private float ArrivalOf(int part) => _entrance ? TitleWordmark.Arrival(this.Elapsed, part) : 1f;
+    private float ArrivalOf(int part) => _entrance ? TitleEntrance.Arrival(this.Elapsed, part) : 1f;
 
     private bool Busy => _pendingSignIn is not null || _pendingAutoEnter is not null || _pendingEnterWorld is not null;
 

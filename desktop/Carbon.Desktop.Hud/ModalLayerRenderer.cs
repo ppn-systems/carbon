@@ -28,14 +28,14 @@ internal sealed class ModalLayerRenderer(HudUiState state, HudWindowRegistry win
         float scale = frame.Skin.PixelScale;
         float offset = MathF.Round(transition.Offset * scale) / scale;
         Matrix4x4 panel = Matrix4x4.CreateTranslation(0f, offset, 0f) * frame.BackdropProj;
-        frame.Skin.ResetWindowArea();
+        frame.Skin.Footprint.Reset();
         window.Render(frame with { ScreenProj = panel, TransitionAlpha = transition.Alpha });
         this.DrawVeil(in frame, in panel, transition.Veil);
     }
 
     private void DrawVeil(in HudWindowFrame frame, in Matrix4x4 panel, float veil)
     {
-        RectangleF area = frame.Skin.WindowArea;
+        RectangleF area = frame.Skin.Footprint.Area;
         if (veil <= 0f || area.Width <= 0f)
         {
             return;
