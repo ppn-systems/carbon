@@ -38,7 +38,7 @@ Refusals reach the player as `AuctionResultCode` and are worded by the client.
 
 Opcodes `0x4060–0x4062` (client) and `0x4068–0x406A` (server). Each change holds the character, waits for older saves,
 keeps wallet room for the gold it may give back or bring in ([economy.md](economy.md)),
-and commits listing, claim box, bag and wallet in one database transaction (migration `0035_auction_house`, tables
+and commits listing, claim box, bag and wallet in one database transaction (tables
 `auction_listings` and `auction_claims`) on the same path as the guild vault. When the answer to a commit is lost, the
 operation id is looked up before anything is given back. Searches and commits run outside the world lock. Every
 successful change writes one log line. Expiry is settled from the stored time when the house is next used, so a listing

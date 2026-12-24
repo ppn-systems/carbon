@@ -1,6 +1,14 @@
 # Persistence
 
-A server keeps its data in SQLite or PostgreSQL, chosen by `CARBON_DB_PROVIDER` (`sqlite` or `postgres`) and `CARBON_DB_CONNECTION` ([ADR-003](adr/ADR-003-native-aot-backend-and-desktop-architecture.md)). The schema migrations run when the server starts. On PostgreSQL an advisory lock makes servers that start at once apply them one after the other.
+A server keeps its data in SQLite or PostgreSQL, chosen by `CARBON_DB_PROVIDER` (`sqlite` or `postgres`) and `CARBON_DB_CONNECTION` ([ADR-003](adr/ADR-003-native-aot-backend-and-desktop-architecture.md)).
+
+## Schema
+
+Each engine has one statement that builds the whole schema, and one version number: `SqliteSchema` and `PostgresSchema` in `server/Carbon.Infrastructure/Persistence` ([ADR-119](adr/ADR-119-no-readers-for-old-data.md)).
+
+- A database with nothing of Carbon's in it gets the schema and the version when the server starts. On PostgreSQL an advisory lock makes servers that start at once build it one after the other.
+- A database with another version, or with tables and no version, stops the server with exit code 4 and a message that says so. The server changes and deletes nothing in it. To start anew, move the SQLite file away, or name an empty PostgreSQL database.
+- A change to the schema is a change to both statements, both version numbers and the recorded schemas in `tests/server/Carbon.Host.Tests/Schema`.
 
 ## Running the tests on PostgreSQL
 

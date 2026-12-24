@@ -51,7 +51,7 @@ Duels, the guild war, the challenge tower, swimming, boats, riding a mount and d
   something.
 - `PetCommand` (`0x120C`, client to server) summons, dismisses, feeds and releases. `PetStatus` (`0x123E`) carries the
   stable and the pet that is out. A pet enters view as `EntityKind.Pet` (5).
-- The stable is saved in the `pets` column of the character (migration `0041_character_pets`).
+- The stable is saved in the `pets` column of the character.
 
 ## Screenshots
 

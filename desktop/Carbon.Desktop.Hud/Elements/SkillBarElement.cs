@@ -13,28 +13,16 @@ public sealed class SkillBarElement : HudElementView
 {
     private readonly HudSurface _surface;
     private readonly SkillBarWidget _skillBar;
-    private readonly HudColumn _column;
 
-    internal SkillBarElement(HudSurface surface, SkillBarWidget skillBar, HudColumn column)
+    internal SkillBarElement(HudSurface surface, SkillBarWidget skillBar)
     {
         _surface = surface;
         _skillBar = skillBar;
-        _column = column;
     }
 
     private ushort _hoveredSkill; // found by the geometry pass, described by the text pass
 
     internal override HudElement Element => HudElement.SkillBar;
-
-    // After the status strip in the prepare order: the skill bar starts under its last row.
-    internal override void Prepare(in HudStep step) => _ = this.FitUnderColumn(step.ViewportWidth);
-
-    /// <summary>Keeps the bar under the minimap/clock column and the status strip; always returns <see langword="true"/>.</summary>
-    private bool FitUnderColumn(int viewportWidth)
-    {
-        _skillBar.MinTop = HudLayout.GetSkillBarMinTop(viewportWidth, _surface.Settings.ShowMinimap, _column.StatusRows, _column.Inset);
-        return true;
-    }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
@@ -55,7 +43,6 @@ public sealed class SkillBarElement : HudElementView
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
         skillId = 0;
         return _surface.State.IsVisible && viewportWidth > 0 && viewportHeight > 0 &&
-            this.FitUnderColumn(viewportWidth) &&
             _skillBar.TryHitTestSkill(world, mousePos, viewportWidth, viewportHeight, out skillId, hideBar: _surface.State.IsBuildPaletteShown);
     }
 }

@@ -3,19 +3,15 @@
 using System;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Storage;
-using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
 
 namespace Carbon.Maps.Tests;
 
-/// <summary>ChunkDelta v1 chest persistence and generator migration tests (ADR-072, ADR-073).</summary>
+/// <summary>Chest persistence in the chunk delta (ADR-072, ADR-073).</summary>
 public sealed class ChestDeltaCodecTests
 {
-    private static readonly StructureCatalog s_structures = StructureCatalog.LoadEmbedded();
-
     [Fact]
     public void ChunkDelta_RoundTrips_ChestSlotsAndMetadata()
     {
@@ -70,54 +66,12 @@ public sealed class ChestDeltaCodecTests
     }
 
     [Fact]
-    public void ChunkDelta_WrittenByFormatVersion1_LoadsUnchanged()
+    public void Deserialize_AnotherFormat_IsRefused()
     {
-        StoredItemSlot gear = new(ItemId: 405, Quantity: 1, InstanceId: 77UL, Durability: 12.5f, UpgradeLevel: 4, EnchantLines: 0x0503_0201UL, EnchantCount: 4);
-        // Written by the version 1 writer before sockets existed: chunk (2, 5) with one chest at (4, 9). Never regenerate it.
-        byte[] v1 =
-        [
-            0x01, 0x01, 0x00, 0x02, 0x00, 0x00, 0x00, 0x05, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01,
-            0x00, 0x24, 0x01, 0x01, 0x07, 0x95, 0x01, 0x01, 0x00, 0x00, 0x00, 0x4D, 0x00, 0x00, 0x00, 0x00,
-            0x00, 0x00, 0x00, 0x00, 0x00, 0x48, 0x41, 0x04, 0x00, 0x00, 0x00, 0x00, 0x01, 0x02, 0x03, 0x05,
-            0x00, 0x00, 0x00, 0x00, 0x04,
-        ];
+        byte[] bytes = new ChunkDelta(2, 5).Serialize(currentTick: 1UL);
+        bytes[0] = 1;
 
-        ChunkDelta decoded = ChunkDeltaCodec.Deserialize(v1, currentTick: 1UL);
-
-        decoded.TryGetChest(4, 9, out ChestState? loaded).Should().BeTrue();
-        loaded!.GetSlot(7).Should().Be(gear);
-    }
-
-    [Fact]
-    public void MigrateTo_KeepsPlayerChest_DropsVillageChest()
-    {
-        s_structures.TryGet(StructureKind.WoodChest, out StructureDefinition def).Should().BeTrue();
-        StructureTile chestTile = def.CreateTile();
-
-        ChunkDelta oldDelta = ChunkDelta.CreateDeserialized(1, 2, ProceduralWorldGenerator.GeneratorVersion - 1);
-
-        // Player-owned chest at (2, 3)
-        oldDelta.SetStructure(2, 3, in chestTile);
-        oldDelta.SetStructureRecord(2, 3, new StructureRecord(42UL, 0, 0, StructureRotation.North, StructureKind.WoodFloor));
-        ChestState playerChest = new();
-        playerChest.SetSlot(0, new StoredItemSlot(99, 5));
-        oldDelta.SetChest(2, 3, playerChest);
-
-        // Village-owned chest at (5, 6)
-        oldDelta.SetStructure(5, 6, in chestTile);
-        oldDelta.SetStructureRecord(5, 6, new StructureRecord(StructureOwners.Village, 0, 0, StructureRotation.North, StructureKind.WoodFloor));
-        ChestState villageChest = new();
-        villageChest.SetSlot(0, new StoredItemSlot(77, 3));
-        oldDelta.SetChest(5, 6, villageChest);
-
-        ChunkDelta migrated = oldDelta.MigrateTo(ProceduralWorldGenerator.GeneratorVersion);
-
-        migrated.TryGetChest(2, 3, out ChestState? kept).Should().BeTrue();
-        kept!.GetSlot(0).Should().Be(new StoredItemSlot(99, 5));
-
-        migrated.TryGetChest(5, 6, out _).Should().BeFalse("village chests are regenerated on generator upgrade");
-        migrated.Structures.Should().NotContainKey(ChunkDelta.ToLocalIndex(5, 6));
+        Assert.Throws<FormatException>(() => ChunkDeltaCodec.Deserialize(bytes, currentTick: 1UL));
     }
 
     [Theory]

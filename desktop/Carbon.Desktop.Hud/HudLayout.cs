@@ -188,8 +188,4 @@ internal static class HudLayout
     /// <summary>Gets the top of the first toast, under the column and the last status-strip row.</summary>
     internal static float GetToastTop(int viewportWidth, bool showMinimap, int statusRows, float columnInset = 0f) =>
         GetStackBottom(viewportWidth, showMinimap, statusRows, columnInset) + 8f;
-
-    /// <summary>Gets the lowest top the right-edge skill bar may use so it never covers the column or the status strip.</summary>
-    internal static float GetSkillBarMinTop(int viewportWidth, bool showMinimap, int statusRows, float columnInset = 0f) =>
-        GetStackBottom(viewportWidth, showMinimap, statusRows, columnInset) + 10f;
 }

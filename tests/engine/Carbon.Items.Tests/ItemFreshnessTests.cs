@@ -38,7 +38,7 @@ public sealed class ItemFreshnessTests
 
         InventoryContainer target = new(8);
         target.SetSlot(0, new ItemSlot(RawMeat, 1));
-        InventoryBinaryCodec.TryDeserializeInto(payload, target).Should().BeFalse("only formats v1 and v2 are supported");
+        InventoryBinaryCodec.TryDeserializeInto(payload, target).Should().BeFalse("only the current format is supported");
         target.GetSlot(0).Should().Be(new ItemSlot(RawMeat, 1), "a refused payload leaves the target untouched");
     }
 

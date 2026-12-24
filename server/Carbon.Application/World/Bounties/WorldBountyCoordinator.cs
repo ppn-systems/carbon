@@ -608,7 +608,9 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                     charState.HydratedDay = dayNumber;
                 }
 
-                byte legacyTurns = 0;
+                // Slot rows and the turn counter row are written one at a time, the counter last: a stop between them
+                // leaves turns that only the slot rows show.
+                byte turnsInSlots = 0;
                 bool hasMetaRow = false;
                 for (int i = 0; i < loaded.Count; i++)
                 {
@@ -631,7 +633,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                         BountySlotState slotState = resolved.State == BountySlotState.Claimed ? BountySlotState.Available : resolved.State;
                         if (resolved.State != BountySlotState.Available)
                         {
-                            legacyTurns++;
+                            turnsInSlots++;
                         }
 
                         charState.Slots[rec.SlotIndex] = new BountyProgressBook.SlotState
@@ -650,9 +652,9 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                     }
                 }
 
-                if (!hasMetaRow && legacyTurns > charState.DailyTurnsUsed)
+                if (!hasMetaRow && turnsInSlots > charState.DailyTurnsUsed)
                 {
-                    charState.DailyTurnsUsed = legacyTurns;
+                    charState.DailyTurnsUsed = turnsInSlots;
                 }
 
                 service.FillCharacterContracts(characterId, dayNumber, Math.Max(1, (int)charState.DailyTurnsUsed), charState.Templates);

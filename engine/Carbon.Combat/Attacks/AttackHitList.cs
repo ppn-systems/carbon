@@ -19,16 +19,6 @@ public readonly record struct AttackHitList
 
     private readonly EntityBuffer _items;
 
-    /// <summary>Initializes an <see cref="AttackHitList"/> with up to 4 initial entities (compatibility helper).</summary>
-    public AttackHitList(byte count, Entity hit0, Entity hit1, Entity hit2, Entity hit3)
-    {
-        this.Count = count;
-        _items[0] = hit0;
-        _items[1] = hit1;
-        _items[2] = hit2;
-        _items[3] = hit3;
-    }
-
     private AttackHitList(byte count, EntityBuffer items)
     {
         this.Count = count;

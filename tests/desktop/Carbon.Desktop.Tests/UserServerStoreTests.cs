@@ -52,7 +52,7 @@ public sealed class UserServerStoreTests : IDisposable
     }
 
     [Fact]
-    public void FileRememberedAccountStore_StoresMultipleServersIndependentlyAndSupportsLegacyFormat()
+    public void FileRememberedAccountStore_StoresMultipleServersIndependently()
     {
         string accountFile = Path.Combine(_dir, "account.ini");
         FileRememberedAccountStore store = new(accountFile);
@@ -69,12 +69,6 @@ public sealed class UserServerStoreTests : IDisposable
         store.Clear("alpha.example.com", 57207);
         store.LoadForServer("alpha.example.com", 57207).Should().BeNull();
         store.LoadForServer("beta.example.com", 57208)!.Username.Should().Be("bram", "clearing one server preserves others");
-
-        string legacyPath = Path.Combine(_dir, "legacy_account.ini");
-        File.WriteAllText(
-            legacyPath,
-            $"[account]\nusername = legacy_hero\nhost = 127.0.0.1\nport = 57207\ntoken = {alpha.Token}\nexpires = 1893456000\n");
-        new FileRememberedAccountStore(legacyPath).LoadForServer("127.0.0.1", 57207)!.Username.Should().Be("legacy_hero");
     }
 
     [Fact]

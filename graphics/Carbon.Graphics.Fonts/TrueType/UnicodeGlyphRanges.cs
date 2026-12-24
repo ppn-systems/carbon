@@ -30,7 +30,7 @@ public static class UnicodeGlyphRanges
     /// <summary>Dashes, quotes, bullets and ellipsis from General Punctuation (<c>U+2010..U+203A</c>).</summary>
     public static readonly CodePointRange GeneralPunctuation = new(0x2010, 0x203A);
 
-    /// <summary>Gets printable ASCII only (the legacy atlas set).</summary>
+    /// <summary>Gets printable ASCII only.</summary>
     public static IReadOnlyList<CodePointRange> Ascii { get; } = [PrintableAscii];
 
     /// <summary>Gets every Latin range needed by English and Vietnamese text.</summary>

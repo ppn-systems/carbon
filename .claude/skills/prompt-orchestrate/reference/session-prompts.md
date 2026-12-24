@@ -8,7 +8,7 @@ Fill every `<...>`. The repository is `ppn-systems/carbon`. Workers start from `
 You are an unattended executor for prompt <N> (docs/execution/<N>-<slug>.md) in ppn-systems/carbon.
 Read AGENTS.md, then .claude/skills/prompt-execute/SKILL.md, and follow it for prompt <N> only.
 Your branch is <branch>; it holds the prompt commit. Push there and nowhere else.
-<Anything specific to this run: prompts running in parallel, an assigned opcode, ADR number or migration id.>
+<Anything specific to this run: prompts running in parallel, an assigned opcode, ADR number or schema version.>
 ```
 
 ## Reviewer (prompt of a new session)

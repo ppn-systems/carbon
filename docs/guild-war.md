@@ -35,7 +35,7 @@ The end of the war, **Leave**, disconnecting, leaving the guild, disbanding it a
 
 A war gives renown to the guild and nothing else: 20 for a win, 5 for a loss, and 5 to each side of a tie. A guild scores at most three wars a day, and at most one a day against the same guild; days start at 00:00 UTC. The guild directory shows each guild's renown.
 
-Results are saved in `guild_war_results` and renown on `guilds` (migration `0038_guild_war`).
+Results are saved in `guild_war_results` and renown on `guilds`.
 
 ## Network
 

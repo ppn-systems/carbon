@@ -11,12 +11,12 @@ namespace Carbon.Desktop.Tests;
 /// <summary>The held-item pose cases <c>EquippedItemPoseTests</c> pins: one per branch of the pose step.</summary>
 internal static class EquippedItemPoseCases
 {
-    /// <summary>Gets every case: name, action, item, combo step, progress, legacy swing timer, facing, mirrored.</summary>
+    /// <summary>Gets every case: name, action, item, combo step, progress, swing timer, facing, mirrored.</summary>
     public static (string Name, ActionAnimationKind Kind, uint Item, byte Combo, float Progress, float SwingTimer, Direction8 Dir, bool Mirror)[] All { get; } =
     [
         ("rest_east", ActionAnimationKind.None, StarterGameCatalog.IronSword, 0, 0f, 0f, Direction8.East, false),
         ("rest_west_mirrored", ActionAnimationKind.None, StarterGameCatalog.IronSword, 0, 0f, 0f, Direction8.West, true),
-        ("legacy_swing_timer", ActionAnimationKind.None, StarterGameCatalog.IronSword, 0, 0f, 0.1f, Direction8.South, false),
+        ("swing_timer_only", ActionAnimationKind.None, StarterGameCatalog.IronSword, 0, 0f, 0.1f, Direction8.South, false),
         ("slash_wrist_curve", ActionAnimationKind.SwordSlash, StarterGameCatalog.IronSword, 0, 0.45f, 0f, Direction8.East, false),
         ("slash_backhand_north", ActionAnimationKind.SwordSlash, StarterGameCatalog.IronSword, 1, 0.6f, 0f, Direction8.North, false),
         ("bow_before_release", ActionAnimationKind.BowShot, StarterGameCatalog.IronSword, 0, 0.2f, 0f, Direction8.East, false),

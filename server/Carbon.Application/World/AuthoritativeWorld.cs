@@ -1128,6 +1128,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         lock (_gate)
         {
             _trade.ImportSalesLocked(sales);
+            int otherGenerator = 0;
             for (int i = 0; i < deltas.Count; i++)
             {
                 if (!string.Equals(deltas[i].WorldId, this.WorldId, StringComparison.OrdinalIgnoreCase))
@@ -1142,8 +1143,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 }
                 catch (FormatException ex)
                 {
-                    // ADR-039: a row in a retired format, or a corrupt one, is dropped, so the chunk comes back from its
-                    // baseline. Boot never fails on a stored row.
+                    // An unreadable row is dropped, so the chunk comes back from its baseline (ADR-119). Boot never fails on a stored row.
                     if (_logger.IsEnabled(LogLevel.Warning))
                     {
                         _logger.LogWarning(
@@ -1156,7 +1156,18 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                     continue;
                 }
 
-                _chunkWorld.ImportDelta(domainDelta);
+                if (!_chunkWorld.ImportDelta(domainDelta))
+                {
+                    otherGenerator++;
+                }
+            }
+
+            if (otherGenerator > 0 && _logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning(
+                    "Skipped {Count} stored chunk deltas of world {WorldId}: another generator version made them, so those chunks grow from the seed.",
+                    otherGenerator,
+                    this.WorldId);
             }
 
             Vector2 originSpawn = _chunkWorld.SpawnWorldPosition;

@@ -383,7 +383,6 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 Name = "vanguard_adv",
                 Power = 5_000UL,
                 Class = HeroArchetypeClass.Vanguard,
-                Flags = CharacterTraits.ClassAdvanced,
                 InventoryBlob = InventoryBinaryCodec.Serialize(advBag),
                 PositionX = mobSpawn.Value.PositionX + 40f,
                 PositionY = mobSpawn.Value.PositionY,
@@ -989,7 +988,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 UpdatedAtUtc: now,
                 Potential: 500UL,
                 Class: HeroArchetypeClass.Arcanist,
-                Flags: CharacterTraits.StarterLoadoutGranted | CharacterTraits.ClassAdvanced);
+                Flags: CharacterTraits.StarterLoadoutGranted);
             (await characters.TryCreateAsync(hero).ConfigureAwait(true)).Should().BeTrue();
 
             world.TryEnterWorld(connectionId: 601UL, hero).Status.Should().Be(OpStatus.Ok);
@@ -1426,7 +1425,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
     }
 
     [Fact]
-    public async Task NeedsPersistence_SurvivesLogoutAndMigration_AndLegacyCharactersSpawnFed()
+    public async Task NeedsPersistence_SurvivesLogoutAndMigration_AndNeverSavedCharactersSpawnFed()
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-needs-persist-{Guid.NewGuid():N}.db");
         try
@@ -1451,9 +1450,9 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y,
                 100f, 100f, 0, [], now,
                 NeedsFood: 20f, NeedsMalnutrition: 0.3f, NeedsPoisonSeconds: 30f, StatusEffects: "v1;poisoned:30000:1:1");
-            CharacterRecord legacy = famished with { Id = Guid.NewGuid(), Name = "Legacy", NeedsFood = -1f, NeedsMalnutrition = 0f, NeedsPoisonSeconds = 0f };
+            CharacterRecord fresh = famished with { Id = Guid.NewGuid(), Name = "Fresh", NeedsFood = -1f, NeedsMalnutrition = 0f, NeedsPoisonSeconds = 0f };
             (await characters.TryCreateAsync(famished).ConfigureAwait(true)).Should().BeTrue();
-            (await characters.TryCreateAsync(legacy).ConfigureAwait(true)).Should().BeTrue();
+            (await characters.TryCreateAsync(fresh).ConfigureAwait(true)).Should().BeTrue();
 
             CharacterRecord? stored = await characters.FindByIdAsync(famished.Id).ConfigureAwait(true);
             stored!.NeedsFood.Should().Be(20f);
@@ -1461,7 +1460,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             stored.NeedsPoisonSeconds.Should().Be(30f);
 
             world.TryEnterWorld(910UL, stored).Status.Should().Be(OpStatus.Ok);
-            world.TryEnterWorld(911UL, (await characters.FindByIdAsync(legacy.Id).ConfigureAwait(true))!).Status.Should().Be(OpStatus.Ok);
+            world.TryEnterWorld(911UL, (await characters.FindByIdAsync(fresh.Id).ConfigureAwait(true))!).Status.Should().Be(OpStatus.Ok);
             world.StepFixedTick();
 
             PlayerNeedsSnapshot restored = sink.NeedsSyncs.Last(n => n.ConnectionId == 910UL).Needs;

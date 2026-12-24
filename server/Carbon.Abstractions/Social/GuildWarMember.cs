@@ -10,5 +10,5 @@ namespace Carbon.Abstractions.Social;
 /// <param name="ConnectionId">Logical connection.</param>
 /// <param name="GuildId">Guild.</param>
 /// <param name="Rank">Rank in the guild.</param>
-/// <param name="JoinedUnixSeconds">When they joined the guild; 0 for a member from before joins were recorded.</param>
+/// <param name="JoinedUnixSeconds">When they joined the guild.</param>
 public readonly record struct GuildWarMember(Guid CharacterId, ulong ConnectionId, Guid GuildId, GuildRank Rank, long JoinedUnixSeconds);

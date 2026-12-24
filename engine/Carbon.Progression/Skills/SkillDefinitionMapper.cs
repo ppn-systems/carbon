@@ -31,8 +31,7 @@ internal static class SkillDefinitionMapper
             throw new InvalidDataException($"Skill '{dto.Code}' maxRank must be at least 1.");
         }
 
-        if (!Enum.IsDefined(dto.RequiredClass) ||
-            !Enum.IsDefined(dto.EffectKind) ||
+        if (!Enum.IsDefined(dto.EffectKind) ||
             !Enum.IsDefined(dto.ScalingMode) ||
             !Enum.IsDefined(dto.AnimArchetype) ||
             !Enum.IsDefined(dto.School) ||
@@ -87,7 +86,6 @@ internal static class SkillDefinitionMapper
             DefaultKeyLabel: dto.DefaultKeyLabel,
             Summary: dto.Summary,
             AccentHex: dto.AccentHex,
-            RequiredClass: dto.RequiredClass,
             EffectKind: dto.EffectKind,
             ScalingMode: dto.ScalingMode,
             AnimArchetype: dto.AnimArchetype,

@@ -67,12 +67,6 @@ public sealed class SettingsModState
     /// <summary>Gets whether the user toggled or reordered any local pack since the last load or save.</summary>
     public bool IsDirty { get; private set; }
 
-    /// <summary>Gets or sets the vertical scroll offset for the legacy server column.</summary>
-    public int ServerScroll { get; set; }
-
-    /// <summary>Gets or sets the vertical scroll offset for the legacy local column.</summary>
-    public int LocalScroll { get; set; }
-
     /// <summary>Gets or sets the vertical scroll offset for the Minecraft-style Available column.</summary>
     public int AvailableScroll { get; set; }
 
@@ -118,8 +112,6 @@ public sealed class SettingsModState
 
         this.RecomputeWarnings();
         this.IsDirty = false;
-        this.ServerScroll = 0;
-        this.LocalScroll = 0;
         this.AvailableScroll = 0;
         this.SelectedScroll = 0;
     }
@@ -190,8 +182,6 @@ public sealed class SettingsModState
 
         this.RecomputeWarnings();
         this.IsDirty = false;
-        this.ServerScroll = 0;
-        this.LocalScroll = 0;
         this.AvailableScroll = 0;
         this.SelectedScroll = 0;
     }

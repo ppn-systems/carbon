@@ -10,7 +10,7 @@ namespace Carbon.Items.Crafting;
 /// <param name="SkillLevel">Level of the recipe's <see cref="CraftingRecipe.Skill"/>.</param>
 public readonly record struct CraftContext(CraftingStation Station, int CharacterLevel, int SkillLevel)
 {
-    /// <summary>Gets a context that satisfies every requirement (tests, admin tools, legacy callers).</summary>
+    /// <summary>Gets a context that satisfies every requirement (tests).</summary>
     public static CraftContext Unrestricted => new(CraftingStation.None, int.MaxValue, int.MaxValue) { IgnoreStation = true };
 
     /// <summary>Gets a value indicating whether station checks are skipped.</summary>

@@ -537,30 +537,6 @@ public sealed class VillageGenerationTests
     }
 
     [Fact]
-    public void MigrateTo_NewGeneratorVersion_DropsVillageStructuresButKeepsPlayerBuilds()
-    {
-        (ProceduralWorldGenerator gen, PointOfInterest poi, _) = FirstVillage();
-        ChunkWorld2D world = new(gen);
-        (int sx, int sy) = VillageMaterializer.SiteOfChunk(Chunk2D.ToChunkCoord(poi.TileX), Chunk2D.ToChunkCoord(poi.TileY));
-        _ = NewMaterializer(world).Materialize(sx, sy);
-        ChunkDelta village = world.Deltas[0];
-        int lx = 0;
-        int ly = 0;
-        while (village.Structures.ContainsKey((ly * Chunk2D.Size) + lx))
-        {
-            lx++;
-        }
-
-        StructureTile player = BuildingGrid.CreateBlueprint(StructureKind.StoneWall);
-        village.SetStructure(lx, ly, in player);
-
-        ChunkDelta migrated = village.MigrateTo(ProceduralWorldGenerator.GeneratorVersion + 1);
-
-        Assert.Single(migrated.Structures);
-        Assert.Empty(migrated.StructureRecords);
-    }
-
-    [Fact]
     public void BuildingService_PlayerActions_CannotModifyVillageStructures()
     {
         (ProceduralWorldGenerator gen, PointOfInterest poi, LandmarkLayout layout) = FirstVillage();

@@ -180,23 +180,31 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
 
     /// <summary>
     /// Imports a delta loaded from storage or received from the server, replacing any existing one.
-    /// When the chunk is resident it is regenerated so the delta takes effect immediately.
+    /// When the chunk is resident it is regenerated so the delta takes effect immediately. A delta recorded against
+    /// another generator version would edit a different terrain, so it is ignored and the chunk stays as the seed
+    /// makes it (ADR-119).
     /// </summary>
     /// <param name="delta">The delta to import.</param>
-    public void ImportDelta(ChunkDelta delta)
+    /// <returns><see langword="false"/> when the delta is of another generator version.</returns>
+    public bool ImportDelta(ChunkDelta delta)
     {
         ArgumentNullException.ThrowIfNull(delta);
 
+        if (delta.GeneratorVersion != ProceduralWorldGenerator.GeneratorVersion)
+        {
+            return false;
+        }
+
         lock (_gate)
         {
-            // Deltas recorded against another generator version are migrated first (see ChunkDelta.MigrateTo).
-            delta = delta.MigrateTo(ProceduralWorldGenerator.GeneratorVersion);
             _deltas.Set(delta);
             _buildings.ApplyChunkStructures(delta.ChunkX, delta.ChunkY, delta.Structures);
             _buildings.ApplyChunkNoRoof(delta.ChunkX, delta.ChunkY, delta.NoRoofTiles);
             _construction.ApplyChunk(delta.ChunkX, delta.ChunkY, delta.Sites, delta.StructureRecords);
             _streamer.RebuildIfResident(delta.ChunkX, delta.ChunkY);
         }
+
+        return true;
     }
 
     /// <summary>

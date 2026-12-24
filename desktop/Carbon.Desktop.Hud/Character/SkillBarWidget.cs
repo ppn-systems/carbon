@@ -33,9 +33,6 @@ internal sealed class SkillBarWidget
     /// <summary>Optional key label per slot (<c>0..8</c>) injected from <see cref="UiSettings.SkillKeybinds"/>.</summary>
     public string[]? KeyLabels { get; set; }
 
-    /// <summary>Preserved compatibility property; bar docks flush bottom-left in <see cref="HudLayout"/>.</summary>
-    public float MinTop { get; set; }
-
     public bool TryHitTestSkill(
         IWorldCombatView world,
         Vector2 mousePos,
