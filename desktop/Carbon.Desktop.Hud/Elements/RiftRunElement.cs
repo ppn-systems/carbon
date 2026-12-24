@@ -5,6 +5,7 @@ using Carbon.Desktop.Hud.Rift;
 using Carbon.Graphics.Batching.Sprites;
 
 using System;
+using System.Diagnostics;
 using System.Numerics;
 using Carbon.Contracts.Items;
 namespace Carbon.Desktop.Hud.Elements;
@@ -17,6 +18,7 @@ public sealed class RiftRunElement : HudElementView
     internal RiftRunElement(HudSurface surface) => _surface = surface;
 
     private readonly RiftRunWidget _widget = new();
+    private readonly LeaveConfirm _leave = new();
 
     internal override HudElement Element => HudElement.RiftRun;
 
@@ -29,7 +31,7 @@ public sealed class RiftRunElement : HudElementView
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
     {
         RiftView run = f.World.Rift;
-        _widget.DrawText(spriteBatch, f.Fonts.Ui, in run, f.ViewportWidth);
+        _widget.DrawText(spriteBatch, f.Fonts.Ui, in run, f.ViewportWidth, _leave.IsAsking(Stopwatch.GetElapsedTime(0).TotalSeconds));
     }
 
     /// <summary>Handles a click on the rift run's Leave button; returns <see langword="true"/> when it took the click.</summary>
@@ -43,7 +45,11 @@ public sealed class RiftRunElement : HudElementView
             return false;
         }
 
-        _ = controller.TrySendRiftCommand(RiftAction.Leave, 0UL, 0);
+        if (_leave.Press(Stopwatch.GetElapsedTime(0).TotalSeconds))
+        {
+            _ = controller.TrySendRiftCommand(RiftAction.Leave, 0UL, 0);
+        }
+
         return true;
     }
 }

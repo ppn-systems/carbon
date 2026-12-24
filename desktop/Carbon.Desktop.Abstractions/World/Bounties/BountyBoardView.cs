@@ -12,11 +12,13 @@ namespace Carbon.Desktop.Abstractions.World.Bounties;
 /// <param name="Contracts">The current daily bounty contracts.</param>
 /// <param name="DailyTurnsUsed">Number of daily bounty turns already consumed today.</param>
 /// <param name="MaxDailyTurns">Maximum number of daily bounty turns allowed per day.</param>
+/// <param name="PendingAbandonSlot">The slot the player is asked to confirm abandoning, else <see langword="null"/>.</param>
 public readonly record struct BountyBoardView(
     int DayNumber,
     IReadOnlyList<BountyContractView> Contracts,
     byte DailyTurnsUsed = 0,
-    byte MaxDailyTurns = BountyTierCatalog.MaxDailyTurns)
+    byte MaxDailyTurns = BountyTierCatalog.MaxDailyTurns,
+    byte? PendingAbandonSlot = null)
 {
     /// <summary>Gets an empty bounty board snapshot.</summary>
     public static BountyBoardView Empty { get; } = new(0, []);

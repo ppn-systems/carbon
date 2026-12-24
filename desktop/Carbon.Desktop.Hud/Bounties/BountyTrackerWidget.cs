@@ -28,6 +28,7 @@ internal sealed class BountyTrackerWidget
 
     private readonly CachedText _header = new();
     private readonly CachedText _readyLabel = new();
+    private readonly BountyExpiryText _expiry = new();
     private readonly BountyObjectiveKind[] _rowKinds = new BountyObjectiveKind[BountyBoardLayout.MaxSlots];
     private readonly ushort[] _rowTargets = new ushort[BountyBoardLayout.MaxSlots];
     private readonly ushort[] _rowCurrents = new ushort[BountyBoardLayout.MaxSlots];
@@ -143,6 +144,12 @@ internal sealed class BountyTrackerWidget
             ColorRgba countCol = c.IsReadyToClaim ? UiPalette.ConfirmBorder : UiPalette.TextWarm;
             spriteBatch.DrawOutlinedString(font, countText, new Vector2(x + Width - 12f - countWidth, ry + 24f), countCol, UiPalette.TextOutline, 1, 0.85f);
             row++;
+        }
+
+        if (row > 0 && world.AuthoritativeTimeHour is float hour)
+        {
+            Vector2 below = new(x + 12f, topY + (row * (CardH + CardGap)));
+            spriteBatch.DrawOutlinedString(font, _expiry.For(hour), below, UiPalette.TextWarm, UiPalette.TextOutline, 1, 0.78f);
         }
     }
 

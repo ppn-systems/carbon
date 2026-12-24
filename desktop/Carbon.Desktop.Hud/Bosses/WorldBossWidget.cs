@@ -20,7 +20,7 @@ namespace Carbon.Desktop.Hud.Bosses;
 internal sealed class WorldBossWidget
 {
     /// <summary>Card height.</summary>
-    public const float Height = 86f;
+    public const float Height = 104f;
 
     private const float Width = 252f;
     private const float MarginRight = 14f;
@@ -34,6 +34,7 @@ internal sealed class WorldBossWidget
     private readonly CachedText _place = new();
     private readonly CachedText _share = new();
     private readonly CachedText _verdict = new();
+    private readonly CachedText _standing = new();
 
     /// <summary>Gets the card.</summary>
     public static RectangleF Rect(int viewportWidth, float top) => new(viewportWidth - Width - MarginRight, top, Width, Height);
@@ -46,7 +47,7 @@ internal sealed class WorldBossWidget
         skin.DrawCard(spriteBatch, Rect(viewportWidth, top), UiPalette.BorderActive, bodyAlpha: 224);
     }
 
-    /// <summary>Draws the four lines of the current phase.</summary>
+    /// <summary>Draws the lines of the current phase.</summary>
     public void DrawText(SpriteBatch spriteBatch, BitmapFont font, in WorldBossView boss, DateTimeOffset now, float tileSize, int viewportWidth, float top)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
@@ -83,6 +84,8 @@ internal sealed class WorldBossWidget
                 line.Y += LineHeight;
                 TextArg damage = new("damage", boss.DamagePermille / 10f, 1);
                 Draw(spriteBatch, font, _share.Format("world_boss.share", damage, new TextArg("hits", boss.Hits), new TextArg("near", boss.NearSeconds)), line, boss.Qualified ? UiPalette.TextWarm : UiPalette.TextMuted, 0.78f);
+                line.Y += LineHeight;
+                Draw(spriteBatch, font, _standing.Format(StandingKey(boss.Qualified)), line, boss.Qualified ? UiPalette.SuccessText : UiPalette.TextMuted, 0.78f);
                 break;
             case WorldBossPhase.Defeated:
                 Draw(spriteBatch, font, _timer.Format("world_boss.defeated"), line, UiPalette.TextPrimary, 0.82f);
@@ -105,6 +108,9 @@ internal sealed class WorldBossWidget
                 break;
         }
     }
+
+    /// <summary>Gets the words that say whether the player's share has earned a reward so far.</summary>
+    internal static string StandingKey(bool qualified) => qualified ? "world_boss.earned" : "world_boss.not_earned";
 
     // Lines longer than the card shrink to fit.
     private static void Draw(SpriteBatch spriteBatch, BitmapFont font, string text, Vector2 position, ColorRgba color, float scale)

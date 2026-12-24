@@ -49,7 +49,7 @@ internal sealed class TowerRunWidget
         UiButton.Draw(spriteBatch, skin, in leave, UiButtonKind.Danger, UiButton.Resolve(in leave, mouse, pointerDown));
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, in TowerView view, int viewportWidth)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, in TowerView view, int viewportWidth, bool askingToLeave = false)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(font);
@@ -74,6 +74,6 @@ internal sealed class TowerRunWidget
                     new TextArg("seconds", (k.Seconds % 60).ToString("00", System.Globalization.CultureInfo.InvariantCulture))));
         spriteBatch.DrawOutlinedString(font, state, new Vector2(panel.X + 14f, panel.Y + 40f), UiPalette.TextPrimary, outline, 1, UiMetrics.BodyScale);
         RectangleF leave = LeaveButton(viewportWidth);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("tower.leave"), in leave, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
+        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get(askingToLeave ? "tower.leave_confirm" : "tower.leave"), in leave, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
     }
 }

@@ -79,7 +79,10 @@ internal static class SettingsModalLayout
 
     internal static RectangleF GetMenuLanguageRect(float ox, float oy) => new(ox + 236f, oy + 162f, 214f, 40f);
 
-    internal static RectangleF GetMenuModsRect(float ox, float oy) => new(ox + 10f, oy + 214f, 440f, 40f);
+    /// <summary>Gets the Mods button; during a run it gives up its right half to <see cref="GetMenuLeaveRunRect"/>.</summary>
+    internal static RectangleF GetMenuModsRect(float ox, float oy, bool inRun = false) => new(ox + 10f, oy + 214f, inRun ? 214f : 440f, 40f);
+
+    internal static RectangleF GetMenuLeaveRunRect(float ox, float oy) => new(ox + 236f, oy + 214f, 214f, 40f);
 
     internal static RectangleF GetMenuReturnToTitleRect(float ox, float oy) => new(ox + 10f, oy + 268f, 440f, 42f);
 

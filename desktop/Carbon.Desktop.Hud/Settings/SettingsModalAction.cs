@@ -34,4 +34,7 @@ public enum SettingsModalAction : byte
 
     /// <summary>Player clicked the locked GameMode toggle in a singleplayer world without Allow Cheats (ADR-078).</summary>
     LockedGameModeAttempt = 8,
+
+    /// <summary>Leaves the tower or rift run, asked twice.</summary>
+    LeaveRun = 10,
 }
