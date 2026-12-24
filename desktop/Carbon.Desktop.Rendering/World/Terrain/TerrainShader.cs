@@ -77,7 +77,7 @@ internal static class TerrainShader
                 float steps = vGround == 2 ? 20.0 : 26.0;
                 float light = dot(color.rgb, vec3(0.299, 0.587, 0.114));
                 float level = light * steps;
-                float quantised = (floor(level) + step(threshold, smoothstep(0.2, 0.8, fract(level)))) / steps;
+                float quantised = (floor(level) + step(threshold, smoothstep(0.34, 0.66, fract(level)))) / steps;
                 color.rgb *= quantised / max(light, 0.001);
             }
 

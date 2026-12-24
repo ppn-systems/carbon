@@ -36,13 +36,13 @@
   "surface": {
     "pattern": "water",
     "colors": [
-      "#2E8CAE",
+      "#3593B4",
       "#3B9EBE",
-      "#4FB0CA"
+      "#43A6C4"
     ],
     "scale": 1.0,
-    "variation": 0.03,
-    "grain": 0.03
+    "variation": 0.012,
+    "grain": 0.01
   },
   "decals": [
     {

@@ -423,7 +423,7 @@
     },
     {
       "id": "flowers", "field": "flora",
-      "chance": 0.12,
+      "chance": 0.085,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,

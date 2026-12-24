@@ -170,7 +170,7 @@
     },
     {
       "id": "leaf_litter", "field": "litter",
-      "chance": 0.26,
+      "chance": 0.18,
       "maxCount": 2,
       "placement": "any",
       "jitter": true,
@@ -563,7 +563,7 @@
     },
     {
       "id": "twig", "field": "litter",
-      "chance": 0.05,
+      "chance": 0.035,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
@@ -640,7 +640,7 @@
     },
     {
       "id": "bracken",
-      "chance": 0.09,
+      "chance": 0.11,
       "maxCount": 2,
       "placement": "any",
       "field": "flora",
