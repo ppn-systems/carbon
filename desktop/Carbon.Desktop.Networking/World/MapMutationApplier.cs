@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Items.Containers;
+using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -190,6 +191,14 @@ internal sealed class MapMutationApplier
             bool has = delta.Structures.TryGetValue(index, out StructureTile after) && after.IsOccupied;
             _ = world.Construction.TryGetRecord(x, y, out StructureRecord recordBefore);
             _ = delta.StructureRecords.TryGetValue(index, out StructureRecord recordAfter);
+
+            // A site the client only learns of here: the doors and walls beside it turn towards it.
+            bool siteAfter = delta.Sites.TryGetValue(index, out ConstructionSite? site) && IsWallLike(site.Type);
+            if (HasWallLikeSiteAt(world, x, y) != siteAfter)
+            {
+                this.QueueMeshesAround(x, y, 1);
+            }
+
             if (Picture(had, in before, in recordBefore) == Picture(has, in after, in recordAfter) &&
                 world.Buildings.IsNoRoofAt(x, y) == delta.NoRoofTiles.Contains(index))
             {
@@ -199,7 +208,9 @@ internal sealed class MapMutationApplier
             bool boundary = world.Buildings.IsRoomBoundaryAt(x, y) !=
                 (has && !after.IsDestroyed && after.Category is StructureCategory.Wall or StructureCategory.Door);
             bool support = world.Buildings.SupportsRoofAt(x, y) != (has && after.SupportsRoof);
-            bool alongRuns = (had && IsReadAlongRuns(before.Type)) || (has && IsReadAlongRuns(after.Type));
+            // Furniture on a bridge keeps the bridge beneath it, and the run is read through it.
+            bool alongRuns = (had && IsReadAlongRuns(before.Type)) || (has && IsReadAlongRuns(after.Type)) ||
+                IsReadAlongRuns(recordBefore.FloorBeneath) || IsReadAlongRuns(recordAfter.FloorBeneath);
             _changes.Add(new TileChange(x, y, alongRuns ? Chunk2D.Size : support ? RoomDetector.RoofTintReach : 1, boundary));
 
             // The rooms around are only known before the change that opens them.
@@ -298,19 +309,32 @@ internal sealed class MapMutationApplier
         }
     }
 
-    private void QueueMeshesAround(int tileX, int tileY, int reach)
+    private void QueueMeshesAround(int tileX, int tileY, int reach) => QueueChunksAround(_meshChunks, tileX, tileY, reach);
+
+    /// <summary>Adds the chunks within <paramref name="reach"/> tiles of a tile that <paramref name="chunks"/> lacks.</summary>
+    internal static void QueueChunksAround(List<(int ChunkX, int ChunkY)> chunks, int tileX, int tileY, int reach)
     {
         for (int cy = Chunk2D.ToChunkCoord(tileY - reach); cy <= Chunk2D.ToChunkCoord(tileY + reach); cy++)
         {
             for (int cx = Chunk2D.ToChunkCoord(tileX - reach); cx <= Chunk2D.ToChunkCoord(tileX + reach); cx++)
             {
-                if (!_meshChunks.Contains((cx, cy)))
+                if (!chunks.Contains((cx, cy)))
                 {
-                    _meshChunks.Add((cx, cy));
+                    chunks.Add((cx, cy));
                 }
             }
         }
     }
+
+    /// <summary>Gets whether a site the doors and walls beside it turn towards is anchored on the tile.</summary>
+    internal static bool HasWallLikeSiteAt(ChunkWorld2D world, int tileX, int tileY) =>
+        world.Construction.TryGetSiteAt(tileX, tileY, out int anchorX, out int anchorY, out ConstructionSite site) &&
+        anchorX == tileX && anchorY == tileY && IsWallLike(site.Type);
+
+    // The site kinds the structure baker connects to, as it connects to the finished wall.
+    private static bool IsWallLike(StructureKind kind) => kind is StructureKind.WoodWall or StructureKind.StoneWall or
+        StructureKind.SandstoneWall or StructureKind.MetalWall or StructureKind.WoodDoor or StructureKind.StoneDoor or
+        StructureKind.MetalDoor or StructureKind.RoofPillar;
 
     private static bool IsReadAlongRuns(StructureKind kind) => kind is StructureKind.WoodChest or StructureKind.WoodBridge;
 

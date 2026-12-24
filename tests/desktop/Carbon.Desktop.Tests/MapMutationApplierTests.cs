@@ -15,6 +15,7 @@ using Carbon.Maps.Building.Storage;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -492,6 +493,29 @@ public sealed class MapMutationApplierTests
                 mesh.Should().Equal(before[chunk], "chunk {0} was not queued", chunk);
             }
         }
+    }
+
+    [Fact]
+    public void ApplyChunkRefresh_SiteTheClientOnlyLearnsOfHere_BakesAcrossItsBorder()
+    {
+        _world.Construction.ImportSite(31, 16, StructureKind.WoodWall, StructureRotation.North, 1, 1, ConstructionStage.Blueprint, 0f);
+        ChunkDelta answer = this.ServerDelta(static server => server.Buildings.ForcePlaceStructure(16, 16, StructureKind.WoodFloor));
+        answer.RemoveSite(31, 16); // cancelled on the server
+
+        _applier.ApplyChunkRefresh(_world, answer);
+
+        _meshChunks.Should().Contain((1, 0), "a door across the border turns towards a wall site");
+    }
+
+    [Fact]
+    public void ApplyChunkRefresh_FurnitureFinishedOnABridge_ReachesAlongTheRun()
+    {
+        ChunkDelta answer = this.ServerDelta(static server => server.Buildings.ForcePlaceStructure(16, 16, StructureKind.Furnace));
+        answer.SetStructureRecord(16, 16, new StructureRecord(0UL, 0, 0, StructureRotation.North, StructureKind.WoodBridge));
+
+        _applier.ApplyChunkRefresh(_world, answer);
+
+        _meshChunks.Should().HaveCount(9);
     }
 
     private VertexColor[] BakeBridge(int x, int y)

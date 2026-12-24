@@ -12,6 +12,7 @@ using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Host;
 using Carbon.Host.Networking;
@@ -19,6 +20,7 @@ using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
+using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using FluentAssertions;
@@ -115,6 +117,16 @@ public sealed class StructureRefreshBakeTests
                 client.ChunkWorld!.Buildings.TryGetStructure(silentX, toldY, out _).Should().BeTrue("the answer arrived");
                 meshes.Should().BeEquivalentTo([(cx, cy), (cx + 1, cy)]);
                 whole.Should().BeEmpty("no chunk is baked together with all its neighbours");
+
+                // A wall site on the border, seen and then cancelled: a door across the border turns with it.
+                foreach (ConstructionStage stage in new[] { ConstructionStage.Blueprint, ConstructionStage.Complete })
+                {
+                    meshes.Clear();
+                    client.ReplicatedWorld.Post(WorldInboxEvent.ForConstructionMarker(new ConstructionMarker(
+                        silentX, toldY + 4, 1, 1, StructureKind.WoodWall, StructureRotation.North, stage, 0f, false)));
+                    await FrameAsync().ConfigureAwait(true);
+                    meshes.Should().BeEquivalentTo([(cx, cy), (cx + 1, cy)]);
+                }
             }
             finally
             {
