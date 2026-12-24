@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Primitives.Math;
 
 namespace Carbon.Maps.Hydrology.Rivers;
 
@@ -202,10 +203,10 @@ internal sealed partial class RiverNetwork
 
     private void SampleGrid(int gx0, int gy0, int g, float[] destination)
     {
-        int bx0 = RiverNetworkRouting.FloorDiv(gx0, BlockCells);
-        int by0 = RiverNetworkRouting.FloorDiv(gy0, BlockCells);
-        int bx1 = RiverNetworkRouting.FloorDiv(gx0 + g - 1, BlockCells);
-        int by1 = RiverNetworkRouting.FloorDiv(gy0 + g - 1, BlockCells);
+        int bx0 = DeterministicMath.FloorDiv(gx0, BlockCells);
+        int by0 = DeterministicMath.FloorDiv(gy0, BlockCells);
+        int bx1 = DeterministicMath.FloorDiv(gx0 + g - 1, BlockCells);
+        int by1 = DeterministicMath.FloorDiv(gy0 + g - 1, BlockCells);
 
         int bw = bx1 - bx0 + 1;
         StrongBox<int> unclaimed = this.PrefetchBlocks(bx0, by0, bw, bw * (by1 - by0 + 1));

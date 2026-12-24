@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Maps.Noise;
+using Carbon.Primitives.Math;
 
 namespace Carbon.Maps.Hydrology.Rivers;
 
@@ -131,8 +132,8 @@ internal sealed partial class RiverNetwork : IRiverDistanceSource
     /// <inheritdoc/>
     public float GetDistance(int worldX, int worldY, out float waterDepth)
     {
-        int rx = RiverNetworkRouting.FloorDiv(worldX, RegionSize);
-        int ry = RiverNetworkRouting.FloorDiv(worldY, RegionSize);
+        int rx = DeterministicMath.FloorDiv(worldX, RegionSize);
+        int ry = DeterministicMath.FloorDiv(worldY, RegionSize);
         RegionData data = this.GetRegion(rx, ry);
         int index = ((worldY - (ry * RegionSize)) * RegionSize) + (worldX - (rx * RegionSize));
         byte q = data.DistanceField[index];
@@ -146,8 +147,8 @@ internal sealed partial class RiverNetwork : IRiverDistanceSource
     /// <inheritdoc/>
     public float GetCoastDistance(int worldX, int worldY)
     {
-        int rx = RiverNetworkRouting.FloorDiv(worldX, RegionSize);
-        int ry = RiverNetworkRouting.FloorDiv(worldY, RegionSize);
+        int rx = DeterministicMath.FloorDiv(worldX, RegionSize);
+        int ry = DeterministicMath.FloorDiv(worldY, RegionSize);
         float[] coast = this.GetRegion(rx, ry).CoastDistance;
 
         // Cell c (relative to the region, starting one cell before it) is centred on tile (c - 1) * Cell + Cell / 2.
@@ -172,10 +173,10 @@ internal sealed partial class RiverNetwork : IRiverDistanceSource
     /// </summary>
     public void Prewarm(int worldX, int worldY, int radiusTiles, ulong stream = 0)
     {
-        int rx0 = RiverNetworkRouting.FloorDiv(worldX - radiusTiles, RegionSize);
-        int rx1 = RiverNetworkRouting.FloorDiv(worldX + radiusTiles, RegionSize);
-        int ry0 = RiverNetworkRouting.FloorDiv(worldY - radiusTiles, RegionSize);
-        int ry1 = RiverNetworkRouting.FloorDiv(worldY + radiusTiles, RegionSize);
+        int rx0 = DeterministicMath.FloorDiv(worldX - radiusTiles, RegionSize);
+        int rx1 = DeterministicMath.FloorDiv(worldX + radiusTiles, RegionSize);
+        int ry0 = DeterministicMath.FloorDiv(worldY - radiusTiles, RegionSize);
+        int ry1 = DeterministicMath.FloorDiv(worldY + radiusTiles, RegionSize);
         this.Pin(stream, new PinRect(rx0, ry0, rx1, ry1));
         if (Volatile.Read(ref _stopped) != 0)
         {
