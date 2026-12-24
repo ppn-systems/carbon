@@ -38,6 +38,21 @@ internal sealed class ClassSkillsModalWidget
     private ushort _selectedSkillForBar;
     private bool _showPassives;
 
+    // The mark of a skill not learned yet: a brass padlock in a dark box, built from whole-pixel blocks.
+    private static void DrawPadlock(GeometryBatch batch, in RectangleF box)
+    {
+        batch.FillRectangle(in box, UiPalette.TextOutline);
+        float unit = MathF.Max(1f, MathF.Round(box.Width / 9f));
+        float x = MathF.Round(box.X + ((box.Width - (7f * unit)) * 0.5f));
+        float y = MathF.Round(box.Y + ((box.Height - (8f * unit)) * 0.5f));
+        ColorRgba brass = UiPalette.TextWarm;
+        batch.FillRectangle(new RectangleF(x + (2f * unit), y, 3f * unit, unit), brass);
+        batch.FillRectangle(new RectangleF(x + unit, y + unit, unit, 2f * unit), brass);
+        batch.FillRectangle(new RectangleF(x + (5f * unit), y + unit, unit, 2f * unit), brass);
+        batch.FillRectangle(new RectangleF(x, y + (3f * unit), 7f * unit, 5f * unit), brass);
+        batch.FillRectangle(new RectangleF(x + (3f * unit), y + (4f * unit), unit, 2f * unit), UiPalette.TextOutline);
+    }
+
     private void PopulateTabSkills(IWorldCombatView world)
     {
         _ = PlayerModalTabs.HasClassSkills(world, _allSkills);
@@ -243,11 +258,16 @@ internal sealed class ClassSkillsModalWidget
             byte tier = SkillDefinition.ResolveTier(Math.Max((byte)1, rank));
             RectangleF cardRect = ClassSkillsLayout.GetCardRect(in layout, i);
             Vector2 center = new(cardRect.X + MathF.Round(27f * s), cardRect.Y + MathF.Round(31f * s));
-            SkillGlyphRenderer.Draw(batch, skill.AnimArchetype, center, SkillGlyphRenderer.ResolveAccentColor(skill), rank > 0, tier, scale: 0.88f);
-            if (LacksPower(world, skill, rank))
+            SkillGlyphRenderer.Draw(batch, skill.AnimArchetype, center, SkillGlyphRenderer.ResolveAccentColor(skill), rank > 0, tier, s);
+            float mark = MathF.Round(13f * s);
+            RectangleF corner = new(cardRect.X + MathF.Round(34f * s), cardRect.Y + MathF.Round(37f * s), mark, mark);
+            if (rank == 0)
             {
-                float mark = MathF.Round(13f * s);
-                UiGlyphs.DrawLacking(batch, new RectangleF(cardRect.X + MathF.Round(34f * s), cardRect.Y + MathF.Round(37f * s), mark, mark));
+                DrawPadlock(batch, in corner);
+            }
+            else if (LacksPower(world, skill, rank))
+            {
+                UiGlyphs.DrawLacking(batch, corner);
             }
         }
 
