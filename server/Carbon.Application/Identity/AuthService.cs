@@ -33,6 +33,7 @@ public sealed class AuthService : IAuthService, IDisposable
     private readonly IPasswordHasher _hasher;
     private readonly TimeProvider _time;
     private readonly LoginRateLimiter _throttle = new();
+    private readonly LoginAttemptGate _attempts;
     private readonly RememberTokenIssuer _rememberTokens;
     private readonly CharacterCreator _creator;
     private readonly Func<RaceCatalog> _races;
@@ -87,6 +88,7 @@ public sealed class AuthService : IAuthService, IDisposable
         _characters = characters ?? throw new ArgumentNullException(nameof(characters));
         _hasher = hasher ?? throw new ArgumentNullException(nameof(hasher));
         _time = time ?? TimeProvider.System;
+        _attempts = new LoginAttemptGate(_throttle, _time);
         _singleplayer = singleplayer ?? SingleplayerAuthOptions.Disabled;
         this.Kicked = new KickedAccounts(_time);
         _rememberTokens = new RememberTokenIssuer(rememberTokens ?? NullRememberTokenStore.Instance, _accounts, _time);
@@ -249,6 +251,12 @@ public sealed class AuthService : IAuthService, IDisposable
         AccountRecord? existing = await _accounts.FindByUsernameAsync(normalized, ct).ConfigureAwait(false);
         if (existing is null)
         {
+            using IDisposable? guess = await _attempts.AdmitAsync(accountId: null, address, ct).ConfigureAwait(false);
+            if (guess is null)
+            {
+                return new AuthOutcome(AuthStatus.Locked, Guid.Empty);
+            }
+
             // Verify against a dummy hash so an unknown username takes as long as a wrong password (audit SEC-2).
             _ = await this.RunHashAsync(
                 () =>
@@ -266,9 +274,10 @@ public sealed class AuthService : IAuthService, IDisposable
             return new AuthOutcome(AuthStatus.Locked, Guid.Empty);
         }
 
-        if (_throttle.IsAccountLocked(existing.Id, address, now))
+        // Refused before hashing, so brute force past the limit costs the server nothing.
+        using IDisposable? attempt = await _attempts.AdmitAsync(existing.Id, address, ct).ConfigureAwait(false);
+        if (attempt is null)
         {
-            // Rejected before hashing, so brute force past the limit costs the server nothing.
             return new AuthOutcome(AuthStatus.Locked, Guid.Empty);
         }
 
