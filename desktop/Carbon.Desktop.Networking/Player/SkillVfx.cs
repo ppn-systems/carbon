@@ -12,6 +12,15 @@ namespace Carbon.Desktop.Networking.Player;
 /// <summary>The effects a skill cast shows, for the local player's cast and for one somebody else broadcast.</summary>
 internal static class SkillVfx
 {
+    /// <summary>
+    /// Gets how far from the caster a ground skill lands: at the aim point, no further than the skill reaches. Other skills
+    /// have no such point and get 0.
+    /// </summary>
+    public static float ImpactDistance(Vector2 origin, Vector2 aimTarget, SkillDefinition skillDef, in SkillSpec spec) =>
+        skillDef.EffectKind == SkillEffectKind.GroundNova
+            ? Math.Clamp(Vector2.Distance(origin, aimTarget), 1f, spec.CastRange > 0f ? spec.CastRange : 200f)
+            : 0f;
+
     /// <summary>Queues the effects of one cast.</summary>
     public static void Emit(
         List<WorldVfxEvent> effects,
@@ -47,9 +56,7 @@ internal static class SkillVfx
         Vector2 vfxPos = origin + new Vector2(0f, -8f);
         if (skillDef.EffectKind == SkillEffectKind.GroundNova)
         {
-            float aimDist = Vector2.Distance(origin, aimTarget);
-            float clamped = MathF.Min(aimDist, spec.CastRange > 0f ? spec.CastRange : 200f);
-            vfxPos = origin + (aimDir * clamped);
+            vfxPos = origin + (aimDir * ImpactDistance(origin, aimTarget, skillDef, in spec));
         }
         else if (skillDef.EffectKind == SkillEffectKind.DashStrike)
         {
