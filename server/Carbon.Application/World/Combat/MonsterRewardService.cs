@@ -46,7 +46,7 @@ internal sealed class MonsterRewardService
     private readonly Func<bool> _isObserved;
     private readonly FrozenDictionary<ushort, string> _monsterIdByArchetype;
     private readonly IWorldClock _clock;
-    private readonly IPowerAwards _power;
+    private readonly IPowerRewards _power;
     private readonly IPlayerDeeds _deeds;
     private readonly ICharacterChanges _changes;
     private readonly IKillClaims _claims;
@@ -73,7 +73,7 @@ internal sealed class MonsterRewardService
         Func<bool> isObserved,
         FrozenDictionary<ushort, string> monsterIdByArchetype,
         IWorldClock clock,
-        IPowerAwards power,
+        IPowerRewards power,
         IPlayerDeeds deeds,
         ICharacterChanges changes,
         IKillClaims claims,
@@ -160,7 +160,7 @@ internal sealed class MonsterRewardService
 
         if (reward > 0UL)
         {
-            _power.AwardPower(attacker, reward);
+            _power.Grant(attacker, reward);
         }
     }
 
@@ -257,7 +257,7 @@ internal sealed class MonsterRewardService
                 _ = meta.ExperiencePool.DrainRemaining(_progression.Config, meta.Level, attacker.Power, out ulong remainingReward);
                 if (remainingReward > 0UL)
                 {
-                    _power.AwardPower(attacker, remainingReward);
+                    _power.Grant(attacker, remainingReward);
                 }
             }
 

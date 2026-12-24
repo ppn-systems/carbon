@@ -27,7 +27,7 @@ using Carbon.Simulation.World;
 namespace Carbon.Application.World.Fishing;
 
 /// <summary>Fishing (ADR-083): cast, wait, bite, reel. The server rolls the wait and the fish with the secret key.</summary>
-internal sealed class FishingService : ICastInterrupt
+internal sealed class FishingService : ICasts
 {
     /// <summary>World units a fisher may be nudged before it counts as moving.</summary>
     private const float FishingDriftTolerance = 2f;

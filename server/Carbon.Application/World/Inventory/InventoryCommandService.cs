@@ -42,9 +42,9 @@ internal sealed class InventoryCommandService
     private readonly IWorldClock _clock;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly WorldCodexCoordinator _codex;
-    private readonly IPowerAwards _power;
+    private readonly IPowerRewards _power;
     private readonly IPlayerDeeds _deeds;
-    private readonly ICastInterrupt _fishing;
+    private readonly ICasts _fishing;
     private readonly float _tileSize;
     private readonly bool _isArena;
 
@@ -64,9 +64,9 @@ internal sealed class InventoryCommandService
         IWorldClock clock,
         ChunkWorld2D chunkWorld,
         WorldCodexCoordinator codex,
-        IPowerAwards power,
+        IPowerRewards power,
         IPlayerDeeds deeds,
-        ICastInterrupt fishing,
+        ICasts fishing,
         float tileSize,
         bool isArena)
     {
@@ -242,7 +242,7 @@ internal sealed class InventoryCommandService
                 int craftTx = (int)MathF.Floor(playerPos.X / _tileSize);
                 int craftTy = (int)MathF.Floor(playerPos.Y / _tileSize);
                 float xpScale = RoomRoleClassifier.Classify(_chunkWorld.Buildings, craftTx, craftTy).Role == RoomRole.Workshop ? 1.25f : 1f;
-                _power.AwardPower(state, (ulong)Math.Round(15 * crafted * xpScale));
+                _power.Grant(state, (ulong)Math.Round(15 * crafted * xpScale));
                 _codex.RecordItemDiscoveredLocked(state, recipe.Output.ItemId);
                 _deeds.RecordDeed(state, AchievementDeed.ItemCrafted, recipe.Output.ItemId, (uint)Math.Max(0, crafted));
                 _deeds.RecordQuestDeed(state, PlayerDeed.Craft, recipe.Output.ItemId, crafted * recipe.Output.Quantity);

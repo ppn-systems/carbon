@@ -11,7 +11,7 @@ using Carbon.Simulation.World;
 namespace Carbon.Application.World.Progression;
 
 /// <summary>Raises power and potential, and keeps the level changes of a tick until they can be told.</summary>
-internal sealed class PowerAwardService : IPowerAwards
+internal sealed class PowerAwardService : IPowerRewards
 {
     private readonly WorldSimulation _simulation;
     private readonly CharacterProgressionService _progression;
@@ -28,7 +28,7 @@ internal sealed class PowerAwardService : IPowerAwards
     }
 
     /// <inheritdoc/>
-    public void AwardPower(PlayerState state, ulong amount)
+    public void Grant(PlayerState state, ulong amount)
     {
         if (amount == 0UL)
         {

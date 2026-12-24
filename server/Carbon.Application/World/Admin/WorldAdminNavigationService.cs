@@ -4,44 +4,76 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
+using Carbon.Abstractions.World.Admin;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
-using Carbon.Abstractions.World.Admin;
+using Carbon.Maps.Data;
+using Carbon.Maps.Streaming;
+using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Admin;
 
 /// <summary>
-/// Tick-locked navigation and player selector evaluation handler for <see cref="IWorldAdminContext"/> (ADR-065).
+/// Tick-locked navigation and player selector evaluation handler (ADR-065).
 /// </summary>
 internal sealed class WorldAdminNavigationService
 {
-    private readonly IWorldAdminContext _world;
-    private readonly List<(ulong ConnectionId, string Name, float DistSq)> _selectorScratch = new(32);
+    private const int StreamChunkRadius = 2;
 
-    public WorldAdminNavigationService(IWorldAdminContext world) => _world = world;
+    private readonly List<(ulong ConnectionId, string Name, float DistSq)> _selectorScratch = new(32);
+    private readonly string _worldId;
+    private readonly float _tileSize;
+    private readonly WorldSimulation _simulation;
+    private readonly ChunkWorld2D _chunkWorld;
+    private readonly IAdminTargets _targets;
+    private readonly WorldSelectorEvaluator _selectors;
+    private readonly IWorldPopulation _population;
+    private readonly ICharacterChanges _characters;
+
+    public WorldAdminNavigationService(
+        string worldId,
+        float tileSize,
+        WorldSimulation simulation,
+        ChunkWorld2D chunkWorld,
+        IAdminTargets targets,
+        WorldSelectorEvaluator selectors,
+        IWorldPopulation population,
+        ICharacterChanges characters)
+    {
+        _worldId = worldId;
+        _tileSize = tileSize;
+        _simulation = simulation;
+        _chunkWorld = chunkWorld;
+        _targets = targets;
+        _selectors = selectors;
+        _population = population;
+        _characters = characters;
+    }
 
     public WorldAdminOutcome QueryPositionLocked(WorldAdminRequest req)
     {
-        PlayerState? target = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
         {
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
         }
 
-        Vector2 pos = _world.Simulation.Entities.GetTransform(target.Entity).Position;
-        int tileX = (int)MathF.Floor(pos.X / _world.TileSize);
-        int tileY = (int)MathF.Floor(pos.Y / _world.TileSize);
+        Vector2 pos = _simulation.Entities.GetTransform(target.Entity).Position;
+        int tileX = (int)MathF.Floor(pos.X / _tileSize);
+        int tileY = (int)MathF.Floor(pos.Y / _tileSize);
         return new WorldAdminOutcome(
             OpStatus.Ok,
             target.SourceCharacter.Name,
-            _world.WorldId,
+            _worldId,
             tileX.ToString(CultureInfo.InvariantCulture),
             tileY.ToString(CultureInfo.InvariantCulture));
     }
 
     public WorldAdminOutcome TeleportCoordsLocked(WorldAdminRequest req)
     {
-        PlayerState? target = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
         {
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
@@ -53,71 +85,91 @@ internal sealed class WorldAdminNavigationService
         bool relY = (req.IntArg0 & 2L) != 0;
         if (relX || relY)
         {
-            PlayerState origin = _world.ResolveTargetPlayerLocked(req.ActorConnectionId, 0UL) ?? target;
-            Vector2 originPos = _world.Simulation.Entities.GetTransform(origin.Entity).Position;
+            PlayerState origin = _targets.ResolveTargetPlayerLocked(req.ActorConnectionId, 0UL) ?? target;
+            Vector2 originPos = _simulation.Entities.GetTransform(origin.Entity).Position;
             if (relX)
             {
-                tileX += MathF.Floor(originPos.X / _world.TileSize);
+                tileX += MathF.Floor(originPos.X / _tileSize);
             }
 
             if (relY)
             {
-                tileY += MathF.Floor(originPos.Y / _world.TileSize);
+                tileY += MathF.Floor(originPos.Y / _tileSize);
             }
         }
 
-        float worldX = (tileX + 0.5f) * _world.TileSize;
-        float worldY = (tileY + 0.5f) * _world.TileSize;
-        _world.TeleportPlayerLocked(target, new Vector2(worldX, worldY));
+        float worldX = (tileX + 0.5f) * _tileSize;
+        float worldY = (tileY + 0.5f) * _tileSize;
+        this.TeleportPlayerLocked(target, new Vector2(worldX, worldY));
         return new WorldAdminOutcome(
             OpStatus.Ok,
             target.SourceCharacter.Name,
             MathF.Floor(tileX).ToString(CultureInfo.InvariantCulture),
             MathF.Floor(tileY).ToString(CultureInfo.InvariantCulture),
-            _world.WorldId);
+            _worldId);
     }
 
     public WorldAdminOutcome TeleportPlayerLocked(WorldAdminRequest req)
     {
-        PlayerState? mover = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
-        PlayerState? anchor = _world.ResolveTargetPlayerLocked((ulong)req.IntArg0, 0UL);
+        PlayerState? mover = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? anchor = _targets.ResolveTargetPlayerLocked((ulong)req.IntArg0, 0UL);
         if (mover is null || anchor is null)
         {
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
         }
 
-        Vector2 dest = _world.Simulation.Entities.GetTransform(anchor.Entity).Position;
-        _world.TeleportPlayerLocked(mover, dest);
-        int tx = (int)MathF.Floor(dest.X / _world.TileSize);
-        int ty = (int)MathF.Floor(dest.Y / _world.TileSize);
+        Vector2 dest = _simulation.Entities.GetTransform(anchor.Entity).Position;
+        this.TeleportPlayerLocked(mover, dest);
+        int tx = (int)MathF.Floor(dest.X / _tileSize);
+        int ty = (int)MathF.Floor(dest.Y / _tileSize);
         return new WorldAdminOutcome(
             OpStatus.Ok,
             mover.SourceCharacter.Name,
             tx.ToString(CultureInfo.InvariantCulture),
             ty.ToString(CultureInfo.InvariantCulture),
-            _world.WorldId);
+            _worldId);
     }
 
     public WorldAdminOutcome TeleportSpawnLocked(WorldAdminRequest req)
     {
-        PlayerState? target = _world.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
         {
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
         }
 
-        Vector2 spawn = _world.ChunkWorld.SpawnWorldPosition;
-        _world.TeleportPlayerLocked(target, spawn);
-        int tx = (int)MathF.Floor(spawn.X / _world.TileSize);
-        int ty = (int)MathF.Floor(spawn.Y / _world.TileSize);
+        Vector2 spawn = _chunkWorld.SpawnWorldPosition;
+        this.TeleportPlayerLocked(target, spawn);
+        int tx = (int)MathF.Floor(spawn.X / _tileSize);
+        int ty = (int)MathF.Floor(spawn.Y / _tileSize);
         return new WorldAdminOutcome(
             OpStatus.Ok,
             target.SourceCharacter.Name,
             tx.ToString(CultureInfo.InvariantCulture),
             ty.ToString(CultureInfo.InvariantCulture),
-            _world.WorldId);
+            _worldId);
     }
 
     public WorldAdminOutcome ResolvePlayerSelectorLocked(WorldAdminRequest req) =>
-        WorldSelectorEvaluator.ResolvePlayersLocked(_world, req, _selectorScratch);
+        _selectors.ResolvePlayersLocked(req, _selectorScratch);
+
+    private void TeleportPlayerLocked(PlayerState target, Vector2 destWorldPos)
+    {
+        if (_simulation.Entities.HasTransform(target.Entity))
+        {
+            _simulation.Entities.GetTransform(target.Entity).Position = destWorldPos;
+        }
+
+        _simulation.EnqueueCommand(SimulationCommand.Teleport(target.Entity, destWorldPos));
+        if (_simulation.Entities.HasVelocity(target.Entity))
+        {
+            _simulation.Entities.SetVelocity(target.Entity, new Velocity2D(0f, 0f, 5f));
+        }
+
+        target.LastStreamedChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(destWorldPos.X / _tileSize));
+        target.LastStreamedChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(destWorldPos.Y / _tileSize));
+        _chunkWorld.UpdateAroundPosition(destWorldPos, chunkRadius: StreamChunkRadius, evictionRadius: 8, stream: target.Session.ConnectionId);
+        _population.PopulateAround(destWorldPos);
+        _characters.MarkDirty(target, inventoryChanged: false);
+    }
 }

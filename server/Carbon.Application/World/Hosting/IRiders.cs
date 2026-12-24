@@ -4,9 +4,8 @@ using Carbon.Application.World.Players;
 
 namespace Carbon.Application.World.Hosting;
 
-/// <summary>Says whether a player rides a mount.</summary>
+/// <summary>Puts a fighter on foot for a duel. Call under the world lock.</summary>
 internal interface IRiders
 {
-    /// <summary>Gets whether <paramref name="state"/> is in the saddle. Call under the world lock.</summary>
-    bool IsRiding(PlayerState state);
+    void UnsaddleForDuel(PlayerState state);
 }

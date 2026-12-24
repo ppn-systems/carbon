@@ -46,7 +46,7 @@ internal sealed class PropHarvestCommandService
     private readonly IWorldOutboundSink _sink;
     private readonly Func<ItemRules> _itemRules;
     private readonly IWorldClock _clock;
-    private readonly IRiders _riders;
+    private readonly IPlayerVehicles _riders;
     private readonly float _tileSize;
     private readonly ushort _tickRate;
     private readonly bool _isForbidden;
@@ -68,7 +68,7 @@ internal sealed class PropHarvestCommandService
         IWorldOutboundSink sink,
         Func<ItemRules> itemRules,
         IWorldClock clock,
-        IRiders riders,
+        IPlayerVehicles riders,
         float tileSize,
         ushort tickRate,
         bool isForbidden)

@@ -1,16 +1,17 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Quests;
-using Carbon.Maps.Biomes;
 using System.Collections.Generic;
 using System.Numerics;
 using System;
+using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Quests;
 using Carbon.Application.World.StatusEffects;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Simulation.Clock;
@@ -21,9 +22,6 @@ using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Carbon.Survival.Components;
 using Carbon.Survival.Stamina;
-using Carbon.Abstractions.World.Snapshots;
-using Carbon.Maps.Props.Growth;
-using Carbon.Maps.Building.Rooms;
 
 namespace Carbon.Application.World;
 
@@ -82,14 +80,11 @@ public sealed partial class AuthoritativeWorld
             _playerTrade.TickLocked();
             _duels.DrainLocked();
             _duels.TickLocked();
-            _war?.DrainLocked();
-            _war?.TickLocked();
+            this.War?.DrainLocked();
+            this.War?.TickLocked();
             this.DrainNearbyLookupsLocked();
             this.DrainFeeChargesLocked();
-            if (!_pendingAdminActions.IsEmpty)
-            {
-                this.DrainAdminActionsLocked();
-            }
+            _admin.DrainLocked();
 
             foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {
@@ -136,8 +131,8 @@ public sealed partial class AuthoritativeWorld
             }
             _monsterSpawns.ProcessAttackUtilities();
             this.StepTreasureLocked();
-            this.StepDefenceLocked();
-            this.StepWorldBossLocked();
+            _baseDefence.StepDefenceLocked();
+            _worldBoss.StepLocked();
             _monsterSpawns.BindSpawned();
             _monsterSpawns.QueueAttackPhases();
 
@@ -168,30 +163,7 @@ public sealed partial class AuthoritativeWorld
             this.StepTowerLocked();
             this.StepRiftLocked();
 
-            if ((_currentTick % this.TickRate) == 0UL)
-            {
-                _respawnedPropsScratch.Clear();
-                if (_chunkWorld.ProcessPropRespawns(_currentTick, _propRegrowth, this.TickRate, _isPropTileBlocked, _isPropTileWatched, _respawnedPropsScratch) > 0)
-                {
-                    for (int i = 0; i < _respawnedPropsScratch.Count; i++)
-                    {
-                        (int rtx, int rty, _, float durability, TreeGrowthStage stage) = _respawnedPropsScratch[i];
-                        _flusher.MarkTileDirty(rtx, rty);
-                        (int offset, int count) = this.AppendTileRecipientsLocked(rtx, rty);
-                        if (count > 0)
-                        {
-                            _outbound.Pending.PropChanges.Add(new OutboundPropChange(
-                                offset,
-                                count,
-                                rtx,
-                                rty,
-                                durability,
-                                IsDestroyed: false,
-                                stage));
-                        }
-                    }
-                }
-            }
+            this.StepPropRegrowthLocked();
 
             foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {

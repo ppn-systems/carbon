@@ -24,28 +24,8 @@ public sealed class WorldCompositionTests
     private static readonly string[] s_partialFiles =
     [
         "AuthoritativeWorld.cs",
-        "AuthoritativeWorld.Achievements.cs",
-        "AuthoritativeWorld.AdminCommands.cs",
-        "AuthoritativeWorld.Boats.cs",
-        "AuthoritativeWorld.Chat.cs",
-        "AuthoritativeWorld.Cosiness.cs",
-        "AuthoritativeWorld.Creative.cs",
-        "AuthoritativeWorld.Death.cs",
-        "AuthoritativeWorld.Defence.cs",
-        "AuthoritativeWorld.Duels.cs",
-        "AuthoritativeWorld.Farming.cs",
         "AuthoritativeWorld.Features.cs",
-        "AuthoritativeWorld.GuildWar.cs",
-        "AuthoritativeWorld.Mounts.cs",
-        "AuthoritativeWorld.Parties.cs",
-        "AuthoritativeWorld.Pets.cs",
-        "AuthoritativeWorld.PropRegrowth.cs",
-        "AuthoritativeWorld.Quests.cs",
-        "AuthoritativeWorld.StatusEffects.cs",
-        "AuthoritativeWorld.Survival.cs",
         "AuthoritativeWorld.TickAndAoi.cs",
-        "AuthoritativeWorld.Water.cs",
-        "AuthoritativeWorld.WorldBoss.cs",
     ];
 
     /// <summary>

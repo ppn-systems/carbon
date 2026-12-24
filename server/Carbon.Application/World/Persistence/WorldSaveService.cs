@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Application.World.Farming;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Codex;
@@ -31,7 +32,7 @@ internal sealed class WorldSaveService
     private readonly WorldCodexCoordinator _codex;
     private readonly TowerService _tower;
     private readonly RiftService _rift;
-    private readonly IOwedTransfers _owed;
+    private readonly FarmingService _farming;
     private readonly IWorldClock _clock;
     private readonly TimeProvider _time;
     private readonly Func<Task?> _warSaves;
@@ -48,7 +49,7 @@ internal sealed class WorldSaveService
         WorldCodexCoordinator codex,
         TowerService tower,
         RiftService rift,
-        IOwedTransfers owed,
+        FarmingService farming,
         IWorldClock clock,
         TimeProvider time,
         Func<Task?> warSaves)
@@ -63,7 +64,7 @@ internal sealed class WorldSaveService
         _codex = codex;
         _tower = tower;
         _rift = rift;
-        _owed = owed;
+        _farming = farming;
         _clock = clock;
         _time = time;
         _warSaves = warSaves;
@@ -121,10 +122,16 @@ internal sealed class WorldSaveService
             }
 
             // A record left by a save that failed after its character moved on is older than the owed one.
-            _owed.DiscardStaleLocked();
+            foreach (Guid id in _farming.OwedCharacters)
+            {
+                if (_players.FindByCharacter(id) is null)
+                {
+                    _persistence.DiscardPending(id);
+                }
+            }
 
             batch = _flusher.CollectLocked(_persistence, _players.Values, _clock.CurrentTick, _time.GetUtcNow());
-            _owed.PlotsInFlight(batch.Farm is not null);
+            _farming.PlotsSaving = batch.Farm is not null;
         }
 
         bool huntsFailed = false;
@@ -151,13 +158,13 @@ internal sealed class WorldSaveService
         List<CharacterRecord> owed;
         lock (_gate)
         {
-            owed = _owed.AddOwedLocked(batch, hunts, huntsFailed, traded.Count > 0);
+            owed = _farming.AddOwedLocked(batch, hunts, huntsFailed, traded.Count > 0);
         }
 
         await _flusher.SaveAsync(batch, ct).ConfigureAwait(false);
         lock (_gate)
         {
-            _owed.SettleOwedLocked(batch);
+            _farming.SettleOwedLocked(batch);
 
             // The owed records stay owed if this failed; they were never marked in flight here.
             foreach (CharacterRecord record in owed)
@@ -165,7 +172,7 @@ internal sealed class WorldSaveService
                 _ = batch.Characters.Remove(record);
             }
 
-            _owed.PlotsInFlight(false);
+            _farming.PlotsSaving = false;
 
             _flusher.CompleteLocked(_persistence, batch);
         }

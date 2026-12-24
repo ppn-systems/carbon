@@ -7,12 +7,11 @@ using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Progression;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Contracts.Social;
 using Carbon.Items.Containers;
 using Carbon.Items.Catalog;
 using Carbon.Items.Enhancement;
+using Carbon.Application.World.WorldChat;
 
 namespace Carbon.Application.World.Replication;
 
@@ -34,7 +33,7 @@ internal sealed class PlayerUpdateReplicator : ISlotSender
     private readonly OutboundTickBuffer _outbound;
     private readonly AreaOfInterest _area;
     private readonly PlayerStatsSnapshotBuilder _statsSnapshots;
-    private readonly CharacterProgressionService _progression;
+    private readonly WorldChatService _chat;
     private readonly IWorldOutboundSink _sink;
     private readonly Func<ItemRules> _itemRules;
     private readonly IWorldClock _clock;
@@ -46,7 +45,7 @@ internal sealed class PlayerUpdateReplicator : ISlotSender
         OutboundTickBuffer outbound,
         AreaOfInterest area,
         PlayerStatsSnapshotBuilder statsSnapshots,
-        CharacterProgressionService progression,
+        WorldChatService chat,
         IWorldOutboundSink sink,
         Func<ItemRules> itemRules,
         IWorldClock clock)
@@ -54,7 +53,7 @@ internal sealed class PlayerUpdateReplicator : ISlotSender
         _outbound = outbound;
         _area = area;
         _statsSnapshots = statsSnapshots;
-        _progression = progression;
+        _chat = chat;
         _sink = sink;
         _itemRules = itemRules;
         _clock = clock;
@@ -129,7 +128,7 @@ internal sealed class PlayerUpdateReplicator : ISlotSender
         PlayerStatsSnapshot snap = _statsSnapshots.Build(state, clearLevelUpPending: leveledUp);
         if (leveledUp)
         {
-            this.StageLevelUpNotice(state);
+            _chat.QueueLevelUpNoticeLocked(state);
         }
 
         int cooldownOffset = _outbound.Pending.CooldownEntries.Count;
@@ -181,13 +180,5 @@ internal sealed class PlayerUpdateReplicator : ISlotSender
 
         IPlayerStateSink playerSink = _sink;
         playerSink.SendPlayerStatsSync(connectionId, in immediateSync, cooldowns);
-    }
-
-    private void StageLevelUpNotice(PlayerState state)
-    {
-        int offset = _outbound.Pending.Recipients.Count;
-        _outbound.Pending.Recipients.Add(state.Session.ConnectionId);
-        string[] args = _progression.Config.PowerRealms.Resolve(state.Power).NoticeArgs;
-        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, 1, SystemNoticeKind.LevelUp, args, _clock.CurrentTick));
     }
 }
