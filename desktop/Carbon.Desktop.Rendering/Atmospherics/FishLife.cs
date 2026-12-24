@@ -25,7 +25,8 @@ internal sealed class FishLife
     private const float Cell = 96f;
     private const float Spacing = 6.5f;
     private static readonly ColorRgba s_shadow = new(14, 58, 78, 90);
-    private static readonly ColorRgba s_back = new(96, 148, 168);
+    private static readonly ColorRgba s_outline = new(15, 23, 42);
+    private static readonly ColorRgba s_back = new(120, 176, 190);
     private static readonly ColorRgba s_belly = new(214, 236, 240);
     private static readonly ColorRgba s_splash = new(226, 244, 250, 210);
 
@@ -150,6 +151,12 @@ internal sealed class FishLife
         Vector2 from = _at[i];
         Vector2 at = from + new Vector2(side * (u - 0.5f) * 16f, -JumpHeight * MathF.Sin(u * MathF.PI));
         Vector2 slope = new(side, (u - 0.5f) * 2f);
+        for (int edge = -1; edge <= 1; edge += 2)
+        {
+            Silhouette(batch, at + new Vector2(edge * pixel, 0f), slope, s_outline, s_outline, 0f, pixel);
+            Silhouette(batch, at + new Vector2(0f, edge * pixel), slope, s_outline, s_outline, 0f, pixel);
+        }
+
         Silhouette(batch, at, slope, s_back, s_belly, 0f, pixel);
 
         // Water thrown up where it leaves and where it lands.
