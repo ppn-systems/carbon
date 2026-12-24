@@ -196,7 +196,7 @@ internal sealed class LuckyWheelModalWidget
                 return ActionKind.None;
             case LuckyWheelSpinCheck.Ok:
             default:
-                _spin.ClearForRequest();
+                _spin.ClearForRequest(spins);
                 requestedSpinCount = spins;
                 return kind;
         }
