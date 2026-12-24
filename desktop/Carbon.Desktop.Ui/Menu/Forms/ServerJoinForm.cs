@@ -223,6 +223,10 @@ internal sealed class ServerJoinForm
             case ServerJoinFocus.ShowPassword:
             case ServerJoinFocus.RememberMe:
             case ServerJoinFocus.Submit:
+            case ServerJoinFocus.ChangeName:
+            case ServerJoinFocus.Continue:
+            case ServerJoinFocus.Forget:
+            case ServerJoinFocus.Back:
             default:
                 break;
         }

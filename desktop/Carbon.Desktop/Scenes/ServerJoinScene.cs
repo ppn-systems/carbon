@@ -33,6 +33,23 @@ internal sealed class ServerJoinScene : MenuScene
 {
     private static readonly ColorRgba s_backdropScrim = new(6, 10, 18, 96);
 
+    // Tab order of each card. ServerJoinForm owns the order of the fields alone; these add the buttons around them.
+    private static readonly ServerJoinFocus[] s_loginRing =
+    [
+        ServerJoinFocus.Password, ServerJoinFocus.ShowPassword, ServerJoinFocus.RememberMe,
+        ServerJoinFocus.Submit, ServerJoinFocus.Back, ServerJoinFocus.ChangeName,
+    ];
+    private static readonly ServerJoinFocus[] s_loginRememberedRing = [.. s_loginRing, ServerJoinFocus.Continue, ServerJoinFocus.Forget];
+    private static readonly ServerJoinFocus[] s_registerRing =
+    [
+        ServerJoinFocus.Password, ServerJoinFocus.ShowPassword, ServerJoinFocus.Confirm, ServerJoinFocus.RememberMe,
+        ServerJoinFocus.Submit, ServerJoinFocus.Back, ServerJoinFocus.ChangeName,
+    ];
+    private static readonly ServerJoinFocus[] s_registerRememberedRing = [.. s_registerRing, ServerJoinFocus.Continue, ServerJoinFocus.Forget];
+    private static readonly ServerJoinFocus[] s_changeNameRing = [ServerJoinFocus.Name, ServerJoinFocus.Submit, ServerJoinFocus.Back];
+    private static readonly ServerJoinFocus[] s_errorRing = [ServerJoinFocus.Submit, ServerJoinFocus.Back];
+    private static readonly ServerJoinFocus[] s_waitingRing = [ServerJoinFocus.Back];
+
     private readonly ServerJoinForm _form = new();
     private readonly ServerJoinView _view;
     private readonly CancellationTokenSource _cts = new();
@@ -61,6 +78,8 @@ internal sealed class ServerJoinScene : MenuScene
     }
 
     internal ServerJoinMode Mode => _form.Mode;
+
+    internal ServerJoinFocus Focus => _form.Focus;
 
     internal MenuTextField NameField => _view.NameField;
 
@@ -177,20 +196,38 @@ internal sealed class ServerJoinScene : MenuScene
         bool leftPressed = mouse.IsButtonPressed(MouseButton.Left);
         Vector2 mousePos = this.PointerPosition(in mouse);
 
-        if (kb.IsKeyPressed(Key.Escape) && (!busy || _form.Mode is ServerJoinMode.Connecting or ServerJoinMode.EnteringWorld))
+        bool waiting = _form.Mode is ServerJoinMode.Connecting or ServerJoinMode.EnteringWorld;
+        if (kb.IsKeyPressed(Key.Escape) && (!busy || waiting))
         {
             this.HandleBack(context);
             return;
         }
 
-        _view.BackButton.IsEnabled = !busy || _form.Mode is ServerJoinMode.Connecting or ServerJoinMode.EnteringWorld;
-        if (_view.BackButton.Update(mousePos, leftDown, leftPressed, dt))
+        // Enter on a failed connection retries, so Retry has the focus when the card appears.
+        if (_form.Mode == ServerJoinMode.Error && _form.Focus is not (ServerJoinFocus.Submit or ServerJoinFocus.Back))
+        {
+            _form.Focus = ServerJoinFocus.Submit;
+        }
+
+        if (kb.IsKeyPressed(Key.Tab) && (!busy || waiting))
+        {
+            _form.Focus = FocusRing.Next(this.TabRing(), _form.Focus, reverse: kb.IsKeyDown(Key.ShiftLeft) || kb.IsKeyDown(Key.ShiftRight));
+        }
+
+        bool enter = kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter);
+        bool space = kb.IsKeyPressed(Key.Space);
+        bool activate = enter || space;
+        _view.SyncFocus();
+
+        _view.BackButton.IsEnabled = !busy || waiting;
+        if (_view.BackButton.Update(mousePos, leftDown, leftPressed, dt) ||
+            (activate && _view.BackButton.IsEnabled && _form.Focus == ServerJoinFocus.Back))
         {
             this.HandleBack(context);
             return;
         }
 
-        if (_form.Mode is ServerJoinMode.Connecting or ServerJoinMode.EnteringWorld)
+        if (waiting)
         {
             return;
         }
@@ -198,7 +235,8 @@ internal sealed class ServerJoinScene : MenuScene
         if (_form.Mode == ServerJoinMode.Error)
         {
             _view.PrimaryButton.IsEnabled = !busy;
-            if (!busy && _view.PrimaryButton.Update(mousePos, leftDown, leftPressed, dt))
+            bool retry = activate && _form.Focus == ServerJoinFocus.Submit;
+            if (!busy && (_view.PrimaryButton.Update(mousePos, leftDown, leftPressed, dt) || retry))
             {
                 this.BeginInitialJoin();
             }
@@ -206,20 +244,16 @@ internal sealed class ServerJoinScene : MenuScene
             return;
         }
 
-        if (kb.IsKeyPressed(Key.Tab) && !busy)
+        if (!busy && activate && _form.Mode is ServerJoinMode.Login or ServerJoinMode.Register)
         {
-            _form.Tab(reverse: kb.IsKeyDown(Key.ShiftLeft) || kb.IsKeyDown(Key.ShiftRight));
-        }
-
-        if (!busy && kb.IsKeyPressed(Key.Space))
-        {
-            if (_form.Focus == ServerJoinFocus.RememberMe && _form.Mode is ServerJoinMode.Login or ServerJoinMode.Register)
+            if (_form.Focus == ServerJoinFocus.RememberMe && space)
             {
                 _view.RememberBox.IsChecked = !_view.RememberBox.IsChecked;
             }
-            else if (_form.Focus == ServerJoinFocus.ShowPassword && _form.Mode is ServerJoinMode.Login or ServerJoinMode.Register)
+            else if (_form.Focus == ServerJoinFocus.ShowPassword)
             {
                 _view.ToggleReveal();
+                return;
             }
         }
 
@@ -276,7 +310,7 @@ internal sealed class ServerJoinScene : MenuScene
         if (_form.Mode is ServerJoinMode.Login or ServerJoinMode.Register)
         {
             _view.ChangeNameButton.IsEnabled = !busy;
-            if (!busy && _view.ChangeNameButton.Update(mousePos, leftDown, leftPressed, dt))
+            if (!busy && (_view.ChangeNameButton.Update(mousePos, leftDown, leftPressed, dt) || (activate && _form.Focus == ServerJoinFocus.ChangeName)))
             {
                 this.OpenChangeName(canReturn: true, statusMessage: string.Empty, isError: false);
                 return;
@@ -287,14 +321,15 @@ internal sealed class ServerJoinScene : MenuScene
                 _view.ContinueButton.IsEnabled = !busy;
                 _view.ContinueButton.IsBusy = busy && _manualTokenAttempt;
                 _view.ForgetButton.IsEnabled = !busy;
-                if (!busy && _view.ContinueButton.Update(mousePos, leftDown, leftPressed, dt))
+                if (!busy && (_view.ContinueButton.Update(mousePos, leftDown, leftPressed, dt) || (activate && _form.Focus == ServerJoinFocus.Continue)))
                 {
                     this.BeginRememberedOtherLogin(rememberedAccount);
                     return;
                 }
 
-                if (!busy && _view.ForgetButton.Update(mousePos, leftDown, leftPressed, dt))
+                if (!busy && (_view.ForgetButton.Update(mousePos, leftDown, leftPressed, dt) || (activate && _form.Focus == ServerJoinFocus.Forget)))
                 {
+                    _form.Focus = ServerJoinFocus.Password;
                     _pendingRevoke = this.Flow.ForgetAsync(rememberedAccount);
                     _remembered = null;
                     this.SetStatus(GameText.Get("login.status.logged_out"), isError: false);
@@ -306,8 +341,7 @@ internal sealed class ServerJoinScene : MenuScene
         _view.PrimaryButton.IsEnabled = !busy;
         _view.PrimaryButton.IsBusy = busy && !_manualTokenAttempt;
         bool clicked = _view.PrimaryButton.Update(mousePos, leftDown, leftPressed, dt);
-        bool enter = kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter);
-        bool spaceOnSubmit = kb.IsKeyPressed(Key.Space) && _form.Focus == ServerJoinFocus.Submit;
+        bool spaceOnSubmit = space && _form.Focus == ServerJoinFocus.Submit;
         if (busy)
         {
             return;
@@ -382,8 +416,33 @@ internal sealed class ServerJoinScene : MenuScene
             return;
         }
 
+        if (IsDefaultName(_profileName))
+        {
+            this.AskForName();
+            return;
+        }
+
         this.BeginProfileProbe();
     }
+
+    // Everybody starts with the same name: registering it, or being asked for its owner's password, helps nobody.
+    private static bool IsDefaultName(string name) => string.Equals(name, UiSettings.DefaultCharacterName, StringComparison.OrdinalIgnoreCase);
+
+    private void AskForName()
+    {
+        _busy = false;
+        this.OpenChangeName(canReturn: false, GameText.Get("server_join.choose_name"), isError: true);
+        _view.NameField.Text = string.Empty;
+    }
+
+    private ServerJoinFocus[] TabRing() => _form.Mode switch
+    {
+        ServerJoinMode.Login => this.HasOtherRememberedAccount ? s_loginRememberedRing : s_loginRing,
+        ServerJoinMode.Register => this.HasOtherRememberedAccount ? s_registerRememberedRing : s_registerRing,
+        ServerJoinMode.ChangeName => s_changeNameRing,
+        ServerJoinMode.Error => s_errorRing,
+        ServerJoinMode.Connecting or ServerJoinMode.EnteringWorld or _ => s_waitingRing,
+    };
 
     private void BeginProfileProbe()
     {
@@ -449,6 +508,12 @@ internal sealed class ServerJoinScene : MenuScene
             }
 
             string normalized = _view.NameField.Text.Trim();
+            if (IsDefaultName(normalized))
+            {
+                this.AskForName();
+                return;
+            }
+
             UiSettings settings = this.Flow.LoadProfileSettings();
             settings.CharacterName = normalized;
             settings.Save();
