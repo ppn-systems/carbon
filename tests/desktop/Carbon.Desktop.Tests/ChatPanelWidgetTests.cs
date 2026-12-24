@@ -264,7 +264,56 @@ public sealed class ChatPanelWidgetTests
 
         session.Sent.Should().Equal((ChatChannel.Whisper, "Ann", "on my way"));
         state.InputChannel.Should().Be(ChatChannel.Whisper);
-        state.WhisperTarget.Should().Be("Ann", "the sent line is now the newest whisper until Ann's copy of it arrives");
+        state.WhisperTarget.Should().Be("Cid", "Cid wrote last, and no delivered copy of the line to Ann has arrived");
+    }
+
+    [Theory]
+    [InlineData(ChatTab.World)]
+    [InlineData(ChatTab.Nearby)]
+    [InlineData(ChatTab.Guild)]
+    [InlineData(ChatTab.System)]
+    [InlineData(ChatTab.All)]
+    public void WhisperTab_ClickingAnotherTabWhileTyping_KeepsTheLinePrivate(ChatTab clicked)
+    {
+        ChatPanelState state = new();
+        ChatPanelWidget widget = new(state);
+        RecordingChatSession session = new();
+        state.Add(Whisper("Ann", outgoing: false));
+        state.SelectTab(ChatTab.Whisper);
+
+        TypeOnTab(state, "my secret");
+        state.SelectTab(clicked);
+        widget.Submit(session);
+
+        session.Sent.Should().Equal((ChatChannel.Whisper, "Ann", "my secret"));
+    }
+
+    [Fact]
+    public void WhisperTab_OpeningGuildChatWhileTyping_DropsTheWhisper()
+    {
+        ChatPanelState state = new();
+        state.Add(Whisper("Ann", outgoing: false));
+        state.SelectTab(ChatTab.Whisper);
+
+        TypeOnTab(state, "my secret");
+        state.BeginGuildTyping();
+
+        state.InputChannel.Should().Be(ChatChannel.Guild);
+        state.Input.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Reply_AWhisperThatWasNotDelivered_DoesNotBecomeTheTarget()
+    {
+        ChatPanelState state = new();
+        ChatPanelWidget widget = new(state);
+        RecordingChatSession session = new();
+        state.Add(Whisper("Ann", outgoing: false));
+
+        Type(state, "/w Nobody hi");
+        widget.Submit(session);
+
+        state.ReplyTarget.Should().Be("Ann");
     }
 
     [Fact]

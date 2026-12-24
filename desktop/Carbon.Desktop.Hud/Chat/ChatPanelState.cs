@@ -148,6 +148,8 @@ public sealed class ChatPanelState
         this.Activity = Math.Clamp(1f - fade, 0f, 1f);
     }
 
+    private bool HoldsPrivateDraft => this.IsTyping && this.InputChannel == ChatChannel.Whisper && _input.Length > 0;
+
     /// <summary>Shows a tab, clears its unread count and scrolls to the newest line.</summary>
     /// <param name="tab">The tab.</param>
     public void SelectTab(ChatTab tab)
@@ -155,7 +157,8 @@ public sealed class ChatPanelState
         this.ActiveTab = tab;
         this.Log.MarkRead(tab);
         this.ScrollRows = 0;
-        if (tab is ChatTab.World or ChatTab.Nearby or ChatTab.Guild)
+        // A typed whisper stays a whisper: the click shows the other tab and does not move the line to its channel.
+        if (!this.HoldsPrivateDraft && tab is ChatTab.World or ChatTab.Nearby or ChatTab.Guild)
         {
             this.InputChannel = (ChatChannel)(byte)tab;
         }
@@ -368,6 +371,12 @@ public sealed class ChatPanelState
     /// <summary>Opens the chat input on the guild channel (ADR-066).</summary>
     public void BeginGuildTyping()
     {
+        // Asking for guild chat is explicit, so a typed whisper is dropped rather than carried there.
+        if (this.HoldsPrivateDraft)
+        {
+            this.CancelTyping();
+        }
+
         this.SelectTab(ChatTab.Guild);
         this.InputChannel = ChatChannel.Guild;
         this.BeginTyping();

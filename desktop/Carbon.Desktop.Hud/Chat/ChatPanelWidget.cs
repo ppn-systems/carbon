@@ -191,10 +191,7 @@ internal sealed class ChatPanelWidget
         {
             case ChatCommandKind.Send:
                 this.UseChannel(command);
-                if (session.TrySend(command.Channel, command.TargetName, command.Text) && command.Channel == ChatChannel.Whisper)
-                {
-                    _state.NoteWhisper(command.TargetName);
-                }
+                _ = session.TrySend(command.Channel, command.TargetName, command.Text);
 
                 break;
             case ChatCommandKind.ServerCommand:
