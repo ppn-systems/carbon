@@ -286,7 +286,7 @@ internal sealed class MonsterSpawnService
             {
                 Vector2 center = _simulation.Entities.GetTransform(util.Attacker).Position;
                 _simulation.OverlapCircle(center, 260f, _nearbyScratch, out int nearbyMobs, _monsterLayer);
-                int allowed = Math.Max(0, 6 - nearbyMobs);
+                int allowed = Math.Max(0, SummonRules.MostStanding - nearbyMobs);
                 int toSpawn = Math.Min(util.SummonCount, allowed);
                 if (toSpawn <= 0)
                 {

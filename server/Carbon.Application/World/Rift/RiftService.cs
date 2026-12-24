@@ -994,25 +994,6 @@ internal sealed class RiftService
         await _rewards.SendAsync(ledger, this.LogRiftMailFailure, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Gets whether a character of <paramref name="records"/> has progress that could not be stored.</summary>
-    public bool OwesRiftProgress(List<CharacterRecord> records)
-    {
-        if (_riftLedger is not { } ledger)
-        {
-            return false;
-        }
-
-        for (int i = 0; i < records.Count; i++)
-        {
-            if (ledger.IsUnsaved(records[i].Id))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     private void LogRiftMailFailure(Exception ex) => _logger.StoreFailed(ex, "Rift reward mail");
 
     public void LogRiftStoreFailure(Exception ex) => _logger.StoreFailed(ex, "Rift progress");

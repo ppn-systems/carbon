@@ -9,16 +9,13 @@ namespace Carbon.BalanceSim;
 /// <summary>The minions a boss calls during an arena fight, which the room cannot be cleared without killing.</summary>
 internal static class BossSummons
 {
-    /// <summary>The server calls no more while this many monsters stand around the caller, so no more are left to kill.</summary>
-    public const int MostStanding = 6;
-
     private const double TickRate = 30d;
 
     /// <summary>Minions of each species a fight of <paramref name="bossSeconds"/> leaves to kill.</summary>
     public static IReadOnlyList<(string MonsterId, int Count)> Called(MonsterDefinition boss, double bossSeconds)
     {
         List<(string, int)> called = [];
-        int left = MostStanding;
+        int left = SummonRules.MostStanding;
         foreach (AttackProfileDefinition attack in boss.Attacks)
         {
             if (string.IsNullOrEmpty(attack.SummonMonsterId) || attack.SummonCount == 0 || left == 0)
