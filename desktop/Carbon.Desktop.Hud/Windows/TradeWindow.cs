@@ -1,0 +1,70 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Items.Catalog;
+using Carbon.Desktop.Abstractions.Session;
+using System;
+using System.Numerics;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Trade;
+using Carbon.Items.Containers;
+
+namespace Carbon.Desktop.Hud.Windows;
+
+/// <summary>The trader window (ADR-025).</summary>
+public sealed class TradeWindow : HudWindow
+{
+    private readonly HudSurface _surface;
+
+    internal TradeWindow(HudSurface surface) => _surface = surface;
+
+    internal override HudModalKind Kind => HudModalKind.Trade;
+
+    internal override void Render(in HudWindowFrame f)
+    {
+        HudUiState state = _surface.State;
+        if (state.DisplayedTrader is TraderView trader)
+        {
+            TradeModalWidget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.Art, f.ScreenProj, f.World, f.World, trader, state.TradeBasket, state.TradeDragSlot, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.TradeStockScrollOffset, f.TransitionAlpha, state.PointerDown);
+        }
+    }
+
+    internal override bool HitCloseButton(Vector2 mouse, int width, int height) => TradeModalWidget.TryHitTestCloseButton(mouse, width, height);
+
+    internal override bool Contains(Vector2 mouse, int width, int height) => TradeModalWidget.ContainsPoint(mouse, width, height);
+
+    /// <summary>Scrolls the active trader's stock list up or down.</summary>
+    public void ScrollTradeStock(int delta, int totalItems)
+    {
+        int maxScroll = Math.Max(0, totalItems - TradeModalLayout.MaxStockRows);
+        _surface.State.TradeStockScrollOffset = Math.Clamp(_surface.State.TradeStockScrollOffset + delta, 0, maxScroll);
+    }
+
+    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    {
+        TradeModalLayout layout = TradeModalLayout.BuildLayout(width, height, _surface.State.Trader?.ItemIds.Length ?? 0, _surface.State.TradeStockScrollOffset);
+        for (int i = 0; i < layout.VisibleStock; i++)
+        {
+            targets.Add(layout.StockRow(i));
+        }
+
+        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        world.CopyInventorySlots(slots);
+        for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
+        {
+            if (!slots[i].IsEmpty)
+            {
+                targets.Add(layout.BagCell(i));
+            }
+        }
+
+        targets.Add(TradeModalLayout.ClearRect(layout.CartCard));
+        targets.Add(TradeModalLayout.ActionRect(layout.CartCard));
+        targets.Add(TradeModalLayout.ClearRect(layout.SellCard));
+        targets.Add(TradeModalLayout.ActionRect(layout.SellCard));
+        targets.Add(layout.RepairButton);
+        targets.Add(layout.EnhanceButton);
+        targets.Add(layout.CloseButton);
+    }
+}

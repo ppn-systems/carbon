@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
@@ -10,7 +9,7 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -20,7 +19,6 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
 using Xunit;
 
@@ -90,36 +88,29 @@ public sealed class FurnaceWorldTests
             .Should().Be(OpStatus.Forbidden, "only a player in the world can open a furnace");
     }
 
-    [Fact]
-    public async Task Furnace_ContentsSurviveASaveAndRestart()
+    [Theory]
+    [OnEachProvider]
+    public async Task Furnace_ContentsSurviveASaveAndRestart(DatabaseProvider provider)
     {
-        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-furnace-test-{Guid.NewGuid():N}.db");
-        try
+        using TestDatabase database = TestDatabase.Create(provider);
+        (int x, int y, uint ingot) = await RunFirstServerAsync(database).ConfigureAwait(true);
+
+        using Fixture second = await Fixture.CreateAsync(database, placeFurnace: false).ConfigureAwait(true);
+        second.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta).Should().BeTrue();
+        delta!.TryGetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), out FurnaceState loaded).Should().BeTrue("the furnace contents were saved with the chunk");
+        loaded.OutputItemId.Should().Be((ushort)ingot);
+        loaded.OutputCount.Should().Be(1);
+        loaded.InputCount.Should().Be(1, "the second ingot's ore was still in the furnace");
+        second.World.Furnaces.ActiveCount.Should().Be(1, "a furnace saved mid-smelt carries on after the restart");
+
+        for (int i = 0; i < CopperTicks + 1; i++)
         {
-            (int x, int y, uint ingot) = await RunFirstServerAsync(dbPath).ConfigureAwait(true);
-
-            using Fixture second = await Fixture.CreateAsync(dbPath, placeFurnace: false).ConfigureAwait(true);
-            second.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta).Should().BeTrue();
-            delta!.TryGetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), out FurnaceState loaded).Should().BeTrue("the furnace contents were saved with the chunk");
-            loaded.OutputItemId.Should().Be((ushort)ingot);
-            loaded.OutputCount.Should().Be(1);
-            loaded.InputCount.Should().Be(1, "the second ingot's ore was still in the furnace");
-            second.World.Furnaces.ActiveCount.Should().Be(1, "a furnace saved mid-smelt carries on after the restart");
-
-            for (int i = 0; i < CopperTicks + 1; i++)
-            {
-                second.World.StepFixedTick();
-            }
-
-            second.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out delta).Should().BeTrue();
-            delta!.TryGetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), out FurnaceState finished).Should().BeTrue();
-            finished.OutputCount.Should().Be(2);
+            second.World.StepFixedTick();
         }
-        finally
-        {
-            SqliteConnection.ClearAllPools();
-            File.Delete(dbPath);
-        }
+
+        second.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out delta).Should().BeTrue();
+        delta!.TryGetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), out FurnaceState finished).Should().BeTrue();
+        finished.OutputCount.Should().Be(2);
     }
 
     [Fact]
@@ -148,9 +139,9 @@ public sealed class FurnaceWorldTests
         f.World.Furnaces.ActiveCount.Should().Be(Furnaces, "every furnace still has ore and coal");
     }
 
-    private static async Task<(int X, int Y, uint Ingot)> RunFirstServerAsync(string dbPath)
+    private static async Task<(int X, int Y, uint Ingot)> RunFirstServerAsync(TestDatabase database)
     {
-        using Fixture first = await Fixture.CreateAsync(dbPath).ConfigureAwait(true);
+        using Fixture first = await Fixture.CreateAsync(database).ConfigureAwait(true);
         await first.EnterAsync(ore: 2, coal: 1).ConfigureAwait(true);
         (await first.PutAsync(FurnaceSlot.Input, OreSlot, first.CopperOre).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
         (await first.PutAsync(FurnaceSlot.Fuel, CoalSlot, first.Coal).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
@@ -162,23 +153,24 @@ public sealed class FurnaceWorldTests
 
     private sealed class Fixture : IDisposable
     {
-        private readonly string _dbPath;
+        private readonly TestDatabase _database;
+        private readonly PersistenceStores _stores;
         private readonly bool _ownsDb;
         private readonly Guid _accountId = Guid.NewGuid();
 
-        private Fixture(string dbPath, bool ownsDb, SqliteConnectionFactory factory, GameEconomy economy)
+        private Fixture(TestDatabase database, bool ownsDb, PersistenceStores stores, GameEconomy economy)
         {
-            _dbPath = dbPath;
+            _database = database;
+            _stores = stores;
             _ownsDb = ownsDb;
-            this.Factory = factory;
             this.Economy = economy;
-            this.Characters = new SqliteCharacterStore(factory);
+            this.Characters = database.Characters;
             this.World = new AuthoritativeWorld(
                 1337UL,
                 32f,
                 0.0008f,
                 30,
-                new SqliteChunkDeltaStore(factory),
+                stores.ChunkDeltas,
                 this.Characters,
                 this.Sink,
                 economy: economy,
@@ -187,11 +179,9 @@ public sealed class FurnaceWorldTests
 
         public AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink { get; } = new();
 
-        public SqliteConnectionFactory Factory { get; }
-
         public GameEconomy Economy { get; }
 
-        public SqliteCharacterStore Characters { get; }
+        public ICharacterStore Characters { get; }
 
         public AuthoritativeWorld World { get; }
 
@@ -209,14 +199,13 @@ public sealed class FurnaceWorldTests
 
         public uint Coal => this.Economy.Items.ResolveId("coal");
 
-        public static async Task<Fixture> CreateAsync(string? dbPath = null, bool placeFurnace = true)
+        public static async Task<Fixture> CreateAsync(TestDatabase? database = null, bool placeFurnace = true)
         {
-            bool owns = dbPath is null;
-            dbPath ??= Path.Combine(Path.GetTempPath(), $"carbon-furnace-test-{Guid.NewGuid():N}.db");
-            SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(true);
+            bool owns = database is null;
+            database ??= TestDatabase.Create(DatabaseProvider.Sqlite);
+            PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(true);
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
-            Fixture fixture = new(dbPath, owns, factory, economy);
+            Fixture fixture = new(database, owns, stores, economy);
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);
             if (placeFurnace)
             {
@@ -228,7 +217,7 @@ public sealed class FurnaceWorldTests
 
         public async Task EnterAsync(int ore, int coal)
         {
-            (await new SqliteAccountStore(this.Factory).TryCreateAsync(new AccountRecord(_accountId, "smelter", "SMELTER", Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
+            (await _database.Accounts.TryCreateAsync(new AccountRecord(_accountId, "smelter", "SMELTER", Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             bag.SetSlot(OreSlot, new ItemSlot(this.CopperOre, ore));
@@ -299,11 +288,10 @@ public sealed class FurnaceWorldTests
 
         public void Dispose()
         {
-            this.Factory.Dispose();
-            SqliteConnection.ClearAllPools();
-            if (_ownsDb && File.Exists(_dbPath))
+            _stores.Dispose();
+            if (_ownsDb)
             {
-                File.Delete(_dbPath);
+                _database.Dispose();
             }
         }
     }

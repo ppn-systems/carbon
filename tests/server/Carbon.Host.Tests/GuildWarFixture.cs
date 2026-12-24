@@ -6,7 +6,6 @@ using Carbon.Contracts.Entities;
 using Carbon.Progression.Actors;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -22,7 +21,7 @@ using Carbon.Combat.War;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -38,29 +37,29 @@ internal sealed class GuildWarFixture : IDisposable
 {
     public const int TickRate = 30;
 
-    private readonly string _dbPath;
+    private readonly TestDatabase _database;
+    private readonly PersistenceStores _stores;
     private readonly IWorldOutboundSink _sink;
     private readonly Dictionary<ulong, Guid> _characters = [];
     private ulong _nextConnection = 100UL;
 
-    private GuildWarFixture(string dbPath, IWorldOutboundSink? sink)
+    private GuildWarFixture(TestDatabase database, PersistenceStores stores, IWorldOutboundSink? sink)
     {
         _sink = sink ?? this.Sink;
-        _dbPath = dbPath;
-        this.Factory = new SqliteConnectionFactory($"Data Source={dbPath}");
+        _database = database;
+        _stores = stores;
         this.Economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
-        this.Characters = new SqliteCharacterStore(this.Factory);
-        this.Results = new SqliteGuildWarStore(this.Factory);
+        this.Characters = database.Characters;
         this.Directory = this.NewDirectory();
     }
 
-    public SqliteConnectionFactory Factory { get; }
+    public TestDatabase Database => _database;
 
     public GameEconomy Economy { get; }
 
-    public SqliteCharacterStore Characters { get; }
+    public ICharacterStore Characters { get; }
 
-    public SqliteGuildWarStore Results { get; }
+    public IGuildWarStore Results => _stores.GuildWar;
 
     public FakeRoster Roster { get; } = new();
 
@@ -76,11 +75,10 @@ internal sealed class GuildWarFixture : IDisposable
 
     private GuildWarService War => this.Field.War!;
 
-    public static async Task<GuildWarFixture> CreateAsync(IWorldOutboundSink? sink = null)
+    public static async Task<GuildWarFixture> CreateAsync(DatabaseProvider provider = DatabaseProvider.Sqlite, IWorldOutboundSink? sink = null)
     {
-        string path = Path.Combine(Path.GetTempPath(), $"carbon-war-test-{Guid.NewGuid():N}.db");
-        GuildWarFixture fixture = new(path, sink);
-        await new SqliteSchemaMigrator(fixture.Factory).MigrateAsync().ConfigureAwait(true);
+        TestDatabase database = TestDatabase.Create(provider);
+        GuildWarFixture fixture = new(database, await database.OpenMigratedAsync().ConfigureAwait(true), sink);
         await fixture.BootAsync().ConfigureAwait(true);
         return fixture;
     }
@@ -129,7 +127,7 @@ internal sealed class GuildWarFixture : IDisposable
     {
         ulong connection = ++_nextConnection;
         Guid accountId = Guid.NewGuid();
-        _ = await new SqliteAccountStore(this.Factory)
+        _ = await _database.Accounts
             .TryCreateAsync(new AccountRecord(accountId, name.ToLowerInvariant(), name.ToUpperInvariant(), Bytes32.Zero, [4, 5, 6], DateTimeOffset.UtcNow, false))
             .ConfigureAwait(true);
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
@@ -243,12 +241,8 @@ internal sealed class GuildWarFixture : IDisposable
 
     public void Dispose()
     {
-        this.Factory.Dispose();
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        if (File.Exists(_dbPath))
-        {
-            File.Delete(_dbPath);
-        }
+        _stores.Dispose();
+        _database.Dispose();
     }
 
     private WorldDirectory NewDirectory() => new(WorldTemplateCatalog.LoadEmbedded(), template => new AuthoritativeWorldDependencies
@@ -260,8 +254,8 @@ internal sealed class GuildWarFixture : IDisposable
         TileSize = template.TileSize,
         Frequency = template.Frequency,
         TickRate = TickRate,
-        ChunkDeltaStore = new SqliteChunkDeltaStore(this.Factory),
-        TowerStore = new SqliteTowerStore(this.Factory),
+        ChunkDeltaStore = _stores.ChunkDeltas,
+        TowerStore = _stores.Tower,
         CharacterStore = this.Characters,
         OutboundSink = _sink,
         Economy = this.Economy,

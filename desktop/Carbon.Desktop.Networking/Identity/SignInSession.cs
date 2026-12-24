@@ -1,0 +1,501 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.C2S;
+using Carbon.Contracts.Identity.S2C;
+using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Networking.Session;
+using Carbon.Progression.Races;
+using Nalix.Abstractions.Primitives;
+using Nalix.Codec.Pooling;
+using Nalix.SDK.Options;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
+
+namespace Carbon.Desktop.Networking.Identity;
+
+/// <summary>
+/// The account and its characters: profile checks, sign-in by password or remembered token, registration, the roster
+/// and character creation. Uses only the connection.
+/// </summary>
+/// <param name="connection">The session's connection, which also keeps the credentials for a reconnect.</param>
+/// <param name="onNewConnection">Drops the old world before a new connection is used.</param>
+/// <param name="lookChosen">Told the look of a character just created.</param>
+internal sealed class SignInSession(SessionTransport connection, Action onNewConnection, Action<CharacterLook> lookChosen)
+{
+    private readonly SessionTransport _connection = connection ?? throw new ArgumentNullException(nameof(connection));
+    private readonly Action _onNewConnection = onNewConnection ?? throw new ArgumentNullException(nameof(onNewConnection));
+    private readonly Action<CharacterLook> _lookChosen = lookChosen ?? throw new ArgumentNullException(nameof(lookChosen));
+    private readonly ConcurrentDictionary<Guid, string> _characterNames = new();
+
+    /// <summary>Gets the name a listed character has, when the roster has been read.</summary>
+    public bool TryGetCharacterName(Guid characterId, [NotNullWhen(true)] out string? name) => _characterNames.TryGetValue(characterId, out name);
+
+    /// <inheritdoc cref="Abstractions.Identity.IAuthenticationGateway"/>
+    public async Task<ProfileStatusOutcome> CheckProfileStatusAsync(
+        string host,
+        ushort tcpPort,
+        string profileName,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(host) || tcpPort == 0)
+        {
+            return new ProfileStatusOutcome(false, ProfileAvailability.Locked, GameText.Get("auth.invalid_endpoint"));
+        }
+
+        string trimmedName = profileName?.Trim() ?? string.Empty;
+        try
+        {
+            TcpSession tcp = await _connection.EnsureTcpConnectedAsync(host.Trim(), tcpPort, _onNewConnection, ct).ConfigureAwait(false);
+            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
+
+            using PacketScope<ProfileStatusRequest> lease = PacketFactory<ProfileStatusRequest>.Acquire();
+            lease.Value.ProfileName = trimmedName;
+            lease.Value.ClientProtocolVersion = WireProtocol.Version;
+
+            using ProfileStatusReply reply = await tcp.RequestAsync<ProfileStatusReply>(
+                lease.Value,
+                reqOpts,
+                predicate: null,
+                ct).ConfigureAwait(false);
+
+            return new ProfileStatusOutcome(
+                Reachable: true,
+                Availability: reply.Availability,
+                Message: FormatProfileAvailability(reply.Availability, trimmedName),
+                WorldSeed: reply.WorldSeed,
+                TileSize: reply.TileSize,
+                Frequency: reply.Frequency,
+                SpawnX: reply.SpawnX,
+                SpawnY: reply.SpawnY);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (RequestRejectedException ex)
+        {
+            // The server answered, so the link stays up.
+            return new ProfileStatusOutcome(false, ProfileAvailability.Locked, await DescribeSignInRejectionAsync(ex).ConfigureAwait(false));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            await _connection.TearDownTransportsAsync().ConfigureAwait(false);
+            await Console.Error.WriteLineAsync($"[Auth] Profile check failed: {ex.Message}").ConfigureAwait(false);
+            return new ProfileStatusOutcome(false, ProfileAvailability.Locked, GameText.Get("auth.server_unreachable"));
+        }
+    }
+
+    /// <inheritdoc cref="Abstractions.Identity.IAuthenticationGateway"/>
+    public async Task<AuthenticationOutcome> LoginAsync(
+        string host,
+        ushort tcpPort,
+        string username,
+        string password,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(host) || tcpPort == 0)
+        {
+            return new AuthenticationOutcome(false, GameText.Get("auth.invalid_endpoint"));
+        }
+
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password))
+        {
+            return new AuthenticationOutcome(false, GameText.Get("auth.credentials_required"));
+        }
+
+        try
+        {
+            TcpSession tcp = await _connection.EnsureTcpConnectedAsync(host.Trim(), tcpPort, _onNewConnection, ct).ConfigureAwait(false);
+            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
+
+            using AuthResult result = await RequestPasswordSignInAsync(tcp, reqOpts, username.Trim(), password, ct).ConfigureAwait(false);
+
+            if (result.Status == AuthStatus.Ok)
+            {
+                _connection.IsSignedIn = true;
+                _connection.RememberPasswordSignIn(host.Trim(), tcpPort, username.Trim(), password);
+                return new AuthenticationOutcome(true, GameText.Get("auth.signed_in"), result.AccountId);
+            }
+
+            return new AuthenticationOutcome(false, FormatAuthStatus(result.Status));
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (RequestRejectedException ex)
+        {
+            return new AuthenticationOutcome(false, await DescribeSignInRejectionAsync(ex).ConfigureAwait(false));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            await _connection.TearDownTransportsAsync().ConfigureAwait(false);
+
+            // The exception text names sockets and addresses: log it for developers, show the player plain words.
+            await Console.Error.WriteLineAsync($"[Auth] Connection failed: {ex.Message}").ConfigureAwait(false);
+            return new AuthenticationOutcome(false, GameText.Get("auth.server_unreachable"));
+        }
+    }
+
+    /// <inheritdoc cref="Abstractions.Identity.IAuthenticationGateway"/>
+    public async Task<AuthenticationOutcome> RegisterAsync(
+        string host,
+        ushort tcpPort,
+        string username,
+        string password,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(host) || tcpPort == 0)
+        {
+            return new AuthenticationOutcome(false, GameText.Get("auth.invalid_endpoint"));
+        }
+
+        string trimmedUser = username?.Trim() ?? string.Empty;
+        if (trimmedUser.Length < CharacterNameRules.MinLength || trimmedUser.Length > 24)
+        {
+            return new AuthenticationOutcome(false, GameText.Get("auth.username_length"));
+        }
+
+        if (string.IsNullOrEmpty(password) || password.Length < 6 || password.Length > 128)
+        {
+            return new AuthenticationOutcome(false, GameText.Get("auth.password_length"));
+        }
+
+        try
+        {
+            TcpSession tcp = await _connection.EnsureTcpConnectedAsync(host.Trim(), tcpPort, _onNewConnection, ct).ConfigureAwait(false);
+            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
+
+            using PacketScope<AuthRegister> lease = PacketFactory<AuthRegister>.Acquire();
+            lease.Value.Username = trimmedUser;
+            lease.Value.Password = password;
+            lease.Value.ClientProtocolVersion = WireProtocol.Version;
+
+            using AuthResult result = await tcp.RequestAsync<AuthResult>(
+                lease.Value,
+                reqOpts,
+                predicate: null,
+                ct).ConfigureAwait(false);
+
+            if (result.Status == AuthStatus.Ok)
+            {
+                _connection.IsSignedIn = true;
+                _connection.RememberPasswordSignIn(host.Trim(), tcpPort, trimmedUser, password);
+                return new AuthenticationOutcome(true, GameText.Get("auth.registered"), result.AccountId);
+            }
+
+            return new AuthenticationOutcome(false, FormatAuthStatus(result.Status));
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (RequestRejectedException ex)
+        {
+            return new AuthenticationOutcome(false, await DescribeSignInRejectionAsync(ex).ConfigureAwait(false));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            await _connection.TearDownTransportsAsync().ConfigureAwait(false);
+
+            // The exception text names sockets and addresses: log it for developers, show the player plain words.
+            await Console.Error.WriteLineAsync($"[Auth] Connection failed: {ex.Message}").ConfigureAwait(false);
+            return new AuthenticationOutcome(false, GameText.Get("auth.server_unreachable"));
+        }
+    }
+
+    /// <inheritdoc cref="Abstractions.Identity.IAuthenticationGateway"/>
+    public async Task<AuthenticationOutcome> LoginWithTokenAsync(
+        string host,
+        ushort tcpPort,
+        Bytes32 token,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(host) || tcpPort == 0)
+        {
+            return new AuthenticationOutcome(false, GameText.Get("auth.invalid_endpoint"));
+        }
+
+        if (token.IsZero)
+        {
+            return new AuthenticationOutcome(false, GameText.Get("auth.invalid_credentials"));
+        }
+
+        try
+        {
+            TcpSession tcp = await _connection.EnsureTcpConnectedAsync(host.Trim(), tcpPort, _onNewConnection, ct).ConfigureAwait(false);
+            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
+            using AuthResult result = await RequestTokenSignInAsync(tcp, reqOpts, token, ct).ConfigureAwait(false);
+
+            if (result.Status == AuthStatus.Ok)
+            {
+                _connection.IsSignedIn = true;
+                _connection.RememberTokenSignIn(host.Trim(), tcpPort, token);
+                return new AuthenticationOutcome(true, GameText.Get("auth.signed_in"), result.AccountId);
+            }
+
+            return new AuthenticationOutcome(false, FormatAuthStatus(result.Status), CredentialsRejected: result.Status == AuthStatus.InvalidCredentials);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (RequestRejectedException ex)
+        {
+            return new AuthenticationOutcome(false, await DescribeSignInRejectionAsync(ex).ConfigureAwait(false));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            await _connection.TearDownTransportsAsync().ConfigureAwait(false);
+            await Console.Error.WriteLineAsync($"[Auth] Connection failed: {ex.Message}").ConfigureAwait(false);
+            return new AuthenticationOutcome(false, GameText.Get("auth.server_unreachable"));
+        }
+    }
+
+    /// <inheritdoc cref="Abstractions.Identity.IAuthenticationGateway"/>
+    public async Task<RememberTokenGrant?> RequestRememberTokenAsync(CancellationToken ct = default)
+    {
+        TcpSession tcp = this.RequireAuthenticatedTcpSession();
+        RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
+        using PacketScope<RememberTokenRequest> lease = PacketFactory<RememberTokenRequest>.Acquire();
+        using RememberTokenResult reply = await tcp.RequestAsync<RememberTokenResult>(
+            lease.Value,
+            reqOpts,
+            predicate: null,
+            ct).ConfigureAwait(false);
+
+        RememberTokenGrant? grant = reply.Status == OpStatus.Ok && !reply.Token.IsZero
+            ? new RememberTokenGrant(reply.Token, DateTimeOffset.FromUnixTimeSeconds(reply.ExpiresAtUnixSeconds))
+            : null;
+        reply.Token = Bytes32.Zero; // the pooled reply must not keep the secret
+        return grant;
+    }
+
+    /// <inheritdoc cref="Abstractions.Identity.IAuthenticationGateway"/>
+    public async Task RevokeRememberTokenAsync(string host, ushort tcpPort, Bytes32 token, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(host) || tcpPort == 0 || token.IsZero)
+        {
+            return;
+        }
+
+        try
+        {
+            TcpSession tcp = await _connection.EnsureTcpConnectedAsync(host.Trim(), tcpPort, _onNewConnection, ct).ConfigureAwait(false);
+            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(3000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
+            using PacketScope<RememberTokenRevoke> lease = PacketFactory<RememberTokenRevoke>.Acquire();
+            lease.Value.Token = token;
+            try
+            {
+                using MutationResult _ = await tcp.RequestAsync<MutationResult>(lease.Value, reqOpts, MutationReplies.RememberTokenRevoke, ct).ConfigureAwait(false);
+            }
+            finally
+            {
+                lease.Value.Token = Bytes32.Zero; // the pooled request must not keep the secret
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Best effort: the local copy is deleted regardless, and the token expires on the server by itself.
+            await Console.Error.WriteLineAsync($"[Auth] Could not revoke the remembered sign-in: {ex.Message}").ConfigureAwait(false);
+        }
+    }
+
+    /// <inheritdoc cref="Abstractions.Identity.IAuthenticationGateway"/>
+    public async Task<IReadOnlyList<CharacterRosterEntry>> ListCharactersAsync(CancellationToken ct = default)
+    {
+        TcpSession tcp = this.RequireAuthenticatedTcpSession();
+        RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
+
+        List<CharacterRosterEntry> roster = [];
+        using PacketScope<CharacterListRequest> lease = PacketFactory<CharacterListRequest>.Acquire();
+        await foreach (CharacterSummary item in tcp.StreamAsync<CharacterSummary>(
+            lease.Value,
+            reqOpts,
+            ct).ConfigureAwait(false))
+        {
+            if (item.IsTerminator || item.CharacterId == Guid.Empty)
+            {
+                continue;
+            }
+
+            _characterNames[item.CharacterId] = item.Name;
+            _ = CharacterLook.TryCreate(item.RaceId, item.BodyType, item.AppearanceOptions, out CharacterLook look);
+            roster.Add(new CharacterRosterEntry(
+                item.CharacterId,
+                item.Name,
+                item.Power,
+                item.ZoneTier,
+                item.PositionX,
+                item.PositionY,
+                look,
+                (HeroArchetypeClass)item.ClassId,
+                item.Traits));
+        }
+
+        return roster;
+    }
+
+    /// <inheritdoc cref="Abstractions.Identity.IAuthenticationGateway"/>
+    public async Task<(bool Succeeded, string Message)> CreateCharacterAsync(
+        string characterName,
+        CharacterLook look,
+        CancellationToken ct = default)
+    {
+        TcpSession tcp = this.RequireAuthenticatedTcpSession();
+        CharacterNameValidationError validationError = CharacterNameRules.Validate(characterName);
+        if (validationError == CharacterNameValidationError.Length)
+        {
+            return (false, GameText.Get("auth.name_length"));
+        }
+
+        if (validationError == CharacterNameValidationError.InvalidCharacters)
+        {
+            return (false, GameText.Get("auth.invalid_name"));
+        }
+
+        RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
+        using PacketScope<CharacterCreate> lease = PacketFactory<CharacterCreate>.Acquire();
+        lease.Value.CharacterName = characterName;
+        lease.Value.RaceId = look.RaceId;
+        lease.Value.BodyType = look.BodyType;
+        lease.Value.AppearanceOptions = look.ToOptionArray();
+
+        MutationResult created;
+        try
+        {
+            created = await tcp.RequestAsync<MutationResult>(
+                lease.Value,
+                reqOpts,
+                MutationReplies.CharacterCreate,
+                ct).ConfigureAwait(false);
+        }
+        catch (RequestRejectedException ex)
+        {
+            return (false, RequestRejections.IsTooFast(ex)
+                ? GameText.Get(RequestRejections.TooFastKey)
+                : GameText.Format("auth.create_failed", new TextArg("status", ex.Reason.ToString())));
+        }
+
+        using MutationResult reply = created;
+        if (reply.Status == OpStatus.Ok)
+        {
+            _lookChosen(look);
+            return (true, GameText.Format("auth.character_created", new TextArg("name", characterName)));
+        }
+
+        if (reply.Status == OpStatus.Invalid)
+        {
+            return (false, GameText.Get("auth.invalid_name"));
+        }
+
+        if (reply.Status == OpStatus.Conflict)
+        {
+            return (false, GameText.Get("auth.name_taken"));
+        }
+
+        return (false, GameText.Format("auth.create_failed", new TextArg("status", reply.Status.ToString())));
+    }
+
+    internal static async Task<AuthResult> RequestPasswordSignInAsync(TcpSession tcp, RequestOptions reqOpts, string username, string password, CancellationToken ct)
+    {
+        using PacketScope<AuthLogin> lease = PacketFactory<AuthLogin>.Acquire();
+        lease.Value.Username = username;
+        lease.Value.Password = password;
+        lease.Value.ClientProtocolVersion = WireProtocol.Version;
+        return await tcp.RequestAsync<AuthResult>(lease.Value, reqOpts, predicate: null, ct).ConfigureAwait(false);
+    }
+
+    internal static async Task<AuthResult> RequestTokenSignInAsync(TcpSession tcp, RequestOptions reqOpts, Bytes32 token, CancellationToken ct)
+    {
+        using PacketScope<TokenSignInRequest> lease = PacketFactory<TokenSignInRequest>.Acquire();
+        lease.Value.Token = token;
+        lease.Value.ClientProtocolVersion = WireProtocol.Version;
+        try
+        {
+            return await tcp.RequestAsync<AuthResult>(lease.Value, reqOpts, predicate: null, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            lease.Value.Token = Bytes32.Zero; // the pooled request must not keep the secret
+        }
+    }
+
+    // A rejected sign-in reached the server: the text says so instead of "unreachable".
+    private static async Task<string> DescribeSignInRejectionAsync(RequestRejectedException rejection)
+    {
+        await Console.Error.WriteLineAsync($"[Auth] Request rejected: {rejection.Reason}").ConfigureAwait(false);
+        return RequestRejections.IsTooFast(rejection)
+            ? GameText.Get(RequestRejections.TooFastKey)
+            : GameText.Format("auth.error_status", new TextArg("status", rejection.Reason.ToString()));
+    }
+
+    public TcpSession RequireAuthenticatedTcpSession()
+    {
+        if (_connection.Tcp is not { IsConnected: true } tcp || !_connection.IsSignedIn)
+        {
+            throw new InvalidOperationException("Session must connect and authenticate before issuing world requests.");
+        }
+
+        return tcp;
+    }
+
+    private static string FormatProfileAvailability(ProfileAvailability availability, string profileName) => availability switch
+    {
+        ProfileAvailability.Online => GameText.Format("server_join.error.online", new TextArg("name", profileName)),
+        ProfileAvailability.NameTaken => GameText.Format("server_join.error.name_taken", new TextArg("name", profileName)),
+        ProfileAvailability.InvalidName => GameText.Get("auth.invalid_name"),
+        ProfileAvailability.ProtocolMismatch => GameText.Get("auth.version_mismatch"),
+        ProfileAvailability.Locked => GameText.Get("auth.banned"),
+        ProfileAvailability.Available or ProfileAvailability.Registered or _ => string.Empty,
+    };
+
+    private static string FormatAuthStatus(AuthStatus status) => status switch
+    {
+        AuthStatus.InvalidCredentials => GameText.Get("auth.invalid_credentials"),
+        AuthStatus.AccountExists => GameText.Get("auth.username_exists"),
+        AuthStatus.Locked => GameText.Get("auth.banned"),
+        AuthStatus.InvalidInput => GameText.Get("auth.invalid_format"),
+        AuthStatus.ProtocolMismatch => GameText.Get("auth.version_mismatch"),
+        AuthStatus.Ok => GameText.Format("auth.error_status", new TextArg("status", status.ToString())),
+        _ => GameText.Format("auth.error_status", new TextArg("status", status.ToString())),
+    };
+
+    /// <summary>
+    /// The auto-login starter look: the catalog's default, on the first race's body named <paramref name="bodyCode"/>
+    /// when it has one (ADR-042).
+    /// </summary>
+    internal static CharacterLook StarterLook(RaceCatalog? races, string? bodyCode)
+    {
+        if (races is null)
+        {
+            return default;
+        }
+
+        CharacterLook look = races.DefaultLook();
+        BodyTypeDefinition? body = bodyCode is null
+            ? null
+            : races.Races[0].Bodies.Find(b => string.Equals(b.Code, bodyCode, StringComparison.OrdinalIgnoreCase));
+        if (body is null)
+        {
+            return look;
+        }
+
+        Span<byte> options = stackalloc byte[look.OptionCount];
+        look.CopyOptionsTo(options);
+        return new CharacterLook(look.RaceId, body.Id, options);
+    }
+}

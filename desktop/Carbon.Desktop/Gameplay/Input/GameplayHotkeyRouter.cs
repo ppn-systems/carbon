@@ -59,7 +59,7 @@ internal sealed class GameplayHotkeyRouter
             else if (_state.Social.IsOpen)
             {
                 // ADR-066: Esc closes active confirm dialog / blurs focused input before closing the Social modal.
-                if (!_hud.Input.HandleSocialEscape())
+                if (!_hud.SocialWindow.HandleSocialEscape())
                 {
                     _state.Social.Close();
                 }
@@ -72,27 +72,27 @@ internal sealed class GameplayHotkeyRouter
             {
                 _state.CreativeCatalog.SearchInput.IsFocused = false;
             }
-            else if (_hud.Input.CloseStatusEffectDetails())
+            else if (_hud.StatusStrip.CloseStatusEffectDetails())
             {
                 // ADR-029: Esc closes the status effect details first.
             }
             else if (_state.ShowSettingsModal)
             {
-                if (!_hud.Input.HandleSettingsEscape())
+                if (!_hud.SettingsWindow.HandleSettingsEscape())
                 {
                     _state.ShowSettingsModal = false;
                 }
             }
             else if (_state.IsWorldMapInputCapturingText)
             {
-                _hud.Input.ConfirmWorldMapPinName();
+                _hud.WorldMapWindow.ConfirmWorldMapPinName();
             }
             else if (_state.ShowPlayerModal &&
                      _state.ActivePlayerTab == PlayerModalTab.Character &&
-                     (_hud.Input.IsCharacterRespecPopupOpen || _hud.Input.IsCharacterUpgradePopupOpen))
+                     (_hud.CharacterTab.IsCharacterRespecPopupOpen || _hud.CharacterTab.IsCharacterUpgradePopupOpen))
             {
-                _hud.Input.CloseCharacterRespecPopup();
-                _hud.Input.CloseCharacterUpgradePopup();
+                _hud.CharacterTab.CloseCharacterRespecPopup();
+                _hud.CharacterTab.CloseCharacterUpgradePopup();
             }
             else if (_state.ShowPlayerModal &&
                      (_state.ActivePlayerTab is PlayerModalTab.Character or PlayerModalTab.Skills) &&
@@ -101,7 +101,7 @@ internal sealed class GameplayHotkeyRouter
                 _state.ReturnToInventoryOnClose = false;
                 _state.ActivePlayerTab = PlayerModalTab.Inventory;
             }
-            else if (_state.ShowLuckyWheelModal && _hud.Input.HandleLuckyWheelEscape(_session))
+            else if (_state.ShowLuckyWheelModal && _hud.LuckyWheelWindow.HandleLuckyWheelEscape(_session))
             {
                 // ADR-082: Esc skips the active wheel spin animation (or dismisses the reward showcase) first.
             }

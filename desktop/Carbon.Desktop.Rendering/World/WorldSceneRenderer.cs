@@ -29,8 +29,6 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Graphics.OpenGL.States;
-using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Landmarks;
@@ -60,9 +58,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
     // GPU resources, created on first draw (EnsureGpuResources) so the renderer can be built without a GL context.
     private GeometryBatch _geometryBatch = null!;
     private ChunkTerrainRenderer _terrainRenderer = null!;
-    private Texture2D? _radialGlowTexture;
     private bool _gpuReady;
-    private WorldPostPipeline? _post;
+    private readonly WorldLightingPass _lighting;
     private readonly string? _qualityOverride;
     private string? _gpuRenderer;
     private GraphicsQuality? _qualityChoice;
@@ -124,6 +121,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _actors = new WorldActorRenderer(_art);
         _atmosphere = new Atmosphere(options.StartHour, options.DayLengthSeconds, options.WeatherRainOverride);
         _qualityOverride = options.GraphicsQualityOverride;
+        _lighting = new WorldLightingPass(device, _atmosphere, _lights);
         this.RefreshQuality();
     }
 
@@ -342,7 +340,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         // Pixel-art mode: outlines and strokes in the world pass stay at least one low-res pixel wide (ADR-051).
         // Set every frame on the world batch, which only this renderer uses; scale 1 leaves the minimum at zero.
         _geometryBatch.MinLineThickness = pixelScale > 1 ? PixelArtPolicy.MinLineWorldWidth(pixelScale, cameraRig.Camera.Zoom) : 0f;
-        WorldPostPipeline? post = _plan.UsesOffscreenScene ? this.EnsurePostPipeline() : null;
+        WorldPostPipeline? post = _plan.UsesOffscreenScene ? _lighting.EnsurePostPipeline() : null;
         if (post is not null)
         {
             post.BeginScene(in _plan, viewportWidth, viewportHeight, pixelScale, in clearColor);
@@ -503,7 +501,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         RiftTorchRenderer.Draw(_geometryBatch, in rift, playerPos, _lights, tileSize, minX, maxX, minY, maxY, _animTime, collectLights);
         CookingPotEffectRenderer.DrawVisibleCookingPots(_geometryBatch, _structureEffects.GetSpan(StructureKind.CookingPot), _lights, tileSize, minX, maxX, minY, maxY, _animTime, collectLights);
         WaystoneEffectRenderer.DrawVisibleWaystones(_geometryBatch, _structureEffects.GetSpan(StructureKind.Waystone), _lights, tileSize, minX, maxX, minY, maxY, _animTime, collectLights);
-        this.CollectCavePortalLights(_structureEffects.GetSpan(StructureKind.CaveEntrance), _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, minX, maxX, minY, maxY, collectLights);
+        CavePortalLights.Collect(_lights, _structureEffects.GetSpan(StructureKind.CaveEntrance), _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, minX, maxX, minY, maxY, collectLights);
         AirshipBalloonRenderer.DrawVisibleBalloons(
             _geometryBatch,
             _structureEffects.GetSpan(StructureKind.AirshipBalloon),
@@ -530,7 +528,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _vfxLayer.AppendLights(_lights, _vfxLibrary);
         }
 
-        this.DrawLightingPass(post, spriteBatch, in viewProj, playerPos, in playerLightProfile, minX, minY, maxX, maxY, viewportWidth, viewportHeight, pixelScale);
+        _lighting.Draw(_geometryBatch, in _plan, post, spriteBatch, in viewProj, playerPos, in playerLightProfile, minX, minY, maxX, maxY, viewportWidth, viewportHeight, pixelScale);
 
         if (spriteBatch is not null && _vfxLibrary is not null)
         {
@@ -645,67 +643,6 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 Vector2 canopy = tree.WorldPosition + new Vector2(sway, tree.CanopyOffsetY);
                 uint seed = ((uint)(int)tree.WorldPositionX * 73856093u) ^ ((uint)(int)tree.WorldPositionY * 19349663u);
                 FallingLeaves.Draw(_geometryBatch, in tree, seed, canopy, (12f * tree.Scale) - tree.CanopyOffsetY, _animTime, _atmosphere.Rain, _frameWindStrength);
-            }
-        }
-    }
-
-    private void DrawLightingPass(WorldPostPipeline? post, SpriteBatch? spriteBatch, in Matrix4x4 viewProj, Vector2 playerPos, in PlayerLightProfile playerLightProfile, float minX, float minY, float maxX, float maxY, int viewportWidth, int viewportHeight, int pixelScale)
-    {
-        // Pass 5: Day/night lighting, weather overlay & interior dimming.
-        _atmosphere.CollectPlayerLantern(_lights, playerPos, in playerLightProfile);
-        if (post is not null)
-        {
-            // ADR-041: lights into the half-res light map (cleared to the ambient), then one composite to the back buffer.
-            _atmosphere.CollectFireflyLights(_lights, playerPos);
-            bool hasLights = _atmosphere.HasLightMapLights(_lights);
-            if (hasLights)
-            {
-                post.BeginLightMap(_atmosphere.Ambient);
-                if (spriteBatch is not null && _radialGlowTexture is not null)
-                {
-                    spriteBatch.Begin(DepthSortMode.Immediate, BlendState.Additive, transformMatrix: viewProj);
-                    _atmosphere.DrawLightMapLights(spriteBatch, _radialGlowTexture, _lights);
-                    spriteBatch.End();
-                }
-                else
-                {
-                    _geometryBatch.Begin(viewProj, BlendState.Additive);
-                    _atmosphere.DrawLightMapLights(_geometryBatch, _lights);
-                    _geometryBatch.End();
-                }
-            }
-
-            post.Composite(
-                in _plan,
-                TimeOfDayGrading.Sample(
-                    _atmosphere.Hour,
-                    _atmosphere.Rain,
-                    _atmosphere.EffectiveMoonIllumination,
-                    _atmosphere.BloodMoonStrength,
-                    _atmosphere.BloodWarningStrength),
-                _atmosphere.Ambient,
-                viewportWidth,
-                viewportHeight,
-                pixelScale,
-                hasLights);
-        }
-        else
-        {
-            _geometryBatch.Begin(viewProj, Atmosphere.Multiply);
-            _atmosphere.DrawAmbient(_geometryBatch, minX, minY, maxX, maxY);
-            _geometryBatch.End();
-
-            if (spriteBatch is not null && _radialGlowTexture is not null)
-            {
-                spriteBatch.Begin(DepthSortMode.Immediate, BlendState.Additive, transformMatrix: viewProj);
-                _atmosphere.DrawLights(spriteBatch, _radialGlowTexture, _lights);
-                spriteBatch.End();
-            }
-            else
-            {
-                _geometryBatch.Begin(viewProj, BlendState.Additive);
-                _atmosphere.DrawLights(_geometryBatch, _lights);
-                _geometryBatch.End();
             }
         }
     }
@@ -850,9 +787,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
         {
             if (_gpuReady)
             {
-                _post?.Dispose();
+                _lighting.Dispose();
                 _vfxLibrary?.Dispose();
-                _radialGlowTexture?.Dispose();
                 _terrainRenderer.Dispose();
                 _geometryBatch.Dispose();
             }
@@ -906,45 +842,6 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _roofs);
     }
 
-    private void CollectCavePortalLights(
-        ReadOnlySpan<(int Tx, int Ty)> entrances,
-        ReadOnlySpan<(int Tx, int Ty)> exits,
-        float tileSize,
-        float minX,
-        float maxX,
-        float minY,
-        float maxY,
-        bool collectLights)
-    {
-        if (!collectLights)
-        {
-            return;
-        }
-
-        float pad = 192f;
-        for (int i = 0; i < entrances.Length; i++)
-        {
-            (int tx, int ty) = entrances[i];
-            float wx = (tx + 0.5f) * tileSize;
-            float wy = (ty + 0.5f) * tileSize;
-            if (wx >= minX - pad && wx <= maxX + pad && wy >= minY - pad && wy <= maxY + pad)
-            {
-                _lights.Add(new Atmospherics.PointLight(new Vector2(wx + 8f, wy), 92f, new ColorRgba(255, 180, 100), 0.72f));
-            }
-        }
-
-        for (int i = 0; i < exits.Length; i++)
-        {
-            (int tx, int ty) = exits[i];
-            float wx = (tx + 0.5f) * tileSize;
-            float wy = (ty + 0.5f) * tileSize;
-            if (wx >= minX - pad && wx <= maxX + pad && wy >= minY - pad && wy <= maxY + pad)
-            {
-                _lights.Add(new Atmospherics.PointLight(new Vector2(wx, wy + 6f), 135f, new ColorRgba(184, 216, 255), 0.85f));
-            }
-        }
-    }
-
     // Clouds, rain, splashes and fireflies, and the interior dimming around the room the player stands in.
     private void DrawWeatherOverlay(CameraRig2D cameraRig, float minX, float minY, float maxX, float maxY, Vector2 playerPos, bool isDungeon)
     {
@@ -971,57 +868,11 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _geometryBatch = new GeometryBatch(_device);
         _terrainRenderer = new ChunkTerrainRenderer(_device, _art);
         _vfxLibrary = SpriteVfxLibrary.Load(_device, _modVfxDirectories);
-        if (_device.Gl is not null)
-        {
-            _radialGlowTexture = CreateRadialGlowTexture(_device);
-        }
+        _lighting.CreateResources();
 
         _gpuRenderer = _device.Capabilities?.Renderer;
         _gpuReady = true;
         this.RefreshQuality();
-    }
-
-    private static Texture2D CreateRadialGlowTexture(IGraphicsDevice device)
-    {
-        const int size = 64;
-        const float half = size * 0.5f;
-        byte[] rgba = new byte[size * size * 4];
-        for (int y = 0; y < size; y++)
-        {
-            float v = ((y + 0.5f) / half) - 1f;
-            for (int x = 0; x < size; x++)
-            {
-                float u = ((x + 0.5f) / half) - 1f;
-                float dist = MathF.Sqrt((u * u) + (v * v));
-                byte alpha = (byte)MathF.Round(Math.Clamp(1f - dist, 0f, 1f) * 255f);
-                int idx = ((y * size) + x) * 4;
-                rgba[idx] = 255;
-                rgba[idx + 1] = 255;
-                rgba[idx + 2] = 255;
-                rgba[idx + 3] = alpha;
-            }
-        }
-
-        Texture2D? tex = null;
-        try
-        {
-            tex = new Texture2D(
-                device.Gl,
-                device.StateCache,
-                size,
-                size,
-                TextureFormat.Rgba8,
-                TextureFilter.Linear,
-                TextureWrap.ClampToEdge);
-            tex.SetData(rgba);
-            Texture2D owned = tex;
-            tex = null;
-            return owned;
-        }
-        finally
-        {
-            tex?.Dispose();
-        }
     }
 
     // Resolves the preset (override, saved choice, GPU default) and its pass plan; runs only when an input changes.
@@ -1029,16 +880,5 @@ public sealed partial class WorldSceneRenderer : IDisposable
     {
         this.Quality = GraphicsQualityPolicy.Resolve(_qualityOverride, _qualityChoice, _gpuRenderer);
         _plan = PostPassPlan.For(this.Quality);
-    }
-
-    // Created lazily when the device provides an active GL context so headless mocks can skip post passes.
-    private WorldPostPipeline? EnsurePostPipeline()
-    {
-        if (_post is null && _device.Gl is not null)
-        {
-            _post = new WorldPostPipeline(_device);
-        }
-
-        return _post;
     }
 }

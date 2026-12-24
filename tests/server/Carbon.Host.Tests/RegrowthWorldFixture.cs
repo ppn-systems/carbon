@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -10,7 +9,7 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps.S2C;
-using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -20,7 +19,6 @@ using Carbon.Maps.Generators.Stages;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Primitives;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Maps.Props.Growth;
@@ -38,15 +36,17 @@ internal sealed class RegrowthWorldFixture : IDisposable
     public const int TickRate = 30;
     public const float TileSize = 32f;
 
-    private readonly string _dbPath;
-    private readonly SqliteConnectionFactory _factory;
+    private readonly TestDatabase _database;
+    private readonly PersistenceStores _stores;
+    private readonly bool _ownsDatabase;
     private readonly PropRegrowthRules _rules;
     private readonly Dictionary<uint, int> _baseline = [];
 
-    private RegrowthWorldFixture(string dbPath, SqliteConnectionFactory factory, PropRegrowthRules rules, AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink)
+    private RegrowthWorldFixture(TestDatabase database, bool ownsDatabase, PersistenceStores stores, PropRegrowthRules rules, AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink)
     {
-        _dbPath = dbPath;
-        _factory = factory;
+        _database = database;
+        _ownsDatabase = ownsDatabase;
+        _stores = stores;
         _rules = rules;
         this.World = world;
         this.Sink = sink;
@@ -63,19 +63,20 @@ internal sealed class RegrowthWorldFixture : IDisposable
         int propY,
         ItemSlot tool,
         bool standOnTile = false,
-        float stamina = 100f)
+        float stamina = 100f,
+        TestDatabase? database = null)
     {
-        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-regrowth-{Guid.NewGuid():N}.db");
-        SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-        await new SqliteSchemaMigrator(factory).MigrateAsync().ConfigureAwait(false);
-        SqliteAccountStore accounts = new(factory);
-        SqliteCharacterStore characters = new(factory);
+        bool ownsDatabase = database is null;
+        database ??= TestDatabase.Create(DatabaseProvider.Sqlite);
+        PersistenceStores stores = await database.OpenMigratedAsync().ConfigureAwait(false);
+        IAccountStore accounts = database.Accounts;
+        ICharacterStore characters = database.Characters;
         DateTimeOffset now = new(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);
         Guid accountId = Guid.NewGuid();
         _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "grower", "GROWER", Bytes32.Zero, [2], now, false)).ConfigureAwait(false);
 
         AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
-        AuthoritativeWorld world = CreateWorld(factory, rules, sink);
+        AuthoritativeWorld world = CreateWorld(stores, database, rules, sink);
         await world.InitializeFromStoreAsync().ConfigureAwait(false);
 
         InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
@@ -101,7 +102,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
             Flags: CharacterTraits.StarterLoadoutGranted);
         _ = await characters.TryCreateAsync(hero).ConfigureAwait(false);
         world.TryEnterWorld(Conn, hero).Status.Should().Be(OpStatus.Ok);
-        return new RegrowthWorldFixture(dbPath, factory, rules, world, sink);
+        return new RegrowthWorldFixture(database, ownsDatabase, stores, rules, world, sink);
     }
 
     /// <summary>Builds a <c>props.json</c> with short delays for tests; trees grow stump 6 s, sapling 4 s, young 20 s.</summary>
@@ -192,7 +193,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
 
     public bool IsDestroyed(int x, int y) => IsDestroyed(this.World, x, y);
 
-    public AuthoritativeWorld Restart() => CreateWorld(_factory, _rules, new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink());
+    public AuthoritativeWorld Restart() => CreateWorld(_stores, _database, _rules, new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink());
 
     /// <summary>Strikes the prop until <paramref name="done"/> holds; returns the strikes that landed.</summary>
     public int StrikeUntil(int x, int y, Func<(bool Destroyed, TreeGrowthStage Stage), bool> done)
@@ -256,22 +257,21 @@ internal sealed class RegrowthWorldFixture : IDisposable
 
     public void Dispose()
     {
-        _factory.Dispose();
-        SqliteConnection.ClearAllPools();
-        if (File.Exists(_dbPath))
+        _stores.Dispose();
+        if (_ownsDatabase)
         {
-            File.Delete(_dbPath);
+            _database.Dispose();
         }
     }
 
-    private static AuthoritativeWorld CreateWorld(SqliteConnectionFactory factory, PropRegrowthRules rules, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink) =>
+    private static AuthoritativeWorld CreateWorld(PersistenceStores stores, TestDatabase database, PropRegrowthRules rules, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink) =>
         new(
             Seed,
             TileSize,
             0.0008f,
             TickRate,
-            new SqliteChunkDeltaStore(factory),
-            new SqliteCharacterStore(factory),
+            stores.ChunkDeltas,
+            database.Characters,
             sink,
             entropy: TestGameplayEntropy.Create(Seed),
             propRegrowth: rules);
