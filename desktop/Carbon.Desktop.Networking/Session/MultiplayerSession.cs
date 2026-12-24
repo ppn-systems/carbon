@@ -572,10 +572,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     /// <inheritdoc/>
     public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx) => _stations.IsNearForgeStation(maxDistance);
 
-    /// <summary>Returns whether an intact forge anvil stands within the server's crafting reach (<see cref="StationReach"/>).</summary>
-    internal static bool IsAnvilInReach(IReadOnlyBuildingGrid buildings, Vector2 playerPos, float tileSize) =>
-        StationSession.IsAnvilInReach(buildings, playerPos, tileSize);
-
     /// <inheritdoc/>
     public int GetRepairStationTier(RepairVenue venue) => _stations.GetRepairStationTier(venue);
 

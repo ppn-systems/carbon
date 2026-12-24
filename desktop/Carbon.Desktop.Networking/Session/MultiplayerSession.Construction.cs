@@ -7,7 +7,6 @@ using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
-using Carbon.Desktop.Networking.World;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -63,9 +62,6 @@ public sealed partial class MultiplayerSession
 
     /// <inheritdoc/>
     public bool TryUpdateBuildPermission(string targetCharacterName, bool allow) => _building.TryUpdateBuildPermission(targetCharacterName, allow);
-
-    internal static bool IsPlacementInReach(Vector2 playerPos, Vector2 aimWorldPosition, float tileSize, float reachTiles) =>
-        BuildingSession.IsPlacementInReach(playerPos, aimWorldPosition, tileSize, reachTiles);
 
     void IWorldInboxSink.ApplyConstructionMarker(ConstructionMarker marker) => _building.ApplyConstructionMarker(marker);
 

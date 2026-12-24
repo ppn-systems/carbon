@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Networking.Player;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -46,9 +45,6 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public bool TryToggleRest() =>
         _growth.TryToggleRest();
-
-    internal static bool IsToolStrikeInReach(Vector2 playerPos, Vector2 aimWorldPosition, float tileSize) =>
-        ActionSession.IsToolStrikeInReach(playerPos, aimWorldPosition, tileSize);
 
     /// <inheritdoc/>
     public void SelectHotbarSlot(byte slotIndex) => _inventory.SelectHotbarSlot(slotIndex);
