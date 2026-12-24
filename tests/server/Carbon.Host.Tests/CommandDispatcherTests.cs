@@ -265,6 +265,9 @@ public sealed class CommandDispatcherTests
 
     private sealed class InMemoryAccountStore : IAccountStore
     {
+        public Task<bool> TryChangePasswordAsync(Guid accountId, byte[] expectedSalt, Nalix.Abstractions.Primitives.Bytes32 hash, byte[] salt, CancellationToken ct = default) =>
+            Task.FromResult(false);
+
         private readonly Dictionary<Guid, AccountRecord> _byId = [];
         private readonly Dictionary<string, Guid> _byName = new(StringComparer.Ordinal);
 

@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,6 +17,7 @@ using Nalix.Abstractions.Primitives;
 using Nalix.Codec.Security.Hashing;
 using Nalix.Codec.Security.Primitives;
 using Carbon.Progression.Config;
+using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.Identity;
 
@@ -23,8 +25,11 @@ namespace Carbon.Application.Identity;
 /// Application identity service implementing account registration, password verification,
 /// and character creation without persistence-driver or transport coupling.
 /// </summary>
-public sealed class AuthService : IAuthService, IDisposable
+public sealed partial class AuthService : IAuthService, IDisposable
 {
+    /// <summary>Minimum length of a password an account is given.</summary>
+    public const int MinPasswordLength = 6;
+
     /// <summary>Maximum accepted password length, for both registration and login.</summary>
     public const int MaxPasswordLength = 128;
 
@@ -38,6 +43,7 @@ public sealed class AuthService : IAuthService, IDisposable
     private readonly Func<RaceCatalog> _races;
     private readonly Lazy<(Bytes32 Hash, byte[] Salt)> _dummyCredentials;
     private readonly SingleplayerAuthOptions _singleplayer;
+    private readonly ILogger? _logger;
 
     /// <summary>
     /// Bounds concurrent password hashing so a flood of logins cannot occupy every core; the hashing itself runs on
@@ -72,6 +78,7 @@ public sealed class AuthService : IAuthService, IDisposable
     /// </param>
     /// <param name="races">Returns the world's current race catalog; defaults to the shipped <c>races.json</c> (ADR-042).</param>
     /// <param name="singleplayer">Optional singleplayer host authentication isolation settings (ADR-064).</param>
+    /// <param name="logger">Optional log for account security events (ADR-127).</param>
     public AuthService(
         IAccountStore accounts,
         ICharacterStore characters,
@@ -81,12 +88,14 @@ public sealed class AuthService : IAuthService, IDisposable
         Func<ProgressionConfig>? progression = null,
         IRememberTokenStore? rememberTokens = null,
         Func<RaceCatalog>? races = null,
-        SingleplayerAuthOptions? singleplayer = null)
+        SingleplayerAuthOptions? singleplayer = null,
+        ILogger? logger = null)
     {
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _characters = characters ?? throw new ArgumentNullException(nameof(characters));
         _hasher = hasher ?? throw new ArgumentNullException(nameof(hasher));
         _time = time ?? TimeProvider.System;
+        _logger = logger;
         _singleplayer = singleplayer ?? SingleplayerAuthOptions.Disabled;
         this.Kicked = new KickedAccounts(_time);
         _rememberTokens = new RememberTokenIssuer(rememberTokens ?? NullRememberTokenStore.Instance, _accounts, _time);
@@ -177,7 +186,7 @@ public sealed class AuthService : IAuthService, IDisposable
             return new AuthOutcome(AuthStatus.ProtocolMismatch, Guid.Empty);
         }
 
-        if (!IsValidIdentifier(username, CharacterNameRules.MinLength, 24) || string.IsNullOrEmpty(password) || password.Length < 6 || password.Length > MaxPasswordLength)
+        if (!IsValidIdentifier(username, CharacterNameRules.MinLength, 24) || string.IsNullOrEmpty(password) || password.Length < MinPasswordLength || password.Length > MaxPasswordLength)
         {
             return new AuthOutcome(AuthStatus.InvalidInput, Guid.Empty);
         }
@@ -267,6 +276,13 @@ public sealed class AuthService : IAuthService, IDisposable
         {
             _throttle.RecordAccountFailure(existing.Id, now);
             _throttle.RecordAddressFailure(address, now);
+            return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
+        }
+
+        // The password may have been changed while this one was being hashed (ADR-127 D5).
+        AccountRecord? current = await _accounts.FindByIdAsync(existing.Id, ct).ConfigureAwait(false);
+        if (current is not null && !CryptographicOperations.FixedTimeEquals(current.PasswordSalt, salt))
+        {
             return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
         }
 

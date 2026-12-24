@@ -51,7 +51,7 @@ internal static class HostStartupBindings
         IMailService? mail = null)
     {
         builder = builder
-            .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: options.Singleplayer, roleTracker: roleTracker, commandDispatcher: commandDispatcher, visibility: world))
+            .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: options.Singleplayer, roleTracker: roleTracker, commandDispatcher: commandDispatcher, visibility: world, disconnect: transportRegistry))
             .MapHandlers(() => new ConfigHandlers(configStore))
             .MapHandlers(() => new MapHandlers(world, transportRegistry, world, visibility: world))
             .MapHandlers(() => new EntityHandlers(world, transportRegistry))

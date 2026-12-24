@@ -53,6 +53,21 @@ public interface IAuthService
     Task RevokeRememberTokenAsync(Bytes32 token, CancellationToken ct = default);
 
     /// <summary>
+    /// Changes the account's password, or with an empty <paramref name="newPassword"/> only signs its devices out
+    /// (ADR-127). On <see cref="PasswordChangeCode.Ok"/> no remembered sign-in is left; closing the live sessions is the
+    /// caller's part.
+    /// </summary>
+    Task<PasswordChangeCode> ChangePasswordAsync(
+        Guid accountId,
+        string currentPassword,
+        string newPassword,
+        string? clientAddress,
+        CancellationToken ct = default);
+
+    /// <summary>Revokes every remember-me token of the account, among them one issued while its sessions were being closed.</summary>
+    Task RevokeRememberTokensAsync(Guid accountId, CancellationToken ct = default);
+
+    /// <summary>
     /// Lists all characters belonging to the authenticated account.
     /// </summary>
     Task<IReadOnlyList<CharacterRecord>> ListCharactersAsync(Guid accountId, CancellationToken ct = default);

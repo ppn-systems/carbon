@@ -271,7 +271,7 @@ public static class Program
             () => world.DefaultWorld.ItemRules,
             () => world.DefaultWorld.Progression,
             stores.RememberTokens,
-            () => world.DefaultWorld.Races, singleplayerAuth)
+            () => world.DefaultWorld.Races, singleplayerAuth, logger)
         {
             DebugKit = new DebugStarterKit
             {

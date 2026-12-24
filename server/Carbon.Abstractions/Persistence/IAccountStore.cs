@@ -43,4 +43,16 @@ public interface IAccountStore
     /// Updates <see cref="AccountRecord.RoleId"/> for <paramref name="accountId"/> and evicts caches (ADR-065).
     /// </summary>
     Task<bool> SetRoleAsync(System.Guid accountId, string roleId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Writes a new password hash and salt and deletes every remember-me token of the account in one transaction
+    /// (ADR-127 D4), but only while <paramref name="expectedSalt"/> is still the stored one.
+    /// </summary>
+    /// <returns><see langword="false"/>, having changed nothing, when the account is gone or its password changed meanwhile.</returns>
+    Task<bool> TryChangePasswordAsync(
+        System.Guid accountId,
+        byte[] expectedSalt,
+        Nalix.Abstractions.Primitives.Bytes32 hash,
+        byte[] salt,
+        CancellationToken ct = default);
 }

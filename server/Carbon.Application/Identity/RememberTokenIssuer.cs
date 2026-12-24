@@ -96,6 +96,9 @@ internal sealed class RememberTokenIssuer
         _ = await _tokens.DeleteAsync(HashToken(token), ct).ConfigureAwait(false);
     }
 
+    public async Task RevokeAccountAsync(Guid accountId, CancellationToken ct) =>
+        _ = await _tokens.RevokeAccountAsync(accountId, ct).ConfigureAwait(false);
+
     /// <summary>Keccak-256 of the token: the only form of a remember-me token the server keeps.</summary>
     private static Bytes32 HashToken(Bytes32 token) => Keccak256.HashDataToFixed(token.AsSpan());
 }

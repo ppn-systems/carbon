@@ -355,6 +355,12 @@ public sealed class PersistenceCacheTests
 
         public RecordingAccountStore(AccountRecord? initial) => this._record = initial;
 
+        public Task<bool> TryChangePasswordAsync(Guid accountId, byte[] expectedSalt, Nalix.Abstractions.Primitives.Bytes32 hash, byte[] salt, CancellationToken ct = default)
+        {
+            this._record = this._record! with { PasswordHash = hash, PasswordSalt = salt };
+            return Task.FromResult(true);
+        }
+
         public int FindByUsernameCalls { get; private set; }
         public int FindByIdCalls { get; private set; }
         public int TryCreateCalls { get; private set; }

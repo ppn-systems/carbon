@@ -29,6 +29,7 @@ using Nalix.Hosting;
 using Nalix.Hosting.Protocols;
 using Nalix.Network.Connections;
 using Nalix.Network.Options;
+using Nalix.Runtime.Sessions;
 using Carbon.Host.Networking.Columns;
 
 namespace Carbon.Host;
@@ -78,6 +79,7 @@ internal static class Startup
         INetworkApplicationBuilder builder = NetworkApplication.CreateBuilder()
             .UseLogger(logger)
             .UseSessions()
+            .UseSessionFactory(new AnonymousSessionFactory(new SessionFactory()))
             .UseGroups()
             .UseTimeSync()
             .UseSystemControl()
