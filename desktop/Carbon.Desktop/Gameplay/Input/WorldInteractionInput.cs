@@ -281,7 +281,7 @@ internal sealed class WorldInteractionInput
                     }
                     else
                     {
-                        _ = _session.TryTriggerPrimaryAction(aimWorld, out _);
+                        this.Strike(aimWorld);
                     }
                 }
             }
@@ -304,7 +304,7 @@ internal sealed class WorldInteractionInput
                 if (!blockRepeat)
                 {
                     Vector2 aimWorld = _camera.ScreenToWorld(in mouseScreen);
-                    _ = _session.TryTriggerPrimaryAction(aimWorld, out _);
+                    this.Strike(aimWorld);
                 }
             }
         }
@@ -394,6 +394,19 @@ internal sealed class WorldInteractionInput
         {
             this.TryPickCreativeBlock(mouseWorld, palette);
         }
+    }
+
+    // The server says nothing when it will not use an item, so the reason is said here and nothing is sent or played.
+    private void Strike(Vector2 aimWorld)
+    {
+        ItemSlot held = _session.GetInventorySlot(_session.SelectedHotbarSlot);
+        if (ItemUseRules.Refusal(_session, in held) is { } refusal)
+        {
+            _hud.PushNotification(refusal.Text, refusal.Tone);
+            return;
+        }
+
+        _ = _session.TryTriggerPrimaryAction(aimWorld, out _);
     }
 
     private void TryPickCreativeBlock(Vector2 mouseWorld, BuildPaletteState palette)

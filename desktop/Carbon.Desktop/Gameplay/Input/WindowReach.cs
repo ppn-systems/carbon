@@ -30,6 +30,11 @@ internal sealed class WindowReach(IWorldSession session, HudUiState hudState, De
             hudState.ShowLuckyWheelModal = false;
         }
 
+        if (hudState.ShowSkillMasterModal && !IsWithinNpcReach(session, hudState.SkillMasterNpcNetworkId, StationReach.NpcPx + 10f))
+        {
+            hudState.ShowSkillMasterModal = false;
+        }
+
         if (hudState.ShowQuestModal && hudState.QuestNpcNetworkId != 0UL &&
             !IsWithinNpcReach(session, hudState.QuestNpcNetworkId, StationReach.NpcPx + 10f))
         {

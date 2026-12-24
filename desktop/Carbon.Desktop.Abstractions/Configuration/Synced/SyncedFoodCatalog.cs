@@ -26,9 +26,13 @@ public sealed class SyncedFoodCatalog
     public const string NeedsDocumentName = "needs";
 
     private volatile FoodCatalog? _current;
+    private volatile float _fullThreshold = new NeedsConfig().FullThreshold;
 
     /// <summary>Gets the catalog from the last verified sync, or <see langword="null"/> before the first one.</summary>
     public FoodCatalog? Current => _current;
+
+    /// <summary>Gets the food fraction from which the server refuses a meal (<c>fullThreshold</c> of <c>needs.json</c>).</summary>
+    public float FullThreshold => _fullThreshold;
 
     /// <summary>Rebuilds the catalog from a verified config sync.</summary>
     /// <param name="config">Verified server config.</param>
@@ -43,10 +47,11 @@ public sealed class SyncedFoodCatalog
 
         try
         {
-            float foodMax = config.TryGet(NeedsDocumentName, out ConfigCatalogEntry? needs)
-                ? NeedsConfig.LoadFromJson(Encoding.UTF8.GetString(needs.Utf8.Span)).FoodMax
-                : new NeedsConfig().FoodMax;
-            _current = FoodCatalog.LoadFromJson(Encoding.UTF8.GetString(food.Utf8.Span), foodMax);
+            NeedsConfig tuning = config.TryGet(NeedsDocumentName, out ConfigCatalogEntry? needs)
+                ? NeedsConfig.LoadFromJson(Encoding.UTF8.GetString(needs.Utf8.Span))
+                : new NeedsConfig();
+            _current = FoodCatalog.LoadFromJson(Encoding.UTF8.GetString(food.Utf8.Span), tuning.FoodMax);
+            _fullThreshold = tuning.FullThreshold;
             return true;
         }
         catch (Exception ex) when (ex is InvalidDataException or JsonException)

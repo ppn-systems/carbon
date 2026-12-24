@@ -84,6 +84,11 @@ internal sealed class SkillMasterModalWidget
         {
             if (GetSkipButtonRect(in layout).Contains(mousePos))
             {
+                if (!CanPaySkip(world))
+                {
+                    return ActionKind.None;
+                }
+
                 skillId = world.LocalTrainingSkillId;
                 return ActionKind.SkipWithDiamonds;
             }
@@ -212,7 +217,7 @@ internal sealed class SkillMasterModalWidget
             RectangleF strip = ClassSkillsLayout.GetBarStripRect(in layout);
             UiSurface.DrawCard(spriteBatch, skin, in strip);
             RectangleF skipRect = GetSkipButtonRect(in layout);
-            UiButton.Draw(spriteBatch, skin, in skipRect, UiButtonKind.Primary, UiButton.Resolve(in skipRect, mouseScreenPos, pointerDown));
+            UiButton.Draw(spriteBatch, skin, in skipRect, UiButtonKind.Primary, UiButton.Resolve(in skipRect, mouseScreenPos, pointerDown, CanPaySkip(world)));
             RectangleF cancelRect = GetCancelButtonRect(in layout);
             UiButton.Draw(spriteBatch, skin, in cancelRect, UiButtonKind.Danger, UiButton.Resolve(in cancelRect, mouseScreenPos, pointerDown));
         }
@@ -223,6 +228,22 @@ internal sealed class SkillMasterModalWidget
         !world.IsLocalPlayerCreative && rank < skill.MaxRank &&
         cfg.SkillTraining.TryGetScaled((byte)(rank + 1), skill.TrainingTier, out ulong power, out ulong potential, out _, out _, out _) &&
         (world.LocalPlayerPower < power || world.LocalPlayerPotential < potential);
+
+    /// <summary>Gets the diamonds that finishing the running training now would take, as the server counts them.</summary>
+    internal static int SkipCost(IWorldReadModel world)
+    {
+        ProgressionConfig? cfg = world.Progression?.Current;
+        if (cfg is null || !world.Skills.Current.TryGet(world.LocalTrainingSkillId, out SkillDefinition? skill))
+        {
+            return 0;
+        }
+
+        long remaining = Math.Max(0L, world.LocalTrainingFinishUtcMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        return cfg.SkillTraining.ComputeRemainingSkipDiamonds(world.LocalTrainingTargetRank, skill.TrainingTier, remaining);
+    }
+
+    /// <summary>Whether the diamonds cover finishing now; the button is greyed when they do not.</summary>
+    internal static bool CanPaySkip(IWorldReadModel world) => world.IsLocalPlayerCreative || world.LocalPlayerDiamonds >= SkipCost(world);
 
     private void DrawGeometry(
         GeometryBatch batch,
@@ -271,7 +292,8 @@ internal sealed class SkillMasterModalWidget
         string statusText = _statusHeader.Format(
             "skill_master.wallet",
             new TextArg("power", PowerNumberFormatter.FormatCompact(world.LocalPlayerPower)),
-            new TextArg("tn", PowerNumberFormatter.FormatCompact(world.LocalPlayerPotential)));
+            new TextArg("tn", PowerNumberFormatter.FormatCompact(world.LocalPlayerPotential)),
+            new TextArg("diamonds", world.LocalPlayerDiamonds));
         float statusLeft = titleLeft + MathF.Round(208f * s);
         float statusWidth = uiFont.MeasureString(statusText, scale: UiMetrics.BodyScale).Width;
         NineSliceUiSkin.DrawTruncatedOutlinedString(
@@ -375,7 +397,7 @@ internal sealed class SkillMasterModalWidget
             RectangleF strip = ClassSkillsLayout.GetBarStripRect(in layout);
             long remMs = Math.Max(0L, world.LocalTrainingFinishUtcMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             int remSec = (int)((remMs + 999L) / 1000L);
-            int diamonds = cfg?.SkillTraining.ComputeRemainingSkipDiamonds(world.LocalTrainingTargetRank, trDef.TrainingTier, remMs) ?? 0;
+            int diamonds = SkipCost(world);
             string banner = _bannerText.Format(
                 "skill_master.training_banner",
                 new TextArg("name", _skillNames.Text(trDef.Code, trDef.DisplayName)),
@@ -398,7 +420,7 @@ internal sealed class SkillMasterModalWidget
                 0f);
 
             string skipText = _skipBtnText.Format("skill_master.skip_btn", new TextArg("diamonds", diamonds.ToString(CultureInfo.InvariantCulture)));
-            UiButton.DrawLabel(spriteBatch, uiFont, skipText, in skipRect, UiButtonState.Normal);
+            UiButton.DrawLabel(spriteBatch, uiFont, skipText, in skipRect, CanPaySkip(world) ? UiButtonState.Normal : UiButtonState.Disabled);
             RectangleF cancelRect = GetCancelButtonRect(in layout);
             UiButton.DrawLabel(spriteBatch, uiFont, GameText.Get("skill_master.cancel_btn"), in cancelRect, UiButtonState.Normal);
         }

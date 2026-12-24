@@ -151,6 +151,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public StructureCatalog? StructureDefinitions => Unused<StructureCatalog?>();
     public SessionLinkState LinkState => Unused<SessionLinkState>();
     public string ActiveCharacterName => Unused<string>();
+    public Guid ActiveCharacterId => Unused<Guid>();
     public CharacterLook LocalPlayerLook => Unused<CharacterLook>();
     public SyncedRaceCatalog Races => Unused<SyncedRaceCatalog>();
     public WorldSimulation Simulation => Unused<WorldSimulation>();
