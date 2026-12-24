@@ -1534,6 +1534,60 @@
         1,
         1
       ]
+    },
+    {
+      "id": "sprinkler",
+      "type": "Sprinkler",
+      "category": "Furniture",
+      "passability": "Standable",
+      "material": "Stone",
+      "cost": [
+        {
+          "item": "iron_ingot",
+          "qty": 2
+        },
+        {
+          "item": "stone_chunk",
+          "qty": 4
+        },
+        {
+          "item": "rope",
+          "qty": 1
+        }
+      ],
+      "work": 60,
+      "hitPoints": 80,
+      "toolTier": 0,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "steel_sprinkler",
+      "type": "SteelSprinkler",
+      "category": "Furniture",
+      "passability": "Standable",
+      "material": "Metal",
+      "cost": [
+        {
+          "item": "steel_ingot",
+          "qty": 2
+        },
+        {
+          "item": "mana_crystal",
+          "qty": 1
+        }
+      ],
+      "work": 90,
+      "hitPoints": 160,
+      "toolTier": 0,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ]
     }
   ],
   "builderWorkPerSecond": 60

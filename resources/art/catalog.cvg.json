@@ -3411,6 +3411,18 @@
       "id": "mailbox",
       "displayName": "Mailbox",
       "file": "structures/mailbox.cvg.json"
+    },
+    {
+      "structureType": 59,
+      "id": "sprinkler",
+      "displayName": "Sprinkler",
+      "file": "structures/sprinkler.cvg.json"
+    },
+    {
+      "structureType": 60,
+      "id": "steel_sprinkler",
+      "displayName": "Steel Sprinkler",
+      "file": "structures/steel_sprinkler.cvg.json"
     }
   ],
   "uiIcons": [

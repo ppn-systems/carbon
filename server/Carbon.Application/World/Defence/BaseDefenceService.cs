@@ -30,6 +30,7 @@ using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
+using Carbon.Maps.Farming;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
@@ -618,7 +619,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
 
     /// <summary>
     /// After boot (ADR-096 D8): every structure a saved battle broke is built again, and a battle that was running is
-    /// cancelled with its war horn owed to the blower. Returns the tiles of the farm plots built again.
+    /// cancelled with its war horn owed to the blower. Returns the tiles of the farm plots and sprinklers built again.
     /// </summary>
     public List<(int X, int Y)> CancelSavedDefenceLocked()
     {
@@ -647,7 +648,8 @@ internal sealed class BaseDefenceService : IBaseDefenders
         _construction.FootprintChanged = null;
         foreach ((int x, int y) in ruins)
         {
-            bool plot = _defence.TryGetRuin(x, y, out DefenceRuin? ruin) && ruin!.Type == StructureKind.FarmPlot;
+            bool plot = _defence.TryGetRuin(x, y, out DefenceRuin? ruin) &&
+                (ruin!.Type == StructureKind.FarmPlot || FarmingRules.IsSprinkler(ruin.Type));
             if (this.RestoreRuinLocked(x, y) && plot)
             {
                 plots.Add((x, y));

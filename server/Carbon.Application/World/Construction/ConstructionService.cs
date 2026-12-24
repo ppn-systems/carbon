@@ -15,6 +15,7 @@ using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
+using Carbon.Maps.Farming;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
@@ -76,7 +77,7 @@ internal sealed class ConstructionService
     public DefenceGrounds? Grounds { get; set; }
 
     /// <summary>Gets or sets who may refuse a new farm plot: owner id and tile (ADR-103 D1).</summary>
-    public Func<ulong, int, int, BuildOutcomeCode>? PlotGate { get; set; }
+    public Func<ulong, StructureKind, int, int, BuildOutcomeCode>? PlotGate { get; set; }
 
     /// <summary>Gets or sets who hears every changed footprint: anchor tile and size.</summary>
     public Action<int, int, int, int>? FootprintChanged { get; set; }
@@ -156,7 +157,7 @@ internal sealed class ConstructionService
             return BuildMutationOutcome.Fail(BuildOutcomeCode.BlockedByExistingStructure);
         }
 
-        if (type == StructureKind.FarmPlot && this.PlotGate?.Invoke(actor.ActorId, tileX, tileY) is BuildOutcomeCode refused and not BuildOutcomeCode.Ok)
+        if ((type == StructureKind.FarmPlot || FarmingRules.IsSprinkler(type)) && this.PlotGate?.Invoke(actor.ActorId, type, tileX, tileY) is BuildOutcomeCode refused and not BuildOutcomeCode.Ok)
         {
             return BuildMutationOutcome.Fail(refused);
         }
@@ -245,7 +246,7 @@ internal sealed class ConstructionService
             return BuildMutationOutcome.Fail(BuildOutcomeCode.BlockedByExistingStructure);
         }
 
-        if (type == StructureKind.FarmPlot && this.PlotGate?.Invoke(actor.ActorId, tileX, tileY) is BuildOutcomeCode refused and not BuildOutcomeCode.Ok)
+        if ((type == StructureKind.FarmPlot || FarmingRules.IsSprinkler(type)) && this.PlotGate?.Invoke(actor.ActorId, type, tileX, tileY) is BuildOutcomeCode refused and not BuildOutcomeCode.Ok)
         {
             return BuildMutationOutcome.Fail(refused);
         }
