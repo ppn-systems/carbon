@@ -153,6 +153,26 @@ public sealed class HomeStructureTests
             .Status.Should().Be(OpStatus.Ok);
     }
 
+    [Fact]
+    public async Task PlaceStructure_KitInTheHandBehindAWall_PlacesAsThePrimaryActionDid()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        uint kit = f.Economy.Items.ResolveId("kumquat_tree");
+        f.Economy.Items.TryGet(kit, out ItemCatalogEntry? entry).Should().BeTrue();
+        StructureKind type = (StructureKind)entry!.PlaceableStructureType;
+        for (int y = f.Y - 3; y <= f.Y + 3; y++)
+        {
+            f.World.Chunks.Buildings.ForcePlaceStructure(f.X + 1, y, StructureKind.StoneWall);
+        }
+
+        f.Enter(OwnerConn, s_owner, "Owner", new ItemSlot(kit, 1));
+
+        f.World.TryPlaceStructure(OwnerConn, f.X + 2, f.Y, type, StructureRotation.North, requireBuildTool: true)
+            .Status.Should().Be(OpStatus.Ok, "a click with the kit never asked for sight");
+        f.World.TryPlaceStructure(OwnerConn, f.X + 2, f.Y + 1, StructureKind.WoodWall, StructureRotation.North)
+            .Status.Should().Be(OpStatus.OutOfRange, "the palette still does");
+    }
+
     private sealed class Fixture : IDisposable
     {
         private readonly TestDatabase _database;

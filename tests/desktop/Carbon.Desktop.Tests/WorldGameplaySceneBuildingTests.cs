@@ -102,6 +102,40 @@ public sealed partial class WorldGameplaySceneInputTests
         _session.Received(1).TryPlaceStructure(Arg.Any<int>(), Arg.Any<int>(), (StructureKind)entry.PlaceableStructureType, StructureRotation.East);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AKitInTheHandNotTurned_IsPlacedSoARefusalSaysWhy_ButCreativeKeepsThePrimaryAction(bool creative)
+    {
+        SyncedItemCatalog items = new();
+        items.Rules.ItemCatalog.TryGetByCode("kumquat_tree", out ItemCatalogEntry? entry).Should().BeTrue();
+        _session.StructureDefinitions.Returns(StructureCatalog.LoadEmbedded());
+        _session.Items.Returns(items);
+        _session.IsLocalPlayerCreative.Returns(creative);
+        _fake.Inventory[0] = new ItemSlot(entry!.Id, 1);
+
+        this.Click(MouseButton.Left, new Vector2(640f, 300f));
+
+        _session.Received(creative ? 0 : 1).TryPlaceStructure(
+            Arg.Any<int>(), Arg.Any<int>(), (StructureKind)entry.PlaceableStructureType, StructureRotation.North);
+        _session.Received(creative ? 1 : 0).TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int ChunkX, int ChunkY)>());
+    }
+
+    [Fact]
+    public void ASaplingInTheHand_KeepsThePrimaryAction()
+    {
+        SyncedItemCatalog items = new();
+        items.Rules.ItemCatalog.TryGetByCode("sapling", out ItemCatalogEntry? entry).Should().BeTrue();
+        _session.StructureDefinitions.Returns(StructureCatalog.LoadEmbedded());
+        _session.Items.Returns(items);
+        _fake.Inventory[0] = new ItemSlot(entry!.Id, 1);
+
+        this.Click(MouseButton.Left, new Vector2(640f, 300f));
+
+        _session.Received(1).TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int ChunkX, int ChunkY)>());
+        _session.DidNotReceive().TryPlaceStructure(Arg.Any<int>(), Arg.Any<int>(), Arg.Any<StructureKind>(), Arg.Any<StructureRotation>());
+    }
+
     [Fact]
     public void IsKitInHand_OnlyForTheKitOfThatPieceInTheActiveSlot()
     {

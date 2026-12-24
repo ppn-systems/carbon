@@ -7,6 +7,10 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.World;
+using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Graphics.Batching.Procedural;
+using Carbon.Graphics.Batching.Vertices;
+using Carbon.Maps.Building.Storage;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -330,6 +334,55 @@ public sealed class MapMutationApplierTests
 
         _applier.ApplyStructureChanged(_world, 4, 11, (byte)StructureKind.WoodWall, doorState: 0);
         _meshChunks.Should().Contain((1, 0), "closing it tints the far end again");
+    }
+
+    [Fact]
+    public void ApplyStructureChanged_ChestThatRepairsARun_BakesTheHalfAcrossTheBorder()
+    {
+        _world.Buildings.ForcePlaceStructure(31, 16, StructureKind.WoodChest);
+        _world.Buildings.ForcePlaceStructure(32, 16, StructureKind.WoodChest);
+        ChestPairing.Resolve(_world.Buildings, 32, 16).IsDouble.Should().BeTrue();
+
+        _applier.ApplyStructureChanged(_world, 30, 16, (byte)StructureKind.WoodChest, doorState: 0);
+
+        ChestPairing.Resolve(_world.Buildings, 32, 16).IsDouble.Should().BeFalse();
+        _meshChunks.Should().Contain((1, 0));
+        _meshChunks.Clear();
+
+        _applier.ApplyStructureChanged(_world, 30, 16, structureType: 0, doorState: 0);
+
+        ChestPairing.Resolve(_world.Buildings, 32, 16).IsDouble.Should().BeTrue();
+        _meshChunks.Should().Contain((1, 0));
+    }
+
+    [Fact]
+    public void ApplyStructureChanged_BridgeThatTurnsAWideDeck_BakesTheFarTileAcrossTheBorder()
+    {
+        for (int y = 16; y <= 17; y++)
+        {
+            _world.Buildings.ForcePlaceStructure(31, y, StructureKind.WoodBridge);
+            _world.Buildings.ForcePlaceStructure(32, y, StructureKind.WoodBridge);
+        }
+
+        VertexColor[] before = this.BakeBridge(32, 16);
+
+        _applier.ApplyStructureChanged(_world, 30, 16, (byte)StructureKind.WoodBridge, doorState: 0);
+
+        this.BakeBridge(32, 16).Should().NotEqual(before, "the far tile turns with the longer run");
+        _meshChunks.Should().Contain((1, 0));
+        _meshChunks.Clear();
+
+        _applier.ApplyStructureChanged(_world, 30, 16, structureType: 0, doorState: 0);
+
+        this.BakeBridge(32, 16).Should().Equal(before);
+        _meshChunks.Should().Contain((1, 0));
+    }
+
+    private VertexColor[] BakeBridge(int x, int y)
+    {
+        ChunkMeshBuilder builder = new();
+        SmartStructureBaker.BakeFloor(builder, x, y, x * 32f, y * 32f, StructureKind.WoodBridge, _world, 32f);
+        return builder.Vertices.ToArray();
     }
 
     private void ApplyProp(int x, int y, float durability, bool isDestroyed) =>

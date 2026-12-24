@@ -124,13 +124,14 @@ internal sealed class BuildingService
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
 
-            // A kit in the hand is its own tool: the same placement by the primary action asks for no hammer.
-            if (requireBuildTool && !this.IsHoldingKitForLocked(state, structureType) && !this.HasBuildToolForLocked(state, structureType))
+            // A kit in the hand is its own tool: the same placement by the primary action asks for no hammer and no sight.
+            bool inHand = this.IsHoldingKitForLocked(state, structureType);
+            if (requireBuildTool && !inHand && !this.HasBuildToolForLocked(state, structureType))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
 
-            if (!_reach.IsInSight(state.Entity, tileX, tileY))
+            if (inHand ? !_reach.IsWithinRange(state.Entity, tileX, tileY) : !_reach.IsInSight(state.Entity, tileX, tileY))
             {
                 return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
             }

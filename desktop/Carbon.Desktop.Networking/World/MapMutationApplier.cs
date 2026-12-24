@@ -160,11 +160,13 @@ internal sealed class MapMutationApplier
     }
 
     // A mesh draws its own tiles, but walls, floors and doors join across a border, and the roof tint reaches further.
-    private void QueueMeshes(ChunkWorld2D world, int tileX, int tileY, bool wasBoundary, bool wasSupport)
+    // Chest halves and bridge direction are read along whole runs, so those reach a chunk.
+    private void QueueMeshes(ChunkWorld2D world, int tileX, int tileY, bool wasBoundary, bool wasSupport, bool alongRuns)
     {
         bool boundaryChanged = wasBoundary != world.Buildings.IsRoomBoundaryAt(tileX, tileY);
         bool supportChanged = wasSupport != world.Buildings.SupportsRoofAt(tileX, tileY);
-        this.QueueMeshesAround(tileX, tileY, supportChanged ? RoomDetector.RoofTintReach : 1);
+        int reach = supportChanged ? RoomDetector.RoofTintReach : 1;
+        this.QueueMeshesAround(tileX, tileY, alongRuns ? Chunk2D.Size : reach);
         if (!boundaryChanged)
         {
             return;
@@ -190,6 +192,8 @@ internal sealed class MapMutationApplier
             }
         }
     }
+
+    private static bool IsReadAlongRuns(StructureKind kind) => kind is StructureKind.WoodChest or StructureKind.WoodBridge;
 
     private static bool ShowsCanopy(in MapProp prop) => MapProp.IsTree(prop.Type) && prop.HasCanopy;
 
@@ -275,7 +279,8 @@ internal sealed class MapMutationApplier
             }
         }
 
-        this.QueueMeshes(world, tileX, tileY, wasBoundary, wasSupport);
+        bool alongRuns = IsReadAlongRuns(before.Type) || IsReadAlongRuns((StructureKind)structureType);
+        this.QueueMeshes(world, tileX, tileY, wasBoundary, wasSupport, alongRuns);
 
         if (isDamaged)
         {

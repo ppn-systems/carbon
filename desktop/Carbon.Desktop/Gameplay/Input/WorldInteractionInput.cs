@@ -274,7 +274,8 @@ internal sealed class WorldInteractionInput
                     {
                         palette.IsOpen = true;
                     }
-                    else if (TryGetHeldPlaceableType(_session, out StructureKind heldStructure) && this.RotationFor(palette, heldStructure) != StructureRotation.North)
+                    else if (TryGetHeldPlaceableType(_session, out StructureKind heldStructure) &&
+                        (!_session.IsLocalPlayerCreative || this.RotationFor(palette, heldStructure) != StructureRotation.North))
                     {
                         int clickTileX = (int)MathF.Floor(aimWorld.X / tileSize);
                         int clickTileY = (int)MathF.Floor(aimWorld.Y / tileSize);
