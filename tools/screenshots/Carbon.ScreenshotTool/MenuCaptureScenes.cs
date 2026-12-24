@@ -11,6 +11,7 @@ using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Base;
+using Carbon.Progression.Races;
 
 namespace Carbon.ScreenshotTool;
 
@@ -68,7 +69,7 @@ internal static class MenuCaptureScenes
             "singleplayer" => () => new SingleplayerWorldScene(flow),
             "server" => () => new ServerSelectScene(flow),
             Login => () => JoinWithAccount(flow),
-            Register => () => new ServerJoinScene(flow),
+            Register => () => Join(flow),
             _ => null,
         };
     }
@@ -77,18 +78,39 @@ internal static class MenuCaptureScenes
     private static UiSettings ProfileFor(MenuFlow flow)
     {
         UiSettings settings = flow.LoadProfileSettings();
-        if (flow.Options.CharacterBodyCode is { } body && flow.Session.Races.Current is { } races)
+        if (flow.Options.CharacterBodyCode is { } body)
         {
+            // No server has sent its catalog yet, so the profile screen reads the shipped one.
+            RaceCatalog races = flow.Session.Races.Current ?? RaceCatalog.LoadShippedDefaults();
             settings.SetCharacterLook(SignInSession.StarterLook(races, body));
         }
 
         return settings;
     }
 
+    private static ServerJoinScene Join(MenuFlow flow)
+    {
+        ChooseName(flow);
+        return new ServerJoinScene(flow);
+    }
+
     private static ServerJoinScene JoinWithAccount(MenuFlow flow)
     {
+        ChooseName(flow);
         CreateAccount(flow).GetAwaiter().GetResult();
         return new ServerJoinScene(flow);
+    }
+
+    // The join gate asks a player who still has the default name to choose one first. The settings file is the
+    // scenario's own (capture.sh gives each its XDG_DATA_HOME), and a chosen name is never replaced.
+    private static void ChooseName(MenuFlow flow)
+    {
+        UiSettings settings = flow.LoadProfileSettings();
+        if (string.Equals(settings.CharacterName, UiSettings.DefaultCharacterName, StringComparison.OrdinalIgnoreCase))
+        {
+            settings.CharacterName = flow.Options.CharacterName;
+            settings.Save();
+        }
     }
 
     // The login screen needs an account under the profile name, and no session or remembered token. The window thread

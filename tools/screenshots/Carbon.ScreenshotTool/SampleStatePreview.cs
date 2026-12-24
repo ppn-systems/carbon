@@ -32,7 +32,9 @@ internal sealed class SampleStatePreview(IWorldSession session, string? preview)
     private const int FramesAfterCast = 3;
 
     private const ushort CastSkillId = 2;
-    private const float LootSpacing = 44f;
+    // The drops stand on a ring round the hero: a drop shows its name only within 175 px of the player, and at this
+    // radius neighbouring names do not cover each other.
+    private const float LootRadius = 80f;
     private const ulong LootNetworkIdBase = 0xF000_0000_0000_0000UL;
 
     private static readonly float[] s_cooldownSeconds = [15f, 11f, 8f, 6f, 4f, 2f];
@@ -102,17 +104,17 @@ internal sealed class SampleStatePreview(IWorldSession session, string? preview)
     private void PushLoot(MultiplayerSession client)
     {
         Vector2 player = client.LocalPlayerInterpolatedPosition;
-        float left = -(s_loot.Length - 1) * LootSpacing / 2f;
         for (int i = 0; i < s_loot.Length; i++)
         {
             (ushort itemId, byte upgrade, LootCurrency currency, int count, bool locked) = s_loot[i];
+            (float sin, float cos) = MathF.SinCos((-MathF.PI * 7f / 8f) + (i * MathF.Tau / s_loot.Length));
             using EntitySpawn spawn = new()
             {
                 NetworkId = LootNetworkIdBase + (ulong)i,
                 Kind = EntityKind.LootDrop,
                 ArchetypeId = itemId,
-                PositionX = player.X + left + (i * LootSpacing),
-                PositionY = player.Y + 64f,
+                PositionX = player.X + (cos * LootRadius),
+                PositionY = player.Y + (sin * LootRadius),
                 Radius = 8f,
                 CurrentHealth = 1f,
                 MaxHealth = 1f,
@@ -145,7 +147,7 @@ internal sealed class SampleStatePreview(IWorldSession session, string? preview)
 
         using PlayerStatsSync stats = new()
         {
-            Power = 100UL,
+            Power = client.LocalPlayerPower, // unchanged: a new figure would announce a breakthrough
             CurrentHealth = health,
             MaxHealth = 100f,
             CurrentMana = 80f,
