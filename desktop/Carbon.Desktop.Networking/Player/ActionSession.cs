@@ -328,6 +328,12 @@ internal sealed class ActionSession
         return true;
     }
 
+    /// <summary>
+    /// How many tiles each way the harvest key looks for a prop: the farthest the hero can strike, past a tool swing's
+    /// <see cref="ToolReach"/>.
+    /// </summary>
+    internal const int HarvestSearchTiles = 2;
+
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TryHarvestNearbyProp(out (int ChunkX, int ChunkY) modifiedChunk)
     {
@@ -347,9 +353,9 @@ internal sealed class ActionSession
         float bestDistSq = float.MaxValue;
         MapProp bestProp = default;
 
-        for (int dy = -2; dy <= 2; dy++)
+        for (int dy = -HarvestSearchTiles; dy <= HarvestSearchTiles; dy++)
         {
-            for (int dx = -2; dx <= 2; dx++)
+            for (int dx = -HarvestSearchTiles; dx <= HarvestSearchTiles; dx++)
             {
                 int wx = ptx + dx;
                 int wy = pty + dy;

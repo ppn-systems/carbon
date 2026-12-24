@@ -401,7 +401,12 @@ internal sealed class ZoneWorldSession : IDisposable
                 return;
             }
 
-            _mapMutations.ApplyPropChanged(_world.ChunkWorld, tileX, tileY, durability, isDestroyed, stage, _inventory.Container, _inventory.SelectedSlot, _items);
+            // Props change for players far off too; a warning about the held item is only the hero's for a tile in reach.
+            Vector2 hero = _avatar.PositionLocked / _world.ChunkWorld.TileSize;
+            bool heroCouldStrike = Math.Max(Math.Abs(tileX - (int)MathF.Floor(hero.X)), Math.Abs(tileY - (int)MathF.Floor(hero.Y))) <=
+                ActionSession.HarvestSearchTiles;
+            _mapMutations.ApplyPropChanged(
+                _world.ChunkWorld, tileX, tileY, durability, isDestroyed, stage, _inventory.Container, _inventory.SelectedSlot, _items, heroCouldStrike);
         }
     }
 

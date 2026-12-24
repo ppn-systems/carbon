@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
@@ -10,6 +12,8 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Containers;
@@ -20,6 +24,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Items.Catalog;
+using Carbon.Items.Catalog.Tools;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;
@@ -110,6 +115,20 @@ public sealed class WorldChangesWhileAwayLiveTests
         rebuilt.Should().BeSameAs(built2, "so nothing was rebuilt");
     }
 
+    [Fact]
+    public async Task AFarStrangersChop_UpdatesTheTreeWithoutAWarningAboutTheHerosSword()
+    {
+        Scene built = await Scene.BuildAsync(heroItem: "iron_sword").ConfigureAwait(true);
+        await using ConfiguredAsyncDisposable scope = built.ConfigureAwait(true);
+        Scene scene = built;
+
+        await scene.WalkAsync(40).ConfigureAwait(true);
+        (await scene.ChopOnceAsync().ConfigureAwait(true)).Should().BeEmpty("the hero cannot reach that tree");
+
+        await scene.StandByTreeAsync().ConfigureAwait(true);
+        (await scene.ChopOnceAsync().ConfigureAwait(true)).Should().NotBeEmpty("beside the tree the sword warning is the hero's");
+    }
+
     /// <summary>A wall, a door, a tree, a plot with its crop and a building site, all in one chunk the hero holds.</summary>
     private sealed class Scene : IAsyncDisposable
     {
@@ -140,10 +159,18 @@ public sealed class WorldChangesWhileAwayLiveTests
 
         private (int X, int Y) Site => (_x + 2, _y + 2);
 
-        public static async Task<Scene> BuildAsync(bool farm = true)
+        public static async Task<Scene> BuildAsync(bool farm = true, string? heroItem = null)
         {
 #pragma warning disable CA2000 // The scene owns the hero and disposes it.
-            LiveHero hero = await LiveHero.EnterAsync(_ => { }, farming: true).ConfigureAwait(true);
+            LiveHero hero = await LiveHero.EnterAsync(
+                bag =>
+                {
+                    if (heroItem is not null)
+                    {
+                        bag.SetSlot(0, new ItemSlot(ItemRules.LoadShippedDefaults().ItemCatalog.ResolveId(heroItem), 1, Durability: 1000f));
+                    }
+                },
+                farming: true).ConfigureAwait(true);
 #pragma warning restore CA2000
             Vector2 spawn = hero.World.DefaultSpawnWorldPosition;
 
@@ -179,11 +206,43 @@ public sealed class WorldChangesWhileAwayLiveTests
             return scene;
         }
 
+        /// <summary>The settler, whose chop does not fell it at once, strikes the tree; returns the warnings the hero's HUD got for it.</summary>
+        public async Task<IReadOnlyList<string>> ChopOnceAsync()
+        {
+            this.World.TrySelectHotbarSlot(Settler, 0).Should().Be(OpStatus.Ok);
+            PlayerState settler = this.PlayerOf(Settler);
+            float before = Durability(this.World.Chunks, _tree);
+            List<HudNotice> notices = [];
+            this.Client.DrainHudNotifications(notices);
+            notices.Clear();
+
+            (int X, int Y)[] sides = [(0, 1), (0, -1), (1, 0), (-1, 0)];
+            for (int i = 0; i < 60 && Durability(this.World.Chunks, _tree) >= before; i++)
+            {
+                (int dx, int dy) = sides[i % sides.Length];
+                this.World.Simulation.EnqueueCommand(SimulationCommand.Teleport(settler.Entity, new Vector2((_tree.X + dx + 0.5f) * 32f, (_tree.Y + dy + 0.5f) * 32f)));
+                await this.StepAsync(2).ConfigureAwait(true);
+                _ = this.World.TryHarvestProp(Settler, _tree.X, _tree.Y);
+                await this.StepAsync(10).ConfigureAwait(true);
+            }
+
+            float after = Durability(this.World.Chunks, _tree);
+            after.Should().BeLessThan(before, "the chop landed");
+            (await _hero.StepAsync(90, () => Durability(this.Client.ChunkWorld, _tree) <= after).ConfigureAwait(true))
+                .Should().BeTrue("the hero is told of the chop wherever they stand");
+            this.Client.DrainHudNotifications(notices);
+            return [.. notices.Select(notice => notice.Text).Where(text => text == ToolWarningText.Describe(ToolStrikeOutcome.SwordMisuseOnWood, 0))];
+        }
+
+        /// <summary>Puts the hero one tile west of the tree.</summary>
+        public Task StandByTreeAsync() => this.MoveHeroAsync(new((_tree.X - 0.5f) * 32f, (_tree.Y + 0.5f) * 32f));
+
         /// <summary>Puts the hero <paramref name="tiles"/> tiles east of the builder and lets the client follow.</summary>
-        public async Task WalkAsync(int tiles)
+        public Task WalkAsync(int tiles) => this.MoveHeroAsync(new((_x + 1.5f + tiles) * 32f, (_y - 2.5f) * 32f));
+
+        private async Task MoveHeroAsync(Vector2 target)
         {
             PlayerState hero = this.HeroState();
-            Vector2 target = new((_x + 1.5f + tiles) * 32f, (_y - 2.5f) * 32f);
             this.World.Simulation.EnqueueCommand(SimulationCommand.Teleport(hero.Entity, target));
             (await _hero.StepAsync(90, () => Vector2.Distance(this.Client.LocalPlayerInterpolatedPosition, target) < 8f).ConfigureAwait(true))
                 .Should().BeTrue("the client follows the hero");
@@ -322,6 +381,9 @@ public sealed class WorldChangesWhileAwayLiveTests
 
         private static string Record(ChunkWorld2D world, (int X, int Y) tile) =>
             world.Construction.TryGetRecord(tile.X, tile.Y, out StructureRecord record) ? record.ToString() : "none";
+
+        private static float Durability(ChunkWorld2D world, (int X, int Y) tile) =>
+            world.TryGetPropAt(tile.X, tile.Y, out MapProp prop) ? prop.Destructibility.CurrentDurability : 0f;
 
         private static string Tree(ChunkWorld2D world, (int X, int Y) tile) =>
             world.TryGetPropAt(tile.X, tile.Y, out MapProp prop)
