@@ -73,9 +73,9 @@ public sealed partial class AuthoritativeWorld
             _furnaces.TickLocked(_currentTick);
             _chests.DrainLocked();
             _chests.TickLocked(_currentTick);
-            _guildVault.DrainLocked();
-            _auction.DrainLocked();
-            _mail.DrainLocked();
+            _guildVault.Commits.DrainLocked();
+            _auction.Commits.DrainLocked();
+            _mail.Commits.DrainLocked();
             _playerTrade.DrainLocked();
             _playerTrade.TickLocked();
             _duels.DrainLocked();
@@ -121,6 +121,7 @@ public sealed partial class AuthoritativeWorld
             _lifecycleEvents.RecordTimeTransitions(this.WorldId, isNightNow, isBloodMoonActive, this.LifecycleObserver is not null);
             this.ExtinguishInRainLocked();
             this.WatchForPlayersLocked();
+            _settlements.RestUnloadedVillagers();
             _simulation.Tick(new FixedTickArgs(_currentTick, dt, _currentTick * dt));
             this.ProcessStatusPulsesLocked();
             this.ProcessSurvivalEventsLocked();
@@ -160,6 +161,7 @@ public sealed partial class AuthoritativeWorld
             this.StepLightningLocked();
             this.ProcessDespawnedEntitiesLocked();
             this.StepFishingLocked();
+            _farming.StepHarvestSaveLocked();
             this.StepTowerLocked();
             this.StepRiftLocked();
 

@@ -8,10 +8,12 @@ using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Economy;
@@ -20,6 +22,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Farming;
@@ -296,6 +299,65 @@ public sealed class FarmingWorldTests
     }
 
     [Fact]
+    public async Task Harvest_ManyWithinASecond_SavesThemTogetherOnceAndLosesNothing()
+    {
+        Fixture f = new();
+        (int X, int Y)[] plots = f.RipeRow(4);
+        f.Act(FarmActionKind.Harvest, plots[0].X, plots[0].Y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
+        await f.World.HarvestSave.ConfigureAwait(true);
+        int saves = f.Store.Commits.Count;
+
+        for (int i = 1; i < plots.Length; i++)
+        {
+            f.World.StepFixedTick();
+            f.Act(FarmActionKind.Harvest, plots[i].X, plots[i].Y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
+            await f.World.HarvestSave.ConfigureAwait(true);
+        }
+
+        f.Store.Commits.Should().HaveCount(saves, "a save started less than a second ago");
+        for (int i = 0; i < 30; i++)
+        {
+            f.World.StepFixedTick();
+        }
+
+        await f.World.HarvestSave.ConfigureAwait(true);
+
+        f.Store.Commits.Should().HaveCount(saves + 1);
+        foreach ((int x, int y) in plots)
+        {
+            f.Store.Rows[(x, y)].Crop.Should().Be((byte)CropKind.None);
+        }
+
+        CharacterRecord saved = f.Store.Commits[^1].Characters.Single(c => c.Id == f.State(Owner).SourceCharacter.Id);
+        saved.InventoryBlob.Should().Equal(InventoryBinaryCodec.Serialize(f.State(Owner).Inventory), "the bag goes with its plots");
+    }
+
+    [Fact]
+    public async Task Harvest_NotYetSaved_IsSavedBeforeAMailCommitWritesTheBag()
+    {
+        Fixture f = new();
+        (int X, int Y)[] plots = f.RipeRow(2);
+        f.Act(FarmActionKind.Harvest, plots[0].X, plots[0].Y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
+        await f.World.HarvestSave.ConfigureAwait(true);
+        f.Act(FarmActionKind.Harvest, plots[1].X, plots[1].Y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
+        Guid owner = f.State(Owner).SourceCharacter.Id;
+        MailTicket claim = new()
+        {
+            ConnectionId = Owner,
+            Kind = MailRequestKind.Claim,
+            Mail = new MailRecord(1L, Guid.NewGuid(), "Sender", owner, "Owner", string.Empty, 5L, [], long.MaxValue),
+        };
+
+        ValueTask prepared = f.World.PrepareMailAsync(claim);
+        f.World.StepFixedTick();
+        await prepared.ConfigureAwait(true);
+        claim.Result.Should().Be(MailResultCode.Ok);
+        await claim.PriorWrites.ConfigureAwait(true);
+
+        f.Store.Rows[plots[1]].Crop.Should().Be((byte)CropKind.None, "the commit holds the crop, so the plot is stored first");
+    }
+
+    [Fact]
     public async Task Harvest_ByACharacterWhoseHuntIsNotSaved_KeepsThePlotBackWithTheBag()
     {
         BrokenHuntStore hunts = new();
@@ -453,6 +515,21 @@ public sealed class FarmingWorldTests
 
         public int Count(string code) => this.State(Owner).Inventory.CountItem(s_economy.ItemRules.ItemCatalog.ResolveId(code));
 
+        public (int X, int Y)[] RipeRow(int count)
+        {
+            (int X, int Y)[] plots = new (int X, int Y)[count];
+            for (int i = 0; i < count; i++)
+            {
+                plots[i] = (this.StandX - 1 + i, this.StandY + 1);
+                this.World.PlaceOwnedStructure(_ids[Owner], plots[i].X, plots[i].Y, StructureKind.FarmPlot, StructureRotation.North).Should().Be(BuildOutcomeCode.Ok);
+                this.Act(FarmActionKind.Plant, plots[i].X, plots[i].Y, SeedSlot).Should().Be(OpStatus.Ok);
+                this.Act(FarmActionKind.Water, plots[i].X, plots[i].Y, CanSlot).Should().Be(OpStatus.Ok);
+            }
+
+            this.Clock.Advance(TimeSpan.FromSeconds(WheatSeconds));
+            return plots;
+        }
+
         public (int X, int Y) PlotWithWheat() => this.PlotWith(SeedSlot);
 
         public (int X, int Y) PlotWithPumpkin() => this.PlotWith(PumpkinSlot);
@@ -508,7 +585,7 @@ public sealed class FarmingWorldTests
             uint map = s_economy.ItemRules.ItemCatalog.ResolveId("old_treasure_map");
             for (int i = 0; i < 4 && this.State(Owner).Inventory.CountItem(map) > 0; i++)
             {
-                await this.World.WaitForTreasureWorkAsync().ConfigureAwait(true);
+                await this.World.Treasure.WaitForTreasureWorkAsync().ConfigureAwait(true);
                 for (int tick = 0; tick < 70; tick++)
                 {
                     this.World.StepFixedTick();

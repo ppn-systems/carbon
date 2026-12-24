@@ -20,8 +20,6 @@ namespace Carbon.Application.World.Admin;
 /// </summary>
 internal sealed class WorldAdminNavigationService
 {
-    private const int StreamChunkRadius = 2;
-
     private readonly List<(ulong ConnectionId, string Name, float DistSq)> _selectorScratch = new(32);
     private readonly string _worldId;
     private readonly float _tileSize;
@@ -168,7 +166,7 @@ internal sealed class WorldAdminNavigationService
 
         target.LastStreamedChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(destWorldPos.X / _tileSize));
         target.LastStreamedChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(destWorldPos.Y / _tileSize));
-        _chunkWorld.UpdateAroundPosition(destWorldPos, chunkRadius: StreamChunkRadius, evictionRadius: 8, stream: target.Session.ConnectionId);
+        _chunkWorld.UpdateAroundPosition(destWorldPos, chunkRadius: AuthoritativeWorld.StreamChunkRadius, evictionRadius: 8, stream: target.Session.ConnectionId);
         _population.PopulateAround(destWorldPos);
         _characters.MarkDirty(target, inventoryChanged: false);
     }

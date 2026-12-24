@@ -81,14 +81,7 @@ internal sealed class PlayerUpdateReplicator : ISlotSender
     }
 
     /// <summary>Stages changed slots for the tick's dispatch. Call under the world lock.</summary>
-    public void StageSlots(ulong connectionId, List<(ushort SlotIndex, ItemSlot Slot)> slots)
-    {
-        for (int i = 0; i < slots.Count; i++)
-        {
-            (ushort idx, ItemSlot slot) = slots[i];
-            _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(connectionId, idx, slot));
-        }
-    }
+    public void StageSlots(ulong connectionId, List<(ushort SlotIndex, ItemSlot Slot)> slots) => _outbound.StageSlotChanges(connectionId, slots);
 
     /// <summary>Stages the player's look for those nearby.</summary>
     public void StageEquipment(PlayerState state, Vector2 worldPos)

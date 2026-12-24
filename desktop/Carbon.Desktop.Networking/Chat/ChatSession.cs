@@ -102,6 +102,17 @@ public sealed class ChatSession(Func<TcpSession?> tcp) : IChatSession
         return true;
     }
 
+    /// <summary>
+    /// Forgets what belongs to the character that left: undrained lines, the World fee and the command list. The next
+    /// sign-in and world entry push the fee and the list again.
+    /// </summary>
+    public void Reset()
+    {
+        _incoming.Clear();
+        _availableCommands = [];
+        Volatile.Write(ref _worldFee, 0);
+    }
+
     /// <inheritdoc/>
     public void DrainIncoming(List<ChatLine> output)
     {

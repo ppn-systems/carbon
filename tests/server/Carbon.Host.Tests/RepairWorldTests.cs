@@ -68,7 +68,7 @@ public sealed class RepairWorldTests
         after.Where(s => s.SlotIndex is not Chest and not IngotSlot).Should().Equal(
             before.Where(s => s.SlotIndex is not Chest and not IngotSlot),
             "only the selected item and the spent materials change (the worn sword and the spare chestplate are untouched)");
-        f.World.TryGetWalletBalances(Conn, out long gold, out _).Should().BeTrue();
+        f.World.Wallets.TryGetWalletBalances(Conn, out long gold, out _).Should().BeTrue();
         gold.Should().Be(1_000 - 120);
 
         await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
@@ -343,7 +343,7 @@ public sealed class RepairWorldTests
         public void AssertNothingChanged(List<(ushort SlotIndex, ItemSlot Slot)> before, long gold)
         {
             this.Snapshot().Should().Equal(before, "a refused repair changes and consumes nothing");
-            this.World.TryGetWalletBalances(Conn, out long now, out _).Should().BeTrue();
+            this.World.Wallets.TryGetWalletBalances(Conn, out long now, out _).Should().BeTrue();
             now.Should().Be(gold, "a refused repair charges nothing");
         }
 

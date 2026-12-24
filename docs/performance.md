@@ -256,6 +256,20 @@ p95 of walking can rise: the frames that used to load nothing after a border now
   allocated 544–690 B per frame, from a closure in the HUD's resources and one callback; now 64–150 B on average.
   What still allocates in steady state is deserialization on the network thread (Nalix and the packet formatters).
 
+### Cost that grows over a long run
+
+Measured on a cloud container (Linux, Release) with throwaway harnesses, before and after prompt 95:
+
+| What | Before | After |
+| :--- | ---: | ---: |
+| 800 villagers in 100 places nobody is near, AI, movement and collision, ms per tick | 14.6–17.6 | 0.05–0.10 |
+| Visibility of one observer with 188 entities in view and nobody leaving, µs (five runs) | 7.0–7.1 | 5.9–6.2 (one run at 9.8) |
+| Stats packets of a sprinting player, per 30 ticks | 30 | 3 |
+| Reads of the chunk table at start, with six worlds | 6 | 1 |
+
+A trap anywhere makes the siege step walk every actor. With 800 villagers, 200 monsters and one trap that walk is
+about 8 µs per tick, so it was left as it is.
+
 ## Next candidates, not taken
 
 | Candidate | Measured cost | Why not taken |

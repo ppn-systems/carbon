@@ -41,6 +41,7 @@ internal sealed class HeldCommitQueue<TTicket>
 
     public ValueTask CompleteAsync(TTicket ticket, bool committed)
     {
+        ArgumentNullException.ThrowIfNull(ticket);
         TaskCompletionSource done = new(TaskCreationOptions.RunContinuationsAsynchronously);
         if (_closed)
         {

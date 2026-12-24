@@ -144,11 +144,12 @@ public sealed class AiBehaviorSystem : ISimulationSystem
         EntityAttachmentStore<PathWaypointBuffer> pathStore = entities.GetAttachmentStore<PathWaypointBuffer>();
         Span<Entity> aggroScratch = stackalloc Entity[MaxAggroCandidates];
         Span<Entity> neighborScratch = stackalloc Entity[MaxSeparationNeighbors];
+        ComponentPool<Dormant> resting = entities.GetPool<Dormant>();
 
         for (int i = 0; i < slots.Length; i++)
         {
             Entity aiEntity = entities.GetEntity(slots[i]);
-            if (!aiEntity.IsValid || !entities.HasTransform(aiEntity))
+            if (!aiEntity.IsValid || resting.Has(slots[i]) || !entities.HasTransform(aiEntity))
             {
                 continue;
             }

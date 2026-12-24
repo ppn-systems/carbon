@@ -788,6 +788,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private void ClearWorldState()
     {
         _gameData.ModAssets.ClearSessionAssets();
+        _chat.Reset();
         _death.Reset();
         _fishing.Reset();
         _farming.Reset();

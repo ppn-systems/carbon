@@ -61,7 +61,7 @@ public sealed class GuildWarClientTests
     }
 
     [Theory]
-    [InlineData(GuildWarPhase.Challenged, false, GuildWarAction.None)]
+    [InlineData(GuildWarPhase.Challenged, false, GuildWarAction.None)] // Outgoing: nothing to answer.
     [InlineData(GuildWarPhase.SignUp, false, GuildWarAction.SignUp)]
     [InlineData(GuildWarPhase.SignUp, true, GuildWarAction.Leave)]
     [InlineData(GuildWarPhase.Fighting, true, GuildWarAction.Leave)]
@@ -73,6 +73,20 @@ public sealed class GuildWarClientTests
         session.OnStatus(status);
 
         GuildWarWidget.ButtonAction(session.Current!).Should().Be(expected);
+    }
+
+    [Fact]
+    public void Button_OnAChallengeAgainstTheGuild_OffersAcceptAndDecline()
+    {
+        GuildWarSession session = new(static () => null);
+        using GuildWarStatus status = new() { Phase = GuildWarPhase.Challenged, Incoming = true };
+        session.OnStatus(status);
+        GuildWarView war = session.Current!;
+
+        GuildWarWidget.ButtonAction(war).Should().Be(GuildWarAction.Accept);
+        GuildWarWidget.SecondButtonAction(war).Should().Be(GuildWarAction.Decline);
+        GuildWarWidget.ButtonRect(1280, war).Right.Should().BeLessThan(GuildWarWidget.SecondButtonRect(1280, war).Left);
+        GuildWarWidget.SecondButtonRect(1280, war).Right.Should().BeLessThan(GuildWarWidget.Rect(1280, war).Right);
     }
 
     [Theory]
