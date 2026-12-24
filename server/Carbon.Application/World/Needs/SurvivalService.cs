@@ -314,7 +314,7 @@ internal sealed class SurvivalService
                 }
             }
 
-            _ = _actions.ApplyConsumableRestores(state, def, restoreScale);
+            _ = _actions.ApplyConsumableEffects(state, def, restoreScale);
         }
 
         _ = state.Inventory.TryConsumeOne(slotIndex, out ItemSlot updated);

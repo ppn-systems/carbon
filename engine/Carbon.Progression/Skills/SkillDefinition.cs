@@ -93,6 +93,10 @@ public sealed record SkillDefinition(
     public static byte ResolveTier(byte rank) =>
         rank >= 6 ? (byte)3 : (rank >= 3 ? (byte)2 : (byte)1);
 
+    /// <summary>The chance this skill's effect lands at <paramref name="spec"/>: each visual tier above the first adds 0.15.</summary>
+    public float ProcChanceAt(in SkillSpec spec) =>
+        this.ProcChance > 0f ? Math.Clamp(this.ProcChance + ((spec.VisualTier - 1) * 0.15f), 0f, 1f) : 0f;
+
     /// <summary>Evaluates rank-scaled combat, resource, projectile, and visual tier specs for <paramref name="rank"/>.</summary>
     public SkillSpec EvaluateRank(byte rank)
     {

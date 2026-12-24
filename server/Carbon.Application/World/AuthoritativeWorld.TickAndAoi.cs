@@ -249,6 +249,8 @@ public sealed partial class AuthoritativeWorld
                     _ = _progressionService.TickSkillTraining(observer, _time.GetUtcNow().ToUnixTimeMilliseconds());
                 }
 
+                // Again, for what this tick's attacks and pickups changed.
+                this.SyncGearLocked(observer);
                 if (observer.IsStatsDirty || (_currentTick % 10UL) == 0UL)
                 {
                     this.EnqueueStatsSyncLocked(observer, observer.HasLeveledUpPending);
@@ -325,6 +327,7 @@ public sealed partial class AuthoritativeWorld
 
     private void PreparePlayerForTickLocked(PlayerState state, float dt)
     {
+        this.SyncGearLocked(state);
         float statusMoveScale = _statusEffects.GetMoveScale(state.Entity);
         // ADR-097: a downed or waiting guild war fighter stands still.
         bool movementLocked = statusMoveScale <= 0f || state.Bout is { IsImmobile: true };

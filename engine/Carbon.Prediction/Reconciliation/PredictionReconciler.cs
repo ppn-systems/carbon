@@ -19,7 +19,14 @@ namespace Carbon.Prediction.Reconciliation;
 /// </summary>
 public sealed class PredictionReconciler
 {
+    /// <summary>Squared speed in px/s below which a mover stands.</summary>
+    private const float RestSpeedSquared = 1f;
+
     private readonly RingBuffer<PredictedTickRecord> _history;
+
+    // Whether the newest tick the server is known to have processed stood still, and how far off its last state was.
+    private bool _acknowledgedStill = true;
+    private float _lastDistance;
 
     /// <summary>
     /// Gets the number of unacknowledged predicted ticks currently buffered.
@@ -76,13 +83,23 @@ public sealed class PredictionReconciler
 
         Vector2 currentPos = simulation.Entities.GetTransform(localEntity).Position;
 
+        float previousDistance = _lastDistance;
+        _lastDistance = Vector2.Distance(currentPos, authoritativePosition);
         if (_history.IsEmpty || _history[0].Tick != authoritativeTick)
         {
-            return new ReconciliationOutcome(false, currentPos, Vector2.Zero);
+            // The tick is used up, so only a player who stands can tell a displacement from their own movement. While the
+            // server is still coasting to where the client stopped, it closes in; a displacement does not.
+            bool displaced = _lastDistance > errorThreshold
+                && _lastDistance >= previousDistance - 0.1f
+                && this.IsStanding(simulation, localEntity);
+            return displaced
+                ? this.Displace(simulation, localEntity, currentPos, authoritativePosition)
+                : new ReconciliationOutcome(false, currentPos, Vector2.Zero);
         }
 
         PredictedTickRecord acknowledged = _history[0];
         _ = _history.TryPopFront(out _);
+        _acknowledgedStill = IsStill(in acknowledged);
 
         float errorSq = Vector2.DistanceSquared(acknowledged.PredictedPosition, authoritativePosition);
         if (errorSq <= errorThreshold * errorThreshold)
@@ -195,5 +212,55 @@ public sealed class PredictionReconciler
     /// <summary>
     /// Clears all buffered predicted tick records.
     /// </summary>
-    public void Clear() => _history.Clear();
+    public void Clear()
+    {
+        _history.Clear();
+        _acknowledgedStill = true;
+        _lastDistance = 0f;
+    }
+
+    private static bool IsStill(in PredictedTickRecord record) =>
+        !record.Jump && (record.MoveDirection == Vector2.Zero || record.Speed <= 0f);
+
+    private bool IsStanding(WorldSimulation simulation, Entity localEntity)
+    {
+        if (!_acknowledgedStill ||
+            (simulation.Entities.HasVelocity(localEntity) &&
+                simulation.Entities.GetVelocity(localEntity).Linear.LengthSquared() > RestSpeedSquared))
+        {
+            return false;
+        }
+
+        for (int i = 0; i < _history.Count; i++)
+        {
+            if (!IsStill(in _history[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private ReconciliationOutcome Displace(WorldSimulation simulation, Entity localEntity, Vector2 from, Vector2 to)
+    {
+        ref Transform2D transform = ref simulation.Entities.GetTransform(localEntity);
+        transform.Position = to;
+        simulation.Entities.SetPreviousTransform(localEntity, new PreviousTransform2D(to, transform.Rotation));
+        if (simulation.Entities.HasCollider(localEntity))
+        {
+            Collider2D collider = simulation.Entities.GetCollider(localEntity);
+            Aabb2D bounds = Collider2DMath.GetWorldAabb(in collider, to);
+            _ = simulation.SpatialGrid.Update(localEntity.Id, in bounds);
+        }
+
+        for (int i = 0; i < _history.Count; i++)
+        {
+            ref PredictedTickRecord record = ref _history[i];
+            record = record with { PredictedPosition = to, PredictedVelocity = Vector2.Zero };
+        }
+
+        _lastDistance = 0f;
+        return new ReconciliationOutcome(true, to, from - to);
+    }
 }

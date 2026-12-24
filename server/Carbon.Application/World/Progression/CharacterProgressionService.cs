@@ -126,6 +126,7 @@ internal sealed class CharacterProgressionService
             state.Progression,
             state.RaceModifiers);
         state.Stats = stats;
+        state.StatsGear = GearSignature.Of(state);
         ItemRules itemRules = _itemRules();
         state.SetEnchants(EnchantProfile.Sum(itemRules, state.Inventory, state.Session.SelectedHotbarSlot, effectiveLevel));
         state.BlindnessWard = StatusEffects.StatusDurationWard.ResolveBlindnessReduction(

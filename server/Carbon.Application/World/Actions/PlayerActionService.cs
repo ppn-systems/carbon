@@ -538,32 +538,9 @@ internal sealed class PlayerActionService
         }
         else
         {
-            bool restored = this.ApplyConsumableRestores(state, def);
-            bool hasStatusGrant = !string.IsNullOrEmpty(def.GrantsStatusEffect);
-            bool hasCleanses = def.CleansesStatusEffects.Count > 0;
-            if (!restored && !hasStatusGrant && !hasCleanses)
+            if (!this.ApplyConsumableEffects(state, def))
             {
                 return false;
-            }
-
-            if (_statusEffects is not null)
-            {
-                for (int i = 0; i < def.CleansesStatusEffects.Count; i++)
-                {
-                    _ = _statusEffects.RemoveByKey(state.Entity, def.CleansesStatusEffects[i]);
-                }
-
-                if (hasStatusGrant)
-                {
-                    byte level = (byte)Math.Clamp(def.GrantsStatusLevel, 1, byte.MaxValue);
-                    _ = _statusEffects.TryApply(
-                        state.Entity,
-                        def.GrantsStatusEffect!,
-                        StatusSource.Food,
-                        (ushort)def.Id,
-                        def.GrantsStatusDurationSeconds,
-                        level);
-                }
             }
         }
 
@@ -601,8 +578,40 @@ internal sealed class PlayerActionService
             AbilityInputEncoding.EncodeFireworkCast(def.Firework));
     }
 
+    /// <summary>
+    /// What a potion drunk or a meal finished gives: the restores, then the cleansing and the effect of the item. Returns
+    /// false when the item had nothing to give.
+    /// </summary>
+    public bool ApplyConsumableEffects(PlayerState state, ItemArchetype def, float restoreScale = 1f)
+    {
+        bool restored = this.ApplyConsumableRestores(state, def, restoreScale);
+        bool hasStatusGrant = !string.IsNullOrEmpty(def.GrantsStatusEffect);
+        bool hasCleanses = def.CleansesStatusEffects.Count > 0;
+        if (_statusEffects is not null)
+        {
+            for (int i = 0; i < def.CleansesStatusEffects.Count; i++)
+            {
+                _ = _statusEffects.RemoveByKey(state.Entity, def.CleansesStatusEffects[i]);
+            }
+
+            if (hasStatusGrant)
+            {
+                byte level = (byte)Math.Clamp(def.GrantsStatusLevel, 1, byte.MaxValue);
+                _ = _statusEffects.TryApply(
+                    state.Entity,
+                    def.GrantsStatusEffect!,
+                    StatusSource.Food,
+                    (ushort)def.Id,
+                    def.GrantsStatusDurationSeconds,
+                    level);
+            }
+        }
+
+        return restored || hasStatusGrant || hasCleanses;
+    }
+
     /// <summary>Applies a consumable's HP/MP/stamina restores; returns false when nothing could be restored.</summary>
-    public bool ApplyConsumableRestores(PlayerState state, ItemArchetype def, float restoreScale = 1f)
+    private bool ApplyConsumableRestores(PlayerState state, ItemArchetype def, float restoreScale = 1f)
     {
         bool used = false;
         float combatTextAmount = 0f;
@@ -872,7 +881,7 @@ internal sealed class PlayerActionService
             uint lifeTicks = (uint)Math.Max(12, MathF.Ceiling(range / speed * _tickRate));
             ushort visual = skillDef.ProjectileVisual > 0 ? skillDef.ProjectileVisual : (ushort)3;
 
-            float volleyProcChance = skillDef.ProcChance > 0f ? Math.Clamp(skillDef.ProcChance + ((spec.VisualTier - 1) * 0.15f), 0f, 1f) : 0f;
+            float volleyProcChance = skillDef.ProcChanceAt(in spec);
             for (int p = 0; p < count; p++)
             {
                 float t = count == 1 ? 0f : ((p / (float)(count - 1)) - 0.5f);
