@@ -171,6 +171,7 @@ internal sealed class PlayerDamageService
             victim?.IsDead == true ||
             (victim is not null && _reactions.Spares(victim)) ||
             victim?.IsGodMode == true ||
+            victim?.IsProtected(_clock.CurrentTick) == true ||
             victim?.IsCreative == true)
         {
             return 0f;

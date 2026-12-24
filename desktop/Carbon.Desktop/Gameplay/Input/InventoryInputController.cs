@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
@@ -64,7 +65,14 @@ internal sealed class InventoryInputController
 
                 if (_hud.TryHitTestInventorySlot(mouseScreen, viewportWidth, viewportHeight, out ushort clickedSlot))
                 {
-                    if (input.CtrlHeld && clickedSlot < invSlots.Length)
+                    if (input.AltHeld)
+                    {
+                        if (clickedSlot < invSlots.Length && !invSlots[clickedSlot].IsEmpty)
+                        {
+                            _ = _hud.Marks.ToggleFavorite(invSlots[clickedSlot].ItemId);
+                        }
+                    }
+                    else if (input.CtrlHeld && clickedSlot < invSlots.Length)
                     {
                         if (!_hud.InventoryDialog.OpenSplit(clickedSlot, in invSlots[clickedSlot]))
                         {
@@ -163,8 +171,51 @@ internal sealed class InventoryInputController
     }
 
     /// <summary>
+    /// Destroys the whole stack in <paramref name="slotIndex"/> (creative), asking first when it is a favourite.
+    /// </summary>
+    public void RequestDestroy(int slotIndex)
+    {
+        if (_hud is null || slotIndex < 0 || slotIndex >= PlayerInventoryLayout.TotalCapacity)
+        {
+            return;
+        }
+
+        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        _session.CopyInventorySlots(slots);
+        if (!slots[slotIndex].IsEmpty && _hud.Marks.IsFavorite(slots[slotIndex].ItemId))
+        {
+            _hud.InventoryDialog.OpenConfirmDestroy(slotIndex, in slots[slotIndex]);
+            return;
+        }
+
+        _ = _session.TryDestroyInventoryItem((ushort)slotIndex, 0);
+    }
+
+    /// <summary>Destroys everything in the hotbar and backpack (creative), asking first when a favourite is among it.</summary>
+    public void RequestClearBag()
+    {
+        if (_hud is null)
+        {
+            return;
+        }
+
+        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        _session.CopyInventorySlots(slots);
+        for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
+        {
+            if (!slots[i].IsEmpty && _hud.Marks.IsFavorite(slots[i].ItemId))
+            {
+                _hud.InventoryDialog.OpenConfirmClearBag(i, in slots[i]);
+                return;
+            }
+        }
+
+        _ = this.ClearBag();
+    }
+
+    /// <summary>
     /// Drops <paramref name="quantity"/> of <paramref name="slotIndex"/>, or opens the confirmation first for rare,
-    /// enhanced or equipped items (ADR-020). Returns <see langword="true"/> when the confirmation opened.
+    /// enhanced equipped or favourite items (ADR-020). Returns <see langword="true"/> when the confirmation opened.
     /// </summary>
     public bool RequestDrop(int slotIndex, int quantity)
     {
@@ -176,7 +227,7 @@ internal sealed class InventoryInputController
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         _session.CopyInventorySlots(slots);
         ItemSlot item = slots[slotIndex];
-        if (InventoryActionPolicy.RequiresDropConfirmation(_session.Items.Rules, in item, slotIndex))
+        if (InventoryActionPolicy.RequiresDropConfirmation(_session.Items.Rules, in item, slotIndex, _hud.Marks.IsFavorite(item.ItemId)))
         {
             _hud.InventoryDialog.OpenConfirmDrop(slotIndex, in item, quantity);
             return true;
@@ -224,6 +275,8 @@ internal sealed class InventoryInputController
                 {
                     InventoryDialogKind.Split => _session.TrySplitInventorySlot(slot, dialog.Quantity),
                     InventoryDialogKind.ConfirmDrop => _session.TryDropInventoryItem(slot, dialog.Quantity),
+                    InventoryDialogKind.ConfirmDestroy => _session.TryDestroyInventoryItem(slot, 0),
+                    InventoryDialogKind.ConfirmClearBag => this.ClearBag(),
                     InventoryDialogKind.None or _ => false,
                 };
                 dialog.Close();
@@ -239,6 +292,13 @@ internal sealed class InventoryInputController
         }
 
         return true;
+    }
+
+    private bool ClearBag()
+    {
+        bool sent = _session.TryCreativeSpawnItem(0, 0, 0, CreativeInventoryOp.ClearBackpack);
+        _hud?.PushNotification(GameText.Get("creative.bag_cleared"), NoticeTone.Info);
+        return sent;
     }
 
     /// <summary>With the inventory open, "hover a slot and press 1..9" puts that item on the hotbar slot (ADR-020).</summary>

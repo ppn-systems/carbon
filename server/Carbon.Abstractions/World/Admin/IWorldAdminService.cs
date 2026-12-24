@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -31,4 +32,10 @@ public interface IWorldAdminService
     /// Looks up the active world zone ID and live character level for <paramref name="connectionId"/> when online.
     /// </summary>
     bool TryGetPlayerContext(ulong connectionId, out string worldId, out int playerLevel);
+
+    /// <summary>
+    /// The account was kicked or banned: its characters do not stay in the world when their connections close, and
+    /// those already lingering leave now (ADR-124 D8).
+    /// </summary>
+    void ExpelAccount(Guid accountId);
 }

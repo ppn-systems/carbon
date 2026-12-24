@@ -58,6 +58,7 @@ public sealed class PlayerActionServiceTests
 
         h.Actions.Attack(h.Player);
 
+        h.Host.ProtectionEnds.Should().Be(0, "drinking a potion keeps the protection");
         h.Simulation.Entities.GetHealth(h.Player.Entity).Current.Should().BeGreaterThan(10f);
         h.Player.Inventory.GetSlot(0).Quantity.Should().Be(1);
         h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeFalse();
@@ -125,6 +126,23 @@ public sealed class PlayerActionServiceTests
 
         h.Player.CurrentMana.Should().BeApproximately(maxMana - expectedMpCost, 0.5f);
         h.Player.CurrentStamina.Should().BeGreaterThan(10f + (maxSta * 0.25f));
+        h.Host.ProtectionEnds.Should().Be(1, "a cast gives up the protection");
+    }
+
+    [Fact]
+    public void UseSkill_PressThatCastsNothing_KeepsTheProtection()
+    {
+        Harness h = new();
+        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.VitalSurgeId);
+        h.Actions.Attack(h.Player); // not learned
+
+        h.Player.Progression.SetSkillRank(SkillCatalog.VitalSurgeId, 1);
+        _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.VitalSurgeId);
+        h.Host.RecomputeDerivedStats(h.Player);
+        h.Player.CurrentMana = 0f;
+        h.Actions.Attack(h.Player); // no mana
+
+        h.Host.ProtectionEnds.Should().Be(0);
     }
 
     [Fact]
@@ -196,6 +214,7 @@ public sealed class PlayerActionServiceTests
         h.Projectiles.Count.Should().Be(1);
         h.IsCooldownReady(PlayerActionService.AttackAbilityId).Should().BeFalse();
         h.Host.Wakes.Should().Be(1);
+        h.Host.ProtectionEnds.Should().Be(1, "a shot gives up the protection");
     }
 
     [Fact]
@@ -795,6 +814,8 @@ public sealed class PlayerActionServiceTests
 
         public int EquipmentBroadcasts { get; private set; }
 
+        public int ProtectionEnds { get; private set; }
+
         public void MarkExchanged(PlayerState state)
         {
         }
@@ -808,6 +829,8 @@ public sealed class PlayerActionServiceTests
         }
 
         public void Wake(PlayerState state) => this.Wakes++;
+
+        public void EndProtection(PlayerState state) => this.ProtectionEnds++;
 
         public bool IsAboard(PlayerState state) => false;
 

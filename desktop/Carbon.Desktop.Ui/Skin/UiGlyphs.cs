@@ -52,6 +52,25 @@ public static class UiGlyphs
         batch.FillRectangle(new RectangleF(x, MathF.Round(c.Y - arm), thickness, arm * 2f), color);
     }
 
+    /// <summary>Draws a filled five-pointed star, the favourite mark.</summary>
+    public static void DrawStar(GeometryBatch batch, Vector2 center, float radius, ColorRgba color)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        Span<Vector2> points = stackalloc Vector2[10];
+        for (int i = 0; i < points.Length; i++)
+        {
+            float angle = (MathF.PI * i / 5f) - (MathF.PI * 0.5f);
+            float length = (i & 1) == 0 ? radius : radius * 0.45f;
+            points[i] = center + new Vector2(MathF.Cos(angle) * length, MathF.Sin(angle) * length);
+        }
+
+        // A star is not convex: each edge makes its own triangle with the centre.
+        for (int i = 0; i < points.Length; i++)
+        {
+            batch.FillTriangle(center, points[i], points[(i + 1) % points.Length], color);
+        }
+    }
+
     /// <summary>Draws a chevron of height <paramref name="size"/> centred on <paramref name="center"/>.</summary>
     /// <param name="batch">Geometry batch.</param>
     /// <param name="center">Glyph centre.</param>

@@ -12,14 +12,15 @@ conditional lines, never another big flat multiplier.
 - **Category budgets per item** (percent points): offense **15**, defense **15**, utility **25**. A line costs
   `value(rank) x budgetScale`. An enchant can only roll while its rank I fits the remaining budget, and a rolled rank is
   lowered until it fits, so no item ever exceeds a budget (`Enchant_NeverExceedsCategoryBudgets`).
-- **No duplicates, no conflicts**: an enchant appears once per item; `incompatibleWith` pairs (banes, leech, wood/ore)
+- **No duplicates, no conflicts**: an enchant appears once per item; `incompatibleWith` pairs (banes, leech, wood/ore, the two boot speed lines)
   never share an item.
 - **No player level lock ([ADR-080](adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md))**: enchanted items apply their full lines regardless of character stage (`hale_heart` and `arcane_lining` scale with the item's own tier reference stage).
 - **Balance bound** (`Enchant_FullyEnchantedTierN_WeakerThanTierNPlus2`): every budget-legal line set (any rank, any
   scroll) is enumerated for every weapon. Counting every conditional line as active at once (a bane target below 25%
   HP), the worst case is Beast Bane V + Executioner V = x1.24; best sustained is Keen Edge V + Swift Hand V + Crit Focus I
   = x1.13. Every weapon stays below +25% of itself and below the weakest unenchanted tier N+2 weapon. This bounds the
-  enchant axis only: Forge +10 (x2.2) is the main curve and already lets a +10 tier-N weapon pass a +0 tier N+2.
+  enchant axis only: Forge +10 (x1.35, [enhancement.md](enhancement.md)) is the main curve, and a +10 tier-N weapon stays
+  below a +0 tier N+2 weapon.
 
 ## 2. Scrolls and Rank Odds
 
@@ -60,7 +61,7 @@ Targets: first enchant 1–2 h, full item 20–40 h, perfecting 100+ h. Two deli
 - **Tier 1 targets 17 h for a full item.** At 126 g/h even a Minor scroll is 0.6 h, so no base fits both "first <= 2 h"
   and "full >= 20 h".
 
-## 4. Enchant Pool (29)
+## 4. Enchant Pool (30)
 
 Values are per rank I..V in the effect's unit (percent unless noted). `hale_heart` and `arcane_lining` grant
 `value x (itemReferenceLevel + 4)` health or mana; their `budgetScale` is set so rank V costs ~6 points like a percent line.
@@ -84,7 +85,7 @@ Summed over every worn piece, ward lines shorten a status by at most 60% (never 
 | `hale_heart` | 13 | defense | armor, accessory | `healthPerItemLevel` | 0.2 / 0.3 / 0.4 / 0.5 / 0.6 | 10 | 100 | 1 | - |
 | `arcane_lining` | 14 | utility | armor, accessory | `manaPerItemLevel` | 0.3 / 0.45 / 0.6 / 0.75 / 0.9 | 6.6 | 80 | 1 | - |
 | `barbed_veil` | 15 | defense | armor (Chest, Legs) | `thornsPercent` | 1 / 2 / 3 / 4 / 5 | 1.5 | 50 | 2 | - |
-| `swift_boots` | 16 | utility | armor (Feet) | `moveSpeedPercent` | 1 / 2 / 3 / 4 | 2.5 | 60 | 1 | - |
+| `swift_boots` | 16 | utility | armor (Feet) | `moveSpeedPercent` | 3 / 5 / 7 / 10 / 13 | 0.8 | 80 | 1 | `wind_stride` |
 | `poison_ward` | 17 | defense | armor, accessory | `poisonWardPercent` | 8 / 14 / 20 / 26 / 32 | 0.25 | 70 | 1 | - |
 | `burn_ward` | 18 | defense | armor, accessory | `burnWardPercent` | 8 / 14 / 20 / 26 / 32 | 0.25 | 70 | 1 | - |
 | `frost_ward` | 19 | defense | armor, accessory | `frostWardPercent` | 8 / 14 / 20 / 26 / 32 | 0.25 | 70 | 1 | - |
@@ -98,6 +99,7 @@ Summed over every worn piece, ward lines shorten a status by at most 60% (never 
 | `tempered_frame` | 27 | utility | any | `durabilityLossPercent` | 8 / 16 / 24 / 32 / 40 | 0.4 | 80 | 1 | - |
 | `renewal_weave` | 28 | utility | any | `selfRepairPerMinute` | 1 / 1.5 / 2 | 4 | 30 | 2 | - |
 | `lightweight` | 29 | utility | any | `staminaCostPercent` | 2 / 3 / 4 / 5 / 6 | 1.5 | 60 | 1 | - |
+| `wind_stride` | 30 | utility | armor (Feet) | `moveSpeedPercent` | 4 / 7 / 10 / 14 / 18 | 1 | 55 | 2 | `swift_boots` |
 
 Where each effect lands: weapon damage and harvest power in `ToolUsagePolicy`; crit, attack speed, move speed, armor,
 health and mana in `CharacterStatCalculator`; durability loss in `DurabilityWear`; bane, executioner, lifesteal, mana on
