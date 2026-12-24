@@ -136,6 +136,12 @@ public sealed class UiSettings
     /// </summary>
     public Dictionary<string, (ushort SkillId, byte Rank)> PendingTrainings { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Gets the favourite item ids per character id (<see cref="CharacterMarks"/>).</summary>
+    public Dictionary<string, HashSet<uint>> FavoriteItems { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Gets the pinned recipe ids per character id (<see cref="CharacterMarks"/>).</summary>
+    public Dictionary<string, List<uint>> PinnedRecipes { get; } = new(StringComparer.Ordinal);
+
     /// <summary>Loads settings from <paramref name="filePath"/> (or the default <c>settings.ini</c>) if present.</summary>
     /// <param name="filePath">Optional settings file path.</param>
     /// <returns>The loaded settings, or defaults when the file is missing, unreadable or malformed.</returns>
@@ -266,7 +272,26 @@ public sealed class UiSettings
         .. this.PendingTrainings.Select(static entry => string.Create(
             CultureInfo.InvariantCulture,
             $"{entry.Key} = {entry.Value.SkillId},{entry.Value.Rank}")),
+        string.Empty,
+        "[favorites]",
+        .. this.FavoriteItems.Where(static entry => entry.Value.Count > 0).Select(static entry => $"{entry.Key} = {FormatIdCsv(entry.Value)}"),
+        string.Empty,
+        "[pins]",
+        .. this.PinnedRecipes.Where(static entry => entry.Value.Count > 0).Select(static entry => $"{entry.Key} = {FormatIdCsv(entry.Value)}"),
     ];
+
+    private static string FormatIdCsv(IEnumerable<uint> ids) => string.Join(',', ids.Select(static id => id.ToString(CultureInfo.InvariantCulture)));
+
+    private static IEnumerable<uint> ParseIdCsv(string value)
+    {
+        foreach (string part in value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (uint.TryParse(part, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint id) && id > 0)
+            {
+                yield return id;
+            }
+        }
+    }
 
     internal void Apply(IniDocument document)
     {
@@ -307,6 +332,16 @@ public sealed class UiSettings
             {
                 this.PendingTrainings[entry.Key] = (skillId, rank);
             }
+        }
+
+        foreach (IniEntry entry in document.InSection("favorites"))
+        {
+            this.FavoriteItems[entry.Key] = [.. ParseIdCsv(entry.Value)];
+        }
+
+        foreach (IniEntry entry in document.InSection("pins"))
+        {
+            this.PinnedRecipes[entry.Key] = [.. ParseIdCsv(entry.Value).Distinct().Take(CharacterMarks.MaxPins)];
         }
 
         foreach (IniEntry entry in document.InSection("profile"))

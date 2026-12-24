@@ -180,7 +180,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public bool LocalPlayerStaminaExhausted => Unused<bool>();
 
     public float LocalPlayerStaminaFlash => Unused<float>();
-    public long LocalPlayerGold => Unused<long>();
+    public long LocalPlayerGold { get; set; }
     public long LocalPlayerDiamonds { get; set; }
     public float LocalPlayerFood => Unused<float>();
     public float LocalPlayerMaxFood => Unused<float>();

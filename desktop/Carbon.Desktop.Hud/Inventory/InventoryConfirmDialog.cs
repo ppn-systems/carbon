@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Character;
@@ -22,9 +23,9 @@ namespace Carbon.Desktop.Hud.Inventory;
 /// text, with the localized strings cached until the dialog, its quantity or the language changes. Extracted from
 /// <see cref="InventoryModalWidget"/> (audit round 2, SRP); behaviour is unchanged.
 /// </summary>
-internal sealed class InventoryConfirmDialog
+internal sealed class InventoryConfirmDialog(CharacterMarks marks)
 {
-    private (InventoryDialogKind Kind, ItemSlot Item, int Quantity, int Version) _dialogTextKey = (InventoryDialogKind.None, ItemSlot.Empty, -1, -1);
+    private (InventoryDialogKind Kind, ItemSlot Item, int Quantity, bool Favorite, int Version) _dialogTextKey = (InventoryDialogKind.None, ItemSlot.Empty, -1, false, -1);
     private (string Title, string Name, string Body, string Confirm) _dialogText = (string.Empty, string.Empty, string.Empty, string.Empty);
 
     /// <summary>Gets the dialog state (kind, item, quantity).</summary>
@@ -97,7 +98,7 @@ internal sealed class InventoryConfirmDialog
 
     /// <summary>Dropping or destroying is destructive; splitting a stack is not.</summary>
     internal static UiButtonKind ConfirmKind(InventoryDialogKind kind) =>
-        kind == InventoryDialogKind.ConfirmDrop ? UiButtonKind.Danger : UiButtonKind.Primary;
+        kind is InventoryDialogKind.ConfirmDrop or InventoryDialogKind.ConfirmDestroy ? UiButtonKind.Danger : UiButtonKind.Primary;
 
     private static void DrawButton(GeometryBatch batch, RectangleF rect, UiButtonKind kind, Vector2? mouse, bool pointerDown) =>
         UiButton.Draw(batch, in rect, kind, UiButton.Resolve(in rect, mouse, pointerDown));
@@ -150,7 +151,8 @@ internal sealed class InventoryConfirmDialog
     {
         InventoryDialogState d = this.State;
         int version = GameText.Current.Version;
-        if (_dialogTextKey == (d.Kind, d.Item, d.Quantity, version))
+        bool favorite = marks.IsFavorite(d.Item.ItemId);
+        if (_dialogTextKey == (d.Kind, d.Item, d.Quantity, favorite, version))
         {
             return _dialogText;
         }
@@ -173,13 +175,18 @@ internal sealed class InventoryConfirmDialog
                 name,
                 GameText.Format("inventory.split.body", new TextArg("count", d.Quantity), new TextArg("total", item.Quantity)),
                 GameText.Get("inventory.split.confirm")),
+            InventoryDialogKind.ConfirmDestroy => (
+                GameText.Get("inventory.destroy.title"),
+                name,
+                GameText.Get("inventory.destroy.body_favorite"),
+                GameText.Get("inventory.destroy.confirm")),
             InventoryDialogKind.ConfirmDrop or InventoryDialogKind.None or _ => (
                 GameText.Get("inventory.drop.title"),
                 name,
-                GameText.Plural("inventory.drop.body", qty, new TextArg("count", qty)),
+                GameText.Plural(favorite ? "inventory.drop.favorite_body" : "inventory.drop.body", qty, new TextArg("count", qty)),
                 GameText.Get("inventory.drop.confirm")),
         };
-        _dialogTextKey = (d.Kind, d.Item, d.Quantity, version);
+        _dialogTextKey = (d.Kind, d.Item, d.Quantity, favorite, version);
         return _dialogText;
     }
 

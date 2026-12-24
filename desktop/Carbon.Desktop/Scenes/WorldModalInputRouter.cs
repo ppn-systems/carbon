@@ -642,7 +642,7 @@ internal sealed class WorldModalInputRouter(
             {
                 ushort slot = (ushort)inventoryInput.CarriedSlot;
                 inventoryInput.ResetDragState();
-                _ = session.TryDestroyInventoryItem(slot, 0);
+                inventoryInput.RequestDestroy(slot);
             }
             else if (hudState.CreativeCatalog.CarriedItemId != 0)
             {
@@ -735,7 +735,7 @@ internal sealed class WorldModalInputRouter(
                 {
                     ushort slot = (ushort)inventoryInput.CarriedSlot;
                     inventoryInput.ResetDragState();
-                    _ = session.TryDestroyInventoryItem(slot, 0);
+                    inventoryInput.RequestDestroy(slot);
                 }
                 else if (input.ShiftHeld)
                 {

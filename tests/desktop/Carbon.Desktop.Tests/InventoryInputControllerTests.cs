@@ -486,6 +486,56 @@ public sealed class InventoryInputControllerTests : IAsyncDisposable
         _controller.CarriedSlot.Should().Be(-1);
     }
 
+    // ---- favourites ----
+
+    [Fact]
+    public void HandleTabInput_AltClick_TogglesTheFavouriteByItemIdAndPicksNothingUp()
+    {
+        _session[BackpackSlot] = new ItemSlot(_commonStackable, 5);
+
+        this.Frame(FakeInventoryHud.SlotAt(BackpackSlot), leftPressed: true, leftDown: true, alt: true);
+
+        _hud.Marks.IsFavorite(_commonStackable).Should().BeTrue();
+        _controller.CarriedSlot.Should().Be(-1);
+        _session.Commands.Should().BeEmpty();
+
+        this.Frame(FakeInventoryHud.SlotAt(BackpackSlot), leftPressed: true, leftDown: true, alt: true);
+
+        _hud.Marks.IsFavorite(_commonStackable).Should().BeFalse();
+    }
+
+    [Fact]
+    public void RequestDrop_Favourite_AsksOnceThenDrops()
+    {
+        _session[BackpackSlot] = new ItemSlot(_commonStackable, 5);
+        _ = _hud.Marks.ToggleFavorite(_commonStackable);
+
+        _controller.RequestDrop(BackpackSlot, -1).Should().BeTrue();
+        _session.Commands.Should().BeEmpty();
+        this.Frame(FakeInventoryHud.DialogButtonAt(InventoryDialogButton.Confirm), leftPressed: true);
+
+        _session.Commands.Should().Equal($"Drop({BackpackSlot},-1)");
+        _hud.InventoryDialog.IsOpen.Should().BeFalse();
+    }
+
+    [Fact]
+    public void RequestDestroy_Favourite_AsksFirstAndAnythingElseDoesNot()
+    {
+        _session[BackpackSlot] = new ItemSlot(_commonStackable, 5);
+        _session[OtherBackpackSlot] = new ItemSlot(_rareStackable, 1);
+        _ = _hud.Marks.ToggleFavorite(_commonStackable);
+
+        _controller.RequestDestroy(BackpackSlot);
+
+        _hud.InventoryDialog.Kind.Should().Be(InventoryDialogKind.ConfirmDestroy);
+        _session.Commands.Should().BeEmpty();
+        this.Frame(FakeInventoryHud.DialogButtonAt(InventoryDialogButton.Confirm), leftPressed: true);
+        _controller.RequestDestroy(OtherBackpackSlot);
+
+        _session.Commands.Should().Equal($"Destroy({BackpackSlot},0)", $"Destroy({OtherBackpackSlot},0)");
+        _hud.InventoryDialog.IsOpen.Should().BeFalse();
+    }
+
     // ---- frame helpers ----
 
     private void Press(Vector2 mouse, bool shift = false, bool ctrl = false) =>
@@ -504,7 +554,8 @@ public sealed class InventoryInputControllerTests : IAsyncDisposable
         bool rightPressed = false,
         bool shift = false,
         bool ctrl = false,
-        bool confirm = false)
+        bool confirm = false,
+        bool alt = false)
     {
         DesktopInputFrame frame = new(
             MoveDirection: Vector2.Zero,
@@ -536,7 +587,8 @@ public sealed class InventoryInputControllerTests : IAsyncDisposable
             ScreenshotPressed: false,
             EscapePressed: false,
             CtrlHeld: ctrl,
-            ConfirmPressed: confirm);
+            ConfirmPressed: confirm,
+            AltHeld: alt);
         _controller.HandleTabInput(in frame, Width, Height);
     }
 }

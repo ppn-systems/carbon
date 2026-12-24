@@ -1,0 +1,202 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.IO;
+using System.Linq;
+using System.Numerics;
+using System.Threading.Tasks;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Items.Containers;
+using Carbon.Items.Crafting;
+using Carbon.Testing;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>Favourites and pins kept per character, the Pin button, ingredient clicks and the pinned tracker.</summary>
+[Collection(GameTextGroup.Name)]
+public sealed class PinnedRecipeTests : IAsyncDisposable
+{
+    private readonly RecordingWorldSession _world = new();
+    private readonly SubstituteWorldSession _window = new();
+    private readonly CharacterMarks _marks = new();
+    private readonly string _directory = Directory.CreateTempSubdirectory("carbon-marks-").FullName;
+
+    public PinnedRecipeTests()
+    {
+        _world.Items.Apply(CraftingExplainTests.Catalog("items", "recipes", "enhancement", "repair", "crafting_fees")).Should().BeTrue();
+        _window.Inner.Items.Returns(_world.Items);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _world.DisposeAsync().ConfigureAwait(true);
+        await ((IAsyncDisposable)_window).DisposeAsync().ConfigureAwait(true);
+        Directory.Delete(_directory, recursive: true);
+    }
+
+    [Fact]
+    public void Marks_AreKeptPerCharacterAcrossARestart()
+    {
+        string path = Path.Combine(_directory, "settings.ini");
+        Guid first = Guid.NewGuid();
+        Guid second = Guid.NewGuid();
+        UiSettings settings = UiSettings.LoadOrDefault(path);
+        _marks.Bind(settings, first);
+        _marks.ToggleFavorite(7).Should().BeTrue();
+        _marks.TryTogglePin(3).Should().BeTrue();
+
+        _marks.Bind(settings, second);
+
+        _marks.Favorites.Should().BeEmpty();
+        _marks.Pins.Should().BeEmpty();
+
+        CharacterMarks restarted = new();
+        restarted.Bind(UiSettings.LoadOrDefault(path), first);
+        restarted.Favorites.Should().Equal(7U);
+        restarted.Pins.Should().Equal(3U);
+    }
+
+    [Fact]
+    public void Pins_AreAtMostThreeAlsoFromAnEditedFile()
+    {
+        _marks.TryTogglePin(1).Should().BeTrue();
+        _marks.TryTogglePin(2).Should().BeTrue();
+        _marks.TryTogglePin(3).Should().BeTrue();
+
+        _marks.TryTogglePin(4).Should().BeFalse();
+
+        _marks.Pins.Should().Equal(1U, 2U, 3U);
+        _marks.TryTogglePin(2).Should().BeTrue("unpinning is never refused");
+        _marks.Pins.Should().Equal(1U, 3U);
+
+        Guid character = Guid.NewGuid();
+        string path = Path.Combine(_directory, "edited.ini");
+        File.WriteAllText(path, $"[pins]\n{character:n} = 1,2,2,3,4,5\n");
+        CharacterMarks loaded = new();
+        loaded.Bind(UiSettings.LoadOrDefault(path), character);
+        loaded.Pins.Should().Equal(1U, 2U, 3U);
+    }
+
+    [Fact]
+    public void PinButton_PinsTheSelectedRecipe()
+    {
+        CraftingModalWidget widget = new() { Marks = _marks };
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
+
+        this.Click(widget, CraftingModalLayout.GetPinRect(in layout));
+
+        _marks.Pins.Should().Equal(1U);
+    }
+
+    [Fact]
+    public void ClickOnACraftedIngredient_SelectsItsRecipe()
+    {
+        CraftingRecipe[] recipes = [.. _world.Items.Rules.Recipes.All.ToArray()];
+        CraftingRecipe MadeBy(uint item) => recipes.FirstOrDefault(r => r.Output.ItemId == item && r.Station != CraftingStation.Furnace)!;
+        CraftingRecipe parent = recipes.First(r => r.Station != CraftingStation.Furnace && MadeBy(r.Ingredients[0].ItemId) is not null);
+        CraftingRecipe child = MadeBy(parent.Ingredients[0].ItemId);
+        CraftingModalWidget widget = new() { Marks = _marks };
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
+        widget.Select((ushort)parent.Id);
+
+        this.Click(widget, CraftingModalLayout.GetIngredientRect(in layout, 0, parent.Ingredients.Count));
+
+        widget.SelectedRecipeId.Should().Be((ushort)child.Id);
+    }
+
+    [Fact]
+    public void Tracker_ShowsHaveNeedFeeAndStationAndAnnouncesOnceWhenCraftable()
+    {
+        CraftingRecipe recipe = _world.Items.Rules.Recipes.All.ToArray()
+            .First(r => r.Station != CraftingStation.None && _world.Items.TryGetCraftingFee(r, out long f) && f > 0);
+        _ = _world.Items.TryGetCraftingFee(recipe, out long fee);
+        PinnedTrackerWidget tracker = new(_marks);
+        ToastFeedWidget toasts = new();
+        _world.LocalPlayerGold = fee;
+        _world[0] = new ItemSlot(1, 1);
+        _ = _marks.TryTogglePin(recipe.Id);
+        tracker.Step(_world, toasts);
+
+        (string title, string meta, ReadOnlyMemory<string> ingredients, bool ready) = tracker.Lines(0);
+        ready.Should().BeFalse();
+        meta.Should().Contain(fee.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        ingredients.Length.Should().Be(recipe.Ingredients.Count);
+        ingredients.Span[0].Should().StartWith($"0/{recipe.Ingredients[0].Quantity} ");
+        toasts.Count.Should().Be(0);
+
+        for (int i = 0; i < recipe.Ingredients.Count; i++)
+        {
+            _world[1 + i] = new ItemSlot(recipe.Ingredients[i].ItemId, recipe.Ingredients[i].Quantity);
+        }
+
+        tracker.Step(_world, toasts);
+        tracker.Step(_world, toasts);
+        _world[20] = new ItemSlot(1, 2);
+        tracker.Step(_world, toasts);
+
+        tracker.Lines(0).Ready.Should().BeTrue();
+        toasts.Count.Should().Be(1);
+        toasts.DisplayText(0).Should().NotContain("(");
+        title.Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public void Tracker_DoesNotAnnounceWhatWasCraftableWhenPinnedOrBeforeTheBagArrived()
+    {
+        CraftingRecipe recipe = _world.Items.Rules.Recipes.All.ToArray().First(r => r.Station == CraftingStation.None);
+        _world.LocalPlayerGold = 1_000_000L;
+        PinnedTrackerWidget tracker = new(_marks);
+        ToastFeedWidget toasts = new();
+        _ = _marks.TryTogglePin(recipe.Id);
+        tracker.Step(_world, toasts);
+        for (int i = 0; i < recipe.Ingredients.Count; i++)
+        {
+            _world[i] = new ItemSlot(recipe.Ingredients[i].ItemId, recipe.Ingredients[i].Quantity);
+        }
+
+        tracker.Step(_world, toasts);
+
+        toasts.Count.Should().Be(0);
+        tracker.Lines(0).Ready.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Tracker_UnchangedBag_AllocatesNothingAndKeepsItsLines()
+    {
+        _ = _marks.TryTogglePin(1);
+        _world[0] = new ItemSlot(1, 1);
+        PinnedTrackerWidget tracker = new(_marks);
+        tracker.Step(_world, null);
+        string title = tracker.Lines(0).Title;
+
+        AllocationResult window = AllocationProbe.Measure(200, warmupIterations: 200, _ => tracker.Step(_world, null));
+
+        window.Bytes.Should().Be(0L);
+        tracker.Lines(0).Title.Should().BeSameAs(title);
+        tracker.Height.Should().BeGreaterThan(0f);
+    }
+
+    [Fact]
+    public void Tracker_NothingPinned_TakesNoRoom()
+    {
+        PinnedTrackerWidget tracker = new(_marks);
+        _ = _marks.TryTogglePin(1);
+        tracker.Step(_world, null);
+        _ = _marks.TryTogglePin(1);
+
+        tracker.Step(_world, null);
+
+        tracker.Height.Should().Be(0f);
+    }
+
+    private void Click(CraftingModalWidget widget, RectangleF rect) =>
+        _ = widget.TryHandleClick(new Vector2(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f)), _window, 1280, 720, out _, out _);
+}

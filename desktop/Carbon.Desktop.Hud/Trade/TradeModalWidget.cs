@@ -62,7 +62,8 @@ public static class TradeModalWidget
         bool IsBuy,
         bool PricesChanged,
         bool IsPending,
-        bool NeedsEnhancedConfirm);
+        bool NeedsEnhancedConfirm,
+        bool NeedsFavoriteConfirm);
 
     /// <summary>Gets whether a point is inside the window.</summary>
     public static bool ContainsPoint(Vector2 mouse, int viewportWidth, int viewportHeight)
@@ -551,8 +552,8 @@ public static class TradeModalWidget
         DrawBagText(spriteBatch, font, in layout, slots, trader, basket);
 
         long balance = trader.UsesDiamonds ? economy.LocalPlayerDiamonds : economy.LocalPlayerGold;
-        BasketCardSpec buySpec = new(layout.CartCard, GameText.Get("trade_basket.cart"), basket.BuyLines, basket.BuyScroll, basket.BuyTotal, true, basket.BuyPricesChanged, basket.IsBuyPending, false);
-        BasketCardSpec sellSpec = new(layout.SellCard, GameText.Get("trade_basket.to_sell"), basket.SellLines, basket.SellScroll, basket.SellTotal, false, basket.SellPricesChanged, basket.IsSellPending, basket.SellNeedsEnhancedConfirm);
+        BasketCardSpec buySpec = new(layout.CartCard, GameText.Get("trade_basket.cart"), basket.BuyLines, basket.BuyScroll, basket.BuyTotal, true, basket.BuyPricesChanged, basket.IsBuyPending, false, false);
+        BasketCardSpec sellSpec = new(layout.SellCard, GameText.Get("trade_basket.to_sell"), basket.SellLines, basket.SellScroll, basket.SellTotal, false, basket.SellPricesChanged, basket.IsSellPending, basket.SellNeedsEnhancedConfirm, basket.SellNeedsFavoriteConfirm);
         ColorRgba currencyColor = trader.UsesDiamonds ? UiPalette.DiamondText : UiPalette.GoldText;
         DrawCardText(spriteBatch, font, inventory, in buySpec, balance, currencyColor, mouse, pointerDown);
         if (BuysFromPlayers(trader))
@@ -772,7 +773,7 @@ public static class TradeModalWidget
             Body);
         RectangleF clear = ClearRect(card);
         UiButton.DrawLabel(spriteBatch, font, GameText.Get("trade_basket.clear"), in clear, UiButton.Resolve(in clear, mouse, pointerDown, spec.Lines.Count > 0));
-        bool confirm = spec.PricesChanged || (!spec.IsBuy && spec.NeedsEnhancedConfirm);
+        bool confirm = spec.PricesChanged || (!spec.IsBuy && (spec.NeedsEnhancedConfirm || spec.NeedsFavoriteConfirm));
         string label = GameText.Get(confirm ? "trade_basket.confirm" : spec.IsBuy ? "trade_basket.buy" : "trade_basket.sell");
         UiButton.DrawLabel(spriteBatch, font, label, in action, CommitState(in action, spec.Lines.Count, spec.IsPending, spec.IsBuy, spec.Total, gold, mouse, pointerDown));
     }
@@ -782,6 +783,7 @@ public static class TradeModalWidget
             ? (null, UiPalette.TextMuted) // The empty-slot outlines say where things go.
             : spec.IsPending ? (GameText.Get("trade_basket.waiting"), UiPalette.TextMuted)
             : spec.PricesChanged ? (GameText.Get("trade_basket.prices_changed"), UiPalette.TextWarm)
+            : !spec.IsBuy && spec.NeedsFavoriteConfirm ? (GameText.Get("trade_basket.favorite_warning"), UiPalette.TextWarm)
             : !spec.IsBuy && spec.NeedsEnhancedConfirm ? (GameText.Get("trade_basket.enhanced_warning"), UiPalette.TextWarm)
             : spec.IsBuy && spec.Total > gold ? (GameText.Get("trade_basket.not_enough_gold"), UiPalette.DangerText)
             : (null, UiPalette.TextMuted);
