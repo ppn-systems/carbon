@@ -105,6 +105,9 @@ internal sealed class DuelService : IWorldDuelService
     /// <summary>Gets the number of invitations and running duels.</summary>
     internal int Count => _duels.Count;
 
+    /// <summary>Gets the number of characters whose challenges are still counted against the limit.</summary>
+    internal int ChallengerCount => _sent.Count;
+
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitDuelCommandAsync(ulong connectionId, DuelAction action, ulong targetNetworkId) =>
         _commands.SubmitTargetedAsync(WorldCommandKind.DuelCommand, connectionId, targetNetworkId, (ushort)action, 0, 0);
@@ -187,6 +190,11 @@ internal sealed class DuelService : IWorldDuelService
     /// <summary>Runs the clocks and the ring. Call on the tick, under the world lock. Allocation-free.</summary>
     public void TickLocked()
     {
+        if (_sent.Count > 0 && _tick() % _tickRate == 0UL)
+        {
+            this.ForgetOldChallenges();
+        }
+
         if (_duels.Count == 0)
         {
             return;
@@ -320,6 +328,19 @@ internal sealed class DuelService : IWorldDuelService
         ulong target = ((ulong)(uint)command.TileY << 32) | (uint)command.TileX;
         DuelResult result = this.ApplyLocked(command.ConnectionId, (DuelAction)command.Arg0, target);
         return new WorldMutationOutcome(OpStatus.Ok, (uint)result);
+    }
+
+    // The sent table only limits challenges within a minute: a challenger whose newest one is older leaves it.
+    private void ForgetOldChallenges()
+    {
+        ulong now = _tick();
+        foreach (KeyValuePair<Guid, (ulong First, ulong Second, ulong Third)> entry in _sent)
+        {
+            if (now - entry.Value.First >= 60UL * _tickRate)
+            {
+                _ = _sent.Remove(entry.Key);
+            }
+        }
     }
 
     private DuelResult Invite(PlayerState self, PlayerState? other)
