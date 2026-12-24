@@ -2,6 +2,7 @@
 
 - **Date**: 2026-11-26
 - **Status**: Accepted
+- **Amended by**: [ADR-111](ADR-111-world-features-as-classes.md) — world features are classes, not partial files
 - **Scope**: `contracts/`, `engine/`, `server/`, `desktop/`, `tests/`
 
 ## Context
