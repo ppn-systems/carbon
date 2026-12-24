@@ -33,13 +33,14 @@ internal sealed class ItemTooltipBuilder
     private ushort _playerLevel;
     private FoodCatalog? _foodCatalog;
     private (uint Head, uint Chest, uint Legs, uint Feet) _worn;
+    private ItemSlot _compared;
 
     /// <summary>Gets the lines of the last built tooltip.</summary>
     public IReadOnlyList<ItemTooltipLine> Lines => _lines;
 
     /// <summary>
-    /// Rebuilds the lines when <paramref name="slotIndex"/>, <paramref name="slot"/> or the worn armor in
-    /// <paramref name="inventory"/> changed.
+    /// Rebuilds the lines when <paramref name="slotIndex"/>, <paramref name="slot"/>, the worn armor in
+    /// <paramref name="inventory"/> or the piece compared with changed.
     /// </summary>
     /// <returns><see langword="true"/> when the lines were rebuilt.</returns>
     public bool Update(
@@ -48,9 +49,11 @@ internal sealed class ItemTooltipBuilder
         in ItemSlot slot,
         ushort playerLevel,
         SyncedFoodCatalog? foods = null,
-        ReadOnlySpan<ItemSlot> inventory = default)
+        ReadOnlySpan<ItemSlot> inventory = default,
+        int heldSlot = -1)
     {
         ArgumentNullException.ThrowIfNull(items);
+        ItemSlot compared = ItemComparison.FindWorn(items.Rules, in slot, slotIndex, inventory, heldSlot);
         int languageVersion = GameText.Current.Version;
         FoodCatalog? foodCatalog = foods?.Current;
         Span<uint> ids = stackalloc uint[PlayerInventoryLayout.ArmorSlotCount];
@@ -62,6 +65,7 @@ internal sealed class ItemTooltipBuilder
             languageVersion == _languageVersion &&
             ReferenceEquals(foodCatalog, _foodCatalog) &&
             worn == _worn &&
+            compared == _compared &&
             _lines.Count > 0)
         {
             return false;
@@ -70,10 +74,11 @@ internal sealed class ItemTooltipBuilder
         _languageVersion = languageVersion;
         _foodCatalog = foodCatalog;
         _worn = worn;
+        _compared = compared;
         _slotIndex = slotIndex;
         _slot = slot;
         _playerLevel = playerLevel;
-        Build(items, in slot, slotIndex, playerLevel, _lines, foods, inventory);
+        Build(items, in slot, slotIndex, playerLevel, _lines, foods, inventory, heldSlot);
         return true;
     }
 
@@ -85,7 +90,8 @@ internal sealed class ItemTooltipBuilder
         ushort playerLevel,
         List<ItemTooltipLine> output,
         SyncedFoodCatalog? foods = null,
-        ReadOnlySpan<ItemSlot> inventory = default)
+        ReadOnlySpan<ItemSlot> inventory = default,
+        int heldSlot = -1)
     {
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(output);
@@ -122,23 +128,7 @@ internal sealed class ItemTooltipBuilder
 
         if (def is not null)
         {
-            string? stats = def.Category switch
-            {
-                ItemCategory.Weapon => GameText.Format("tooltip.weapon", Num("damage", def.BaseDamage * mult), Num("range", def.AttackRange)) +
-                    (def.BonusMana > 0f ? "  " + GameText.Format("tooltip.bonus_mp", Num("value", def.BonusMana * mult)) : string.Empty),
-                ItemCategory.Armor => GameText.Format("tooltip.armor", Num("defense", def.ArmorDefense * mult)) +
-                    (def.BonusHealth > 0f ? "  " + GameText.Format("tooltip.bonus_hp", Num("value", def.BonusHealth * mult)) : string.Empty) +
-                    (def.BonusMana > 0f ? "  " + GameText.Format("tooltip.bonus_mp", Num("value", def.BonusMana * mult)) : string.Empty),
-                ItemCategory.Tool => GameText.Format("tooltip.tool", new TextArg("tier", def.HarvestTier), Num("damage", def.BaseDamage * mult)),
-                ItemCategory.Consumable when def.UnlocksSkillId > 0 =>
-                    GameText.Get("tooltip.skill_scroll"),
-                ItemCategory.Consumable when def.ResetsAttributes =>
-                    GameText.Get("tooltip.respec_consumable"),
-                ItemCategory.Consumable when def.HealHealth > 0f || def.RestoreMana > 0f || def.RestoreStamina > 0f =>
-                    GameText.Format("tooltip.restores", Num("hp", def.HealHealth), Num("mp", def.RestoreMana), Num("st", def.RestoreStamina)),
-                ItemCategory.Accessory => GameText.Get("tooltip.accessory"),
-                ItemCategory.None or ItemCategory.Resource or ItemCategory.Consumable or ItemCategory.Placeable or ItemCategory.Quest or _ => null,
-            };
+            string? stats = StatsLine(def, mult);
             if (stats is not null)
             {
                 output.Add(new ItemTooltipLine(stats, UiPalette.TextPrimary, def.UnlocksSkillId > 0 || def.ResetsAttributes ? GameFontRole.Ui : GameFontRole.Numeric));
@@ -157,6 +147,8 @@ internal sealed class ItemTooltipBuilder
                     GameFontRole.Numeric));
             }
 
+            ItemSlot compared = ItemComparison.FindWorn(rules, in slot, slotIndex, inventory, heldSlot);
+            ItemComparison.Append(rules, in slot, in compared, output);
             AddEnchantLines(rules, in slot, def, playerLevel, output);
             AddSocketLines(rules, in slot, def, output);
             ItemSetTooltipLines.Append(rules, slot.ItemId, slotIndex, inventory, output);
@@ -197,6 +189,75 @@ internal sealed class ItemTooltipBuilder
             }
         }
     }
+
+    /// <summary>
+    /// Gets one line saying what <paramref name="itemId"/> does: its stats or restore values, else its food value, else
+    /// its hint. Empty when the item has none.
+    /// </summary>
+    /// <param name="items">Item tables.</param>
+    /// <param name="itemId">Item id.</param>
+    /// <param name="foods">Food tables, or <see langword="null"/>.</param>
+    public static string Summary(SyncedItemCatalog items, uint itemId, SyncedFoodCatalog? foods)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        ItemRules rules = items.Rules;
+        _ = rules.Items.TryGet(itemId, out ItemArchetype? def);
+        string? stats = def is null ? null : StatsLine(def, 1f);
+        if (stats is not null)
+        {
+            return stats;
+        }
+
+        if (foods is not null && foods.TryGet(items, itemId, out FoodDefinition? food))
+        {
+            return SyncedFoodCatalog.FormatTooltip(food, 0f);
+        }
+
+        if (def is null || !rules.ItemCatalog.TryGet(itemId, out ItemCatalogEntry? entry))
+        {
+            return string.Empty;
+        }
+
+        return GameText.ItemHint(entry.Code, def.ActionHint);
+    }
+
+    private static string? StatsLine(ItemArchetype def, float mult) =>
+        def.Category switch
+        {
+            ItemCategory.Weapon => GameText.Format("tooltip.weapon", Num("damage", def.BaseDamage * mult), Num("range", def.AttackRange)) +
+                (def.BonusMana > 0f ? "  " + GameText.Format("tooltip.bonus_mp", Num("value", def.BonusMana * mult)) : string.Empty),
+            ItemCategory.Armor => GameText.Format("tooltip.armor", Num("defense", def.ArmorDefense * mult)) +
+                (def.BonusHealth > 0f ? "  " + GameText.Format("tooltip.bonus_hp", Num("value", def.BonusHealth * mult)) : string.Empty) +
+                (def.BonusMana > 0f ? "  " + GameText.Format("tooltip.bonus_mp", Num("value", def.BonusMana * mult)) : string.Empty),
+            ItemCategory.Tool => GameText.Format("tooltip.tool", new TextArg("tier", def.HarvestTier), Num("damage", def.BaseDamage * mult)),
+            ItemCategory.Consumable when def.UnlocksSkillId > 0 =>
+                GameText.Get("tooltip.skill_scroll"),
+            ItemCategory.Consumable when def.ResetsAttributes =>
+                GameText.Get("tooltip.respec_consumable"),
+            ItemCategory.Consumable when def.HealHealth > 0f || def.RestoreMana > 0f || def.RestoreStamina > 0f =>
+                GameText.Format("tooltip.restores", Num("hp", def.HealHealth), Num("mp", def.RestoreMana), Num("st", def.RestoreStamina)),
+            ItemCategory.Accessory => AccessoryLine(def, mult),
+            ItemCategory.None or ItemCategory.Resource or ItemCategory.Consumable or ItemCategory.Placeable or ItemCategory.Quest or _ => null,
+        };
+
+    // The stats CharacterStatCalculator applies from an accessory slot; a piece with none keeps the slot description.
+    private static string AccessoryLine(ItemArchetype def, float mult)
+    {
+        string line = def.ArmorDefense > 0f ? GameText.Format("tooltip.armor", Num("defense", def.ArmorDefense * mult)) : string.Empty;
+        if (def.BonusHealth > 0f)
+        {
+            line = Join(line, GameText.Format("tooltip.bonus_hp", Num("value", def.BonusHealth * mult)));
+        }
+
+        if (def.BonusMana > 0f)
+        {
+            line = Join(line, GameText.Format("tooltip.bonus_mp", Num("value", def.BonusMana * mult)));
+        }
+
+        return line.Length > 0 ? line : GameText.Get("tooltip.accessory");
+    }
+
+    private static string Join(string line, string part) => line.Length == 0 ? part : line + "  " + part;
 
     // One line per enchantment (ADR-052), e.g. "Keen Edge III (+6% damage)", greyed with a note below the required level.
     private static void AddEnchantLines(ItemRules rules, in ItemSlot slot, ItemArchetype def, ushort playerLevel, List<ItemTooltipLine> output)

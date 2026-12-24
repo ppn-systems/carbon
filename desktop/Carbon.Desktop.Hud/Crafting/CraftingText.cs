@@ -16,9 +16,10 @@ internal sealed class CraftingText
     private readonly CachedText[] _rowNames;
     private readonly CachedText[] _rowTags;
     private readonly CachedText _title = new();
-    private readonly CachedText _requirement = new();
+    private readonly CachedText _owned = new();
     private readonly CachedText _station = new();
-    private readonly CachedText _stats = new();
+    private readonly CachedText _fee = new();
+    private readonly CachedText _reason = new();
     private readonly CachedText[] _ingredientCounts;
     private int _lastMatched = -1;
     private int _lastTotal = -1;
@@ -58,24 +59,39 @@ internal sealed class CraftingText
     public string Title(string itemName, int quantity) =>
         _title.Format("craft.output", new TextArg("item", itemName), new TextArg("count", quantity));
 
-    /// <summary><c>Owned: 2  |  Forge Lv 12</c>: the recipes.json station and unlock-level gate the server enforces.</summary>
-    public string Requirement(int owned, CraftingRecipe recipe)
+    /// <summary>Label key of a station.</summary>
+    public static string StationKey(CraftingStation station) => station switch
     {
-        string stationKey = recipe.Station switch
-        {
-            CraftingStation.None => "craft.station.hand",
-            CraftingStation.Workbench => "craft.station.workbench",
-            CraftingStation.Forge => "craft.station.forge",
-            CraftingStation.Stove => "craft.station.stove",
-            CraftingStation.Alchemy => "craft.station.shrine",
-            CraftingStation.Furnace => "craft.station.furnace",
-            _ => "craft.station.generic",
-        };
-        string station = recipe.UnlockLevel > 1
-            ? _station.Format("craft.station_level", new TextArg("station", GameText.Get(stationKey)), new TextArg("level", recipe.UnlockLevel))
-            : GameText.Get(stationKey);
-        return _requirement.Format("craft.requirement", new TextArg("owned", owned), new TextArg("station", station));
-    }
+        CraftingStation.None => "craft.station.hand",
+        CraftingStation.Workbench => "craft.station.workbench",
+        CraftingStation.Forge => "craft.station.forge",
+        CraftingStation.Stove => "craft.station.stove",
+        CraftingStation.Alchemy => "craft.station.shrine",
+        CraftingStation.Furnace => "craft.station.furnace",
+        _ => "craft.station.generic",
+    };
+
+    /// <summary><c>Owned: 2</c>.</summary>
+    public string Owned(int owned) => _owned.Format("craft.owned", new TextArg("owned", owned));
+
+    /// <summary><c>Forge: out of reach</c>; a hand recipe says only that.</summary>
+    public string Station(CraftingStation station, bool inReach) =>
+        station == CraftingStation.None
+            ? GameText.Get(StationKey(station))
+            : _station.Format(inReach ? "craft.station.in_reach" : "craft.station.out_of_reach", new TextArg("station", GameText.Get(StationKey(station))));
+
+    /// <summary><c>Fee 120 gold</c>.</summary>
+    public string Fee(long gold) => _fee.Format("craft.fee", new TextArg("gold", gold));
+
+    /// <summary>Why the recipe cannot be crafted; empty when it can.</summary>
+    public string Reason(CraftBlock block, CraftingStation station) => block switch
+    {
+        CraftBlock.Station => _reason.Format("craft.blocked.station", new TextArg("station", GameText.Get(StationKey(station)))),
+        CraftBlock.Materials => GameText.Get("craft.blocked.materials"),
+        CraftBlock.Gold => GameText.Get("craft.blocked.gold"),
+        CraftBlock.Room => GameText.Get("craft.blocked.room"),
+        CraftBlock.None or _ => string.Empty,
+    };
 
     /// <summary>Short category tag under a recipe row (<c>Weapon  34 DMG</c>).</summary>
     public string ShortTag(int row, ItemRules rules, uint itemId)
@@ -96,36 +112,6 @@ internal sealed class CraftingText
             ItemCategory.Accessory => GameText.Get("craft.tag.accessory"),
             ItemCategory.Quest => GameText.Get("craft.tag.quest"),
             ItemCategory.Resource or ItemCategory.None or _ => GameText.Get("craft.tag.material"),
-        };
-    }
-
-    /// <summary>Detailed stat line of the selected recipe's output.</summary>
-    public string DetailedStats(ItemRules rules, uint itemId)
-    {
-        if (!rules.Items.TryGet(itemId, out ItemArchetype? def))
-        {
-            return string.Empty;
-        }
-
-        return def.Category switch
-        {
-            ItemCategory.Weapon => _stats.Format(
-                "craft.stats.weapon",
-                new TextArg("dmg", (int)def.BaseDamage),
-                new TextArg("crit", (int)(def.CritChance * 100f)),
-                new TextArg("range", (int)def.AttackRange)),
-            ItemCategory.Armor => _stats.Format(
-                "craft.stats.armor",
-                new TextArg("def", (int)def.ArmorDefense),
-                new TextArg("hp", (int)def.BonusHealth),
-                new TextArg("mp", (int)def.BonusMana)),
-            ItemCategory.Tool => _stats.Format(
-                "craft.stats.tool",
-                new TextArg("tier", def.HarvestTier),
-                new TextArg("chop", (int)def.FloraHarvestDamage),
-                new TextArg("mine", (int)def.MineralHarvestDamage)),
-            ItemCategory.Consumable or ItemCategory.Placeable or ItemCategory.Accessory or ItemCategory.Resource or ItemCategory.Quest or ItemCategory.None or _ =>
-                _stats.Format("craft.stats.stack", new TextArg("max", def.MaxStackSize)),
         };
     }
 
