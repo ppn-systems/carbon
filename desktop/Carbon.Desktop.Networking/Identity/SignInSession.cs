@@ -86,6 +86,11 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
             // The server answered, so the link stays up.
             return new ProfileStatusOutcome(false, ProfileAvailability.Locked, await DescribeSignInRejectionAsync(ex).ConfigureAwait(false));
         }
+        catch (ServerBusyException busy)
+        {
+            await _connection.TearDownTransportsAsync().ConfigureAwait(false);
+            return new ProfileStatusOutcome(false, ProfileAvailability.Locked, busy.Message);
+        }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             await _connection.TearDownTransportsAsync().ConfigureAwait(false);
@@ -135,6 +140,11 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         catch (RequestRejectedException ex)
         {
             return new AuthenticationOutcome(false, await DescribeSignInRejectionAsync(ex).ConfigureAwait(false));
+        }
+        catch (ServerBusyException busy)
+        {
+            await _connection.TearDownTransportsAsync().ConfigureAwait(false);
+            return new AuthenticationOutcome(false, busy.Message);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -203,6 +213,11 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         {
             return new AuthenticationOutcome(false, await DescribeSignInRejectionAsync(ex).ConfigureAwait(false));
         }
+        catch (ServerBusyException busy)
+        {
+            await _connection.TearDownTransportsAsync().ConfigureAwait(false);
+            return new AuthenticationOutcome(false, busy.Message);
+        }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             await _connection.TearDownTransportsAsync().ConfigureAwait(false);
@@ -252,6 +267,11 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         catch (RequestRejectedException ex)
         {
             return new AuthenticationOutcome(false, await DescribeSignInRejectionAsync(ex).ConfigureAwait(false));
+        }
+        catch (ServerBusyException busy)
+        {
+            await _connection.TearDownTransportsAsync().ConfigureAwait(false);
+            return new AuthenticationOutcome(false, busy.Message);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
