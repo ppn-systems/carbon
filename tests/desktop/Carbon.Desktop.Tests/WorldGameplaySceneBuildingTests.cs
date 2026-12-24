@@ -12,6 +12,7 @@ using Carbon.Desktop.Networking.World;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Farming;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
@@ -58,8 +59,8 @@ public sealed partial class WorldGameplaySceneInputTests
                 code.Should().NotBe(BuildOutcomeCode.RotationNotAllowed, "{0} turned {1}", piece.Type, expected);
                 OpStatus answer = server.TryPlaceStructure(BuilderConn, tileX, tileY, piece.Type, expected).Status;
 
-                // A farm plot also answers to the soil, a rule of the world service that the validator does not hold.
-                if (piece.Type != StructureKind.FarmPlot)
+                // Plots and sprinklers also answer to the soil, a rule of the world service that the validator does not hold.
+                if (!FarmingRules.IsFarmStructure(piece.Type))
                 {
                     answer.Should().Be(BuildMutationOutcome.Fail(code).ToOpStatus(), "{0} turned {1}", piece.Type, expected);
                 }

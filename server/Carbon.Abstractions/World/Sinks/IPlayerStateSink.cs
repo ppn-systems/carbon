@@ -64,4 +64,7 @@ public interface IPlayerStateSink
 
     /// <summary>Sends the owner its treasure hunt (ADR-088). The treasure's tile is never passed here.</summary>
     void SendTreasureStatus(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles) { }
+
+    /// <summary>Tells a player where their prayer stands and which shrines they used today (ADR-126 D13).</summary>
+    void SendShrineStatus(ulong connectionId, Carbon.Contracts.Maps.ShrinePhase phase, ushort blessingId, int day, int[] tileXs, int[] tileYs);
 }

@@ -4,6 +4,7 @@ using System;
 using System.Buffers;
 using System.Buffers.Binary;
 using System.Collections.Generic;
+using System.Text;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Defence;
@@ -32,6 +33,7 @@ internal static class ChunkDeltaCodec
     private const int PlantedSize = 2 + 1;
     private const int FurnaceSize = 2 + (6 * 2) + (3 * 2) + 1;
     private const int ChestSlotEntrySize = 1 + 2 + 4 + 8 + 4 + 1 + 4 + 8 + 1 + 2;
+    private const int ChestHeaderSize = 2 + 1 + 8;
     private const int RuinFurnaceSize = (9 * 2) + 1;
     private const int RuinBaseSize = 2 + 1 + 1 + 8 + 1 + 1 + RuinFurnaceSize;
     private const int MarkSize = 2 + 8 + 16 + 1 + 4;
@@ -49,7 +51,13 @@ internal static class ChunkDeltaCodec
         int chestBytes = 0;
         foreach (ChestState chest in delta.RawChests.Values)
         {
-            chestBytes += 3 + (chest.OccupiedCount * ChestSlotEntrySize);
+            chestBytes += ChestHeaderSize + (chest.OccupiedCount * ChestSlotEntrySize);
+        }
+
+        int nameBytes = 0;
+        foreach (string name in delta.RawNames.Values)
+        {
+            nameBytes += 3 + name.Length;
         }
 
         int totalSize = HeaderSize +
@@ -61,7 +69,8 @@ internal static class ChunkDeltaCodec
             2 + (delta.PlantedProps.Count * PlantedSize) +
             2 + (delta.NoRoofTiles.Count * 2) +
             2 + (delta.RawFurnaces.Count * FurnaceSize) +
-            2 + chestBytes;
+            2 + chestBytes +
+            2 + nameBytes;
 
         // Trailing section, written only while a battle left something behind (ADR-096 D8).
         bool hasDefence = delta.RawRuins.Count > 0 || delta.RawMarks.Count > 0;
@@ -94,7 +103,7 @@ internal static class ChunkDeltaCodec
                             delta.RawRecords.Count,
                             Math.Max(
                                 delta.RawPlanted.Count,
-                                Math.Max(delta.RawNoRoof.Count, Math.Max(delta.RawFurnaces.Count, delta.RawChests.Count))))))));
+                                Math.Max(delta.RawNoRoof.Count, Math.Max(delta.RawFurnaces.Count, Math.Max(delta.RawChests.Count, delta.RawNames.Count)))))))));
         int[]? keyBuffer = maxKeys > 0 ? ArrayPool<int>.Shared.Rent(maxKeys) : null;
         try
         {
@@ -108,6 +117,7 @@ internal static class ChunkDeltaCodec
             o = WriteNoRoof(delta, span, o, keyBuffer);
             o = WriteFurnaces(delta, span, o, keyBuffer);
             o = WriteChests(delta, span, o, keyBuffer);
+            o = WriteNames(delta, span, o, keyBuffer);
             if (hasDefence)
             {
                 WriteDefence(delta, currentTick, span[o..]);
@@ -150,6 +160,7 @@ internal static class ChunkDeltaCodec
         o = ReadNoRoof(delta, data, o);
         o = ReadFurnaces(delta, data, o);
         o = ReadChests(delta, data, o);
+        o = ReadNames(delta, data, o);
         if (o < data.Length)
         {
             ReadDefence(delta, data, o, currentTick);
@@ -306,6 +317,47 @@ internal static class ChunkDeltaCodec
         {
             BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)key);
             o += 2;
+        }
+
+        return o;
+    }
+
+    private static int WriteNames(ChunkDelta delta, Span<byte> span, int o, int[]? keyBuffer)
+    {
+        ReadOnlySpan<int> keys = CollectSortedKeys(delta.RawNames, keyBuffer);
+        BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)keys.Length);
+        o += 2;
+        foreach (int key in keys)
+        {
+            string name = delta.RawNames[key];
+            BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)key);
+            span[o + 2] = (byte)name.Length;
+            _ = Encoding.ASCII.GetBytes(name, span[(o + 3)..]);
+            o += 3 + name.Length;
+        }
+
+        return o;
+    }
+
+    private static int ReadNames(ChunkDelta delta, ReadOnlySpan<byte> data, int o)
+    {
+        Require(data, o + 2);
+        int names = BinaryPrimitives.ReadUInt16LittleEndian(data[o..]);
+        o += 2;
+        for (int i = 0; i < names; i++)
+        {
+            Require(data, o + 3);
+            int key = ReadIndex(data[o..]);
+            int length = data[o + 2];
+            o += 3;
+            if (length > ChunkDelta.MaxStructureNameLength)
+            {
+                throw new FormatException("Chunk delta structure name is too long.");
+            }
+
+            Require(data, o + length);
+            delta.RawNames[key] = Encoding.ASCII.GetString(data.Slice(o, length));
+            o += length;
         }
 
         return o;
@@ -494,7 +546,8 @@ internal static class ChunkDeltaCodec
             ChestState chest = delta.RawChests[key];
             BinaryPrimitives.WriteUInt16LittleEndian(span[o..], (ushort)key);
             span[o + 2] = (byte)chest.OccupiedCount;
-            o += 3;
+            BinaryPrimitives.WriteInt64LittleEndian(span[(o + 3)..], chest.FilledAtUnixMs);
+            o += ChestHeaderSize;
 
             ReadOnlySpan<StoredItemSlot> slots = chest.Slots;
             for (int s = 0; s < slots.Length; s++)
@@ -529,13 +582,14 @@ internal static class ChunkDeltaCodec
         o += 2;
         for (int i = 0; i < chests; i++)
         {
-            Require(data, o + 3);
+            Require(data, o + ChestHeaderSize);
             int key = ReadIndex(data[o..]);
             int occupied = data[o + 2];
-            o += 3;
+            long filledAt = BinaryPrimitives.ReadInt64LittleEndian(data[(o + 3)..]);
+            o += ChestHeaderSize;
             Require(data, o + (occupied * ChestSlotEntrySize));
 
-            ChestState chest = new();
+            ChestState chest = new() { FilledAtUnixMs = filledAt };
             for (int c = 0; c < occupied; c++, o += ChestSlotEntrySize)
             {
                 ReadOnlySpan<byte> e = data[o..];

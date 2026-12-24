@@ -336,7 +336,8 @@ internal sealed class ActionSession
             duration,
             aimDir,
             heldItemId,
-            comboStep);
+            comboStep,
+            SkillVfx.ImpactDistance(pos, aimWorldPosition, skillDef, in spec));
         if (actionKind == ActionAnimationKind.SpinSlash)
         {
             _action.SwingTimer = duration;

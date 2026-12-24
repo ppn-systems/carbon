@@ -136,6 +136,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _ = _elements.Register(new ClockElement(_surface, _clock));
         _ = _elements.Register(new MailIconElement(_surface, _column));
         this.MinimapPanel = _elements.Register(new MinimapElement(_surface, _minimap, _exploration, this.WorldMapWindow));
+        _ = _elements.Register(new WayArrowsElement(_surface));
         _ = _elements.Register(new PetFrameElement(_surface, _playerTarget, _toasts.Feed));
         _ = _elements.Register(new TradeInviteElement(_surface));
         _ = _elements.Register(new DuelNoticeElement(_surface, _column));
@@ -179,6 +180,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.QuestWindow = _windows.Register(new QuestWindow(_surface));
         this.FestivalWindow = _windows.Register(new FestivalWindow(_surface));
         this.RiftWindow = _windows.Register(new RiftWindow(_surface));
+        this.WaystoneWindow = _windows.Register(new WaystoneWindow(_surface));
         _ = _windows.Register(new RepairWindow(_surface));
         _ = _windows.Register(new FurnaceWindow(_surface));
         _ = _windows.Register(new ChestWindow(_surface));
@@ -274,6 +276,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     /// <summary>Gets the rift window.</summary>
     public RiftWindow RiftWindow { get; }
+
+    /// <summary>Gets the waystone window (ADR-126).</summary>
+    public WaystoneWindow WaystoneWindow { get; }
 
     /// <summary>Gets the HUD's hit-tests, clicks, scrolls and text input (window pixels in, mapped onto the canvas).</summary>
     public HudInput Input { get; }
@@ -389,6 +394,16 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Updates chunk exploration history, last-death capture, arrival checks, and async disk save.</summary>
     public void UpdateExploration(IWorldReadModel world, float frameDt, int maxChunksToBake = 4) =>
         _exploration.UpdateExploration(world, _art, _toasts.Feed, frameDt, maxChunksToBake);
+
+    /// <summary>Follows the local player's death while the death screen holds the frame (ADR-122 D2).</summary>
+    public void FollowDeath(IWorldReadModel world)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        _exploration.FollowDeathInWorld(world);
+    }
+
+    /// <summary>Gets the explored map (tests).</summary>
+    internal ExploredMapArchive Explored => _exploration.Archive;
 
     /// <summary>Queues a brief fading notification toast on the right edge of the HUD.</summary>
     /// <param name="message">The localized line.</param>

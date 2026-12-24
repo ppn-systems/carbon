@@ -3,12 +3,14 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Input;
 using Carbon.Items.Catalog;
@@ -42,6 +44,18 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
         if (storage.TryTakeOpenFailure() == OpStatus.Forbidden)
         {
             _hud.PushNotification(GameText.Get("chest.locked_by_boss"), NoticeTone.Warning);
+        }
+
+        // ADR-123: the windows that count what is in the chests nearby, and the answer to a quick stack.
+        storage.WatchStorage(
+            _hud.State.ShowPlayerModal && _hud.State.ActivePlayerTab == PlayerModalTab.Crafting ? StorageWatchPurpose.Crafting
+            : _hud.State.IsBuildPaletteShown ? StorageWatchPurpose.Building
+            : StorageWatchPurpose.None);
+        if (storage.TryTakeQuickStack() is { } moved)
+        {
+            _hud.PushNotification(
+                moved > 0 ? GameText.Plural("inventory.quick_stacked", moved) : GameText.Get("inventory.quick_stack_none"),
+                moved > 0 ? NoticeTone.Info : NoticeTone.Warning);
         }
 
         ChestView? active = storage.Active;

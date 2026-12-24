@@ -57,6 +57,7 @@ internal sealed class InteractionPromptWidget
         InteractionKind.Quest => "interact.quest",
         InteractionKind.Festival => "interact.festival",
         InteractionKind.Rift => "interact.rift",
+        InteractionKind.Shrine => "interact.shrine",
         InteractionKind.None => null,
         _ => null,
     };
@@ -66,7 +67,7 @@ internal sealed class InteractionPromptWidget
     {
         if (plot.Crop == CropKind.None)
         {
-            return plot.Rained ? "farm.status.rain_empty" : plot.WaterMinutes > 0 ? "farm.status.water" : "farm.status.dry_empty";
+            return plot.Sprinkled ? "farm.status.sprinkled_empty" : plot.Rained ? "farm.status.rain_empty" : plot.WaterMinutes > 0 ? "farm.status.water" : "farm.status.dry_empty";
         }
 
         if (plot.Stage == FarmingRules.RipeStage)
@@ -74,7 +75,8 @@ internal sealed class InteractionPromptWidget
             return "farm.status.ripe";
         }
 
-        return plot.Rained ? "farm.status.rain"
+        return plot.Sprinkled ? "farm.status.sprinkled"
+            : plot.Rained ? "farm.status.rain"
             : plot.WaterMinutes > 0 ? "farm.status.growing"
             : plot.RoofKeepsRainOff ? "farm.status.stopped_roof"
             : "farm.status.stopped_dry";

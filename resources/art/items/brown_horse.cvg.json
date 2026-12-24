@@ -5,7 +5,7 @@
   "displayName": "Brown Horse",
   "tier": 2,
   "categoryLabel": "Mount",
-  "accentColor": "#8B522D",
+  "accentColor": "#92400E",
   "gripX": 0.0,
   "gripY": 0.0,
   "restAngleDeg": 0.0,
@@ -18,36 +18,21 @@
       "facing": "any",
       "points": [
         [
-          -8,
-          10
+          -2.39,
+          -6.37
         ],
         [
-          -3,
-          -5
+          -2.79,
+          -9.95
         ],
         [
-          4,
-          -7
-        ],
-        [
-          3,
-          10
+          0.8,
+          -7.16
         ]
       ],
-      "color": "#8B522D",
+      "color": "#8F5A2E",
       "outlineColor": "#0F172A",
       "outlineThickness": 1.0
-    },
-    {
-      "kind": "line",
-      "bone": "root",
-      "facing": "any",
-      "x": -6,
-      "y": 8,
-      "x2": -2,
-      "y2": -5,
-      "thickness": 3.0,
-      "color": "#301C12"
     },
     {
       "kind": "polygon",
@@ -55,57 +40,708 @@
       "facing": "any",
       "points": [
         [
-          -2,
-          -6
+          3.38,
+          9.75
         ],
         [
-          0,
-          -12
+          -8.76,
+          9.75
         ],
         [
-          3,
-          -7
+          -6.57,
+          -2.39
+        ],
+        [
+          -1.99,
+          -6.37
+        ],
+        [
+          2.39,
+          1.59
         ]
       ],
-      "color": "#64402A",
+      "color": "#8F5A2E",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -1.99,
+          -6.37
+        ],
+        [
+          2.98,
+          -4.58
+        ],
+        [
+          2.39,
+          1.59
+        ]
+      ],
+      "color": "#8F5A2E",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          3.38,
+          9.75
+        ],
+        [
+          -8.76,
+          9.75
+        ],
+        [
+          -6.57,
+          -2.39
+        ],
+        [
+          -1.99,
+          -6.37
+        ],
+        [
+          2.39,
+          1.59
+        ]
+      ],
+      "color": "#8F5A2E"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -1.99,
+          -6.37
+        ],
+        [
+          2.98,
+          -4.58
+        ],
+        [
+          2.39,
+          1.59
+        ]
+      ],
+      "color": "#8F5A2E"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3.18,
+          -0.4
+        ],
+        [
+          -2.98,
+          -6.57
+        ],
+        [
+          2.39,
+          -6.77
+        ],
+        [
+          5.97,
+          -2.98
+        ],
+        [
+          9.55,
+          1.99
+        ],
+        [
+          8.95,
+          5.17
+        ],
+        [
+          2.19,
+          2.39
+        ]
+      ],
+      "color": "#8F5A2E",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          8.95,
+          5.17
+        ],
+        [
+          5.77,
+          5.77
+        ],
+        [
+          2.19,
+          2.39
+        ]
+      ],
+      "color": "#8F5A2E",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3.18,
+          -0.4
+        ],
+        [
+          -2.98,
+          -6.57
+        ],
+        [
+          2.39,
+          -6.77
+        ],
+        [
+          5.97,
+          -2.98
+        ],
+        [
+          9.55,
+          1.99
+        ],
+        [
+          8.95,
+          5.17
+        ],
+        [
+          2.19,
+          2.39
+        ]
+      ],
+      "color": "#8F5A2E"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          8.95,
+          5.17
+        ],
+        [
+          5.77,
+          5.77
+        ],
+        [
+          2.19,
+          2.39
+        ]
+      ],
+      "color": "#8F5A2E"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          3.38,
+          9.75
+        ],
+        [
+          -8.76,
+          9.75
+        ],
+        [
+          -6.57,
+          -2.39
+        ],
+        [
+          -1.99,
+          -6.37
+        ],
+        [
+          2.39,
+          1.59
+        ]
+      ],
+      "color": "#8F5A2E"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -1.99,
+          -6.37
+        ],
+        [
+          2.98,
+          -4.58
+        ],
+        [
+          2.39,
+          1.59
+        ]
+      ],
+      "color": "#8F5A2E"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -3.18,
+          -0.4
+        ],
+        [
+          -2.98,
+          -6.57
+        ],
+        [
+          2.39,
+          -6.77
+        ],
+        [
+          5.97,
+          -2.98
+        ],
+        [
+          9.55,
+          1.99
+        ],
+        [
+          8.95,
+          5.17
+        ],
+        [
+          2.19,
+          2.39
+        ]
+      ],
+      "color": "#8F5A2E"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          8.95,
+          5.17
+        ],
+        [
+          5.77,
+          5.77
+        ],
+        [
+          2.19,
+          2.39
+        ]
+      ],
+      "color": "#8F5A2E"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -1.59,
+          -6.96
+        ],
+        [
+          -1.79,
+          -8.76
+        ],
+        [
+          -0.2,
+          -7.36
+        ]
+      ],
+      "color": "#E8A87C"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.6,
+          1.99
+        ],
+        [
+          2.59,
+          2.79
+        ],
+        [
+          2.98,
+          9.15
+        ],
+        [
+          -0.4,
+          9.15
+        ]
+      ],
+      "color": "#5A3418"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          5.37,
+          5.37
+        ],
+        [
+          2.79,
+          1.79
+        ],
+        [
+          5.97,
+          4.78
+        ]
+      ],
+      "color": "#5A3418"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          5.97,
+          4.78
+        ],
+        [
+          8.36,
+          4.18
+        ],
+        [
+          5.37,
+          5.37
+        ]
+      ],
+      "color": "#5A3418"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -6.17,
+          -3.58
+        ],
+        [
+          -3.58,
+          -6.17
+        ],
+        [
+          0.6,
+          -7.16
+        ],
+        [
+          -2.59,
+          -3.38
+        ]
+      ],
+      "color": "#2E1A0E",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -6.17,
+          -3.58
+        ],
+        [
+          -2.59,
+          -3.38
+        ],
+        [
+          -4.38,
+          0.2
+        ],
+        [
+          -7.36,
+          0.2
+        ]
+      ],
+      "color": "#2E1A0E",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -6.17,
+          -3.58
+        ],
+        [
+          -3.58,
+          -6.17
+        ],
+        [
+          0.6,
+          -7.16
+        ],
+        [
+          -2.59,
+          -3.38
+        ]
+      ],
+      "color": "#2E1A0E"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -6.17,
+          -3.58
+        ],
+        [
+          -2.59,
+          -3.38
+        ],
+        [
+          -4.38,
+          0.2
+        ],
+        [
+          -7.36,
+          0.2
+        ]
+      ],
+      "color": "#2E1A0E"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -6.77,
+          -0.4
+        ],
+        [
+          -4.18,
+          -0.8
+        ],
+        [
+          -5.37,
+          3.78
+        ],
+        [
+          -8.76,
+          5.37
+        ]
+      ],
+      "color": "#2E1A0E",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.96,
+          4.38
+        ],
+        [
+          -4.97,
+          3.38
+        ],
+        [
+          -6.17,
+          7.96
+        ],
+        [
+          -9.55,
+          9.55
+        ]
+      ],
+      "color": "#2E1A0E",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -1.39,
+          -6.96
+        ],
+        [
+          2.59,
+          -5.97
+        ],
+        [
+          0.8,
+          -3.98
+        ]
+      ],
+      "color": "#2E1A0E"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          2.98,
+          -4.97
+        ],
+        [
+          5.17,
+          -2.59
+        ],
+        [
+          8.16,
+          1.79
+        ],
+        [
+          6.57,
+          1.79
+        ],
+        [
+          2.59,
+          -2.98
+        ]
+      ],
+      "color": "#B98050"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          6.77,
+          0.99
+        ],
+        [
+          9.35,
+          2.39
+        ],
+        [
+          8.76,
+          4.78
+        ],
+        [
+          6.17,
+          5.37
+        ]
+      ],
+      "color": "#D9B599"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": 4.97,
+      "y": -0.8,
+      "x2": 3.78,
+      "y2": 4.18,
+      "thickness": 1.29,
+      "color": "#8B5A34",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": 1.39,
+      "y": -5.77,
+      "x2": 0.0,
+      "y2": 0.4,
+      "thickness": 1.19,
+      "color": "#8B5A34",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.8,
+      "y": -0.4,
+      "x2": 4.38,
+      "y2": 1.59,
+      "thickness": 1.09,
+      "color": "#8B5A34",
       "outlineColor": "#0F172A",
       "outlineThickness": 1.0
     },
     {
       "kind": "ellipse",
-      "x": 2,
-      "y": -4,
-      "rx": 6,
-      "ry": 5,
-      "color": "#8B522D",
-      "outlineColor": "#0F172A",
-      "outlineThickness": 0.8,
       "bone": "root",
-      "facing": "any"
+      "facing": "any",
+      "x": 4.38,
+      "y": 1.59,
+      "rx": 1.19,
+      "ry": 1.19,
+      "color": "#FBBF24",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
     },
     {
       "kind": "ellipse",
-      "x": 7,
-      "y": 0,
-      "rx": 4,
-      "ry": 3,
-      "color": "#BE8C64",
-      "outlineColor": "#0F172A",
-      "outlineThickness": 0.8,
       "bone": "root",
-      "facing": "any"
+      "facing": "any",
+      "x": 2.19,
+      "y": -2.79,
+      "rx": 1.24,
+      "ry": 1.24,
+      "color": "#0F172A"
     },
     {
       "kind": "ellipse",
-      "x": 3,
-      "y": -5,
-      "rx": 1,
-      "ry": 1,
-      "color": "#0F172A",
-      "outlineColor": "#0F172A",
-      "outlineThickness": 0.8,
       "bone": "root",
-      "facing": "any"
+      "facing": "any",
+      "x": 1.79,
+      "y": -3.18,
+      "rx": 0.45,
+      "ry": 0.45,
+      "color": "#FFFFFF"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 8.16,
+      "y": 3.18,
+      "rx": 0.65,
+      "ry": 0.85,
+      "color": "#0F172A"
     }
   ],
   "heldVisible": false

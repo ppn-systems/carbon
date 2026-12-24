@@ -54,7 +54,7 @@ Rewards combine `lootTableId` in `loot.json` ([economy.md](economy.md)) with fin
 
 ### World, Abyss & Crypt Bosses
 
-All bosses (`isBoss: true`) scale across open stages, enforce `≥ 18` windup ticks on heavy hits (`damageMultiplier ≥ 2`), enrage below `45%` HP (`BossEnrage.HealthFraction`, `RigOverlay.EnrageAura`), and drop boss catalysts/trophies:
+All bosses (`isBoss: true`) scale across open stages, enforce `≥ 18` windup ticks on heavy hits (`damageMultiplier ≥ 2`), enrage below `45%` HP (`BossEnrage.HealthFraction`, `RigOverlay.EnrageAura`), and drop boss catalysts/trophies. Minions a boss or monster calls stand only where their own species can, and join the fight against the caller's target:
 
 | Boss (`archetypeId`) | Lair / Domain | Key Mechanics & Phases | Unique Catalyst / Trophy |
 | :--- | :--- | :--- | :--- |
@@ -70,6 +70,8 @@ All bosses (`isBoss: true`) scale across open stages, enforce `≥ 18` windup ti
 | `crypt_warden` (145) | Subterranean Boss Crypt ([ADR-077](adr/ADR-077-dungeon-lighting-boss-crypts-alchemy-bounties-and-waystones.md)) | Necrotic crypt guardian guarding Boss Crypt Chests | `warden_sigil`, gems, boss loot |
 
 Each boss also has one signature item of its own ([economy.md](economy.md#boss-signature-items)).
+
+When the crypt warden dies, its emptied chest can fill again ([travel-and-shrines.md](travel-and-shrines.md)).
 
 See `docs/screenshots/bosses_showcase.png` and `docs/screenshots/boss_attack_phases.png`.
 

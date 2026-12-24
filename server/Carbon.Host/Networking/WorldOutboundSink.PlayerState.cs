@@ -4,6 +4,7 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.S2C;
@@ -66,6 +67,35 @@ internal sealed partial class WorldOutboundSink
         if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
             _ = DispatchFishingStatusAsync(conn, phase, tileX, tileY, itemId, _logger);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SendShrineStatus(ulong connectionId, ShrinePhase phase, ushort blessingId, int day, int[] tileXs, int[] tileYs)
+    {
+        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchShrineStatusAsync(conn, phase, blessingId, day, tileXs, tileYs, _logger);
+        }
+    }
+
+    private static async Task DispatchShrineStatusAsync(
+        IConnection connection, ShrinePhase phase, ushort blessingId, int day, int[] tileXs, int[] tileYs, ILogger logger)
+    {
+        try
+        {
+            using PacketScope<ShrineStatus> lease = PacketFactory<ShrineStatus>.Acquire();
+            ShrineStatus packet = lease.Value;
+            packet.Phase = phase;
+            packet.BlessingId = blessingId;
+            packet.Day = day;
+            packet.TileXs = tileXs;
+            packet.TileYs = tileYs;
+            await SendStreamAsync(connection, packet).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogSendFailure(logger, nameof(ShrineStatus), ex);
         }
     }
 
@@ -462,6 +492,8 @@ internal sealed partial class WorldOutboundSink
             PlayerDeath pkt = lease.Value;
             pkt.Cause = death.Cause;
             pkt.KillerArchetypeId = death.KillerArchetypeId;
+            pkt.GoldDropped = death.GoldDropped;
+            pkt.LootLifetimeSeconds = death.LootLifetimeSeconds;
 
             await SendStreamAsync(connection, pkt).ConfigureAwait(false);
         }

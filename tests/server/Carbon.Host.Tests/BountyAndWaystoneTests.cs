@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -16,6 +17,7 @@ using Carbon.Application.World.StatusEffects;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Items;
+using Carbon.Economy;
 using Carbon.Infrastructure.Persistence.InMemory;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
@@ -58,6 +60,10 @@ public sealed class BountyAndWaystoneTests
 
         public void CollectWaystones(ulong ownerId, List<(int TileX, int TileY)> results) =>
             results.AddRange(waystones);
+
+        public string WaystoneNameAt(int tileX, int tileY) => string.Empty;
+
+        public byte BiomeAt(int tileX, int tileY) => 0;
     }
 
     [Fact]
@@ -121,6 +127,46 @@ public sealed class BountyAndWaystoneTests
         (await board.ActAsync(BountyActionKind.Accept, 0)).Status.Should().Be(OpStatus.Conflict);
     }
 
+    [Fact]
+    public async Task BountyGold_OfALowStageHero_IsCappedPerStage_OnTheBoardAndAtTheClaim()
+    {
+        GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
+        Board board = new(economy: economy);
+        long cap = economy.Config.Bounty.GetGoldCap(1);
+        BountyTierSpec spec = BountyTierCatalog.ForSlot(0);
+        cap.Should().BeLessThan(spec.MinGold, "the case must cap the roll");
+
+        WorldBountyOutcome initial = await board.ActAsync(BountyActionKind.Query);
+        initial.Entries[0].RewardGold.Should().Be((int)cap);
+
+        int turn = 1;
+        while (board.Service.GetCharacterContracts(board.HeroId, initial.DayNumber, turn)[0].RewardGold == 0)
+        {
+            (await board.ActAsync(BountyActionKind.Accept, 0)).Status.Should().Be(OpStatus.Ok);
+            (await board.ActAsync(BountyActionKind.Abandon, 0)).Status.Should().Be(OpStatus.Ok);
+            turn++;
+        }
+
+        BountyContractEntry accepted = (await board.ActAsync(BountyActionKind.Accept, 0)).Entries[0];
+        for (int i = 0; i < accepted.RequiredCount; i++)
+        {
+            board.Kill(accepted.TargetId, initial.DayNumber);
+        }
+
+        long before = board.Hero.Wallet.Gold;
+        (await board.ActAsync(BountyActionKind.Claim, 0)).Status.Should().Be(OpStatus.Ok);
+
+        (board.Hero.Wallet.Gold - before).Should().Be(cap);
+    }
+
+    [Fact]
+    public async Task BountyGold_OfAnOpenSlot_IsTheMostItsRankPays()
+    {
+        WorldBountyOutcome outcome = await new Board().ActAsync(BountyActionKind.Query);
+
+        outcome.Entries[0].RewardGold.Should().Be(BountyTierCatalog.ForSlot(0).MaxGold);
+    }
+
     private static void AssertExclusiveMysteryReward(in BountyTierSpec spec, in BountyContractTemplate template)
     {
         int rewardKinds =
@@ -144,22 +190,43 @@ public sealed class BountyAndWaystoneTests
     }
 
     [Fact]
-    public void WaystoneTravelService_HomeRecallAndCycleFollowPriority()
+    public void WaystoneTravelService_HomeRecallPrefersTheBed()
     {
         FakeWaystoneWorld skyhaven = new("skyhaven", null, []);
         FakeWaystoneWorld overworld = new("overworld", (120, 80), [(50, 50), (200, 150)]);
         IWaystoneWorldEndpoint[] worlds = [skyhaven, overworld];
 
         WaystoneTravelService.TryResolveHomeRecall(worlds, 1UL, "skyhaven", (10, 10), out WaystoneDestination home).Should().BeTrue();
-        home.Kind.Should().Be(WaystoneTargetKind.HomeBed);
+        home.Kind.Should().Be(WaystoneDestinationKind.HomeBed);
         home.WorldId.Should().Be("overworld");
         (home.TileX, home.TileY).Should().Be((120, 80));
+    }
 
-        WaystoneTravelService.TryResolveNextWaystoneCycle(worlds, 1UL, "overworld", 50, 50, "skyhaven", (10, 10), out WaystoneDestination step1).Should().BeTrue();
-        (step1.TileX, step1.TileY).Should().Be((200, 150));
+    [Fact]
+    public void CollectDestinations_ListsSortedWaystones_ThenTheBedAndSkyhaven_AndCapsTheWaystones()
+    {
+        (int TileX, int TileY)[] many = new (int, int)[WaystoneLimits.MaxListedWaystones + 3];
+        for (int i = 0; i < many.Length; i++)
+        {
+            many[i] = (many.Length - i, -i);
+        }
 
-        WaystoneTravelService.TryResolveNextWaystoneCycle(worlds, 1UL, "overworld", 200, 150, "skyhaven", (10, 10), out WaystoneDestination step2).Should().BeTrue();
-        step2.Kind.Should().Be(WaystoneTargetKind.HomeBed);
+        IWaystoneWorldEndpoint[] worlds = [new FakeWaystoneWorld("skyhaven", null, []), new FakeWaystoneWorld("overworld", (-5, 7), many)];
+        List<WaystoneDestination> destinations = [];
+
+        WaystoneTravelService.CollectDestinations(worlds, 1UL, "skyhaven", (10, 11), destinations);
+
+        destinations.Count.Should().Be(WaystoneLimits.MaxListedWaystones + 2);
+        destinations.FindAll(d => d.Kind == WaystoneDestinationKind.Waystone).Count.Should().Be(WaystoneLimits.MaxListedWaystones);
+        destinations[0].TileX.Should().Be(1);
+        destinations[1].TileX.Should().Be(2);
+        destinations[^2].Should().Be(new WaystoneDestination("overworld", -5, 7, WaystoneDestinationKind.HomeBed));
+        destinations[^1].Should().Be(new WaystoneDestination("skyhaven", 10, 11, WaystoneDestinationKind.Skyhaven));
+        HashSet<ulong> ids = [];
+        foreach (WaystoneDestination destination in destinations)
+        {
+            ids.Add(WaystoneTravelService.IdOf(worlds, in destination)).Should().BeTrue("each destination has its own id");
+        }
     }
 
     [Fact]
@@ -250,7 +317,7 @@ public sealed class BountyAndWaystoneTests
         private readonly int _tileX;
         private readonly int _tileY;
 
-        public Board(bool fullBag = false)
+        public Board(bool fullBag = false, GameEconomy? economy = null)
         {
             this.Service = new BountyService(
                 new GameplayEntropy(GameplayKey.FromBytes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]), bootSalt: 1UL, tickRate: 30),
@@ -263,6 +330,7 @@ public sealed class BountyAndWaystoneTests
                 Substitute.For<IChunkDeltaStore>(),
                 Substitute.For<ICharacterStore>(),
                 new AuthoritativeWorldMultiplayerTests.RecordingOutboundSink(),
+                economy: economy,
                 entropy: TestGameplayEntropy.Create(1UL));
             _world.BountyCoordinator.SetBountyService(this.Service);
 

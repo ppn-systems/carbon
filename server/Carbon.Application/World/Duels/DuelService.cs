@@ -41,6 +41,9 @@ internal sealed class DuelService : IWorldDuelService
     /// <summary>Gets or sets who hears a duel's winner (ADR-108).</summary>
     public Action<PlayerState>? Won { get; set; }
 
+    /// <summary>Gets the doors a stopping server closes; while closed, no duel is offered or accepted.</summary>
+    public ShutdownDoors Doors { get; init; } = new();
+
     /// <summary>Seconds an invitation waits.</summary>
     public const int InviteSeconds = OfferLifetimes.DuelSeconds;
 
@@ -150,6 +153,11 @@ internal sealed class DuelService : IWorldDuelService
         }
 
         _ = _players.TryGetByNetworkId(targetNetworkId, out PlayerState? other);
+        if (this.Doors.IsClosed && action is DuelAction.Invite or DuelAction.Accept)
+        {
+            return this.Refuse(connectionId, DuelResult.Cancelled, other);
+        }
+
         if (action == DuelAction.Invite)
         {
             return this.Invite(self, other);

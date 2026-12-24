@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Items;
 using System;
@@ -89,6 +90,9 @@ internal sealed class TranscriptSink : IWorldOutboundSink
     public void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, Carbon.Abstractions.World.Snapshots.FarmPlotSnapshot plot) =>
         this.Record(nameof(SendFarmPlot), recipientConnectionIds.ToArray(), plot);
 
+    public void SendShrineStatus(ulong connectionId, ShrinePhase phase, ushort blessingId, int day, int[] tileXs, int[] tileYs) =>
+        this.Record(nameof(SendShrineStatus), connectionId, phase, blessingId, day, tileXs, tileYs);
+
     public void SendQuestStatus(ulong connectionId, CharacterQuest quest) =>
         this.Record(nameof(SendQuestStatus), connectionId, quest);
 
@@ -115,6 +119,12 @@ internal sealed class TranscriptSink : IWorldOutboundSink
 
     public void SendFurnaceStatus(ulong connectionId, in FurnaceStatusSnapshot status) =>
         this.Record(nameof(SendFurnaceStatus), connectionId, status);
+
+    public void SendQuickStack(ulong connectionId, int moved) =>
+        this.Record(nameof(SendQuickStack), connectionId, moved);
+
+    public void SendNearbyStorage(ulong connectionId, ushort[] itemIds, int[] totals) =>
+        this.Record(nameof(SendNearbyStorage), connectionId, itemIds, totals);
 
     public void SendChestStatus(ulong connectionId, in ChestStatusSnapshot status) =>
         this.Record(nameof(SendChestStatus), connectionId, status);

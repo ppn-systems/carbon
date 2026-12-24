@@ -77,7 +77,8 @@ internal static class CavernChestLootRoller
 
     /// <summary>
     /// Rolls 4–6 subterranean loot stacks from a pre-validated <paramref name="table"/> into
-    /// <paramref name="destination"/> and returns the number of stacks written.
+    /// <paramref name="destination"/> and returns the number of stacks written. The fill time is part of the roll, so two
+    /// fills of one chest differ (ADR-126 D4).
     /// </summary>
     public static int Roll(
         IGameplayEntropy entropy,
@@ -85,6 +86,7 @@ internal static class CavernChestLootRoller
         int tileX,
         int tileY,
         ulong tick,
+        long filledAtUnixMs,
         Span<StoredItemSlot> destination)
     {
         ArgumentNullException.ThrowIfNull(entropy);
@@ -96,7 +98,7 @@ internal static class CavernChestLootRoller
         }
 
         GameplayKey key = entropy.KeyAt(tick);
-        DeterministicRandom rng = key.CreateRandom(GameplayDomain.ChestLoot, (ulong)Chunk2D.PackKey(tileX, tileY), 0x4352595054UL);
+        DeterministicRandom rng = key.CreateRandom(GameplayDomain.ChestLoot, (ulong)Chunk2D.PackKey(tileX, tileY), (ulong)filledAtUnixMs);
 
         int desiredCount = Math.Min(destination.Length, rng.NextInt(4, 7));
         int written = 0;

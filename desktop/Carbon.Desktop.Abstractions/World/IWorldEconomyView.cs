@@ -51,6 +51,12 @@ public interface IWorldEconomyView
     /// <summary>Gets the party rift as the server last told it (ADR-106).</summary>
     RiftView Rift => default;
 
+    /// <summary>Gets the last waystone list the server sent (ADR-126).</summary>
+    Travel.WaystoneView Waystones => default;
+
+    /// <summary>Gets the shrines the character used today (ADR-126).</summary>
+    Travel.ShrineView Shrines => default;
+
     /// <summary>
     /// Returns <see langword="true"/> when a Blacksmith NPC is within <paramref name="maxDistance"/> or an intact
     /// <c>ForgeAnvil</c> within <see cref="StationReach.StructureTiles"/> tiles, the server's reach (audit DUP-3).

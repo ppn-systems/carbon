@@ -55,6 +55,7 @@ internal sealed class MonsterRewardService
     private readonly string _worldId;
     private readonly ushort _tickRate;
     private readonly bool _isArenaWorld;
+    private readonly Action<ushort, Vector2> _monsterDied;
 
     /// <summary>Initializes a new instance of the <see cref="MonsterRewardService"/> class.</summary>
     public MonsterRewardService(
@@ -81,7 +82,8 @@ internal sealed class MonsterRewardService
         IKillSpoils spoils,
         string worldId,
         ushort tickRate,
-        bool isArenaWorld)
+        bool isArenaWorld,
+        Action<ushort, Vector2> monsterDied)
     {
         _simulation = simulation;
         _actorsByNetworkId = actorsByNetworkId;
@@ -107,6 +109,7 @@ internal sealed class MonsterRewardService
         _worldId = worldId;
         _tickRate = tickRate;
         _isArenaWorld = isArenaWorld;
+        _monsterDied = monsterDied;
     }
 
     /// <summary>Grants per-hit experience from the monster's finite pool without paying again on the kill.</summary>
@@ -189,6 +192,8 @@ internal sealed class MonsterRewardService
 
         if (_actorsByNetworkId.Remove(monsterNetworkId, out NpcActorProfile meta))
         {
+            _monsterDied(meta.ArchetypeId, meta.HomePos); // ADR-126 D2: a dead warden frees its chest to refill.
+
             // ADR-096 D5: battle monsters pay nothing and count for nothing.
             if (meta.IsBattleMonster)
             {

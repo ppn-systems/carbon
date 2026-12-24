@@ -98,6 +98,7 @@ internal sealed class StatusEffectService
         }
 
         ActorVisualEffectMask beforeVisual = buffer.ActiveVisualMask;
+        this.RemoveGroup(buffer, definition.Group);
         ActiveStatusEffect active = StatusEffectCatalog.CreateActive(definition, _tickRate, caster, source, sourceId, durationSeconds, stacks, level);
         active = active with { PulseCap = buffer.LastBlow };
         bool changed = buffer.ApplyOrRefresh(in active);
@@ -107,6 +108,24 @@ internal sealed class StatusEffectService
         }
 
         return changed;
+    }
+
+    // A new effect of a group replaces the one the player holds, whichever is stronger (a meal).
+    private void RemoveGroup(StatusEffectBuffer buffer, string group)
+    {
+        if (group.Length == 0)
+        {
+            return;
+        }
+
+        for (int i = buffer.Count - 1; i >= 0; i--)
+        {
+            uint id = buffer.ActiveEffects[i].EffectId;
+            if (this.Catalog.TryGet(id, out StatusEffectDefinition held) && string.Equals(held.Group, group, StringComparison.Ordinal))
+            {
+                _ = buffer.RemoveByEffectId(id);
+            }
+        }
     }
 
     /// <summary>Applies the effect with <paramref name="key"/> at <paramref name="level"/>; returns whether the buffer changed.</summary>
@@ -144,6 +163,24 @@ internal sealed class StatusEffectService
 
         ActorVisualEffectMask beforeVisual = buffer.ActiveVisualMask;
         bool removed = buffer.RemoveByEffectId(definition.Id);
+        if (removed && buffer.ActiveVisualMask != beforeVisual)
+        {
+            _simulation.MarkDirty(entity, EntityDirtyMask.Custom);
+        }
+
+        return removed;
+    }
+
+    /// <summary>Removes what <paramref name="caster"/> put on <paramref name="entity"/>.</summary>
+    public bool RemoveByCaster(Entity entity, Entity caster)
+    {
+        if (!this.TryGetBuffer(entity, out StatusEffectBuffer buffer))
+        {
+            return false;
+        }
+
+        ActorVisualEffectMask beforeVisual = buffer.ActiveVisualMask;
+        bool removed = buffer.RemoveByCaster(caster);
         if (removed && buffer.ActiveVisualMask != beforeVisual)
         {
             _simulation.MarkDirty(entity, EntityDirtyMask.Custom);
@@ -196,6 +233,25 @@ internal sealed class StatusEffectService
     /// <summary>Gets the stamina regeneration multiplier from effects.</summary>
     public float GetStaminaRegenMultiplier(Entity entity) =>
         this.TryGetBuffer(entity, out StatusEffectBuffer buffer) ? buffer.StaminaRegenMultiplier : 1f;
+
+    /// <summary>Gets the harvest yield multiplier from effects (ADR-126 D11).</summary>
+    public float GetHarvestYieldMultiplier(Entity entity)
+    {
+        float scale = 1f;
+        if (this.TryGetBuffer(entity, out StatusEffectBuffer buffer))
+        {
+            ReadOnlySpan<ActiveStatusEffect> effects = buffer.ActiveEffects;
+            for (int i = 0; i < effects.Length; i++)
+            {
+                if (this.Catalog.TryGet(effects[i].EffectId, out StatusEffectDefinition definition))
+                {
+                    scale *= definition.HarvestYieldMultiplier;
+                }
+            }
+        }
+
+        return scale;
+    }
 
     /// <summary>Gets the health regeneration multiplier from timed effects and the derived well-fed buff.</summary>
     public float GetHealthRegenMultiplier(Entity entity, NeedsConfig needsConfig)

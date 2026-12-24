@@ -9,6 +9,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Rendering.Atmospherics;
@@ -51,6 +52,8 @@ namespace Carbon.Desktop.Rendering.World;
 public sealed partial class WorldSceneRenderer : IDisposable
 {
     /// <summary>Most actor feet kept for trampling each frame; nearer-to-view actors win when there are more.</summary>
+    private static readonly ColorRgba s_spentShrineShade = new(12, 16, 28, 140);
+
     private const int MaxActorFeet = 64;
 
     private readonly IGraphicsDevice _device;
@@ -377,6 +380,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         // Pixel-art mode: outlines and strokes in the world pass stay at least one low-res pixel wide (ADR-051).
         // Set every frame on the world batch, which only this renderer uses; scale 1 leaves the minimum at zero.
         _geometryBatch.MinLineThickness = pixelScale > 1 ? PixelArtPolicy.MinLineWorldWidth(pixelScale, cameraRig.Camera.Zoom) : 0f;
+        _vfxLayer.Presentation = new VfxPresentation(this.Feel.ReduceFlashes, _geometryBatch.MinLineThickness);
         WorldPostPipeline? post = _plan.UsesOffscreenScene ? _lighting.EnsurePostPipeline() : null;
         if (post is not null)
         {
@@ -504,6 +508,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         bool trample = this.Quality != GraphicsQuality.Low;
         _trample.BeginFrame(_animTime);
 
+        this.DrawHouseShadows(chunkWorld, playerPos, minX, minY, maxX, maxY);
         this.DrawFestivalDecorations(world, tileSize);
         this.DrawYSortedPass(world, tileSize, trample);
 
@@ -701,6 +706,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                     ref readonly PropRenderPayload propPayload = ref props[key.Index];
                     float swayX = this.GroundPropSwayX(in propPayload.Prop, tileSize, trample);
                     VectorPropRenderer.DrawGround(_geometryBatch, in propPayload.Prop, _art, propPayload.ShakeOffset, propPayload.HitFlash, swayX);
+                    this.DimSpentShrine(world, in propPayload.Prop, tileSize);
                     break;
                 case GroundItemKind.LocalEntity:
                     _actors.DrawLocalEntity(_geometryBatch, world, entities[key.Index], in _sun, _impact, this.Feel, this.PreviewDowned, _animTime);
@@ -718,12 +724,31 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
     }
 
+    // ADR-126: a shrine the player prayed at today lies in shade until the next UTC day.
+    private void DimSpentShrine(IWorldReadModel world, in MapProp prop, float tileSize)
+    {
+        if (prop.Type == MapPropKind.AncientShrine &&
+            world.Shrines.IsSpent(
+                (int)MathF.Floor(prop.WorldPositionX / tileSize),
+                (int)MathF.Floor(prop.WorldPositionY / tileSize),
+                ShrineView.DayOf(DateTimeOffset.UtcNow)))
+        {
+            _geometryBatch.FillCircle(prop.WorldPosition + new Vector2(0f, -8f), 18f * prop.Scale, s_spentShrineShade, segments: 16);
+        }
+    }
+
+    private void DrawHouseShadows(ChunkWorld2D chunkWorld, Vector2 playerPos, float minX, float minY, float maxX, float maxY)
+    {
+        _roofs?.Refresh(chunkWorld.Buildings, minX, minY, maxX, maxY);
+        _roofs?.DrawShadows(_geometryBatch, chunkWorld.Buildings, playerPos, minX, minY, maxX, maxY, this.Quality == GraphicsQuality.Low ? default : _sun);
+    }
+
     private void DrawRoofs(ChunkWorld2D chunkWorld, Vector2 playerPos, float minX, float minY, float maxX, float maxY)
     {
         // Roofs over enclosed rooms (ADR-025), above everything walking inside them; the player's own room stays open.
         _roofs?.Refresh(chunkWorld.Buildings, minX, minY, maxX, maxY);
-        _roofs?.Draw(_geometryBatch, chunkWorld.Buildings, playerPos, minX, minY, maxX, maxY, _animTime);
-        _roofs?.CollectLights(_lights, minX, minY, maxX, maxY, _animTime);
+        _roofs?.Draw(_geometryBatch, chunkWorld.Buildings, playerPos, minX, minY, maxX, maxY, _animTime, _atmosphere.Night, this.Quality == GraphicsQuality.Low ? default : _sun);
+        _roofs?.CollectLights(_lights, minX, minY, maxX, maxY, _animTime, _atmosphere.Night);
     }
 
     private void DrawCanopies(Vector2 playerPos)

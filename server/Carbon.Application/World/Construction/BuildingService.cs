@@ -474,7 +474,7 @@ internal sealed class BuildingService
                 continue;
             }
 
-            _playerMaterials.Bind(state);
+            _playerMaterials.Bind(state, (state.Build.TileX, state.Build.TileY));
             this.CurrentBuilder = state;
             if (_construction.StepJob(state.Build, actor, _playerMaterials, work))
             {
@@ -505,7 +505,7 @@ internal sealed class BuildingService
             return _construction.PlaceCreativeInstant(actor, tileX, tileY, type, rotation);
         }
 
-        _playerMaterials.Bind(state);
+        _playerMaterials.Bind(state, (tileX, tileY));
         return _construction.PlaceBlueprint(actor, state.Build, _playerMaterials, tileX, tileY, type, rotation, queueBehindActiveJob);
     }
 

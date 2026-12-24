@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Items;
 using System;
@@ -87,6 +88,10 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     {
     }
 
+    public void SendShrineStatus(ulong connectionId, ShrinePhase phase, ushort blessingId, int day, int[] tileXs, int[] tileYs)
+    {
+    }
+
     public void SendQuestStatus(ulong connectionId, CharacterQuest quest)
     {
     }
@@ -120,6 +125,14 @@ internal sealed class NullOutboundSink : IWorldOutboundSink
     }
 
     public void SendFurnaceStatus(ulong connectionId, in FurnaceStatusSnapshot status)
+    {
+    }
+
+    public void SendQuickStack(ulong connectionId, int moved)
+    {
+    }
+
+    public void SendNearbyStorage(ulong connectionId, ushort[] itemIds, int[] totals)
     {
     }
 

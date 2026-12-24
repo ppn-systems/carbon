@@ -53,6 +53,7 @@ public sealed class StoredStructureTests
         delta.SetStructure(1, 1, BuildingGrid.CreateBlueprint(StructureKind.WoodWall));
         delta.SetStructure(2, 1, BuildingGrid.CreateBlueprint(StructureKind.StoneWall));
         delta.SetStructureRecord(1, 1, new(7UL, 0, 0, StructureRotation.North, StructureKind.None));
+        delta.SetStructureName(1, 1, "Gate");
         StructureCatalog without = Edit(StructureKind.WoodWall, (structures, wall) => structures.Remove(wall));
 
         ChunkDelta loaded = ChunkDelta.Deserialize(delta.Serialize(currentTick: 0UL), currentTick: 0UL, without);
@@ -60,6 +61,7 @@ public sealed class StoredStructureTests
         loaded.LeftOutStructureCount.Should().Be(1);
         loaded.Structures.Should().ContainSingle().Which.Value.Type.Should().Be(StructureKind.StoneWall);
         loaded.StructureRecords.Should().BeEmpty();
+        loaded.StructureNameAt(1, 1).Should().BeEmpty();
     }
 
     [Fact]

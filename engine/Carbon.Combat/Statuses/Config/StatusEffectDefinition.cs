@@ -42,6 +42,9 @@ public sealed class StatusEffectDefinition
     /// <summary>Gets how a repeated application merges.</summary>
     public StatusStacking Stacking { get; set; }
 
+    /// <summary>Gets the group of effects of which a player holds only one; empty for none (ADR-029).</summary>
+    public string Group { get; set; } = string.Empty;
+
     /// <summary>Gets the stack cap.</summary>
     public byte MaxStacks { get; set; } = 1;
 
@@ -71,6 +74,9 @@ public sealed class StatusEffectDefinition
 
     /// <summary>Gets the stamina regeneration multiplier while active.</summary>
     public float StaminaRegenMultiplier { get; set; } = 1f;
+
+    /// <summary>Gets the harvest yield multiplier while active (ADR-126 D11).</summary>
+    public float HarvestYieldMultiplier { get; set; } = 1f;
 
     /// <summary>Gets whether the effect survives a relog (ADR-029 D8).</summary>
     public bool Persist { get; set; }

@@ -1,0 +1,124 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.IO;
+using System.Text;
+using Carbon.Configuration.Ini;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Configuration.Tests;
+
+/// <summary>The hand-written INI reader used by locale files and user settings (ADR-023 D1).</summary>
+public sealed class IniDocumentTests
+{
+    [Fact]
+    public void Parse_SectionsNamespaceKeysAndTrimWhitespace()
+    {
+        IniDocument doc = IniDocument.Parse("[hud]\nnot_enough_mana   =   Not enough Mana!  \n[item]\niron_sword.name=Iron Sword\n");
+
+        doc.ToDictionary().Should().Equal(new System.Collections.Generic.Dictionary<string, string>
+        {
+            ["hud.not_enough_mana"] = "Not enough Mana!",
+            ["item.iron_sword.name"] = "Iron Sword",
+        });
+        doc.Sections.Should().Equal("hud", "item");
+    }
+
+    [Fact]
+    public void Parse_SkipsCommentsAndBlankLines()
+    {
+        IniDocument doc = IniDocument.Parse("; comment\n# another\n\n[hud]\n  ; indented comment\nkey = value ; not a comment\n");
+
+        doc.Entries.Should().ContainSingle();
+        doc.TryGetValue("hud.key", out string value).Should().BeTrue();
+        value.Should().Be("value ; not a comment", "comments only start a line; values are raw");
+    }
+
+    [Fact]
+    public void Parse_DecodesEscapesAndLineContinuation()
+    {
+        IniDocument doc = IniDocument.Parse("[t]\nlines = a\\nb\\tc\\\\d\nlong = first \\\n  second\nslash = ends with \\\\\n");
+
+        doc.TryGetValue("t.lines", out string lines).Should().BeTrue();
+        lines.Should().Be("a\nb\tc\\d");
+        doc.TryGetValue("t.long", out string joined).Should().BeTrue();
+        joined.Should().Be("first second");
+        doc.TryGetValue("t.slash", out string slash).Should().BeTrue();
+        slash.Should().Be("ends with \\", "an escaped backslash at the end is not a continuation");
+    }
+
+    [Fact]
+    public void Parse_KeepsUtf8AndPlaceholdersVerbatim()
+    {
+        IniDocument doc = IniDocument.Parse("[hud]\npicked = Đã nhặt {count} {name}\r\n");
+
+        doc.TryGetValue("hud.picked", out string value).Should().BeTrue();
+        value.Should().Be("Đã nhặt {count} {name}");
+    }
+
+    [Theory]
+    [InlineData("[hud]\nkey = a\nkey = b\n", 3, "duplicate key 'hud.key'")]
+    [InlineData("[hud]\na = 1\n[hud]\nb = 2\n", 3, "duplicate section")]
+    [InlineData("[hud]\nno equals sign\n", 2, "expected 'key = value'")]
+    [InlineData("[hud\nkey = a\n", 1, "must end with ']'")]
+    [InlineData("[Hud]\n", 1, "invalid section name")]
+    [InlineData("[hud]\nBad-Key = a\n", 2, "invalid key")]
+    [InlineData("[hud]\n = a\n", 2, "invalid key")]
+    [InlineData("[hud]\nkey = bad \\q escape\n", 2, "unknown escape")]
+    [InlineData("[hud]\nkey = continues \\", 2, "end of file")]
+    public void Parse_RejectsMalformedInputWithFileAndLine(string text, int line, string reason)
+    {
+        Action parse = () => IniDocument.Parse(text, "vi.ini");
+
+        IniFormatException ex = parse.Should().Throw<IniFormatException>().Which;
+        ex.Line.Should().Be(line);
+        ex.Message.Should().StartWith($"vi.ini:{line}:").And.Contain(reason);
+    }
+
+    [Fact]
+    public void Parse_DuplicateSection_NamesBothLinesAndTheFix()
+    {
+        Action parse = () => IniDocument.Parse("[hud]\na = 1\n\n[item]\nb = 2\n[hud]\nc = 3\n", "en.ini");
+
+        parse.Should().Throw<IniFormatException>()
+            .WithMessage("en.ini:6: duplicate section [hud] (first defined on line 1)*append the keys to the existing section*");
+    }
+
+    [Fact]
+    public void Parse_DuplicateKeyAcrossSectionSyntax_IsRejected()
+    {
+        Action parse = () => IniDocument.Parse("hud.key = a\n[hud]\nkey = b\n", "en.ini");
+
+        parse.Should().Throw<IniFormatException>().WithMessage("*duplicate key 'hud.key'*");
+    }
+
+    [Fact]
+    public void Load_RejectsUtf8ByteOrderMark()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"carbon-bom-{Guid.NewGuid():N}.ini");
+        try
+        {
+            File.WriteAllText(path, "[hud]\nkey = a\n", new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+
+            Action load = () => IniDocument.Load(path);
+
+            load.Should().Throw<IniFormatException>().WithMessage("*byte order mark*");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void Escape_RoundTripsThroughParse()
+    {
+        const string original = "tab\there\nnew line \\ slash";
+
+        IniDocument doc = IniDocument.Parse("[x]\nv = " + IniDocument.Escape(original) + "\n");
+
+        doc.TryGetValue("x.v", out string value).Should().BeTrue();
+        value.Should().Be(original);
+    }
+}

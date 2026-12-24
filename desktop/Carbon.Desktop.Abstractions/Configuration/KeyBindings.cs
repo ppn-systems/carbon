@@ -17,7 +17,7 @@ public sealed class KeyBindings
     private static readonly string[] s_ids =
     [
         "move_up", "move_down", "move_left", "move_right", "sprint", "jump", "attack", "lock_target", "interact",
-        "harvest", "door", "drop", "rest", "chat", "inventory", "craft", "forge", "repair", "build", "rotate",
+        "harvest", "door", "drop", "rest", "chat", "ping", "inventory", "craft", "forge", "repair", "build", "rotate",
         "demolish", "social", "map", "codex", "quests", "pets", "hide_hud", "screenshot", "fullscreen",
         "hotbar_1", "hotbar_2", "hotbar_3", "hotbar_4", "hotbar_5", "hotbar_6", "hotbar_7", "hotbar_8", "hotbar_9",
         "skill_slot_1", "skill_slot_2", "skill_slot_3", "skill_slot_4", "skill_slot_5", "skill_slot_6", "skill_slot_7",
@@ -28,7 +28,7 @@ public sealed class KeyBindings
     private static readonly InputBinding[] s_defaults =
     [
         Bind(InputKey.W), Bind(InputKey.S), Bind(InputKey.A), Bind(InputKey.D), Bind(InputKey.ShiftLeft), Bind(InputKey.Space), InputBinding.Of(InputButton.Left),
-        Bind(InputKey.Tab), Bind(InputKey.F), Bind(InputKey.G), Bind(InputKey.V), Bind(InputKey.X), Bind(InputKey.T), Bind(InputKey.Slash), Bind(InputKey.E), Bind(InputKey.C),
+        Bind(InputKey.Tab), Bind(InputKey.F), Bind(InputKey.G), Bind(InputKey.V), Bind(InputKey.X), Bind(InputKey.T), Bind(InputKey.Slash), Bind(InputKey.AltLeft), Bind(InputKey.E), Bind(InputKey.C),
         Bind(InputKey.U), Bind(InputKey.N), Bind(InputKey.B), Bind(InputKey.R), Bind(InputKey.Z), Bind(InputKey.O), Bind(InputKey.M), Bind(InputKey.J), Bind(InputKey.L), Bind(InputKey.K),
         Bind(InputKey.F1), Bind(InputKey.F12), Bind(InputKey.F11),
         Bind(InputKey.Number1), Bind(InputKey.Number2), Bind(InputKey.Number3), Bind(InputKey.Number4), Bind(InputKey.Number5), Bind(InputKey.Number6),

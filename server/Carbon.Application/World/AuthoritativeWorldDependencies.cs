@@ -58,6 +58,9 @@ public sealed record AuthoritativeWorldDependencies
     /// <summary>Gets the outbound packet sink.</summary>
     public required IWorldOutboundSink OutboundSink { get; init; }
 
+    /// <summary>Gets the words a player-given waystone name may not contain (<c>chat.json</c>, ADR-126 D8).</summary>
+    public Carbon.Application.Chat.ChatProfanityMask? NameMask { get; init; }
+
     /// <summary>Gets the optional time provider.</summary>
     public TimeProvider? Time { get; init; }
 
@@ -183,4 +186,7 @@ public sealed record AuthoritativeWorldDependencies
 
     /// <summary>Gets the optional RBAC connection role tracker used to strip unauthorized Creative traits (ADR-078).</summary>
     public Carbon.Abstractions.Permissions.IConnectionRoleTracker? RoleTracker { get; init; }
+
+    /// <summary>Gets the doors a stopping server closes to newcomers.</summary>
+    public ShutdownDoors Doors { get; init; } = new();
 }

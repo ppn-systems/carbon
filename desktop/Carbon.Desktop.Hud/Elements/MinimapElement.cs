@@ -54,7 +54,7 @@ public sealed class MinimapElement : HudElementView
             _minimap.DrawText(spriteBatch, f.Fonts, f.World, f.ViewportWidth);
         }
 
-        MinimapRadarWidget.DrawNavigationBannerText(spriteBatch, f.Fonts, f.World, _exploration.Archive, f.ViewportWidth, _surface.Settings.ShowMinimap, _surface.TopStack.SideTop);
+        _minimap.DrawNavigationBannerText(spriteBatch, f.Fonts, f.World, _exploration.Archive, f.ViewportWidth, _surface.Settings.ShowMinimap, _surface.TopStack.SideTop);
     }
 
     /// <summary>Handles clicking the active HUD navigation banner: <c>[X]</c> stops navigation; the banner body centers the World Map on the target.</summary>
@@ -76,7 +76,10 @@ public sealed class MinimapElement : HudElementView
         if (MinimapRadarWidget.GetNavigationBannerRect(viewportWidth, _surface.Settings.ShowMinimap, _surface.TopStack.SideTop).Contains(mousePos))
         {
             _worldMap.OpenWorldMapModal(world);
-            _surface.State.WorldMap.CenterOnTile(target.TileX, target.TileY);
+            if (target.OtherWorldId is null)
+            {
+                _surface.State.WorldMap.CenterOnTile(target.TileX, target.TileY);
+            }
             return true;
         }
 
@@ -88,6 +91,21 @@ public sealed class MinimapElement : HudElementView
     {
         (mousePos, viewportWidth) = _surface.ToCanvas(mousePos, viewportWidth);
         return _surface.State.IsVisible && _surface.Settings.ShowMinimap && !_surface.State.HasActiveModal && MinimapRadarWidget.ContainsPoint(mousePos, viewportWidth, _minimap.ColumnInset);
+    }
+
+    /// <summary>Gets the tile under the cursor when it is over the radar.</summary>
+    public bool TryGetMinimapTile(Vector2 mousePos, int viewportWidth, out int tileX, out int tileY)
+    {
+        tileX = 0;
+        tileY = 0;
+        if (!this.TryHitTestMinimap(mousePos, viewportWidth))
+        {
+            return false;
+        }
+
+        (mousePos, _) = _surface.ToCanvas(mousePos, viewportWidth);
+        (tileX, tileY) = _minimap.TileAt(mousePos);
+        return true;
     }
 
     /// <summary>Zooms the _minimap when the cursor is over it; returns whether the wheel was consumed.</summary>

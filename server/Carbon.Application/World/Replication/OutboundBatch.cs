@@ -39,6 +39,9 @@ internal sealed class OutboundBatch
 
     public List<OutboundSeasonStatus> SeasonStatuses { get; } = new(8);
 
+    /// <summary>Gets the pending prayer updates.</summary>
+    public List<OutboundShrineStatus> ShrineStatuses { get; } = new(8);
+
     public List<OutboundPropChange> PropChanges { get; } = new(16);
 
     public List<OutboundStructureChange> StructureChanges { get; } = new(16);
@@ -66,6 +69,10 @@ internal sealed class OutboundBatch
 
     /// <summary>Gets the chest windows to update (ADR-072).</summary>
     public List<OutboundChestStatus> ChestStatuses { get; } = new(8);
+
+    public List<OutboundNearbyStorage> NearbyStorages { get; } = new(4);
+
+    public List<OutboundQuickStack> QuickStacks { get; } = new(4);
 
     /// <summary>Queued duel statuses.</summary>
     public List<OutboundDuelStatus> DuelStatuses { get; } = new(8);
@@ -128,6 +135,8 @@ internal sealed class OutboundBatch
         this.SlotChanges.Clear();
         this.FurnaceStatuses.Clear();
         this.ChestStatuses.Clear();
+        this.NearbyStorages.Clear();
+        this.QuickStacks.Clear();
         this.DuelStatuses.Clear();
         this.PetStatuses.Clear();
         this.GuildWarStatuses.Clear();
@@ -144,6 +153,7 @@ internal sealed class OutboundBatch
         this.DefenceStatuses.Clear();
         this.LightningWarnings.Clear();
         this.SeasonStatuses.Clear();
+        this.ShrineStatuses.Clear();
         this.PropChanges.Clear();
         this.StructureChanges.Clear();
         this.ConstructionChanges.Clear();

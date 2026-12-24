@@ -4,9 +4,14 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
+using Carbon.Application.Chat;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Players;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Identity;
+using Carbon.Contracts.Maps;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 using Microsoft.Extensions.Logging;
@@ -28,6 +33,9 @@ internal sealed class FastTravelService
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly float _tileSize;
+    private readonly float _frequency;
+    private readonly ChatProfanityMask? _nameMask;
+    private readonly Action<int, int> _markChunkDirty;
     private readonly ILogger _logger;
 
     public FastTravelService(
@@ -36,8 +44,14 @@ internal sealed class FastTravelService
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
         float tileSize,
+        float frequency,
+        ChatProfanityMask? nameMask,
+        Action<int, int> markChunkDirty,
         ILogger logger)
     {
+        _frequency = frequency;
+        _nameMask = nameMask;
+        _markChunkDirty = markChunkDirty;
         _gate = gate;
         _players = players;
         _simulation = simulation;
@@ -76,6 +90,80 @@ internal sealed class FastTravelService
                 StructureKind.Waystone,
                 results);
         }
+    }
+
+    /// <summary>Gets the name of the structure on the tile, or an empty string.</summary>
+    public string WaystoneNameAt(int tileX, int tileY)
+    {
+        lock (_gate)
+        {
+            return _chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) && delta is not null
+                ? delta.StructureNameAt(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY))
+                : string.Empty;
+        }
+    }
+
+    /// <summary>Gets the generated biome of the tile.</summary>
+    public byte BiomeAt(int tileX, int tileY) => (byte)_chunkWorld.Generator.SampleTile(tileX, tileY, _frequency).Biome;
+
+    /// <summary>
+    /// Names a waystone of the player on the tick (ADR-126 D8): in reach, theirs, and a name the rules allow. An empty
+    /// name clears it. Call under the world lock.
+    /// </summary>
+    public OpStatus RenameLocked(ulong connectionId, int tileX, int tileY, string name)
+    {
+        if (!_players.TryGetByConnection(connectionId, out PlayerState? state))
+        {
+            return OpStatus.Forbidden;
+        }
+
+        if (!_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) ||
+            structure.Type != StructureKind.Waystone ||
+            structure.IsDestroyed ||
+            !_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) ||
+            delta is null)
+        {
+            return OpStatus.NotFound;
+        }
+
+        if (!this.IsNearStructureTileLocked(state, tileX, tileY, StructureKind.Waystone, 4.5f))
+        {
+            return OpStatus.OutOfRange;
+        }
+
+        if (!_chunkWorld.Construction.TryGetRecord(tileX, tileY, out StructureRecord record) ||
+            record.OwnerId != ConstructionService.OwnerIdOf(state.SourceCharacter.Id))
+        {
+            return OpStatus.Forbidden;
+        }
+
+        if (!this.IsAllowedName(name))
+        {
+            return OpStatus.Invalid;
+        }
+
+        delta.SetStructureName(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), name);
+        _markChunkDirty(tileX, tileY);
+        return OpStatus.Ok;
+    }
+
+    // ADR-126 D8: the characters of a character name, and none of the masked words of chat.json.
+    private bool IsAllowedName(string name)
+    {
+        if (name.Length > WaystoneLimits.MaxNameLength)
+        {
+            return false;
+        }
+
+        foreach (char c in name)
+        {
+            if (!CharacterNameRules.IsAllowedChar(c))
+            {
+                return false;
+            }
+        }
+
+        return _nameMask is null || string.Equals(_nameMask.Apply(name), name, StringComparison.Ordinal);
     }
 
     /// <summary>Gets the structure owner id for the player bound to <paramref name="connectionId"/>.</summary>

@@ -141,6 +141,11 @@ internal sealed class WorldInteractionInput
             {
                 _ = _session.TryCastSkill(skillFromClick, this.ResolveSmartSkillAim());
             }
+            else if (input.PingHeld)
+            {
+                // ADR-122: a click with the ping key held points at the ground for the party and does nothing else.
+                _ = _session.Parties.TryPing(aimTileX, aimTileY, input.PingKind);
+            }
             else if (palette.ToolMode == BuildToolMode.Place && palette.SelectedStructure != StructureKind.None)
             {
                 Vector2 aimWorld = _camera.ScreenToWorld(in mouseScreen);
@@ -290,7 +295,7 @@ internal sealed class WorldInteractionInput
                 }
             }
         }
-        else if (input.AttackDown && !input.AttackPressed && !_session.CurrentAction.IsActive && !palette.HasActiveTool)
+        else if (input.AttackDown && !input.AttackPressed && !input.PingHeld && !_session.CurrentAction.IsActive && !palette.HasActiveTool)
         {
             Vector2 mouseScreen = input.MouseScreenPosition;
             if (!hudShown ||
@@ -372,6 +377,11 @@ internal sealed class WorldInteractionInput
                 {
                     _hud.RiftWindow.Open(_session, npcId);
                     return true;
+                },
+                (tileX, tileY) =>
+                {
+                    _hud.WaystoneWindow.Open(_session, _session.WorldId, tileX, tileY);
+                    return true;
                 });
         }
 
@@ -405,7 +415,17 @@ internal sealed class WorldInteractionInput
             }
         }
 
-        if (input.MiddleClickPressed && _session.IsLocalPlayerCreative)
+        if ((input.MiddleClickPressed || input.PingPressed) && hudShown &&
+            _hud.MinimapPanel.TryGetMinimapTile(input.MouseScreenPosition, width, out int pingX, out int pingY))
+        {
+            _ = _session.Parties.TryPing(pingX, pingY, input.PingKind);
+        }
+        else if (input.PingPressed)
+        {
+            // A ping bound to a mouse button needs no click.
+            _ = _session.Parties.TryPing(aimTileX, aimTileY, input.PingKind);
+        }
+        else if (input.MiddleClickPressed && _session.IsLocalPlayerCreative)
         {
             this.TryPickCreativeBlock(mouseWorld, palette);
         }

@@ -325,6 +325,53 @@ public sealed class SaveAtomicityTests
 
     private static uint Horn(F f) => f.Economy.Items.ResolveId("war_horn");
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Flush_StoppedAfterAnyWrite_NeitherDoublesNorLosesWhatACraftTookFromAChest(int writes)
+    {
+        using SaveAtomicityFixture f = await SaveAtomicityFixture.CreateAsync().ConfigureAwait(true);
+        CharacterRecord record = await f.JoinAsync(1UL, "Crafter", (9, f.Log, 5)).ConfigureAwait(true);
+        f.PlaceChest(owner: 0UL);
+        await f.MoveChestAsync(1UL, take: false, bagSlot: 9, quantity: 5).ConfigureAwait(true);
+        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        f.TownWorld.TryCraftRecipe(1UL, 1, 2).Should().Be(OpStatus.Ok);
+        f.Count(1UL, f.Log).Should().Be(0);
+
+        f.Power.WritesLeft = writes;
+        await f.TryFlushAsync().ConfigureAwait(true);
+        await f.RestartAsync().ConfigureAwait(true);
+
+        int planks = await f.SavedCountAsync(record.Id, f.Economy.Items.ResolveId("wood_plank")).ConfigureAwait(true);
+        int logs = await f.SavedChestLogsAsync().ConfigureAwait(true);
+        (logs + (planks / 2)).Should().Be(5, "a plank pair is exactly the log it was made from");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task AuctionAfterACraftFromAChest_StoppedAfterAnyWrite_NeitherDoublesNorLoses(int writes)
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        CharacterRecord alda = await f.JoinAsync(ConnA, "Alda", (1, f.Sword, 1), (9, f.Log, 5)).ConfigureAwait(true);
+        f.PlaceChest(owner: 0UL);
+        await f.MoveChestAsync(ConnA, take: false, bagSlot: 9, quantity: 5).ConfigureAwait(true);
+        await f.TryFlushAsync().ConfigureAwait(true);
+        f.TownWorld.TryCraftRecipe(ConnA, 1, 2).Should().Be(OpStatus.Ok);
+
+        // The auction writes the bag on its own, so only the exchange mark takes the chest along.
+        f.Power.WritesLeft = writes;
+        Task listing = f.NewAuction().CreateAsync(ConnA, 1, (ushort)f.Sword, 1, 50L).AsTask();
+        await f.PumpAsync(listing).ConfigureAwait(true);
+
+        int planks = await f.SavedCountAsync(alda.Id, f.Economy.Items.ResolveId("wood_plank")).ConfigureAwait(true);
+        int logs = await f.SavedChestLogsAsync().ConfigureAwait(true);
+        (logs + (planks / 2)).Should().Be(5, "a plank pair is exactly the log it was made from");
+    }
+
     /// <summary>A saved character with one war horn in the hotbar, beside their guard post on the overworld.</summary>
     private static async Task<CharacterRecord> JoinAtAGuardPostAsync(F f)
     {

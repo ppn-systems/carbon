@@ -35,6 +35,10 @@ public sealed class ServerTextNeutralityTests
         "WorldZoneTransfer.WorldId",
         "WorldZoneTransfer.GeneratorKind",
 
+        // Waystones (ADR-126): names their owners chose, and world ids the client localizes.
+        "WaystoneList.Names",
+        "WaystoneList.WorldIds",
+
         // Names players chose.
         "CharacterSummary.Name",
         "EnhancementAnnouncement.PlayerName",
@@ -59,6 +63,9 @@ public sealed class ServerTextNeutralityTests
         "GuildInfo.Tag",
         "GuildInfo.MemberNames",
         "PartyStatus.Names",
+
+        // A party ping (ADR-122 D4): the character name of the member who pinged.
+        "PartyPingShown.SenderName",
         "RiftStatus.Member0",
         "RiftStatus.Member1",
         "RiftStatus.Member2",

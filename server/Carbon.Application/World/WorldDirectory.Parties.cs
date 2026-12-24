@@ -18,6 +18,7 @@ public sealed partial class WorldDirectory
     {
         _parties = parties ?? throw new ArgumentNullException(nameof(parties));
         _readPartyVitals = this.TryReadPartyVitals;
+        parties.WorldOf = connectionId => this.ResolveForConnection(connectionId).WorldId;
         for (int i = 0; i < _worldList.Count; i++)
         {
             _worldList[i].Parties = parties;
