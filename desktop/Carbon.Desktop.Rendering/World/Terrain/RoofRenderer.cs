@@ -47,14 +47,20 @@ internal sealed partial class RoofRenderer
     private readonly Dictionary<(int X, int Y), int> _tileToRoom = new(1024);
     private readonly Queue<(int X, int Y)> _queue = new(MaxRoomTiles * 2);
     private readonly HashSet<(int X, int Y)> _visited = new(MaxRoomTiles * 2);
-    private readonly Vector2[] _poly = new Vector2[8];
+    private readonly RoofSurfaceRenderer _surface;
+    private readonly FacadeRenderer _facade;
     private int _cachedRevision = -1;
     private int _lastActiveBuilding = -1;
     private (int MinX, int MinY, int MaxX, int MaxY) _scanned;
 
     /// <summary>Initializes a new instance of the <see cref="RoofRenderer"/> class.</summary>
     /// <param name="tileSize">Tile edge in world pixels.</param>
-    public RoofRenderer(float tileSize) => _tileSize = tileSize;
+    public RoofRenderer(float tileSize)
+    {
+        _tileSize = tileSize;
+        _surface = new RoofSurfaceRenderer(tileSize);
+        _facade = new FacadeRenderer(tileSize);
+    }
 
     /// <summary>Gets whether the tile (<paramref name="tx"/>, <paramref name="ty"/>) is under a detected roof.</summary>
     public bool IsRoofedTile(int tx, int ty) => _tileToRoom.ContainsKey((tx, ty));
@@ -275,7 +281,7 @@ internal sealed partial class RoofRenderer
         return FadeFor(building == playerBuilding, MathF.Sqrt((dx * dx) + (dy * dy)));
     }
 
-    private enum RoofStyle : byte
+    internal enum RoofStyle : byte
     {
         Shingle,
         Thatch,
@@ -284,14 +290,14 @@ internal sealed partial class RoofRenderer
         Metal,
     }
 
-    private enum RoofEmblem : byte
+    internal enum RoofEmblem : byte
     {
         None,
         Anvil,
         Goods,
     }
 
-    private readonly record struct RoofRoom(
+    internal readonly record struct RoofRoom(
         int MinX,
         int MinY,
         int MaxX,
