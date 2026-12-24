@@ -80,9 +80,15 @@ public static class ItemEnhancementPolicy
     }
 
     /// <summary>
-    /// Checks the materials of <paramref name="step"/> and the scroll against <paramref name="slots"/>. A scroll that is
-    /// also a material of the step is spent twice, so it is needed on top.
+    /// Gets how many of <paramref name="material"/>'s item one attempt takes from the bag: a scroll that is also a material
+    /// is spent twice, so it is needed on top.
     /// </summary>
+    /// <param name="material">A material of the step.</param>
+    /// <param name="protectionItemId">The picked scroll, or <c>0</c> for none.</param>
+    public static int NeededQuantity(RecipeIngredient material, uint protectionItemId) =>
+        material.Quantity + (material.ItemId == protectionItemId ? 1 : 0);
+
+    /// <summary>Checks the materials of <paramref name="step"/> and the scroll against <paramref name="slots"/>.</summary>
     /// <param name="slots">Inventory slots the attempt spends from.</param>
     /// <param name="step">The attempt row.</param>
     /// <param name="protectionItemId">The picked scroll, or <c>0</c> for none.</param>
@@ -92,8 +98,7 @@ public static class ItemEnhancementPolicy
         ReadOnlySpan<RecipeIngredient> materials = step.MaterialSpan;
         for (int i = 0; i < materials.Length; i++)
         {
-            int needed = materials[i].Quantity + (materials[i].ItemId == protectionItemId ? 1 : 0);
-            if (InventoryContainer.CountItem(slots, materials[i].ItemId) < needed)
+            if (InventoryContainer.CountItem(slots, materials[i].ItemId) < NeededQuantity(materials[i], protectionItemId))
             {
                 return EnhancementStock.MissingMaterial;
             }

@@ -39,4 +39,12 @@ public sealed class EnhancementStockTests
 
         ItemEnhancementPolicy.CheckStock(bag, s_step, protection).Should().Be(expected);
     }
+
+    [Theory]
+    [InlineData(0U, 3)]
+    [InlineData(Scroll, 3)]
+    [InlineData(Catalyst, 3)]
+    [InlineData(Ingot, 4)]
+    public void NeededQuantity_CountsAScrollThatIsTheMaterialOnTop(uint protection, int needed) =>
+        ItemEnhancementPolicy.NeededQuantity(new RecipeIngredient(Ingot, 3), protection).Should().Be(needed);
 }

@@ -561,6 +561,7 @@ internal sealed class ForgeAnvilModalWidget
         if (ItemEnhancementPolicy.TryGetStep(world.Items.Rules, in target, out EnhancementStep? step))
         {
             ReadOnlySpan<RecipeIngredient> materials = step.MaterialSpan;
+            uint scrollItemId = this.PickedScroll(world.Items.Rules.Enhancement, step)?.ItemId ?? 0U;
             for (int i = 0; i < materials.Length && i < ForgeAnvilLayout.MaxMaterialRows; i++)
             {
                 if (art is not null && art.TryGetItem(materials[i].ItemId, out CompiledItemVectorArt? matArt))
@@ -568,7 +569,7 @@ internal sealed class ForgeAnvilModalWidget
                     VectorRigRenderer.DrawItemIcon(batch, matArt, new Vector2(ox + ForgeAnvilLayout.ColumnX + 14f, oy + ForgeAnvilLayout.MaterialRowY + 8f + (i * ForgeAnvilLayout.MaterialRowH)), 18f);
                 }
 
-                if (InventoryContainer.CountItem(slots, materials[i].ItemId) < materials[i].Quantity)
+                if (InventoryContainer.CountItem(slots, materials[i].ItemId) < ItemEnhancementPolicy.NeededQuantity(materials[i], scrollItemId))
                 {
                     UiGlyphs.DrawLacking(batch, new RectangleF(ox + ForgeAnvilLayout.ColumnX + 18f, oy + ForgeAnvilLayout.MaterialRowY + 8f + (i * ForgeAnvilLayout.MaterialRowH), 10f, 10f));
                 }
@@ -781,16 +782,18 @@ internal sealed class ForgeAnvilModalWidget
 
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, GameText.Get("forge.materials"), new Vector2(ox + ForgeAnvilLayout.ColumnX, oy + ForgeAnvilLayout.MaterialRowY - 22f), ForgeAnvilLayout.ColumnW, UiPalette.TextWarm, black, UiMetrics.BodyScale);
             ReadOnlySpan<RecipeIngredient> materials = step.MaterialSpan;
+            uint scrollItemId = this.PickedScroll(inventory.Items.Rules.Enhancement, step)?.ItemId ?? 0U;
             for (int i = 0; i < materials.Length && i < ForgeAnvilLayout.MaxMaterialRows; i++)
             {
                 int have = InventoryContainer.CountItem(slots, materials[i].ItemId);
+                int need = ItemEnhancementPolicy.NeededQuantity(materials[i], scrollItemId);
                 NineSliceUiSkin.DrawTruncatedOutlinedString(
                     spriteBatch,
                     font,
-                    _materialLabels[i].Get((inventory.Items.GetDisplayName(materials[i].ItemId), have, materials[i].Quantity), static k => $"{k.Name}: {k.Have}/{k.Need}"),
+                    _materialLabels[i].Get((inventory.Items.GetDisplayName(materials[i].ItemId), have, need), static k => $"{k.Name}: {k.Have}/{k.Need}"),
                     new Vector2(ox + ForgeAnvilLayout.ColumnX + 34f, oy + ForgeAnvilLayout.MaterialRowY + (i * ForgeAnvilLayout.MaterialRowH)),
                     ForgeAnvilLayout.ColumnW - 34f,
-                    have >= materials[i].Quantity ? UiPalette.SuccessText : UiPalette.DangerText,
+                    have >= need ? UiPalette.SuccessText : UiPalette.DangerText,
                     black,
                     UiMetrics.BodyScale);
             }
