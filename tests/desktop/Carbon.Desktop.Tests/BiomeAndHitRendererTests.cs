@@ -1,0 +1,83 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Events;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Streaming;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>What the world renderer wires up for hits and biomes: the preset, the targets and the ambient light.</summary>
+public sealed class BiomeAndHitRendererTests
+{
+    private const float Dt = 1f / 60f;
+
+    [Theory]
+    [InlineData(GraphicsQuality.High, true)]
+    [InlineData(GraphicsQuality.Low, false)]
+    public void UpdateImpact_AnothersKill_ShowsUnlessThePresetIsLow(GraphicsQuality quality, bool shown)
+    {
+        VectorArtLibrary art = VectorArtLibrary.LoadOrDefault()!;
+        using WorldSceneRenderer renderer = Renderer(art);
+        renderer.QualityChoice = quality;
+        ushort slime = 0;
+        for (ushort id = 1; id < 200 && slime == 0; id++)
+        {
+            slime = art.TryGetMonster(id, out CompiledVectorRig? rig) && rig.Id == "wild_slime" ? id : slime;
+        }
+
+        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        world.RemoteEntities.Returns([new RemoteEntityView(42UL, EntityKind.Monster, "slime", Vector2.Zero, Vector2.Zero, 8f, 0f, 10f, ArchetypeId: slime)]);
+        world.When(w => w.DrainStrikeImpactEvents(Arg.Any<List<StrikeImpactEvent>>()))
+            .Do(call => call.Arg<List<StrikeImpactEvent>>().Add(new StrikeImpactEvent(2UL, 42UL, Vector2.Zero, 5f, 50f, false, true, false, false)));
+
+        renderer.UpdateImpact(world, new RectangleF(-100f, -100f, 200f, 200f), Dt);
+
+        renderer.Impact.Stains.Count.Should().Be(shown ? 1 : 0);
+        (renderer.FeedbackTracker.LiveParticleCount > 0).Should().Be(shown);
+    }
+
+    [Fact]
+    public void UpdateBiomeMood_InAshland_TintsTheSceneAmbientAndAnotherWorldForgetsIt()
+    {
+        ProceduralWorldGenerator generator = new(1337UL);
+        BiomeLocator.TryFind(generator, BiomeKind.VolcanicAshland, 0, 0, 4000, out int tx, out int ty).Should().BeTrue();
+        ChunkWorld2D chunkWorld = new(generator);
+        using WorldSceneRenderer renderer = Renderer(Substitute.For<IVectorArtLibrary>());
+        renderer.Atmosphere.SyncToHour(12f);
+        renderer.Atmosphere.Update(0f);
+        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        world.WorldKind.Returns(WorldKind.Overworld);
+        world.LocalPlayerInterpolatedPosition.Returns(new Vector2(tx + 0.5f, ty + 0.5f) * chunkWorld.TileSize);
+
+        renderer.UpdateBiomeMood(world, chunkWorld, Dt);
+
+        Vector3 tint = BiomeMoods.At(BiomeMoodGroup.Ashland, 12f, 0f).AmbientTint;
+        tint.Should().NotBe(Vector3.One);
+        renderer.Atmosphere.SceneAmbient.Should().Be(renderer.Atmosphere.Ambient * tint);
+
+        IWorldTerrainView other = Substitute.For<IWorldTerrainView>();
+        other.ChunkWorld.Returns(new ChunkWorld2D(new ProceduralWorldGenerator(7UL)));
+        renderer.EnsureWorldBound(other);
+
+        renderer.Atmosphere.SceneAmbient.Should().Be(renderer.Atmosphere.Ambient);
+    }
+
+    private static WorldSceneRenderer Renderer(IVectorArtLibrary art) =>
+        new(Substitute.For<IGraphicsDevice>(), new DesktopOptions(), art);
+}
