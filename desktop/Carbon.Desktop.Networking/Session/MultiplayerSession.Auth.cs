@@ -139,8 +139,8 @@ public sealed partial class MultiplayerSession
         {
             _feedback.ClearLocked();
             this.ApplyLocalCharacterEntryLocked(enter, resetNeedsAndWallet: true);
-            _forge.ResetLocked();
-            _luckyWheel.ResetLocked();
+            _anvil.Forge.ResetLocked();
+            _anvil.LuckyWheel.ResetLocked();
             _inventory.Loaded = false;
             _localFacingDir = new Vector2(0f, 1f);
             _localHitFlashTimer = 0f;

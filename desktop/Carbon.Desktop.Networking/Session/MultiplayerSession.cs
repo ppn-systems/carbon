@@ -56,9 +56,7 @@ using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Networking.Storage;
 using Carbon.Desktop.Networking.World;
 using Carbon.Items.Containers;
-using Carbon.Items.Repair;
 using Carbon.Maps.Building;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Prediction.Reconciliation;
@@ -125,11 +123,11 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly SocialSession _social;
     private readonly AchievementSession _achievements;
     private readonly GameplayCommandSender _commands;
-    private readonly ForgeSession _forge;
-    private readonly LuckyWheelSession _luckyWheel;
     private readonly TowerSession _tower;
     private readonly RiftSession _rift;
     private readonly LocalPlayerState _local = new();
+    private readonly StationSession _stations;
+    private readonly AnvilSession _anvil;
     private readonly StatusEffectState _statusEffects = new();
     private readonly InventorySession _inventory;
     private readonly PredictionReconciler _reconciler = new(128);
@@ -303,8 +301,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null, _achievements.GetTitle);
         _commands = new GameplayCommandSender(this);
         _inventory = new InventorySession(_world, _avatar, _local, _gameData.Items, _connection, _commands, _feedback);
-        _forge = new ForgeSession(() => _connection.Tcp, _world.Gate, this.OnForgeResultLocked, this.OnEnchantResultLocked);
-        _luckyWheel = new LuckyWheelSession(() => _connection.Tcp, _world.Gate);
+        _stations = new StationSession(_world, _avatar, _gameData.Items, _gameData.Npcs);
+        _anvil = new AnvilSession(_world, _avatar, _local, _gameData.Items, _connection, _inventory, _feedback);
         _tower = new TowerSession(() => _connection.Tcp, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
         _rift = new RiftSession(() => _connection.Tcp);
     }
@@ -530,19 +528,19 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public ulong LockedTargetNetworkId => _lockedTargetNetworkId;
 
     /// <inheritdoc/>
-    public float ForgeFeedbackTimer => _forge.FeedbackTimer;
+    public float ForgeFeedbackTimer => _anvil.Forge.FeedbackTimer;
 
     /// <inheritdoc/>
-    public bool LastForgeSucceeded => _forge.LastSucceeded;
+    public bool LastForgeSucceeded => _anvil.Forge.LastSucceeded;
 
     /// <inheritdoc/>
-    public EnhancementOutcome LastForgeOutcome => _forge.LastOutcome;
+    public EnhancementOutcome LastForgeOutcome => _anvil.Forge.LastOutcome;
 
     /// <inheritdoc/>
-    public byte LastForgeNewLevel => _forge.LastNewLevel;
+    public byte LastForgeNewLevel => _anvil.Forge.LastNewLevel;
 
     /// <inheritdoc/>
-    public uint ForgeResultSerial => _forge.ForgeResultSerial;
+    public uint ForgeResultSerial => _anvil.Forge.ForgeResultSerial;
 
     /// <inheritdoc/>
     public EnchantOutcomeView LastEnchantResult
@@ -551,94 +549,23 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         {
             lock (_world.Gate)
             {
-                return _forge.LastEnchantResultLocked;
+                return _anvil.Forge.LastEnchantResultLocked;
             }
         }
     }
 
     /// <inheritdoc/>
-    public uint EnchantResultSerial => _forge.EnchantResultSerial;
+    public uint EnchantResultSerial => _anvil.Forge.EnchantResultSerial;
 
     /// <inheritdoc/>
-    public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx)
-    {
-        if (!this.IsReady || _world.ChunkWorld is null)
-        {
-            return false;
-        }
-
-        Vector2 playerPos = this.LocalPlayerInterpolatedPosition;
-        float maxDistSq = maxDistance * maxDistance;
-        lock (_world.Gate)
-        {
-            foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
-            {
-                RemoteEntityState s = kvp.Value;
-                if (s.Kind == EntityKind.Npc &&
-                    (this.GetNpcCapabilities(s.ArchetypeId) & NpcCapabilities.ForgeArtisan) != 0 &&
-                    Vector2.DistanceSquared(playerPos, s.Position) <= maxDistSq)
-                {
-                    return true;
-                }
-            }
-
-            return IsAnvilInReach(_world.ChunkWorld.Buildings, playerPos, _avatar.TileSize);
-        }
-    }
+    public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx) => _stations.IsNearForgeStation(maxDistance);
 
     /// <summary>Returns whether an intact forge anvil stands within the server's crafting reach (<see cref="StationReach"/>).</summary>
     internal static bool IsAnvilInReach(IReadOnlyBuildingGrid buildings, Vector2 playerPos, float tileSize) =>
-        StationReach.IsNearStructure(buildings, playerPos, tileSize, StructureKind.ForgeAnvil, StructureKind.ForgeAnvil, StationReach.StructureTiles);
+        StationSession.IsAnvilInReach(buildings, playerPos, tileSize);
 
     /// <inheritdoc/>
-    public int GetRepairStationTier(RepairVenue venue)
-    {
-        RepairTable table = _gameData.Items.Rules.Repair;
-        if (!this.IsReady || _world.ChunkWorld is null || venue == RepairVenue.None)
-        {
-            return 0;
-        }
-
-        Vector2 playerPos = this.LocalPlayerInterpolatedPosition;
-        lock (_world.Gate)
-        {
-            if (venue == RepairVenue.Blacksmith)
-            {
-                foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
-                {
-                    RemoteEntityState s = kvp.Value;
-                    if (s.Kind == EntityKind.Npc &&
-                        (this.GetNpcCapabilities(s.ArchetypeId) & NpcCapabilities.ForgeArtisan) != 0 &&
-                        Vector2.DistanceSquared(playerPos, s.Position) <= table.BlacksmithReach * table.BlacksmithReach)
-                    {
-                        return table.BlacksmithTier;
-                    }
-                }
-
-                return 0;
-            }
-
-            int ptx = (int)MathF.Floor(playerPos.X / _avatar.TileSize);
-            int pty = (int)MathF.Floor(playerPos.Y / _avatar.TileSize);
-            int best = 0;
-            int reach = table.StationReachTiles;
-            for (int dy = -reach; dy <= reach; dy++)
-            {
-                for (int dx = -reach; dx <= reach; dx++)
-                {
-                    if (_world.ChunkWorld.Buildings.TryGetStructure(ptx + dx, pty + dy, out StructureTile st) && !st.IsDestroyed)
-                    {
-                        int tier = st.Type == StructureKind.ForgeAnvil ? table.ForgeAnvilTier
-                            : st.Type == StructureKind.Workbench ? table.WorkbenchTier
-                            : 0;
-                        best = Math.Max(best, tier);
-                    }
-                }
-            }
-
-            return best;
-        }
-    }
+    public int GetRepairStationTier(RepairVenue venue) => _stations.GetRepairStationTier(venue);
 
     /// <inheritdoc/>
     public IReadOnlyList<RemoteEntityView> RemoteEntities
@@ -991,7 +918,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
         _statusEffects.Tick(fdt);
 
-        _forge.TickLocked(fdt);
+        _anvil.Forge.TickLocked(fdt);
 
         if (_currentAction.IsActive)
         {
@@ -1294,8 +1221,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             _remoteViewsDirty = true;
             _lockedTargetNetworkId = 0UL;
             _environment = null;
-            _forge.ResetLocked();
-            _luckyWheel.ResetLocked();
+            _anvil.Forge.ResetLocked();
+            _anvil.LuckyWheel.ResetLocked();
         }
 
         _chest.Close();

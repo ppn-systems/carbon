@@ -12,11 +12,8 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
-using Carbon.Items.Enhancement;
 using Carbon.Progression.Characters;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -438,111 +435,6 @@ public sealed partial class MultiplayerSession
                 FollowEntityId: follow && !followLocal ? followEntityId : 0UL,
                 FollowLocalPlayer: follow && followLocal));
         }
-    }
-
-    /// <inheritdoc/>
-    public bool TryUpgradeInventoryItem(ushort slotIndex, ushort protectionItemId = 0)
-    {
-        if (!this.IsReady ||
-            _connection.Tcp is not { IsConnected: true } ||
-            slotIndex >= PlayerInventoryLayout.TotalCapacity)
-        {
-            return false;
-        }
-
-        // A local pre-check only avoids pointless requests; the server re-checks every cost and rolls the outcome.
-        string? missing = null;
-        lock (_world.Gate)
-        {
-            ItemRules rules = _gameData.Items.Rules;
-            ItemSlot target = _inventory.Container.GetSlot(slotIndex);
-            if (!ItemEnhancementPolicy.TryGetStep(rules, in target, out EnhancementStep? step))
-            {
-                return false;
-            }
-
-            ReadOnlySpan<RecipeIngredient> materials = step.MaterialSpan;
-            for (int i = 0; i < materials.Length && missing is null; i++)
-            {
-                if (_inventory.Container.CountItem(materials[i].ItemId) < materials[i].Quantity)
-                {
-                    missing = GameText.Get("forge.missing_materials");
-                }
-            }
-
-            if (missing is null && _local.Gold < step.Gold)
-            {
-                missing = GameText.Get("forge.not_enough_gold");
-            }
-
-            if (missing is null && protectionItemId != 0 && _inventory.Container.CountItem(protectionItemId) < 1)
-            {
-                missing = GameText.Get("forge.no_scroll");
-            }
-
-            if (missing is not null)
-            {
-                _feedback.Notices.Add(HudNotice.Warning(missing));
-            }
-        }
-
-        if (missing is not null)
-        {
-            return false;
-        }
-
-        ushort seq = _inventory.NextSequence();
-        _forge.SendUpgrade(slotIndex, protectionItemId, seq);
-        return true;
-    }
-
-    /// <summary>Shows a server forge result on the HUD (notification, floating label); runs under the world lock.</summary>
-    private void OnForgeResultLocked(OpStatus status, EnhancementOutcome outcome, ushort itemId, byte newLevel, bool protectionConsumed)
-    {
-        if (status != OpStatus.Ok)
-        {
-            _feedback.Notices.Add(HudNotice.Warning(
-                GameText.Get(status == OpStatus.RateLimited ? RequestRejections.TooFastKey
-                : status == OpStatus.Conflict ? "forge.missing_costs"
-                : status == OpStatus.OutOfRange ? "forge.out_of_range"
-                : "forge.refused")));
-            return;
-        }
-
-        string name = _gameData.Items.GetDisplayName(itemId);
-        (string note, string label) = outcome switch
-        {
-            EnhancementOutcome.Success => ("forge.note.success", "forge.label.success"),
-            EnhancementOutcome.NoChange => (protectionConsumed ? "forge.note.no_change_guarded" : "forge.note.no_change", "forge.label.no_change"),
-            EnhancementOutcome.Downgrade => ("forge.note.downgrade", "forge.label.downgrade"),
-            EnhancementOutcome.Destroyed => ("forge.note.destroyed", "forge.label.destroyed"),
-            EnhancementOutcome.None => (string.Empty, string.Empty),
-            _ => (string.Empty, string.Empty),
-        };
-
-        if (note.Length == 0)
-        {
-            return;
-        }
-
-        TextArg itemArg = new("item", name);
-        TextArg levelArg = new("level", newLevel);
-        NoticeTone noteTone = outcome switch
-        {
-            EnhancementOutcome.Success => NoticeTone.Success,
-            EnhancementOutcome.Downgrade => NoticeTone.Warning,
-            EnhancementOutcome.Destroyed => NoticeTone.Error,
-            EnhancementOutcome.NoChange or EnhancementOutcome.None => NoticeTone.Info,
-            _ => NoticeTone.Info,
-        };
-        _feedback.Notices.Add(new HudNotice(GameText.Format(note, itemArg, levelArg), noteTone));
-        Vector2 pos = _avatar.PositionLocked;
-        _feedback.Combat.Add(new CombatFeedbackEvent(
-            pos + new Vector2(0f, -16f),
-            0f,
-            IsCritical: outcome != EnhancementOutcome.NoChange,
-            IsHeal: outcome == EnhancementOutcome.Success,
-            Label: GameText.Format(label, levelArg)));
     }
 
     /// <inheritdoc/>
