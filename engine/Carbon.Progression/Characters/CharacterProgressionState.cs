@@ -251,7 +251,7 @@ public sealed class CharacterProgressionState
     }
 
     /// <summary>Enumerates all non-zero attribute allocations (<c>AttributeId, Points</c>).</summary>
-    public void CopyNonZeroAttributes(List<(PrimaryAttributeId Id, uint Points)> destination)
+    internal void CopyNonZeroAttributes(List<(PrimaryAttributeId Id, uint Points)> destination)
     {
         ArgumentNullException.ThrowIfNull(destination);
         destination.Clear();
@@ -265,7 +265,7 @@ public sealed class CharacterProgressionState
     }
 
     /// <summary>Enumerates all learned skills (<c>SkillId, Rank</c>).</summary>
-    public void CopyLearnedSkills(List<(ushort SkillId, byte Rank)> destination)
+    internal void CopyLearnedSkills(List<(ushort SkillId, byte Rank)> destination)
     {
         ArgumentNullException.ThrowIfNull(destination);
         destination.Clear();

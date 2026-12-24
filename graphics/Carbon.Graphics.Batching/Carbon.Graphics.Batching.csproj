@@ -4,6 +4,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Desktop.Tests" />
         <InternalsVisibleTo Include="Carbon.Graphics.Batching.Tests" />
     </ItemGroup>
 

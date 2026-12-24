@@ -8,8 +8,6 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.VectorArt;
-using Carbon.Graphics.Audio;
-using Carbon.Graphics.Audio.Catalog;
 using Carbon.Graphics.Audio.Decoding;
 using FluentAssertions;
 using Xunit;
@@ -84,19 +82,6 @@ public sealed class ModResourcePackTests : IDisposable
         Directory.CreateDirectory(baseDir);
         Directory.CreateDirectory(modADir);
         Directory.CreateDirectory(modBDir);
-
-        AudioCatalog baseCat = AudioCatalog.Parse("""
-            {"cues":[{"id":"ui_click","bus":"ui","files":["base.ogg"]}]}
-            """);
-        AudioCatalog modCat = AudioCatalog.Parse("""
-            {"cues":[{"id":"crimson_roar","bus":"sfx","files":["roar.ogg"]}]}
-            """);
-
-        AudioCatalog merged = AudioCatalog.Merge(baseCat, modCat);
-        merged.Count.Should().Be(2);
-        merged.TryGet("ui_click", out _).Should().BeTrue();
-        merged.TryGet("crimson_roar", out AudioCue cue).Should().BeTrue();
-        cue.Bus.Should().Be(AudioBus.Sfx);
 
         // Verify LayeredAudioAssetSource checks later overlay directories before base without throwing on missing/invalid OGG.
         File.WriteAllBytes(Path.Combine(baseDir, "sound.ogg"), [0, 1, 2]);

@@ -15,4 +15,8 @@
         <!-- Build-time copy of the shipped stamina tuning (ADR-033): the server default until a config snapshot replaces it. -->
         <EmbeddedResource Include="..\..\resources\config\stamina.json" LogicalName="Carbon.Survival.Config.stamina.json" />
     </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Survival.Tests" />
+    </ItemGroup>
 </Project>

@@ -26,9 +26,6 @@ public sealed class CavePortalStreamer
         _onCryptChestPlaced = onCryptChestPlaced;
     }
 
-    /// <summary>Clears cached cell materialization tracking.</summary>
-    public void Reset() => _materializedCells.Clear();
-
     /// <summary>Ensures the cave portal for the cell owning <paramref name="chunkX"/>, <paramref name="chunkY"/> is materialized.</summary>
     public int EnsureCellForChunk(
         int chunkX,

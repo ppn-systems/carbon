@@ -4,18 +4,19 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Smelting;
-using Carbon.Desktop.Input;
+using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Smelting;
+using Carbon.Desktop.Input;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Smelting;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
-using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Gameplay.Smelting;
 
@@ -36,7 +37,6 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
     private const float DragThreshold = 6f;
 
     /// <summary>UI: tiles beyond the server's station reach at which an open furnace window closes (hysteresis).</summary>
-    private const float CloseSlackTiles = 0.5f;
 
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
@@ -58,7 +58,7 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
         FurnaceView? active = smelting.Active;
         if (active is not null &&
             ((_shown && _hud.State.Furnace is null) || _hud.State.ShowPlayerModal || _hud.State.ShowForgeModal ||
-             _hud.State.Trader is not null || _hud.State.Repair.IsOpen || _hud.State.Chest is not null || !this.IsNear(active.TileX, active.TileY)))
+             _hud.State.Trader is not null || _hud.State.Repair.IsOpen || _hud.State.Chest is not null || !StationWindowReach.CanStillReach(_session, active.TileX, active.TileY)))
         {
             smelting.Close();
             active = null;
@@ -247,16 +247,6 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
         }
 
         _ = _session.Smelting.TryPut(target, (ushort)bagSlot, 0, (ushort)item.ItemId);
-    }
-
-    private bool IsNear(int tileX, int tileY)
-    {
-        float tile = _session.ChunkWorld.TileSize;
-        Vector2 me = _session.LocalPlayerInterpolatedPosition;
-        float reach = StationReach.StructureTiles + CloseSlackTiles;
-        return MathF.Abs((me.X / tile) - (tileX + 0.5f)) <= reach &&
-               MathF.Abs((me.Y / tile) - (tileY + 0.5f)) <= reach &&
-               StationReach.CanReachTile(_session.ChunkWorld.Buildings, me, tile, tileX, tileY, (int)MathF.Ceiling(reach));
     }
 
     private bool TryFindNearestFurnace(out int x, out int y)

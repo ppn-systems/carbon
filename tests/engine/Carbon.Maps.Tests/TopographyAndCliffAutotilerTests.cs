@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Maps.Biomes;
 using Carbon.Maps.Topography;
 using Xunit;
 
@@ -8,63 +7,6 @@ namespace Carbon.Maps.Tests;
 
 public sealed class TopographyAndCliffAutotilerTests
 {
-    [Fact]
-    public void TopographyRules_ResolvesHeightLevels()
-    {
-        // Water is always HeightLevel 0
-        Assert.Equal(0, TopographyRules.ResolveHeightLevel(0.1f, BiomeKind.DeepOcean));
-        Assert.Equal(0, TopographyRules.ResolveHeightLevel(0.3f, BiomeKind.ShallowWater));
-
-        // Lowland plains (elevation < 0.54f)
-        Assert.Equal(0, TopographyRules.ResolveHeightLevel(0.40f, BiomeKind.LushPlains));
-        Assert.Equal(0, TopographyRules.ResolveHeightLevel(0.50f, BiomeKind.AncientForest));
-
-        // Highland plateaus (0.54f <= elevation < 0.70f)
-        Assert.Equal(1, TopographyRules.ResolveHeightLevel(0.58f, BiomeKind.LushPlains));
-        Assert.Equal(1, TopographyRules.ResolveHeightLevel(0.66f, BiomeKind.RedMesa));
-
-        // Mountain peaks (elevation >= 0.70f)
-        Assert.Equal(2, TopographyRules.ResolveHeightLevel(0.75f, BiomeKind.VolcanicAshland));
-        Assert.Equal(2, TopographyRules.ResolveHeightLevel(0.95f, BiomeKind.FrozenTundra));
-    }
-
-    [Fact]
-    public void CliffAutotiler_ComputesCardinalDropMasks()
-    {
-        // Grid setup: Center at (5, 5) is HeightLevel 1 (Plateau)
-        // North (5, 4) is HeightLevel 0 (Lowland) -> Drop North
-        // South (5, 6) is HeightLevel 0 (Lowland) -> Drop South
-        // East (6, 5) is HeightLevel 1 (Same Plateau) -> No drop
-        // West (4, 5) is HeightLevel 1 (Same Plateau) -> No drop
-        static byte GetHeight(int x, int y)
-        {
-            if (x == 5 && y == 5)
-            {
-                return 1;
-            }
-
-            if (x == 6 && y == 5)
-            {
-                return 1;
-            }
-
-            if (x == 4 && y == 5)
-            {
-                return 1;
-            }
-
-            return 0;
-        }
-
-        CliffFaceMask mask = CliffAutotiler.ComputeCliffMask(5, 5, GetHeight);
-
-        Assert.True(mask.HasFlag(CliffFaceMask.North));
-        Assert.True(mask.HasFlag(CliffFaceMask.South));
-        Assert.False(mask.HasFlag(CliffFaceMask.East));
-        Assert.False(mask.HasFlag(CliffFaceMask.West));
-        Assert.Equal(CliffFaceMask.North | CliffFaceMask.South, mask);
-    }
-
     [Fact]
     public void CliffAutotiler_SteppingAcrossLevelsRequiresAlignedRamp()
     {

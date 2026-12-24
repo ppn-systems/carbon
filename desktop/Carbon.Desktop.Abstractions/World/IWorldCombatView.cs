@@ -180,19 +180,12 @@ public interface IWorldCombatView
     /// <summary>Gets the seconds left on the red damage vignette (&gt; 0 just after the local player took damage).</summary>
     float LocalDamageVignetteTimer => 0f;
 
+    /// <summary>Seconds the red frame of a hit lasts: the timer starts here and the frame fades over it.</summary>
+    const float HitVignetteFadeSeconds = 0.45f;
+
     /// <summary>Gets the local character's race ID from <c>races.json</c> (ADR-042 / ADR-048).</summary>
     ushort LocalPlayerRaceId => 1;
 
     /// <summary>Copies the 9 active skill bar slot IDs into <paramref name="destination"/> (0 = empty).</summary>
     void CopyEquippedSkillSlots(System.Span<ushort> destination) => destination.Clear();
-
-    /// <summary>Returns the Skill Point cost to upgrade a skill from <paramref name="currentRank"/> to the next rank.</summary>
-    int GetSkillUpgradeCost(byte currentRank, bool isPassive = false) => 0;
-
-    /// <summary>Evaluates whether <paramref name="skill"/> can be unlocked or upgraded from <paramref name="currentRank"/>.</summary>
-    bool CanUpgradeSkill(Carbon.Progression.Skills.SkillDefinition skill, byte currentRank, out int cost)
-    {
-        cost = 0;
-        return false;
-    }
 }

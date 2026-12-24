@@ -202,41 +202,10 @@ public sealed class ProgressionConfig
         return lv >= this.MaxLevel ? 0U : _xpToNext[lv];
     }
 
-    /// <summary>Gets the attribute points granted on reaching <paramref name="level"/> (0 for level 1).</summary>
-    /// <param name="level">Level reached.</param>
-    /// <returns>Points granted by that level-up.</returns>
-    public int GetStatPointsForLevelUp(int level)
-    {
-        int lv = Math.Clamp(level, 1, this.MaxLevel);
-        return lv <= 1 ? 0 : _totalStatPoints[lv] - _totalStatPoints[lv - 1];
-    }
-
     /// <summary>Gets the total attribute points earned by <paramref name="level"/>.</summary>
     /// <param name="level">Character level.</param>
     /// <returns>Cumulative points.</returns>
     public ushort GetTotalStatPoints(int level) => _totalStatPoints[Math.Clamp(level, 1, this.MaxLevel)];
-
-    /// <summary>Gets the unspent attribute points of <paramref name="state"/> at <paramref name="level"/> (never negative).</summary>
-    /// <param name="level">Character level.</param>
-    /// <param name="state">Character allocations.</param>
-    /// <returns>Unspent points.</returns>
-    public ushort GetUnspentStatPoints(int level, CharacterProgressionState state)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        ulong total = this.GetTotalStatPoints(level);
-        ulong spent = state.GetTotalSpentAttributePoints();
-        return spent >= total ? (ushort)0 : (ushort)Math.Min(ushort.MaxValue, total - spent);
-    }
-
-    /// <summary>Gets whether <paramref name="state"/> spent more points than <paramref name="level"/> grants (e.g. after a config change).</summary>
-    /// <param name="level">Character level.</param>
-    /// <param name="state">Character allocations.</param>
-    /// <returns><see langword="true"/> when the allocation is over budget.</returns>
-    public bool IsOverBudget(int level, CharacterProgressionState state)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        return state.GetTotalSpentAttributePoints() > this.GetTotalStatPoints(level);
-    }
 
     /// <summary>Returns the cumulative combat Power (SM) threshold corresponding to monster <paramref name="stage"/> (<c>1..65535</c>).</summary>
     public ulong GetStagePowerThreshold(int stage)
@@ -275,10 +244,6 @@ public sealed class ProgressionConfig
         double extra = Math.Log(ratio) / Math.Log(1.045);
         return Math.Clamp(this.MaxLevel + (int)Math.Floor(extra), this.MaxLevel, ushort.MaxValue);
     }
-
-    /// <summary>Gets the kill reward multiplier for a <paramref name="monsterLevel"/> kill by a player with <paramref name="playerPower"/>.</summary>
-    public float GetLevelDifferenceMultiplier(int monsterLevel, ulong playerPower) =>
-        this.GetLevelDifferenceMultiplier(monsterLevel, this.GetEquivalentStage(playerPower));
 
     /// <summary>Computes the base SM/TN reward a monster pays, before the stage-difference multiplier (uncapped when MaxXp == 0, ADR-080).</summary>
     public ulong ComputeBaseKillReward(float monsterMaxHealth, int monsterLevel, bool isElite, bool isNight)
@@ -425,22 +390,6 @@ public sealed class ProgressionConfig
         return (uint)MathF.Round(xp);
     }
 
-    /// <summary>
-    /// Computes the experience a ranked monster pays, before the level-difference multiplier: the base experience
-    /// times <paramref name="rankExperienceMultiplier"/>. The rank multiplier is the whole rank bonus, so
-    /// <see cref="KillExperienceConfig.EliteMultiplier"/> is not applied on top of it (#283).
-    /// </summary>
-    /// <param name="monsterMaxHealth">Scaled monster max health (rank multipliers included).</param>
-    /// <param name="monsterLevel">Monster level.</param>
-    /// <param name="rankExperienceMultiplier">The rank tier's experience multiplier.</param>
-    /// <param name="isNight">Whether it spawned at night.</param>
-    /// <returns>Ranked kill experience.</returns>
-    public uint ComputeRankedKillExperience(float monsterMaxHealth, int monsterLevel, float rankExperienceMultiplier, bool isNight)
-    {
-        uint baseExperience = this.ComputeBaseKillExperience(monsterMaxHealth, monsterLevel, isElite: false, isNight);
-        return (uint)MathF.Round(baseExperience * rankExperienceMultiplier);
-    }
-
     /// <summary>Scales <paramref name="baseExperience"/> by the level difference between monster and player.</summary>
     /// <param name="baseExperience">Experience from <see cref="ComputeBaseKillExperience"/>.</param>
     /// <param name="monsterLevel">Monster level.</param>
@@ -455,79 +404,6 @@ public sealed class ProgressionConfig
 
         float scaled = baseExperience * this.GetLevelDifferenceMultiplier(monsterLevel, playerLevel);
         return Math.Max(1U, (uint)MathF.Round(scaled));
-    }
-
-    /// <summary>
-    /// Computes incremental experience granted by a single damaging hit (or killing blow) from a finite per-monster
-    /// pool (<paramref name="grantedBaseExperience"/> / <paramref name="pendingBaseFraction"/>), conserving total
-    /// base XP across hits even if the monster heals or takes overkill damage.
-    /// </summary>
-    public uint ComputeHitExperience(
-        uint totalBaseExperience,
-        float monsterMaxHealth,
-        int monsterLevel,
-        int playerLevel,
-        float effectiveDamage,
-        bool isKilled,
-        ref uint grantedBaseExperience,
-        ref float pendingBaseFraction)
-    {
-        if (totalBaseExperience == 0U || grantedBaseExperience >= totalBaseExperience)
-        {
-            return 0U;
-        }
-
-        uint remainingBase = totalBaseExperience - grantedBaseExperience;
-        if (isKilled)
-        {
-            grantedBaseExperience = totalBaseExperience;
-            pendingBaseFraction = 0f;
-            return this.ScaleKillExperience(remainingBase, monsterLevel, playerLevel);
-        }
-
-        if (effectiveDamage <= 0f || monsterMaxHealth <= 0f)
-        {
-            return 0U;
-        }
-
-        float mult = this.GetLevelDifferenceMultiplier(monsterLevel, playerLevel);
-        if (mult <= 0f)
-        {
-            // Gray-mob non-lethal pokes award 0; the killing blow still grants the +1 floor via ScaleKillExperience.
-            return 0U;
-        }
-
-        float fraction = Math.Clamp(effectiveDamage / monsterMaxHealth, 0f, 1f);
-        float accrued = (totalBaseExperience * fraction) + pendingBaseFraction;
-        uint wholeBase = (uint)MathF.Floor(accrued);
-        if (wholeBase > remainingBase)
-        {
-            wholeBase = remainingBase;
-        }
-
-        if (wholeBase == 0U)
-        {
-            pendingBaseFraction = accrued;
-            return 0U;
-        }
-
-        uint minBaseForOneXp = (uint)MathF.Ceiling(1f / mult);
-        uint scaled = (uint)MathF.Round(wholeBase * mult);
-        if (scaled == 0U)
-        {
-            if (wholeBase < minBaseForOneXp)
-            {
-                pendingBaseFraction = accrued;
-                return 0U;
-            }
-
-            scaled = 1U;
-            wholeBase = minBaseForOneXp;
-        }
-
-        grantedBaseExperience += wholeBase;
-        pendingBaseFraction = MathF.Max(0f, accrued - wholeBase);
-        return scaled;
     }
 
     /// <summary>
@@ -616,15 +492,6 @@ public sealed class ProgressionConfig
     /// <returns>Dodge chance in <c>[0, evasion cap]</c>.</returns>
     public float GetEvasionChance(in DerivedCharacterStats stats, int attackerLevel) =>
         this.Mitigation.Evasion.Evaluate(stats.Evasion, attackerLevel);
-
-    /// <summary>Gets the gold price of an attribute reset at <paramref name="level"/> (0 while still free).</summary>
-    /// <param name="level">Character level.</param>
-    /// <returns>Gold price.</returns>
-    public long GetRespecCost(int level)
-    {
-        int lv = Math.Clamp(level, 1, this.MaxLevel);
-        return lv <= this.Respec.FreeThroughLevel ? 0L : this.Respec.BaseGold + (this.Respec.GoldPerLevel * lv);
-    }
 
     /// <summary>Checks every value against its allowed range.</summary>
     /// <exception cref="InvalidDataException">Thrown when a value is out of range or tables are inconsistent.</exception>

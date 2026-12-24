@@ -63,9 +63,6 @@ internal sealed class RecordingWorldSession : IWorldSession
     /// <summary>Raises <see cref="ServerModAssetsChanged"/>, as a config sync does.</summary>
     public void RaiseServerModAssets(SyncedServerModAssets assets) => this.ServerModAssetsChanged?.Invoke(assets);
 
-    public Task<SyncedServerModAssets> WaitForServerModAssetsAsync(CancellationToken ct = default) =>
-        Task.FromResult(this.ServerModAssets);
-
     public ItemSlot this[int slot]
     {
         get => _slots[slot];
@@ -150,15 +147,12 @@ internal sealed class RecordingWorldSession : IWorldSession
 
     // ---- Everything below is outside inventory input and deliberately unsupported. ----
     public bool IsConnected => Unused<bool>();
-    public bool IsUdpActive => Unused<bool>();
     public float BuildReachTiles => Unused<float>();
     public StructureCatalog? StructureDefinitions => Unused<StructureCatalog?>();
-    public string ConnectionLabel => Unused<string>();
     public SessionLinkState LinkState => Unused<SessionLinkState>();
     public string ActiveCharacterName => Unused<string>();
     public CharacterLook LocalPlayerLook => Unused<CharacterLook>();
     public SyncedRaceCatalog Races => Unused<SyncedRaceCatalog>();
-    public bool IsAuthenticated => Unused<bool>();
     public WorldSimulation Simulation => Unused<WorldSimulation>();
     public Entity LocalPlayer => Unused<Entity>();
     public float LocalPlayerHealth => Unused<float>();

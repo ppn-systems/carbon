@@ -101,7 +101,7 @@ public sealed class VertexBuffer<TVertex> : IVertexBuffer where TVertex : unmana
             ulong offsetBytesU64 = (ulong)offsetVertices * this.Stride;
             nuint sizeBytes = checked((nuint)sizeBytesU64);
             nint offsetBytes = checked((nint)offsetBytesU64);
-            EnsureStoreHolds(_storeBytes, checked((nuint)(offsetBytesU64 + sizeBytesU64)));
+            BufferStoreBounds.EnsureHolds(_storeBytes, checked((nuint)(offsetBytesU64 + sizeBytesU64)));
             _gl.BufferSubData(BufferTargetARB.ArrayBuffer, offsetBytes, sizeBytes, ptr);
         }
     }
@@ -131,15 +131,6 @@ public sealed class VertexBuffer<TVertex> : IVertexBuffer where TVertex : unmana
             nuint sizeBytes = checked((nuint)((ulong)(uint)vertices.Length * this.Stride));
             _gl.BufferData(BufferTargetARB.ArrayBuffer, sizeBytes, ptr, ResolveGlUsage(this.Usage));
             _storeBytes = sizeBytes;
-        }
-    }
-
-    // ReplaceData sizes the store to its data; a later partial upload must stay inside it. to its data; a later partial upload must stay inside it.
-    private static void EnsureStoreHolds(nuint storeBytes, nuint endBytes)
-    {
-        if (endBytes > storeBytes)
-        {
-            throw new InvalidOperationException("A partial upload reaches past the data of the last ReplaceData; replace the whole buffer or upload with discardBuffer.");
         }
     }
 

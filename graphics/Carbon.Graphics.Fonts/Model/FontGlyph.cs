@@ -42,12 +42,12 @@ public readonly record struct FontGlyph
     /// <summary>
     /// Gets the width of the glyph bounding box in pixels.
     /// </summary>
-    public float Width => this.Bounds.Width;
+    internal float Width => this.Bounds.Width;
 
     /// <summary>
     /// Gets the height of the glyph bounding box in pixels.
     /// </summary>
-    public float Height => this.Bounds.Height;
+    internal float Height => this.Bounds.Height;
 
     /// <summary>
     /// Gets a value indicating whether this glyph represents a valid character.

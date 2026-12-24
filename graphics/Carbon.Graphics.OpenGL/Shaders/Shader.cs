@@ -107,13 +107,6 @@ public sealed class Shader : IShader
     }
 
     /// <inheritdoc/>
-    public void SetUniform(string name, int value)
-    {
-        int location = this.GetUniformLocation(name);
-        this.SetUniform(location, value);
-    }
-
-    /// <inheritdoc/>
     public void SetUniform(int location, int value)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -122,13 +115,6 @@ public sealed class Shader : IShader
             this.Bind();
             _gl.Uniform1(location, value);
         }
-    }
-
-    /// <inheritdoc/>
-    public void SetUniform(string name, float value)
-    {
-        int location = this.GetUniformLocation(name);
-        this.SetUniform(location, value);
     }
 
     /// <inheritdoc/>
@@ -143,13 +129,6 @@ public sealed class Shader : IShader
     }
 
     /// <inheritdoc/>
-    public void SetUniform(string name, in Vector2 value)
-    {
-        int location = this.GetUniformLocation(name);
-        this.SetUniform(location, in value);
-    }
-
-    /// <inheritdoc/>
     public void SetUniform(int location, in Vector2 value)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -161,13 +140,6 @@ public sealed class Shader : IShader
     }
 
     /// <inheritdoc/>
-    public void SetUniform(string name, in Vector3 value)
-    {
-        int location = this.GetUniformLocation(name);
-        this.SetUniform(location, in value);
-    }
-
-    /// <inheritdoc/>
     public void SetUniform(int location, in Vector3 value)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -176,31 +148,6 @@ public sealed class Shader : IShader
             this.Bind();
             _gl.Uniform3(location, value.X, value.Y, value.Z);
         }
-    }
-
-    /// <inheritdoc/>
-    public void SetUniform(string name, in Vector4 value)
-    {
-        int location = this.GetUniformLocation(name);
-        this.SetUniform(location, in value);
-    }
-
-    /// <inheritdoc/>
-    public void SetUniform(int location, in Vector4 value)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        if (location != -1)
-        {
-            this.Bind();
-            _gl.Uniform4(location, value.X, value.Y, value.Z, value.W);
-        }
-    }
-
-    /// <inheritdoc/>
-    public void SetUniform(string name, in Matrix4x4 value)
-    {
-        int location = this.GetUniformLocation(name);
-        this.SetUniform(location, in value);
     }
 
     /// <inheritdoc/>

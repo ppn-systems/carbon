@@ -37,13 +37,6 @@ public readonly struct KeyboardSnapshot : IEquatable<KeyboardSnapshot>
     }
 
     /// <summary>
-    /// Determines whether the specified key is currently up (released).
-    /// </summary>
-    /// <param name="key">The keyboard key to test.</param>
-    /// <returns><see langword="true"/> if up; otherwise, <see langword="false"/>.</returns>
-    public bool IsKeyUp(Key key) => !this.IsKeyDown(key);
-
-    /// <summary>
     /// Determines whether the specified key was pressed down in the current frame (transitioned from up to down).
     /// </summary>
     /// <param name="key">The keyboard key to test.</param>
@@ -52,17 +45,6 @@ public readonly struct KeyboardSnapshot : IEquatable<KeyboardSnapshot>
     {
         int idx = (int)key;
         return idx >= 0 && idx < _current.Length && _current[idx] && !_previous[idx];
-    }
-
-    /// <summary>
-    /// Determines whether the specified key was released in the current frame (transitioned from down to up).
-    /// </summary>
-    /// <param name="key">The keyboard key to test.</param>
-    /// <returns><see langword="true"/> if newly released; otherwise, <see langword="false"/>.</returns>
-    public bool IsKeyReleased(Key key)
-    {
-        int idx = (int)key;
-        return idx >= 0 && idx < _current.Length && !_current[idx] && _previous[idx];
     }
 
     /// <inheritdoc/>

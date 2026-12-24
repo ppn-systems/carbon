@@ -48,19 +48,9 @@ internal sealed class ForgeAnvilModalWidget
     private readonly CachedText _feeText = new();
     private readonly CachedText _forgeBtnText = new();
     private readonly CachedText _maxLevelText = new();
-    private readonly CachedText[] _slotTags = CreateTexts(ForgeAnvilLayout.MaxVisibleGearRows);
-    private readonly CachedText[] _scrollChoices = CreateTexts(4);
+    private readonly CachedText[] _slotTags = CachedText.CreateArray(ForgeAnvilLayout.MaxVisibleGearRows);
+    private readonly CachedText[] _scrollChoices = CachedText.CreateArray(4);
 
-    private static CachedText[] CreateTexts(int count)
-    {
-        CachedText[] array = new CachedText[count];
-        for (int i = 0; i < count; i++)
-        {
-            array[i] = new CachedText();
-        }
-
-        return array;
-    }
     private int _selectedSlot = -1;
     private int _scrollOffset;
     private int _protectionChoice = -1;

@@ -30,9 +30,6 @@ public sealed class FileRememberedAccountStore : IRememberedAccountStore
         _path = path;
     }
 
-    /// <summary>Gets the file path.</summary>
-    public string FilePath => _path;
-
     /// <inheritdoc/>
     public RememberedAccount? Load()
     {

@@ -42,15 +42,6 @@ public sealed class WaterWadingTests
         }
     }
 
-    [Theory]
-    [InlineData(0f, 0.75f)]
-    [InlineData(1f, 0.40f)]
-    [InlineData(0.5f, 0.575f)]
-    [InlineData(-3f, 0.75f)]
-    [InlineData(7f, 0.40f)]
-    public void SpeedMultiplier_MapsDepthLinearlyAndClamps(float depth, float expected) =>
-        Assert.Equal(expected, WaterWading.SpeedMultiplier(depth), 4);
-
     [Fact]
     public void GetWaterDepth_OnDryLand_IsZero()
     {

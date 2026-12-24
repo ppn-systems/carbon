@@ -23,8 +23,6 @@ public sealed class CraftingTab : HudPlayerTab
         _widget = widget;
     }
 
-    internal override PlayerModalTab Tab => PlayerModalTab.Crafting;
-
     internal override void Render(in HudWindowFrame f)
     {
         bool pointerDown = _surface.State.PointerDown;

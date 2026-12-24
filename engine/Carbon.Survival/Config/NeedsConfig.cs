@@ -3,6 +3,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using Carbon.Primitives.Validation;
 using Carbon.Survival.Components;
 using Carbon.Survival.Serialization;
 
@@ -203,42 +204,42 @@ public sealed class NeedsConfig
     /// <exception cref="InvalidDataException">Thrown when a value is out of range or thresholds are misordered.</exception>
     public void Validate()
     {
-        RequireRange(this.FoodMax, 1f, 10_000f, "foodMax");
-        RequireRange(this.FoodDecayPerMinute, 0.001f, 1_000f, "foodDecayPerMinute");
-        RequireRange(this.HungryThreshold, 0.01f, 1f, "hungryThreshold");
-        RequireRange(this.UrgentlyHungryThreshold, 0.001f, this.HungryThreshold, "urgentlyHungryThreshold");
-        RequireRange(this.FullThreshold, this.HungryThreshold, 1f, "fullThreshold");
-        RequireRange(this.HungryMood, -100f, 0f, "hungryMood");
-        RequireRange(this.UrgentlyHungryMood, -100f, this.HungryMood, "urgentlyHungryMood");
-        RequireRange(this.StarvingMood, -100f, this.UrgentlyHungryMood, "starvingMood");
-        RequireRange(this.UrgentlyHungrySpeedScale, 0.1f, 1f, "urgentlyHungrySpeedScale");
-        RequireRange(this.StarvingSpeedScale, 0.1f, this.UrgentlyHungrySpeedScale, "starvingSpeedScale");
-        RequireRange(this.MalnutritionGainPerMinute, 0.001f, 1f, "malnutritionGainPerMinute");
-        RequireRange(this.MalnutritionRecoveryPerMinute, 0f, 1f, "malnutritionRecoveryPerMinute");
-        RequireRange(this.StarvationDamageIntervalSeconds, 0.1f, 600f, "starvationDamageIntervalSeconds");
-        RequireRange(this.StarvationDamageBase, 0f, 1_000f, "starvationDamageBase");
-        RequireRange(this.StarvationDamagePerSeverity, 0f, 1_000f, "starvationDamagePerSeverity");
-        RequireRange(this.RestMax, 1f, 10_000f, "restMax");
-        RequireRange(this.RestDecayPerMinute, 0f, 1_000f, "restDecayPerMinute");
-        RequireRange(this.RestRecoveryPerMinute, 0f, 10_000f, "restRecoveryPerMinute");
-        RequireRange(this.TiredThreshold, 0.01f, 1f, "tiredThreshold");
-        RequireRange(this.VeryTiredThreshold, 0.001f, this.TiredThreshold, "veryTiredThreshold");
-        RequireRange(this.TiredMood, -100f, 0f, "tiredMood");
-        RequireRange(this.VeryTiredMood, -100f, this.TiredMood, "veryTiredMood");
-        RequireRange(this.ExhaustedMood, -100f, this.VeryTiredMood, "exhaustedMood");
-        RequireRange(this.VeryTiredSpeedScale, 0.1f, 1f, "veryTiredSpeedScale");
-        RequireRange(this.ExhaustedSpeedScale, 0.1f, this.VeryTiredSpeedScale, "exhaustedSpeedScale");
-        RequireRange(this.SitRecoveryMultiplier, 0f, 1f, "sitRecoveryMultiplier");
-        RequireRange(this.ComfortRecoveryMultiplier, 1f, 10f, "comfortRecoveryMultiplier");
-        RequireRange(this.BedReachTiles, 0.5f, 5f, "bedReachTiles");
-        RequireRange(this.MoodBaseline, 0f, 100f, "moodBaseline");
-        RequireRange(this.MiserableBelow, 0f, 100f, "miserableBelow");
-        RequireRange(this.StressedBelow, this.MiserableBelow, 100f, "stressedBelow");
-        RequireRange(this.ContentAtOrAbove, this.StressedBelow, 100f, "contentAtOrAbove");
-        RequireRange(this.HappyAtOrAbove, this.ContentAtOrAbove, 100f, "happyAtOrAbove");
-        RequireRange(this.PoisonDurationSeconds, 0f, 3_600f, "poisonDurationSeconds");
-        RequireRange(this.PoisonMood, -100f, 0f, "poisonMood");
-        RequireRange(this.PoisonSpeedScale, 0.1f, 1f, "poisonSpeedScale");
+        ConfigRange.Require(this.FoodMax, 1f, 10_000f, "needs.json", "foodMax");
+        ConfigRange.Require(this.FoodDecayPerMinute, 0.001f, 1_000f, "needs.json", "foodDecayPerMinute");
+        ConfigRange.Require(this.HungryThreshold, 0.01f, 1f, "needs.json", "hungryThreshold");
+        ConfigRange.Require(this.UrgentlyHungryThreshold, 0.001f, this.HungryThreshold, "needs.json", "urgentlyHungryThreshold");
+        ConfigRange.Require(this.FullThreshold, this.HungryThreshold, 1f, "needs.json", "fullThreshold");
+        ConfigRange.Require(this.HungryMood, -100f, 0f, "needs.json", "hungryMood");
+        ConfigRange.Require(this.UrgentlyHungryMood, -100f, this.HungryMood, "needs.json", "urgentlyHungryMood");
+        ConfigRange.Require(this.StarvingMood, -100f, this.UrgentlyHungryMood, "needs.json", "starvingMood");
+        ConfigRange.Require(this.UrgentlyHungrySpeedScale, 0.1f, 1f, "needs.json", "urgentlyHungrySpeedScale");
+        ConfigRange.Require(this.StarvingSpeedScale, 0.1f, this.UrgentlyHungrySpeedScale, "needs.json", "starvingSpeedScale");
+        ConfigRange.Require(this.MalnutritionGainPerMinute, 0.001f, 1f, "needs.json", "malnutritionGainPerMinute");
+        ConfigRange.Require(this.MalnutritionRecoveryPerMinute, 0f, 1f, "needs.json", "malnutritionRecoveryPerMinute");
+        ConfigRange.Require(this.StarvationDamageIntervalSeconds, 0.1f, 600f, "needs.json", "starvationDamageIntervalSeconds");
+        ConfigRange.Require(this.StarvationDamageBase, 0f, 1_000f, "needs.json", "starvationDamageBase");
+        ConfigRange.Require(this.StarvationDamagePerSeverity, 0f, 1_000f, "needs.json", "starvationDamagePerSeverity");
+        ConfigRange.Require(this.RestMax, 1f, 10_000f, "needs.json", "restMax");
+        ConfigRange.Require(this.RestDecayPerMinute, 0f, 1_000f, "needs.json", "restDecayPerMinute");
+        ConfigRange.Require(this.RestRecoveryPerMinute, 0f, 10_000f, "needs.json", "restRecoveryPerMinute");
+        ConfigRange.Require(this.TiredThreshold, 0.01f, 1f, "needs.json", "tiredThreshold");
+        ConfigRange.Require(this.VeryTiredThreshold, 0.001f, this.TiredThreshold, "needs.json", "veryTiredThreshold");
+        ConfigRange.Require(this.TiredMood, -100f, 0f, "needs.json", "tiredMood");
+        ConfigRange.Require(this.VeryTiredMood, -100f, this.TiredMood, "needs.json", "veryTiredMood");
+        ConfigRange.Require(this.ExhaustedMood, -100f, this.VeryTiredMood, "needs.json", "exhaustedMood");
+        ConfigRange.Require(this.VeryTiredSpeedScale, 0.1f, 1f, "needs.json", "veryTiredSpeedScale");
+        ConfigRange.Require(this.ExhaustedSpeedScale, 0.1f, this.VeryTiredSpeedScale, "needs.json", "exhaustedSpeedScale");
+        ConfigRange.Require(this.SitRecoveryMultiplier, 0f, 1f, "needs.json", "sitRecoveryMultiplier");
+        ConfigRange.Require(this.ComfortRecoveryMultiplier, 1f, 10f, "needs.json", "comfortRecoveryMultiplier");
+        ConfigRange.Require(this.BedReachTiles, 0.5f, 5f, "needs.json", "bedReachTiles");
+        ConfigRange.Require(this.MoodBaseline, 0f, 100f, "needs.json", "moodBaseline");
+        ConfigRange.Require(this.MiserableBelow, 0f, 100f, "needs.json", "miserableBelow");
+        ConfigRange.Require(this.StressedBelow, this.MiserableBelow, 100f, "needs.json", "stressedBelow");
+        ConfigRange.Require(this.ContentAtOrAbove, this.StressedBelow, 100f, "needs.json", "contentAtOrAbove");
+        ConfigRange.Require(this.HappyAtOrAbove, this.ContentAtOrAbove, 100f, "needs.json", "happyAtOrAbove");
+        ConfigRange.Require(this.PoisonDurationSeconds, 0f, 3_600f, "needs.json", "poisonDurationSeconds");
+        ConfigRange.Require(this.PoisonMood, -100f, 0f, "needs.json", "poisonMood");
+        ConfigRange.Require(this.PoisonSpeedScale, 0.1f, 1f, "needs.json", "poisonSpeedScale");
 
         if (this.FoodActivity is null || this.RestActivity is null)
         {
@@ -247,13 +248,5 @@ public sealed class NeedsConfig
 
         this.FoodActivity.Validate("foodActivity");
         this.RestActivity.Validate("restActivity");
-    }
-
-    internal static void RequireRange(float value, float min, float max, string name, string file = "needs.json")
-    {
-        if (!float.IsFinite(value) || value < min || value > max)
-        {
-            throw new InvalidDataException($"{file} '{name}' = {value} is outside [{min}, {max}].");
-        }
     }
 }

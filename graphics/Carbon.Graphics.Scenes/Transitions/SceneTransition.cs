@@ -21,7 +21,6 @@ public sealed class SceneTransition
     }
 
     private TransitionPhase _phase = TransitionPhase.Idle;
-    private SceneTransitionEffect _effect = SceneTransitionEffect.None;
     private float _halfDuration;
     private float _elapsed;
     private ColorRgba _color = ColorRgba.Black;
@@ -33,19 +32,9 @@ public sealed class SceneTransition
     public bool IsActive => _phase != TransitionPhase.Idle;
 
     /// <summary>
-    /// Gets the visual transition effect style currently active.
-    /// </summary>
-    public SceneTransitionEffect Effect => _effect;
-
-    /// <summary>
     /// Gets the current normalized alpha opacity [0.0 - 1.0].
     /// </summary>
     public float Alpha { get; private set; }
-
-    /// <summary>
-    /// Gets the current tint color for this transition overlay.
-    /// </summary>
-    public ColorRgba Color => _color;
 
     /// <summary>
     /// Starts a two-phase transition sequence.
@@ -66,7 +55,6 @@ public sealed class SceneTransition
             return;
         }
 
-        _effect = effect;
         _halfDuration = Math.Max(0.001f, duration * 0.5f);
         _elapsed = 0f;
         _color = color;

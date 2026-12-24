@@ -218,7 +218,7 @@ public sealed class AttackSystem : ISimulationSystem
                 state = EnterNextPhase(world, attacker, in state, in profile);
                 if (!state.IsBusy)
                 {
-                    SetVelocity(world, attacker, Vector2.Zero);
+                    world.SetLinearVelocity(attacker, Vector2.Zero);
                     states[i] = state;
                     continue;
                 }
@@ -260,7 +260,7 @@ public sealed class AttackSystem : ISimulationSystem
                     ? state.Direction * 50f
                     : Vector2.Zero;
 
-                SetVelocity(world, attacker, windupVel);
+                world.SetLinearVelocity(attacker, windupVel);
 
                 if (canTrack && trackThisTick)
                 {
@@ -306,11 +306,11 @@ public sealed class AttackSystem : ISimulationSystem
                     }
                 }
 
-                SetVelocity(world, attacker, travelVelocity);
+                world.SetLinearVelocity(attacker, travelVelocity);
                 return state;
 
             case AttackPhase.Active:
-                SetVelocity(world, attacker, Vector2.Zero);
+                world.SetLinearVelocity(attacker, Vector2.Zero);
                 if (state.PhaseElapsedTicks == 1 && (profile.SelfHealFraction > 0f || profile.SummonCount > 0))
                 {
                     if (profile.SelfHealFraction > 0f && entities.HasHealth(attacker))
@@ -339,7 +339,7 @@ public sealed class AttackSystem : ISimulationSystem
             case AttackPhase.None:
             case AttackPhase.Recovery:
             default:
-                SetVelocity(world, attacker, Vector2.Zero);
+                world.SetLinearVelocity(attacker, Vector2.Zero);
                 return state;
         }
     }
@@ -469,7 +469,7 @@ public sealed class AttackSystem : ISimulationSystem
 
     private AttackStateComponent Interrupt(WorldSimulation world, Entity attacker, in AttackStateComponent state)
     {
-        SetVelocity(world, attacker, Vector2.Zero);
+        world.SetLinearVelocity(attacker, Vector2.Zero);
         AttackStateComponent updated = state with { Phase = AttackPhase.None, PhaseElapsedTicks = 0, PhaseDurationTicks = 0 };
         Publish(world, attacker, in updated, in _profiles[state.ProfileId], interrupted: true);
         return updated;
@@ -498,20 +498,5 @@ public sealed class AttackSystem : ISimulationSystem
             progress,
             interrupted,
             profile.VisualVfxId));
-    }
-
-    private static void SetVelocity(WorldSimulation world, Entity entity, Vector2 linear)
-    {
-        if (!world.Entities.HasVelocity(entity))
-        {
-            return;
-        }
-
-        ref Velocity2D velocity = ref world.Entities.GetVelocity(entity);
-        if (velocity.Linear != linear)
-        {
-            velocity.Linear = linear;
-            world.MarkDirty(entity, EntityDirtyMask.Velocity);
-        }
     }
 }

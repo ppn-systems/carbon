@@ -21,9 +21,6 @@ public interface IWorldEconomyView
     /// <summary>Gets remaining seconds for the forge outcome feedback pulse (&gt; 0 after upgrade attempt).</summary>
     float ForgeFeedbackTimer { get; }
 
-    /// <summary>Gets whether the most recent forge enhancement attempt succeeded.</summary>
-    bool LastForgeSucceeded { get; }
-
     /// <summary>Gets the server-rolled outcome of the most recent forge attempt (ADR-024).</summary>
     EnhancementOutcome LastForgeOutcome => EnhancementOutcome.None;
 

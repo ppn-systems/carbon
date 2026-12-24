@@ -33,10 +33,10 @@ public sealed class ConstructionLedger
     }
 
     /// <summary>Gets the number of active construction sites.</summary>
-    public int SiteCount => _sites.Count;
+    internal int SiteCount => _sites.Count;
 
     /// <summary>Gets the number of tiles carrying a structure record.</summary>
-    public int RecordCount => _records.Count;
+    internal int RecordCount => _records.Count;
 
     /// <summary>Resolves the site covering a world tile.</summary>
     /// <param name="worldTileX">World tile X (any footprint tile).</param>

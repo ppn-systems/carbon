@@ -88,49 +88,6 @@ public sealed class AudioCatalog
         return new AudioCatalog(cues);
     }
 
-    /// <summary>Merges cues from <paramref name="overlay"/> onto <paramref name="baseCatalog"/> (overlay cues win by id, ADR-069).</summary>
-    public static AudioCatalog Merge(AudioCatalog baseCatalog, AudioCatalog overlay)
-    {
-        ArgumentNullException.ThrowIfNull(baseCatalog);
-        ArgumentNullException.ThrowIfNull(overlay);
-
-        if (overlay.Count == 0)
-        {
-            return baseCatalog;
-        }
-
-        Dictionary<string, AudioCue> byId = new(StringComparer.Ordinal);
-        List<string> order = [];
-
-        for (int i = 0; i < baseCatalog.Count; i++)
-        {
-            AudioCue cue = baseCatalog.CueAt(i);
-            if (byId.TryAdd(cue.Id, cue))
-            {
-                order.Add(cue.Id);
-            }
-        }
-
-        for (int i = 0; i < overlay.Count; i++)
-        {
-            AudioCue cue = overlay.CueAt(i);
-            if (!byId.ContainsKey(cue.Id))
-            {
-                order.Add(cue.Id);
-            }
-
-            byId[cue.Id] = cue;
-        }
-
-        List<AudioCue> merged = new(order.Count);
-        for (int i = 0; i < order.Count; i++)
-        {
-            merged.Add(byId[order[i]].Clone());
-        }
-
-        return new AudioCatalog(merged);
-    }
-
     /// <summary>
     /// Loads the base <c>audio.json</c> under <paramref name="audioRoot"/> and applies all overlay
     /// <c>audio.json</c> catalogs in one pass (ADR-069).
@@ -224,7 +181,7 @@ public sealed class AudioCatalog
     /// </summary>
     /// <param name="audioRoot">The <c>resources/audio</c> directory.</param>
     /// <returns>One message per problem (empty when valid).</returns>
-    public List<string> Validate(string audioRoot)
+    internal List<string> Validate(string audioRoot)
     {
         List<string> problems = [];
         foreach (AudioCue cue in _cues)

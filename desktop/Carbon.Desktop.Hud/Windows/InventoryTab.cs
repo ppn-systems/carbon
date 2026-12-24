@@ -25,8 +25,6 @@ public sealed class InventoryTab : HudPlayerTab
         _widget = widget;
     }
 
-    internal override PlayerModalTab Tab => PlayerModalTab.Inventory;
-
     internal override int FocusPage => _widget.Dialog.IsOpen ? 4 : 0;
 
     internal override void Render(in HudWindowFrame f)

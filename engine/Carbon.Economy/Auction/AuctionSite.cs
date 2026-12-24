@@ -5,9 +5,6 @@ namespace Carbon.Economy.Auction;
 /// <summary>Where the auctioneer of the auction house stands (ADR-086 D2): on Skyhaven's plaza.</summary>
 public static class AuctionSite
 {
-    /// <summary>Id of the world the auctioneer stands in.</summary>
-    public const string WorldId = "skyhaven";
-
     /// <summary>Tile X of the auctioneer.</summary>
     public const int TileX = 4;
 

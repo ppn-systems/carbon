@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Numerics;
 
 namespace Carbon.Graphics.Fonts.Layout;
 
@@ -23,11 +22,6 @@ public readonly record struct TextMeasureOutcome
     /// Gets the total number of lines contained in the measured text.
     /// </summary>
     public int LineCount { get; }
-
-    /// <summary>
-    /// Gets the size of the text bounding box as a 2D vector (Width, Height).
-    /// </summary>
-    public Vector2 Size => new(this.Width, this.Height);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TextMeasureOutcome"/> struct.

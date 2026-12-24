@@ -29,12 +29,12 @@ public sealed class ChunkMeshBuilder
     /// <summary>
     /// Gets a read-only span over the vertices currently recorded in this builder, in draw order.
     /// </summary>
-    public ReadOnlySpan<VertexColor> Vertices => CollectionsMarshal.AsSpan(_vertices);
+    internal ReadOnlySpan<VertexColor> Vertices => CollectionsMarshal.AsSpan(_vertices);
 
     /// <summary>
     /// Gets the number of indices currently recorded in this builder.
     /// </summary>
-    public int IndexCount => _indices.Count;
+    internal int IndexCount => _indices.Count;
 
     /// <summary>
     /// Adds a 2D/2.5D rectangular tile to the chunk mesh.
@@ -67,16 +67,6 @@ public sealed class ChunkMeshBuilder
         _indices.Add(baseIndex + 3);
         _indices.Add(baseIndex + 0);
     }
-
-    /// <summary>
-    /// Adds a solid colored rectangular tile to the chunk mesh with default unit UV coordinates.
-    /// </summary>
-    /// <param name="position">Top-left world coordinate of the tile.</param>
-    /// <param name="size">Width and height of the tile in world units.</param>
-    /// <param name="color">Vertex tint color.</param>
-    /// <param name="depth">Depth Z coordinate.</param>
-    public void AddTile(Vector2 position, Vector2 size, ColorRgba color, float depth = 0f) =>
-        this.AddTile(position, size, new RectangleF(0f, 0f, 1f, 1f), color, depth);
 
     /// <summary>
     /// Adds a solid colored axis-aligned rectangle to the chunk mesh.

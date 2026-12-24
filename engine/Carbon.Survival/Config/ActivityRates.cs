@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Primitives.Validation;
 using Carbon.Survival.Components;
 
 namespace Carbon.Survival.Config;
@@ -46,11 +47,11 @@ public sealed class ActivityRates
 
     internal void Validate(string name)
     {
-        NeedsConfig.RequireRange(this.Idle, 0f, 10f, name + ".idle");
-        NeedsConfig.RequireRange(this.Walking, 0f, 10f, name + ".walking");
-        NeedsConfig.RequireRange(this.Sprinting, 0f, 10f, name + ".sprinting");
-        NeedsConfig.RequireRange(this.Fighting, 0f, 10f, name + ".fighting");
-        NeedsConfig.RequireRange(this.Swimming, 0f, 10f, name + ".swimming");
-        NeedsConfig.RequireRange(this.Resting, 0f, 10f, name + ".resting");
+        ConfigRange.Require(this.Idle, 0f, 10f, "needs.json", name + ".idle");
+        ConfigRange.Require(this.Walking, 0f, 10f, "needs.json", name + ".walking");
+        ConfigRange.Require(this.Sprinting, 0f, 10f, "needs.json", name + ".sprinting");
+        ConfigRange.Require(this.Fighting, 0f, 10f, "needs.json", name + ".fighting");
+        ConfigRange.Require(this.Swimming, 0f, 10f, "needs.json", name + ".swimming");
+        ConfigRange.Require(this.Resting, 0f, 10f, "needs.json", name + ".resting");
     }
 }

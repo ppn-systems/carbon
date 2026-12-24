@@ -2,7 +2,6 @@
 
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Building.Placement;
 
@@ -116,19 +115,4 @@ public static class BuildingFoundation
 
         return PlacementValidationOutcome.Success;
     }
-
-    /// <summary>
-    /// Evaluates whether a structure blueprint with <paramref name="requiredAffordance"/> can be placed on <paramref name="ground"/>.
-    /// </summary>
-    /// <param name="ground">The terrain tile.</param>
-    /// <param name="requiredAffordance">The minimum terrain affordance required by the structure.</param>
-    /// <param name="hasSolidNaturalObstacle">Whether a solid natural prop (trunk, ore) occupies this tile.</param>
-    /// <param name="hasExistingStructure">Whether another constructed structure already occupies this tile.</param>
-    /// <returns>The placement validation status.</returns>
-    public static PlacementValidationOutcome ValidatePlacement(
-        in MapTile ground,
-        TerrainAffordance requiredAffordance,
-        bool hasSolidNaturalObstacle = false,
-        bool hasExistingStructure = false) =>
-        ValidatePlacement(GetAffordance(ground.Biome), requiredAffordance, hasSolidNaturalObstacle, hasExistingStructure);
 }

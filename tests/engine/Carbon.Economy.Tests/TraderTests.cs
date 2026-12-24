@@ -173,6 +173,18 @@ public sealed class TraderTests
         jitters.Count.Should().BeGreaterThan(10, "villages restock at different moments");
     }
 
+    private static readonly TraderIdentity s_nobody = new(10UL, "nobody", 0);
+
+    // One cart line at the price the trader shows now, confirmed for the epoch the buyer last saw.
+    private static TradeBatchOutcome Buy(TraderBook book, TraderIdentity trader, long now, Wallet wallet, InventoryContainer bag, int slot, int quantity, long epoch)
+    {
+        Span<TraderOffer> offers = stackalloc TraderOffer[TraderCatalog.MaxSlots];
+        int count = book.GetOffers(Catalog, Prices, trader, now, 10, offers, out _, out _);
+        TraderOffer offer = slot < count ? offers[slot] : default;
+        TradeLine[] cart = [new TradeLine(slot, offer.ItemId, quantity)];
+        return book.TryBuyBatch(Catalog, Prices, trader, now, wallet, bag, cart, epoch, offer.UnitPrice * quantity, 10, 40);
+    }
+
     [Fact]
     public void TryBuy_LimitedQuantity_SellsOutAndRestocksNextEpoch()
     {
@@ -182,15 +194,15 @@ public sealed class TraderTests
         Wallet wallet = RichWallet();
         InventoryContainer bag = new(48);
 
-        book.TryBuy(Catalog, Prices, trader, Now, wallet, bag, 0, offer.Remaining, epoch, 10, 40).Should().Be(TradeStatus.Ok);
+        Buy(book, trader, Now, wallet, bag, 0, offer.Remaining, epoch).Error.Should().Be(TradeBatchError.None);
         bag.CountItem(offer.ItemId).Should().Be(offer.Remaining);
         wallet.Gold.Should().Be(1_000_000L - (offer.UnitPrice * offer.Remaining));
-        book.TryBuy(Catalog, Prices, trader, Now, wallet, bag, 0, 1, epoch, 10, 40).Should().Be(TradeStatus.SoldOut);
+        Buy(book, trader, Now, wallet, bag, 0, 1, epoch).Error.Should().Be(TradeBatchError.SoldOut);
         (TraderOffer after, _) = FirstOffer(book, trader, Now);
         after.Remaining.Should().Be(0);
 
         long later = Now + TraderClock.SecondsUntilRestock(trader.Key, Profile("general"), Now);
-        book.TryBuy(Catalog, Prices, trader, later, wallet, bag, 0, 1, epoch, 10, 40).Should().Be(TradeStatus.StaleEpoch, "a restock changes what a click buys");
+        Buy(book, trader, later, wallet, bag, 0, 1, epoch).Error.Should().Be(TradeBatchError.PricesChanged, "a restock changes what a click buys");
         Span<TraderOffer> fresh = stackalloc TraderOffer[TraderCatalog.MaxSlots];
         int n = book.GetOffers(Catalog, Prices, trader, later, 10, fresh, out long nextEpoch, out _);
         nextEpoch.Should().Be(epoch + 1);
@@ -209,7 +221,7 @@ public sealed class TraderTests
 
         Wallet poor = new(1UL);
         InventoryContainer bag = new(48);
-        book.TryBuy(Catalog, Prices, trader, Now, poor, bag, 0, 1, epoch, 10, 40).Should().Be(TradeStatus.InsufficientFunds);
+        Buy(book, trader, Now, poor, bag, 0, 1, epoch).Error.Should().Be(TradeBatchError.NotEnoughGold);
         bag.CountItem(offer.ItemId).Should().Be(0);
 
         Wallet rich = RichWallet();
@@ -219,12 +231,12 @@ public sealed class TraderTests
             full.SetSlot(i, new ItemSlot(1U, 1));
         }
 
-        book.TryBuy(Catalog, Prices, trader, Now, rich, full, 0, 1, epoch, 10, 40).Should().Be(TradeStatus.InventoryFull);
+        Buy(book, trader, Now, rich, full, 0, 1, epoch).Error.Should().Be(TradeBatchError.BagFull);
         rich.Gold.Should().Be(1_000_000L, "a full bag is never charged");
-        book.TryBuy(Catalog, Prices, trader, Now, rich, bag, 99, 1, epoch, 10, 40).Should().Be(TradeStatus.InvalidRequest);
-        book.TryBuy(Catalog, Prices, trader, Now, rich, bag, 0, 0, epoch, 10, 40).Should().Be(TradeStatus.InvalidRequest);
-        book.TryBuy(Catalog, Prices, trader, Now, rich, bag, 0, 1, epoch - 1, 10, 40).Should().Be(TradeStatus.StaleEpoch);
-        book.TryBuy(Catalog, Prices, new TraderIdentity(10UL, "nobody", 0), Now, rich, bag, 0, 1, epoch, 10, 40).Should().Be(TradeStatus.UnknownTrader);
+        Buy(book, trader, Now, rich, bag, 99, 1, epoch).Error.Should().Be(TradeBatchError.InvalidRequest);
+        Buy(book, trader, Now, rich, bag, 0, 0, epoch).Error.Should().Be(TradeBatchError.InvalidRequest);
+        Buy(book, trader, Now, rich, bag, 0, 1, epoch - 1).Error.Should().Be(TradeBatchError.PricesChanged);
+        Buy(book, s_nobody, Now, rich, bag, 0, 1, epoch).Error.Should().Be(TradeBatchError.InvalidRequest);
         rich.Gold.Should().Be(1_000_000L);
         FirstOffer(book, trader, Now).Offer.Remaining.Should().Be(offer.Remaining, "failed purchases sell nothing");
     }
@@ -234,8 +246,9 @@ public sealed class TraderTests
     {
         TraderBook book = new(s_stockKey);
         TraderIdentity trader = new(11UL, "merchant", 1);
+        InventoryContainer roomy = new(48);
         (TraderOffer offer, long epoch) = FirstOffer(book, trader, Now);
-        book.TryBuy(Catalog, Prices, trader, Now, RichWallet(), new InventoryContainer(48), 0, 1, epoch, 10, 40).Should().Be(TradeStatus.Ok);
+        Buy(book, trader, Now, RichWallet(), roomy, 0, 1, epoch).Error.Should().Be(TradeBatchError.None);
 
         List<TraderSalesRecord> drained = [];
         book.DrainDirty(drained);

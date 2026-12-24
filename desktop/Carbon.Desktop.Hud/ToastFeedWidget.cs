@@ -34,13 +34,13 @@ internal sealed class ToastFeedWidget
     private BitmapFont? _cachedFont;
 
     /// <summary>Gets the number of toasts on screen.</summary>
-    public int Count => _toasts.Count;
+    internal int Count => _toasts.Count;
 
     /// <summary>Gets the line toast <paramref name="index"/> shows, with its repeat count.</summary>
-    public string DisplayText(int index) => _toasts[index].Display;
+    internal string DisplayText(int index) => _toasts[index].Display;
 
     /// <summary>Gets the seconds toast <paramref name="index"/> has left.</summary>
-    public float RemainingSeconds(int index) => _toasts[index].RemainingSeconds;
+    internal float RemainingSeconds(int index) => _toasts[index].RemainingSeconds;
 
     /// <summary>Gets how long a toast with <paramref name="message"/> stays: longer lines and warnings stay longer.</summary>
     internal static float LifetimeFor(string message, NoticeTone tone) =>

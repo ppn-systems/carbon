@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
-
 namespace Carbon.Primitives.Math;
 
 /// <summary>
@@ -58,47 +56,18 @@ public static class DeterministicMath
         return radians - (k * TwoPiHi) - (k * TwoPiLo);
     }
 
-    /// <summary>Deterministic two-argument arctangent in [-pi, pi] (max abs error &lt; 5e-5).</summary>
-    /// <param name="y">Y coordinate.</param>
-    /// <param name="x">X coordinate.</param>
-    /// <returns>Angle in radians.</returns>
-    public static float Atan2(float y, float x)
-    {
-        if (x == 0f && y == 0f)
-        {
-            return 0f;
-        }
-
-        float ax = MathF.Abs(x);
-        float ay = MathF.Abs(y);
-        float a = MathF.Min(ax, ay) / MathF.Max(ax, ay);
-        float s = a * a;
-
-        // Minimax polynomial for atan(a) on [0, 1]
-        float poly = 0.9998660f + (s * (-0.3302995f + (s * (0.1801410f + (s * (-0.0851330f + (s * 0.0208351f)))))));
-        float r = a * poly;
-
-        if (ay > ax)
-        {
-            r = HalfPi - r;
-        }
-
-        if (x < 0f)
-        {
-            r = Pi - r;
-        }
-
-        if (y < 0f)
-        {
-            r = -r;
-        }
-
-        return r;
-    }
-
     private static float Floor(float x)
     {
         int i = (int)x;
         return (x < i) ? i - 1 : i;
+    }
+
+    /// <summary>Wraps any finite hour of the day into <c>[0, 24)</c>.</summary>
+    /// <param name="hour">Hour, possibly negative or past midnight.</param>
+    /// <returns>The hour of the day.</returns>
+    public static float WrapHour(float hour)
+    {
+        float h = ((hour % 24f) + 24f) % 24f;
+        return h >= 24f ? 0f : h;
     }
 }
