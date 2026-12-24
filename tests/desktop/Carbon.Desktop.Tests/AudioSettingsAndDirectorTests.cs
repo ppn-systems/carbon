@@ -147,6 +147,12 @@ public sealed class AudioSettingsAndDirectorTests
         }
     }
 
+    [Theory]
+    [InlineData("OpenAL Soft on Speakers (Realtek Audio)", "Speakers (Realtek Audio)")]
+    [InlineData("Built-in Output", "Built-in Output")]
+    public void SettingsAudioPage_DeviceName_IsShownWithoutTheLibraryName(string device, string shown) =>
+        SettingsAudioPage.ReadableDeviceName(device).ToString().Should().Be(shown);
+
     [Fact]
     public void GameAudio_Apply_SettingsReachTheMixerLive()
     {

@@ -23,6 +23,9 @@ internal static class SettingsAudioPage
     internal const int AudioSliderCount = 5;
     private const float SliderPadX = 14f;
 
+    // OpenAL Soft puts its own name before each device's; the row has no room for it and it says nothing to a player.
+    private const string DeviceNamePrefix = "OpenAL Soft on ";
+
     internal static int HitSlider(Vector2 mousePos, float ox, float oy)
     {
         for (int idx = 0; idx < AudioSliderCount; idx++)
@@ -167,11 +170,11 @@ internal static class SettingsAudioPage
         {
             RectangleF rect = GetOptionButtonRect(ox, oy, idx / 2, idx % 2);
             bool isToggle = TryGetToggle(idx, settings, out bool on);
-            string valueText = idx < AudioSliderCount
+            ReadOnlySpan<char> valueText = idx < AudioSliderCount
                 ? SettingsOptionLabels.PercentText[Math.Clamp(GetSliderValue(idx, settings), 0, 100)]
                 : isToggle
                     ? SettingsOptionLabels.ToggleOnOffText(on)
-                    : string.IsNullOrEmpty(settings.AudioDevice) ? GameText.Get("settings.audio.device_default") : settings.AudioDevice;
+                    : string.IsNullOrEmpty(settings.AudioDevice) ? GameText.Get("settings.audio.device_default") : ReadableDeviceName(settings.AudioDevice);
             ColorRgba labelColor = isToggle && !on ? UiPalette.TextMuted : UiPalette.TextPrimary;
             ColorRgba valueColor = isToggle ? (on ? SettingsOptionLabels.ToggleOnValueText : UiPalette.TextMuted) : UiPalette.TextWarm;
             float lift = idx < AudioSliderCount ? 5f : 0f;
@@ -179,7 +182,7 @@ internal static class SettingsAudioPage
             string labelText = GameText.Get(AudioLabelKey(idx));
             TextMeasureOutcome lblMeasure = font.MeasureString(labelText, TextLayoutOptions.Default, 1f);
             float maxValueW = (rect.Width * 0.5f) - SliderPadX;
-            ReadOnlySpan<char> shownValue = NineSliceUiSkin.TruncateToWidth(font, valueText.AsSpan(), maxValueW, valueScratch, out TextMeasureOutcome valMeasure, 1f);
+            ReadOnlySpan<char> shownValue = NineSliceUiSkin.TruncateToWidth(font, valueText, maxValueW, valueScratch, out TextMeasureOutcome valMeasure, 1f);
             float textY = rect.Y + MathF.Floor((rect.Height - MathF.Max(lblMeasure.Height, valMeasure.Height)) * 0.5f) - lift;
             float valueX = rect.Right - SliderPadX - valMeasure.Width;
             float maxLabelW = MathF.Max(0f, valueX - (rect.X + SliderPadX) - 10f);
@@ -193,6 +196,9 @@ internal static class SettingsAudioPage
         float t = (mouseX - (row.X + SliderPadX)) / MathF.Max(1f, row.Width - (2f * SliderPadX));
         return Math.Clamp((int)MathF.Round(Math.Clamp(t, 0f, 1f) * 20f) * 5, 0, 100);
     }
+
+    internal static ReadOnlySpan<char> ReadableDeviceName(string device) =>
+        device.StartsWith(DeviceNamePrefix, StringComparison.Ordinal) ? device.AsSpan(DeviceNamePrefix.Length) : device;
 
     internal static string NextAudioDevice(string current, IReadOnlyList<string> devices)
     {
