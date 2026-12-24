@@ -218,12 +218,10 @@ internal sealed class MapMutationApplier
         else
         {
             world.Buildings.ForcePlaceStructure(tileX, tileY, (StructureKind)structureType);
-            if (world.Buildings.TryGetStructure(tileX, tileY, out StructureTile placed) &&
-                placed.Category == StructureCategory.Door &&
-                (byte)placed.DoorState != doorState)
-            {
-                _ = world.Buildings.ToggleDoor(tileX, tileY, out _);
-            }
+
+            // The fresh tile is closed and unlit; each setter acts only on its own kind of structure.
+            _ = world.Buildings.SetDoorState(tileX, tileY, (DoorState)doorState, out _);
+            _ = world.Buildings.SetFurnaceLit(tileX, tileY, doorState == (byte)DoorState.Open, out _);
         }
 
         if (isDamaged)

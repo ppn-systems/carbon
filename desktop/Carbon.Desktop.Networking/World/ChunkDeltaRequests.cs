@@ -12,6 +12,8 @@ namespace Carbon.Desktop.Networking.World;
 /// chunks). Called from the frame (<see cref="Collect(int, int, double, Span{long})"/>) and from request completions
 /// (<see cref="Completed(long, ChunkRequestOutcome, double)"/>). Requests go out nearest-first when the player's
 /// chunk changes; failed requests enter a short cooldown so they retry even while the player stays in the same chunk.
+/// A chunk that leaves the ring is asked again when it returns, with the revision last received, so the server answers
+/// with a delta only when the chunk changed meanwhile.
 /// </summary>
 internal sealed class ChunkDeltaRequests
 {
@@ -28,6 +30,8 @@ internal sealed class ChunkDeltaRequests
     private readonly HashSet<long> _requested = [];
     private readonly Dictionary<long, double> _retryAfter = [];
     private readonly Dictionary<long, long> _issuedAtCenter = [];
+    private readonly Dictionary<long, uint> _revisions = [];
+    private readonly List<long> _leftScratch = [];
     private long _center = long.MinValue;
     private int _retryCount;
 
@@ -66,6 +70,11 @@ internal sealed class ChunkDeltaRequests
             }
 
             Volatile.Write(ref _center, center);
+            if (centerChanged)
+            {
+                this.ForgetOutsideRingLocked(centerChunkX, centerChunkY);
+            }
+
             for (int ring = 0; ring <= Radius; ring++)
             {
                 for (int dy = -ring; dy <= ring; dy++)
@@ -106,15 +115,36 @@ internal sealed class ChunkDeltaRequests
     }
 
     /// <summary>
+    /// Gets the server's revision of the chunk's last received delta, or zero when none was. The client's own copy counts
+    /// the changes that arrived live differently, so its revision is not this one.
+    /// </summary>
+    public uint KnownRevision(long key)
+    {
+        lock (_gate)
+        {
+            return _revisions.GetValueOrDefault(key);
+        }
+    }
+
+    /// <summary>Remembers the server's revision of a delta just received.</summary>
+    public void Received(long key, uint revision)
+    {
+        lock (_gate)
+        {
+            _revisions[key] = revision;
+        }
+    }
+
+    /// <summary>
     /// Records completion of a chunk delta request at time zero.
     /// </summary>
     internal void Completed(long key, ChunkRequestOutcome outcome) =>
         this.Completed(key, outcome, nowSeconds: 0d);
 
     /// <summary>
-    /// Records completion of a chunk delta request. A request that succeeded stays marked loaded; one that returned no
-    /// delta is asked again on the next chunk change; one that failed is eligible for retry after
-    /// <see cref="FailedRetryDelaySeconds"/> even within the same chunk.
+    /// Records completion of a chunk delta request. A request that succeeded stays marked loaded while the chunk is in
+    /// the ring; one that returned no delta is asked again on the next chunk change; one that failed is eligible for
+    /// retry after <see cref="FailedRetryDelaySeconds"/> even within the same chunk.
     /// </summary>
     /// <param name="key">The chunk's packed key.</param>
     /// <param name="outcome">How it ended.</param>
@@ -167,8 +197,28 @@ internal sealed class ChunkDeltaRequests
             _requested.Clear();
             _retryAfter.Clear();
             _issuedAtCenter.Clear();
+            _revisions.Clear();
             Volatile.Write(ref _center, long.MinValue);
             Volatile.Write(ref _retryCount, 0);
+        }
+    }
+
+    // Call under _gate. Changes stop arriving live some way past the ring, so a chunk that left it is asked again.
+    private void ForgetOutsideRingLocked(int centerChunkX, int centerChunkY)
+    {
+        _leftScratch.Clear();
+        foreach (long key in _requested)
+        {
+            (int cx, int cy) = Chunk2D.UnpackKey(key);
+            if (Math.Abs(cx - centerChunkX) > Radius || Math.Abs(cy - centerChunkY) > Radius)
+            {
+                _leftScratch.Add(key);
+            }
+        }
+
+        for (int i = 0; i < _leftScratch.Count; i++)
+        {
+            _ = _requested.Remove(_leftScratch[i]);
         }
     }
 }

@@ -1090,6 +1090,8 @@ public sealed partial class AuthoritativeWorld :
 
         public bool TryUseTreasureMap(PlayerState state, uint itemId) => owner.TryUseTreasureMapLocked(state, itemId);
 
+        public bool IsTreasureMapOutOfPlace(uint itemId) => owner._treasure.IsMapOutOfPlace(itemId);
+
         public void RecordItemDiscovered(PlayerState state, uint itemId) => owner._codex.RecordItemDiscoveredLocked(state, itemId);
 
         public bool StrikeOpponent(PlayerState state, PlayerState opponent, Vector2 origin, Vector2 aimDir, float damage, bool isCritical, float knockbackSpeed, bool weaponStrike, DamageKind kind) =>

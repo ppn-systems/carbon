@@ -51,19 +51,38 @@ public sealed class ChunkDeltaRequestsTests
     }
 
     [Fact]
-    public void Completed_Delta_IsNeverAskedAgain()
+    public void Completed_Delta_IsNotAskedAgainWhileTheChunkStaysInTheRing()
     {
-        // Its later changes arrive live; the delta is asked for once.
+        // Its later changes arrive live.
+        ChunkDeltaRequests requests = new();
+        Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
+        _ = requests.Collect(0, 0, keys);
+        long loaded = Chunk2D.PackKey(1, 0);
+        requests.Completed(loaded, ChunkRequestOutcome.Delta);
+
+        int count = requests.Collect(1, 0, keys);
+
+        Contains(keys, count, loaded).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Completed_Delta_IsAskedAgainWithItsRevisionWhenTheChunkReturnsToTheRing()
+    {
+        // Far away the changes stop arriving; the revision lets the server answer only if there were any.
         ChunkDeltaRequests requests = new();
         Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
         _ = requests.Collect(0, 0, keys);
         long loaded = Chunk2D.PackKey(2, 0);
+        requests.Received(loaded, 7);
         requests.Completed(loaded, ChunkRequestOutcome.Delta);
 
         _ = requests.Collect(5, 0, keys);
         int count = requests.Collect(0, 0, keys);
 
-        Contains(keys, count, loaded).Should().BeFalse();
+        Contains(keys, count, loaded).Should().BeTrue();
+        requests.KnownRevision(loaded).Should().Be(7);
+        requests.Reset();
+        requests.KnownRevision(loaded).Should().Be(0);
     }
 
     [Fact]

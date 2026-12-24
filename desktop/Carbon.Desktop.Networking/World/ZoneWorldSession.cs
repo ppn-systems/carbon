@@ -4,6 +4,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.C2S;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
@@ -60,6 +61,7 @@ internal sealed class ZoneWorldSession : IDisposable
     private readonly ConstructionSession _construction;
     private readonly SessionTransport _connection;
     private readonly SessionFeedback _feedback;
+    private readonly FarmPlotStore _farmPlots;
     private readonly CancellationToken _disposed;
 
     /// <summary>Initializes the session.</summary>
@@ -74,6 +76,7 @@ internal sealed class ZoneWorldSession : IDisposable
         ConstructionSession construction,
         SessionTransport connection,
         SessionFeedback feedback,
+        FarmPlotStore farmPlots,
         CancellationToken disposed)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
@@ -86,6 +89,7 @@ internal sealed class ZoneWorldSession : IDisposable
         _construction = construction ?? throw new ArgumentNullException(nameof(construction));
         _connection = connection ?? throw new ArgumentNullException(nameof(connection));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
+        _farmPlots = farmPlots ?? throw new ArgumentNullException(nameof(farmPlots));
         _disposed = disposed;
         _mapMutations = new MapMutationApplier(world.DirtyChunks, feedback.PropImpacts, feedback.Combat, feedback.Notices);
     }
@@ -285,7 +289,11 @@ internal sealed class ZoneWorldSession : IDisposable
             using PacketScope<MapChunkRequest> reqLease = PacketFactory<MapChunkRequest>.Acquire();
             reqLease.Value.ChunkX = cx;
             reqLease.Value.ChunkY = cy;
-            reqLease.Value.KnownRevision = 0U;
+            reqLease.Value.KnownRevision = this.ChunkRequests.KnownRevision(key);
+
+            // Plots the server no longer has are never named: those the reply does not mention are dropped after it.
+            long plotMark = _farmPlots.Mark();
+            bool completed = false;
 
             await foreach (MapChunkDelta packet in tcp.StreamAsync<MapChunkDelta>(
                 reqLease.Value,
@@ -294,6 +302,7 @@ internal sealed class ZoneWorldSession : IDisposable
             {
                 if (packet.IsTerminator)
                 {
+                    completed = true;
                     continue;
                 }
 
@@ -304,6 +313,7 @@ internal sealed class ZoneWorldSession : IDisposable
 
                 ChunkDelta domainDelta = ChunkDeltaPacketMapper.FromPacket(packet);
                 receivedDelta = true;
+                this.ChunkRequests.Received(key, packet.Revision);
 
                 // Imported on the main thread so the renderer never reads a chunk mid-import (audit TS-2).
                 _world.Post(WorldInboxEvent.ForChunkDelta(cx, cy, domainDelta, generation));
@@ -311,6 +321,12 @@ internal sealed class ZoneWorldSession : IDisposable
 
             if (_world.Generation == generation)
             {
+                // The plot packets came before the terminator on the receive loop, so they are all in the store.
+                if (completed)
+                {
+                    _farmPlots.ForgetUnseen(cx, cy, plotMark);
+                }
+
                 this.ChunkRequests.Completed(key, receivedDelta ? ChunkRequestOutcome.Delta : ChunkRequestOutcome.NoDelta, NowSeconds());
             }
         }

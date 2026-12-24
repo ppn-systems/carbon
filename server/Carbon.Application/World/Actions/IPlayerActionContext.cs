@@ -51,6 +51,9 @@ internal interface IPlayerActionContext : ICharacterChanges, IWornGear
     /// <summary>Starts a treasure hunt when <paramref name="itemId"/> is a map (ADR-088); returns whether it was one.</summary>
     bool TryUseTreasureMap(PlayerState state, uint itemId) => false;
 
+    /// <summary>Whether the item is a treasure map that does not work in this world.</summary>
+    bool IsTreasureMapOutOfPlace(uint itemId) => false;
+
     /// <summary>Records an item discovery in the player's Codex (ADR-079).</summary>
     void RecordItemDiscovered(PlayerState state, uint itemId) { }
 

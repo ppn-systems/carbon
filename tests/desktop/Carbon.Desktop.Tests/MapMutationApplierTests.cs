@@ -332,6 +332,20 @@ public sealed class MapMutationApplierTests
         throw new InvalidOperationException("seed 1337 has no tree near spawn");
     }
 
+    [Theory]
+    [InlineData(StructureKind.WoodDoor, DoorState.HoldOpen)]
+    [InlineData(StructureKind.WoodDoor, DoorState.Open)]
+    [InlineData(StructureKind.Furnace, DoorState.Open)]
+    public void ApplyStructureChanged_TakesTheStateTheServerSent(StructureKind kind, DoorState state)
+    {
+        (int x, int y) = this.FindEmptyTile();
+
+        _applier.ApplyStructureChanged(_world, x, y, (byte)kind, (byte)state);
+
+        _world.Buildings.TryGetStructure(x, y, out StructureTile placed).Should().BeTrue();
+        placed.DoorState.Should().Be(state);
+    }
+
     private (int X, int Y) FindEmptyTile()
     {
         for (int y = -48; y < 48; y++)

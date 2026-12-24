@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Combat.Statuses.Config;
+using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
@@ -48,12 +49,36 @@ public static class ItemUseRules
             return null;
         }
 
+        // The server keeps the map and starts no wait in another world, and has no words for it.
+        if (world.WorldKind != WorldKind.Overworld && IsTreasureMap(world, held.ItemId))
+        {
+            return Warning("treasure.overworld_only");
+        }
+
         if (world.Foods.TryGet(world.Items, held.ItemId, out _))
         {
             return Meal(world);
         }
 
         return item.UnlocksSkillId > 0 ? Scroll(world, item) : Potion(world, item);
+    }
+
+    private static bool IsTreasureMap(IWorldReadModel world, uint itemId)
+    {
+        if (!world.Items.Rules.ItemCatalog.TryGet(itemId, out ItemCatalogEntry? entry))
+        {
+            return false;
+        }
+
+        for (int i = 0; i < entry.Tags.Count; i++)
+        {
+            if (entry.Tags[i] == "treasure_map")
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static HudNotice? Meal(IWorldReadModel world)

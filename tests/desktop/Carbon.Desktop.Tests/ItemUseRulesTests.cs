@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Common;
 using Carbon.Combat.Statuses.Config;
 using System.Linq;
 using System.Numerics;
@@ -58,6 +59,18 @@ public sealed class ItemUseRulesTests
         _world.LocalPlayerPower.Returns(ulong.MaxValue);
         _world.GetInventorySlot(Arg.Any<int>()).Returns(call => _bag[call.Arg<int>()]);
         _bag[0] = new ItemSlot(WhirlwindScroll, 100);
+    }
+
+    [Theory]
+    [InlineData(WorldKind.TownHub, true)]
+    [InlineData(WorldKind.Dungeon, true)]
+    [InlineData(WorldKind.Overworld, false)]
+    public void TreasureMap_OutsideTheOverworld_SaysWhereItWorks(WorldKind world, bool refused)
+    {
+        _world.WorldKind.Returns(world);
+        _bag[0] = new ItemSlot(_world.Items.Rules.ItemCatalog.ResolveId("old_treasure_map"), 1);
+
+        this.Refusal().Should().Be(refused ? HudNotice.Warning(GameText.Get("treasure.overworld_only")) : null);
     }
 
     [Fact]

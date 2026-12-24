@@ -288,7 +288,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         ConstructionSession construction = new();
         _zone = new ZoneWorldSession(
             _world, _avatar, _clock, _gameData.Structures, _gameData.Items, _inventory, _locomotion, construction, _connection, _feedback,
-            _disposeCts.Token);
+            _farming.Plots, _disposeCts.Token);
         _building = new BuildingSession(
             _world, _avatar, _gameData.Structures, _gameData.Items, _inventory, construction, _connection, _commands, _feedback,
             () => _remotes.Views, () => _worldBoss.View);

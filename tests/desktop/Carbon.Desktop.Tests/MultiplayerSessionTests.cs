@@ -92,8 +92,7 @@ public sealed class MultiplayerSessionTests
                 session.ChunkRequests.Completed(chunk00, ChunkRequestOutcome.Delta);
                 session.ChunkRequests.Completed(chunk11, ChunkRequestOutcome.Delta);
 
-                _ = session.ChunkRequests.Collect(5, 0, keys);
-                int beforeTransferCount = session.ChunkRequests.Collect(0, 0, keys);
+                int beforeTransferCount = session.ChunkRequests.Collect(1, 0, keys);
                 ContainsKey(keys, beforeTransferCount, chunk00).Should().BeFalse("Skyhaven chunks completed with Delta are cached as loaded");
                 ContainsKey(keys, beforeTransferCount, chunk11).Should().BeFalse("Skyhaven chunks completed with Delta are cached as loaded");
 

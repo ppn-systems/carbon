@@ -502,6 +502,12 @@ internal sealed class PlayerActionService
             return true;
         }
 
+        // Nothing happens and no wait starts; the client says why before it sends.
+        if (_host.IsTreasureMapOutOfPlace(def.Id))
+        {
+            return true;
+        }
+
         if (_host.TryUseTreasureMap(state, def.Id))
         {
             // The map leaves the bag when a hiding place is found, not here (ADR-088).
