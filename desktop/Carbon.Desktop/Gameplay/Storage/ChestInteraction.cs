@@ -71,7 +71,7 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
         {
             Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
             _session.CopyInventorySlots(bag);
-            if (_bulk.Step(active, bag, storage, _session.Items.Rules) is { } reason)
+            if (_bulk.Step(active, bag, storage, _session.Items.Rules, _hud.State.Marks.Favorites) is { } reason)
             {
                 _hud.PushNotification(GameText.Get(reason), NoticeTone.Warning);
             }

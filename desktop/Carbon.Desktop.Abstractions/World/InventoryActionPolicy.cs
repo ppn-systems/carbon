@@ -53,9 +53,9 @@ public static class InventoryActionPolicy
 
     /// <summary>
     /// Returns whether dropping <paramref name="slot"/> from <paramref name="slotIndex"/> asks first: rare or better,
-    /// enhanced, or equipped items. Destroying always asks.
+    /// enhanced, equipped or favourite items.
     /// </summary>
-    public static bool RequiresDropConfirmation(ItemRules rules, in ItemSlot slot, int slotIndex)
+    public static bool RequiresDropConfirmation(ItemRules rules, in ItemSlot slot, int slotIndex, bool favorite = false)
     {
         ArgumentNullException.ThrowIfNull(rules);
         if (slot.IsEmpty)
@@ -63,7 +63,7 @@ public static class InventoryActionPolicy
             return false;
         }
 
-        if (slot.UpgradeLevel > 0 || slotIndex >= PlayerInventoryLayout.BagLimit)
+        if (favorite || slot.UpgradeLevel > 0 || slotIndex >= PlayerInventoryLayout.BagLimit)
         {
             return true;
         }

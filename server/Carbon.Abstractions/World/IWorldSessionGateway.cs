@@ -44,7 +44,10 @@ public interface IWorldSessionGateway
     /// <summary>Computes the progression zone tier at the given world-unit coordinates.</summary>
     byte GetZoneTier(float positionX, float positionY);
 
-    /// <summary>Removes the session bound to <paramref name="connectionId"/> and despawns its entity.</summary>
+    /// <summary>
+    /// Removes the session bound to <paramref name="connectionId"/> and despawns its entity. A player in combat stays in
+    /// the world for a while first (ADR-124 D5), until <see cref="TryEnterWorld"/> takes it over or its time is up.
+    /// </summary>
     bool LeaveWorld(ulong connectionId);
 
     /// <summary>

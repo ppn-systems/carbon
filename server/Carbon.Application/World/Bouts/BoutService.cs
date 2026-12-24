@@ -80,7 +80,8 @@ internal sealed class BoutService
         bool weaponStrike,
         DamageKind kind)
     {
-        if (attacker.Bout is not { IsFighting: true } || defender.Bout is not { IsFighting: true })
+        // ADR-124 D2: a protected fighter is not reached.
+        if (attacker.Bout is not { IsFighting: true } || defender.Bout is not { IsFighting: true } || defender.IsProtected(_clock.CurrentTick))
         {
             return false;
         }
