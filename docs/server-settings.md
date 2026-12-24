@@ -1,0 +1,47 @@
+# Server settings
+
+The server writes `config/server.ini` when it first starts and reads it on every start.
+
+## Limits per client address
+
+Every player of one house, cafe or mobile operator reaches the server from the same address. What one player sends is
+therefore limited per connection, and the connection limits leave room for 32 players at one address.
+
+| Setting | Default | Meaning |
+| :--- | ---: | :--- |
+| `[TokenBucket] Partition` | `Connection` | Request budgets are per connection, not per address. |
+| `[TokenBucket] CapacityTokens`, `RefillTokensPerSecond` | 150, 150 | Requests one player may send at once, and how fast that budget comes back. |
+| `[TokenBucket] EndpointAggregateMultiplier` | 64 | One address together may send this many times one connection's limit. |
+| `[ConnectionQuota] MaxConnectionsPerIpAddress` | 64 | Connections open at once from one address. |
+| `[ConnectionQuota] MaxConnectionsPerWindow` | 128 | Connection attempts from one address in 5 s. |
+| `[ConnectionQuota] MaxConnectionsPerSubnet` | 1024 | Connections open at once from one /24 (IPv6: /48). |
+| `[ConnectionQuota] MaxSubnetConnectionsPerWindow` | 512 | Connection attempts from one subnet in 5 s. |
+| `[ConnectionGuard] MaxConnections` | 2000 | Connections open at once from all addresses. |
+| `[ConnectionGuard] MaxPacketPerSecond` | 240 | Packets per second after which one connection is cut off. |
+| `[ConnectionGuard] MaxErrorThreshold` | 50 | Errors per minute after which one connection is cut off. |
+
+Why these numbers:
+
+- An honest client's busiest second is about 75 requests: 30 movement inputs, 30 attack clicks, 10 hotbar changes and a
+  few dialog requests. The budget is twice that.
+- The ceiling of an address equals the connections it may hold, so players inside their own budgets never meet it.
+- Attempts that follow each other within 50 ms count against half the limit, and passing it bans the address for
+  5 minutes or longer. After a restart every client connects twice (a resume the new server refuses, then a new
+  connection), so 128 lets 32 players of one address come back at once.
+
+A refused connection attempt or a banned address gets no answer: the client says the server is unreachable. A player
+over the request budget during sign-in is told that the server is busy and how long to wait.
+
+The limits on passwords and registrations stay per address and are not in this file: 5 wrong passwords for one account
+and 20 in all per 5 minutes, and 5 registrations per 10 minutes. Attempts sent at once, over any number of
+connections, count one by one.
+
+**An existing `server.ini` keeps its old values.** The server writes these limits on the first run only. To take them,
+stop the server, delete the file and start it again, or set the values by hand. `Partition = Endpoint` there means all
+players of one address still share one budget.
+
+## Password hashing
+
+`[Security] Pbkdf2Iterations` is 310000. One sign-in takes about 0.4 s of one processor at that count; the server runs
+at most half as many at once as it has processors. **Do not change it once accounts exist:** the count is not stored
+with a password, so no account could sign in.

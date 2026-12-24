@@ -46,6 +46,7 @@ Active design specifications, architecture decision records, balance reports, an
 
 - [audio.md](audio.md) — 5-bus OpenAL Soft client audio engine, 32-voice pool, ducking, and LUFS mastering ([ADR-057](adr/ADR-057-audio.md)).
 - Art & UI guides: [character-bodies.md](art/character-bodies.md) · [combat-animation.md](art/combat-animation.md) · [graphics-quality.md](art/graphics-quality.md) · [menu-ui.md](art/menu-ui.md) · [ui-audit.md](art/ui-audit.md) · [hud-ui.md](art/hud-ui.md).
+- [server-settings.md](server-settings.md) — `server.ini`: limits per client address and password hashing.
 - [persistence.md](persistence.md) — SQLite and PostgreSQL, and how to run the store tests on PostgreSQL.
 - [performance.md](performance.md) — How to measure the server tick and the client frame, current numbers, and next candidates.
 - [balance/README.md](balance/README.md) & [balance/balance-report.md](balance/balance-report.md) — Whole-game `Carbon.BalanceSim` simulation across all 12 Power Realms and 6 gear tiers.
