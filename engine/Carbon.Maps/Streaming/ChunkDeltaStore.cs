@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.Threading;
 using Carbon.Maps.Data;
 
@@ -18,9 +17,33 @@ public sealed class ChunkDeltaStore
     private readonly ConcurrentDictionary<long, ChunkDelta> _deltas = new();
     private readonly Lock _snapshotGate = new();
     private ChunkDelta[] _snapshot = [];
+    private bool _snapshotStale;
 
-    /// <summary>Gets a zero-allocation read-only span over every recorded delta.</summary>
-    public ReadOnlySpan<ChunkDelta> All => Volatile.Read(ref _snapshot);
+    /// <summary>
+    /// Gets a read-only span over every recorded delta. It is rebuilt on the first read after the set changed, so loading
+    /// many rows copies the set once, and a published array is never written again.
+    /// </summary>
+    public ReadOnlySpan<ChunkDelta> All
+    {
+        get
+        {
+            if (Volatile.Read(ref _snapshotStale))
+            {
+                lock (_snapshotGate)
+                {
+                    if (_snapshotStale)
+                    {
+                        this.RebuildSnapshot();
+                    }
+                }
+            }
+
+            return Volatile.Read(ref _snapshot);
+        }
+    }
+
+    /// <summary>Gets the number of snapshots built so far (tests).</summary>
+    internal int SnapshotBuilds { get; private set; }
 
     /// <summary>Gets the number of edited chunks.</summary>
     public int Count => _deltas.Count;
@@ -67,7 +90,7 @@ public sealed class ChunkDeltaStore
         ChunkDelta created = new(chunkX, chunkY);
         if (_deltas.TryAdd(key, created))
         {
-            this.RebuildSnapshot();
+            Volatile.Write(ref _snapshotStale, true);
             return created;
         }
 
@@ -79,28 +102,16 @@ public sealed class ChunkDeltaStore
     internal void Set(ChunkDelta delta)
     {
         _deltas[delta.Key] = delta;
-        this.RebuildSnapshot();
+        Volatile.Write(ref _snapshotStale, true);
     }
 
+    // Call under _snapshotGate. The flag is cleared first, so a write during the copy marks the snapshot stale again.
     private void RebuildSnapshot()
     {
-        lock (_snapshotGate)
-        {
-            int count = _deltas.Count;
-            if (count == 0)
-            {
-                Volatile.Write(ref _snapshot, []);
-                return;
-            }
+        this.SnapshotBuilds++;
+        _ = Interlocked.Exchange(ref _snapshotStale, false);
 
-            ChunkDelta[] next = new ChunkDelta[count];
-            int index = 0;
-            foreach (KeyValuePair<long, ChunkDelta> kvp in _deltas)
-            {
-                next[index++] = kvp.Value;
-            }
-
-            Volatile.Write(ref _snapshot, next);
-        }
+        // Values is a consistent copy of the dictionary, safe against the writer on another thread.
+        Volatile.Write(ref _snapshot, [.. _deltas.Values]);
     }
 }
