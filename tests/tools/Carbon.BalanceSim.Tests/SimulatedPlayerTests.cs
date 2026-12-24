@@ -39,13 +39,13 @@ public sealed class SimulatedPlayerTests
     {
         ProgressionSimulator player = new(s_content.Value, BalanceProfile.Fast);
         uint scroll = s_content.Value.Economy.Items.ResolveId("enchant_scroll_minor");
-        player.Stock.Obtain(scroll, 1L);
-        player.Wallet.Restore(gold, 0, 0);
+        player.State.Stock.Obtain(scroll, 1L);
+        player.State.Wallet.Restore(gold, 0, 0);
 
         player.TryTakeEnchantScroll(scroll, enchantGold: 500L, kitDone: false).Should().Be(taken);
 
-        player.Stock.Count(scroll).Should().Be(taken ? 0L : 1L);
-        player.Wallet.Gold.Should().Be(gold);
+        player.State.Stock.Count(scroll).Should().Be(taken ? 0L : 1L);
+        player.State.Wallet.Gold.Should().Be(gold);
     }
 
     [Fact]
