@@ -556,6 +556,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _inventory, _updates, _outbound, _outboundSink, _progressionService, this, this, this, this);
         _wallets = new Commerce.PlayerWalletService(
             _gate, _players, _simulation, _inventory, _updates, _outbound, _outboundSink, _progressionService, this, this);
+        _bag = new Inventory.InventoryCommandService(
+            _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, () => _itemRules, _progressionService, this, this,
+            _chunkWorld, _codex, this, this, _fishing, this.TileSize, this.IsArenaWorld);
+        _enhancement = new Inventory.ForgeEnhancementService(
+            _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, () => _itemRules, _progressionService, this, this,
+            this, this);
 
         this.PrepareWorldBossSites();
     }

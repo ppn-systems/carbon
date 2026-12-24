@@ -54,6 +54,8 @@ public sealed partial class AuthoritativeWorld :
     private readonly ArenaGrounds _arenas;
     private readonly TowerService _tower;
     private readonly RiftService _rift;
+    private readonly Inventory.ForgeEnhancementService _enhancement;
+    private readonly Inventory.InventoryCommandService _bag;
     private readonly Commerce.PlayerWalletService _wallets;
     private readonly Sockets.SocketService _sockets;
     private readonly Enchanting.EnchantingService _enchanting;
@@ -477,4 +479,78 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc cref="Commerce.PlayerWalletService.TryRepairItem"/>
     public WorldMutationOutcome TryRepairItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue) =>
         _wallets.TryRepairItem(connectionId, slotIndex, expectedItemId, steps, venue);
+
+    // Inventory and loot.
+
+    /// <inheritdoc cref="Inventory.InventoryCommandService.TryGetInventorySnapshot"/>
+    public bool TryGetInventorySnapshot(ulong connectionId, List<(ushort SlotIndex, ItemSlot Slot)> output) =>
+        _bag.TryGetInventorySnapshot(connectionId, output);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSelectHotbarSlotAsync(ulong connectionId, byte slotIndex) =>
+        _commands.SubmitAsync(WorldCommandKind.SelectHotbarSlot, connectionId, slotIndex);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitCraftRecipeAsync(ulong connectionId, ushort recipeId, ushort quantity) =>
+        _commands.SubmitAsync(WorldCommandKind.CraftRecipe, connectionId, recipeId, quantity);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitMoveInventorySlotAsync(ulong connectionId, ushort fromSlot, ushort toSlot, ushort expectedItemId) =>
+        _commands.SubmitAsync(WorldCommandKind.MoveInventorySlot, connectionId, fromSlot, toSlot, arg3: expectedItemId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSplitInventorySlotAsync(ulong connectionId, ushort fromSlot, ushort toSlot, ushort quantity, ushort expectedItemId) =>
+        _commands.SubmitAsync(WorldCommandKind.SplitInventorySlot, connectionId, fromSlot, toSlot, quantity, expectedItemId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSortInventoryAsync(ulong connectionId) =>
+        _commands.SubmitAsync(WorldCommandKind.SortInventory, connectionId, arg0: 0);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitDestroyInventoryItemAsync(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId) =>
+        _commands.SubmitAsync(WorldCommandKind.DestroyInventoryItem, connectionId, slotIndex, arg2: quantity, arg3: expectedItemId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitUpgradeInventoryItemAsync(ulong connectionId, ushort slotIndex, ushort protectionItemId = 0) =>
+        _commands.SubmitAsync(WorldCommandKind.UpgradeInventoryItem, connectionId, slotIndex, protectionItemId);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitDropInventoryItemAsync(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId) =>
+        _commands.SubmitAsync(WorldCommandKind.DropInventoryItem, connectionId, slotIndex, arg2: quantity, arg3: expectedItemId);
+
+    /// <inheritdoc cref="Inventory.InventoryCommandService.TrySelectHotbarSlot"/>
+    public OpStatus TrySelectHotbarSlot(ulong connectionId, byte slotIndex) => _bag.TrySelectHotbarSlot(connectionId, slotIndex);
+
+    /// <inheritdoc cref="Inventory.InventoryCommandService.TryCraftRecipe"/>
+    public OpStatus TryCraftRecipe(ulong connectionId, ushort recipeId, ushort quantity) => _bag.TryCraftRecipe(connectionId, recipeId, quantity);
+
+    /// <inheritdoc cref="Inventory.InventoryCommandService.TryMoveInventorySlot"/>
+    public OpStatus TryMoveInventorySlot(ulong connectionId, ushort fromSlot, ushort toSlot, ushort expectedItemId = 0) =>
+        _bag.TryMoveInventorySlot(connectionId, fromSlot, toSlot, expectedItemId);
+
+    /// <inheritdoc cref="Inventory.InventoryCommandService.TrySplitInventorySlot"/>
+    public OpStatus TrySplitInventorySlot(ulong connectionId, ushort fromSlot, ushort toSlot, ushort quantity, ushort expectedItemId = 0) =>
+        _bag.TrySplitInventorySlot(connectionId, fromSlot, toSlot, quantity, expectedItemId);
+
+    /// <inheritdoc cref="Inventory.InventoryCommandService.TrySortInventory"/>
+    public OpStatus TrySortInventory(ulong connectionId) => _bag.TrySortInventory(connectionId);
+
+    /// <inheritdoc cref="Inventory.InventoryCommandService.TryDestroyInventoryItem"/>
+    public OpStatus TryDestroyInventoryItem(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId = 0) =>
+        _bag.TryDestroyInventoryItem(connectionId, slotIndex, quantity, expectedItemId);
+
+    /// <inheritdoc cref="Inventory.InventoryCommandService.TryDropInventoryItem"/>
+    public OpStatus TryDropInventoryItem(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId = 0) =>
+        _bag.TryDropInventoryItem(connectionId, slotIndex, quantity, expectedItemId);
+
+    /// <inheritdoc cref="Inventory.InventoryCommandService.EnqueuePickupLoot"/>
+    public OpStatus EnqueuePickupLoot(ulong connectionId, ulong lootNetworkId) => _bag.EnqueuePickupLoot(connectionId, lootNetworkId);
+
+    /// <inheritdoc cref="Inventory.ForgeEnhancementService.TryEnhanceInventoryItem"/>
+    public WorldMutationOutcome TryEnhanceInventoryItem(ulong connectionId, ushort slotIndex, ushort protectionItemId, uint deterministicRollSeed = 0U) =>
+        _enhancement.TryEnhanceInventoryItem(connectionId, slotIndex, protectionItemId, deterministicRollSeed);
+
+    private void SpawnGroundLootLocked(Vector2 worldPos, in ItemSlot item) => _groundLoot.Spawn(worldPos, in item);
+
+    private void QueueLootVisualRefreshLocked(ulong lootNetId, Vector2 pos) => _replication.QueueVisualRefresh(lootNetId, pos, _area);
 }
