@@ -10,7 +10,6 @@ using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Ui.Menu;
 using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
@@ -32,21 +31,10 @@ namespace Carbon.Desktop.Scenes;
 /// </summary>
 internal sealed class ServerJoinScene : MenuScene
 {
-    private const int MeterSteps = 4;
     private static readonly ColorRgba s_backdropScrim = new(6, 10, 18, 96);
 
     private readonly ServerJoinForm _form = new();
-    private readonly MenuTextField _nameField;
-    private readonly MenuTextField _passwordField;
-    private readonly MenuTextField _confirmField;
-    private readonly MenuCheckbox _rememberBox;
-    private readonly MenuButton _continueButton;
-    private readonly MenuButton _forgetButton = new(GameText.Get("server_join.clear_saved"), MenuButtonStyle.NeutralSlate);
-    private readonly MenuButton _changeNameButton = new(GameText.Get("server_join.change_name"), MenuButtonStyle.NeutralSlate);
-    private readonly MenuButton _primaryButton = new(GameText.Get("server_join.login_enter"), MenuButtonStyle.SecondaryEmerald);
-    private readonly MenuButton _backButton = new(GameText.Get("login.back"), MenuButtonStyle.NeutralSlate);
-    private readonly CachedText _identityText = new();
-    private readonly CachedText _strengthText = new();
+    private readonly ServerJoinView _view;
     private readonly CancellationTokenSource _cts = new();
 
     private GameServer _server;
@@ -64,59 +52,12 @@ internal sealed class ServerJoinScene : MenuScene
     private Task<WorldEntryOutcome>? _pendingEnterWorld;
     private Task? _pendingRevoke;
 
-    private RectangleF _card;
-    private RectangleF _serverRect;
-    private RectangleF _rememberedDivider;
-    private RectangleF _identityInset;
-    private RectangleF _subtitleRect;
-
     public ServerJoinScene(MenuFlow flow)
         : base(nameof(ServerJoinScene), flow, "server_join")
     {
         _server = flow.SelectedServer;
-        _nameField = new MenuTextField(
-            GameText.Get("character.field.name"),
-            GameText.Get("character.hint.name"),
-            string.Empty,
-            isPassword: false,
-            maxLength: AccountRules.MaxCharacterName)
-        {
-            CharacterTransform = AccountRules.NormalizeCharacterNameChar,
-            CharacterFilter = AccountRules.IsCharacterNameChar,
-            Icon = MenuFieldIcon.Character,
-        };
-        _passwordField = new MenuTextField(
-            GameText.Get("login.field.password"),
-            GameText.Get("login.hint.password"),
-            string.Empty,
-            isPassword: true,
-            maxLength: AccountRules.MaxPassword)
-        {
-            Icon = MenuFieldIcon.Lock,
-            CapsLockMessage = GameText.Get("login.caps_lock_on"),
-        };
-        _confirmField = new MenuTextField(
-            GameText.Get("login.field.confirm"),
-            string.Empty,
-            string.Empty,
-            isPassword: true,
-            maxLength: AccountRules.MaxPassword)
-        {
-            Icon = MenuFieldIcon.Lock,
-            CapsLockMessage = GameText.Get("login.caps_lock_on"),
-        };
-        _rememberBox = new MenuCheckbox(GameText.Get("login.remember_me"))
-        {
-            IsChecked = true,
-            Note = GameText.Get("login.remember_note"),
-        };
-
         _remembered = flow.Accounts.LoadForServer(_server.Host, _server.Port);
-        _continueButton = new MenuButton(
-            _remembered is { } acc
-                ? GameText.Format("login.continue_as", new TextArg("name", acc.Username))
-                : GameText.Get("login.continue"),
-            MenuButtonStyle.SecondaryEmerald);
+        _view = new ServerJoinView(_form, _remembered);
     }
 
     internal ServerJoinMode Mode => _form.Mode;
@@ -125,15 +66,15 @@ internal sealed class ServerJoinScene : MenuScene
 
     internal ServerJoinFocus Focus => _form.Focus;
 
-    internal MenuTextField NameField => _nameField;
+    internal MenuTextField NameField => _view.NameField;
 
-    internal MenuTextField PasswordField => _passwordField;
+    internal MenuTextField PasswordField => _view.PasswordField;
 
-    internal MenuTextField ConfirmField => _confirmField;
+    internal MenuTextField ConfirmField => _view.ConfirmField;
 
-    internal RectangleF PrimaryButtonBounds => _primaryButton.Bounds;
+    internal RectangleF PrimaryButtonBounds => _view.PrimaryButton.Bounds;
 
-    internal RectangleF BackButtonBounds => _backButton.Bounds;
+    internal RectangleF BackButtonBounds => _view.BackButton.Bounds;
 
     internal Task PendingTask =>
         (Task?)_pendingStatus ?? _pendingAuth ?? _pendingRemember ?? _pendingEnterWorld ?? Task.CompletedTask;
@@ -172,7 +113,7 @@ internal sealed class ServerJoinScene : MenuScene
     {
         ArgumentNullException.ThrowIfNull(context);
         base.Enter(context);
-        this.AttachSounds(_continueButton, _forgetButton, _changeNameButton, _primaryButton, _backButton);
+        this.AttachSounds(_view.ContinueButton, _view.ForgetButton, _view.ChangeNameButton, _view.PrimaryButton, _view.BackButton);
 
         _server = this.Flow.SelectedServer;
         UiSettings profile = this.Flow.LoadProfileSettings();
@@ -182,12 +123,12 @@ internal sealed class ServerJoinScene : MenuScene
         _remembered = this.Flow.Accounts.LoadForServer(_server.Host, _server.Port);
         if (_remembered is { } acc)
         {
-            _continueButton.Text = GameText.Format("login.continue_as", new TextArg("name", acc.Username));
+            _view.ContinueButton.Text = GameText.Format("login.continue_as", new TextArg("name", acc.Username));
         }
 
-        _forgetButton.Text = GameText.Get("server_join.clear_saved");
-        _changeNameButton.Text = GameText.Get("server_join.change_name");
-        _backButton.Text = GameText.Get("login.back");
+        _view.ForgetButton.Text = GameText.Get("server_join.clear_saved");
+        _view.ChangeNameButton.Text = GameText.Get("server_join.change_name");
+        _view.BackButton.Text = GameText.Get("login.back");
 
         _autoTokenAttempted = false;
         _manualTokenAttempt = false;
@@ -213,135 +154,17 @@ internal sealed class ServerJoinScene : MenuScene
     }
 
     /// <inheritdoc/>
-    protected override RectangleF Layout(int width, int height)
-    {
-        const float panelW = 480f;
-        const float padX = 32f;
-        float fw = panelW - (padX * 2f);
-        bool hasStatus = this.StatusMessage.Length > 0;
-        float statusReserve = hasStatus ? 50f : 18f;
+    protected override RectangleF Layout(int width, int height) =>
+        _view.Layout(width, height, this.StatusMessage.Length > 0, this.HasOtherRememberedAccount);
 
-        float contentH = this.ComputeContentHeight();
-        float panelH = 72f + contentH + statusReserve;
-        float px = MathF.Floor((width - panelW) * 0.5f);
-        float py = MathF.Max(16f, MathF.Floor((height - panelH) * 0.5f));
-        _card = new RectangleF(px, py, panelW, panelH);
+    /// <inheritdoc/>
+    protected override void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin) => _view.DrawSkins(spriteBatch, skin);
 
-        float fx = px + padX;
-        float y = py + 72f;
-        _serverRect = new RectangleF(fx, y, fw, 20f);
-        y += 28f;
+    /// <inheritdoc/>
+    protected override void DrawGeometry(GeometryBatch geometry, BitmapFont font) => _view.DrawGeometry(geometry, font, this.Elapsed);
 
-        _continueButton.Bounds = default;
-        _forgetButton.Bounds = default;
-        _rememberedDivider = default;
-        _changeNameButton.Bounds = default;
-        _identityInset = default;
-        _subtitleRect = default;
-        _nameField.Bounds = default;
-        _passwordField.Bounds = default;
-        _confirmField.Bounds = default;
-        _rememberBox.Bounds = default;
-
-        switch (_form.Mode)
-        {
-            case ServerJoinMode.Connecting:
-            case ServerJoinMode.EnteringWorld:
-                _subtitleRect = new RectangleF(fx, y + 6f, fw, 24f);
-                _primaryButton.Bounds = default;
-                _backButton.Bounds = new RectangleF(MathF.Floor(px + ((panelW - 180f) * 0.5f)), y + 48f, 180f, 38f);
-                break;
-
-            case ServerJoinMode.Error:
-                _subtitleRect = new RectangleF(fx, y + 6f, fw, 24f);
-                float halfErrW = MathF.Floor((fw - 12f) * 0.5f);
-                _primaryButton.Text = GameText.Get("server_join.retry");
-                _primaryButton.Bounds = new RectangleF(fx, y + 48f, halfErrW, 40f);
-                _backButton.Bounds = new RectangleF(fx + halfErrW + 12f, y + 48f, fw - halfErrW - 12f, 40f);
-                break;
-
-            case ServerJoinMode.ChangeName:
-                _subtitleRect = new RectangleF(fx, y, fw, 22f);
-                y += 50f;
-                _nameField.Bounds = new RectangleF(fx, y, fw, 38f);
-                y += 72f;
-                float halfChangeW = MathF.Floor((fw - 12f) * 0.5f);
-                _primaryButton.Text = GameText.Get("server_join.continue_name");
-                _primaryButton.Bounds = new RectangleF(fx, y, halfChangeW, 40f);
-                _backButton.Bounds = new RectangleF(fx + halfChangeW + 12f, y, fw - halfChangeW - 12f, 40f);
-                break;
-
-            case ServerJoinMode.Login:
-                if (this.HasOtherRememberedAccount)
-                {
-                    const float forgetW = 110f;
-                    _continueButton.Bounds = new RectangleF(fx, y, fw - forgetW - 10f, 36f);
-                    _forgetButton.Bounds = new RectangleF(fx + fw - forgetW, y, forgetW, 36f);
-                    _rememberedDivider = new RectangleF(fx, _continueButton.Bounds.Bottom + 9f, fw, 1f);
-                    y += 54f;
-                }
-
-                this.LayoutIdentityStrip(fx, fw, y);
-                y += 66f;
-                _passwordField.Bounds = new RectangleF(fx, y, fw, 38f);
-                y += 64f;
-                _rememberBox.Bounds = new RectangleF(fx, y, fw, 40f);
-                y += 54f;
-                this.LayoutFooterPair(fx, fw, y, GameText.Get("server_join.login_enter"));
-                break;
-
-            case ServerJoinMode.Register:
-                if (this.HasOtherRememberedAccount)
-                {
-                    const float forgetW = 110f;
-                    _continueButton.Bounds = new RectangleF(fx, y, fw - forgetW - 10f, 36f);
-                    _forgetButton.Bounds = new RectangleF(fx + fw - forgetW, y, forgetW, 36f);
-                    _rememberedDivider = new RectangleF(fx, _continueButton.Bounds.Bottom + 9f, fw, 1f);
-                    y += 54f;
-                }
-
-                this.LayoutIdentityStrip(fx, fw, y);
-                y += 66f;
-                _passwordField.Bounds = new RectangleF(fx, y, fw, 38f);
-                y += 88f;
-                _confirmField.Bounds = new RectangleF(fx, y, fw, 38f);
-                y += 64f;
-                _rememberBox.Bounds = new RectangleF(fx, y, fw, 40f);
-                y += 54f;
-                this.LayoutFooterPair(fx, fw, y, GameText.Get("server_join.register_enter"));
-                break;
-
-            default:
-                break;
-        }
-
-        return _card;
-    }
-
-    private float ComputeContentHeight() => _form.Mode switch
-    {
-        ServerJoinMode.Connecting or ServerJoinMode.EnteringWorld => 116f,
-        ServerJoinMode.Error => 118f,
-        ServerJoinMode.ChangeName => 190f,
-        ServerJoinMode.Login => (this.HasOtherRememberedAccount ? 54f : 0f) + 252f,
-        ServerJoinMode.Register => (this.HasOtherRememberedAccount ? 54f : 0f) + 340f,
-        _ => 116f,
-    };
-
-    private void LayoutIdentityStrip(float fx, float fw, float y)
-    {
-        const float changeW = 104f;
-        _identityInset = new RectangleF(fx, y, fw - changeW - 10f, 34f);
-        _changeNameButton.Bounds = new RectangleF(fx + fw - changeW, y, changeW, 34f);
-    }
-
-    private void LayoutFooterPair(float fx, float fw, float y, string primaryLabel)
-    {
-        float halfW = MathF.Floor((fw - 12f) * 0.5f);
-        _primaryButton.Text = primaryLabel;
-        _primaryButton.Bounds = new RectangleF(fx + halfW + 12f, y, fw - halfW - 12f, 40f);
-        _backButton.Bounds = new RectangleF(fx, y, halfW, 40f);
-    }
+    /// <inheritdoc/>
+    protected override void DrawTexts(SpriteBatch spriteBatch, BitmapFont font) => _view.DrawTexts(spriteBatch, font, _server, _profileName);
 
     /// <inheritdoc/>
     protected override void UpdateMenu(SceneContext context, float dt)
@@ -364,8 +187,8 @@ internal sealed class ServerJoinScene : MenuScene
             return;
         }
 
-        _backButton.IsEnabled = !busy || _form.Mode is ServerJoinMode.Connecting or ServerJoinMode.EnteringWorld;
-        if (_backButton.Update(mousePos, leftDown, leftPressed, dt))
+        _view.BackButton.IsEnabled = !busy || _form.Mode is ServerJoinMode.Connecting or ServerJoinMode.EnteringWorld;
+        if (_view.BackButton.Update(mousePos, leftDown, leftPressed, dt))
         {
             this.HandleBack(context);
             return;
@@ -378,8 +201,8 @@ internal sealed class ServerJoinScene : MenuScene
 
         if (_form.Mode == ServerJoinMode.Error)
         {
-            _primaryButton.IsEnabled = !busy;
-            if (!busy && _primaryButton.Update(mousePos, leftDown, leftPressed, dt))
+            _view.PrimaryButton.IsEnabled = !busy;
+            if (!busy && _view.PrimaryButton.Update(mousePos, leftDown, leftPressed, dt))
             {
                 this.BeginInitialJoin();
             }
@@ -396,11 +219,11 @@ internal sealed class ServerJoinScene : MenuScene
         {
             if (_form.Focus == ServerJoinFocus.RememberMe && _form.Mode is ServerJoinMode.Login or ServerJoinMode.Register)
             {
-                _rememberBox.IsChecked = !_rememberBox.IsChecked;
+                _view.RememberBox.IsChecked = !_view.RememberBox.IsChecked;
             }
             else if (_form.Focus == ServerJoinFocus.ShowPassword && _form.Mode is ServerJoinMode.Login or ServerJoinMode.Register)
             {
-                this.ToggleReveal();
+                _view.ToggleReveal();
             }
         }
 
@@ -408,56 +231,56 @@ internal sealed class ServerJoinScene : MenuScene
         {
             if (_form.Mode is ServerJoinMode.Login or ServerJoinMode.Register)
             {
-                if (_passwordField.RevealBounds.Contains(mousePos))
+                if (_view.PasswordField.RevealBounds.Contains(mousePos))
                 {
-                    this.ToggleReveal();
+                    _view.ToggleReveal();
                     _form.Focus = ServerJoinFocus.Password;
                 }
-                else if (_form.Mode == ServerJoinMode.Register && _confirmField.RevealBounds.Contains(mousePos))
+                else if (_form.Mode == ServerJoinMode.Register && _view.ConfirmField.RevealBounds.Contains(mousePos))
                 {
-                    this.ToggleReveal();
+                    _view.ToggleReveal();
                     _form.Focus = ServerJoinFocus.Confirm;
                 }
-                else if (_passwordField.Bounds.Contains(mousePos))
+                else if (_view.PasswordField.Bounds.Contains(mousePos))
                 {
                     _form.Focus = ServerJoinFocus.Password;
                 }
-                else if (_form.Mode == ServerJoinMode.Register && _confirmField.Bounds.Contains(mousePos))
+                else if (_form.Mode == ServerJoinMode.Register && _view.ConfirmField.Bounds.Contains(mousePos))
                 {
                     _form.Focus = ServerJoinFocus.Confirm;
                 }
             }
-            else if (_form.Mode == ServerJoinMode.ChangeName && _nameField.Bounds.Contains(mousePos))
+            else if (_form.Mode == ServerJoinMode.ChangeName && _view.NameField.Bounds.Contains(mousePos))
             {
                 _form.Focus = ServerJoinFocus.Name;
             }
         }
 
-        if (!busy && _form.Mode is ServerJoinMode.Login or ServerJoinMode.Register && _rememberBox.Update(mousePos, leftPressed, dt))
+        if (!busy && _form.Mode is ServerJoinMode.Login or ServerJoinMode.Register && _view.RememberBox.Update(mousePos, leftPressed, dt))
         {
             _form.Focus = ServerJoinFocus.RememberMe;
         }
 
-        this.SyncFocus();
+        _view.SyncFocus();
         if (_form.Mode == ServerJoinMode.ChangeName)
         {
-            _nameField.Update(dt, mousePos, leftPressed: false);
+            _view.NameField.Update(dt, mousePos, leftPressed: false);
         }
         else
         {
-            _passwordField.Update(dt, mousePos, leftPressed: false);
+            _view.PasswordField.Update(dt, mousePos, leftPressed: false);
             if (_form.Mode == ServerJoinMode.Register)
             {
-                _confirmField.Update(dt, mousePos, leftPressed: false);
+                _view.ConfirmField.Update(dt, mousePos, leftPressed: false);
             }
         }
 
-        this.RefreshFeedback();
+        _view.RefreshFeedback(_profileName, this.CapsLock.IsOn);
 
         if (_form.Mode is ServerJoinMode.Login or ServerJoinMode.Register)
         {
-            _changeNameButton.IsEnabled = !busy;
-            if (!busy && _changeNameButton.Update(mousePos, leftDown, leftPressed, dt))
+            _view.ChangeNameButton.IsEnabled = !busy;
+            if (!busy && _view.ChangeNameButton.Update(mousePos, leftDown, leftPressed, dt))
             {
                 this.OpenChangeName(canReturn: true, statusMessage: string.Empty, isError: false);
                 return;
@@ -465,16 +288,16 @@ internal sealed class ServerJoinScene : MenuScene
 
             if (this.HasOtherRememberedAccount && _remembered is { } rememberedAccount)
             {
-                _continueButton.IsEnabled = !busy;
-                _continueButton.IsBusy = busy && _manualTokenAttempt;
-                _forgetButton.IsEnabled = !busy;
-                if (!busy && _continueButton.Update(mousePos, leftDown, leftPressed, dt))
+                _view.ContinueButton.IsEnabled = !busy;
+                _view.ContinueButton.IsBusy = busy && _manualTokenAttempt;
+                _view.ForgetButton.IsEnabled = !busy;
+                if (!busy && _view.ContinueButton.Update(mousePos, leftDown, leftPressed, dt))
                 {
                     this.BeginRememberedOtherLogin(rememberedAccount);
                     return;
                 }
 
-                if (!busy && _forgetButton.Update(mousePos, leftDown, leftPressed, dt))
+                if (!busy && _view.ForgetButton.Update(mousePos, leftDown, leftPressed, dt))
                 {
                     _pendingRevoke = this.Flow.ForgetAsync(rememberedAccount);
                     _remembered = null;
@@ -484,9 +307,9 @@ internal sealed class ServerJoinScene : MenuScene
             }
         }
 
-        _primaryButton.IsEnabled = !busy;
-        _primaryButton.IsBusy = busy && !_manualTokenAttempt;
-        bool clicked = _primaryButton.Update(mousePos, leftDown, leftPressed, dt);
+        _view.PrimaryButton.IsEnabled = !busy;
+        _view.PrimaryButton.IsBusy = busy && !_manualTokenAttempt;
+        bool clicked = _view.PrimaryButton.Update(mousePos, leftDown, leftPressed, dt);
         bool enter = kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter);
         bool spaceOnSubmit = kb.IsKeyPressed(Key.Space) && _form.Focus == ServerJoinFocus.Submit;
         if (busy)
@@ -499,197 +322,7 @@ internal sealed class ServerJoinScene : MenuScene
             this.SubmitPrimary();
         }
 
-        this.SyncFocus();
-    }
-
-    /// <inheritdoc/>
-    protected override void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin)
-    {
-        _backButton.DrawSkin(spriteBatch, skin);
-
-        switch (_form.Mode)
-        {
-            case ServerJoinMode.Error:
-                _primaryButton.DrawSkin(spriteBatch, skin);
-                break;
-
-            case ServerJoinMode.ChangeName:
-                _nameField.DrawSkin(spriteBatch, skin);
-                _primaryButton.DrawSkin(spriteBatch, skin);
-                break;
-
-            case ServerJoinMode.Login:
-                if (this.HasOtherRememberedAccount)
-                {
-                    _continueButton.DrawSkin(spriteBatch, skin);
-                    _forgetButton.DrawSkin(spriteBatch, skin);
-                }
-
-                skin.DrawInset(spriteBatch, in _identityInset, UiPalette.SlotFill, UiPalette.BorderSubtle);
-                _changeNameButton.DrawSkin(spriteBatch, skin);
-                _passwordField.DrawSkin(spriteBatch, skin);
-                _rememberBox.DrawSkin(spriteBatch, skin);
-                _primaryButton.DrawSkin(spriteBatch, skin);
-                break;
-
-            case ServerJoinMode.Register:
-                if (this.HasOtherRememberedAccount)
-                {
-                    _continueButton.DrawSkin(spriteBatch, skin);
-                    _forgetButton.DrawSkin(spriteBatch, skin);
-                }
-
-                skin.DrawInset(spriteBatch, in _identityInset, UiPalette.SlotFill, UiPalette.BorderSubtle);
-                _changeNameButton.DrawSkin(spriteBatch, skin);
-                _passwordField.DrawSkin(spriteBatch, skin);
-                _confirmField.DrawSkin(spriteBatch, skin);
-                _rememberBox.DrawSkin(spriteBatch, skin);
-                _primaryButton.DrawSkin(spriteBatch, skin);
-                break;
-
-            case ServerJoinMode.Connecting:
-            case ServerJoinMode.EnteringWorld:
-            default:
-                break;
-        }
-    }
-
-    /// <inheritdoc/>
-    protected override void DrawGeometry(GeometryBatch geometry, BitmapFont font)
-    {
-        _backButton.DrawOverlay(geometry);
-
-        switch (_form.Mode)
-        {
-            case ServerJoinMode.Error:
-                _primaryButton.DrawOverlay(geometry);
-                break;
-
-            case ServerJoinMode.ChangeName:
-                _nameField.DrawCursorGeometry(geometry, font);
-                _primaryButton.DrawOverlay(geometry);
-                break;
-
-            case ServerJoinMode.Login:
-                if (this.HasOtherRememberedAccount)
-                {
-                    _continueButton.DrawOverlay(geometry);
-                    _forgetButton.DrawOverlay(geometry);
-                    geometry.FillRectangle(in _rememberedDivider, MenuPalette.Divider);
-                }
-
-                _changeNameButton.DrawOverlay(geometry);
-                _passwordField.DrawCursorGeometry(geometry, font);
-                this.DrawRevealFocusRing(geometry);
-                _rememberBox.DrawGeometry(geometry);
-                _primaryButton.DrawOverlay(geometry);
-                break;
-
-            case ServerJoinMode.Register:
-                if (this.HasOtherRememberedAccount)
-                {
-                    _continueButton.DrawOverlay(geometry);
-                    _forgetButton.DrawOverlay(geometry);
-                    geometry.FillRectangle(in _rememberedDivider, MenuPalette.Divider);
-                }
-
-                _changeNameButton.DrawOverlay(geometry);
-                _passwordField.DrawCursorGeometry(geometry, font);
-                _confirmField.DrawCursorGeometry(geometry, font);
-                if (this.ShowsMeter())
-                {
-                    DrawStrengthMeter(geometry, _passwordField.Bounds, _form.Strength);
-                }
-
-                this.DrawRevealFocusRing(geometry);
-                _rememberBox.DrawGeometry(geometry);
-                _primaryButton.DrawOverlay(geometry);
-                break;
-
-            case ServerJoinMode.Connecting:
-            case ServerJoinMode.EnteringWorld:
-            default:
-                break;
-        }
-    }
-
-    /// <inheritdoc/>
-    protected override void DrawTexts(SpriteBatch spriteBatch, BitmapFont font)
-    {
-        ColorRgba black = UiPalette.TextOutline;
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, font, ServerSelectScene.DisplayName(_server), in _serverRect, UiPalette.TextMuted, black, 0.92f);
-
-        _backButton.DrawText(spriteBatch, font);
-
-        switch (_form.Mode)
-        {
-            case ServerJoinMode.Connecting:
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("server_join.connecting"), in _subtitleRect, UiPalette.TextWarm, black, 1f);
-                break;
-
-            case ServerJoinMode.EnteringWorld:
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("server_join.entering_world"), in _subtitleRect, UiPalette.TextWarm, black, 1f);
-                break;
-
-            case ServerJoinMode.Error:
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("server_join.error.connection_failed"), in _subtitleRect, MenuPalette.ErrorText, black, 1f);
-                _primaryButton.DrawText(spriteBatch, font);
-                break;
-
-            case ServerJoinMode.ChangeName:
-                NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("server_join.change_name_subtitle"), in _subtitleRect, UiPalette.TextMuted, black, 0.92f);
-                _nameField.DrawText(spriteBatch, font);
-                _primaryButton.DrawText(spriteBatch, font);
-                break;
-
-            case ServerJoinMode.Login:
-                this.DrawIdentityAndRememberedTexts(spriteBatch, font, "server_join.login_subtitle", black);
-                _passwordField.DrawText(spriteBatch, font);
-                _rememberBox.DrawText(spriteBatch, font);
-                _primaryButton.DrawText(spriteBatch, font);
-                break;
-
-            case ServerJoinMode.Register:
-                this.DrawIdentityAndRememberedTexts(spriteBatch, font, "server_join.register_subtitle", black);
-                _passwordField.DrawText(spriteBatch, font);
-                _confirmField.DrawText(spriteBatch, font);
-                _rememberBox.DrawText(spriteBatch, font);
-                _primaryButton.DrawText(spriteBatch, font);
-                break;
-
-            default:
-                break;
-        }
-    }
-
-    private void DrawIdentityAndRememberedTexts(SpriteBatch spriteBatch, BitmapFont font, string subtitleKey, ColorRgba black)
-    {
-        if (this.HasOtherRememberedAccount)
-        {
-            _continueButton.DrawText(spriteBatch, font);
-            _forgetButton.DrawText(spriteBatch, font);
-        }
-
-        string identityLine = _identityText.Format(subtitleKey, new TextArg("name", _profileName));
-        NineSliceUiSkin.DrawTruncatedOutlinedString(
-            spriteBatch,
-            font,
-            identityLine,
-            new Vector2(_identityInset.X + 10f, _identityInset.Y + 8f),
-            _identityInset.Width - 20f,
-            UiPalette.TextWarm,
-            black,
-            1f);
-        _changeNameButton.DrawText(spriteBatch, font);
-    }
-
-    private void DrawRevealFocusRing(GeometryBatch geometry)
-    {
-        if (_form.Focus == ServerJoinFocus.ShowPassword)
-        {
-            RectangleF eye = _passwordField.RevealBounds;
-            MenuButton.DrawFocusRing(geometry, new RectangleF(eye.X + 3f, eye.Y + 3f, eye.Width - 6f, eye.Height - 6f), this.Elapsed);
-        }
+        _view.SyncFocus();
     }
 
     /// <inheritdoc/>
@@ -702,16 +335,16 @@ internal sealed class ServerJoinScene : MenuScene
 
         if (_form.Mode == ServerJoinMode.ChangeName)
         {
-            _ = _nameField.AppendChar(ch);
+            _ = _view.NameField.AppendChar(ch);
             return;
         }
 
         if (_form.Mode is ServerJoinMode.Login or ServerJoinMode.Register)
         {
-            _ = _passwordField.AppendChar(ch);
+            _ = _view.PasswordField.AppendChar(ch);
             if (_form.Mode == ServerJoinMode.Register)
             {
-                _ = _confirmField.AppendChar(ch);
+                _ = _view.ConfirmField.AppendChar(ch);
             }
         }
     }
@@ -726,16 +359,16 @@ internal sealed class ServerJoinScene : MenuScene
 
         if (_form.Mode == ServerJoinMode.ChangeName)
         {
-            _nameField.Backspace();
+            _view.NameField.Backspace();
             return;
         }
 
         if (_form.Mode is ServerJoinMode.Login or ServerJoinMode.Register)
         {
-            _passwordField.Backspace();
+            _view.PasswordField.Backspace();
             if (_form.Mode == ServerJoinMode.Register)
             {
-                _confirmField.Backspace();
+                _view.ConfirmField.Backspace();
             }
         }
     }
@@ -785,8 +418,8 @@ internal sealed class ServerJoinScene : MenuScene
 
         _form.ResetForMode(ServerJoinMode.ChangeName);
         _form.ProfileName = _profileName;
-        _nameField.Text = _profileName;
-        this.SyncFocus();
+        _view.NameField.Text = _profileName;
+        _view.SyncFocus();
         this.SetStatus(statusMessage, isError);
     }
 
@@ -795,7 +428,7 @@ internal sealed class ServerJoinScene : MenuScene
         if (_form.Mode == ServerJoinMode.ChangeName && _canReturnFromChangeName)
         {
             _form.ResetForMode(_modeBeforeChangeName);
-            this.SyncFocus();
+            _view.SyncFocus();
             this.SetStatus(string.Empty, isError: false);
             return;
         }
@@ -808,18 +441,18 @@ internal sealed class ServerJoinScene : MenuScene
     {
         if (_form.Mode == ServerJoinMode.ChangeName)
         {
-            _form.ProfileName = _nameField.Text;
+            _form.ProfileName = _view.NameField.Text;
             _form.MarkSubmitAttempted();
-            this.RefreshFeedback();
+            _view.RefreshFeedback(_profileName, this.CapsLock.IsOn);
             if (_form.Validate() is { } nameErr)
             {
                 this.SetStatus(GameText.Get(nameErr), isError: true);
                 _form.Focus = ServerJoinFocus.Name;
-                this.SyncFocus();
+                _view.SyncFocus();
                 return;
             }
 
-            string normalized = _nameField.Text.Trim();
+            string normalized = _view.NameField.Text.Trim();
             UiSettings settings = this.Flow.LoadProfileSettings();
             settings.CharacterName = normalized;
             settings.Save();
@@ -835,18 +468,18 @@ internal sealed class ServerJoinScene : MenuScene
         }
 
         _form.ProfileName = _profileName;
-        _form.Password = _passwordField.Text;
-        _form.Confirm = _confirmField.Text;
-        _form.RememberMe = _rememberBox.IsChecked;
+        _form.Password = _view.PasswordField.Text;
+        _form.Confirm = _view.ConfirmField.Text;
+        _form.RememberMe = _view.RememberBox.IsChecked;
         _form.MarkSubmitAttempted();
-        this.RefreshFeedback();
+        _view.RefreshFeedback(_profileName, this.CapsLock.IsOn);
         if (_form.Validate() is { } errorKey)
         {
             this.SetStatus(GameText.Get(errorKey), isError: true);
             _form.Focus = _form.VisiblePasswordError() is not null
                 ? ServerJoinFocus.Password
                 : ServerJoinFocus.Confirm;
-            this.SyncFocus();
+            _view.SyncFocus();
             return;
         }
 
@@ -915,21 +548,21 @@ internal sealed class ServerJoinScene : MenuScene
             switch (outcome.Availability)
             {
                 case ProfileAvailability.Available:
-                    _passwordField.Text = string.Empty;
-                    _confirmField.Text = string.Empty;
-                    _passwordField.IsRevealed = false;
-                    _confirmField.IsRevealed = false;
+                    _view.PasswordField.Text = string.Empty;
+                    _view.ConfirmField.Text = string.Empty;
+                    _view.PasswordField.IsRevealed = false;
+                    _view.ConfirmField.IsRevealed = false;
                     _form.ResetForMode(ServerJoinMode.Register);
-                    this.SyncFocus();
+                    _view.SyncFocus();
                     this.SetStatus(string.Empty, isError: false);
                     return false;
 
                 case ProfileAvailability.Registered:
-                    _passwordField.Text = string.Empty;
-                    _confirmField.Text = string.Empty;
-                    _passwordField.IsRevealed = false;
+                    _view.PasswordField.Text = string.Empty;
+                    _view.ConfirmField.Text = string.Empty;
+                    _view.PasswordField.IsRevealed = false;
                     _form.ResetForMode(ServerJoinMode.Login);
-                    this.SyncFocus();
+                    _view.SyncFocus();
                     this.SetStatus(string.Empty, isError: false);
                     return false;
 
@@ -1008,10 +641,10 @@ internal sealed class ServerJoinScene : MenuScene
                 return false;
             }
 
-            _passwordField.Text = string.Empty;
-            _confirmField.Text = string.Empty;
-            _passwordField.IsRevealed = false;
-            _confirmField.IsRevealed = false;
+            _view.PasswordField.Text = string.Empty;
+            _view.ConfirmField.Text = string.Empty;
+            _view.PasswordField.IsRevealed = false;
+            _view.ConfirmField.IsRevealed = false;
             _form.Password = string.Empty;
             _form.Confirm = string.Empty;
 
@@ -1091,97 +724,5 @@ internal sealed class ServerJoinScene : MenuScene
         _busy = true;
         this.SetStatus(string.Empty, isError: false);
         _pendingEnterWorld = this.Flow.EnterWorldFromProfileAsync(_cts.Token);
-    }
-
-    private void ToggleReveal()
-    {
-        _passwordField.ToggleReveal();
-        if (_form.Mode == ServerJoinMode.Register)
-        {
-            _confirmField.IsRevealed = _passwordField.IsRevealed;
-        }
-    }
-
-    private void SyncFocus()
-    {
-        _nameField.IsFocused = _form.Mode == ServerJoinMode.ChangeName && _form.Focus == ServerJoinFocus.Name;
-        _passwordField.IsFocused = _form.Mode is ServerJoinMode.Login or ServerJoinMode.Register && _form.Focus == ServerJoinFocus.Password;
-        _confirmField.IsFocused = _form.Mode == ServerJoinMode.Register && _form.Focus == ServerJoinFocus.Confirm;
-        _rememberBox.IsFocused = _form.Mode is ServerJoinMode.Login or ServerJoinMode.Register && _form.Focus == ServerJoinFocus.RememberMe;
-        _primaryButton.IsFocused = _form.Focus == ServerJoinFocus.Submit;
-    }
-
-    private void RefreshFeedback()
-    {
-        _form.ProfileName = _form.Mode == ServerJoinMode.ChangeName ? _nameField.Text : _profileName;
-        _form.Password = _passwordField.Text;
-        _form.Confirm = _confirmField.Text;
-        _passwordField.IsCapsLockOn = this.CapsLock.IsOn;
-        _confirmField.IsCapsLockOn = this.CapsLock.IsOn;
-
-        if (_form.Mode == ServerJoinMode.ChangeName)
-        {
-            if (_form.VisibleNameError() is { } nameErr)
-            {
-                _nameField.SetFeedback(FieldFeedback.Error, GameText.Get(nameErr));
-            }
-            else
-            {
-                _nameField.SetFeedback(
-                    CharacterNameRules.IsValid(_nameField.Text.Trim()) ? FieldFeedback.Success : FieldFeedback.None,
-                    string.Empty);
-            }
-
-            return;
-        }
-
-        if (_form.VisiblePasswordError() is { } pwdError)
-        {
-            _passwordField.SetFeedback(FieldFeedback.Error, GameText.Get(pwdError));
-        }
-        else if (_form.Mode == ServerJoinMode.Register && _form.Password.Length > 0)
-        {
-            string word = GameText.Get(PasswordStrength.LabelKey(_form.Strength));
-            _passwordField.SetFeedback(FieldFeedback.Hint, _strengthText.Format("login.strength.label", new TextArg("level", word)));
-        }
-        else
-        {
-            _passwordField.SetFeedback(FieldFeedback.None, string.Empty);
-        }
-
-        if (_form.Mode == ServerJoinMode.Register)
-        {
-            if (_form.VisibleConfirmError() is { } confirmError)
-            {
-                _confirmField.SetFeedback(FieldFeedback.Error, GameText.Get(confirmError));
-            }
-            else
-            {
-                _confirmField.SetFeedback(_form.PasswordsMatch ? FieldFeedback.Success : FieldFeedback.None, GameText.Get("login.passwords_match"));
-            }
-        }
-    }
-
-    private bool ShowsMeter() =>
-        _passwordField.Length > 0 && _passwordField.Feedback != FieldFeedback.Error && !_passwordField.ShowsCapsLockWarning;
-
-    private static void DrawStrengthMeter(GeometryBatch geometry, in RectangleF field, PasswordStrengthLevel level)
-    {
-        const float segW = 34f;
-        const float gap = 4f;
-        int lit = (int)level;
-        ColorRgba color = level switch
-        {
-            PasswordStrengthLevel.TooShort or PasswordStrengthLevel.Weak => MenuPalette.ErrorText,
-            PasswordStrengthLevel.Fair => MenuPalette.WarningText,
-            PasswordStrengthLevel.Good or PasswordStrengthLevel.Strong => MenuPalette.SuccessText,
-            _ => MenuPalette.SuccessText,
-        };
-        float x = field.Right - ((segW + gap) * MeterSteps) + gap;
-        float y = field.Bottom + 10f;
-        for (int i = 0; i < MeterSteps; i++)
-        {
-            geometry.FillRectangle(new RectangleF(x + (i * (segW + gap)), y, segW, 5f), i < lit ? color : MenuPalette.MeterTrack);
-        }
     }
 }

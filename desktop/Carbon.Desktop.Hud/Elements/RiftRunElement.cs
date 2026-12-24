@@ -1,0 +1,49 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Rift;
+using Carbon.Graphics.Batching.Sprites;
+
+using System;
+using System.Numerics;
+using Carbon.Contracts.Items;
+namespace Carbon.Desktop.Hud.Elements;
+
+/// <summary>The run display of a party rift (ADR-106).</summary>
+public sealed class RiftRunElement : HudElementView
+{
+    private readonly HudSurface _surface;
+
+    internal RiftRunElement(HudSurface surface) => _surface = surface;
+
+    private readonly RiftRunWidget _widget = new();
+
+    internal override HudElement Element => HudElement.RiftRun;
+
+    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    {
+        RiftView run = f.World.Rift;
+        RiftRunWidget.DrawSkin(spriteBatch, f.Skin, in run, f.ViewportWidth, f.BackgroundMouse, _surface.State.PointerDown);
+    }
+
+    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    {
+        RiftView run = f.World.Rift;
+        _widget.DrawText(spriteBatch, f.Fonts.Ui, in run, f.ViewportWidth);
+    }
+
+    /// <summary>Handles a click on the rift run's Leave button; returns <see langword="true"/> when it took the click.</summary>
+    public bool HandleRiftRunClick(IWorldReadModel world, IGameplayController controller, Vector2 mousePos, int viewportWidth)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(controller);
+        (mousePos, viewportWidth) = _surface.ToCanvas(mousePos, viewportWidth);
+        if (!_surface.State.IsVisible || _surface.State.HasActiveModal || !world.Rift.IsRunning || !RiftRunWidget.LeaveButton(viewportWidth).Contains(mousePos))
+        {
+            return false;
+        }
+
+        _ = controller.TrySendRiftCommand(RiftAction.Leave, 0UL, 0);
+        return true;
+    }
+}

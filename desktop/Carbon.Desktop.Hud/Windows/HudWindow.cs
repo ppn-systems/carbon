@@ -1,0 +1,40 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Desktop.Abstractions.Session;
+using System.Numerics;
+using Carbon.Desktop.Abstractions.Hud;
+
+namespace Carbon.Desktop.Hud.Windows;
+
+/// <summary>
+/// One window of the HUD: what it draws, where its close button and its surface are, which controls take the keyboard focus
+/// and what a click does. Its open state is the <see cref="Kind"/> bit of <see cref="HudUiState"/>.
+/// </summary>
+public abstract class HudWindow
+{
+    /// <summary>Gets the kind <see cref="HudComposition"/> orders this window by.</summary>
+    internal abstract HudModalKind Kind { get; }
+
+    /// <summary>Gets a number that changes when another tab, page or dialog of the window is on top, so focus does not carry over.</summary>
+    internal virtual int FocusPage => 0;
+
+    internal abstract void Render(in HudWindowFrame frame);
+
+    internal virtual bool HitCloseButton(Vector2 mouse, int width, int height) => false;
+
+    internal virtual bool Contains(Vector2 mouse, int width, int height) => false;
+
+    internal virtual void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    {
+    }
+
+    /// <summary>Gets where Enter clicks, in canvas units, in a dialog that has no focus.</summary>
+    internal virtual bool TryGetDefaultConfirm(int width, int height, out Vector2 point)
+    {
+        point = default;
+        return false;
+    }
+
+    /// <summary>Handles a left click on the open window; the point and the size are in canvas units.</summary>
+    internal virtual bool HandlePointer(in HudPointer pointer) => false;
+}
