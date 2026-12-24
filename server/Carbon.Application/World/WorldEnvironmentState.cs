@@ -4,6 +4,7 @@ using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Maps.Generators;
+using Carbon.Primitives.Random;
 using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Application.World;
@@ -28,6 +29,9 @@ internal sealed class WorldEnvironmentState
     public WeatherKind Weather { get; private set; } = WeatherKind.Clear;
 
     public float RainIntensity { get; private set; }
+
+    /// <summary>Whether the schedule of the present period rains, whatever the weather was set to since (ADR-117).</summary>
+    public bool ScheduleRains { get; set; }
 
     public NightEventKind ActiveNightEvent { get; private set; } = NightEventKind.None;
 
@@ -157,7 +161,7 @@ internal sealed class WorldEnvironmentState
         ushort tickRate,
         bool isOverworld,
         BloodMoonConfig config,
-        ulong worldSeed,
+        IGameplayEntropy entropy,
         out bool environmentChanged)
     {
         environmentChanged = false;
@@ -175,7 +179,8 @@ internal sealed class WorldEnvironmentState
                 bool isBrightMoon = moon is MoonPhase.FullMoon or MoonPhase.WaningGibbous or MoonPhase.WaxingGibbous;
                 float chance = isBrightMoon ? config.FullMoonChance : config.OtherMoonChance;
                 bool pityTriggered = daysSinceLast >= config.PityMaxDays;
-                float roll = DeterministicUnitFloat(worldSeed, lunarDayIndex);
+                // ADR-026: keyed by the server's secret, so no client can tell which nights will be red.
+                float roll = entropy.KeyAt(serverTick).CreateRandom(GameplayDomain.NightEvent, (ulong)lunarDayIndex).NextFloat();
                 if (pityTriggered || roll < chance)
                 {
                     _scheduledBloodMoonLunarDay = lunarDayIndex;
@@ -229,14 +234,6 @@ internal sealed class WorldEnvironmentState
             serverTick,
             this.ActiveNightEvent,
             this.NightEventPhase,
-            this.MoonPhaseOverride);
-
-    private static float DeterministicUnitFloat(ulong worldSeed, int lunarDayIndex)
-    {
-        ulong z = worldSeed ^ (unchecked((ulong)lunarDayIndex) * 0x9E3779B97F4A7C15UL) ^ 0xBF58476D1CE4E5B9UL;
-        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
-        z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
-        z ^= z >> 31;
-        return (z >> 40) * (1f / (1UL << 24));
-    }
+            this.MoonPhaseOverride,
+            this.ScheduleRains);
 }

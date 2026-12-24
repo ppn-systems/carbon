@@ -25,7 +25,6 @@ using Carbon.Creatures.Spawning;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
-using Carbon.Simulation.Spatial;
 using Carbon.Survival.Components;
 
 namespace Carbon.Application.World.Admin;
@@ -164,7 +163,6 @@ internal sealed class WorldAdminCombatService
                 in stats,
                 _monsterLayer,
                 _playerLayer,
-                cell,
                 rank,
                 traits: MonsterTraits.Summoned);
         }

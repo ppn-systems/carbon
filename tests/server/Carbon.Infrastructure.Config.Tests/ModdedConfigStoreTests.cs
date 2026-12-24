@@ -55,7 +55,7 @@ public sealed class ModdedConfigStoreTests : IDisposable
         Encoding.UTF8.GetString(store.Catalog.GetUtf8("spawning")).Should().Contain("crimson_stalker");
         Encoding.UTF8.GetString(store.Catalog.GetUtf8("loot")).Should().Contain("crimson_stalker");
         Encoding.UTF8.GetString(store.Catalog.GetUtf8("skills")).Should().Contain("crimson_rend");
-        Encoding.UTF8.GetString(store.Catalog.GetUtf8("npcs")).Should().Contain("relic_scholar");
+        Encoding.UTF8.GetString(store.Catalog.GetUtf8("npcs")).Should().NotContain("relic_scholar", "a mod cannot place a new person");
     }
 
     [Fact]

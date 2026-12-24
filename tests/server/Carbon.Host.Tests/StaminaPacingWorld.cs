@@ -9,6 +9,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Creatures;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Progression.Characters;
@@ -125,7 +126,8 @@ internal sealed class StaminaPacingWorld
     /// </summary>
     public static StaminaPacingWorld CreateNextToMonster(HeroBuild build, ushort archetype, int level, out EntitySpawnSnapshot monster, float startDistance = 0f)
     {
-        (AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink) = NewWorld();
+        CreatureContent creatures = CreatureContent.LoadDefault();
+        (AuthoritativeWorld world, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink) = NewWorld(creatures);
         Vector2 spawn = world.DefaultSpawnWorldPosition;
         ulong probe = 9000UL;
         for (int step = 1; step <= 120; step++)
@@ -139,12 +141,13 @@ internal sealed class StaminaPacingWorld
                 world.StepFixedTick();
                 EntitySpawnSnapshot? mob = sink.Spawns
                     .Where(s => s.ConnectionId == probe && s.Snapshot.Kind == EntityKind.Monster && s.Snapshot.Level == level &&
-                        (archetype == 0 ? !s.Snapshot.Name.Contains("King", StringComparison.Ordinal) : s.Snapshot.ArchetypeId == archetype))
+                        (archetype == 0 ? !s.Snapshot.Name.Contains("King", StringComparison.Ordinal) : s.Snapshot.ArchetypeId == archetype) && TestGround.IsFightable(world, s.Snapshot))
                     .Select(s => (EntitySpawnSnapshot?)s.Snapshot)
                     .FirstOrDefault();
                 if (mob is not null)
                 {
                     monster = mob.Value;
+                    TestCreatures.Isolate(world, creatures, monster.NetworkId); // a one-on-one fight
                     StaminaPacingWorld pacing = Enter(world, sink, build, new Vector2(monster.PositionX + 30f, monster.PositionY));
                     _ = world.LeaveWorld(probe);
                     return pacing;
@@ -387,7 +390,7 @@ internal sealed class StaminaPacingWorld
 
     private void SelectSlot(byte slot) => _ = this.World.TrySelectHotbarSlot(HeroConnection, slot);
 
-    private static (AuthoritativeWorld World, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink) NewWorld()
+    private static (AuthoritativeWorld World, AuthoritativeWorldMultiplayerTests.RecordingOutboundSink Sink) NewWorld(CreatureContent? creatures = null)
     {
         AuthoritativeWorldMultiplayerTests.RecordingOutboundSink sink = new();
         AuthoritativeWorld world = new(
@@ -398,6 +401,7 @@ internal sealed class StaminaPacingWorld
             Substitute.For<IChunkDeltaStore>(),
             Substitute.For<ICharacterStore>(),
             sink,
+            creatures: creatures,
             entropy: TestGameplayEntropy.Create(Seed));
         return (world, sink);
     }

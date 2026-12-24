@@ -34,7 +34,11 @@ public sealed partial class MonsterSpawnerSystem
             Entity monster = tracked.Entity;
             if (!entities.IsAlive(monster) || (entities.HasHealth(monster) && entities.GetHealth(monster).IsDead))
             {
-                this.ChargeKill(anchors, tracked.Position);
+                if (!tracked.Called)
+                {
+                    this.ChargeKill(anchors, tracked.Position);
+                }
+
                 this.RemoveTracked(i);
                 continue;
             }
@@ -69,7 +73,10 @@ public sealed partial class MonsterSpawnerSystem
                 }
             }
 
-            this.Count(anchors, tracked.Position);
+            if (!tracked.Called)
+            {
+                this.Count(anchors, tracked.Position);
+            }
         }
     }
 
@@ -141,5 +148,6 @@ public sealed partial class MonsterSpawnerSystem
         public float Health;
         public ulong HurtUntil;
         public bool NightOnly;
+        public bool Called;
     }
 }

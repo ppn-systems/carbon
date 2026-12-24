@@ -57,6 +57,7 @@ internal sealed class WeatherService : IRain
     private readonly INearbyViewers _viewers;
     private readonly IPlayerHitReactions _hits;
     private readonly IEventBoss _boss;
+    private readonly ISpawnedMonsterRules _spawned;
     private long _weatherPeriod = long.MinValue;
     private bool _stormRunning;
 
@@ -79,8 +80,10 @@ internal sealed class WeatherService : IRain
         IWorldClock clock,
         INearbyViewers viewers,
         IPlayerHitReactions hits,
-        IEventBoss boss)
+        IEventBoss boss,
+        ISpawnedMonsterRules spawned)
     {
+        _spawned = spawned;
         _weatherRules = weatherRules;
         _players = players;
         _simulation = simulation;
@@ -130,11 +133,13 @@ internal sealed class WeatherService : IRain
         WeatherKind weather = _worldKind == WorldKind.Overworld
             ? _weatherRules.Resolve(_entropy.WeatherKey, period)
             : WeatherKind.Clear;
-        if (weather == _environment.Weather)
+        bool rains = weather != WeatherKind.Clear;
+        if (weather == _environment.Weather && rains == _environment.ScheduleRains)
         {
             return;
         }
 
+        _environment.ScheduleRains = rains;
         _environment.SetWeather(weather);
         WorldEnvironmentSnapshot snapshot = _environment.Snapshot(_clock.CurrentTick);
         foreach (KeyValuePair<ulong, PlayerState> pair in _players)
@@ -260,7 +265,8 @@ internal sealed class WeatherService : IRain
     }
 
     // ADR-091 D4: a share of maximum health to players and monsters in the ring and under the open sky. A player is left
-    // with 1 HP at least, a monster that dies pays nothing, and structures are not touched.
+    // with 1 HP at least, and so is a treasure guard, whose hunt would take its death for a fight that was left. Another
+    // monster that dies pays nothing, and structures are not touched.
     private void LandStrikeLocked(Vector2 position)
     {
         if (_weatherRules is null)
@@ -293,7 +299,8 @@ internal sealed class WeatherService : IRain
             }
             else if (hp.Current > 0f && _simulation.TryGetNetworkIdentity(target, out NetworkIdentity monster))
             {
-                float left = MathF.Max(0f, hp.Current - damage);
+                float floor = _spawned.IsTreasureGuard(target) ? MathF.Min(1f, hp.Current) : 0f;
+                float left = MathF.Max(floor, hp.Current - damage);
                 _simulation.Entities.SetHealth(target, new HealthComponent(left, hp.Max));
                 _simulation.MarkDirty(target, Carbon.Simulation.Networking.EntityDirtyMask.Health);
                 _combat.QueueCombatHit(at, 0UL, monster.NetworkId, hp.Current - left, left, false, left <= 0f);

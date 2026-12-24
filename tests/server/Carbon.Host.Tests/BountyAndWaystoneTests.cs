@@ -166,25 +166,16 @@ public sealed class BountyAndWaystoneTests
     public async Task BountyTickets_WithAFullBag_NeverFillTheWornSlots_AndLieThereForTheirOwner()
     {
         Board board = new(fullBag: true);
-        for (byte slot = 0; slot < BountyService.DailySlotCount; slot++)
+        BountyContractEntry accepted = (await board.ActAsync(BountyActionKind.Accept, 0)).Entries[0];
+        int day = (await board.ActAsync(BountyActionKind.Query)).DayNumber;
+        for (int i = 0; i < accepted.RequiredCount; i++)
         {
-            BountyContractEntry accepted = (await board.ActAsync(BountyActionKind.Accept, slot)).Entries[slot];
-            for (int i = 0; i < accepted.RequiredCount; i++)
-            {
-                board.Kill(accepted.TargetId, (await board.ActAsync(BountyActionKind.Query)).DayNumber);
-            }
-
-            // A delivery contract is not finished by kills; it is given up below.
-            _ = await board.ActAsync(BountyActionKind.Claim, slot);
-            if (board.Loot.Count > 0)
-            {
-                break;
-            }
-
-            _ = await board.ActAsync(BountyActionKind.Abandon, slot);
+            board.Kill(accepted.TargetId, day);
         }
 
-        board.Loot.Count.Should().BePositive("one of the eight contracts pays an item");
+        (await board.ActAsync(BountyActionKind.Claim, 0)).Status.Should().Be(OpStatus.Ok);
+
+        board.Loot.Count.Should().BePositive("the first contract of this hero pays a ticket");
         board.Loot.Entries.Should().OnlyContain(e => e.OwnerCharacterId == board.HeroId && e.ProtectedUntilTick > 0UL);
         board.Hero.Inventory.Slots[PlayerInventoryLayout.BagLimit..].ToArray().Should().OnlyContain(s => s.IsEmpty);
     }
@@ -251,6 +242,10 @@ public sealed class BountyAndWaystoneTests
     {
         private const ulong Connection = 9UL;
 
+        // The contracts are rolled per character, day and turn. With the constant key below, this hero's first one on
+        // day 1 is a kill contract that pays a ticket.
+        private static readonly Guid s_heroId = new("0000000e-0000-0000-0000-000000000000");
+
         private readonly AuthoritativeWorld _world;
         private readonly int _tileX;
         private readonly int _tileY;
@@ -288,7 +283,7 @@ public sealed class BountyAndWaystoneTests
             _world.Chunks.Buildings.ForcePlaceStructure(_tileX, _tileY, StructureKind.BountyBoard);
         }
 
-        public Guid HeroId { get; } = Guid.NewGuid();
+        public Guid HeroId { get; } = s_heroId;
 
         public BountyService Service { get; }
 

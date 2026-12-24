@@ -106,6 +106,12 @@ internal sealed class QuestModalWidget
         spriteBatch.End();
     }
 
+    /// <summary>Gets what the giver of a quest says, naming the keys it asks the player to press.</summary>
+    internal static string BodyText(string questId) => GameText.Format(
+        "quest." + questId + ".text",
+        new TextArg("key", GameText.Get(ControlBindings.Interact.KeyLabel)),
+        new TextArg("rest", GameText.Get(ControlBindings.Rest.KeyLabel)));
+
     private void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, in RectangleF panel, ulong npcNetworkId)
     {
         ColorRgba outline = UiPalette.TextOutline;
@@ -139,10 +145,8 @@ internal sealed class QuestModalWidget
         NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, chapter, new Vector2(x, card.Y + 10f), width, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
         string title = _title.Get((quest.Id, version), static k => GameText.Get("quest." + k.Id + ".title"));
         NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, title, new Vector2(x, card.Y + 30f), width, UiPalette.TextWarm, outline, UiMetrics.BodyScale);
-        // The first quest's words name the key that boards the balloon.
-        string text = _text.Get(
-            (quest.Id, version),
-            static k => GameText.Format("quest." + k.Id + ".text", new TextArg("key", GameText.Get(ControlBindings.Interact.KeyLabel))));
+        // The first quest's words name the key that boards the balloon, the first night's the key that lies down.
+        string text = _text.Get((quest.Id, version), static k => BodyText(k.Id));
         spriteBatch.DrawOutlinedString(font, text, new Vector2(x, card.Y + 58f), new TextLayoutOptions(maxWidth: width, wordWrap: true), UiPalette.TextPrimary, outline, 1, UiMetrics.BodyScale);
 
         long progress = view.Accepted ? view.Progress : 0L;

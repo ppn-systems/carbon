@@ -19,6 +19,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
+using Carbon.Survival.Food;
 
 namespace Carbon.Desktop.Hud.Codex;
 
@@ -30,6 +31,13 @@ internal sealed class CodexCompendiumPage
 {
     private readonly List<ItemCatalogEntry> _compendiumItems = new(256);
     private readonly List<ItemTooltipLine> _detailLines = new(16);
+
+    // Built when an input changes, not on every frame.
+    private readonly ItemSlot[] _detailBag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+    private (uint Item, ItemRules Rules, FoodCatalog? Foods, int Version) _detailKey;
+    private readonly CachedText _progressText = new();
+    private readonly CachedLabel<(CraftingStation Station, int Version)> _recipeHeader = new();
+    private readonly CachedLabel<int>[] _quantities = CachedLabel<int>.Rows(5);
 
     public void Prepare(IWorldReadModel world, CodexModalState state)
     {
@@ -192,7 +200,7 @@ internal sealed class CodexCompendiumPage
 
         spriteBatch.DrawOutlinedString(
             font,
-            GameText.Format("codex.compendium_progress", new TextArg("count", discoveredInFilter), new TextArg("total", _compendiumItems.Count)),
+            _progressText.Format("codex.compendium_progress", new TextArg("count", discoveredInFilter), new TextArg("total", _compendiumItems.Count)),
             new Vector2(layout.LeftPane.X + MathF.Round(10f * s), layout.LeftPane.Y + MathF.Round(39f * s)),
             UiPalette.TextWarm,
             outline,
@@ -226,11 +234,7 @@ internal sealed class CodexCompendiumPage
             return;
         }
 
-        float maxDur = world.Items.Rules.Items.TryGet(selItem.Id, out ItemArchetype? arch) && arch is not null ? arch.MaxDurability : 0f;
-        ItemSlot syntheticSlot = new(selItem.Id, 1, Durability: maxDur);
-        Span<ItemSlot> carried = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(carried);
-        ItemTooltipBuilder.Build(world.Items, in syntheticSlot, slotIndex: 0, ushort.MaxValue, _detailLines, world.Foods, carried);
+        this.RefreshDetailLines(world, selItem.Id);
 
         if (_detailLines.Count > 0)
         {
@@ -257,8 +261,10 @@ internal sealed class CodexCompendiumPage
         if (TryFindPrimaryRecipe(world.Items.Rules, selItem.Id, out CraftingRecipe? recipe) && recipe is not null)
         {
             float recY = layout.RecipeTop;
-            string stationName = GameText.Get(StationKey(recipe.Station));
-            spriteBatch.DrawOutlinedString(font, $"{GameText.Get("codex.recipe_header")}  ({stationName})", new Vector2(bodyX, recY), UiPalette.TextWarm, outline, 1, UiMetrics.BodyScale);
+            string header = _recipeHeader.Get(
+                (recipe.Station, GameText.Current.Version),
+                static k => $"{GameText.Get("codex.recipe_header")}  ({GameText.Get(StationKey(k.Station))})");
+            spriteBatch.DrawOutlinedString(font, header, new Vector2(bodyX, recY), UiPalette.TextWarm, outline, 1, UiMetrics.BodyScale);
 
             string? tip = null;
             RectangleF tipAnchor = default;
@@ -267,7 +273,7 @@ internal sealed class CodexCompendiumPage
                 RecipeIngredient ing = recipe.Ingredients[r];
                 RectangleF icon = layout.GetIngredientRect(r);
                 RectangleF nameBox = layout.GetIngredientNameRect(r);
-                spriteBatch.DrawOutlinedString(font, $"x{ing.Quantity}", new Vector2(icon.Right + MathF.Round(6f * s), icon.Y + MathF.Round(10f * s)), UiPalette.TextWarm, outline, 1, UiMetrics.CaptionScale);
+                spriteBatch.DrawOutlinedString(font, _quantities[r].Get(ing.Quantity, static q => $"x{q}"), new Vector2(icon.Right + MathF.Round(6f * s), icon.Y + MathF.Round(10f * s)), UiPalette.TextWarm, outline, 1, UiMetrics.CaptionScale);
                 string ingName = world.Items.Rules.ItemCatalog.TryGet(ing.ItemId, out ItemCatalogEntry? ingEntry) && ingEntry is not null
                     ? GameText.ItemName(ingEntry.Code, ingEntry.Name)
                     : world.Items.Rules.GetDisplayName(ing.ItemId);
@@ -284,6 +290,25 @@ internal sealed class CodexCompendiumPage
                 TwoLineText.DrawTip(spriteBatch, skin, font, tip, in tipAnchor, viewportWidth, viewportHeight);
             }
         }
+    }
+
+    // The inspector's lines compare with what is worn and counted in the bag, so a change there rebuilds them.
+    private void RefreshDetailLines(IWorldReadModel world, uint itemId)
+    {
+        Span<ItemSlot> carried = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        world.CopyInventorySlots(carried);
+        ItemRules rules = world.Items.Rules;
+        (uint, ItemRules, FoodCatalog?, int) key = (itemId, rules, world.Foods?.Current, GameText.Current.Version);
+        if (key == _detailKey && carried.SequenceEqual(_detailBag))
+        {
+            return;
+        }
+
+        float maxDur = rules.Items.TryGet(itemId, out ItemArchetype? arch) && arch is not null ? arch.MaxDurability : 0f;
+        ItemSlot syntheticSlot = new(itemId, 1, Durability: maxDur);
+        ItemTooltipBuilder.Build(world.Items, in syntheticSlot, slotIndex: 0, ushort.MaxValue, _detailLines, world.Foods, carried);
+        carried.CopyTo(_detailBag);
+        _detailKey = key;
     }
 
     public void HandleClick(Vector2 mousePos, in CodexModalLayout layout, CodexModalState state, IWorldReadModel world)

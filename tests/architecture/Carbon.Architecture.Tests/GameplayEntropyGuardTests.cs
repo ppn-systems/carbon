@@ -51,6 +51,7 @@ public sealed class GameplayEntropyGuardTests
         ["CavernChestLootRoller"] = ["Roll"],
         ["LuckyWheelRoller"] = ["CreateRandom"],
         ["TowerWaveRoller"] = ["CreateRandom"],
+        ["WorldEnvironmentState"] = ["StepLunarEvents"],
     };
 
     /// <summary>Calls whose arguments feed a gameplay roll or the gameplay key itself (source scan).</summary>
@@ -59,7 +60,7 @@ public sealed class GameplayEntropyGuardTests
         "CreateRandom", "RollCriticalHit", "Simulate", "FromBytes",
         "TraderBook", "EatActionSystem", "MonsterSpawnerSystem", "InventoryService", "EconomyService", "NeedsService",
         "TradeService", "PlayerActionService", "CharacterProgressionService", "GameplayEntropy", "StatusEffectService",
-        "BountyService",
+        "BountyService", "StepLunarEvents",
     };
 
     /// <summary>Receivers whose <c>Roll</c> / <c>Register</c> are gameplay rolls (other types have unrelated <c>Roll</c> methods).</summary>

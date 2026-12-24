@@ -9,7 +9,7 @@ Server-authoritative, data-driven creatures (`engine/Carbon.Creatures`, `engine/
 | PreUpdate | `AiBehaviorSystem` (`Carbon.AI`) | `Idle/Patrol → Chase → Attack → Flee → ReturnHome` (leash). |
 | PreUpdate | `MonsterBrainSystem` | Picks attack profiles and tactical positioning (kite, surround, hold; [monster-ai.md](monster-ai.md)). |
 | PreUpdate | `AttackSystem` | Steps 4-phase attack timeline, lunge/leap velocity, melee arcs, and projectiles. |
-| PostUpdate | `MonsterSpawnerSystem` | Deterministic biome-, cavern-, and water-aware spawning around player anchors. |
+| PostUpdate | `MonsterSpawnerSystem` | Keeps a budget of biome-, cavern- and water-aware monsters around players (§5). |
 | PostUpdate | `BossLairSystem` | Spawns/despawns abyssal `bossLairs` ([ADR-032](adr/ADR-032-water-depth-tiers-swimming-diving-and-underwater-life.md)), regional `landBossLairs` ([ADR-048](adr/ADR-048-race-skills-visual-evolution-and-elite-tiers.md)), and cavern boss crypts ([ADR-077](adr/ADR-077-dungeon-lighting-boss-crypts-alchemy-bounties-and-waystones.md)). |
 
 Rewards combine `lootTableId` in `loot.json` ([economy.md](economy.md)) with finite per-monster `ExperiencePool` `SM`/`TN` pools ([progression.md](progression.md) §2). Monster armor mitigates player strikes via `100 / (100 + armor)`.
@@ -89,5 +89,16 @@ Every attack steps `Windup → Travel → Active → Recovery` (0-tick phases sk
 
 - **Distance-to-stage curve ([ADR-080](adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md))**: Smoothstep across `heartland` (`0–200` tiles: `L1→8`), `frontier` (`200–1,000`: `L8→25`), `outer_wilds` (`1,000–2,500`: `L25→50`), `endgame` (`2,500–5,000`: `L50→80`), then `+1` stage per `2,000` units up to **`maxLevel: 65,535`**. Any species with `"maxLevel": 100` in `monsters.json` scales open-endedly across `1..65,535`, while low-tier biome fauna keep regional caps (`14..70`).
 - **Stat curves**: `min(cap, (1 + perLevel × (level - 1)) ^ exponent)` with high-ceiling safety caps (`1,000,000×` HP, `100,000×` Damage, `5,000×` Armor, `1.3×` Speed).
-- **Night & Blood Moon ([ADR-068](adr/ADR-068-lunar-cycle-night-darkness-and-blood-moon.md))**: Night (`19:00–05:00`) raises HP/damage/armor `×1.3`, cell density `×1.5`, and elite chance `2% → 12%` using `nightWeight` rosters; periodic **Blood Moon** nights amplify darkness, spawn pressure, and elite/champion encounters.
+- **Night & Blood Moon ([ADR-068](adr/ADR-068-lunar-cycle-night-darkness-and-blood-moon.md))**: Night (`19:00–05:00`) raises HP/damage/armor `×1.3`, the monster budget `×1.5` (Blood Moon `×2`), and elite chance `2% → 12%` using `nightWeight` rosters; periodic **Blood Moon** nights amplify darkness, spawn pressure, and elite/champion encounters.
 - **Ranks & Champion affixes ([ADR-048](adr/ADR-048-race-skills-visual-evolution-and-elite-tiers.md))**: `Normal → Veteran → Elite → Champion → Mythic → Boss` scale stats, `ExperiencePool` (`SM`/`TN`), and bonus loot rolls. `Champion` rolls 1 and `Mythic` rolls 2 server-only `MonsterComponent.AffixMask` affixes (vampiric, frenzied, stoneskin, venomous).
+
+## 5. Where and when monsters appear ([ADR-118](adr/ADR-118-monster-spawning-by-budget.md))
+
+Numbers are the shipped `spawning.json` fields; `dungeon` overrides the first and the pace fields in caverns.
+
+- **Budget** (`playerBudget` 70, caverns 26): the wandering monsters within `spawnRadius` (1,792 units) of a player. A monster counts for every player within that radius. Each further player in the area adds `groupBudgetShare` (half a budget), up to `groupBudgetMaxMultiplier` (three). `playerBudget: 0` means no wandering monsters.
+- **Place**: between what the server sends (768 units on each axis plus the 64-unit exit margin) and `spawnRadius`, outside the view of every player. On the first fill after a player enters a world, `firstFillMinDistance` (384) is enough. A pack mate obeys the same rule.
+- **Pace** (`fillHalfTicks` 300, caverns 900): an empty area fills to half in about 10 s and slows as it fills. Kills on one spot are replaced at that pace for `refillBurst` (20) monsters, then `refillPerMinute` (25, caverns 8). Walking more than `spawnRadius` from the spot lifts the cap.
+- **Light**: no monster appears in the light of a structure with `lightRadius` in `structures.json`: campfire and lanterns 10 tiles, torches, fireplace and chandelier 8, a furnace 8 while it burns. Hand-held lights do not count. Monsters may still walk in.
+- **Day and night**: a species with day weight 0 in a spawn table appears only at night (in caverns too, by that table) and leaves at dawn, unseen. No shipped entry has day weight 0.
+- **Leaving**: a monster nobody sees, not fighting and not damaged within `despawnHurtGraceTicks` (20 s), leaves at once beyond `despawnFarDistance` (2,400) of every player, and at random beyond `despawnNearDistance` (1,280), after `despawnMeanTicks` (30 s) on average. Monsters another one called leave the same way and count for no budget. Bosses, the event boss, treasure guards, and tower, rift and battle monsters are placed elsewhere and follow none of this.

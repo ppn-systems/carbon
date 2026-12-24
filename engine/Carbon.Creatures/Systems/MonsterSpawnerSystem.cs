@@ -137,6 +137,12 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
     public int GetBudget() => (int)MathF.Ceiling(_config.PlayerBudget * this.DensityMultiplier());
 
     /// <summary>
+    /// Takes over a monster that another one called: it leaves as the spawner's own do when nobody is near, and counts
+    /// for no budget.
+    /// </summary>
+    public void TrackCalled(Entity monster) => _tracked.Add(new TrackedMonster { Entity = monster, Called = true });
+
+    /// <summary>
     /// Picks a species that lives at <paramref name="position"/> at its area level, for a group the world spawns and owns
     /// itself (treasure guards, ADR-088 D2). The spawner does not track, count or despawn it.
     /// </summary>

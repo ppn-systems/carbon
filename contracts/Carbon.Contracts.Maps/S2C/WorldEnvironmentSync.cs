@@ -73,4 +73,11 @@ public sealed partial class WorldEnvironmentSync : PacketBase<WorldEnvironmentSy
     /// <summary>Encoded <see cref="MoonPhase"/> override byte (<c>0</c> = <see cref="AutoMoonPhase"/>, <c>1..8</c> = phase + 1) (ADR-068).</summary>
     [SerializeOrder(8)]
     public byte MoonPhaseOverride { get; set; }
+
+    /// <summary>
+    /// Whether the schedule of the present period has rain or a storm, which is what waters farm plots; under
+    /// <c>/weather</c> it can differ from <see cref="Weather"/> (ADR-117).
+    /// </summary>
+    [SerializeOrder(9)]
+    public bool ScheduleRains { get; set; }
 }

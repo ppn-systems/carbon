@@ -64,6 +64,37 @@ public sealed class WeatherWorldTests
         }
     }
 
+    [Theory]
+    [InlineData(WeatherKind.Clear, WeatherKind.Rain, false)]
+    [InlineData(WeatherKind.Rain, WeatherKind.Clear, true)]
+    public void AdminsWeather_LeavesTheScheduleThatWatersThePlots(WeatherKind scheduled, WeatherKind set, bool rains)
+    {
+        Fixture f = new(start: scheduled);
+
+        f.AdminWeather(set);
+
+        f.Sink.EnvironmentSyncs[^1].Environment.Weather.Should().Be(set);
+        f.Sink.EnvironmentSyncs[^1].Environment.ScheduleRains.Should().Be(rains);
+    }
+
+    [Fact]
+    public void NewPeriod_OfTheWeatherAlreadyShown_StillTellsThatItRainsBySchedule()
+    {
+        Fixture f = new(start: WeatherKind.Clear);
+        while (f.Rules.Resolve(f.Entropy.WeatherKey, f.Clock.Period + 1) == WeatherKind.Clear)
+        {
+            f.Clock.Advance(TimeSpan.FromSeconds(600));
+            f.Step(1);
+        }
+
+        f.AdminWeather(f.Rules.Resolve(f.Entropy.WeatherKey, f.Clock.Period + 1));
+        f.Sink.EnvironmentSyncs.Clear();
+        f.Clock.Advance(TimeSpan.FromSeconds(600));
+        f.Step(1);
+
+        f.Sink.EnvironmentSyncs.Should().ContainSingle(s => s.ConnectionId == Conn).Which.Environment.ScheduleRains.Should().BeTrue();
+    }
+
     [Fact]
     public void NewPeriod_ChangesTheWeatherAndTellsPlayers_AndAnAdminsWeatherWinsUntilThen()
     {

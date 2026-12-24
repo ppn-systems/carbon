@@ -321,6 +321,7 @@ public sealed partial class MapHandlers
             envPkt.ActiveNightEvent = env.ActiveNightEvent;
             envPkt.NightEventPhase = env.NightEventPhase;
             envPkt.MoonPhaseOverride = env.MoonPhaseOverride;
+            envPkt.ScheduleRains = env.ScheduleRains;
             await sender.ReplyAsync(envPkt, ct).ConfigureAwait(false);
         }
     }

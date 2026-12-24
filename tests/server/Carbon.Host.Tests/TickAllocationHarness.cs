@@ -7,6 +7,7 @@ using System.Numerics;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
+using Carbon.Creatures;
 using Carbon.Contracts.Common;
 using Carbon.Economy;
 using Carbon.Maps.Weather;
@@ -61,7 +62,8 @@ internal sealed class TickAllocationHarness : IDisposable
     /// <param name="weather">Weather rules; the weather never changes by itself when <see langword="null"/>.</param>
     /// <param name="time">World clock; the system clock when <see langword="null"/>.</param>
     /// <param name="offset">World offset from spawn for player <c>i</c>; the tight grid when <see langword="null"/>.</param>
-    public static TickAllocationHarness Create(int players, IWorldOutboundSink? sink = null, WorldDebugOverrides? overrides = null, GameEconomy? economy = null, byte[]? inventoryBlob = null, ILogger? logger = null, Func<int, Vector2>? offset = null, WeatherRules? weather = null, TimeProvider? time = null)
+    /// <param name="creatures">Creature content; the shipped content when <see langword="null"/>.</param>
+    public static TickAllocationHarness Create(int players, IWorldOutboundSink? sink = null, WorldDebugOverrides? overrides = null, GameEconomy? economy = null, byte[]? inventoryBlob = null, ILogger? logger = null, Func<int, Vector2>? offset = null, WeatherRules? weather = null, TimeProvider? time = null, CreatureContent? creatures = null)
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-tick-alloc-{Guid.NewGuid():N}.db");
         SqliteConnectionFactory factory = new($"Data Source={dbPath}");
@@ -83,6 +85,7 @@ internal sealed class TickAllocationHarness : IDisposable
             Logger = logger,
             Weather = weather,
             Time = time,
+            Creatures = creatures,
         });
         world.InitializeFromStoreAsync().GetAwaiter().GetResult();
         if (overrides is not null)
