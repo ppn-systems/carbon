@@ -122,8 +122,16 @@ internal sealed class TranscriptSink : IWorldOutboundSink
     public void SendPlayerTradeInvite(ulong connectionId, in PlayerTradeInviteSnapshot invite) =>
         this.Record(nameof(SendPlayerTradeInvite), connectionId, invite);
 
-    public void SendPetStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.PetStatusSnapshot status) =>
+    public void SendPetStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.PetStatusSnapshot status)
+    {
         this.Record(nameof(SendPetStatus), connectionId, status);
+
+        // An inline array has no fields to walk.
+        for (int i = 0; i < status.Count; i++)
+        {
+            this.Record("pet slot", i, status.Slots[i]);
+        }
+    }
 
     public void SendDuelStatus(ulong connectionId, in DuelStatusSnapshot status) =>
         this.Record(nameof(SendDuelStatus), connectionId, status);

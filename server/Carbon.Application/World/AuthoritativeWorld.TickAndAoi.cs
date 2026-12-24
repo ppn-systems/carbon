@@ -20,7 +20,6 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Items.Enchanting;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -42,7 +41,6 @@ using Carbon.Simulation.World;
 using Carbon.Survival.Components;
 using Carbon.Survival.Stamina;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Building.Rooms;
 
 namespace Carbon.Application.World;
@@ -102,14 +100,11 @@ public sealed partial class AuthoritativeWorld
             _playerTrade.TickLocked();
             _duels.DrainLocked();
             _duels.TickLocked();
-            _war?.DrainLocked();
-            _war?.TickLocked();
+            this.War?.DrainLocked();
+            this.War?.TickLocked();
             this.DrainNearbyLookupsLocked();
             this.DrainFeeChargesLocked();
-            if (!_pendingAdminActions.IsEmpty)
-            {
-                this.DrainAdminActionsLocked();
-            }
+            _admin.DrainLocked();
 
             foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {
@@ -156,8 +151,8 @@ public sealed partial class AuthoritativeWorld
             }
             this.ProcessAttackUtilitiesLocked();
             this.StepTreasureLocked();
-            this.StepDefenceLocked();
-            this.StepWorldBossLocked();
+            _baseDefence.StepDefenceLocked();
+            _worldBoss.StepLocked();
             this.BindSpawnedMonstersLocked();
             this.QueueAttackPhasesLocked();
 
@@ -188,30 +183,7 @@ public sealed partial class AuthoritativeWorld
             this.StepTowerLocked();
             this.StepRiftLocked();
 
-            if ((_currentTick % this.TickRate) == 0UL)
-            {
-                _respawnedPropsScratch.Clear();
-                if (_chunkWorld.ProcessPropRespawns(_currentTick, _propRegrowth, this.TickRate, _isPropTileBlocked, _isPropTileWatched, _respawnedPropsScratch) > 0)
-                {
-                    for (int i = 0; i < _respawnedPropsScratch.Count; i++)
-                    {
-                        (int rtx, int rty, _, float durability, TreeGrowthStage stage) = _respawnedPropsScratch[i];
-                        _flusher.MarkTileDirty(rtx, rty);
-                        (int offset, int count) = this.AppendTileRecipientsLocked(rtx, rty);
-                        if (count > 0)
-                        {
-                            _outbound.Pending.PropChanges.Add(new OutboundPropChange(
-                                offset,
-                                count,
-                                rtx,
-                                rty,
-                                durability,
-                                IsDestroyed: false,
-                                stage));
-                        }
-                    }
-                }
-            }
+            this.StepPropRegrowthLocked();
 
             foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
             {
@@ -607,7 +579,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             // A record left by a save that failed after its character moved on is older than the owed one.
-            foreach (Guid id in _owedTransfers.Keys)
+            foreach (Guid id in _farming.OwedCharacters)
             {
                 if (this.FindPlayerByCharacterLocked(id) is null)
                 {
@@ -616,7 +588,7 @@ public sealed partial class AuthoritativeWorld
             }
 
             batch = _flusher.CollectLocked(_persistence, _players.Values, _currentTick, _time.GetUtcNow());
-            _plotsSaving = batch.Farm is not null;
+            _farming.PlotsSaving = batch.Farm is not null;
         }
 
         bool huntsFailed = false;
@@ -643,13 +615,13 @@ public sealed partial class AuthoritativeWorld
         List<CharacterRecord> owed;
         lock (_gate)
         {
-            owed = this.AddOwedLocked(batch, hunts, huntsFailed, traded.Count > 0);
+            owed = _farming.AddOwedLocked(batch, hunts, huntsFailed, traded.Count > 0);
         }
 
         await _flusher.SaveAsync(batch, ct).ConfigureAwait(false);
         lock (_gate)
         {
-            this.SettleOwedLocked(batch);
+            _farming.SettleOwedLocked(batch);
 
             // The owed records stay owed if this failed; they were never marked in flight here.
             foreach (CharacterRecord record in owed)
@@ -657,7 +629,7 @@ public sealed partial class AuthoritativeWorld
                 _ = batch.Characters.Remove(record);
             }
 
-            _plotsSaving = false;
+            _farming.PlotsSaving = false;
 
             _flusher.CompleteLocked(_persistence, batch);
         }
@@ -712,7 +684,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         // ADR-097: a war result being written is waited for; a failed write was logged and never faults the flush.
-        if (_war is { } war)
+        if (this.War is { } war)
         {
             await war.Saves.ConfigureAwait(false);
         }
@@ -737,7 +709,7 @@ public sealed partial class AuthoritativeWorld
         this.MirrorTradeRequestsInChat();
         this.MirrorDuelInvitesInChat();
         this.DispatchGuildWar();
-        this.DispatchWorldBoss();
+        _worldBoss.Dispatch();
         this.DispatchLevelChanges();
         this.DispatchHomeRecalls();
         this.DispatchTowerOutputs();
@@ -824,7 +796,7 @@ public sealed partial class AuthoritativeWorld
             int mty = (int)MathF.Floor(pos.Y * invTile);
 
             // ADR-096: a battle monster only touches the plot under attack; DefenceService drives its siege.
-            if (hasTraps && kvp.Key != _bossNetworkId &&
+            if (hasTraps && kvp.Key != _worldBoss.NetworkId &&
                 (!meta.IsBattleMonster || _defence.PlotAt(mtx, mty) is not null) &&
                 _construction.TryGetTrapDamage(mtx, mty, out float trapDamage) &&
                 _simulation.Entities.HasHealth(ent))
