@@ -86,6 +86,9 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
 
     private sealed class WorldCaptureAdapter(IWorldSession session, HudOverlayRenderer hud, DesktopOptions options) : IWorldSceneCapture
     {
+        private const int ModalOpenFrame = 15;
+        private const int ModalSettleFrames = 45;
+
         private readonly ScreenshotAids _aids = new(options);
         private readonly AutoCapture _capture = new(options);
         private readonly CaptureSubject _subject = new(options.CaptureSubject);
@@ -93,6 +96,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
         private readonly EquipArmorDriver _equip = new(session);
         private readonly CommerceCaptureDriver _commerce = new(session, hud, options.CaptureModal);
         private readonly NoticeCaptureDriver _notices = new(session);
+        private readonly SkillCastCaptureDriver _cast = new(session);
 
         public DesktopInputFrame PinInput(in DesktopInputFrame input) => _aids.PinMouse(input);
 
@@ -101,6 +105,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
             _enchant.Update(frame);
             _equip.Update(frame);
             _notices.Update(frame);
+            _cast.Update(frame);
         }
 
         public Vector2? ApplyFrameAids(int windowWidth, int windowHeight, CombatFeedbackTracker feedback, int frame)
@@ -137,7 +142,9 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
         {
             bool shopWaiting = options.CaptureModal == "festival" && !this.OpenFestivalShop(remotes);
             _commerce.Update(frame, remotes);
-            if (frame == 15 && options.CaptureModal.Length > 0 && options.CaptureModal != "festival" && !CommerceCaptureDriver.Opens(options.CaptureModal))
+            // A window rises into place over ModalTransition's open time; the capture waits until it has settled.
+            bool windowArriving = options.CaptureModal.Length > 0 && frame < ModalOpenFrame + ModalSettleFrames;
+            if (frame == ModalOpenFrame && options.CaptureModal.Length > 0 && options.CaptureModal != "festival" && !CommerceCaptureDriver.Opens(options.CaptureModal))
             {
                 CaptureModalOpener.Open(hud, session, options.CaptureModal);
             }
@@ -147,10 +154,12 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
                 frame,
                 otherInteractionsWaiting ||
                 shopWaiting ||
+                windowArriving ||
                 _enchant.IsCaptureWaiting(frame) ||
                 _equip.IsCaptureWaiting(frame) ||
                 _commerce.IsCaptureWaiting(frame) ||
                 _notices.IsCaptureWaiting(frame) ||
+                _cast.IsCaptureWaiting(frame) ||
                 _subject.IsCaptureWaiting(frame, remotes, water, worldToScreen, context.WindowWidth, context.WindowHeight, playerDead, session.Rift.IsSelfDown));
         }
     }

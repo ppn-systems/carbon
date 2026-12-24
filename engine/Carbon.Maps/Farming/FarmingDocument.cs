@@ -16,6 +16,15 @@ public sealed class FarmingDocument
     /// <summary>Gets or sets how many plots one character may have.</summary>
     public int PlotLimit { get; set; }
 
+    /// <summary>Gets or sets how many sprinklers of both kinds one character may have (ADR-125).</summary>
+    public int SprinklerLimit { get; set; }
+
+    /// <summary>Gets or sets how many tiles around it a sprinkler waters.</summary>
+    public int SprinklerRadius { get; set; }
+
+    /// <summary>Gets or sets how many tiles around it a steel sprinkler waters.</summary>
+    public int SteelSprinklerRadius { get; set; }
+
     /// <summary>Gets or sets the item code of the watering can.</summary>
     public string WateringCan { get; set; } = string.Empty;
 

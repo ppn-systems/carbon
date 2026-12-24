@@ -27,10 +27,10 @@ internal sealed class ServerJoinView
     private readonly MenuTextField _confirmField;
     private readonly MenuCheckbox _rememberBox;
     private readonly MenuButton _continueButton;
-    private readonly MenuButton _forgetButton = new(GameText.Get("server_join.clear_saved"), MenuButtonStyle.NeutralSlate);
-    private readonly MenuButton _changeNameButton = new(GameText.Get("server_join.change_name"), MenuButtonStyle.NeutralSlate);
-    private readonly MenuButton _primaryButton = new(GameText.Get("server_join.login_enter"), MenuButtonStyle.SecondaryEmerald);
-    private readonly MenuButton _backButton = new(GameText.Get("login.back"), MenuButtonStyle.NeutralSlate);
+    private readonly MenuButton _forgetButton = new(GameText.Get("server_join.clear_saved"), MenuButtonStyle.Secondary);
+    private readonly MenuButton _changeNameButton = new(GameText.Get("server_join.change_name"), MenuButtonStyle.Secondary);
+    private readonly MenuButton _primaryButton = new(GameText.Get("server_join.login_enter"), MenuButtonStyle.Primary);
+    private readonly MenuButton _backButton = new(GameText.Get("login.back"), MenuButtonStyle.Secondary);
     private readonly CachedText _identityText = new();
     private readonly CachedText _strengthText = new();
     private readonly ServerJoinForm _form;
@@ -86,7 +86,7 @@ internal sealed class ServerJoinView
             remembered is { } acc
                 ? GameText.Format("login.continue_as", new TextArg("name", acc.Username))
                 : GameText.Get("login.continue"),
-            MenuButtonStyle.SecondaryEmerald);
+            MenuButtonStyle.Secondary);
     }
 
     public MenuTextField NameField => _nameField;

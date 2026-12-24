@@ -1149,9 +1149,18 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     {
         AuthoritativeWorld current = this.ResolveForConnection(connectionId);
         WorldMutationOutcome outcome = await current.SubmitBuildPermissionUpdateAsync(connectionId, targetCharacterName, allow).ConfigureAwait(false);
-        return outcome.Status == OpStatus.NotFound
-            ? new WorldMutationOutcome(this.ShareWithAbsent(current, connectionId, targetCharacterName, allow), 0)
-            : outcome;
+        if (outcome.Status == OpStatus.NotFound)
+        {
+            outcome = new WorldMutationOutcome(this.ShareWithAbsent(current, connectionId, targetCharacterName, allow), 0);
+        }
+
+        // The rights are the server's: the plots of another world follow them too (ADR-125 D2).
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            _worldList[i].RefreshSprinklers(outcome.Status);
+        }
+
+        return outcome;
     }
 
     // The rights are the server's, so the friend may be in another world. Each world's lock is taken on its own.

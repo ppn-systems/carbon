@@ -90,14 +90,14 @@ internal sealed class SingleplayerWorldScene : MenuScene
         Icon = MenuFieldIcon.Globe,
     };
 
-    private readonly MenuButton _playButton = new(GameText.Get("singleplayer.play"), MenuButtonStyle.SecondaryEmerald);
-    private readonly MenuButton _createButton = new(GameText.Get("singleplayer.create"), MenuButtonStyle.PrimaryGold);
-    private readonly MenuButton _editButton = new(GameText.Get("singleplayer.edit"), MenuButtonStyle.NeutralSlate);
-    private readonly MenuButton _deleteButton = new(GameText.Get("singleplayer.delete"), MenuButtonStyle.DangerRed);
-    private readonly MenuButton _recreateButton = new(GameText.Get("singleplayer.recreate"), MenuButtonStyle.NeutralSlate);
-    private readonly MenuButton _backButton = new(GameText.Get("login.back"), MenuButtonStyle.NeutralSlate);
-    private readonly MenuButton _confirmDeleteButton = new(GameText.Get("singleplayer.confirm_delete"), MenuButtonStyle.DangerRed);
-    private readonly MenuButton _cancelDeleteButton = new(GameText.Get("singleplayer.cancel"), MenuButtonStyle.NeutralSlate);
+    private readonly MenuButton _playButton = new(GameText.Get("singleplayer.play"), MenuButtonStyle.Primary);
+    private readonly MenuButton _createButton = new(GameText.Get("singleplayer.create"), MenuButtonStyle.Secondary);
+    private readonly MenuButton _editButton = new(GameText.Get("singleplayer.edit"), MenuButtonStyle.Secondary);
+    private readonly MenuButton _deleteButton = new(GameText.Get("singleplayer.delete"), MenuButtonStyle.Danger);
+    private readonly MenuButton _recreateButton = new(GameText.Get("singleplayer.recreate"), MenuButtonStyle.Secondary);
+    private readonly MenuButton _backButton = new(GameText.Get("login.back"), MenuButtonStyle.Secondary);
+    private readonly MenuButton _confirmDeleteButton = new(GameText.Get("singleplayer.confirm_delete"), MenuButtonStyle.Danger);
+    private readonly MenuButton _cancelDeleteButton = new(GameText.Get("singleplayer.cancel"), MenuButtonStyle.Secondary);
 
     private readonly LocalWorldForm _form = new();
     private IReadOnlyList<LocalWorldEntry> _allWorlds = [];
@@ -243,7 +243,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
                 if (i < visibleCount)
                 {
                     _rowButtons[i].Bounds = new RectangleF(listX, startY + (i * RowPitch), ListWidth, RowHeight);
-                    _rowButtons[i].Style = MenuButtonStyle.NeutralSlate;
+                    _rowButtons[i].Style = MenuButtonStyle.Secondary;
                     _rowButtons[i].IsFocused = false;
                 }
                 else

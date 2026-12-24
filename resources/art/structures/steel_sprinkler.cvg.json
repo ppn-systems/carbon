@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 2,
+  "structureType": 60,
+  "id": "steel_sprinkler",
+  "displayName": "Steel Sprinkler",
+  "size": [
+    1,
+    1
+  ],
+  "palette": {
+    "base": "#475569",
+    "edge": "#0F172A",
+    "pipe": "#CBD5E1",
+    "head": "#38BDF8",
+    "water": "#E0F2FE"
+  },
+  "shapes": [
+    {
+      "kind": "rect",
+      "x": 10,
+      "y": 22,
+      "w": 12,
+      "h": 6,
+      "color": "$base",
+      "outlineColor": "$edge",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 14,
+      "y": 11,
+      "w": 4,
+      "h": 12,
+      "color": "$pipe",
+      "outlineColor": "$edge",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 8,
+      "y": 8,
+      "w": 16,
+      "h": 4,
+      "color": "$head",
+      "outlineColor": "$edge",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 12,
+      "y": 5,
+      "w": 8,
+      "h": 4,
+      "color": "$head",
+      "outlineColor": "$edge",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 7,
+      "y": 9,
+      "w": 2,
+      "h": 2,
+      "color": "$water"
+    },
+    {
+      "kind": "rect",
+      "x": 23,
+      "y": 9,
+      "w": 2,
+      "h": 2,
+      "color": "$water"
+    },
+    {
+      "kind": "rect",
+      "x": 15,
+      "y": 3,
+      "w": 2,
+      "h": 2,
+      "color": "$water"
+    }
+  ],
+  "openShapes": []
+}

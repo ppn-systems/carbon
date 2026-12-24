@@ -32,6 +32,7 @@ namespace Carbon.ScreenshotTool;
 internal static class HeroImpactFilmstrip
 {
     private const float Zoom = 2f;
+    private const float ArtPixel = 1.5f;
     private const float LabelWidth = 150f;
     private const float ColWidth = 125f;
     private const float FirstRowY = 60f;
@@ -74,6 +75,8 @@ internal static class HeroImpactFilmstrip
         Span<float> flashAt = stackalloc float[Columns];
         Span<bool> frozenAt = stackalloc bool[Columns];
 
+        // One art pixel of the world at 900p, so the page shows the effects players see (Low draws with no minimum).
+        geom.MinLineThickness = ArtPixel;
         geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * ortho);
         for (int row = 0; row < s_rows.Length; row++)
         {
@@ -116,6 +119,7 @@ internal static class HeroImpactFilmstrip
         }
 
         geom.End();
+        geom.MinLineThickness = 0f;
 
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
         ColorRgba black = new(0, 0, 0, 255);

@@ -195,14 +195,38 @@ public static class UiPalette
     /// <summary>Flat night-glass fill of a window or dialog.</summary>
     public static readonly ColorRgba GlassWindow = new(11, 15, 24, 244);
 
-    /// <summary>Faint fill of a card; cards have no outline.</summary>
-    public static readonly ColorRgba GlassCard = new(255, 255, 255, 8);
+    /// <summary>Faint fill of a card; cards have no outline, only a lit top edge.</summary>
+    public static readonly ColorRgba GlassCard = new(255, 255, 255, 12);
 
     /// <summary>Fill of a slot or list row.</summary>
     public static readonly ColorRgba GlassCell = new(255, 255, 255, 18);
 
     /// <summary>Fill of a hovered slot or list row.</summary>
     public static readonly ColorRgba GlassCellHover = new(52, 62, 84, 255);
+
+    /// <summary>Header band of a window.</summary>
+    public static readonly ColorRgba HeaderBand = new(26, 34, 51, 255);
+
+    /// <summary>One-unit shade under the header band.</summary>
+    public static readonly ColorRgba HeaderShade = new(0, 0, 0, 120);
+
+    /// <summary>Lit upper half of the ember line.</summary>
+    public static readonly ColorRgba EmberLight = new(242, 154, 85, 255);
+
+    /// <summary>Shaded lower half of the ember line.</summary>
+    public static readonly ColorRgba EmberDark = new(168, 86, 38, 255);
+
+    /// <summary>Lit top edge of a card.</summary>
+    public static readonly ColorRgba CardLight = new(255, 255, 255, 22);
+
+    /// <summary>Lit top edge of a button.</summary>
+    public static readonly ColorRgba ButtonLight = new(255, 255, 255, 40);
+
+    /// <summary>Shaded bottom lip of a button.</summary>
+    public static readonly ColorRgba ButtonLip = new(0, 0, 0, 90);
+
+    /// <summary>Brackets around a hovered slot.</summary>
+    public static readonly ColorRgba HoverBracket = new(250, 214, 122, 255);
 
     /// <summary>One-unit divider and window edge.</summary>
     public static readonly ColorRgba Hairline = new(255, 255, 255, 30);
@@ -212,6 +236,9 @@ public static class UiPalette
 
     /// <summary>Ember accent: the line on top of a window and the selection bar.</summary>
     public static readonly ColorRgba Ember = new(214, 122, 62, 255);
+
+    /// <summary>The night glass of a plate over the living world: HUD cards and the glass under a translucent menu button.</summary>
+    public static readonly ColorRgba PlateGlass = new(11, 15, 24, 214);
 
     /// <summary>Secondary button.</summary>
     public static readonly ColorRgba ButtonFill = new(255, 255, 255, 26);

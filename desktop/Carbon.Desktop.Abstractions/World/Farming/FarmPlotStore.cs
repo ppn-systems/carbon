@@ -66,6 +66,7 @@ public sealed class FarmPlotStore
                 {
                     Crop = (CropKind)packet.Crops[i],
                     Roofed = (packet.PlotFlags[i] & FarmPlotSync.FlagRoofed) != 0,
+                    Sprinkled = (packet.PlotFlags[i] & FarmPlotSync.FlagSprinkled) != 0,
                     Grown = packet.GrownSeconds[i],
                     WaterLeft = packet.WateredSeconds[i],
                     At = now,
@@ -143,8 +144,8 @@ public sealed class FarmPlotStore
             bool rained = _raining && !entry.Roofed;
             double toGrow = entry.Crop == CropKind.None ? 0 : Math.Max(0, rules.GrowSeconds(entry.Crop) - grown);
             view = new FarmPlotView(
-                tileX, tileY, entry.Crop, stage, waterLeft > 0 || rained,
-                Minutes(toGrow), Minutes(waterLeft), rained, _raining && entry.Roofed);
+                tileX, tileY, entry.Crop, stage, waterLeft > 0 || rained || entry.Sprinkled,
+                Minutes(toGrow), Minutes(waterLeft), rained, _raining && entry.Roofed, entry.Sprinkled);
             return true;
         }
     }
@@ -168,6 +169,8 @@ public sealed class FarmPlotStore
 
         public bool Roofed { get; init; }
 
+        public bool Sprinkled { get; init; }
+
         public double Grown { get; set; }
 
         public double WaterLeft { get; set; }
@@ -179,7 +182,7 @@ public sealed class FarmPlotStore
         public (double Grown, double WaterLeft) CountTo(double now, bool raining)
         {
             double elapsed = Math.Max(0, now - this.At);
-            double wet = raining && !this.Roofed ? elapsed : Math.Min(elapsed, this.WaterLeft);
+            double wet = this.Sprinkled || (raining && !this.Roofed) ? elapsed : Math.Min(elapsed, this.WaterLeft);
             return (this.Grown + wet, Math.Max(0, this.WaterLeft - elapsed));
         }
     }

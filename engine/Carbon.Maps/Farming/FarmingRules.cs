@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using Carbon.Contracts.Maps;
+using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Maps.Farming;
 
@@ -17,13 +18,21 @@ public sealed class FarmingRules
     /// <summary>The stage of a ripe crop.</summary>
     public const int RipeStage = 3;
 
+    /// <summary>The widest radius a sprinkler may be given.</summary>
+    public const int MaxSprinklerRadius = 3;
+
     private readonly CropDocument?[] _crops;
+    private readonly int _sprinklerRadius;
+    private readonly int _steelSprinklerRadius;
 
     private FarmingRules(FarmingDocument document, CropDocument?[] crops)
     {
         _crops = crops;
         this.WaterSeconds = document.WaterSeconds;
         this.PlotLimit = document.PlotLimit;
+        this.SprinklerLimit = document.SprinklerLimit;
+        _sprinklerRadius = document.SprinklerRadius;
+        _steelSprinklerRadius = document.SteelSprinklerRadius;
         this.WateringCan = document.WateringCan;
         this.Hoe = document.Hoe;
     }
@@ -33,6 +42,19 @@ public sealed class FarmingRules
 
     /// <summary>Gets how many plots one character may have.</summary>
     public int PlotLimit { get; }
+
+    /// <summary>Gets how many sprinklers one character may have.</summary>
+    public int SprinklerLimit { get; }
+
+    /// <summary>Gets whether <paramref name="kind"/> waters the plots around it (ADR-125).</summary>
+    public static bool IsSprinkler(StructureKind kind) => kind is StructureKind.Sprinkler or StructureKind.SteelSprinkler;
+
+    /// <summary>Gets whether <paramref name="kind"/> goes only on farm soil and counts toward a limit: a plot or a sprinkler.</summary>
+    public static bool IsFarmStructure(StructureKind kind) => kind == StructureKind.FarmPlot || IsSprinkler(kind);
+
+    /// <summary>Gets how many tiles around it <paramref name="kind"/> waters; <c>0</c> for no sprinkler.</summary>
+    public int SprinklerRadiusOf(StructureKind kind) =>
+        kind == StructureKind.Sprinkler ? _sprinklerRadius : kind == StructureKind.SteelSprinkler ? _steelSprinklerRadius : 0;
 
     /// <summary>Gets the item code of the watering can.</summary>
     public string WateringCan { get; }
@@ -97,6 +119,11 @@ public sealed class FarmingRules
         Require(document.Version >= 1, "version must be >= 1");
         Require(document.WaterSeconds is >= 60 and <= 86_400, "waterSeconds must be 60..86400");
         Require(document.PlotLimit is >= 1 and <= 1024, "plotLimit must be 1..1024");
+        Require(document.SprinklerLimit is >= 1 and <= 256, "sprinklerLimit must be 1..256");
+        Require(
+            document.SprinklerRadius is >= 1 and <= MaxSprinklerRadius && document.SteelSprinklerRadius >= document.SprinklerRadius &&
+            document.SteelSprinklerRadius <= MaxSprinklerRadius,
+            "sprinklerRadius and steelSprinklerRadius must be 1..3, the steel one not smaller");
         Require(document.WateringCan.Length > 0 && document.Hoe.Length > 0, "wateringCan and hoe are required");
 
         CropDocument?[] crops = new CropDocument?[(int)CropKind.Moonflower + 1];
