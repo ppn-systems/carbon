@@ -28,14 +28,23 @@ public sealed class DesktopOptionsTests
     [Theory]
     [InlineData("1920x1080", 1920, 1080)]
     [InlineData(" 2560X1440 ", 2560, 1440)]
-    [InlineData("1920", 1280, 720)]
-    [InlineData("100x100", 1280, 720)]
-    [InlineData("wide", 1280, 720)]
-    public void FromEnvironment_WindowSize_ParsesWxHOrFallsBackTo720p(string raw, int width, int height)
+    public void FromEnvironment_WindowSize_ParsesWxH(string raw, int width, int height)
     {
         DesktopOptions options = DesktopOptions.FromEnvironment(k => k == "CARBON_WINDOW_SIZE" ? raw : null);
 
         options.WindowSize.Should().Be((width, height));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("1920")]
+    [InlineData("100x100")]
+    [InlineData("wide")]
+    public void FromEnvironment_NoUsableWindowSize_ForcesNone(string? raw)
+    {
+        DesktopOptions options = DesktopOptions.FromEnvironment(k => k == "CARBON_WINDOW_SIZE" ? raw : null);
+
+        options.WindowSize.Should().BeNull();
     }
 
     [Fact]

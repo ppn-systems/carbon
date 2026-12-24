@@ -27,6 +27,14 @@ public sealed class GameWindow : IGameWindow
     private GraphicsDevice? _device;
     private InputState? _inputState;
     private bool _faultedInRunLoop;
+    private readonly bool _resizable;
+    private readonly bool _clampSize;
+    private Vector2D<int> _windowedSize;
+    private Vector2D<int>? _windowedPosition;
+    private bool _isVSyncEnabled;
+    private int _frameCap;
+    private bool _switching;
+    private bool _toggleRequested;
     private bool _disposed;
 
     /// <inheritdoc/>
@@ -64,6 +72,48 @@ public sealed class GameWindow : IGameWindow
         get => _silkWindow.Title;
         set => _silkWindow.Title = value;
     }
+
+    /// <inheritdoc/>
+    public WindowDisplayMode DisplayMode { get; private set; }
+
+    /// <inheritdoc/>
+    public WindowDisplayMode LastFullMode { get; private set; }
+
+    /// <inheritdoc/>
+    public (int Width, int Height) WindowedSize => (_windowedSize.X, _windowedSize.Y);
+
+    /// <inheritdoc/>
+    public bool IsVSyncEnabled
+    {
+        get => _isVSyncEnabled;
+        set
+        {
+            if (_isVSyncEnabled != value)
+            {
+                _isVSyncEnabled = value;
+                this.ApplyFrameRate();
+                this.DisplayChanged?.Invoke(this);
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public int FrameCap
+    {
+        get => _frameCap;
+        set
+        {
+            if (_frameCap != value)
+            {
+                _frameCap = value;
+                this.ApplyFrameRate();
+                this.DisplayChanged?.Invoke(this);
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public event Action<IGameWindow>? DisplayChanged;
 
     /// <inheritdoc/>
     public event Action<IGameWindow>? Load;
@@ -104,23 +154,21 @@ public sealed class GameWindow : IGameWindow
         options.API = new GraphicsAPI(ContextAPI.OpenGL, ContextProfile.Core, contextFlags, new APIVersion(3, 3));
         options.Samples = config.Samples;
 
-        if (config.TargetFps > 0.0)
-        {
-            options.UpdatesPerSecond = config.TargetFps;
-            options.FramesPerSecond = config.TargetFps;
-        }
+        double frameRate = DisplayModeRules.FrameRateLimit(config.IsVSyncEnabled, config.FrameCap);
+        options.UpdatesPerSecond = frameRate;
+        options.FramesPerSecond = frameRate;
 
-        options.WindowState = config.DisplayMode switch
-        {
-            WindowDisplayMode.Windowed => WindowState.Normal,
-            WindowDisplayMode.Fullscreen => WindowState.Fullscreen,
-            WindowDisplayMode.Borderless => WindowState.Maximized,
-            _ => WindowState.Normal
-        };
-
-        options.WindowBorder = config.DisplayMode == WindowDisplayMode.Borderless
-            ? WindowBorder.Hidden
-            : (config.IsResizable ? WindowBorder.Resizable : WindowBorder.Fixed);
+        // The window is created as a window and takes its mode once the monitor is known (OnLoad).
+        options.WindowBorder = config.IsResizable ? WindowBorder.Resizable : WindowBorder.Fixed;
+        _resizable = config.IsResizable;
+        _clampSize = config.ClampSizeToMonitor;
+        _windowedSize = options.Size;
+        _isVSyncEnabled = config.IsVSyncEnabled;
+        _frameCap = config.FrameCap;
+        this.DisplayMode = config.DisplayMode;
+        this.LastFullMode = config.DisplayMode != WindowDisplayMode.Windowed ? config.DisplayMode
+            : config.LastFullMode != WindowDisplayMode.Windowed ? config.LastFullMode
+            : WindowDisplayMode.Borderless;
 
         // Defer showing the window until the native/executable icon is bound so the taskbar never caches GLFW's default icon.
         options.IsVisible = false;
@@ -167,10 +215,103 @@ public sealed class GameWindow : IGameWindow
         _silkWindow.Close();
     }
 
+    /// <inheritdoc/>
+    public void SetDisplayMode(WindowDisplayMode mode)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (mode == this.DisplayMode)
+        {
+            return;
+        }
+
+        if (this.DisplayMode == WindowDisplayMode.Windowed && _silkWindow.IsInitialized && _silkWindow.WindowState == WindowState.Normal)
+        {
+            _windowedPosition = _silkWindow.Position;
+        }
+
+        this.DisplayMode = mode;
+        if (mode != WindowDisplayMode.Windowed)
+        {
+            this.LastFullMode = mode;
+        }
+
+        if (_silkWindow.IsInitialized)
+        {
+            this.ApplyDisplayMode();
+        }
+
+        this.DisplayChanged?.Invoke(this);
+    }
+
+    private void ApplyDisplayMode()
+    {
+        if (_silkWindow.Monitor is not { } monitor)
+        {
+            return;
+        }
+
+        Vector2D<int> resolution = monitor.VideoMode.Resolution ?? monitor.Bounds.Size;
+        DisplayModePlan plan = DisplayModeRules.Plan(this.DisplayMode, monitor.Bounds.Origin, resolution, _windowedSize, _resizable);
+        Vector2D<int> position = this.DisplayMode == WindowDisplayMode.Windowed && _windowedPosition is { } remembered
+            ? remembered
+            : plan.Position;
+
+        // Sizes reported while switching belong to neither mode, so they are not remembered as the windowed one.
+        _switching = true;
+        try
+        {
+            // A fullscreen or maximised window keeps its own size, so leave that state before placing it.
+            if (_silkWindow.WindowState != WindowState.Normal)
+            {
+                _silkWindow.WindowState = WindowState.Normal;
+            }
+
+            _silkWindow.WindowBorder = plan.Border;
+            if (plan.State == WindowState.Fullscreen)
+            {
+                _silkWindow.WindowState = WindowState.Fullscreen;
+            }
+            else
+            {
+                _silkWindow.Size = plan.Size;
+                _silkWindow.Position = position;
+            }
+        }
+        finally
+        {
+            _switching = false;
+        }
+    }
+
+    private void ApplyFrameRate()
+    {
+        double frameRate = DisplayModeRules.FrameRateLimit(_isVSyncEnabled, _frameCap);
+        _silkWindow.UpdatesPerSecond = frameRate;
+        _silkWindow.FramesPerSecond = frameRate;
+        if (_silkWindow.IsInitialized)
+        {
+            _silkWindow.VSync = _isVSyncEnabled;
+        }
+    }
+
+    private void OnShortcut() => _toggleRequested = true;
+
     private void OnLoad()
     {
         this.ApplyWindowIcon();
+        if (_clampSize && _silkWindow.Monitor is { } monitor)
+        {
+            (int width, int height) = DisplayModeRules.ClampWindowSize(
+                _windowedSize.X, _windowedSize.Y, monitor.VideoMode.Resolution ?? monitor.Bounds.Size);
+            _windowedSize = new Vector2D<int>(width, height);
+            _silkWindow.Size = _windowedSize;
+        }
+
         _silkWindow.IsVisible = true;
+        if (this.DisplayMode != WindowDisplayMode.Windowed)
+        {
+            this.ApplyDisplayMode();
+        }
 
         GL gl = GL.GetApi(_silkWindow);
         _device = new GraphicsDevice(gl);
@@ -180,6 +321,7 @@ public sealed class GameWindow : IGameWindow
 
         Silk.NET.Input.IInputContext silkInput = _silkWindow.CreateInput();
         _inputState = new InputState(silkInput);
+        _inputState.FullscreenShortcutPressed += this.OnShortcut;
 
         _device.SetViewport(0, 0, (uint)Math.Max(1, _silkWindow.Size.X), (uint)Math.Max(1, _silkWindow.Size.Y));
 
@@ -188,6 +330,13 @@ public sealed class GameWindow : IGameWindow
 
     private void OnUpdate(double dt)
     {
+        // Applied here, not inside the key callback that asked for it.
+        if (_toggleRequested)
+        {
+            _toggleRequested = false;
+            this.SetDisplayMode(DisplayModeRules.Toggle(this.DisplayMode, this.LastFullMode));
+        }
+
         _inputState?.Update();
         this.Update?.Invoke(this, dt);
     }
@@ -198,6 +347,13 @@ public sealed class GameWindow : IGameWindow
     private void OnResize(Vector2D<int> size)
     {
         _device?.SetViewport(0, 0, (uint)Math.Max(1, size.X), (uint)Math.Max(1, size.Y));
+        if (!_switching && this.DisplayMode == WindowDisplayMode.Windowed && _silkWindow.WindowState == WindowState.Normal
+            && size.X > 0 && size.Y > 0)
+        {
+            _windowedSize = size;
+        }
+
+        _inputState?.RefreshMousePosition();
         this.Resize?.Invoke(this, size.X, size.Y);
     }
 

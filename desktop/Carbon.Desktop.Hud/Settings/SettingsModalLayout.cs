@@ -17,7 +17,8 @@ internal static class SettingsModalLayout
     internal const float MenuServerPanelH = 388f;
     internal const float OptionsPanelW = 660f;
     internal const float OptionsPanelH = 474f;
-    internal const float OptionsSingleplayerPanelH = 528f;
+    internal const float DisplayPanelH = 452f;
+    internal const float DisplaySingleplayerPanelH = 500f;
     internal const float ControlsPanelW = 660f;
     internal const float ControlsPanelH = 548f;
     internal const float ModsPanelW = 880f;
@@ -33,7 +34,7 @@ internal static class SettingsModalLayout
     {
         (float w, float h) = page switch
         {
-            SettingsPage.Options => (OptionsPanelW, isSingleplayer ? OptionsSingleplayerPanelH : OptionsPanelH),
+            SettingsPage.Options => (OptionsPanelW, isSingleplayer ? DisplaySingleplayerPanelH : DisplayPanelH),
             SettingsPage.Audio => (OptionsPanelW, OptionsPanelH),
             SettingsPage.Controls => (ControlsPanelW, ControlsPanelH),
             SettingsPage.Mods => (ModsPanelW, ModsPanelH),
@@ -58,13 +59,20 @@ internal static class SettingsModalLayout
     internal static RectangleF GetOptionButtonRect(float ox, float oy, int row, int col) =>
         new(ox + 10f + (col * 328f), oy + 56f + (row * 54f), 312f, 44f);
 
+    /// <summary>
+    /// Gets the tile of option <paramref name="index"/> on the Options page. Its rows are closer than those of
+    /// <see cref="GetOptionButtonRect"/>, so that the panel fits the smallest remembered window (960 × 540).
+    /// </summary>
+    internal static RectangleF GetDisplayOptionRect(float ox, float oy, int index) =>
+        new(ox + 10f + (index % 2 * 328f), oy + 56f + (index / 2 * 48f), 312f, 40f);
+
     /// <summary>Gets the singleplayer-only Allow Cheats toggle tile on the bottom-left of the Options grid.</summary>
     internal static RectangleF GetLocalCheatsButtonRect(float ox, float oy) =>
-        GetOptionButtonRect(ox, oy, 6, 0);
+        GetDisplayOptionRect(ox, oy, 14);
 
     /// <summary>Gets the singleplayer-only Game Mode toggle tile on the bottom-right of the Options grid (ADR-078).</summary>
     internal static RectangleF GetLocalGameModeButtonRect(float ox, float oy) =>
-        GetOptionButtonRect(ox, oy, 6, 1);
+        GetDisplayOptionRect(ox, oy, 15);
 
     internal static (float Ox, float Oy) OriginFor(float w, float h, int viewportWidth, int viewportHeight) =>
         (MathF.Floor((viewportWidth - w) * 0.5f), MathF.Floor((viewportHeight - h) * 0.5f));
@@ -95,8 +103,8 @@ internal static class SettingsModalLayout
         {
             SettingsPage.Controls => oy + 496f,
             SettingsPage.Mods => oy + 456f,
-            SettingsPage.Options when isSingleplayer => oy + 464f,
-            SettingsPage.Options => oy + 410f,
+            SettingsPage.Options when isSingleplayer => oy + 442f,
+            SettingsPage.Options => oy + 394f,
             SettingsPage.Menu or SettingsPage.Audio or _ => oy + 356f,
         };
         return new(ox + MathF.Floor((panelW - 260f) * 0.5f), y, 260f, 40f);

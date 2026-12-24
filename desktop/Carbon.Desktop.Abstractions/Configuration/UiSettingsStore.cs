@@ -47,6 +47,24 @@ internal static class UiSettingsStore
         return settings;
     }
 
+    public static WindowPreferences LoadWindow(string? filePath = null)
+    {
+        string path = string.IsNullOrWhiteSpace(filePath) ? s_settingsPath : filePath;
+        try
+        {
+            if (File.Exists(path))
+            {
+                return WindowPreferences.Read(IniDocument.Load(path));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or IniFormatException)
+        {
+            // LoadOrDefault reports a malformed file; an unreadable one leaves the defaults.
+        }
+
+        return new WindowPreferences();
+    }
+
     public static void Save(UiSettings settings, string? filePath = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
@@ -55,6 +73,18 @@ internal static class UiSettingsStore
             : !string.IsNullOrWhiteSpace(settings.SourcePath)
                 ? settings.SourcePath
                 : s_settingsPath;
+        Write(settings, LoadWindow(path), path);
+    }
+
+    public static void SaveWindow(WindowPreferences window, string? filePath = null)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        string path = string.IsNullOrWhiteSpace(filePath) ? s_settingsPath : filePath;
+        Write(LoadOrDefault(path), window, path);
+    }
+
+    private static void Write(UiSettings settings, WindowPreferences window, string path)
+    {
         string? tmpPath = null;
 
         try
@@ -66,7 +96,7 @@ internal static class UiSettingsStore
             }
 
             tmpPath = $"{path}.{Guid.NewGuid():N}.tmp";
-            File.WriteAllLines(tmpPath, settings.ToIniLines(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            File.WriteAllLines(tmpPath, [.. settings.ToIniLines(), string.Empty, .. window.ToIniLines()], new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
             File.Move(tmpPath, path, overwrite: true);
             tmpPath = null;
         }
