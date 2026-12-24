@@ -34,8 +34,8 @@ internal static class StatusEffectStripLayout
 
     private const float PanelGap = 8f;
 
-    /// <summary>Half width and bottom of the top-centre target card (see <c>MonsterTargetWidget</c>: 340 x 74 at y = 14).</summary>
-    private const float TargetCardHalfWidth = 170f;
+    /// <summary>Half width and bottom of the top-centre target card (see <c>MonsterTargetWidget</c>: 420 x 74 at y = 14).</summary>
+    private const float TargetCardHalfWidth = 210f;
 
     private const float TargetCardBottom = 88f;
 

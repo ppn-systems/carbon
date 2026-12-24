@@ -1,5 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Graphics.Fonts.Layout;
+using Carbon.Graphics.Animation.Directions;
+using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -28,22 +34,34 @@ internal sealed class BossHealthBarWidget
     private const float BarW = 560f;
     private const float PanelH = 58f;
     private const float BarH = 16f;
+    private const float WellSize = 48f;
+    private const float WellInset = 5f;
+    private const float ContentX = WellInset + WellSize + 10f;
+    private const float RightPadding = 8f;
+    private const float BarY = 33f;
+    private const float TickWidth = 3f;
+    private const float TickHeight = 20f;
 
     private static readonly ColorRgba s_phaseOne = new(136, 76, 200, 255);
-    private static readonly ColorRgba s_phaseTwo = new(222, 130, 24, 255);
-    private static readonly ColorRgba s_phaseThree = new(214, 36, 40, 255);
+    private static readonly ColorRgba s_phaseTwo = new(217, 119, 43, 255);
+    private static readonly ColorRgba s_phaseThree = new(200, 50, 60, 255);
+    private static readonly ColorRgba s_tick = new(230, 226, 214, 255);
+    private static readonly ColorRgba s_well = new(24, 32, 48, 255);
+    private static readonly ColorRgba s_shade = new(20, 0, 4, 90);
 
+    private readonly BossBarMotion _motion = new();
     private RemoteEntityView _boss;
     private bool _visible;
     private int _phase;
     private float _shownRatio = 1f;
     private float _lastTime;
+    private CompiledVectorRig? _rig;
 
     /// <summary>Gets or sets where the bar starts this frame.</summary>
     public float Top { get; set; } = HudTopStack.TargetTop;
 
     /// <summary>Gets the bar's place in the top stack.</summary>
-    public TopCard Card => _visible ? new TopCard(BarW, PanelH) : default;
+    public TopCard Card => _motion.IsVisible ? new TopCard(BarW, PanelH) : default;
 
     /// <summary>Gets whether the bar is visible this frame.</summary>
     public bool IsVisible => _visible;
@@ -61,7 +79,11 @@ internal sealed class BossHealthBarWidget
     /// <summary>Picks the boss to show: the target if it is a boss, else the nearest living boss within sight.</summary>
     /// <param name="world">The world read model.</param>
     /// <param name="target">The currently targeted entity, if any.</param>
-    public void Update(IWorldReadModel world, in RemoteEntityView? target)
+    /// <param name="frameDt">Seconds since the last frame.</param>
+    /// <param name="reduceMotion">The ReduceMotion setting: the bar stays in place.</param>
+    /// <param name="reduceFlashes">The ReduceFlashes setting: the phase flash is weak.</param>
+    /// <param name="art">The art the portrait comes from, if any.</param>
+    public void Update(IWorldReadModel world, in RemoteEntityView? target, float frameDt, bool reduceMotion, bool reduceFlashes, IVectorArtLibrary? art = null)
     {
         _visible = false;
         if (target is { Kind: EntityKind.Monster, Rank: MonsterRank.Boss } t && t.CurrentHealth > 0f)
@@ -96,22 +118,27 @@ internal sealed class BossHealthBarWidget
         {
             _phase = BossPhase.Resolve(_boss.Rank, _boss.CurrentHealth, _boss.MaxHealth);
         }
+
+        _motion.Step(frameDt, _visible, _boss.NetworkId, _phase, reduceMotion, reduceFlashes);
+        _rig = art is not null && art.TryGetMonster(_boss.ArchetypeId, out CompiledVectorRig? rig) ? rig : null;
     }
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, int viewportWidth)
     {
-        if (!_visible)
+        if (!_motion.IsVisible)
         {
             return;
         }
 
-        float x = MathF.Floor((viewportWidth - BarW) * 0.5f);
-        skin.DrawPanel(spriteBatch, UiPanelStyle.OrnateHighlight, new RectangleF(x, this.Top, BarW, PanelH), UiPalette.WindowFill, PhaseColor(_phase));
+        RectangleF panel = this.Panel(viewportWidth);
+        float opacity = _motion.Opacity;
+        HudPlate.Draw(spriteBatch, skin, in panel, opacity: opacity);
+        skin.DrawFill(spriteBatch, Well(in panel), s_well.WithAlphaFactor(opacity));
     }
 
-    public void DrawGeometry(GeometryBatch batch, int viewportWidth, float animTime)
+    public void DrawGeometry(GeometryBatch batch, IVectorArtLibrary? art, int viewportWidth, float animTime)
     {
-        if (!_visible)
+        if (!_motion.IsVisible)
         {
             return;
         }
@@ -121,48 +148,68 @@ internal sealed class BossHealthBarWidget
         float ratio = Math.Clamp(_boss.CurrentHealth / MathF.Max(1f, _boss.MaxHealth), 0f, 1f);
         _shownRatio = ratio >= _shownRatio ? ratio : MathF.Max(ratio, _shownRatio - (dt * 0.35f));
 
-        float panelX = MathF.Floor((viewportWidth - BarW) * 0.5f);
-        float x = panelX + 20f;
-        float y = this.Top + 32f;
-        float w = BarW - 40f;
-        ColorRgba color = PhaseColor(_phase);
-
-        batch.FillRectangle(new RectangleF(x - 1f, y - 1f, w + 2f, BarH + 2f), UiPalette.BarRim);
-        batch.FillRectangle(new RectangleF(x, y, w, BarH), UiPalette.SlotFill);
-        if (_shownRatio > ratio + 0.004f)
+        RectangleF panel = this.Panel(viewportWidth);
+        float opacity = _motion.Opacity;
+        RectangleF well = Well(in panel);
+        if (_rig is not null && opacity >= 0.5f)
         {
-            batch.FillRectangle(new RectangleF(x, y, w * _shownRatio, BarH), UiPalette.BorderActive);
+            VectorRigRenderer.DrawPortraitRig(batch, _rig, well.Center, 58f, Direction8.South, "idle", animTime, art: art);
         }
 
-        if (ratio > 0.004f)
+        ColorRgba color = _motion.Color.WithAlphaFactor(opacity);
+        batch.DrawRectangle(new RectangleF(well.X - 1f, well.Y - 1f, well.Width + 2f, well.Height + 2f), color, 2f);
+
+        RectangleF bar = HealthBar(in panel);
+        batch.FillRectangle(new RectangleF(bar.X - 1f, bar.Y - 1f, bar.Width + 2f, bar.Height + 2f), UiPalette.BarRim.WithAlphaFactor(opacity));
+        batch.FillRectangle(in bar, UiPalette.SlotFill.WithAlphaFactor(opacity));
+        float fill = _motion.FillScale;
+        if (_shownRatio > ratio + 0.004f)
         {
-            batch.FillRectangle(new RectangleF(x, y, w * ratio, BarH), color);
-            batch.FillRectangle(new RectangleF(x, y, w * ratio, 3f), UiPalette.BarHighlight);
-            batch.FillRectangle(new RectangleF(x, y + (BarH * 0.58f), w * ratio, BarH * 0.42f), new ColorRgba(20, 0, 4, 90));
+            batch.FillRectangle(bar with { Width = bar.Width * _shownRatio * fill }, UiPalette.BorderActive.WithAlphaFactor(opacity));
+        }
+
+        float width = bar.Width * ratio * fill;
+        if (width > 1f)
+        {
+            batch.FillRectangle(bar with { Width = width }, color);
+            batch.FillRectangle(new RectangleF(bar.X, bar.Y, width, 3f), UiPalette.BarHighlight.WithAlphaFactor(opacity));
+            batch.FillRectangle(new RectangleF(bar.X, bar.Y + (bar.Height * 0.58f), width, bar.Height * 0.42f), s_shade.WithAlphaFactor(opacity));
         }
 
         // Phase boundaries (70% and the enrage threshold).
-        ColorRgba tick = new(230, 226, 214, 170);
-        batch.FillRectangle(new RectangleF(MathF.Floor(x + (w * BossPhase.SecondPhaseFraction)), y - 2f, 1f, BarH + 4f), tick);
-        batch.FillRectangle(new RectangleF(MathF.Floor(x + (w * BossEnrage.HealthFraction)), y - 2f, 1f, BarH + 4f), tick);
+        ColorRgba tick = s_tick.WithAlphaFactor(opacity);
+        batch.FillRectangle(Tick(in bar, BossPhase.SecondPhaseFraction), tick);
+        batch.FillRectangle(Tick(in bar, BossEnrage.HealthFraction), tick);
     }
 
     public void DrawText(SpriteBatch spriteBatch, GameFontSet fonts, int viewportWidth)
     {
-        if (!_visible)
+        if (!_motion.IsVisible)
         {
             return;
         }
 
-        float panelX = MathF.Floor((viewportWidth - BarW) * 0.5f);
-        ColorRgba outline = UiPalette.TextOutline;
+        RectangleF panel = this.Panel(viewportWidth);
+        float opacity = _motion.Opacity;
+        ColorRgba outline = UiPalette.TextOutline.WithAlphaFactor(opacity);
         string name = string.IsNullOrEmpty(_boss.Name) ? GameText.Get("monster.rank.boss") : _boss.Name;
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, fonts.Display, name.AsSpan(), new RectangleF(panelX + 20f, this.Top + 6f, BarW - 40f, 22f), UiPalette.TextWarm, outline, 1f);
 
         int cur = (int)MathF.Ceiling(_boss.CurrentHealth);
         int max = (int)MathF.Ceiling(MathF.Max(1f, _boss.MaxHealth));
         Span<char> hpBuffer = stackalloc char[24];
         ReadOnlySpan<char> hp = VitalsClusterWidget.FormatCompactRatio(hpBuffer, cur, max);
-        NineSliceUiSkin.DrawCenteredText(spriteBatch, fonts.Numeric, hp, new RectangleF(panelX + 20f, this.Top + 32f, BarW - 40f, BarH), UiPalette.TextPrimary, outline, 1f);
+        float hpWidth = fonts.Numeric.MeasureString(hp, TextLayoutOptions.Default, 1f).Width;
+        float right = panel.Right - RightPadding;
+        spriteBatch.DrawOutlinedString(fonts.Numeric, hp, new Vector2(MathF.Floor(right - hpWidth), panel.Y + 9f), UiPalette.TextPrimary.WithAlphaFactor(opacity), outline, 1, 1f);
+        NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, fonts.Display, name, new Vector2(panel.X + ContentX, panel.Y + 7f), right - hpWidth - panel.X - ContentX - 12f, UiPalette.TextWarm.WithAlphaFactor(opacity), outline, 1f);
     }
+
+    private static RectangleF Well(in RectangleF panel) => new(panel.X + WellInset, panel.Y + WellInset, WellSize, WellSize);
+
+    private static RectangleF HealthBar(in RectangleF panel) => new(panel.X + ContentX, panel.Y + BarY, panel.Width - ContentX - RightPadding, BarH);
+
+    private static RectangleF Tick(in RectangleF bar, float fraction) =>
+        new(MathF.Floor(bar.X + (bar.Width * fraction)) - 1f, bar.Y - ((TickHeight - bar.Height) * 0.5f), TickWidth, TickHeight);
+
+    private RectangleF Panel(int viewportWidth) => new(MathF.Floor((viewportWidth - BarW) * 0.5f), this.Top + _motion.OffsetY, BarW, PanelH);
 }

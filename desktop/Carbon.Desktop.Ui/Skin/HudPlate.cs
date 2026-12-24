@@ -31,23 +31,24 @@ public static class HudPlate
     /// <param name="bounds">The plate; the shadow reaches <see cref="ShadowOffset"/> below it.</param>
     /// <param name="accent">Colour of the line along the top, for example <see cref="UiPalette.Ember"/>; none when its alpha is 0.</param>
     /// <param name="edge">Colour of the bar down the left side that carries a meaning; none when its alpha is 0.</param>
-    public static void Draw(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF bounds, ColorRgba accent = default, ColorRgba edge = default)
+    /// <param name="opacity">Fades the whole plate while it enters or leaves.</param>
+    public static void Draw(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF bounds, ColorRgba accent = default, ColorRgba edge = default, float opacity = 1f)
     {
         ArgumentNullException.ThrowIfNull(skin);
 
         // Only the part that shows: under the glass a full shadow would darken the plate itself.
-        skin.DrawFill(spriteBatch, new RectangleF(bounds.X, bounds.Bottom, bounds.Width, ShadowOffset), s_shadow);
-        skin.DrawFill(spriteBatch, in bounds, s_fill);
-        skin.DrawOutline(spriteBatch, in bounds, UiPalette.Hairline);
-        skin.DrawFill(spriteBatch, new RectangleF(bounds.X + 1f, bounds.Y + 1f, bounds.Width - 2f, 1f), s_topLight);
+        skin.DrawFill(spriteBatch, new RectangleF(bounds.X, bounds.Bottom, bounds.Width, ShadowOffset), s_shadow.WithAlphaFactor(opacity));
+        skin.DrawFill(spriteBatch, in bounds, s_fill.WithAlphaFactor(opacity));
+        skin.DrawOutline(spriteBatch, in bounds, UiPalette.Hairline.WithAlphaFactor(opacity));
+        skin.DrawFill(spriteBatch, new RectangleF(bounds.X + 1f, bounds.Y + 1f, bounds.Width - 2f, 1f), s_topLight.WithAlphaFactor(opacity));
         if (accent.A > 0)
         {
-            skin.DrawFill(spriteBatch, new RectangleF(bounds.X, bounds.Y, bounds.Width, AccentHeight), accent);
+            skin.DrawFill(spriteBatch, new RectangleF(bounds.X, bounds.Y, bounds.Width, AccentHeight), accent.WithAlphaFactor(opacity));
         }
 
         if (edge.A > 0)
         {
-            skin.DrawFill(spriteBatch, new RectangleF(bounds.X, bounds.Y, EdgeWidth, bounds.Height), edge);
+            skin.DrawFill(spriteBatch, new RectangleF(bounds.X, bounds.Y, EdgeWidth, bounds.Height), edge.WithAlphaFactor(opacity));
         }
     }
 }
