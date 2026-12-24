@@ -221,7 +221,7 @@ internal sealed class PlacementValidator
             return BuildOutcomeCode.InsufficientAffordance;
         }
 
-        if ((definition.Type == StructureKind.FarmPlot || FarmingRules.IsSprinkler(definition.Type)) && !BuildingFoundation.IsFarmland(terrain.Biome))
+        if (FarmingRules.IsFarmStructure(definition.Type) && !BuildingFoundation.IsFarmland(terrain.Biome))
         {
             return BuildOutcomeCode.InsufficientAffordance;
         }

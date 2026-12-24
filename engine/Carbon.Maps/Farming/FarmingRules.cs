@@ -49,6 +49,9 @@ public sealed class FarmingRules
     /// <summary>Gets whether <paramref name="kind"/> waters the plots around it (ADR-125).</summary>
     public static bool IsSprinkler(StructureKind kind) => kind is StructureKind.Sprinkler or StructureKind.SteelSprinkler;
 
+    /// <summary>Gets whether <paramref name="kind"/> goes only on farm soil and counts toward a limit: a plot or a sprinkler.</summary>
+    public static bool IsFarmStructure(StructureKind kind) => kind == StructureKind.FarmPlot || IsSprinkler(kind);
+
     /// <summary>Gets how many tiles around it <paramref name="kind"/> waters; <c>0</c> for no sprinkler.</summary>
     public int SprinklerRadiusOf(StructureKind kind) =>
         kind == StructureKind.Sprinkler ? _sprinklerRadius : kind == StructureKind.SteelSprinkler ? _steelSprinklerRadius : 0;

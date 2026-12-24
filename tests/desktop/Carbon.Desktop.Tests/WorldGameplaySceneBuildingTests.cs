@@ -60,7 +60,7 @@ public sealed partial class WorldGameplaySceneInputTests
                 OpStatus answer = server.TryPlaceStructure(BuilderConn, tileX, tileY, piece.Type, expected).Status;
 
                 // Plots and sprinklers also answer to the soil, a rule of the world service that the validator does not hold.
-                if (piece.Type != StructureKind.FarmPlot && !FarmingRules.IsSprinkler(piece.Type))
+                if (!FarmingRules.IsFarmStructure(piece.Type))
                 {
                     answer.Should().Be(BuildMutationOutcome.Fail(code).ToOpStatus(), "{0} turned {1}", piece.Type, expected);
                 }

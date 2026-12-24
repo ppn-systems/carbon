@@ -649,7 +649,7 @@ internal sealed class BaseDefenceService : IBaseDefenders
         foreach ((int x, int y) in ruins)
         {
             bool plot = _defence.TryGetRuin(x, y, out DefenceRuin? ruin) &&
-                (ruin!.Type == StructureKind.FarmPlot || FarmingRules.IsSprinkler(ruin.Type));
+                FarmingRules.IsFarmStructure(ruin!.Type);
             if (this.RestoreRuinLocked(x, y) && plot)
             {
                 plots.Add((x, y));

@@ -157,7 +157,7 @@ internal sealed class ConstructionService
             return BuildMutationOutcome.Fail(BuildOutcomeCode.BlockedByExistingStructure);
         }
 
-        if ((type == StructureKind.FarmPlot || FarmingRules.IsSprinkler(type)) && this.PlotGate?.Invoke(actor.ActorId, type, tileX, tileY) is BuildOutcomeCode refused and not BuildOutcomeCode.Ok)
+        if (FarmingRules.IsFarmStructure(type) && this.PlotGate?.Invoke(actor.ActorId, type, tileX, tileY) is BuildOutcomeCode refused and not BuildOutcomeCode.Ok)
         {
             return BuildMutationOutcome.Fail(refused);
         }
@@ -246,7 +246,7 @@ internal sealed class ConstructionService
             return BuildMutationOutcome.Fail(BuildOutcomeCode.BlockedByExistingStructure);
         }
 
-        if ((type == StructureKind.FarmPlot || FarmingRules.IsSprinkler(type)) && this.PlotGate?.Invoke(actor.ActorId, type, tileX, tileY) is BuildOutcomeCode refused and not BuildOutcomeCode.Ok)
+        if (FarmingRules.IsFarmStructure(type) && this.PlotGate?.Invoke(actor.ActorId, type, tileX, tileY) is BuildOutcomeCode refused and not BuildOutcomeCode.Ok)
         {
             return BuildMutationOutcome.Fail(refused);
         }
