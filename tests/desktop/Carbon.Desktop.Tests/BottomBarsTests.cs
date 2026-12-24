@@ -11,7 +11,6 @@ using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Inventory;
@@ -32,8 +31,12 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>The bottom of the screen: one vitals grid, slots that answer and a chat that steps back.</summary>
-public sealed class BottomBarsTests
+public sealed class BottomBarsTests : IDisposable
 {
+    private readonly SubstituteWorldSession _session = new();
+
+    public void Dispose() => ((IAsyncDisposable)_session).DisposeAsync().AsTask().GetAwaiter().GetResult();
+
     [Fact]
     public void VitalsLayout_BarsAndTiles_ShareOneRectangle()
     {
@@ -328,16 +331,19 @@ public sealed class BottomBarsTests
     }
 
     [Fact]
-    public void SkillBar_ShowsTheSlotsOfItsSource()
+    public void SkillBar_ShowsOnlyTheEquippedSkillsThatAreLearned()
     {
-        SkillBarWidget bar = new() { Source = new OneSkill() };
-        IWorldSession world = Substitute.For<IWorldSession>();
+        ushort[] known = [.. SkillBookCatalog.Embedded.All.ToArray().Take(2).Select(skill => skill.Id)];
+        _session.EquippedSkills[0] = known[0];
+        _session.EquippedSkills[1] = known[1];
+        _session.Inner.GetSkillRank(known[1]).Returns((byte)1);
+        SkillBarWidget bar = new();
         RectangleF frame = HudBarLayout.GetSkillBarFrameRect(1280, 720, 1);
         RectangleF first = HudBarLayout.GetSkillBarSlotRect(in frame, 0, 1280);
 
-        bar.TryHitTestSkill(world, new Vector2(first.X + 5f, first.Y + 5f), 1280, 720, out ushort skill).Should().BeTrue();
+        bar.TryHitTestSkill(_session, new Vector2(first.X + 5f, first.Y + 5f), 1280, 720, out ushort skillId).Should().BeTrue();
 
-        skill.Should().Be(5);
+        skillId.Should().Be(known[1], "the first equipped skill is not learned, so the second takes the first place");
     }
 
     [Fact]
@@ -362,20 +368,6 @@ public sealed class BottomBarsTests
     {
         reactions.Step(time);
         reactions.ObserveHotbar(ids, counts, selected: 0);
-    }
-
-    private sealed class OneSkill : ISkillBarSource
-    {
-        public int LoadSlots(IWorldCombatView world, Span<ushort> skillIds, Span<int> slotIndices)
-        {
-            skillIds[0] = 5;
-            slotIndices[0] = 0;
-            return 1;
-        }
-
-        public byte RankOf(IWorldCombatView world, ushort skillId) => 1;
-
-        public float CooldownOf(IWorldCombatView world, SkillDefinition skill) => 0f;
     }
 
     private sealed class RecordingAnswers : IChatSession

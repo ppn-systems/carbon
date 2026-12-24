@@ -425,9 +425,6 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _levelUp.Show(realm?.Tier ?? 1, realm?.Code ?? "forsaken_stray", hold: true);
     }
 
-    /// <summary>Makes the skill bar read its slots, ranks and waits from <paramref name="source"/> (screenshot previews).</summary>
-    public void UseSkillBarSource(ISkillBarSource source) => _skillBar.Source = source;
-
     /// <summary>Shows the banner of a night event's phase.</summary>
     internal void PreviewWorldEvent(NightEventKind activeEvent, NightEventPhase phase) => _worldEvent.Show(activeEvent, phase);
 

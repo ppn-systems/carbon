@@ -36,6 +36,7 @@ internal sealed class SkillBarWidget
     private static readonly ColorRgba s_slotFill = new(255, 255, 255, 20);
 
     private readonly SkillTooltipBuilder _tooltip = new();
+    private readonly ushort[] _slots = new ushort[SlotCount];
     private readonly int[] _visibleSlotIndices = new int[SlotCount];
     private readonly SlotReactions _reactions;
     private bool _reduceMotion;
@@ -43,9 +44,6 @@ internal sealed class SkillBarWidget
 
     public SkillBarWidget(SlotReactions? reactions = null) => _reactions = reactions ?? new SlotReactions();
     private readonly ushort[] _visibleSkillIds = new ushort[SlotCount];
-
-    /// <summary>Gets or sets where the slots, ranks and waits come from: the player's own, unless a capture swaps them.</summary>
-    internal ISkillBarSource Source { get; set; } = new LiveSkillBarSource();
 
     public bool TryHitTestSkill(
         IWorldCombatView world,
@@ -114,7 +112,7 @@ internal sealed class SkillBarWidget
         for (int i = 0; i < visibleCount; i++)
         {
             int slot = _visibleSlotIndices[i];
-            _reactions.ObserveSkill(slot, _visibleSkillIds[i], this.CooldownOf(world, _visibleSkillIds[i]));
+            _reactions.ObserveSkill(slot, _visibleSkillIds[i], world.GetSkillCooldown(_visibleSkillIds[i]));
             RectangleF rect = this.PoppedRect(in frame, i, slot, viewportWidth);
             skin.DrawFill(spriteBatch, in rect, s_slotFill);
             if (ResolveSkills(world).TryGet(_visibleSkillIds[i], out SkillDefinition? skill))
@@ -168,10 +166,10 @@ internal sealed class SkillBarWidget
                 hoveredX = sx;
             }
 
-            byte rank = this.RankOf(world, skillId);
+            byte rank = world.GetSkillRank(skillId);
             ColorRgba accent = SkillGlyphRenderer.ResolveAccentColor(skill);
             SkillSpec spec = skill.EvaluateRank(rank);
-            float cd = this.CooldownOf(world, skillId);
+            float cd = world.GetSkillCooldown(skillId);
             float gcdRem = world.SkillActionLockRemaining;
             float gcdDur = MathF.Max(0.1f, world.SkillActionLockDuration);
             bool ready = spec.IsReady(cd, gcdRem, world.LocalPlayerMana, world.LocalPlayerMaxMana, world.LocalPlayerStamina, world.LocalPlayerMaxStamina);
@@ -284,7 +282,7 @@ internal sealed class SkillBarWidget
                 hoveredX = sx;
             }
 
-            float cd = this.CooldownOf(world, skillId);
+            float cd = world.GetSkillCooldown(skillId);
             if (cd > 0.05f)
             {
                 ReadOnlySpan<char> cdSpan = FormatCooldownSpan(cd, labelBuf);
@@ -297,13 +295,13 @@ internal sealed class SkillBarWidget
         for (int i = 0; i < visibleCount; i++)
         {
             ushort skillId = _visibleSkillIds[i];
-            if (!skills.TryGet(skillId, out SkillDefinition? skill) || this.CooldownOf(world, skillId) > 0.05f)
+            if (!skills.TryGet(skillId, out SkillDefinition? skill) || world.GetSkillCooldown(skillId) > 0.05f)
             {
                 continue;
             }
 
             RectangleF rect = HudBarLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
-            byte rank = this.RankOf(world, skillId);
+            byte rank = world.GetSkillRank(skillId);
             SkillSpec spec = skill.EvaluateRank(rank);
             ReadOnlySpan<char> mpSpan = FormatManaCostSpan(in spec, labelBuf);
             float mpW = captionFont.MeasureString(mpSpan, scale: 1f).Width;
@@ -358,10 +356,7 @@ internal sealed class SkillBarWidget
         int count = 0;
         for (int i = 0; i < buffer.Length && i < SlotCount; i++)
         {
-            ushort skillId = buffer[i];
-            if (skillId != 0 &&
-                ResolveSkills(world).TryGet(skillId, out _) &&
-                world.GetSkillRank(skillId) > 0)
+            if (IsShown(world, buffer[i]))
             {
                 count++;
             }
@@ -370,7 +365,7 @@ internal sealed class SkillBarWidget
         return count;
     }
 
-    internal static DefinitionRegistry<ushort, SkillDefinition> ResolveSkills(IWorldCombatView world) =>
+    private static DefinitionRegistry<ushort, SkillDefinition> ResolveSkills(IWorldCombatView world) =>
         world.Skills?.Current ?? SkillBookCatalog.Embedded;
 
     private static ReadOnlySpan<char> FormatCooldownSpan(float cd, Span<char> buffer)
@@ -408,10 +403,24 @@ internal sealed class SkillBarWidget
         return flat.TryFormat(buffer, out int m, provider: CultureInfo.InvariantCulture) ? buffer[..m] : [];
     }
 
-    private byte RankOf(IWorldCombatView world, ushort skillId) => this.Source.RankOf(world, skillId);
+    private int LoadVisibleSlots(IWorldCombatView world)
+    {
+        world.CopyEquippedSkillSlots(_slots);
+        int count = 0;
+        for (int i = 0; i < SlotCount; i++)
+        {
+            if (IsShown(world, _slots[i]))
+            {
+                _visibleSlotIndices[count] = i;
+                _visibleSkillIds[count] = _slots[i];
+                count++;
+            }
+        }
 
-    private float CooldownOf(IWorldCombatView world, ushort skillId) =>
-        ResolveSkills(world).TryGet(skillId, out SkillDefinition? skill) ? this.Source.CooldownOf(world, skill) : 0f;
+        return count;
+    }
 
-    private int LoadVisibleSlots(IWorldCombatView world) => this.Source.LoadSlots(world, _visibleSkillIds, _visibleSlotIndices);
+    // The bar shows the equipped skills the player has learned.
+    private static bool IsShown(IWorldCombatView world, ushort skillId) =>
+        skillId != 0 && ResolveSkills(world).TryGet(skillId, out _) && world.GetSkillRank(skillId) > 0;
 }

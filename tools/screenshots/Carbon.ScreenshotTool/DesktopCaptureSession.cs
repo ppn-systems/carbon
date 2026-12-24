@@ -154,7 +154,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
                 _notices.IsCaptureWaiting(frame) ||
                 _cast.IsCaptureWaiting(frame) ||
                 _sample.IsCaptureWaiting(frame) ||
-                _subject.IsCaptureWaiting(frame, remotes, water, worldToScreen, context.WindowWidth, context.WindowHeight, playerDead, session.Rift.IsSelfDown, session.LocalPlayerHealth < session.LocalPlayerMaxHealth * 0.3f),
+                _subject.IsCaptureWaiting(frame, remotes, water, worldToScreen, context.WindowWidth, context.WindowHeight, playerDead, session.Rift.IsSelfDown),
                 this.Missing);
         }
 
