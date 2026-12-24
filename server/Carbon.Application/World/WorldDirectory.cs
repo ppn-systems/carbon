@@ -416,6 +416,25 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         ulong connectionId, ref CharacterRecord character, CharacterLook? look, long? saveStamp)
     {
         Guid characterId = character.Id;
+
+        // Choosing another character in a fight quits this one like any other way of leaving (ADR-124 D5).
+        if (_connectionWorld.TryGetValue(connectionId, out string? playingId)
+            && _worlds.TryGetValue(playingId, out AuthoritativeWorld? playing)
+            && playing.WouldLingerOnSwitch(connectionId, characterId))
+        {
+            _ = this.LeaveWorld(connectionId);
+        }
+
+        if (AuthoritativeWorld.ResumeOrRefuse(_worldList, connectionId, character, look, out AuthoritativeWorld? resumedIn) is { } resumedOrRefused)
+        {
+            if (resumedIn is not null)
+            {
+                this.BindToLocked(connectionId, resumedIn);
+            }
+
+            return resumedOrRefused;
+        }
+
         CharacterRecord peek = this.TryGetPendingCharacterSnapshot(characterId, out CharacterRecord? live) ? live! : character;
         string peekTarget = this.EntryWorldOf(peek);
         for (int i = 0; i < _worldList.Count; i++)
@@ -476,6 +495,28 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         }
 
         return outcome;
+    }
+
+    // ADR-124 D6: the connection now plays in the world the lingering player stood in.
+    private void BindToLocked(ulong connectionId, AuthoritativeWorld world)
+    {
+        if (_connectionWorld.TryGetValue(connectionId, out string? previousId)
+            && !string.Equals(previousId, world.WorldId, StringComparison.OrdinalIgnoreCase)
+            && _worlds.TryGetValue(previousId, out AuthoritativeWorld? previousWorld))
+        {
+            _ = previousWorld.LeaveWorld(connectionId);
+        }
+
+        _connectionWorld[connectionId] = world.WorldId;
+    }
+
+    /// <inheritdoc/>
+    public void ExpelAccount(Guid accountId)
+    {
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            _worldList[i].ExpelAccount(accountId);
+        }
     }
 
     private string EntryWorldOf(CharacterRecord character) =>

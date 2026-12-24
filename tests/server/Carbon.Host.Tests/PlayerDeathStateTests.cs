@@ -7,9 +7,11 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
+using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Economy;
+using Carbon.Simulation.ECS.Components;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -25,6 +27,7 @@ namespace Carbon.Host.Tests;
 public sealed class PlayerDeathStateTests
 {
     private const int MaxTicksToDie = 1_200;
+    private const int ReviveSeconds = 5; // ADR-124 D1: the length of the "protected" status.
     private const ulong VictimConn = 900UL;
 
     [Fact]
@@ -189,6 +192,60 @@ public sealed class PlayerDeathStateTests
         f.World.IsPlayerDead(901UL).Should().BeFalse();
     }
 
+    [Fact]
+    public async Task ReviveWithADiamond_NoMonsterCanHitForFiveSeconds_ThenItCan()
+    {
+        DeathFixture f = await DeathFixture.ReviveVictimAsync().ConfigureAwait(true);
+        int before = f.Sink.CombatHits.Count;
+
+        f.Step((ReviveSeconds * 30) - 5);
+        f.HitsOnVictim(before).Should().Be(0, "the protection holds");
+        f.IsMarkedUntargetable().Should().BeTrue("monsters pass over them");
+
+        f.Step(10 * 30);
+        f.IsMarkedUntargetable().Should().BeFalse("the mark goes with the protection");
+        f.HitsOnVictim(before).Should().BePositive("the protection has run out");
+    }
+
+    [Fact]
+    public async Task ReviveWithADiamond_AnAttackEndsTheProtectionAtOnce()
+    {
+        DeathFixture f = await DeathFixture.ReviveVictimAsync().ConfigureAwait(true);
+        int before = f.Sink.CombatHits.Count;
+
+        f.World.EnqueueAttackInput(VictimConn, 0UL, f.DeathPosition + new Vector2(0f, 300f), 2).Should().Be(OpStatus.Ok);
+        f.Step((ReviveSeconds * 30) - 5);
+
+        f.HitsOnVictim(before).Should().BePositive();
+    }
+
+    [Fact]
+    public async Task RespawnAtTheSanctuary_GivesNoProtection()
+    {
+        DeathFixture f = DeathFixture.KillVictim();
+        ValueTask<WorldMutationOutcome> respawn = f.World.SubmitRespawnAsync(VictimConn);
+        f.World.StepFixedTick();
+        (await respawn.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+
+        f.World.Players.TryGetByConnection(VictimConn, out PlayerState? state).Should().BeTrue();
+        state!.IsProtected(f.World.CurrentTick).Should().BeFalse();
+    }
+
+    [Fact]
+    public void QuitInCombat_AndDyingInTheLinger_DropsGoldAndSavesThePlayerDead()
+    {
+        DeathFixture f = DeathFixture.KillVictim(
+            KillLootPickupTests.AlwaysGoldEconomy,
+            power: Carbon.Progression.Config.ProgressionConfig.LoadShippedDefaults().GetStagePowerThreshold(20),
+            gold: 5_000L,
+            quit: true);
+
+        CharacterRecord dead = f.Snapshot();
+        dead.CurrentHealth.Should().Be(0f);
+        dead.Gold.Should().Be(4_500L, "the normal death rules drop a tenth");
+        f.World.Players.FindByCharacter(f.Victim.Id).Should().BeNull("a dead player leaves at once");
+    }
+
     private sealed class DeathFixture
     {
         private DeathFixture(AuthoritativeWorld world, RecordingOutboundSink sink, CharacterRecord victim)
@@ -229,7 +286,7 @@ public sealed class PlayerDeathStateTests
             new(Guid.NewGuid(), Guid.NewGuid(), name, 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
 
         /// <summary>Puts a 1 HP player next to a wild monster and steps until the monster kills them.</summary>
-        public static DeathFixture KillVictim(GameEconomy? economy = null, ulong power = 100UL, long gold = 0L, long diamonds = 0L)
+        public static DeathFixture KillVictim(GameEconomy? economy = null, ulong power = 100UL, long gold = 0L, long diamonds = 0L, bool quit = false)
         {
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = CreateWorld(sink, economy);
@@ -249,6 +306,14 @@ public sealed class PlayerDeathStateTests
             entered.Status.Should().Be(OpStatus.Ok);
             DeathFixture f = new(world, sink, victim) { VictimNetworkId = entered.PlayerNetworkId, Killer = mob };
 
+            if (quit)
+            {
+                world.StepFixedTick();
+                world.Players.TryGetByConnection(VictimConn, out PlayerState? leaving).Should().BeTrue();
+                leaving!.LastCombatDamageTick = world.CurrentTick;
+                world.LeaveWorld(VictimConn).Should().BeTrue();
+            }
+
             for (int tick = 0; tick < MaxTicksToDie; tick++)
             {
                 world.StepFixedTick();
@@ -263,6 +328,32 @@ public sealed class PlayerDeathStateTests
 
             throw new InvalidOperationException("a 1 HP player standing next to a monster must eventually be killed");
         }
+
+        /// <summary>Kills the victim, then revives them where they fell, beside the monster.</summary>
+        public static async Task<DeathFixture> ReviveVictimAsync()
+        {
+            DeathFixture f = KillVictim(diamonds: 1L);
+            ValueTask<WorldMutationOutcome> revive = f.World.SubmitRespawnAsync(VictimConn, RespawnMode.InPlaceWithDiamond);
+            f.World.StepFixedTick();
+            (await revive.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+            return f;
+        }
+
+        public bool IsMarkedUntargetable()
+        {
+            this.World.Players.TryGetByConnection(VictimConn, out PlayerState? state).Should().BeTrue();
+            return this.World.Simulation.Entities.HasComponent<UntargetableComponent>(state!.Entity);
+        }
+
+        public void Step(int ticks)
+        {
+            for (int i = 0; i < ticks; i++)
+            {
+                this.World.StepFixedTick();
+            }
+        }
+
+        public int HitsOnVictim(int after) => this.Sink.CombatHits.Skip(after).Count(h => h.DefenderNetworkId == this.VictimNetworkId);
 
         public CharacterRecord Snapshot()
         {

@@ -43,6 +43,14 @@ public sealed class InventoryDialogState
     public void OpenConfirmDrop(int slotIndex, in ItemSlot item, int quantity) =>
         this.Open(InventoryDialogKind.ConfirmDrop, slotIndex, in item, quantity);
 
+    /// <summary>Opens the confirmation before a whole stack is destroyed.</summary>
+    public void OpenConfirmDestroy(int slotIndex, in ItemSlot item) =>
+        this.Open(InventoryDialogKind.ConfirmDestroy, slotIndex, in item, 0);
+
+    /// <summary>Opens the confirmation before the whole bag is cleared, showing the favourite in <paramref name="slotIndex"/>.</summary>
+    public void OpenConfirmClearBag(int slotIndex, in ItemSlot favorite) =>
+        this.Open(InventoryDialogKind.ConfirmClearBag, slotIndex, in favorite, 0);
+
     /// <summary>Changes the split amount by <paramref name="delta"/>, kept within <c>1..stack-1</c>.</summary>
     public void Adjust(int delta)
     {
