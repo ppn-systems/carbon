@@ -24,6 +24,8 @@ public sealed class SchemaTests
     private const string OlderBuildSql =
         "CREATE TABLE schema_migrations (id TEXT PRIMARY KEY); INSERT INTO schema_migrations VALUES ('0001_initial');";
 
+    private const string OtherProgramSql = "CREATE TABLE invoices (id INTEGER PRIMARY KEY);";
+
     private const string NewerBuildSql =
         "CREATE TABLE schema_version (version INTEGER NOT NULL); INSERT INTO schema_version VALUES (2);";
 
@@ -69,7 +71,8 @@ public sealed class SchemaTests
     }
 
     [Theory]
-    [OnEachProvider(OlderBuildSql, "no schema version")]
+    [OnEachProvider(OlderBuildSql, "no Carbon schema version")]
+    [OnEachProvider(OtherProgramSql, "no Carbon schema version")]
     [OnEachProvider(NewerBuildSql, "schema version 2")]
     public async Task Ensure_DatabaseOfAnotherVersion_IsRefusedAndKept(DatabaseProvider provider, string made, string found)
     {
@@ -124,7 +127,7 @@ public sealed class SchemaTests
 
             string output = string.Join('\n', log);
             host.ExitCode.Should().Be(SchemaVersionException.ExitCode, "its log:\n{0}", output);
-            output.Should().Contain(database).And.Contain("no schema version");
+            output.Should().Contain(database).And.Contain("no Carbon schema version");
             (await File.ReadAllBytesAsync(database).ConfigureAwait(true)).Should().Equal(before);
 
             void Record(string? line)

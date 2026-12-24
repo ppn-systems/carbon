@@ -5,7 +5,7 @@ using System.Globalization;
 
 namespace Carbon.Abstractions.Persistence;
 
-/// <summary>A database holds the schema of another version, so the server does not start on it (ADR-119 D2).</summary>
+/// <summary>A database does not hold the schema of this version, so the server does not start on it (ADR-119 D2).</summary>
 public sealed class SchemaVersionException : Exception
 {
     /// <summary>The process exit code of a host that refused its database; the desktop client knows it.</summary>
@@ -38,7 +38,7 @@ public sealed class SchemaVersionException : Exception
     /// <param name="remedy">How to make a new one.</param>
     public SchemaVersionException(string database, long? found, int needed, string remedy)
         : base(string.Create(CultureInfo.InvariantCulture,
-            $"{database} has {(found is null ? "no schema version (an older build made it)" : $"schema version {found}")} and this server needs version {needed}. Nothing in it was changed. To start anew, {remedy}."))
+            $"{database} has {(found is null ? "no Carbon schema version" : $"schema version {found}")} and this server needs version {needed}. Nothing in it was changed. To start anew, {remedy}."))
     {
     }
 }

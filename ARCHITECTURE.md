@@ -117,7 +117,7 @@ flowchart TD
     host["Carbon.Host\nComposition root, PeriodicTimer\nworld tick, Nalix.Hosting"]
     handlers["Carbon.Handlers\nStateless packet handlers\n(Identity, Map, Entity, Item)"]
     app["Carbon.Application\nAuthoritativeWorld, AuthService,\nSpatialAoiTracker, all gameplay\nservices"]
-    infra["Carbon.Infrastructure\nSQLite + PostgreSQL, pure ADO.NET,\nPBKDF2 auth, schema migrations"]
+    infra["Carbon.Infrastructure\nSQLite + PostgreSQL, pure ADO.NET,\nPBKDF2 auth, database schema"]
     abstractions["Carbon.Abstractions\nIAccountStore, ICharacterStore,\nIChunkDeltaRepository, IAuthoritativeWorld"]
 
     host --> handlers
@@ -148,10 +148,10 @@ All outbound packets are pooled via `PacketFactory<T>.Acquire()` → `PacketScop
 
 | Provider | Use case | Key detail |
 | :--- | :--- | :--- |
-| SQLite (default) | Development, local servers, CI | WAL mode, parameterized SQL, `SqliteSchemaMigrator` |
+| SQLite (default) | Development, local servers, CI | WAL mode, parameterized SQL, `SqliteSchema` |
 | PostgreSQL | Production multi-player | `NpgsqlSlimDataSourceBuilder`, `NpgsqlBatch` for bulk upserts, ordinal reads |
 
-Schemas are version-tracked and applied by the embedded SQL migrator at startup. No EF Core, no reflection.
+Each provider builds its whole schema on an empty database at startup and refuses a database of another schema version ([ADR-119](docs/adr/ADR-119-no-readers-for-old-data.md)). No EF Core, no reflection.
 
 ---
 

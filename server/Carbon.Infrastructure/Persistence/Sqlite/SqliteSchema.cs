@@ -444,7 +444,7 @@ public sealed class SqliteSchema : IDatabaseSchema
         string file = Path.GetFullPath(new SqliteConnectionStringBuilder(_factory.ConnectionString).DataSource);
         throw new SchemaVersionException(
             $"The database file {file}", found < 0 ? null : found, Version,
-            "move or delete the file (and its -wal and -shm files) and start the server again");
+            "give the server the path of a new database file");
     }
 
     private static async Task<long?> ScalarAsync(SqliteConnection conn, SqliteTransaction? transaction, string sql, CancellationToken ct)

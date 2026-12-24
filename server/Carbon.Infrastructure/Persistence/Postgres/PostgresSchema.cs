@@ -367,11 +367,17 @@ public sealed class PostgresSchema : IDatabaseSchema
         );
         """;
 
-    // NULL: nothing of Carbon's is here. -1: an older build made it, which kept a list of migrations and no version.
+    // NULL: no table is here (those an extension brought do not count). -1: tables and no version, which another
+    // program or an older build made.
     private const string VersionSql = """
         SELECT CASE
                  WHEN to_regclass('schema_version') IS NOT NULL THEN 1
-                 WHEN to_regclass('schema_migrations') IS NOT NULL THEN -1
+                 WHEN EXISTS (
+                        SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                        WHERE n.nspname = current_schema() AND c.relkind IN ('r', 'p', 'f')
+                          AND NOT EXISTS (SELECT 1 FROM pg_depend d
+                                          WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e'))
+                 THEN -1
                END;
         """;
 
@@ -430,7 +436,7 @@ public sealed class PostgresSchema : IDatabaseSchema
             throw new SchemaVersionException(
                 string.Create(CultureInfo.InvariantCulture, $"The PostgreSQL database {conn.Database} on {conn.Host}:{conn.Port}"),
                 found < 0 ? null : found, Version,
-                "create an empty database and point the server's connection string at it");
+                "point the server's connection string at an empty database");
         }
     }
 
