@@ -106,13 +106,12 @@ public sealed class MonsterFightWorldTests
     private sealed class Fight
     {
         private const float Tile = 32f;
-        private readonly CreatureContent _content = CreatureContent.LoadDefault();
+        private readonly CreatureContent _content = TestCreatures.WithoutWanderers();
         private readonly int _tileX;
         private readonly int _tileY;
 
         public Fight()
         {
-            _content.Spawning.BaseCellCap = 0;
             this.World = new AuthoritativeWorld(new AuthoritativeWorldDependencies
             {
                 WorldSeed = 1337UL,
