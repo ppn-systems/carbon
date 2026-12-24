@@ -5766,6 +5766,346 @@
           "qty": 1
         }
       ]
+    },
+    {
+      "id": 220,
+      "code": "warchief_fang_talisman",
+      "station": "alchemy",
+      "unlockLevel": 38,
+      "skill": "alchemy",
+      "skillLevel": 30,
+      "ingredients": [
+        {
+          "item": "warchief_banner",
+          "qty": 10
+        },
+        {
+          "item": "silverthorn_ingot",
+          "qty": 4
+        },
+        {
+          "item": "gold_ingot",
+          "qty": 2
+        },
+        {
+          "item": "rough_gem",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "warchief_fang_talisman",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 221,
+      "code": "hydra_scale_pendant",
+      "station": "alchemy",
+      "unlockLevel": 38,
+      "skill": "alchemy",
+      "skillLevel": 30,
+      "ingredients": [
+        {
+          "item": "hydra_fang",
+          "qty": 10
+        },
+        {
+          "item": "silverthorn_ingot",
+          "qty": 4
+        },
+        {
+          "item": "gold_ingot",
+          "qty": 2
+        },
+        {
+          "item": "rough_gem",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "hydra_scale_pendant",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 222,
+      "code": "sun_scarab_brooch",
+      "station": "alchemy",
+      "unlockLevel": 38,
+      "skill": "alchemy",
+      "skillLevel": 30,
+      "ingredients": [
+        {
+          "item": "pharaoh_ankh",
+          "qty": 10
+        },
+        {
+          "item": "silverthorn_ingot",
+          "qty": 4
+        },
+        {
+          "item": "gold_ingot",
+          "qty": 2
+        },
+        {
+          "item": "rough_gem",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "sun_scarab_brooch",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 223,
+      "code": "rootwarden_seed_charm",
+      "station": "alchemy",
+      "unlockLevel": 58,
+      "skill": "alchemy",
+      "skillLevel": 44,
+      "ingredients": [
+        {
+          "item": "rootwarden_heart",
+          "qty": 10
+        },
+        {
+          "item": "emberite_ingot",
+          "qty": 4
+        },
+        {
+          "item": "gold_ingot",
+          "qty": 3
+        },
+        {
+          "item": "rough_gem",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "rootwarden_seed_charm",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 224,
+      "code": "matriarch_venom_locket",
+      "station": "alchemy",
+      "unlockLevel": 58,
+      "skill": "alchemy",
+      "skillLevel": 44,
+      "ingredients": [
+        {
+          "item": "matriarch_gland",
+          "qty": 10
+        },
+        {
+          "item": "emberite_ingot",
+          "qty": 4
+        },
+        {
+          "item": "gold_ingot",
+          "qty": 3
+        },
+        {
+          "item": "rough_gem",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "matriarch_venom_locket",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 225,
+      "code": "titan_frost_signet",
+      "station": "alchemy",
+      "unlockLevel": 58,
+      "skill": "alchemy",
+      "skillLevel": 44,
+      "ingredients": [
+        {
+          "item": "frost_heart",
+          "qty": 10
+        },
+        {
+          "item": "emberite_ingot",
+          "qty": 4
+        },
+        {
+          "item": "gold_ingot",
+          "qty": 3
+        },
+        {
+          "item": "rough_gem",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "titan_frost_signet",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 226,
+      "code": "warden_grave_axe",
+      "station": "forge",
+      "unlockLevel": 56,
+      "skill": "smithing",
+      "skillLevel": 43,
+      "ingredients": [
+        {
+          "item": "warden_sigil",
+          "qty": 10
+        },
+        {
+          "item": "emberite_ingot",
+          "qty": 16
+        },
+        {
+          "item": "heartwood",
+          "qty": 4
+        },
+        {
+          "item": "rough_gem",
+          "qty": 8
+        }
+      ],
+      "outputs": [
+        {
+          "item": "warden_grave_axe",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 227,
+      "code": "overlord_bloodblade",
+      "station": "forge",
+      "unlockLevel": 78,
+      "skill": "smithing",
+      "skillLevel": 58,
+      "ingredients": [
+        {
+          "item": "overlord_horn",
+          "qty": 10
+        },
+        {
+          "item": "starfall_ingot",
+          "qty": 16
+        },
+        {
+          "item": "demon_ember",
+          "qty": 12
+        },
+        {
+          "item": "forge_ward_scroll",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "overlord_bloodblade",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 228,
+      "code": "roc_galeforce_bow",
+      "station": "workbench",
+      "unlockLevel": 77,
+      "skill": "carpentry",
+      "skillLevel": 56,
+      "ingredients": [
+        {
+          "item": "tempest_plume",
+          "qty": 10
+        },
+        {
+          "item": "starfall_ingot",
+          "qty": 14
+        },
+        {
+          "item": "storm_feather",
+          "qty": 40
+        },
+        {
+          "item": "heartwood",
+          "qty": 12
+        }
+      ],
+      "outputs": [
+        {
+          "item": "roc_galeforce_bow",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 229,
+      "code": "leviathan_tide_staff",
+      "station": "alchemy",
+      "unlockLevel": 78,
+      "skill": "alchemy",
+      "skillLevel": 58,
+      "ingredients": [
+        {
+          "item": "leviathan_scale",
+          "qty": 10
+        },
+        {
+          "item": "starfall_ingot",
+          "qty": 14
+        },
+        {
+          "item": "salamander_scale",
+          "qty": 24
+        },
+        {
+          "item": "rough_gem",
+          "qty": 4
+        }
+      ],
+      "outputs": [
+        {
+          "item": "leviathan_tide_staff",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 230,
+      "code": "enchant_scroll_greater_from_warden_sigil",
+      "station": "workbench",
+      "unlockLevel": 30,
+      "skill": "alchemy",
+      "skillLevel": 0,
+      "ingredients": [
+        {
+          "item": "warden_sigil",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "enchant_scroll_greater",
+          "qty": 1
+        }
+      ]
     }
   ],
   "fuels": [

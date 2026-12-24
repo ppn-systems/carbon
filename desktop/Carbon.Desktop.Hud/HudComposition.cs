@@ -27,6 +27,7 @@ internal static class HudComposition
         HudElement.GuildWar,
         HudElement.QuestTracker,
         HudElement.Party,
+        HudElement.PinnedRecipes,
         HudElement.BountyTracker,
         HudElement.Hotbar,
         HudElement.BuildPalette,
@@ -49,7 +50,7 @@ internal static class HudComposition
     private static readonly HudElement[] s_stepOrder =
     [
         HudElement.PetFrame, HudElement.Toasts, HudElement.WorldEventBanner, HudElement.ConnectionBanner,
-        HudElement.ModAssetSyncBanner, HudElement.LevelUpBanner, HudElement.AchievementBanner,
+        HudElement.ModAssetSyncBanner, HudElement.LevelUpBanner, HudElement.AchievementBanner, HudElement.PinnedRecipes,
     ];
 
     private static readonly HudElement[] s_worldReadOrder = [HudElement.TargetFrame, HudElement.PlayerTargetFrame];

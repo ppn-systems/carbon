@@ -109,6 +109,7 @@ internal static class DesktopInputController
             ScreenshotPressed: read.Pressed(GameAction.Screenshot),
             EscapePressed: keyboard.IsKeyPressed(Key.Escape),
             CtrlHeld: ctrlHeld,
+            AltHeld: keyboard.IsKeyDown(Key.AltLeft) || keyboard.IsKeyDown(Key.AltRight),
             ConfirmPressed: keyboard.IsKeyPressed(Key.Enter) || keyboard.IsKeyPressed(Key.KeypadEnter),
             ToggleRepairPressed: read.Pressed(GameAction.Repair),
             ToggleBuildPalettePressed: read.Pressed(GameAction.Build),

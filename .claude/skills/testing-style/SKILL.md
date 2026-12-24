@@ -26,7 +26,7 @@ Tests mirror the source layers; put a test in the project that matches the code.
 ## Doubles
 
 - Hand-written doubles first, mocks for incidental collaborators. A new interface member needs every double updated.
-- Store tests run on PostgreSQL too when `CARBON_TEST_POSTGRES` holds a connection string whose user may create databases. CI does not set it, so say in the PR when a store change was not run against a server.
+- Store tests run on PostgreSQL too when `CARBON_TEST_POSTGRES` holds a connection string whose user may create databases. CI sets it in the job "Test PostgreSQL stores", which picks its classes with `tools/ci/postgres_tests.py`: a store test takes its provider from `TestDatabase` and shows it as the argument named `provider`, or the job misses it. `tools/ci/verify.sh` does not start a server, so say in the PR when a store change was not run against one locally.
 
 ## Budgets and guards
 

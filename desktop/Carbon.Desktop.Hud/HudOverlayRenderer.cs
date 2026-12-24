@@ -144,6 +144,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _ = _elements.Register(new GuildWarElement(_surface));
         _ = _elements.Register(new QuestTrackerElement(_column));
         _ = _elements.Register(new PartyFrameElement(_surface));
+        _ = _elements.Register(new PinnedTrackerElement(_surface, _column, _toasts.Feed));
         this.Hotbar = _elements.Register(new HotbarElement(_surface, _hotbar));
         this.BuildPalette = _elements.Register(new BuildPaletteElement(_surface, _buildPalette));
         _ = _elements.Register(new OxygenBarElement());
@@ -330,6 +331,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public InventoryDialogState InventoryDialog => _bagModal.Dialog;
 
     /// <inheritdoc/>
+    public CharacterMarks Marks => _state.Marks;
+
+    /// <inheritdoc/>
     bool IInventoryInputHud.IsPointInActiveModal(Vector2 mousePos, int viewportWidth, int viewportHeight) =>
         // The inventory's close button counts as outside its window, so inventory input closes the window from it as
         // from any click outside. Not while an item is carried: a click outside drops that item.
@@ -479,6 +483,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         Vector2? aimedWorldPos = null)
     {
         ArgumentNullException.ThrowIfNull(world);
+        if (world.IsReady)
+        {
+            _state.Marks.Bind(this.Settings, world.ActiveCharacterId);
+        }
+
         if (!_state.IsVisible || !world.IsReady || windowWidth <= 0 || windowHeight <= 0)
         {
             return;

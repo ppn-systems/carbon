@@ -79,6 +79,12 @@ public sealed class DesktopInputControllerTests
         DesktopInputController.Poll(Input.Held(key)).CtrlHeld.Should().BeTrue("ctrl-click opens the split dialog");
 
     [Theory]
+    [InlineData(Key.AltLeft)]
+    [InlineData(Key.AltRight)]
+    public void Poll_EitherAlt_HoldsAlt(Key key) =>
+        DesktopInputController.Poll(Input.Held(key)).AltHeld.Should().BeTrue("alt-click marks a favourite");
+
+    [Theory]
     [InlineData(1f, -1)]
     [InlineData(-1f, 1)]
     [InlineData(0.005f, 0)]

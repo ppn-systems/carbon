@@ -7,4 +7,5 @@ namespace Carbon.Economy.WorldBoss;
 /// <param name="MaterialId">Material item, or 0.</param>
 /// <param name="MaterialCount">Units of it.</param>
 /// <param name="BossMaterialId">The species material when it was rolled, else 0.</param>
-public readonly record struct WorldBossReward(long Gold, uint MaterialId, int MaterialCount, uint BossMaterialId);
+/// <param name="SignatureId">The species' signature piece when it was rolled, else 0.</param>
+public readonly record struct WorldBossReward(long Gold, uint MaterialId, int MaterialCount, uint BossMaterialId, uint SignatureId);
