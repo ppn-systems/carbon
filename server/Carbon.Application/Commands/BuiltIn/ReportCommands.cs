@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
+using Carbon.Application.Chat;
 using Carbon.Contracts.Social;
 using Microsoft.Extensions.Logging;
 
@@ -70,9 +71,13 @@ public sealed class ReportCommands
     private CommandOutcome Report(CommandInvocation invocation)
     {
         string reason = invocation.Args.Length >= 2 ? string.Join(' ', invocation.Args[1..]).Trim() : string.Empty;
-        if (reason.Length == 0)
+        // Moderators read the reason as chat text, so it is cleaned as a chat line is.
+        if (reason.Length <= MaxReasonLength * 4)
         {
-            return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, Syntax);
+            if (!ChatTextSanitizer.TryClean(reason, MaxReasonLength * 4, out reason))
+            {
+                return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, Syntax);
+            }
         }
 
         if (reason.Length > MaxReasonLength)

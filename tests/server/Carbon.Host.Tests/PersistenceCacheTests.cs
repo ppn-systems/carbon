@@ -511,6 +511,8 @@ public sealed class PersistenceCacheTests
             return Task.FromResult(this._tokens.GetValueOrDefault(tokenHash));
         }
 
+        public Task<bool> IsStoredAsync(Bytes32 tokenHash, CancellationToken ct = default) => Task.FromResult(false);
+
         public Task<bool> DeleteAsync(Bytes32 tokenHash, CancellationToken ct = default)
             => Task.FromResult(this._tokens.Remove(tokenHash));
 
@@ -560,6 +562,8 @@ public sealed class PersistenceCacheTests
 
             return Task.FromResult(_stored is not null && _stored.TokenHash == tokenHash ? _stored : null);
         }
+
+        public Task<bool> IsStoredAsync(Bytes32 tokenHash, CancellationToken ct = default) => Task.FromResult(false);
 
         public Task<bool> DeleteAsync(Bytes32 tokenHash, CancellationToken ct = default)
         {

@@ -71,7 +71,7 @@ public sealed class ReportCommandTests
 
         _ = await h.Report("Ann", "/report bob spam").ConfigureAwait(true);
 
-        h.Chat.TryGetReportSubject("bob", s_annId, out ReportSubject subject).Should().BeTrue();
+        h.Evidence.TryGetReportSubject("bob", s_annId, out ReportSubject subject).Should().BeTrue();
         subject.Lines.Select(line => line.Text).Should().Equal(Enumerable.Range(2, 10).Select(i => $"line number {i:00}"));
     }
 
@@ -151,7 +151,7 @@ public sealed class ReportCommandTests
 
         await h.Say(Ann, ChatChannel.World, "somebody else talks").ConfigureAwait(true);
 
-        h.Chat.DepartedCount.Should().Be(0);
+        h.Evidence.DepartedCount.Should().Be(0);
         (await h.Report("Ann", "/report bob spam").ConfigureAwait(true)).Code.Should().Be(CommandFeedbackCode.PlayerNotFound);
     }
 
@@ -171,13 +171,26 @@ public sealed class ReportCommandTests
     }
 
     [Fact]
-    public async Task Report_ControlCharactersInTheReason_AreEscaped()
+    public async Task Report_TheReason_IsCleanedAsAChatLineForTheLogAndTheModerators()
+    {
+        Harness h = new();
+        h.MakeModerator(Mod);
+
+        _ = await h.Report("Ann", "/report bob fake\u001b[2Jline\u202etext\u2028here").ConfigureAwait(true);
+
+        h.Logger.Warnings.Single().Should().Contain("Reason=fake[2Jlinetext here ");
+        h.Notices.Should().ContainSingle().Which.Args.Should().Be("ann|bob|fake[2Jlinetext here");
+    }
+
+    [Fact]
+    public async Task Report_AReasonWithNothingPrintable_IsASyntaxError()
     {
         Harness h = new();
 
-        _ = await h.Report("Ann", "/report bob fake\u001b[2Jline\u202etext").ConfigureAwait(true);
+        CommandOutcome outcome = await h.Report("Ann", "/report bob \u200b\u202e\u0007").ConfigureAwait(true);
 
-        h.Logger.Warnings.Single().Should().Contain(@"Reason=fake\u001B[2Jline\u202Etext ").And.NotContain("\u001b").And.NotContain("\u202e");
+        outcome.Code.Should().Be(CommandFeedbackCode.InvalidSyntax);
+        h.Logger.Warnings.Should().BeEmpty();
     }
 
     [Theory]
@@ -228,15 +241,13 @@ public sealed class ReportCommandTests
 
         public Harness()
         {
-            this.Chat = new ChatService(new ChatRules(), this.Sink, new Everyone(), null, () => 1UL, this.Time)
-            {
-                AccountOfConnection = connection => this.Accounts[connection],
-            };
+            this.Evidence = new ChatEvidenceLog(this.Time) { AccountOfConnection = connection => this.Accounts[connection] };
+            this.Chat = new ChatService(new ChatRules(), this.Sink, new Everyone(), null, () => 1UL, this.Time, evidence: this.Evidence);
             _ = _roles.ResolveConnectionRole(default).ReturnsForAnyArgs(_catalog.ResolveRoleOrDefault(null));
             this.Chat.OnPlayerEntered(Ann, s_annId, "ann", 101UL);
             this.Chat.OnPlayerEntered(Bob, s_bobId, "bob", 102UL);
             this.Chat.OnPlayerEntered(Mod, s_modId, "mod", 103UL);
-            _commands = new ReportCommands(this.Chat, this.Chat, _roles, this.Chat, this.Time, this.Logger);
+            _commands = new ReportCommands(this.Evidence, this.Chat, _roles, this.Chat, this.Time, this.Logger);
         }
 
         public Dictionary<ulong, Guid> Accounts { get; } = new() { [Ann] = Guid.NewGuid(), [Bob] = Guid.NewGuid(), [Mod] = Guid.NewGuid() };
@@ -250,6 +261,8 @@ public sealed class ReportCommandTests
         public RecordingLogger Logger { get; } = new();
 
         public ChatService Chat { get; }
+
+        public ChatEvidenceLog Evidence { get; }
 
         public void MakeModerator(ulong connectionId)
         {

@@ -108,11 +108,16 @@ internal static class SettingsModalLayout
     internal static RectangleF GetAccountFieldRect(float ox, float oy, int index) =>
         new(ox + ((OptionsPanelW - AccountFieldWidth) * 0.5f), oy + AccountFieldTop + (index * AccountFieldStep), AccountFieldWidth, 40f);
 
-    internal static RectangleF GetAccountChangeRect(float ox, float oy) => new(ox + 10f, oy + 298f, 312f, 44f);
+    /// <summary>Gets the change button, in the column of the fields.</summary>
+    internal static RectangleF GetAccountChangeRect(float ox, float oy) =>
+        new(ox + ((OptionsPanelW - AccountFieldWidth) * 0.5f), oy + 282f, AccountFieldWidth, 40f);
 
-    internal static RectangleF GetAccountSignOutOthersRect(float ox, float oy) => new(ox + 338f, oy + 298f, 312f, 44f);
+    /// <summary>Gets the button that signs other devices out, under the change button.</summary>
+    internal static RectangleF GetAccountSignOutOthersRect(float ox, float oy) =>
+        new(ox + ((OptionsPanelW - AccountFieldWidth) * 0.5f), oy + 330f, AccountFieldWidth, 40f);
 
-    internal static RectangleF GetAccountStatusRect(float ox, float oy) => new(ox + 10f, oy + 358f, OptionsPanelW - 20f, 32f);
+    /// <summary>Gets the line under the sign-out button: its hint, or what came of a request.</summary>
+    internal static RectangleF GetAccountStatusRect(float ox, float oy) => new(ox + 10f, oy + 374f, OptionsPanelW - 20f, 28f);
 
     internal static RectangleF GetDoneButtonRect(float ox, float oy, float panelW, SettingsPage page, bool isSingleplayer = false)
     {
@@ -122,7 +127,7 @@ internal static class SettingsModalLayout
             SettingsPage.Mods => oy + 456f,
             SettingsPage.Options when isSingleplayer => oy + 442f,
             SettingsPage.Options => oy + 394f,
-            SettingsPage.Account => oy + 410f,
+            SettingsPage.Account => oy + 414f,
             SettingsPage.Menu or SettingsPage.Audio or _ => oy + 356f,
         };
         return new(ox + MathF.Floor((panelW - 260f) * 0.5f), y, 260f, 40f);

@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Contracts.Identity;
 using Carbon.Desktop.Ui.Menu;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Menu.Widgets;
@@ -23,17 +24,14 @@ public sealed class SettingsAccountForm
     private const int Current = 0;
     private const int New = 1;
     private const int Repeat = 2;
-    private const int MinPasswordLength = 6;
-    private const int MaxPasswordLength = 128;
-
     /// <summary>The keyboard stops of the page before Done: the three fields and the two buttons.</summary>
     internal const int StopCount = 5;
 
     private readonly MenuTextField[] _fields =
     [
-        new(string.Empty, string.Empty, isPassword: true, maxLength: MaxPasswordLength),
-        new(string.Empty, string.Empty, isPassword: true, maxLength: MaxPasswordLength),
-        new(string.Empty, string.Empty, isPassword: true, maxLength: MaxPasswordLength),
+        new(string.Empty, string.Empty, isPassword: true, maxLength: PasswordRules.MaxLength),
+        new(string.Empty, string.Empty, isPassword: true, maxLength: PasswordRules.MaxLength),
+        new(string.Empty, string.Empty, isPassword: true, maxLength: PasswordRules.MaxLength),
     ];
 
     private SettingsAccountRequest? _request;
@@ -74,10 +72,18 @@ public sealed class SettingsAccountForm
         this.IsError = isError;
     }
 
-    /// <summary>Drops every typed password and the status line. A pending request stays pending.</summary>
+    /// <summary>
+    /// Drops every typed password, the focus and the status line. A request already sent stays pending; one not yet
+    /// taken is dropped with its passwords.
+    /// </summary>
     public void Clear()
     {
-        _request = null;
+        if (_request.HasValue)
+        {
+            _request = null;
+            this.IsBusy = false;
+        }
+
         foreach (MenuTextField field in _fields)
         {
             Wipe(field);
@@ -153,9 +159,9 @@ public sealed class SettingsAccountForm
         string next = _fields[New].Text;
         string? refusal =
             current.Length == 0 ? "account.fill_current" :
-            next.Length < MinPasswordLength ? "account.invalid_new" :
+            !PasswordRules.IsAllowedLength(next) ? "account.invalid_new" :
             !string.Equals(next, _fields[Repeat].Text, StringComparison.Ordinal) ? "account.mismatch" :
-            string.Equals(next, current, StringComparison.Ordinal) ? "account.same_password" :
+            !PasswordRules.IsDifferent(current, next) ? "account.same_password" :
             null;
         return this.Request(refusal, current, next);
     }
@@ -210,7 +216,9 @@ public sealed class SettingsAccountForm
             field.DrawSkin(spriteBatch, skin);
         }
 
-        DrawButton(spriteBatch, skin, GetAccountChangeRect(ox, oy), mouse);
+        RectangleF change = GetAccountChangeRect(ox, oy);
+        bool hoverChange = mouse.HasValue && change.Contains(mouse.Value);
+        skin.DrawButton(spriteBatch, in change, hoverChange ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill, UiPalette.ConfirmBorder);
         DrawButton(spriteBatch, skin, GetAccountSignOutOthersRect(ox, oy), mouse);
     }
 

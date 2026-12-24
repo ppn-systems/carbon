@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Identity;
 using System;
 
 namespace Carbon.Desktop.Ui.Menu.Forms;
@@ -15,7 +16,7 @@ internal static class PasswordStrength
     /// <summary>Rates <paramref name="password"/>; <paramref name="username"/> (may be empty) counts as a weakness.</summary>
     public static PasswordStrengthLevel Evaluate(ReadOnlySpan<char> password, ReadOnlySpan<char> username)
     {
-        if (password.Length < AccountRules.MinPassword)
+        if (password.Length < PasswordRules.MinLength)
         {
             return PasswordStrengthLevel.TooShort;
         }

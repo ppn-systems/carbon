@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Identity;
@@ -43,37 +42,12 @@ public sealed partial class IdentityHandlers
             return;
         }
 
-        PasswordChangeCode code = await _authService
-            .ChangePasswordAsync(accountId, currentPassword, newPassword, connection.NetworkEndpoint?.Address, ct)
-            .ConfigureAwait(false);
-        if (code == PasswordChangeCode.Ok)
-        {
-            await this.CloseOtherSessionsAsync(accountId, connectionId).ConfigureAwait(false);
-        }
-
+        PasswordChangeCode code = _passwords is null
+            ? PasswordChangeCode.Unavailable
+            : await _passwords
+                .ChangeAsync(accountId, connectionId, currentPassword, newPassword, connection.NetworkEndpoint?.Address, ct)
+                .ConfigureAwait(false);
         await SendPasswordChangeResultAsync(sender, code, ct).ConfigureAwait(false);
-    }
-
-    // No cancellation: the password is already changed.
-    private async ValueTask CloseOtherSessionsAsync(Guid accountId, ulong keptConnectionId)
-    {
-        if (_roleTracker is null || _disconnect is null)
-        {
-            return;
-        }
-
-        List<ulong> connections = [];
-        _roleTracker.CollectConnectionsForAccount(accountId, connections);
-        for (int i = 0; i < connections.Count; i++)
-        {
-            if (connections[i] != keptConnectionId)
-            {
-                _disconnect.DisconnectSession(connections[i], "signed_out_elsewhere");
-            }
-        }
-
-        // A session being closed may have asked for a remember-me token meanwhile.
-        await _authService.RevokeRememberTokensAsync(accountId, CancellationToken.None).ConfigureAwait(false);
     }
 
     private static ValueTask SendPasswordChangeResultAsync(IPacketSender sender, PasswordChangeCode code, CancellationToken ct)

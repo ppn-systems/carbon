@@ -120,15 +120,7 @@ public sealed class HudUiState
     public bool ShowSettingsModal
     {
         get => this.IsOpen(HudModalKind.Settings);
-        set
-        {
-            if (!value)
-            {
-                this.AccountForm.Clear(); // no typed password outlives the menu
-            }
-
-            this.SetOpen(HudModalKind.Settings, value);
-        }
+        set => this.SetOpen(HudModalKind.Settings, value);
     }
 
     /// <summary>Gets the form of the settings' Account page (ADR-127).</summary>
@@ -464,8 +456,16 @@ public sealed class HudUiState
     private static int Bit(HudModalKind kind) => 1 << (int)kind;
 
     /// <summary>Opens or closes a window whose open state is its bit (every kind but Repair and Social, which keep their own).</summary>
-    internal void SetOpen(HudModalKind kind, bool open) =>
+    internal void SetOpen(HudModalKind kind, bool open)
+    {
+        // No typed password outlives the settings, and none stays behind another window that covers them (ADR-127).
+        if (kind == HudModalKind.Settings ? !open : open)
+        {
+            this.AccountForm.Clear();
+        }
+
         _openModals = open ? _openModals | Bit(kind) : _openModals & ~Bit(kind);
+    }
 
     /// <summary>Steps the modal open/close animation once per frame and remembers which modal is being shown.</summary>
     /// <param name="frameDt">Frame seconds.</param>
@@ -733,6 +733,11 @@ public sealed class HudUiState
     {
         // Every window's bit at once, so a new window needs no line here.
         _openModals &= keepSettings ? Bit(HudModalKind.Settings) : 0;
+        if (!keepSettings)
+        {
+            this.AccountForm.Clear();
+        }
+
         this.ReturnToInventoryOnClose = false;
         this.WorldMap.OnClosed();
         this.Social.Close();

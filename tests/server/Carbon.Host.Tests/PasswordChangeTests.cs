@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.Permissions;
+using Carbon.Abstractions.Commands;
+using System.Collections.Generic;
 using Nalix.Abstractions.Security;
 using Nalix.Abstractions.Networking.Packets;
 using Carbon.Handlers.Identity;
@@ -29,6 +32,7 @@ public sealed class PasswordChangeTests
     private const string Username = "ivy";
     private const string Old = "old-password";
     private const string New = "new-password";
+    private const ulong KeptConnection = 1UL;
     private const string Address = "203.0.113.7";
 
     [Theory]
@@ -164,6 +168,40 @@ public sealed class PasswordChangeTests
     }
 
     [Fact]
+    public async Task Change_Accepted_ClosesEveryOtherConnectionOfTheAccount_AndARefusedOneNone()
+    {
+        using Server server = await Server.StartAsync(DatabaseProvider.Sqlite).ConfigureAwait(true);
+        Guid account = await server.RegisterAsync().ConfigureAwait(true);
+        server.Roles.When(roles => roles.CollectConnectionsForAccount(account, Arg.Any<List<ulong>>()))
+            .Do(call => call.ArgAt<List<ulong>>(1).AddRange([KeptConnection, 2UL, 3UL]));
+
+        _ = await server.ChangeAsync(account, "wrong-one", New).ConfigureAwait(true);
+        server.Disconnect.DidNotReceiveWithAnyArgs().DisconnectSession(default, default!);
+
+        _ = await server.ChangeAsync(account, Old, New).ConfigureAwait(true);
+
+        server.Disconnect.Received(1).DisconnectSession(2UL, "signed_out_elsewhere");
+        server.Disconnect.Received(1).DisconnectSession(3UL, "signed_out_elsewhere");
+        server.Disconnect.DidNotReceive().DisconnectSession(KeptConnection, Arg.Any<string>());
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task RememberTokenSignIn_TokenRevokedByTheChangeButStillCached_IsRefused(DatabaseProvider provider)
+    {
+        using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
+        Guid account = await server.RegisterAsync().ConfigureAwait(true);
+        Bytes32 token = (await server.Auth.IssueRememberTokenAsync(account).ConfigureAwait(true)).Token;
+        (await server.SignInWithAsync(token).ConfigureAwait(true)).Should().Be(AuthStatus.Ok, "the token is now cached");
+        AccountRecord before = (await server.Database.Accounts.FindByIdAsync(account).ConfigureAwait(true))!;
+
+        // Only the change's own transaction, as when a sign-in runs between it and the cache learning of it.
+        (await server.Database.Accounts.TryChangePasswordAsync(account, before.PasswordSalt, Bytes32.Zero, [4]).ConfigureAwait(true)).Should().BeTrue();
+
+        (await server.SignInWithAsync(token).ConfigureAwait(true)).Should().Be(AuthStatus.InvalidCredentials);
+    }
+
+    [Fact]
     public async Task Change_Accepted_LogsTheAccountAndNoSecret()
     {
         MailFixture.LogLines log = new();
@@ -198,13 +236,19 @@ public sealed class PasswordChangeTests
     [Fact]
     public async Task Change_SingleplayerHost_HasNoPasswordToChange()
     {
-        using AuthService auth = new(
+        using PasswordHashGate gate = new();
+        PasswordChangeService passwords = new(
             Substitute.For<IAccountStore>(),
-            Substitute.For<ICharacterStore>(),
             Substitute.For<IPasswordHasher>(),
+            Substitute.For<IRememberTokenStore>(),
+            new LoginRateLimiter(),
+            gate,
+            new KickedAccounts(TimeProvider.System),
+            Substitute.For<IConnectionRoleTracker>(),
+            Substitute.For<IConnectionDisconnectPort>(),
             singleplayer: new SingleplayerAuthOptions(true, new string('s', 64)));
 
-        (await auth.ChangePasswordAsync(Guid.NewGuid(), Old, New, "127.0.0.1").ConfigureAwait(true)).Should().Be(PasswordChangeCode.Unavailable);
+        (await passwords.ChangeAsync(Guid.NewGuid(), KeptConnection, Old, New, "127.0.0.1").ConfigureAwait(true)).Should().Be(PasswordChangeCode.Unavailable);
     }
 
     [Fact]
@@ -269,6 +313,8 @@ public sealed class PasswordChangeTests
     private sealed class Server : IDisposable
     {
         private readonly PersistenceStores _stores;
+        private readonly LoginRateLimiter _throttle = new();
+        private readonly PasswordHashGate _hashGate = new();
 
         private Server(TestDatabase database, PersistenceStores stores, MailFixture.LogLines? log)
         {
@@ -280,7 +326,19 @@ public sealed class PasswordChangeTests
                 new Pbkdf2PasswordHasher(),
                 this.Time,
                 rememberTokens: stores.RememberTokens,
-                logger: log);
+                throttle: _throttle,
+                hashGate: _hashGate);
+            this.Passwords = new PasswordChangeService(
+                stores.Accounts,
+                new Pbkdf2PasswordHasher(),
+                stores.RememberTokens,
+                _throttle,
+                _hashGate,
+                this.Auth.Kicked,
+                this.Roles,
+                this.Disconnect,
+                this.Time,
+                log);
         }
 
         public TestDatabase Database { get; }
@@ -288,6 +346,12 @@ public sealed class PasswordChangeTests
         public Clock Time { get; } = new();
 
         public AuthService Auth { get; }
+
+        public PasswordChangeService Passwords { get; }
+
+        public IConnectionRoleTracker Roles { get; } = Substitute.For<IConnectionRoleTracker>();
+
+        public IConnectionDisconnectPort Disconnect { get; } = Substitute.For<IConnectionDisconnectPort>();
 
         public static async Task<Server> StartAsync(DatabaseProvider provider, MailFixture.LogLines? log = null)
         {
@@ -303,7 +367,7 @@ public sealed class PasswordChangeTests
         }
 
         public Task<PasswordChangeCode> ChangeAsync(Guid account, string current, string next, string? address = null) =>
-            this.Auth.ChangePasswordAsync(account, current, next, address);
+            this.Passwords.ChangeAsync(account, KeptConnection, current, next, address);
 
         public async Task<AuthStatus> SignInAsync(string password) =>
             (await this.Auth.LoginAsync(Username, password, WireProtocol.Version, clientAddress: null).ConfigureAwait(true)).Status;
@@ -314,6 +378,7 @@ public sealed class PasswordChangeTests
         public void Dispose()
         {
             this.Auth.Dispose();
+            _hashGate.Dispose();
             _stores.Dispose();
             this.Database.Dispose();
         }

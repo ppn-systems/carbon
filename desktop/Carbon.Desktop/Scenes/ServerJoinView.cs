@@ -61,7 +61,7 @@ internal sealed class ServerJoinView
             GameText.Get("login.hint.password"),
             string.Empty,
             isPassword: true,
-            maxLength: AccountRules.MaxPassword)
+            maxLength: PasswordRules.MaxLength)
         {
             Icon = MenuFieldIcon.Lock,
             CapsLockMessage = GameText.Get("login.caps_lock_on"),
@@ -71,7 +71,7 @@ internal sealed class ServerJoinView
             string.Empty,
             string.Empty,
             isPassword: true,
-            maxLength: AccountRules.MaxPassword)
+            maxLength: PasswordRules.MaxLength)
         {
             Icon = MenuFieldIcon.Lock,
             CapsLockMessage = GameText.Get("login.caps_lock_on"),

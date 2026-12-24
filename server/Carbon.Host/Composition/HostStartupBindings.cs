@@ -48,10 +48,11 @@ internal static class HostStartupBindings
         IOnlinePlayerRoster? commandRoster,
         IAuctionService? auction,
         IPartyService? party = null,
-        IMailService? mail = null)
+        IMailService? mail = null,
+        IPasswordChangeService? passwords = null)
     {
         builder = builder
-            .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: options.Singleplayer, roleTracker: roleTracker, commandDispatcher: commandDispatcher, visibility: world, disconnect: transportRegistry))
+            .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: options.Singleplayer, roleTracker: roleTracker, commandDispatcher: commandDispatcher, visibility: world, passwords: passwords))
             .MapHandlers(() => new ConfigHandlers(configStore))
             .MapHandlers(() => new MapHandlers(world, transportRegistry, world, visibility: world))
             .MapHandlers(() => new EntityHandlers(world, transportRegistry))

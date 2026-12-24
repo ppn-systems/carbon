@@ -173,6 +173,7 @@ public static class Program
         ChatRules chatRules = ChatRules.LoadFromFileOrDefault(System.IO.Path
                                        .Combine(config.Directory, "chat.json"));
 
+        ChatEvidenceLog chatEvidence = new();
         ChatService chat = new(
             chatRules,
             outboundSink,
@@ -180,7 +181,8 @@ public static class Program
             stores.ChatModeration,
             () => world.CurrentTick,
             logger: logger,
-            fees: world);
+            fees: world,
+            evidence: chatEvidence);
 
         // ADR-060: friends and guilds route outside the world lock too; guilds are loaded once and kept in memory, and
         // the Guild chat channel asks them for its recipients. The founding cost comes from economy.json.
@@ -264,6 +266,9 @@ public static class Program
             privilegeSink: new TransportPrivilegeSink(transportRegistry));
         world.ConfigureAccessPolicy(options.Singleplayer, options.SingleplayerDefaultGameMode, roleTracker, roleTracker);
 
+        // Sign-in and password change count wrong passwords together and hash behind one gate.
+        LoginRateLimiter signInThrottle = new();
+        using PasswordHashGate hashGate = new();
         using AuthService authService = new(
             stores.Accounts,
             stores.Characters,
@@ -271,7 +276,7 @@ public static class Program
             () => world.DefaultWorld.ItemRules,
             () => world.DefaultWorld.Progression,
             stores.RememberTokens,
-            () => world.DefaultWorld.Races, singleplayerAuth, logger)
+            () => world.DefaultWorld.Races, singleplayerAuth, signInThrottle, hashGate)
         {
             DebugKit = new DebugStarterKit
             {
@@ -319,7 +324,7 @@ public static class Program
         };
         using IDisposable terminationSignal = TerminationSignal.Register(cts, logger);
 
-        chat.AccountOfConnection = connectionId =>
+        chatEvidence.AccountOfConnection = connectionId =>
             roleTracker.TryGetCaller(connectionId, string.Empty, out Carbon.Abstractions.Permissions.CommandCaller? caller) ? caller!.AccountId : Guid.Empty;
         // Hot reload swaps the served manifest and the running domains together (ServerGameConfig.BindHotReload).
         using ConfigHotReloadWatcher? configWatcher = options.ConfigHotReload ? new(config, logger) : null;
@@ -339,9 +344,22 @@ public static class Program
             cts,
             logger,
             modding,
-            authService.Kicked);
+            authService.Kicked,
+            chatEvidence);
         using ParentProcessWatchdog watchdogScope = parentWatchdog;
         HostModdingComposition.BindHotReload(config, modding, world, chat, commandDispatcher, options.TickRate, logger);
+
+        PasswordChangeService passwords = new(
+            stores.Accounts,
+            hasher,
+            stores.RememberTokens,
+            signInThrottle,
+            hashGate,
+            authService.Kicked,
+            roleTracker,
+            transportRegistry,
+            logger: logger,
+            singleplayer: singleplayerAuth);
 
         NetworkApplication app = Startup.Build(
             options,
@@ -358,7 +376,8 @@ public static class Program
             chat,
             auction,
             party,
-            mail);
+            mail,
+            passwords: passwords);
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 
         // Audit TS-5: a failed tick stops the network app too, and the process exits non-zero so its supervisor restarts it.

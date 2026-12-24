@@ -133,6 +133,40 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Hud.AccountForm.RequestSignOutOthers().Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData("death")]
+    [InlineData("another window")]
+    [InlineData("settings closed")]
+    [InlineData("page")]
+    public void AccountPage_LeftAnyWay_KeepsNoTypedPasswordAndNoFocus(string way)
+    {
+        this.OpenAccountPage();
+        (float ox, float oy) = this.AccountOrigin();
+        this.FillAccount("old-secret", "new-secret", "new-secret");
+        this.ClickAccount(SettingsAccountForm.StopRect(ox, oy, 2));
+        this.Hud.AccountForm.IsFocused.Should().BeTrue();
+
+        switch (way)
+        {
+            case "death":
+                this.Hud.CloseAllModals();
+                break;
+            case "another window":
+                this.Hud.ShowForgeModal = true;
+                break;
+            case "settings closed":
+                this.Hud.ShowSettingsModal = false;
+                break;
+            default:
+                this.ClickAccount(SettingsModalLayout.GetDoneButtonRect(ox, oy, SettingsModalLayout.OptionsPanelW, SettingsPage.Account));
+                break;
+        }
+
+        this.Hud.AccountForm.IsFocused.Should().BeFalse();
+        this.Hud.AccountForm.RequestSignOutOthers().Should().BeFalse("the current password is gone");
+        this.Hud.AccountForm.StatusKey.Should().Be("account.fill_current");
+    }
+
     [Fact]
     public void EscMenu_Singleplayer_HasNoAccountPage()
     {

@@ -56,7 +56,13 @@ internal sealed class SettingsModalWidget
     public void SelectTab(SettingsPage page)
     {
         _cheatsConfirmDialog.Dismiss();
-        _page = page is >= SettingsPage.Menu and <= SettingsPage.Account ? page : SettingsPage.Menu;
+        SettingsPage selected = page is >= SettingsPage.Menu and <= SettingsPage.Account ? page : SettingsPage.Menu;
+        if (selected != _page)
+        {
+            this.AccountForm.Clear();
+        }
+
+        _page = selected;
     }
 
     /// <summary>Returns from Options, Controls, Audio, or Mods back to Game Menu; returns <see langword="false"/> on Game Menu.</summary>
@@ -276,11 +282,20 @@ internal sealed class SettingsModalWidget
 
         RectangleF doneRect = GetDoneButtonRect(ox, oy, w, _page, context.IsSingleplayer);
         bool hoverDone = mouseScreenPos.HasValue && doneRect.Contains(mouseScreenPos.Value);
-        skin.DrawButton(
-            spriteBatch,
-            in doneRect,
-            hoverDone ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill,
-            UiPalette.ConfirmBorder);
+        // On the Account page the password change is the one primary action.
+        if (_page == SettingsPage.Account)
+        {
+            DrawNeutralMenuButton(spriteBatch, skin, doneRect, mouseScreenPos);
+        }
+        else
+        {
+            skin.DrawButton(
+                spriteBatch,
+                in doneRect,
+                hoverDone ? UiPalette.ConfirmHoverFill : UiPalette.ConfirmFill,
+                UiPalette.ConfirmBorder);
+        }
+
         skin.Flat = false;
     }
 

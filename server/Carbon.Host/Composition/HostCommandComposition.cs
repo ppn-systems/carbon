@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Text.Json;
 using System.Threading;
+using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.Chat;
@@ -42,7 +43,8 @@ internal static class HostCommandComposition
         CancellationTokenSource shutdownCts,
         ILogger logger,
         HostModdingRuntime? modding = null,
-        KickedAccounts? kicked = null)
+        KickedAccounts? kicked = null,
+        IChatEvidence? evidence = null)
     {
         ServerLifecyclePort lifecycle = new(authorization, config, rolesConfigPath, shutdownCts, logger);
         CommandDispatcher commandDispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
@@ -51,7 +53,7 @@ internal static class HostCommandComposition
             ZoneTransfer = world,
             Roster = chat,
             ChatModeration = chat,
-            ChatEvidence = chat,
+            ChatEvidence = evidence,
             Notices = chat,
             OutboundSink = outboundSink,
             Authorization = authorization,

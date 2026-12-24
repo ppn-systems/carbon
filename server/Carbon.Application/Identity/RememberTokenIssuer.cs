@@ -81,6 +81,12 @@ internal sealed class RememberTokenIssuer
             return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
         }
 
+        // The password may have been changed since the token was found, perhaps in a cache (ADR-127 D5).
+        if (!await _tokens.IsStoredAsync(hash, ct).ConfigureAwait(false))
+        {
+            return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
+        }
+
         return account.IsBanned
             ? new AuthOutcome(AuthStatus.Locked, Guid.Empty)
             : new AuthOutcome(AuthStatus.Ok, account.Id, account.RoleId, account.Username);

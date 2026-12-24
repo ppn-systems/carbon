@@ -12,7 +12,7 @@ namespace Carbon.Application.Identity;
 /// fixed windows, and refuses a key once it reaches its limit until the window expires. Thread-safe; bounded by pruning
 /// expired entries, then any.
 /// </summary>
-internal sealed class LoginRateLimiter
+public sealed class LoginRateLimiter
 {
     /// <summary>
     /// Failed logins allowed per account from one address within <see cref="LoginFailureWindow"/> before that address
