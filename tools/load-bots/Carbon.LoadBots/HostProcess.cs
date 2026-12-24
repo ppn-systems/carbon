@@ -38,16 +38,10 @@ internal sealed class HostProcess : IDisposable
     /// <summary>Error and critical log lines the host wrote.</summary>
     public int Errors => Volatile.Read(ref _errors);
 
-    public static async Task<HostProcess> StartAsync(string directory, int? loadBots, int warmupSeconds, CancellationToken ct)
+    public static async Task<HostProcess> StartAsync(string directory, int warmupSeconds, CancellationToken ct)
     {
-        // Every bot comes from the loopback address, so the limits the server keeps per address are lifted for them.
-        if (loadBots is { } bots)
-        {
-            WriteRateLimits(directory, bots);
-        }
-
         ushort tcpPort = FreePort(SocketType.Stream, ProtocolType.Tcp);
-        ProcessStartInfo start = StartInfo(directory, loadBots, warmupSeconds, tcpPort);
+        ProcessStartInfo start = StartInfo(directory, warmupSeconds, tcpPort);
 
         Process process = new() { StartInfo = start };
         HostProcess host = new(process, Path.Combine(directory, "host.log"), tcpPort);
@@ -79,7 +73,7 @@ internal sealed class HostProcess : IDisposable
     }
 
     /// <summary>How the host of one run is started.</summary>
-    internal static ProcessStartInfo StartInfo(string directory, int? loadBots, int warmupSeconds, ushort tcpPort)
+    internal static ProcessStartInfo StartInfo(string directory, int warmupSeconds, ushort tcpPort)
     {
         // Under a test runner the current process is not this assembly, so the host is always started through dotnet.
         ProcessStartInfo start = new(Environment.ProcessPath is { } self && IsDotnet(self) ? self : "dotnet")
@@ -108,10 +102,9 @@ internal sealed class HostProcess : IDisposable
         start.Environment["CARBON_UDP_PORT"] = FreePort(SocketType.Dgram, ProtocolType.Udp).ToString(System.Globalization.CultureInfo.InvariantCulture);
         start.Environment["CARBON_WS_PORT"] = "0";
         start.Environment["CARBON_CONFIG_HOT_RELOAD"] = "0";
-        if (loadBots is not null)
-        {
-            start.Environment["CARBON_MAX_REGISTRATIONS_PER_ADDRESS"] = "0";
-        }
+        // Every bot has the same address. Request budgets are per connection and the connection quota exempts loopback, so
+        // registrations are the only limit per address to lift.
+        start.Environment["CARBON_MAX_REGISTRATIONS_PER_ADDRESS"] = "0";
 
         // The host leaves when the tool is gone, however the tool ended.
         start.Environment["CARBON_PARENT_PID"] = Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -176,21 +169,6 @@ internal sealed class HostProcess : IDisposable
         {
             _log.Dispose();
         }
-    }
-
-    /// <summary>
-    /// The server limits requests per client address (Nalix <c>[TokenBucket]</c>), and every bot has the same one. The
-    /// throw-away server gets the shipped budget once per bot, which is what it would allow that many addresses.
-    /// </summary>
-    private static void WriteRateLimits(string directory, int bots)
-    {
-        string config = Path.Combine(directory, "config");
-        _ = Directory.CreateDirectory(config);
-        File.WriteAllText(
-            Path.Combine(config, "server.ini"),
-            string.Create(
-                System.Globalization.CultureInfo.InvariantCulture,
-                $"[TokenBucket]{Environment.NewLine}CapacityTokens = {64 * bots}{Environment.NewLine}RefillTokensPerSecond = {32 * bots}{Environment.NewLine}"));
     }
 
     private static bool IsDotnet(string path) =>
