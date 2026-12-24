@@ -25,8 +25,10 @@ internal static class CombatTextMotion
     /// <summary>Seconds after which the star is gone.</summary>
     public const float StarSeconds = 0.26f;
 
-    private const float StarStartRadius = 10f;
-    private const float StarEndRadius = 22f;
+    // The numeric face is baked for body text; combat numbers are drawn this much larger so a plain hit reads in a fight.
+    private const float BaseScale = 1.4f;
+    private const float StarStartRadius = 18f;
+    private const float StarEndRadius = 36f;
     private const float PopStart = 1.7f;
     private const float PopUnder = 0.95f;
     private const float PopFallSeconds = 0.09f;
@@ -47,15 +49,16 @@ internal static class CombatTextMotion
     };
 
     /// <summary>Gets the drawn scale: the kind's size times the pop.</summary>
+    /// <remarks>Includes the size every combat number is drawn at.</remarks>
     public static float Scale(CombatTextKind kind, float age, bool reduceMotion) =>
-        KindScale(kind) * (reduceMotion ? 1f : Pop(age));
+        BaseScale * KindScale(kind) * (reduceMotion ? 1f : Pop(age));
 
     /// <summary>Gets the pop: 1.7 down to 0.95, then back to 1.</summary>
     public static float Pop(float age)
     {
         if (age < PopFallSeconds)
         {
-            return float.Lerp(PopStart, PopUnder, UiMotion.EaseOutCubic(age / PopFallSeconds));
+            return float.Lerp(PopStart, PopUnder, age / PopFallSeconds);
         }
 
         return float.Lerp(PopUnder, 1f, UiMotion.EaseOutCubic((age - PopFallSeconds) / PopSettleSeconds));

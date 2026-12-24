@@ -117,7 +117,7 @@ public sealed class CombatTextTests
     public void Motion_ReduceMotion_IsAPlainRiseWithoutPop(byte kindValue)
     {
         CombatTextKind kind = (CombatTextKind)kindValue;
-        CombatTextMotion.Scale(kind, 0f, reduceMotion: true).Should().Be(CombatTextMotion.KindScale(kind));
+        CombatTextMotion.Scale(kind, 0f, reduceMotion: true).Should().Be(CombatTextMotion.Scale(kind, 10f, reduceMotion: false), "the settled size from the start");
         Vector2 offset = CombatTextMotion.Offset(kind, 0.5f, 1f, reduceMotion: true);
         offset.X.Should().Be(0f);
         offset.Y.Should().BeNegative();

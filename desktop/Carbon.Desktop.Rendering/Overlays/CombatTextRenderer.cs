@@ -18,6 +18,9 @@ internal static class CombatTextRenderer
     private const int StarRays = 6;
     private const float StarHalfWidth = 1.5f;
 
+    // The star is wider than tall, like the number in front of it.
+    private const float StarStretch = 1.25f;
+
     public static void DrawGeometry(GeometryBatch batch, CombatTextFeed feed, CameraRig2D cameraRig, ImpactFeelOptions feel)
     {
         if (feel.ReduceFlashes)
@@ -61,7 +64,8 @@ internal static class CombatTextRenderer
                 text.Text,
                 pos,
                 new ColorRgba(text.Color.R, text.Color.G, text.Color.B, alpha),
-                new ColorRgba(10, 12, 18, alpha),
+                // Eight outline copies overlap: they fade faster, or a fading number turns into a dark blot.
+                new ColorRgba(10, 12, 18, (byte)(alpha * alpha / 255)),
                 1,
                 scale);
         }
@@ -74,16 +78,16 @@ internal static class CombatTextRenderer
         return new Vector2(MathF.Floor(screen.X), MathF.Floor(screen.Y));
     }
 
-    // Six bars from the middle out, two pointing sideways so the star reaches past a wide number.
+    // Six bars from the middle out, wider than tall so their tips stand clear of the number.
     private static void DrawStar(GeometryBatch batch, Vector2 centre, float radius, float halfWidth, ColorRgba color)
     {
         Span<Vector2> bar = stackalloc Vector2[4];
         for (int ray = 0; ray < StarRays; ray++)
         {
-            (float sin, float cos) = MathF.SinCos(ray * (MathF.Tau / StarRays));
-            Vector2 along = new(cos, sin);
-            Vector2 across = new(-sin * halfWidth, cos * halfWidth);
-            Vector2 tip = centre + (along * radius * (ray % 3 == 0 ? 1.5f : 1f));
+            (float sin, float cos) = MathF.SinCos((ray + 0.5f) * (MathF.Tau / StarRays));
+            Vector2 reach = new(cos * radius * StarStretch, sin * radius);
+            Vector2 across = Vector2.Normalize(new Vector2(-reach.Y, reach.X)) * halfWidth;
+            Vector2 tip = centre + reach;
             bar[0] = centre - across;
             bar[1] = tip - across;
             bar[2] = tip + across;
