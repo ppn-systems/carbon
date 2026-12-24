@@ -856,6 +856,10 @@ internal sealed class SingleplayerWorldScene : MenuScene
             _ = this.Flow.Worlds.Delete(id);
             this.SetStatus(GameText.Get("singleplayer.status.deleted"), isError: false);
         }
+        catch (LocalWorldInUseException)
+        {
+            this.SetStatus(GameText.Get("singleplayer.error.world_open"), isError: true);
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Console.Error.WriteLine($"[Worlds] Could not delete the world: {ex.Message}");

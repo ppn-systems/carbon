@@ -425,6 +425,29 @@ public sealed class DefenceWorldTests
     }
 
     [Fact]
+    public async Task OwedHorn_WithAFullBag_StaysOwed_AndNeverFillsTheWornSlots()
+    {
+        using DefenceWorldFixture f = await CreateAsync().ConfigureAwait(true);
+        _ = await f.EnterWithPostAsync(horns: 1).ConfigureAwait(true);
+        f.Blow();
+        await f.RestartAsync().ConfigureAwait(true);
+        InventoryContainer full = new(PlayerInventoryLayout.TotalCapacity);
+        for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
+        {
+            full.SetSlot(i, new ItemSlot(f.Economy.Items.ResolveId("wood_sword"), 1));
+        }
+
+        f.Reenter(Conn, full);
+        f.Step(2 * TickRate);
+        f.Count(f.Horn).Should().Be(0);
+
+        _ = f.World.LeaveWorld(Conn);
+        f.Reenter(Conn, new InventoryContainer(PlayerInventoryLayout.TotalCapacity));
+        f.Step(2 * TickRate);
+        f.Count(f.Horn).Should().Be(1, "it stayed owed");
+    }
+
+    [Fact]
     public async Task LinkedOwners_ShareOnePlot_AndAStrangerNeverBlocks()
     {
         using DefenceWorldFixture f = await CreateAsync().ConfigureAwait(true);

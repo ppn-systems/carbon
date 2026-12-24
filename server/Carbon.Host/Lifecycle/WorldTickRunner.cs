@@ -19,6 +19,8 @@ internal sealed class WorldTickRunner
     private readonly Action _stopHost;
     private readonly TimeSpan _tickInterval;
     private readonly int _flushEveryTicks;
+    private readonly Func<Task>? _flushSocial;
+    private readonly Func<Task>? _closeSocial;
 
     private static readonly TimeSpan s_shutdownBuildTimeout = TimeSpan.FromSeconds(5);
 
@@ -30,13 +32,28 @@ internal sealed class WorldTickRunner
     /// <param name="stopHost">
     /// Stops the host (its network app) when a tick throws, so no player is accepted into a world that no longer ticks.
     /// </param>
-    public WorldTickRunner(IWorldSimulationLoop world, ILogger<WorldTickRunner> logger, Action stopHost)
-        : this(world, logger, stopHost, flushEveryTicks: null)
+    /// <param name="flushSocial">Writes the queued friend and guild saves beside each periodic flush.</param>
+    /// <param name="closeSocial">Writes or gives up every queued friend and guild save at shutdown.</param>
+    public WorldTickRunner(
+        IWorldSimulationLoop world,
+        ILogger<WorldTickRunner> logger,
+        Action stopHost,
+        Func<Task>? flushSocial = null,
+        Func<Task>? closeSocial = null)
+        : this(world, logger, stopHost, flushEveryTicks: null, flushSocial, closeSocial)
     {
     }
 
-    internal WorldTickRunner(IWorldSimulationLoop world, ILogger<WorldTickRunner> logger, Action stopHost, int? flushEveryTicks)
+    internal WorldTickRunner(
+        IWorldSimulationLoop world,
+        ILogger<WorldTickRunner> logger,
+        Action stopHost,
+        int? flushEveryTicks,
+        Func<Task>? flushSocial = null,
+        Func<Task>? closeSocial = null)
     {
+        _flushSocial = flushSocial;
+        _closeSocial = closeSocial;
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _stopHost = stopHost ?? throw new ArgumentNullException(nameof(stopHost));
@@ -119,6 +136,11 @@ internal sealed class WorldTickRunner
                 _logger.LogError(ex, "Final persistence flush failed during host shutdown.");
             }
 
+            if (_closeSocial is not null)
+            {
+                await _closeSocial().ConfigureAwait(false);
+            }
+
             // ADR-045 D10: no tick will need a region or road again, so the generator's background builds stop.
             if (!_world.StopBackgroundBuilds(s_shutdownBuildTimeout))
             {
@@ -142,6 +164,11 @@ internal sealed class WorldTickRunner
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             _logger.LogError(ex, "Periodic persistence flush failed; will retry on next interval.");
+        }
+
+        if (_flushSocial is not null)
+        {
+            await _flushSocial().ConfigureAwait(false);
         }
     }
 }

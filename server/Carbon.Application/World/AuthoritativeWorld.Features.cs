@@ -155,6 +155,8 @@ public sealed partial class AuthoritativeWorld :
     private readonly WarfieldService _warfield;
 
     private readonly WorldBossService _worldBoss;
+    private readonly Hosting.ArrivalGround? _arrivalGround;
+    private readonly Rift.RiftPayouts _riftPayouts;
 
     private readonly FarmingService _farming;
 
@@ -389,7 +391,16 @@ public sealed partial class AuthoritativeWorld :
 
     private void DieInRiftLocked(PlayerState victim) => _rift.DieInRiftLocked(victim);
 
-    private void StepRiftLocked() => _rift.StepRiftLocked();
+    private void StepRiftLocked()
+    {
+        _rift.StepRiftLocked();
+
+        // An arena or a battlefield does not keep a wallet, as for the event boss's shares.
+        if (!this.IsArenaWorld && !this.IsWarWorld)
+        {
+            _riftPayouts.PayLocked(_players, this, this, _outbound, _currentTick);
+        }
+    }
 
     private void OnRiftMonsterKilledLocked(Vector2 position) => _rift.OnRiftMonsterKilledLocked(position);
 
@@ -772,6 +783,14 @@ public sealed partial class AuthoritativeWorld :
 
     private void SpawnGroundLootLocked(Vector2 worldPos, in ItemSlot item) => _groundLoot.Spawn(worldPos, in item);
 
+    // A reward the bag had no room for stays its owner's while it lies there.
+    private void SpawnOwnedRewardLocked(Vector2 worldPos, in ItemSlot item, PlayerState owner)
+    {
+        ulong lifetime = (_economy?.Config.GroundLoot ?? new GroundLootConfig()).LifetimeTicks(this.TickRate);
+        LootClaim claim = new(owner.SourceCharacter.Id, owner.Session.PlayerNetworkId, _currentTick + lifetime, lifetime);
+        _groundLoot.SpawnClaimed(worldPos, in item, in claim);
+    }
+
     private void QueueLootVisualRefreshLocked(ulong lootNetId, Vector2 pos) => _replication.QueueVisualRefresh(lootNetId, pos, _area);
 
     // Building, harvesting and chunk changes.
@@ -863,6 +882,11 @@ public sealed partial class AuthoritativeWorld :
     public OpStatus TryUpdateBuildPermission(ulong connectionId, string targetCharacterName, bool allow) =>
         _building.TryUpdateBuildPermission(connectionId, targetCharacterName, allow);
 
+    internal OpStatus TryShareWithCharacter(ulong connectionId, Guid guestCharacterId, bool allow) =>
+        _building.TryShareWithCharacter(connectionId, guestCharacterId, allow);
+
+    internal bool TryFindCharacter(string name, out Guid characterId) => _building.TryFindCharacter(name, out characterId);
+
     /// <inheritdoc cref="Replication.ChunkDeltaServer.TryPopulateChunkDeltaPacket"/>
     public bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null) =>
         _chunkDeltas.TryPopulateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, target, isEndOfStream, columns);
@@ -882,8 +906,18 @@ public sealed partial class AuthoritativeWorld :
 
     OpStatus ISaplingPlanting.PlantSapling(PlayerState state, int tileX, int tileY) => this.PlantSaplingLocked(state, tileX, tileY);
 
+    // Codex (its boss achievements with it) and the contracts that name the event boss's kind (ADR-102).
+    private void CountBossKindLocked(PlayerState state, ushort archetype)
+    {
+        _codex.RecordMonsterKillLocked(state, archetype);
+        _worldBounties.OnMonsterKilledLocked(state, archetype, Math.Max(1, _environment.ComputeDayNumber(_currentTick, this.TickRate)));
+    }
+
     bool IReservedGround.IsReserved(int tileX, int tileY, StructureKind type, StructureRotation rotation) =>
-        _worldBoss.IsGroundHeldLocked(tileX, tileY, type, rotation);
+        _worldBoss.IsGroundHeldLocked(tileX, tileY, type, rotation) || this.IsArrivalGround(tileX, tileY, type, rotation);
+
+    private bool IsArrivalGround(int tileX, int tileY, StructureKind type, StructureRotation rotation) =>
+        _arrivalGround?.IsClosed(tileX, tileY, type, rotation) == true;
 
     // The auction house (ADR-086): the rules live in AuctionWorldService.
 
@@ -1087,9 +1121,14 @@ public sealed partial class AuthoritativeWorld :
     /// </summary>
     /// <inheritdoc cref="PropRegrowthService.TryPlantSapling"/>
     internal OpStatus TryPlantSapling(ulong connectionId, int tileX, int tileY) =>
-        this.IsBuildingForbidden ? OpStatus.Forbidden : _propRegrowth.TryPlantSapling(connectionId, tileX, tileY);
+        this.IsBuildingForbidden || this.IsArrivalGround(tileX, tileY, StructureKind.None, StructureRotation.North)
+            ? OpStatus.Forbidden
+            : _propRegrowth.TryPlantSapling(connectionId, tileX, tileY);
 
-    private OpStatus PlantSaplingLocked(PlayerState state, int tileX, int tileY) => _propRegrowth.PlantSaplingLocked(state, tileX, tileY);
+    private OpStatus PlantSaplingLocked(PlayerState state, int tileX, int tileY) =>
+        this.IsArrivalGround(tileX, tileY, StructureKind.None, StructureRotation.North)
+            ? OpStatus.Forbidden
+            : _propRegrowth.PlantSaplingLocked(state, tileX, tileY);
 
     private void StepPropRegrowthLocked() => _propRegrowth.StepLocked();
 
@@ -1642,6 +1681,16 @@ public sealed partial class AuthoritativeWorld :
         if (state.Bout is War.WarFighter fighter)
         {
             this.War!.LeaveLocked(fighter);
+        }
+    }
+
+    void IBoutExits.CancelDuel(PlayerState state) => _duels.CancelLocked(state);
+
+    internal bool IsInCreativeOrGodMode(ulong connectionId)
+    {
+        lock (_gate)
+        {
+            return _players.TryGetByConnection(connectionId, out PlayerState? state) && (state.IsCreative || state.IsGodMode);
         }
     }
 

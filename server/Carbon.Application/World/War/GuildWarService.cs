@@ -34,6 +34,12 @@ internal sealed partial class GuildWarService
     /// <summary>Gets or sets who hears a fighter on the winning side (ADR-108).</summary>
     public Action<PlayerState>? Won { get; set; }
 
+    /// <summary>
+    /// Gets or sets whether a player is in creative or god mode and so may not sign up. Asked off this world's lock: the
+    /// player stands in another world.
+    /// </summary>
+    public Func<ulong, bool>? Unfit { get; set; }
+
     /// <summary>Seconds between two attempts to send a fighter home.</summary>
     private const int ReturnRetrySeconds = 5;
 
@@ -92,7 +98,7 @@ internal sealed partial class GuildWarService
     public Task Saves => _saves;
 
     public ValueTask<WorldMutationOutcome> SubmitAsync(ulong connectionId, GuildWarAction action, string targetTag) =>
-        _commands.SubmitTargetedAsync(WorldCommandKind.GuildWarCommand, connectionId, 0UL, new Request(action, targetTag ?? string.Empty));
+        _commands.SubmitTargetedAsync(WorldCommandKind.GuildWarCommand, connectionId, 0UL, new Request(action, targetTag ?? string.Empty, action == GuildWarAction.SignUp && this.Unfit?.Invoke(connectionId) == true));
 
     public void FailPendingCommands() => _commands.FailAll(OpStatus.Conflict);
 
@@ -117,7 +123,7 @@ internal sealed partial class GuildWarService
 
     /// <summary>Applies one request.</summary>
     /// <returns><see cref="GuildWarResult.None"/> when taken, else why not (also sent to the player).</returns>
-    public GuildWarResult ApplyLocked(ulong connectionId, GuildWarAction action, string targetTag)
+    public GuildWarResult ApplyLocked(ulong connectionId, GuildWarAction action, string targetTag, bool unfit = false)
     {
         // Leaving works for a fighter who is already out of the guild.
         if (action == GuildWarAction.Leave && _players.TryGetByConnection(connectionId, out PlayerState? here) && here.Bout is WarFighter mine)
@@ -144,6 +150,7 @@ internal sealed partial class GuildWarService
                     : this.Answer(connectionId, match, action == GuildWarAction.Accept),
             GuildWarAction.SignUp => match is not { Phase: GuildWarPhase.SignUp }
                 ? this.Refuse(connectionId, GuildWarResult.NotFound)
+                : unfit ? this.Refuse(connectionId, GuildWarResult.Busy)
                 : this.SignUp(match, member),
             GuildWarAction.Leave => match is { Phase: GuildWarPhase.SignUp } && match.Sides[match.SideOf(member.GuildId)].SignedUp.Remove(member.CharacterId)
                 ? this.Changed(match)
@@ -249,7 +256,7 @@ internal sealed partial class GuildWarService
     private WorldMutationOutcome Execute(WorldCommand command)
     {
         Request request = (Request)command.Payload!;
-        return new WorldMutationOutcome(OpStatus.Ok, (uint)this.ApplyLocked(command.ConnectionId, request.Action, request.TargetTag));
+        return new WorldMutationOutcome(OpStatus.Ok, (uint)this.ApplyLocked(command.ConnectionId, request.Action, request.TargetTag, request.Unfit));
     }
 
     private GuildWarMatch? OpenMatchOf(Guid guildId)
@@ -436,5 +443,5 @@ internal sealed partial class GuildWarService
     /// <summary>An Accept/Decline line to raise; accepting sends <paramref name="OnAccept"/>.</summary>
     internal readonly record struct Offer(ulong ConnectionId, SystemNoticeKind Kind, GuildWarAction OnAccept, string GuildName);
 
-    private sealed record Request(GuildWarAction Action, string TargetTag);
+    private sealed record Request(GuildWarAction Action, string TargetTag, bool Unfit);
 }

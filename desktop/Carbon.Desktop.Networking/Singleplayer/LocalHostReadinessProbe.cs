@@ -7,6 +7,7 @@ using System.IO;
 using System.Net.NetworkInformation;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Desktop.Abstractions.Singleplayer;
 
 namespace Carbon.Desktop.Networking.Singleplayer;
 
@@ -16,6 +17,9 @@ namespace Carbon.Desktop.Networking.Singleplayer;
 /// </summary>
 internal static class LocalHostReadinessProbe
 {
+    /// <summary><c>Carbon.Host</c>'s exit code when another host has the world open.</summary>
+    internal const int WorldAlreadyOpenExitCode = 3;
+
     private const string ReadinessPrefix = "CARBON_HOST_READY";
     private const int DiagnosticTailCapacity = 16;
     private const long TcpListenerWaitMs = 8000L;
@@ -49,9 +53,16 @@ internal static class LocalHostReadinessProbe
 
             if (line is null)
             {
+                // Stdout closes a moment before the exit code can be read.
+                await process.WaitForExitAsync(timeoutCts.Token).ConfigureAwait(false);
+                if (process.ExitCode == WorldAlreadyOpenExitCode)
+                {
+                    throw new LocalWorldInUseException();
+                }
+
                 string detail = FormatFailureDetail(stderrTail, stdoutTail);
                 throw new InvalidOperationException(
-                    $"Local host exited before becoming ready (code {(process.HasExited ? process.ExitCode : -1)}): {detail}");
+                    $"Local host exited before becoming ready (code {process.ExitCode}): {detail}");
             }
 
             if (line.StartsWith(ReadinessPrefix, StringComparison.Ordinal))

@@ -398,6 +398,31 @@ public sealed class RiftWorldTests
     }
 
     [Fact]
+    public async Task Clear_WhileAMemberIsInsideTheGrace_GivesTheTierThen_AndTheGoldWhenTheyAreBack()
+    {
+        using RiftWorldFixture f = new();
+        Hero[] party = f.Party("An", "Binh");
+        await f.StartAsync(party);
+        long gold = f.State(party[1]).Wallet.Gold;
+        f.ClearRoom();
+        f.ClearRoom();
+        f.ClearRoom();
+        CharacterRecord saved = await f.DisconnectAsync(party[1]);
+
+        f.ClearRoom();
+        f.WorldOf(party[0]).Should().BeSameAs(f.Town, "the run is over");
+        (await f.Store.LoadAsync(party[1].Record.Id)).Should().Match<RiftProgressRecord>(r => r.BestTier == 1 && r.Taken == 1);
+
+        Hero back = f.Join("Binh", saved);
+        f.Step(3);
+
+        long reward = RiftWorldFixture.Economy.Rift!.GetGold(1, RiftWorldFixture.BonusSecondsLeft);
+        f.State(back).Wallet.Gold.Should().Be(gold + reward);
+        f.Step(30);
+        f.State(back).Wallet.Gold.Should().Be(gold + reward, "once");
+    }
+
+    [Fact]
     public async Task Clear_PaysEachMemberOnce_AndALaterLeaveOrKickChangesNothing()
     {
         using RiftWorldFixture f = new();

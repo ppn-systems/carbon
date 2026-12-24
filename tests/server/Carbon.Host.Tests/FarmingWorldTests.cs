@@ -365,6 +365,71 @@ public sealed class FarmingWorldTests
     }
 
     [Fact]
+    public async Task Harvest_NotYetSaved_IsNeverStoredWithoutTheBagWhenACommitTakesTheCharacter()
+    {
+        Fixture f = new();
+        (int X, int Y)[] plots = f.RipeRow(2);
+        f.Act(FarmActionKind.Harvest, plots[0].X, plots[0].Y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
+        await f.World.HarvestSave.ConfigureAwait(true);
+        f.Act(FarmActionKind.Harvest, plots[1].X, plots[1].Y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
+        Guid owner = f.State(Owner).SourceCharacter.Id;
+        int before = f.Store.Commits.Count;
+
+        // The commit is never settled, as when it is refused or the server stops first.
+        MailTicket claim = await ClaimMailAsync(f, owner).ConfigureAwait(true);
+        await claim.PriorWrites.ConfigureAwait(true);
+
+        f.Store.Commits.Skip(before).First(c => c.Plots.Count > 0).Characters
+            .Should().Contain(c => c.Id == owner, "a crop leaves its plot only together with the bag that took it");
+    }
+
+    [Fact]
+    public async Task Harvest_WhoseSaveFails_RefusesTheMailCommit_UntilItIsSaved()
+    {
+        Fixture f = new();
+        (int X, int Y)[] plots = f.RipeRow(2);
+        f.Act(FarmActionKind.Harvest, plots[0].X, plots[0].Y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
+        await f.World.HarvestSave.ConfigureAwait(true);
+        f.Act(FarmActionKind.Harvest, plots[1].X, plots[1].Y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
+        Guid owner = f.State(Owner).SourceCharacter.Id;
+        f.Store.Fails = true;
+
+        // The second harvest is not saved yet, so the save the commit needs is the one that fails.
+        MailTicket refused = await ClaimMailAsync(f, owner).ConfigureAwait(true);
+        await refused.PriorWrites.ConfigureAwait(true);
+
+        refused.Result.Should().Be(MailResultCode.Unavailable, "the commit would write the crop while its plot still holds it");
+        refused.Held.Should().BeFalse();
+
+        f.Store.Fails = false;
+        await f.Flush().ConfigureAwait(true);
+        MailTicket repeated = await ClaimMailAsync(f, owner).ConfigureAwait(true);
+
+        repeated.Result.Should().Be(MailResultCode.Ok);
+        f.Store.Rows[plots[1]].Crop.Should().Be((byte)CropKind.None);
+    }
+
+    // A commit may save first and ask again, which takes more than one tick.
+    private static async Task<MailTicket> ClaimMailAsync(Fixture f, Guid owner)
+    {
+        MailTicket claim = new()
+        {
+            ConnectionId = Owner,
+            Kind = MailRequestKind.Claim,
+            Mail = new MailRecord(1L, Guid.NewGuid(), "Sender", owner, "Owner", string.Empty, 5L, [], long.MaxValue),
+        };
+        Task answered = f.World.PrepareMailAsync(claim).AsTask();
+        for (int i = 0; i < 4000 && !answered.IsCompleted; i++)
+        {
+            f.World.StepFixedTick();
+            _ = await Task.WhenAny(answered, Task.Delay(2)).ConfigureAwait(true);
+        }
+
+        await answered.ConfigureAwait(true);
+        return claim;
+    }
+
+    [Fact]
     public async Task Harvest_ByACharacterWhoseHuntIsNotSaved_KeepsThePlotBackWithTheBag()
     {
         BrokenHuntStore hunts = new();

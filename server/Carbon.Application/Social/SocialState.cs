@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.Persistence;
 using System;
 using Carbon.Abstractions.Achievements;
 using System.Collections.Concurrent;
@@ -24,8 +23,9 @@ internal sealed class SocialState : IDisposable
     private readonly ILogger _logger;
     private readonly SemaphoreSlim _saveGate = new(1, 1);
 
-    public SocialState(ISystemNoticeService notices, ISocialStore? store, ILogger logger)
+    public SocialState(ISystemNoticeService notices, ISocialStore? store, ILogger logger, TimeProvider time)
     {
+        this.Saves = new SocialSaveQueue(time);
         this.Notices = notices;
         _store = store;
         _logger = logger;
@@ -64,7 +64,7 @@ internal sealed class SocialState : IDisposable
 
     public HashSet<Guid> Founding { get; } = [];
 
-    public ConcurrentQueue<Func<ISocialStore, Task>> Saves { get; } = new();
+    public SocialSaveQueue Saves { get; }
 
     // One per guild: vault operations (ADR-085) and membership changes take turns. Taken before Gate, never under it.
     private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _guildLocks = new();
@@ -171,7 +171,7 @@ internal sealed class SocialState : IDisposable
             }
         }
 
-        this.Saves.Enqueue(store => store.DeleteGuildApplicationsForCharacterAsync(characterId));
+        this.Saves.Enqueue(store => store.DeleteGuildApplicationsForCharacterAsync(characterId), characterId);
     }
 
     public void ClearApplicationsForGuildLocked(Guid guildId)
@@ -204,14 +204,12 @@ internal sealed class SocialState : IDisposable
         }
     }
 
-    public async Task DrainSavesAsync()
+    /// <summary>Writes the queued saves; see <see cref="SocialSaveQueue.DrainAsync"/>.</summary>
+    public async Task DrainSavesAsync(bool retry = false)
     {
         if (_store is null)
         {
-            while (this.Saves.TryDequeue(out _))
-            {
-            }
-
+            this.Saves.Clear();
             return;
         }
 
@@ -219,17 +217,7 @@ internal sealed class SocialState : IDisposable
         try
         {
             // Saves were queued under the gate, so draining in queue order writes them in the order they happened.
-            while (this.Saves.TryDequeue(out Func<ISocialStore, Task>? save))
-            {
-                try
-                {
-                    await save(_store).ConfigureAwait(false);
-                }
-                catch (Exception ex) when (ex is not OutOfMemoryException)
-                {
-                    _logger.StoreFailed(ex, "Social", Guid.Empty);
-                }
-            }
+            await this.Saves.DrainAsync(_store, retry, _logger).ConfigureAwait(false);
         }
         finally
         {

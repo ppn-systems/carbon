@@ -140,7 +140,7 @@ internal sealed class WarfieldService
     }
 
     private bool IsFreeForWarLocked(PlayerState state) =>
-        !state.IsDead && state.Bout is null &&
+        !state.IsDead && state.Bout is null && !state.IsCreative && !state.IsGodMode &&
         !_playerTrade.TryGetSession(state.Session.ConnectionId, out _) &&
         !_guildVault.IsBusy(state.Session.ConnectionId) &&
         !_persistence.IsHeld(state.SourceCharacter.Id) &&

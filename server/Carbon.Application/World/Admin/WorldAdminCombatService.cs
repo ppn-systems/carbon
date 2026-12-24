@@ -136,6 +136,11 @@ internal sealed class WorldAdminCombatService
             float tileY = (req.IntArg1 & 4L) != 0
                 ? MathF.Floor(origin.Y / _tileSize) + req.FloatArg1
                 : req.FloatArg1;
+            if (AdminTileLimits.Refuse(tileX, tileY) is { } refused)
+            {
+                return refused;
+            }
+
             center = new Vector2((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
         }
 
@@ -228,6 +233,11 @@ internal sealed class WorldAdminCombatService
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
         }
 
+        if (RefuseWarFighter(target) is { } refused)
+        {
+            return refused;
+        }
+
         _bouts.LeaveBout(target);
         if (target.IsDead)
         {
@@ -254,6 +264,11 @@ internal sealed class WorldAdminCombatService
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
         }
 
+        if (RefuseWarFighter(target) is { } refused)
+        {
+            return refused;
+        }
+
         if (_simulation.Entities.HasComponent<NeedsComponent>(target.Entity))
         {
             ref NeedsComponent needs = ref _simulation.Entities.GetComponent<NeedsComponent>(target.Entity);
@@ -278,11 +293,17 @@ internal sealed class WorldAdminCombatService
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
         }
 
-        _bouts.LeaveBout(target);
+        if (RefuseWarFighter(target) is { } refused)
+        {
+            return refused;
+        }
+
         if (!_statusEffects.Catalog.TryGetByKey(req.StringArg0.Trim(), out StatusEffectDefinition def))
         {
             return WorldAdminOutcome.Failed(OpStatus.Invalid, req.StringArg0);
         }
+
+        _bouts.LeaveBout(target);
 
         float duration = req.FloatArg0 > 0f ? Math.Clamp(req.FloatArg0, 1f, 3600f) : 30f;
         byte level = (byte)Math.Clamp(req.IntArg0 <= 0L ? 1L : req.IntArg0, 1L, 10L);
@@ -305,6 +326,11 @@ internal sealed class WorldAdminCombatService
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
         }
 
+        if (RefuseWarFighter(target) is { } refused)
+        {
+            return refused;
+        }
+
         _bouts.LeaveBout(target);
         _statusEffects.Clear(target.Entity);
         target.StatusSyncedVersion = uint.MaxValue;
@@ -320,6 +346,11 @@ internal sealed class WorldAdminCombatService
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
         }
 
+        if (RefuseWarFighter(target) is { } refused)
+        {
+            return refused;
+        }
+
         _bouts.LeaveBout(target);
         target.IsGodMode = req.IntArg0 < 0L ? !target.IsGodMode : req.BoolArg;
         return new WorldAdminOutcome(OpStatus.Ok, target.SourceCharacter.Name, Flag: target.IsGodMode);
@@ -333,11 +364,20 @@ internal sealed class WorldAdminCombatService
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
         }
 
+        if (RefuseWarFighter(target) is { } refused)
+        {
+            return refused;
+        }
+
         _bouts.LeaveBout(target);
         bool creative = req.IntArg0 != 0L || req.BoolArg;
         _gameModes.SetCreative(target, creative);
         return new WorldAdminOutcome(OpStatus.Ok, target.SourceCharacter.Name, Flag: creative);
     }
+
+    // What a war fighter had before the war replaces these on the way home, so the command would only take them out (ADR-097 D5).
+    private static WorldAdminOutcome? RefuseWarFighter(PlayerState target) =>
+        target.Bout is War.WarFighter ? WorldAdminOutcome.Failed(OpStatus.Conflict) : null;
 
     private WorldAdminOutcome KillSelectorLocked(WorldAdminRequest req)
     {

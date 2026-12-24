@@ -330,7 +330,8 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
         if (!string.Equals(frame.WorldId, _previous.WorldId, StringComparison.Ordinal))
         {
-            bool airship = frame.WorldKind == Carbon.Contracts.Common.WorldKind.TownHub || _previous.WorldKind == Carbon.Contracts.Common.WorldKind.TownHub;
+            bool airship = (frame.WorldKind == Carbon.Contracts.Common.WorldKind.TownHub || _previous.WorldKind == Carbon.Contracts.Common.WorldKind.TownHub) &&
+                !ArenaWorlds.Contains(frame.WorldId) && !ArenaWorlds.Contains(_previous.WorldId);
             _audio.Play(airship ? AudioCueIds.Airship : AudioCueIds.Portal);
             _bossId = 0;
             _projectileCount = 0;

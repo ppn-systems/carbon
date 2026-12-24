@@ -231,7 +231,7 @@ internal sealed class GuildCommands
             _state.ClearApplicationsForCharacterLocked(me.CharacterId, touchedGuilds);
             this.CollectApplicationUpdatesLocked(touchedGuilds, appUpdates);
             GuildRecord record = guild.ToRecord();
-            _state.Saves.Enqueue(store => store.SaveGuildAsync(record));
+            _state.Saves.EnqueueGuild(record);
             everyone.AddRange(_state.ByConnection.Keys);
         }
 
@@ -364,7 +364,7 @@ internal sealed class GuildCommands
             _state.ClearApplicationsForCharacterLocked(targetId, touchedGuilds);
             this.CollectApplicationUpdatesLocked(touchedGuilds, appUpdates);
             GuildRecord record = guild.ToRecord();
-            _state.Saves.Enqueue(store => store.SaveGuildAsync(record));
+            _state.Saves.EnqueueGuild(record);
             this.CollectOnlineMembersLocked(guild, members);
             everyone.AddRange(_state.ByConnection.Keys);
         }
@@ -415,7 +415,7 @@ internal sealed class GuildCommands
                 guild.Members.RemoveAt(guild.IndexOf(me.CharacterId));
                 _ = _state.GuildOf.Remove(me.CharacterId);
                 GuildRecord record = guild.ToRecord();
-                _state.Saves.Enqueue(store => store.SaveGuildAsync(record));
+                _state.Saves.EnqueueGuild(record);
             }
 
             everyone.AddRange(_state.ByConnection.Keys);
@@ -483,7 +483,7 @@ internal sealed class GuildCommands
             editorName = me.Name;
             this.CollectOnlineMembersLocked(guild, members);
             GuildRecord record = guild.ToRecord();
-            _state.Saves.Enqueue(store => store.SaveGuildAsync(record));
+            _state.Saves.EnqueueGuild(record);
         }
 
         this.NotifyAll(members, SystemNoticeKind.GuildNoticeUpdated, editorName);
@@ -607,7 +607,7 @@ internal sealed class GuildCommands
             }
 
             GuildRecord record = guild.ToRecord();
-            _state.Saves.Enqueue(store => store.SaveGuildAsync(record));
+            _state.Saves.EnqueueGuild(record);
         }
 
         this.NotifyAll(members, kind, args);
@@ -707,7 +707,7 @@ internal sealed class GuildCommands
 
         _state.ClearApplicationsForGuildLocked(guild.Id);
         Guid id = guild.Id;
-        _state.Saves.Enqueue(store => store.DeleteGuildAsync(id));
+        _state.Saves.Enqueue(store => store.DeleteGuildAsync(id), id);
     }
 
     internal void CollectOnlineMembersLocked(Guild guild, List<ulong> output)

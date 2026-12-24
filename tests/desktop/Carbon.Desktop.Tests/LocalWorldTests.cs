@@ -111,4 +111,29 @@ public sealed class LocalWorldTests : IDisposable
         await host.StopAsync();
         host.IsRunning.Should().BeFalse();
     }
+
+    [Fact]
+    public async Task StartAsync_WorldOpenInAnotherHost_SaysSoAndTheWorldCannotBeDeleted()
+    {
+        string? hostBinary = LocalWorld.ResolveHostBinary(null, AppContext.BaseDirectory);
+        hostBinary.Should().NotBeNull("Carbon.Host binary should be present next to Carbon.Desktop.Tests output");
+
+        FileLocalWorldStore store = new(_dir);
+        LocalWorldEntry world = store.Create("Twice", 1337UL);
+        using LocalWorld first = new(new DesktopOptions { HostBinaryPath = hostBinary });
+        using LocalWorld second = new(new DesktopOptions { HostBinaryPath = hostBinary });
+        _ = await first.StartAsync(world);
+
+        Func<Task> startAgain = () => second.StartAsync(world);
+        Action delete = () => store.Delete(world.Id);
+
+        await startAgain.Should().ThrowAsync<LocalWorldInUseException>();
+        second.IsRunning.Should().BeFalse();
+        delete.Should().Throw<LocalWorldInUseException>();
+        File.Exists(world.DatabasePath).Should().BeTrue();
+
+        await first.StopAsync();
+
+        store.Delete(world.Id).Should().BeTrue("leaving a world does not keep it locked");
+    }
 }

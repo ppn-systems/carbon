@@ -26,6 +26,7 @@ public sealed class EnvironmentCommands
     private readonly IWorldAdminService _world;
     private readonly IWorldInventoryService _seasons;
 
+    private const string Overworld = "overworld";
     private const string SeasonUsage = "/season <tet|hung_kings|mid_autumn|halloween|christmas|off|auto>";
 
     /// <summary>Initializes a new instance of the <see cref="EnvironmentCommands"/> class.</summary>
@@ -46,13 +47,21 @@ public sealed class EnvironmentCommands
         new DelegateSlashCommand(new CommandDescriptor("event", [], "/event <bloodmoon|clear>", CommandPermissions.Weather), this.ExecuteEventAsync),
     ];
 
+    // The console stands in no world; the default one is Skyhaven, where time and weather show nothing.
+    private ValueTask<WorldAdminOutcome> SubmitAsync(CommandCaller caller, WorldAdminRequest request, CancellationToken ct) =>
+        _world.SubmitAdminActionAsync(
+            request,
+            caller.IsConsole && CommandArgumentParser.IsKnownWorldId(_world, Overworld) ? Overworld : null,
+            ct);
+
     private async Task<CommandOutcome> ExecuteTimeAsync(CommandInvocation invocation, CancellationToken ct)
     {
         if (invocation.Args.Length == 0 || string.Equals(invocation.Args[0], "query", StringComparison.OrdinalIgnoreCase))
         {
-            WorldAdminOutcome queryRes = await _world.SubmitAdminActionAsync(
+            WorldAdminOutcome queryRes = await this.SubmitAsync(
+                invocation.Caller,
                 new WorldAdminRequest(WorldAdminActionKind.QueryTime, invocation.Caller.ConnectionId),
-                ct: ct).ConfigureAwait(false);
+                ct).ConfigureAwait(false);
             string hhMm = CommandArgumentParser.FormatHourClock(queryRes.Arg0);
             return CommandOutcome.Ok(
                 CommandFeedbackCode.TimeQuery,
@@ -74,9 +83,10 @@ public sealed class EnvironmentCommands
                 return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/time set <day|noon|sunset|night|midnight|0..24>");
             }
 
-            WorldAdminOutcome res = await _world.SubmitAdminActionAsync(
+            WorldAdminOutcome res = await this.SubmitAsync(
+                invocation.Caller,
                 new WorldAdminRequest(WorldAdminActionKind.SetTime, invocation.Caller.ConnectionId, FloatArg0: targetHour),
-                ct: ct).ConfigureAwait(false);
+                ct).ConfigureAwait(false);
 
             return CommandOutcome.Ok(CommandFeedbackCode.TimeSet, CommandArgumentParser.FormatHourClock(res.Arg0));
         }
@@ -93,9 +103,10 @@ public sealed class EnvironmentCommands
                 return CommandOutcome.Fail(CommandFeedbackCode.InvalidSyntax, "/time add <ticks>");
             }
 
-            WorldAdminOutcome res = await _world.SubmitAdminActionAsync(
+            WorldAdminOutcome res = await this.SubmitAsync(
+                invocation.Caller,
                 new WorldAdminRequest(WorldAdminActionKind.AddTime, invocation.Caller.ConnectionId, IntArg0: ticks),
-                ct: ct).ConfigureAwait(false);
+                ct).ConfigureAwait(false);
 
             return CommandOutcome.Ok(CommandFeedbackCode.TimeSet, CommandArgumentParser.FormatHourClock(res.Arg0));
         }
@@ -113,9 +124,10 @@ public sealed class EnvironmentCommands
                 return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, invocation.Args[1], "on|off");
             }
 
-            WorldAdminOutcome res = await _world.SubmitAdminActionAsync(
+            WorldAdminOutcome res = await this.SubmitAsync(
+                invocation.Caller,
                 new WorldAdminRequest(WorldAdminActionKind.FreezeTime, invocation.Caller.ConnectionId, BoolArg: freeze),
-                ct: ct).ConfigureAwait(false);
+                ct).ConfigureAwait(false);
 
             return CommandOutcome.Ok(
                 CommandFeedbackCode.TimeFrozen,
@@ -137,9 +149,10 @@ public sealed class EnvironmentCommands
             return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, invocation.Args[0], "clear|rain|thunder");
         }
 
-        WorldAdminOutcome res = await _world.SubmitAdminActionAsync(
+        WorldAdminOutcome res = await this.SubmitAsync(
+            invocation.Caller,
             new WorldAdminRequest(WorldAdminActionKind.SetWeather, invocation.Caller.ConnectionId, Weather: weather),
-            ct: ct).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
 
         return CommandOutcome.Ok(CommandFeedbackCode.WeatherSet, res.Arg0, "0");
     }
@@ -148,9 +161,10 @@ public sealed class EnvironmentCommands
     {
         if (invocation.Args.Length == 0 || string.Equals(invocation.Args[0], "query", StringComparison.OrdinalIgnoreCase))
         {
-            WorldAdminOutcome queryRes = await _world.SubmitAdminActionAsync(
+            WorldAdminOutcome queryRes = await this.SubmitAsync(
+                invocation.Caller,
                 new WorldAdminRequest(WorldAdminActionKind.QueryMoon, invocation.Caller.ConnectionId),
-                ct: ct).ConfigureAwait(false);
+                ct).ConfigureAwait(false);
             return CommandOutcome.Ok(
                 CommandFeedbackCode.MoonQuery,
                 queryRes.Arg0,
@@ -168,9 +182,10 @@ public sealed class EnvironmentCommands
             return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, invocation.Args[0], CommandFeedbackTokens.Valid);
         }
 
-        WorldAdminOutcome res = await _world.SubmitAdminActionAsync(
+        WorldAdminOutcome res = await this.SubmitAsync(
+            invocation.Caller,
             new WorldAdminRequest(WorldAdminActionKind.SetMoon, invocation.Caller.ConnectionId, IntArg0: phaseOrAuto),
-            ct: ct).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
 
         return CommandOutcome.Ok(
             CommandFeedbackCode.MoonSet,
@@ -216,9 +231,10 @@ public sealed class EnvironmentCommands
             return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, invocation.Args[0], CommandFeedbackTokens.Valid);
         }
 
-        WorldAdminOutcome res = await _world.SubmitAdminActionAsync(
+        WorldAdminOutcome res = await this.SubmitAsync(
+            invocation.Caller,
             new WorldAdminRequest(WorldAdminActionKind.SetNightEvent, invocation.Caller.ConnectionId, IntArg0: (long)kind),
-            ct: ct).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
 
         return CommandOutcome.Ok(CommandFeedbackCode.NightEventUpdated, res.Arg0, res.Arg1);
     }

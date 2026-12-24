@@ -163,6 +163,33 @@ public sealed class BountyAndWaystoneTests
     }
 
     [Fact]
+    public async Task BountyTickets_WithAFullBag_NeverFillTheWornSlots_AndLieThereForTheirOwner()
+    {
+        Board board = new(fullBag: true);
+        for (byte slot = 0; slot < BountyService.DailySlotCount; slot++)
+        {
+            BountyContractEntry accepted = (await board.ActAsync(BountyActionKind.Accept, slot)).Entries[slot];
+            for (int i = 0; i < accepted.RequiredCount; i++)
+            {
+                board.Kill(accepted.TargetId, (await board.ActAsync(BountyActionKind.Query)).DayNumber);
+            }
+
+            // A delivery contract is not finished by kills; it is given up below.
+            _ = await board.ActAsync(BountyActionKind.Claim, slot);
+            if (board.Loot.Count > 0)
+            {
+                break;
+            }
+
+            _ = await board.ActAsync(BountyActionKind.Abandon, slot);
+        }
+
+        board.Loot.Count.Should().BePositive("one of the eight contracts pays an item");
+        board.Loot.Entries.Should().OnlyContain(e => e.OwnerCharacterId == board.HeroId && e.ProtectedUntilTick > 0UL);
+        board.Hero.Inventory.Slots[PlayerInventoryLayout.BagLimit..].ToArray().Should().OnlyContain(s => s.IsEmpty);
+    }
+
+    [Fact]
     public void StatusDurationWard_DungeonWardHalvesDebuffs()
     {
         StatusDurationWard ward = new() { HasDungeonWard = true, Blindness = 0.55f };
@@ -228,7 +255,7 @@ public sealed class BountyAndWaystoneTests
         private readonly int _tileX;
         private readonly int _tileY;
 
-        public Board()
+        public Board(bool fullBag = false)
         {
             this.Service = new BountyService(
                 new GameplayEntropy(GameplayKey.FromBytes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]), bootSalt: 1UL, tickRate: 30),
@@ -245,9 +272,16 @@ public sealed class BountyAndWaystoneTests
             _world.BountyCoordinator.SetBountyService(this.Service);
 
             Vector2 spawn = _world.DefaultSpawnWorldPosition;
+            InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
+            for (int i = 0; fullBag && i < PlayerInventoryLayout.BagLimit; i++)
+            {
+                bag.SetSlot(i, new ItemSlot(362U, 1));
+            }
+
             CharacterRecord hero = new(
                 this.HeroId, Guid.NewGuid(), "Hunter", 1, default, spawn.X, spawn.Y, 100f, 100f, 0,
-                InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)), DateTimeOffset.UnixEpoch);
+                InventoryBinaryCodec.Serialize(bag), DateTimeOffset.UnixEpoch,
+                Flags: CharacterTraits.StarterLoadoutGranted);
             _world.TryEnterWorld(Connection, hero).Status.Should().Be(OpStatus.Ok);
             _tileX = (int)MathF.Floor(spawn.X / 32f) + 1;
             _tileY = (int)MathF.Floor(spawn.Y / 32f);
@@ -257,6 +291,17 @@ public sealed class BountyAndWaystoneTests
         public Guid HeroId { get; } = Guid.NewGuid();
 
         public BountyService Service { get; }
+
+        public Carbon.Application.World.Loot.GroundLootService Loot => _world.GroundLoot;
+
+        public PlayerState Hero
+        {
+            get
+            {
+                _world.Players.TryGetByConnection(Connection, out PlayerState? hunter).Should().BeTrue();
+                return hunter!;
+            }
+        }
 
         public ValueTask<WorldBountyOutcome> ActAsync(BountyActionKind action, byte slot = 0) =>
             _world.Bounties.SubmitBountyActionAsync(Connection, action, slot, _tileX, _tileY);

@@ -15,6 +15,11 @@ public static class WorldFailureMapper
     /// <summary>Maps an unsuccessful world admin outcome onto a structured command error.</summary>
     public static CommandOutcome Map(WorldAdminOutcome outcome, string fallbackArg)
     {
+        if (outcome.Status == OpStatus.OutOfRange)
+        {
+            return CommandOutcome.Fail(CommandFeedbackCode.InvalidArgument, outcome.Arg0, "-1000000..1000000");
+        }
+
         if (outcome.Status == OpStatus.NotFound)
         {
             return CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, fallbackArg);
