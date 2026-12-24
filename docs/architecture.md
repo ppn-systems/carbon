@@ -35,7 +35,7 @@ The narrow interfaces are in `World/Hosting/`. Reuse one before adding another, 
 | `IKillClaims` | Takes the blows and kills that other rules pay | world |
 | `IKillSharing` | Shares a monster's worth with a party and a taming | world |
 | `IKillSpoils` | Gives what a kill leaves besides its loot table | world |
-| `IUnsavedPlots` | Says whether farm plots have changes to save | world |
+| `IOwedTransfers` | Adds characters that left before they could be saved | world |
 | `IRain` | Says whether it rains | `WeatherService` |
 | `IFishedMaps` | Gives a catch its chance at a treasure map | `TreasureService` |
 
