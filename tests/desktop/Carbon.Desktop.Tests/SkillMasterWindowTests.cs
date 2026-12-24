@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Character;
@@ -43,6 +44,40 @@ public sealed class SkillMasterWindowTests
         SkillMasterModalWidget.SkipCost(_world).Should().BePositive();
 
         this.Click(SkillMasterModalWidget.GetSkipButtonRect).ToString().Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(SkillTrainingOp.Cancel)]
+    [InlineData(SkillTrainingOp.SkipWithDiamonds)]
+    public void Confirmation_SaysYesOnlyFromTheConfirmButton(SkillTrainingOp operation)
+    {
+        _world.LocalPlayerDiamonds.Returns(1_000_000L);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(Width, Height);
+        RectangleF popup = TrainingConfirmPopupWidget.GetPopupRect(in layout);
+        RectangleF back = TrainingConfirmPopupWidget.GetBackButtonRect(in popup, layout.Scale);
+        RectangleF confirm = TrainingConfirmPopupWidget.GetConfirmButtonRect(in popup, layout.Scale);
+        TrainingConfirmPopupWidget dialog = new();
+
+        dialog.Open(operation, SkillCatalog.WhirlwindId);
+        dialog.HandleClick(_world, new Vector2(back.X + 1f, back.Y + 1f), in layout).Should().BeFalse();
+        dialog.IsOpen.Should().BeFalse();
+
+        dialog.Open(operation, SkillCatalog.WhirlwindId);
+        dialog.HandleClick(_world, new Vector2(confirm.X + 1f, confirm.Y + 1f), in layout).Should().BeTrue();
+        dialog.IsOpen.Should().BeFalse("it asks once");
+    }
+
+    [Fact]
+    public void Confirmation_OfATrainingThatEnded_DoesNothing()
+    {
+        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(Width, Height);
+        RectangleF popup = TrainingConfirmPopupWidget.GetPopupRect(in layout);
+        RectangleF confirm = TrainingConfirmPopupWidget.GetConfirmButtonRect(in popup, layout.Scale);
+        TrainingConfirmPopupWidget dialog = new();
+        dialog.Open(SkillTrainingOp.Cancel, SkillCatalog.WhirlwindId);
+        _world.LocalTrainingSkillId.Returns((ushort)0);
+
+        dialog.HandleClick(_world, new Vector2(confirm.X + 1f, confirm.Y + 1f), in layout).Should().BeFalse();
     }
 
     private SkillMasterModalWidget.ActionKind Click(LayoutRect button)
