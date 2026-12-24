@@ -74,7 +74,7 @@ public static class ChestModalWidget
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-        DrawText(spriteBatch, font, chest, bag, dragBagSlot, dragChestSlot, ox, oy);
+        DrawText(spriteBatch, font, chest, bag, dragBagSlot, dragChestSlot, ox, oy, mouse, pointerDown);
         spriteBatch.End();
     }
 
@@ -127,6 +127,10 @@ public static class ChestModalWidget
         int capacity = chest.Capacity;
         RectangleF close = ChestLayout.CloseRect(ox, oy);
         UiWindowFrame.Draw(spriteBatch, skin, WindowRect(ox, oy, capacity), UiButton.Resolve(in close, mouse, pointerDown));
+        RectangleF takeAll = ChestLayout.TakeAllRect(ox, oy);
+        UiButton.Draw(spriteBatch, skin, in takeAll, UiButtonKind.Secondary, UiButton.Resolve(in takeAll, mouse, pointerDown));
+        RectangleF store = ChestLayout.StoreMatchingRect(ox, oy);
+        UiButton.Draw(spriteBatch, skin, in store, UiButtonKind.Secondary, UiButton.Resolve(in store, mouse, pointerDown));
         UiSurface.DrawCard(spriteBatch, skin, ChestLayout.ChestCard(ox, oy, capacity));
         UiSurface.DrawCard(spriteBatch, skin, ChestLayout.BagCard(ox, oy, capacity));
 
@@ -234,9 +238,15 @@ public static class ChestModalWidget
         int dragBagSlot,
         int dragChestSlot,
         float ox,
-        float oy)
+        float oy,
+        Vector2? mouse,
+        bool pointerDown)
     {
         ColorRgba black = UiPalette.TextOutline;
+        RectangleF takeAll = ChestLayout.TakeAllRect(ox, oy);
+        UiButton.DrawLabel(spriteBatch, font, GameText.Get("chest.take_all"), in takeAll, UiButton.Resolve(in takeAll, mouse, pointerDown));
+        RectangleF store = ChestLayout.StoreMatchingRect(ox, oy);
+        UiButton.DrawLabel(spriteBatch, font, GameText.Get("chest.store_matching"), in store, UiButton.Resolve(in store, mouse, pointerDown));
         RectangleF titleRect = ChestLayout.TitleRect(ox, oy);
         UiWindowFrame.DrawTitle(spriteBatch, font, GameText.Get(chest.IsDouble ? "chest.double_title" : "structure.wood_chest"), titleRect.X, oy, titleRect.Width);
 

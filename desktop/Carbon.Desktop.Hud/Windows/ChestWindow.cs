@@ -51,6 +51,8 @@ public sealed class ChestWindow : HudWindow
     {
         int capacity = _surface.State.Chest?.Capacity ?? ChestLayout.SingleChestSlots;
         (float ox, float oy) = ChestLayout.Origin(width, height, capacity);
+        targets.Add(ChestLayout.TakeAllRect(ox, oy));
+        targets.Add(ChestLayout.StoreMatchingRect(ox, oy));
         targets.Add(ChestLayout.CloseRect(ox, oy));
     }
 }

@@ -21,7 +21,7 @@ namespace Carbon.Desktop.Gameplay.Storage;
 /// closes the modal when another modal opens or the player walks out of reach, and translates clicks/drags into
 /// bag/chest transfers.
 /// </summary>
-internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer hud)
+internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer hud, TimeProvider? time = null)
 {
     private const float DragThreshold = 6f;
     private const float CloseSlackTiles = 0.5f;
@@ -34,6 +34,7 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
     private bool _dragging;
     private bool _wasDown;
     private bool _shown;
+    private readonly ChestBulkTransfer _bulk = new(time ?? TimeProvider.System);
 
     /// <summary>Mirrors the active chest session into HUD state once per frame and closes when out of reach.</summary>
     public void Sync()
@@ -63,6 +64,18 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
         if (active is null)
         {
             this.ResetDrag();
+            _bulk.Stop();
+            return;
+        }
+
+        if (_bulk.Kind != ChestBulkKind.None)
+        {
+            Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+            _session.CopyInventorySlots(bag);
+            if (_bulk.Step(active, bag, storage, _session.Items.Rules) is { } reason)
+            {
+                _hud.PushNotification(GameText.Get(reason), NoticeTone.Warning);
+            }
         }
     }
 
@@ -78,8 +91,22 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
         bool released = _wasDown && !input.LeftMouseDown;
         _wasDown = input.LeftMouseDown;
         ChestTarget target = ChestLayout.HitTest(mouse, width, height, out int index, chest.Capacity);
+        if (input.RightClickPressed)
+        {
+            _bulk.Stop();
+            this.MoveSome(chest, target, index, input.ShiftHeld);
+            return;
+        }
+
         if (input.LeftClickPressed)
         {
+            _bulk.Stop();
+            if (target is ChestTarget.TakeAll or ChestTarget.StoreMatching)
+            {
+                _bulk.Start(target == ChestTarget.TakeAll ? ChestBulkKind.TakeAll : ChestBulkKind.StoreMatching);
+                return;
+            }
+
             if (target == ChestTarget.Close || !ChestLayout.Contains(mouse, width, height, chest.Capacity))
             {
                 _hud.State.Chest = null;
@@ -150,7 +177,29 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
         }
     }
 
-    private void PutIntoChest(ChestView chest, int bagSlot, byte targetChestSlot)
+    // Right click: one unit to the other side; with Shift half the stack.
+    private void MoveSome(ChestView chest, ChestTarget target, int index, bool half)
+    {
+        if (target == ChestTarget.BagSlot && this.IsOccupiedBagSlot(index))
+        {
+            this.PutIntoChest(chest, index, byte.MaxValue, Portion(this.BagItem(index).Quantity, half));
+        }
+        else if (target == ChestTarget.ChestSlot && (uint)index < (uint)chest.Slots.Length && !chest.Slots[index].IsEmpty)
+        {
+            this.TakeFromChest(chest, index, ushort.MaxValue, Portion(chest.Slots[index].Quantity, half));
+        }
+    }
+
+    private static ushort Portion(int quantity, bool half) => (ushort)(half ? Math.Min(ushort.MaxValue, (quantity + 1) / 2) : 1);
+
+    private ItemSlot BagItem(int slot)
+    {
+        Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        _session.CopyInventorySlots(bag);
+        return bag[slot];
+    }
+
+    private void PutIntoChest(ChestView chest, int bagSlot, byte targetChestSlot, ushort quantity = 0)
     {
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         _session.CopyInventorySlots(bag);
@@ -160,16 +209,16 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
         }
 
         ItemSlot item = bag[bagSlot];
-        if (targetChestSlot == byte.MaxValue && !this.HasAutoRoom(chest, in item))
+        if (targetChestSlot == byte.MaxValue && !ChestBulkTransfer.HasRoom(chest.Slots, in item, _session.Items.Rules))
         {
             _hud.PushNotification(GameText.Get("chest.error.full"), NoticeTone.Warning);
             return;
         }
 
-        _ = _session.Storage.TryPut(targetChestSlot, (ushort)bagSlot, 0, (ushort)item.ItemId);
+        _ = _session.Storage.TryPut(targetChestSlot, (ushort)bagSlot, quantity, (ushort)item.ItemId);
     }
 
-    private void TakeFromChest(ChestView chest, int chestSlot, ushort targetBagSlot)
+    private void TakeFromChest(ChestView chest, int chestSlot, ushort targetBagSlot, ushort quantity = 0)
     {
         if ((uint)chestSlot >= (uint)chest.Slots.Length || chest.Slots[chestSlot].IsEmpty)
         {
@@ -177,27 +226,7 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
         }
 
         ItemSlot item = chest.Slots[chestSlot];
-        _ = _session.Storage.TryTake((byte)chestSlot, targetBagSlot, 0, (ushort)item.ItemId);
-    }
-
-    private bool HasAutoRoom(ChestView chest, in ItemSlot incoming)
-    {
-        int maxStack = _session.Items.Rules.GetMaxStackSize(incoming.ItemId);
-        for (int i = 0; i < chest.Slots.Length; i++)
-        {
-            ItemSlot slot = chest.Slots[i];
-            if (slot.IsEmpty)
-            {
-                return true;
-            }
-
-            if (incoming.IsStackable && slot.IsStackable && slot.ItemId == incoming.ItemId && slot.Quantity < maxStack)
-            {
-                return true;
-            }
-        }
-
-        return false;
+        _ = _session.Storage.TryTake((byte)chestSlot, targetBagSlot, quantity, (ushort)item.ItemId);
     }
 
     private bool IsOccupiedBagSlot(int bagSlot)
