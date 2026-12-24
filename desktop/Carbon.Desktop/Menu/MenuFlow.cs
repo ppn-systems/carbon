@@ -326,7 +326,8 @@ internal sealed class MenuFlow : IDisposable
         }
 
         _serverModAssets = Interlocked.Exchange(ref _pendingServerAssets, null) ?? SyncedServerModAssets.Empty;
-        this.ApplyEffectiveModAssets();
+        // Signing in syncs a snapshot even with no mods; with no art overlay before or after, the art is unchanged.
+        this.ApplyEffectiveModAssets(keepArtWithoutOverlays: true);
         return true;
     }
 
@@ -334,7 +335,7 @@ internal sealed class MenuFlow : IDisposable
     public void ReloadLocalModAssets()
     {
         _localModAssets = ModAssetRoots.Discover(this.Options.ResolveEffectiveModsDirectory());
-        this.ApplyEffectiveModAssets();
+        this.ApplyEffectiveModAssets(keepArtWithoutOverlays: false);
     }
 
     private void OnServerModAssetsChanged(SyncedServerModAssets next)
@@ -343,14 +344,19 @@ internal sealed class MenuFlow : IDisposable
         Volatile.Write(ref _pendingServerAssetsDirty, 1);
     }
 
-    private void ApplyEffectiveModAssets()
+    private void ApplyEffectiveModAssets(bool keepArtWithoutOverlays)
     {
         ModAssetRoots effective = ModAssetRoots.Compose(_serverModAssets, _localModAssets);
+        bool keepArt = keepArtWithoutOverlays && this.ModAssets.Art.Count == 0 && effective.Art.Count == 0;
         this.ModAssets = effective;
         _ = GameText.Initialize(GameText.Current.Language, effective.Localization);
         this.Ui.ResetFonts();
         this.Audio?.ReloadOverlays(effective.Audio, UiSettings.LoadOrDefault());
-        _vectorArt.Reset(effective.Art);
+        if (!keepArt)
+        {
+            _vectorArt.Reset(effective.Art);
+        }
+
         this.ModAssetsVersion++;
     }
 

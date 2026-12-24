@@ -58,7 +58,10 @@ internal sealed class RecordingWorldSession : IWorldSession
 
     public SyncedServerModAssets ServerModAssets { get; set; } = SyncedServerModAssets.Empty;
 
-    public event Action<SyncedServerModAssets>? ServerModAssetsChanged { add { } remove { } }
+    public event Action<SyncedServerModAssets>? ServerModAssetsChanged;
+
+    /// <summary>Raises <see cref="ServerModAssetsChanged"/>, as a config sync does.</summary>
+    public void RaiseServerModAssets(SyncedServerModAssets assets) => this.ServerModAssetsChanged?.Invoke(assets);
 
     public Task<SyncedServerModAssets> WaitForServerModAssetsAsync(CancellationToken ct = default) =>
         Task.FromResult(this.ServerModAssets);
