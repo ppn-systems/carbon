@@ -54,8 +54,7 @@ public sealed class ChatPanelWidgetTests
         widget.Rows.Should().ContainSingle().Which.Line.Channel.Should().Be(ChatChannel.World);
 
         state.SelectTab(ChatTab.System);
-        offer.IsAnswered = true;
-        state.InvalidateRows();
+        state.CloseOffer(offer);
         widget.EnsureRows(s_mono, 300f);
         widget.Rows.Should().ContainSingle("the buttons go once the offer is answered");
     }

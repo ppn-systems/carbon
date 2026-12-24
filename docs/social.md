@@ -1,6 +1,7 @@
 # Friends and Guilds
 
-Your friend list, guild ("Bang hội"), and server guild directory ([ADR-060](adr/ADR-060-friends-guilds.md), [ADR-066](adr/ADR-066-social-hub-guild-directory-and-presence-metadata.md)). Requests, invites and results arrive in the Social Hub and as chat system lines ([chat](chat.md)).
+Your friend list, guild ("Bang hội"), and server guild directory ([ADR-060](adr/ADR-060-friends-guilds.md), [ADR-066](adr/ADR-066-social-hub-guild-directory-and-presence-metadata.md)). Requests, invites and results arrive in the Social Hub and as chat system lines ([chat](chat.md)). The Hub's Invites tab
+lists open friend, guild, party and guild war offers; each leaves the list when it is answered or expires.
 
 ## The Social & Guild Hub (`[O]`)
 

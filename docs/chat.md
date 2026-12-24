@@ -13,7 +13,9 @@ after a few seconds without activity and comes back when you hover it, when a li
 - **Scroll** the history with the mouse wheel over the panel (the last 200 lines are kept).
 - **Click a name** for a menu: Whisper, Block, Trade, Add friend, and Invite to guild for guild officers and the leader
   ([friends and guilds](social.md)).
-- **Offers** (trade, friend and guild invites) show **Accept** and **Decline** under the line.
+- **Offers** (trade requests, duel and war challenges, friend, guild and party invites) show **Accept** and **Decline**
+  under the line until they are answered or expire. A `!` on the **All** tab stays while one is open. Friend, guild,
+  party and war offers are also listed in the [Social Hub](social.md)'s Invites tab.
 
 | Active (typing on World: diamond fee, red when the balance cannot pay) | Idle (faded) |
 | :---: | :---: |
@@ -76,6 +78,7 @@ notices.Announce("Server restarts in 5 minutes");
 uint id = notices.Offer(connectionId, SystemNoticeKind.TradeInvite, TimeSpan.FromSeconds(30), accepted => { /* ... */ }, "Ann");
 ```
 
-`Offer` calls back once, on a network thread, only for the offered player and only within the lifetime. Add a new
+`Offer` calls back once, on a network thread, only for the offered player and only within the lifetime. The client
+closes the buttons at the age `OfferLifetimes` gives the kind, so keep that value equal to the server's. Add a new
 `SystemNoticeKind` (append-only) together with its `chat.notice.*` text in `en.ini` and `vi.ini` and a case in
 `ChatLineFormatter.FormatNotice`.

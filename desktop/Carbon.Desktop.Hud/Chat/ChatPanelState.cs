@@ -24,8 +24,13 @@ public sealed class ChatPanelState
     /// <summary>Seconds the fade takes.</summary>
     public const float FadeSeconds = 1.2f;
 
+    private readonly TimeProvider _time;
     private readonly StringBuilder _input = new(MaxInputLength);
     private string _inputText = string.Empty;
+
+    /// <summary>Initializes a new instance of the <see cref="ChatPanelState"/> class.</summary>
+    /// <param name="time">The clock offers expire by.</param>
+    public ChatPanelState(TimeProvider? time = null) => _time = time ?? TimeProvider.System;
 
     /// <summary>Gets the scrollback.</summary>
     public ChatLog Log { get; } = new();
@@ -123,6 +128,7 @@ public sealed class ChatPanelState
     /// <param name="hovered">Whether the mouse is over the panel.</param>
     public void Step(float dt, bool hovered)
     {
+        this.CloseExpiredOffers();
         this.FeeRefusalSeconds = Math.Max(0f, this.FeeRefusalSeconds - Math.Max(0f, dt));
         this.IsHovered = hovered;
         if (this.IsTyping || hovered || this.IsMenuOpen)
@@ -173,8 +179,63 @@ public sealed class ChatPanelState
             this.NoteWhisper(line.SenderName);
         }
 
+        int lifetime = line.NoticeId == 0U ? 0 : OfferLifetimes.SecondsOf(line.NoticeKind);
+        if (lifetime > 0)
+        {
+            line.ExpiresAt = _time.GetUtcNow().AddSeconds(lifetime);
+        }
+
         this.Log.Add(line, this.ActiveTab);
         this.Wake();
+    }
+
+    /// <summary>Gets whether any offer in the log can still be answered.</summary>
+    public bool HasOpenOffer
+    {
+        get
+        {
+            for (int i = this.Log.Count - 1; i >= 0; i--)
+            {
+                if (this.Log[i].HasOpenOffer)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>Takes an offer's buttons away: it was answered, expired or settled elsewhere.</summary>
+    public void CloseOffer(ChatLine line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        line.IsClosed = true;
+        this.InvalidateRows();
+    }
+
+    /// <summary>Closes every open offer of <paramref name="kind"/>.</summary>
+    public void CloseOffers(SystemNoticeKind kind)
+    {
+        for (int i = 0; i < this.Log.Count; i++)
+        {
+            if (this.Log[i] is { HasOpenOffer: true } line && line.NoticeKind == kind)
+            {
+                this.CloseOffer(line);
+            }
+        }
+    }
+
+    private void CloseExpiredOffers()
+    {
+        DateTimeOffset now = _time.GetUtcNow();
+        for (int i = 0; i < this.Log.Count; i++)
+        {
+            if (this.Log[i] is { HasOpenOffer: true } line && line.ExpiresAt <= now)
+            {
+                this.CloseOffer(line);
+            }
+        }
     }
 
     /// <summary>Flashes the fee badge red (a World line could not be paid).</summary>

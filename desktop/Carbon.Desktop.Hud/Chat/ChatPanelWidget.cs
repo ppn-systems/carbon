@@ -731,28 +731,13 @@ internal sealed class ChatPanelWidget
 
     private bool AnswerOffer(IChatSession session, ChatLine line, bool accept)
     {
-        line.IsAnswered = true;
+        _state.CloseOffer(line);
         _ = session.TryAnswer(line.NoticeId, accept);
-        _state.InvalidateRows();
         return true;
     }
 
     /// <summary>Gets whether a line still offers Accept/Decline.</summary>
-    internal bool HasOpenOffer
-    {
-        get
-        {
-            for (int i = _state.Log.Count - 1; i >= 0; i--)
-            {
-                if (_state.Log[i].HasOpenOffer)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-    }
+    internal bool HasOpenOffer => _state.HasOpenOffer;
 
     /// <summary>Accepts the newest unanswered offer (screenshot automation: a client with nobody at the keyboard).</summary>
     internal bool AcceptOpenOffer(IChatSession session)
@@ -838,6 +823,14 @@ internal sealed class ChatPanelWidget
             }
         }
 
+        if (_state.HasOpenOffer)
+        {
+            RectangleF mark = GetOfferMarkRect(in panel);
+            float markWidth = font.MeasureString(OfferMark, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
+            float markY = mark.Y + MathF.Floor((mark.Height - (font.LineHeight * UiMetrics.CaptionScale)) * 0.5f);
+            spriteBatch.DrawOutlinedString(font, OfferMark, new Vector2(MathF.Floor(mark.X + ((mark.Width - markWidth) * 0.5f)), markY), Fade(UiPalette.TextPrimary, act), outline, 1, UiMetrics.CaptionScale);
+        }
+
         Span<char> digits = stackalloc char[4];
         for (int t = 0; t < ChatTabs.Count; t++)
         {
@@ -862,6 +855,12 @@ internal sealed class ChatPanelWidget
         return new RectangleF(tab.Right - w - 1f, tab.Y - (BadgeHeight * 0.5f) - 1f, w, BadgeHeight);
     }
 
+    private const string OfferMark = "!";
+
+    /// <summary>Gets the mark that stays while an offer is open: a small pill over the All tab's top-right corner.</summary>
+    internal static RectangleF GetOfferMarkRect(in RectangleF panel) =>
+        GetBadgeRect(ChatPanelLayout.GetTabRect(in panel, ChatTab.All), 0f);
+
     private void DrawBadgePills(GeometryBatch batch, int viewportWidth, int viewportHeight)
     {
         float act = this.FrameAlpha;
@@ -871,6 +870,12 @@ internal sealed class ChatPanelWidget
         }
 
         RectangleF panel = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight, _state.IsCollapsed);
+        if (_state.HasOpenOffer)
+        {
+            RectangleF mark = GetOfferMarkRect(in panel);
+            batch.FillCircle(new Vector2(mark.X + (mark.Width * 0.5f), mark.Y + (mark.Height * 0.5f)), mark.Height * 0.5f, Fade(UiPalette.BorderActive, act), 16);
+        }
+
         Span<char> digits = stackalloc char[4];
         Span<Vector2> stadium = stackalloc Vector2[12];
         for (int t = 0; t < ChatTabs.Count; t++)

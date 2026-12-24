@@ -34,6 +34,12 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
     public void Sync(int frame)
     {
         PartyView? party = _session.Parties.Current;
+        if (party is not null && _hud.State.Party is null)
+        {
+            // In a party now, so no other invitation to one can be taken.
+            _hud.State.Chat.CloseOffers(SystemNoticeKind.PartyInvite);
+        }
+
         _hud.State.Party = party;
         _joinedFrame = party is null ? 0 : _joinedFrame == 0 ? frame : _joinedFrame;
         string pending = _hud.State.Social.PendingPartyInvite;

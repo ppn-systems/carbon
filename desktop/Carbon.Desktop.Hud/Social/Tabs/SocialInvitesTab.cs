@@ -20,7 +20,7 @@ namespace Carbon.Desktop.Hud.Social.Tabs;
 
 /// <summary>
 /// Invites &amp; Join Applications tab (ADR-066):
-/// Left column shows pending Friend and Guild invites (Accept / Decline via chat notice offers);
+/// Left column shows pending friend, guild, party and war offers (Accept / Decline via chat notice offers);
 /// Right column shows incoming Guild Join Applications for Officers and Leaders (Accept / Decline).
 /// </summary>
 internal sealed class SocialInvitesTab
@@ -43,13 +43,37 @@ internal sealed class SocialInvitesTab
         return array;
     }
 
+    // Friend, guild, party and war offers are all answered here; trade and duel requests are over too soon to be listed.
+    private static bool IsInvitation(SystemNoticeKind kind) => kind is
+        SystemNoticeKind.FriendInvite or SystemNoticeKind.GuildInvite or SystemNoticeKind.PartyInvite or
+        SystemNoticeKind.GuildWarChallenge or SystemNoticeKind.GuildWarSignUp;
+
+    internal static (string Headline, string Sub) Keys(SystemNoticeKind kind)
+    {
+        if (kind is SystemNoticeKind.GuildInvite or SystemNoticeKind.PartyInvite)
+        {
+            return kind == SystemNoticeKind.GuildInvite
+                ? ("social.invites.guild_from", "social.invites.guild_sub")
+                : ("social.invites.party_from", "social.invites.party_sub");
+        }
+
+        if (kind is SystemNoticeKind.GuildWarChallenge or SystemNoticeKind.GuildWarSignUp)
+        {
+            return kind == SystemNoticeKind.GuildWarChallenge
+                ? ("social.invites.war_from", "social.invites.war_sub")
+                : ("social.invites.signup_from", "social.invites.signup_sub");
+        }
+
+        return ("social.invites.friend_from", "social.invites.friend_sub");
+    }
+
     public int CollectOpenOffers(ChatLog log, List<ChatLine> output)
     {
         output.Clear();
         for (int i = log.Count - 1; i >= 0; i--)
         {
             ChatLine line = log[i];
-            if (line.HasOpenOffer && line.NoticeKind is SystemNoticeKind.FriendInvite or SystemNoticeKind.GuildInvite)
+            if (line.HasOpenOffer && IsInvitation(line.NoticeKind))
             {
                 output.Add(line);
             }
@@ -118,14 +142,14 @@ internal sealed class SocialInvitesTab
                 ChatLine line = _offers[idx];
                 if (acceptRect.Contains(mouse) && chatSession is not null)
                 {
-                    line.IsAnswered = true;
+                    chat.CloseOffer(line);
                     _ = chatSession.TryAnswer(line.NoticeId, true);
                     return true;
                 }
 
                 if (declineRect.Contains(mouse) && chatSession is not null)
                 {
-                    line.IsAnswered = true;
+                    chat.CloseOffer(line);
                     _ = chatSession.TryAnswer(line.NoticeId, false);
                     return true;
                 }
@@ -329,18 +353,20 @@ internal sealed class SocialInvitesTab
 
                 string a0 = line.Args.Length > 0 ? line.Args[0] : string.Empty;
                 string a1 = line.Args.Length > 1 ? line.Args[1] : string.Empty;
+                (string headlineKey, string subKey) = Keys(line.NoticeKind);
+                // The guild invite names the guild second; the war lines name only the guild.
+                bool aboutGuild = line.NoticeKind is SystemNoticeKind.GuildWarChallenge or SystemNoticeKind.GuildWarSignUp;
+                TextArg headlineArg = line.NoticeKind == SystemNoticeKind.GuildInvite
+                    ? new TextArg("guild", a1)
+                    : new TextArg(aboutGuild ? "guild" : "name", a0);
                 string headline = r < CachedRowCapacity
-                    ? (line.NoticeKind == SystemNoticeKind.FriendInvite
-                        ? _offerHeadlines[r].Format("social.invites.friend_from", new TextArg("name", a0))
-                        : _offerHeadlines[r].Format("social.invites.guild_from", new TextArg("guild", a1)))
-                    : (line.NoticeKind == SystemNoticeKind.FriendInvite
-                        ? GameText.Format("social.invites.friend_from", new TextArg("name", a0))
-                        : GameText.Format("social.invites.guild_from", new TextArg("guild", a1)));
-                string sub = line.NoticeKind == SystemNoticeKind.FriendInvite
-                    ? GameText.Get("social.invites.friend_sub")
+                    ? _offerHeadlines[r].Format(headlineKey, headlineArg)
+                    : GameText.Format(headlineKey, headlineArg);
+                string sub = line.NoticeKind != SystemNoticeKind.GuildInvite
+                    ? GameText.Get(subKey)
                     : (r < CachedRowCapacity
-                        ? _offerSubs[r].Format("social.invites.guild_sub", new TextArg("name", a0))
-                        : GameText.Format("social.invites.guild_sub", new TextArg("name", a0)));
+                        ? _offerSubs[r].Format(subKey, new TextArg("name", a0))
+                        : GameText.Format(subKey, new TextArg("name", a0)));
 
                 SocialSkinPrimitives.DrawRowText(spriteBatch, ui, headline, new Vector2(MathF.Floor(rowRect.X + 8f), MathF.Floor(rowRect.Y + 5f)), maxW, UiPalette.TextPrimary, pointer, in rowRect, UiMetrics.BodyScale);
                 NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, sub.AsSpan(), new Vector2(MathF.Floor(rowRect.X + 8f), MathF.Floor(rowRect.Y + 25f)), maxW, UiPalette.TextMuted, UiPalette.TextOutline, 1f);
