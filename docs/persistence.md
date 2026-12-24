@@ -88,7 +88,7 @@ docker compose start carbon-host
 
 ## Running the tests on PostgreSQL
 
-Without `CARBON_TEST_POSTGRES` the store tests run on SQLite only. With it they run on both providers. CI runs them on PostgreSQL in the job "Test PostgreSQL stores" when server paths change.
+Without `CARBON_TEST_POSTGRES` the store tests run on SQLite only. With it they run on both providers. CI runs the PostgreSQL cases alone in the job "Test PostgreSQL stores" when server paths change; their SQLite cases run in the server shards.
 
 1. Start a PostgreSQL server. On Debian or Ubuntu the `postgresql` package is enough.
 2. Create a login that may create databases: `createuser --createdb --pwprompt carbon_test`.
@@ -99,7 +99,9 @@ export CARBON_TEST_POSTGRES='Host=127.0.0.1;Port=5432;Username=carbon_test;Passw
 dotnet test tests/Carbon.Host.Tests.slnx -c Release
 ```
 
-Each test creates a database named `carbon_test_<id>` and drops it when it ends. A run that is killed can leave some behind. Do not commit the connection string.
+Each test creates a database named `carbon_test_<id>` and drops it when it ends. A test that opens its database with the schema gets a copy of a template, `carbon_test_template_<id>`, which a run builds once and drops when its process ends; any other test starts from an empty database. A run that is killed can leave some behind. Do not commit the connection string.
+
+On a throwaway server, `fsync`, `full_page_writes` and `synchronous_commit` off make the run much faster, as CI does. Never on a server that holds data.
 
 ## Writing a store test
 
