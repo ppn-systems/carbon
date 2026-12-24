@@ -61,6 +61,44 @@ public sealed class HydrologyCacheTests
     }
 
     [Fact]
+#pragma warning disable xUnit1031 // Blocking is the subject: the pool stays full while this thread watches the build.
+    public void GetDistance_EveryPoolThreadBusy_StillBuildsTheRegion()
+    {
+        // A region build holds its cache entry, and the pool threads can all be waiting for exactly that entry.
+        RiverNetwork network = Create(maxCachedRegions: 3);
+        ThreadPool.GetMinThreads(out int minWorkers, out int minIo);
+        ThreadPool.GetMaxThreads(out int maxWorkers, out int maxIo);
+        int workers = Math.Max(Environment.ProcessorCount, 4);
+        TaskCompletionSource release = new();
+        try
+        {
+            ThreadPool.SetMinThreads(workers, minIo).Should().BeTrue();
+            ThreadPool.SetMaxThreads(workers, maxIo).Should().BeTrue();
+            for (int i = 0; i < workers; i++)
+            {
+                _ = ThreadPool.UnsafeQueueUserWorkItem(static gate => gate.Task.Wait(), release, preferLocal: false);
+            }
+
+            TaskCompletionSource probe = new();
+            _ = ThreadPool.UnsafeQueueUserWorkItem(static ran => ran.SetResult(), probe, preferLocal: false);
+            probe.Task.Wait(TimeSpan.FromMilliseconds(500)).Should().BeFalse("the pool is meant to be full");
+
+            // Not a pool thread: its own queue cannot run what it waits for.
+            Thread build = new(() => _ = network.GetDistance(RegionCentre(40), RegionCentre(0))) { IsBackground = true };
+            build.Start();
+
+            build.Join(s_timeout).Should().BeTrue("the build does not need a free pool thread");
+        }
+        finally
+        {
+            release.SetResult();
+            _ = ThreadPool.SetMaxThreads(maxWorkers, maxIo);
+            _ = ThreadPool.SetMinThreads(minWorkers, minIo);
+        }
+    }
+#pragma warning restore xUnit1031
+
+    [Fact]
     public void ReleaseStream_ThePlayerLeft_LetsItsRegionBeTrimmed()
     {
         RiverNetwork network = Create(maxCachedRegions: 3);

@@ -224,27 +224,31 @@ public sealed class SingleplayerHostAuthTests
     }
 
     [Fact]
-    public async Task ParentProcessWatchdog_WithSynchronizedBlockingStdin_DoesNotBlockConstructor()
+    public void ParentProcessWatchdog_WithSynchronizedBlockingStdin_DoesNotBlockConstructor()
     {
         using BlockingEofReader inner = new();
         using TextReader syncStdin = TextReader.Synchronized(inner);
         using CancellationTokenSource cts = new();
 
-        Task<ParentProcessWatchdog> createTask = Task.Run(() => new ParentProcessWatchdog(parentPid: null, syncStdin, isProcessAlive: null, cts));
-        ParentProcessWatchdog watchdog = await createTask.WaitAsync(TimeSpan.FromMilliseconds(500)).ConfigureAwait(true);
-        using (watchdog)
+        // The constructor runs on a thread of its own, so the check does not wait for a free pool thread.
+        ParentProcessWatchdog? created = null;
+        Thread constructor = new(() => created = new ParentProcessWatchdog(parentPid: null, syncStdin, isProcessAlive: null, cts))
         {
-            cts.IsCancellationRequested.Should().BeFalse("open stdin must not cancel host shutdown");
-
-            inner.ReleaseEof();
-            using CancellationTokenSource waitCts = new(TimeSpan.FromSeconds(2));
-            while (!cts.IsCancellationRequested && !waitCts.IsCancellationRequested)
-            {
-                await Task.Delay(10, waitCts.Token).ConfigureAwait(true);
-            }
-
-            cts.IsCancellationRequested.Should().BeTrue("EOF on synchronized stdin must trigger host shutdown");
+            IsBackground = true,
+        };
+        constructor.Start();
+        bool returned = constructor.Join(TimeSpan.FromSeconds(30));
+        if (!returned)
+        {
+            inner.ReleaseEof(); // let the blocked thread go before the readers are disposed
         }
+
+        returned.Should().BeTrue("the constructor must not read stdin on the caller's thread");
+        using ParentProcessWatchdog watchdog = created!;
+        cts.IsCancellationRequested.Should().BeFalse("open stdin must not cancel host shutdown");
+
+        inner.ReleaseEof();
+        cts.Token.WaitHandle.WaitOne(TimeSpan.FromSeconds(30)).Should().BeTrue("EOF on synchronized stdin must trigger host shutdown");
     }
 
     [Theory]
