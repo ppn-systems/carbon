@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -8,7 +9,6 @@ using System.Text;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Quests;
-using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
@@ -109,8 +109,8 @@ internal sealed class QuestModalWidget
     /// <summary>Gets what the giver of a quest says, naming the keys it asks the player to press.</summary>
     internal static string BodyText(string questId) => GameText.Format(
         "quest." + questId + ".text",
-        new TextArg("key", GameText.Get(ControlBindings.Interact.KeyLabel)),
-        new TextArg("rest", GameText.Get(ControlBindings.Rest.KeyLabel)));
+        new TextArg("key", GameText.KeyName(GameAction.Interact)),
+        new TextArg("rest", GameText.KeyName(GameAction.Rest)));
 
     private void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, in RectangleF panel, ulong npcNetworkId)
     {

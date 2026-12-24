@@ -19,4 +19,7 @@ public enum ItemSourceKind : byte
 
     /// <summary>Sold by a trader; the id is its <c>traders.json</c> profile id.</summary>
     Trader = 4,
+
+    /// <summary>Given by a cleared party rift; the id is empty.</summary>
+    Rift = 5,
 }

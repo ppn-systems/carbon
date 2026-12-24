@@ -154,6 +154,19 @@ public abstract class SqlMailStore : SqlCommitStore, IMailStore
         this.IsOperationCommittedAsync(CommittedSql, operationId, ct);
 
     /// <inheritdoc/>
+    public async Task DeliverAsync(MailRecord mail, long nowUnixMs, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(mail);
+        DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+        DbTransaction tx = await conn.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
+        _ = await ExecuteAsync(conn, tx, LockBoxSql, ct, ("@owner", this.IdValue(mail.RecipientId))).ConfigureAwait(false);
+        await this.InsertAsync(conn, tx, mail, nowUnixMs, ct).ConfigureAwait(false);
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
     public async Task<MailResultCode> CommitAsync(MailCommit commit, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(commit);
@@ -184,22 +197,7 @@ public abstract class SqlMailStore : SqlCommitStore, IMailStore
                     return MailResultCode.InboxFull;
                 }
 
-                _ = await ExecuteAsync(
-                    conn,
-                    tx,
-                    InsertSql,
-                    ct,
-                    ("@id", mail.MailId),
-                    ("@sender", this.IdValue(mail.SenderId)),
-                    ("@senderName", mail.SenderName),
-                    ("@owner", owner),
-                    ("@ownerName", mail.RecipientName),
-                    ("@body", mail.Text),
-                    ("@gold", mail.Gold),
-                    ("@items", Pack(mail.Items)),
-                    ("@expires", mail.ExpiresAtUnixMs),
-                    ("@contents", mail.HasContents ? 1 : 0),
-                    ("@now", commit.NowUnixMs)).ConfigureAwait(false);
+                await this.InsertAsync(conn, tx, mail, commit.NowUnixMs, ct).ConfigureAwait(false);
                 break;
 
             case MailRequestKind.Claim:
@@ -230,6 +228,24 @@ public abstract class SqlMailStore : SqlCommitStore, IMailStore
         await tx.CommitAsync(ct).ConfigureAwait(false);
         return MailResultCode.Ok;
     }
+
+    private async Task InsertAsync(DbConnection conn, DbTransaction tx, MailRecord mail, long nowUnixMs, CancellationToken ct) =>
+        _ = await ExecuteAsync(
+            conn,
+            tx,
+            InsertSql,
+            ct,
+            ("@id", mail.MailId),
+            ("@sender", this.IdValue(mail.SenderId)),
+            ("@senderName", mail.SenderName),
+            ("@owner", this.IdValue(mail.RecipientId)),
+            ("@ownerName", mail.RecipientName),
+            ("@body", mail.Text),
+            ("@gold", mail.Gold),
+            ("@items", Pack(mail.Items)),
+            ("@expires", mail.ExpiresAtUnixMs),
+            ("@contents", mail.HasContents ? 1 : 0),
+            ("@now", nowUnixMs)).ConfigureAwait(false);
 
     private static byte[] Pack(ItemSlot[] items)
     {
