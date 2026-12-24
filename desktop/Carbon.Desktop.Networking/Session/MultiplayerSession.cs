@@ -293,7 +293,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _building = new BuildingSession(
             _world, _avatar, _local, _gameData.Structures, _gameData.Items, _inventory, construction, _connection, _commands, _feedback,
             () => _remotes.Views, () => _worldBoss.View);
-        _sky = new EnvironmentSession(_clock, _farming, () => this.IsReady && _connection.IsConnected);
+        _sky = new EnvironmentSession(_clock, _world.Gate, _farming, () => this.IsReady && _connection.IsConnected);
         _stats = new LocalStatsSession(_world, _avatar, _local, _gameData.Items, _inventory, _locomotion, _feedback);
         _actions = new ActionSession(
             _world, _avatar, _local, _gameData.Items, _gameData.Foods, _gameData.Skills, _inventory, _locomotion, _remotes, _action, _fishing,
