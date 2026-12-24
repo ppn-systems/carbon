@@ -28,6 +28,9 @@ internal sealed class MapMutationApplier
     private readonly List<(int ChunkX, int ChunkY)> _dirtyChunks;
     private readonly List<(int ChunkX, int ChunkY)> _meshChunks;
     private readonly List<(int X, int Y)> _roomTiles = new(64);
+    private readonly List<(int X, int Y)> _roomTilesAfter = new(64);
+    private readonly List<TileChange> _changes = new(32);
+    private readonly MapTile[] _tilesBefore = new MapTile[Chunk2D.Size * Chunk2D.Size];
     private readonly List<PropImpactEvent> _propImpactEvents;
     private readonly List<CombatFeedbackEvent> _combatEvents;
     private readonly List<HudNotice> _hudNotifications;
@@ -158,6 +161,120 @@ internal sealed class MapMutationApplier
                     _hudNotifications.Add(HudNotice.Warning(ToolWarningText.Describe(eval.Outcome, updated.Destructibility.HarvestTier)));
                 }
             }
+        }
+    }
+
+    // The baker shades the ground from the tiles this far around it.
+    private const int GroundReach = 2;
+
+    /// <summary>
+    /// Imports the delta that answers a structure push. The push already applied what it named, so only the tiles that
+    /// differ from the client's world queue their chunks: the picture equals a full rebuild without baking the rest.
+    /// </summary>
+    /// <param name="world">The client world.</param>
+    /// <param name="delta">The chunk's delta as the server sent it.</param>
+    public void ApplyChunkRefresh(ChunkWorld2D world, ChunkDelta delta)
+    {
+        int baseX = delta.ChunkX * Chunk2D.Size;
+        int baseY = delta.ChunkY * Chunk2D.Size;
+        _changes.Clear();
+        _roomTiles.Clear();
+        _roomTilesAfter.Clear();
+        for (int index = 0; index < _tilesBefore.Length; index++)
+        {
+            int x = baseX + (index % Chunk2D.Size);
+            int y = baseY + (index / Chunk2D.Size);
+            _tilesBefore[index] = world.PeekTileAtWorld(x, y);
+
+            bool had = world.Buildings.TryGetStructure(x, y, out StructureTile before) && before.IsOccupied;
+            bool has = delta.Structures.TryGetValue(index, out StructureTile after) && after.IsOccupied;
+            _ = world.Construction.TryGetRecord(x, y, out StructureRecord recordBefore);
+            _ = delta.StructureRecords.TryGetValue(index, out StructureRecord recordAfter);
+            if (Picture(had, in before, in recordBefore) == Picture(has, in after, in recordAfter) &&
+                world.Buildings.IsNoRoofAt(x, y) == delta.NoRoofTiles.Contains(index))
+            {
+                continue;
+            }
+
+            bool boundary = world.Buildings.IsRoomBoundaryAt(x, y) !=
+                (has && !after.IsDestroyed && after.Category is StructureCategory.Wall or StructureCategory.Door);
+            bool support = world.Buildings.SupportsRoofAt(x, y) != (has && after.SupportsRoof);
+            bool alongRuns = (had && IsReadAlongRuns(before.Type)) || (has && IsReadAlongRuns(after.Type));
+            _changes.Add(new TileChange(x, y, alongRuns ? Chunk2D.Size : support ? RoomDetector.RoofTintReach : 1, boundary));
+
+            // The rooms around are only known before the change that opens them.
+            if (boundary)
+            {
+                world.Buildings.CollectRoomsBeside(x, y, _roomTiles);
+            }
+        }
+
+        if (!world.ImportDelta(delta))
+        {
+            return;
+        }
+
+        // The map also draws the trees a delta carries.
+        this.QueueMap(delta.ChunkX, delta.ChunkY);
+        foreach (TileChange change in _changes)
+        {
+            this.QueueMapAround(change.X, change.Y);
+            this.QueueMeshesAround(change.X, change.Y, change.Reach);
+            if (change.BoundaryChanged)
+            {
+                world.Buildings.CollectRoomsBeside(change.X, change.Y, _roomTilesAfter);
+            }
+        }
+
+        foreach ((int x, int y) in _roomTiles)
+        {
+            this.QueueMeshesAround(x, y, 1);
+        }
+
+        foreach ((int x, int y) in _roomTilesAfter)
+        {
+            this.QueueMeshesAround(x, y, 1);
+        }
+
+        for (int index = 0; index < _tilesBefore.Length; index++)
+        {
+            int x = baseX + (index % Chunk2D.Size);
+            int y = baseY + (index / Chunk2D.Size);
+            if (world.PeekTileAtWorld(x, y) != _tilesBefore[index])
+            {
+                this.QueueMapAround(x, y);
+                this.QueueMeshesAround(x, y, GroundReach);
+            }
+        }
+    }
+
+    // What the terrain mesh draws of a tile: damage that leaves a structure standing, and its owner, are not drawn.
+    private static (StructureKind, DoorState, bool, StructureKind, StructureRotation, byte, byte) Picture(
+        bool occupied, in StructureTile tile, in StructureRecord record) =>
+        (occupied ? tile.Type : StructureKind.None,
+            occupied ? tile.DoorState : default,
+            occupied && tile.IsDestroyed,
+            record.FloorBeneath,
+            record.Rotation,
+            record.AnchorOffsetX,
+            record.AnchorOffsetY);
+
+    private void QueueMapAround(int tileX, int tileY)
+    {
+        for (int cy = Chunk2D.ToChunkCoord(tileY - 1); cy <= Chunk2D.ToChunkCoord(tileY + 1); cy++)
+        {
+            for (int cx = Chunk2D.ToChunkCoord(tileX - 1); cx <= Chunk2D.ToChunkCoord(tileX + 1); cx++)
+            {
+                this.QueueMap(cx, cy);
+            }
+        }
+    }
+
+    private void QueueMap(int chunkX, int chunkY)
+    {
+        if (!_dirtyChunks.Contains((chunkX, chunkY)))
+        {
+            _dirtyChunks.Add((chunkX, chunkY));
         }
     }
 
@@ -299,4 +416,6 @@ internal sealed class MapMutationApplier
                 WasTierBlocked: false));
         }
     }
+
+    private readonly record struct TileChange(int X, int Y, int Reach, bool BoundaryChanged);
 }
