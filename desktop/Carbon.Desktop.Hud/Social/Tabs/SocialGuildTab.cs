@@ -27,6 +27,11 @@ internal sealed class SocialGuildTab
 {
     private const int CachedRowCapacity = 24;
 
+    // Tops of the member card's lines, from the card's top; all of them end above the party invite button.
+    internal const float MemberNameTop = 8f;
+    internal const float MemberMetaTop = 28f;
+    internal const float MemberPresenceTop = 10f;
+
     private readonly List<GuildMemberEntry> _filtered = new(SocialLimits.MaxGuildMembers);
     private readonly CachedLabel<(string Tag, string Name)> _bannerTitle = new();
     private readonly CachedLabel<(int Online, int Total, ulong Power, ushort Rank, long Created, int Version)> _bannerMeta = new();
@@ -280,8 +285,8 @@ internal sealed class SocialGuildTab
             float rowH = MathF.Round(SocialModalLayout.RowHeight * scale);
             int visible = Math.Max(1, (int)(listRect.Height / rowH));
             state.ScrollRows = Math.Clamp(state.ScrollRows, 0, Math.Max(0, members.Count - visible));
-            int idx = state.ScrollRows + (int)((mouse.Y - listRect.Y) / rowH);
-            if ((uint)idx < (uint)members.Count)
+            int idx = SocialModalLayout.RowAt(mouse.Y, listRect.Y, rowH, state.ScrollRows, visible, members.Count);
+            if (idx >= 0)
             {
                 state.SelectedMemberName = members[idx].Name;
             }
@@ -369,7 +374,7 @@ internal sealed class SocialGuildTab
         int count = this.CollectFiltered(social.Snapshot, state).Count;
         float rowH = MathF.Round(SocialModalLayout.RowHeight * scale);
         int visible = Math.Max(1, (int)(listRect.Height / rowH));
-        state.ScrollRows = MenuListScrollbar.StepWheel(state.ScrollRows, delta, count, visible);
+        state.ScrollRows = MenuListScrollbar.StepWheel(wheelDeltaY: -delta, totalCount: count, visibleRows: visible, scrollOffset: state.ScrollRows);
         return true;
     }
 
@@ -739,11 +744,11 @@ internal sealed class SocialGuildTab
 
             // Presence shares the name's line: the card's lower rows belong to the action buttons.
             float seenWidth = MathF.Ceiling(cap.MeasureString(seen, TextLayoutOptions.Default, 1f).Width);
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, selected.Name.AsSpan(), new Vector2(dx, MathF.Floor(detailCard.Y + 8f)), dw - seenWidth - npad, UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, ui, selected.Name.AsSpan(), new Vector2(dx, MathF.Floor(detailCard.Y + MemberNameTop)), dw - seenWidth - npad, UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
             string memberMeta = _selMeta.Get((selected.Rank, selected.Power, selected.ClassId, localeVer), static k => $"{SocialTimeFormatter.RankName(k.Rank)} · {SocialTimeFormatter.LevelAndClass(k.Power, k.ClassId)}");
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, memberMeta.AsSpan(), new Vector2(dx, MathF.Floor(detailCard.Y + 28f)), dw, UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, memberMeta.AsSpan(), new Vector2(dx, MathF.Floor(detailCard.Y + MemberMetaTop)), dw, UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
 
-            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, seen.AsSpan(), new Vector2(dx + dw - seenWidth, MathF.Floor(detailCard.Y + 10f)), seenWidth, selected.Online ? UiPalette.ConfirmBorder : UiPalette.TextMuted, UiPalette.TextOutline, 1f);
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, cap, seen.AsSpan(), new Vector2(dx + dw - seenWidth, MathF.Floor(detailCard.Y + MemberPresenceTop)), seenWidth, selected.Online ? UiPalette.ConfirmBorder : UiPalette.TextMuted, UiPalette.TextOutline, 1f);
 
             bool isSelf = string.Equals(selected.Name, selfName, StringComparison.OrdinalIgnoreCase);
             if (!isSelf)
