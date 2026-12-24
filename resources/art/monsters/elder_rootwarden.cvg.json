@@ -910,6 +910,98 @@
     },
     {
       "kind": "polygon",
+      "bone": "body",
+      "facing": "any",
+      "points": [
+        [
+          -16.8,
+          -40.0
+        ],
+        [
+          -22.0,
+          -53.0
+        ],
+        [
+          -11.2,
+          -39.0
+        ]
+      ],
+      "color": "$barkLight",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.1,
+      "tag": "rage"
+    },
+    {
+      "kind": "polygon",
+      "bone": "body",
+      "facing": "any",
+      "points": [
+        [
+          -19.8,
+          -33.0
+        ],
+        [
+          -25.0,
+          -46.0
+        ],
+        [
+          -14.2,
+          -32.0
+        ]
+      ],
+      "color": "$barkLight",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.1,
+      "tag": "rage"
+    },
+    {
+      "kind": "polygon",
+      "bone": "body",
+      "facing": "any",
+      "points": [
+        [
+          11.2,
+          -40.0
+        ],
+        [
+          22.0,
+          -53.0
+        ],
+        [
+          16.8,
+          -39.0
+        ]
+      ],
+      "color": "$barkLight",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.1,
+      "tag": "rage"
+    },
+    {
+      "kind": "polygon",
+      "bone": "body",
+      "facing": "any",
+      "points": [
+        [
+          14.2,
+          -33.0
+        ],
+        [
+          25.0,
+          -46.0
+        ],
+        [
+          19.8,
+          -32.0
+        ]
+      ],
+      "color": "$barkLight",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.1,
+      "tag": "rage"
+    },
+    {
+      "kind": "polygon",
       "points": [
         [
           -15.0,
@@ -1346,6 +1438,102 @@
       "bone": "body",
       "facing": "south",
       "color": "$mossLight"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": -13.0,
+      "y": -36.0,
+      "x2": -8.0,
+      "y2": -31.0,
+      "thickness": 1.8,
+      "color": "$amber",
+      "tag": "phase2"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": -8.0,
+      "y": -31.0,
+      "x2": -12.0,
+      "y2": -25.0,
+      "thickness": 1.8,
+      "color": "$amber",
+      "tag": "phase2"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": 12.0,
+      "y": -28.0,
+      "x2": 8.0,
+      "y2": -23.0,
+      "thickness": 1.8,
+      "color": "$amber",
+      "tag": "phase2"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": 8.0,
+      "y": -23.0,
+      "x2": 11.0,
+      "y2": -18.0,
+      "thickness": 1.8,
+      "color": "$amber",
+      "tag": "phase2"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": -8.0,
+      "y": -31.0,
+      "x2": -4.0,
+      "y2": -22.0,
+      "thickness": 1.8,
+      "color": "$amberHot",
+      "tag": "rage"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": -4.0,
+      "y": -22.0,
+      "x2": -7.0,
+      "y2": -17.0,
+      "thickness": 1.8,
+      "color": "$amberHot",
+      "tag": "rage"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": 14.0,
+      "y": -38.0,
+      "x2": 9.0,
+      "y2": -34.0,
+      "thickness": 1.8,
+      "color": "$amberHot",
+      "tag": "rage"
+    },
+    {
+      "kind": "line",
+      "bone": "body",
+      "facing": "notNorth",
+      "x": 9.0,
+      "y": -34.0,
+      "x2": 10.0,
+      "y2": -28.0,
+      "thickness": 1.8,
+      "color": "$amberHot",
+      "tag": "rage"
     },
     {
       "kind": "ellipse",
@@ -3107,6 +3295,18 @@
       "color": "$moss"
     }
   ],
+  "phasePalettes": {
+    "phase2": {
+      "eye": "#FFB020",
+      "amber": "#FFB020",
+      "amberHot": "#FFE0A0"
+    },
+    "rage": {
+      "eye": "#FF3B30",
+      "amber": "#FF3B30",
+      "amberHot": "#FFD5A0"
+    }
+  },
   "animations": {
     "idle": {
       "duration": 1.8,

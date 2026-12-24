@@ -286,7 +286,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                 palette,
                 loadout,
                 art,
-                overlays: (localVfx & ActorVisualEffectMask.WarHaste) != 0 ? RigOverlay.EnrageAura : RigOverlay.None,
+                overlays: (localVfx & ActorVisualEffectMask.WarHaste) != 0 ? RigOverlay.Rage | StillOverlay(feel) : RigOverlay.None,
                 overlayTime: animTime,
                 jumpPose: jumpPose,
                 layers: _animStates.Update(LocalActorTrackKey, rig, clip, eval, isNorm, animTime) with
@@ -524,7 +524,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
 
                 if ((vfx & ActorVisualEffectMask.WarHaste) != 0)
                 {
-                    overlays |= RigOverlay.EnrageAura;
+                    overlays |= RigOverlay.Rage | StillOverlay(feel);
                 }
             }
             else if (remote.Kind == EntityKind.Npc)
@@ -557,12 +557,12 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
                     clip = "idle";
                 }
 
-                // Night empowerment, elite status and boss enrage are painted on the rig (eye-glow, aura, crown, flames), never as lights.
+                // Night, rank, boss phase and rage are painted on the rig (eyes, outline, head mark, palette, flames), never as lights.
                 overlays = (isNight && remote.Kind == EntityKind.Monster ? RigOverlay.NightGlow : RigOverlay.None) |
-                           ((rig.IsElite || remote.Rank >= MonsterRank.Elite) ? RigOverlay.EliteCrown : RigOverlay.None) |
-                           ((BossEnrage.IsEnraged(remote.Rank, remote.CurrentHealth, remote.MaxHealth) || (vfx & ActorVisualEffectMask.WarHaste) != 0) ? RigOverlay.EnrageAura : RigOverlay.None) |
+                           RigRankLook.Lasting(remote.Rank, rig.IsElite, remote.CurrentHealth, remote.MaxHealth, fallen: false) |
+                           ((vfx & ActorVisualEffectMask.WarHaste) != 0 ? RigOverlay.Rage : RigOverlay.None) |
                            (remote.Kind == EntityKind.Monster ? RigOverlay.HostileEyes : RigOverlay.None) |
-                           BossPhaseOverlay(remote.Rank, remote.CurrentHealth, remote.MaxHealth);
+                           StillOverlay(feel);
                 if (remote.Attack.IsActive)
                 {
                     // Server-authoritative phase timeline (ADR-013): kind-specific clip, beats aligned to phase markers.
@@ -682,17 +682,11 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
         }
     }
 
+    internal static RigOverlay StillOverlay(ImpactFeelOptions feel) =>
+        feel.ReduceFlashes || feel.ReduceMotion ? RigOverlay.Still : RigOverlay.None;
+
     // Speed along the screen-horizontal facing: the rigs draw side views mirrored, so the spring lag follows the facing
     // side, and backing off (kiting) swings the cape the other way.
-    // Phase 1 and 2 get a tinted aura; phase 3 is the existing enrage aura, so it adds nothing here.
-    private static RigOverlay BossPhaseOverlay(MonsterRank rank, float currentHealth, float maxHealth) =>
-        BossPhase.Resolve(rank, currentHealth, maxHealth) switch
-        {
-            1 => RigOverlay.BossPhaseOne,
-            2 => RigOverlay.BossPhaseTwo,
-            _ => RigOverlay.None,
-        };
-
     private static float ForwardSpeed(Vector2 velocity, Vector2 facing) => facing.X < 0f ? -velocity.X : velocity.X;
 
     // Additive hurt layer weight from a hit flash timer that counts down from MonsterHurtPose.HitWindowSeconds.

@@ -115,6 +115,7 @@ internal static class RigShapePainter
     internal static void DrawPassShapes(
         GeometryBatch batch,
         CompiledVectorRig rig,
+        ReadOnlySpan<CompiledVectorShape> shapes,
         in Span<BonePose> bones,
         Vector2 origin,
         float sx,
@@ -127,9 +128,9 @@ internal static class RigShapePainter
         CharacterPalette palette,
         bool supportsModularHuman,
         byte alpha,
+        RigOverlay overlays,
         ArmLayer layer = default)
     {
-        CompiledVectorShape[] shapes = rig.Shapes;
         for (int i = 0; i < shapes.Length; i++)
         {
             ref readonly CompiledVectorShape shape = ref shapes[i];
@@ -164,7 +165,7 @@ internal static class RigShapePainter
             Vector2 bonePivot = rig.GetBonePivot(shape.Bone);
             bool far = isSide && supportsModularHuman && shape.Bone is VectorBoneId.ArmBack or VectorBoneId.LegLeft;
             bool jaw = isSide && shape.Bone == VectorBoneId.Head && shape.Role == VectorPaletteRole.Skin;
-            DrawSingleShape(batch, in shape, bonePivot, in bonePose, origin, sx, sy, hitFlash, palette, supportsModularHuman, alpha, farSide: far, jaw: jaw);
+            DrawSingleShape(batch, in shape, bonePivot, in bonePose, origin, sx, sy, hitFlash, palette, supportsModularHuman, alpha, farSide: far, jaw: jaw, rank: overlays);
         }
     }
 
@@ -182,7 +183,8 @@ internal static class RigShapePainter
         byte alpha = 255,
         in ItemArtTint tint = default,
         bool farSide = false,
-        bool jaw = false)
+        bool jaw = false,
+        RigOverlay rank = RigOverlay.None)
     {
         ColorRgba baseCol = palette.ColorOf(in s, supportsModularHuman);
         if (farSide)
@@ -201,7 +203,7 @@ internal static class RigShapePainter
             fill = new ColorRgba(fill.R, fill.G, fill.B, (byte)(fill.A * alpha / 255));
         }
 
-        ColorRgba outline = s.HasOutline ? HitFlash.Apply(s.OutlineColor, hitFlash * 0.45f) : default;
+        ColorRgba outline = s.HasOutline ? HitFlash.Apply(RigRankLook.InkOutline(s.OutlineColor, rank), hitFlash * 0.45f) : default;
         if (s.HasOutline && !tint.IsNone)
         {
             outline = tint.ApplyOutline(outline);

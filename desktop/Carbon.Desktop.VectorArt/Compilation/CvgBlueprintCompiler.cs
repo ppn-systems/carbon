@@ -46,8 +46,8 @@ internal static class CvgBlueprintCompiler
             throw new InvalidDataException($"Rig '{dto.Id}' must define non-empty shapes and animations in {filePath}");
         }
 
-        CompiledVectorShape[] shapes = CvgGeometryParser.CompileShapes(dto.Shapes, dto.Palette, filePath);
-        CelBandSelection.FlattenSmallShapes(shapes);
+        RigPhaseCompiler phases = new(dto, filePath);
+        CompiledVectorShape[] shapes = phases.Calm();
         Dictionary<string, CompiledVectorAnimation> anims = CvgGeometryParser.CompileAnimations(animations);
         Vector2[] pivots = CvgGeometryParser.CompilePivots(dto.BonePivots, dto.DesignHeight);
 
@@ -58,6 +58,7 @@ internal static class CvgBlueprintCompiler
             !string.IsNullOrWhiteSpace(dto.AccentColor) ? dto.AccentColor : fallbackAccentHex,
             dto.Palette);
 
+        RigMarkers markers = CompileMarkers(dto, accent);
         return new CompiledVectorRig(
             dto.Id,
             title,
@@ -75,7 +76,10 @@ internal static class CvgBlueprintCompiler
             dto.SupportsModularHuman)
         {
             IsElite = isElite,
-            Markers = CompileMarkers(dto, accent),
+            Markers = markers,
+            DrawnTop = DrawnTop(dto),
+            SecondPhaseArt = phases.Phase(RigPhase.Second, markers.EyeGlow),
+            RageArt = phases.Phase(RigPhase.Rage, markers.EyeGlow),
             CapeSpring = CompileSpring(dto.Secondary?.Cape),
             TailSpring = CompileSpring(dto.Secondary?.Tail),
             MeleeClip = string.IsNullOrWhiteSpace(dto.MeleeClip) || anims.ContainsKey(dto.MeleeClip)
@@ -428,6 +432,38 @@ internal static class CvgBlueprintCompiler
             ? accent
             : CvgGeometryParser.ParseColor(m.EyeGlowColor, dto.Palette);
         return new RigMarkers(eyes, eyesSide, crown, glow);
+    }
+
+    // Weapons and staffs ride the arm bones and may tower over a head mark; the body's own parts may not be covered.
+    private static float DrawnTop(CvgEntityRigDto dto)
+    {
+        float top = 0f;
+        foreach (CvgShapeDto shape in dto.Shapes)
+        {
+            if (shape.Bone is not ("head" or "headgear" or "body" or "cape"))
+            {
+                continue;
+            }
+
+            float y = shape.Kind switch
+            {
+                "ellipse" or "ring" => shape.Y - shape.Ry,
+                "line" or "capsule" => MathF.Min(shape.Y, shape.Y2) - (shape.Thickness * 0.5f),
+                _ => shape.Y,
+            };
+            if (shape.Points is { Count: > 0 } points)
+            {
+                y = points[0][1];
+                foreach (float[] point in points)
+                {
+                    y = MathF.Min(y, point[1]);
+                }
+            }
+
+            top = MathF.Min(top, y);
+        }
+
+        return top;
     }
 
     private static Vector2[] ToVector2Array(List<CvgPointDto> points)

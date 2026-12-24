@@ -154,10 +154,23 @@ public static class VectorRigRenderer
             HairRenderer.DrawBehind(batch, rig, in bones[(int)VectorBoneId.Head], footPosition, sx, sy, view, in look, hitFlash);
         }
 
-        RigShapePainter.DrawPassShapes(batch, rig, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman, alpha, under);
+        // A phased boss swaps its whole shape list; the Low preset keeps the palette and leaves the tagged shapes out.
+        RigPhaseArt? phase = rig.ArtFor(RigOverlayPainter.PhaseOf(overlays));
+        CompiledVectorShape[] shapes = phase is null ? rig.Shapes : batch.MinLineThickness > 0f ? phase.Shapes : phase.LowShapes;
+
+        // The leading root shapes are the ground shadow: flames stand on it and behind everything else.
+        int ground = 0;
+        while (ground < shapes.Length && shapes[ground].Bone == VectorBoneId.Root)
+        {
+            ground++;
+        }
+
+        RigShapePainter.DrawPassShapes(batch, rig, shapes.AsSpan(0, ground), in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman, alpha, overlays, under);
+        RigOverlayPainter.DrawFlames(batch, rig, footPosition, sx, isSide, overlayTime, alpha, overlays);
+        RigShapePainter.DrawPassShapes(batch, rig, shapes.AsSpan(ground), in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman, alpha, overlays, under);
         if (isNorth)
         {
-            RigShapePainter.DrawPassShapes(batch, rig, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: true, hitFlash, look, isModularHuman, alpha, under);
+            RigShapePainter.DrawPassShapes(batch, rig, shapes, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: true, hitFlash, look, isModularHuman, alpha, overlays, under);
         }
 
         if (isModularHuman || hasEquippedArmor)
@@ -192,7 +205,7 @@ public static class VectorRigRenderer
             if (raisedFront || raisedBack)
             {
                 ArmLayer over = ArmLayer.Over(raisedFront, raisedBack);
-                RigShapePainter.DrawPassShapes(batch, rig, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: false, hitFlash, look, isModularHuman, alpha, over);
+                RigShapePainter.DrawPassShapes(batch, rig, shapes, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: false, hitFlash, look, isModularHuman, alpha, overlays, over);
                 TorsoArmorPainter.Draw(batch, rig, in bones, footPosition, sx, sy, view, equipment.ChestId, art, hitFlash, equipment.ArmorFx.ChestLevel, equipment.ArmorFx.ChestGlow, overlayTime, over);
             }
 
