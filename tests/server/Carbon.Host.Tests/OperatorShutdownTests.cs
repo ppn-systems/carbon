@@ -198,7 +198,7 @@ public sealed class OperatorShutdownTests
         using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
         using Carbon.Infrastructure.Persistence.PersistenceStores stores = await database.OpenWithSchemaAsync();
         using AuthService auth = new(stores.Accounts, stores.Characters, new Pbkdf2PasswordHasher(), rememberTokens: tokens);
-        AuthOutcome registered = await auth.RegisterAsync("closer", "secret-pass-1", WireProtocol.Version);
+        AuthOutcome registered = await auth.RegisterAsync("closer", "secret-pass-1", WireProtocol.Version, null);
         RememberTokenIssue issued = await auth.IssueRememberTokenAsync(registered.AccountId);
 
         auth.Doors.IsClosed = true;
