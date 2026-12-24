@@ -79,26 +79,12 @@ public sealed partial class CiCoverageTests
     }
 
     [Fact]
-    public void Cleanup_WaitsForEveryJobThatReadsTheBuildOutput()
-    {
-        Dictionary<string, string> jobs = CiJobs();
-        string needs = NeedsList().Match(jobs["cleanup-artifacts"]).Groups["jobs"].Value;
-        string[] waitedFor = needs.Split(',', StringSplitOptions.TrimEntries);
-
-        string[] readers = [.. jobs.Where(job => BuildOutputDownload().IsMatch(job.Value)).Select(job => job.Key)];
-
-        readers.Should().NotBeEmpty();
-        readers.Should().OnlyContain(job => waitedFor.Contains(job), "the build output is deleted once cleanup-artifacts starts");
-    }
-
-    [Fact]
     public void CiOk_WaitsForEveryJobAndChecksItsResult()
     {
         Dictionary<string, string> jobs = CiJobs();
         string gate = jobs["ci-ok"];
 
-        // cleanup-artifacts only deletes files after the others: it gates nothing.
-        jobs.Keys.Where(job => job != "ci-ok" && job != "cleanup-artifacts").Should().OnlyContain(
+        jobs.Keys.Where(job => job != "ci-ok").Should().OnlyContain(
             job => gate.Contains($"needs.{job}.result", StringComparison.Ordinal) && Regex.IsMatch(gate, $@"needs: \[[^\]]*(?<![\w-]){job}(?![\w-])"),
             "a job that ci-ok does not need and check cannot block a merge");
     }
@@ -113,16 +99,44 @@ public sealed partial class CiCoverageTests
     }
 
     [Theory]
-    [InlineData("contracts/*")]
-    [InlineData("graphics/*")]
-    [InlineData("server/*|library/*")]
-    [InlineData("desktop/*|tools/screenshots/*")]
-    public void CiScope_ClientAndServerPaths_RunTheDrawnFrameJob(string paths)
+    [InlineData(@"""contracts/*"",", "EVERY_TIER")]
+    [InlineData(@"""graphics/*"",", "\"smoke\"")]
+    [InlineData(@"""server/*"", ""library/*""", "\"smoke\"")]
+    [InlineData(@"""desktop/*"", ""tools/screenshots/*""", "\"smoke\"")]
+    public void CiScope_ClientAndServerPaths_RunTheDrawnFrameJob(string paths, string tiers)
     {
-        Match arm = Regex.Match(File.ReadAllText(WorkflowPath), $@"^\s*{Regex.Escape(paths)}\)(?<body>.*?);;", RegexOptions.Multiline | RegexOptions.Singleline);
+        Match rule = Regex.Match(File.ReadAllText(Path.Combine(RepositoryLayout.Root, "tools", "ci", "scope.py")),
+            $@"^\s*\(\({Regex.Escape(paths)}\),(?<tiers>.*)\),\r?$", RegexOptions.Multiline);
 
-        arm.Success.Should().BeTrue();
-        arm.Groups["body"].Value.Should().Contain("smoke=true");
+        rule.Success.Should().BeTrue();
+        rule.Groups["tiers"].Value.Should().Contain(tiers);
+    }
+
+    [Fact]
+    public void CiWorkflow_RunsTheSelfTestOfEveryCiScript()
+    {
+        string workflow = File.ReadAllText(WorkflowPath);
+
+        string[] scripts = [.. Directory.GetFiles(Path.Combine(RepositoryLayout.Root, "tools", "ci"), "*.py").Select(Relative)];
+
+        scripts.Should().NotBeEmpty();
+        scripts.Should().OnlyContain(script => workflow.Contains($"python3 -I {script} self-test", StringComparison.Ordinal),
+            "a CI script that decides what runs is only trusted when its self-test runs");
+    }
+
+    [Fact]
+    public void ServerShards_SecondIsTheNegationOfTheFirst()
+    {
+        string job = CiJobs()["test-host"];
+
+        string[] filters = [.. ShardFilter().Matches(job).Select(match => match.Groups["filter"].Value)];
+
+        filters.Should().HaveCount(2);
+        string[] listed = filters[0].Split('|');
+        listed.Should().OnlyContain(term => ListedTerm().IsMatch(term), "the first shard only adds classes");
+        filters[1].Split('&').Should().Equal(listed.Select(term => term.Replace("~", "!~", StringComparison.Ordinal)),
+            "the second shard runs exactly what the first does not");
+        job.Should().Contain("--filter \"${{ matrix.shard.filter }}\"");
     }
 
     [Fact]
@@ -148,11 +162,12 @@ public sealed partial class CiCoverageTests
         return jobs;
     }
 
-    [GeneratedRegex(@"needs: \[(?<jobs>[^\]]*)\]")]
-    private static partial Regex NeedsList();
+    [GeneratedRegex(@"^\s*filter: ""(?<filter>[^""]*)""$", RegexOptions.Multiline)]
+    private static partial Regex ShardFilter();
 
-    [GeneratedRegex(@"download-artifact@\S+\s+with:\s+name: build-output")]
-    private static partial Regex BuildOutputDownload();
+    // One whole class, its dot included, so that no class selects another that only begins with it.
+    [GeneratedRegex(@"^FullyQualifiedName~Carbon\.Host\.Tests\.\w+\.$")]
+    private static partial Regex ListedTerm();
 
     [GeneratedRegex(@"timeout-minutes: (\d+)")]
     private static partial Regex TimeoutMinutes();
