@@ -75,10 +75,10 @@ internal static class CvgBlueprintCompiler
             dto.SupportsModularHuman)
         {
             IsElite = isElite,
-            Lights = CompileRigLights(dto, filePath),
             Markers = CompileMarkers(dto, accent),
             CapeSpring = CompileSpring(dto.Secondary?.Cape),
             TailSpring = CompileSpring(dto.Secondary?.Tail),
+            Lights = CompileRigLights(dto, filePath),
             MeleeClip = string.IsNullOrWhiteSpace(dto.MeleeClip) || anims.ContainsKey(dto.MeleeClip)
                 ? dto.MeleeClip
                 : throw new InvalidDataException($"Rig '{dto.Id}' meleeClip '{dto.MeleeClip}' names no clip in {filePath}"),
