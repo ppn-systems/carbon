@@ -187,7 +187,7 @@ internal sealed class LiveWorld : IAsyncDisposable
     }
 
     /// <summary>Fails unless every one of <paramref name="packets"/> reached a handler of this server.</summary>
-    /// <remarks>The guard <c>LiveOpcodeCoverageTests</c> reads these calls.</remarks>
+    /// <remarks>The guard <c>LiveTestRulesTests</c> reads these calls.</remarks>
     public void ShouldHaveSent(params Type[] packets)
     {
         foreach (Type packet in packets)

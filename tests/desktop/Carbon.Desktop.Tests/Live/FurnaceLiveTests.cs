@@ -52,7 +52,7 @@ public sealed class FurnaceLiveTests
             alice.Client.Smelting.TryPut(FurnaceSlot.Input, 0, 1, (ushort)ore).Should().BeTrue();
             alice.Client.Smelting.TryPut(FurnaceSlot.Fuel, 1, 1, (ushort)coal).Should().BeTrue();
             await live.UntilAsync(() => bob.Client.Smelting.Active is { IsLit: true }, "bob sees it burn").ConfigureAwait(true);
-            await live.UntilAsync(() => bob.Client.Smelting.Active?.OutputCount == 1, "bob sees the ingot").ConfigureAwait(true);
+            await live.UntilAsync(() => alice.Client.Smelting.Active?.OutputCount == 1 && bob.Client.Smelting.Active?.OutputCount == 1, "both see the ingot").ConfigureAwait(true);
             bob.Client.Smelting.TryTake(FurnaceSlot.Output, (ushort)ingot).Should().BeTrue();
             await live.UntilAsync(() => bob.Count(ingot) == 1 && alice.Client.Smelting.Active?.OutputCount == 0, "bob has it and alice sees it gone").ConfigureAwait(true);
 
