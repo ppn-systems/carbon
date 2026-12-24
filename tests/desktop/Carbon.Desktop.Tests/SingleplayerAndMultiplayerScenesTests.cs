@@ -44,7 +44,7 @@ namespace Carbon.Desktop.Tests;
 /// upgraded Multiplayer Server Browser, and Singleplayer HUD gating (ADR-064).
 /// </summary>
 [Collection("GameText")]
-public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncDisposable
+public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"carbon-scenes-{Guid.NewGuid():N}");
     private readonly IInputState _input = Substitute.For<IInputState>();

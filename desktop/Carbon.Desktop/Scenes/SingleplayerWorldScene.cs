@@ -55,6 +55,27 @@ internal sealed class SingleplayerWorldScene : MenuScene
         Edit,
     }
 
+    private enum ListFocus
+    {
+        Search,
+        List,
+        Play,
+        Create,
+        Edit,
+        Delete,
+        Recreate,
+        Back,
+        ConfirmDelete,
+        CancelDelete,
+    }
+
+    private static readonly ListFocus[] s_listRing =
+    [
+        ListFocus.Search, ListFocus.List, ListFocus.Play, ListFocus.Create,
+        ListFocus.Edit, ListFocus.Delete, ListFocus.Recreate, ListFocus.Back,
+    ];
+    private static readonly ListFocus[] s_confirmRing = [ListFocus.ConfirmDelete, ListFocus.CancelDelete];
+
     private readonly List<LocalWorldEntry> _filteredWorlds = [];
     private readonly List<MenuButton> _rowButtons = [];
     private readonly WorldRowTextCache[] _rowTextCache = new WorldRowTextCache[VisibleRows];
@@ -84,6 +105,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
     private int _selectedIndex = -1;
     private int _scrollOffset;
     private bool _confirmingDelete;
+    private ListFocus _focus = ListFocus.List;
     private string _lastQuery = string.Empty;
     private int _lastClickedIndex = -1;
     private float _lastClickTime = -10f;
@@ -298,8 +320,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
         {
             if (_confirmingDelete)
             {
-                _confirmingDelete = false;
-                this.SetStatus(string.Empty, isError: false);
+                this.CancelDelete();
                 return;
             }
 
@@ -312,6 +333,15 @@ internal sealed class SingleplayerWorldScene : MenuScene
             _searchField.IsFocused = _searchField.Bounds.Contains(mousePos);
         }
 
+        bool tab = !busy && kb.IsKeyPressed(Key.Tab);
+        this.SyncSearchFocus();
+        if (tab)
+        {
+            this.MoveFocus(reverse: kb.IsKeyDown(Key.ShiftLeft) || kb.IsKeyDown(Key.ShiftRight));
+        }
+
+        bool enter = kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter);
+        bool activate = !busy && !tab && (enter || kb.IsKeyPressed(Key.Space));
         _searchField.Update(dt, mousePos, leftPressed: false);
         if (!string.Equals(_lastQuery, _searchField.Text, StringComparison.Ordinal))
         {
@@ -329,11 +359,13 @@ internal sealed class SingleplayerWorldScene : MenuScene
             if (kb.IsKeyPressed(Key.Down))
             {
                 _selectedIndex = (_selectedIndex + 1) % _filteredWorlds.Count;
+                _focus = ListFocus.List;
                 this.EnsureSelectedVisible();
             }
             else if (kb.IsKeyPressed(Key.Up))
             {
                 _selectedIndex = (_selectedIndex - 1 + _filteredWorlds.Count) % _filteredWorlds.Count;
+                _focus = ListFocus.List;
                 this.EnsureSelectedVisible();
             }
         }
@@ -352,6 +384,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
                 _lastClickedIndex = worldIdx;
                 _lastClickTime = this.Elapsed;
                 _selectedIndex = worldIdx;
+                _focus = ListFocus.List;
                 if (isDoubleClick || clickedPlay)
                 {
                     this.BeginLaunch(context, _filteredWorlds[worldIdx]);
@@ -366,16 +399,18 @@ internal sealed class SingleplayerWorldScene : MenuScene
             _createButton.IsEnabled = false;
             _confirmDeleteButton.IsEnabled = !busy;
             _cancelDeleteButton.IsEnabled = !busy;
-            if (_cancelDeleteButton.Update(mousePos, leftDown, leftPressed, dt))
+            _confirmDeleteButton.IsFocused = _focus == ListFocus.ConfirmDelete;
+            _cancelDeleteButton.IsFocused = _focus == ListFocus.CancelDelete;
+            if (this.Pressed(_cancelDeleteButton, ListFocus.CancelDelete, activate, mousePos, leftDown, leftPressed, dt))
             {
-                _confirmingDelete = false;
-                this.SetStatus(string.Empty, isError: false);
+                this.CancelDelete();
             }
-            else if (_confirmDeleteButton.Update(mousePos, leftDown, leftPressed, dt) &&
+            else if (this.Pressed(_confirmDeleteButton, ListFocus.ConfirmDelete, activate, mousePos, leftDown, leftPressed, dt) &&
                      _selectedIndex >= 0 && _selectedIndex < _filteredWorlds.Count)
             {
                 _ = this.Flow.Worlds.Delete(_filteredWorlds[_selectedIndex].Id);
                 _confirmingDelete = false;
+                _focus = ListFocus.List;
                 this.ReloadWorlds();
                 this.SetStatus(GameText.Get("singleplayer.status.deleted"), isError: false);
             }
@@ -391,51 +426,102 @@ internal sealed class SingleplayerWorldScene : MenuScene
         _deleteButton.IsEnabled = !busy && hasSelection;
         _recreateButton.IsEnabled = !busy && hasSelection;
         _backButton.IsEnabled = !busy;
+        _playButton.IsFocused = _focus == ListFocus.Play;
+        _createButton.IsFocused = _focus == ListFocus.Create;
+        _editButton.IsFocused = _focus == ListFocus.Edit;
+        _deleteButton.IsFocused = _focus == ListFocus.Delete;
+        _recreateButton.IsFocused = _focus == ListFocus.Recreate;
+        _backButton.IsFocused = _focus == ListFocus.Back;
 
-        if (_backButton.Update(mousePos, leftDown, leftPressed, dt))
+        if (this.Pressed(_backButton, ListFocus.Back, activate, mousePos, leftDown, leftPressed, dt))
         {
             ChangeTo(context, () => new StartScene(this.Flow));
             return;
         }
 
-        if (_createButton.Update(mousePos, leftDown, leftPressed, dt))
+        if (this.Pressed(_createButton, ListFocus.Create, activate, mousePos, leftDown, leftPressed, dt))
         {
             this.OpenCreateMode();
             return;
         }
 
-        if (_editButton.Update(mousePos, leftDown, leftPressed, dt) && hasSelection)
+        if (this.Pressed(_editButton, ListFocus.Edit, activate, mousePos, leftDown, leftPressed, dt) && hasSelection)
         {
             this.OpenEditMode(_filteredWorlds[_selectedIndex]);
             return;
         }
 
-        if (_recreateButton.Update(mousePos, leftDown, leftPressed, dt) && hasSelection)
+        if (this.Pressed(_recreateButton, ListFocus.Recreate, activate, mousePos, leftDown, leftPressed, dt) && hasSelection)
         {
             this.OpenRecreateMode(_filteredWorlds[_selectedIndex]);
             return;
         }
 
-        if (_deleteButton.Update(mousePos, leftDown, leftPressed, dt) && hasSelection)
+        if (this.Pressed(_deleteButton, ListFocus.Delete, activate, mousePos, leftDown, leftPressed, dt) && hasSelection)
         {
             _confirmingDelete = true;
+            _focus = ListFocus.CancelDelete;
             this.SetStatus(GameText.Format("singleplayer.status.confirm_delete", new TextArg("name", _filteredWorlds[_selectedIndex].Name)), isError: true);
             return;
         }
 
-        bool playClicked = _playButton.Update(mousePos, leftDown, leftPressed, dt);
-        bool enter = kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter);
-        if (!busy && (playClicked || (enter && !_searchField.IsFocused)))
+        bool playPressed = this.Pressed(_playButton, ListFocus.Play, activate, mousePos, leftDown, leftPressed, dt);
+        bool enterOnList = enter && !tab && _focus == ListFocus.List;
+        if (!busy && (playPressed || enterOnList))
         {
             if (hasSelection)
             {
                 this.BeginLaunch(context, _filteredWorlds[_selectedIndex]);
             }
-            else if (_filteredWorlds.Count == 0 && enter)
+            else if (_filteredWorlds.Count == 0 && enterOnList)
             {
                 this.OpenCreateMode();
             }
         }
+    }
+
+    // A click or Enter/Space on the focused button; the button is updated either way, so its animation runs.
+    private bool Pressed(MenuButton button, ListFocus focus, bool activate, Vector2 mousePos, bool leftDown, bool leftPressed, float dt)
+    {
+        bool clicked = button.Update(mousePos, leftDown, leftPressed, dt);
+        return clicked || (activate && button.IsEnabled && _focus == focus);
+    }
+
+    // The search box takes the focus by a click too, so it is followed rather than only set.
+    private void SyncSearchFocus()
+    {
+        if (_confirmingDelete)
+        {
+            _searchField.IsFocused = false;
+        }
+        else if (_searchField.IsFocused)
+        {
+            _focus = ListFocus.Search;
+        }
+        else if (_focus == ListFocus.Search)
+        {
+            _focus = ListFocus.List;
+        }
+    }
+
+    private void MoveFocus(bool reverse)
+    {
+        bool hasSelection = _selectedIndex >= 0 && _selectedIndex < _filteredWorlds.Count;
+        ListFocus[] ring = _confirmingDelete ? s_confirmRing : s_listRing;
+        do
+        {
+            _focus = FocusRing.Next(ring, _focus, reverse);
+        }
+        while (!hasSelection && _focus is ListFocus.Play or ListFocus.Edit or ListFocus.Delete or ListFocus.Recreate);
+
+        _searchField.IsFocused = _focus == ListFocus.Search;
+    }
+
+    private void CancelDelete()
+    {
+        _confirmingDelete = false;
+        _focus = ListFocus.List;
+        this.SetStatus(string.Empty, isError: false);
     }
 
     /// <summary>Opens the Create New World view (tests &amp; UI).</summary>
@@ -477,6 +563,7 @@ internal sealed class SingleplayerWorldScene : MenuScene
     {
         _form.Close();
         _mode = WorldScreenMode.List;
+        _focus = ListFocus.List;
         this.SetStatus(string.Empty, isError: false);
     }
 
@@ -614,6 +701,13 @@ internal sealed class SingleplayerWorldScene : MenuScene
                 playCenter + new Vector2(6f, 0f),
                 playCenter + new Vector2(-4f, 5.5f),
                 arrowColor);
+        }
+
+        int focusedRow = _selectedIndex - _scrollOffset;
+        if (_focus == ListFocus.List && !_confirmingDelete && focusedRow >= 0 && focusedRow < visibleCount)
+        {
+            RectangleF focused = RowContentBounds(_rowButtons[focusedRow]);
+            MenuButton.DrawFocusRing(geometry, in focused, this.Elapsed);
         }
 
         if (_scrollTrack.Height > 0f)
