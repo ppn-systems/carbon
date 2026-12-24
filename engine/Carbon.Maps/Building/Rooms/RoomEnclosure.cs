@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using System.Numerics;
 
 namespace Carbon.Maps.Building.Rooms;
 
@@ -80,16 +79,6 @@ public sealed class RoomEnclosure
     /// </summary>
     public bool ContainsTile(int x, int y) =>
         _tileLookup.Contains((x, y));
-
-    /// <summary>
-    /// Evaluates whether a continuous world position falls inside the interior bounds of this room.
-    /// </summary>
-    public bool ContainsWorldPosition(Vector2 position, float tileSize)
-    {
-        int tx = (int)System.MathF.Floor(position.X / tileSize);
-        int ty = (int)System.MathF.Floor(position.Y / tileSize);
-        return this.ContainsTile(tx, ty);
-    }
 
     /// <summary>
     /// Creates an empty or outdoor open air room representation.

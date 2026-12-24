@@ -24,11 +24,6 @@ public sealed class PathWaypointBuffer : IReusableAttachment
     }
 
     /// <summary>
-    /// Gets the number of waypoints remaining from the current cursor to the goal.
-    /// </summary>
-    public int RemainingWaypoints => _count - _cursor;
-
-    /// <summary>
     /// Gets a value indicating whether an active path with remaining waypoints is stored.
     /// </summary>
     public bool HasPath => _cursor < _count;

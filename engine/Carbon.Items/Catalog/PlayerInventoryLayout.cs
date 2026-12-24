@@ -19,9 +19,6 @@ public static class PlayerInventoryLayout
     /// <summary>First backpack slot index (<c>9</c>).</summary>
     public const int BackpackStart = 9;
 
-    /// <summary>3x9 backpack slot count (<c>9..35</c>).</summary>
-    public const int BackpackCount = 27;
-
     /// <summary>Exclusive end of bag storage (hotbar + backpack = 36 slots).</summary>
     public const int BagLimit = 36;
 

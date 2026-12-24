@@ -11,6 +11,7 @@ using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.S2C;
 using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -278,7 +279,7 @@ public sealed class MailTests
         Guid bob = (await f.JoinAsync(Bob, "Bob").ConfigureAwait(true)).Id;
         await f.Stores.ChatModeration.SaveAsync(new ChatModerationRecord(bob, ["ann"], default, 0)).ConfigureAwait(true);
 
-        (await f.SendAsync(Ann, "Bob", 1L, string.Empty, 0).ConfigureAwait(true)).Should().Be(MailResultCode.Blocked);
+        (await f.SendAsync(Ann, "Bob", 1L, string.Empty, 0).ConfigureAwait(true)).Should().Be(MailResultCode.InboxFull);
         (await f.SendAsync(Ann, "Nobody", 1L, string.Empty, 0).ConfigureAwait(true)).Should().Be(MailResultCode.UnknownRecipient);
         (await f.SendAsync(Ann, "ann", 1L, string.Empty, 0).ConfigureAwait(true)).Should().Be(MailResultCode.OwnName);
 
@@ -293,6 +294,46 @@ public sealed class MailTests
 
         // A mute stops words, not parcels.
         (await f.SendAsync(Ann, "Bob", 1L, string.Empty, 0).ConfigureAwait(true)).Should().Be(Ok);
+    }
+
+    [Fact]
+    public async Task Send_ToABlocker_AnswersByteForByteAsToAFullMailbox()
+    {
+        using MailFixture f = await MailFixture.CreateAsync().ConfigureAwait(true);
+        await f.JoinAsync(Ann, "Ann", Start).ConfigureAwait(true);
+        Guid bob = (await f.JoinAsync(Bob, "Bob").ConfigureAwait(true)).Id;
+        CharacterRecord full = await f.CreateCharacterAsync("Cid", 0L).ConfigureAwait(true);
+        CharacterRecord filler = await f.CreateCharacterAsync("Dee", Start).ConfigureAwait(true);
+        long now = f.Time.Now.ToUnixTimeMilliseconds();
+        int inbox = f.Economy.Config.Mail.InboxSize;
+        for (int i = 0; i < inbox; i++)
+        {
+            (await f.Stores.Mail.CommitAsync(new MailCommit(
+                Guid.NewGuid(),
+                MailRequestKind.Send,
+                filler,
+                new MailRecord(1L + i, filler.Id, filler.Name, full.Id, full.Name, string.Empty, 1L, [], now + (30 * Day)),
+                filler.Id,
+                1_000,
+                inbox,
+                now)).ConfigureAwait(true)).Should().Be(Ok);
+        }
+
+        await f.Stores.ChatModeration.SaveAsync(new ChatModerationRecord(bob, ["ann"], default, 0)).ConfigureAwait(true);
+
+        // A send the wallet cannot pay is refused for the gold either way, before the mailbox is looked at.
+        foreach (long gold in new[] { 1L, Start })
+        {
+            await f.SendAsync(Ann, "Cid", gold).ConfigureAwait(true);
+            byte[] toFull = Packet(f.Sink.Last(Ann));
+            await f.SendAsync(Ann, "Bob", gold).ConfigureAwait(true);
+
+            Packet(f.Sink.Last(Ann)).Should().Equal(toFull);
+            f.Sink.Last(Ann).Result.Should().Be(gold == Start ? MailResultCode.NotEnoughGold : MailResultCode.InboxFull);
+        }
+
+        f.Gold(Ann).Should().Be(Start);
+        (await f.InboxAsync(Bob).ConfigureAwait(true)).Total.Should().Be(0);
     }
 
     [Fact]
@@ -452,6 +493,12 @@ public sealed class MailTests
         }
 
         return entries;
+    }
+
+    private static byte[] Packet((ulong Connection, MailRequestKind Request, MailResultCode Result, long Id, int Unread) answer)
+    {
+        using MailNotice notice = new() { Request = answer.Request, Result = answer.Result, Id = (ulong)answer.Id, Unread = (ushort)answer.Unread };
+        return notice.Serialize();
     }
 
     private static ulong Party(Guid characterId) => BinaryPrimitives.ReadUInt64LittleEndian(characterId.ToByteArray());

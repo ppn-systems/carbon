@@ -13,9 +13,6 @@ namespace Carbon.Application.Permissions;
 /// </summary>
 public sealed class RoleCatalog : IRoleCatalog
 {
-    /// <summary>Canonical default role identifier for server owners.</summary>
-    public const string DefaultOwnerRoleId = "owner";
-
     /// <summary>Canonical default role identifier assigned by <c>/op</c>.</summary>
     public const string DefaultOperatorRoleId = "admin";
 
