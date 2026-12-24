@@ -39,7 +39,7 @@ internal sealed class PlayerTradeService : IWorldPlayerTradeService
     public const float ReachTiles = 4f;
 
     /// <summary>Seconds a request waits for an answer.</summary>
-    public const int RequestTimeoutSeconds = 20;
+    public const int RequestTimeoutSeconds = OfferLifetimes.TradeSeconds;
 
     /// <summary>Seconds between both offers locking and Confirm opening; any change restarts it.</summary>
     public const float ConfirmCountdownSeconds = 3f;

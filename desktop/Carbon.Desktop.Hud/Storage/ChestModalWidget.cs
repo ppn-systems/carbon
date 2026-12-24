@@ -79,8 +79,9 @@ public static class ChestModalWidget
     /// <summary>Finds the chest or bag item under <paramref name="mouse"/>.</summary>
     internal static bool TryGetHovered(
         Vector2 mouse, ChestView chest, IWorldInventoryView inventory, int viewportWidth, int viewportHeight,
-        out ItemSlot item, out RectangleF anchor)
+        out ItemSlot item, out RectangleF anchor, out int bagSlot)
     {
+        bagSlot = -1;
         int capacity = chest.Capacity;
         ChestTarget target = ChestLayout.HitTest(mouse, viewportWidth, viewportHeight, out int index, capacity);
         (float ox, float oy) = ChestLayout.Origin(viewportWidth, viewportHeight, capacity);
@@ -96,6 +97,7 @@ public static class ChestModalWidget
             Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
             inventory.CopyInventorySlots(bag);
             item = bag[index];
+            bagSlot = index;
             anchor = ChestLayout.BagRect(ox, oy, index, capacity);
         }
 

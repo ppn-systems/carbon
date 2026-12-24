@@ -291,7 +291,7 @@ internal sealed class InventorySession
     {
         if (!this.CanSend ||
             quantity == 0 ||
-            quantity > 64 ||
+            quantity > CraftingLimits.MaxPerRequest ||
             !_items.Rules.Recipes.TryGet(recipeId, out CraftingRecipe? recipe))
         {
             return false;

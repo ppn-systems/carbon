@@ -33,8 +33,7 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
     private readonly DesktopOptions _options = options ?? throw new ArgumentNullException(nameof(options));
     private readonly TimeProvider _time = time ?? TimeProvider.System;
-    private (PartyAction Action, string Name) _asked;
-    private DateTimeOffset _askedUntil;
+    private readonly AskFirst<(PartyAction Action, string Name)> _ask = new(ConfirmWindow.TotalSeconds);
     private int _nextAutoFrame;
     private int _joinedFrame;
 
@@ -103,16 +102,19 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
     // A frame button asks first; only the same click again, soon, sends the request. Typed commands are already deliberate.
     private void AskOnce(PartyAction action, string name)
     {
-        DateTimeOffset now = _time.GetUtcNow();
-        if (_asked == (action, name) && now < _askedUntil)
+        double now = _time.GetUtcNow().ToUnixTimeMilliseconds() / 1000.0;
+        if (_ask.IsDoubleClick(now) && _ask.WasAskedAbout((action, name)))
         {
-            _askedUntil = default;
+            // Asked a moment ago: the same notice again would only read as two of them.
+            return;
+        }
+
+        if (_ask.Press((action, name), now))
+        {
             this.Send(action, name);
             return;
         }
 
-        _asked = (action, name);
-        _askedUntil = now + ConfirmWindow;
         string key = action == PartyAction.Leave ? "party.confirm_leave" : action == PartyAction.Kick ? "party.confirm_kick" : "party.confirm_promote";
         _hud.PushNotification(GameText.Format(key, new TextArg("name", name)), NoticeTone.Warning);
     }

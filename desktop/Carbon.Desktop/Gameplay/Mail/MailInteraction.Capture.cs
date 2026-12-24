@@ -72,7 +72,7 @@ internal sealed partial class MailInteraction
         {
             case "send":
                 this.Fill(name);
-                this.Send(confirmed: true);
+                this.Post();
                 _autoDone = true;
                 break;
             case "write":
