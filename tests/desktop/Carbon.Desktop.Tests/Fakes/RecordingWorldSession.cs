@@ -72,6 +72,10 @@ internal sealed class RecordingWorldSession : IWorldSession
         set => _slots[slot] = value;
     }
 
+    public bool IsInventoryLoaded { get; set; } = true;
+
+    public global::Carbon.Desktop.Abstractions.World.Storage.IChestSession? Chests { get; set; }
+
     public void CopyInventorySlots(Span<ItemSlot> destination) => _slots.AsSpan(0, Math.Min(_slots.Length, destination.Length)).CopyTo(destination);
 
     public bool TryMoveInventorySlot(ushort fromSlot, ushort toSlot) => this.Record($"Move({fromSlot},{toSlot})");
@@ -180,7 +184,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public bool LocalPlayerStaminaExhausted => Unused<bool>();
 
     public float LocalPlayerStaminaFlash => Unused<float>();
-    public long LocalPlayerGold => Unused<long>();
+    public long LocalPlayerGold { get; set; }
     public long LocalPlayerDiamonds { get; set; }
     public float LocalPlayerFood => Unused<float>();
     public float LocalPlayerMaxFood => Unused<float>();
@@ -240,7 +244,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public global::Carbon.Desktop.Abstractions.World.Smelting.IFurnaceSession Smelting => Unused<global::Carbon.Desktop.Abstractions.World.Smelting.IFurnaceSession>();
     public global::Carbon.Desktop.Abstractions.Auction.IAuctionSession Auction => Unused<global::Carbon.Desktop.Abstractions.Auction.IAuctionSession>();
     public global::Carbon.Desktop.Abstractions.Mail.IMailSession Mail => Unused<global::Carbon.Desktop.Abstractions.Mail.IMailSession>();
-    public global::Carbon.Desktop.Abstractions.World.Storage.IChestSession Storage => Unused<global::Carbon.Desktop.Abstractions.World.Storage.IChestSession>();
+    public global::Carbon.Desktop.Abstractions.World.Storage.IChestSession Storage => this.Chests ?? Unused<global::Carbon.Desktop.Abstractions.World.Storage.IChestSession>();
     public global::Carbon.Desktop.Abstractions.World.Bounties.IBountySession Bounties => new RecordingBounties(this);
     public global::Carbon.Desktop.Abstractions.World.Duels.IDuelSession Duels => Unused<global::Carbon.Desktop.Abstractions.World.Duels.IDuelSession>();
 
@@ -262,7 +266,7 @@ internal sealed class RecordingWorldSession : IWorldSession
     public bool IsLocalPlayerCreative => false;
     public bool IsLocalPlayerCreativeFlying => false;
     public bool IsCreativeBuildMode => false;
-    public bool TryCreativeSpawnItem(ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.CreativeInventoryOp operation) => Unused<bool>();
+    public bool TryCreativeSpawnItem(ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.CreativeInventoryOp operation) => this.Record($"Creative({operation})");
     public bool TrySetCreativeFlight(bool isFlying) => Unused<bool>();
     public bool TryToggleRest() => Unused<bool>();
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;

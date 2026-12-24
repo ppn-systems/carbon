@@ -110,6 +110,8 @@ public sealed class CommandDispatcherTests
         banRes.Code.Should().Be(CommandFeedbackCode.PlayerBanned);
         (await h.Accounts.FindByIdAsync(h.PlayerCaller.AccountId).ConfigureAwait(true))!.IsBanned.Should().BeTrue();
         (await h.RememberTokens.FindAsync(hash).ConfigureAwait(true)).Should().BeNull();
+        // ADR-124 D7: kick and ban each take the account out of the world before the connection closes.
+        h.World.Received(2).ExpelAccount(h.PlayerCaller.AccountId);
 
         // Reload broadcasts updated trees.
         int beforeBroadcast = h.OutboundSink.SentTrees.Count;
@@ -163,6 +165,7 @@ public sealed class CommandDispatcherTests
         public RoleCommandAuthorization Authorization { get; }
         public ConnectionRoleTracker RoleTracker { get; }
         public InMemoryAccountStore Accounts { get; }
+        public IAuthoritativeWorld World { get; private init; } = null!;
         public InMemoryRememberTokenStore RememberTokens { get; }
         public RecordingCommandSink OutboundSink { get; }
         public CommandCaller PlayerCaller { get; }
@@ -230,7 +233,8 @@ public sealed class CommandDispatcherTests
                 new CommandCaller(10UL, playerAcctId, "NormalGuy", playerRole),
                 new CommandCaller(11UL, modAcctId, "ModGuy", modRole),
                 new CommandCaller(12UL, ownerAcctId, "OwnerBoss", ownerRole),
-                CommandCaller.CreateConsole(ownerRole));
+                CommandCaller.CreateConsole(ownerRole))
+            { World = world };
             return holder;
         }
     }

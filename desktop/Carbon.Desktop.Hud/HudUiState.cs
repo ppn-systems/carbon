@@ -3,6 +3,7 @@
 using Carbon.Desktop.Hud.Settings;
 using System;
 using System.Collections.Generic;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
@@ -59,6 +60,9 @@ public sealed class HudUiState
     private MailContents? _mail;
     private MailContents? _lastMail;
     private readonly RepairWindowState _repairSnapshot = new();
+
+    /// <summary>Initializes a state with every window closed.</summary>
+    public HudUiState() => this.TradeBasket = new TradeBasket(this.Marks.IsFavorite);
 
     /// <summary>Gets or sets the NPC network ID for the open Skill Master training modal (ADR-080).</summary>
     public ulong SkillMasterNpcNetworkId { get; set; }
@@ -198,8 +202,11 @@ public sealed class HudUiState
         }
     }
 
+    /// <summary>Gets the active character's favourite items and pinned recipes.</summary>
+    public CharacterMarks Marks { get; } = new();
+
     /// <summary>Gets the trade window's staged sell basket and buy cart (ADR-025 D18).</summary>
-    public TradeBasket TradeBasket { get; } = new();
+    public TradeBasket TradeBasket { get; }
 
     /// <summary>Gets or sets the bag slot being dragged towards the basket, or -1.</summary>
     public int TradeDragSlot { get; set; } = -1;

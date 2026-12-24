@@ -351,6 +351,19 @@ public sealed class WeatherWorldTests
             .Should().NotBeEmpty().And.OnlyContain(w => w.ConnectionId == Conn);
     }
 
+    [Fact]
+    public void Lightning_DoesNotHurtAProtectedPlayer()
+    {
+        Fixture f = new(start: WeatherKind.Thunder, meanStrikeSeconds: 1);
+        f.Hero.ProtectedUntilTick = ulong.MaxValue;
+        float before = f.Health;
+
+        f.Step(10 * TickRate);
+
+        f.Sink.LightningWarnings.Should().NotBeEmpty();
+        f.Health.Should().Be(before);
+    }
+
     private sealed class Clock : TimeProvider
     {
         private DateTimeOffset _now = DateTimeOffset.UnixEpoch;
