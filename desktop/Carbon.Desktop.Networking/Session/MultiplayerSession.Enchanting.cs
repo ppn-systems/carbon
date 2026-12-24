@@ -61,7 +61,7 @@ public sealed partial class MultiplayerSession
     {
         if (status == OpStatus.RateLimited)
         {
-            _hudNotifications.Add(HudNotice.Warning(GameText.Get(RequestRejections.TooFastKey)));
+            _feedback.Notices.Add(HudNotice.Warning(GameText.Get(RequestRejections.TooFastKey)));
             return;
         }
 
@@ -74,7 +74,7 @@ public sealed partial class MultiplayerSession
         Vector2 pos = _world.Simulation is not null && _world.Simulation.Entities.IsAlive(_localPlayer)
             ? _world.Simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
             : Vector2.Zero;
-        _combatEvents.Add(new CombatFeedbackEvent(
+        _feedback.Combat.Add(new CombatFeedbackEvent(
             pos + new Vector2(0f, -16f),
             0f,
             IsCritical: result.Action == EnchantAction.Enchant,

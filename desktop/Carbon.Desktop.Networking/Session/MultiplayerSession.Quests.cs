@@ -108,10 +108,7 @@ public sealed partial class MultiplayerSession
             };
             if (key is not null)
             {
-                lock (_world.Gate)
-                {
-                    _hudNotifications.Add(HudNotice.Warning(GameText.Get(key)));
-                }
+                _feedback.Notify(HudNotice.Warning(GameText.Get(key)));
             }
         }
         catch (Exception ex) when (ex is RequestRejectedException or TimeoutException or InvalidOperationException)

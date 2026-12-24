@@ -48,10 +48,7 @@ public sealed partial class MultiplayerSession
         {
             if (RequestRejections.IsTooFast(ex))
             {
-                lock (_world.Gate)
-                {
-                    _hudNotifications.Add(HudNotice.Warning(GameText.Get(RequestRejections.TooFastKey)));
-                }
+                _feedback.Notify(HudNotice.Warning(GameText.Get(RequestRejections.TooFastKey)));
             }
 
             return RequestRejections.StatusOf(ex, OpStatus.Invalid);

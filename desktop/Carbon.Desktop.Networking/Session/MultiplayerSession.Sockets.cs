@@ -24,11 +24,6 @@ public sealed partial class MultiplayerSession
         return true;
     }
 
-    private void OnSocketRefused(OpStatus status)
-    {
-        lock (_world.Gate)
-        {
-            _hudNotifications.Add(HudNotice.Warning(GameText.Get(status == OpStatus.RateLimited ? RequestRejections.TooFastKey : "forge.socket.refused")));
-        }
-    }
+    private void OnSocketRefused(OpStatus status) =>
+        _feedback.Notify(HudNotice.Warning(GameText.Get(status == OpStatus.RateLimited ? RequestRejections.TooFastKey : "forge.socket.refused")));
 }

@@ -118,10 +118,7 @@ public sealed partial class MultiplayerSession
 
                 if (!hasAllocatedSteps)
                 {
-                    lock (_world.Gate)
-                    {
-                        _hudNotifications.Add(HudNotice.Warning(GameText.Get("character.respec_nothing_to_reset")));
-                    }
+                    _feedback.Notify(HudNotice.Warning(GameText.Get("character.respec_nothing_to_reset")));
 
                     return false;
                 }
@@ -131,10 +128,7 @@ public sealed partial class MultiplayerSession
             {
                 if (skillUnlocked)
                 {
-                    lock (_world.Gate)
-                    {
-                        _hudNotifications.Add(HudNotice.Warning(GameText.Get("hud.skills.scroll_already_unlocked")));
-                    }
+                    _feedback.Notify(HudNotice.Warning(GameText.Get("hud.skills.scroll_already_unlocked")));
 
                     return false;
                 }
@@ -144,10 +138,7 @@ public sealed partial class MultiplayerSession
                     !scrollSkill.IsAllowedForRace(this.LocalPlayerRaceId) ||
                     playerLevel < scrollSkill.MinLevel)
                 {
-                    lock (_world.Gate)
-                    {
-                        _hudNotifications.Add(HudNotice.Warning(GameText.Format("hud.skills.req_level", new TextArg("level", scrollSkill?.MinLevel ?? 1))));
-                    }
+                    _feedback.Notify(HudNotice.Warning(GameText.Format("hud.skills.req_level", new TextArg("level", scrollSkill?.MinLevel ?? 1))));
 
                     return false;
                 }
@@ -163,10 +154,7 @@ public sealed partial class MultiplayerSession
                 (!healsMp || mana >= maxMana - 0.5f) &&
                 (!healsStam || _stamina.Current >= maxSta - 0.5f))
             {
-                lock (_world.Gate)
-                {
-                    _hudNotifications.Add(HudNotice.Info(GameText.Get("hud.vitals_full")));
-                }
+                _feedback.Notify(HudNotice.Info(GameText.Get("hud.vitals_full")));
 
                 return false;
             }
@@ -187,10 +175,7 @@ public sealed partial class MultiplayerSession
         if (hasArchetype && archetype is { ProjectileSpeed: > 0f, AttackManaCost: > 0f } &&
             mana < archetype.AttackManaCost)
         {
-            lock (_world.Gate)
-            {
-                _hudNotifications.Add(HudNotice.Warning(GameText.Get("hud.not_enough_mana")));
-            }
+            _feedback.Notify(HudNotice.Warning(GameText.Get("hud.not_enough_mana")));
 
             return false;
         }
@@ -292,10 +277,7 @@ public sealed partial class MultiplayerSession
 
         if (rank == 0)
         {
-            lock (_world.Gate)
-            {
-                _hudNotifications.Add(HudNotice.Warning(GameText.Get("hud.skill_locked")));
-            }
+            _feedback.Notify(HudNotice.Warning(GameText.Get("hud.skill_locked")));
 
             return false;
         }
@@ -310,10 +292,7 @@ public sealed partial class MultiplayerSession
         float staminaCost = spec.ComputeStaminaCost(maxStamina);
         if (currentMana < manaCost)
         {
-            lock (_world.Gate)
-            {
-                _hudNotifications.Add(HudNotice.Warning(GameText.Get("hud.not_enough_mana")));
-            }
+            _feedback.Notify(HudNotice.Warning(GameText.Get("hud.not_enough_mana")));
 
             return false;
         }
@@ -408,7 +387,7 @@ public sealed partial class MultiplayerSession
         else if (skillDef.EffectKind == SkillEffectKind.DashStrike)
         {
             float dash = spec.CastRange > 0f ? spec.CastRange : 72f;
-            _vfxEvents.Add(new WorldVfxEvent(VfxClipId.WarpDashLarge, vfxPos, rotation, tierScale * 0.75f, DelaySeconds: 0f));
+            _feedback.Vfx.Add(new WorldVfxEvent(VfxClipId.WarpDashLarge, vfxPos, rotation, tierScale * 0.75f, DelaySeconds: 0f));
             vfxPos += aimDir * dash;
         }
 
@@ -417,7 +396,7 @@ public sealed partial class MultiplayerSession
             ? WorldVfxEvent.PackRgba(255, 248, 220, 255)
             : WorldVfxEvent.ColorWhite;
 
-        _vfxEvents.Add(new WorldVfxEvent(
+        _feedback.Vfx.Add(new WorldVfxEvent(
             spec.PrimaryVfx,
             vfxPos,
             rotation,
@@ -428,7 +407,7 @@ public sealed partial class MultiplayerSession
 
         if (tier >= 2 && skillDef.EffectKind is SkillEffectKind.GroundNova or SkillEffectKind.ArcStrike && skillDef.Id != SkillCatalog.WhirlwindId)
         {
-            _vfxEvents.Add(new WorldVfxEvent(
+            _feedback.Vfx.Add(new WorldVfxEvent(
                 VfxClipId.ChargeUpSmall,
                 origin + new Vector2(0f, -8f),
                 0f,
@@ -439,7 +418,7 @@ public sealed partial class MultiplayerSession
 
         if (spec.AccentVfx != VfxClipId.None)
         {
-            _vfxEvents.Add(new WorldVfxEvent(
+            _feedback.Vfx.Add(new WorldVfxEvent(
                 spec.AccentVfx,
                 vfxPos,
                 rotation,
@@ -549,7 +528,7 @@ public sealed partial class MultiplayerSession
 
             if (missing is not null)
             {
-                _hudNotifications.Add(HudNotice.Warning(missing));
+                _feedback.Notices.Add(HudNotice.Warning(missing));
             }
         }
 
@@ -568,7 +547,7 @@ public sealed partial class MultiplayerSession
     {
         if (status != OpStatus.Ok)
         {
-            _hudNotifications.Add(HudNotice.Warning(
+            _feedback.Notices.Add(HudNotice.Warning(
                 GameText.Get(status == OpStatus.RateLimited ? RequestRejections.TooFastKey
                 : status == OpStatus.Conflict ? "forge.missing_costs"
                 : status == OpStatus.OutOfRange ? "forge.out_of_range"
@@ -602,11 +581,11 @@ public sealed partial class MultiplayerSession
             EnhancementOutcome.NoChange or EnhancementOutcome.None => NoticeTone.Info,
             _ => NoticeTone.Info,
         };
-        _hudNotifications.Add(new HudNotice(GameText.Format(note, itemArg, levelArg), noteTone));
+        _feedback.Notices.Add(new HudNotice(GameText.Format(note, itemArg, levelArg), noteTone));
         Vector2 pos = _world.Simulation is not null && _world.Simulation.Entities.IsAlive(_localPlayer)
             ? _world.Simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
             : Vector2.Zero;
-        _combatEvents.Add(new CombatFeedbackEvent(
+        _feedback.Combat.Add(new CombatFeedbackEvent(
             pos + new Vector2(0f, -16f),
             0f,
             IsCritical: outcome != EnhancementOutcome.NoChange,
@@ -665,7 +644,7 @@ public sealed partial class MultiplayerSession
             expectedItemId = (ushort)source.ItemId;
             if (target < 0)
             {
-                _hudNotifications.Add(HudNotice.Warning(GameText.Get("inventory.split.no_space")));
+                _feedback.Notices.Add(HudNotice.Warning(GameText.Get("inventory.split.no_space")));
                 return false;
             }
         }
@@ -890,19 +869,19 @@ public sealed partial class MultiplayerSession
         {
             if (_local.Progression.GetTotalSpentAttributePoints() == 0)
             {
-                _hudNotifications.Add(HudNotice.Warning(GameText.Get("character.respec_nothing_to_reset")));
+                _feedback.Notices.Add(HudNotice.Warning(GameText.Get("character.respec_nothing_to_reset")));
                 return false;
             }
 
             bool isCreative = (_local.Traits & CharacterTraits.CreativeMode) != 0;
             if (!isCreative && !this.HasBackpackRespecElixirLocked())
             {
-                _hudNotifications.Add(HudNotice.Warning(GameText.Get("character.respec_need_elixir")));
+                _feedback.Notices.Add(HudNotice.Warning(GameText.Get("character.respec_need_elixir")));
                 return false;
             }
 
             refundedPotential = _progression.Current?.ComputeTotalSpentPotential(_local.Progression) ?? 0UL;
-            _hudNotifications.Add(HudNotice.Info(GameText.Format(
+            _feedback.Notices.Add(HudNotice.Info(GameText.Format(
                 "character.respec_sent",
                 new TextArg("tn", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatExact(refundedPotential)))));
         }
@@ -1087,81 +1066,6 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc/>
-    public void DrainCombatEvents(List<CombatFeedbackEvent> destination)
-    {
-        ArgumentNullException.ThrowIfNull(destination);
-        lock (_world.Gate)
-        {
-            for (int i = 0; i < _combatEvents.Count; i++)
-            {
-                destination.Add(_combatEvents[i]);
-            }
-
-            _combatEvents.Clear();
-        }
-    }
-
-    /// <inheritdoc/>
-    public void DrainVfxEvents(List<WorldVfxEvent> destination)
-    {
-        ArgumentNullException.ThrowIfNull(destination);
-        lock (_world.Gate)
-        {
-            for (int i = 0; i < _vfxEvents.Count; i++)
-            {
-                destination.Add(_vfxEvents[i]);
-            }
-
-            _vfxEvents.Clear();
-        }
-    }
-
-    /// <inheritdoc/>
-    public void DrainItemBreakEvents(List<ItemBreakEvent> destination)
-    {
-        ArgumentNullException.ThrowIfNull(destination);
-        lock (_world.Gate)
-        {
-            for (int i = 0; i < _itemBreakEvents.Count; i++)
-            {
-                destination.Add(_itemBreakEvents[i]);
-            }
-
-            _itemBreakEvents.Clear();
-        }
-    }
-
-    /// <inheritdoc/>
-    public void DrainStrikeImpactEvents(List<StrikeImpactEvent> destination)
-    {
-        ArgumentNullException.ThrowIfNull(destination);
-        lock (_world.Gate)
-        {
-            for (int i = 0; i < _strikeImpactEvents.Count; i++)
-            {
-                destination.Add(_strikeImpactEvents[i]);
-            }
-
-            _strikeImpactEvents.Clear();
-        }
-    }
-
-    /// <inheritdoc/>
-    public void DrainPropImpactEvents(List<PropImpactEvent> destination)
-    {
-        ArgumentNullException.ThrowIfNull(destination);
-        lock (_world.Gate)
-        {
-            for (int i = 0; i < _propImpactEvents.Count; i++)
-            {
-                destination.Add(_propImpactEvents[i]);
-            }
-
-            _propImpactEvents.Clear();
-        }
-    }
-
-    /// <inheritdoc/>
     public void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination)
     {
         ArgumentNullException.ThrowIfNull(destination);
@@ -1173,21 +1077,6 @@ public sealed partial class MultiplayerSession
             }
 
             _world.DirtyChunks.Clear();
-        }
-    }
-
-    /// <inheritdoc/>
-    public void DrainHudNotifications(List<HudNotice> destination)
-    {
-        ArgumentNullException.ThrowIfNull(destination);
-        lock (_world.Gate)
-        {
-            for (int i = 0; i < _hudNotifications.Count; i++)
-            {
-                destination.Add(_hudNotifications[i]);
-            }
-
-            _hudNotifications.Clear();
         }
     }
 

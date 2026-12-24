@@ -482,11 +482,7 @@ public sealed partial class MultiplayerSession
 
         lock (_world.Gate)
         {
-            _combatEvents.Clear();
-            _propImpactEvents.Clear();
-            _strikeImpactEvents.Clear();
-            _itemBreakEvents.Clear();
-            _hudNotifications.Clear();
+            _feedback.ClearLocked();
             this.ApplyLocalCharacterEntryLocked(enter, resetNeedsAndWallet: true);
             _forge.ResetLocked();
             _luckyWheel.ResetLocked();

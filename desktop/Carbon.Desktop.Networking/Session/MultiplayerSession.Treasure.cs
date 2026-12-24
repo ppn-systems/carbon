@@ -45,11 +45,6 @@ public sealed partial class MultiplayerSession
         }
     }
 
-    private void ShowTreasureAnswer(string key)
-    {
-        lock (_world.Gate)
-        {
-            _hudNotifications.Add(HudNotice.Info(GameText.Get(key)));
-        }
-    }
+    private void ShowTreasureAnswer(string key) =>
+        _feedback.Notify(HudNotice.Info(GameText.Get(key)));
 }

@@ -26,10 +26,7 @@ public sealed partial class MultiplayerSession
             TowerEndReason.Disconnected => "tower.end.disconnected",
             TowerEndReason.Left or TowerEndReason.None or _ => "tower.end.left",
         };
-        lock (_world.Gate)
-        {
-            _hudNotifications.Add(reason == TowerEndReason.Completed ? HudNotice.Success(GameText.Get(key)) : HudNotice.Info(GameText.Get(key)));
-        }
+        _feedback.Notify(reason == TowerEndReason.Completed ? HudNotice.Success(GameText.Get(key)) : HudNotice.Info(GameText.Get(key)));
     }
 
     internal void OnTowerStatus(Contracts.Items.S2C.TowerStatus packet) => _tower.OnStatus(packet);

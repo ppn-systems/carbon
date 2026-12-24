@@ -62,11 +62,6 @@ public sealed partial class MultiplayerSession
         }
     }
 
-    private void ShowFishingRefusal(string key)
-    {
-        lock (_world.Gate)
-        {
-            _hudNotifications.Add(HudNotice.Warning(GameText.Get(key)));
-        }
-    }
+    private void ShowFishingRefusal(string key) =>
+        _feedback.Notify(HudNotice.Warning(GameText.Get(key)));
 }

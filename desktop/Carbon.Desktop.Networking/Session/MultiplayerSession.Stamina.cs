@@ -92,7 +92,7 @@ public sealed partial class MultiplayerSession
         lock (_world.Gate)
         {
             _stamina.StartFlash();
-            _hudNotifications.Add(HudNotice.Warning(GameText.Get(messageKey)));
+            _feedback.Notices.Add(HudNotice.Warning(GameText.Get(messageKey)));
         }
     }
 

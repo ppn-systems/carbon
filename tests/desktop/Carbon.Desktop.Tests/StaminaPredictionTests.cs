@@ -17,7 +17,6 @@ using Carbon.Survival.Components;
 using Carbon.Survival.Stamina;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Contracts.Entities.S2C;
 
@@ -269,7 +268,7 @@ public sealed class StaminaPredictionTests : IDisposable
 
         public float Flash => _session.LocalPlayerStaminaFlash;
 
-        public List<string> Notifications => [.. ((List<HudNotice>)Field("_hudNotifications").GetValue(_session)!).Select(static n => n.Text)];
+        public List<string> Notifications => [.. ((SessionFeedback)Field("_feedback").GetValue(_session)!).Notices.Select(static n => n.Text)];
 
         public void ApplyConfig()
         {

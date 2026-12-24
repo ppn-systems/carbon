@@ -100,12 +100,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly ConcurrentDictionary<Guid, string> _characterNames = new();
     private readonly RemoteViewBuffer _remoteViewsA = new();
     private readonly RemoteViewBuffer _remoteViewsB = new();
-    private readonly List<CombatFeedbackEvent> _combatEvents = new(32);
-    private readonly List<PropImpactEvent> _propImpactEvents = new(16);
-    private readonly List<StrikeImpactEvent> _strikeImpactEvents = new(16);
-    private readonly List<ItemBreakEvent> _itemBreakEvents = new(4);
-    private readonly List<WorldVfxEvent> _vfxEvents = new(32);
-    private readonly List<HudNotice> _hudNotifications = new(16);
+    private readonly SessionFeedback _feedback;
     private int _signedOutFlag;
     private readonly MapMutationApplier _mapMutations;
     private readonly TraderSession _trading;
@@ -294,13 +289,14 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _config = this.CreateConfigSync();
         _modAssets = this.CreateModAssetSync();
         _entityNames = new EntityNameKeys(_items);
-        _mapMutations = new MapMutationApplier(_world.DirtyChunks, _propImpactEvents, _combatEvents, _hudNotifications);
-        _trading = new TraderSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_world.Gate) { _hudNotifications.Add(HudNotice.Info(text)); } });
+        _feedback = new SessionFeedback(_world.Gate);
+        _mapMutations = new MapMutationApplier(_world.DirtyChunks, _feedback.PropImpacts, _feedback.Combat, _feedback.Notices);
+        _trading = new TraderSession(() => this.IsReady ? _connection.Tcp : null, text => { _feedback.Notify(HudNotice.Info(text)); });
         _fishing = new FishingSession(this.SendFishingCastAsync, this.SendFishingReelAsync, this.ShowFishingRefusal);
         _treasure = new TreasureSession(this.ShowTreasureAnswer);
         _defence = new DefenceSession(this.ShowDefenceNotice);
         _death = new DeathSession(this.SendRespawnRequestAsync, id => _entityNames.Resolve(EntityKind.Monster, id, LootCurrency.None, null));
-        _repair = new RepairSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_world.Gate) { _hudNotifications.Add(HudNotice.Info(text)); } });
+        _repair = new RepairSession(() => this.IsReady ? _connection.Tcp : null, text => { _feedback.Notify(HudNotice.Info(text)); });
         _playerTrade = new PlayerTradeSession(() => this.IsReady ? _connection.Tcp : null);
         _duels = new DuelSession(() => this.IsReady ? _connection.Tcp : null);
         _guildWars = new GuildWarSession(() => this.IsReady ? _connection.Tcp : null);
@@ -1020,6 +1016,24 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         }
     }
 
+    /// <inheritdoc/>
+    public void DrainCombatEvents(List<CombatFeedbackEvent> destination) => _feedback.DrainCombat(destination);
+
+    /// <inheritdoc/>
+    public void DrainVfxEvents(List<WorldVfxEvent> destination) => _feedback.DrainVfx(destination);
+
+    /// <inheritdoc/>
+    public void DrainItemBreakEvents(List<ItemBreakEvent> destination) => _feedback.DrainItemBreaks(destination);
+
+    /// <inheritdoc/>
+    public void DrainStrikeImpactEvents(List<StrikeImpactEvent> destination) => _feedback.DrainStrikeImpacts(destination);
+
+    /// <inheritdoc/>
+    public void DrainPropImpactEvents(List<PropImpactEvent> destination) => _feedback.DrainPropImpacts(destination);
+
+    /// <inheritdoc/>
+    public void DrainHudNotifications(List<HudNotice> destination) => _feedback.DrainNotices(destination);
+
     private void PostWorldMutation(in WorldInboxEvent evt) => _world.Post(in evt);
 
     /// <summary>Applies queued network world mutations on the calling (main) thread, under the world lock.</summary>
@@ -1382,14 +1396,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
             _world.ClearEntities();
             _chunkRequests.Reset();
-            _combatEvents.Clear();
-            _propImpactEvents.Clear();
-            _strikeImpactEvents.Clear();
-            _itemBreakEvents.Clear();
+            _feedback.ClearLocked();
             _world.DirtyChunks.Clear();
             _cavePortals = null;
             _lastStreamedChunkWorld = null;
-            _hudNotifications.Clear();
             _inventory.Clear();
             this.PublishInventorySlotsLocked();
             _inventoryLoaded = false;

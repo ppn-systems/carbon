@@ -22,9 +22,6 @@ public sealed partial class MultiplayerSession
             ? GameText.Format("defence.notice.cooldown", new TextArg("minutes", (seconds + 59) / 60))
             : GameText.Get(DefenceText.NoticeKey(phase));
         HudNotice notice = phase == DefencePhase.Won ? HudNotice.Info(text) : HudNotice.Warning(text);
-        lock (_world.Gate)
-        {
-            _hudNotifications.Add(notice);
-        }
+        _feedback.Notify(notice);
     }
 }

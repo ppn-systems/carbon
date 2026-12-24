@@ -31,10 +31,7 @@ public sealed partial class MultiplayerSession
 
         if (inside > 0)
         {
-            lock (_world.Gate)
-            {
-                _hudNotifications.Add(HudNotice.Info(GameText.Get("world_boss.no_building")));
-            }
+            _feedback.Notify(HudNotice.Info(GameText.Get("world_boss.no_building")));
         }
 
         return inside == tiles.Length;

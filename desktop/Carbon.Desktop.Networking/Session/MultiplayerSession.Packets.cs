@@ -161,7 +161,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             _cachedRemoteViews = [];
             _remoteViewsDirty = true;
             _lockedTargetNetworkId = 0UL;
-            _hudNotifications.Add(HudNotice.Error(GameText.Get("net.connection_lost")));
+            _feedback.Notices.Add(HudNotice.Error(GameText.Get("net.connection_lost")));
         }
     }
 
@@ -212,10 +212,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                     {
                         _connection.DisableAutoReconnect();
                         Volatile.Write(ref _signedOutFlag, 1);
-                        lock (_world.Gate)
-                        {
-                            _hudNotifications.Add(HudNotice.Error(GameText.Get("net.reconnect_auth_rejected")));
-                        }
+                        _feedback.Notify(HudNotice.Error(GameText.Get("net.reconnect_auth_rejected")));
 
                         return;
                     }
@@ -284,10 +281,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 CancellationToken sessionToken = _connection.SessionToken;
                 await _connection.TryOpenAuthenticatedUdpAsync(restoredTcp, sessionToken).ConfigureAwait(false);
                 _connection.MarkTcpRestored();
-                lock (_world.Gate)
-                {
-                    _hudNotifications.Add(HudNotice.Success(GameText.Get("net.reconnected")));
-                }
+                _feedback.Notify(HudNotice.Success(GameText.Get("net.reconnected")));
             }
         }
         catch (OperationCanceledException)
@@ -694,7 +688,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             string who = string.IsNullOrWhiteSpace(pkt.PlayerName) ? GameText.Get("forge.announce.someone") : pkt.PlayerName;
             if (pkt.Outcome is EnhancementOutcome.Success or EnhancementOutcome.Destroyed)
             {
-                _hudNotifications.Add(HudNotice.Info(GameText.Format(
+                _feedback.Notices.Add(HudNotice.Info(GameText.Format(
                     pkt.Outcome == EnhancementOutcome.Success ? "forge.announce.success" : "forge.announce.destroyed",
                     new TextArg("player", who),
                     new TextArg("item", item),
@@ -726,7 +720,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
             if (powerGain > 0UL && _inventoryLoaded)
             {
-                _combatEvents.Add(new CombatFeedbackEvent(
+                _feedback.Combat.Add(new CombatFeedbackEvent(
                     localPos + new Vector2(0f, -24f),
                     powerGain,
                     IsCritical: false,
@@ -818,20 +812,20 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                     : attacker.Position + (attacker.AttackDirection * 22f);
                 float rotation = MathF.Atan2(attacker.AttackDirection.Y, attacker.AttackDirection.X);
                 float vfxScale = pkt.AreaRadius > 1f ? Math.Clamp(pkt.AreaRadius / 46f, 0.85f, 2.5f) : 1.0f;
-                _vfxEvents.Add(new WorldVfxEvent((VfxClipId)pkt.VisualVfxId, vfxPos, rotation, vfxScale));
+                _feedback.Vfx.Add(new WorldVfxEvent((VfxClipId)pkt.VisualVfxId, vfxPos, rotation, vfxScale));
             }
             else if (pkt.Phase == AttackPhase.Windup &&
                      attacker.Rank >= MonsterRank.Elite &&
                      pkt.AttackKind is AttackKind.Spell or AttackKind.Leap)
             {
-                _vfxEvents.Add(new WorldVfxEvent(
+                _feedback.Vfx.Add(new WorldVfxEvent(
                     VfxClipId.SymbolWarningSmall,
                     attacker.Position + new Vector2(0f, -26f),
                     0f,
                     0.95f));
                 float windupSecs = pkt.PhaseDurationTicks / (float)Math.Max(1, (int)_tickRate);
                 float ringScale = pkt.AreaRadius > 1f ? Math.Clamp(pkt.AreaRadius / 48f, 0.75f, 2.0f) : 1.0f;
-                _vfxEvents.Add(new WorldVfxEvent(
+                _feedback.Vfx.Add(new WorldVfxEvent(
                     VfxClipId.ChargeUpSmall,
                     attacker.AttackTarget,
                     0f,
@@ -885,7 +879,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 if (pkt.IsKilled)
                 {
                     _lockedTargetNetworkId = 0UL;
-                    _combatEvents.Add(new CombatFeedbackEvent(
+                    _feedback.Combat.Add(new CombatFeedbackEvent(
                         worldPos + new Vector2(0f, -20f),
                         0f,
                         IsCritical: true,
@@ -955,7 +949,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
             if (CombatPacketViews.ToStrikeImpact(pkt.AttackerNetworkId, pkt.DefenderNetworkId, _localNetworkId, worldPos, pkt.Damage, defenderMax, pkt.IsCritical, pkt.IsKilled) is StrikeImpactEvent strike)
             {
-                _strikeImpactEvents.Add(strike);
+                _feedback.StrikeImpacts.Add(strike);
             }
 
             if (pkt.StatusEffectId > 0 &&
@@ -963,7 +957,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 _statusEffectDefinitions.TryGet(pkt.StatusEffectId, out StatusEffectDefinition stunDef) &&
                 stunDef.Stun)
             {
-                _vfxEvents.Add(new WorldVfxEvent(
+                _feedback.Vfx.Add(new WorldVfxEvent(
                     VfxClipId.StunnedStars,
                     worldPos + new Vector2(0f, -22f),
                     0f,
@@ -973,7 +967,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
             bool isHeal = pkt.Damage < 0f;
             float mag = MathF.Abs(pkt.Damage);
-            _combatEvents.Add(new CombatFeedbackEvent(
+            _feedback.Combat.Add(new CombatFeedbackEvent(
                 worldPos,
                 mag,
                 pkt.IsCritical,
@@ -1013,7 +1007,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             Vector2 localPos = _world.Simulation is not null && _world.Simulation.Entities.IsAlive(_localPlayer)
                 ? _world.Simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
                 : Vector2.Zero;
-            InventorySlotApplier.Apply(pkt, _inventory, _inventoryLoaded, _items, localPos, _combatEvents, _hudNotifications);
+            InventorySlotApplier.Apply(pkt, _inventory, _inventoryLoaded, _items, localPos, _feedback.Combat, _feedback.Notices);
             this.PublishInventorySlotsLocked();
         }
     }
@@ -1032,9 +1026,9 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 pkt.UpgradeLevel,
                 _items.GetDisplayName(pkt.ItemId),
                 localPos,
-                _hudNotifications,
-                _combatEvents,
-                _itemBreakEvents);
+                _feedback.Notices,
+                _feedback.Combat,
+                _feedback.ItemBreaks);
         }
     }
 
