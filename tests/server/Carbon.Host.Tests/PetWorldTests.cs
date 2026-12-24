@@ -559,7 +559,7 @@ public sealed class PetWorldTests
         {
             static string Read(string file) => File.ReadAllText(Path.Combine(s_configDir, file));
             this.Economy = GameEconomy.Load(
-                Read("items.json"), Read("recipes.json"), Read("economy.json"), Read("loot.json"), Read("enhancement.json"), Read("repair.json"));
+                Read("items.json"), Read("recipes.json"), Read("economy.json"), Read("crafting_fees.json"), Read("loot.json"), Read("enhancement.json"), Read("repair.json"));
             _creatures = CreatureContent.LoadDefault();
             string pets = Read(PetRules.FileName);
             if (tameChance is not null)

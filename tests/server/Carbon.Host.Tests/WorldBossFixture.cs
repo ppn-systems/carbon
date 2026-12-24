@@ -45,7 +45,7 @@ internal sealed class WorldBossFixture
         JsonObject boss = JsonNode.Parse(Read("world_boss.json"))!.AsObject();
         tune?.Invoke(boss);
         this.Economy = GameEconomy.Load(
-            Read("items.json"), Read("recipes.json"), Read("economy.json"), Read("loot.json"), Read("enhancement.json"), Read("repair.json"),
+            Read("items.json"), Read("recipes.json"), Read("economy.json"), Read("crafting_fees.json"), Read("loot.json"), Read("enhancement.json"), Read("repair.json"),
             worldBossJson: boss.ToJsonString());
 
         this.World = new AuthoritativeWorld(new AuthoritativeWorldDependencies

@@ -61,15 +61,6 @@
       { "minLevel": 95, "maxLevel": 100, "percent": 790 }
     ]
   },
-  "craftingFees": {
-    "none": 0,
-    "workbench": 0,
-    "forge": 2,
-    "stove": 1,
-    "alchemy": 5,
-    "outputValueRateBps": 1000,
-    "rarityMultiplierPercent": { "common": 100, "uncommon": 150, "rare": 250, "epic": 400, "legendary": 600 }
-  },
   "groundLoot": {
     "ownerProtectionSeconds": 60,
     "killLootLifetimeSeconds": 180

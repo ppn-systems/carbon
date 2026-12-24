@@ -312,6 +312,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         set => _state.CarriedInventorySlot = value;
     }
 
+    /// <summary>Sets where the world is played, so each server and local world keeps its own explored map (ADR-116).</summary>
+    public string PlayPlace { set => _exploration.Archive.Place = value; }
+
     /// <summary>Gets the inventory split/confirm dialog state (ADR-020).</summary>
     public InventoryDialogState InventoryDialog => _bagModal.Dialog;
 

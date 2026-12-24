@@ -504,6 +504,7 @@ public sealed class TreasureWorldTests
                 Read("items.json"),
                 Read("recipes.json"),
                 Read("economy.json"),
+                Read("crafting_fees.json"),
                 Read("loot.json"),
                 Read("enhancement.json"),
                 Read("repair.json"),

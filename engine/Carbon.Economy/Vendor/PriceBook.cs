@@ -4,14 +4,13 @@ using System;
 using Carbon.Economy.Config;
 using Carbon.Economy.Trading;
 using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 
 namespace Carbon.Economy.Vendor;
 
 /// <summary>
-/// Integer price rules derived from item base prices and <see cref="EconomyConfig"/>: vendor buy/sell spread,
+/// Integer price rules derived from item base prices, <see cref="EconomyConfig"/> and <see cref="CraftingFeeConfig"/>: vendor buy/sell spread,
 /// and crafting station fees (the gold sinks; the repair fee is in <c>repair.json</c>, ADR-028).
 /// </summary>
 public sealed class PriceBook
@@ -21,13 +20,16 @@ public sealed class PriceBook
     /// </summary>
     /// <param name="items">Item catalog.</param>
     /// <param name="config">Economy tunables.</param>
+    /// <param name="craftingFees">Station fee tunables.</param>
     /// <param name="traders">Optional trader catalog used to compute maximum specialized buyback prices.</param>
-    public PriceBook(ItemCatalog items, EconomyConfig config, TraderCatalog? traders = null)
+    public PriceBook(ItemCatalog items, EconomyConfig config, CraftingFeeConfig craftingFees, TraderCatalog? traders = null)
     {
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(config);
+        ArgumentNullException.ThrowIfNull(craftingFees);
         this.Items = items;
         this.Config = config;
+        this.CraftingFees = craftingFees;
         this.Traders = traders;
     }
 
@@ -36,6 +38,9 @@ public sealed class PriceBook
 
     /// <summary>Gets the economy tunables.</summary>
     public EconomyConfig Config { get; }
+
+    /// <summary>Gets the station fee tunables.</summary>
+    public CraftingFeeConfig CraftingFees { get; }
 
     /// <summary>Gets the optional trader catalog used for maximum buyback pricing.</summary>
     public TraderCatalog? Traders { get; }
@@ -133,21 +138,7 @@ public sealed class PriceBook
     /// </summary>
     /// <param name="recipe">Recipe.</param>
     /// <returns>Sum of <c>basePrice × quantity</c>.</returns>
-    public long GetOutputValue(CraftingRecipe recipe)
-    {
-        ArgumentNullException.ThrowIfNull(recipe);
-        long total = 0;
-        for (int i = 0; i < recipe.OutputCount; i++)
-        {
-            ItemSlot output = recipe.GetOutput(i);
-            if (this.Items.TryGet(output.ItemId, out ItemCatalogEntry? item))
-            {
-                total += item.BasePrice * output.Quantity;
-            }
-        }
-
-        return total;
-    }
+    public long GetOutputValue(CraftingRecipe recipe) => CraftingFeeRule.GetOutputValue(recipe, this.Items);
 
     /// <summary>
     /// Gets the base value of every ingredient of <paramref name="recipe"/>.
@@ -175,43 +166,7 @@ public sealed class PriceBook
     /// </summary>
     /// <param name="recipe">Recipe.</param>
     /// <returns>Flat station fee plus the value-proportional fee (stations only).</returns>
-    public long GetCraftingFee(CraftingRecipe recipe)
-    {
-        ArgumentNullException.ThrowIfNull(recipe);
-        CraftingFeeConfig fees = this.Config.CraftingFees;
-        long flat = recipe.Station switch
-        {
-            CraftingStation.None => fees.None,
-            CraftingStation.Workbench => fees.Workbench,
-            CraftingStation.Forge => fees.Forge,
-            CraftingStation.Stove => fees.Stove,
-            CraftingStation.Alchemy => fees.Alchemy,
-            CraftingStation.Furnace => 0, // a furnace burns fuel instead of gold (ADR-053)
-            _ => 0
-        };
-
-        if (recipe.Station == CraftingStation.None)
-        {
-            return flat;
-        }
-
-        long proportional = this.GetOutputValue(recipe) * fees.OutputValueRateBps / 10_000;
-        return (flat + proportional) * fees.RarityMultiplierPercent.For(this.GetRarestOutput(recipe)) / 100;
-    }
-
-    private ItemRarity GetRarestOutput(CraftingRecipe recipe)
-    {
-        ItemRarity rarest = ItemRarity.Common;
-        for (int i = 0; i < recipe.OutputCount; i++)
-        {
-            if (this.Items.TryGet(recipe.GetOutput(i).ItemId, out ItemCatalogEntry? item) && item.Rarity > rarest)
-            {
-                rarest = item.Rarity;
-            }
-        }
-
-        return rarest;
-    }
+    public long GetCraftingFee(CraftingRecipe recipe) => CraftingFeeRule.GetFee(recipe, this.Items, this.CraftingFees);
 
     private static long CeilDiv(long value, long divisor) => (value + divisor - 1) / divisor;
 }

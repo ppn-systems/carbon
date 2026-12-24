@@ -196,11 +196,13 @@ internal sealed class WorldEntrySession
         }
 
         // Clear any stale entities before sending CharacterSelect so initial EntitySpawn packets arriving
-        // concurrently with CharacterEnterWorld are not wiped by the post-await continuation.
+        // concurrently with CharacterEnterWorld are not wiped by the post-await continuation. The same holds for the
+        // wallet and needs, which the server pushes on entry.
         lock (_world.Gate)
         {
             _world.ClearEntities();
             _remotes.InvalidateLocked();
+            _local.ResetWalletAndNeeds();
         }
 
         // Titles and progress are pushed before the reply too.
@@ -231,7 +233,7 @@ internal sealed class WorldEntrySession
         lock (_world.Gate)
         {
             _feedback.ClearLocked();
-            this.ApplyLocalCharacterEntryLocked(enter, resetNeedsAndWallet: true);
+            this.ApplyLocalCharacterEntryLocked(enter);
             _anvil.Forge.ResetLocked();
             _anvil.LuckyWheel.ResetLocked();
             _inventory.Loaded = false;
@@ -240,6 +242,7 @@ internal sealed class WorldEntrySession
             _statusEffects.Effects = [];
             _action.ResetCombo();
 
+            _avatar.CharacterId = characterId;
             _avatar.CharacterName = _signIn.TryGetCharacterName(characterId, out string? cachedName)
                 ? cachedName
                 : _fallbackCharacterName;
@@ -254,7 +257,6 @@ internal sealed class WorldEntrySession
                 initialPos);
         }
 
-        _avatar.CharacterId = characterId;
         _connection.OnEnteredWorld();
 
         await _inventory.FetchSnapshotAsync(tcp, reqOpts, ct).ConfigureAwait(false);
@@ -395,7 +397,7 @@ internal sealed class WorldEntrySession
         }
     }
 
-    private void ApplyLocalCharacterEntryLocked(CharacterEnterWorld enter, bool resetNeedsAndWallet)
+    private void ApplyLocalCharacterEntryLocked(CharacterEnterWorld enter)
     {
         _ = _world.RemoteEntities.TryRemove(enter.PlayerNetworkId, out _);
         _world.MonsterDeaths.Clear();
@@ -408,7 +410,7 @@ internal sealed class WorldEntrySession
         _avatar.VisualOffset = Vector2.Zero;
         _inventory.SelectedSlot = enter.SelectedHotbarSlot < 9 ? enter.SelectedHotbarSlot : (byte)0;
         _locomotion.Stamina.Reset(enter.CurrentStamina);
-        _local.ApplyEnterWorld(enter, resetNeedsAndWallet);
+        _local.ApplyEnterWorld(enter);
         _remotes.ResetLocked();
         _avatar.TileSize = enter.TileSize > 0f ? enter.TileSize : 32f;
         _clock.TickRate = enter.TickRate > 0 ? enter.TickRate : (ushort)30;
@@ -419,7 +421,7 @@ internal sealed class WorldEntrySession
     {
         lock (_world.Gate)
         {
-            this.ApplyLocalCharacterEntryLocked(enter, resetNeedsAndWallet: false);
+            this.ApplyLocalCharacterEntryLocked(enter);
 
             // The world swap runs on the main thread, before the chunk deltas requested next (same FIFO inbox), so the
             // renderer never sees ChunkWorld2D/WorldSimulation replaced mid-frame (audit TS-2). Only plain values are

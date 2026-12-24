@@ -20,7 +20,7 @@ public sealed class SmeltingArbitrageTests
     [Fact]
     public void Smelting_BuyOreSmeltSellIngot_NeverMintsGold()
     {
-        PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy);
+        PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy, ShippedConfig.CraftingFees);
         TraderCatalog traders = TraderCatalog.LoadFromJson(ShippedConfig.Read("traders.json"), ShippedConfig.Items, ShippedConfig.Economy);
         SmeltingTable table = ShippedConfig.Recipes.Smelting;
 
@@ -55,7 +55,7 @@ public sealed class SmeltingArbitrageTests
     [Fact]
     public void Smelting_Ingot_NeverSellsForLessThanItsOre()
     {
-        PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy);
+        PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy, ShippedConfig.CraftingFees);
         TraderCatalog traders = TraderCatalog.LoadFromJson(ShippedConfig.Read("traders.json"), ShippedConfig.Items, ShippedConfig.Economy);
         foreach (SmeltingRecipe recipe in ShippedConfig.Recipes.Smelting.Recipes)
         {
