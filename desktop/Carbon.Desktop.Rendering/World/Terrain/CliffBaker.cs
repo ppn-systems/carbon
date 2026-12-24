@@ -220,11 +220,11 @@ internal sealed class CliffBaker
             Vector2 b = east ? new(x + s, y - FaceHeight) : new(x + s, y + s - FaceHeight);
             if (east)
             {
-                builder.AddTriangle(new Vector2(x + s, y), new Vector2(x + s, y + s), new Vector2(x, y + s), ne, se, sw);
+                builder.AddTriangle(new Vector2(x + s, y), new Vector2(x + s, y + s), new Vector2(x, y + s), ne, se, sw, TerrainShader.Ground);
             }
             else
             {
-                builder.AddTriangle(new Vector2(x, y), new Vector2(x + s, y + s), new Vector2(x, y + s), nw, se, sw);
+                builder.AddTriangle(new Vector2(x, y), new Vector2(x + s, y + s), new Vector2(x, y + s), nw, se, sw, TerrainShader.Ground);
             }
 
             if (!isWater)

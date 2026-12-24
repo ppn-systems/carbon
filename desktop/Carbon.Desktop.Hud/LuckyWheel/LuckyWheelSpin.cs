@@ -34,6 +34,7 @@ internal sealed class LuckyWheelSpin
     private LuckyWheelError _activeError;
     private bool _tooFast;
     private int _errorContextValue;
+    private byte _askedSpins = 1;
     private int _lastPegIndex = -1;
 
     // Frame-accurate audio flags drained by the scene.
@@ -71,9 +72,10 @@ internal sealed class LuckyWheelSpin
     /// <summary>Closes the reward showcase.</summary>
     public void DismissShowcase() => _showShowcase = false;
 
-    /// <summary>Puts the showcase and any refusal away before a new spin request.</summary>
-    public void ClearForRequest()
+    /// <summary>Puts the showcase and any refusal away before a new request of <paramref name="spins"/> spins.</summary>
+    public void ClearForRequest(byte spins)
     {
+        _askedSpins = spins;
         _showShowcase = false;
         _activeError = LuckyWheelError.None;
     }
@@ -164,7 +166,7 @@ internal sealed class LuckyWheelSpin
             _showShowcase = false;
             _activeError = outcome.Error == LuckyWheelError.None ? LuckyWheelError.InvalidRequest : outcome.Error;
             _tooFast = outcome.Status == OpStatus.RateLimited;
-            _errorContextValue = outcome.Error == LuckyWheelError.InsufficientTickets ? table.SingleSpinCost : 1;
+            _errorContextValue = this.NeededFor(outcome.Error, table);
             _errorFlashTimer = 2.4f;
             _audioSpinRefused = true;
             return;
@@ -217,6 +219,15 @@ internal sealed class LuckyWheelSpin
         _lastPegIndex = ComputePegIndex(_wheelAngle, n);
         _audioSpinStarted = true;
     }
+
+    // A refusal carries no spin count: what was missing follows from what this client asked for.
+    private int NeededFor(LuckyWheelError error, LuckyWheelTable table) => error switch
+    {
+        LuckyWheelError.InsufficientTickets => table.GetTicketCost(_askedSpins),
+        LuckyWheelError.InventoryFull => _askedSpins,
+        LuckyWheelError.None or LuckyWheelError.NotConfigured or LuckyWheelError.BagFrozen or LuckyWheelError.OutOfRange
+            or LuckyWheelError.WalletCapReached or LuckyWheelError.InvalidRequest or _ => 1,
+    };
 
     private void StepAnimation(float dt, LuckyWheelTable table)
     {

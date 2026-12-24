@@ -28,4 +28,8 @@
         <Compile Include="..\..\server\Carbon.Host.Tests\NullOutboundSink.cs" Link="Doubles\NullOutboundSink.cs" />
     </ItemGroup>
 
+    <ItemGroup>
+        <!-- The world a test builds, shared by the Host and Desktop tests. -->
+        <Compile Include="..\..\shared\TestWorld.cs" Link="shared/TestWorld.cs" />
+    </ItemGroup>
 </Project>

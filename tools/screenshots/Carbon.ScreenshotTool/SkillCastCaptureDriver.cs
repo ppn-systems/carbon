@@ -14,7 +14,8 @@ namespace Carbon.ScreenshotTool;
 /// a town refuses both, so the scenario stands on open ground.
 /// </summary>
 /// <param name="session">The world session.</param>
-internal sealed class SkillCastCaptureDriver(IWorldSession session)
+/// <param name="requested">The value of <c>CARBON_CAPTURE_CAST</c>; unset or empty leaves this idle.</param>
+internal sealed class SkillCastCaptureDriver(IWorldSession session, string? requested)
 {
     private const int FirstFrame = 40;
 
@@ -23,9 +24,12 @@ internal sealed class SkillCastCaptureDriver(IWorldSession session)
     private const int LastFrame = 400;
 
     private readonly ushort _skillId =
-        ushort.TryParse(Environment.GetEnvironmentVariable("CARBON_CAPTURE_CAST"), NumberStyles.None, CultureInfo.InvariantCulture, out ushort id) ? id : (ushort)0;
+        ushort.TryParse(requested, NumberStyles.None, CultureInfo.InvariantCulture, out ushort id) ? id : (ushort)0;
 
     private bool _cast;
+
+    /// <summary>Gets what was asked for and not cast, or <see langword="null"/>. A value that names no skill fails too.</summary>
+    public string? Failure => !string.IsNullOrEmpty(requested) && !_cast ? $"skill '{requested}' was not cast" : null;
 
     /// <summary>Once per frame: takes the next step when it is due.</summary>
     public void Update(int frame)

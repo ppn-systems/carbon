@@ -38,13 +38,14 @@ internal sealed class EnchantingPanel
 
     private int _choice;
     private int _selectedLine = -1;
+    private int _shownSlot = -1;
     private uint _seenSerial;
     private bool _serialSeeded;
     private float _pendingTimer;
     private float _resultTimer;
     private float _time;
     private readonly CachedText _wallet = new();
-    private readonly CachedLabel<(ushort EnchantId, byte Rank, int Version)>[] _lineNames = CachedLabel<(ushort EnchantId, byte Rank, int Version)>.Rows(ItemEnchantments.MaxLines);
+    private readonly CachedLabel<(EnchantDefinition Def, byte Rank, int Version)>[] _lineNames = CachedLabel<(EnchantDefinition Def, byte Rank, int Version)>.Rows(ItemEnchantments.MaxLines);
     private long _walletGold = -1;
     private string _walletGoldText = string.Empty;
     private EnchantOutcomeView _result;
@@ -59,8 +60,17 @@ internal sealed class EnchantingPanel
     /// <summary>Gets the line picked for a cleanse or reroll (<c>-1</c> = none).</summary>
     public int SelectedLine => _selectedLine;
 
-    /// <summary>Forgets the picked line: it belonged to an item that is no longer the one shown.</summary>
-    public void ClearLine() => _selectedLine = -1;
+    /// <summary>
+    /// Shows another item, or none (<c>-1</c>): the picked line and the running result effects belonged to the one before.
+    /// </summary>
+    /// <param name="slot">Bag slot of the item now shown.</param>
+    public void Show(int slot)
+    {
+        _shownSlot = slot;
+        _selectedLine = -1;
+        _resultTimer = 0f;
+        _shakeTimer = 0f;
+    }
 
     /// <summary>Gets the action the picked scroll performs.</summary>
     public EnchantAction Action => _choice switch
@@ -87,19 +97,30 @@ internal sealed class EnchantingPanel
         if (serial != _seenSerial)
         {
             _seenSerial = serial;
-            _result = economy.LastEnchantResult;
-            _resultTimer = ResultSeconds;
-            _shakeTimer = _result.Succeeded ? 0f : ShakeSeconds;
             _pendingTimer = 0f;
-            if (_result.Succeeded && _result.Action == EnchantAction.Cleanse)
-            {
-                _selectedLine = -1;
-            }
+            this.Play(economy.LastEnchantResult);
         }
 
         _pendingTimer = MathF.Max(0f, _pendingTimer - dt);
         _resultTimer = MathF.Max(0f, _resultTimer - dt);
         _shakeTimer = MathF.Max(0f, _shakeTimer - dt);
+    }
+
+    // An answer about an item that is no longer shown plays nothing on the one that is.
+    private void Play(EnchantOutcomeView result)
+    {
+        if (result.SlotIndex != _shownSlot)
+        {
+            return;
+        }
+
+        _result = result;
+        _resultTimer = ResultSeconds;
+        _shakeTimer = result.Succeeded ? 0f : ShakeSeconds;
+        if (result.Succeeded && result.Action == EnchantAction.Cleanse)
+        {
+            _selectedLine = -1;
+        }
     }
 
     /// <summary>Marks a request as sent (the rune circle spins until the result arrives).</summary>
@@ -178,7 +199,7 @@ internal sealed class EnchantingPanel
 
         EnchantmentCatalog catalog = rules.Enchantments;
         uint scroll = this.ResolveScroll(rules);
-        if (scroll == 0U || CountItem(inventory, scroll) < 1)
+        if (scroll == 0U || Carried(inventory, scroll) < 1)
         {
             return false;
         }
@@ -267,7 +288,7 @@ internal sealed class EnchantingPanel
             RectangleF slot = ScrollSlotRect(ox, oy);
             if (scroll != 0U && art.TryGetItem(scroll, out CompiledItemVectorArt? pickedArt))
             {
-                VectorRigRenderer.DrawItemIcon(batch, pickedArt, new Vector2(slot.X + (slot.Width * 0.5f), slot.Y + (slot.Height * 0.5f)), 30f, alpha: CountItem(inventory, scroll) > 0 ? (byte)255 : (byte)110);
+                VectorRigRenderer.DrawItemIcon(batch, pickedArt, new Vector2(slot.X + (slot.Width * 0.5f), slot.Y + (slot.Height * 0.5f)), 30f, alpha: Carried(inventory, scroll) > 0 ? (byte)255 : (byte)110);
             }
 
             if (!target.IsEmpty && art.TryGetUiIcon("coin", out CompiledItemVectorArt? coin))
@@ -357,7 +378,7 @@ internal sealed class EnchantingPanel
 
         Span<char> numBuf = stackalloc char[32];
         uint scroll = this.ResolveScroll(rules);
-        int owned = CountItem(inventory, scroll);
+        int owned = Carried(inventory, scroll);
         RectangleF slot = ScrollSlotRect(ox, oy);
         if (!Overlaps(hasTip, tipBox, slot))
         {
@@ -406,7 +427,7 @@ internal sealed class EnchantingPanel
                 continue;
             }
 
-            string lineName = _lineNames[i].Get((lines[i].EnchantId, lines[i].Rank, GameText.Current.Version), _ => EnchantLineText.Name(def, lines[i].Rank));
+            string lineName = _lineNames[i].Get((def, lines[i].Rank, GameText.Current.Version), static k => EnchantLineText.Name(k.Def, k.Rank));
             NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, lineName, new Vector2(row.X + 8f, row.Y + 4f), row.Width - 16f, RankColor(lines[i].Rank), black, UiMetrics.BodyScale);
         }
 
@@ -418,7 +439,7 @@ internal sealed class EnchantingPanel
                 continue;
             }
 
-            int have = CountItem(inventory, ChoiceScroll(catalog, i));
+            int have = Carried(inventory, ChoiceScroll(catalog, i));
             bool reaches = i > 2 || catalog.ScrollReachesTier(ChoiceScroll(catalog, i), tier);
             _ = have.TryFormat(numBuf, out int haveLen, provider: CultureInfo.InvariantCulture);
             spriteBatch.DrawOutlinedString(font, numBuf[..haveLen], new Vector2(btn.X + 38f, btn.Y + 12f), !reaches ? UiPalette.DangerText : have > 0 ? UiPalette.TextPrimary : UiPalette.TextMuted, black, 1, UiMetrics.BodyScale);
@@ -654,25 +675,11 @@ internal sealed class EnchantingPanel
         }
     }
 
-    private static int CountItem(IWorldInventoryView inventory, uint itemId)
+    private static int Carried(IWorldInventoryView inventory, uint itemId)
     {
-        if (itemId == 0U)
-        {
-            return 0;
-        }
-
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         inventory.CopyInventorySlots(slots);
-        int total = 0;
-        for (int i = 0; i < PlayerInventoryLayout.BagLimit && i < slots.Length; i++)
-        {
-            if (slots[i].ItemId == itemId)
-            {
-                total += slots[i].Quantity;
-            }
-        }
-
-        return total;
+        return InventoryContainer.CountItem(slots[..PlayerInventoryLayout.BagLimit], itemId);
     }
 
     private static uint ChoiceScroll(EnchantmentCatalog catalog, int choice) => choice switch
