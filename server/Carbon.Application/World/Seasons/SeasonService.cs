@@ -101,7 +101,7 @@ internal sealed class SeasonService
     }
 
     /// <summary>Gets the network id of the keeper standing in this world, or 0.</summary>
-    public ulong KeeperNetworkId => _keeper;
+    internal ulong KeeperNetworkId => _keeper;
 
     public SeasonSwitch Switch => _switch;
 

@@ -104,7 +104,7 @@ internal sealed class FurnaceService : IWorldSmeltingService
     }
 
     /// <summary>Gets the number of furnaces the tick advances.</summary>
-    public int ActiveCount => _active.Count;
+    internal int ActiveCount => _active.Count;
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitFurnaceOpenAsync(ulong connectionId, int tileX, int tileY, bool open) =>

@@ -76,18 +76,6 @@ internal static class CavernChestLootRoller
     }
 
     /// <summary>
-    /// Rolls 4–6 subterranean loot stacks into <paramref name="destination"/> and returns the number of stacks written.
-    /// </summary>
-    public static int Roll(
-        IGameplayEntropy entropy,
-        ItemCatalog catalog,
-        int tileX,
-        int tileY,
-        ulong tick,
-        Span<StoredItemSlot> destination) =>
-        Roll(entropy, BuildTable(catalog), tileX, tileY, tick, destination);
-
-    /// <summary>
     /// Rolls 4–6 subterranean loot stacks from a pre-validated <paramref name="table"/> into
     /// <paramref name="destination"/> and returns the number of stacks written.
     /// </summary>
