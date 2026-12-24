@@ -73,7 +73,7 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
         IAudioBackend backend = OpenBackend(settings.AudioDevice, logger);
         AudioEngine engine = new(backend, catalog, assetSource);
 #pragma warning restore CA2000
-        int clips = engine.LoadClips();
+        engine.BeginLoadClips();
         GameAudio audio = new(
             engine,
             backend.IsAvailable ? OpenAlAudioBackend.ListDevices() : [],
@@ -84,7 +84,7 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
         audio.Apply(settings);
         if (backend.IsAvailable)
         {
-            logger.Invoke($"[Audio] {catalog.Count} cues, {clips} clips on '{backend.DeviceName}'");
+            logger.Invoke($"[Audio] {catalog.Count} cues on '{backend.DeviceName}'");
         }
 
         return audio;
@@ -114,7 +114,7 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
         IAudioBackend backend = OpenBackend(settings.AudioDevice, _logger);
         AudioEngine replacement = new(backend, catalog, assetSource);
 #pragma warning restore CA2000
-        _ = replacement.LoadClips();
+        replacement.BeginLoadClips();
 
         AudioEngine previous = this.Engine;
         this.Engine = replacement;
@@ -188,7 +188,15 @@ public sealed class GameAudio : IUiSoundSink, IDisposable
 
     /// <summary>Per-frame update.</summary>
     /// <param name="dt">Seconds since last frame.</param>
-    public void Update(float dt) => this.Engine.Update(dt);
+    public void Update(float dt)
+    {
+        bool loading = this.Engine.IsLoading;
+        this.Engine.Update(dt);
+        if (loading && !this.Engine.IsLoading)
+        {
+            _logger.Invoke($"[Audio] {this.Engine.LoadedClipCount} clips loaded");
+        }
+    }
 
     /// <summary>Plays a non-positional one-shot cue.</summary>
     /// <param name="cueId">Cue id.</param>

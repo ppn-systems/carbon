@@ -3,6 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Threading;
+using System.Threading.Tasks;
 using Carbon.Graphics.Audio.Backend;
 using Carbon.Graphics.Audio.Catalog;
 using Carbon.Graphics.Audio.Decoding;
@@ -32,6 +34,14 @@ public sealed class AudioEngine : IDisposable
     /// </summary>
     public const float MaxSfxLoad = 3f;
 
+    /// <summary>Most decoded clips one <see cref="Update"/> hands to the backend while loading.</summary>
+    public const int UploadsPerUpdate = 8;
+
+    private const int MaxDecodeWorkers = 4;
+
+    // Stands in for a file that could not be decoded, so the upload cursor moves past it.
+    private static readonly PcmClip s_failed = new([], 1, 1);
+
     private readonly AudioCatalog _catalog;
     private readonly IAudioAssetSource _assets;
     private readonly VoicePool _pool;
@@ -47,8 +57,15 @@ public sealed class AudioEngine : IDisposable
     private readonly float[] _voicePan;
     private readonly int[][] _cueClips;
     private readonly int[] _lastPick;
-    private readonly List<PcmClip> _clipData = [];
-    private readonly Dictionary<string, int> _clipByFile = new(StringComparer.Ordinal);
+    private readonly CancellationTokenSource _decodeCancel = new();
+    private readonly List<int> _pendingCues = [];
+    private PcmClip?[] _decoded = [];
+    private string[] _clipFiles = [];
+    private int[][] _plannedClips = [];
+    private Task? _decoding;
+    private int _nextDecode;
+    private int _uploaded;
+    private bool _disposed;
     private readonly StreamDeck _music;
     private readonly StreamDeck _ambience;
     private readonly Random _random;
@@ -112,41 +129,53 @@ public sealed class AudioEngine : IDisposable
     /// <summary>Gets the current music cue id (null when none).</summary>
     public string? CurrentMusic => _music.Current?.Id;
 
-    /// <summary>Decodes every non-streamed cue file and uploads it to the backend. Call once at startup.</summary>
+    /// <summary>Gets a value indicating whether clips are still being decoded or waiting for upload.</summary>
+    public bool IsLoading => _decoding is not null && (_uploaded < _decoded.Length || _pendingCues.Count > 0);
+
+    /// <summary>Gets the number of clips decoded and handed to the backend so far.</summary>
+    public int LoadedClipCount { get; private set; }
+
+    /// <summary>
+    /// Starts decoding every non-streamed cue file on worker threads, UI cues first, and returns at once.
+    /// <see cref="Update"/> uploads the results on the calling thread; until all files of a cue are in, playing it is
+    /// silent. Calls after the first do nothing.
+    /// </summary>
+    public void BeginLoadClips()
+    {
+        if (_decoding is not null)
+        {
+            return;
+        }
+
+        Dictionary<string, int> clipByFile = new(StringComparer.Ordinal);
+        List<string> files = [];
+        _plannedClips = new int[_catalog.Count][];
+        this.PlanCues(AudioBus.Ui, include: true, clipByFile, files);
+        this.PlanCues(AudioBus.Ui, include: false, clipByFile, files);
+        _clipFiles = [.. files];
+        _decoded = new PcmClip?[_clipFiles.Length];
+        _backendClip = new int[_clipFiles.Length];
+        _clipSeconds = new float[_clipFiles.Length];
+        Array.Fill(_backendClip, -1);
+
+        Task[] workers = new Task[Math.Clamp(Environment.ProcessorCount - 1, 1, MaxDecodeWorkers)];
+        CancellationToken cancel = _decodeCancel.Token;
+        for (int i = 0; i < workers.Length; i++)
+        {
+            workers[i] = Task.Run(() => this.Decode(cancel), CancellationToken.None);
+        }
+
+        _decoding = Task.WhenAll(workers);
+    }
+
+    /// <summary>Decodes every non-streamed cue file and uploads it to the backend before returning.</summary>
     /// <returns>Number of clips decoded.</returns>
     public int LoadClips()
     {
-        foreach (AudioCue cue in _catalog.Cues)
-        {
-            if (cue.Stream)
-            {
-                _cueClips[cue.Index] = [];
-                continue;
-            }
-
-            List<int> clips = [];
-            foreach (string file in cue.Files)
-            {
-                if (!_clipByFile.TryGetValue(file, out int clip))
-                {
-                    if (!_assets.TryLoadClip(file, out PcmClip pcm))
-                    {
-                        continue;
-                    }
-
-                    clip = _clipData.Count;
-                    _clipData.Add(pcm);
-                    _clipByFile[file] = clip;
-                }
-
-                clips.Add(clip);
-            }
-
-            _cueClips[cue.Index] = [.. clips];
-        }
-
-        this.UploadClips();
-        return _clipData.Count;
+        this.BeginLoadClips();
+        _decoding!.GetAwaiter().GetResult();
+        this.UploadDecoded(int.MaxValue);
+        return this.LoadedClipCount;
     }
 
     /// <summary>Plays a non-positional cue (UI, local player, stingers).</summary>
@@ -218,6 +247,11 @@ public sealed class AudioEngine : IDisposable
     /// <param name="dt">Seconds since the previous update.</param>
     public void Update(float dt)
     {
+        if (this.IsLoading)
+        {
+            this.UploadDecoded(UploadsPerUpdate);
+        }
+
         float step = Math.Clamp(dt, 0f, 0.25f);
         _clock += step;
         float sfxLoad = 0f;
@@ -277,6 +311,16 @@ public sealed class AudioEngine : IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+
+        // Workers only read files and fill managed arrays: tell them to stop, do not wait for them.
+        _decodeCancel.Cancel();
+        _decodeCancel.Dispose();
         this.StopAllVoices();
         _music.Dispose();
         _ambience.Dispose();
@@ -285,15 +329,108 @@ public sealed class AudioEngine : IDisposable
 
     private AudioCue? Find(string? cueId) => cueId is not null && _catalog.TryGet(cueId, out AudioCue cue) ? cue : null;
 
+    // Cues on (or off) a bus, in catalog order: their files are decoded and uploaded in the order planned here.
+    private void PlanCues(AudioBus bus, bool include, Dictionary<string, int> clipByFile, List<string> files)
+    {
+        foreach (AudioCue cue in _catalog.Cues)
+        {
+            if (cue.Bus == bus != include)
+            {
+                continue;
+            }
+
+            if (cue.Stream)
+            {
+                _cueClips[cue.Index] = [];
+                continue;
+            }
+
+            int[] clips = new int[cue.Files.Count];
+            for (int i = 0; i < clips.Length; i++)
+            {
+                string file = cue.Files[i];
+                if (!clipByFile.TryGetValue(file, out clips[i]))
+                {
+                    clips[i] = files.Count;
+                    clipByFile[file] = files.Count;
+                    files.Add(file);
+                }
+            }
+
+            _plannedClips[cue.Index] = clips;
+            _pendingCues.Add(cue.Index);
+        }
+    }
+
+    // Worker thread: files are claimed one at a time, so each is decoded once.
+    private void Decode(CancellationToken cancel)
+    {
+        while (!cancel.IsCancellationRequested)
+        {
+            int clip = Interlocked.Increment(ref _nextDecode) - 1;
+            if (clip >= _clipFiles.Length)
+            {
+                return;
+            }
+
+            PcmClip result = s_failed;
+            try
+            {
+                if (_assets.TryLoadClip(_clipFiles[clip], out PcmClip pcm))
+                {
+                    result = pcm;
+                }
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                // A damaged file can throw anything from the decoder; its cue stays without this variation.
+            }
+
+            Volatile.Write(ref _decoded[clip], result);
+        }
+    }
+
+    // Main thread: uploads in planned order, then opens every cue whose files are all in.
+    private void UploadDecoded(int budget)
+    {
+        while (budget > 0 && _uploaded < _decoded.Length && Volatile.Read(ref _decoded[_uploaded]) is { } clip)
+        {
+            if (!ReferenceEquals(clip, s_failed))
+            {
+                this.Upload(_uploaded, clip);
+                this.LoadedClipCount++;
+                budget--;
+            }
+
+            _uploaded++;
+        }
+
+        for (int i = _pendingCues.Count - 1; i >= 0; i--)
+        {
+            int cue = _pendingCues[i];
+            if (Array.TrueForAll(_plannedClips[cue], clip => clip < _uploaded))
+            {
+                _cueClips[cue] = Array.FindAll(_plannedClips[cue], clip => !ReferenceEquals(_decoded[clip], s_failed));
+                _pendingCues.RemoveAt(i);
+            }
+        }
+    }
+
+    private void Upload(int index, PcmClip clip)
+    {
+        _backendClip[index] = _backend.LoadClip(clip.Samples, clip.Channels, clip.SampleRate);
+        _clipSeconds[index] = clip.Samples.Length / (float)Math.Max(1, clip.Channels * clip.SampleRate);
+    }
+
+    // A new backend holds nothing: hand it every clip uploaded so far.
     private void UploadClips()
     {
-        _backendClip = new int[_clipData.Count];
-        _clipSeconds = new float[_clipData.Count];
-        for (int i = 0; i < _clipData.Count; i++)
+        for (int i = 0; i < _uploaded; i++)
         {
-            PcmClip clip = _clipData[i];
-            _backendClip[i] = _backend.LoadClip(clip.Samples, clip.Channels, clip.SampleRate);
-            _clipSeconds[i] = clip.Samples.Length / (float)Math.Max(1, clip.Channels * clip.SampleRate);
+            if (!ReferenceEquals(_decoded[i], s_failed))
+            {
+                this.Upload(i, _decoded[i]!);
+            }
         }
     }
 

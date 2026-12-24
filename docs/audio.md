@@ -13,6 +13,17 @@ How sound works in the desktop client (ADR-057). Audio is client-only. The serve
 | `WorldSoundDirector` | same | Turns world state and events into cues, and picks music and ambience. |
 | `WorldSoundProbe` | `desktop/Carbon.Desktop/Gameplay/Audio` | Reads the per-frame `WorldSoundFrame` from the session. |
 
+## Loading
+
+Streamed cues (music, ambience) open when they are played. Every other clip is decoded once, on worker threads, after
+the window opens; UI cues come first. The main thread hands at most `AudioEngine.UploadsPerUpdate` decoded clips to
+OpenAL per frame, and no OpenAL call runs on a worker.
+
+- A cue played before all its files are in is silent. Nothing is queued: a one-shot is dropped, and a loop starts on a
+  later frame.
+- A file that is missing or cannot be decoded is left out of its cue.
+- A mod reload builds a new engine that loads the same way; closing the game stops the workers.
+
 ## Buses and volume
 
 There are five buses: Master, Music, SFX, Ambience and UI.
