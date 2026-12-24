@@ -129,7 +129,7 @@ internal sealed class SettingsModalWidget
         bool close = context.InWorld && this.CloseRect(viewportWidth, viewportHeight, context.IsSingleplayer).Contains(mousePos);
         if (_page == SettingsPage.Menu)
         {
-            return close ? SettingsModalAction.Resume : this.HandleMenuClick(mousePos, settings, ox, oy);
+            return close ? SettingsModalAction.Resume : this.HandleMenuClick(mousePos, settings, ox, oy, context.IsSingleplayer);
         }
 
         // The cross of a page does what Done does.
@@ -209,7 +209,7 @@ internal sealed class SettingsModalWidget
 
         if (_page == SettingsPage.Menu)
         {
-            DrawMenuSkin(spriteBatch, skin, ox, oy, mouseScreenPos);
+            DrawMenuSkin(spriteBatch, skin, ox, oy, mouseScreenPos, context.IsSingleplayer);
             skin.Flat = false;
             return;
         }
@@ -367,31 +367,31 @@ internal sealed class SettingsModalWidget
 
     internal static RectangleF GetMenuBackToGameRectForTesting(int viewportWidth, int viewportHeight)
     {
-        (float ox, float oy) = OriginFor(MenuPanelW, MenuPanelH, viewportWidth, viewportHeight);
+        (float ox, float oy, _, _) = Frame(SettingsPage.Menu, viewportWidth, viewportHeight);
         return GetMenuBackToGameRect(ox, oy);
     }
 
     internal static RectangleF GetMenuOptionsRectForTesting(int viewportWidth, int viewportHeight)
     {
-        (float ox, float oy) = OriginFor(MenuPanelW, MenuPanelH, viewportWidth, viewportHeight);
+        (float ox, float oy, _, _) = Frame(SettingsPage.Menu, viewportWidth, viewportHeight);
         return GetMenuOptionsRect(ox, oy);
     }
 
     internal static RectangleF GetMenuControlsRectForTesting(int viewportWidth, int viewportHeight)
     {
-        (float ox, float oy) = OriginFor(MenuPanelW, MenuPanelH, viewportWidth, viewportHeight);
+        (float ox, float oy, _, _) = Frame(SettingsPage.Menu, viewportWidth, viewportHeight);
         return GetMenuControlsRect(ox, oy);
     }
 
     internal static RectangleF GetMenuAudioRectForTesting(int viewportWidth, int viewportHeight)
     {
-        (float ox, float oy) = OriginFor(MenuPanelW, MenuPanelH, viewportWidth, viewportHeight);
+        (float ox, float oy, _, _) = Frame(SettingsPage.Menu, viewportWidth, viewportHeight);
         return GetMenuAudioRect(ox, oy);
     }
 
     internal static RectangleF GetMenuLanguageRectForTesting(int viewportWidth, int viewportHeight)
     {
-        (float ox, float oy) = OriginFor(MenuPanelW, MenuPanelH, viewportWidth, viewportHeight);
+        (float ox, float oy, _, _) = Frame(SettingsPage.Menu, viewportWidth, viewportHeight);
         return GetMenuLanguageRect(ox, oy);
     }
 
@@ -404,13 +404,19 @@ internal sealed class SettingsModalWidget
 
     internal static RectangleF GetMenuReturnToTitleRectForTesting(int viewportWidth, int viewportHeight)
     {
-        (float ox, float oy) = OriginFor(MenuPanelW, MenuPanelH, viewportWidth, viewportHeight);
+        (float ox, float oy, _, _) = Frame(SettingsPage.Menu, viewportWidth, viewportHeight);
         return GetMenuReturnToTitleRect(ox, oy);
+    }
+
+    internal static RectangleF GetMenuSignOutRectForTesting(int viewportWidth, int viewportHeight)
+    {
+        (float ox, float oy, _, _) = Frame(SettingsPage.Menu, viewportWidth, viewportHeight);
+        return GetMenuSignOutRect(ox, oy);
     }
 
     internal static RectangleF GetMenuModsRectForTesting(int viewportWidth, int viewportHeight)
     {
-        (float ox, float oy) = OriginFor(MenuPanelW, MenuPanelH, viewportWidth, viewportHeight);
+        (float ox, float oy, _, _) = Frame(SettingsPage.Menu, viewportWidth, viewportHeight);
         return GetMenuModsRect(ox, oy);
     }
 
@@ -449,7 +455,7 @@ internal sealed class SettingsModalWidget
     private (float Ox, float Oy, float Width, float Height) ComputeFrame(int viewportWidth, int viewportHeight, bool isSingleplayer = false) =>
         Frame(_page, viewportWidth, viewportHeight, isSingleplayer);
 
-    private SettingsModalAction HandleMenuClick(Vector2 mousePos, UiSettings settings, float ox, float oy)
+    private SettingsModalAction HandleMenuClick(Vector2 mousePos, UiSettings settings, float ox, float oy, bool isSingleplayer)
     {
         if (GetMenuBackToGameRect(ox, oy).Contains(mousePos))
         {
@@ -492,10 +498,15 @@ internal sealed class SettingsModalWidget
             return SettingsModalAction.ReturnToTitle;
         }
 
+        if (!isSingleplayer && GetMenuSignOutRect(ox, oy).Contains(mousePos))
+        {
+            return SettingsModalAction.SignOut;
+        }
+
         return SettingsModalAction.None;
     }
 
-    private static void DrawMenuSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, float ox, float oy, Vector2? mouseScreenPos)
+    private static void DrawMenuSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, float ox, float oy, Vector2? mouseScreenPos, bool isSingleplayer)
     {
         RectangleF backBtn = GetMenuBackToGameRect(ox, oy);
         bool backHover = mouseScreenPos.HasValue && backBtn.Contains(mouseScreenPos.Value);
@@ -511,6 +522,10 @@ internal sealed class SettingsModalWidget
         DrawNeutralMenuButton(spriteBatch, skin, GetMenuLanguageRect(ox, oy), mouseScreenPos);
         DrawNeutralMenuButton(spriteBatch, skin, GetMenuModsRect(ox, oy), mouseScreenPos);
         DrawNeutralMenuButton(spriteBatch, skin, GetMenuReturnToTitleRect(ox, oy), mouseScreenPos);
+        if (!isSingleplayer)
+        {
+            DrawNeutralMenuButton(spriteBatch, skin, GetMenuSignOutRect(ox, oy), mouseScreenPos);
+        }
     }
 
     private void DrawMenuText(SpriteBatch spriteBatch, BitmapFont font, float ox, float oy, SettingsModalContext context, ColorRgba black)
@@ -523,6 +538,10 @@ internal sealed class SettingsModalWidget
         DrawCenteredMenuLabel(spriteBatch, font, langText, GetMenuLanguageRect(ox, oy), black);
         DrawCenteredMenuLabel(spriteBatch, font, GameText.Get("options.mods"), GetMenuModsRect(ox, oy), black);
         DrawCenteredMenuLabel(spriteBatch, font, GameText.Get(context.IsSingleplayer ? "settings.save_and_quit" : "settings.return_to_title"), GetMenuReturnToTitleRect(ox, oy), black);
+        if (!context.IsSingleplayer)
+        {
+            DrawCenteredMenuLabel(spriteBatch, font, GameText.Get("settings.sign_out"), GetMenuSignOutRect(ox, oy), black);
+        }
     }
 
     private static void DrawNeutralMenuButton(SpriteBatch spriteBatch, NineSliceUiSkin skin, RectangleF rect, Vector2? mouseScreenPos)
