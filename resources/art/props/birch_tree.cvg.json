@@ -445,5 +445,209 @@
       "color": "#C29968",
       "rotDeg": -14
     }
+  ],
+  "canopyVariants": [
+    [
+      {
+        "kind": "ellipse",
+        "x": 0,
+        "y": -20,
+        "rx": 11,
+        "ry": 9,
+        "color": "$leafEdge"
+      },
+      {
+        "kind": "ellipse",
+        "x": -5,
+        "y": -28,
+        "rx": 11,
+        "ry": 10,
+        "color": "$leafEdge"
+      },
+      {
+        "kind": "ellipse",
+        "x": 5,
+        "y": -33,
+        "rx": 10,
+        "ry": 10,
+        "color": "$leafEdge"
+      },
+      {
+        "kind": "ellipse",
+        "x": -2,
+        "y": -40,
+        "rx": 11,
+        "ry": 10,
+        "color": "$leafEdge"
+      },
+      {
+        "kind": "ellipse",
+        "x": 1,
+        "y": -49,
+        "rx": 8,
+        "ry": 8,
+        "color": "$leafEdge"
+      },
+      {
+        "kind": "ellipse",
+        "x": 6,
+        "y": -24,
+        "rx": 7,
+        "ry": 6,
+        "color": "$leafEdge"
+      },
+      {
+        "kind": "ellipse",
+        "x": -9,
+        "y": -37,
+        "rx": 6,
+        "ry": 6,
+        "color": "$leafEdge"
+      },
+      {
+        "kind": "ellipse",
+        "x": 0.88,
+        "y": -18.92,
+        "rx": 9.02,
+        "ry": 7.2,
+        "color": "$leafDark"
+      },
+      {
+        "kind": "ellipse",
+        "x": -4.12,
+        "y": -26.8,
+        "rx": 9.02,
+        "ry": 8.0,
+        "color": "$leafDark"
+      },
+      {
+        "kind": "ellipse",
+        "x": 5.8,
+        "y": -31.8,
+        "rx": 8.2,
+        "ry": 8.0,
+        "color": "$leafDark"
+      },
+      {
+        "kind": "ellipse",
+        "x": -1.12,
+        "y": -38.8,
+        "rx": 9.02,
+        "ry": 8.0,
+        "color": "$leafDark"
+      },
+      {
+        "kind": "ellipse",
+        "x": 1.64,
+        "y": -48.04,
+        "rx": 6.56,
+        "ry": 6.4,
+        "color": "$leafDark"
+      },
+      {
+        "kind": "ellipse",
+        "x": 6.56,
+        "y": -23.28,
+        "rx": 5.74,
+        "ry": 4.8,
+        "color": "$leafDark"
+      },
+      {
+        "kind": "ellipse",
+        "x": -8.52,
+        "y": -36.28,
+        "rx": 4.92,
+        "ry": 4.8,
+        "color": "$leafDark"
+      },
+      {
+        "kind": "ellipse",
+        "x": -1.1,
+        "y": -21.08,
+        "rx": 8.14,
+        "ry": 6.12,
+        "color": "$leafMid"
+      },
+      {
+        "kind": "ellipse",
+        "x": -6.1,
+        "y": -29.2,
+        "rx": 8.14,
+        "ry": 6.8,
+        "color": "$leafMid"
+      },
+      {
+        "kind": "ellipse",
+        "x": 4.0,
+        "y": -34.2,
+        "rx": 7.4,
+        "ry": 6.8,
+        "color": "$leafMid"
+      },
+      {
+        "kind": "ellipse",
+        "x": -3.1,
+        "y": -41.2,
+        "rx": 8.14,
+        "ry": 6.8,
+        "color": "$leafMid"
+      },
+      {
+        "kind": "ellipse",
+        "x": 0.2,
+        "y": -49.96,
+        "rx": 5.92,
+        "ry": 5.44,
+        "color": "$leafMid"
+      },
+      {
+        "kind": "ellipse",
+        "x": 5.3,
+        "y": -24.72,
+        "rx": 5.18,
+        "ry": 4.08,
+        "color": "$leafMid"
+      },
+      {
+        "kind": "ellipse",
+        "x": -9.6,
+        "y": -37.72,
+        "rx": 4.44,
+        "ry": 4.08,
+        "color": "$leafMid"
+      },
+      {
+        "kind": "ellipse",
+        "x": -7,
+        "y": -45,
+        "rx": 5,
+        "ry": 4,
+        "color": "$leafLight"
+      },
+      {
+        "kind": "ellipse",
+        "x": -9,
+        "y": -32,
+        "rx": 4,
+        "ry": 3.2,
+        "color": "$leafLight"
+      },
+      {
+        "kind": "ellipse",
+        "x": -2,
+        "y": -53,
+        "rx": 4,
+        "ry": 3,
+        "color": "$leafLight"
+      },
+      {
+        "kind": "ellipse",
+        "x": 2,
+        "y": -38,
+        "rx": 3.4,
+        "ry": 2.8,
+        "color": "$leafLight"
+      }
+    ]
   ]
 }

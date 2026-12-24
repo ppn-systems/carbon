@@ -10,40 +10,40 @@ namespace Carbon.Maps.Settlements.Buildings;
 /// </summary>
 internal static class VillageBuildingFurnisher
 {
-    public static void Furnish(VillageBuildingRole role, VillageBuildingBuilder b, ref DeterministicRandom rng)
+    public static void Furnish(VillageBuildingRole role, VillageRoomPlan plan, VillageFurniturePlacer placer, ref DeterministicRandom rng)
     {
-        int main = b.EntranceRoom;
+        int main = plan.EntranceRoom;
         switch (role)
         {
             case VillageBuildingRole.Smithy:
                 // The anvil and the workbench stand out in the open yard, the smith beside the anvil; the forge fire
                 // (stove), stock and tools are inside the stone hall.
-                if (!b.TryPlaceInApron(StructureKind.ForgeAnvil, withNpc: true, ref rng))
+                if (!placer.TryPlaceInApron(StructureKind.ForgeAnvil, withNpc: true, ref rng))
                 {
-                    _ = b.TryPlaceWithNpc(StructureKind.ForgeAnvil, main, ref rng);
+                    _ = placer.TryPlaceWithNpc(StructureKind.ForgeAnvil, main, ref rng);
                 }
 
-                _ = b.TryPlaceInApron(StructureKind.Workbench, withNpc: false, ref rng);
-                _ = b.TryPlace(StructureKind.Stove, main, StructureRotation.North, againstWall: true, ref rng);
-                _ = b.TryPlace(StructureKind.WoodShelf, main, StructureRotation.North, againstWall: true, ref rng);
-                _ = b.TryPlaceChest(main, ref rng);
-                _ = FurnishBackRooms(b, main, ref rng, bedroomFirst: true);
+                _ = placer.TryPlaceInApron(StructureKind.Workbench, withNpc: false, ref rng);
+                _ = placer.TryPlace(StructureKind.Stove, main, StructureRotation.North, againstWall: true, ref rng);
+                _ = placer.TryPlace(StructureKind.WoodShelf, main, StructureRotation.North, againstWall: true, ref rng);
+                _ = placer.TryPlaceChest(main, ref rng);
+                _ = FurnishBackRooms(plan, placer, main, ref rng, bedroomFirst: true);
                 break;
 
             case VillageBuildingRole.Store:
                 // Shelves along the walls, then a counter of two tables (a single table in a cramped shop) with the
                 // trader behind it, then more shelves where there is room.
-                _ = b.TryPlace(StructureKind.WoodShelf, main, StructureRotation.North, againstWall: true, ref rng);
-                _ = b.TryPlace(StructureKind.WoodShelf, main, StructureRotation.North, againstWall: true, ref rng);
-                if (!b.TryPlaceCounter(main, ref rng))
+                _ = placer.TryPlace(StructureKind.WoodShelf, main, StructureRotation.North, againstWall: true, ref rng);
+                _ = placer.TryPlace(StructureKind.WoodShelf, main, StructureRotation.North, againstWall: true, ref rng);
+                if (!placer.TryPlaceCounter(main, ref rng))
                 {
-                    _ = b.TryPlaceWithNpc(StructureKind.WoodTable, main, ref rng);
+                    _ = placer.TryPlaceWithNpc(StructureKind.WoodTable, main, ref rng);
                 }
 
-                _ = b.TryPlace(StructureKind.WoodShelf, main, StructureRotation.North, againstWall: true, ref rng);
-                _ = b.TryPlace(StructureKind.WoodShelf, main, StructureRotation.North, againstWall: true, ref rng);
-                _ = b.TryPlaceChest(main, ref rng);
-                _ = FurnishBackRooms(b, main, ref rng, bedroomFirst: false);
+                _ = placer.TryPlace(StructureKind.WoodShelf, main, StructureRotation.North, againstWall: true, ref rng);
+                _ = placer.TryPlace(StructureKind.WoodShelf, main, StructureRotation.North, againstWall: true, ref rng);
+                _ = placer.TryPlaceChest(main, ref rng);
+                _ = FurnishBackRooms(plan, placer, main, ref rng, bedroomFirst: false);
                 break;
 
             case VillageBuildingRole.House:
@@ -54,33 +54,33 @@ internal static class VillageBuildingFurnisher
             case VillageBuildingRole.FoodMarket:
             default:
                 bool allowChest = rng.NextBool(0.28f);
-                FurnishHouseBackRooms(b, main, allowChest, ref rng, out bool placedBed, out bool placedChest);
+                FurnishHouseBackRooms(plan, placer, main, allowChest, ref rng, out bool placedBed, out bool placedChest);
                 if (!placedBed)
                 {
-                    _ = b.TryPlaceBed(main, ref rng);
+                    _ = placer.TryPlaceBed(main, ref rng);
                 }
 
-                _ = b.TryPlace(StructureKind.Stove, main, StructureRotation.North, againstWall: true, ref rng);
-                _ = b.TryPlace(StructureKind.WoodTable, main, StructureRotation.North, againstWall: false, ref rng);
+                _ = placer.TryPlace(StructureKind.Stove, main, StructureRotation.North, againstWall: true, ref rng);
+                _ = placer.TryPlace(StructureKind.WoodTable, main, StructureRotation.North, againstWall: false, ref rng);
                 if (allowChest && !placedChest)
                 {
-                    placedChest = b.TryPlaceChest(main, ref rng);
+                    placedChest = placer.TryPlaceChest(main, ref rng);
                 }
 
                 if (!placedChest || rng.NextBool())
                 {
-                    _ = b.TryPlace(StructureKind.WoodShelf, main, StructureRotation.North, againstWall: true, ref rng);
+                    _ = placer.TryPlace(StructureKind.WoodShelf, main, StructureRotation.North, againstWall: true, ref rng);
                 }
                 break;
         }
     }
 
-    private static void FurnishHouseBackRooms(VillageBuildingBuilder b, int main, bool allowChest, ref DeterministicRandom rng, out bool placedBed, out bool placedChest)
+    private static void FurnishHouseBackRooms(VillageRoomPlan plan, VillageFurniturePlacer placer, int main, bool allowChest, ref DeterministicRandom rng, out bool placedBed, out bool placedChest)
     {
         placedBed = false;
         placedChest = false;
         int order = 0;
-        for (int room = 0; room < b.RoomCount; room++)
+        for (int room = 0; room < plan.RoomCount; room++)
         {
             if (room == main)
             {
@@ -89,23 +89,23 @@ internal static class VillageBuildingFurnisher
 
             if (order == 0)
             {
-                placedBed = b.TryPlaceBed(room, ref rng);
+                placedBed = placer.TryPlaceBed(room, ref rng);
                 if (allowChest)
                 {
-                    placedChest = b.TryPlaceChest(room, ref rng);
+                    placedChest = placer.TryPlaceChest(room, ref rng);
                 }
             }
             else
             {
                 if (rng.NextBool(0.4f))
                 {
-                    _ = b.TryPlace(StructureKind.Workbench, room, StructureRotation.North, againstWall: true, ref rng);
+                    _ = placer.TryPlace(StructureKind.Workbench, room, StructureRotation.North, againstWall: true, ref rng);
                 }
 
-                _ = b.TryPlace(StructureKind.WoodShelf, room, StructureRotation.North, againstWall: true, ref rng);
+                _ = placer.TryPlace(StructureKind.WoodShelf, room, StructureRotation.North, againstWall: true, ref rng);
                 if (allowChest && !placedChest)
                 {
-                    placedChest = b.TryPlaceChest(room, ref rng);
+                    placedChest = placer.TryPlaceChest(room, ref rng);
                 }
             }
 
@@ -114,11 +114,11 @@ internal static class VillageBuildingFurnisher
     }
 
     // Returns whether a bed was placed.
-    private static bool FurnishBackRooms(VillageBuildingBuilder b, int main, ref DeterministicRandom rng, bool bedroomFirst)
+    private static bool FurnishBackRooms(VillageRoomPlan plan, VillageFurniturePlacer placer, int main, ref DeterministicRandom rng, bool bedroomFirst)
     {
         bool bed = false;
         int order = 0;
-        for (int room = 0; room < b.RoomCount; room++)
+        for (int room = 0; room < plan.RoomCount; room++)
         {
             if (room == main)
             {
@@ -129,10 +129,10 @@ internal static class VillageBuildingFurnisher
             order++;
             if (bedroom)
             {
-                bed |= b.TryPlaceBed(room, ref rng);
-                if (b.RoomSize(room) >= 9)
+                bed |= placer.TryPlaceBed(room, ref rng);
+                if (plan.RoomSize(room) >= 9)
                 {
-                    bed |= b.TryPlaceBed(room, ref rng);
+                    bed |= placer.TryPlaceBed(room, ref rng);
                 }
             }
             else
@@ -140,10 +140,10 @@ internal static class VillageBuildingFurnisher
                 // A storeroom or a small workroom.
                 if (rng.NextBool(0.4f))
                 {
-                    _ = b.TryPlace(StructureKind.Workbench, room, StructureRotation.North, againstWall: true, ref rng);
+                    _ = placer.TryPlace(StructureKind.Workbench, room, StructureRotation.North, againstWall: true, ref rng);
                 }
 
-                _ = b.TryPlace(StructureKind.WoodShelf, room, StructureRotation.North, againstWall: true, ref rng);
+                _ = placer.TryPlace(StructureKind.WoodShelf, room, StructureRotation.North, againstWall: true, ref rng);
             }
         }
 

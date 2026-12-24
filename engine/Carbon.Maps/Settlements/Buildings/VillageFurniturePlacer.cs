@@ -8,8 +8,38 @@ using Carbon.Primitives.Random;
 
 namespace Carbon.Maps.Settlements.Buildings;
 
-internal sealed partial class VillageBuildingBuilder
+/// <summary>
+/// Places furniture and the building's NPC in a divided shell so that every free tile stays reachable and doorways stay clear.
+/// </summary>
+internal sealed class VillageFurniturePlacer
 {
+    private readonly VillageBuildingShell _shell;
+    private readonly VillageRoomPlan _plan;
+    private readonly StructureCatalog _structures;
+    private readonly bool[] _blocked;
+    private readonly bool[] _reserved;
+    private readonly bool[] _bfsSeen;
+    private readonly List<(int X, int Y)> _anchorScratch = [];
+
+    /// <summary>Initializes a new instance of the <see cref="VillageFurniturePlacer"/> class.</summary>
+    /// <param name="shell">The finished walls, doors and apron.</param>
+    /// <param name="plan">The labelled rooms of <paramref name="shell"/>.</param>
+    /// <param name="structures">Building catalog whose footprints size the furniture.</param>
+    public VillageFurniturePlacer(VillageBuildingShell shell, VillageRoomPlan plan, StructureCatalog structures)
+    {
+        _shell = shell;
+        _plan = plan;
+        _structures = structures;
+        _blocked = new bool[shell.Area];
+        _reserved = new bool[shell.Area];
+        _bfsSeen = new bool[shell.Area];
+        this.ReserveDoorways();
+    }
+
+    public List<VillageFurniture> Furniture { get; } = [];
+
+    public (int X, int Y)? Npc { get; private set; }
+
     public bool TryPlaceBed(int room, ref DeterministicRandom rng) =>
         this.TryPlace(StructureKind.WoodBed, room, StructureRotation.North, againstWall: true, ref rng) ||
         this.TryPlace(StructureKind.WoodBed, room, StructureRotation.East, againstWall: true, ref rng);
@@ -41,7 +71,7 @@ internal sealed partial class VillageBuildingBuilder
         ReadOnlySpan<(int X, int Y)> anchors = this.CollectShuffledAnchors(room, 1, 1, againstWall: false, ref rng);
         foreach ((int ax, int ay) in anchors)
         {
-            foreach ((int dx, int dy) in s_steps)
+            foreach ((int dx, int dy) in VillageBuildingShell.Neighbours)
             {
                 int nx = ax + dx;
                 int ny = ay + dy;
@@ -51,7 +81,7 @@ internal sealed partial class VillageBuildingBuilder
                 }
 
                 this.Npc = (nx, ny);
-                _reserved[this.Index(nx, ny)] = true;
+                _reserved[_shell.Index(nx, ny)] = true;
                 return true;
             }
         }
@@ -64,9 +94,9 @@ internal sealed partial class VillageBuildingBuilder
     {
         (int fw, int fh) = this.FootprintOf(type, StructureRotation.North);
         List<(int X, int Y)> anchors = [];
-        for (int y = this.BodyHeight; y + fh <= this.Height; y++)
+        for (int y = _shell.BodyHeight; y + fh <= _shell.Height; y++)
         {
-            for (int x = 0; x + fw <= this.Width; x++)
+            for (int x = 0; x + fw <= _shell.Width; x++)
             {
                 if (this.IsFreeApron(x, y, fw, fh))
                 {
@@ -75,13 +105,13 @@ internal sealed partial class VillageBuildingBuilder
             }
         }
 
-        Shuffle(anchors, ref rng);
+        SeededShuffle.Apply(anchors, ref rng);
         foreach ((int ax, int ay) in anchors)
         {
             (int X, int Y)? npc = null;
             if (withNpc)
             {
-                foreach ((int dx, int dy) in s_steps)
+                foreach ((int dx, int dy) in VillageBuildingShell.Neighbours)
                 {
                     if (fw == 1 && fh == 1 && this.IsFreeApron(ax + dx, ay + dy, 1, 1))
                     {
@@ -100,7 +130,7 @@ internal sealed partial class VillageBuildingBuilder
             {
                 for (int i = 0; i < fw; i++)
                 {
-                    _blocked[this.Index(ax + i, ay + j)] = true;
+                    _blocked[_shell.Index(ax + i, ay + j)] = true;
                 }
             }
 
@@ -111,7 +141,7 @@ internal sealed partial class VillageBuildingBuilder
                 {
                     for (int i = 0; i < fw; i++)
                     {
-                        _blocked[this.Index(ax + i, ay + j)] = false;
+                        _blocked[_shell.Index(ax + i, ay + j)] = false;
                     }
                 }
 
@@ -122,7 +152,7 @@ internal sealed partial class VillageBuildingBuilder
             if (npc is (int nx, int ny))
             {
                 this.Npc = (nx, ny);
-                _reserved[this.Index(nx, ny)] = true;
+                _reserved[_shell.Index(nx, ny)] = true;
             }
 
             return true;
@@ -162,7 +192,7 @@ internal sealed partial class VillageBuildingBuilder
             }
 
             this.Npc = (nx, ny);
-            _reserved[this.Index(nx, ny)] = true;
+            _reserved[_shell.Index(nx, ny)] = true;
             return true;
         }
 
@@ -173,43 +203,44 @@ internal sealed partial class VillageBuildingBuilder
     private bool EveryFreeApronReachable()
     {
         Array.Clear(_bfsSeen);
-        _bfsQueue.Clear();
-        for (int y = this.BodyHeight; y < this.Height; y++)
+        Span<int> queue = stackalloc int[_shell.Area];
+        int count = 0;
+        for (int y = _shell.BodyHeight; y < _shell.Height; y++)
         {
-            for (int x = 0; x < this.Width; x++)
+            for (int x = 0; x < _shell.Width; x++)
             {
-                bool edge = y == this.Height - 1 || x == 0 || x == this.Width - 1;
-                int k = this.Index(x, y);
+                bool edge = y == _shell.Height - 1 || x == 0 || x == _shell.Width - 1;
+                int k = _shell.Index(x, y);
                 if (edge && this.IsOpenApron(k))
                 {
                     _bfsSeen[k] = true;
-                    _bfsQueue.Enqueue(k);
+                    queue[count++] = k;
                 }
             }
         }
 
-        while (_bfsQueue.Count > 0)
+        for (int head = 0; head < count; head++)
         {
-            int k = _bfsQueue.Dequeue();
-            foreach ((int dx, int dy) in s_steps)
+            int k = queue[head];
+            foreach ((int dx, int dy) in VillageBuildingShell.Neighbours)
             {
-                int nx = (k % this.Width) + dx;
-                int ny = (k / this.Width) + dy;
-                if (nx < 0 || nx >= this.Width || ny < this.BodyHeight || ny >= this.Height)
+                int nx = (k % _shell.Width) + dx;
+                int ny = (k / _shell.Width) + dy;
+                if (nx < 0 || nx >= _shell.Width || ny < _shell.BodyHeight || ny >= _shell.Height)
                 {
                     continue;
                 }
 
-                int n = this.Index(nx, ny);
+                int n = _shell.Index(nx, ny);
                 if (!_bfsSeen[n] && this.IsOpenApron(n))
                 {
                     _bfsSeen[n] = true;
-                    _bfsQueue.Enqueue(n);
+                    queue[count++] = n;
                 }
             }
         }
 
-        for (int k = this.BodyHeight * this.Width; k < this.Cells.Length; k++)
+        for (int k = _shell.BodyHeight * _shell.Width; k < _shell.Area; k++)
         {
             if (this.IsOpenApron(k) && !_bfsSeen[k])
             {
@@ -221,7 +252,7 @@ internal sealed partial class VillageBuildingBuilder
     }
 
     private bool IsOpenApron(int k) =>
-        this.Cells[k] is VillageBuildingTemplate.YardCell or VillageBuildingTemplate.PorchCell && !_blocked[k];
+        _shell.CellAt(k) is VillageBuildingTemplate.YardCell or VillageBuildingTemplate.PorchCell && !_blocked[k];
 
     private bool IsFreeApron(int x, int y, int fw, int fh)
     {
@@ -231,13 +262,13 @@ internal sealed partial class VillageBuildingBuilder
             {
                 int cx = x + i;
                 int cy = y + j;
-                if (cx < 0 || cx >= this.Width || cy < this.BodyHeight || cy >= this.Height)
+                if (cx < 0 || cx >= _shell.Width || cy < _shell.BodyHeight || cy >= _shell.Height)
                 {
                     return false;
                 }
 
-                int k = this.Index(cx, cy);
-                if (this.Cells[k] != VillageBuildingTemplate.YardCell || _blocked[k] || _reserved[k])
+                int k = _shell.Index(cx, cy);
+                if (_shell.CellAt(k) != VillageBuildingTemplate.YardCell || _blocked[k] || _reserved[k])
                 {
                     return false;
                 }
@@ -253,9 +284,9 @@ internal sealed partial class VillageBuildingBuilder
     private ReadOnlySpan<(int X, int Y)> CollectShuffledAnchors(int room, int fw, int fh, bool againstWall, bool avoidDoors, ref DeterministicRandom rng)
     {
         _anchorScratch.Clear();
-        for (int y = 0; y < this.BodyHeight; y++)
+        for (int y = 0; y < _shell.BodyHeight; y++)
         {
-            for (int x = 0; x < this.Width; x++)
+            for (int x = 0; x < _shell.Width; x++)
             {
                 bool fits = true;
                 bool touchesWall = false;
@@ -280,7 +311,7 @@ internal sealed partial class VillageBuildingBuilder
             }
         }
 
-        Shuffle(_anchorScratch, ref rng);
+        SeededShuffle.Apply(_anchorScratch, ref rng);
         return CollectionsMarshal.AsSpan(_anchorScratch);
     }
 
@@ -290,7 +321,7 @@ internal sealed partial class VillageBuildingBuilder
         {
             for (int dx = -1; dx <= 1; dx++)
             {
-                if (this.At(x + dx, y + dy) == VillageBuildingTemplate.DoorCell)
+                if (_shell.At(x + dx, y + dy) == VillageBuildingTemplate.DoorCell)
                 {
                     return true;
                 }
@@ -302,9 +333,9 @@ internal sealed partial class VillageBuildingBuilder
 
     private bool TouchesWall(int x, int y)
     {
-        foreach ((int dx, int dy) in s_steps)
+        foreach ((int dx, int dy) in VillageBuildingShell.Neighbours)
         {
-            if (this.At(x + dx, y + dy) == VillageBuildingTemplate.WallCell)
+            if (_shell.At(x + dx, y + dy) == VillageBuildingTemplate.WallCell)
             {
                 return true;
             }
@@ -319,7 +350,7 @@ internal sealed partial class VillageBuildingBuilder
         {
             for (int i = 0; i < fw; i++)
             {
-                _blocked[this.Index(ax + i, ay + j)] = true;
+                _blocked[_shell.Index(ax + i, ay + j)] = true;
             }
         }
 
@@ -339,7 +370,7 @@ internal sealed partial class VillageBuildingBuilder
         {
             for (int i = 0; i < fw; i++)
             {
-                _blocked[this.Index(ax + i, ay + j)] = false;
+                _blocked[_shell.Index(ax + i, ay + j)] = false;
             }
         }
 
@@ -353,14 +384,14 @@ internal sealed partial class VillageBuildingBuilder
         }
     }
 
-    private bool Reachable(int x, int y) => this.ReachableSet()[this.Index(x, y)];
+    private bool Reachable(int x, int y) => this.ReachableSet()[_shell.Index(x, y)];
 
     private bool EveryFreeFloorReachable()
     {
         bool[] seen = this.ReachableSet();
-        for (int i = 0; i < this.Cells.Length; i++)
+        for (int i = 0; i < _shell.Area; i++)
         {
-            if (this.Cells[i] == VillageBuildingTemplate.FloorCell && !_blocked[i] && !seen[i])
+            if (_shell.CellAt(i) == VillageBuildingTemplate.FloorCell && !_blocked[i] && !seen[i])
             {
                 return false;
             }
@@ -373,37 +404,38 @@ internal sealed partial class VillageBuildingBuilder
     private bool[] ReachableSet()
     {
         Array.Clear(_bfsSeen);
-        _bfsQueue.Clear();
-        int start = this.Index(this.InsideEntrance.X, this.InsideEntrance.Y);
+        Span<int> queue = stackalloc int[_shell.Area];
+        int start = _shell.Index(_shell.InsideEntrance.X, _shell.InsideEntrance.Y);
         if (_blocked[start])
         {
             return _bfsSeen;
         }
 
         _bfsSeen[start] = true;
-        _bfsQueue.Enqueue(start);
-        while (_bfsQueue.Count > 0)
+        queue[0] = start;
+        int count = 1;
+        for (int head = 0; head < count; head++)
         {
-            int i = _bfsQueue.Dequeue();
-            foreach ((int dx, int dy) in s_steps)
+            int i = queue[head];
+            foreach ((int dx, int dy) in VillageBuildingShell.Neighbours)
             {
-                int nx = (i % this.Width) + dx;
-                int ny = (i / this.Width) + dy;
-                if (nx < 0 || ny < 0 || nx >= this.Width || ny >= this.BodyHeight)
+                int nx = (i % _shell.Width) + dx;
+                int ny = (i / _shell.Width) + dy;
+                if (nx < 0 || ny < 0 || nx >= _shell.Width || ny >= _shell.BodyHeight)
                 {
                     continue;
                 }
 
-                int n = this.Index(nx, ny);
-                char c = this.Cells[n];
+                int n = _shell.Index(nx, ny);
+                char c = _shell.CellAt(n);
                 if (_bfsSeen[n] || _blocked[n] || c is not (VillageBuildingTemplate.FloorCell or VillageBuildingTemplate.DoorCell) ||
-                    (c == VillageBuildingTemplate.DoorCell && ny == this.BodyHeight - 1))
+                    (c == VillageBuildingTemplate.DoorCell && ny == _shell.BodyHeight - 1))
                 {
                     continue;
                 }
 
                 _bfsSeen[n] = true;
-                _bfsQueue.Enqueue(n);
+                queue[count++] = n;
             }
         }
 
@@ -412,12 +444,42 @@ internal sealed partial class VillageBuildingBuilder
 
     private bool IsFreeFloor(int x, int y, int room)
     {
-        if (x < 0 || y < 0 || x >= this.Width || y >= this.BodyHeight)
+        if (x < 0 || y < 0 || x >= _shell.Width || y >= _shell.BodyHeight)
         {
             return false;
         }
 
-        int i = this.Index(x, y);
-        return this.Cells[i] == VillageBuildingTemplate.FloorCell && !_blocked[i] && !_reserved[i] && _room[i] == room;
+        int i = _shell.Index(x, y);
+        return _shell.CellAt(i) == VillageBuildingTemplate.FloorCell && !_blocked[i] && !_reserved[i] && _plan.RoomAt(i) == room;
     }
+
+    // Nothing is placed on the floor beside a door, nor on the apron in front of the entrance: the ways stay clear.
+    private void ReserveDoorways()
+    {
+        for (int y = _shell.BodyHeight; y < _shell.Height; y++)
+        {
+            _reserved[_shell.Index(_shell.EntranceX, y)] = true;
+        }
+
+        for (int i = 0; i < _shell.Area; i++)
+        {
+            if (_shell.CellAt(i) != VillageBuildingTemplate.DoorCell)
+            {
+                continue;
+            }
+
+            foreach ((int dx, int dy) in VillageBuildingShell.Neighbours)
+            {
+                int nx = (i % _shell.Width) + dx;
+                int ny = (i / _shell.Width) + dy;
+                if (_shell.At(nx, ny) == VillageBuildingTemplate.FloorCell)
+                {
+                    _reserved[_shell.Index(nx, ny)] = true;
+                }
+            }
+        }
+    }
+
+    private (int W, int H) FootprintOf(StructureKind type, StructureRotation rotation) =>
+        _structures.TryGet(type, out StructureDefinition def) ? def.GetFootprint(rotation) : (1, 1);
 }
