@@ -5,14 +5,22 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.AI.Components;
+using Carbon.Combat.Statuses;
+using Carbon.Creatures.Definitions;
+using Carbon.Creatures.Spawning.Config;
+using Carbon.Creatures.Systems;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 
-namespace Carbon.Creatures.Systems;
+namespace Carbon.Creatures.Spawning;
 
-public sealed partial class MonsterSpawnerSystem
+/// <summary>
+/// The only writer of the list of monsters that may leave: it reads them again, counts them around the players, lets
+/// them leave, and rests and wakes them. The players' view is passed as <c>sight</c>, its half extent on each axis.
+/// </summary>
+internal sealed class WanderingMonsters
 {
     // A stream of its own: player streams are keyed by their 32-bit entity ids.
     private const ulong LeaveStream = ulong.MaxValue;
@@ -20,15 +28,65 @@ public sealed partial class MonsterSpawnerSystem
     // A kept position is at most this many scans old.
     private const int RefreshSlices = 8;
 
+    // What a player covers in more than one scan at mount speed, so a monster wakes before it could matter.
+    private const float WakeMargin = 192f;
+
+    private readonly SpawningConfig _config;
+    private readonly IGameplayEntropy _entropy;
+    private readonly AnchorIndex _index;
+    private readonly SpawnBudgets _budgets;
     private readonly List<TrackedMonster> _tracked = new(256);
+
+    /// <summary>Initializes a new instance of the <see cref="WanderingMonsters"/> class.</summary>
+    public WanderingMonsters(SpawningConfig config, IGameplayEntropy entropy, AnchorIndex index, SpawnBudgets budgets)
+    {
+        _config = config;
+        _entropy = entropy;
+        _index = index;
+        _budgets = budgets;
+    }
+
+    /// <summary>Gets the number of live monsters on the list.</summary>
+    public int Count => _tracked.Count;
+
+    /// <summary>Takes over a monster another one called: it leaves as the others do, and counts for no budget.</summary>
+    public void AddCalled(Entity monster) => _tracked.Add(new TrackedMonster { Entity = monster, Called = true });
+
+    /// <summary>
+    /// Lists a monster just placed, counts it for the players around it, and puts it to rest when none of them is near.
+    /// </summary>
+    public void Add(
+        WorldSimulation world,
+        Span<ScanAnchor> anchors,
+        Entity monster,
+        MonsterDefinition def,
+        Vector2 position,
+        float health,
+        bool nightOnly,
+        float sight)
+    {
+        TrackedMonster tracked = new()
+        {
+            Entity = monster,
+            Position = position,
+            Health = health,
+            NightOnly = nightOnly,
+            Notice = this.NoticeRange(def),
+        };
+        if (!this.Tally(anchors, position, 1, sight + tracked.Notice, sight, out _).Near)
+        {
+            Rest(world, ref tracked);
+        }
+
+        _tracked.Add(tracked);
+    }
 
     // Drops dead monsters, lets idle unseen ones leave (ADR-118 D5, D6) and counts the rest for the players around them.
     // There can be many thousands, and reading a monster's components is most of the cost, so a scan goes by the position
     // it kept and reads one monster in RefreshSlices afresh. Nothing leaves without being read again first.
-    private void SweepMonsters(WorldSimulation world, Span<ScanAnchor> anchors, ulong now, uint elapsed)
+    public void Sweep(WorldSimulation world, Span<ScanAnchor> anchors, ulong now, uint elapsed, ulong scan, bool isNight, float sight)
     {
         EntityRegistry entities = world.Entities;
-        bool isNight = this.IsNight;
         float leaveChance = 1f - MathF.Exp(-elapsed / (float)_config.DespawnMeanTicks);
         DeterministicRandom rng = _entropy.KeyAt(now).CreateRandom(GameplayDomain.Spawn, LeaveStream, now);
         float nearSq = _config.DespawnNearDistance * _config.DespawnNearDistance;
@@ -44,14 +102,14 @@ public sealed partial class MonsterSpawnerSystem
                 continue;
             }
 
-            bool fresh = ((ulong)i + _scan) % RefreshSlices == 0UL;
+            bool fresh = ((ulong)i + scan) % RefreshSlices == 0UL;
             if (fresh && !this.Refresh(entities, ref tracked, now))
             {
                 this.Forget(anchors, i);
                 continue;
             }
 
-            Surroundings around = this.Tally(anchors, tracked.Position, tracked.Called ? 0 : 1, this.ViewHalfExtent + tracked.Notice, out bool seen);
+            Surroundings around = this.Tally(anchors, tracked.Position, tracked.Called ? 0 : 1, sight + tracked.Notice, sight, out bool seen);
             this.RestOrWake(world, ref tracked, around.Near, fresh, now);
             if (seen)
             {
@@ -72,17 +130,17 @@ public sealed partial class MonsterSpawnerSystem
             Vector2 kept = tracked.Position;
             bool alive = fresh || this.Refresh(entities, ref tracked, now);
             bool stays = alive && (now < tracked.HurtUntil || IsFighting(entities, monster) ||
-                (tracked.Position != kept && this.IsStillAround(tracked.Position, surplus || nearestSq > farSq, surplus || (tracked.NightOnly && !isNight))));
+                (tracked.Position != kept && this.IsStillAround(tracked.Position, surplus || nearestSq > farSq, surplus || (tracked.NightOnly && !isNight), sight)));
             if (stays)
             {
                 continue;
             }
 
-            _ = this.Tally(anchors, kept, tracked.Called ? 0 : -1, 0f, out _);
+            _ = this.Tally(anchors, kept, tracked.Called ? 0 : -1, 0f, sight, out _);
             if (alive)
             {
                 world.DespawnEntity(monster);
-                this.RemoveTracked(i);
+                this.RemoveAt(i);
             }
             else
             {
@@ -120,10 +178,9 @@ public sealed partial class MonsterSpawnerSystem
     }
 
     // Whether a monster that moved since the position it was judged by still has a reason to stay where it is now.
-    private bool IsStillAround(Vector2 position, bool wasFar, bool nightOnlyByDay)
+    private bool IsStillAround(Vector2 position, bool wasFar, bool nightOnlyByDay, float sight)
     {
         float nearestSq = float.MaxValue;
-        float sight = this.ViewHalfExtent;
         foreach (ref readonly AnchorIndex.Entry entry in _index.Around(position))
         {
             Vector2 offset = entry.Position - position;
@@ -148,7 +205,7 @@ public sealed partial class MonsterSpawnerSystem
             _budgets.ChargeKill(anchors, tracked.Position);
         }
 
-        this.RemoveTracked(index);
+        this.RemoveAt(index);
     }
 
     private static bool IsFighting(EntityRegistry entities, Entity monster) =>
@@ -157,10 +214,9 @@ public sealed partial class MonsterSpawnerSystem
 
     // Adds to the monster count of every player within the spawn radius of the position and tells what is around it.
     // A monster some player can see stays, so its surroundings are not finished.
-    private Surroundings Tally(Span<ScanAnchor> anchors, Vector2 position, int add, float wakeRange, out bool seen)
+    private Surroundings Tally(Span<ScanAnchor> anchors, Vector2 position, int add, float wakeRange, float sight, out bool seen)
     {
         float radiusSq = _config.SpawnRadius * _config.SpawnRadius;
-        float sight = this.ViewHalfExtent;
         float closeSq = 2f * wakeRange * wakeRange; // the corners of the wider square
         float nearest = float.MaxValue;
         bool near = false;
@@ -195,25 +251,55 @@ public sealed partial class MonsterSpawnerSystem
         return new Surroundings(nearest, near, counted && over);
     }
 
-    private void RemoveTracked(int index)
+    private void RemoveAt(int index)
     {
         _tracked[index] = _tracked[^1];
         _tracked.RemoveAt(_tracked.Count - 1);
     }
 
-    private struct TrackedMonster
+    private float NoticeRange(MonsterDefinition def)
     {
-        public Entity Entity;
-        public Vector2 Position;
-        public float Health;
-        public ulong HurtUntil;
-        public bool NightOnly;
-        public bool Called;
-
-        // How far beyond a player's view it could still notice them.
-        public float Notice;
-        public bool Resting;
+        float night = MathF.Max(def.Behavior.NightAggroMultiplier, 1.25f) * _config.BloodMoon.AggroMultiplierBonus;
+        return (def.AggroRange * night) + WakeMargin;
     }
 
-    private readonly record struct Surroundings(float NearestSq, bool Near, bool Surplus);
+    // Lets a monster that no player could see or be noticed by skip its thinking, moving and colliding (ADR-118 D10).
+    // Waking goes by the position kept, which is exact for a monster at rest; going to rest reads the monster first.
+    private void RestOrWake(WorldSimulation world, ref TrackedMonster tracked, bool near, bool fresh, ulong now)
+    {
+        if (near)
+        {
+            if (tracked.Resting)
+            {
+                _ = world.Entities.RemoveComponent<Dormant>(tracked.Entity);
+                tracked.Resting = false;
+            }
+        }
+        else if (fresh)
+        {
+            if (!tracked.Called && now >= tracked.HurtUntil && IsIdle(world.Entities, tracked.Entity))
+            {
+                Rest(world, ref tracked);
+            }
+            else if (tracked.Resting)
+            {
+                _ = world.Entities.RemoveComponent<Dormant>(tracked.Entity);
+                tracked.Resting = false;
+            }
+        }
+    }
+
+    private static void Rest(WorldSimulation world, ref TrackedMonster tracked)
+    {
+        world.SetLinearVelocity(tracked.Entity, Vector2.Zero);
+        world.Entities.SetComponent(tracked.Entity, default(Dormant));
+        tracked.Resting = true;
+    }
+
+    // Not fighting, not on its way home and under no timed effect.
+    private static bool IsIdle(EntityRegistry entities, Entity monster) =>
+        (!entities.TryGetComponent(monster, out AiBrainComponent brain) ||
+         (brain.State is AiState.Idle or AiState.Patrol && !brain.TargetEntity.IsValid && !brain.Marches)) &&
+        (!entities.GetAttachmentStore<StatusEffectBuffer>().TryGet(monster, out StatusEffectBuffer? effects) ||
+         effects is null || effects.Count == 0);
 }

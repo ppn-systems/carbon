@@ -35,6 +35,7 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
     private readonly SpeciesSpawnTables _species;
     private readonly AnchorIndex _index = new();
     private readonly SpawnBudgets _budgets;
+    private readonly WanderingMonsters _monsters;
     private ScanAnchor[] _anchors = new ScanAnchor[64];
     private int _anchorCount;
     private ulong _scan;
@@ -65,6 +66,7 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
         _entropy = entropy;
         _species = new SpeciesSpawnTables(catalog, config, _scaling);
         _budgets = new SpawnBudgets(config, _index);
+        _monsters = new WanderingMonsters(config, entropy, _index, _budgets);
     }
 
     /// <inheritdoc/>
@@ -95,7 +97,7 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
     public MonsterRanksConfig Ranks => _config.Ranks;
 
     /// <summary>Gets the number of live monsters owned by this spawner.</summary>
-    public int LiveMonsterCount => _tracked.Count;
+    public int LiveMonsterCount => _monsters.Count;
 
     /// <summary>Gets the number of players the spawner holds state for.</summary>
     internal int PlayerStateCount => _budgets.PlayerCount;
@@ -116,7 +118,7 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
     /// Takes over a monster that another one called: it leaves as the spawner's own do when nobody is near, and counts
     /// for no budget.
     /// </summary>
-    public void TrackCalled(Entity monster) => _tracked.Add(new TrackedMonster { Entity = monster, Called = true });
+    public void TrackCalled(Entity monster) => _monsters.AddCalled(monster);
 
     /// <summary>
     /// Picks a species that lives at <paramref name="position"/> at its area level, for a group the world spawns and owns
@@ -169,7 +171,7 @@ public sealed partial class MonsterSpawnerSystem : ISimulationSystem
         Span<ScanAnchor> anchors = _anchors.AsSpan(0, _anchorCount);
         float reach = MathF.Max(MathF.Max(_config.DespawnFarDistance, _config.SpawnRadius), this.ViewHalfExtent);
         _index.Build(anchors, reach);
-        this.SweepMonsters(world, anchors, now, elapsed);
+        _monsters.Sweep(world, anchors, now, elapsed, _scan, this.IsNight, this.ViewHalfExtent);
         if (_config.PlayerBudget > 0)
         {
             this.Populate(world, anchors, now, elapsed);

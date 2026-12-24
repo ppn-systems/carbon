@@ -232,19 +232,7 @@ public sealed partial class MonsterSpawnerSystem
             affixMask,
             traits);
 
-        TrackedMonster tracked = new()
-        {
-            Entity = monster,
-            Position = position,
-            Health = stats.MaxHealth,
-            NightOnly = nightOnly,
-            Notice = this.NoticeRange(pickedDef),
-        };
         _budgets.Pay(anchors, position);
-        if (!this.Tally(anchors, position, 1, this.ViewHalfExtent + tracked.Notice, out _).Near)
-        {
-            Rest(world, ref tracked);
-        }
-        _tracked.Add(tracked);
+        _monsters.Add(world, anchors, monster, pickedDef, position, stats.MaxHealth, nightOnly, this.ViewHalfExtent);
     }
 }
