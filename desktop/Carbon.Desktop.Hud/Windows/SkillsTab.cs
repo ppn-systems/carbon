@@ -41,7 +41,7 @@ public sealed class SkillsTab : HudPlayerTab
         f.SpriteBatch.End();
 
         f.Geometry.Begin(f.ScreenProj);
-        _widget.DrawTopOverlayGeometry(f.Geometry, f.Font, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse);
+        _widget.DrawTopOverlayGeometry(f.Geometry, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse);
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
