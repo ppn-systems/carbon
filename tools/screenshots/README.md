@@ -132,7 +132,7 @@ minimap when it should not means its spawn override did not apply; check the hos
 
 ## Hero attack filmstrips
 
-`tools/screenshots/filmstrip.sh [out_dir]` runs the offline art showcase (`Carbon.Desktop --showcase`, no server) under
+`tools/screenshots/filmstrip.sh [out_dir]` runs the offline art showcase (`Carbon.ScreenshotTool --showcase`, no server) under
 xvfb. It writes its pages as PNG, including `hero_attacks.png`: one row per hero attack, sampled through the swing at
 world scale x2, with the same clip mapping, rig renderer and swing VFX as the world. `hero_impact.png` runs the real impact presenter for a
 whiff and a hit at a slime: the slime flashes only when the blade arrives, and the hit-stop frames are outlined in red. Run it on two commits to compare

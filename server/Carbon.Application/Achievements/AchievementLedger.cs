@@ -20,12 +20,13 @@ namespace Carbon.Application.Achievements;
 /// survives a leave until it is saved. Counting an event takes only the ledger's own gate and allocates nothing until
 /// an achievement is earned. The gate is a leaf: nothing is sent and no other service is called while it is held.
 /// </summary>
-public sealed partial class AchievementLedger : IAchievementRecorder, IAchievementService, IPlayerPresenceObserver
+public sealed class AchievementLedger : IAchievementRecorder, IAchievementService, IPlayerPresenceObserver
 {
     private readonly Lock _gate = new();
     private readonly Dictionary<Guid, AchievementEntry> _entries = [];
     private readonly Dictionary<ulong, AchievementEntry> _online = [];
     private readonly List<Task> _loads = [];
+    private readonly List<CharacterAchievementRecord> _saving = [];
     private readonly AchievementCatalog _catalog;
     private readonly IAchievementStore? _store;
     private readonly IAchievementOutboundSink _sink;
@@ -90,14 +91,13 @@ public sealed partial class AchievementLedger : IAchievementRecorder, IAchieveme
             {
                 entry.Seeds[index] = Math.Max(entry.Seeds[index], value);
             }
-            else if (value > entry.Counters[index])
+            else if (entry.Progress.Reach(counter, value))
             {
-                entry.Counters[index] = value;
                 entry.IsDirty = true;
-                _ = this.EarnLocked(entry, counter, notify: false);
+                _ = entry.Progress.Earn(counter);
                 connectionId = entry.ConnectionId;
-                title = entry.TitleId;
-                (counters, earned) = this.SnapshotLocked(entry);
+                title = entry.Progress.TitleId;
+                (counters, earned) = Snapshot(entry);
             }
         }
 
@@ -149,17 +149,17 @@ public sealed partial class AchievementLedger : IAchievementRecorder, IAchieveme
             _online[connectionId] = entry;
             foreach (AchievementEntry online in _online.Values)
             {
-                if (online.TitleId.Length > 0)
+                if (online.Progress.TitleId.Length > 0)
                 {
                     names.Add(online.Name);
-                    titles.Add(online.TitleId);
+                    titles.Add(online.Progress.TitleId);
                 }
             }
 
             if (entry.IsLoaded)
             {
-                (counters, earned) = this.SnapshotLocked(entry);
-                if (entry.TitleId.Length > 0)
+                (counters, earned) = Snapshot(entry);
+                if (entry.Progress.TitleId.Length > 0)
                 {
                     others = this.OthersLocked(connectionId);
                 }
@@ -169,10 +169,10 @@ public sealed partial class AchievementLedger : IAchievementRecorder, IAchieveme
         _sink.SendPlayerTitles([connectionId], replace: true, [.. names], [.. titles]);
         if (counters is not null)
         {
-            _sink.SendAchievementStatus(connectionId, isReply: false, AchievementResult.Ok, entry.TitleId, counters, earned);
+            _sink.SendAchievementStatus(connectionId, isReply: false, AchievementResult.Ok, entry.Progress.TitleId, counters, earned);
             if (others.Length > 0)
             {
-                _sink.SendPlayerTitles(others, replace: false, [characterName], [entry.TitleId]);
+                _sink.SendPlayerTitles(others, replace: false, [characterName], [entry.Progress.TitleId]);
             }
         }
 
@@ -217,23 +217,22 @@ public sealed partial class AchievementLedger : IAchievementRecorder, IAchieveme
             {
                 result = AchievementResult.NotReady;
             }
-            else if (action == AchievementAction.SelectTitle && !string.Equals(entry.TitleId, titleId, StringComparison.Ordinal))
+            else if (action == AchievementAction.SelectTitle && !string.Equals(entry.Progress.TitleId, titleId, StringComparison.Ordinal))
             {
-                if (titleId.Length > 0 && !this.HoldsLocked(entry, titleId))
+                if (!entry.Progress.TrySelectTitle(titleId))
                 {
                     result = AchievementResult.NotEarned;
                 }
                 else
                 {
-                    entry.TitleId = titleId;
                     entry.IsDirty = true;
                     name = entry.Name;
                     everyone = [.. _online.Keys];
                 }
             }
 
-            (counters, earned) = this.SnapshotLocked(entry);
-            title = entry.TitleId;
+            (counters, earned) = Snapshot(entry);
+            title = entry.Progress.TitleId;
         }
 
         _sink.SendAchievementStatus(connectionId, isReply: true, result, title, counters, earned);
@@ -243,6 +242,96 @@ public sealed partial class AchievementLedger : IAchievementRecorder, IAchieveme
         }
 
         this.StartLoad(entry);
+    }
+
+    /// <summary>Waits for every load that has started (tests, shutdown).</summary>
+    public Task WaitForLoadsAsync()
+    {
+        lock (_gate)
+        {
+            return Task.WhenAll(_loads);
+        }
+    }
+
+    /// <summary>Saves every changed character, retries failed loads and forgets saved characters who left.</summary>
+    public async Task FlushAsync(CancellationToken ct = default)
+    {
+        List<AchievementEntry> unloaded = [];
+        lock (_gate)
+        {
+            foreach (AchievementEntry entry in _entries.Values)
+            {
+                if (!entry.IsLoaded)
+                {
+                    unloaded.Add(entry);
+                }
+            }
+        }
+
+        foreach (AchievementEntry entry in unloaded)
+        {
+            this.StartLoad(entry);
+        }
+
+        await this.WaitForLoadsAsync().ConfigureAwait(false);
+        lock (_gate)
+        {
+            _ = _loads.RemoveAll(static t => t.IsCompleted);
+            _saving.Clear();
+            foreach (AchievementEntry entry in _entries.Values)
+            {
+                if (entry.IsLoaded && entry.IsDirty)
+                {
+                    _saving.Add(AchievementRecordText.Write(entry.CharacterId, entry.Progress));
+                    entry.IsDirty = false;
+                }
+            }
+        }
+
+        foreach (CharacterAchievementRecord record in _saving.ToArray())
+        {
+            if (_store is null)
+            {
+                break;
+            }
+
+            try
+            {
+                await _store.UpsertAsync(record, ct).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                lock (_gate)
+                {
+                    this.EntryLocked(record.CharacterId).IsDirty = true;
+                }
+
+                _logger?.LogWarning(ex, "Failed to persist achievements for character {CharacterId}", record.CharacterId);
+            }
+        }
+
+        // Without a store the entries are the only copy.
+        if (_store is null)
+        {
+            return;
+        }
+
+        lock (_gate)
+        {
+            List<Guid> gone = [];
+            foreach (AchievementEntry entry in _entries.Values)
+            {
+                if (entry.ConnectionId == 0UL && entry.IsLoaded && !entry.IsDirty)
+                {
+                    gone.Add(entry.CharacterId);
+                }
+            }
+
+            foreach (Guid id in gone)
+            {
+                _ = _entries.Remove(id);
+            }
+        }
     }
 
     private void Record(Guid characterId, AchievementCounter counter, uint amount, bool sum)
@@ -257,9 +346,13 @@ public sealed partial class AchievementLedger : IAchievementRecorder, IAchieveme
                 return;
             }
 
-            if (ApplyLocked(entry, counter, amount, sum) && entry.IsLoaded)
+            if (sum ? entry.Progress.Add(counter, amount) : entry.Progress.Reach(counter, amount))
             {
-                earned = this.EarnLocked(entry, counter, notify: true);
+                entry.IsDirty = true;
+                if (entry.IsLoaded)
+                {
+                    earned = entry.Progress.Earn(counter);
+                }
             }
         }
 
@@ -271,50 +364,91 @@ public sealed partial class AchievementLedger : IAchievementRecorder, IAchieveme
         this.StartLoad(entry);
     }
 
-    private static bool ApplyLocked(AchievementEntry entry, AchievementCounter counter, uint amount, bool sum)
+    private void StartLoad(AchievementEntry entry)
     {
-        int index = (int)counter;
-        uint previous = entry.Counters[index];
-        uint next = sum ? (previous > uint.MaxValue - amount ? uint.MaxValue : previous + amount) : Math.Max(previous, amount);
-        if (next == previous)
+        lock (_gate)
         {
-            return false;
+            if (entry.IsLoaded || entry.IsLoading)
+            {
+                return;
+            }
+
+            entry.IsLoading = true;
         }
 
-        entry.Counters[index] = next;
-        entry.IsDirty = true;
-        return true;
+        Task load = this.LoadAsync(entry);
+        lock (_gate)
+        {
+            if (!load.IsCompleted)
+            {
+                _loads.Add(load);
+            }
+        }
     }
 
-    // Returns the newly earned achievements to announce, or null (the usual case, without allocating).
-    private List<AchievementDefinition>? EarnLocked(AchievementEntry entry, AchievementCounter counter, bool notify)
+    private async Task LoadAsync(AchievementEntry entry)
     {
-        List<AchievementDefinition>? fired = null;
-        uint value = entry.Counters[(int)counter];
-        ReadOnlySpan<AchievementDefinition> definitions = _catalog.For(counter);
-        for (int i = 0; i < definitions.Length; i++)
+        try
         {
-            AchievementDefinition definition = definitions[i];
-            if (value < definition.Goal)
+            CharacterAchievementRecord? record = _store is null
+                ? null
+                : await _store.LoadAsync(entry.CharacterId).ConfigureAwait(false);
+            uint[]? history = record is null && _history is not null
+                ? await _history.ReadAsync(entry.CharacterId).ConfigureAwait(false)
+                : null;
+            this.CompleteLoad(entry, record, history);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Nothing is saved for an unloaded entry, so the stored progress is never overwritten; a later flush retries.
+            lock (_gate)
             {
-                continue;
+                entry.IsLoading = false;
             }
 
-            int index = _catalog.IndexOf(definition.Id);
-            if (entry.Earned[index])
-            {
-                continue;
-            }
+            _logger?.LogWarning(ex, "Failed to load achievements for character {CharacterId}", entry.CharacterId);
+        }
+    }
 
-            entry.Earned[index] = true;
-            entry.IsDirty = true;
-            if (notify)
+    private void CompleteLoad(AchievementEntry entry, CharacterAchievementRecord? record, uint[]? history)
+    {
+        AchievementProgress? saved = record is null ? null : AchievementRecordText.Read(_catalog, record);
+        List<AchievementDefinition>? earned;
+        uint[] counters;
+        string[] ids;
+        string title;
+        ulong connectionId;
+        ulong[] others = [];
+        lock (_gate)
+        {
+            // History was earned before this session: Creative Mode must not drop it, because it is read only once.
+            ReadOnlySpan<uint> seeds = entry.IsCreative ? default : entry.Seeds;
+            earned = entry.Progress.Merge(saved, seeds, history, out bool changed);
+            entry.IsDirty |= changed;
+            entry.IsLoaded = true;
+            entry.IsLoading = false;
+            connectionId = entry.ConnectionId;
+            title = entry.Progress.TitleId;
+            (counters, ids) = Snapshot(entry);
+            if (connectionId != 0UL && title.Length > 0)
             {
-                (fired ??= []).Add(definition);
+                others = [.. _online.Keys];
             }
         }
 
-        return fired;
+        if (earned is not null)
+        {
+            this.Announce(entry, earned);
+        }
+        else if (connectionId != 0UL)
+        {
+            _sink.SendAchievementStatus(connectionId, isReply: false, AchievementResult.Ok, title, counters, ids);
+        }
+
+        if (others.Length > 0)
+        {
+            _sink.SendPlayerTitles(others, replace: false, [entry.Name], [title]);
+        }
     }
 
     private void Announce(AchievementEntry entry, List<AchievementDefinition> earned)
@@ -328,8 +462,8 @@ public sealed partial class AchievementLedger : IAchievementRecorder, IAchieveme
         {
             connectionId = entry.ConnectionId;
             name = entry.Name;
-            title = entry.TitleId;
-            (counters, ids) = this.SnapshotLocked(entry);
+            title = entry.Progress.TitleId;
+            (counters, ids) = Snapshot(entry);
         }
 
         if (connectionId == 0UL)
@@ -354,33 +488,19 @@ public sealed partial class AchievementLedger : IAchievementRecorder, IAchieveme
         _sink.SendAchievementStatus(connectionId, isReply: false, AchievementResult.Ok, title, counters, ids);
     }
 
-    private bool HoldsLocked(AchievementEntry entry, string titleId) =>
-        _catalog.TryGetByTitle(titleId, out AchievementDefinition? definition) && entry.Earned[_catalog.IndexOf(definition!.Id)];
-
     private AchievementEntry EntryLocked(Guid characterId)
     {
         if (!_entries.TryGetValue(characterId, out AchievementEntry? entry))
         {
-            entry = new AchievementEntry(characterId, _catalog.Achievements.Count);
+            entry = new AchievementEntry(characterId, _catalog);
             _entries[characterId] = entry;
         }
 
         return entry;
     }
 
-    private (uint[] Counters, string[] Earned) SnapshotLocked(AchievementEntry entry)
-    {
-        List<string> earned = [];
-        for (int i = 0; i < entry.Earned.Length; i++)
-        {
-            if (entry.Earned[i])
-            {
-                earned.Add(_catalog.Achievements[i].Id);
-            }
-        }
-
-        return ([.. entry.Counters], [.. earned]);
-    }
+    private static (uint[] Counters, string[] Earned) Snapshot(AchievementEntry entry) =>
+        ([.. entry.Progress.Counters], entry.Progress.EarnedIds());
 
     private ulong[] OthersLocked(ulong connectionId)
     {
