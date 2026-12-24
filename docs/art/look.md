@@ -1,0 +1,20 @@
+# The look: warm lantern, night glass
+
+A crisp pixel world under one upper-left light; calm dark glass with one ember accent over it. These rules hold for every screen. The window and menu details are in [hud-ui.md](hud-ui.md) and [menu-ui.md](menu-ui.md); the pixel grid is [ADR-051](../adr/ADR-051-pixel-art-render-mode.md) and night darkness [ADR-068](../adr/ADR-068-lunar-cycle-night-darkness-and-blood-moon.md).
+
+## Rules
+
+1. **Two layers, never mixed.** The world is square art pixels on one grid (one art pixel is `GeometryBatch.MinLineThickness`, about 1.5 world units at 900p): figures, items, plants, tiles, shadows on the ground, hit effects. The smooth layer is panels, text, light map, fog and vignette. No smooth circle or thin vector line on a figure or on the ground; build it from cells, or from an ellipse with a hard edge.
+2. **Light comes from the upper left.** Highlight on top and left, shade on bottom and right, also when a figure is mirrored. The ground shadow is blue-violet `#121628`, never pure black.
+3. **Shade by hue.** Light bands turn to warm yellow, dark bands to blue-violet. A material has at most 3 values plus outline.
+4. **Outline.** Figures, items and props have a one-pixel near-black outline (`#0F172A` or `#141824`). Rarity, forge and element colour never replace it; they sit outside it or in the highlights.
+5. **Palette.** UI: glass `#0B0F18`, hairline white alpha 30, ember `#D67A3E` (the action or the active thing), text `#ECF0F5`, muted `#98A3B4`, brass `#E0CA98`, good `#60A880`, warning `#BE9C62`, bad `#BC4C52`. World: saturated focus (fire `#FF9A3C`, waystone `#6FC8FF`) on calm ground. Rarity: `#5CB868`, `#4C92E6`, `#B068E2`, `#EEA034`.
+6. **Silhouette first.** Species, armour piece, icon and skill are told apart in solid black at game size. Colour alone never carries meaning.
+7. **Empty space is calm, detail comes in clusters.** No evenly scattered marks: groups with bare ground between them. One focal point per screen; the HUD never outshines it.
+8. **Motion has weight.** Anticipate, strike, settle. UI enters in 160 to 220 ms (ease-out-back, s = 1.4) and leaves in 110 to 150 ms (ease-in). Positions snap to whole pixels. `ReduceMotion` stops slides, scaling, bounce and kicks and leaves fades; nature's sway of up to 2 art pixels stays. `ReduceFlashes` scales white flashes to 35 % and turns pulses into a steady state.
+9. **Shape of the UI.** One plate (`HudPlate`), one set of text scales (`UiMetrics`), an 8 px grid, right edges at viewport width minus 16. Meaning is a 3 px bar on the left or under a cell, never a coloured full outline. No ornament.
+10. **Budget.** Zero allocations per frame, no new full-screen pass, no new draw call per frame, at most +0.3 ms CPU p50 per change on the reference scene (`CARBON_FRAME_STATS=360`, before and after). The Low preset draws static shapes only.
+
+## Shared parts
+
+The curves are in `UiMotion` and the spring in `UiSpring` (`desktop/Carbon.Desktop.Ui/Skin`); use them instead of a curve of your own.

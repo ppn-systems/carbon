@@ -49,7 +49,7 @@ internal static class MenuPalette
     public static readonly ColorRgba Divider = new(212, 186, 130, 120);
 
     /// <summary>The empty track of the password strength meter.</summary>
-    public static readonly ColorRgba MeterTrack = new(34, 40, 54, 255);
+    public static readonly ColorRgba MeterTrack = new(255, 255, 255, 36);
 
     /// <summary>Gets the field fill the text colours are checked against.</summary>
     internal static ColorRgba FieldFill => UiPalette.SlotFill;
