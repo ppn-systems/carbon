@@ -28,16 +28,16 @@ public sealed partial class MultiplayerSession
 
     private void MakeLocalPlayerSwimmer()
     {
-        if (_world.Simulation is not null && _world.Simulation.Entities.HasCollider(_localPlayer))
+        if (_world.Simulation is not null && _world.Simulation.Entities.HasCollider(_avatar.Entity))
         {
-            Collider2D collider = _world.Simulation.Entities.GetCollider(_localPlayer);
-            _world.Simulation.Entities.SetCollider(_localPlayer, SwimmingColliders.AsSwimmer(collider));
+            Collider2D collider = _world.Simulation.Entities.GetCollider(_avatar.Entity);
+            _world.Simulation.Entities.SetCollider(_avatar.Entity, SwimmingColliders.AsSwimmer(collider));
         }
     }
 
     private void SyncLocalPlayerCreativePhysicsLocked()
     {
-        if (_world.Simulation is null || !_world.Simulation.Entities.IsAlive(_localPlayer))
+        if (_world.Simulation is null || !_world.Simulation.Entities.IsAlive(_avatar.Entity))
         {
             return;
         }
@@ -45,15 +45,15 @@ public sealed partial class MultiplayerSession
         bool flying = ((_local.Traits & Carbon.Contracts.Common.CharacterTraits.CreativeMode) != 0) &&
                       ((_local.Traits & Carbon.Contracts.Common.CharacterTraits.CreativeFlying) != 0);
 
-        if (_world.Simulation.Entities.HasCollider(_localPlayer))
+        if (_world.Simulation.Entities.HasCollider(_avatar.Entity))
         {
-            Collider2D baseCol = _world.Simulation.Entities.GetCollider(_localPlayer) with { Mask = uint.MaxValue };
+            Collider2D baseCol = _world.Simulation.Entities.GetCollider(_avatar.Entity) with { Mask = uint.MaxValue };
             _world.Simulation.Entities.SetCollider(
-                _localPlayer,
+                _avatar.Entity,
                 flying ? CreativeColliders.AsNoClip(baseCol) : SwimmingColliders.AsSwimmer(baseCol));
         }
 
-        JumpComponent jump = _world.Simulation.Entities.TryGetComponent(_localPlayer, out JumpComponent existingJump)
+        JumpComponent jump = _world.Simulation.Entities.TryGetComponent(_avatar.Entity, out JumpComponent existingJump)
             ? existingJump
             : default;
         if (flying)
@@ -74,13 +74,13 @@ public sealed partial class MultiplayerSession
             jump.CooldownRemaining = 0f;
             jump.PreviousVisualHeight = MathF.Max(0f, currentH);
             jump.VisualHeight = CreativeColliders.FlightVisualHeight;
-            _world.Simulation.Entities.SetComponent(_localPlayer, in jump);
+            _world.Simulation.Entities.SetComponent(_avatar.Entity, in jump);
         }
         else if (!jump.IsAirborne && (jump.VisualHeight != 0f || jump.PreviousVisualHeight != 0f))
         {
             jump.PreviousVisualHeight = jump.VisualHeight;
             jump.VisualHeight = 0f;
-            _world.Simulation.Entities.SetComponent(_localPlayer, in jump);
+            _world.Simulation.Entities.SetComponent(_avatar.Entity, in jump);
         }
     }
 }

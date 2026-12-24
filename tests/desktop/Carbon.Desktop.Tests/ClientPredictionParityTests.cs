@@ -115,7 +115,7 @@ public sealed class ClientPredictionParityTests
 
         ReplicatedWorld world = (ReplicatedWorld)typeof(MultiplayerSession).GetField("_world", Private)!.GetValue(session)!;
         world.Simulation = sim;
-        typeof(MultiplayerSession).GetField("_localPlayer", Private)!.SetValue(session, player);
+        ((LocalAvatar)typeof(MultiplayerSession).GetField("_avatar", Private)!.GetValue(session)!).Entity = player;
         world.ChunkWorld = new Carbon.Maps.Streaming.ChunkWorld2D(
             new Carbon.Maps.Generators.ProceduralWorldGenerator(1337UL),
             tileSize: 32f);

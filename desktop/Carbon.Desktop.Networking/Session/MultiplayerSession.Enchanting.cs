@@ -71,9 +71,7 @@ public sealed partial class MultiplayerSession
             return;
         }
 
-        Vector2 pos = _world.Simulation is not null && _world.Simulation.Entities.IsAlive(_localPlayer)
-            ? _world.Simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
-            : Vector2.Zero;
+        Vector2 pos = _avatar.PositionLocked;
         _feedback.Combat.Add(new CombatFeedbackEvent(
             pos + new Vector2(0f, -16f),
             0f,

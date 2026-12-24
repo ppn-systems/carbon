@@ -22,7 +22,7 @@ public sealed partial class MultiplayerSession
             lock (_world.Gate)
             {
                 ChunkWorld2D? world = _world.ChunkWorld;
-                if (world is null || _structures.Current is not { } catalog || _world.Simulation is null || !_world.Simulation.Entities.IsAlive(_localPlayer))
+                if (world is null || _structures.Current is not { } catalog || _world.Simulation is null || !_world.Simulation.Entities.IsAlive(_avatar.Entity))
                 {
                     return 0;
                 }
@@ -33,10 +33,10 @@ public sealed partial class MultiplayerSession
                     _cosinessWorld = world;
                 }
 
-                Vector2 pos = _world.Simulation.GetInterpolatedPosition(_localPlayer);
+                Vector2 pos = _world.Simulation.GetInterpolatedPosition(_avatar.Entity);
                 RoomCosiness room = _cosiness!.Get(
-                    (int)MathF.Floor(pos.X / _tileSize), (int)MathF.Floor(pos.Y / _tileSize), catalog);
-                return room.OwnerId == 0 || room.OwnerId == StructureOwners.OwnerIdOf(_activeCharacterId) ? room.Level : (byte)0;
+                    (int)MathF.Floor(pos.X / _avatar.TileSize), (int)MathF.Floor(pos.Y / _avatar.TileSize), catalog);
+                return room.OwnerId == 0 || room.OwnerId == StructureOwners.OwnerIdOf(_avatar.CharacterId) ? room.Level : (byte)0;
             }
         }
     }

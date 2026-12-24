@@ -9,6 +9,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Host.Tests;
 using Carbon.Items.Catalog;
@@ -71,7 +72,7 @@ public sealed class BoatVoyageTests
         ReplicatedWorld world = (ReplicatedWorld)typeof(MultiplayerSession).GetField("_world", Private)!.GetValue(client)!;
         world.Simulation = sim;
         world.ChunkWorld = map;
-        typeof(MultiplayerSession).GetField("_localPlayer", Private)!.SetValue(client, player);
+        ((LocalAvatar)typeof(MultiplayerSession).GetField("_avatar", Private)!.GetValue(client)!).Entity = player;
         _ = typeof(MultiplayerSession).GetMethod("MakeLocalPlayerSwimmer", Private)!.Invoke(client, null);
         client.Inventory.SetSlot(0, bag.GetSlot(0));
         client.Inventory.SetSlot(1, bag.GetSlot(1));

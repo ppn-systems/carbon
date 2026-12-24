@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using System.Threading;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.World;
 
@@ -18,5 +17,5 @@ public sealed partial class MultiplayerSession
     public (uint Count, Vector2 Position) LandedStrikes => _lightning.Landed();
 
     private void OnLightningWarning(LightningWarning packet) =>
-        _lightning.OnWarning(packet, Volatile.Read(ref _latestServerTime), _tickRate);
+        _lightning.OnWarning(packet, _clock.Time, _clock.TickRate);
 }

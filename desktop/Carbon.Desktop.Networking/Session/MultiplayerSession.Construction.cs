@@ -106,8 +106,8 @@ public sealed partial class MultiplayerSession
         _world.GeneratorKind = string.IsNullOrWhiteSpace(generatorKind) ? "skyhaven" : generatorKind;
         _world.Seed = worldSeed;
 
-        Carbon.Maps.Generators.IWorldGenerator generator = this.CreateZoneGenerator(_world.GeneratorKind, worldSeed, frequency, _tileSize);
-        _world.ChunkWorld = new ChunkWorld2D(generator, _tileSize, frequency) { WaterRules = _waterRules.Current };
+        Carbon.Maps.Generators.IWorldGenerator generator = this.CreateZoneGenerator(_world.GeneratorKind, worldSeed, frequency, _avatar.TileSize);
+        _world.ChunkWorld = new ChunkWorld2D(generator, _avatar.TileSize, frequency) { WaterRules = _waterRules.Current };
         if (string.Equals(_world.GeneratorKind, "skyhaven", StringComparison.OrdinalIgnoreCase))
         {
             Carbon.Maps.Worlds.SkyhavenLayout.MaterializeSkyhaven(_world.ChunkWorld, generator.Structures);
@@ -120,22 +120,22 @@ public sealed partial class MultiplayerSession
         _construction.ClearLocked();
         _cavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(_world.ChunkWorld);
         this.StreamAndMaterializeAroundLocked(_world.ChunkWorld, initialPos, chunkRadius: 4, evictionRadius: 8);
-        _world.Simulation = new WorldSimulation(_tickRate, _tileSize)
+        _world.Simulation = new WorldSimulation(_clock.TickRate, _avatar.TileSize)
         {
             WorldPhysics = _world.ChunkWorld,
         };
-        _localPlayer = _world.Simulation.SpawnNetworkEntity(_localNetworkId, initialPos, radius: 7f);
+        _avatar.Entity = _world.Simulation.SpawnNetworkEntity(_avatar.NetworkId, initialPos, radius: 7f);
         this.SyncLocalPlayerCreativePhysicsLocked();
-        _world.Simulation.Entities.SetVelocity(_localPlayer, new Velocity2D(0f, 0f, 5f));
-        this.RefreshWorldReadyLocked();
+        _world.Simulation.Entities.SetVelocity(_avatar.Entity, new Velocity2D(0f, 0f, 5f));
+        _avatar.RefreshReadyLocked();
     }
 
     internal void StreamAndMaterializeAroundLocked(ChunkWorld2D chunkWorld, Vector2 centerWorldPos, int chunkRadius, int evictionRadius)
     {
         chunkWorld.UpdateAroundPosition(centerWorldPos, chunkRadius, evictionRadius);
 
-        int centerChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(centerWorldPos.X / _tileSize));
-        int centerChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(centerWorldPos.Y / _tileSize));
+        int centerChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(centerWorldPos.X / _avatar.TileSize));
+        int centerChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(centerWorldPos.Y / _avatar.TileSize));
         _lastStreamedChunkWorld = chunkWorld;
         _lastStreamedChunkX = centerChunkX;
         _lastStreamedChunkY = centerChunkY;
@@ -187,7 +187,7 @@ public sealed partial class MultiplayerSession
                 return BuildOutcomeCode.NotFound;
             }
 
-            return _construction.PreviewLocked(_world.ChunkWorld, catalog, remotes, local, _tileSize, tileX, tileY, type, rotation);
+            return _construction.PreviewLocked(_world.ChunkWorld, catalog, remotes, local, _avatar.TileSize, tileX, tileY, type, rotation);
         }
     }
 

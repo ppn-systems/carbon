@@ -494,7 +494,7 @@ public sealed partial class MultiplayerSession
             _currentAction = ActionState.None;
             _combo.Reset();
 
-            _activeCharacterName = _characterNames.TryGetValue(characterId, out string? cachedName)
+            _avatar.CharacterName = _characterNames.TryGetValue(characterId, out string? cachedName)
                 ? cachedName
                 : _options.CharacterName;
 
@@ -508,7 +508,7 @@ public sealed partial class MultiplayerSession
                 initialPos);
         }
 
-        _activeCharacterId = characterId;
+        _avatar.CharacterId = characterId;
         _connection.OnEnteredWorld();
 
         await this.FetchInventorySnapshotAsync(tcp, reqOpts, ct).ConfigureAwait(false);
@@ -524,7 +524,7 @@ public sealed partial class MultiplayerSession
     public async Task LogoutAsync(CancellationToken ct = default)
     {
         _connection.DisableAutoReconnect();
-        _activeCharacterId = Guid.Empty;
+        _avatar.CharacterId = Guid.Empty;
         _connection.ForgetCredentials();
 
         await _connection.AcquireConnectGateAsync(ct).ConfigureAwait(false);
@@ -549,7 +549,7 @@ public sealed partial class MultiplayerSession
 
             this.ClearWorldState();
             _connection.IsSignedIn = false;
-            _activeCharacterName = string.Empty;
+            _avatar.CharacterName = string.Empty;
         }
         finally
         {

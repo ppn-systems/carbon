@@ -141,7 +141,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             return;
         }
 
-        _connection.MonitorHealth(frameDt, _activeCharacterId != Guid.Empty, _onConnectionLost, _fullReconnect);
+        _connection.MonitorHealth(frameDt, _avatar.CharacterId != Guid.Empty, _onConnectionLost, _fullReconnect);
     }
 
     private void OnConnectionLost()
@@ -183,7 +183,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 if (Volatile.Read(ref _disposedFlag) != 0 ||
                     !_connection.IsAutoReconnectEnabled ||
                     !this.IsReady ||
-                    _activeCharacterId == Guid.Empty ||
+                    _avatar.CharacterId == Guid.Empty ||
                     string.IsNullOrWhiteSpace(_connection.ReconnectHost) ||
                     _connection.ReconnectPort == 0 ||
                     ((string.IsNullOrEmpty(_connection.LastUsername) || string.IsNullOrEmpty(_connection.LastPassword)) && _connection.LastToken.IsZero))
@@ -223,7 +223,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                     }
 
                     using PacketScope<CharacterSelect> selectLease = PacketFactory<CharacterSelect>.Acquire();
-                    selectLease.Value.CharacterId = _activeCharacterId;
+                    selectLease.Value.CharacterId = _avatar.CharacterId;
 
                     lock (_world.Gate)
                     {
@@ -303,9 +303,9 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         _world.DirtyChunks.Clear();
         _reconciler.Clear();
         _clientTick = 0U;
-        Volatile.Write(ref _latestServerTime, enter.TickRate > 0 ? enter.ServerTick / (double)enter.TickRate : 0.0);
+        _clock.Time = enter.TickRate > 0 ? enter.ServerTick / (double)enter.TickRate : 0.0;
         _hasServerReconcile = false;
-        _visualOffset = Vector2.Zero;
+        _avatar.VisualOffset = Vector2.Zero;
         _selectedSlot = enter.SelectedHotbarSlot < 9 ? enter.SelectedHotbarSlot : (byte)0;
         this.ResetStaminaPrediction(enter.CurrentStamina);
         _local.ApplyEnterWorld(enter, resetNeedsAndWallet);
@@ -314,9 +314,9 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         _lockedTargetNetworkId = 0UL;
         _wasMovingLastTick = false;
         _idleKeepAliveTimer = 0f;
-        _tileSize = enter.TileSize > 0f ? enter.TileSize : 32f;
-        _tickRate = enter.TickRate > 0 ? enter.TickRate : (ushort)30;
-        _localNetworkId = enter.PlayerNetworkId;
+        _avatar.TileSize = enter.TileSize > 0f ? enter.TileSize : 32f;
+        _clock.TickRate = enter.TickRate > 0 ? enter.TickRate : (ushort)30;
+        _avatar.NetworkId = enter.PlayerNetworkId;
     }
 
     /// <inheritdoc />
@@ -351,12 +351,12 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         {
             if (_world.ChunkWorld is not null &&
                 _world.Simulation is not null &&
-                _world.Simulation.Entities.IsAlive(_localPlayer) &&
+                _world.Simulation.Entities.IsAlive(_avatar.Entity) &&
                 _world.Seed == worldSeed)
             {
-                _world.Simulation.BindNetworkIdentity(_localPlayer, _localNetworkId);
-                _world.Simulation.Entities.GetTransform(_localPlayer).Position = rejoinPos;
-                _world.Simulation.EnqueueCommand(SimulationCommand.Teleport(_localPlayer, rejoinPos));
+                _world.Simulation.BindNetworkIdentity(_avatar.Entity, _avatar.NetworkId);
+                _world.Simulation.Entities.GetTransform(_avatar.Entity).Position = rejoinPos;
+                _world.Simulation.EnqueueCommand(SimulationCommand.Teleport(_avatar.Entity, rejoinPos));
                 this.StreamAndMaterializeAroundLocked(_world.ChunkWorld, rejoinPos, chunkRadius: 4, evictionRadius: 8);
             }
             else
@@ -368,10 +368,10 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
     private void OnWorldEnvironmentSync(WorldEnvironmentSync pkt)
     {
-        if (pkt.ServerTick > 0UL && _tickRate > 0)
+        if (pkt.ServerTick > 0UL && _clock.TickRate > 0)
         {
-            double pktTime = pkt.ServerTick / (double)_tickRate;
-            Volatile.Write(ref _latestServerTime, pktTime);
+            double pktTime = pkt.ServerTick / (double)_clock.TickRate;
+            _clock.Time = pktTime;
         }
 
         _environment = new ReplicatedEnvironmentState(
@@ -404,7 +404,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         int generation;
         lock (_world.Gate)
         {
-            _localNetworkId = transfer.PlayerNetworkId;
+            _avatar.NetworkId = transfer.PlayerNetworkId;
             _world.ClearEntities();
             _cachedRemoteViews = [];
             _remoteViewsDirty = true;
@@ -428,7 +428,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     {
         lock (_world.Gate)
         {
-            _localNetworkId = evt.PlayerNetworkId;
+            _avatar.NetworkId = evt.PlayerNetworkId;
             if (evt.WorldGeneration == 0)
             {
                 _world.ClearEntities();
@@ -446,9 +446,9 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             _world.DirtyChunks.Clear();
             _pendingServerReconcile = Vector2.Zero;
             _pendingServerVelocity = Vector2.Zero;
-            if (evt.ServerTick > 0UL && _tickRate > 0)
+            if (evt.ServerTick > 0UL && _clock.TickRate > 0)
             {
-                Volatile.Write(ref _latestServerTime, evt.ServerTick / (double)_tickRate);
+                _clock.Time = evt.ServerTick / (double)_clock.TickRate;
             }
 
             if (_environment is { } env && env.ServerTick < evt.ServerTick)
@@ -494,8 +494,8 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             return;
         }
 
-        int cx0 = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.X / _tileSize));
-        int cy0 = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.Y / _tileSize));
+        int cx0 = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.X / _avatar.TileSize));
+        int cy0 = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.Y / _avatar.TileSize));
         Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
         int count = _chunkRequests.Collect(cx0, cy0, NowSeconds(), keys);
         for (int i = 0; i < count; i++)
@@ -601,7 +601,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
     internal void OnEntitySpawn(EntitySpawn pkt)
     {
-        if (pkt.NetworkId == _localNetworkId)
+        if (pkt.NetworkId == _avatar.NetworkId)
         {
             lock (_world.Gate)
             {
@@ -617,7 +617,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
         lock (_world.Gate)
         {
-            EntitySnapshotApplier.ApplySpawn(state, _latestServerTime, _world.RemoteEntities);
+            EntitySnapshotApplier.ApplySpawn(state, _clock.Time, _world.RemoteEntities);
             _remoteViewsDirty = true;
         }
     }
@@ -636,7 +636,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         {
             if (_world.RemoteEntities.TryRemove(pkt.NetworkId, out RemoteEntityState? removed))
             {
-                double renderTime = Math.Max(0.0, _latestServerTime - InterpolationDelaySeconds);
+                double renderTime = Math.Max(0.0, _clock.Time - InterpolationDelaySeconds);
                 RemoteEntityView view = this.BuildRemoteView(removed, GameText.Current, renderTime);
                 if (IsKilledMonster(removed))
                 {
@@ -660,7 +660,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     {
         lock (_world.Gate)
         {
-            if (pkt.NetworkId == _localNetworkId)
+            if (pkt.NetworkId == _avatar.NetworkId)
             {
                 _local.Power = Math.Max(100UL, pkt.Power);
                 if (pkt.MaxHealth > 0f)
@@ -714,9 +714,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
             _stamina.SyncCurrent(pkt.CurrentStamina);
             this.SyncLocalPlayerCreativePhysicsLocked();
 
-            Vector2 localPos = _world.Simulation is not null && _world.Simulation.Entities.IsAlive(_localPlayer)
-                ? _world.Simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
-                : Vector2.Zero;
+            Vector2 localPos = _avatar.PositionLocked;
 
             if (powerGain > 0UL && _inventoryLoaded)
             {
@@ -742,7 +740,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
         lock (_world.Gate)
         {
-            if (pkt.CasterNetworkId != _localNetworkId &&
+            if (pkt.CasterNetworkId != _avatar.NetworkId &&
                 _world.RemoteEntities.TryGetValue(pkt.CasterNetworkId, out RemoteEntityState? caster))
             {
                 Vector2 delta = new(pkt.AimX - caster.Position.X, pkt.AimY - caster.Position.Y);
@@ -804,7 +802,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 return;
             }
 
-            attacker.ApplyAttackPhase(pkt, _tickRate);
+            attacker.ApplyAttackPhase(pkt, _clock.TickRate);
             if (pkt.Phase == AttackPhase.Active && pkt.VisualVfxId != 0 && Enum.IsDefined((VfxClipId)pkt.VisualVfxId))
             {
                 Vector2 vfxPos = pkt.AttackKind is AttackKind.Spell or AttackKind.Leap
@@ -823,7 +821,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                     attacker.Position + new Vector2(0f, -26f),
                     0f,
                     0.95f));
-                float windupSecs = pkt.PhaseDurationTicks / (float)Math.Max(1, (int)_tickRate);
+                float windupSecs = pkt.PhaseDurationTicks / (float)Math.Max(1, (int)_clock.TickRate);
                 float ringScale = pkt.AreaRadius > 1f ? Math.Clamp(pkt.AreaRadius / 48f, 0.75f, 2.0f) : 1.0f;
                 _feedback.Vfx.Add(new WorldVfxEvent(
                     VfxClipId.ChargeUpSmall,
@@ -839,16 +837,16 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
     private void OnEntityDeltaBatch(EntityDeltaBatch pkt)
     {
-        double snapshotTime = pkt.ServerTick / (double)_tickRate;
+        double snapshotTime = pkt.ServerTick / (double)_clock.TickRate;
         lock (_world.Gate)
         {
-            Volatile.Write(ref _latestServerTime, Math.Max(_latestServerTime, snapshotTime));
+            _clock.Time = Math.Max(_clock.Time, snapshotTime);
             _pendingServerAckTick = pkt.LastProcessedClientTick;
             _pendingServerReconcile = new Vector2(pkt.SelfPositionX, pkt.SelfPositionY);
             _pendingServerVelocity = Vector2.Zero;
             _hasServerReconcile = true;
 
-            EntitySnapshotApplier.ApplyDeltaBatch(pkt, snapshotTime, _localNetworkId, _local, _world.RemoteEntities);
+            EntitySnapshotApplier.ApplyDeltaBatch(pkt, snapshotTime, _avatar.NetworkId, _local, _world.RemoteEntities);
             _remoteViewsDirty = true;
         }
     }
@@ -861,12 +859,10 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         lock (_world.Gate)
         {
             _remoteViewsDirty = true;
-            Vector2 worldPos = _world.Simulation is not null && _world.Simulation.Entities.IsAlive(_localPlayer)
-                ? _world.Simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
-                : Vector2.Zero;
+            Vector2 worldPos = _avatar.PositionLocked;
             float defenderMax = 0f;
 
-            if (pkt.DefenderNetworkId == _localNetworkId)
+            if (pkt.DefenderNetworkId == _avatar.NetworkId)
             {
                 _local.Health = pkt.RemainingHealth;
                 defenderMax = _local.MaxHealth;
@@ -892,7 +888,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 defenderState.CurrentHealth = pkt.RemainingHealth;
                 defenderMax = defenderState.MaxHealth;
                 worldPos = defenderState.Position;
-                if (pkt.Damage > 0f && CombatPacketViews.FlashesDefenderOnArrival(pkt.AttackerNetworkId, _localNetworkId))
+                if (pkt.Damage > 0f && CombatPacketViews.FlashesDefenderOnArrival(pkt.AttackerNetworkId, _avatar.NetworkId))
                 {
                     defenderState.HitFlashTimer = 0.16f;
                 }
@@ -910,7 +906,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                     // targets cannot have health overwritten by an older in-flight delta or vanish silently.
                     if (defenderState.Kind == EntityKind.Monster)
                     {
-                        double renderTime = Math.Max(0.0, _latestServerTime - InterpolationDelaySeconds);
+                        double renderTime = Math.Max(0.0, _clock.Time - InterpolationDelaySeconds);
                         RemoteEntityView dyingView = this.BuildRemoteView(defenderState, GameText.Current, renderTime);
                         _ = _world.RemoteEntities.TryRemove(pkt.DefenderNetworkId, out _);
                         _world.MonsterDeaths.RecordKilled(in dyingView);
@@ -932,7 +928,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 defenderMax = peeked.MaxHealth;
             }
 
-            if (pkt.AttackerNetworkId != _localNetworkId &&
+            if (pkt.AttackerNetworkId != _avatar.NetworkId &&
                 _world.RemoteEntities.TryGetValue(pkt.AttackerNetworkId, out RemoteEntityState? attackerState))
             {
                 Vector2 aimDelta = worldPos - attackerState.Position;
@@ -947,7 +943,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 attackerState.StartSwing(attackerKind, 0.30f, _comboClock);
             }
 
-            if (CombatPacketViews.ToStrikeImpact(pkt.AttackerNetworkId, pkt.DefenderNetworkId, _localNetworkId, worldPos, pkt.Damage, defenderMax, pkt.IsCritical, pkt.IsKilled) is StrikeImpactEvent strike)
+            if (CombatPacketViews.ToStrikeImpact(pkt.AttackerNetworkId, pkt.DefenderNetworkId, _avatar.NetworkId, worldPos, pkt.Damage, defenderMax, pkt.IsCritical, pkt.IsKilled) is StrikeImpactEvent strike)
             {
                 _feedback.StrikeImpacts.Add(strike);
             }
@@ -974,11 +970,11 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
                 isHeal,
                 pkt.Damage == 0f && !pkt.IsKilled ? GameText.Get("character.miss") : null, // 0-damage non-kill = dodge (ADR-021)
                 pkt.StatusEffectId,
-                pkt.DefenderNetworkId == _localNetworkId,
+                pkt.DefenderNetworkId == _avatar.NetworkId,
                 pkt.StatusEffectLevel));
         }
 
-        if (pkt.IsKilled && pkt.AttackerNetworkId == _localNetworkId && _bounties.CurrentView.HasActiveContract)
+        if (pkt.IsKilled && pkt.AttackerNetworkId == _avatar.NetworkId && _bounties.CurrentView.HasActiveContract)
         {
             _ = _bounties.TryQuery();
         }
@@ -1004,9 +1000,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     {
         lock (_world.Gate)
         {
-            Vector2 localPos = _world.Simulation is not null && _world.Simulation.Entities.IsAlive(_localPlayer)
-                ? _world.Simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
-                : Vector2.Zero;
+            Vector2 localPos = _avatar.PositionLocked;
             InventorySlotApplier.Apply(pkt, _inventory, _inventoryLoaded, _items, localPos, _feedback.Combat, _feedback.Notices);
             this.PublishInventorySlotsLocked();
         }
@@ -1017,9 +1011,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
     {
         lock (_world.Gate)
         {
-            Vector2 localPos = _world.Simulation is not null && _world.Simulation.Entities.IsAlive(_localPlayer)
-                ? _world.Simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
-                : Vector2.Zero;
+            Vector2 localPos = _avatar.PositionLocked;
             DurabilityAlertFeedback.Apply(
                 pkt.Kind,
                 pkt.ItemId,
@@ -1089,5 +1081,5 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
 
     /// <summary>Gets whether ground loot <paramref name="s"/> is still reserved for another player (ADR-019); the server decides.</summary>
     private bool IsLootLockedForLocalPlayer(RemoteEntityState s) =>
-        s.LootOwnerNetworkId != 0UL && s.LootOwnerNetworkId != _localNetworkId && s.LootProtectionRemaining > 0f;
+        s.LootOwnerNetworkId != 0UL && s.LootOwnerNetworkId != _avatar.NetworkId && s.LootProtectionRemaining > 0f;
 }

@@ -22,14 +22,14 @@ public sealed partial class MultiplayerSession
         const CharacterTraits Flying = CharacterTraits.CreativeMode | CharacterTraits.CreativeFlying;
         if (this.LocalDeath is not null || (_local.Traits & Flying) == Flying ||
             _duels.Current is { Phase: DuelPhase.Countdown or DuelPhase.Fighting } ||
-            _world.ChunkWorld is null || _world.Simulation is null || !_world.Simulation.Entities.IsAlive(_localPlayer))
+            _world.ChunkWorld is null || _world.Simulation is null || !_world.Simulation.Entities.IsAlive(_avatar.Entity))
         {
             return 0f;
         }
 
         float speed = MountRules.SpeedOf(_items.Rules, _inventory, _selectedSlot);
         return speed > 0f &&
-            MountRules.AllowsRiding(_world.ChunkWorld, _world.Kind, _world.GeneratorKind, _world.Simulation.Entities.GetTransform(_localPlayer).Position)
+            MountRules.AllowsRiding(_world.ChunkWorld, _world.Kind, _world.GeneratorKind, _world.Simulation.Entities.GetTransform(_avatar.Entity).Position)
                 ? speed
                 : 0f;
     }

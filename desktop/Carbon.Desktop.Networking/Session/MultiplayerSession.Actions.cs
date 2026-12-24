@@ -203,12 +203,12 @@ public sealed partial class MultiplayerSession
         {
             Vector2 playerPos = this.LocalPlayerInterpolatedPosition;
             bool inReach = archetype.Category == ItemCategory.Placeable
-                ? IsPlacementInReach(playerPos, aimWorldPosition, _tileSize, this.BuildReachTiles)
-                : IsToolStrikeInReach(playerPos, aimWorldPosition, _tileSize);
+                ? IsPlacementInReach(playerPos, aimWorldPosition, _avatar.TileSize, this.BuildReachTiles)
+                : IsToolStrikeInReach(playerPos, aimWorldPosition, _avatar.TileSize);
             if (inReach)
             {
-                int aimTx = (int)MathF.Floor(aimWorldPosition.X / _tileSize);
-                int aimTy = (int)MathF.Floor(aimWorldPosition.Y / _tileSize);
+                int aimTx = (int)MathF.Floor(aimWorldPosition.X / _avatar.TileSize);
+                int aimTy = (int)MathF.Floor(aimWorldPosition.Y / _avatar.TileSize);
                 invalidatedChunk = (Chunk2D.ToChunkCoord(aimTx), Chunk2D.ToChunkCoord(aimTy));
                 return true;
             }
@@ -582,9 +582,7 @@ public sealed partial class MultiplayerSession
             _ => NoticeTone.Info,
         };
         _feedback.Notices.Add(new HudNotice(GameText.Format(note, itemArg, levelArg), noteTone));
-        Vector2 pos = _world.Simulation is not null && _world.Simulation.Entities.IsAlive(_localPlayer)
-            ? _world.Simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
-            : Vector2.Zero;
+        Vector2 pos = _avatar.PositionLocked;
         _feedback.Combat.Add(new CombatFeedbackEvent(
             pos + new Vector2(0f, -16f),
             0f,
@@ -814,8 +812,8 @@ public sealed partial class MultiplayerSession
             return false;
         }
 
-        int tx = (int)MathF.Floor(aimWorldPosition.X / _tileSize);
-        int ty = (int)MathF.Floor(aimWorldPosition.Y / _tileSize);
+        int tx = (int)MathF.Floor(aimWorldPosition.X / _avatar.TileSize);
+        int ty = (int)MathF.Floor(aimWorldPosition.Y / _avatar.TileSize);
         bool hasStructure = _world.ChunkWorld.Buildings.TryGetStructure(tx, ty, out StructureTile existing) &&
             existing.Type != StructureKind.None;
 
@@ -1090,8 +1088,8 @@ public sealed partial class MultiplayerSession
         }
 
         Vector2 pos = this.LocalPlayerInterpolatedPosition;
-        int ptx = (int)MathF.Floor(pos.X / _tileSize);
-        int pty = (int)MathF.Floor(pos.Y / _tileSize);
+        int ptx = (int)MathF.Floor(pos.X / _avatar.TileSize);
+        int pty = (int)MathF.Floor(pos.Y / _avatar.TileSize);
 
         bool found = false;
         int bestWx = 0;

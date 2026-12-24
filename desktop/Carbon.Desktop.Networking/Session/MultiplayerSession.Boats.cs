@@ -32,11 +32,11 @@ public sealed partial class MultiplayerSession
     // Judged at the predicted position, where the next input's speed is taken.
     private bool IsLocalAboard()
     {
-        if (_world.Simulation is null || !_world.Simulation.Entities.IsAlive(_localPlayer))
+        if (_world.Simulation is null || !_world.Simulation.Entities.IsAlive(_avatar.Entity))
         {
             return false;
         }
 
-        return MovementSystem.IsAfloat(this.LocalHullSpeed(), _world.Simulation.Entities.GetTransform(_localPlayer).Position, _world.ChunkWorld);
+        return MovementSystem.IsAfloat(this.LocalHullSpeed(), _world.Simulation.Entities.GetTransform(_avatar.Entity).Position, _world.ChunkWorld);
     }
 }
