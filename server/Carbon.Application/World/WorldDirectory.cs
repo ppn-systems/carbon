@@ -417,17 +417,14 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
             _ = this.LeaveWorld(connectionId);
         }
 
-        if (this.TryResumeLocked(connectionId, characterId, look) is { } resumed)
+        if (AuthoritativeWorld.ResumeOrRefuse(_worldList, connectionId, character, look, out AuthoritativeWorld? resumedIn) is { } resumedOrRefused)
         {
-            return resumed;
-        }
-
-        for (int i = 0; i < _worldList.Count; i++)
-        {
-            if (_worldList[i].HoldsAnotherLingering(character.AccountId, characterId))
+            if (resumedIn is not null)
             {
-                return new EnterWorldOutcome(OpStatus.Conflict, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+                this.BindToLocked(connectionId, resumedIn);
             }
+
+            return resumedOrRefused;
         }
 
         CharacterRecord peek = this.TryGetPendingCharacterSnapshot(characterId, out CharacterRecord? live) ? live! : character;
@@ -492,29 +489,17 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         return outcome;
     }
 
-    // ADR-124 D6: the lingering entity goes to the new connection, in whichever world it stands.
-    private EnterWorldOutcome? TryResumeLocked(ulong connectionId, Guid characterId, CharacterLook? look)
+    // ADR-124 D6: the connection now plays in the world the lingering player stood in.
+    private void BindToLocked(ulong connectionId, AuthoritativeWorld world)
     {
-        for (int i = 0; i < _worldList.Count; i++)
+        if (_connectionWorld.TryGetValue(connectionId, out string? previousId)
+            && !string.Equals(previousId, world.WorldId, StringComparison.OrdinalIgnoreCase)
+            && _worlds.TryGetValue(previousId, out AuthoritativeWorld? previousWorld))
         {
-            AuthoritativeWorld world = _worldList[i];
-            if (world.TryResume(connectionId, characterId, look) is not { } outcome)
-            {
-                continue;
-            }
-
-            if (_connectionWorld.TryGetValue(connectionId, out string? previousId)
-                && !string.Equals(previousId, world.WorldId, StringComparison.OrdinalIgnoreCase)
-                && _worlds.TryGetValue(previousId, out AuthoritativeWorld? previousWorld))
-            {
-                _ = previousWorld.LeaveWorld(connectionId);
-            }
-
-            _connectionWorld[connectionId] = world.WorldId;
-            return outcome;
+            _ = previousWorld.LeaveWorld(connectionId);
         }
 
-        return null;
+        _connectionWorld[connectionId] = world.WorldId;
     }
 
     /// <inheritdoc/>

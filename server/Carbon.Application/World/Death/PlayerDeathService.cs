@@ -12,7 +12,6 @@ using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Application.World.Water;
-using Carbon.Combat;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Economy;
@@ -152,7 +151,7 @@ internal sealed class PlayerDeathService
             // ADR-124 D1: whoever stands up where they fell is left alone for a moment.
             if (mode == RespawnMode.InPlaceWithDiamond)
             {
-                _protection.GrantLocked(state, FairFightRules.ReviveProtectionSeconds);
+                _protection.GrantLocked(state);
             }
 
             return OpStatus.Ok;

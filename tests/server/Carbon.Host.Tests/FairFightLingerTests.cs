@@ -131,6 +131,22 @@ public sealed class FairFightLingerTests
     }
 
     [Fact]
+    public async Task SwitchingCharacterInCombat_OnTheSameConnection_IsRefusedAndTheFirstLingers()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        ulong conn = await f.EnterAsync("Quitter").ConfigureAwait(true);
+        CharacterRecord first = await f.SavedAsync(conn).ConfigureAwait(true);
+        CharacterRecord other = first with { Id = Guid.NewGuid(), Name = "Other" };
+        (await f.Characters.TryCreateAsync(other).ConfigureAwait(true)).Should().BeTrue();
+        Fight(f, conn);
+
+        f.Directory.TryEnterWorld(conn, other).Status.Should().Be(OpStatus.Conflict);
+
+        Find(f, conn).Should().NotBeNull().And.Match<PlayerState>(s => s.IsLingering);
+        f.Town.Players.FindByCharacter(other.Id).Should().BeNull();
+    }
+
+    [Fact]
     public async Task AnotherCharacterOfTheAccount_WaitsForTheLingerToEnd()
     {
         using F f = await F.CreateAsync().ConfigureAwait(true);

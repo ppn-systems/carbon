@@ -1,6 +1,6 @@
 # Standing up and leaving
 
-What happens to a character right after they stand up, and when their connection closes in the middle of a fight. The decisions are in [ADR-124](adr/ADR-124-fair-fights.md); the numbers are in `FairFightRules` (`engine/Carbon.Combat`).
+What happens to a character right after they stand up, and when their connection closes in the middle of a fight. The decisions are in [ADR-124](adr/ADR-124-fair-fights.md); the revive protection is the length of the `protected` status in `resources/config/status_effects.json`, the war protection and the stay are in `FairFightRules` (`engine/Carbon.Combat`).
 
 ## Protection after standing up
 

@@ -156,7 +156,6 @@ internal sealed class PlayerActionService
         {
             if (!_host.IsAboard(state) && !_host.IsRiding(state))
             {
-                _host.EndProtection(state);
                 this.UseSkill(state, skillSlot);
             }
 
@@ -813,6 +812,7 @@ internal sealed class PlayerActionService
 
         _ = state.TrySpendMana(manaCost);
         state.IsStatsDirty = true;
+        _host.EndProtection(state); // A press that casts nothing keeps it (ADR-124 D3).
         this.StartCooldown(state.Entity, abilityId, (uint)Math.Max(1, MathF.Ceiling(spec.CooldownSeconds * _tickRate)));
         uint castLockTicks = (uint)Math.Max(1, MathF.Ceiling(spec.CastLockSeconds * _tickRate));
         this.StartCooldown(state.Entity, ActionLockAbilityId, castLockTicks);

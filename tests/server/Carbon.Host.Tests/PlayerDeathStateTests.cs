@@ -8,10 +8,10 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
-using Carbon.Combat;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Economy;
+using Carbon.Simulation.ECS.Components;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -27,6 +27,7 @@ namespace Carbon.Host.Tests;
 public sealed class PlayerDeathStateTests
 {
     private const int MaxTicksToDie = 1_200;
+    private const int ReviveSeconds = 5; // ADR-124 D1: the length of the "protected" status.
     private const ulong VictimConn = 900UL;
 
     [Fact]
@@ -197,10 +198,12 @@ public sealed class PlayerDeathStateTests
         DeathFixture f = await DeathFixture.ReviveVictimAsync().ConfigureAwait(true);
         int before = f.Sink.CombatHits.Count;
 
-        f.Step((FairFightRules.ReviveProtectionSeconds * 30) - 5);
+        f.Step((ReviveSeconds * 30) - 5);
         f.HitsOnVictim(before).Should().Be(0, "the protection holds");
+        f.IsMarkedUntargetable().Should().BeTrue("monsters pass over them");
 
         f.Step(10 * 30);
+        f.IsMarkedUntargetable().Should().BeFalse("the mark goes with the protection");
         f.HitsOnVictim(before).Should().BePositive("the protection has run out");
     }
 
@@ -211,7 +214,7 @@ public sealed class PlayerDeathStateTests
         int before = f.Sink.CombatHits.Count;
 
         f.World.EnqueueAttackInput(VictimConn, 0UL, f.DeathPosition + new Vector2(0f, 300f), 2).Should().Be(OpStatus.Ok);
-        f.Step((FairFightRules.ReviveProtectionSeconds * 30) - 5);
+        f.Step((ReviveSeconds * 30) - 5);
 
         f.HitsOnVictim(before).Should().BePositive();
     }
@@ -334,6 +337,12 @@ public sealed class PlayerDeathStateTests
             f.World.StepFixedTick();
             (await revive.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
             return f;
+        }
+
+        public bool IsMarkedUntargetable()
+        {
+            this.World.Players.TryGetByConnection(VictimConn, out PlayerState? state).Should().BeTrue();
+            return this.World.Simulation.Entities.HasComponent<UntargetableComponent>(state!.Entity);
         }
 
         public void Step(int ticks)

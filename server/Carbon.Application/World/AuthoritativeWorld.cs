@@ -1211,23 +1211,44 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     public EnterWorldOutcome TryEnterWorld(ulong connectionId, CharacterRecord character, CharacterLook? look = null, long? saveStamp = null)
     {
         ArgumentNullException.ThrowIfNull(character);
-        if (this.TryResume(connectionId, character.Id, look) is { } resumed)
-        {
-            return resumed;
-        }
-
-        return this.HoldsAnotherLingering(character.AccountId, character.Id)
-            ? new EnterWorldOutcome(OpStatus.Conflict, 0, 0, 0, 0, 0, 0, 0, 0, 0)
-            : this.Admit(connectionId, character, look, unsaved: false);
+        return ResumeOrRefuse([this], connectionId, character, look, out _)
+            ?? this.Admit(connectionId, character, look, unsaved: false);
     }
 
-    /// <summary>Gets whether another character of the account still lingers here (ADR-124 D6).</summary>
-    internal bool HoldsAnotherLingering(Guid accountId, Guid characterId)
+    /// <summary>
+    /// The entry rule of ADR-124 D6, for one world and for all of them: a lingering character is taken over, another
+    /// character of its account is refused with <see cref="OpStatus.Conflict"/>, and <see langword="null"/> says to
+    /// enter as usual.
+    /// </summary>
+    internal static EnterWorldOutcome? ResumeOrRefuse(
+        IReadOnlyList<AuthoritativeWorld> worlds,
+        ulong connectionId,
+        CharacterRecord character,
+        CharacterLook? look,
+        out AuthoritativeWorld? resumedIn)
     {
-        lock (_gate)
+        for (int i = 0; i < worlds.Count; i++)
         {
-            return _linger.HoldsAnother(accountId, characterId);
+            if (worlds[i].TryResume(connectionId, character.Id, look) is { } resumed)
+            {
+                resumedIn = worlds[i];
+                return resumed;
+            }
         }
+
+        resumedIn = null;
+        for (int i = 0; i < worlds.Count; i++)
+        {
+            lock (worlds[i]._gate)
+            {
+                if (worlds[i]._linger.HoldsAnother(character.AccountId, character.Id))
+                {
+                    return new EnterWorldOutcome(OpStatus.Conflict, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+                }
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Gets whether the connection's player plays another character and would linger if they left now.</summary>
@@ -1253,7 +1274,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// Hands the lingering entity and state of the character to <paramref name="connectionId"/> (ADR-124 D6): no second
     /// copy, nothing read from the store. <see langword="null"/> when it does not linger here.
     /// </summary>
-    internal EnterWorldOutcome? TryResume(ulong connectionId, Guid characterId, CharacterLook? look)
+    private EnterWorldOutcome? TryResume(ulong connectionId, Guid characterId, CharacterLook? look)
     {
         EnterWorldOutcome outcome;
         PlayerState player;
@@ -1285,16 +1306,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _chunkWorld.UpdateAroundPosition(position, chunkRadius: StreamChunkRadius, evictionRadius: 8, stream: connectionId);
 
             // Everything the new client has not heard is sent again.
-            state.LastClientTick = 0U;
+            state.ForgetSent();
             state.LastStreamedChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(position.X / this.TileSize));
             state.LastStreamedChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(position.Y / this.TileSize));
             state.IsStatsDirty = true;
-            state.StatusSyncedVersion = uint.MaxValue;
-            state.StatusSyncedDerived = -1;
-            state.OxygenSyncedPercent = -1;
-            state.OxygenSyncedWater = -1;
-            state.StaminaStatusSent = default;
-            state.ToldSeason = -1;
             state.Companion.IsDirty = !state.Pets.IsEmpty;
             _commerce.QueueWalletSync(state);
             this.EnterQuestLocked(state);
@@ -1931,6 +1946,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     void ILingerHost.Detach(PlayerState state, ulong connectionId, ulong lingerId)
     {
         _playerTrade.RemovePlayerLocked(connectionId);
+        _duels.RemovePlayerLocked(connectionId); // Only an invitation can be open: a fighter never lingers.
         this.WakeLocked(state);
         state.PendingDirection = default;
         state.HasPendingInput = false;

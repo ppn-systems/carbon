@@ -3,6 +3,7 @@
 using System;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
+using Carbon.Combat.Statuses.Config;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 
@@ -14,9 +15,18 @@ namespace Carbon.Application.World.Players;
 /// </summary>
 internal sealed class PlayerProtection(WorldSimulation simulation, StatusEffectService statusEffects, ushort tickRate, Func<ulong> tick)
 {
-    public void GrantLocked(PlayerState state, int seconds)
+    /// <summary>
+    /// Protects for <paramref name="seconds"/>; 0 takes the length of the <c>protected</c> status, which is that of a
+    /// paid revive.
+    /// </summary>
+    public void GrantLocked(PlayerState state, float seconds = 0f)
     {
-        state.ProtectedUntilTick = tick() + ((ulong)seconds * tickRate);
+        if (seconds <= 0f && statusEffects.Catalog.TryGetByKey(StatusEffectKeys.Protected, out StatusEffectDefinition definition))
+        {
+            seconds = definition.DurationSeconds;
+        }
+
+        state.ProtectedUntilTick = tick() + (ulong)(seconds * tickRate);
         simulation.Entities.SetComponent(state.Entity, default(UntargetableComponent));
         _ = statusEffects.TryApply(state.Entity, StatusEffectKeys.Protected, StatusSource.None, 0, seconds);
     }

@@ -190,6 +190,41 @@ public sealed class AiModuleTests
     }
 
     [Fact]
+    public void AiBehaviorSystem_UntargetablePlayerInAggroRange_IsNotChasedUntilTheMarkIsGone()
+    {
+        WorldSimulation world = new(tickRate: 20);
+        world.RegisterSystem(new AiBehaviorSystem());
+        Entity mob = world.SpawnEntity(new Vector2(48f, 48f), radius: 8f);
+        world.Entities.SetVelocity(mob, new Velocity2D(0f, 0f));
+        world.Entities.SetComponent(mob, new AiBrainComponent(
+            AiState.Idle,
+            HomePosition: new Vector2(48f, 48f),
+            AggroRadius: 120f,
+            AttackRange: 20f,
+            LeashRadius: 200f,
+            MoveSpeed: 60f,
+            TargetLayerMask: 2));
+        Entity player = world.SpawnEntity(new Vector2(112f, 48f), radius: 8f);
+        world.Entities.SetCollider(player, Collider2D.CreateCircle(8f) with { Layer = 2 });
+        world.Entities.SetComponent(player, default(UntargetableComponent));
+
+        for (int i = 0; i < 10; i++)
+        {
+            _ = world.Update(0.05);
+        }
+
+        world.Entities.GetComponent<AiBrainComponent>(mob).TargetEntity.Should().NotBe(player);
+
+        _ = world.Entities.RemoveComponent<UntargetableComponent>(player);
+        for (int i = 0; i < 10; i++)
+        {
+            _ = world.Update(0.05);
+        }
+
+        world.Entities.GetComponent<AiBrainComponent>(mob).TargetEntity.Should().Be(player);
+    }
+
+    [Fact]
     public void AiBehaviorSystem_LineOfSightBlockedAndThreatOverrideAndPatrol_BehaveCorrectly()
     {
         TileObstacleGrid grid = new(width: 8, height: 8, tileSize: 32f);

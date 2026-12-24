@@ -129,6 +129,22 @@ public sealed class PlayerActionServiceTests
     }
 
     [Fact]
+    public void UseSkill_PressThatCastsNothing_KeepsTheProtection()
+    {
+        Harness h = new();
+        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.VitalSurgeId);
+        h.Actions.Attack(h.Player); // not learned
+
+        h.Player.Progression.SetSkillRank(SkillCatalog.VitalSurgeId, 1);
+        _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.VitalSurgeId);
+        h.Host.RecomputeDerivedStats(h.Player);
+        h.Player.CurrentMana = 0f;
+        h.Actions.Attack(h.Player); // no mana
+
+        h.Host.ProtectionEnds.Should().Be(0);
+    }
+
+    [Fact]
     public void UseSkill_StartsPerSkillCastLock_BlockingSkillChainingAndNormalAttacks()
     {
         Harness h = new();
