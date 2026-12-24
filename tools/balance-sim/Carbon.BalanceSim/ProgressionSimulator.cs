@@ -45,7 +45,6 @@ internal sealed class ProgressionSimulator
     private const int ReachStages = 3;
     private const long SurplusCraftFloor = 90;
     private const ulong OwnerId = 1UL;
-    private const ushort MiningTarget = ushort.MaxValue;
 
     // Surplus stockpile sinks a survival/dungeon player crafts periodically once materials exceed SurplusCraftFloor.
     private static readonly (string Code, int BatchPerHour, bool AllowVendorHerbs)[] s_stockConsumableCrafts =
@@ -89,6 +88,7 @@ internal sealed class ProgressionSimulator
     private readonly Purse _purse;
     private readonly Training _training;
     private readonly RunRecord _record;
+    private readonly FarmPlan _farmPlan;
     private readonly int[] _slotTier = new int[GearLadder.Slots.Length];
     private readonly int[] _slotBest = new int[GearLadder.Slots.Length];
     private readonly int[] _accessoryTier = new int[2];
@@ -111,8 +111,6 @@ internal sealed class ProgressionSimulator
     private int _deaths;
     private int _forgeDestroys;
     private double _consumableCarry;
-    private uint _wantedBossDrop;
-    private readonly List<(ushort Index, int Level)> _farm = [];
 
     public ProgressionSimulator(BalanceContent content, BalanceProfile profile)
     {
@@ -136,6 +134,7 @@ internal sealed class ProgressionSimulator
         _purse = new Purse(profile, _economy, _state, _ledger);
         _training = new Training(profile, _progression, _state);
         _record = new RunRecord(profile, _progression, _state);
+        _farmPlan = new FarmPlan(content, profile, _ladder, _planner, _state);
         int tiers = _ladder.TierCount + 1;
         _affordable = new int[tiers];
         _firstPiece = new int[tiers];
@@ -219,62 +218,6 @@ internal sealed class ProgressionSimulator
         };
     }
 
-    private static Dictionary<uint, long> ComputeItemMaterialNeeds(GameEconomy economy, uint rootItemId, long rootQty)
-    {
-        Dictionary<uint, long> needs = [];
-        void Accumulate(uint itemId, long qty, int depth)
-        {
-            if (qty <= 0 || depth > 6)
-            {
-                return;
-            }
-
-            if (economy.Items.TryGet(itemId, out ItemCatalogEntry? entry) && entry.Category == ItemCategory.Resource && !entry.VendorBuyable)
-            {
-                needs[itemId] = needs.GetValueOrDefault(itemId) + qty;
-            }
-
-            foreach (Items.Crafting.CraftingRecipe recipe in economy.Recipes.All)
-            {
-                if (recipe.Output.ItemId != itemId)
-                {
-                    continue;
-                }
-
-                long crafts = (qty + recipe.Output.Quantity - 1) / recipe.Output.Quantity;
-                foreach (Items.Crafting.RecipeIngredient ing in recipe.Ingredients)
-                {
-                    Accumulate(ing.ItemId, ing.Quantity * crafts, depth + 1);
-                }
-
-                break;
-            }
-        }
-
-        Accumulate(rootItemId, rootQty, 0);
-        return needs;
-    }
-
-    private static Dictionary<uint, long> ComputeKitMaterialNeeds(GameEconomy economy, GearLadder ladder, int fromTier, int toTier)
-    {
-        Dictionary<uint, long> needs = [];
-        for (int tier = fromTier; tier <= toTier; tier++)
-        {
-            for (int s = 0; s < GearLadder.Slots.Length; s++)
-            {
-                if (ladder.Kit(tier, s) is { } piece)
-                {
-                    foreach ((uint itemId, long qty) in ComputeItemMaterialNeeds(economy, piece.Id, 1L))
-                    {
-                        needs[itemId] = needs.GetValueOrDefault(itemId) + qty;
-                    }
-                }
-            }
-        }
-
-        return needs;
-    }
-
     private static ItemCatalogEntry[][] BuildAccessoriesByTier(ItemCatalog items, int tierCount)
     {
         ItemCatalogEntry[] all = [.. items.All.ToArray().Where(i => i.Category == ItemCategory.Accessory)];
@@ -294,9 +237,9 @@ internal sealed class ProgressionSimulator
         bool behindOnKit = _slotBest.Min() < _ladder.TierCount &&
             _state.Hero.Level > (targetKitTier < _ladder.TierCount ? _ladder.BandEnd(targetKitTier) : _ladder.RequiredLevel[targetKitTier] + 15);
         double farmChance = behindOnKit ? Math.Max(_profile.FarmShare, 0.85d) : _profile.FarmShare;
-        bool farming = _farm.Count > 0 && _random.NextFloat() < farmChance;
-        (ushort Index, int Level) target = farming ? _farm[_random.NextInt(0, _farm.Count)] : default;
-        if (farming && target.Index == MiningTarget)
+        bool farming = _farmPlan.Targets.Count > 0 && _random.NextFloat() < farmChance;
+        (ushort Index, int Level) target = farming ? _farmPlan.Targets[_random.NextInt(0, _farmPlan.Targets.Count)] : default;
+        if (farming && target.Index == FarmPlan.MiningTarget)
         {
             this.Mine(target.Level);
             return;
@@ -625,9 +568,8 @@ internal sealed class ProgressionSimulator
         this.Die(level, hours);
         this.FightBosses(level, hours);
         _purse.SellSurplus();
-        _farm.Clear();
-        _wantedBossDrop = 0U;
-        this.StockpileExpiringKitMaterials();
+        _farmPlan.Clear();
+        _farmPlan.BankExpiringKitMaterials(_slotBest.Min());
         this.PreCraftTargetKitReagents();
         this.UpgradeGear();
         this.UpgradeAccessories();
@@ -760,11 +702,11 @@ internal sealed class ProgressionSimulator
 
     private MonsterDefinition PickBoss(int level)
     {
-        if (_wantedBossDrop != 0U)
+        if (_farmPlan.WantedBossDrop != 0U)
         {
             foreach (MonsterDefinition candidate in _landBosses)
             {
-                if (_economy.Loot.TryGet(candidate.LootTableId, out LootTable? table) && Drops(table, _wantedBossDrop, level))
+                if (_economy.Loot.TryGet(candidate.LootTableId, out LootTable? table) && FarmPlan.Drops(table, _farmPlan.WantedBossDrop, level))
                 {
                     return candidate;
                 }
@@ -793,41 +735,6 @@ internal sealed class ProgressionSimulator
                     _slotBest[0] = Math.Max(_slotBest[0], tier);
                     _state.Equip(CharacterLoadout.WeaponSlot, new ItemSlot(weapon.Id, 1, _state.NextInstance(), weapon.MaxDurability));
                     return;
-                }
-            }
-        }
-    }
-
-    // Stockpiles materials for upcoming gear kits from low-cap biome monsters while the character is still inside their
-    // no-penalty drop window (matching GearGrindModel's assumption that low-tier biome materials are banked on the way up).
-    private void StockpileExpiringKitMaterials()
-    {
-        int currentKitTier = _slotBest.Min();
-        if (currentKitTier < 1 || currentKitTier >= _ladder.TierCount)
-        {
-            return;
-        }
-
-        // Look ahead to upcoming gear tiers while low-cap biome monsters are still inside their no-penalty stage window.
-        int maxLookaheadTier = Math.Min(_ladder.TierCount, currentKitTier + 4);
-        Dictionary<uint, long> upcomingNeeds = ComputeKitMaterialNeeds(_economy, _ladder, currentKitTier + 1, maxLookaheadTier);
-        int grace = _economy.Config.ItemDropLevelPenalty.GraceGap;
-        foreach ((uint itemId, long needed) in upcomingNeeds)
-        {
-            if (_state.Stock.Count(itemId) >= Math.Min(Purse.KeepPerMaterial, needed))
-            {
-                continue;
-            }
-
-            if (this.FarmSource(itemId) is { } source &&
-                source.Index != MiningTarget &&
-                source.Level >= _state.Hero.Level - grace &&
-                source.Level <= _state.Hero.Level + ReachStages)
-            {
-                MonsterDefinition def = _content.Creatures.Catalog.GetDefinition(source.Index);
-                if (def.MaxLevel < 100 && def.MaxLevel <= _state.Hero.Level + 18 && !_farm.Contains(source))
-                {
-                    _farm.Add(source);
                 }
             }
         }
@@ -884,7 +791,7 @@ internal sealed class ProgressionSimulator
                 {
                     if (_state.Stock.Count(ing.ItemId) < ing.Quantity)
                     {
-                        this.QueueMissingMaterial(ing.ItemId);
+                        _farmPlan.Queue(ing.ItemId);
                     }
 
                     continue;
@@ -893,13 +800,13 @@ internal sealed class ProgressionSimulator
                 int safety = 0;
                 while (_state.Stock.Count(ing.ItemId) < ing.Quantity && safety++ < 64)
                 {
-                    if (!_planner.TryPlanCraft(_state.Stock, ing.ItemId, 1L, _state.Hero.Level, out CraftPlan plan, allowVendorBuy: false, scoreSource: this.ScoreMaterialSource) ||
+                    if (!_planner.TryPlanCraft(_state.Stock, ing.ItemId, 1L, _state.Hero.Level, out CraftPlan plan, allowVendorBuy: false, scoreSource: _farmPlan.Score) ||
                         plan.VendorGold > 50L ||
                         _state.Wallet.Gold - plan.Gold < safeRepairGold)
                     {
                         if (plan.Missing != 0U)
                         {
-                            this.QueueMissingMaterial(plan.Missing);
+                            _farmPlan.Queue(plan.Missing);
                         }
 
                         break;
@@ -917,17 +824,6 @@ internal sealed class ProgressionSimulator
 
                     plan.Commit();
                 }
-            }
-        }
-    }
-
-    private void QueueAllMissingItemMaterials(uint targetItemId)
-    {
-        foreach ((uint matId, long needed) in ComputeItemMaterialNeeds(_economy, targetItemId, 1L))
-        {
-            if (_state.Stock.Count(matId) < needed && !_planner.TryPlan(_state.Stock, [(matId, needed)], _state.Hero.Level, out _, allowVendorBuy: false))
-            {
-                this.QueueMissingMaterial(matId);
             }
         }
     }
@@ -998,7 +894,7 @@ internal sealed class ProgressionSimulator
             {
                 if (farm && !wanted)
                 {
-                    this.QueueAllMissingItemMaterials(item.Id);
+                    _farmPlan.QueueAllMissing(item.Id);
                 }
 
                 wanted = true;
@@ -1204,11 +1100,11 @@ internal sealed class ProgressionSimulator
     // not held back by the reserve.
     private bool TryBuy(IReadOnlyList<(uint ItemId, long Quantity)> wants, int level, long extraGold, bool farmMissing = false, bool keepReserve = true)
     {
-        if (!_planner.TryPlan(_state.Stock, wants, level, out CraftPlan plan, allowVendorBuy: true, scoreSource: this.ScoreMaterialSource))
+        if (!_planner.TryPlan(_state.Stock, wants, level, out CraftPlan plan, allowVendorBuy: true, scoreSource: _farmPlan.Score))
         {
             if (farmMissing && plan.Missing != 0U)
             {
-                this.QueueMissingMaterial(plan.Missing);
+                _farmPlan.Queue(plan.Missing);
             }
 
             return false;
@@ -1224,10 +1120,10 @@ internal sealed class ProgressionSimulator
         {
             // When vendor markup makes the plan unaffordable, find the underlying farmable drop or vein instead.
             if (farmMissing &&
-                !_planner.TryPlan(_state.Stock, wants, level, out CraftPlan farmPlan, allowVendorBuy: false, scoreSource: this.ScoreMaterialSource) &&
+                !_planner.TryPlan(_state.Stock, wants, level, out CraftPlan farmPlan, allowVendorBuy: false, scoreSource: _farmPlan.Score) &&
                 farmPlan.Missing != 0U)
             {
-                this.QueueMissingMaterial(farmPlan.Missing);
+                _farmPlan.Queue(farmPlan.Missing);
             }
 
             return false;
@@ -1245,111 +1141,6 @@ internal sealed class ProgressionSimulator
 
         plan.Commit();
         return true;
-    }
-
-    private int ScoreMaterialSource(uint itemId)
-    {
-        if (this.FarmSource(itemId) is { } source)
-        {
-            return source.Index == MiningTarget ? 10_000 : 1_000 - Math.Max(0, _state.Hero.Level - source.Level);
-        }
-
-        foreach (MonsterDefinition boss in _landBosses)
-        {
-            if (_economy.Loot.TryGet(boss.LootTableId, out LootTable? table) && Drops(table, itemId, _state.Hero.Level))
-            {
-                return 500;
-            }
-        }
-
-        return -1;
-    }
-
-    private void QueueMissingMaterial(uint itemId)
-    {
-        if (this.FarmSource(itemId) is { } source)
-        {
-            if (!_farm.Contains(source))
-            {
-                _farm.Add(source);
-            }
-        }
-        else if (_wantedBossDrop == 0U)
-        {
-            _wantedBossDrop = itemId;
-        }
-    }
-
-    // Where to farm a missing material: its veins when it is a reachable vein ore, else the land monster species whose
-    // loot table drops it at the highest reachable stage (within _state.Hero.Level + ReachStages).
-    private (ushort Index, int Level)? FarmSource(uint itemId)
-    {
-        int maxReach = _state.Hero.Level + ReachStages;
-        for (int v = 0; v < _profile.Veins.Count; v++)
-        {
-            if (_profile.Veins[v].MinLevel <= maxReach && _economy.Items.ResolveId(_profile.Veins[v].Ore) == itemId)
-            {
-                return (MiningTarget, v);
-            }
-        }
-
-        MonsterCatalog catalog = _content.Creatures.Catalog;
-        (ushort Index, int Level)? best = null;
-        foreach (SpawnTable spawnTable in _landTables)
-        {
-            foreach (SpawnTableEntry entry in spawnTable.Entries)
-            {
-                ushort index = catalog.GetIndex(entry.Monster);
-                foreach (ushort source in catalog.TryGetEliteVariant(index, out ushort elite) ? new[] { index, elite } : [index])
-                {
-                    MonsterDefinition def = catalog.GetDefinition(source);
-                    if (!_economy.Loot.TryGet(def.LootTableId, out LootTable? table))
-                    {
-                        continue;
-                    }
-
-                    int maxMonsterLevel = def.MaxLevel >= 100 ? maxReach : def.MaxLevel;
-                    int maxTableLevel = table.MaxLevel >= 100 ? maxReach : table.MaxLevel;
-                    int top = Math.Min(maxReach, Math.Min(maxMonsterLevel, maxTableLevel));
-                    for (int level = top; level >= Math.Max(def.MinLevel, table.MinLevel); level--)
-                    {
-                        if (best is { } found && found.Level >= level)
-                        {
-                            break;
-                        }
-
-                        if (catalog.GetDefinition(index).IsSpawnableAt(level) && Drops(table, itemId, level))
-                        {
-                            best = (index, level);
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-
-        return best;
-    }
-
-    private static bool Drops(LootTable table, uint itemId, int level)
-    {
-        foreach (LootEntry entry in table.Guaranteed)
-        {
-            if (entry.ItemId == itemId && entry.AllowsLevel(level))
-            {
-                return true;
-            }
-        }
-
-        foreach (LootEntry entry in table.Weighted)
-        {
-            if (entry.ItemId == itemId && entry.AllowsLevel(level) && entry.Weight > 0)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private string GearText() => string.Join('/', _slotTier.Select(t => t.ToString(CultureInfo.InvariantCulture)));
