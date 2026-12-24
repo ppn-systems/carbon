@@ -58,6 +58,7 @@ public sealed class WorldBossRulesTests
             total += reward.Gold;
             total += reward.MaterialCount == 0 ? 0L : s_economy.Prices.GetSellPrice(reward.MaterialId) * reward.MaterialCount;
             total += reward.BossMaterialId == 0U ? 0L : s_economy.Prices.GetSellPrice(reward.BossMaterialId);
+            total += reward.SignatureId == 0U ? 0L : s_economy.Prices.GetSellPrice(reward.SignatureId);
         }
 
         hunting.Should().BePositive();

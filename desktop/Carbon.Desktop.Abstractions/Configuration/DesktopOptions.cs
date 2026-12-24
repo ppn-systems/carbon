@@ -74,10 +74,11 @@ public sealed class DesktopOptions
     public string? GraphicsQualityOverride { get; init; }
 
     /// <summary>
-    /// Gets or sets the initial window size in pixels (<c>CARBON_WINDOW_SIZE=WxH</c>, e.g. <c>1920x1080</c>; default
-    /// 1280 × 720). The screenshot tool passes its <c>WIDTH</c> × <c>HEIGHT</c> so captures match that resolution.
+    /// Gets or sets a forced window size in pixels (<c>CARBON_WINDOW_SIZE=WxH</c>, e.g. <c>1920x1080</c>). It overrides
+    /// the saved display mode and size, is not fitted to the monitor and leaves <c>[window]</c> unwritten. The screenshot
+    /// tool passes its <c>WIDTH</c> × <c>HEIGHT</c> so captures match that resolution.
     /// </summary>
-    public (int Width, int Height) WindowSize { get; init; } = (1280, 720);
+    public (int Width, int Height)? WindowSize { get; init; }
 
     /// <summary>
     /// Gets or sets whether the menu backdrop moves (<c>CARBON_MENU_MOTION=0</c> holds it still, for players who prefer
@@ -407,7 +408,7 @@ public sealed class DesktopOptions
             CaptureFrames = captureFrames,
             FrameStatsFrames = frameStatsFrames,
             GraphicsQualityOverride = get("CARBON_GRAPHICS_QUALITY") is { Length: > 0 } quality ? quality.Trim() : null,
-            WindowSize = ParseSize(get("CARBON_WINDOW_SIZE")) ?? (1280, 720),
+            WindowSize = ParseSize(get("CARBON_WINDOW_SIZE")),
             MenuMotion = !string.Equals(get("CARBON_MENU_MOTION")?.Trim(), "0", StringComparison.Ordinal),
             AutoExit = string.Equals(get("CARBON_AUTO_EXIT"), "1", StringComparison.Ordinal),
             OpenTrader = string.Equals(get("CARBON_OPEN_TRADER"), "1", StringComparison.Ordinal),

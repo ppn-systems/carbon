@@ -229,6 +229,24 @@ public sealed class AudioSettingsAndDirectorTests
             }
         }
 
+        foreach (CreatureFamily family in Enum.GetValues<CreatureFamily>())
+        {
+            foreach (CreatureSound sound in Enum.GetValues<CreatureSound>())
+            {
+                asked.Add(CreatureFamilies.Cue(family, sound, boss: false));
+                asked.Add(CreatureFamilies.Cue(family, sound, boss: true));
+            }
+        }
+
+        // Another player's swing and hurt are placed in the world.
+        foreach (ActionAnimationKind kind in new[] { ActionAnimationKind.SwordSlash, ActionAnimationKind.AxeChop, ActionAnimationKind.PickaxeMine, ActionAnimationKind.Punch, ActionAnimationKind.BowShot, ActionAnimationKind.StaffCast })
+        {
+            string other = WorldSoundCues.OtherSwingCue(kind)!;
+            other.Should().NotBe(WorldSoundCues.ActionCue(kind, consumableIsDrink: false), "others must not use up the hero's cue");
+            catalog.TryGet(other, out AudioCue swing).Should().BeTrue();
+            swing.Spatial.Should().BeTrue($"'{swing.Id}' pans and fades for others");
+        }
+
         foreach (string id in asked)
         {
             catalog.TryGet(id, out _).Should().BeTrue($"cue '{id}' is played by the client");

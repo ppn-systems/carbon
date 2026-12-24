@@ -60,7 +60,7 @@ docker compose start carbon-host
 
 ## Running the tests on PostgreSQL
 
-Without `CARBON_TEST_POSTGRES` the store tests run on SQLite only. With it they run on both providers.
+Without `CARBON_TEST_POSTGRES` the store tests run on SQLite only. With it they run on both providers. CI runs them on PostgreSQL in the job "Test PostgreSQL stores" when server paths change.
 
 1. Start a PostgreSQL server. On Debian or Ubuntu the `postgresql` package is enough.
 2. Create a login that may create databases: `createuser --createdb --pwprompt carbon_test`.

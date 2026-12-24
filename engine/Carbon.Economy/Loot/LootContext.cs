@@ -10,4 +10,5 @@ namespace Carbon.Economy.Loot;
 /// <param name="IsElite">Whether the monster is elite.</param>
 /// <param name="IsBoss">Whether the monster is a boss.</param>
 /// <param name="DistanceTier">Distance band from the world origin (deeper = richer).</param>
-public readonly record struct LootContext(int SourceLevel, int PlayerLevel = 0, bool IsElite = false, bool IsBoss = false, int DistanceTier = 0);
+/// <param name="IsBonusRoll">Whether this is an extra roll of the same kill (rank or Blood Moon); those roll no signature piece.</param>
+public readonly record struct LootContext(int SourceLevel, int PlayerLevel = 0, bool IsElite = false, bool IsBoss = false, int DistanceTier = 0, bool IsBonusRoll = false);
