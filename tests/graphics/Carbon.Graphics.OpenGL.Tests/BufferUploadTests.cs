@@ -36,14 +36,14 @@ public sealed class BufferUploadTests
     public void IndexBufferReplaceData_OrphansAtTheSentSizeInOneCall()
     {
         using GL gl = RecordingGl.Create();
-        using IndexBuffer ebo = new(gl, new GlStateCache(gl), 65536, DrawElementsType.UnsignedInt, BufferUsage.DynamicDraw);
+        using IndexBuffer ebo = new(gl, new GlStateCache(gl), 65536, DrawElementsType.UnsignedShort, BufferUsage.DynamicDraw);
         RecordingGl.Calls.Clear();
 
-        ebo.ReplaceData(new uint[150]);
+        ebo.ReplaceData(new ushort[150]);
 
         RecordingGl.Calls.Should().ContainSingle();
         RecordingGl.Calls[0].Name.Should().Be("glBufferData");
-        RecordingGl.Calls[0].Size.Should().Be(150 * sizeof(uint));
+        RecordingGl.Calls[0].Size.Should().Be(150 * sizeof(ushort));
     }
 
     [Fact]

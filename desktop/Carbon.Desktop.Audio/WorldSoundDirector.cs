@@ -66,7 +66,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     public string? DesiredAmbience { get; private set; }
 
     /// <summary>Gets a value indicating whether a boss fight is driving the music.</summary>
-    public bool BossEngaged => _bossId != 0;
+    internal bool BossEngaged => _bossId != 0;
 
     /// <summary>Advances one frame.</summary>
     /// <param name="frame">This frame's world state.</param>

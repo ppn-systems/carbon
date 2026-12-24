@@ -19,10 +19,10 @@ public sealed class ConstructionMarkerBook
     private readonly Dictionary<(int X, int Y), ConstructionMarker> _deconstructions = new();
 
     /// <summary>Gets the number of construction sites tracked.</summary>
-    public int SiteCount => _sites.Count;
+    internal int SiteCount => _sites.Count;
 
     /// <summary>Gets the number of deconstructions in progress tracked.</summary>
-    public int DeconstructionCount => _deconstructions.Count;
+    internal int DeconstructionCount => _deconstructions.Count;
 
     /// <summary>
     /// Applies a server push: <see cref="ConstructionStage.Removed"/> or <see cref="ConstructionStage.None"/> clears the
@@ -96,7 +96,7 @@ public sealed class ConstructionMarkerBook
     /// <param name="tileX">World tile X.</param>
     /// <param name="tileY">World tile Y.</param>
     /// <returns><c>true</c> when covered.</returns>
-    public bool CoversSite(int tileX, int tileY)
+    internal bool CoversSite(int tileX, int tileY)
     {
         foreach (ConstructionMarker m in _sites.Values)
         {

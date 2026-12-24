@@ -18,6 +18,9 @@ public sealed class ConstructionLedger
     private readonly Dictionary<(int X, int Y), (int X, int Y)> _reservations = new();
     private readonly Dictionary<(int X, int Y), StructureRecord> _records = new();
     private readonly Dictionary<ulong, HashSet<(int X, int Y)>> _anchorsByOwner = new();
+
+    // Sites anchored plus records located in each chunk, so importing a chunk with neither costs nothing.
+    private readonly Dictionary<(int X, int Y), int> _entriesByChunk = new();
     private readonly Action<int, int, ConstructionSite?>? _onSiteChanged;
     private readonly Action<int, int, StructureRecord?>? _onRecordChanged;
 
@@ -33,10 +36,10 @@ public sealed class ConstructionLedger
     }
 
     /// <summary>Gets the number of active construction sites.</summary>
-    public int SiteCount => _sites.Count;
+    internal int SiteCount => _sites.Count;
 
     /// <summary>Gets the number of tiles carrying a structure record.</summary>
-    public int RecordCount => _records.Count;
+    internal int RecordCount => _records.Count;
 
     /// <summary>Resolves the site covering a world tile.</summary>
     /// <param name="worldTileX">World tile X (any footprint tile).</param>
@@ -159,7 +162,7 @@ public sealed class ConstructionLedger
             Stage = stage,
             WorkDone = workDone
         };
-        _sites[(anchorX, anchorY)] = site;
+        this.PutSite(anchorX, anchorY, site);
         for (int dy = 0; dy < height; dy++)
         {
             for (int dx = 0; dx < width; dx++)
@@ -177,7 +180,7 @@ public sealed class ConstructionLedger
 
     internal void AddSite(int anchorX, int anchorY, ConstructionSite site)
     {
-        _sites[(anchorX, anchorY)] = site;
+        this.PutSite(anchorX, anchorY, site);
         for (int dy = 0; dy < site.Height; dy++)
         {
             for (int dx = 0; dx < site.Width; dx++)
@@ -226,6 +229,11 @@ public sealed class ConstructionLedger
         IReadOnlyDictionary<int, ConstructionSite> sites,
         IReadOnlyDictionary<int, StructureRecord> records)
     {
+        if (sites.Count == 0 && records.Count == 0 && !_entriesByChunk.ContainsKey((chunkX, chunkY)))
+        {
+            return;
+        }
+
         int baseX = chunkX * Chunk2D.Size;
         int baseY = chunkY * Chunk2D.Size;
         for (int ly = 0; ly < Chunk2D.Size; ly++)
@@ -240,7 +248,7 @@ public sealed class ConstructionLedger
                 if (sites.TryGetValue(localIndex, out ConstructionSite? site))
                 {
                     ConstructionSite copy = site.Clone();
-                    _sites[(wx, wy)] = copy;
+                    this.PutSite(wx, wy, copy);
                     for (int dy = 0; dy < copy.Height; dy++)
                     {
                         for (int dx = 0; dx < copy.Width; dx++)
@@ -262,6 +270,30 @@ public sealed class ConstructionLedger
         }
     }
 
+    private void PutSite(int anchorX, int anchorY, ConstructionSite site)
+    {
+        if (!_sites.ContainsKey((anchorX, anchorY)))
+        {
+            this.CountEntry(anchorX, anchorY, 1);
+        }
+
+        _sites[(anchorX, anchorY)] = site;
+    }
+
+    private void CountEntry(int worldTileX, int worldTileY, int change)
+    {
+        (int X, int Y) chunk = (Chunk2D.ToChunkCoord(worldTileX), Chunk2D.ToChunkCoord(worldTileY));
+        int count = _entriesByChunk.GetValueOrDefault(chunk) + change;
+        if (count == 0)
+        {
+            _ = _entriesByChunk.Remove(chunk);
+        }
+        else
+        {
+            _entriesByChunk[chunk] = count;
+        }
+    }
+
     private bool RemoveSiteSilently(int anchorX, int anchorY)
     {
         if (!_sites.Remove((anchorX, anchorY), out ConstructionSite? site))
@@ -269,6 +301,7 @@ public sealed class ConstructionLedger
             return false;
         }
 
+        this.CountEntry(anchorX, anchorY, -1);
         for (int dy = 0; dy < site.Height; dy++)
         {
             for (int dx = 0; dx < site.Width; dx++)
@@ -286,6 +319,10 @@ public sealed class ConstructionLedger
         if (_records.TryGetValue(key, out StructureRecord previous))
         {
             this.UntrackAnchor(key, previous);
+        }
+        else
+        {
+            this.CountEntry(worldTileX, worldTileY, 1);
         }
 
         _records[key] = record;
@@ -309,6 +346,7 @@ public sealed class ConstructionLedger
             return false;
         }
 
+        this.CountEntry(worldTileX, worldTileY, -1);
         this.UntrackAnchor(key, previous);
         return true;
     }

@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
-using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Hud.Social.Tabs;
 
@@ -10,14 +8,10 @@ namespace Carbon.Desktop.Hud.Social;
 
 /// <summary>
 /// UI state for the Social hub modal (ADR-060, ADR-066): active tab, scroll offsets, search/sort filters,
-/// selected rows, text inputs, confirmation dialog, and legacy menu state. Needs no GL context.
+/// selected rows, text inputs and confirmation dialog. Needs no GL context.
 /// </summary>
 public sealed class SocialModalState
 {
-    /// <summary>Seconds a two-step confirm waits when armed programmatically.</summary>
-    public const float ConfirmSeconds = 3f;
-
-    private readonly List<SocialMenuAction> _menuItems = new(8);
     private readonly SocialTextInput[] _allInputs;
     private float _directorySearchDelay;
 
@@ -146,31 +140,6 @@ public sealed class SocialModalState
     /// <summary>Gets whether any text input inside the Social modal currently captures keyboard input.</summary>
     public bool IsCapturingText => this.IsOpen && this.FocusedInput is not null;
 
-    /// <summary>Gets the name the context menu acts on (empty when closed).</summary>
-    public string MenuName { get; private set; } = string.Empty;
-
-    /// <summary>Gets the context menu's top-left corner.</summary>
-    public Vector2 MenuAnchor { get; private set; }
-
-    /// <summary>Gets whether the context menu is open.</summary>
-    public bool IsMenuOpen => this.MenuName.Length > 0;
-
-    /// <summary>Gets the seconds left in which a second click on an armed button confirms it.</summary>
-    public float ConfirmLeft { get; private set; }
-
-    /// <summary>Opens or closes the panel.</summary>
-    public void Toggle()
-    {
-        if (this.IsOpen)
-        {
-            this.Close();
-        }
-        else
-        {
-            this.Open(this.ActiveTab);
-        }
-    }
-
     /// <summary>Opens the modal on a tab.</summary>
     public void Open(SocialTab tab)
     {
@@ -182,11 +151,9 @@ public sealed class SocialModalState
     public void Close()
     {
         this.IsOpen = false;
-        this.CloseMenu();
         this.CloseConfirm();
         this.BlurAllInputs();
         this.IsEditingNotice = false;
-        this.ConfirmLeft = 0f;
         this.HoverRow = -1;
     }
 
@@ -196,9 +163,7 @@ public sealed class SocialModalState
         this.ActiveTab = tab;
         this.ScrollRows = 0;
         this.SecondaryScrollRows = 0;
-        this.ConfirmLeft = 0f;
         this.HoverRow = -1;
-        this.CloseMenu();
         this.CloseConfirm();
         this.BlurAllInputs();
         this.IsEditingNotice = false;
@@ -305,44 +270,10 @@ public sealed class SocialModalState
         return false;
     }
 
-    /// <summary>Opens the legacy context menu (compatibility helper).</summary>
-    public void OpenMenu(string name, Vector2 anchor, ReadOnlySpan<SocialMenuAction> items)
-    {
-        _menuItems.Clear();
-        foreach (SocialMenuAction item in items)
-        {
-            _menuItems.Add(item);
-        }
-
-        this.MenuName = _menuItems.Count > 0 ? name ?? string.Empty : string.Empty;
-        this.MenuAnchor = anchor;
-    }
-
-    /// <summary>Closes the context menu.</summary>
-    public void CloseMenu()
-    {
-        this.MenuName = string.Empty;
-        _menuItems.Clear();
-    }
-
-    /// <summary>Arms a confirmation timer or confirms if already armed.</summary>
-    public bool ArmOrConfirm()
-    {
-        if (this.ConfirmLeft > 0f)
-        {
-            this.ConfirmLeft = 0f;
-            return true;
-        }
-
-        this.ConfirmLeft = ConfirmSeconds;
-        return false;
-    }
-
-    /// <summary>Advances focus caret blink, confirmation timers, and search debounce.</summary>
+    /// <summary>Advances focus caret blink, and search debounce.</summary>
     public void Step(float dt)
     {
         float safeDt = Math.Max(0f, dt);
-        this.ConfirmLeft = Math.Max(0f, this.ConfirmLeft - safeDt);
         this.FocusedInput?.Step(safeDt);
 
         if (_directorySearchDelay > 0f)

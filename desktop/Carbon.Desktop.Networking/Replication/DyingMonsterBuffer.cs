@@ -17,9 +17,6 @@ internal sealed class DyingMonsterBuffer
     private readonly DyingMonsterView[] _entries = new DyingMonsterView[Capacity];
     private int _count;
 
-    /// <summary>Number of monsters currently dying.</summary>
-    public int Count => _count;
-
     /// <summary>Starts the death collapse for <paramref name="snapshot"/> (idempotent per network id).</summary>
     public void Add(in RemoteEntityView snapshot)
     {

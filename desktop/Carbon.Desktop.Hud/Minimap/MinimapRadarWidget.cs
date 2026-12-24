@@ -4,14 +4,14 @@ using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Numerics;
-using Carbon.Desktop.Hud.Bosses;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Desktop.Abstractions.World.Parties;
-using Carbon.Desktop.Hud.Party;
+using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Hud.Bosses;
 using Carbon.Desktop.Hud.Clock;
 using Carbon.Desktop.Hud.Minimap.Pins;
+using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Treasure;
 using Carbon.Desktop.Ui.Fonts;
@@ -26,6 +26,7 @@ using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
+using Carbon.Primitives.Math;
 
 namespace Carbon.Desktop.Hud.Minimap;
 
@@ -76,9 +77,6 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     private bool _disposed;
 
     public MinimapRadarWidget(IGraphicsDevice device) => _device = device ?? throw new ArgumentNullException(nameof(device));
-
-    /// <summary>Gets the terrain cache (tests and diagnostics).</summary>
-    internal MinimapTerrainCache Cache => _cache;
 
     /// <summary>Re-bakes chunk <c>(chunkX, chunkY)</c> the next time it is visible (terrain changed).</summary>
     public void InvalidateChunk(int chunkX, int chunkY) => _cache.Invalidate(chunkX, chunkY);
@@ -442,7 +440,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
             return 0f;
         }
 
-        h = WorldClock.Wrap(h);
+        h = DeterministicMath.WrapHour(h);
         float daylight = h switch
         {
             >= WorldClock.DayStartHour and <= WorldClock.DuskStartHour => 1f,

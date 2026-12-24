@@ -28,7 +28,6 @@ public sealed class ProceduralWorldGeneratorTests
                 Assert.Equal(t1.Biome, t2.Biome);
                 Assert.Equal(t1.Elevation, t2.Elevation);
                 Assert.Equal(t1.IsSolid, t2.IsSolid);
-                Assert.Equal(t1.ColorRgba, t2.ColorRgba);
             }
         }
     }

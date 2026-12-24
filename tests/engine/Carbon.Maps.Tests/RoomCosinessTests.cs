@@ -135,6 +135,49 @@ public sealed class RoomCosinessTests
     }
 
     [Fact]
+    public void Get_TwoHundredPlayersStandingApartOnOpenGround_ScansEachOnce()
+    {
+        for (int i = 0; i < 200; i++)
+        {
+            _ = _index.Get(PlayerX(i), PlayerY(i), s_catalog);
+        }
+
+        int scans = _index.ScanCount;
+        this.Put(5000, 5000, StructureKind.WoodWall);
+        AllocationResult allocation = AllocationProbe.Measure(20, warmupIterations: 2, pass =>
+        {
+            for (int i = 0; i < 200; i++)
+            {
+                _ = _index.Get(PlayerX(i), PlayerY(i), s_catalog);
+            }
+        });
+
+        scans.Should().Be(200);
+        _index.ScanCount.Should().Be(scans, "a wall far away leaves every scanned area alone");
+        allocation.Bytes.Should().Be(0);
+
+        static int PlayerX(int player) => 100 + (player % 20 * 64);
+        static int PlayerY(int player) => 100 + (player / 20 * 64);
+    }
+
+    [Fact]
+    public void Get_WallsClosingAroundOpenGround_AreSeen()
+    {
+        this.Put(40, 40, StructureKind.Chandelier);
+        _index.Get(41, 41, s_catalog).Should().Be(default(RoomCosiness), "nothing is closed yet");
+
+        for (int i = 38; i <= 44; i++)
+        {
+            this.Put(i, 38, StructureKind.WoodWall);
+            this.Put(i, 44, StructureKind.WoodWall);
+            this.Put(38, i, StructureKind.WoodWall);
+            this.Put(44, i, StructureKind.WoodWall);
+        }
+
+        _index.Get(41, 41, s_catalog).HalfPoints.Should().Be(10);
+    }
+
+    [Fact]
     public void TwelvePieces_NeverCollideAndPackForNoMoreThanTheyCost()
     {
         StructureDefinition[] pieces = [.. s_catalog.Definitions.Where(d => d.Type is >= StructureKind.RugSmall and <= StructureKind.FishTank)];

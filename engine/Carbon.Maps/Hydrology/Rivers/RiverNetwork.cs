@@ -47,8 +47,9 @@ internal sealed partial class RiverNetwork : IRiverDistanceSource
     private const byte FarAway = 255;
     private const int MaxCachedRegions = 128;
 
-    // Regions held beyond the pinned ones, for those being streamed in around a moving player.
-    private const int PinMargin = 16;
+    // Regions held beyond the pinned ones for unpinned lookups: sites resolved ahead of the players (ADR-114), villages
+    // whose residents keep sampling tiles after everyone left, searches and admin commands.
+    internal const int PinMargin = 64;
     private const int MaxCachedBlocks = 640;
 
     private const int EstuaryCells = 3;
@@ -71,12 +72,7 @@ internal sealed partial class RiverNetwork : IRiverDistanceSource
     private readonly record struct CacheKey(int X, int Y);
 
     // A stream's latest prewarm rectangle, in regions (ADR-045 D7).
-    private readonly record struct PinRect(int X0, int Y0, int X1, int Y1)
-    {
-        public int Count => (this.X1 - this.X0 + 1) * (this.Y1 - this.Y0 + 1);
-
-        public bool Contains(CacheKey key) => key.X >= this.X0 && key.X <= this.X1 && key.Y >= this.Y0 && key.Y <= this.Y1;
-    }
+    private readonly record struct PinRect(int X0, int Y0, int X1, int Y1);
 
     // ADR-045 D7: the caches belong to this network, so to one world. Two worlds never trim each other's regions.
     private readonly ConcurrentDictionary<CacheKey, Lazy<RegionData>> _regions = new();
@@ -87,6 +83,9 @@ internal sealed partial class RiverNetwork : IRiverDistanceSource
     // Regions within a stream's latest prewarm rectangle are pinned: trimming skips them, and the bound grows to hold them.
     private readonly Lock _pinGate = new();
     private readonly Dictionary<ulong, PinRect> _pins = [];
+
+    // How many streams pin each region: the bound counts a region shared by several players once.
+    private readonly Dictionary<CacheKey, int> _pinCounts = [];
     private int _pinnedRegions;
 
     // ADR-045 D10: background builds started by Prewarm, each observed; StopBackgroundBuilds waits for them.
@@ -209,7 +208,7 @@ internal sealed partial class RiverNetwork : IRiverDistanceSource
         {
             if (_pins.Remove(stream, out PinRect old))
             {
-                _pinnedRegions -= old.Count;
+                this.CountPinsLocked(old, -1);
             }
         }
     }

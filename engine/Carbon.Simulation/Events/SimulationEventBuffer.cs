@@ -16,11 +16,6 @@ public sealed class SimulationEventBuffer<T> : ISimulationEventBuffer where T : 
     private int _count;
 
     /// <summary>
-    /// Gets the number of events currently buffered.
-    /// </summary>
-    public int Count => _count;
-
-    /// <summary>
     /// Appends an event instance to the buffer.
     /// </summary>
     /// <param name="simulationEvent">The event payload.</param>

@@ -42,7 +42,7 @@ internal sealed class StatusEffectStripWidget
 
     private readonly DerivedTextCache _names = new("status_effects.", ".name");
     private readonly DerivedTextCache _descriptions = new("status_effects.", ".desc");
-    private readonly CachedText[] _countdowns = CreateTexts(MaxIcons);
+    private readonly CachedText[] _countdowns = CachedText.CreateArray(MaxIcons);
     private readonly CachedText _tooltip = new();
     private readonly CachedText _tooltipTime = new();
     private readonly CachedText _remaining = new();
@@ -372,17 +372,6 @@ internal sealed class StatusEffectStripWidget
         }
 
         return pts;
-    }
-
-    private static CachedText[] CreateTexts(int count)
-    {
-        CachedText[] texts = new CachedText[count];
-        for (int i = 0; i < count; i++)
-        {
-            texts[i] = new CachedText();
-        }
-
-        return texts;
     }
 
     private string? FormatMagnitude(StatusEffectDefinition def, in LocalStatusEffect effect)

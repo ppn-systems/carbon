@@ -129,12 +129,6 @@ public sealed class ChunkDelta
     public void SetDefenceMark(int localX, int localY, in DefenceMark mark) =>
         _marks[(ToLocalIndex(localX, localY), mark.OwnerId)] = mark;
 
-    /// <summary>Drops the battle mark an owner has on a tile.</summary>
-    /// <param name="localX">Local tile X.</param>
-    /// <param name="localY">Local tile Y.</param>
-    /// <param name="ownerId">Plot owner.</param>
-    public void RemoveDefenceMark(int localX, int localY, ulong ownerId) => _ = _marks.Remove((ToLocalIndex(localX, localY), ownerId));
-
     /// <summary>
     /// Gets the contents of the furnaces standing in this chunk (ADR-053), keyed by local tile index. Server-side state:
     /// it is persisted with the delta but never replicated in chunk packets, and changing it does not bump
@@ -207,7 +201,7 @@ public sealed class ChunkDelta
     public ReadOnlySet<int> NoRoofTiles => _noRoofView;
 
     /// <summary>Gets whether the tile at local coordinates is marked as a no-roof zone.</summary>
-    public bool IsNoRoof(int localX, int localY) => _noRoof.Contains(ToLocalIndex(localX, localY));
+    internal bool IsNoRoof(int localX, int localY) => _noRoof.Contains(ToLocalIndex(localX, localY));
 
     /// <summary>Marks or clears a tile as a no-roof zone within this chunk delta.</summary>
     public void SetNoRoof(int localX, int localY, bool noRoof)
@@ -250,7 +244,7 @@ public sealed class ChunkDelta
     /// <param name="localX">Local tile X of the prop anchor.</param>
     /// <param name="localY">Local tile Y of the prop anchor.</param>
     /// <param name="state">The new prop state.</param>
-    public void SetPropState(int localX, int localY, PropDestructibility state) =>
+    internal void SetPropState(int localX, int localY, PropDestructibility state) =>
         this.SetPropState(localX, localY, state, respawnAtTick: 0);
 
     /// <summary>Records a prop state override with an optional simulation respawn tick.</summary>

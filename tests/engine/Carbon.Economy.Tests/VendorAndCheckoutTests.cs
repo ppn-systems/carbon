@@ -4,6 +4,7 @@ using Carbon.Contracts.Common;
 using Carbon.Economy.Crafting;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Vendor;
+using Carbon.Economy.Trading;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using FluentAssertions;
@@ -67,15 +68,15 @@ public sealed class VendorAndCheckoutTests
     }
 
     [Fact]
-    public void TrySell_PaysSpreadReducedPriceAndRemovesItems()
+    public void TrySellBatch_PaysSpreadReducedPriceAndRemovesItems()
     {
         VendorExchange vendor = new(s_prices);
         Wallet wallet = new(1);
         InventoryContainer bag = new(4);
         bag.TryAdd(new ItemSlot(Id("orc_tusk"), 10));
 
-        vendor.TrySell(wallet, bag, Id("orc_tusk"), 11).Error.Should().Be(EconomyError.InsufficientItems);
-        vendor.TrySell(wallet, bag, Id("orc_tusk"), 10).IsOk.Should().BeTrue();
+        long total = 10 * s_prices.GetSellPrice(Id("orc_tusk"));
+        vendor.TrySellBatch(wallet, bag, [new TradeLine(0, Id("orc_tusk"), 10)], 4, total).Error.Should().Be(TradeBatchError.None);
 
         wallet.Gold.Should().Be(10 * s_prices.GetSellPrice(Id("orc_tusk")));
         s_prices.GetSellPrice(Id("orc_tusk")).Should().Be(15 * ShippedConfig.Economy.Vendor.SellRatioPercent / 100, "unit sell price is floor(basePrice × sellRatio)");
@@ -83,7 +84,7 @@ public sealed class VendorAndCheckoutTests
     }
 
     [Fact]
-    public void TrySell_WhenWalletAtCap_KeepsItems()
+    public void TrySellBatch_WhenWalletAtCap_KeepsItems()
     {
         VendorExchange vendor = new(s_prices);
         Wallet wallet = new(1, goldCap: 10);
@@ -91,7 +92,8 @@ public sealed class VendorAndCheckoutTests
         InventoryContainer bag = new(4);
         bag.TryAdd(new ItemSlot(Id("orc_tusk"), 5));
 
-        vendor.TrySell(wallet, bag, Id("orc_tusk"), 5).Error.Should().Be(EconomyError.BalanceCapExceeded);
+        vendor.TrySellBatch(wallet, bag, [new TradeLine(0, Id("orc_tusk"), 5)], 4, 5 * s_prices.GetSellPrice(Id("orc_tusk")))
+            .Error.Should().Be(TradeBatchError.WalletFull);
         bag.CountItem(Id("orc_tusk")).Should().Be(5);
     }
 

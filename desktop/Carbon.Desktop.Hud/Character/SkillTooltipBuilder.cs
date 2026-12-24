@@ -41,7 +41,7 @@ internal sealed class SkillTooltipBuilder
     public GameFontSet? Fonts { get; set; }
 
     /// <summary>Gets the lines of the last built tooltip.</summary>
-    public IReadOnlyList<ItemTooltipLine> Lines => _lines;
+    internal IReadOnlyList<ItemTooltipLine> Lines => _lines;
 
     /// <summary>Rebuilds the lines when the skill, its rank, the pools, the training table or the language changed.</summary>
     /// <returns><see langword="true"/> when the lines were rebuilt.</returns>

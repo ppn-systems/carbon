@@ -11,6 +11,4 @@ internal interface IAttachmentStore
     void RemoveBySlot(int entityId);
 
     void GrowEntityCapacity(int newCapacity);
-
-    void Clear();
 }

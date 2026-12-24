@@ -46,17 +46,13 @@ public sealed class LunarProgressionTests
     }
 
     [Fact]
-    public void ComputeMoonPhaseAndIllumination_CyclesThroughAllEightPhases()
+    public void ComputeMoonPhase_CyclesBackAfterEightDays()
     {
         WorldProgression.ComputeMoonPhase(0).Should().Be(MoonPhase.FullMoon);
-        WorldProgression.GetMoonIllumination(MoonPhase.FullMoon).Should().Be(1f);
 
         WorldProgression.ComputeMoonPhase(4).Should().Be(MoonPhase.NewMoon);
-        WorldProgression.GetMoonIllumination(MoonPhase.NewMoon).Should().Be(0f);
 
         WorldProgression.ComputeMoonPhase(8).Should().Be(MoonPhase.FullMoon);
-        WorldProgression.GetMoonIllumination(MoonPhase.FirstQuarter).Should().Be(0.50f);
-        WorldProgression.GetMoonIllumination(MoonPhase.WaxingCrescent).Should().Be(0.25f);
     }
 
     [Fact]

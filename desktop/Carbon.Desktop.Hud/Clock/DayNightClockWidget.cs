@@ -9,6 +9,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Primitives.Math;
 
 namespace Carbon.Desktop.Hud.Clock;
 
@@ -314,7 +315,7 @@ internal sealed class DayNightClockWidget
             return new ColorRgba(78, 16, 24, 255);
         }
 
-        float h = WorldClock.Wrap(hour);
+        float h = DeterministicMath.WrapHour(hour);
         ReadOnlySpan<float> hours = [0f, 4.2f, 6.0f, 8.2f, 16.0f, 18.2f, 20.4f, 24f];
         ReadOnlySpan<ColorRgba> colors =
         [

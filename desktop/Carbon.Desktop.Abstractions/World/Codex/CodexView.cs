@@ -42,9 +42,6 @@ public sealed class CodexView
     /// <summary>Gets the number of distinct discovered monster species.</summary>
     public int DiscoveredMonsterCount => _killsByArchetype.Count;
 
-    /// <summary>Gets the number of distinct discovered items.</summary>
-    public int DiscoveredItemCount => _discoveredItems.Count;
-
     /// <summary>Gets the recorded kill count for <paramref name="archetypeId"/>.</summary>
     public uint GetKillCount(ushort archetypeId) =>
         _killsByArchetype.TryGetValue(archetypeId, out uint kills) ? kills : 0U;

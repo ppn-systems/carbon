@@ -71,7 +71,7 @@ public sealed class WorldSimulation
     /// <summary>
     /// Gets the number of commands currently buffered in the incoming thread-safe command queue.
     /// </summary>
-    public int PendingCommandCount => _commands.PendingCount;
+    internal int PendingCommandCount => _commands.PendingCount;
 
     /// <summary>
     /// Gets or sets the optional static obstacle tile grid for terrain collisions and raycasting.
@@ -523,6 +523,26 @@ public sealed class WorldSimulation
     }
 
     /// <summary>
+    /// Sets the linear velocity of an entity that has one, marking it for replication only when the value changes.
+    /// </summary>
+    /// <param name="entity">Target entity handle.</param>
+    /// <param name="linear">New velocity.</param>
+    public void SetLinearVelocity(Entity entity, Vector2 linear)
+    {
+        if (!this.Entities.HasVelocity(entity))
+        {
+            return;
+        }
+
+        ref Velocity2D velocity = ref this.Entities.GetVelocity(entity);
+        if (velocity.Linear != linear)
+        {
+            velocity.Linear = linear;
+            this.MarkDirty(entity, EntityDirtyMask.Velocity);
+        }
+    }
+
+    /// <summary>
     /// Marks one or more replication dirty flags on an alive entity.
     /// </summary>
     /// <param name="entity">Target entity handle.</param>
@@ -557,7 +577,7 @@ public sealed class WorldSimulation
     /// Clears all pending replication dirty flags on an entity.
     /// </summary>
     /// <param name="entity">Target entity handle.</param>
-    public void ClearDirtyFlags(Entity entity)
+    internal void ClearDirtyFlags(Entity entity)
     {
         if (_entities.IsAlive(entity))
         {

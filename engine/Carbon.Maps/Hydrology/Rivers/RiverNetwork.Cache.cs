@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -20,27 +21,42 @@ internal sealed partial class RiverNetwork
                     return;
                 }
 
-                _pinnedRegions -= old.Count;
+                this.CountPinsLocked(old, -1);
             }
 
             _pins[stream] = rect;
-            _pinnedRegions += rect.Count;
+            this.CountPinsLocked(rect, 1);
         }
+    }
+
+    // Call under _pinGate.
+    private void CountPinsLocked(PinRect rect, int change)
+    {
+        for (int y = rect.Y0; y <= rect.Y1; y++)
+        {
+            for (int x = rect.X0; x <= rect.X1; x++)
+            {
+                CacheKey key = new(x, y);
+                int count = _pinCounts.GetValueOrDefault(key) + change;
+                if (count == 0)
+                {
+                    _ = _pinCounts.Remove(key);
+                }
+                else
+                {
+                    _pinCounts[key] = count;
+                }
+            }
+        }
+
+        Volatile.Write(ref _pinnedRegions, _pinCounts.Count);
     }
 
     private bool IsPinned(CacheKey key)
     {
         lock (_pinGate)
         {
-            foreach (PinRect rect in _pins.Values)
-            {
-                if (rect.Contains(key))
-                {
-                    return true;
-                }
-            }
-
-            return false;
+            return _pinCounts.ContainsKey(key);
         }
     }
 
@@ -107,11 +123,13 @@ internal sealed partial class RiverNetwork
         return active.Value;
     }
 
-    // First in, first out, skipping pinned regions and the one being added.
+    // First in, first out, skipping pinned regions and the one being added. One insert may walk the whole queue: most of it
+    // can be pinned, and a region build costs far more than the walk.
     private void TrimRegions(CacheKey keep, int max)
     {
         int guard = 0;
-        while (_regions.Count >= max && guard < 8 && _regionOrder.TryDequeue(out CacheKey oldest))
+        int queued = _regionOrder.Count;
+        while (_regions.Count >= max && guard < queued && _regionOrder.TryDequeue(out CacheKey oldest))
         {
             guard++;
             if (oldest == keep || this.IsPinned(oldest))

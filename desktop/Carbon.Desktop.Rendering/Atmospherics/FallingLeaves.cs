@@ -65,7 +65,7 @@ internal static class FallingLeaves
     /// <param name="position">The leaf's world position.</param>
     /// <param name="angle">The leaf's rotation in radians.</param>
     /// <returns>Visibility 0..1; 0 when this slot drops nothing in its current cycle.</returns>
-    public static float Sample(uint seed, int slot, float time, Vector2 canopy, float fallHeight, float rain, out Vector2 position, out float angle) =>
+    internal static float Sample(uint seed, int slot, float time, Vector2 canopy, float fallHeight, float rain, out Vector2 position, out float angle) =>
         SampleWithStrength(seed, slot, time, canopy, fallHeight, rain, WindField.Strength(time, rain), out position, out angle);
 
     /// <summary>Samples one leaf slot using a precomputed <see cref="WindField.Strength"/> scalar.</summary>

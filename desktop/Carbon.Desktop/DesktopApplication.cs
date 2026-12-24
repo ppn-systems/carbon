@@ -42,23 +42,25 @@ internal static class DesktopApplication
         using ObjectPoolManager packetPool = new();
         ObjectPoolManager.Configure(packetPool);
         PacketRegistry.Configure(ObjectPoolManager.Shared);
-        MultiplayerSession session = new(options);
+        // The session reads the game config, which needs neither the window nor OpenGL: build it while the window opens.
+        Task<MultiplayerSession> connecting = Task.Run(() => new MultiplayerSession(options));
         LocalWorld localWorld = new(options);
 
         try
         {
-            RunWindowLoop(session, localWorld, options, modAssets, capture);
+            RunWindowLoop(() => connecting.GetAwaiter().GetResult(), localWorld, options, modAssets, capture);
             return 0;
         }
         finally
         {
             await localWorld.DisposeAsync().ConfigureAwait(false);
+            MultiplayerSession session = await connecting.ConfigureAwait(false);
             await session.DisposeAsync().ConfigureAwait(false);
             PacketRegistry.Configure(null);
         }
     }
 
-    private static void RunWindowLoop(IWorldSession session, ILocalWorld localWorld, DesktopOptions options, ModAssetRoots modAssets, ICaptureSession? capture)
+    private static void RunWindowLoop(Func<IWorldSession> openSession, ILocalWorld localWorld, DesktopOptions options, ModAssetRoots modAssets, ICaptureSession? capture)
     {
         WindowSettings settings = new()
         {
@@ -88,7 +90,7 @@ internal static class DesktopApplication
                     UiSettings.LoadOrDefault(),
                     modAudioDirectories: modAssets.Audio);
                 menuFlow = new(
-                    session,
+                    openSession(),
                     options,
                     camera,
                     new FileRememberedAccountStore(options.AccountFile),
@@ -101,6 +103,7 @@ internal static class DesktopApplication
                     Audio = audio,
                     Capture = capture,
                 };
+                menuFlow.WarmVectorArt();
                 sceneDirector.ChangeScene(
                     options.AutoLogin || capture?.SkipSplash == true
                         ? new StartScene(menuFlow)

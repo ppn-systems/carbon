@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities.S2C;
 using Microsoft.Extensions.Logging;
-using Nalix.Abstractions;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Codec.Pooling;
@@ -77,7 +76,7 @@ internal sealed partial class WorldOutboundSink
 
         if (dgram is not null)
         {
-            _ = DispatchEntityDeltaBatchDatagramAsync(dgram, serverTick, lastProcessedClientTick, selfX, selfY, columns, _deltaColumns, this.ResolveBufferPool(), _logger);
+            _ = DispatchEntityDeltaBatchDatagramAsync(_datagrams, dgram, serverTick, lastProcessedClientTick, selfX, selfY, columns, _deltaColumns, this.ResolveBufferPool(), _logger);
             return;
         }
 
@@ -258,43 +257,6 @@ internal sealed partial class WorldOutboundSink
             try
             {
                 await SendStreamAsync(connection, lease.Value).ConfigureAwait(false);
-            }
-            finally
-            {
-                ClearColumns(lease.Value);
-            }
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            LogSendFailure(logger, nameof(EntityDeltaBatch), ex);
-        }
-        finally
-        {
-            if (!ReferenceEquals(columns, DeltaColumns.Empty))
-            {
-                pool.Return(columns);
-            }
-        }
-    }
-
-    private static async Task DispatchEntityDeltaBatchDatagramAsync(
-        IDatagramTransport transport,
-        ulong serverTick,
-        uint lastProcessedClientTick,
-        float selfX,
-        float selfY,
-        DeltaColumns columns,
-        TypedObjectPool<DeltaColumns> pool,
-        IBufferPoolManager? bufferPool,
-        ILogger logger)
-    {
-        try
-        {
-            using PacketScope<EntityDeltaBatch> lease = PacketFactory<EntityDeltaBatch>.Acquire();
-            PopulateEntityDeltaBatch(lease.Value, serverTick, lastProcessedClientTick, selfX, selfY, columns);
-            try
-            {
-                await SendSerializedDatagramAsync(transport, lease.Value, DeliveryMethod.UnreliableSequenced, channel: 1, bufferPool).ConfigureAwait(false);
             }
             finally
             {
