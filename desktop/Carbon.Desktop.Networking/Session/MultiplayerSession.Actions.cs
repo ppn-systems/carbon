@@ -104,6 +104,20 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc/>
+    public void DrainChangedChunks(List<(int ChunkX, int ChunkY)> maps, List<(int ChunkX, int ChunkY)> meshes)
+    {
+        ArgumentNullException.ThrowIfNull(maps);
+        ArgumentNullException.ThrowIfNull(meshes);
+        lock (_world.Gate)
+        {
+            maps.AddRange(_world.ChangedMapChunks);
+            meshes.AddRange(_world.ChangedMeshChunks);
+            _world.ChangedMapChunks.Clear();
+            _world.ChangedMeshChunks.Clear();
+        }
+    }
+
+    /// <inheritdoc/>
     public void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination)
     {
         ArgumentNullException.ThrowIfNull(destination);

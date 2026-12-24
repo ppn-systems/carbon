@@ -221,14 +221,22 @@ public sealed partial class ChunkTerrainRenderer : IDisposable
         {
             for (int dx = -1; dx <= 1; dx++)
             {
-                long key = Chunk2D.PackKey(chunkX + dx, chunkY + dy);
-                _ = _waterfalls.Remove(key);
-                _ = _ripples.Remove(key);
-                if (_meshCache.Remove(key, out ChunkMesh2D? mesh))
-                {
-                    mesh.Dispose();
-                }
+                this.InvalidateMesh(chunkX + dx, chunkY + dy);
             }
+        }
+    }
+
+    /// <summary>Disposes the cached GPU mesh of one chunk, so the next render pass bakes it again.</summary>
+    /// <param name="chunkX">Chunk X coordinate.</param>
+    /// <param name="chunkY">Chunk Y coordinate.</param>
+    public void InvalidateMesh(int chunkX, int chunkY)
+    {
+        long key = Chunk2D.PackKey(chunkX, chunkY);
+        _ = _waterfalls.Remove(key);
+        _ = _ripples.Remove(key);
+        if (_meshCache.Remove(key, out ChunkMesh2D? mesh))
+        {
+            mesh.Dispose();
         }
     }
 

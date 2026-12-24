@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
+using Carbon.Items.Catalog;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.C2S;
@@ -199,12 +202,18 @@ internal sealed class BuildingSession
             return false;
         }
 
+        bool equipped;
         lock (_world.Gate)
         {
-            if (!_items.Rules.HasBuildToolForTier(_inventory.Container.Slots, def.ToolTier))
-            {
-                return false;
-            }
+            // A kit in the hand is its own tool, as the server also holds.
+            equipped = IsKitInHand(_items.Rules, _inventory.Container.Slots, _inventory.SelectedSlot, structureType) ||
+                _items.Rules.HasBuildToolForTier(_inventory.Container.Slots, def.ToolTier);
+        }
+
+        if (!equipped)
+        {
+            this.SayToolMissing();
+            return false;
         }
 
         if (this.IsRefusedByWorldBoss([(tileX, tileY)]))
@@ -230,12 +239,16 @@ internal sealed class BuildingSession
             return false;
         }
 
+        bool equipped;
         lock (_world.Gate)
         {
-            if (!_items.Rules.HasBuildToolForTier(_inventory.Container.Slots, def.ToolTier))
-            {
-                return false;
-            }
+            equipped = _items.Rules.HasBuildToolForTier(_inventory.Container.Slots, def.ToolTier);
+        }
+
+        if (!equipped)
+        {
+            this.SayToolMissing();
+            return false;
         }
 
         if (this.IsRefusedByWorldBoss(tiles))
@@ -399,6 +412,15 @@ internal sealed class BuildingSession
 
     // ADR-102 D7: the server refuses to build around the boss's spot without a word, so the reason is said here. A batch
     // that is only partly inside still goes out: the server places the rest.
+    /// <summary>Whether the active hotbar slot holds the kit of <paramref name="type"/>.</summary>
+    internal static bool IsKitInHand(ItemRules rules, ReadOnlySpan<ItemSlot> slots, int selected, StructureKind type) =>
+        selected >= 0 && selected < slots.Length && !slots[selected].IsEmpty &&
+        rules.Items.TryGet(slots[selected].ItemId, out ItemArchetype? held) &&
+        held.Category == ItemCategory.Placeable &&
+        held.PlaceableStructureType == (byte)type;
+
+    private void SayToolMissing() => _feedback.Notify(HudNotice.Warning(GameText.Get("refusal.place.no_tool")));
+
     private bool IsRefusedByWorldBoss(ReadOnlySpan<(int X, int Y)> tiles)
     {
         WorldBossView boss = _worldBoss();

@@ -36,8 +36,14 @@ internal sealed class ReplicatedWorld
     /// <summary>Gets the active monster death-animation and despawn-race tracker.</summary>
     public MonsterDeathTracker MonsterDeaths { get; } = new();
 
-    /// <summary>Gets the chunks changed since the renderer last rebuilt them.</summary>
+    /// <summary>Gets the chunks that arrived or changed whole: their maps and the terrain around them are rebuilt.</summary>
     public List<(int ChunkX, int ChunkY)> DirtyChunks { get; } = new(16);
+
+    /// <summary>Gets the chunks whose map picture a live change altered.</summary>
+    public List<(int ChunkX, int ChunkY)> ChangedMapChunks { get; } = new(16);
+
+    /// <summary>Gets the chunks whose terrain mesh, and no other, a live change altered.</summary>
+    public List<(int ChunkX, int ChunkY)> ChangedMeshChunks { get; } = new(16);
 
     /// <summary>Gets or sets the streamed chunk world, or <see langword="null"/> outside a world.</summary>
     public ChunkWorld2D? ChunkWorld { get; set; }

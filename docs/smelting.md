@@ -33,6 +33,9 @@ Build a furnace from the build palette: 10 stone bricks and 6 stone, tool tier 1
   (`Furnace_ActiveTick_AllocatesNothing`). The contents are saved with the chunk the furnace stands in. A demolished
   furnace spills its contents on the ground.
 
+A furnace belongs to whoever built it, like a storage chest: the owner and whoever may build for them (`/trust`) open
+and use it, and anybody else is refused. A village furnace, or one nobody owns, is open to all.
+
 In the window, click a bag item to load it into the slot it belongs in (ore on top, fuel below), drag it onto a slot,
 or click a furnace slot to take the stack back into the bag.
 

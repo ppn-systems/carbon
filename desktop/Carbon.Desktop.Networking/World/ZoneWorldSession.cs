@@ -87,7 +87,7 @@ internal sealed class ZoneWorldSession : IDisposable
         _connection = connection ?? throw new ArgumentNullException(nameof(connection));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
         _disposed = disposed;
-        _mapMutations = new MapMutationApplier(world.DirtyChunks, feedback.PropImpacts, feedback.Combat, feedback.Notices);
+        _mapMutations = new MapMutationApplier(world.ChangedMapChunks, world.ChangedMeshChunks, feedback.PropImpacts, feedback.Combat, feedback.Notices);
     }
 
     /// <summary>Gets which chunk deltas are asked for.</summary>
