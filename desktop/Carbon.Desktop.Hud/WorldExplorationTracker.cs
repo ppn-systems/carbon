@@ -54,6 +54,17 @@ internal sealed class WorldExplorationTracker
         }
     }
 
+    /// <summary>Follows a death while the dead screen holds the frame, and nothing else of exploration.</summary>
+    public void FollowDeathInWorld(IWorldReadModel world)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        if (world.IsReady)
+        {
+            this.Archive.BindWorld(world.WorldSeed, world.ActiveCharacterName, world.WorldId);
+            this.FollowDeath(world);
+        }
+    }
+
     // The spot is taken at the first sight of the death: the respawn moves the player before the screen closes.
     internal void FollowDeath(IWorldReadModel world)
     {

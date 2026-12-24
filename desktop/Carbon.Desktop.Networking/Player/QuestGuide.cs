@@ -147,11 +147,15 @@ internal sealed class QuestGuide
             _inside = inside;
         }
 
-        if (!due)
+        if (due)
         {
-            return;
+            this.StartSearch(overworld, playerTile);
         }
+    }
 
+    // Apart from the check above, so that its closure is only allocated when a search starts.
+    private void StartSearch(ProceduralWorldGenerator overworld, Vector2 playerTile)
+    {
         Search search = new(playerTile) { Found = _search?.Found };
         uint biomes = _biomes;
         bool caves = _caves;

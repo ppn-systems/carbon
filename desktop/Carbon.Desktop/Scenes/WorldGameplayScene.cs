@@ -326,6 +326,7 @@ public sealed class WorldGameplayScene : GameScene
             }
 
             _session.Update(dt, Vector2.Zero, sprint: false);
+            _hudRenderer.FollowDeath(_session);
             return;
         }
 

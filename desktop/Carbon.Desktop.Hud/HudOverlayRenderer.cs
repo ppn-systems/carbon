@@ -377,6 +377,16 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     public void UpdateExploration(IWorldReadModel world, float frameDt, int maxChunksToBake = 4) =>
         _exploration.UpdateExploration(world, _art, _toasts.Feed, frameDt, maxChunksToBake);
 
+    /// <summary>Follows the local player's death while the death screen holds the frame (ADR-122 D2).</summary>
+    public void FollowDeath(IWorldReadModel world)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        _exploration.FollowDeathInWorld(world);
+    }
+
+    /// <summary>Gets the explored map (tests).</summary>
+    internal ExploredMapArchive Explored => _exploration.Archive;
+
     /// <summary>Queues a brief fading notification toast on the right edge of the HUD.</summary>
     /// <param name="message">The localized line.</param>
     /// <param name="tone">How the toast reads (its colours and how long it stays).</param>

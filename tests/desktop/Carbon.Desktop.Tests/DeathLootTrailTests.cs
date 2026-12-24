@@ -75,6 +75,20 @@ public sealed class DeathLootTrailTests
     }
 
     [Fact]
+    public void Arrival_WhileStillOnTheSpotAfterTheRespawn_KeepsTheTrail()
+    {
+        ExploredMapArchive archive = Bound("overworld");
+        archive.TrackLoot(new DeathLootTrail("overworld", 100f, 200f, this.Countdown()));
+
+        // The respawn reply comes before the new position.
+        archive.CheckArrival(new Vector2(100f, 200f) * Tile, Tile, 5f, out _).Should().BeFalse();
+        archive.LootTrail.Should().NotBeNull();
+
+        archive.CheckArrival(Vector2.Zero, Tile, 5f, out _).Should().BeFalse();
+        archive.CheckArrival(new Vector2(100f, 200f) * Tile, Tile, 5f, out _).Should().BeTrue("the player walked back");
+    }
+
+    [Fact]
     public void Expiry_EndsTheTrailAndTheTrackedPinComesBack()
     {
         ExploredMapArchive archive = Bound("overworld");

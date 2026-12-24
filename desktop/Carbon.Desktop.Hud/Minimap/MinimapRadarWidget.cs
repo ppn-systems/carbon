@@ -587,15 +587,11 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
             return place;
         }
 
-        int length = Math.Min(place.Length, buffer.Length - 10);
+        int length = Math.Min(place.Length, buffer.Length - 2 - DurationTextFormatter.ClockLength);
         place[..length].CopyTo(buffer);
         buffer[length++] = ' ';
         buffer[length++] = ' ';
-        _ = (target.SecondsLeft / 60).TryFormat(buffer[length..], out int minutes, provider: CultureInfo.InvariantCulture);
-        length += minutes;
-        buffer[length++] = ':';
-        _ = (target.SecondsLeft % 60).TryFormat(buffer[length..], out int seconds, "00", CultureInfo.InvariantCulture);
-        return buffer[..(length + seconds)];
+        return buffer[..(length + DurationTextFormatter.FormatClock(target.SecondsLeft, buffer[length..]))];
     }
 
     /// <summary>Formats integer distance plus unit suffix into <paramref name="buffer"/> without allocating.</summary>

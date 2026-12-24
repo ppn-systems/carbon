@@ -128,7 +128,7 @@ internal sealed class DeathScreenWidget
         if (seconds != _lootSeconds)
         {
             _lootSeconds = seconds;
-            _lootTime = LootTime.Format(seconds);
+            _lootTime = DurationTextFormatter.FormatClock(seconds);
         }
 
         return _lootText.Format("death.gold_dropped", new TextArg("gold", death.GoldDropped), new TextArg("time", _lootTime));
