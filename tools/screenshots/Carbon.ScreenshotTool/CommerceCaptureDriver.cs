@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Auction;
@@ -159,6 +160,12 @@ internal sealed class CommerceCaptureDriver(IWorldSession session, HudOverlayRen
         return false;
     }
 
+    // CARBON_AUCTION_PRICE=n: the price of the first listing, to review long prices beside the time left.
+    private static long UnitPrice() =>
+        long.TryParse(Environment.GetEnvironmentVariable("CARBON_AUCTION_PRICE"), NumberStyles.None, CultureInfo.InvariantCulture, out long price) && price > 0L
+            ? price
+            : 250L;
+
     private void StepAuction(IReadOnlyList<RemoteEntityView> remotes)
     {
         AuctionContents? contents = hud.State.Auction;
@@ -184,7 +191,7 @@ internal sealed class CommerceCaptureDriver(IWorldSession session, HudOverlayRen
             {
                 if (!bag[i].IsEmpty)
                 {
-                    _ = session.Auction.TryCreate((ushort)i, (ushort)bag[i].ItemId, bag[i].Quantity, 250L * (_done + 1));
+                    _ = session.Auction.TryCreate((ushort)i, (ushort)bag[i].ItemId, bag[i].Quantity, UnitPrice() * (_done + 1));
                     break;
                 }
             }
