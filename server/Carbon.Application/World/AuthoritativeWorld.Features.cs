@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Progression.Quests;
+using Carbon.Application.Persistence;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -90,7 +92,7 @@ public sealed partial class AuthoritativeWorld :
     IPlayerFates, ISystemNotices, IPlayerVehicles, IPowerRewards, IGatedSaves,
     IPlayerGrowth, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICombatHits, IBoutDefeats, ICasts, ISurvivalStates, IWarFallen, IArenaFallen, IBoutPulses, IMonsterPulses, IMealInterrupts, IRiders, IWornGear, IBoutExits, IWorldPopulation,
     ISaplingPlanting, IReservedGround, IAuctionWorld, IMailWorld, IGuildVaultWorld,
-    IMonsterBlowReactions, IDuelStrikes, ISpawnedMonsterRules, IKillClaims, IKillSharing, IKillSpoils
+    IMonsterBlowReactions, IDuelStrikes, ISpawnedMonsterRules, IKillClaims, IKillSharing, IKillSpoils, IStoredBests
 {
     private readonly FastTravelService _fastTravel;
 
@@ -1352,6 +1354,39 @@ public sealed partial class AuthoritativeWorld :
 
     /// <summary>Gets the last read of a stored tower or rift best that a quest started (tests wait on it).</summary>
     internal Task QuestBestRead => _questService.BestRead;
+
+    /// <summary>Sets where quests read the best floor and tier; a world alone asks itself.</summary>
+    internal IStoredBests StoredBests
+    {
+        set => _questService.Bests = value;
+    }
+
+    async Task<int> IStoredBests.ReadBestAsync(QuestGoalKind kind, Guid characterId)
+    {
+        try
+        {
+            if (kind == QuestGoalKind.TowerFloor)
+            {
+                return _tower.HasStore
+                    ? (await _tower.LoadTowerProgressAsync(characterId, _tower.GetUnsavedTowerBest(characterId)).ConfigureAwait(false)).HighestFloor
+                    : 0;
+            }
+
+            if (_rift.RiftLedger is not { } ledger)
+            {
+                return 0;
+            }
+
+            await ledger.LoadAsync(characterId).ConfigureAwait(false);
+            return ledger.Get(characterId).BestTier;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // The next entry reads again, and clearing the floor or tier reports it anyway.
+            _logger.StoreFailed(ex, "Quest best");
+            return 0;
+        }
+    }
 
     /// <inheritdoc cref="QuestService.TryAcceptQuest"/>
     public OpStatus TryAcceptQuest(ulong connectionId) => _questService.TryAcceptQuest(connectionId);
