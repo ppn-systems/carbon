@@ -49,7 +49,7 @@ public sealed class BiomeMoodTests
     }
 
     [Fact]
-    public void At_DeepNight_NothingIsBrighterThanTheNightItMultiplies()
+    public void At_DeepNight_LeavesTheNightAsItIs()
     {
         foreach (BiomeMoodGroup group in Enum.GetValues<BiomeMoodGroup>())
         {
@@ -57,7 +57,7 @@ public sealed class BiomeMoodTests
 
             foreach (Vector3 factor in new[] { mood.Gain, mood.Lift, mood.AmbientTint })
             {
-                MathF.Max(factor.X, MathF.Max(factor.Y, factor.Z)).Should().BeLessThanOrEqualTo(1f, $"ADR-068 sets the night, not {group}");
+                factor.Should().Be(Vector3.One, $"ADR-068 sets the night, not {group}");
             }
         }
     }

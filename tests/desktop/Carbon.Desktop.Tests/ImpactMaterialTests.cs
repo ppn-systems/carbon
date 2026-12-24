@@ -9,7 +9,6 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Animation.Poses;
@@ -53,6 +52,36 @@ public sealed class ImpactMaterialTests
     public void TryResolve_AMonsterInView_GivesItsArtsMaterialAndTheWayFromTheAttacker()
     {
         VectorArtLibrary art = VectorArtLibrary.LoadOrDefault()!;
+        ImpactTargetResolver resolver = new();
+        resolver.Bind(Living(Ally(), Golem(art)), new Dying(), art);
+        StrikeImpactEvent hit = Hit(x: 30f);
+
+        resolver.TryResolve(in hit, out ImpactTarget target).Should().BeTrue();
+        target.Material.Should().Be(ImpactMaterial.Stone);
+        target.Away.Should().Be(new Vector2(30f, 0f));
+
+        StrikeImpactEvent onPlayer = Hit(defender: 2UL);
+        resolver.TryResolve(in onPlayer, out _).Should().BeFalse("players are not monsters");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TryResolve_AMonsterAlreadyDying_IsStillFoundForEveryHitOfThatFrame(bool killed)
+    {
+        VectorArtLibrary art = VectorArtLibrary.LoadOrDefault()!;
+        ImpactTargetResolver resolver = new();
+        resolver.Bind(Living(Ally()), new Dying(Golem(art)), art);
+        StrikeImpactEvent hit = Hit(x: 30f, killed: killed);
+
+        resolver.TryResolve(in hit, out ImpactTarget target).Should().BeTrue();
+        target.Material.Should().Be(ImpactMaterial.Stone);
+    }
+
+    private static RemoteEntityView Ally() => new(2UL, EntityKind.Player, "ally", Vector2.Zero, Vector2.Zero, 8f, 10f, 10f);
+
+    private static RemoteEntityView Golem(VectorArtLibrary art)
+    {
         ushort golem = 0;
         for (ushort id = 1; id < 200 && golem == 0; id++)
         {
@@ -60,21 +89,27 @@ public sealed class ImpactMaterialTests
         }
 
         golem.Should().BeGreaterThan(0);
-        IWorldReadModel world = Substitute.For<IWorldReadModel>();
-        world.RemoteEntities.Returns(
-        [
-            new RemoteEntityView(2UL, EntityKind.Player, "ally", Vector2.Zero, Vector2.Zero, 8f, 10f, 10f),
-            new RemoteEntityView(42UL, EntityKind.Monster, "golem", new Vector2(30f, 0f), Vector2.Zero, 8f, 10f, 10f, ArchetypeId: golem),
-        ]);
-        DyingMonsterView[] dying = new DyingMonsterView[32];
-        StrikeImpactEvent hit = Hit(x: 30f);
+        return new RemoteEntityView(42UL, EntityKind.Monster, "golem", new Vector2(30f, 0f), Vector2.Zero, 8f, 10f, 10f, ArchetypeId: golem);
+    }
 
-        WorldSceneRenderer.TryResolveImpact(world, art, dying, in hit, out ImpactTarget target).Should().BeTrue();
-        target.Material.Should().Be(ImpactMaterial.Stone);
-        target.Away.Should().Be(new Vector2(30f, 0f));
+    private static IWorldTerrainView Living(params RemoteEntityView[] entities)
+    {
+        IWorldTerrainView living = Substitute.For<IWorldTerrainView>();
+        living.RemoteEntities.Returns(entities);
+        return living;
+    }
 
-        StrikeImpactEvent onPlayer = Hit(defender: 2UL);
-        WorldSceneRenderer.TryResolveImpact(world, art, dying, in onPlayer, out _).Should().BeFalse("players are not monsters");
+    private sealed class Dying(params RemoteEntityView[] monsters) : IWorldDyingMonsterView
+    {
+        public int CopyDyingMonstersTo(Span<DyingMonsterView> destination)
+        {
+            for (int i = 0; i < monsters.Length; i++)
+            {
+                destination[i] = new DyingMonsterView(monsters[i], 0f);
+            }
+
+            return monsters.Length;
+        }
     }
 
     [Fact]

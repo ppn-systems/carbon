@@ -27,6 +27,14 @@ internal sealed class BiomeMoodField
     /// <summary>Gets how much of <paramref name="group"/> is shown (the weights sum to one).</summary>
     public float WeightOf(BiomeMoodGroup group) => _weights[(int)group];
 
+    /// <summary>Forgets the ground: the next sample is shown at once (another world).</summary>
+    public void Reset()
+    {
+        Array.Clear(_weights);
+        _hasBiome = false;
+        _sampleClock = 0f;
+    }
+
     /// <summary>Advances the cross-fade and the sampling clock.</summary>
     /// <param name="dt">Frame seconds.</param>
     /// <returns><see langword="true"/> when the biome should be sampled now.</returns>

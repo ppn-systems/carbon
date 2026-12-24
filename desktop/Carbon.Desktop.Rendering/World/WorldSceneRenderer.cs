@@ -48,7 +48,7 @@ namespace Carbon.Desktop.Rendering.World;
 /// cached terrain chunks, Y-sorted props &amp; buildings, combat VFX ribbons, day/night lighting, and screen-space overlays.
 /// Depends strictly on read-only <see cref="IWorldReadModel"/> (ISP).
 /// </summary>
-public sealed partial class WorldSceneRenderer : IDisposable, IImpactTargets
+public sealed partial class WorldSceneRenderer : IDisposable
 {
     /// <summary>Most actor feet kept for trampling each frame; nearer-to-view actors win when there are more.</summary>
     private const int MaxActorFeet = 64;
@@ -69,6 +69,7 @@ public sealed partial class WorldSceneRenderer : IDisposable, IImpactTargets
     private WorldActorRenderer _actors;
     private readonly CombatFeedbackTracker _feedback = new();
     private readonly ImpactPresenter _impact = new();
+    private readonly ImpactTargetResolver _impactTargets = new();
     private readonly FoliageTrampleCache _trample = new();
     private readonly Vector2[] _actorFeet = new Vector2[MaxActorFeet];
     private int _actorFeetCount;
@@ -127,7 +128,7 @@ public sealed partial class WorldSceneRenderer : IDisposable, IImpactTargets
         _atmosphere = new Atmosphere(options.StartHour, options.DayLengthSeconds, options.WeatherRainOverride);
         _qualityOverride = options.GraphicsQualityOverride;
         _lighting = new WorldLightingPass(device, _atmosphere, _lights);
-        _impact.Targets = this;
+        _impact.Targets = _impactTargets;
         this.RefreshQuality();
     }
 
@@ -250,7 +251,11 @@ public sealed partial class WorldSceneRenderer : IDisposable, IImpactTargets
             _boundSeed = world.WorldSeed;
             _boundChunkWorld = world.ChunkWorld;
             _structureEffects.Reset();
-            _impact.Stains.Clear(); // they belong to the ground of the world left behind
+            // Stains, light and haze belong to the ground of the world left behind.
+            _impact.Stains.Clear();
+            _moodField.Reset();
+            _mood = BiomeMood.Neutral;
+            _atmosphere.AmbientTint = _mood.AmbientTint;
             this.InvalidateAll();
         }
     }
@@ -356,10 +361,7 @@ public sealed partial class WorldSceneRenderer : IDisposable, IImpactTargets
 
         _feedback.Update(world, world, frameDt, _animTime, aimedWorldPosition);
         this.UpdateBiomeMood(world, chunkWorld, frameDt);
-        _impactWorld = world;
-        _impact.AlliesAndStains = this.Quality != GraphicsQuality.Low;
-        _impact.ViewBounds = ViewOf(cameraRig, viewportWidth, viewportHeight);
-        _impact.Update(world, frameDt, this.Feel, _feedback);
+        this.UpdateImpact(world, ViewOf(cameraRig, viewportWidth, viewportHeight), frameDt);
         this.UpdateLightning(world, chunkWorld.TileSize, frameDt);
         _actors.BeginFrame(frameDt, _animTime);
         if (_vfxLibrary is not null)
@@ -593,11 +595,11 @@ public sealed partial class WorldSceneRenderer : IDisposable, IImpactTargets
     }
 
     // The light and air of the biome under the player, cross-faded. Towns and dungeons have their own and stay neutral.
-    private void UpdateBiomeMood(IWorldReadModel world, ChunkWorld2D chunkWorld, float frameDt)
+    internal void UpdateBiomeMood(IWorldReadModel world, ChunkWorld2D chunkWorld, float frameDt)
     {
         if (_moodField.Advance(frameDt))
         {
-            if (world.WorldKind is Contracts.Common.WorldKind.TownHub or Contracts.Common.WorldKind.Dungeon)
+            if (!HasBiomeLook(world.WorldKind))
             {
                 _moodField.Observe(BiomeMoodGroup.Plains);
             }
@@ -610,9 +612,22 @@ public sealed partial class WorldSceneRenderer : IDisposable, IImpactTargets
             }
         }
 
-        _mood = _moodField.Current(_atmosphere.Hour, _atmosphere.Night);
+        // The depth of the night counts too: night vision lifts the darkness, not the hour.
+        _mood = _moodField.Current(_atmosphere.Hour, MathF.Max(_atmosphere.Night, _atmosphere.NightDepth));
         _atmosphere.AmbientTint = _mood.AmbientTint;
     }
+
+    internal void UpdateImpact(IWorldReadModel world, RectangleF view, float frameDt)
+    {
+        _impactTargets.Bind(world, world, _art);
+        _impact.AlliesAndStains = this.Quality != GraphicsQuality.Low;
+        _impact.ViewBounds = view;
+        _impact.Update(world, frameDt, this.Feel, _feedback);
+    }
+
+    // Towns and dungeons have a light and air of their own: no biome mood, haze or particles.
+    private static bool HasBiomeLook(Contracts.Common.WorldKind kind) =>
+        kind is not (Contracts.Common.WorldKind.TownHub or Contracts.Common.WorldKind.Dungeon);
 
     internal void UpdateLightning(IWorldReadModel world, float tileSize, float frameDt)
     {
@@ -897,7 +912,7 @@ public sealed partial class WorldSceneRenderer : IDisposable, IImpactTargets
     {
         WaterView water = world.LocalWater;
         float outdoorOpacity = 1f - Math.Clamp(cameraRig.InteriorBlend, 0f, 1f);
-        bool suppressed = world.WorldKind is Contracts.Common.WorldKind.TownHub or Contracts.Common.WorldKind.Dungeon ||
+        bool suppressed = !HasBiomeLook(world.WorldKind) ||
             UnderwaterLook.For(in water).IsSubmerged ||
             outdoorOpacity < 0.02f;
         bool sampleDue = _biomeParticles.Advance(frameDt, WindField.Strength(_animTime, _atmosphere.Rain));

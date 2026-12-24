@@ -52,8 +52,8 @@ public static class BiomeMoods
     };
 
     /// <summary>
-    /// Gets a group's mood at an hour. At night every factor above one fades out, so no biome is brighter than the night
-    /// of ADR-068, and the haze follows the group's hours.
+    /// Gets a group's mood at an hour. At night gain, lift and ambient tint fade to one, so every biome's night is exactly
+    /// as dark as ADR-068 sets it, and the haze follows the group's hours.
     /// </summary>
     /// <param name="group">The group.</param>
     /// <param name="hour">Hour of day.</param>
@@ -74,9 +74,9 @@ public static class BiomeMoods
 
         return mood with
         {
-            Gain = Vector3.Lerp(mood.Gain, Vector3.Min(mood.Gain, Vector3.One), dark),
-            Lift = Vector3.Lerp(mood.Lift, Vector3.Min(mood.Lift, Vector3.One), dark),
-            AmbientTint = Vector3.Lerp(mood.AmbientTint, Vector3.Min(mood.AmbientTint, Vector3.One), dark),
+            Gain = Vector3.Lerp(mood.Gain, Vector3.One, dark),
+            Lift = Vector3.Lerp(mood.Lift, Vector3.One, dark),
+            AmbientTint = Vector3.Lerp(mood.AmbientTint, Vector3.One, dark),
             HazeDensity = mood.HazeDensity * haze,
         };
     }
