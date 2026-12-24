@@ -367,9 +367,16 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
             }
         }
 
-        if (world is IWorldQuestView quests && quests.TryGetQuestMarker(out int questX, out int questY))
+        if (world is IWorldQuestView quests && quests.TryGetQuestMarker(out QuestMarker quest))
         {
-            Vector2 goal = _view.Project(questX + 0.5f, questY + 0.5f);
+            Vector2 goal = _view.Project(quest.TileX + 0.5f, quest.TileY + 0.5f);
+            if (quest.Kind == QuestMarkerKind.Area)
+            {
+                float half = map.Width * 0.5f * 0.7f; // the square inside the round map
+                RectangleF plot = new(map.Center.X - half, map.Center.Y - half, half * 2f, half * 2f);
+                QuestGoalGlyph.DrawArea(batch, goal, QuestMarker.AreaRadiusTiles * _view.PixelsPerTile, in plot);
+            }
+
             if (!_view.IsInside(goal, 7f))
             {
                 Vector2 offset = goal - map.Center;

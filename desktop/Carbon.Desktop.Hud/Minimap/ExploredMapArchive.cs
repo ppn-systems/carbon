@@ -102,7 +102,7 @@ public sealed class ExploredMapArchive
     public DeathLootTrail? LootTrail { get; private set; }
 
     /// <summary>The distance at which dropped gold counts as reached (ADR-122 D2).</summary>
-    public const float LootArrivalRadiusTiles = 3f;
+    public const float DeathTrailArrivalTiles = 3f;
 
     /// <summary>Points at dropped gold, over any tracked pin, which stays tracked underneath.</summary>
     public void TrackLoot(DeathLootTrail trail)
@@ -602,7 +602,7 @@ public sealed class ExploredMapArchive
         float dx = target.TileX - px;
         float dy = target.TileY - py;
         DeathLootTrail? trail = target.SecondsLeft > 0 ? this.LootTrail : null;
-        float radius = trail is null ? arrivalRadiusTiles : LootArrivalRadiusTiles;
+        float radius = trail is null ? arrivalRadiusTiles : DeathTrailArrivalTiles;
         if (target.OtherWorldId is null && (dx * dx) + (dy * dy) <= radius * radius)
         {
             arrivedLabel = target.Label;
