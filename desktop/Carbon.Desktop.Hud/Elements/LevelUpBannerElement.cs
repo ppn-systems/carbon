@@ -3,18 +3,25 @@
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Hud.Elements;
 
 /// <summary>The level-up banner at the top centre with the points to spend.</summary>
-internal sealed class LevelUpBannerElement : HudElementView, ITopBanner
+internal sealed class LevelUpBannerElement(HudSurface surface) : HudElementView, ITopBanner
 {
     private readonly LevelUpBannerWidget _widget = new();
     private byte _lastSeenRealmTier;
 
+    public TopCard CardOf(BitmapFont font, int viewportWidth) => _widget.CardOf(font, viewportWidth);
+
     internal override HudElement Element => HudElement.LevelUpBanner;
 
-    public float GetVisibleBottom(IWorldReadModel world) => _widget.VisibleBottom;
+    public float GetVisibleBottom(IWorldReadModel world)
+    {
+        _widget.Top = surface.TopStack.LevelUp;
+        return _widget.VisibleBottom;
+    }
 
     public void Show(byte tier, string code, bool hold = false) => _widget.Show(tier, code, hold);
 
@@ -30,10 +37,14 @@ internal sealed class LevelUpBannerElement : HudElementView, ITopBanner
             _lastSeenRealmTier = realm.Tier;
         }
 
-        _widget.Step(step.FrameDt);
+        _widget.Step(step.FrameDt, step.Covered);
     }
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) => _widget.DrawSkin(spriteBatch, f.Skin, f.Font, f.ViewportWidth, 0, 0);
+    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    {
+        _widget.Top = surface.TopStack.LevelUp;
+        _widget.DrawSkin(spriteBatch, f.Skin, f.Font, f.ViewportWidth, 0, 0);
+    }
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) => _widget.DrawText(spriteBatch, f.Font, f.ViewportWidth, 0, 0);
 }

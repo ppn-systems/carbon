@@ -37,6 +37,30 @@ public sealed class EnhancementTableTests
     }
 
     [Fact]
+    public void GetOdds_WithEveryScrollOrNone_CountsWhatResolveGivesEachRoll()
+    {
+        ReadOnlySpan<EnhancementStep> steps = Table.GetSteps(1);
+        for (int level = 0; level < steps.Length; level++)
+        {
+            for (int choice = -1; choice < Table.Protections.Length; choice++)
+            {
+                EnhancementProtection? scroll = choice < 0 ? null : Table.Protections[choice];
+                int[] rolled = new int[(int)EnhancementOutcome.Destroyed + 1];
+                for (int roll = 0; roll < EnhancementTable.WeightTotal; roll++)
+                {
+                    rolled[(int)EnhancementTable.Resolve(steps[level], roll, scroll)]++;
+                }
+
+                EnhancementTable.GetOdds(steps[level], scroll).Should().Be((
+                    rolled[(int)EnhancementOutcome.Success],
+                    rolled[(int)EnhancementOutcome.NoChange],
+                    rolled[(int)EnhancementOutcome.Downgrade],
+                    rolled[(int)EnhancementOutcome.Destroyed]), "level {0}, scroll {1}", level, choice);
+            }
+        }
+    }
+
+    [Fact]
     public void ShippedTable_SafeLevels_NeverDowngradeOrDestroy()
     {
         Table.DowngradeMinLevel.Should().Be(5, "classic safe zone: +0..+4 attempts cannot lose a level");

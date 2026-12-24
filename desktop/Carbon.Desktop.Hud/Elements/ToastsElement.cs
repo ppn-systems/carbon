@@ -52,7 +52,9 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column) : HudE
     // A long toast reaches under the centred banners, so while one shows the stack starts below it.
     private float TopBesideCards(IWorldReadModel world)
     {
-        float top = HudLayout.ToastBesideCardsTop;
+        // The war, target, rift and link cards are in the same stack, so its foot counts too.
+        float stack = surface.TopStack.Bottom;
+        float top = stack > 0f ? MathF.Max(HudLayout.ToastBesideCardsTop, stack + HudLayout.Gap) : HudLayout.ToastBesideCardsTop;
         foreach (ITopBanner banner in _banners)
         {
             float bottom = banner.GetVisibleBottom(world);

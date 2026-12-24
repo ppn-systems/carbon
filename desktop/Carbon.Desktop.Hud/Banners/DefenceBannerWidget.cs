@@ -14,7 +14,6 @@ namespace Carbon.Desktop.Hud.Banners;
 /// <summary>Top-centre display of a base defence battle: wave, monsters left, guard post and time; then the result.</summary>
 internal sealed class DefenceBannerWidget
 {
-    private const float Top = 96f;
     private const float Width = 420f;
     private const float Height = 64f;
 
@@ -35,8 +34,14 @@ internal sealed class DefenceBannerWidget
             new TextArg("seconds", view.Seconds))
         : GameText.Get("defence.banner.restored");
 
+    /// <summary>Gets or sets where the card starts this frame.</summary>
+    public float Top { get; set; } = HudTopStack.DefenceTop;
+
+    /// <summary>Gets the card's place in the top stack while <paramref name="view"/> shows.</summary>
+    public static TopCard CardOf(DefenceView view) => view.IsVisible ? new TopCard(Width, Height) : default;
+
     /// <summary>Gets the bottom edge of the banner showing <paramref name="view"/>, or <c>0</c> while it is hidden.</summary>
-    public static float GetVisibleBottom(DefenceView view) => view.IsVisible ? Top + Height : 0f;
+    public float GetVisibleBottom(DefenceView view) => view.IsVisible ? this.Top + Height : 0f;
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, DefenceView view, int viewportWidth)
     {
@@ -46,7 +51,7 @@ internal sealed class DefenceBannerWidget
             return;
         }
 
-        skin.DrawInset(spriteBatch, Box(viewportWidth), UiPalette.WindowFill, UiPalette.BorderActive);
+        skin.DrawInset(spriteBatch, this.Box(viewportWidth), UiPalette.WindowFill, UiPalette.BorderActive);
     }
 
     public void DrawText(SpriteBatch spriteBatch, BitmapFont font, DefenceView view, int viewportWidth)
@@ -61,14 +66,14 @@ internal sealed class DefenceBannerWidget
             Title(new DefenceView(key.Item2, key.Item3, key.Item4, 0, 0, 0)));
         string detail = _detail.Get((language, view.Phase, view.MonstersLeft, view.PostPercent, view.Seconds), static key =>
             Detail(new DefenceView(key.Item2, 0, 0, key.Item3, key.Item4, key.Item5)));
-        RectangleF box = Box(viewportWidth);
+        RectangleF box = this.Box(viewportWidth);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, title, new RectangleF(box.X, box.Y + 4f, box.Width, 34f), UiPalette.TextWarm, UiPalette.TextOutline, 1.3f);
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, detail, new RectangleF(box.X, box.Y + 36f, box.Width, 22f), UiPalette.TextPrimary, UiPalette.TextOutline, 0.94f);
     }
 
-    private static RectangleF Box(int viewportWidth)
+    private RectangleF Box(int viewportWidth)
     {
         float width = MathF.Min(Width, viewportWidth - 24f);
-        return new RectangleF(MathF.Floor((viewportWidth - width) * 0.5f), Top, width, Height);
+        return new RectangleF(MathF.Floor((viewportWidth - width) * 0.5f), this.Top, width, Height);
     }
 }

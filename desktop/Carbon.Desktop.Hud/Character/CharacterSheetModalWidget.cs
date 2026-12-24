@@ -433,17 +433,17 @@ internal sealed class CharacterSheetModalWidget
         RectangleF rightCard = GetRightCardRect(in layout);
         ulong tn = world.LocalPlayerPotential;
         float rPad = MathF.Round(12f * s);
-        spriteBatch.DrawOutlinedString(
+        string pointsText = _pointsBadge.Format("character.tn_badge", new TextArg("tn", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatExact(tn)));
+        float pointsW = numericFont.MeasureString(pointsText, scale: ts).Width;
+        NineSliceUiSkin.DrawTruncatedOutlinedString(
+            spriteBatch,
             uiFont,
             GameText.Get("character.attributes"),
             new Vector2(rightCard.X + rPad, rightCard.Y + MathF.Round(12f * s)),
+            rightCard.Width - pointsW - (rPad * 2f) - UiMetrics.Space2,
             UiPalette.TextWarm,
             black,
-            1,
             UiMetrics.TitleScale);
-
-        string pointsText = _pointsBadge.Format("character.tn_badge", new TextArg("tn", Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatExact(tn)));
-        float pointsW = numericFont.MeasureString(pointsText, scale: ts).Width;
         spriteBatch.DrawOutlinedString(
             numericFont,
             pointsText,
@@ -525,22 +525,47 @@ internal sealed class CharacterSheetModalWidget
                 ulong cost1 = costCurve?.ComputeBatchCost(curSteps, 1) ?? 0UL;
                 suffixStr = _costLabels[row].Get(
                     (Carbon.Desktop.Abstractions.Formatting.PowerNumberFormatter.FormatExact(cost1), GameText.Current.Version),
-                    static k => GameText.Format("character.tn_cost", new TextArg("tn", k.Cost)));
+                    static k => "· " + GameText.Format("character.tn_cost", new TextArg("tn", k.Cost)));
             }
 
             float textW = plusRect.X - rowRect.X - MathF.Round(12f * s);
+            Vector2 descAt = new(rowRect.X + textPadX, rowRect.Y + MathF.Round(29f * s));
             // At a cap only the reason matters, and it needs the whole width.
-            string descLine = isMaxed ? suffixStr : $"{_preview.DescribePerPoint(attr)} · {suffixStr}";
+            float descW = textW;
+            if (!isMaxed)
+            {
+                // The price is read whole; what one point gives takes the room that is left.
+                float costW = captionFont.MeasureString(suffixStr, scale: captionScale).Width;
+                (descW, float costX) = SplitCostLine(captionFont, _preview.DescribePerPoint(attr), textW, costW, captionScale);
+                spriteBatch.DrawOutlinedString(captionFont, suffixStr, new Vector2(descAt.X + costX, descAt.Y), subtitleColor, black, 1, captionScale);
+            }
+
             NineSliceUiSkin.DrawTruncatedOutlinedString(
                 spriteBatch,
                 captionFont,
-                descLine.AsSpan(),
-                new Vector2(rowRect.X + textPadX, rowRect.Y + MathF.Round(29f * s)),
-                textW,
+                isMaxed ? suffixStr : _preview.DescribePerPoint(attr),
+                descAt,
+                descW,
                 subtitleColor,
                 black,
                 captionScale);
         }
+    }
+
+    /// <summary>Width the price line of an attribute row has, from the card's left padding to its + button.</summary>
+    internal static float CostLineWidth(in PlayerModalLayout layout) =>
+        GetStatPlusRect(in layout, 0).X - GetStatRowRect(in layout, 0).X - MathF.Round(12f * layout.Scale);
+
+    /// <summary>
+    /// Shares the price line of an attribute row: <paramref name="costWidth"/> is kept whole, the words before it get
+    /// the rest, and the price starts where they end.
+    /// </summary>
+    internal static (float WordsWidth, float CostX) SplitCostLine(BitmapFont font, string words, float width, float costWidth, float scale)
+    {
+        float gap = MathF.Round(font.MeasureString(" ", scale: scale).Width);
+        float room = MathF.Max(0f, width - costWidth - gap);
+        float shown = MathF.Min(room, font.MeasureString(words, scale: scale).Width);
+        return (room, shown + gap);
     }
 
     internal static RectangleF GetBackToInventoryButtonRectForTesting(in PlayerModalLayout layout) =>

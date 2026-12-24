@@ -30,6 +30,7 @@ internal sealed class GuildWarWidget
     private const float ButtonHeight = 22f;
     private const float ButtonGap = 8f;
     private const float FlagSpacing = 76f;
+    private const float RenownLineH = 20f;
 
     private static readonly ColorRgba s_own = new(96, 165, 250, 255);
     private static readonly ColorRgba s_enemy = new(248, 113, 113, 255);
@@ -51,6 +52,10 @@ internal sealed class GuildWarWidget
         float height = war.Phase is GuildWarPhase.Deploying or GuildWarPhase.Fighting or GuildWarPhase.Ended ? FieldHeight : ShortHeight;
         return new RectangleF(MathF.Floor((viewportWidth - Width) * 0.5f), HudLayout.TopMargin, Width, height);
     }
+
+    /// <summary>Gets the panel's place in the top stack, the renown line under an ended war included.</summary>
+    public static TopCard CardOf(GuildWarView war) => new(
+        Width, Rect(0, war).Height + (war.Phase == GuildWarPhase.Ended && war.Renown > 0 ? RenownLineH : 0f));
 
     /// <summary>Gets what the button does; <see cref="GuildWarAction.None"/> when there is none.</summary>
     public static GuildWarAction ButtonAction(GuildWarView war)

@@ -8,4 +8,5 @@ namespace Carbon.Desktop.Abstractions.World.Seasons;
 /// <param name="Season">The running event.</param>
 /// <param name="EndsAtUnixSeconds">When it ends; 0 when unknown.</param>
 /// <param name="MessageKey">Locale key of the last exchange's answer, or <see langword="null"/>.</param>
-public readonly record struct SeasonView(SeasonKind Season, long EndsAtUnixSeconds, string? MessageKey);
+/// <param name="Answer">Counts the exchange answers, so a window can tell a new one from one it has already left behind.</param>
+public readonly record struct SeasonView(SeasonKind Season, long EndsAtUnixSeconds, string? MessageKey, int Answer = 0);

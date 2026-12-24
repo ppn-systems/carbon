@@ -17,8 +17,6 @@ namespace Carbon.Desktop.Hud.Auction;
 /// </summary>
 public sealed class AuctionLabels
 {
-    private const float SearchNameWidth = 232f;
-    private const float SellerWidth = 108f;
     private AuctionContents? _contents;
     private int _revision = -1;
     private int _version;
@@ -101,19 +99,19 @@ public sealed class AuctionLabels
         this.Found = new AuctionRow[Math.Min(contents.Found.Count, AuctionLimits.PageSize)];
         for (int i = 0; i < this.Found.Length; i++)
         {
-            this.Found[i] = Line(contents.Found[i], inventory, font, SearchNameWidth);
+            this.Found[i] = Line(contents.Found[i], inventory, font, AuctionLayout.ItemWidth);
         }
 
         this.Mine = new AuctionRow[Math.Min(contents.Mine.Count, AuctionLayout.MineRows)];
         for (int i = 0; i < this.Mine.Length; i++)
         {
-            this.Mine[i] = Line(contents.Mine[i], inventory, font, SearchNameWidth);
+            this.Mine[i] = Line(contents.Mine[i], inventory, font, AuctionLayout.ItemWidth);
         }
 
         this.Claims = new AuctionRow[Math.Min(contents.Claims.Count, AuctionLimits.MaxClaimsShown)];
         for (int i = 0; i < this.Claims.Length; i++)
         {
-            this.Claims[i] = Line(contents.Claims[i], inventory, font, SearchNameWidth);
+            this.Claims[i] = Line(contents.Claims[i], inventory, font, AuctionLayout.ClaimItemWidth);
         }
 
         int pages = Math.Max(1, (contents.Total + AuctionLimits.PageSize - 1) / AuctionLimits.PageSize);
@@ -168,7 +166,7 @@ public sealed class AuctionLabels
 
         return new AuctionRow(
             Cut(font, item, width),
-            Cut(font, entry.Seller, SellerWidth),
+            Cut(font, entry.Seller, AuctionLayout.SellerWidth),
             entry.SecondsLeft > 0 ? DurationTextFormatter.Format(entry.SecondsLeft) : string.Empty,
             entry.Item.IsEmpty ? string.Empty : AuctionText.Gold(entry.Gold));
     }
