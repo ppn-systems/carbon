@@ -100,7 +100,7 @@ public sealed class SingleplayerAndMultiplayerScenesTests : IDisposable, IAsyncD
             _probe,
             worlds: _worlds,
             localWorld: _localWorld,
-            loadProfileSettings: static () => new UiSettings());
+            loadProfileSettings: static () => new UiSettings { Language = "en" });
     }
 
     public void Dispose()
