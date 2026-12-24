@@ -55,7 +55,8 @@ public static class VectorRigRenderer
         float squashY = 1f,
         float tilt = 0f,
         Vector2? extraStretch = null,
-        RigPoseLayers layers = default)
+        RigPoseLayers layers = default,
+        bool reduceFlashes = false)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(rig);
@@ -136,7 +137,7 @@ public static class VectorRigRenderer
         ColorRgba fist = isModularHuman && !onBack ? HitFlash.Apply(look.Skin, hitFlash) : default;
         if (behindBody && equippedItem is not null)
         {
-            DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, in equipment, stretch, overlayTime, fist);
+            DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, in equipment, stretch, overlayTime, fist, reduceFlashes);
         }
 
         bool hasCape = (isModularHuman || hasEquippedArmor) && equipment.ChestId != 0;
@@ -170,7 +171,7 @@ public static class VectorRigRenderer
 
             if (underHead && equippedItem is not null)
             {
-                DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, in equipment, stretch, overlayTime, fist);
+                DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, in equipment, stretch, overlayTime, fist, reduceFlashes);
             }
 
             if (showsHead)
@@ -199,7 +200,7 @@ public static class VectorRigRenderer
 
         if (!behindBody && !underHead && equippedItem is not null)
         {
-            DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, in equipment, stretch, overlayTime, fist);
+            DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, in equipment, stretch, overlayTime, fist, reduceFlashes);
         }
 
         RigOverlayPainter.DrawInFront(batch, rig, bones, footPosition, sx, sy, isSide, isNorth, overlayTime, alpha, overlays);
@@ -332,8 +333,9 @@ public static class VectorRigRenderer
         in VisualEquipmentLoadout equipment,
         Vector2 stretch,
         float time,
-        ColorRgba fist) =>
-        HeldItemRenderer.Draw(batch, rig, item, footPosition, direction, uniformScale, mirrorX, in frontArm, in action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y, equipment.WeaponEnchantLines, time, fist);
+        ColorRgba fist,
+        bool reduceFlashes) =>
+        HeldItemRenderer.Draw(batch, rig, item, footPosition, direction, uniformScale, mirrorX, in frontArm, in action, swingTimer, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y, equipment.WeaponEnchantLines, time, fist, reduceFlashes);
 
     // The same look blinks the same way; the caller's clock already tells remote players apart.
     private static int ActorSeed(in CharacterPalette look) =>

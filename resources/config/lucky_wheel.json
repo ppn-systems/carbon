@@ -18,7 +18,7 @@
       "id": 1,
       "code": "gold_pouch",
       "rewardKind": "gold",
-      "amount": 2000,
+      "amount": 1000,
       "rarity": "uncommon",
       "isJackpot": false
     },

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.IO;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Threading;
@@ -27,7 +26,7 @@ namespace Carbon.Desktop.Tests;
 
 /// <summary>
 /// ADR-031 client side: the server's <see cref="PlayerDeath"/> push opens the death screen, and Respawn (Enter or the
-/// button) sends exactly one <c>RespawnRequest</c> until the server answers. The gold drop is not shown.
+/// button) sends exactly one <c>RespawnRequest</c> until the server answers. The dropped gold is shown (ADR-122 D1).
 /// </summary>
 public sealed class DeathScreenTests : IDisposable
 {
@@ -53,29 +52,33 @@ public sealed class DeathScreenTests : IDisposable
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void GetText_DeathThatDropped1250Gold_ShowsTitleKillerAndRespawnButNothingAboutTheGold(bool pending)
+    public void GetText_DeathThatDropped1250Gold_SaysHowMuchAndCountsDown(bool pending)
     {
-        DeathSession session = new(_ => Task.FromResult(OpStatus.Ok), id => id == 40 ? "monster.wild_slime.name" : null);
-        using PlayerDeath packet = new() { Cause = DeathCause.Monster, KillerArchetypeId = 40 };
+        ManualClock clock = new();
+        DeathSession session = new(_ => Task.FromResult(OpStatus.Ok), _ => null, clock);
+        using PlayerDeath packet = new() { Cause = DeathCause.Starvation, GoldDropped = 1250L, LootLifetimeSeconds = 300 };
+        session.OnPlayerDeath(packet);
+        DeathView death = session.Death!.Value;
+        DeathScreenWidget widget = new();
+
+        widget.GetText(in death, pending).LootLine.Should().Be(GameText.Format("death.gold_dropped", new TextArg("gold", 1250L), new TextArg("time", "5:00")));
+        clock.Advance(60.5);
+        widget.GetText(in death, pending).LootLine.Should().Be(GameText.Format("death.gold_dropped", new TextArg("gold", 1250L), new TextArg("time", "4:00")));
+        clock.Advance(240);
+        widget.GetText(in death, pending).LootLine.Should().BeEmpty("the gold is gone");
+    }
+
+    [Theory]
+    [InlineData(0L, (ushort)300)]
+    [InlineData(0L, (ushort)0)]
+    public void GetText_DeathThatDroppedNothing_SaysNothingAboutGold(long gold, ushort lifetime)
+    {
+        DeathSession session = new(_ => Task.FromResult(OpStatus.Ok), _ => null);
+        using PlayerDeath packet = new() { Cause = DeathCause.Starvation, GoldDropped = gold, LootLifetimeSeconds = lifetime };
         session.OnPlayerDeath(packet);
         DeathView death = session.Death!.Value;
 
-        DeathScreenText text = new DeathScreenWidget().GetText(in death, pending, diamonds: 2);
-
-        string[] lines = [text.Title, text.Cause, text.Button, text.ReviveHereButton, text.ReviveHereSubtext, text.DiamondsLine];
-        lines.Should().Equal(
-            GameText.Get("death.title"),
-            GameText.Format("death.killed_by", new TextArg("name", GameText.Get("monster.wild_slime.name"))),
-            GameText.Get(pending ? "death.respawning" : "death.respawn"),
-            GameText.Get(pending ? "death.respawning" : "death.revive_here"),
-            GameText.Get("death.revive_here_cost"),
-            GameText.Format("death.your_diamonds", new TextArg("count", 2L)));
-        foreach (string line in lines)
-        {
-            line.Should().NotContainAny(["1,250", "1250", "1.250"], "the gold drop is silent");
-            line.Should().NotContainEquivalentOf("gold", "no line mentions the dropped gold");
-            line.Should().NotStartWith("death.", "every drawn line resolves to a localized string");
-        }
+        new DeathScreenWidget().GetText(in death, pending: false).LootLine.Should().BeEmpty();
     }
 
     [Fact]
@@ -92,22 +95,6 @@ public sealed class DeathScreenTests : IDisposable
         DeathView death = new(DeathCause.Starvation, 0);
         DeathScreenText text = new DeathScreenWidget().GetText(in death, pending: false);
         text.SpawnSubtext.Should().Contain(GameText.Get("settings.key.confirm"), "Enter also respawns");
-    }
-
-    [Theory]
-    [InlineData("en.ini")]
-    [InlineData("vi.ini")]
-    public void DeathSection_LocaleFiles_HaveNoGoldDropKeysAndNoGoldWording(string file)
-    {
-        string[] lines = File.ReadAllLines(Path.Combine(FindRepoRoot(), "resources", "localization", file));
-        int start = Array.IndexOf(lines, "[death]");
-        start.Should().BeGreaterThanOrEqualTo(0);
-        int end = Array.FindIndex(lines, start + 1, l => l.StartsWith('['));
-        string[] death = lines[(start + 1)..(end < 0 ? lines.Length : end)];
-
-        death.Should().NotContain(l => l.StartsWith("gold_", StringComparison.Ordinal), "the gold-drop lines were removed from the death screen");
-        death.Should().NotContain(l => l.Contains("{amount}", StringComparison.Ordinal));
-        death.Should().NotContain(l => l.Contains("gold", StringComparison.OrdinalIgnoreCase) || l.Contains("vàng", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -236,17 +223,6 @@ public sealed class DeathScreenTests : IDisposable
         DeathScreenInput.Handle(session, _hud, confirmPressed: true, leftClickPressed: true, Vector2.Zero, Width, Height).Should().BeFalse();
 
         session.Commands.Should().BeEmpty();
-    }
-
-    private static string FindRepoRoot()
-    {
-        DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Carbon.slnx")))
-        {
-            dir = dir.Parent;
-        }
-
-        return dir?.FullName ?? throw new InvalidOperationException("Carbon.slnx not found above the test output directory.");
     }
 
     // Completes the server's answer so the session's continuation runs here, at once. Under xUnit's AsyncTestSyncContext,

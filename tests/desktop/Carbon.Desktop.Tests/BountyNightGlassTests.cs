@@ -37,6 +37,17 @@ public sealed class BountyNightGlassTests
     }
 
     [Theory]
+    [InlineData(10, 10, 10)]
+    [InlineData(67, 40, 67)]
+    [InlineData(90, 40, 90)]
+    public void GoldRange_HoldsBothEndsToWhatTheServerPays(int rewardGold, int min, int max)
+    {
+        BountyContractView contract = new(0, BountyObjectiveKind.KillOverworldMonster, BountySlotState.Available, 0, 0, 0, rewardGold, 0, 0, 0, 0);
+
+        BountyBoardModalWidget.GoldRange(in contract).Should().Be((min, max));
+    }
+
+    [Theory]
     [InlineData(BountySlotState.Available, false, false, UiButtonKind.Primary, true)]
     [InlineData(BountySlotState.Available, true, false, UiButtonKind.Primary, false)]
     [InlineData(BountySlotState.Available, false, true, UiButtonKind.Primary, false)]

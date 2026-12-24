@@ -55,6 +55,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         tcpSubs.Add(tcp.On<GuildWarStatus>(_guildWars.OnStatus));
         tcpSubs.Add(tcp.On<PartyStatus>(_party.OnStatus));
         tcpSubs.Add(tcp.On<PartyVitals>(_party.OnVitals));
+        tcpSubs.Add(tcp.On<PartyPingShown>(_party.OnPing));
         tcpSubs.Add(tcp.On<PetStatus>(_pets.OnStatus));
         tcpSubs.Add(tcp.On<ChatMessage>(_chat.OnChatMessage));
         tcpSubs.Add(tcp.On<SystemNotice>(_chat.OnSystemNotice));
@@ -185,6 +186,7 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         _season.Reset();
         _defence.Reset();
         _lightning.Reset();
+        _party.ClearPings();
     }
 
     private ValueTask SendGameplayPacketAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(

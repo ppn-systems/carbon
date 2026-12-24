@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
@@ -12,6 +13,7 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
 using Carbon.Progression.Actors;
 using Carbon.Progression.Quests;
@@ -33,6 +35,7 @@ internal sealed class QuestSession(Func<TcpSession?> tcp, SyncedQuestCatalog cat
     private readonly SyncedQuestCatalog _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
     private readonly SyncedNpcCatalog _npcs = npcs ?? throw new ArgumentNullException(nameof(npcs));
     private readonly SessionFeedback _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
+    private readonly QuestGuide _guide = new();
     private Snapshot _quest = new(default);
 
     /// <summary>Gets the server's last status.</summary>
@@ -45,12 +48,27 @@ internal sealed class QuestSession(Func<TcpSession?> tcp, SyncedQuestCatalog cat
     public bool IsGoalNpc(ushort archetypeId) =>
         this.TryGetTalkGoal(out NpcArchetypeSpec npc) && npc.ArchetypeId == archetypeId;
 
-    /// <summary>Gets the tile of the NPC to talk to, on the map of <paramref name="generatorKind"/>.</summary>
-    public bool TryGetMarker(string generatorKind, out int tileX, out int tileY)
+    /// <summary>Gets where the accepted quest's unfinished goal is in the world of <paramref name="generator"/>.</summary>
+    /// <param name="generator">The terrain generator of the world the player is in.</param>
+    /// <param name="playerTile">The player, in tiles.</param>
+    /// <param name="marker">The mark.</param>
+    public bool TryGetMarker(IWorldGenerator generator, Vector2 playerTile, out QuestMarker marker)
     {
-        tileX = 0;
-        tileY = 0;
-        if (!string.Equals(generatorKind, "skyhaven", StringComparison.Ordinal) || !this.TryGetTalkGoal(out NpcArchetypeSpec npc))
+        marker = default;
+        QuestView view = this.View;
+        QuestCatalog quests = this.Catalog;
+        if (!view.Accepted || view.Completed >= quests.Count || view.Progress >= quests[view.Completed].Count)
+        {
+            _guide.Reset();
+            return false;
+        }
+
+        if (quests[view.Completed].Kind != QuestGoalKind.Talk)
+        {
+            return _guide.TryGet(generator, quests[view.Completed], playerTile, out marker);
+        }
+
+        if (generator is not SkyhavenGenerator || !this.TryGetTalkGoal(out NpcArchetypeSpec npc))
         {
             return false;
         }
@@ -60,8 +78,7 @@ internal sealed class QuestSession(Func<TcpSession?> tcp, SyncedQuestCatalog cat
             HandCraftedNpcPlacement placement = HandCraftedMapCatalog.Skyhaven.Npcs[i];
             if (placement.ArchetypeId == npc.ArchetypeId)
             {
-                tileX = placement.TileX;
-                tileY = placement.TileY;
+                marker = new QuestMarker(placement.TileX, placement.TileY, QuestMarkerKind.Npc);
                 return true;
             }
         }
@@ -86,7 +103,11 @@ internal sealed class QuestSession(Func<TcpSession?> tcp, SyncedQuestCatalog cat
         Volatile.Write(ref _quest, new Snapshot(new QuestView(true, pkt.Completed, pkt.Accepted, pkt.Progress, pkt.Tracked)));
 
     /// <summary>Forgets the status: the character is gone.</summary>
-    public void Reset() => Volatile.Write(ref _quest, new Snapshot(default));
+    public void Reset()
+    {
+        _guide.Reset();
+        Volatile.Write(ref _quest, new Snapshot(default));
+    }
 
     private bool TryGetTalkGoal(out NpcArchetypeSpec npc)
     {

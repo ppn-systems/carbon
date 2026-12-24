@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
@@ -19,9 +20,13 @@ public interface IAttackEffects
     /// <param name="world">Owning world simulation.</param>
     /// <param name="attacker">Attacking entity.</param>
     /// <param name="victim">Struck entity (already filtered by layer mask).</param>
+    /// <param name="origin">
+    /// Where the blow comes from, which the host needs to tell what stands in the way: the attacker for arcs and leaps,
+    /// the targeted point for a ground-circle spell.
+    /// </param>
     /// <param name="damage">Pre-mitigation damage.</param>
     /// <returns><see langword="true"/> if the hit landed (the victim is then recorded as struck).</returns>
-    bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, float damage);
+    bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, Vector2 origin, float damage);
 
     /// <summary>
     /// Spawns the projectile of a released <see cref="AttackKind.Projectile"/> attack.
