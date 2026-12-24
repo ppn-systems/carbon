@@ -2,15 +2,19 @@
 
 using System.Collections.Generic;
 using System.Numerics;
+using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities;
+using Carbon.Data.Registry;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Progression.Skills;
 using FluentAssertions;
 using Xunit;
 
@@ -101,6 +105,38 @@ public sealed class ConsumableUseLiveTests
             notices.Should().Contain(HudNotice.Warning(GameText.Get("hud.skills.no_cast_riding")));
         }
     }
+
+    [Fact]
+    public async Task SkillKey_ForASkillThatCannotBeSent_CastsNothingAndUsesNoItem()
+    {
+        LiveHero hero = await LiveHero.EnterAsync(bag => bag.SetSlot(0, new ItemSlot(Id("mana_tonic"), 5))).ConfigureAwait(true);
+        await using (hero.ConfigureAwait(true))
+        {
+            // Loading refuses such a skill, so it is put into the client's catalog by hand.
+            const ushort Unsendable = 110;
+            hero.Client.Skills.Current.TryGet(Whirlwind, out SkillDefinition? known).Should().BeTrue();
+            object document = Private(hero.Client.Skills, "_document").GetValue(hero.Client.Skills)!;
+            Private(document, "_current").SetValue(
+                document, new DefinitionRegistry<ushort, SkillDefinition>([known! with { Id = Unsendable }]));
+            LocalPlayerState local = (LocalPlayerState)Private(hero.Client, "_local").GetValue(hero.Client)!;
+            local.Progression.SetSkillRank(Unsendable, 1);
+            float mana = local.Mana;
+            List<HudNotice> notices = [];
+            hero.Client.DrainHudNotifications(notices);
+            notices.Clear();
+
+            hero.Client.TryCastSkill(Unsendable, hero.Client.LocalPlayerInterpolatedPosition).Should().BeFalse();
+
+            hero.Client.DrainHudNotifications(notices);
+            notices.Should().BeEmpty();
+            local.Mana.Should().Be(mana);
+            hero.Client.GetSkillCooldown(Unsendable).Should().Be(0f);
+            hero.Client.CurrentAction.IsActive.Should().BeFalse();
+        }
+    }
+
+    private static FieldInfo Private(object target, string name) =>
+        target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!;
 
     private static uint Id(string code) => ItemRules.LoadShippedDefaults().ItemCatalog.ResolveId(code);
 }

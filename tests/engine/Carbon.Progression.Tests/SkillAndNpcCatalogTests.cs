@@ -34,6 +34,20 @@ public sealed class SkillAndNpcCatalogTests
     }
 
     [Fact]
+    public void SkillBookCatalog_LoadFromJson_RefusesAnActiveSkillWhoseIdCannotBeSent()
+    {
+        static string One(int id, int effectKind) =>
+            $$"""{"skills":[{"id":{{id}},"code":"far_rend","displayName":"Far Rend","effectKind":{{effectKind}}}]}""";
+
+        System.Action above = () => SkillBookCatalog.LoadFromJson(One(110, 0));
+
+        above.Should().Throw<InvalidDataException>().WithMessage("*far_rend*#110*at most 109*");
+        SkillBookCatalog.LoadFromJson(One(109, 0)).TryGet(109, out _).Should().BeTrue();
+        SkillBookCatalog.LoadFromJson(One(9101, (int)SkillEffectKind.PassiveMastery)).TryGet(9101, out _)
+            .Should().BeTrue("a passive skill is never cast");
+    }
+
+    [Fact]
     public void SkillBookCatalog_LoadFromJson_ParsesCustomModSkillAndRejectsDuplicateIds()
     {
         DefinitionRegistry<ushort, SkillDefinition> custom = SkillBookCatalog.LoadFromJson("""
@@ -41,7 +55,7 @@ public sealed class SkillAndNpcCatalogTests
               "version": 1,
               "skills": [
                 {
-                  "id": 9101,
+                  "id": 101,
                   "code": "crimson_rend",
                   "displayName": "Crimson Rend",
                   "defaultKeyLabel": "X",
@@ -58,7 +72,7 @@ public sealed class SkillAndNpcCatalogTests
             }
             """);
 
-        custom.TryGet(9101, out SkillDefinition? modSkill).Should().BeTrue();
+        custom.TryGet(101, out SkillDefinition? modSkill).Should().BeTrue();
         modSkill!.Code.Should().Be("crimson_rend");
         modSkill.ProcEffectKey.Should().Be("bleeding");
 
@@ -140,7 +154,7 @@ public sealed class SkillAndNpcCatalogTests
     {
         SkillDefinitionDto dto = new()
         {
-            Id = 9202,
+            Id = 102,
             Code = "copy_test",
             DisplayName = "Copy Test",
             AllowedRaceIds = [1, 2],
@@ -153,12 +167,12 @@ public sealed class SkillAndNpcCatalogTests
         def.Tier2CleanseEffects.Should().Equal("bleeding");
 
         System.Action actNegativeCost = () => SkillBookCatalog.LoadFromJson("""
-            {"skills":[{"id":9203,"code":"neg","displayName":"Neg","baseManaCost":-5}]}
+            {"skills":[{"id":103,"code":"neg","displayName":"Neg","baseManaCost":-5}]}
             """);
         actNegativeCost.Should().Throw<InvalidDataException>();
 
         System.Action actBadChance = () => SkillBookCatalog.LoadFromJson("""
-            {"skills":[{"id":9204,"code":"chance","displayName":"Chance","procChance":1.5}]}
+            {"skills":[{"id":104,"code":"chance","displayName":"Chance","procChance":1.5}]}
             """);
         actBadChance.Should().Throw<InvalidDataException>();
     }

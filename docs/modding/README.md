@@ -82,6 +82,7 @@ Mod config files merge deterministically onto shipped `resources/config/*.json` 
 - **Keyed arrays** (`items`, `skills`, `recipes`, `monsters`, `tables`, `effects`, `npcs`, `worlds`, `spawnTables`, `waterSpawnTables`, `structures`, root `food` array): matches elements by canonical key (`id`/`code`, `key`, `archetypeId`, `biome`, `monster`, `itemId`) and merges updates or appends new entries cleanly. Setting `{"<key>": ..., "$remove": true}` deletes an entry.
 - **Append helper**: `{"$append": [...]}` appends elements to a base array.
 - Server-syncable documents (such as `items.json`, `food.json`, `recipes.json`, `status_effects.json`, `skills.json`, `npcs.json`, `worlds.json`) are synced automatically to connecting clients with zero version drift.
+- **Skill ids**: an active skill (every `effectKind` but passive mastery, `6`) needs an id from `1` to `109`, the range a cast can be sent with. The shipped skills use the low numbers, so number a mod's skills down from `109`. Loading `skills.json` fails on a higher id and names the skill.
 
 ## 4. Tier 2 — Client Resource Packs (`assets/*`)
 
