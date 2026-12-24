@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Carbon.Desktop.Abstractions.World.Sources;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Hud.Crafting;
@@ -35,6 +36,7 @@ internal sealed class ItemTooltipBuilder
     private (uint Head, uint Chest, uint Legs, uint Feet) _worn;
     private ItemSlot _compared;
     private bool _showValue;
+    private bool? _favorite;
 
     /// <summary>Gets the lines of the last built tooltip.</summary>
     public IReadOnlyList<ItemTooltipLine> Lines => _lines;
@@ -52,7 +54,8 @@ internal sealed class ItemTooltipBuilder
         SyncedFoodCatalog? foods = null,
         ReadOnlySpan<ItemSlot> inventory = default,
         int heldSlot = -1,
-        bool showValue = true)
+        bool showValue = true,
+        bool? favorite = null)
     {
         ArgumentNullException.ThrowIfNull(items);
         ItemSlot compared = ItemComparison.FindWorn(items.Rules, in slot, slotIndex, inventory, heldSlot);
@@ -69,6 +72,7 @@ internal sealed class ItemTooltipBuilder
             worn == _worn &&
             compared == _compared &&
             showValue == _showValue &&
+            favorite == _favorite &&
             _lines.Count > 0)
         {
             return false;
@@ -79,10 +83,11 @@ internal sealed class ItemTooltipBuilder
         _worn = worn;
         _compared = compared;
         _showValue = showValue;
+        _favorite = favorite;
         _slotIndex = slotIndex;
         _slot = slot;
         _playerLevel = playerLevel;
-        Build(items, in slot, slotIndex, playerLevel, _lines, foods, inventory, heldSlot, showValue);
+        Build(items, in slot, slotIndex, playerLevel, _lines, foods, inventory, heldSlot, showValue, favorite);
         return true;
     }
 
@@ -96,7 +101,8 @@ internal sealed class ItemTooltipBuilder
         SyncedFoodCatalog? foods = null,
         ReadOnlySpan<ItemSlot> inventory = default,
         int heldSlot = -1,
-        bool showValue = true)
+        bool showValue = true,
+        bool? favorite = null)
     {
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(output);
@@ -203,6 +209,19 @@ internal sealed class ItemTooltipBuilder
             {
                 output.Add(new ItemTooltipLine(hint, UiPalette.TextMuted));
             }
+        }
+
+        string found = entry is null ? string.Empty : ItemSources.Line(entry.Code);
+        if (found.Length > 0)
+        {
+            output.Add(new ItemTooltipLine(found, UiPalette.TextWarm));
+        }
+
+        if (favorite is { } isFavorite)
+        {
+            output.Add(new ItemTooltipLine(
+                GameText.Get(isFavorite ? "inventory.favorite.marked" : "inventory.favorite.hint"),
+                isFavorite ? UiPalette.TextWarm : UiPalette.TextMuted));
         }
     }
 

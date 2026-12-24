@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.Hud;
@@ -15,6 +16,8 @@ namespace Carbon.Desktop.Tests.Fakes;
 /// </summary>
 internal sealed class FakeInventoryHud : IInventoryInputHud
 {
+    public CharacterMarks Marks { get; } = new();
+
     public static readonly Vector2 OutsideModal = new(400f, -50f);
     public static readonly Vector2 EmptyModalArea = new(900f, 600f);
 
