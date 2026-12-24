@@ -3,6 +3,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Carbon.Contracts.Entities;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -324,11 +325,9 @@ public sealed class ProgressionConfigTests
     [InlineData("\"maxLevel\": 99", "\"maxLevel\": 1")]
     [InlineData("{ \"level\": 5, \"xp\": 1700 }", "{ \"level\": 5, \"xp\": 300 }")]
     [InlineData("{ \"level\": 98, \"xp\": 870000 }", "{ \"level\": 97, \"xp\": 870000 }")]
-    [InlineData("{ \"fromLevel\": 21, \"toLevel\": 50", "{ \"fromLevel\": 22, \"toLevel\": 50")]
     [InlineData("\"critChance\": 0.5,", "\"critChance\": 1.5,")]
     [InlineData("\"maxHealth\": { \"maxHealth\": 24 },", "\"maxHealth\": { \"maxHealth\": -24 },")]
     [InlineData("\"cap\": 0.75 },\n    \"magical\"", "\"cap\": 1.0 },\n    \"magical\"")]
-    [InlineData("\"baseGold\": 50,", "\"baseGold\": -1,")]
     [InlineData("\"schemaVersion\": 1,", "\"schemaVersion\": 1, \"perLevel\": {},")]
     [InlineData("\"schemaVersion\": 1,", "\"schemaVersion\": 1, \"unknownField\": 3,")]
     [InlineData("\"attack\": 1,", "\"attack\": 0.5,")]
@@ -339,6 +338,38 @@ public sealed class ProgressionConfigTests
         string broken = json.Replace(find, replace, StringComparison.Ordinal);
 
         Action load = () => ProgressionConfig.LoadFromJson(broken);
+        load.Should().Throw<InvalidDataException>();
+    }
+
+    [Theory]
+    [InlineData("\"schemaVersion\": 1,", "\"schemaVersion\": 1, \"statPoints\": {},")]
+    [InlineData("\"schemaVersion\": 1,", "\"schemaVersion\": 1, \"attributeCost\": {},")]
+    [InlineData("\"schemaVersion\": 1,", "\"schemaVersion\": 1, \"respec\": {},")]
+    [InlineData("\"nightMultiplier\": 1.35,", "\"nightMultiplier\": 1.35, \"eliteMultiplier\": 2,")]
+    public void LoadFromJson_RemovedKey_IsRefusedAsUnknown(string find, string replace) =>
+        this.LoadFromJson_InvalidValue_Throws(find, replace);
+
+    [Theory]
+    [InlineData("attributeCosts", null)]
+    [InlineData("attributeCosts", "maxHealth")]
+    [InlineData("attributeCosts", "maxMana")]
+    [InlineData("attributeCosts", "attack")]
+    [InlineData("attributeCosts", "spellPower")]
+    [InlineData("attributeCosts", "defense")]
+    [InlineData("attributeCosts", "magicResist")]
+    [InlineData("attributeCosts", "maxStamina")]
+    [InlineData("attributeCosts", "critical")]
+    [InlineData("attributeCosts", "agility")]
+    [InlineData("powerRealms", null)]
+    [InlineData("powerRealms", "tiers")]
+    public void LoadFromJson_MissingCurveOrRealms_IsRefusedInsteadOfFilledFromCode(string section, string? entry)
+    {
+        JsonObject root = JsonNode.Parse(File.ReadAllText(Path.Combine(FindConfigDirectory(), "progression.json")))!.AsObject();
+        JsonObject parent = entry is null ? root : root[section]!.AsObject();
+        parent.Remove(entry ?? section).Should().BeTrue();
+
+        Action load = () => ProgressionConfig.LoadFromJson(root.ToJsonString());
+
         load.Should().Throw<InvalidDataException>();
     }
 

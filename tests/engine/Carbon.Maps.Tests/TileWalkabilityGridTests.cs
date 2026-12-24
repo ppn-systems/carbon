@@ -8,7 +8,6 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Navigation;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
-using Carbon.Maps.Topography;
 using System.Linq;
 using Xunit;
 
@@ -153,47 +152,6 @@ public sealed class TileWalkabilityGridTests
     }
 
     [Fact]
-    public void TileWalkabilityGrid_RampAllowsCrossingPlateauCliffs()
-    {
-        ProceduralWorldGenerator generator = new(1337UL);
-        ChunkWorld2D world = new(generator, tileSize: 32f);
-
-        world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
-        Chunk2D chunk = world.GetOrCreateChunk(0, 0);
-
-        // Pick a lowland/plateau pair without solid props.
-        int x = 0;
-        int y = 1;
-        while (world.HasSolidPropAt(x, y) ||
-               world.HasSolidPropAt(x, y - 1))
-        {
-            x++;
-            if (x >= Chunk2D.Size)
-            {
-                x = 0;
-                y++;
-            }
-        }
-
-        // Tile (x, y) is Level 0 (Lowland)
-        chunk.SetTile(x, y, new MapTile(BiomeKind.LushPlains, 0.4f, 0.5f, 0.5f, false, 0, HeightLevel: 0));
-
-        // Tile (x, y - 1) is Level 1 (Plateau)
-        chunk.SetTile(x, y - 1, new MapTile(BiomeKind.LushPlains, 0.72f, 0.5f, 0.5f, false, 0, HeightLevel: 1));
-
-        // Without ramp -> Cannot traverse from Level 0 to Level 1
-        Assert.False(world.NavGrid.CanTraverse(x, y, x, y - 1));
-
-        // Add North ramp at (x, y)
-        world.NavGrid.SetRamp(x, y, RampDirection.North);
-        Assert.Equal(TileWalkability.WalkableRamp, world.NavGrid.GetWalkability(x, y));
-
-        // With ramp -> Can traverse smoothly across the height levels!
-        Assert.True(world.NavGrid.CanTraverse(x, y, x, y - 1));
-        Assert.True(world.NavGrid.CanTraverse(x, y - 1, x, y));
-    }
-
-    [Fact]
     public void CanTraverse_EveryHeightPair_WalkerStaysLevelAndJumperCrossesOneLevel()
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), tileSize: 32f);
@@ -220,20 +178,12 @@ public sealed class TileWalkabilityGridTests
     }
 
     [Fact]
-    public void TileWalkabilityGrid_RetiresProceduralRampsAndRequiresJumpMaskAcrossCliffs()
+    public void TileWalkabilityGrid_RequiresJumpMaskAcrossCliffs()
     {
         ProceduralWorldGenerator generator = new(1337UL);
         ChunkWorld2D world = new(generator, tileSize: 32f);
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
         Chunk2D chunk = world.GetOrCreateChunk(0, 0);
-
-        for (int ty = 0; ty < Chunk2D.Size; ty++)
-        {
-            for (int tx = 0; tx < Chunk2D.Size; tx++)
-            {
-                Assert.Equal(RampDirection.None, world.NavGrid.GetRamp(tx, ty));
-            }
-        }
 
         const int x = 4;
         const int y = 6;
