@@ -8,7 +8,7 @@
 
 ## Context
 
-A protocol audit (`docs/audit/2026-11-wire-protocol.md`) found superseded packets with live server handlers (`MapWorldInfoRequest`/`MapWorldInfo`, `MapTileChanged`, single-line `TraderBuyRequest`/`TraderSellRequest`, generic `VendorBuyItem`/`VendorSellItem`) and ~15 unread/unwritten wire fields, with no CI guard enforcing that every opcode has both a sender and a handler.
+A protocol audit (`docs/archive/2026-11-audits.md`) found superseded packets with live server handlers (`MapWorldInfoRequest`/`MapWorldInfo`, `MapTileChanged`, single-line `TraderBuyRequest`/`TraderSellRequest`, generic `VendorBuyItem`/`VendorSellItem`) and ~15 unread/unwritten wire fields, with no CI guard enforcing that every opcode has both a sender and a handler.
 
 ## Decision
 

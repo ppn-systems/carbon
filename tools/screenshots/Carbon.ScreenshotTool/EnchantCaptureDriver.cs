@@ -43,6 +43,9 @@ internal sealed class EnchantCaptureDriver(IWorldSession session, HudOverlayRend
     /// <returns><see langword="true"/> while requests or results are outstanding.</returns>
     public bool IsCaptureWaiting(int frame) => this.IsActive && frame < GiveUpFrame && (_doneFrame < 0 || frame < _doneFrame + (_tooltip ? 40 : 20));
 
+    /// <summary>Gets what the driver was asked to do and has not, or <see langword="null"/>.</summary>
+    public string? Failure => this.IsActive && _doneFrame < 0 ? "the enchanted item" : null;
+
     /// <summary>Advances the driver one frame.</summary>
     /// <param name="frame">Rendered frame count.</param>
     public void Update(int frame)
