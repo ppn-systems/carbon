@@ -139,7 +139,7 @@ internal sealed class WorldCommandExecutor
         // Furnaces run on FurnaceService's own queue (ADR-053).
         WorldCommandKind.FurnaceOpen or WorldCommandKind.FurnaceTransfer => new WorldMutationOutcome(OpStatus.Invalid, 0),
         // Chests run on ChestService's own queue (ADR-072).
-        WorldCommandKind.ChestOpen or WorldCommandKind.ChestTransfer => new WorldMutationOutcome(OpStatus.Invalid, 0),
+        WorldCommandKind.ChestOpen or WorldCommandKind.ChestTransfer or WorldCommandKind.QuickStack or WorldCommandKind.StorageWatch => new WorldMutationOutcome(OpStatus.Invalid, 0),
         // The guild vault runs on GuildVaultWorldService's own queue (ADR-085).
         WorldCommandKind.GuildVaultOpen or WorldCommandKind.GuildVaultDeposit or WorldCommandKind.GuildVaultWithdraw or
         WorldCommandKind.GuildVaultDonate => new WorldMutationOutcome(OpStatus.Invalid, 0),

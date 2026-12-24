@@ -83,6 +83,8 @@ Instant server-side craft on the world tick (`InventoryService.Craft` → `Craft
 - **Stations**: `none` (hand), `workbench`, `forge` (anvil / blacksmith), `stove` (or campfire), `alchemy` (alchemy bench / Shrine Keeper). Reach: 5 tiles.
 - **No player level lock ([ADR-080](adr/ADR-080-power-potential-progression-and-timed-skill-mastery.md))**: Any player with the station, materials, and fee can craft and equip any tier; `unlockLevel` / `requiredLevel` serve solely as tier-band metadata.
 - **Multi-output**: `outputs[0]` primary + optional byproducts; never consumes forge-upgraded gear.
+- **Nearby chests ([ADR-123](adr/ADR-123-craft-from-nearby-chests.md))**: the bag pays first, then wooden chests within 8 tiles that the player may open, or within 16 tiles of the station for a chest in a Storeroom; only plain stacks, never a crypt, village, faction or guild chest, or one another player has open. Nothing is taken while the bag is locked or the output does not fit. The crafting window shows `bag + storage`.
+- **Quick stack**: the bag window's button moves bag stacks (not the hotbar, not favourites) into chests in reach that already hold that item.
 - **Furnace ([ADR-053](adr/ADR-053-smelting-furnace.md))**: `furnace` recipes smelt `1 → 1` over time using fuel units instead of gold fees ([smelting.md](smelting.md)). `SmeltingArbitrageTests` guarantees no trader buy→smelt→sell arbitrage while keeping ingot sell value ≥ ore sell value:
 
 | Tier | Ore (base) | Ingot (base) | Fuel units | Cheapest ore buy | Ore sell | Ingot sell |

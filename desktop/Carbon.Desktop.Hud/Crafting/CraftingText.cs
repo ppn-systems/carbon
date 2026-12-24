@@ -115,6 +115,19 @@ internal sealed class CraftingText
         };
     }
 
+    /// <summary><c>2 + 40/5</c> for an ingredient card when nearby chests hold the item too (cached per card).</summary>
+    public string IngredientCount(int index, int have, int stored, int need)
+    {
+        if (stored <= 0)
+        {
+            return this.IngredientCount(index, have, need);
+        }
+
+        return index < _ingredientCounts.Length
+            ? _ingredientCounts[index].Format("craft.ingredient_count_storage", new TextArg("have", have), new TextArg("stored", stored), new TextArg("need", need))
+            : GameText.Format("craft.ingredient_count_storage", new TextArg("have", have), new TextArg("stored", stored), new TextArg("need", need));
+    }
+
     /// <summary><c>2/5</c> for an ingredient card (cached per card).</summary>
     public string IngredientCount(int index, int have, int need) =>
         index < _ingredientCounts.Length

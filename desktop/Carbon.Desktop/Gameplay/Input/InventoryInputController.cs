@@ -191,6 +191,28 @@ internal sealed class InventoryInputController
         _ = _session.TryDestroyInventoryItem((ushort)slotIndex, 0);
     }
 
+    /// <summary>Asks to quick stack the bag into nearby chests, leaving favourites where they are (ADR-123).</summary>
+    public void RequestQuickStack()
+    {
+        if (_hud is null)
+        {
+            return;
+        }
+
+        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        _session.CopyInventorySlots(slots);
+        ulong favorites = 0UL;
+        for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
+        {
+            if (!slots[i].IsEmpty && _hud.Marks.IsFavorite(slots[i].ItemId))
+            {
+                favorites |= 1UL << i;
+            }
+        }
+
+        _ = _session.Storage.TryQuickStack(favorites);
+    }
+
     /// <summary>Destroys everything in the hotbar and backpack (creative), asking first when a favourite is among it.</summary>
     public void RequestClearBag()
     {
