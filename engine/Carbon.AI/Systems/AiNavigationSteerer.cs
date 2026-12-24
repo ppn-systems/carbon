@@ -20,6 +20,9 @@ namespace Carbon.AI.Systems;
 /// </summary>
 internal sealed class AiNavigationSteerer
 {
+    /// <summary>How near a patrol waypoint counts as reached by an actor that thinks every tick.</summary>
+    public const float PatrolArrivalRadius = 4f;
+
     private const uint ChaseRepathIntervalTicks = 10;
     private const uint ReturnRepathIntervalTicks = 15;
     private const float SurroundEngageRingFactor = 6f;
@@ -207,12 +210,13 @@ internal sealed class AiNavigationSteerer
         Vector2 pos,
         float entityRadius,
         Vector2 destination,
+        float arrivalRadius,
         in AiActorTerrain terrain,
         out Vector2 moveDirection)
     {
         Vector2 toDest = destination - pos;
         float distSq = toDest.LengthSquared();
-        if (destination == default || distSq <= 16f || !this.HasNavigationClearance(world, in terrain, pos, destination, entityRadius))
+        if (destination == default || distSq <= arrivalRadius * arrivalRadius || !this.HasNavigationClearance(world, in terrain, pos, destination, entityRadius))
         {
             moveDirection = Vector2.Zero;
             return false;

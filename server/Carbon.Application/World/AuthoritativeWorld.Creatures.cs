@@ -115,6 +115,14 @@ public sealed partial class AuthoritativeWorld
                 gear = default;
             }
 
+            // ADR-112 D3: only an ordinary monster of the open world may think less often while nobody is near. Battle
+            // monsters, the event boss, bosses, arena monsters and treasure guards stay on every tick.
+            if (!isBattleMonster && !this.IsArenaWorld && evt.Rank != MonsterRank.Boss && !def.IsBoss && !_treasureGuards.Contains(evt.Monster))
+            {
+                brain = brain with { SlowsWhenUnwatched = true };
+                _simulation.Entities.SetComponent(evt.Monster, in brain);
+            }
+
             if (gear.HasAny)
             {
                 if (gear.BonusHealth > 0f)
