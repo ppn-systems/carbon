@@ -25,7 +25,7 @@ internal sealed class MoonPools
     private static readonly ColorRgba s_moon = new(127, 156, 224);
 
     // How far from its place a pool's light can fall: the largest radius and the drift.
-    private const float Reach = 150f + DriftUnits;
+    private const float PoolHalfWidth = 150f + DriftUnits;
 
     private readonly WildSpots _spots = new(Max);
 
@@ -60,8 +60,8 @@ internal sealed class MoonPools
         }
 
         _spots.Begin((min + max) * 0.5f);
-        Vector2 from = min - new Vector2(Reach);
-        Vector2 to = max + new Vector2(Reach);
+        Vector2 from = min - new Vector2(PoolHalfWidth);
+        Vector2 to = max + new Vector2(PoolHalfWidth);
         for (int cy = (int)MathF.Floor(from.Y / Cell); cy <= (int)MathF.Floor(to.Y / Cell); cy++)
         {
             for (int cx = (int)MathF.Floor(from.X / Cell); cx <= (int)MathF.Floor(to.X / Cell); cx++)
