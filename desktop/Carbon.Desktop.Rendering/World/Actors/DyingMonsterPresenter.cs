@@ -29,43 +29,59 @@ internal sealed class DyingMonsterPresenter
     private readonly ulong[] _slotIds = new ulong[MaxTracked];
     private readonly float[] _slotFrozenTime = new float[MaxTracked];
 
-    /// <summary>Draws every dying monster reported by <paramref name="world"/>.</summary>
-    public void Draw(GeometryBatch batch, IWorldDyingMonsterView world, IVectorArtLibrary art, JumpDustVfx dust, float animTime)
+    /// <summary>
+    /// Takes the dying monsters <paramref name="world"/> reports this frame and returns how many. A monster seen for the
+    /// first time is frozen at this moment and raises its dust.
+    /// </summary>
+    public int Collect(IWorldDyingMonsterView world, JumpDustVfx dust, float animTime)
     {
         int count = world.CopyDyingMonstersTo(_scratch);
         this.ReleaseSlotsNoLongerDying(count);
 
         for (int i = 0; i < count; i++)
         {
-            DyingMonsterView entry = this._scratch[i];
-            RemoteEntityView monster = entry.Entity;
-            float radius = monster.Radius > 0f ? monster.Radius : 7f;
-            Vector2 foot = new(monster.Position.X, monster.Position.Y + radius);
-
-            int slot = this.FindSlot(monster.NetworkId);
-            if (slot < 0)
-            {
-                slot = this.FreeSlot();
-                if (slot < 0)
-                {
-                    continue;
-                }
-
-                this._slotIds[slot] = monster.NetworkId;
-                this._slotFrozenTime[slot] = animTime;
-                dust.SpawnLanding(foot, radius, DustIntensity, isWater: false);
-            }
-
-            if (!art.TryGetMonster(monster.ArchetypeId, out CompiledVectorRig? rig))
+            RemoteEntityView monster = _scratch[i].Entity;
+            if (this.FindSlot(monster.NetworkId) >= 0)
             {
                 continue;
             }
 
-            float height = ActorClipResolver.ResolveMonsterRankHeight(rig, monster.Rank);
-            DrawDying(batch, rig, foot, monster.FacingDirection, height, entry.ElapsedSeconds, this._slotFrozenTime[slot],
-                (rig.IsElite || monster.Rank >= MonsterRank.Elite) ? RigOverlay.EliteCrown : RigOverlay.None);
+            int slot = this.FreeSlot();
+            if (slot >= 0)
+            {
+                _slotIds[slot] = monster.NetworkId;
+                _slotFrozenTime[slot] = animTime;
+                dust.SpawnLanding(this.FootOf(i), RadiusOf(in monster), DustIntensity, isWater: false);
+            }
         }
+
+        return count;
     }
+
+    /// <summary>Gets the ground point of collected monster <paramref name="index"/>.</summary>
+    public Vector2 FootOf(int index)
+    {
+        RemoteEntityView monster = _scratch[index].Entity;
+        return new Vector2(monster.Position.X, monster.Position.Y + RadiusOf(in monster));
+    }
+
+    /// <summary>Draws collected monster <paramref name="index"/>.</summary>
+    public void Draw(GeometryBatch batch, IVectorArtLibrary art, int index)
+    {
+        DyingMonsterView entry = _scratch[index];
+        RemoteEntityView monster = entry.Entity;
+        int slot = this.FindSlot(monster.NetworkId);
+        if (slot < 0 || !art.TryGetMonster(monster.ArchetypeId, out CompiledVectorRig? rig))
+        {
+            return;
+        }
+
+        float height = ActorClipResolver.ResolveMonsterRankHeight(rig, monster.Rank);
+        DrawDying(batch, rig, this.FootOf(index), monster.FacingDirection, height, entry.ElapsedSeconds, _slotFrozenTime[slot],
+            (rig.IsElite || monster.Rank >= MonsterRank.Elite) ? RigOverlay.EliteCrown : RigOverlay.None);
+    }
+
+    private static float RadiusOf(in RemoteEntityView monster) => monster.Radius > 0f ? monster.Radius : 7f;
 
     /// <summary>
     /// Draws one monster <paramref name="elapsed"/> seconds into its death, shaped by the rig's
