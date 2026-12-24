@@ -19,7 +19,7 @@ internal static class HostLifetime
     /// <param name="runApp">Runs the network app until the token is cancelled.</param>
     /// <param name="tickRunner">The world's tick runner, built with <c>stop.Cancel</c> as its stop callback.</param>
     /// <param name="stop">Stops both.</param>
-    /// <returns>The process exit code: 0 after an orderly stop, 1 after a failed tick.</returns>
+    /// <returns>The process exit code: the <see cref="WorldTickStopReason"/> of the run.</returns>
     public static async Task<int> RunAsync(Func<CancellationToken, Task> runApp, WorldTickRunner tickRunner, CancellationTokenSource stop)
     {
         ArgumentNullException.ThrowIfNull(runApp);

@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.World.Sources;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Items.Containers;
+using Carbon.Items.Rift;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -45,6 +46,7 @@ public sealed class MaterialSourceTests
         using JsonDocument fishing = Config("fishing");
         using JsonDocument farming = Config("farming");
         using JsonDocument traders = Config("traders");
+        using JsonDocument rift = Config("rift");
 
         bool Gives(string code, ItemSource source) => source.Kind switch
         {
@@ -60,6 +62,8 @@ public sealed class MaterialSourceTests
                 .Any(crop => Is(crop, "id", source.Id) && Is(crop, "produce", code)),
             ItemSourceKind.Trader => traders.RootElement.GetProperty("profiles").EnumerateArray()
                 .Any(profile => Is(profile, "id", source.Id) && Lists(profile, "entries", code)),
+            // The server grants the shard for a cleared tier (ADR-120).
+            ItemSourceKind.Rift => code == RiftRules.ShardItem && rift.RootElement.GetProperty("bands").GetArrayLength() > 0,
             _ => false,
         };
 

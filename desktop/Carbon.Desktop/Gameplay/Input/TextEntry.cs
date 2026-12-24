@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.Auction;
 using Carbon.Desktop.Gameplay.Mail;
@@ -16,7 +17,8 @@ internal sealed class TextEntry(
     InventoryTab inventoryTab,
     WorldMapWindow worldMapWindow,
     MailInteraction mail,
-    AuctionInteraction auction)
+    AuctionInteraction auction,
+    UiSettings settings)
 {
     public void Receive(char ch)
     {
@@ -52,7 +54,8 @@ internal sealed class TextEntry(
         {
             _ = hudState.Chat.AppendChar(ch);
         }
-        else if (ch == '/' && !hudState.HasActiveModal && session.LocalDeath is null)
+        // The typed '/' opens it too while the chat key is Slash, for layouts that put '/' on another key.
+        else if (ch == '/' && settings.Keys[GameAction.Chat] == KeyBindings.Default(GameAction.Chat) && !hudState.HasActiveModal && session.LocalDeath is null)
         {
             hudState.Chat.BeginCommandTyping();
         }

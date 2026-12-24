@@ -376,7 +376,7 @@ internal sealed class BuildPaletteWidget
                     CompiledVectorShape[] shapes = structArt.Shapes;
                     for (int s = 0; s < shapes.Length; s++)
                     {
-                        VectorRigRenderer.DrawShapeAt(batch, in shapes[s], in pose, origin, scale, scale, hitFlash: 0f, alpha: alpha);
+                        RigShapePainter.DrawShapeAt(batch, in shapes[s], in pose, origin, scale, scale, hitFlash: 0f, alpha: alpha);
                     }
                 }
 

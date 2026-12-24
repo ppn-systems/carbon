@@ -126,4 +126,16 @@ public sealed partial class RiftStatus : PacketBase<RiftStatus>, IPacketStaticOp
     /// <summary>Fifth member's name.</summary>
     [SerializeOrder(26)]
     public string Member4 { get; set; } = string.Empty;
+
+    /// <summary>Rift shards this player was given, with <see cref="RiftEndReason.Completed"/> (ADR-120).</summary>
+    [SerializeOrder(27)]
+    public byte Shards { get; set; }
+
+    /// <summary>Ancient scrolls this player was given, with <see cref="RiftEndReason.Completed"/>.</summary>
+    [SerializeOrder(28)]
+    public byte Scrolls { get; set; }
+
+    /// <summary>Whether those items went by mail.</summary>
+    [SerializeOrder(29)]
+    public bool ItemsMailed { get; set; }
 }

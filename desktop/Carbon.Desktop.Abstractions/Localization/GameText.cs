@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Threading;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 
@@ -16,6 +17,8 @@ namespace Carbon.Desktop.Abstractions.Localization;
 /// </summary>
 public static class GameText
 {
+    private static readonly KeyBindings s_defaultKeys = new();
+
     /// <summary>Environment variable that forces the client language (e.g. <c>CARBON_LANG=vi</c>).</summary>
     public const string LanguageEnvironmentVariable = "CARBON_LANG";
 
@@ -118,6 +121,28 @@ public static class GameText
             ? 0
             : target.ApplyOverlays(localizationDirectories);
     }
+
+    /// <inheritdoc cref="Localizer.UseKeys"/>
+    public static void UseKeys(KeyBindings keys)
+    {
+        if (Current is Localizer localizer)
+        {
+            localizer.UseKeys(keys);
+        }
+    }
+
+    /// <summary>Gets the bindings in use, as last given to <see cref="UseKeys"/>. Read them; do not change them.</summary>
+    public static KeyBindings Keys => Current is Localizer localizer ? localizer.Keys : s_defaultKeys;
+
+    /// <summary>Gets the name of the key of <paramref name="action"/> as hints write it; allocation-free.</summary>
+    public static string KeyName(GameAction action) => Current is Localizer localizer
+        ? localizer.KeyName(action)
+        : KeyNames.Of(KeyBindings.Default(action), Get);
+
+    /// <inheritdoc cref="Localizer.CompactKeyName"/>
+    public static string CompactKeyName(GameAction action) => Current is Localizer localizer
+        ? localizer.CompactKeyName(action)
+        : KeyNames.Compact(KeyBindings.Default(action));
 
     /// <inheritdoc cref="ILocalizer.Text(string)"/>
     public static string Get(string key) => Current.Text(key);

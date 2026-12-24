@@ -10,6 +10,8 @@ using Carbon.Desktop.Hud.Rift;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Windowing.Input;
+using Silk.NET.Input;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
@@ -24,6 +26,8 @@ namespace Carbon.Desktop.Hud.Settings;
 /// </summary>
 internal sealed class SettingsModalWidget
 {
+    private readonly KeyCapture _capture = new();
+    private readonly SettingsControlsPage _controls = new();
     private readonly CachedText _languageButtonText = new();
     private readonly LeaveConfirm _leaveRun = new();
     private readonly LocalCheatsConfirmDialog _cheatsConfirmDialog = new();
@@ -48,14 +52,55 @@ internal sealed class SettingsModalWidget
     /// <summary>Gets the active page of the Settings modal (for tests).</summary>
     internal SettingsPage CurrentPage => _page;
 
+    /// <summary>Gets whether the Controls page is waiting for a key.</summary>
+    internal bool IsCapturingKey => _capture.Action is not null;
+
+    /// <summary>Gets the action waiting for a key (tests).</summary>
+    internal GameAction? CapturingAction => _capture.Action;
+
+    /// <summary>
+    /// Gives one frame of input to a waiting Controls row. While it returns <see langword="true"/> the frame is the
+    /// row's: nothing else may read it, Escape included. A left click on Reset, Done or the close cross is not a key:
+    /// it stops the wait and returns <see langword="false"/>, so the click acts.
+    /// </summary>
+    internal bool PollKeyCapture(in KeyboardSnapshot keyboard, in MouseSnapshot mouse, UiSettings settings, Vector2 pointer, int viewportWidth, int viewportHeight, bool inWorld)
+    {
+        if (!this.IsCapturingKey)
+        {
+            return false;
+        }
+
+        if (mouse.IsButtonPressed(MouseButton.Left) && this.HitsControlsButton(pointer, viewportWidth, viewportHeight, inWorld))
+        {
+            _capture.Cancel();
+            return false;
+        }
+
+        if (_capture.Update(in keyboard, in mouse, settings.Keys))
+        {
+            SaveKeys(settings);
+        }
+
+        return true;
+    }
+
+    private bool HitsControlsButton(Vector2 pointer, int viewportWidth, int viewportHeight, bool inWorld)
+    {
+        (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight);
+        return GetControlsResetRect(ox, oy).Contains(pointer) ||
+            GetDoneButtonRect(ox, oy, w, SettingsPage.Controls).Contains(pointer) ||
+            (inWorld && this.CloseRect(viewportWidth, viewportHeight, isSingleplayer: false).Contains(pointer));
+    }
+
     /// <summary>Gets whether the first-time singleplayer Allow Cheats confirmation dialog is open (tests).</summary>
     internal bool IsConfirmingLocalCheats => _cheatsConfirmDialog.IsOpen;
 
-    /// <summary>Selects the Game Menu, Options, Controls, Audio, or Mods page.</summary>
+    /// <summary>Selects the Game Menu, Options, Controls, Audio, Mods, or Account page.</summary>
     /// <param name="page">Target settings page.</param>
     public void SelectTab(SettingsPage page)
     {
         _cheatsConfirmDialog.Dismiss();
+        _capture.Cancel();
         SettingsPage selected = page is >= SettingsPage.Menu and <= SettingsPage.Account ? page : SettingsPage.Menu;
         if (selected != _page)
         {
@@ -77,6 +122,7 @@ internal sealed class SettingsModalWidget
         if (_page != SettingsPage.Menu)
         {
             this.AccountForm.Clear();
+            _capture.Cancel();
             _page = SettingsPage.Menu;
             return true;
         }
@@ -112,7 +158,7 @@ internal sealed class SettingsModalWidget
     {
         SettingsPage.Options => SettingsOptionsPage.OptionCount + 1,
         SettingsPage.Audio => SettingsAudioPage.AudioOptionCount + 1,
-        SettingsPage.Controls => 1,
+        SettingsPage.Controls => KeyBindings.ActionCount + 2,
         SettingsPage.Menu or SettingsPage.Mods or SettingsPage.Account or _ => 0,
     };
 
@@ -120,9 +166,22 @@ internal sealed class SettingsModalWidget
     internal RectangleF FocusRect(int index, int viewportWidth, int viewportHeight)
     {
         (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight);
-        return index >= this.FocusCount - 1 ? GetDoneButtonRect(ox, oy, w, _page)
-            : _page == SettingsPage.Options ? GetDisplayOptionRect(ox, oy, index)
-            : GetOptionButtonRect(ox, oy, index / 2, index % 2);
+        if (index >= this.FocusCount - 1)
+        {
+            return GetDoneButtonRect(ox, oy, w, _page);
+        }
+
+        if (_page == SettingsPage.Options)
+        {
+            return GetDisplayOptionRect(ox, oy, index);
+        }
+
+        if (_page != SettingsPage.Controls)
+        {
+            return GetOptionButtonRect(ox, oy, index / 2, index % 2);
+        }
+
+        return index < KeyBindings.ActionCount ? GetControlRowRect(ox, oy, (GameAction)index) : GetControlsResetRect(ox, oy);
     }
 
     /// <summary>Gets whether keyboard stop <paramref name="index"/> is a volume slider.</summary>
@@ -178,6 +237,7 @@ internal sealed class SettingsModalWidget
         // The cross of a page does what Done does.
         if (close || GetDoneButtonRect(ox, oy, w, _page, context.IsSingleplayer).Contains(mousePos))
         {
+            _capture.Cancel();
             bool modsDirty = _page == SettingsPage.Mods && this.ModState.IsDirty;
             this.AccountForm.Clear();
             _page = SettingsPage.Menu;
@@ -196,7 +256,8 @@ internal sealed class SettingsModalWidget
             SettingsPage.Audio => SettingsAudioPage.HandleClick(mousePos, settings, ox, oy, this.AudioDevices),
             SettingsPage.Mods => SettingsModsPage.HandleClick(mousePos, this.ModState, ox, oy),
             SettingsPage.Account => this.AccountForm.HandleClick(mousePos, ox, oy) ? SettingsModalAction.AccountRequest : SettingsModalAction.None,
-            SettingsPage.Menu or SettingsPage.Controls or _ => SettingsModalAction.None,
+            SettingsPage.Controls => this.HandleControlsClick(mousePos, settings, ox, oy),
+            SettingsPage.Menu or _ => SettingsModalAction.None,
         };
     }
 
@@ -277,7 +338,7 @@ internal sealed class SettingsModalWidget
         }
         else
         {
-            SettingsControlsPage.DrawSkin(spriteBatch, skin, ox, oy);
+            SettingsControlsPage.DrawSkin(spriteBatch, skin, _capture, ox, oy, mouseScreenPos);
         }
 
         RectangleF doneRect = GetDoneButtonRect(ox, oy, w, _page, context.IsSingleplayer);
@@ -414,10 +475,38 @@ internal sealed class SettingsModalWidget
         }
         else
         {
-            SettingsControlsPage.DrawText(spriteBatch, font, ox, oy, black);
+            _controls.DrawText(spriteBatch, font, _capture, settings.Keys, ox, oy, black);
         }
 
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.done"), GetDoneButtonRect(ox, oy, w, _page, context.IsSingleplayer), UiPalette.TextPrimary, black, 1f);
+    }
+
+    private SettingsModalAction HandleControlsClick(Vector2 mousePos, UiSettings settings, float ox, float oy)
+    {
+        if (GetControlsResetRect(ox, oy).Contains(mousePos))
+        {
+            _capture.Cancel();
+            settings.Keys.Reset();
+            SaveKeys(settings);
+            return SettingsModalAction.SettingChanged;
+        }
+
+        for (int i = 0; i < KeyBindings.ActionCount; i++)
+        {
+            if (GetControlRowRect(ox, oy, (GameAction)i).Contains(mousePos))
+            {
+                _capture.Begin((GameAction)i);
+                break;
+            }
+        }
+
+        return SettingsModalAction.None;
+    }
+
+    private static void SaveKeys(UiSettings settings)
+    {
+        settings.Save();
+        GameText.UseKeys(settings.Keys);
     }
 
     internal static RectangleF GetMenuBackToGameRectForTesting(int viewportWidth, int viewportHeight)
