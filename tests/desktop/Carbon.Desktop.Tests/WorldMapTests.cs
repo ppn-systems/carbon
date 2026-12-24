@@ -38,6 +38,7 @@ public sealed class WorldMapTests
 
             ExploredMapArchive archive = new(tempDir);
             archive.BindWorld(9001UL, "Aria");
+            archive.TakeLoadedMap(wait: true);
             archive.RecordAroundPlayer(world, null, origin, 0f, exploreRadiusChunks: 1);
 
             archive.ExploredChunkCount.Should().BeGreaterThanOrEqualTo(9, "3x3 chunks around player were explored");
@@ -56,6 +57,7 @@ public sealed class WorldMapTests
             // Reload from disk in a fresh archive instance.
             ExploredMapArchive reloaded = new(tempDir);
             reloaded.BindWorld(9001UL, "Aria");
+            reloaded.TakeLoadedMap(wait: true);
             reloaded.IsChunkExplored(0, 0).Should().BeTrue("explored chunks persist across sessions");
             reloaded.Pins.Should().ContainSingle(p => p.Name == "Base Camp" && p.Icon == MapPinIconKind.Home);
             reloaded.TryGetActiveTarget(out MapNavigationTarget target).Should().BeTrue();
@@ -67,6 +69,7 @@ public sealed class WorldMapTests
             File.Move(saved, saved.Replace($"_g{ProceduralWorldGenerator.GeneratorVersion}_", $"_g{ProceduralWorldGenerator.GeneratorVersion - 1}_", StringComparison.Ordinal));
             ExploredMapArchive afterUpgrade = new(tempDir);
             afterUpgrade.BindWorld(9001UL, "Aria");
+            afterUpgrade.TakeLoadedMap(wait: true);
             afterUpgrade.ExploredChunkCount.Should().Be(0, "the old generator's terrain is not this world's");
         }
         finally
@@ -290,18 +293,21 @@ public sealed class WorldMapTests
             overworld.UpdateAroundPosition(sitePos, chunkRadius: 2, evictionRadius: 4);
             ExploredMapArchive overworldArchive = new(tempDir);
             overworldArchive.BindWorld(1337UL, "Aria", "overworld");
+            overworldArchive.TakeLoadedMap(wait: true);
             overworldArchive.RecordAroundPlayer(overworld, null, sitePos, 0f, exploreRadiusChunks: 1);
             overworldArchive.DiscoveredPois.Should().ContainSingle(p => p.Type == MapLandmarkKind.CaveEntrance && p.TileX == site.TileX && p.TileY == site.TileY);
             overworldArchive.TrySave(force: true);
 
             ExploredMapArchive overworldReloaded = new(tempDir);
             overworldReloaded.BindWorld(1337UL, "Aria", "overworld");
+            overworldReloaded.TakeLoadedMap(wait: true);
             overworldReloaded.DiscoveredPois.Should().ContainSingle(p => p.Type == MapLandmarkKind.CaveEntrance && p.TileX == site.TileX && p.TileY == site.TileY);
 
             ChunkWorld2D caverns = new(new CavernWorldGenerator(1337UL), TileSize);
             caverns.UpdateAroundPosition(sitePos, chunkRadius: 2, evictionRadius: 4);
             ExploredMapArchive cavernArchive = new(tempDir);
             cavernArchive.BindWorld(1337UL, "Aria", "caverns");
+            cavernArchive.TakeLoadedMap(wait: true);
             cavernArchive.RecordAroundPlayer(caverns, null, sitePos, 0f, exploreRadiusChunks: 1);
             cavernArchive.DiscoveredPois.Should().ContainSingle(p => p.Type == MapLandmarkKind.CaveExit && p.TileX == site.TileX && p.TileY == site.TileY);
         }

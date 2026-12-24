@@ -117,6 +117,7 @@ internal sealed partial class WorldOutboundSink
         pkt.ActiveNightEvent = environment.ActiveNightEvent;
         pkt.NightEventPhase = environment.NightEventPhase;
         pkt.MoonPhaseOverride = environment.MoonPhaseOverride;
+        pkt.ScheduleRains = environment.ScheduleRains;
         await SendSingleStreamAsync(connection, pkt, nameof(WorldEnvironmentSync), logger).ConfigureAwait(false);
     }
 

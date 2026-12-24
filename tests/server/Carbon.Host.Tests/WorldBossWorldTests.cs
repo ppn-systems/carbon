@@ -61,6 +61,29 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void SecondFighter_SendsTheRaisedMaximumToThoseWhoAlreadySeeTheBoss()
+    {
+        WorldBossFixture f = new(players: 2);
+        f.Raise();
+        f.Move(1UL, f.BossPosition);
+        f.Move(2UL, f.BossPosition);
+        f.Step();
+        ulong boss = f.World.WorldBoss.NetworkId;
+        float alone = f.BossMaxHealth;
+        f.World.WorldBoss.TryRecordBlowLocked(f.Player(1UL), boss, 1f).Should().BeTrue();
+        f.Step();
+        f.Sink.MaxHealthChanges.Clear();
+
+        f.World.WorldBoss.TryRecordBlowLocked(f.Player(2UL), boss, 1f).Should().BeTrue();
+        f.Step();
+
+        f.BossMaxHealth.Should().BeGreaterThan(alone);
+        (ulong[] recipients, _, float max) = f.Sink.MaxHealthChanges.Should().ContainSingle(c => c.EntityNetworkId == boss).Subject;
+        recipients.Should().BeEquivalentTo([1UL, 2UL]);
+        max.Should().Be(f.BossMaxHealth);
+    }
+
+    [Fact]
     public void Search_RunsOverManyTicksAheadOfTheAnnouncement()
     {
         WorldBossFixture f = new();

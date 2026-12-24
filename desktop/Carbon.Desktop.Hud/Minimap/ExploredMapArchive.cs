@@ -1,12 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
-using System.IO.Compression;
 using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
@@ -37,35 +35,26 @@ public sealed class ExploredMapArchive
     /// <summary>Default chunk radius recorded around the player as explored.</summary>
     public const int DefaultExploreRadiusChunks = 3;
 
-    private const uint FileMagic = 0x50414D43; // 'C','M','A','P'
-    private const int FileVersion = 1;
     private const float AutoSaveIntervalSeconds = 8f;
 
-    private readonly Dictionary<long, ExploredChunkSnapshot> _chunks = new();
     private readonly HashSet<long> _dirtyChunks = new();
-    private readonly HashSet<long> _discoveredPoiKeys = new();
-    private readonly List<MapLandmark> _pois = new();
-    private readonly ReadOnlyCollection<MapLandmark> _poisReadOnly;
-    private readonly List<MapPinEntry> _pins = new();
-    private readonly ReadOnlyCollection<MapPinEntry> _pinsReadOnly;
     private readonly Lock _fileWriteGate = new();
-    private readonly string? _customDirectory;
+    private readonly string? _directory;
 
-    // What one save writes, taken on the frame and read by the worker; reused, so only one save runs at a time.
-    private byte[] _saveHeader = [];
-    private int _saveHeaderLength;
-    private readonly byte[] _saveRecord = new byte[(2 * sizeof(int)) + ExploredChunkSnapshot.PixelByteCount + ExploredChunkSnapshot.BiomeByteCount];
-    private ExploredChunkSnapshot[] _saveChunks = [];
-    private int _saveChunkCount;
+    // What one autosave writes, taken on the frame and read by the worker; reused, so only one autosave runs at a time.
+    private readonly ExploredMapSnapshot _autoSave = new();
+
+    // The bound map. A journey hands it to the worker, which owns it from then on.
+    private ExploredMapData _map = new();
+
+    // Every read and write of a map runs on the worker in the order asked, so a map read again holds what was written.
+    private Task _io = Task.CompletedTask;
+    private Task<ExploredMapData>? _loading;
 
     private ulong _boundSeed;
     private string _boundWorldId = "overworld";
     private string _boundCharacter = string.Empty;
     private bool _isBound;
-    private long _nextPinId = 1;
-    private long _activePinId;
-    private (float TileX, float TileY)? _lastDeathTile;
-    private bool _trackDeath;
     private bool _dirty;
     private bool _pinDirty;
     private float _saveCooldown;
@@ -80,9 +69,9 @@ public sealed class ExploredMapArchive
     /// </param>
     public ExploredMapArchive(string? storageDirectory = null)
     {
-        _customDirectory = storageDirectory;
-        _poisReadOnly = _pois.AsReadOnly();
-        _pinsReadOnly = _pins.AsReadOnly();
+        // Resolved once, here: asking the system for the folder on a journey would read the disk on the frame.
+        _directory = storageDirectory ?? Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), "Carbon", "maps");
     }
 
     /// <summary>
@@ -92,25 +81,25 @@ public sealed class ExploredMapArchive
     public string Place { get; set; } = string.Empty;
 
     /// <summary>Gets the number of explored chunks currently stored.</summary>
-    public int ExploredChunkCount => _chunks.Count;
+    public int ExploredChunkCount => _map.Chunks.Count;
 
     /// <summary>Gets all permanently discovered landmarks.</summary>
-    public IReadOnlyList<MapLandmark> DiscoveredPois => _poisReadOnly;
+    public IReadOnlyList<MapLandmark> DiscoveredPois => _map.PoisReadOnly;
 
     /// <summary>Gets all player-placed pins (read-only view; mutate via archive methods).</summary>
-    public ReadOnlyCollection<MapPinEntry> Pins => _pinsReadOnly;
+    public ReadOnlyCollection<MapPinEntry> Pins => _map.PinsReadOnly;
 
     /// <summary>Monotonically increasing counter bumped whenever <see cref="BindWorld"/> switches world or character.</summary>
     public int BindVersion { get; private set; }
 
     /// <summary>Gets the active pin ID currently guiding the player, or <c>0</c> when none.</summary>
-    public long ActivePinId => _activePinId;
+    public long ActivePinId => _map.ActivePinId;
 
     /// <summary>Gets the most recent recorded player death tile, if any.</summary>
-    public (float TileX, float TileY)? LastDeathTile => _lastDeathTile;
+    public (float TileX, float TileY)? LastDeathTile => _map.LastDeathTile;
 
     /// <summary>Gets whether the death marker itself is the active navigation target.</summary>
-    public bool IsTrackingDeath => _trackDeath && _lastDeathTile.HasValue;
+    public bool IsTrackingDeath => _map.TrackDeath && _map.LastDeathTile.HasValue;
 
     /// <summary>Monotonically increasing revision bumped whenever any chunk snapshot or pin changes.</summary>
     public int Revision { get; private set; }
@@ -121,15 +110,23 @@ public sealed class ExploredMapArchive
     /// <summary>Gets the last background save, if one was started.</summary>
     internal Task? PendingSave => _pendingSaveTask;
 
+    /// <summary>Gets the read of the bound map while it has not arrived.</summary>
+    internal Task? PendingLoad => _loading;
+
     /// <summary>Attempts to read an explored chunk snapshot by chunk coordinates.</summary>
     internal bool TryGetChunkSnapshot(int chunkX, int chunkY, out ExploredChunkSnapshot? snapshot) =>
-        _chunks.TryGetValue(Chunk2D.PackKey(chunkX, chunkY), out snapshot);
+        _map.Chunks.TryGetValue(Chunk2D.PackKey(chunkX, chunkY), out snapshot);
 
-    /// <summary>Binds the archive to <paramref name="worldSeed"/>, <paramref name="characterName"/>, and <paramref name="worldId"/>, loading saved data if present.</summary>
+    /// <summary>
+    /// Binds the archive to <paramref name="worldSeed"/>, <paramref name="characterName"/>, and <paramref name="worldId"/>.
+    /// The map left behind is written and the saved map of the new world is read on a worker; it appears once read, and
+    /// what was seen meanwhile stays.
+    /// </summary>
     public void BindWorld(ulong worldSeed, string? characterName, string? worldId = null)
     {
         string normalizedChar = string.IsNullOrWhiteSpace(characterName) ? "default" : characterName.Trim();
         string normalizedWorld = string.IsNullOrWhiteSpace(worldId) ? "overworld" : worldId.Trim();
+        this.TakeLoadedMap(wait: false);
         if (_isBound
             && _boundSeed == worldSeed
             && string.Equals(_boundWorldId, normalizedWorld, StringComparison.OrdinalIgnoreCase)
@@ -138,26 +135,93 @@ public sealed class ExploredMapArchive
             return;
         }
 
-        if (_isBound && _dirty)
-        {
-            this.TrySave(force: true);
-        }
-
-        this.ResetInMemory();
+        this.LeaveMap();
         _boundSeed = worldSeed;
         _boundWorldId = normalizedWorld;
         _boundCharacter = normalizedChar;
         _isBound = true;
-        this.TryLoadFromDisk();
+        if (this.ResolveSavePath() is { } path)
+        {
+            _loading = this.QueueAsync(() => ExploredMapData.Read(path, worldSeed));
+        }
+
         this.BindVersion++;
         this.Revision++;
+    }
+
+    // Hands the bound map to the worker to be written and starts an empty one.
+    private void LeaveMap()
+    {
+        ExploredMapData left = _map;
+        Task<ExploredMapData>? unread = _loading;
+        if (_isBound && _dirty && this.ResolveSavePath() is { } path)
+        {
+            ulong seed = _boundSeed;
+            _ = this.QueueAsync(() =>
+            {
+                // Left before the saved map arrived: what was seen meanwhile goes on top of it.
+                ExploredMapData whole = left;
+                if (unread is not null)
+                {
+                    whole = unread.Result;
+                    whole.Absorb(left);
+                }
+
+                ExploredMapSnapshot snapshot = new();
+                snapshot.Take(whole, seed);
+                return snapshot.Write(path);
+            });
+        }
+
+        _map = new ExploredMapData();
+        _loading = null;
+        _dirtyChunks.Clear();
+        _dirty = false;
+        _pinDirty = false;
+        _saveCooldown = AutoSaveIntervalSeconds;
+        _lastCaptureChunkX = int.MinValue;
+        _lastCaptureChunkY = int.MinValue;
+    }
+
+    /// <summary>Takes the saved map of the bound world once the worker has read it, waiting for it when <paramref name="wait"/>.</summary>
+    internal void TakeLoadedMap(bool wait)
+    {
+        if (_loading is not { } loading || (!wait && !loading.IsCompleted))
+        {
+            return;
+        }
+
+        ExploredMapData saved = loading.GetAwaiter().GetResult();
+        saved.Absorb(_map);
+        _map = saved;
+        _loading = null;
+        _ = _dirtyChunks.RemoveWhere(key => !saved.Chunks.ContainsKey(key));
+        this.Revision++;
+    }
+
+    private Task<T> QueueAsync<T>(Func<T> job)
+    {
+        Task<T> next = _io.ContinueWith(
+            _ =>
+            {
+                lock (_fileWriteGate)
+                {
+                    return job();
+                }
+            },
+            CancellationToken.None,
+            TaskContinuationOptions.None,
+            TaskScheduler.Default);
+        _io = next;
+        return next;
     }
 
     /// <summary>Marks an explored chunk as needing re-capture (e.g. a structure was built or demolished).</summary>
     public void InvalidateChunk(int chunkX, int chunkY)
     {
         long key = Chunk2D.PackKey(chunkX, chunkY);
-        if (_chunks.ContainsKey(key))
+        // While the saved map is still being read, every chunk may be in it.
+        if (_loading is not null || _map.Chunks.ContainsKey(key))
         {
             _ = _dirtyChunks.Add(key);
         }
@@ -177,6 +241,8 @@ public sealed class ExploredMapArchive
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentOutOfRangeException.ThrowIfLessThan(maxChunksToBake, 1);
+
+        this.TakeLoadedMap(wait: false);
 
         if (_dirty)
         {
@@ -205,7 +271,7 @@ public sealed class ExploredMapArchive
             {
                 long key = Chunk2D.PackKey(cx, cy);
                 bool needRebake = _dirtyChunks.Contains(key);
-                if (_chunks.TryGetValue(key, out ExploredChunkSnapshot? existing) && !needRebake)
+                if (_map.Chunks.TryGetValue(key, out ExploredChunkSnapshot? existing) && !needRebake)
                 {
                     continue;
                 }
@@ -231,7 +297,7 @@ public sealed class ExploredMapArchive
                 byte[] pixels = new byte[ExploredChunkSnapshot.PixelByteCount];
                 byte[] biomes = new byte[ExploredChunkSnapshot.BiomeByteCount];
                 MinimapPalette.BakeChunk(chunk, world, art, pixels, biomes);
-                _chunks[key] = new ExploredChunkSnapshot(cx, cy, pixels, biomes) { BakeVersion = (existing?.BakeVersion ?? 0) + 1 };
+                _map.Chunks[key] = new ExploredChunkSnapshot(cx, cy, pixels, biomes) { BakeVersion = (existing?.BakeVersion ?? 0) + 1 };
 
                 this.RecordChunkPois(chunk, world);
                 capturedAny = true;
@@ -261,7 +327,7 @@ public sealed class ExploredMapArchive
     {
         int cx = Chunk2D.ToChunkCoord(tileX);
         int cy = Chunk2D.ToChunkCoord(tileY);
-        if (_chunks.TryGetValue(Chunk2D.PackKey(cx, cy), out ExploredChunkSnapshot? snap))
+        if (_map.Chunks.TryGetValue(Chunk2D.PackKey(cx, cy), out ExploredChunkSnapshot? snap))
         {
             int lx = Chunk2D.ToLocalCoord(tileX);
             int ly = Chunk2D.ToLocalCoord(tileY);
@@ -274,12 +340,12 @@ public sealed class ExploredMapArchive
     }
 
     /// <summary>Returns whether chunk <c>(chunkX, chunkY)</c> has been explored.</summary>
-    internal bool IsChunkExplored(int chunkX, int chunkY) => _chunks.ContainsKey(Chunk2D.PackKey(chunkX, chunkY));
+    internal bool IsChunkExplored(int chunkX, int chunkY) => _map.Chunks.ContainsKey(Chunk2D.PackKey(chunkX, chunkY));
 
     /// <summary>Adds a new custom pin, enforcing <see cref="MaxPins"/> (returns <see langword="null"/> when full).</summary>
     public MapPinEntry? AddPin(float tileX, float tileY, MapPinIconKind icon, string? name, bool activateNavigation = true)
     {
-        if (_pins.Count >= MaxPins)
+        if (_map.Pins.Count >= MaxPins)
         {
             return null;
         }
@@ -287,15 +353,16 @@ public sealed class ExploredMapArchive
         string resolvedName = SanitizePinName(name);
         if (string.IsNullOrEmpty(resolvedName))
         {
-            resolvedName = DefaultPinLabel(icon, _pins.Count + 1);
+            resolvedName = DefaultPinLabel(icon, _map.Pins.Count + 1);
         }
 
-        MapPinEntry entry = new(_nextPinId++, tileX, tileY, icon, resolvedName);
-        _pins.Add(entry);
+        MapPinEntry entry = new(_map.NextPinId++, tileX, tileY, icon, resolvedName);
+        _map.Pins.Add(entry);
         if (activateNavigation)
         {
-            _activePinId = entry.Id;
-            _trackDeath = false;
+            _map.ActivePinId = entry.Id;
+            _map.TrackDeath = false;
+            _map.NavigationChosen = true;
         }
 
         this.MarkPinsChanged();
@@ -305,11 +372,11 @@ public sealed class ExploredMapArchive
     /// <summary>Finds a pin matching <paramref name="id"/>.</summary>
     public MapPinEntry? FindPin(long id)
     {
-        for (int i = 0; i < _pins.Count; i++)
+        for (int i = 0; i < _map.Pins.Count; i++)
         {
-            if (_pins[i].Id == id)
+            if (_map.Pins[i].Id == id)
             {
-                return _pins[i];
+                return _map.Pins[i];
             }
         }
 
@@ -319,14 +386,14 @@ public sealed class ExploredMapArchive
     /// <summary>Deletes pin <paramref name="id"/> (clears active route if it pointed here).</summary>
     public bool RemovePin(long id)
     {
-        for (int i = 0; i < _pins.Count; i++)
+        for (int i = 0; i < _map.Pins.Count; i++)
         {
-            if (_pins[i].Id == id)
+            if (_map.Pins[i].Id == id)
             {
-                _pins.RemoveAt(i);
-                if (_activePinId == id)
+                _map.Pins.RemoveAt(i);
+                if (_map.ActivePinId == id)
                 {
-                    _activePinId = 0;
+                    _map.ActivePinId = 0;
                 }
 
                 this.MarkPinsChanged();
@@ -389,12 +456,13 @@ public sealed class ExploredMapArchive
             return;
         }
 
-        _activePinId = id;
+        _map.ActivePinId = id;
         if (id != 0)
         {
-            _trackDeath = false;
+            _map.TrackDeath = false;
         }
 
+        _map.NavigationChosen = true;
         this.MarkPinsChanged();
     }
 
@@ -404,68 +472,71 @@ public sealed class ExploredMapArchive
         float safeTile = MathF.Max(1f, tileSize);
         float tx = worldPos.X / safeTile;
         float ty = worldPos.Y / safeTile;
-        if (_lastDeathTile is (float ox, float oy) && MathF.Abs(ox - tx) < 0.25f && MathF.Abs(oy - ty) < 0.25f)
+        if (_map.LastDeathTile is (float ox, float oy) && MathF.Abs(ox - tx) < 0.25f && MathF.Abs(oy - ty) < 0.25f)
         {
             return;
         }
 
-        _lastDeathTile = (tx, ty);
+        _map.LastDeathTile = (tx, ty);
         this.MarkPinsChanged();
     }
 
     /// <summary>Toggles navigation tracking toward the recorded death location.</summary>
     public void SetTrackDeathMarker(bool enabled)
     {
-        if (enabled && !_lastDeathTile.HasValue)
+        if (enabled && !_map.LastDeathTile.HasValue)
         {
             return;
         }
 
-        _trackDeath = enabled;
+        _map.TrackDeath = enabled;
         if (enabled)
         {
-            _activePinId = 0;
+            _map.ActivePinId = 0;
         }
 
+        _map.NavigationChosen = true;
         this.MarkPinsChanged();
     }
 
     /// <summary>Clears the recorded death marker.</summary>
     public void ClearDeathMarker()
     {
-        if (!_lastDeathTile.HasValue && !_trackDeath)
+        if (!_map.LastDeathTile.HasValue && !_map.TrackDeath)
         {
             return;
         }
 
-        _lastDeathTile = null;
-        _trackDeath = false;
+        _map.LastDeathTile = null;
+        _map.TrackDeath = false;
+        _map.NavigationChosen = true;
         this.MarkPinsChanged();
     }
 
     /// <summary>Stops active navigation without deleting the underlying pin.</summary>
     public void ClearActiveNavigation()
     {
-        if (_activePinId == 0 && !_trackDeath)
+        if (_map.ActivePinId == 0 && !_map.TrackDeath)
         {
             return;
         }
 
-        _activePinId = 0;
-        _trackDeath = false;
+        _map.ActivePinId = 0;
+        _map.TrackDeath = false;
+        _map.NavigationChosen = true;
         this.MarkPinsChanged();
     }
 
     /// <summary>Resolves the active navigation target if a pin or death marker is currently tracked.</summary>
     public bool TryGetActiveTarget(out MapNavigationTarget target)
     {
-        if (_activePinId != 0 && this.FindPin(_activePinId) is { } pin)
+        if (_map.ActivePinId != 0 && this.FindPin(_map.ActivePinId) is { } pin)
         {
             target = new MapNavigationTarget(pin.TileX, pin.TileY, pin.Icon, pin.Name, IsDeathMarker: false);
             return true;
         }
 
-        if (_trackDeath && _lastDeathTile is (float dx, float dy))
+        if (_map.TrackDeath && _map.LastDeathTile is (float dx, float dy))
         {
             target = new MapNavigationTarget(dx, dy, MapPinIconKind.Danger, GameText.Get("world_map.death_marker"), IsDeathMarker: true);
             return true;
@@ -509,23 +580,26 @@ public sealed class ExploredMapArchive
     }
 
     /// <summary>
-    /// Persists pending exploration/pin changes when disk storage is enabled. Non-forced saves compress and flush on a
-    /// background task so frame updates/renders never stall; forced saves await completion (shutdown / world switch).
+    /// Persists pending exploration/pin changes when disk storage is enabled. Non-forced saves compress and flush on the
+    /// worker so frame updates/renders never stall; a forced save (shutdown) returns once everything is on disk, also
+    /// the maps left behind on journeys.
     /// </summary>
     public void TrySave(bool force = false)
     {
-        if (force && _pendingSaveTask is { IsCompleted: false } inFlight)
+        if (force)
         {
-            inFlight.GetAwaiter().GetResult();
+            this.TakeLoadedMap(wait: true);
+            _io.GetAwaiter().GetResult();
         }
 
-        if (!_isBound || !_dirty)
+        // Before the saved map arrives there is only a part of it, which must not replace the file.
+        if (!_isBound || !_dirty || _loading is not null)
         {
             return;
         }
 
         string? filePath = this.ResolveSavePath();
-        if (string.IsNullOrEmpty(filePath))
+        if (filePath is null)
         {
             _dirty = false;
             _pinDirty = false;
@@ -537,224 +611,15 @@ public sealed class ExploredMapArchive
             return;
         }
 
-        this.TakeSaveSnapshot();
+        _autoSave.Take(_map, _boundSeed);
         _dirty = false;
         _pinDirty = false;
         _saveCooldown = AutoSaveIntervalSeconds;
 
+        _pendingSaveTask = this.QueueAsync(() => _autoSave.Write(filePath));
         if (force)
         {
-            this.WriteSnapshot(filePath);
-        }
-        else
-        {
-            _pendingSaveTask = Task.Run(() => this.WriteSnapshot(filePath));
-        }
-    }
-
-    // On the frame: the header (small) is serialized here; the chunks are immutable, so their references are enough.
-    private void TakeSaveSnapshot()
-    {
-        // The most the header can take: the fixed fields, 9 bytes a landmark and, a pin, its fields and name.
-        int headerBound = 64 + (_pois.Count * 9) + (MaxPins * (32 + Encoding.UTF8.GetMaxByteCount(24)));
-        if (_saveHeader.Length < headerBound)
-        {
-            _saveHeader = new byte[headerBound];
-        }
-
-        using MemoryStream header = new(_saveHeader);
-        using BinaryWriter bw = new(header, Encoding.UTF8);
-        bw.Write(FileMagic);
-        bw.Write(FileVersion);
-        bw.Write(_boundSeed);
-        bw.Write(_nextPinId);
-        bw.Write(_activePinId);
-        bw.Write(_lastDeathTile.HasValue);
-        if (_lastDeathTile is (float dx, float dy))
-        {
-            bw.Write(dx);
-            bw.Write(dy);
-        }
-
-        bw.Write(_trackDeath);
-
-        bw.Write(_pois.Count);
-        for (int i = 0; i < _pois.Count; i++)
-        {
-            MapLandmark poi = _pois[i];
-            bw.Write(poi.TileX);
-            bw.Write(poi.TileY);
-            bw.Write((byte)poi.Type);
-        }
-
-        bw.Write(_pins.Count);
-        for (int i = 0; i < _pins.Count; i++)
-        {
-            MapPinEntry pin = _pins[i];
-            bw.Write(pin.Id);
-            bw.Write(pin.TileX);
-            bw.Write(pin.TileY);
-            bw.Write((byte)pin.Icon);
-            bw.Write(pin.Name);
-        }
-
-        bw.Write(_chunks.Count);
-        bw.Flush();
-        _saveHeaderLength = (int)header.Position;
-
-        if (_saveChunks.Length < _chunks.Count)
-        {
-            _saveChunks = new ExploredChunkSnapshot[_chunks.Count + (_chunks.Count / 2)];
-        }
-
-        _chunks.Values.CopyTo(_saveChunks, 0);
-        _saveChunkCount = _chunks.Count;
-    }
-
-    private void WriteSnapshot(string filePath)
-    {
-        lock (_fileWriteGate)
-        {
-            try
-            {
-                string? dir = Path.GetDirectoryName(filePath);
-                if (!string.IsNullOrEmpty(dir))
-                {
-                    _ = Directory.CreateDirectory(dir);
-                }
-
-                string tempPath = filePath + ".tmp";
-                using (FileStream fs = new(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
-                using (DeflateStream deflate = new(fs, CompressionLevel.Fastest, leaveOpen: true))
-                {
-                    deflate.Write(_saveHeader, 0, _saveHeaderLength);
-                    Span<byte> record = _saveRecord;
-                    for (int i = 0; i < _saveChunkCount; i++)
-                    {
-                        ExploredChunkSnapshot chunk = _saveChunks[i];
-                        BinaryPrimitives.WriteInt32LittleEndian(record, chunk.ChunkX);
-                        BinaryPrimitives.WriteInt32LittleEndian(record[sizeof(int)..], chunk.ChunkY);
-                        chunk.RgbaPixels.CopyTo(record[(2 * sizeof(int))..]);
-                        chunk.Biomes.CopyTo(record[((2 * sizeof(int)) + ExploredChunkSnapshot.PixelByteCount)..]);
-                        deflate.Write(record);
-                    }
-                }
-
-                File.Move(tempPath, filePath, overwrite: true);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // Ignore disk write failure on restricted environments.
-            }
-            finally
-            {
-                Array.Clear(_saveChunks, 0, _saveChunkCount);
-            }
-        }
-    }
-
-    private void ResetInMemory()
-    {
-        _chunks.Clear();
-        _dirtyChunks.Clear();
-        _discoveredPoiKeys.Clear();
-        _pois.Clear();
-        _pins.Clear();
-        _nextPinId = 1;
-        _activePinId = 0;
-        _lastDeathTile = null;
-        _trackDeath = false;
-        _dirty = false;
-        _pinDirty = false;
-        _saveCooldown = AutoSaveIntervalSeconds;
-        _lastCaptureChunkX = int.MinValue;
-        _lastCaptureChunkY = int.MinValue;
-    }
-
-    private void TryLoadFromDisk()
-    {
-        string? filePath = this.ResolveSavePath();
-        if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath))
-        {
-            return;
-        }
-
-        try
-        {
-            using FileStream fs = new(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            using DeflateStream deflate = new(fs, CompressionMode.Decompress);
-            using BinaryReader br = new(deflate, Encoding.UTF8);
-
-            if (br.ReadUInt32() != FileMagic || br.ReadInt32() != FileVersion)
-            {
-                return;
-            }
-
-            ulong seed = br.ReadUInt64();
-            if (seed != _boundSeed)
-            {
-                return;
-            }
-
-            _nextPinId = Math.Max(1L, br.ReadInt64());
-            _activePinId = br.ReadInt64();
-            if (br.ReadBoolean())
-            {
-                _lastDeathTile = (br.ReadSingle(), br.ReadSingle());
-            }
-
-            _trackDeath = br.ReadBoolean();
-
-            int poiCount = Math.Clamp(br.ReadInt32(), 0, 8192);
-            for (int i = 0; i < poiCount; i++)
-            {
-                int tx = br.ReadInt32();
-                int ty = br.ReadInt32();
-                MapLandmarkKind type = (MapLandmarkKind)br.ReadByte();
-                if (IsPersistentLandmark(type) && _discoveredPoiKeys.Add(Chunk2D.PackKey(tx, ty)))
-                {
-                    _pois.Add(new MapLandmark(tx, ty, type));
-                }
-            }
-
-            int pinCount = Math.Clamp(br.ReadInt32(), 0, MaxPins);
-            for (int i = 0; i < pinCount; i++)
-            {
-                long id = br.ReadInt64();
-                float tx = br.ReadSingle();
-                float ty = br.ReadSingle();
-                MapPinIconKind icon = (MapPinIconKind)Math.Clamp(br.ReadByte(), (byte)0, (byte)MapPinIconKind.Star);
-                string name = SanitizePinName(br.ReadString());
-                _pins.Add(new MapPinEntry(id, tx, ty, icon, string.IsNullOrEmpty(name) ? DefaultPinLabel(icon, i + 1) : name));
-                if (id >= _nextPinId)
-                {
-                    _nextPinId = id + 1;
-                }
-            }
-
-            if (_activePinId != 0 && this.FindPin(_activePinId) is null)
-            {
-                _activePinId = 0;
-            }
-
-            int chunkCount = Math.Clamp(br.ReadInt32(), 0, 65536);
-            for (int i = 0; i < chunkCount; i++)
-            {
-                int cx = br.ReadInt32();
-                int cy = br.ReadInt32();
-                byte[] pixels = br.ReadBytes(ExploredChunkSnapshot.PixelByteCount);
-                byte[] biomes = br.ReadBytes(ExploredChunkSnapshot.BiomeByteCount);
-                if (pixels.Length != ExploredChunkSnapshot.PixelByteCount || biomes.Length != ExploredChunkSnapshot.BiomeByteCount)
-                {
-                    break;
-                }
-
-                _chunks[Chunk2D.PackKey(cx, cy)] = new ExploredChunkSnapshot(cx, cy, pixels, biomes);
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or EndOfStreamException)
-        {
-            this.ResetInMemory();
+            _pendingSaveTask.GetAwaiter().GetResult();
         }
     }
 
@@ -774,11 +639,7 @@ public sealed class ExploredMapArchive
                 continue;
             }
 
-            long key = Chunk2D.PackKey(poi.TileX, poi.TileY);
-            if (_discoveredPoiKeys.Add(key))
-            {
-                _pois.Add(new MapLandmark(poi.TileX, poi.TileY, landmarkKind));
-            }
+            _map.AddPoi(poi.TileX, poi.TileY, landmarkKind);
         }
 
         MapLandmarkKind caveKind = MapLandmarkMapper.FromCavePortal(world.Generator.CavePortalKind);
@@ -788,16 +649,12 @@ public sealed class ExploredMapArchive
             CaveEntranceSite site = caves.GetCell(cellX, cellY);
             if (site.Exists && Chunk2D.ToChunkCoord(site.TileX) == chunk.ChunkX && Chunk2D.ToChunkCoord(site.TileY) == chunk.ChunkY)
             {
-                long key = Chunk2D.PackKey(site.TileX, site.TileY);
-                if (_discoveredPoiKeys.Add(key))
-                {
-                    _pois.Add(new MapLandmark(site.TileX, site.TileY, caveKind));
-                }
+                _map.AddPoi(site.TileX, site.TileY, caveKind);
             }
         }
     }
 
-    private static bool IsPersistentLandmark(MapLandmarkKind type) =>
+    internal static bool IsPersistentLandmark(MapLandmarkKind type) =>
         type is MapLandmarkKind.RiverVillage
             or MapLandmarkKind.DesertVillage
             or MapLandmarkKind.SnowVillage
@@ -816,14 +673,10 @@ public sealed class ExploredMapArchive
 
     private string? ResolveSavePath()
     {
-        if (_customDirectory is { Length: 0 })
+        if (_directory is not { Length: > 0 } baseDir)
         {
             return null;
         }
-
-        string baseDir = string.IsNullOrEmpty(_customDirectory)
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Carbon", "maps")
-            : _customDirectory;
 
         string safeWorld = SanitizeFileName(_boundWorldId);
         string safeChar = SanitizeFileName(_boundCharacter);
@@ -871,7 +724,7 @@ public sealed class ExploredMapArchive
             : $"{name.ToString(0, 64)}_{Convert.ToHexStringLower(SHA256.HashData(bytes).AsSpan(0, 16))}";
     }
 
-    private static string SanitizePinName(string? name)
+    internal static string SanitizePinName(string? name)
     {
         if (string.IsNullOrWhiteSpace(name))
         {
