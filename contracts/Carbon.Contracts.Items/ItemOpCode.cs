@@ -209,6 +209,20 @@ public static class ItemOpCode
     /// <summary>S2C: a chest's occupied slots and capacity, sent to the players watching it whenever it changes.</summary>
     public const ushort ChestStatus = 0x40D4;
 
+    // ── Craft from nearby chests and quick stack (ADR-123) ─────────────────
+
+    /// <summary>C2S: move bag stacks into nearby chests that hold the item; answered with <see cref="QuickStackResult"/>.</summary>
+    public const ushort QuickStack = 0x40D2;
+
+    /// <summary>C2S: start or stop watching what the chests in reach hold; answered with <see cref="NearbyStorage"/> pushes.</summary>
+    public const ushort StorageWatch = 0x40D3;
+
+    /// <summary>S2C: item totals of the chests in reach.</summary>
+    public const ushort NearbyStorage = 0x40D5;
+
+    /// <summary>S2C: how many items <see cref="QuickStack"/> moved.</summary>
+    public const ushort QuickStackResult = 0x40D6;
+
     // ── Challenge tower (0x40D8–0x40DF, ADR-095) ─────────────────────────
 
     /// <summary>C2S: query, enter, leave or claim from the challenge tower; answered with <see cref="TowerStatus"/>.</summary>

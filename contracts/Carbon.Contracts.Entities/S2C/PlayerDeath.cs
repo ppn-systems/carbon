@@ -26,4 +26,12 @@ public sealed partial class PlayerDeath : PacketBase<PlayerDeath>, IPacketStatic
     /// <summary>The killer's monster archetype id when <see cref="Cause"/> is <see cref="DeathCause.Monster"/>, otherwise 0.</summary>
     [SerializeOrder(1)]
     public ushort KillerArchetypeId { get; set; }
+
+    /// <summary>Gold debited and left on the ground where the player died (ADR-122 D1); 0 when nothing dropped.</summary>
+    [SerializeOrder(2)]
+    public long GoldDropped { get; set; }
+
+    /// <summary>How long the dropped gold stays on the ground, in seconds; 0 when nothing dropped.</summary>
+    [SerializeOrder(3)]
+    public ushort LootLifetimeSeconds { get; set; }
 }
