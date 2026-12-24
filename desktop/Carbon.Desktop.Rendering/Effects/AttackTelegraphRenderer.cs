@@ -4,35 +4,52 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.Effects;
 
 /// <summary>
-/// Draws honest, server-driven ground telegraphs for monster attacks from <see cref="AttackPhaseView"/>:
-/// melee arcs grow during the wind-up, shots show an aim line, spells mark their locked circle / cone through the cast
-/// and the delayed detonation, leaps mark the landing zone. Zero-allocation (<c>stackalloc</c> arc buffers).
+/// Draws the danger zones of monster attacks on the ground from the server's <see cref="AttackPhaseView"/>: a dashed rim
+/// where the blow reaches, a fill that grows toward it while the attack winds up, a white rim in the last moments and a
+/// white flash on the strike. When the fill meets the rim, the blow lands. Zero allocation.
 /// </summary>
 public static class AttackTelegraphRenderer
 {
-    private const int ArcSegments = 14;
+    /// <summary>How long before the strike the rim turns white and thick.</summary>
+    public const float WarningSeconds = 0.15f;
+
+    /// <summary>How long the flash of the strike lasts.</summary>
+    public const float StrikeFlashSeconds = 0.09f;
+
+    private const float DashCells = 6f;
+    private const float GapCells = 3f;
+    private const float DriftCellsPerSecond = 12f;
+    private const byte RimAlpha = 230;
+    private const float FillStartAlpha = 40f;
+    private const float FillEndAlpha = 90f;
+    private const byte FillEdgeAlpha = 150;
+    private const float FlashAlpha = 140f;
 
     private static readonly ColorRgba s_meleeColor = new(250, 204, 21, 255);
     private static readonly ColorRgba s_shotColor = new(248, 113, 113, 255);
     private static readonly ColorRgba s_spellColor = new(192, 132, 252, 255);
     private static readonly ColorRgba s_leapColor = new(249, 115, 22, 255);
+    private static readonly ColorRgba s_warning = new(255, 247, 214, 245);
+    private static readonly ColorRgba s_landingShadow = new(10, 14, 23, 110);
 
-    /// <summary>
-    /// Draws the telegraph for <paramref name="attack"/> under the attacker.
-    /// </summary>
+    /// <summary>Draws the danger zone of <paramref name="attack"/>.</summary>
     /// <param name="batch">Geometry batch (world space).</param>
     /// <param name="attackerPos">Attacker foot position.</param>
-    /// <param name="attack">Attack phase view.</param>
-    /// <param name="animTime">Global animation time in seconds (for pulses).</param>
+    /// <param name="attack">Attack phase view; the only source of the timing.</param>
+    /// <param name="animTime">Global animation time in seconds (for the drift of the dashes).</param>
     /// <param name="effectTint">Colour of the status effect the attack may apply (ADR-036 D10), replacing the attack kind's
     /// colour; <see langword="null"/> keeps it.</param>
-    public static void Draw(GeometryBatch batch, Vector2 attackerPos, in AttackPhaseView attack, float animTime, ColorRgba? effectTint = null)
+    /// <param name="feel">The player's flash and motion settings.</param>
+    /// <param name="plain">A plain rim and fill (the Low preset).</param>
+    public static void Draw(GeometryBatch batch, Vector2 attackerPos, in AttackPhaseView attack, float animTime, ColorRgba? effectTint = null, ImpactFeelOptions feel = default, bool plain = false)
     {
         ArgumentNullException.ThrowIfNull(batch);
         if (!attack.IsActive || attack.Phase == AttackPhase.Recovery)
@@ -40,71 +57,28 @@ public static class AttackTelegraphRenderer
             return;
         }
 
-        float p = Math.Clamp(attack.PhaseProgress, 0f, 1f);
-        bool windup = attack.Phase == AttackPhase.Windup;
-        bool active = attack.Phase == AttackPhase.Active;
-        float pulse = 0.5f + (0.5f * MathF.Sin(animTime * 14f));
-        Vector2 dir = attack.Direction.LengthSquared() > 1e-4f ? Vector2.Normalize(attack.Direction) : Vector2.UnitX;
-
-        ColorRgba meleeColor = effectTint ?? s_meleeColor;
-        ColorRgba shotColor = effectTint ?? s_shotColor;
-        ColorRgba spellColor = effectTint ?? s_spellColor;
-        ColorRgba leapColor = effectTint ?? s_leapColor;
+        float progress = Math.Clamp(attack.PhaseProgress, 0f, 1f);
+        Vector2 direction = attack.Direction.LengthSquared() > 1e-4f ? Vector2.Normalize(attack.Direction) : Vector2.UnitX;
+        float drift = feel.ReduceMotion || plain ? 0f : animTime * DriftCellsPerSecond;
         switch (attack.AttackKind)
         {
             case AttackKind.Melee:
-                if (windup || attack.Phase == AttackPhase.Travel)
-                {
-                    float grow = windup ? p : 1f;
-                    DrawWedge(batch, attackerPos, dir, attack.AreaRadius, attack.HalfAngleRadians, meleeColor, fillAlpha: (byte)(40 + (60 * grow)), fillScale: grow);
-                }
-                else if (active)
-                {
-                    DrawWedge(batch, attackerPos, dir, attack.AreaRadius, attack.HalfAngleRadians, meleeColor, fillAlpha: (byte)(150 * (1f - p)), fillScale: 1f);
-                }
-
-                break;
-
-            case AttackKind.Projectile:
-                if (windup)
-                {
-                    DrawDashedLine(batch, attackerPos, attack.Target, shotColor.WithAlpha((byte)(70 + (150 * p))), 1.2f + (1.4f * p));
-                    float reticle = 9f - (4f * p);
-                    batch.DrawCircle(attack.Target, reticle, shotColor.WithAlpha((byte)(120 + (120 * p))), 12, 1.4f);
-                    batch.DrawLine(attack.Target - new Vector2(reticle + 3f, 0f), attack.Target + new Vector2(reticle + 3f, 0f), shotColor.WithAlpha(150), 1f);
-                    batch.DrawLine(attack.Target - new Vector2(0f, reticle + 3f), attack.Target + new Vector2(0f, reticle + 3f), shotColor.WithAlpha(150), 1f);
-                }
-
+                DrawArea(batch, Area.Wedge(attackerPos, direction, attack.AreaRadius, attack.HalfAngleRadians), in attack, progress, effectTint ?? s_meleeColor, drift, feel, plain, Warns(in attack, progress));
                 break;
 
             case AttackKind.Spell:
-                {
-                    bool cone = attack.Shape == AttackAreaShape.Cone;
-                    float fill = windup ? p : 1f;
-                    byte alpha = active ? (byte)(190 * (1f - p)) : (byte)(windup ? 35 + (45 * p) : 70 + (60 * pulse));
-                    if (cone)
-                    {
-                        DrawWedge(batch, attackerPos, dir, attack.AreaRadius, attack.HalfAngleRadians, spellColor, alpha, fill);
-                    }
-                    else
-                    {
-                        DrawZone(batch, attack.Target, attack.AreaRadius, spellColor, alpha, fill, runes: !active, animTime);
-                    }
-                }
-
+                Area area = attack.Shape == AttackAreaShape.Cone
+                    ? Area.Wedge(attackerPos, direction, attack.AreaRadius, attack.HalfAngleRadians)
+                    : Area.Circle(attack.Target, attack.AreaRadius);
+                DrawArea(batch, area, in attack, progress, effectTint ?? s_spellColor, drift, feel, plain, Warns(in attack, progress));
                 break;
 
             case AttackKind.Leap:
-                {
-                    float fill = windup ? p : 1f;
-                    byte alpha = active ? (byte)(200 * (1f - p)) : (byte)(windup ? 40 + (50 * p) : 90 + (60 * pulse));
-                    DrawZone(batch, attack.Target, attack.AreaRadius, leapColor, alpha, fill, runes: false, animTime);
-                    if (!active)
-                    {
-                        DrawDashedLine(batch, attackerPos, attack.Target, leapColor.WithAlpha(110), 1.2f);
-                    }
-                }
+                DrawLeap(batch, attackerPos, in attack, progress, effectTint ?? s_leapColor, drift, feel, plain);
+                break;
 
+            case AttackKind.Projectile:
+                DrawAim(batch, attackerPos, in attack, progress, effectTint ?? s_shotColor, drift);
                 break;
 
             default:
@@ -112,71 +86,260 @@ public static class AttackTelegraphRenderer
         }
     }
 
-    private static void DrawZone(GeometryBatch batch, Vector2 center, float radius, ColorRgba color, byte fillAlpha, float fillScale, bool runes, float animTime)
+    // The blow is about to land: the phase that ends in it has almost run out.
+    private static bool Warns(in AttackPhaseView attack, float progress) =>
+        attack.Phase is AttackPhase.Windup or AttackPhase.Travel
+        && attack.PhaseSeconds > 0f
+        && (1f - progress) * attack.PhaseSeconds <= WarningSeconds;
+
+    private static void DrawLeap(GeometryBatch batch, Vector2 attackerPos, in AttackPhaseView attack, float progress, ColorRgba color, float drift, ImpactFeelOptions feel, bool plain)
     {
-        batch.FillCircle(center, MathF.Max(1f, radius * fillScale), color.WithAlpha(fillAlpha), 28);
-        batch.DrawCircle(center, radius, color.WithAlpha(230), 28, 1.8f);
-        batch.DrawCircle(center, radius * 0.62f, color.WithAlpha(120), 22, 1.1f);
-        if (runes)
+        // A leap strikes where it lands, after the flight: the fill and the shadow grow in flight, not in the crouch.
+        float flight = attack.Phase switch
         {
-            // Rotating rune ticks read as a magic circle rather than a plain AoE ring.
-            for (int i = 0; i < 6; i++)
+            AttackPhase.Windup => 0f,
+            AttackPhase.Travel => progress,
+            AttackPhase.None or AttackPhase.Active or AttackPhase.Recovery or _ => 1f,
+        };
+        if (attack.Phase != AttackPhase.Active)
+        {
+            float grow = 0.3f + (0.7f * flight);
+            PixelGround.Disk(batch, attack.Target, attack.AreaRadius * grow, attack.AreaRadius * grow * PixelGround.Flatten, s_landingShadow);
+            Dashes(batch, attackerPos, attack.Target, color.WithAlpha(100), drift);
+        }
+
+        DrawArea(batch, Area.Circle(attack.Target, attack.AreaRadius), in attack, flight, color, drift, feel, plain, attack.Phase == AttackPhase.Travel && Warns(in attack, progress));
+    }
+
+    private static void DrawArea(GeometryBatch batch, in Area area, in AttackPhaseView attack, float progress, ColorRgba color, float drift, ImpactFeelOptions feel, bool plain, bool warning)
+    {
+        float px = PixelGround.Pixel(batch);
+        if (attack.Phase == AttackPhase.Active)
+        {
+            float age = Math.Clamp(attack.PhaseProgress, 0f, 1f) * attack.PhaseSeconds;
+            float left = 1f - (age / StrikeFlashSeconds);
+            if (left > 0f)
             {
-                float a = (animTime * 1.6f) + (i * (MathF.PI / 3f));
-                Vector2 r = new(MathF.Cos(a), MathF.Sin(a));
-                batch.DrawLine(center + (r * radius * 0.70f), center + (r * radius * 0.92f), color.WithAlpha(200), 1.6f);
+                float strength = feel.ReduceFlashes ? ImpactFeelOptions.ReducedFlashScale : 1f;
+                area.Fill(batch, px, area.Radius, ColorRgba.White.WithAlpha((byte)(FlashAlpha * left * strength)));
+            }
+
+            return;
+        }
+
+        // Fill meets rim is the hit. While a phase after the wind-up runs, the fill has already met it.
+        float fill = attack.AttackKind != AttackKind.Leap && attack.Phase != AttackPhase.Windup ? 1f : progress;
+        if (fill > 0f)
+        {
+            float radius = area.Radius * fill;
+            area.Fill(batch, px, radius, color.WithAlpha((byte)(FillStartAlpha + ((FillEndAlpha - FillStartAlpha) * fill))));
+            if (!plain)
+            {
+                area.Curve(batch, px, radius, 2, color.WithAlpha(FillEdgeAlpha), dashed: false, 0f);
             }
         }
+
+        ColorRgba rim = warning ? s_warning : color.WithAlpha(RimAlpha);
+        int thickness = warning ? 2 : 1;
+        area.Curve(batch, px, area.Radius, thickness, rim, dashed: !plain, drift);
+        area.Sides(batch, px, thickness, rim, !plain, drift);
     }
 
-    private static void DrawWedge(GeometryBatch batch, Vector2 origin, Vector2 dir, float radius, float halfAngle, ColorRgba color, byte fillAlpha, float fillScale)
+    private static void DrawAim(GeometryBatch batch, Vector2 attackerPos, in AttackPhaseView attack, float progress, ColorRgba color, float drift)
     {
-        float half = Math.Clamp(halfAngle, 0.05f, MathF.PI);
-        float baseAngle = MathF.Atan2(dir.Y, dir.X);
-        Span<Vector2> fillPts = stackalloc Vector2[ArcSegments + 2];
-        Span<Vector2> edgePts = stackalloc Vector2[ArcSegments + 1];
-        fillPts[0] = origin;
-        float fillRadius = MathF.Max(1f, radius * fillScale);
-        for (int i = 0; i <= ArcSegments; i++)
-        {
-            float a = baseAngle - half + (2f * half * i / ArcSegments);
-            Vector2 r = new(MathF.Cos(a), MathF.Sin(a));
-            fillPts[i + 1] = origin + (r * fillRadius);
-            edgePts[i] = origin + (r * radius);
-        }
-
-        // A wedge wider than 180 degrees is not convex: fan it as triangles.
-        ColorRgba fill = color.WithAlpha(fillAlpha);
-        for (int i = 1; i < fillPts.Length - 1; i++)
-        {
-            batch.FillTriangle(origin, fillPts[i], fillPts[i + 1], fill);
-        }
-
-        ColorRgba edge = color.WithAlpha(220);
-        for (int i = 0; i < edgePts.Length - 1; i++)
-        {
-            batch.DrawLine(edgePts[i], edgePts[i + 1], edge, 1.6f);
-        }
-
-        batch.DrawLine(origin, edgePts[0], color.WithAlpha(140), 1.1f);
-        batch.DrawLine(origin, edgePts[^1], color.WithAlpha(140), 1.1f);
-    }
-
-    private static void DrawDashedLine(GeometryBatch batch, Vector2 from, Vector2 to, ColorRgba color, float thickness)
-    {
-        Vector2 delta = to - from;
-        float length = delta.Length();
-        if (length < 1f)
+        if (attack.Phase != AttackPhase.Windup)
         {
             return;
         }
 
-        Vector2 step = delta / length;
-        const float Dash = 7f;
-        const float Gap = 5f;
-        for (float d = 0f; d < length; d += Dash + Gap)
+        float px = PixelGround.Pixel(batch);
+        Dashes(batch, attackerPos, attack.Target, color.WithAlpha((byte)(60 + (90 * progress))), drift);
+
+        // Four corner brackets close on the point aimed at, from 14 pixels out to 6.
+        int reach = (int)MathF.Round(float.Lerp(14f, 6f, progress));
+        ColorRgba ink = color.WithAlpha((byte)(150 + (90 * progress)));
+        int cx = (int)MathF.Round(attack.Target.X / px);
+        int cy = (int)MathF.Round(attack.Target.Y / px);
+        const int Arm = 4;
+        for (int corner = 0; corner < 4; corner++)
         {
-            batch.DrawLine(from + (step * d), from + (step * MathF.Min(length, d + Dash)), color, thickness);
+            int sx = (corner & 1) == 0 ? -1 : 1;
+            int sy = (corner & 2) == 0 ? -1 : 1;
+            int column = sx < 0 ? cx - reach : cx + reach - 1;
+            int row = sy < 0 ? cy - reach : cy + reach - 1;
+            PixelGround.Block(batch, px, sx < 0 ? column : column - Arm + 1, row, Arm, 1, ink);
+            PixelGround.Block(batch, px, column, sy < 0 ? row + 1 : row - Arm + 1, 1, Arm - 1, ink);
+        }
+    }
+
+    // A dashed line of art pixels, its dashes drifting toward the far end.
+    private static void Dashes(GeometryBatch batch, Vector2 from, Vector2 to, ColorRgba color, float drift)
+    {
+        float px = PixelGround.Pixel(batch);
+        Vector2 delta = to - from;
+        float length = delta.Length();
+        int steps = (int)(length / px);
+        for (int i = 0; i < steps; i++)
+        {
+            if (Dash(i - drift))
+            {
+                Vector2 at = from + (delta * (i * px / length));
+                PixelGround.Block(batch, px, (int)MathF.Round(at.X / px), (int)MathF.Round(at.Y / px), 1, 1, color);
+            }
+        }
+    }
+
+    private static bool Dash(float cells)
+    {
+        float place = cells % (DashCells + GapCells);
+        return (place < 0f ? place + DashCells + GapCells : place) < DashCells;
+    }
+
+    // A circle, or the part of one a cone covers: the two shapes a blow can reach (the server tests circles, not ellipses).
+    private readonly record struct Area(Vector2 Centre, float Radius, float From, float Sweep)
+    {
+        private bool IsCircle => this.Sweep >= MathF.Tau;
+
+        public static Area Circle(Vector2 centre, float radius) => new(centre, radius, 0f, MathF.Tau);
+
+        public static Area Wedge(Vector2 origin, Vector2 direction, float radius, float halfAngle)
+        {
+            float half = Math.Clamp(halfAngle, 0.05f, MathF.PI);
+            return new Area(origin, radius, MathF.Atan2(direction.Y, direction.X) - half, half * 2f);
+        }
+
+        /// <summary>Fills the area out to <paramref name="radius"/>, one run of pixels a row (two past a half turn).</summary>
+        public void Fill(GeometryBatch batch, float px, float radius, ColorRgba color)
+        {
+            int first = (int)MathF.Floor((this.Centre.Y - radius) / px);
+            int last = (int)MathF.Ceiling((this.Centre.Y + radius) / px);
+            for (int row = first; row < last; row++)
+            {
+                float y = ((row + 0.5f) * px) - this.Centre.Y;
+                float square = (radius * radius) - (y * y);
+                if (square <= 0f)
+                {
+                    continue;
+                }
+
+                float half = MathF.Sqrt(square);
+                if (this.IsCircle)
+                {
+                    this.Run(batch, px, row, -half, half, color);
+                }
+                else if (this.Sweep <= MathF.PI)
+                {
+                    (float low, float high) = Between(this.From, this.From + this.Sweep, y, -half, half);
+                    this.Run(batch, px, row, low, high, color);
+                }
+                else
+                {
+                    // Wider than a half turn: the circle without the narrow wedge left out.
+                    (float low, float high) = Between(this.From + this.Sweep, this.From + MathF.Tau, y, -half, half);
+                    if (high <= low)
+                    {
+                        this.Run(batch, px, row, -half, half, color);
+                    }
+                    else
+                    {
+                        this.Run(batch, px, row, -half, low, color);
+                        this.Run(batch, px, row, high, half, color);
+                    }
+                }
+            }
+        }
+
+        /// <summary>The curved edge at <paramref name="radius"/>, <paramref name="thickness"/> pixels in from it.</summary>
+        public void Curve(GeometryBatch batch, float px, float radius, int thickness, ColorRgba color, bool dashed, float drift)
+        {
+            for (int ring = 0; ring < thickness; ring++)
+            {
+                float r = radius - ((ring + 0.5f) * px);
+                if (r <= px)
+                {
+                    return;
+                }
+
+                int steps = (int)MathF.Ceiling(this.Sweep * r / px);
+                (int X, int Y) previous = (int.MinValue, int.MinValue);
+                for (int i = 0; i < steps; i++)
+                {
+                    float angle = this.From + (this.Sweep * ((i + 0.5f) / steps));
+                    (float sin, float cos) = MathF.SinCos(angle);
+                    (int X, int Y) cell = ((int)MathF.Floor((this.Centre.X + (cos * r)) / px), (int)MathF.Floor((this.Centre.Y + (sin * r)) / px));
+                    if (cell != previous && (!dashed || Dash((angle * radius / px) - drift)))
+                    {
+                        PixelGround.Block(batch, px, cell.X, cell.Y, 1, 1, color);
+                    }
+
+                    previous = cell;
+                }
+            }
+        }
+
+        /// <summary>The two straight sides of a cone.</summary>
+        public void Sides(GeometryBatch batch, float px, int thickness, ColorRgba color, bool dashed, float drift)
+        {
+            if (this.IsCircle)
+            {
+                return;
+            }
+
+            int steps = (int)(this.Radius / px);
+            for (int side = 0; side < 2; side++)
+            {
+                (float sin, float cos) = MathF.SinCos(this.From + (side * this.Sweep));
+                Vector2 along = new(cos, sin);
+                Vector2 inward = side == 0 ? new Vector2(-sin, cos) : new Vector2(sin, -cos);
+                for (int i = 1; i < steps; i++)
+                {
+                    if (dashed && !Dash(i - drift))
+                    {
+                        continue;
+                    }
+
+                    for (int t = 0; t < thickness; t++)
+                    {
+                        Vector2 at = this.Centre + (along * (i * px)) + (inward * ((t + 0.5f) * px));
+                        PixelGround.Block(batch, px, (int)MathF.Floor(at.X / px), (int)MathF.Floor(at.Y / px), 1, 1, color);
+                    }
+                }
+            }
+        }
+
+        // The part of [low, high] on a row that lies between two rays less than a half turn apart.
+        private static (float Low, float High) Between(float from, float to, float y, float low, float high)
+        {
+            (float sinFrom, float cosFrom) = MathF.SinCos(from);
+            (float sinTo, float cosTo) = MathF.SinCos(to);
+            (low, high) = Clip(-sinFrom, cosFrom * y, low, high);
+            return Clip(sinTo, -cosTo * y, low, high);
+        }
+
+        // Keeps the x with normal * x + rest >= 0.
+        private static (float Low, float High) Clip(float normal, float rest, float low, float high)
+        {
+            if (normal > 1e-5f)
+            {
+                return (MathF.Max(low, -rest / normal), high);
+            }
+
+            if (normal < -1e-5f)
+            {
+                return (low, MathF.Min(high, -rest / normal));
+            }
+
+            return rest >= 0f ? (low, high) : (0f, 0f);
+        }
+
+        private void Run(GeometryBatch batch, float px, int row, float low, float high, ColorRgba color)
+        {
+            int from = (int)MathF.Round((this.Centre.X + low) / px);
+            int to = (int)MathF.Round((this.Centre.X + high) / px);
+            if (to > from)
+            {
+                PixelGround.Block(batch, px, from, row, to - from, 1, color);
+            }
         }
     }
 }

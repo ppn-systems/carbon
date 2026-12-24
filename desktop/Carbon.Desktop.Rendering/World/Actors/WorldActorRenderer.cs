@@ -26,7 +26,7 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 /// Delegates clip resolution to <see cref="ActorClipResolver"/>, projectiles to <see cref="ProjectileRenderer"/>,
 /// ground loot to <see cref="LootDropRenderer"/>, and shadows/rest motes to <see cref="ActorFeedbackRenderer"/>.
 /// </summary>
-internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
+internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker loot)
 {
     private readonly JumpDustVfx _jumpDust = new();
     private readonly DyingMonsterPresenter _dyingMonsters = new();
@@ -37,7 +37,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
 
     private LocalActorPresenter Local => _local ??= new LocalActorPresenter(art, _animStates, _jumpMotion, _jumpDust);
 
-    private RemoteActorPresenter Remote => _remote ??= new RemoteActorPresenter(art, _animStates, _jumpMotion, _jumpDust);
+    private RemoteActorPresenter Remote => _remote ??= new RemoteActorPresenter(art, _animStates, _jumpMotion, _jumpDust, loot);
 
     /// <summary>Advances transient ground jump particles and drops animation state of actors that left view, once per render frame.</summary>
     public void BeginFrame(float dt, float animTime)
@@ -56,6 +56,12 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
     /// <summary>Gets where collected monster <paramref name="index"/> touches the ground, for depth sorting.</summary>
     public float DyingMonsterFootY(int index) => _dyingMonsters.FootOf(index).Y;
 
+    /// <summary>Where collected monster <paramref name="index"/> touches the ground.</summary>
+    public Vector2 DyingMonsterFoot(int index) => _dyingMonsters.FootOf(index);
+
+    /// <summary>The network id of collected monster <paramref name="index"/>.</summary>
+    public ulong DyingMonsterId(int index) => _dyingMonsters.IdOf(index);
+
     /// <summary>Draws collected monster <paramref name="index"/> in its place among the Y-sorted actors.</summary>
     public void DrawDyingMonster(GeometryBatch batch, int index)
     {
@@ -70,12 +76,12 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
         GeometryBatch batch,
         IWorldReadModel world,
         Entity entity,
-        in SunShadow.State sun,
         ImpactPresenter impact,
         ImpactFeelOptions feel,
         bool previewDowned,
+        bool plain,
         float animTime) =>
-        this.Local.Draw(batch, world, entity, in sun, impact, feel, previewDowned, animTime);
+        this.Local.Draw(batch, world, entity, impact, feel, previewDowned, plain, animTime);
 
     /// <summary>Whether the own character lies down: on the death screen, or fallen in a rift, which shows none (ADR-106).</summary>
     internal static bool IsLocalFallen(IWorldReadModel world) => world.LocalDeath is not null || world.Rift.IsSelfDown;
@@ -84,13 +90,13 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
         GeometryBatch batch,
         IWorldReadModel world,
         in RemoteEntityView remote,
-        in SunShadow.State sun,
         ImpactPresenter impact,
         ImpactFeelOptions feel,
         List<PointLight> lights,
         float animTime,
-        bool isNight = false) =>
-        this.Remote.Draw(batch, world, in remote, in sun, impact, feel, lights, animTime, isNight);
+        bool plain,
+        bool isNight) =>
+        this.Remote.Draw(batch, world, in remote, impact, feel, lights, animTime, plain, isNight);
 
     public static void DrawActionTrails(GeometryBatch batch, IWorldTerrainView terrain, IWorldCombatView combat, Vector2 playerPos)
     {

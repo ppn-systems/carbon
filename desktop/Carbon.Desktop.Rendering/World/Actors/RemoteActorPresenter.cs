@@ -22,23 +22,21 @@ using Carbon.Desktop.Rendering.World.Terrain;
 namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>Draws one replicated entity: another player, a villager, a monster, a pet, a shot or ground loot (SRP).</summary>
-internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust)
+internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimationTracker animStates, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, LootDropTracker loot)
 {
     private const string DownedClip = "downed";
     private const string WalkClip = "walk";
-
-    private readonly MonsterEffectTints _monsterTints = new();
 
     public void Draw(
         GeometryBatch batch,
         IWorldReadModel world,
         in RemoteEntityView remote,
-        in SunShadow.State sun,
         ImpactPresenter impact,
         ImpactFeelOptions feel,
         List<PointLight> lights,
         float animTime,
-        bool isNight = false)
+        bool plain,
+        bool isNight)
     {
         if (remote.Kind == EntityKind.Projectile)
         {
@@ -48,13 +46,14 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
 
         if (remote.Kind == EntityKind.LootDrop)
         {
-            LootDropRenderer.Draw(batch, art, in remote, animTime, feel.ReduceFlashes);
+            this.DrawLoot(batch, world, in remote, lights, feel, plain, animTime);
             return;
         }
 
-        float r = remote.Radius > 0f ? remote.Radius : 7f;
-        float jumpHeight = MathF.Max(0f, remote.JumpHeight);
-        Vector2 footPos = new(remote.Position.X, remote.Position.Y + r);
+        ActorFooting footing = ActorFooting.Remote(world, in remote, art);
+        float r = footing.Radius;
+        float jumpHeight = footing.Jump;
+        Vector2 footPos = footing.Foot;
         Vector2 jumpOffset = new(0f, -jumpHeight);
         Vector2 facing = remote.FacingDirection.LengthSquared() > 1e-4f
             ? remote.FacingDirection
@@ -76,17 +75,11 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
             EntityKind.Projectile or EntityKind.LootDrop or _ => false,
         };
         uint wadeSeed = (uint)remote.NetworkId;
-        BoatRenderer.Hull hull = remote.Kind == EntityKind.Player && (remote.MaxHealth <= 0f || remote.CurrentHealth > 0f)
-            ? BoatRenderer.Resolve(world.ChunkWorld, ActorMotion.HeldDefinition(world, remote.EquippedWeaponId), remote.Position)
-            : default;
-        WadingRenderer.Wade wade = hull.IsAboard
-            ? default
-            : WadingRenderer.Resolve(world.ChunkWorld, remote.Position, hasRig ? rig!.WorldHeight : 35f, r);
-        MountRenderer.Breed remoteMount = remote.Kind == EntityKind.Player && (remote.MaxHealth <= 0f || remote.CurrentHealth > 0f)
-            ? MountRenderer.Resolve(world.ChunkWorld, world.WorldKind, world.WorldId, ActorMotion.HeldDefinition(world, remote.EquippedWeaponId), remote.VisualEffects, remote.Position)
-            : MountRenderer.Breed.None;
-        bool remoteRiding = remoteMount != MountRenderer.Breed.None;
-        bool suppressWade = jumpHeight > 2f;
+        BoatRenderer.Hull hull = footing.Hull;
+        WadingRenderer.Wade wade = footing.Wade;
+        MountRenderer.Breed remoteMount = footing.Mount;
+        bool remoteRiding = footing.IsRiding;
+        bool suppressWade = footing.ClearOfWater;
         float remoteGait = remoteRiding ? animStates.Gait(remote.NetworkId, remote.Velocity, animTime) : 0f;
         if (remoteRiding)
         {
@@ -100,53 +93,8 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
         {
             WadingRenderer.DrawBehind(batch, footPos, in wade, animTime, wadeSeed);
         }
-        else
-        {
-            ActorFeedbackRenderer.DrawActorShadow(batch, in sun, footPos, r, hasRig ? rig!.WorldHeight : 35f, jumpHeight);
-        }
-
-        if (remote.Kind == EntityKind.Npc)
-        {
-            batch.DrawCircle(footPos, r + 2.5f, new ColorRgba(253, 224, 71, 110), 12, 1.1f);
-        }
-        else if (remote.Kind == EntityKind.Monster && remote.NetworkId == world.LockedTargetNetworkId)
-        {
-            float pulse = r + 5.5f + (MathF.Sin(animTime * 8f) * 1.4f);
-            batch.DrawCircle(footPos, pulse, new ColorRgba(244, 63, 94, 225), 18, 1.8f);
-            batch.DrawCircle(footPos, pulse + 3f, new ColorRgba(250, 204, 21, 160), 18, 1.1f);
-        }
 
         ActorVisualEffectMask vfx = remote.VisualEffects;
-        if ((vfx & ActorVisualEffectMask.RareSlimedTrait) != 0)
-        {
-            GroundMarkerRenderer.DrawRareSlimeAura(batch, footPos, r, animTime);
-        }
-
-        if ((vfx & ActorVisualEffectMask.WarHaste) != 0)
-        {
-            GroundMarkerRenderer.DrawWarHasteFeet(batch, footPos, r, animTime);
-        }
-
-        if ((vfx & ActorVisualEffectMask.Slimed) != 0)
-        {
-            GroundMarkerRenderer.DrawSlimedFeet(batch, footPos, r, animTime);
-        }
-
-        if ((vfx & ActorVisualEffectMask.Slowed) != 0 && (vfx & ActorVisualEffectMask.Slimed) == 0)
-        {
-            batch.DrawCircle(footPos + new Vector2(0f, 1f), r * 1.25f, new ColorRgba(96, 165, 250, 170), segments: 12, thickness: 1.3f);
-        }
-
-        if ((vfx & ActorVisualEffectMask.Frostbite) != 0)
-        {
-            batch.DrawCircle(footPos + new Vector2(0f, 1f), r * 1.32f, new ColorRgba(125, 211, 252, 185), segments: 12, thickness: 1.4f);
-        }
-
-        if ((vfx & ActorVisualEffectMask.IronAegis) != 0)
-        {
-            batch.DrawCircle(footPos + new Vector2(0f, 1f), r * 1.45f, new ColorRgba(250, 204, 21, 180), segments: 14, thickness: 1.4f);
-        }
-
         if (art is not null && hasRig && rig is not null)
         {
             CompiledItemVectorArt? remoteWeapon = null;
@@ -255,8 +203,6 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                 if (remote.Attack.IsActive)
                 {
                     // Server-authoritative phase timeline (ADR-013): kind-specific clip, beats aligned to phase markers.
-                    // ADR-036 D10: the telegraph takes the colour of the effect the monster can apply (green for poison).
-                    AttackTelegraphRenderer.Draw(batch, footPos, remote.Attack, animTime, _monsterTints.Resolve(world, remote.ArchetypeId));
                     clip = MonsterAttackAnimator.ResolveClip(rig, remote.Attack.AttackKind);
                     AttackPhaseMarks marks = rig.TryGetAnimation(clip, out CompiledVectorAnimation? attackAnim)
                         ? attackAnim.PhaseMarks
@@ -312,6 +258,13 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                 float drawnHeight = ActorClipResolver.DrawnHeight(rig, in remote);
                 RigPoseLayers remoteSecondary = animStates.StepSecondary(remote.NetworkId, rig, remoteDead ? 0f : ActorMotion.ForwardSpeed(remote.Velocity, facing), animTime);
                 ActorMotion.DrawBehindFigure(batch, remote.Position, in remoteAction);
+                float glyphTime = feel.ReduceMotion || plain ? 0f : animTime;
+                float figureHeight = drawnHeight * spawnScale;
+                if (!remoteDead)
+                {
+                    ActorStatusPainter.DrawBehind(batch, footPos + jumpOffset, r, figureHeight, vfx, glyphTime, remote.NetworkId);
+                }
+
                 VectorRigRenderer.DrawEntityRig(
                     batch,
                     rig,
@@ -354,9 +307,9 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                 BoatRenderer.DrawFront(batch, footPos, in hull, facing, animTime);
                 MountRenderer.DrawFront(batch, footPos + jumpOffset, remoteMount, facing, remoteGait);
 
-                if (!remoteDead && (vfx & (ActorVisualEffectMask.Stunned | ActorVisualEffectMask.Burning | ActorVisualEffectMask.Poisoned | ActorVisualEffectMask.Bleeding)) != 0)
+                if (!remoteDead)
                 {
-                    ActorStatusPainter.Draw(batch, footPos + jumpOffset, r, drawnHeight * spawnScale, vfx, animTime, remote.NetworkId);
+                    ActorStatusPainter.Draw(batch, footPos + jumpOffset, r, figureHeight, vfx, glyphTime, remote.NetworkId);
                 }
 
                 return;
@@ -364,9 +317,28 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
         }
 
         batch.FillCircle(remote.Position + jumpOffset, r, new ColorRgba(250, 204, 21, 255));
-        if ((vfx & (ActorVisualEffectMask.Stunned | ActorVisualEffectMask.Burning | ActorVisualEffectMask.Poisoned | ActorVisualEffectMask.Bleeding)) != 0)
+        ActorStatusPainter.DrawBehind(batch, footPos + jumpOffset, r, r * 2f, vfx, animTime, remote.NetworkId);
+        ActorStatusPainter.Draw(batch, footPos + jumpOffset, r, r * 2f, vfx, animTime, remote.NetworkId);
+    }
+
+    // The item, its beam and what glints around it; the marks under it are on the ground already.
+    private void DrawLoot(GeometryBatch batch, IWorldReadModel world, in RemoteEntityView remote, List<PointLight> lights, ImpactFeelOptions feel, bool plain, float animTime)
+    {
+        LootLook look = new(
+            LootDropRenderer.RarityOf(world.Items.Rules, in remote),
+            loot.Pose(remote.NetworkId, animTime, feel.ReduceMotion),
+            animTime,
+            feel.ReduceFlashes,
+            feel.ReduceMotion,
+            plain);
+        LootDropRenderer.Draw(batch, art, in remote, in look);
+
+        // A rare beam lights the ground around it at night.
+        (float _, float height) = LootDropRenderer.BeamOf(look.Rarity);
+        if (height > 0f && !remote.IsLootLocked && look.Pose.Beam > 0f)
         {
-            ActorStatusPainter.Draw(batch, footPos + jumpOffset, r, r * 2f, vfx, animTime, remote.NetworkId);
+            ColorRgba glow = LootDropRenderer.ColorOf(look.Rarity);
+            lights.Add(new PointLight(remote.Position + new Vector2(0f, -height * 0.25f), height * 1.6f * look.Pose.Beam, glow, 0.35f));
         }
     }
 

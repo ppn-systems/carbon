@@ -240,5 +240,6 @@ internal sealed class RemoteEntityState
         this.AttackAreaRadius,
         this.AttackHalfAngle,
         this.AttackShape,
-        this.AttackVisualVfxId);
+        this.AttackVisualVfxId,
+        this.AttackPhaseDuration);
 }

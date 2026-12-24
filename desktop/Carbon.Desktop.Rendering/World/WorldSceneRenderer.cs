@@ -78,6 +78,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private RoofRenderer? _roofs;
     private readonly List<PointLight> _lights = new(128);
     private readonly WorldEffectsPass _effects = new();
+    private readonly LootDropTracker _loot = new();
+    private readonly LootRowPreview? _lootRow;
+    private readonly GroundPass _ground;
     private readonly BiomeMoodField _moodField = new();
     private BiomeMood _mood = BiomeMood.Neutral;
     private LightningImpulse _lightningImpulse;
@@ -121,7 +124,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
         ModAssetRoots resolvedMods = modAssets ?? ClientModPacks.Discover(options.ResolveEffectiveModsDirectory());
         _modVfxDirectories = [.. resolvedMods.Vfx];
         _art = artRepository ?? VectorArtLibrary.LoadOrDefault(overlayDirectories: resolvedMods.Art);
-        _actors = new WorldActorRenderer(_art);
+        _ground = new GroundPass(_loot);
+        _lootRow = string.Equals(options.UiPreview, LootRowPreview.Name, StringComparison.OrdinalIgnoreCase) ? new LootRowPreview() : null;
+        _actors = new WorldActorRenderer(_art, _loot);
         _atmosphere = new Atmosphere(options.StartHour, options.DayLengthSeconds, options.WeatherRainOverride);
         _qualityOverride = options.GraphicsQualityOverride;
         _lighting = new WorldLightingPass(device, _atmosphere, _lights);
@@ -185,7 +190,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         _modVfxDirectories = [.. modAssets.Vfx];
         _art = artRepository ?? VectorArtLibrary.LoadOrDefault(overlayDirectories: modAssets.Art);
-        _actors = new WorldActorRenderer(_art);
+        _actors = new WorldActorRenderer(_art, _loot);
 
         if (_gpuReady)
         {
@@ -248,6 +253,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _boundSeed = world.WorldSeed;
             _boundChunkWorld = world.ChunkWorld;
             _effects.Reset();
+            _loot.Reset();
             // Stains, light and haze belong to the ground of the world left behind.
             _impact.Stains.Clear();
             _moodField.Reset();
@@ -477,6 +483,16 @@ public sealed partial class WorldSceneRenderer : IDisposable
             GroundPass.DrawTreeShadow(_geometryBatch, in _sun, in shadowTrees[i].Prop);
         }
 
+        Span<PropRenderPayload> standing = CollectionsMarshal.AsSpan(_groundProps);
+        for (int i = 0; i < standing.Length; i++)
+        {
+            ref readonly MapProp prop = ref standing[i].Prop;
+            if (!prop.HasCanopy && GroundPass.CastsShadow(prop.Type))
+            {
+                GroundPass.DrawPropShadow(_geometryBatch, in _sun, new Vector2(prop.WorldPositionX, prop.WorldPositionY + (prop.Radius * 0.45f)), prop.Radius);
+            }
+        }
+
         Span<DestroyedPropRenderItem> remnantSpan = CollectionsMarshal.AsSpan(_remnantList);
         for (int i = 0; i < remnantSpan.Length; i++)
         {
@@ -494,6 +510,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         RiftView rift = world.Rift;
         RiftPoolRenderer.Draw(_geometryBatch, in rift, playerPos, tileSize, _animTime);
         this.CollectActors(world, minX, maxX, minY, maxY, playerPos);
+        _loot.Observe(world.RemoteEntities, playerPos, _animTime);
 
         _actors.DrawJumpDust(_geometryBatch);
 
@@ -503,6 +520,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         this.DrawHouseShadows(chunkWorld, playerPos, minX, minY, maxX, maxY);
         this.DrawFestivalDecorations(world, tileSize);
+        _ground.DrawActors(_geometryBatch, world, _groundEntities, _groundRemotes, _art, in _sun, this.Feel, this.PreviewDowned, this.Quality == GraphicsQuality.Low, _animTime, frameDt);
         this.DrawYSortedPass(world, tileSize, trample);
 
         _construction.DrawMarkers(_geometryBatch, _art, tileSize, minX, minY, maxX, maxY, _animTime);
@@ -656,10 +674,10 @@ public sealed partial class WorldSceneRenderer : IDisposable
                     VectorPropRenderer.DrawGround(_geometryBatch, in propPayload.Prop, _art, propPayload.ShakeOffset, propPayload.HitFlash, swayX);
                     break;
                 case GroundItemKind.LocalEntity:
-                    _actors.DrawLocalEntity(_geometryBatch, world, entities[key.Index], in _sun, _impact, this.Feel, this.PreviewDowned, _animTime);
+                    _actors.DrawLocalEntity(_geometryBatch, world, entities[key.Index], _impact, this.Feel, this.PreviewDowned, this.Quality == GraphicsQuality.Low, _animTime);
                     break;
                 case GroundItemKind.RemoteEntity:
-                    _actors.DrawRemoteEntity(_geometryBatch, world, in remotes[key.Index], in _sun, _impact, this.Feel, _lights, _animTime, isNight);
+                    _actors.DrawRemoteEntity(_geometryBatch, world, in remotes[key.Index], _impact, this.Feel, _lights, _animTime, this.Quality == GraphicsQuality.Low, isNight);
                     this.DrawFestivalCostume(world, in remotes[key.Index]);
                     break;
                 case GroundItemKind.DyingMonster:
