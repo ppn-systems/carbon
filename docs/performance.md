@@ -270,6 +270,28 @@ Measured on a cloud container (Linux, Release) with throwaway harnesses, before 
 A trap anywhere makes the siege step walk every actor. With 800 villagers, 200 monsters and one trap that walk is
 about 8 µs per tick, so it was left as it is.
 
+### Load bots over the real protocol
+
+`tools/load-bots` ([its README](../tools/load-bots/README.md)) plays 50 accounts against a host it starts itself:
+walking, attacking, chatting and reconnecting for 5 minutes, the first 60 s left out. First results, on a cloud
+container with 4 vCPU Intel Xeon at 2.80 GHz, 15 GB RAM, Linux, .NET SDK 10.0.405, workstation GC, SQLite, the bots
+and the host on the same machine, three runs:
+
+| Figure | Range over the runs |
+| :--- | ---: |
+| Tick p50 | 2.8–3.1 ms |
+| Tick p99 | 6.1–6.6 ms |
+| Slowest tick | 11–24 ms |
+| Ticks over 33.3 ms | 0 |
+| Sent to each client | 37–40 KiB/s |
+| Received from each client | 2.6–2.8 KiB/s |
+| Server memory, after warm-up to end | 260 to 265 MiB (+1.0% to +3.0%) |
+
+The bots stand near the town they arrive in, so this is the cost of 50 players together, not spread out, and the
+bytes are those of players who all see each other. The bots' own frames run on the same four cores. Each run had one
+or more failed sign-ins (a request left without a reply while the bots arrive), so the tool reported it as failed; no
+run lost a connection. The server's request budget is per address and was scaled by the number of bots.
+
 ## Next candidates, not taken
 
 | Candidate | Measured cost | Why not taken |

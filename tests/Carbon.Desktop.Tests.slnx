@@ -7,6 +7,8 @@
   <Project Path="../desktop/Carbon.Desktop.Ui/Carbon.Desktop.Ui.csproj" />
   <Project Path="../desktop/Carbon.Desktop.VectorArt/Carbon.Desktop.VectorArt.csproj" />
   <Project Path="../desktop/Carbon.Desktop/Carbon.Desktop.csproj" />
+  <Project Path="../tools/load-bots/Carbon.LoadBots/Carbon.LoadBots.csproj" />
   <Project Path="../tools/screenshots/Carbon.ScreenshotTool/Carbon.ScreenshotTool.csproj" />
   <Project Path="desktop/Carbon.Desktop.Tests/Carbon.Desktop.Tests.csproj" />
+  <Project Path="tools/Carbon.LoadBots.Tests/Carbon.LoadBots.Tests.csproj" />
 </Solution>
