@@ -359,6 +359,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
     {
         IAuctionSession auction = Substitute.For<IAuctionSession>();
         _fake.Inner.Auction.Returns(auction);
+        _fake.Inner.LocalPlayerGold.Returns(50L);
         AuctionInteraction interaction = new(_fake, _hud);
         _state.Auction = new AuctionContents(
             new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 1,
