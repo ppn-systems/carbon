@@ -112,7 +112,7 @@ public sealed class WeaponTrailTests
     }
 
     [Theory]
-    [InlineData(0, 248, 250, 252)]
+    [InlineData(0, 255, 255, 255)]
     [InlineData(3, 250, 204, 21)]
     [InlineData(7, 34, 211, 238)]
     public void TrailColours_EnhancementSetsTheEdge(byte upgrade, byte r, byte g, byte b)

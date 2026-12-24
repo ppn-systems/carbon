@@ -53,6 +53,9 @@ public sealed class CachedMailStore : IMailStore
     public Task<bool> IsCommittedAsync(Guid operationId, CancellationToken ct = default) => _inner.IsCommittedAsync(operationId, ct);
 
     /// <inheritdoc/>
+    public Task DeliverAsync(MailRecord mail, long nowUnixMs, CancellationToken ct = default) => _inner.DeliverAsync(mail, nowUnixMs, ct);
+
+    /// <inheritdoc/>
     public Task<MailResultCode> CommitAsync(MailCommit commit, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(commit);

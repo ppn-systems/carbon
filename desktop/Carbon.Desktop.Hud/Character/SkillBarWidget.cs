@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Localization;
 using System;
 using System.Globalization;
 using System.Numerics;
@@ -29,9 +30,6 @@ internal sealed class SkillBarWidget
     private readonly ushort[] _slots = new ushort[SlotCount];
     private readonly int[] _visibleSlotIndices = new int[SlotCount];
     private readonly ushort[] _visibleSkillIds = new ushort[SlotCount];
-
-    /// <summary>Optional key label per slot (<c>0..8</c>) injected from <see cref="UiSettings.SkillKeybinds"/>.</summary>
-    public string[]? KeyLabels { get; set; }
 
     public bool TryHitTestSkill(
         IWorldCombatView world,
@@ -249,9 +247,7 @@ internal sealed class SkillBarWidget
                 continue;
             }
 
-            string? keyLabel = this.KeyLabels is not null && origSlot < this.KeyLabels.Length && !string.IsNullOrWhiteSpace(this.KeyLabels[origSlot])
-                ? this.KeyLabels[origSlot]
-                : null;
+            string keyLabel = GameText.CompactKeyName(GameAction.Skill1 + origSlot);
             if (!string.IsNullOrEmpty(keyLabel))
             {
                 spriteBatch.DrawOutlinedString(

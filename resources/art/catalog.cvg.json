@@ -2845,6 +2845,14 @@
       "tier": 6,
       "accentColor": "#22D3EE",
       "file": "items/leviathan_tide_staff.cvg.json"
+    },
+    {
+      "itemId": 494,
+      "id": "rift_shard",
+      "displayName": "Rift Shard",
+      "tier": 3,
+      "accentColor": "#A855F7",
+      "file": "items/rift_shard.cvg.json"
     }
   ],
   "props": [
@@ -3499,6 +3507,18 @@
       "id": "mailbox",
       "displayName": "Mailbox",
       "file": "structures/mailbox.cvg.json"
+    },
+    {
+      "structureType": 59,
+      "id": "sprinkler",
+      "displayName": "Sprinkler",
+      "file": "structures/sprinkler.cvg.json"
+    },
+    {
+      "structureType": 60,
+      "id": "steel_sprinkler",
+      "displayName": "Steel Sprinkler",
+      "file": "structures/steel_sprinkler.cvg.json"
     }
   ],
   "uiIcons": [
@@ -3589,6 +3609,22 @@
     {
       "id": "status_hearty_meal",
       "file": "ui/status_hearty_meal.cvg.json"
+    },
+    {
+      "id": "status_vigor",
+      "file": "ui/status_vigor.cvg.json"
+    },
+    {
+      "id": "status_second_wind",
+      "file": "ui/status_second_wind.cvg.json"
+    },
+    {
+      "id": "status_light_step",
+      "file": "ui/status_light_step.cvg.json"
+    },
+    {
+      "id": "status_focus",
+      "file": "ui/status_focus.cvg.json"
     },
     {
       "id": "status_unsaddled",

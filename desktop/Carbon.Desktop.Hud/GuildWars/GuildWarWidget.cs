@@ -65,7 +65,8 @@ internal sealed class GuildWarWidget
         {
             GuildWarPhase.SignUp => war.SignedUp ? GuildWarAction.Leave : GuildWarAction.SignUp,
             GuildWarPhase.Deploying or GuildWarPhase.Fighting => war.SignedUp ? GuildWarAction.Leave : GuildWarAction.None,
-            GuildWarPhase.Challenged => war.Incoming ? GuildWarAction.Accept : GuildWarAction.None,
+            // The challengers may take theirs back: Decline from their side (the server checks the rank).
+            GuildWarPhase.Challenged => war.Incoming ? GuildWarAction.Accept : GuildWarAction.Decline,
             GuildWarPhase.None or GuildWarPhase.Ended or _ => GuildWarAction.None,
         };
     }
@@ -113,8 +114,15 @@ internal sealed class GuildWarWidget
     private static UiButtonKind ButtonKind(GuildWarAction action) =>
         action is GuildWarAction.Leave or GuildWarAction.Decline ? UiButtonKind.Danger : UiButtonKind.Primary;
 
-    private static string ButtonKey(GuildWarAction action)
+    /// <summary>Gets the localization key of the button that does <paramref name="action"/>.</summary>
+    public static string ButtonKey(GuildWarAction action, GuildWarView war)
     {
+        ArgumentNullException.ThrowIfNull(war);
+        if (action == GuildWarAction.Decline && !war.Incoming)
+        {
+            return "guild_war.withdraw";
+        }
+
         if (action is GuildWarAction.Accept or GuildWarAction.Decline)
         {
             return action == GuildWarAction.Accept ? "chat.offer.accept" : "chat.offer.decline";
@@ -181,12 +189,12 @@ internal sealed class GuildWarWidget
         if (action != GuildWarAction.None)
         {
             RectangleF button = ButtonRect(viewportWidth, war);
-            UiButton.DrawLabel(spriteBatch, font, GameText.Get(ButtonKey(action)), in button, UiButtonState.Normal, 0.85f);
+            UiButton.DrawLabel(spriteBatch, font, GameText.Get(ButtonKey(action, war)), in button, UiButtonState.Normal, 0.85f);
             GuildWarAction second = SecondButtonAction(war);
             if (second != GuildWarAction.None)
             {
                 RectangleF other = SecondButtonRect(viewportWidth, war);
-                UiButton.DrawLabel(spriteBatch, font, GameText.Get(ButtonKey(second)), in other, UiButtonState.Normal, 0.85f);
+                UiButton.DrawLabel(spriteBatch, font, GameText.Get(ButtonKey(second, war)), in other, UiButtonState.Normal, 0.85f);
             }
         }
 

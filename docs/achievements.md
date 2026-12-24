@@ -1,6 +1,6 @@
 # Achievements and titles
 
-Forty achievements in six groups (combat, exploration, crafting, life, social, challenge) and fifteen titles ([ADR-108](adr/ADR-108-achievements-and-titles.md)). The list, goals, titles and which ones are rare are in [`resources/config/achievements.json`](../resources/config/achievements.json). Achievements give no gold or stats.
+Forty-six achievements in six groups (combat, exploration, crafting, life, social, challenge) and seventeen titles ([ADR-108](adr/ADR-108-achievements-and-titles.md), [ADR-120](adr/ADR-120-lasting-rift-rewards.md)). The list, goals, titles and which ones are rare are in [`resources/config/achievements.json`](../resources/config/achievements.json). Achievements give no gold or stats.
 
 ## Playing
 

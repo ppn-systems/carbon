@@ -120,7 +120,7 @@ public sealed class InputStateTests
     }
 
     [Fact]
-    public void FullscreenShortcut_F11_RaisesOncePerPress()
+    public void FullscreenShortcut_F11_IsAnOrdinaryKey()
     {
         (IInputContext context, IKeyboard keyboard, _) = CreateFakeInputContext();
         using InputState input = new(context);
@@ -128,9 +128,10 @@ public sealed class InputStateTests
         input.FullscreenShortcutPressed += () => raised++;
 
         keyboard.KeyDown += Raise.Event<Action<IKeyboard, Key, int>>(keyboard, Key.F11, 0);
-        keyboard.KeyDown += Raise.Event<Action<IKeyboard, Key, int>>(keyboard, Key.F11, 0);
+        input.Update();
 
-        raised.Should().Be(1);
+        raised.Should().Be(0, "the game binds it");
+        input.Keyboard.IsKeyPressed(Key.F11).Should().BeTrue();
     }
 
     [Theory]
