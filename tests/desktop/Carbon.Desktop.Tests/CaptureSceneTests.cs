@@ -5,8 +5,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Gameplay.Mail;
+using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Mail;
 using Carbon.ScreenshotTool;
 using FluentAssertions;
 using NSubstitute;
@@ -95,6 +100,29 @@ public sealed class CaptureSceneTests
     [Fact]
     public void Missing_TraderThatNeverAnswered_NamesTheWindow() =>
         Missing(new DesktopOptions { OpenTrader = true }).Should().Contain("trader");
+
+    [Theory]
+    [InlineData("target", false)]
+    [InlineData("invite", false)]
+    [InlineData("request", true)]
+    public void TradeSceneShown_NoPlayerTargeted(string mode, bool shown) =>
+        PlayerTradeInteraction.IsSceneShown(mode, new HudUiState(), Substitute.For<IPlayerTradeSession>()).Should().Be(shown);
+
+    [Fact]
+    public void TradeSceneShown_OnePlayerTargeted_IsTheTargetScene_NotTheInvite()
+    {
+        HudUiState state = new();
+        state.FocusPlayerTarget(7UL);
+
+        PlayerTradeInteraction.IsSceneShown("target", state, Substitute.For<IPlayerTradeSession>()).Should().BeTrue();
+        PlayerTradeInteraction.IsSceneShown("invite", state, Substitute.For<IPlayerTradeSession>()).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("inbox")]
+    [InlineData("claim")]
+    public void MailSceneShown_WindowWithNoOpenLetter_IsNot(string mode) =>
+        MailInteraction.IsSceneShown(mode, new MailContents(0, 0, [], 0, 0, 0, 0), new MailViewState()).Should().BeFalse();
 
     private static string? Missing(DesktopOptions options) =>
         SceneCheck.Missing(options, new HudUiState(), Substitute.For<IWorldSession>(), chatOffer: false);

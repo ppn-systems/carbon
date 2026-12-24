@@ -6,7 +6,10 @@ using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Gameplay.Mail;
+using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Hud;
+using Carbon.Items.Rift;
 
 namespace Carbon.ScreenshotTool;
 
@@ -58,13 +61,8 @@ internal static class SceneCheck
             return "the repair window";
         }
 
-        bool tradeShown = options.PlayerTradeAuto switch
-        {
-            "target" => state.TradeInvite is not null,
-            "accept" => session.PlayerTrade.Active is { Phase: PlayerTradePhase.Locked },
-            _ => true,
-        };
-        bool mailShown = options.MailAuto is not ("inbox" or "write" or "claim") || state.Mail is not null;
+        bool tradeShown = PlayerTradeInteraction.IsSceneShown(options.PlayerTradeAuto, state, session.PlayerTrade);
+        bool mailShown = MailInteraction.IsSceneShown(options.MailAuto, state.Mail, state.MailView);
         bool partyShown = options.PartyCapture switch
         {
             null => true,
@@ -77,7 +75,7 @@ internal static class SceneCheck
             null => true,
             "offer" => rift.Phase == RiftPhase.Offer,
             "room" => rift.IsRunning && rift.MonstersLeft > 0,
-            "boss" => rift.IsRunning && rift.Room >= 4 && rift.MonstersLeft > 0,
+            "boss" => rift.IsRunning && rift.Room >= RiftRules.Rooms && rift.MonstersLeft > 0,
             _ => rift.Phase == RiftPhase.Ended,
         };
         return !tradeShown ? "the player trade"

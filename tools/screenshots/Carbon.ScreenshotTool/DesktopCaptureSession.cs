@@ -4,9 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Numerics;
-using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.CaptureHooks;
@@ -33,10 +31,9 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
 
     public bool SkipSplash => !string.IsNullOrWhiteSpace(_options.CaptureScene);
 
-    public bool TryStartCaptureScene(MenuFlow flow, out Func<GameScene>? nextSceneFactory, out Task<AuthenticationOutcome>? pendingSignIn)
+    public bool TryStartCaptureScene(MenuFlow flow, out Func<GameScene>? nextSceneFactory)
     {
         ArgumentNullException.ThrowIfNull(flow);
-        pendingSignIn = null;
         nextSceneFactory = MenuCaptureScenes.Open(flow.Options.CaptureScene, flow);
         return MenuCaptureScenes.Knows(flow.Options.CaptureScene);
     }

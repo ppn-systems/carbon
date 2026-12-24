@@ -106,7 +106,8 @@ public sealed class DesktopOptions
 
     /// <summary>
     /// Gets how the client drives player-to-player trade by itself for screenshots (ADR-059; <c>CARBON_PLAYER_TRADE</c>):
-    /// <c>target</c> targets the nearest player and leaves requests on screen, <c>request</c> also asks them to trade,
+    /// <c>target</c> targets the nearest player and leaves requests on screen, <c>invite</c> does the same and waits for one,
+    /// <c>request</c> also asks them to trade,
     /// <c>accept</c> accepts requests; once a trade opens, <c>request</c> and <c>accept</c> offer their first bag stacks and
     /// some gold and lock. Every step is a real request the server checks. <see langword="null"/> when unset.
     /// </summary>
@@ -210,9 +211,8 @@ public sealed class DesktopOptions
 
     /// <summary>
     /// Gets or sets a menu scene to capture instead of the world
-    /// (<c>CARBON_CAPTURE_SCENE=start|login|register|server|characters|roster</c>, ADR-023 D8, ADR-037). Each needs
-    /// <c>CARBON_AUTO_LOGIN=0</c>; <c>characters</c> registers the configured account and captures the character screen,
-    /// and <c>roster</c> also creates two sample heroes and captures the roster. Empty when unset.
+    /// (<c>CARBON_CAPTURE_SCENE=start|language|options|profile|singleplayer|server|login|register</c>, ADR-074, ADR-075).
+    /// Each needs <c>CARBON_AUTO_LOGIN=0</c>; <c>login</c> registers the profile name on the server first. Empty when unset.
     /// </summary>
     public string CaptureScene { get; init; } = string.Empty;
 
