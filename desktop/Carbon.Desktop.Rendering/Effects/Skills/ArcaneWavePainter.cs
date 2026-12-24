@@ -11,7 +11,7 @@ internal static class ArcaneWavePainter
 {
     private const float HalfAngle = 0.58f;
     private const float StartRadius = 30f;
-    private const float Reach = 168f;
+    private const float OuterRadius = 168f;
     private const float Apart = 0.06f;
     private const float Travel = 0.32f;
     private const int Arcs = 3;
@@ -33,8 +33,10 @@ internal static class ArcaneWavePainter
             }
 
             float t = Math.Clamp(age / Travel, 0f, 1f);
-            float radius = float.Lerp(StartRadius, Reach - (i * 12f), 1f - ((1f - t) * (1f - t)));
-            PaintArc(ref surface, grid, centre, frame.Angle, radius, inks, frame.Opacity * (1f - (i * 0.18f)));
+            float radius = float.Lerp(StartRadius, OuterRadius - (i * 12f), 1f - ((1f - t) * (1f - t)));
+            // The arcs still to paint share what is left of the limit, so the last one is not starved.
+            int share = (PixelSurface.MaxQuads - surface.Quads) / (Arcs - i);
+            PaintArc(ref surface, grid, centre, frame.Angle, radius, inks, frame.Opacity * (1f - (i * 0.18f)), share);
         }
     }
 
@@ -45,7 +47,8 @@ internal static class ArcaneWavePainter
         float aim,
         float radius,
         ReadOnlySpan<ColorRgba> inks,
-        float opacity)
+        float opacity,
+        int limit)
     {
         // The box holds the arc only, not the whole circle it is part of.
         Vector2 middle = centre + (new Vector2(MathF.Cos(aim), MathF.Sin(aim)) * radius);
@@ -65,6 +68,6 @@ internal static class ArcaneWavePainter
             shapes.Arc(centre, radius, aim, sweep * 0.6f, block * 1.5f, block, 3);
         }
 
-        shapes.Flush(ref surface, inks, opacity);
+        shapes.Flush(ref surface, inks, opacity, limit);
     }
 }

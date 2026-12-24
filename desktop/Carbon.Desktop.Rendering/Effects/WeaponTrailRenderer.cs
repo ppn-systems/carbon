@@ -221,7 +221,7 @@ public static class WeaponTrailRenderer
     }
 
     // Three bands across the ribbon (two on Low) and four steps of alpha along it; the tail ends in one block.
-    private static void PaintRibbon(
+    internal static void PaintRibbon(
         ref PixelSurface surface,
         ReadOnlySpan<Vector2> inner,
         ReadOnlySpan<Vector2> outer,
@@ -258,37 +258,64 @@ public static class WeaponTrailRenderer
         float travelled = 0f;
         for (int i = 1; i <= last; i++)
         {
-            travelled += Vector2.Distance(outer[i - 1], outer[i]);
-
-            // After the strike the ribbon breaks into dashes two blocks long, with ever wider gaps.
-            if (broken > 0f && (int)(travelled / (shapes.Block * 2f)) % (broken < 0.5f ? 2 : 3) != 0)
-            {
-                continue;
-            }
-
             // The width falls away towards the tail, where one block is left; the alpha falls evenly.
             float from = MathF.Sqrt((i - 1) / (float)last);
             float to = MathF.Sqrt(i / (float)last);
             int level = Math.Min(Levels - 1, (int)(i / (float)last * Levels));
-            for (int band = bands - 1; band >= 0; band--)
+
+            // After the strike the ribbon breaks into dashes two blocks long, with ever wider gaps. A sample can be longer
+            // than a dash, so it is cut into pieces of a block.
+            float length = Vector2.Distance(outer[i - 1], outer[i]);
+            int pieces = broken > 0f ? Math.Max(1, (int)MathF.Ceiling(length / shapes.Block)) : 1;
+            for (int piece = 0; piece < pieces; piece++)
             {
-                (float near, float far) = BandEdges(band, bands);
-                Vector2 a = Vector2.Lerp(outer[i - 1], inner[i - 1], near * from * thickness);
-                Vector2 b = Vector2.Lerp(outer[i], inner[i], near * to * thickness);
-                Vector2 c = Vector2.Lerp(outer[i], inner[i], far * to * thickness);
-                Vector2 d = Vector2.Lerp(outer[i - 1], inner[i - 1], far * from * thickness);
-                byte ink = (byte)((band * Levels) + level + 1);
-                shapes.Triangle(a, b, c, ink);
-                shapes.Triangle(a, c, d, ink);
+                float near = piece / (float)pieces;
+                float far = (piece + 1) / (float)pieces;
+                if (broken > 0f && (int)((travelled + (length * near)) / (shapes.Block * 2f)) % (broken < 0.5f ? 2 : 3) != 0)
+                {
+                    continue;
+                }
+
+                PaintBands(
+                    ref shapes,
+                    (Vector2.Lerp(outer[i - 1], outer[i], near), Vector2.Lerp(inner[i - 1], inner[i], near), float.Lerp(from, to, near)),
+                    (Vector2.Lerp(outer[i - 1], outer[i], far), Vector2.Lerp(inner[i - 1], inner[i], far), float.Lerp(from, to, far)),
+                    thickness,
+                    bands,
+                    level);
             }
 
-            if (Vector2.Distance(outer[i], inner[i]) * to * thickness < shapes.Block * 2f)
+            travelled += length;
+
+            if (broken <= 0f && Vector2.Distance(outer[i], inner[i]) * to * thickness < shapes.Block * 2f)
             {
                 shapes.Line(outer[i - 1], outer[i], shapes.Block, shapes.Block, (byte)(level + 1));
             }
         }
 
         shapes.Flush(ref surface, inks);
+    }
+
+    // The bands between two cuts across the ribbon, each given as its tip, its inner point and its share of the width.
+    private static void PaintBands(
+        ref PixelShapes shapes,
+        (Vector2 Tip, Vector2 Inner, float Width) from,
+        (Vector2 Tip, Vector2 Inner, float Width) to,
+        float thickness,
+        int bands,
+        int level)
+    {
+        for (int band = bands - 1; band >= 0; band--)
+        {
+            (float near, float far) = BandEdges(band, bands);
+            Vector2 a = Vector2.Lerp(from.Tip, from.Inner, near * from.Width * thickness);
+            Vector2 b = Vector2.Lerp(to.Tip, to.Inner, near * to.Width * thickness);
+            Vector2 c = Vector2.Lerp(to.Tip, to.Inner, far * to.Width * thickness);
+            Vector2 d = Vector2.Lerp(from.Tip, from.Inner, far * from.Width * thickness);
+            byte ink = (byte)((band * Levels) + level + 1);
+            shapes.Triangle(a, b, c, ink);
+            shapes.Triangle(a, c, d, ink);
+        }
     }
 
     // Where a band lies across the blade, from the tip (0) inwards (1): the edge, the accent and the deep accent.

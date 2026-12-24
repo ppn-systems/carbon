@@ -200,6 +200,23 @@ internal sealed class SpriteVfxLayer
     internal static float DrawScale(float scale, float shrink, float artPixel) =>
         artPixel > 0f ? VfxPixelSnap.SheetScale(scale * shrink, artPixel) : scale;
 
+    /// <summary>Gets the sheet effects in play, those still waiting to start included.</summary>
+    internal int ActiveCount => _count;
+
+    /// <summary>Gets how the effect at <paramref name="index"/> would be drawn now; <see langword="false"/> while it waits.</summary>
+    internal bool TryDescribe(int index, SpriteVfxLibrary library, out SheetDraw draw)
+    {
+        draw = default;
+        ref readonly ActiveInstance inst = ref _instances[index];
+        if (inst.DelayRemaining > 0f || !library.TryGet(inst.ClipId, this.Presentation.ArtPixel > 0f, out SpriteVfxLibrary.LoadedClip clip))
+        {
+            return false;
+        }
+
+        draw = this.Place(in inst, clip);
+        return true;
+    }
+
     public void Draw(SpriteBatch spriteBatch, SpriteVfxLibrary library, in Matrix4x4 viewProj, bool additivePass)
     {
         if (_count == 0 || !library.HasAny)
@@ -284,7 +301,8 @@ internal sealed class SpriteVfxLayer
             alpha);
     }
 
-    private readonly record struct SheetDraw(Vector2 Position, float Rotation, float Scale, int Frame, byte Alpha);
+    /// <summary>One sheet frame as drawn.</summary>
+    internal readonly record struct SheetDraw(Vector2 Position, float Rotation, float Scale, int Frame, byte Alpha);
 
     private struct ActiveInstance
     {

@@ -16,6 +16,9 @@ internal static class EarthSlamPainter
     private const int Cracks = 6;
     private const int Stones = 10;
 
+    // Rectangles kept for the stones when the cracks are flushed.
+    private const int StoneQuads = 70;
+
     /// <summary>Paints cracks running out from the blow and the stones that hop out of them.</summary>
     public static void Paint(ref PixelSurface surface, in CastFrame frame)
     {
@@ -37,7 +40,7 @@ internal static class EarthSlamPainter
         }
 
         cracks.Shade(1);
-        cracks.Flush(ref surface, inks, frame.Opacity);
+        cracks.Flush(ref surface, inks, frame.Opacity, PixelSurface.MaxQuads - surface.Quads - StoneQuads);
 
         PixelShapes stones = new(grid, surface.Cell, impact + new Vector2(0f, -6f), new Vector2(62f, 50f));
         float t = Math.Clamp(frame.Seconds / HopSeconds, 0f, 1f);

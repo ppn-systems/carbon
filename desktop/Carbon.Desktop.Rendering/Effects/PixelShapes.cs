@@ -209,45 +209,154 @@ internal ref struct PixelShapes
         }
     }
 
+    private const int CoarsestScale = 64;
+
     /// <summary>Writes the grid to <paramref name="surface"/> as merged rectangles, at <paramref name="opacity"/>, and empties it.</summary>
-    public readonly void Flush(ref PixelSurface surface, ReadOnlySpan<ColorRgba> palette, float opacity = 1f)
+    public readonly void Flush(ref PixelSurface surface, ReadOnlySpan<ColorRgba> palette, float opacity = 1f, int limit = PixelSurface.MaxQuads)
     {
-        for (int row = 0; row < _height; row++)
+        Span<byte> scratch = stackalloc byte[GridBytes];
+        Grid grid = new(_grid, _left, _top, _width, _height, _cells);
+
+        // A shape that would not fit what is left of the surface's limit is painted on a grid twice as coarse, not cut off.
+        int budget = Math.Min(limit, PixelSurface.MaxQuads - surface.Quads);
+        if (budget <= 0)
         {
-            for (int column = 0; column < _width; column++)
+            _grid.Clear();
+            return;
+        }
+
+        // Blocks off the coarse grid can keep two of them however coarse, so the coarsening stops at CoarsestScale.
+        while (grid.Scale < CoarsestScale)
+        {
+            _grid[..(grid.Width * grid.Height)].CopyTo(scratch);
+            PixelSurface none = default;
+            if (Merge(scratch, in grid, ref none, palette, opacity, paint: false) <= budget)
             {
-                byte ink = _grid[(row * _width) + column];
+                break;
+            }
+
+            grid = Coarsen(in grid, scratch);
+        }
+
+        _ = Merge(grid.Cells, in grid, ref surface, palette, opacity, paint: true);
+    }
+
+    // Covers the set blocks with rectangles of one ink, clearing them, and gets how many it took.
+    private static int Merge(
+        Span<byte> cells,
+        in Grid grid,
+        ref PixelSurface surface,
+        ReadOnlySpan<ColorRgba> palette,
+        float opacity,
+        bool paint)
+    {
+        int count = 0;
+        for (int row = 0; row < grid.Height; row++)
+        {
+            for (int column = 0; column < grid.Width; column++)
+            {
+                byte ink = cells[(row * grid.Width) + column];
                 if (ink == 0)
                 {
                     continue;
                 }
 
-                int width = 1;
-                while (column + width < _width && _grid[(row * _width) + column + width] == ink)
-                {
-                    width++;
-                }
-
-                int height = 1;
-                while (row + height < _height && this.Matches(column, row + height, width, ink))
-                {
-                    height++;
-                }
+                (int width, int height) = Largest(cells, in grid, column, row, ink);
 
                 for (int r = row; r < row + height; r++)
                 {
-                    _grid.Slice((r * _width) + column, width).Clear();
+                    cells.Slice((r * grid.Width) + column, width).Clear();
                 }
 
-                ColorRgba colour = palette[ink - 1];
-                surface.Fill(
-                    (_left + column) * _cells,
-                    (_top + row) * _cells,
-                    width * _cells,
-                    height * _cells,
-                    colour.WithAlpha((byte)Math.Clamp(colour.A * opacity, 0f, 255f)));
+                count++;
+                if (paint)
+                {
+                    ColorRgba colour = palette[ink - 1];
+                    surface.Fill(
+                        (grid.Left + column) * grid.Scale,
+                        (grid.Top + row) * grid.Scale,
+                        width * grid.Scale,
+                        height * grid.Scale,
+                        colour.WithAlpha((byte)Math.Clamp(colour.A * opacity, 0f, 255f)));
+                }
             }
         }
+
+        return count;
+    }
+
+    // The largest rectangle of one ink with its upper left block here: fewer rectangles than growing width first.
+    private static (int Width, int Height) Largest(ReadOnlySpan<byte> cells, in Grid grid, int column, int row, byte ink)
+    {
+        int reach = grid.Width - column;
+        (int Width, int Height) best = (0, 0);
+        for (int r = row; r < grid.Height && reach > 0; r++)
+        {
+            ReadOnlySpan<byte> line = cells.Slice((r * grid.Width) + column, reach);
+            int end = line.IndexOfAnyExcept(ink);
+            reach = end < 0 ? reach : end;
+            if (reach * (r - row + 1) > best.Width * best.Height)
+            {
+                best = (reach, r - row + 1);
+            }
+        }
+
+        return best;
+    }
+
+    // Halves the grid in place. A coarse block is set if any of its four was, so thin lines survive, with the ink most of them had.
+    private static Grid Coarsen(scoped in Grid fine, scoped Span<byte> source)
+    {
+        fine.Cells[..(fine.Width * fine.Height)].CopyTo(source);
+        int left = fine.Left >> 1;
+        int top = fine.Top >> 1;
+        int width = ((fine.Left + fine.Width + 1) >> 1) - left;
+        int height = ((fine.Top + fine.Height + 1) >> 1) - top;
+        fine.Cells.Clear();
+        Span<byte> block = stackalloc byte[4];
+        for (int row = 0; row < height; row++)
+        {
+            for (int column = 0; column < width; column++)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    int x = ((left + column) * 2) + (i & 1) - fine.Left;
+                    int y = ((top + row) * 2) + (i >> 1) - fine.Top;
+                    block[i] = x >= 0 && x < fine.Width && y >= 0 && y < fine.Height ? source[(y * fine.Width) + x] : (byte)0;
+                }
+
+                byte ink = 0;
+                int most = 0;
+                for (int i = 0; i < 4; i++)
+                {
+                    int count = block.Count(block[i]);
+                    if (block[i] != 0 && (count > most || (count == most && block[i] > ink)))
+                    {
+                        (ink, most) = (block[i], count);
+                    }
+                }
+
+                fine.Cells[(row * width) + column] = ink;
+            }
+        }
+
+        return new Grid(fine.Cells, left, top, width, height, fine.Scale * 2);
+    }
+
+    // The blocks being flushed: where they lie on the world grid and how many art pixels one of them spans.
+    private readonly ref struct Grid(Span<byte> cells, int left, int top, int width, int height, int scale)
+    {
+        public Span<byte> Cells { get; } = cells;
+
+        public int Left { get; } = left;
+
+        public int Top { get; } = top;
+
+        public int Width { get; } = width;
+
+        public int Height { get; } = height;
+
+        public int Scale { get; } = scale;
     }
 
     /// <summary>Gets a repeatable value in 0..1 for <paramref name="index"/> under <paramref name="seed"/>.</summary>
@@ -261,19 +370,6 @@ internal ref struct PixelShapes
     }
 
     private static float Cross(Vector2 a, Vector2 b) => (a.X * b.Y) - (a.Y * b.X);
-
-    private readonly bool Matches(int column, int row, int width, byte ink)
-    {
-        for (int x = column; x < column + width; x++)
-        {
-            if (_grid[(row * _width) + x] != ink)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
 
     private readonly bool Painted(int column, int row, byte rim) =>
         column >= 0 && column < _width && row >= 0 && row < _height && _grid[(row * _width) + column] is byte ink && ink != 0 && ink != rim;
