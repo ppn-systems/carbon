@@ -10,11 +10,12 @@ using Carbon.Maps.Hydrology;
 namespace Carbon.ScreenshotTool;
 
 /// <summary>
-/// The screenshot tool's subject check (<c>CARBON_CAPTURE_SUBJECT=monster|swim|dive|fallen|companion</c>): holds the automatic capture
-/// until a monster or another player is on screen, the player swims or dives, or the player lies fallen in a rift, for at most
+/// The screenshot tool's subject check (<c>CARBON_CAPTURE_SUBJECT=monster|boss|petfight|swim|dive|fallen|companion</c>): holds
+/// the automatic capture until a monster or another player is on screen, the player swims or dives, or the player lies
+/// fallen in a rift, for at most
 /// <see cref="MaxWaitFrames"/> frames (<see cref="MaxFallWaitFrames"/> for a fall), then logs
-/// a <c>[Subject]</c> line that says whether the subject was framed. <c>capture.sh</c> echoes the line, so a scenario
-/// that no longer frames its subject shows up in the capture log.
+/// a <c>[Subject]</c> line when the subject was framed, or sets <see cref="Failure"/>: a scenario that no longer frames
+/// its subject saves no picture.
 /// </summary>
 /// <param name="subject">The subject to wait for; empty when the check is off.</param>
 internal sealed class CaptureSubject(string subject)
@@ -48,6 +49,9 @@ internal sealed class CaptureSubject(string subject)
     private readonly string _subject = subject ?? string.Empty;
     private bool _reported;
 
+    /// <summary>Gets why the subject was not framed, or <see langword="null"/>.</summary>
+    public string? Failure { get; private set; }
+
     /// <summary>Returns whether the capture should still wait for the subject on this frame.</summary>
     /// <param name="frame">Frames rendered so far.</param>
     /// <param name="world">The world read model.</param>
@@ -69,7 +73,8 @@ internal sealed class CaptureSubject(string subject)
 
         int framed = _subject switch
         {
-            "monster" => CountMonstersOnScreen(world, worldToScreen, width, height),
+            "monster" => CountMonstersOnScreen(world, worldToScreen, width, height, bossOnly: false),
+            "boss" => CountMonstersOnScreen(world, worldToScreen, width, height, bossOnly: true),
             "petfight" => CountPetFightsOnScreen(world, worldToScreen, width, height),
             "companion" => CountPlayersOnScreen(world, worldToScreen, width, height),
             "swim" => water.SwimState == SwimState.Swimming ? 1 : 0,
@@ -80,19 +85,24 @@ internal sealed class CaptureSubject(string subject)
         if (playerDead)
         {
             _reported = true;
-            Console.WriteLine($"[Subject] MISSING {_subject}: the player died at frame {frame}");
+            this.Failure = $"{_subject}: the player died at frame {frame}";
             return false;
         }
 
         if (framed != 0 || frame >= (_subject == "fallen" ? MaxFallWaitFrames : MaxWaitFrames))
         {
             _reported = true;
-            Console.WriteLine(framed switch
+            if (framed > 0)
             {
-                > 0 => $"[Subject] {_subject} framed ({framed}) at frame {frame}",
-                0 => $"[Subject] MISSING {_subject} after {frame} frames (player {water.SwimState})",
-                _ => $"[Subject] unknown subject '{_subject}' (use monster, petfight, swim, dive, fallen or companion)",
-            });
+                Console.WriteLine($"[Subject] {_subject} framed ({framed}) at frame {frame}");
+            }
+            else
+            {
+                this.Failure = framed == 0
+                    ? $"{_subject} after {frame} frames (player {water.SwimState})"
+                    : $"unknown subject '{_subject}' (use monster, boss, petfight, swim, dive, fallen or companion)";
+            }
+
             return false;
         }
 
@@ -143,12 +153,12 @@ internal sealed class CaptureSubject(string subject)
         return best > SteerStopDistance * SteerStopDistance ? Vector2.Normalize(target - player) : Vector2.Zero;
     }
 
-    private static int CountMonstersOnScreen(IReadOnlyList<RemoteEntityView> world, Func<Vector2, Vector2> worldToScreen, int width, int height)
+    private static int CountMonstersOnScreen(IReadOnlyList<RemoteEntityView> world, Func<Vector2, Vector2> worldToScreen, int width, int height, bool bossOnly)
     {
         int count = 0;
         for (int i = 0; i < world.Count; i++)
         {
-            if (world[i].Kind != EntityKind.Monster)
+            if (world[i].Kind != EntityKind.Monster || (bossOnly && world[i].Rank != MonsterRank.Boss))
             {
                 continue;
             }

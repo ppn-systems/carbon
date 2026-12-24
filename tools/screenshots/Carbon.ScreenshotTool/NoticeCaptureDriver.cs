@@ -31,6 +31,9 @@ internal sealed class NoticeCaptureDriver(IWorldSession session)
     /// <returns><see langword="true"/> until the last step has had time to show.</returns>
     public bool IsCaptureWaiting(int frame) => _steps.Length > 0 && frame < GiveUpFrame && (_doneFrame < 0 || frame < _doneFrame + FramesToSettle);
 
+    /// <summary>Gets what the driver was asked to do and has not, or <see langword="null"/>.</summary>
+    public string? Failure => _steps.Length > 0 && _doneFrame < 0 ? $"the notice of '{_steps}'" : null;
+
     /// <summary>Advances the driver one frame.</summary>
     /// <param name="frame">Rendered frame count.</param>
     public void Update(int frame)
