@@ -5,7 +5,7 @@ Forty achievements in six groups (combat, exploration, crafting, life, social, c
 ## Playing
 
 - The codex (`[J]`) has an **Achievements** tab: how many are earned per group, progress of each one, and the button that shows a title beside your name. A title can only be chosen once its achievement is earned.
-- The title replaces the realm line above the character and shows on the target panel and the friends list. The "show realm titles" setting hides it for the viewer.
+- The title replaces the realm line above the character and shows on the target panel, the character sheet and the friends list. A name too long to share its line moves the title under it on the target panel, and is the part cut on the character sheet. The "show realm titles" setting hides it for the viewer.
 - Earning one shows a banner that takes no input, and a chat line. A rare one is also told to the guild.
 
 ## Counting
