@@ -228,7 +228,7 @@ public static class TradeModalWidget
 
     private static bool TryHitTestFooter(Vector2 mouse, TraderView trader, in TradeModalLayout layout, out TradeWindowHit hit)
     {
-        if ((trader.CanRepair || trader.Kind == TraderKind.ScrollMerchant) && layout.RepairButton.Contains(mouse))
+        if (ShowsRepair(trader) && layout.RepairButton.Contains(mouse))
         {
             hit = new TradeWindowHit(TradeWindowTarget.Repair);
             return true;
@@ -351,7 +351,22 @@ public static class TradeModalWidget
     /// when the cart costs more than <paramref name="balance"/>.
     /// </summary>
     internal static UiButtonState CommitState(in RectangleF button, int lines, bool isPending, bool isBuy, long total, long balance, Vector2? mouse, bool pointerDown) =>
-        UiButton.Resolve(in button, mouse, pointerDown, lines > 0 && !isPending && (!isBuy || total <= balance));
+        UiButton.Resolve(in button, mouse, pointerDown, CanCommit(lines, isPending, isBuy, total, balance));
+
+    // What the window shows and enables: drawing, hit-testing and keyboard focus ask the same questions.
+    internal static bool ShowsRepair(TraderView trader) => trader.CanRepair || trader.Kind == TraderKind.ScrollMerchant;
+
+    internal static bool IsSoldOut(TraderView trader, TradeBasket basket, int stockIndex) => trader.Remaining[stockIndex] - basket.InCartAt(stockIndex) <= 0;
+
+    internal static bool IsBagSlotActive(TraderView trader, TradeBasket basket, in ItemSlot slot, int bagSlot) =>
+        !slot.IsEmpty && trader.SellPriceOf(slot.ItemId) > 0 && slot.Quantity > basket.ReservedAt(bagSlot);
+
+    internal static bool CanClear(int lines) => lines > 0;
+
+    internal static bool CanAddMaterials(TradeBasket basket) => !basket.IsSellPending;
+
+    internal static bool CanCommit(int lines, bool isPending, bool isBuy, long total, long balance) =>
+        lines > 0 && !isPending && (!isBuy || total <= balance);
 
     /// <summary>Pass 1: frames, rows, cells and buttons.</summary>
     private static void DrawSkin(
@@ -374,7 +389,7 @@ public static class TradeModalWidget
         {
             int idx = layout.ScrollOffset + i;
             RectangleF row = layout.StockRow(i);
-            bool soldOut = trader.Remaining[idx] - basket.InCartAt(idx) <= 0;
+            bool soldOut = IsSoldOut(trader, basket, idx);
             UiSurface.DrawSlot(spriteBatch, skin, in row, empty: false, hover: !soldOut && Hover(mouse, row));
         }
 
@@ -397,10 +412,10 @@ public static class TradeModalWidget
         {
             DrawCardSkin(spriteBatch, skin, layout.SellCard, basket.SellLines.Count, basket.IsSellPending, isBuy: false, basket.SellTotal, balance, mouse, pointerDown);
             RectangleF materials = MaterialsRect(layout.SellCard);
-            UiButton.Draw(spriteBatch, skin, in materials, UiButtonKind.Secondary, UiButton.Resolve(in materials, mouse, pointerDown, !basket.IsSellPending));
+            UiButton.Draw(spriteBatch, skin, in materials, UiButtonKind.Secondary, UiButton.Resolve(in materials, mouse, pointerDown, CanAddMaterials(basket)));
         }
 
-        if (trader.CanRepair || trader.Kind == TraderKind.ScrollMerchant)
+        if (ShowsRepair(trader))
         {
             DrawButton(spriteBatch, skin, layout.RepairButton, UiButtonKind.Secondary, mouse, pointerDown);
             if (trader.CanRepair)
@@ -437,7 +452,7 @@ public static class TradeModalWidget
         }
 
         RectangleF clear = ClearRect(card);
-        UiButton.Draw(spriteBatch, skin, in clear, UiButtonKind.Secondary, UiButton.Resolve(in clear, mouse, pointerDown, lines > 0));
+        UiButton.Draw(spriteBatch, skin, in clear, UiButtonKind.Secondary, UiButton.Resolve(in clear, mouse, pointerDown, CanClear(lines)));
         RectangleF action = ActionRect(card);
         UiButton.Draw(spriteBatch, skin, in action, UiButtonKind.Primary, CommitState(in action, lines, isPending, isBuy, total, balance, mouse, pointerDown));
     }
@@ -561,7 +576,7 @@ public static class TradeModalWidget
             DrawCardText(spriteBatch, font, inventory, in sellSpec, balance, currencyColor, mouse, pointerDown);
             RectangleF materials = MaterialsRect(layout.SellCard);
             UiButton.DrawLabel(
-                spriteBatch, font, GameText.Get("trade_basket.add_materials"), in materials, UiButton.Resolve(in materials, mouse, pointerDown, !basket.IsSellPending));
+                spriteBatch, font, GameText.Get("trade_basket.add_materials"), in materials, UiButton.Resolve(in materials, mouse, pointerDown, CanAddMaterials(basket)));
         }
 
         DrawFooterText(spriteBatch, font, in layout, trader, mouse, pointerDown);
@@ -772,7 +787,7 @@ public static class TradeModalWidget
             black,
             Body);
         RectangleF clear = ClearRect(card);
-        UiButton.DrawLabel(spriteBatch, font, GameText.Get("trade_basket.clear"), in clear, UiButton.Resolve(in clear, mouse, pointerDown, spec.Lines.Count > 0));
+        UiButton.DrawLabel(spriteBatch, font, GameText.Get("trade_basket.clear"), in clear, UiButton.Resolve(in clear, mouse, pointerDown, CanClear(spec.Lines.Count)));
         bool confirm = spec.PricesChanged || (!spec.IsBuy && (spec.NeedsEnhancedConfirm || spec.NeedsFavoriteConfirm));
         string label = GameText.Get(confirm ? "trade_basket.confirm" : spec.IsBuy ? "trade_basket.buy" : "trade_basket.sell");
         UiButton.DrawLabel(spriteBatch, font, label, in action, CommitState(in action, spec.Lines.Count, spec.IsPending, spec.IsBuy, spec.Total, gold, mouse, pointerDown));
@@ -787,9 +802,6 @@ public static class TradeModalWidget
             : !spec.IsBuy && spec.NeedsEnhancedConfirm ? (GameText.Get("trade_basket.enhanced_warning"), UiPalette.TextWarm)
             : spec.IsBuy && spec.Total > gold ? (GameText.Get("trade_basket.not_enough_gold"), UiPalette.DangerText)
             : (null, UiPalette.TextMuted);
-
-    private static bool IsBagSlotActive(TraderView trader, TradeBasket basket, in ItemSlot slot, int bagSlot) =>
-        !slot.IsEmpty && trader.SellPriceOf(slot.ItemId) > 0 && slot.Quantity > basket.ReservedAt(bagSlot);
 
     /// <summary>Gets whether the window has a sell side.</summary>
     internal static bool BuysFromPlayers(TraderView trader) => trader.Kind != TraderKind.None;

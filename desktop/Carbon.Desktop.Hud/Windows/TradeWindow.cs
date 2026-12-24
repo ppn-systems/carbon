@@ -53,40 +53,67 @@ public sealed class TradeWindow : HudWindow
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        TradeModalLayout layout = TradeModalLayout.BuildLayout(width, height, _surface.State.Trader?.ItemIds.Length ?? 0, _surface.State.TradeStockScrollOffset);
-        for (int i = 0; i < layout.VisibleStock; i++)
+        if (_surface.State.Trader is not { } trader)
         {
-            targets.Add(layout.StockRow(i));
+            return;
         }
+
+        TradeModalLayout layout = TradeModalLayout.BuildLayout(width, height, trader.ItemIds.Length, _surface.State.TradeStockScrollOffset);
+        TradeBasket basket = _surface.State.TradeBasket;
+        CollectStockFocus(targets, in layout, trader, basket);
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
-            if (!slots[i].IsEmpty)
+            if (TradeModalWidget.IsBagSlotActive(trader, basket, in slots[i], i))
             {
                 targets.Add(layout.BagCell(i));
             }
         }
 
-        TradeBasket basket = _surface.State.TradeBasket;
-        AddLineTargets(targets, layout.CartCard, basket.BuyLines.Count, isBuy: true);
-        if (_surface.State.Trader is { } trader && TradeModalWidget.BuysFromPlayers(trader))
+        long balance = trader.UsesDiamonds ? world.LocalPlayerDiamonds : world.LocalPlayerGold;
+        CollectCardFocus(targets, layout.CartCard, basket.BuyLines.Count, basket.IsBuyPending, isBuy: true, basket.BuyTotal, balance);
+        if (TradeModalWidget.BuysFromPlayers(trader))
         {
-            AddLineTargets(targets, layout.SellCard, basket.SellLines.Count, isBuy: false);
-            targets.Add(TradeModalLayout.MaterialsRect(layout.SellCard));
+            CollectCardFocus(targets, layout.SellCard, basket.SellLines.Count, basket.IsSellPending, isBuy: false, basket.SellTotal, balance);
+            if (TradeModalWidget.CanAddMaterials(basket))
+            {
+                targets.Add(TradeModalLayout.MaterialsRect(layout.SellCard));
+            }
         }
 
-        targets.Add(TradeModalLayout.ClearRect(layout.CartCard));
-        targets.Add(TradeModalLayout.ActionRect(layout.CartCard));
-        targets.Add(TradeModalLayout.ClearRect(layout.SellCard));
-        targets.Add(TradeModalLayout.ActionRect(layout.SellCard));
-        targets.Add(layout.RepairButton);
-        targets.Add(layout.EnhanceButton);
+        if (TradeModalWidget.ShowsRepair(trader))
+        {
+            targets.Add(layout.RepairButton);
+        }
+
+        if (trader.CanRepair)
+        {
+            targets.Add(layout.EnhanceButton);
+        }
+
         targets.Add(layout.CloseButton);
     }
 
-    private static void AddLineTargets(HudFocusTargets targets, RectangleF card, int lines, bool isBuy)
+    private static void CollectStockFocus(HudFocusTargets targets, in TradeModalLayout layout, TraderView trader, TradeBasket basket)
+    {
+        if (layout.HasScrollbar)
+        {
+            targets.Add(layout.ScrollUpButton);
+            targets.Add(layout.ScrollDownButton);
+        }
+
+        for (int i = 0; i < layout.VisibleStock; i++)
+        {
+            if (!TradeModalWidget.IsSoldOut(trader, basket, layout.ScrollOffset + i))
+            {
+                targets.Add(layout.StockRow(i));
+            }
+        }
+    }
+
+    private static void CollectCardFocus(HudFocusTargets targets, RectangleF card, int lines, bool isPending, bool isBuy, long total, long balance)
     {
         if (lines > TradeModalWidget.VisibleLines)
         {
@@ -99,6 +126,16 @@ public sealed class TradeWindow : HudWindow
             RectangleF line = TradeModalLayout.LineRect(card, i);
             targets.Add(TradeModalLayout.MinusRect(line));
             targets.Add(TradeModalLayout.PlusRect(line));
+        }
+
+        if (TradeModalWidget.CanClear(lines))
+        {
+            targets.Add(TradeModalLayout.ClearRect(card));
+        }
+
+        if (TradeModalWidget.CanCommit(lines, isPending, isBuy, total, balance))
+        {
+            targets.Add(TradeModalLayout.ActionRect(card));
         }
     }
 }

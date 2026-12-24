@@ -209,6 +209,26 @@ internal sealed class ForgeAnvilModalWidget
             ? table.Protections[_protectionChoice]
             : null;
 
+    /// <summary>Gets how many gear rows are drawn, and whether the list has its scroll arrows.</summary>
+    internal int CountGearRows(IWorldInventoryView world, out bool scrolls)
+    {
+        Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        world.CopyInventorySlots(slots);
+        this.CollectEligibleSlots(world.Items.Rules, slots);
+        this.ClampScrollOffset();
+        scrolls = _eligibleScratch.Count > ForgeAnvilLayout.MaxVisibleGearRows;
+        return Math.Min(ForgeAnvilLayout.MaxVisibleGearRows, _eligibleScratch.Count - _scrollOffset);
+    }
+
+    /// <summary>Gets whether protection button <paramref name="index"/> (-1: no scroll) is drawn enabled for a risky step.</summary>
+    internal static bool CanPickProtection(EnhancementTable table, EnhancementStep step, ReadOnlySpan<ItemSlot> slots, int index) =>
+        index < 0 || (table.Protections[index].AppliesTo(step) && CountItemInSpan(slots, table.Protections[index].ItemId) > 0);
+
+    /// <summary>Gets whether the forge button is drawn enabled.</summary>
+    internal bool CanForge(EnhancementTable table, IWorldEconomyView economy, ReadOnlySpan<ItemSlot> slots, EnhancementStep? step) =>
+        !this.Vfx.IsActive && step is not null && HasMaterials(slots, step) && !this.IsScrollMissing(table, step, slots) &&
+        economy.LocalPlayerGold >= step.Gold && economy.IsNearForgeStation();
+
     public void Scroll(int delta) => _scrollOffset = Math.Max(0, _scrollOffset + delta);
 
     public bool ContainsPoint(Vector2 mousePos, int viewportWidth, int viewportHeight)
@@ -482,14 +502,10 @@ internal sealed class ForgeAnvilModalWidget
     private bool IsProtectionPicked(int index) => index == _protectionChoice || (index < 0 && _protectionChoice < 0);
 
     private static UiButtonState ProtectionState(EnhancementTable table, EnhancementStep step, ReadOnlySpan<ItemSlot> slots, int index, in RectangleF button, Vector2? mouse, bool pointerDown) =>
-        UiButton.Resolve(in button, mouse, pointerDown, index < 0 || (table.Protections[index].AppliesTo(step) && CountItemInSpan(slots, table.Protections[index].ItemId) > 0));
+        UiButton.Resolve(in button, mouse, pointerDown, CanPickProtection(table, step, slots, index));
 
     private UiButtonState ForgeState(EnhancementTable table, IWorldEconomyView economy, ReadOnlySpan<ItemSlot> slots, EnhancementStep? step, in RectangleF button, Vector2? mouse, bool pointerDown) =>
-        UiButton.Resolve(
-            in button,
-            mouse,
-            pointerDown,
-            !this.Vfx.IsActive && step is not null && HasMaterials(slots, step) && !this.IsScrollMissing(table, step, slots) && economy.LocalPlayerGold >= step.Gold && economy.IsNearForgeStation());
+        UiButton.Resolve(in button, mouse, pointerDown, this.CanForge(table, economy, slots, step));
 
     public void DrawGeometry(
         GeometryBatch batch,
