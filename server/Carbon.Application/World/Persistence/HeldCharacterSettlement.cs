@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Loot;
@@ -19,7 +20,8 @@ namespace Carbon.Application.World.Persistence;
 /// <summary>
 /// The held-character steps shared by the guild vault and the auction house (ADR-085 D5, ADR-086 D7). What leaves a player
 /// is applied on the tick before the commit; what they receive is in the committed record only, and reaches the live bag and
-/// wallet here once the outcome is known. Called only under the world lock.
+/// wallet here once the outcome is known. Gold that may still come in or back keeps its room in the wallet until then.
+/// Called only under the world lock.
 /// </summary>
 internal sealed partial class HeldCharacterSettlement
 {
@@ -32,6 +34,9 @@ internal sealed partial class HeldCharacterSettlement
     private readonly Func<ItemRules> _itemRules;
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Func<ulong> _currentTick;
+
+    /// <summary>Gold room kept per held character; it outlives the wallet, which is rebuilt when the player enters again.</summary>
+    private readonly Dictionary<Guid, long> _goldRoom = [];
 
     public HeldCharacterSettlement(
         PlayerRegistry players,
@@ -85,10 +90,43 @@ internal sealed partial class HeldCharacterSettlement
         return gold == 0L ? record : record with { Gold = record.Gold + gold };
     }
 
+    /// <summary>
+    /// Keeps room in the wallet for the gold the held request may still give: what it brings in, or what it took and gives
+    /// back when the commit fails. Call once the gold to give back has been spent.
+    /// </summary>
+    public void KeepGoldRoom(PlayerState state, long gold)
+    {
+        if (gold > 0L)
+        {
+            _goldRoom[state.SourceCharacter.Id] = gold;
+            state.Wallet.ReserveGold(gold);
+        }
+    }
+
+    /// <summary>
+    /// Puts the kept room back on the wallet of a character that left and entered again while held. Call each tick.
+    /// </summary>
+    public void RestoreGoldRoom()
+    {
+        if (_goldRoom.Count == 0)
+        {
+            return;
+        }
+
+        foreach (PlayerState state in _players.Values)
+        {
+            if (_goldRoom.TryGetValue(state.SourceCharacter.Id, out long gold))
+            {
+                state.Wallet.ReserveGold(gold);
+            }
+        }
+    }
+
     /// <summary>Releases the hold and gives the character a stack and gold, live or in the record waiting to be saved.</summary>
     public void Settle(Guid characterId, ItemSlot stack, int bagSlot, long gold, CurrencyReason reason, ulong counterparty = 0UL)
     {
         _persistence.Unhold(characterId);
+        bool keptRoom = _goldRoom.Remove(characterId);
 
         PlayerState? state = null;
         foreach (PlayerState candidate in _players.Values)
@@ -102,6 +140,11 @@ internal sealed partial class HeldCharacterSettlement
 
         if (state is not null)
         {
+            if (keptRoom)
+            {
+                state.Wallet.ReserveGold(0L);
+            }
+
             if (gold > 0L && state.Wallet.TryCredit(CurrencyKind.Gold, gold, reason, _currentTick(), counterparty).IsOk)
             {
                 this.QueueWallet(state);

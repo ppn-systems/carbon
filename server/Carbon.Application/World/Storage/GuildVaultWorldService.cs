@@ -97,7 +97,11 @@ internal sealed class GuildVaultWorldService
     }
 
     /// <summary>Runs queued vault steps. Call on the tick, under the world lock.</summary>
-    public void DrainLocked() => _queue.DrainLocked();
+    public void DrainLocked()
+    {
+        _settlement.RestoreGoldRoom();
+        _queue.DrainLocked();
+    }
 
     /// <summary>Shutdown: refuses waiting requests and finishes waiting completions. Call under the world lock.</summary>
     public void CloseLocked() => _queue.CloseLocked();
@@ -213,6 +217,7 @@ internal sealed class GuildVaultWorldService
                     return GuildVaultResult.NotEnoughGold;
                 }
 
+                _settlement.KeepGoldRoom(state, ticket.Gold);
                 _settlement.QueueWallet(state);
                 break;
 

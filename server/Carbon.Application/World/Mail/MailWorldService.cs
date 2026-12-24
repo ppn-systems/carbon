@@ -81,7 +81,11 @@ internal sealed class MailWorldService
         return _queue.CompleteAsync(ticket, committed);
     }
 
-    public void DrainLocked() => _queue.DrainLocked();
+    public void DrainLocked()
+    {
+        _settlement.RestoreGoldRoom();
+        _queue.DrainLocked();
+    }
 
     public void CloseLocked() => _queue.CloseLocked();
 
@@ -176,6 +180,7 @@ internal sealed class MailWorldService
             bag.SetSlot(ticket.Lines[i].BagSlot, ItemSlot.Empty);
         }
 
+        _settlement.KeepGoldRoom(state, ticket.Gold + ticket.Postage);
         ticket.Moved = moved;
         ticket.Held = true;
         ticket.PriorWrites = _settlement.HoldAsync(ticket.CharacterId);
@@ -208,6 +213,7 @@ internal sealed class MailWorldService
         ticket.Held = true;
         ticket.PriorWrites = _settlement.HoldAsync(ticket.CharacterId);
         ticket.Character = _settlement.BuildRecord(state, mail.Items, mail.Gold);
+        _settlement.KeepGoldRoom(state, mail.Gold);
         return MailResultCode.Ok;
     }
 

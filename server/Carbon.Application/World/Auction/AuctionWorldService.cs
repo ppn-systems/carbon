@@ -88,7 +88,11 @@ internal sealed class AuctionWorldService
         return _queue.CompleteAsync(ticket, committed);
     }
 
-    public void DrainLocked() => _queue.DrainLocked();
+    public void DrainLocked()
+    {
+        _settlement.RestoreGoldRoom();
+        _queue.DrainLocked();
+    }
 
     public void CloseLocked() => _queue.CloseLocked();
 
@@ -167,6 +171,7 @@ internal sealed class AuctionWorldService
         ticket.Category = (byte)item!.Category;
         ticket.Tier = (byte)Math.Clamp(item.Tier, 0, byte.MaxValue - 1);
         bag.SetSlot(ticket.BagSlot, ItemSlot.Empty);
+        _settlement.KeepGoldRoom(state, ticket.Fee);
         return this.HoldAndApplyLocked(ticket, state, before);
     }
 
@@ -201,6 +206,7 @@ internal sealed class AuctionWorldService
         ticket.Held = true;
         ticket.PriorWrites = _settlement.HoldAsync(ticket.CharacterId);
         ticket.Character = _settlement.BuildRecord(state, listing.Item, bagSlot: -1, gold: 0L);
+        _settlement.KeepGoldRoom(state, ticket.Price);
         _settlement.QueueWallet(state);
         _markInventoryDirty(state);
         return AuctionResultCode.Ok;
@@ -227,6 +233,7 @@ internal sealed class AuctionWorldService
         ticket.Held = true;
         ticket.PriorWrites = _settlement.HoldAsync(ticket.CharacterId);
         ticket.Character = _settlement.BuildRecord(state, claim.Item, bagSlot: -1, claim.Gold);
+        _settlement.KeepGoldRoom(state, claim.Gold);
         return AuctionResultCode.Ok;
     }
 

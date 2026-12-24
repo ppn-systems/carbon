@@ -23,7 +23,9 @@ only in the server's memory (a restart ends it) and reaches across worlds.
 ## What is shared
 
 A member is **near** when in the same world, alive and less than 40 tiles from the monster when it dies.
-`n` is the number of near members; the player who lands the hit always counts.
+`n` is the number of near members. The player who lands the hit is no exception: a killer who is dead or too far (an
+effect can outlive or outrange its caster) gets no share, and the others share as if the killer were not there. When no
+member is near, the killer is rewarded as a lone player.
 
 | Reward | Rule |
 | :--- | :--- |

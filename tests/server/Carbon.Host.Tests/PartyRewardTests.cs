@@ -64,6 +64,66 @@ public sealed class PartyRewardTests
         (Power(game, party[1]) - binh).Should().Be(550UL, "just inside the range shares");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Kill_ByAMemberWhoIsDeadOrTooFar_PaysTheOthersAsIfTheyWereNotThere(bool dead)
+    {
+        using PartyFixture game = await PartyFixture.CreateAsync();
+        ulong[] party = await game.PartyAsync("An", "Binh", "Chi");
+        Vector2 at = game.Game.Position(party[0]) + (dead ? Vector2.Zero : new Vector2(40f * 32f, 0f));
+        game.Game.Player(party[0]).IsDead = dead;
+        game.Game.Place(party[1], at);
+        game.Game.Place(party[2], at);
+        ulong[] before = [.. party.Select(c => Power(game, c))];
+
+        game.Kill(party[0], Reward, at: at);
+
+        party.Select((c, i) => Power(game, c) - before[i]).Should().Equal(0UL, 550UL, 550UL);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Kill_ByAMemberWhoIsDeadOrTooFar_PaysTheOnlyNearOneAlone(bool dead)
+    {
+        using PartyFixture game = await PartyFixture.CreateAsync();
+        ulong[] party = await game.PartyAsync("An", "Binh");
+        Vector2 at = game.Game.Position(party[0]) + (dead ? Vector2.Zero : new Vector2(40f * 32f, 0f));
+        game.Game.Player(party[0]).IsDead = dead;
+        game.Game.Place(party[1], at);
+        ulong an = Power(game, party[0]);
+        ulong binh = Power(game, party[1]);
+
+        game.Kill(party[0], Reward, at: at);
+
+        Power(game, party[0]).Should().Be(an);
+        (Power(game, party[1]) - binh).Should().Be(Reward);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Kill_WhenNoMemberQualifies_PaysTheKillerAsALonePlayer(bool dead)
+    {
+        using PartyFixture game = await PartyFixture.CreateAsync();
+        ulong lone = await game.EnterAsync("Alone");
+        ulong before = Power(game, lone);
+        game.Kill(lone, Reward);
+        ulong alone = Power(game, lone) - before;
+        ulong[] party = await game.PartyAsync("An", "Binh");
+        Vector2 at = game.Game.Position(party[0]) + (dead ? Vector2.Zero : new Vector2(40f * 32f, 0f));
+        game.Game.Player(party[0]).IsDead = dead;
+        game.Game.Player(party[1]).IsDead = true;
+        ulong an = Power(game, party[0]);
+        ulong binh = Power(game, party[1]);
+
+        game.Kill(party[0], Reward, at: at);
+
+        (Power(game, party[0]) - an).Should().Be(alone);
+        Power(game, party[1]).Should().Be(binh);
+    }
+
     [Fact]
     public async Task Kill_SkipsMembersDeadOrInAnotherWorld()
     {
