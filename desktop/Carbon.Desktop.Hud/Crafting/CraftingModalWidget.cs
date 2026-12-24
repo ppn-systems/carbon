@@ -607,7 +607,7 @@ internal sealed class CraftingModalWidget
                 {
                     // Two lines: the name, and under it where the missing material is found.
                     textY = ingCard.Y + MathF.Round(1f * s);
-                    NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, source, new Vector2(nameX, ingCard.Bottom - MathF.Round(17f * s)), nameW, UiPalette.TextMuted, black, SourceScale);
+                    NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, source, new Vector2(nameX, ingCard.Bottom - MathF.Round(17f * s)), ingCard.Width - MathF.Round(48f * s), UiPalette.TextMuted, black, SourceScale);
                 }
                 else if (source.Length > 0)
                 {
