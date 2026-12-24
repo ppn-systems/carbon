@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -32,7 +33,7 @@ internal sealed class CharacterSheetModalWidget
     private readonly AttributeUpgradePopupWidget _popup = new();
     private readonly RespecConfirmPopupWidget _respecPopup = new();
     private readonly CachedLabel<(bool Creative, int Count, int Version)> _respecBtnLabel = new();
-    private readonly CachedLabel<(string Hero, string RealmCode, int Version)> _identity = new();
+    private readonly CachedLabel<(string TitleId, string RealmCode, int Version)> _identity = new();
     private readonly CachedLabel<(ulong Power, int Version)> _smText = new();
     private readonly CachedLabel<(ulong Potential, int Version)> _tnText = new();
     private readonly CachedText _pointsBadge = new();
@@ -361,21 +362,26 @@ internal sealed class CharacterSheetModalWidget
         Carbon.Progression.Config.PowerRealmTierConfig? realm = world.Progression?.Current?.PowerRealms.Resolve(world.LocalPlayerPower);
         byte realmTier = realm?.Tier ?? 1;
         string realmCode = realm?.Code ?? "forsaken_stray";
-        string realmName = _identity.Get((heroName, realmCode, GameText.Current.Version), static k => GameText.PowerRealmName(k.RealmCode));
+        // ADR-108 D4: a chosen title takes the realm's place.
+        string realmName = _identity.Get(
+            (world.Achievements.TitleId, realmCode, GameText.Current.Version),
+            static k => k.TitleId.Length > 0 ? AchievementText.Title(k.TitleId) : GameText.PowerRealmName(k.RealmCode));
         float nameScale = uiFont.MeasureString(heroName, scale: ts).Width + uiFont.MeasureString(" · ", scale: ts).Width + uiFont.MeasureString(realmName, scale: ts).Width > idW
             ? UiMetrics.CaptionScale
             : ts;
         float heroW = uiFont.MeasureString(heroName, scale: nameScale).Width;
         float sepW = uiFont.MeasureString(" · ", scale: nameScale).Width;
+        float titleW = uiFont.MeasureString(realmName, scale: nameScale).Width;
+        float nameW = HeroNameWidth(heroW, sepW, titleW, idW);
         spriteBatch.DrawOutlinedString(
             uiFont,
-            NineSliceUiSkin.TruncateToWidth(uiFont, heroName, MathF.Min(heroW, idW * 0.45f), nameScale),
+            NineSliceUiSkin.TruncateToWidth(uiFont, heroName, nameW, nameScale),
             new Vector2(leftCard.X + idPad, leftCard.Y + MathF.Round(8f * s)),
             UiPalette.TextWarm,
             black,
             1,
             nameScale);
-        float realmX = leftCard.X + idPad + MathF.Min(heroW, idW * 0.45f);
+        float realmX = leftCard.X + idPad + nameW;
         spriteBatch.DrawOutlinedString(
             uiFont,
             " · ",
@@ -551,6 +557,10 @@ internal sealed class CharacterSheetModalWidget
         float gap = MathF.Round(8f * s);
         return new RectangleF(backBtn.X - gap - w, backBtn.Y, w, backBtn.Height);
     }
+
+    /// <summary>The width of the own name on the identity line: the title is read whole, so the name is what gives way.</summary>
+    internal static float HeroNameWidth(float nameWidth, float separatorWidth, float titleWidth, float lineWidth) =>
+        MathF.Min(nameWidth, MathF.Max(0f, lineWidth - separatorWidth - titleWidth));
 
     private static RectangleF GetLeftCardRect(in PlayerModalLayout layout)
     {

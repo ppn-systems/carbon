@@ -98,7 +98,8 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
         CompiledVectorRig? rig = null;
         CharacterPalette palette = CharacterPalette.Default;
         bool hasRig = art is not null && CharacterLookResolver.TryResolve(art, world.Races.Current, world.LocalPlayerLook, out rig, out palette);
-        BoatRenderer.Hull hull = isFlying || world.LocalDeath is not null
+        bool fallen = IsLocalFallen(world);
+        BoatRenderer.Hull hull = isFlying || fallen
             ? default
             : BoatRenderer.Resolve(world.ChunkWorld, HeldDefinition(world, LocalHeldItemId(world)), entityPos);
         WadingRenderer.Wade wade = isFlying || hull.IsAboard
@@ -118,7 +119,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
             DrawSlimedFeet(batch, footPos, col.Radius, animTime);
         }
 
-        MountRenderer.Breed mount = isFlying || world.LocalDeath is not null
+        MountRenderer.Breed mount = isFlying || fallen
             ? MountRenderer.Breed.None
             : MountRenderer.Resolve(world.ChunkWorld, world.WorldKind, world.WorldId, HeldDefinition(world, LocalHeldItemId(world)), localVfx, entityPos);
         bool riding = mount != MountRenderer.Breed.None;
@@ -127,7 +128,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
             ? action.AimDirection
             : (world.LocalFacingDirection.LengthSquared() > 1e-4f ? world.LocalFacingDirection : world.LastAttackDirection);
         Direction8 dir8 = DirectionExtensions.FromVector(facing, Direction8.South);
-        bool downed = previewDowned || world.LocalDeath is not null;
+        bool downed = previewDowned || fallen;
         bool moving = velocity.LengthSquared() > 9f;
         bool eating = !downed && world.LocalPlayerEatProgress >= 0f;
         bool consuming = !downed && action.IsActive && action.Kind == ActionAnimationKind.ConsumeItem;
@@ -318,6 +319,9 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art)
         BoatRenderer.DrawFront(batch, footPos, in hull, facing, animTime);
         MountRenderer.DrawFront(batch, footPos + jumpOffset, mount, facing, velocity, animTime);
     }
+
+    /// <summary>Whether the own character lies down: on the death screen, or fallen in a rift, which shows none (ADR-106).</summary>
+    internal static bool IsLocalFallen(IWorldReadModel world) => world.LocalDeath is not null || world.Rift.IsSelfDown;
 
     private static uint LocalHeldItemId(IWorldReadModel world) =>
         world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount ? world.GetInventorySlot(world.SelectedHotbarSlot).ItemId : 0U;

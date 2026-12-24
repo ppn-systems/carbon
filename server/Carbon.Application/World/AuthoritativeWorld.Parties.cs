@@ -24,8 +24,9 @@ public sealed partial class AuthoritativeWorld
     }
 
     /// <summary>
-    /// Fills the share with <paramref name="actor"/> and the party members alive in this world and closer than the
-    /// sharing range to <paramref name="centre"/>. Fewer than two members means the actor is rewarded as a lone player.
+    /// Fills the share with the party members, <paramref name="actor"/> included, alive in this world and closer than the
+    /// sharing range to <paramref name="centre"/>. When nobody qualifies the share is the actor alone, who is then
+    /// rewarded as a lone player (see <see cref="PartyShare.IsShared"/>).
     /// </summary>
     private PartyShare CollectPartyShareLocked(PlayerState actor, Vector2 centre)
     {
@@ -35,18 +36,21 @@ public sealed partial class AuthoritativeWorld
         float range = PartyRules.ShareRangeTiles * this.TileSize;
         for (int i = 0; i < count; i++)
         {
-            if (members[i].CharacterId == actor.Session.CharacterId)
-            {
-                _partyShare.Add(actor);
-            }
-            else if (_players.TryGetByConnection(members[i].ConnectionId, out PlayerState? member) &&
-                     member.Session.CharacterId == members[i].CharacterId &&
-                     !member.IsDead &&
-                     _simulation.Entities.HasTransform(member.Entity) &&
-                     Vector2.DistanceSquared(centre, _simulation.Entities.GetTransform(member.Entity).Position) < range * range)
+            PlayerState? member = actor;
+            if ((members[i].CharacterId == actor.Session.CharacterId ||
+                 (_players.TryGetByConnection(members[i].ConnectionId, out member) &&
+                  member.Session.CharacterId == members[i].CharacterId)) &&
+                !member.IsDead &&
+                _simulation.Entities.HasTransform(member.Entity) &&
+                Vector2.DistanceSquared(centre, _simulation.Entities.GetTransform(member.Entity).Position) < range * range)
             {
                 _partyShare.Add(member);
             }
+        }
+
+        if (_partyShare.Count == 0)
+        {
+            _partyShare.Add(actor);
         }
 
         return _partyShare;

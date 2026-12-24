@@ -3,9 +3,11 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Targeting;
 using Carbon.Desktop.Ui.Fonts;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Fonts.TrueType;
@@ -16,19 +18,22 @@ using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>The target frame's first line holds a name and a title (ADR-108): the title gives way, never the name.</summary>
+/// <summary>The target frame holds a name and a title (ADR-108): both are read whole, at any name.</summary>
 public sealed class PlayerTargetTitleLayoutTests
 {
     [Theory]
-    [InlineData("wwwwwwwwwwwwwwwwwwww")]
+    [InlineData("wwwwwwwwwwwwwwwwwwwwwwww")]
     [InlineData("mmmmwwwwmmmmwwwwmmmm")]
     [InlineData("bartholomewvaleeeeee")]
     [InlineData("ann")]
-    public void EveryVietnameseTitle_StaysRightOfTheName_AndInsideTheCard(string name)
+    public void EveryVietnameseTitle_IsWhole_ClearOfTheName_AndInsideTheCard(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
         using BitmapFont font = Bake();
-        float nameRight = PlayerTargetWidget.CardRect().X + 10f + font.MeasureString(name, TextLayoutOptions.Default, 0.9f).Width;
+        RectangleF card = PlayerTargetWidget.CardRect();
+        TextMeasureOutcome shownName = font.MeasureString(name, TextLayoutOptions.Default, PlayerTargetWidget.FitNameScale(font, name));
+        float nameRight = card.X + 10f + shownName.Width;
+        nameRight.Should().BeLessThanOrEqualTo(card.Right - 9.9f, "the whole name is shown");
         string[] titles = [.. File.ReadAllLines(Path.Combine(GameTextTables(), "vi.ini"))
             .SkipWhile(static line => line != "[title]").Skip(1)
             .TakeWhile(static line => line.Length > 0 && line[0] != '[')
@@ -38,18 +43,18 @@ public sealed class PlayerTargetTitleLayoutTests
 
         foreach (string title in titles)
         {
-            ReadOnlySpan<char> fitted = PlayerTargetWidget.FitTitle(font, name, title, scratch, out float x);
+            ReadOnlySpan<char> fitted = PlayerTargetWidget.FitTitle(font, name, title, scratch, out Vector2 at);
 
-            if (fitted.IsEmpty)
-            {
-                continue;
-            }
-
-            x.Should().BeGreaterThan(nameRight, $"{title} must not cover {name}");
-            (x + font.MeasureString(fitted, TextLayoutOptions.Default, 0.78f).Width).Should().BeLessThanOrEqualTo(PlayerTargetWidget.CardRect().Right - 9.9f);
+            fitted.ToString().Should().Be(title);
+            TextMeasureOutcome size = font.MeasureString(fitted, TextLayoutOptions.Default, 0.78f);
+            (at.X + size.Width).Should().BeLessThanOrEqualTo(card.Right - 9.9f);
+            (at.Y + size.Height).Should().BeLessThanOrEqualTo(PlayerTargetWidget.HealthRect().Y, "it stays above the health bar");
+            bool beside = at.X > nameRight;
+            bool below = at.Y >= card.Y + 5f + shownName.Height - 1f;
+            (beside || below).Should().BeTrue($"{title} must not cover {name}");
             if (name.Length == 3)
             {
-                fitted.ToString().Should().Be(title, "a short name leaves room for the whole title");
+                beside.Should().BeTrue("a short name leaves room beside it");
             }
         }
     }

@@ -70,7 +70,7 @@ public sealed partial class AuthoritativeWorld
             _simulation.Entities.HasTransform(hit))
         {
             PartyShare share = this.CollectPartyShareLocked(attacker, _simulation.Entities.GetTransform(hit).Position);
-            if (share.Count > 1)
+            if (share.IsShared(attacker))
             {
                 _actorsByNetworkId[monsterNetworkId] = meta.WithExperiencePool(
                     meta.ExperiencePool.AccrueBase(meta.MaxHealth, effectiveDamage, isKilled, out ulong basePoints));
@@ -162,7 +162,7 @@ public sealed partial class AuthoritativeWorld
                             ? droppedDef.MaxDurability
                             : 0f;
                         ItemSlot gearLoot = new(droppedItemId, 1, 0, dur);
-                        if (share.Count > 1)
+                        if (share.IsShared(attacker))
                         {
                             _commerce.SpawnOwnedDrop(share.NextLootOwner(attacker), position + new Vector2(8f, -6f), in gearLoot);
                         }
@@ -179,7 +179,7 @@ public sealed partial class AuthoritativeWorld
 
             this.GrowPetLocked(attacker, meta.Level);
 
-            if (share.Count > 1)
+            if (share.IsShared(attacker))
             {
                 this.GrantPartyRewardLocked(share, meta.ExperiencePool.RemainingBase, meta.Level);
             }

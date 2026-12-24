@@ -109,9 +109,6 @@ internal abstract class MenuScene : GameScene
     /// <summary>Gets the keyboard hint shown in the footer bar, or <see langword="null"/> for none.</summary>
     protected virtual string? FooterHint => null;
 
-    /// <summary>Gets the panel's entrance (tests read its progress).</summary>
-    internal MenuTransition Transition => _transition;
-
     /// <summary>Gets the panel heading drawn centred over a divider, or <see langword="null"/> for none.</summary>
     protected virtual string? Header => null;
 
@@ -478,10 +475,6 @@ internal abstract class MenuScene : GameScene
 
     /// <summary>Top of the title block: the same on every menu screen, so it never jumps when the screen changes.</summary>
     protected static float TitleTop(int height) => MathF.Max(12f, MathF.Floor((height - 600f) * 0.5f));
-
-    /// <summary>Top of a panel <paramref name="panelHeight"/> tall: centred a little low, never over the title block.</summary>
-    protected static float PanelTop(int height, float panelHeight) =>
-        MathF.Max(TitleTop(height) + 92f, MathF.Floor((height - panelHeight) * 0.5f) + 40f);
 
     private void DrawTitle(SpriteBatch spriteBatch, BitmapFont displayFont, BitmapFont uiFont, int width, float top)
     {

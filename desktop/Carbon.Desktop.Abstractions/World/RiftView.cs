@@ -96,6 +96,9 @@ public readonly record struct RiftView
     /// <summary>Gets whether a run is going on.</summary>
     public bool IsRunning => this.Phase == RiftPhase.Run;
 
+    /// <summary>Gets whether the player's own character lies in the run, waiting to be raised.</summary>
+    public bool IsSelfDown => this.IsRunning && (this.DownMask & (1 << this.SelfIndex)) != 0;
+
     /// <summary>The name in place <paramref name="index"/> of the member list.</summary>
     public string Member(int index) => (index switch
     {

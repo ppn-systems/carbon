@@ -179,4 +179,22 @@ public sealed class WalletTests(ITestOutputHelper output)
         System.Action act = () => wallet.Restore(11, 0, 0);
         act.Should().Throw<System.ArgumentOutOfRangeException>();
     }
+
+    [Fact]
+    public void ReserveGold_RefusesCreditsThatWouldFillTheRoom_UntilReleased()
+    {
+        Wallet wallet = new(1UL, goldCap: 100L, diamondCap: 100L);
+        wallet.ReserveGold(30L);
+
+        Assert.False(wallet.TryCredit(CurrencyKind.Gold, 71L, CurrencyReason.Admin).IsOk);
+        Assert.True(wallet.TryCredit(CurrencyKind.Gold, 70L, CurrencyReason.Admin).IsOk);
+        Assert.False(wallet.CanReceive(CurrencyKind.Gold, 1L));
+        Assert.True(wallet.CanReceive(CurrencyKind.Gold, 0L));
+        Assert.True(wallet.TryCredit(CurrencyKind.Diamond, 100L, CurrencyReason.Admin).IsOk);
+
+        wallet.ReserveGold(0L);
+
+        Assert.True(wallet.TryCredit(CurrencyKind.Gold, 30L, CurrencyReason.Admin).IsOk);
+        Assert.Equal(100L, wallet.Gold);
+    }
 }

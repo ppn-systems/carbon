@@ -125,10 +125,6 @@ internal sealed class ModsScene : MenuScene
 
     internal RectangleF RefreshButtonBounds => _refreshButton.Bounds;
 
-    internal RectangleF OpenFolderButtonBounds => _openFolderButton.Bounds;
-
-    internal RectangleF SearchFieldBounds => _searchField.Bounds;
-
     /// <inheritdoc/>
     public override void Load(SceneContext context)
     {

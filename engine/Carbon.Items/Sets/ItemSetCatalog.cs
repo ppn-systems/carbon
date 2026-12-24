@@ -52,27 +52,6 @@ public sealed class ItemSetCatalog
         return false;
     }
 
-    /// <summary>Counts the pieces of <paramref name="set"/> in the four armor slots.</summary>
-    /// <param name="set">Set.</param>
-    /// <param name="inventory">Inventory with equipment slots.</param>
-    /// <returns>Worn pieces.</returns>
-    public static int CountWorn(ItemSetDefinition set, InventoryContainer inventory)
-    {
-        ArgumentNullException.ThrowIfNull(set);
-        ArgumentNullException.ThrowIfNull(inventory);
-        int worn = 0;
-        for (int slot = PlayerInventoryLayout.HeadSlot; slot <= PlayerInventoryLayout.FeetSlot && slot < inventory.Capacity; slot++)
-        {
-            ItemSlot piece = inventory.GetSlot(slot);
-            if (!piece.IsEmpty && set.ItemIds.Contains(piece.ItemId))
-            {
-                worn++;
-            }
-        }
-
-        return worn;
-    }
-
     /// <summary>
     /// Sums the bonuses of every threshold the worn armor reaches. A piece counts where its own stats do: while it is in
     /// its equipment slot (a broken item is destroyed, and equip level locks are retired).

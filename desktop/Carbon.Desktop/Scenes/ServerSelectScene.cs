@@ -91,23 +91,14 @@ internal sealed class ServerSelectScene : MenuScene
         : base(nameof(ServerSelectScene), flow, "server") =>
         this.ReloadServerList();
 
-    /// <summary>Gets the focused row: a server index, or <see cref="ServerCount"/> for Back (tests).</summary>
+    /// <summary>Gets the focused row: a server index, or the server count for Back (tests).</summary>
     internal int FocusIndex => _focus;
-
-    /// <summary>Gets total listed servers count (tests).</summary>
-    internal int ServerCount => _servers.Count;
 
     /// <summary>Gets the active browser mode (tests).</summary>
     internal BrowserMode Mode => _mode;
 
     /// <summary>Gets what the card of server <paramref name="index"/> shows (tests).</summary>
     internal ServerStatus StatusOf(int index) => _status[index];
-
-    internal RectangleF JoinButtonBounds => _joinButton.Bounds;
-
-    internal RectangleF DirectButtonBounds => _directButton.Bounds;
-
-    internal RectangleF AddButtonBounds => _addButton.Bounds;
 
     internal RectangleF EditButtonBounds => _editButton.Bounds;
 
