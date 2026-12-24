@@ -86,7 +86,7 @@ internal sealed class CodexAchievementsPage
             bool earned = _view.Earned.Contains(row.Id);
             skin.DrawInset(spriteBatch, rect, UiPalette.GlassCell, earned ? UiPalette.BorderActive : default);
 
-            float barW = rect.Width - (16f * layout.Scale) - (row.Title.Length > 0 ? layout.GetUseTitleRect(i).Width + (8f * layout.Scale) : 0f);
+            float barW = ProgressWidth(in layout, i, row);
             float done = earned ? 1f : Math.Clamp((float)_view.Count(row.Counter) / row.Goal, 0f, 1f);
             RectangleF track = new(rect.X + (8f * layout.Scale), rect.Bottom - (7f * layout.Scale), barW, 3f * layout.Scale);
             skin.DrawFill(spriteBatch, in track, UiPalette.GaugeTrack);
@@ -138,7 +138,8 @@ internal sealed class CodexAchievementsPage
 
             uint count = earned ? row.Goal : Math.Min(_view.Count(row.Counter), row.Goal);
             string progress = _progress[i].Get((row.Id, count, version), _formatProgress);
-            spriteBatch.DrawOutlinedString(font, progress, new Vector2(rect.X + (8f * s), rect.Y + (23f * s)), UiPalette.TextMuted, outline, 1, UiMetrics.BodyScale);
+            // The count leads the line, so a long title is what gives way to the title button.
+            NineSliceUiSkin.DrawTruncatedOutlinedString(spriteBatch, font, progress, new Vector2(rect.X + (8f * s), rect.Y + (23f * s)), ProgressWidth(in layout, i, row), UiPalette.TextMuted, outline, UiMetrics.BodyScale);
 
             if (earned && row.Title.Length > 0)
             {
@@ -148,6 +149,11 @@ internal sealed class CodexAchievementsPage
             }
         }
     }
+
+    /// <summary>Width of a row's progress line and bar: a titled row keeps the room of its title button free.</summary>
+    internal static float ProgressWidth(in CodexModalLayout layout, int index, AchievementDefinition row) =>
+        layout.GetAchievementRowRect(index).Width - (16f * layout.Scale)
+        - (row.Title.Length > 0 ? layout.GetUseTitleRect(index).Width + (8f * layout.Scale) : 0f);
 
     public void HandleClick(Vector2 mousePos, in CodexModalLayout layout, CodexModalState state, IWorldReadModel world)
     {

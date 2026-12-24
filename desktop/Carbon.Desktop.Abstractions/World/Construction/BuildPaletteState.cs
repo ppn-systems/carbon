@@ -110,6 +110,15 @@ public sealed class BuildPaletteState
     public void RotateClockwise() =>
         this.Rotation = (StructureRotation)(((int)this.Rotation + 1) & 0x03);
 
+    /// <summary>
+    /// The rotation that the ghost shows and the placement sends for <paramref name="type"/>: the chosen one, or
+    /// unturned for a piece that cannot be turned (the server refuses a turned one).
+    /// </summary>
+    public StructureRotation RotationFor(StructureCatalog? catalog, StructureKind type) =>
+        catalog is not null && catalog.TryGet(type, out StructureDefinition definition) && !definition.Rotatable
+            ? StructureRotation.North
+            : this.Rotation;
+
     /// <summary>Begins a world drag from (<paramref name="tileX"/>, <paramref name="tileY"/>).</summary>
     public void BeginDrag(int tileX, int tileY)
     {

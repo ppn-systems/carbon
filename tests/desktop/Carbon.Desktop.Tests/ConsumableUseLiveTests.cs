@@ -1,16 +1,22 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Data;
+using Carbon.Maps.Hydrology;
 using FluentAssertions;
 using Xunit;
 
@@ -99,6 +105,38 @@ public sealed class ConsumableUseLiveTests
 
             hero.Client.DrainHudNotifications(notices);
             notices.Should().Contain(HudNotice.Warning(GameText.Get("hud.skills.no_cast_riding")));
+        }
+    }
+
+    [Fact]
+    public async Task SkillKey_AboardABoat_SaysSkillsCannotBeUsed()
+    {
+        LiveHero hero = await LiveHero.EnterAsync(
+            bag => bag.SetSlot(0, new ItemSlot(403U, 1, InstanceId: 1, Durability: 100f)),
+            progression => progression.SetSkillRank(Whirlwind, 1)).ConfigureAwait(true);
+        await using (hero.ConfigureAwait(true))
+        {
+            await hero.StepAsync(10).ConfigureAwait(true);
+            ReplicatedWorld world = (ReplicatedWorld)typeof(MultiplayerSession)
+                .GetField("_world", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(hero.Client)!;
+            Vector2 at = hero.Client.LocalPlayerInterpolatedPosition;
+            MapTile deep = new(BiomeKind.ShallowWater, WaterDepth.ToElevation(WaterDepth.ShallowFrom + 0.01f), 0.5f, 0.5f, false, 0);
+            for (int y = -3; y <= 3; y++)
+            {
+                for (int x = -3; x <= 3; x++)
+                {
+                    world.ChunkWorld!.SetTileAtWorld((int)MathF.Floor(at.X / 32f) + x, (int)MathF.Floor(at.Y / 32f) + y, deep);
+                }
+            }
+
+            List<HudNotice> notices = [];
+            hero.Client.DrainHudNotifications(notices);
+            notices.Clear();
+
+            hero.Client.TryCastSkill(Whirlwind, at).Should().BeFalse();
+
+            hero.Client.DrainHudNotifications(notices);
+            notices.Should().Contain(HudNotice.Warning(GameText.Get("hud.skills.no_cast_boat")));
         }
     }
 

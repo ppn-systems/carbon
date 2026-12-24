@@ -48,7 +48,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
     private readonly OutboundTickBuffer _outbound;
     private readonly Action<PlayerState, bool> _markCharacterDirtyLocked;
     private readonly Action<PlayerState, ulong> _grantExperienceLocked;
-    private readonly Action<Vector2, ItemSlot> _spawnGroundLootLocked;
+    private readonly Action<Vector2, ItemSlot, PlayerState> _spawnGroundLootLocked;
     private readonly ILogger _logger;
 
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _modifiedSlotsScratch = new(PlayerInventoryLayout.TotalCapacity);
@@ -77,7 +77,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
         OutboundTickBuffer outbound,
         Action<PlayerState, bool> markCharacterDirtyLocked,
         Action<PlayerState, ulong> grantExperienceLocked,
-        Action<Vector2, ItemSlot> spawnGroundLootLocked,
+        Action<Vector2, ItemSlot, PlayerState> spawnGroundLootLocked,
         ILogger logger,
         BountyService? bounties = null,
         BountyProgressBook? book = null)
@@ -895,13 +895,19 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
             inv.Slots.CopyTo(before);
 
             ItemSlot reward = new(rewardItemId, rewardItemCount, 0, itemDef.MaxDurability);
-            int leftover = inv.TryAdd(in reward, rules.Items);
+
+            // Bag slots only: TryAdd would fill the helmet, armour and accessory slots too.
+            int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, inv.Capacity);
+            Span<ItemSlot> buffer = stackalloc ItemSlot[bagLimit];
+            InventoryDraft draft = InventoryDraft.Begin(inv, buffer, bagLimit);
+            int leftover = draft.Add(in reward, rules.GetMaxStackSize(rewardItemId));
+            draft.CommitTo(inv);
             this.StageSlotDiffsLocked(state, before);
             if (leftover > 0 && _simulation.Entities.HasTransform(state.Entity))
             {
                 Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
                 ItemSlot drop = reward with { Quantity = (ushort)leftover };
-                _spawnGroundLootLocked(pos, drop);
+                _spawnGroundLootLocked(pos, drop, state);
             }
         }
 

@@ -121,6 +121,13 @@ public sealed class TraderSession(Func<TcpSession?> tcp, Action<string> notify) 
         Volatile.Write(ref _activeTrader, null);
     }
 
+    /// <summary>Forgets the shop and the answers not shown yet (the world session ended).</summary>
+    public void Reset()
+    {
+        this.Close();
+        _replies.Clear();
+    }
+
     /// <summary>Handles a pushed <see cref="TraderStock"/> (network thread).</summary>
     public void OnStock(TraderStock pkt)
     {

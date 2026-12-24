@@ -108,6 +108,14 @@ public interface IWorldTerrainView
     /// <summary>Drains chunk coordinates invalidated by incoming network prop/structure/delta updates.</summary>
     void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination);
 
+    /// <summary>
+    /// Drains what live changes altered: chunks whose map picture changed, and chunks whose terrain mesh, and no
+    /// neighbour's, has to be baked again.
+    /// </summary>
+    void DrainChangedChunks(List<(int ChunkX, int ChunkY)> maps, List<(int ChunkX, int ChunkY)> meshes)
+    {
+    }
+
     /// <summary>Gets the world danger-zone tier at world tile (<paramref name="tileX"/>, <paramref name="tileY"/>).</summary>
     /// <param name="tileX">World tile X.</param>
     /// <param name="tileY">World tile Y.</param>

@@ -316,7 +316,7 @@ public sealed class CommandDispatcherTests
 
     private sealed class TestServerLifecyclePort(Func<DispatcherHarness> getHolder) : IServerLifecyclePort
     {
-        public (bool Ok, uint ManifestVersion) ReloadConfig() => (true, 7U);
+        public (bool Ok, uint ManifestVersion, string Refused) ReloadConfig() => (true, 7U, string.Empty);
 
         public void RequestShutdown() => getHolder().ShutdownRequested = true;
     }

@@ -128,8 +128,9 @@ public static class TradeModalWidget
     /// </summary>
     internal static bool TryGetHovered(
         Vector2 mouse, TraderView trader, IWorldReadModel world, int viewportWidth, int viewportHeight, int stockScrollOffset,
-        out ItemSlot item, out RectangleF anchor)
+        out ItemSlot item, out RectangleF anchor, out int bagSlot)
     {
+        bagSlot = -1;
         TradeModalLayout layout = BuildLayout(viewportWidth, viewportHeight, trader.ItemIds.Length, stockScrollOffset);
         for (int i = 0; i < layout.VisibleStock; i++)
         {
@@ -151,6 +152,7 @@ public static class TradeModalWidget
             if (!slots[s].IsEmpty && anchor.Contains(mouse))
             {
                 item = slots[s];
+                bagSlot = s;
                 return true;
             }
         }

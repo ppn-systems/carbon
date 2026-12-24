@@ -22,6 +22,10 @@ using FluentAssertions;
 using Xunit;
 using Xunit.Abstractions;
 using NSubstitute;
+using Carbon.Abstractions.World.Commerce;
+using Carbon.Application.Bounties;
+using Carbon.Contracts.Items;
+using Carbon.Infrastructure.Persistence.InMemory;
 
 namespace Carbon.Host.Tests;
 
@@ -523,6 +527,41 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         (bytes / (double)Ticks).Should().BeLessThanOrEqualTo(ServerTickAllocationTests.MaxBytesPerTick);
         perSecond.Should().BeLessThan(5_000);
         (watch.Elapsed.TotalMilliseconds / Ticks).Should().BeLessThan(1000d / 30d, "a tick has 33 ms");
+    }
+
+    [Fact]
+    public void PaidShare_CountsAsAKillOfTheBossKind_ForTheCodexAndTheContract()
+    {
+        WorldBossFixture f = new(players: 2);
+        f.Raise();
+        ushort kind = f.World.WorldBoss.WorldBossArchetype;
+        f.World.BountyCoordinator.SetBountyService(new BountyService(
+            TestGameplayEntropy.Create(1UL),
+            new InMemoryBountyStore(),
+            new BountyBoardPolicy([kind], [kind], [1], [kind], [362], 362)));
+        f.World.LeaveWorld(1UL);
+        f.Enter(1UL);
+        f.Protect();
+        Vector2 feet = f.World.Simulation.Entities.GetTransform(f.Player(1UL).Entity).Position;
+        int x = (int)MathF.Floor(feet.X / 32f) + 1;
+        int y = (int)MathF.Floor(feet.Y / 32f);
+        f.World.Chunks.Buildings.ForcePlaceStructure(x, y, StructureKind.BountyBoard);
+        const byte Board = 7;
+        BountyContractEntry Contract(BountyActionKind action)
+        {
+            ValueTask<WorldBountyOutcome> pending = f.World.Bounties.SubmitBountyActionAsync(1UL, action, Board, x, y);
+            f.Step(2);
+            return pending.AsTask().GetAwaiter().GetResult().Entries[Board];
+        }
+
+        Contract(BountyActionKind.Accept).TargetId.Should().Be(kind);
+
+        f.World.LandBlowOnWorldBoss(1UL, f.BossMaxHealth);
+        f.Step(2 * 30);
+
+        f.Player(1UL).Codex.GetKillCount(kind).Should().Be(1U);
+        Contract(BountyActionKind.Query).CurrentCount.Should().Be(1);
+        f.Player(2UL).Codex.GetKillCount(kind).Should().Be(0U, "no share, no kill");
     }
 
     private static bool Paid(WorldBossFixture f, ulong connection) => f.Player(connection).Wallet.Gold > 0L;

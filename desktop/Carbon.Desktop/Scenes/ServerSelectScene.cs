@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -170,6 +171,11 @@ internal sealed class ServerSelectScene : MenuScene
         foreach (MenuButton card in _cards)
         {
             this.AttachSounds(card);
+        }
+
+        if (this.Flow.Servers.IsUserListUnreadable)
+        {
+            this.SetStatus(GameText.Get("multiplayer.status.read_failed"), isError: true);
         }
 
         this.StartProbes();
@@ -438,7 +444,6 @@ internal sealed class ServerSelectScene : MenuScene
         {
             _deletingServer = null;
             this.RemoveServer(server);
-            this.SetStatus(string.Empty, isError: false);
         }
     }
 
@@ -502,9 +507,18 @@ internal sealed class ServerSelectScene : MenuScene
             serverName = host;
         }
 
-        GameServer saved = _mode == BrowserMode.EditServer && _editingServer is not null
-            ? this.Flow.Servers.UpdateUserServer(_editingServer, serverName, host, port)
-            : this.Flow.Servers.AddUserServer(serverName, host, port);
+        GameServer saved;
+        try
+        {
+            saved = _mode == BrowserMode.EditServer && _editingServer is not null
+                ? this.Flow.Servers.UpdateUserServer(_editingServer, serverName, host, port)
+                : this.Flow.Servers.AddUserServer(serverName, host, port);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            this.ReportSaveFailure(ex);
+            return false;
+        }
 
         this.Flow.SelectedServer = saved;
         _mode = BrowserMode.List;
@@ -517,10 +531,20 @@ internal sealed class ServerSelectScene : MenuScene
 
     internal void RemoveServer(GameServer server)
     {
-        if (!this.Flow.Servers.RemoveUserServer(server))
+        try
         {
+            if (!this.Flow.Servers.RemoveUserServer(server))
+            {
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            this.ReportSaveFailure(ex);
             return;
         }
+
+        this.SetStatus(string.Empty, isError: false);
 
         if (this.Flow.SelectedServer == server && this.Flow.Servers.Servers.Count > 0)
         {
@@ -529,6 +553,12 @@ internal sealed class ServerSelectScene : MenuScene
 
         this.ReloadServerList();
         this.StartProbes();
+    }
+
+    private void ReportSaveFailure(Exception ex)
+    {
+        Console.Error.WriteLine($"[Servers] Could not write the server list: {ex.Message}");
+        this.SetStatus(GameText.Get("multiplayer.status.save_failed"), isError: true);
     }
 
     private void UpdateFormMode(SceneContext context, KeyboardSnapshot kb, Vector2 mousePos, bool leftDown, bool leftPressed, float dt)

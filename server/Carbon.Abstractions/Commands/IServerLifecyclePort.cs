@@ -7,8 +7,11 @@ namespace Carbon.Abstractions.Commands;
 /// </summary>
 public interface IServerLifecyclePort
 {
-    /// <summary>Reloads runtime config catalogs and returns whether the reload succeeded along with the active manifest version.</summary>
-    (bool Ok, uint ManifestVersion) ReloadConfig();
+    /// <summary>
+    /// Reloads roles and config, both or neither. Returns whether it did, the active manifest version and, when it did
+    /// not, what was refused.
+    /// </summary>
+    (bool Ok, uint ManifestVersion, string Refused) ReloadConfig();
 
     /// <summary>Requests an orderly host shutdown.</summary>
     void RequestShutdown();

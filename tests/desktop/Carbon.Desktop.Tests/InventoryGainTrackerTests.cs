@@ -88,6 +88,7 @@ public sealed class InventoryGainTrackerTests
         this.Push(0, "wood_sword", 1);
         _tracker.Rebase(_inventory);
 
+        _tracker.NoteForge(Id("wood_sword"), 1, rose: true);
         this.Push(0, "wood_sword", 1, level: 1);
         this.Settle();
 
@@ -105,11 +106,83 @@ public sealed class InventoryGainTrackerTests
         this.Push(1, "wood_sword", 1);
         _tracker.Rebase(_inventory);
 
+        if (after < before)
+        {
+            _tracker.NoteForge(Id("wood_sword"), after, rose: false);
+        }
+
         this.Push(0, "wood_sword", 1);
         this.Push(1, "wood_sword", 1, level: after);
         this.Settle();
 
         _hud.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(0, 3)]
+    [InlineData(3, 0)]
+    public void Step_ATradedPieceOfAnotherLevel_IsAnOrdinaryGain(byte given, byte taken)
+    {
+        this.Push(0, "wood_sword", 1, level: given);
+        _tracker.Rebase(_inventory);
+
+        this.Push(0, "wood_sword", 1, level: taken);
+        this.Settle();
+
+        _hud.Should().Equal(HudNotice.Success("+1 " + Name("wood_sword")));
+    }
+
+    [Fact]
+    public void Step_DuringASteadyStream_AnnouncesAboutEverySecondAndAHalf()
+    {
+        _tracker.Rebase(_inventory);
+        List<float> announcedAt = [];
+        float time = 0f;
+
+        // One stack every 100 ms, as a chest's "Take all" sends them.
+        for (int stack = 0; stack < 54; stack++)
+        {
+            this.Push((ushort)(stack % 27), "copper_ore", stack + 1);
+            for (int frame = 0; frame < 6; frame++)
+            {
+                int before = _hud.Count;
+                _tracker.Step(1f / 60f, _inventory, s_catalogs.Items, s_catalogs.Foods, s_player, _combat, _hud);
+                time += 1f / 60f;
+                if (_hud.Count > before)
+                {
+                    announcedAt.Add(time);
+                }
+            }
+        }
+
+        announcedAt.Should().HaveCountGreaterThan(2);
+        announcedAt[0].Should().BeLessThanOrEqualTo(InventoryGainTracker.MaxWaitSeconds + 0.02f);
+        for (int i = 1; i < announcedAt.Count; i++)
+        {
+            (announcedAt[i] - announcedAt[i - 1]).Should().BeLessThanOrEqualTo(InventoryGainTracker.MaxWaitSeconds + 0.12f);
+        }
+    }
+
+    [Fact]
+    public void Step_AtTheLimit_WaitsForTheRestOfTheAction()
+    {
+        _tracker.Rebase(_inventory);
+        for (int i = 0; i < 12; i++)
+        {
+            this.Push(0, "copper_ore", i + 1);
+            _tracker.Step(0.1f, _inventory, s_catalogs.Items, s_catalogs.Foods, s_player, _combat, _hud);
+        }
+
+        _hud.Clear();
+
+        // The second push of one action lands a frame after the first, just as the wait runs out.
+        this.Push(1, "raw_meat", 2);
+        _tracker.Step(0.04f, _inventory, s_catalogs.Items, s_catalogs.Foods, s_player, _combat, _hud);
+        _hud.Should().BeEmpty("the pushes of the action may not all be in");
+        this.Push(2, "raw_meat", 3);
+        _tracker.Step(InventoryGainTracker.GapSeconds + 0.01f, _inventory, s_catalogs.Items, s_catalogs.Foods, s_player, _combat, _hud);
+
+        _hud.Should().Contain(HudNotice.Success("+5 " + Name("raw_meat")));
     }
 
     [Fact]

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.World.Construction;
 using Carbon.Application.World.Farming;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Treasure;
@@ -14,14 +15,14 @@ using Carbon.Maps.Streaming;
 namespace Carbon.Application.World.Persistence;
 
 /// <summary>
-/// Owns the world's dirty persistence rows (chunk deltas, characters, build permission writes): collects them under the
+/// Owns the world's dirty persistence rows (chunk deltas and characters): collects them under the
 /// world lock, saves them outside it, and puts the rows of a failed store back for the next flush. Never takes a lock;
 /// the world calls the <c>*Locked</c> members inside its <c>_gate</c>.
 /// </summary>
 internal sealed class WorldPersistenceFlusher
 {
     private readonly HashSet<long> _dirtyChunks = new();
-    private readonly List<(ulong OwnerId, ulong GuestId, bool Allow)> _pendingPermissionWrites = [];
+    private readonly BuildRights? _buildRights;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly IChunkDeltaStore _chunkDeltaStore;
     private readonly ICharacterStore _characterStore;
@@ -37,8 +38,10 @@ internal sealed class WorldPersistenceFlusher
         IBuildPermissionStore? buildPermissionStore,
         string worldId,
         FarmPlotBook? farm = null,
-        IFarmPlotStore? farmStore = null)
+        IFarmPlotStore? farmStore = null,
+        BuildRights? buildRights = null)
     {
+        _buildRights = buildRights;
         _farm = farm;
         _farmStore = farmStore;
         _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
@@ -54,10 +57,6 @@ internal sealed class WorldPersistenceFlusher
     /// <summary>Marks the chunk holding a tile for the next flush.</summary>
     public void MarkTileDirty(int tileX, int tileY) =>
         _ = _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
-
-    /// <summary>Queues a build permission grant or revoke for the next flush (ADR-046 D6).</summary>
-    public void QueuePermissionWrite(ulong ownerId, ulong guestId, bool allow) =>
-        _pendingPermissionWrites.Add((ownerId, guestId, allow));
 
     /// <summary>Moves every dirty row (with the characters <paramref name="characters"/> snapshots) into a new batch. Call under the world lock.</summary>
     public FlushBatch CollectLocked(
@@ -96,12 +95,6 @@ internal sealed class WorldPersistenceFlusher
         }
 
         characters.CollectBatch(players, batch.Characters);
-        if (_pendingPermissionWrites.Count > 0)
-        {
-            batch.Permissions.AddRange(_pendingPermissionWrites);
-            _pendingPermissionWrites.Clear();
-        }
-
         return batch;
     }
 
@@ -153,30 +146,9 @@ internal sealed class WorldPersistenceFlusher
             }
         }
 
-        if (_buildPermissionStore is null)
+        if (_buildPermissionStore is not null && _buildRights is not null)
         {
-            return;
-        }
-
-        for (int i = 0; i < batch.Permissions.Count; i++)
-        {
-            (ulong ownerId, ulong guestId, bool allow) = batch.Permissions[i];
-            try
-            {
-                if (allow)
-                {
-                    await _buildPermissionStore.GrantAsync(ownerId, guestId, ct).ConfigureAwait(false);
-                }
-                else
-                {
-                    await _buildPermissionStore.RevokeAsync(ownerId, guestId, ct).ConfigureAwait(false);
-                }
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                batch.FailedPermissions.Add((ownerId, guestId, allow));
-                batch.Failures.Add(ex);
-            }
+            await _buildRights.SaveAsync(_buildPermissionStore, batch.Failures, ct).ConfigureAwait(false);
         }
     }
 
@@ -252,7 +224,6 @@ internal sealed class WorldPersistenceFlusher
             }
         }
 
-        _pendingPermissionWrites.AddRange(batch.FailedPermissions);
         if (batch.HasFarmFailure)
         {
             _farm!.Requeue(batch.Farm!);
@@ -265,10 +236,6 @@ internal sealed class WorldPersistenceFlusher
         public List<ChunkDeltaRecord> Chunks { get; } = [];
 
         public List<CharacterRecord> Characters { get; } = [];
-
-        public List<(ulong OwnerId, ulong GuestId, bool Allow)> Permissions { get; } = [];
-
-        public List<(ulong OwnerId, ulong GuestId, bool Allow)> FailedPermissions { get; } = [];
 
         public List<Exception> Failures { get; } = [];
 

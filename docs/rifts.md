@@ -50,6 +50,7 @@ Twenty tiers, monsters from level 10 to level 100. Each character has its own be
 ## Reward
 
 - Defeating the boss pays **gold** to every member still in the run: about 20 minutes of hunting at the tier's level, and 20% more with five minutes or more left on the clock.
+- A member who is disconnected when the boss falls, inside the 60 seconds, gets the tier then and the gold when they are back, as long as the server has not restarted.
 - At most **five rewards per character per UTC day**. A run after that still counts toward the best tier.
 - The gold is recorded as `CurrencyReason.Rift`.
 

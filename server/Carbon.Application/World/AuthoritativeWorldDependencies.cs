@@ -100,6 +100,18 @@ public sealed record AuthoritativeWorldDependencies
     /// <summary>Gets the optional build/door permission repository.</summary>
     public IBuildPermissionStore? BuildPermissions { get; init; }
 
+    /// <summary>
+    /// Gets whether nobody may build where everybody arrives: the Overworld's spawn, cave mouths and cave ladders. A
+    /// server closes this ground; a local world for one player does not.
+    /// </summary>
+    public bool ClosedArrivalGround { get; init; }
+
+    /// <summary>Gets the build and door rights the worlds of one server share; a world alone makes its own.</summary>
+    internal Construction.BuildRights? SharedBuildRights { get; init; }
+
+    /// <summary>Gets the rift gold owed to members who were away, shared by the worlds of one server.</summary>
+    internal Rift.RiftPayouts? SharedRiftPayouts { get; init; }
+
     /// <summary>Gets the optional daily bounty progress store (ADR-077).</summary>
     public IBountyStore? BountyStore { get; init; }
 

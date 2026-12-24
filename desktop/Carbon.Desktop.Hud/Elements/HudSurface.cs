@@ -15,6 +15,9 @@ internal sealed class HudSurface(HudUiState state, UiSettings settings, HudResou
 
     public HudResourceSet Resources { get; } = resources;
 
+    /// <summary>Where the top-centre cards of this frame start.</summary>
+    public HudTopStack TopStack { get; } = new();
+
     /// <summary>Gets or sets the vector art the windows draw icons from.</summary>
     public IVectorArtLibrary? Art { get; set; }
 

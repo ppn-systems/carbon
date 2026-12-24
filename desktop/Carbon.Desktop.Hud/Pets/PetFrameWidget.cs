@@ -6,7 +6,9 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Abstractions.World.Pets;
+using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -43,6 +45,20 @@ internal sealed class PetFrameWidget
     }
 
     public static RectangleF Rect(float top) => new(Left, top, Width, Height);
+
+    /// <summary>
+    /// Gets where the frame starts: at <paramref name="margin"/>, or under the party frame when it would lie on it.
+    /// </summary>
+    internal static float Top(float margin, PartyView? party)
+    {
+        if (party is null)
+        {
+            return margin;
+        }
+
+        RectangleF frame = PartyFrameWidget.Rect(party);
+        return margin + Height + HudLayout.Gap > frame.Y && margin < frame.Bottom ? frame.Bottom + HudLayout.Gap : margin;
+    }
 
     /// <summary>Says each result of the server once.</summary>
     public void Step(IWorldReadModel world, ToastFeedWidget toasts)

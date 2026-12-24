@@ -31,7 +31,7 @@ namespace Carbon.Application.World.Construction;
 internal sealed class ConstructionService
 {
     private readonly ConstructionEngine _building;
-    private readonly BuildPermissionTable _permissions = new();
+    private readonly BuildPermissionTable _permissions;
     private readonly DoorAutomationService _doorAutomation = new();
     private readonly ChunkWorld2D _chunkWorld;
     private readonly WorldSimulation _simulation;
@@ -56,8 +56,10 @@ internal sealed class ConstructionService
         OutboundTickBuffer outbound,
         HashSet<long> dirtyChunks,
         Func<int, int, (int Offset, int Count)> appendTileRecipients,
-        Action<Vector2, ItemSlot> spawnGroundLoot)
+        Action<Vector2, ItemSlot> spawnGroundLoot,
+        BuildPermissionTable? permissions = null)
     {
+        _permissions = permissions ?? new BuildPermissionTable();
         _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
         _building = ConstructionEngine.ForWorld(chunkWorld, catalog, _permissions, isPlayerOnTile);
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));

@@ -51,6 +51,9 @@ public sealed class AuthService : IAuthService, IDisposable
     /// </summary>
     public DebugStarterKit DebugKit { get; init; } = DebugStarterKit.None;
 
+    /// <summary>Gets the accounts <c>/kick</c> keeps out; neither a password nor a remembered token signs them in.</summary>
+    public KickedAccounts Kicked { get; }
+
     /// <summary>
     /// Initializes a new instance of the <see cref="AuthService"/> class.
     /// </summary>
@@ -85,6 +88,7 @@ public sealed class AuthService : IAuthService, IDisposable
         _hasher = hasher ?? throw new ArgumentNullException(nameof(hasher));
         _time = time ?? TimeProvider.System;
         _singleplayer = singleplayer ?? SingleplayerAuthOptions.Disabled;
+        this.Kicked = new KickedAccounts(_time);
         _rememberTokens = new RememberTokenIssuer(rememberTokens ?? NullRememberTokenStore.Instance, _accounts, _time);
         _dummyCredentials = new Lazy<(Bytes32, byte[])>(this.CreateDummyCredentials);
         if (itemRules is null)
@@ -267,7 +271,7 @@ public sealed class AuthService : IAuthService, IDisposable
         }
 
         _throttle.ClearAccount(existing.Id);
-        return new AuthOutcome(AuthStatus.Ok, existing.Id, existing.RoleId, existing.Username);
+        return this.RefuseKicked(new AuthOutcome(AuthStatus.Ok, existing.Id, existing.RoleId, existing.Username));
     }
 
     /// <inheritdoc/>
@@ -282,7 +286,17 @@ public sealed class AuthService : IAuthService, IDisposable
             ? Task.FromResult(new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty))
             : protocolVersion != WireProtocol.Version
                 ? Task.FromResult(new AuthOutcome(AuthStatus.ProtocolMismatch, Guid.Empty))
-                : _rememberTokens.LoginAsync(token, ct);
+                : this.LoginWithStoredTokenAsync(token, ct);
+
+    private async Task<AuthOutcome> LoginWithStoredTokenAsync(Bytes32 token, CancellationToken ct) =>
+        this.RefuseKicked(await _rememberTokens.LoginAsync(token, ct).ConfigureAwait(false));
+
+    // Locked is the answer at which the client stops signing in by itself. Asked only once the credentials held, so a
+    // stranger learns nothing from it.
+    private AuthOutcome RefuseKicked(AuthOutcome outcome) =>
+        outcome.Status == AuthStatus.Ok && this.Kicked.Contains(outcome.AccountId)
+            ? new AuthOutcome(AuthStatus.Locked, Guid.Empty)
+            : outcome;
 
     /// <inheritdoc/>
     public Task RevokeRememberTokenAsync(Bytes32 token, CancellationToken ct = default) =>
@@ -404,7 +418,7 @@ public sealed class AuthService : IAuthService, IDisposable
         }
     }
 
-    /// <summary>Gets whether an account username is 3-24 ASCII letters, digits or underscores within the bounds (character names use <see cref="CharacterNameRules"/>).</summary>
+    /// <summary>Gets whether an account username is ASCII letters, digits or underscores within the bounds (2 to 24 at registration; character names use <see cref="CharacterNameRules"/>).</summary>
     internal static bool IsValidIdentifier(string? value, int minLen, int maxLen)
     {
         if (string.IsNullOrWhiteSpace(value))

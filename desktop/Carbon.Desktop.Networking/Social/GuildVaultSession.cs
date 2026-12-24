@@ -48,6 +48,17 @@ public sealed class GuildVaultSession(Func<TcpSession?> tcp) : IGuildVaultSessio
         return this.Send(GuildVaultAction.Open, byte.MaxValue, AnyBagSlot, 0, 0L);
     }
 
+    /// <summary>Forgets the vault and a refusal not shown yet (the world session ended).</summary>
+    public void Reset()
+    {
+        lock (_gate)
+        {
+            _wanted = false;
+            _refusal = GuildVaultResult.Ok;
+            Volatile.Write(ref _active, null);
+        }
+    }
+
     /// <inheritdoc/>
     public void Close()
     {

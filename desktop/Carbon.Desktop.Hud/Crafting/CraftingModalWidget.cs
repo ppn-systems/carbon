@@ -60,7 +60,7 @@ internal sealed class CraftingModalWidget
     private readonly CachedLabel<int> _quantityLabel = new();
     private (uint Item, ItemRules? Rules, FoodCatalog? Foods, int Language) _summaryKey;
     private string _summary = string.Empty;
-    private readonly ItemTooltipBuilder _tooltip = new();
+    private readonly ItemCard _card = new();
     private bool _tooltipShown;
     private RectangleF _tooltipRect;
 
@@ -81,6 +81,12 @@ internal sealed class CraftingModalWidget
     }
 
     private static RectangleF WindowRect(in PlayerModalLayout layout) => new(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH);
+
+    /// <summary>Gets the fee the chosen quantity takes.</summary>
+    internal long BatchFee => _fee * _quantity;
+
+    /// <summary>Gets the units of <paramref name="ingredient"/> the chosen quantity takes.</summary>
+    internal int BatchNeed(in RecipeIngredient ingredient) => ingredient.Quantity * _quantity;
 
     public void Scroll(int delta) => _scrollOffset = Math.Max(0, _scrollOffset + delta);
 
@@ -406,7 +412,7 @@ internal sealed class CraftingModalWidget
                         MathF.Min(MathF.Round(24f * s), ingCard.Height - MathF.Round(6f * s)));
                 }
 
-                if (PlayerInventoryLayout.CountItem(slots, selectedRec.Ingredients[k].ItemId) < selectedRec.Ingredients[k].Quantity)
+                if (PlayerInventoryLayout.CountItem(slots, selectedRec.Ingredients[k].ItemId) < this.BatchNeed(selectedRec.Ingredients[k]))
                 {
                     RectangleF lacking = GetIngredientRect(in layout, k, selectedRec.Ingredients.Count);
                     UiGlyphs.DrawLacking(batch, new RectangleF(lacking.X + MathF.Round(24f * s), lacking.Y + (lacking.Height * 0.5f), 10f, 10f));
@@ -526,9 +532,9 @@ internal sealed class CraftingModalWidget
             float headingW = rightPane.Width - (detailPad * 2f);
             if (_feeKnown && _fee > 0)
             {
-                string fee = _text.Fee(_fee);
+                string fee = _text.Fee(this.BatchFee);
                 float feeW = font.MeasureString(fee, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
-                spriteBatch.DrawOutlinedString(font, fee, new Vector2(rightPane.Right - detailPad - feeW, headingY), world.LocalPlayerGold >= _fee ? UiPalette.TextWarm : UiPalette.DangerText, black, 1, UiMetrics.BodyScale);
+                spriteBatch.DrawOutlinedString(font, fee, new Vector2(rightPane.Right - detailPad - feeW, headingY), world.LocalPlayerGold >= this.BatchFee ? UiPalette.TextWarm : UiPalette.DangerText, black, 1, UiMetrics.BodyScale);
                 headingW -= feeW + detailPad;
             }
 
@@ -538,7 +544,8 @@ internal sealed class CraftingModalWidget
             {
                 RecipeIngredient ing = selectedRec.Ingredients[k];
                 int have = PlayerInventoryLayout.CountItem(slots, ing.ItemId);
-                bool ok = have >= ing.Quantity;
+                int need = this.BatchNeed(in ing);
+                bool ok = have >= need;
                 RectangleF ingCard = GetIngredientRect(in layout, k, selectedRec.Ingredients.Count);
                 float textY = ingCard.Y + MathF.Max(0f, (ingCard.Height * 0.5f) - MathF.Round(9f * s));
                 NineSliceUiSkin.DrawTruncatedOutlinedString(
@@ -550,7 +557,7 @@ internal sealed class CraftingModalWidget
                     UiPalette.TextPrimary,
                     black,
                     UiMetrics.BodyScale);
-                string countStr = _text.IngredientCount(k, have, ing.Quantity);
+                string countStr = _text.IngredientCount(k, have, need);
                 TextMeasureOutcome cSize = font.MeasureString(countStr, TextLayoutOptions.Default, UiMetrics.BodyScale);
                 spriteBatch.DrawOutlinedString(
                     font,
@@ -602,12 +609,10 @@ internal sealed class CraftingModalWidget
         float durability = rules.Items.TryGet(itemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
         ItemSlot output = new(itemId, recipe.Output.Quantity, Durability: durability);
 
-        // A negative slot index: the output is nowhere in the inventory, so it compares with what is worn.
-        _ = _tooltip.Update(world.Items, -2, in output, ushort.MaxValue, world.Foods, slots, world.SelectedHotbarSlot);
-        _tooltipRect = TooltipRenderer.Place(_tooltip.Lines, fonts, in anchor, WindowRect(in layout), viewportWidth, viewportHeight, layout.Scale, layout.TextScale);
+        _ = _card.Fill(world, in output);
+        _tooltipRect = TooltipRenderer.Place(_card.Lines, fonts, in anchor, WindowRect(in layout), viewportWidth, viewportHeight, layout.Scale, layout.TextScale);
         _tooltipShown = true;
-        ItemRarity rarity = ItemRarityColors.GetRarity(rules, itemId);
-        TooltipRenderer.DrawPanel(batch, in _tooltipRect, rarity == ItemRarity.Common ? UiPalette.BorderOuter : ItemRarityColors.GetBorder(rarity), layout.Scale);
+        ItemCard.DrawPanel(batch, world, itemId, in _tooltipRect, layout.Scale);
     }
 
     /// <summary>Writes the lines of the tooltip <see cref="DrawTooltipPanel"/> drew this frame.</summary>
@@ -619,7 +624,7 @@ internal sealed class CraftingModalWidget
         }
 
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(viewportWidth, viewportHeight);
-        TooltipRenderer.DrawLines(spriteBatch, fonts, _tooltip.Lines, in _tooltipRect, layout.Scale, layout.TextScale);
+        TooltipRenderer.DrawLines(spriteBatch, fonts, _card.Lines, in _tooltipRect, layout.Scale, layout.TextScale);
     }
 
     private bool TryGetHovered(

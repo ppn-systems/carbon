@@ -7,6 +7,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
+using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Combat.War;
 using Carbon.Contracts.Common;
@@ -559,6 +560,18 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         f.Wars.Should().Be(1, "the war ran through the window");
         a.Concat(b).Should().OnlyContain(x => f.OnField(x));
         window.BytesPerIteration.Should().BeLessThanOrEqualTo(empty.BytesPerIteration + ServerTickAllocationTests.MaxBytesPerTick);
+    }
+
+    [Fact]
+    public async Task ARequestStillWaitingAtShutdown_IsAnswered()
+    {
+        using F f = await F.CreateAsync().ConfigureAwait(true);
+        ulong[] a = await f.GuildAsync("AAA", 1).ConfigureAwait(true);
+        Task<WorldMutationOutcome> waiting = f.Directory.SubmitGuildWarCommandAsync(a[0], GuildWarAction.SignUp, string.Empty).AsTask();
+
+        f.Directory.FailPendingCommands();
+
+        (await waiting.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true)).Status.Should().Be(OpStatus.Conflict);
     }
 
     private static ItemSlot[] Bag(F f, ulong connection)

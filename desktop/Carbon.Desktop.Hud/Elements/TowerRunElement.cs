@@ -26,13 +26,13 @@ public sealed class TowerRunElement : HudElementView
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
         TowerView run = f.World.Tower;
-        TowerRunWidget.DrawSkin(spriteBatch, f.Skin, in run, f.ViewportWidth, f.BackgroundMouse, _surface.State.PointerDown);
+        TowerRunWidget.DrawSkin(spriteBatch, f.Skin, in run, f.ViewportWidth, f.BackgroundMouse, _surface.State.PointerDown, _surface.TopStack.Instance);
     }
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
     {
         TowerView run = f.World.Tower;
-        _widget.DrawText(spriteBatch, f.Fonts.Ui, in run, f.ViewportWidth, _leave.IsAsking(Stopwatch.GetElapsedTime(0).TotalSeconds));
+        _widget.DrawText(spriteBatch, f.Fonts.Ui, in run, f.ViewportWidth, _leave.IsAsking(Stopwatch.GetElapsedTime(0).TotalSeconds), _surface.TopStack.Instance);
     }
 
     /// <summary>Handles a click on the run display's Leave button; returns <see langword="true"/> when it took the click.</summary>
@@ -41,7 +41,7 @@ public sealed class TowerRunElement : HudElementView
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(controller);
         (mousePos, viewportWidth) = _surface.ToCanvas(mousePos, viewportWidth);
-        if (!_surface.State.IsVisible || _surface.State.HasActiveModal || !world.Tower.IsRunning || !TowerRunWidget.LeaveButton(viewportWidth).Contains(mousePos))
+        if (!_surface.State.IsVisible || _surface.State.HasActiveModal || !world.Tower.IsRunning || !TowerRunWidget.LeaveButton(viewportWidth, _surface.TopStack.Instance).Contains(mousePos))
         {
             return false;
         }

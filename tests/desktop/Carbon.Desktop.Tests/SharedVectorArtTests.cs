@@ -40,6 +40,26 @@ public sealed class SharedVectorArtTests
     }
 
     [Fact]
+    public async Task Warm_BrokenFile_IsLogged()
+    {
+        SharedVectorArt art = new(compile: static _ => throw new InvalidDataException("damaged art file"));
+        TextWriter error = Console.Error;
+        using StringWriter log = new();
+        Console.SetError(log);
+        try
+        {
+            Task warm = art.WarmAsync();
+            await Task.WhenAny(warm);
+            _ = warm.Exception;
+        }
+        finally
+        {
+            Console.SetError(error);
+        }
+
+        log.ToString().Should().Contain("damaged art file");
+    }
+    [Fact]
     public async Task Warm_BrokenFile_FailsTheReaderNotTheStart()
     {
         SharedVectorArt art = new(compile: static _ => throw new InvalidDataException("damaged"));

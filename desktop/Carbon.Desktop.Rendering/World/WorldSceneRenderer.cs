@@ -115,7 +115,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _device = device ?? throw new ArgumentNullException(nameof(device));
         ArgumentNullException.ThrowIfNull(options);
 
-        ModAssetRoots resolvedMods = modAssets ?? ModAssetRoots.Discover(options.ResolveEffectiveModsDirectory());
+        ModAssetRoots resolvedMods = modAssets ?? ClientModPacks.Discover(options.ResolveEffectiveModsDirectory());
         _modVfxDirectories = [.. resolvedMods.Vfx];
         _art = artRepository ?? VectorArtLibrary.LoadOrDefault(overlayDirectories: resolvedMods.Art);
         _actors = new WorldActorRenderer(_art);
@@ -261,6 +261,15 @@ public sealed partial class WorldSceneRenderer : IDisposable
         if (_gpuReady)
         {
             _terrainRenderer.InvalidateChunk(chunkX, chunkY);
+        }
+    }
+
+    /// <summary>Invalidates the cached GPU terrain mesh of one chunk (nothing is cached before the first draw).</summary>
+    public void InvalidateMesh(int chunkX, int chunkY)
+    {
+        if (_gpuReady)
+        {
+            _terrainRenderer.InvalidateMesh(chunkX, chunkY);
         }
     }
 

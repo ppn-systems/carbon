@@ -100,6 +100,16 @@ public sealed class GuildWarSession(Func<TcpSession?> tcp, TimeProvider? clock =
         }
     }
 
+    /// <summary>Forgets the war and its last notice (the world session ended).</summary>
+    public void Reset()
+    {
+        lock (_gate)
+        {
+            Volatile.Write(ref _current, null);
+            _lastNotice = default;
+        }
+    }
+
     private static async Task SendAsync(TcpSession session, GuildWarAction action, string targetTag)
     {
         try

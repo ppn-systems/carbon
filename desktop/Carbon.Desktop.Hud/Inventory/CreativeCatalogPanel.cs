@@ -40,7 +40,7 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
     private static readonly ColorRgba s_chestTrim = new(56, 36, 18, 255);
     private static readonly ColorRgba s_chestLock = new(244, 200, 76, 255);
 
-    private readonly ItemTooltipBuilder _tooltip = new();
+    private readonly ItemCard _card = new(comparesHeld: false);
     private readonly CachedLabel<int> _carriedQty = new();
     private readonly List<ItemTooltipLine> _simpleTipLines = new(2);
 
@@ -412,14 +412,9 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
             this.TryHitTestCatalogItem(mp, in layout, world.Items.Rules.ItemCatalog, out ItemCatalogEntry? entry) &&
             entry is not null)
         {
-            ItemSlot previewSlot = new(entry.Id, 1);
-            Span<ItemSlot> carried = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-            world.CopyInventorySlots(carried);
-            _ = _tooltip.Update(world.Items, (int)entry.Id, in previewSlot, ushort.MaxValue, world.Foods, carried);
-            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_tooltip.Lines, fonts, in layout, this.HoveredRect(mp, in layout), viewportWidth, viewportHeight, UiMetrics.BodyScale);
-            ItemRarity rarity = ItemRarityColors.GetRarity(world.Items.Rules, entry.Id);
-            ColorRgba frame = rarity == ItemRarity.Common ? UiPalette.BorderOuter : ItemRarityColors.GetBorder(rarity);
-            TooltipRenderer.DrawPanel(batch, in tip, frame, layout.Scale);
+            _ = this.FillCard(world, entry.Id);
+            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_card.Lines, fonts, in layout, this.HoveredRect(mp, in layout), viewportWidth, viewportHeight, UiMetrics.BodyScale);
+            ItemCard.DrawPanel(batch, world, entry.Id, in tip, layout.Scale);
         }
     }
 
@@ -477,13 +472,17 @@ internal sealed class CreativeCatalogPanel(HudUiState state)
             this.TryHitTestCatalogItem(mp, in layout, world.Items.Rules.ItemCatalog, out ItemCatalogEntry? entry) &&
             entry is not null)
         {
-            ItemSlot previewSlot = new(entry.Id, 1);
-            Span<ItemSlot> carried = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-            world.CopyInventorySlots(carried);
-            _ = _tooltip.Update(world.Items, (int)entry.Id, in previewSlot, ushort.MaxValue, world.Foods, carried);
-            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_tooltip.Lines, fonts, in layout, this.HoveredRect(mp, in layout), viewportWidth, viewportHeight, UiMetrics.BodyScale);
-            TooltipRenderer.DrawLines(spriteBatch, fonts, _tooltip.Lines, in tip, layout.Scale, UiMetrics.BodyScale);
+            _ = this.FillCard(world, entry.Id);
+            RectangleF tip = InventoryModalWidget.ComputeTooltipRect(_card.Lines, fonts, in layout, this.HoveredRect(mp, in layout), viewportWidth, viewportHeight, UiMetrics.BodyScale);
+            TooltipRenderer.DrawLines(spriteBatch, fonts, _card.Lines, in tip, layout.Scale, UiMetrics.BodyScale);
         }
+    }
+
+    // A catalog item sits in no inventory slot, so its card says nothing of being equipped.
+    internal IReadOnlyList<ItemTooltipLine> FillCard(IWorldReadModel world, uint itemId)
+    {
+        ItemSlot preview = new(itemId, 1);
+        return _card.Fill(world, in preview);
     }
 
     // The tab, trash slot or catalog cell under the mouse, for the tooltip's anchor.

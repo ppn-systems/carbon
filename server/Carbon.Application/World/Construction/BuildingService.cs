@@ -124,12 +124,14 @@ internal sealed class BuildingService
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
 
-            if (requireBuildTool && !this.HasBuildToolForLocked(state, structureType))
+            // A kit in the hand is its own tool: the same placement by the primary action asks for no hammer and no sight.
+            bool inHand = this.IsHoldingKitForLocked(state, structureType);
+            if (requireBuildTool && !inHand && !this.HasBuildToolForLocked(state, structureType))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0);
             }
 
-            if (!_reach.IsInSight(state.Entity, tileX, tileY))
+            if (inHand ? !_reach.IsWithinRange(state.Entity, tileX, tileY) : !_reach.IsInSight(state.Entity, tileX, tileY))
             {
                 return new WorldMutationOutcome(OpStatus.OutOfRange, 0);
             }
@@ -204,6 +206,16 @@ internal sealed class BuildingService
                 ? new WorldMutationOutcome(OpStatus.Ok, lastRevision)
                 : ConstructionService.ToOutcome(firstFailure.Code == BuildOutcomeCode.Ok ? BuildMutationOutcome.Fail(BuildOutcomeCode.InvalidArgument) : firstFailure, 0);
         }
+    }
+
+    private bool IsHoldingKitForLocked(PlayerState state, StructureKind structureType)
+    {
+        ReadOnlySpan<ItemSlot> slots = state.Inventory.Slots;
+        return state.Session.SelectedHotbarSlot < slots.Length &&
+            !slots[state.Session.SelectedHotbarSlot].IsEmpty &&
+            _itemRules().Items.TryGet(slots[state.Session.SelectedHotbarSlot].ItemId, out ItemArchetype? held) &&
+            held.Category == ItemCategory.Placeable &&
+            held.PlaceableStructureType == (byte)structureType;
     }
 
     private bool HasBuildToolForLocked(PlayerState state, StructureKind structureType) =>
@@ -361,6 +373,24 @@ internal sealed class BuildingService
         lock (_gate)
         {
             return _permissions.UpdateLocked(_players, connectionId, targetCharacterName, allow);
+        }
+    }
+
+    /// <summary>Gives or takes a right for a character the server found in another world.</summary>
+    public OpStatus TryShareWithCharacter(ulong connectionId, Guid guestCharacterId, bool allow)
+    {
+        lock (_gate)
+        {
+            return _permissions.UpdateLocked(_players, connectionId, guestCharacterId, allow);
+        }
+    }
+
+    /// <summary>Finds a character of this world by name. Takes the world lock.</summary>
+    public bool TryFindCharacter(string name, out Guid characterId)
+    {
+        lock (_gate)
+        {
+            return BuildPermissionBook.TryFindLocked(_players, name, out characterId);
         }
     }
 

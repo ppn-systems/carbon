@@ -300,17 +300,42 @@ public sealed class EnhancementTable
             raw = EnhancementOutcome.Destroyed;
         }
 
+        return Guard(raw, protection);
+    }
+
+    /// <summary>
+    /// Returns the weights, in per mille, that <see cref="Roll"/> gives each outcome of <paramref name="step"/> with
+    /// <paramref name="protection"/> spent: what a window may show the player before the attempt.
+    /// </summary>
+    /// <param name="step">Attempt row.</param>
+    /// <param name="protection">The scroll spent on the attempt, if any.</param>
+    /// <returns>The four weights; they sum to <see cref="WeightTotal"/>.</returns>
+    public static (int Success, int NoChange, int Downgrade, int Destroy) GetOdds(EnhancementStep step, EnhancementProtection? protection = null)
+    {
+        ArgumentNullException.ThrowIfNull(step);
+        Span<int> odds = stackalloc int[(int)EnhancementOutcome.Destroyed + 1];
+        odds[(int)Guard(EnhancementOutcome.Success, protection)] += step.SuccessPermille;
+        odds[(int)Guard(EnhancementOutcome.NoChange, protection)] += step.NoChangePermille;
+        odds[(int)Guard(EnhancementOutcome.Downgrade, protection)] += step.DowngradePermille;
+        odds[(int)Guard(EnhancementOutcome.Destroyed, protection)] += step.DestroyPermille;
+        return (odds[(int)EnhancementOutcome.Success], odds[(int)EnhancementOutcome.NoChange],
+            odds[(int)EnhancementOutcome.Downgrade], odds[(int)EnhancementOutcome.Destroyed]);
+    }
+
+    // What a scroll turns a rolled outcome into: the one rule both the roll and the shown odds follow.
+    private static EnhancementOutcome Guard(EnhancementOutcome outcome, EnhancementProtection? protection)
+    {
         if (protection is not { } guard)
         {
-            return raw;
+            return outcome;
         }
 
-        if (raw == EnhancementOutcome.Destroyed && guard.PreventsDestroy)
+        if (outcome == EnhancementOutcome.Destroyed && guard.PreventsDestroy)
         {
-            raw = EnhancementOutcome.Downgrade;
+            outcome = EnhancementOutcome.Downgrade;
         }
 
-        return raw == EnhancementOutcome.Downgrade && guard.PreventsDowngrade ? EnhancementOutcome.NoChange : raw;
+        return outcome == EnhancementOutcome.Downgrade && guard.PreventsDowngrade ? EnhancementOutcome.NoChange : outcome;
     }
 
     private static EnhancementStep CompileLevel(

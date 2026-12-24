@@ -243,6 +243,38 @@ public sealed class WorldTickHostedRunnerTests
         }
     }
 
+    [Fact]
+    public async Task RunAsync_WritesTheSocialSaves_WithEachPeriodicFlushAndAtShutdown()
+    {
+        RecordingLoop world = new();
+        using CancellationTokenSource cts = new();
+        int periodic = 0;
+        int final = 0;
+        WorldTickRunner runner = new(
+            world,
+            NullLogger<WorldTickRunner>.Instance,
+            cts.Cancel,
+            flushEveryTicks: 2,
+            flushSocial: () =>
+            {
+                _ = Interlocked.Increment(ref periodic);
+                return Task.CompletedTask;
+            },
+            closeSocial: () =>
+            {
+                final++;
+                return Task.CompletedTask;
+            });
+
+        Task<WorldTickStopReason> run = runner.RunAsync(cts.Token);
+        SpinWait.SpinUntil(() => Volatile.Read(ref periodic) > 0, TimeSpan.FromSeconds(30)).Should().BeTrue();
+        final.Should().Be(0);
+        await cts.CancelAsync().ConfigureAwait(true);
+        _ = await run.ConfigureAwait(true);
+
+        final.Should().Be(1);
+    }
+
     private sealed class RecordingLoop : IWorldSimulationLoop
     {
         private readonly Lock _gate = new();

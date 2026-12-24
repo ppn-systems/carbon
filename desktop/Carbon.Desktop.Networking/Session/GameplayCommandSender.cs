@@ -149,16 +149,6 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
         await _transport.SendTcpAsync(p).ConfigureAwait(false);
     }
 
-    public async Task SendSkillTrainingAsync(ulong npcNetworkId, ushort skillId, SkillTrainingOp operation)
-    {
-        using PacketScope<SkillTrainingRequest> lease = PacketFactory<SkillTrainingRequest>.Acquire();
-        SkillTrainingRequest p = lease.Value;
-        p.NpcNetworkId = npcNetworkId;
-        p.SkillId = skillId;
-        p.Operation = operation;
-        await _transport.SendTcpAsync(p).ConfigureAwait(false);
-    }
-
     public async Task SendEquipSkillAsync(byte slotIndex, ushort skillId)
     {
         using PacketScope<EntityEquipSkill> lease = PacketFactory<EntityEquipSkill>.Acquire();
@@ -266,15 +256,6 @@ internal sealed class GameplayCommandSender(IGameplayPacketTransport transport)
         p.TileX = tileX;
         p.TileY = tileY;
         p.NoRoof = noRoof;
-        await _transport.SendTcpAsync(p).ConfigureAwait(false);
-    }
-
-    public async Task SendBuildPermissionUpdateAsync(string targetCharacterName, bool allow)
-    {
-        using PacketScope<MapBuildPermissionUpdate> lease = PacketFactory<MapBuildPermissionUpdate>.Acquire();
-        MapBuildPermissionUpdate p = lease.Value;
-        p.TargetCharacterName = targetCharacterName;
-        p.Allow = allow;
         await _transport.SendTcpAsync(p).ConfigureAwait(false);
     }
 }

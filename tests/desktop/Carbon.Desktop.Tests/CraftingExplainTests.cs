@@ -179,7 +179,7 @@ public sealed class CraftingExplainTests
     private static ItemArchetype Find(Func<ItemArchetype, bool> match) =>
         Enumerable.Range(1, 1000).Select(i => s_rules.Items.TryGet((uint)i, out ItemArchetype? d) ? d : null).First(d => d is not null && match(d))!;
 
-    private static ConfigCatalog Catalog(params string[] names) =>
+    internal static ConfigCatalog Catalog(params string[] names) =>
         new(1, names.Select(Entry));
 
     private static ConfigCatalogEntry Entry(string name)

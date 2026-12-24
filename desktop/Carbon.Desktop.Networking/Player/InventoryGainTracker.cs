@@ -15,20 +15,30 @@ namespace Carbon.Desktop.Networking.Player;
 
 /// <summary>
 /// Announces what the player really gained. It counts what is carried by item and forge level, waits until the pushes of
-/// one server action have settled, and reports only a net change: moving, equipping, splitting and swapping add nothing.
-/// Food that turned into its spoiled item is a warning, and a forge level that rose at the cost of a lower one is the
-/// forge message. The caller holds the world lock.
+/// one server action have settled (a steady stream is cut at a short gap), and reports only a net change: moving, equipping, splitting and swapping add nothing.
+/// Food that turned into its spoiled item is a warning, and a level a forge reply reported as risen is the forge message. The caller holds the world lock.
 /// </summary>
 internal sealed class InventoryGainTracker
 {
     /// <summary>Seconds without a count change before the difference is announced.</summary>
     internal const float QuietSeconds = 0.25f;
 
+    /// <summary>In a stream of changes, seconds after which the next short gap announces what arrived.</summary>
+    internal const float BusySeconds = 1.25f;
+
+    /// <summary>The gap that ends the pushes of one server action inside a stream.</summary>
+    internal const float GapSeconds = 0.05f;
+
+    /// <summary>Seconds after which a stream without any gap is announced anyway.</summary>
+    internal const float MaxWaitSeconds = 1.5f;
+
     private Dictionary<(uint ItemId, byte Level), int> _baseline = new(64);
     private Dictionary<(uint ItemId, byte Level), int> _current = new(64);
     private readonly Dictionary<(uint ItemId, byte Level), int> _delta = new(64);
     private readonly List<(uint ItemId, byte Level)> _keys = new(64);
+    private readonly List<(uint ItemId, byte From, byte To)> _forged = new(4);
     private float _quiet;
+    private float _waited;
 
     /// <summary>Gets whether a change is waiting to be announced.</summary>
     public bool Pending { get; private set; }
@@ -37,14 +47,33 @@ internal sealed class InventoryGainTracker
     public void Rebase(InventoryContainer inventory)
     {
         Count(inventory, _baseline);
+        _forged.Clear();
         this.Pending = false;
     }
 
     /// <summary>Restarts the quiet window after a slot's item, forge level or quantity changed.</summary>
     public void Touch()
     {
+        if (!this.Pending)
+        {
+            _waited = 0f;
+        }
+
         this.Pending = true;
         _quiet = QuietSeconds;
+    }
+
+    /// <summary>
+    /// Takes a forge reply that moved <paramref name="itemId"/> one level to <paramref name="newLevel"/>: up when
+    /// <paramref name="rose"/>. Without it a level change is an ordinary trade.
+    /// </summary>
+    public void NoteForge(uint itemId, byte newLevel, bool rose)
+    {
+        int from = rose ? newLevel - 1 : newLevel + 1;
+        if (from is >= 0 and <= byte.MaxValue)
+        {
+            _forged.Add((itemId, (byte)from, newLevel));
+        }
     }
 
     /// <summary>Advances the quiet window and announces the net change when it ends.</summary>
@@ -63,7 +92,9 @@ internal sealed class InventoryGainTracker
         }
 
         _quiet -= dt;
-        if (_quiet > 0f)
+        _waited += dt;
+        bool gapInAStream = _waited >= BusySeconds && QuietSeconds - _quiet >= GapSeconds;
+        if (_quiet > 0f && !gapInAStream && _waited < MaxWaitSeconds)
         {
             return;
         }
@@ -147,30 +178,27 @@ internal sealed class InventoryGainTracker
         }
     }
 
-    // The same item leaving one forge level for another is the forge's work: a rise is announced, a fall is not a gain.
+    // Only the forge reply makes a level change the forge's work: a rise is announced, a fall is not a gain.
     private void AnnounceForged(SyncedItemCatalog items, Vector2 playerPosition, List<CombatFeedbackEvent> combatEvents, List<HudNotice> hudNotifications)
     {
-        for (int i = 0; i < _keys.Count; i++)
+        for (int i = 0; i < _forged.Count; i++)
         {
-            (uint ItemId, byte Level) risen = _keys[i];
-            for (int j = 0; j < _keys.Count && _delta[risen] > 0; j++)
+            (uint itemId, byte from, byte to) = _forged[i];
+            if (_delta.GetValueOrDefault((itemId, from)) >= 0 || _delta.GetValueOrDefault((itemId, to)) <= 0)
             {
-                (uint ItemId, byte Level) source = _keys[j];
-                if (source.ItemId != risen.ItemId || source.Level == risen.Level || _delta[source] >= 0)
-                {
-                    continue;
-                }
+                continue;
+            }
 
-                int count = Math.Min(_delta[risen], -_delta[source]);
-                _delta[risen] -= count;
-                _delta[source] += count;
-                if (risen.Level > source.Level)
-                {
-                    string message = GameText.Format("hud.item_forged", new TextArg("level", risen.Level), new TextArg("item", items.GetDisplayName(risen.ItemId)));
-                    combatEvents.Add(new CombatFeedbackEvent(playerPosition + new Vector2(0f, -14f), risen.Level, IsCritical: true, IsHeal: true, Label: message));
-                    hudNotifications.Add(HudNotice.Success(message));
-                }
+            _delta[(itemId, from)]++;
+            _delta[(itemId, to)]--;
+            if (to > from)
+            {
+                string message = GameText.Format("hud.item_forged", new TextArg("level", to), new TextArg("item", items.GetDisplayName(itemId)));
+                combatEvents.Add(new CombatFeedbackEvent(playerPosition + new Vector2(0f, -14f), to, IsCritical: true, IsHeal: true, Label: message));
+                hudNotifications.Add(HudNotice.Success(message));
             }
         }
+
+        _forged.Clear();
     }
 }

@@ -293,13 +293,12 @@ public sealed class ModSettingsUiTests
         ModAssetSyncBannerWidget banner = new();
         banner.IsVisible.Should().BeFalse();
 
-        banner.Update(new ModAssetSyncProgress(true, 3, 10, 300, 1000), connectionBannerVisible: false, frameDt: 0.016f);
+        banner.Update(new ModAssetSyncProgress(true, 3, 10, 300, 1000), frameDt: 0.016f);
         banner.IsVisible.Should().BeTrue();
-        banner.TopOffset.Should().Be(8f);
         banner.Text.Should().Contain("3/10").And.Contain("30%");
 
-        banner.Update(new ModAssetSyncProgress(true, 4, 10, 400, 1000), connectionBannerVisible: true, frameDt: 0.016f);
-        banner.TopOffset.Should().BeGreaterThan(8f);
+        banner.Update(new ModAssetSyncProgress(true, 4, 10, 400, 1000), frameDt: 0.016f);
+        banner.Text.Should().Contain("4/10");
 
         using ModPackIconCache cache = new();
         cache.GetOrLoad(null, null).Should().BeNull();

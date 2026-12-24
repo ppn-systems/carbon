@@ -20,7 +20,6 @@ internal sealed class WorldEventBannerWidget
     public const float ShowSeconds = 5.5f;
 
     private const float FadeSeconds = 0.7f;
-    private const float Top = 168f;
     private const float Height = 64f;
     private const float PadX = 28f;
     private const float TitleScale = 1.45f;
@@ -38,11 +37,21 @@ internal sealed class WorldEventBannerWidget
     private bool _isActiveBlood;
     private bool _isWarning;
 
+    /// <summary>Gets or sets where the banner starts this frame.</summary>
+    public float Top { get; set; } = HudTopStack.WorldEventTop;
+
+    /// <summary>Gets the banner's place in the top stack.</summary>
+    public TopCard CardOf(BitmapFont font, int viewportWidth) =>
+        this.IsVisible ? new TopCard(Box(font, viewportWidth, GameText.Get(_titleKey), GameText.Get(_subtitleKey)).Width, Height) : default;
+
     /// <summary>Gets whether the banner is currently visible.</summary>
     public bool IsVisible => _remaining > 0f && !string.IsNullOrEmpty(_titleKey);
 
+    /// <summary>Gets the bottom edge of the banner, or <c>0</c> while it is hidden.</summary>
+    public float VisibleBottom => this.IsVisible ? this.Top + Height : 0f;
+
     /// <summary>Detects server night-event state transitions and advances the banner timer.</summary>
-    public void Update(NightEventKind activeEvent, NightEventPhase phase, float frameDt)
+    public void Update(NightEventKind activeEvent, NightEventPhase phase, float frameDt, bool covered = false)
     {
         if (!_hasBaseline)
         {
@@ -73,7 +82,9 @@ internal sealed class WorldEventBannerWidget
             _lastPhase = phase;
         }
 
-        _remaining = MathF.Max(0f, _remaining - MathF.Max(0f, frameDt));
+        // Behind a window the banner waits, and keeps its full time for later.
+        _remaining = !covered ? MathF.Max(0f, _remaining - MathF.Max(0f, frameDt))
+            : _remaining > 0f ? ShowSeconds : 0f;
     }
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, int viewportWidth)
@@ -87,7 +98,7 @@ internal sealed class WorldEventBannerWidget
         byte alpha = this.Alpha(235f);
         string title = GameText.Get(_titleKey);
         string subtitle = GameText.Get(_subtitleKey);
-        RectangleF box = Box(font, viewportWidth, title, subtitle);
+        RectangleF box = Box(font, viewportWidth, title, subtitle, this.Top);
         ColorRgba border = _isActiveBlood ? s_bloodBorder : _isWarning ? s_warningBorder : UiPalette.BorderActive;
         skin.DrawInset(spriteBatch, box, WithAlpha(UiPalette.WindowFill, alpha), WithAlpha(border, alpha));
     }
@@ -102,7 +113,7 @@ internal sealed class WorldEventBannerWidget
         byte alpha = this.Alpha(255f);
         string title = GameText.Get(_titleKey);
         string subtitle = GameText.Get(_subtitleKey);
-        RectangleF box = Box(font, viewportWidth, title, subtitle);
+        RectangleF box = Box(font, viewportWidth, title, subtitle, this.Top);
         ColorRgba outline = WithAlpha(UiPalette.TextOutline, alpha);
         ColorRgba titleColor = _isActiveBlood ? s_bloodTitle : UiPalette.TextWarm;
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, title, new RectangleF(box.X, box.Y + 4f, box.Width, 34f), WithAlpha(titleColor, alpha), outline, TitleScale);
@@ -133,11 +144,11 @@ internal sealed class WorldEventBannerWidget
 
     private static ColorRgba WithAlpha(ColorRgba color, byte alpha) => new(color.R, color.G, color.B, alpha);
 
-    private static RectangleF Box(BitmapFont font, int viewportWidth, string title, string subtitle)
+    internal static RectangleF Box(BitmapFont font, int viewportWidth, string title, string subtitle, float top = HudTopStack.WorldEventTop)
     {
         float titleW = font.MeasureString(title, TextLayoutOptions.Default, TitleScale).Width;
         float subW = font.MeasureString(subtitle, TextLayoutOptions.Default, 0.94f).Width;
         float width = MathF.Min(MathF.Max(titleW, subW) + (PadX * 2f), viewportWidth - 24f);
-        return new RectangleF(MathF.Floor((viewportWidth - width) * 0.5f), Top, width, Height);
+        return new RectangleF(MathF.Floor((viewportWidth - width) * 0.5f), top, width, Height);
     }
 }
