@@ -175,6 +175,10 @@ internal sealed class WorldModalInputRouter(
         {
             startPendingLogout(flow.ReturnToTitleAsync());
         }
+        else if (act == SettingsModalAction.SignOut)
+        {
+            startPendingLogout(flow.SignOutAsync());
+        }
         else if (act == SettingsModalAction.ZoomChanged && !options.MacroView)
         {
             applyZoomPreset(hud.Settings.CameraZoomPreset);

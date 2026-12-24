@@ -138,6 +138,11 @@ public sealed class SettingsWindow : HudWindow
                 }
 
                 targets.Add(SettingsModalLayout.GetMenuReturnToTitleRect(ox, oy));
+                if (!solo)
+                {
+                    targets.Add(SettingsModalLayout.GetMenuSignOutRect(ox, oy));
+                }
+
                 break;
             case SettingsPage.Options:
                 for (int i = 0; i < SettingsOptionsPage.OptionCount; i++)

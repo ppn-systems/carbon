@@ -180,7 +180,10 @@ public sealed class HudModalLayoutCharacterizationTests
         Expect(SettingsModalLayout.GetDoneButtonRect(10f, 20f, 660f, SettingsPage.Options), 210f, 430f, 260f, 40f);
         Expect(SettingsModalLayout.GetDoneButtonRect(10f, 20f, 660f, SettingsPage.Controls), 210f, 516f, 260f, 40f);
         Expect(SettingsModalLayout.GetDoneButtonRect(10f, 20f, 880f, SettingsPage.Mods), 320f, 476f, 260f, 40f);
-        SettingsModalLayout.Frame(SettingsPage.Menu, 1280, 720).Should().Be((410f, 192f, 460f, 336f));
+        // A server's menu has one row more, for Sign out; the single player menu keeps the old frame.
+        SettingsModalLayout.Frame(SettingsPage.Menu, 1280, 720).Should().Be((410f, 166f, 460f, 388f));
+        SettingsModalLayout.Frame(SettingsPage.Menu, 1280, 720, isSingleplayer: true).Should().Be((410f, 192f, 460f, 336f));
+        Expect(SettingsModalLayout.GetMenuSignOutRect(10f, 20f), 20f, 340f, 440f, 42f);
         SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720).Should().Be((310f, 123f, 660f, 474f));
         SettingsModalLayout.Frame(SettingsPage.Audio, 1280, 720).Should().Be((310f, 123f, 660f, 474f));
         SettingsModalLayout.Frame(SettingsPage.Controls, 1280, 720).Should().Be((310f, 86f, 660f, 548f));
