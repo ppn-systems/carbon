@@ -325,4 +325,75 @@ public sealed partial class MapHandlers
             await sender.ReplyAsync(envPkt, ct).ConfigureAwait(false);
         }
     }
+
+    /// <summary>Opcode <c>0x110E</c>. Lists where the waystone used can take the player, or renames it (ADR-126).</summary>
+    [PacketOpcode(MapOpCode.WaystoneCommand)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5)]
+    [PacketTimeout(5_000)]
+    public async ValueTask HandleWaystoneCommandAsync(IPacketContext<WaystoneCommand> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        WaystoneCommand req = context.Packet;
+        IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        WaystoneCommandKind kind = req.Kind;
+        int tileX = req.TileX;
+        int tileY = req.TileY;
+        string name = req.Name ?? string.Empty;
+
+        bool valid = kind is WaystoneCommandKind.List or WaystoneCommandKind.Rename && name.Length <= WaystoneLimits.MaxNameLength;
+        WaystoneListOutcome outcome = valid
+            ? await _world.SubmitWaystoneCommandAsync(connectionId, kind, tileX, tileY, name).ConfigureAwait(false)
+            : WaystoneListOutcome.Failed(OpStatus.Invalid);
+
+        using PacketScope<WaystoneList> lease = PacketFactory<WaystoneList>.Acquire();
+        Fill(lease.Value, outcome, tileX, tileY);
+        await sender.ReplyAsync(lease.Value, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Opcode <c>0x110F</c>. Starts a prayer at a shrine within reach (ADR-126).</summary>
+    [PacketOpcode(MapOpCode.ShrinePray)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5)]
+    public ValueTask HandleShrinePrayAsync(IPacketContext<ShrinePray> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.ShrinePray, (connId, req) =>
+            _world.SubmitShrinePrayAsync(connId, req.TileX, req.TileY));
+
+    // A pooled packet keeps nothing from its last use: every field is set.
+    private static void Fill(WaystoneList packet, in WaystoneListOutcome outcome, int tileX, int tileY)
+    {
+        WaystoneEntry[] entries = outcome.Entries;
+        ulong[] ids = new ulong[entries.Length];
+        string[] names = new string[entries.Length];
+        byte[] kinds = new byte[entries.Length];
+        string[] worldIds = new string[entries.Length];
+        int[] tileXs = new int[entries.Length];
+        int[] tileYs = new int[entries.Length];
+        byte[] biomes = new byte[entries.Length];
+        for (int i = 0; i < entries.Length; i++)
+        {
+            WaystoneEntry entry = entries[i];
+            ids[i] = entry.Id;
+            names[i] = entry.Name;
+            kinds[i] = (byte)entry.Kind;
+            worldIds[i] = entry.WorldId;
+            tileXs[i] = entry.TileX;
+            tileYs[i] = entry.TileY;
+            biomes[i] = entry.Biome;
+        }
+
+        packet.Status = outcome.Status;
+        packet.TileX = tileX;
+        packet.TileY = tileY;
+        packet.Ids = ids;
+        packet.Names = names;
+        packet.Kinds = kinds;
+        packet.WorldIds = worldIds;
+        packet.TileXs = tileXs;
+        packet.TileYs = tileYs;
+        packet.Biomes = biomes;
+    }
 }

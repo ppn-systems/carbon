@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.Identity;
 using System;
 using System.Globalization;
 using Carbon.Abstractions.Configuration;
@@ -151,6 +152,13 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
     /// (<c>CARBON_OWNER_ACCOUNTS</c>, ADR-065).
     /// </summary>
     public string OwnerAccounts { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets how many accounts one client address may register in ten minutes (0 sets no limit). Every player
+    /// behind one NAT or local proxy shares the address.
+    /// </summary>
+    [IniComment("Accounts one client address may register in 10 minutes; 0 = no limit.")]
+    public int MaxRegistrationsPerAddress { get; set; } = RegistrationLimits.DefaultPerAddress;
 
     /// <summary>
     /// Gets or sets whether the singleplayer loopback user receives the configured <c>singleplayerCheatsRole</c>
@@ -316,6 +324,11 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
         if (ReadNumber(readEnv, "CARBON_PARENT_PID", 1UL, int.MaxValue) is { } parentPid)
         {
             copy.ParentPid = (int)parentPid;
+        }
+
+        if (ReadNumber(readEnv, "CARBON_MAX_REGISTRATIONS_PER_ADDRESS", 0UL, int.MaxValue) is { } registrations)
+        {
+            copy.MaxRegistrationsPerAddress = (int)registrations;
         }
 
         if (readEnv("CARBON_OWNER_ACCOUNTS") is { Length: > 0 } ownerAccounts && !string.IsNullOrWhiteSpace(ownerAccounts))
@@ -518,6 +531,7 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
             SingleplayerSecret = this.SingleplayerSecret,
             ParentPid = this.ParentPid,
             OwnerAccounts = this.OwnerAccounts,
+            MaxRegistrationsPerAddress = this.MaxRegistrationsPerAddress,
             SingleplayerAllowCheats = this.SingleplayerAllowCheats,
         };
 
@@ -556,6 +570,11 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
         if (target.GameplayEpochSeconds <= 0)
         {
             throw new InvalidOperationException("HostRuntime.GameplayEpochSeconds must be greater than 0.");
+        }
+
+        if (target.MaxRegistrationsPerAddress < 0)
+        {
+            throw new InvalidOperationException("HostRuntime.MaxRegistrationsPerAddress must be 0 (no limit) or greater.");
         }
     }
 

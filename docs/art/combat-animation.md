@@ -15,7 +15,7 @@ Every attack splits into **anticipation** (≤120 ms, shorter than monster teleg
 
 ## 2. Poses & Per-Weapon Combos
 
-- **Pose-to-pose keyframes**: `Start` (`inOut`) → `Anticipation` (`out` snap into strike) → `Contact` (squash `scaleY≈0.94`, `scaleX≈1.05`, `out`) → `Follow-through` (head/cape lag 1 key, `inOut`) → `Recovery` (`inOut`).
+- **Pose-to-pose keyframes**: `Start` (`inOut`) → `Anticipation` (`out` snap into strike) → Contact (squash `scaleY≈0.94`, `scaleX≈1.05`, `out`) → `Follow-through` (head/cape lag 1 key, `inOut`) → `Recovery` (`inOut`).
 - **Combos**: Bare hands alternate jab/hook; 1H weapons cycle forehand/backhand/thrust within 0.9 s; axes/pickaxes use overhead; bows draw/hold/release; staves raise and push.
 - **Attachment & Commit**: Held item angle = arm angle + wrist curve; rig shifts up to 2.5 units toward aim during active window across all 8 facings.
 

@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -13,7 +14,7 @@ using Carbon.Maps.Building.Structures;
 namespace Carbon.Application.World.FastTravel;
 
 /// <summary>
-/// Routes waystone cycling (<see cref="WorldPortalTargets.WaystoneNext"/>) and home recall
+/// Routes waystone travel (<see cref="WorldPortalTargets.WaystoneTravelPrefix"/>), its list and rename, and home recall
 /// (<see cref="WorldPortalTargets.WaystoneHome"/>) across loaded <see cref="AuthoritativeWorld"/> instances.
 /// </summary>
 internal sealed class WorldFastTravelRouter
@@ -47,9 +48,10 @@ internal sealed class WorldFastTravelRouter
         int portalTileY,
         out ValueTask<WorldTransferOutcome> outcomeTask)
     {
-        if (string.Equals(targetWorldId, WorldPortalTargets.WaystoneNext, StringComparison.OrdinalIgnoreCase))
+        if (targetWorldId.StartsWith(WorldPortalTargets.WaystoneTravelPrefix, StringComparison.OrdinalIgnoreCase))
         {
-            outcomeTask = this.ExecuteWaystoneCycleAsync(connectionId, portalTileX, portalTileY);
+            outcomeTask = this.ExecuteTravelAsync(
+                connectionId, targetWorldId[WorldPortalTargets.WaystoneTravelPrefix.Length..], portalTileX, portalTileY);
             return true;
         }
 
@@ -76,37 +78,66 @@ internal sealed class WorldFastTravelRouter
             : ValueTask.FromResult(WorldTransferOutcome.Failed(ownerId == 0UL ? OpStatus.NotFound : OpStatus.OutOfRange));
     }
 
-    private async ValueTask<WorldTransferOutcome> ExecuteWaystoneCycleAsync(ulong connectionId, int portalTileX, int portalTileY)
+    /// <summary>Renames the waystone used, or only lists its destinations (ADR-126 D6, D8).</summary>
+    public async ValueTask<WaystoneListOutcome> ExecuteWaystoneCommandAsync(
+        ulong connectionId,
+        WaystoneCommandKind kind,
+        int tileX,
+        int tileY,
+        string name)
     {
+        AuthoritativeWorld source = _resolveForConnection(connectionId);
+        if (kind == WaystoneCommandKind.Rename)
+        {
+            WorldMutationOutcome renamed = await source.SubmitWaystoneRenameAsync(connectionId, tileX, tileY, name).ConfigureAwait(false);
+            if (renamed.Status != OpStatus.Ok)
+            {
+                return WaystoneListOutcome.Failed(renamed.Status);
+            }
+        }
+        else if (kind != WaystoneCommandKind.List)
+        {
+            return WaystoneListOutcome.Failed(OpStatus.Invalid);
+        }
+
+        return WaystoneLists.Build(source, _worldList, _getDefaultWorld(), connectionId, tileX, tileY);
+    }
+
+    // ADR-126 D7: everything is checked again here; the list the client chose from may be old.
+    private async ValueTask<WorldTransferOutcome> ExecuteTravelAsync(ulong connectionId, string destinationId, int portalTileX, int portalTileY)
+    {
+        if (!ulong.TryParse(destinationId, NumberStyles.None, CultureInfo.InvariantCulture, out ulong id))
+        {
+            return WorldTransferOutcome.Failed(OpStatus.Invalid);
+        }
+
         AuthoritativeWorld source = _resolveForConnection(connectionId);
         if (!source.TryValidateStructureAccess(connectionId, portalTileX, portalTileY, StructureKind.Waystone, out ulong ownerId))
         {
             return WorldTransferOutcome.Failed(ownerId == 0UL ? OpStatus.NotFound : OpStatus.OutOfRange);
         }
 
-        AuthoritativeWorld hub = _getDefaultWorld();
-        if (!WaystoneTravelService.TryResolveNextWaystoneCycle(
-            _worldList,
-            ownerId,
-            source.WorldId,
-            portalTileX,
-            portalTileY,
-            hub.WorldId,
-            hub.SpawnTile,
-            out WaystoneDestination dest) ||
-            !_worlds.TryGetValue(dest.WorldId, out AuthoritativeWorld? destWorld))
+        if (source.IsTravelBarred(connectionId))
         {
-            return WorldTransferOutcome.Failed(OpStatus.NotFound);
+            return WorldTransferOutcome.Failed(OpStatus.Forbidden);
         }
 
-        Vector2 destPos = new((dest.TileX + 0.5f) * destWorld.TileSize, (dest.TileY + 0.5f) * destWorld.TileSize);
-        return await _executeWorldTransferAsync(
-            connectionId,
-            dest.WorldId,
-            null,
-            destPos,
-            false,
-            CancellationToken.None).ConfigureAwait(false);
+        AuthoritativeWorld hub = _getDefaultWorld();
+        List<WaystoneDestination> destinations = [];
+        WaystoneTravelService.CollectDestinations(_worldList, ownerId, hub.WorldId, hub.SpawnTile, destinations);
+        for (int i = 0; i < destinations.Count; i++)
+        {
+            WaystoneDestination destination = destinations[i];
+            if (WaystoneTravelService.IdOf(_worldList, in destination) == id &&
+                _worlds.TryGetValue(destination.WorldId, out AuthoritativeWorld? target))
+            {
+                Vector2 position = new((destination.TileX + 0.5f) * target.TileSize, (destination.TileY + 0.5f) * target.TileSize);
+                return await _executeWorldTransferAsync(connectionId, destination.WorldId, null, position, false, CancellationToken.None)
+                    .ConfigureAwait(false);
+            }
+        }
+
+        return WorldTransferOutcome.Failed(OpStatus.NotFound);
     }
 
     private async ValueTask<WorldTransferOutcome> ExecuteHomeRecallCoreAsync(ulong connectionId, bool notifyOutbound)

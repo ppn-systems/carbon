@@ -79,6 +79,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         [HudModalKind.Quests] = "quests",
         [HudModalKind.Mail] = null,
         [HudModalKind.Festival] = null,
+        [HudModalKind.Waystones] = null,
     };
 
     private readonly SubstituteWorldSession _fake = new();
@@ -535,6 +536,9 @@ public sealed class WindowKeyboardContractTests : IDisposable
                 break;
             case HudModalKind.Rift:
                 _state.OpenRift(1UL);
+                break;
+            case HudModalKind.Waystones:
+                _state.OpenWaystone(1, 2);
                 break;
             case HudModalKind.Mail:
                 _state.Mail = new MailContents(0, 0, [], 20L, 30L, 2, 100_000_000L);

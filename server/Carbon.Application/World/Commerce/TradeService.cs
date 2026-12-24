@@ -349,6 +349,7 @@ internal sealed class TradeService : IWorldTradeService
             WorldCommandKind.DropInventoryItem or WorldCommandKind.SplitInventorySlot or WorldCommandKind.SortInventory or
             WorldCommandKind.DestroyInventoryItem or
             WorldCommandKind.RepairItem or WorldCommandKind.EnchantItem or WorldCommandKind.SocketItem or WorldCommandKind.AllocateCharacterPoint or WorldCommandKind.EquipSkillSlot or
+            WorldCommandKind.ShrinePray or WorldCommandKind.WaystoneRename or
             WorldCommandKind.SkillTraining or WorldCommandKind.CharacterRespec or
             WorldCommandKind.CreativeSpawnItem or WorldCommandKind.CreativeFlight or
             WorldCommandKind.Respawn or WorldCommandKind.FurnaceOpen or WorldCommandKind.FurnaceTransfer or

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Load and soak bots over the real protocol. Dev-only: never referenced by server, desktop or engine projects. -->
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <RootNamespace>Carbon.LoadBots</RootNamespace>
+        <AssemblyName>Carbon.LoadBots</AssemblyName>
+        <IsAotCompatible>false</IsAotCompatible>
+        <IsTrimmable>false</IsTrimmable>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.Abstractions\Carbon.Desktop.Abstractions.csproj" />
+        <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.Networking\Carbon.Desktop.Networking.csproj" />
+        <ProjectReference Include="..\..\..\server\Carbon.Abstractions\Carbon.Abstractions.csproj" />
+        <ProjectReference Include="..\..\..\server\Carbon.Application\Carbon.Application.csproj" />
+        <ProjectReference Include="..\..\..\server\Carbon.Host\Carbon.Host.csproj" />
+        <ProjectReference Include="..\..\..\server\Carbon.Infrastructure\Carbon.Infrastructure.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.LoadBots.Tests" />
+    </ItemGroup>
+</Project>

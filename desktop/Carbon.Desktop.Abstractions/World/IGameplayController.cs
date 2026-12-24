@@ -215,6 +215,14 @@ public interface IGameplayController : IQuestActions
     /// <returns>Whether the command was sent.</returns>
     bool TrySendRiftCommand(RiftAction action, ulong npcNetworkId, byte tier) => false;
 
+    /// <summary>Lists the destinations of the waystone on the tile, or renames it (ADR-126).</summary>
+    /// <returns>Whether the command was sent.</returns>
+    bool TrySendWaystoneCommand(Carbon.Contracts.Maps.WaystoneCommandKind kind, int tileX, int tileY, string name) => false;
+
+    /// <summary>Starts a prayer at the shrine on the tile (ADR-126).</summary>
+    /// <returns>Whether the request was sent.</returns>
+    bool TryPrayAtShrine(int tileX, int tileY) => false;
+
     /// <summary>Assigns or clears an active skill bar slot (<c>0..4</c>) (ADR-048).</summary>
     bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => false;
 
