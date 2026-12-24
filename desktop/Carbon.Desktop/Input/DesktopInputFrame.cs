@@ -55,4 +55,5 @@ internal readonly record struct DesktopInputFrame(
     bool AttackPressed = false,
     bool AttackDown = false,
     bool ChatPressed = false,
-    bool RightButtonBound = false);
+    bool RightButtonBound = false,
+    bool FullscreenPressed = false);

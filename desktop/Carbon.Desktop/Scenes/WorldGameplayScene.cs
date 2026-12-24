@@ -61,7 +61,7 @@ namespace Carbon.Desktop.Scenes;
 /// <see cref="CameraRig2D"/> tracking, <see cref="WorldSceneRenderer"/> passes, <see cref="HudOverlayRenderer"/> HUD/Minimap,
 /// modal routing, telemetry, and capture hooks.
 /// </summary>
-public sealed class WorldGameplayScene : GameScene
+public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 {
     private readonly MenuFlow _flow;
     private readonly WorldSoundProbe _soundProbe = new();
@@ -143,6 +143,9 @@ public sealed class WorldGameplayScene : GameScene
     internal HudUiState HudState => _hudState;
 
     internal HudOverlayRenderer? HudRenderer => _hudRenderer;
+
+    // A death takes the frame back from the waiting row, so it waits for nothing then.
+    bool IKeyCaptureHost.IsCapturingKey => _session.LocalDeath is null && _hudRenderer?.SettingsWindow.IsCapturingKey == true;
 
     /// <summary>Gets the HUD's UI settings (tests).</summary>
     internal UiSettings Settings => _hudRenderer!.Settings;

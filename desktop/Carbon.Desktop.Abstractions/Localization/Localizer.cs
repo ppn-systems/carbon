@@ -123,6 +123,8 @@ public sealed class Localizer : ILocalizer, IOverlayLocalizer
         this.Version++;
     }
 
+    internal KeyBindings Keys => _keys;
+
     /// <summary>Gets the name of the key of <paramref name="action"/>; allocation-free.</summary>
     public string KeyName(GameAction action) => _keyNames[(int)action] ??= KeyNames.Of(_keys[action], this.Text);
 

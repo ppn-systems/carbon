@@ -28,7 +28,7 @@ public interface IAuthService
     /// <summary>
     /// Registers a new account and hashes its password.
     /// </summary>
-    Task<AuthOutcome> RegisterAsync(string username, string password, ushort protocolVersion, CancellationToken ct = default);
+    Task<AuthOutcome> RegisterAsync(string username, string password, ushort protocolVersion, string? clientAddress, CancellationToken ct = default);
 
     /// <summary>
     /// Authenticates an existing account by username and password, also counting failed

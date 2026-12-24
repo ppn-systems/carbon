@@ -33,7 +33,7 @@ internal sealed class SettingsControlsPage
         "settings.action.rest", "settings.action.chat", "settings.action.inventory", "settings.action.craft",
         "settings.action.forge", "settings.action.repair", "settings.action.build", "settings.action.rotate",
         "settings.action.demolish", "settings.action.social", "settings.action.map", "settings.action.codex",
-        "settings.action.quests", "settings.action.pets", "settings.action.hide_hud", "settings.action.screenshot",
+        "settings.action.quests", "settings.action.pets", "settings.action.hide_hud", "settings.action.screenshot", "settings.action.fullscreen",
         "settings.action.hotbar", "settings.action.hotbar", "settings.action.hotbar",
         "settings.action.hotbar", "settings.action.hotbar", "settings.action.hotbar",
         "settings.action.hotbar", "settings.action.hotbar", "settings.action.hotbar",

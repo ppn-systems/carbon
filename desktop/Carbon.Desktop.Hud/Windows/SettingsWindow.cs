@@ -81,6 +81,9 @@ public sealed class SettingsWindow : HudWindow
     /// <summary>Steps back inside the Pause/Options hierarchy on Escape; returns false when the root menu should close.</summary>
     public bool HandleSettingsEscape() => _widget.HandleEscape();
 
+    /// <summary>Gets whether the shown window has a Controls row waiting for a key.</summary>
+    public bool IsCapturingKey => _surface.State.IsVisible && _surface.State.ShowSettingsModal && _widget.IsCapturingKey;
+
     /// <summary>
     /// Gives this frame's input to a Controls row waiting for a key; while it returns <see langword="true"/> nothing else
     /// reads the frame.

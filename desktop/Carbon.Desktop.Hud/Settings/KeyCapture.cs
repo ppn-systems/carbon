@@ -63,7 +63,7 @@ internal sealed class KeyCapture
 
         for (MouseButton button = MouseButton.Left; button <= MouseButton.Button5; button++)
         {
-            if (mouse.IsButtonPressed(button))
+            if (mouse.IsButtonPressed(button) && KeyBindings.CanBind(action, InputBinding.Of((InputButton)button)))
             {
                 return this.Bind(action, InputBinding.Of((InputButton)button), keys);
             }
@@ -84,7 +84,7 @@ internal sealed class KeyCapture
                 continue;
             }
 
-            // A fixed key, or Tab for anything but the target lock, is ignored: the page keeps waiting.
+            // A fixed key, or one this action cannot take (KeyBindings.CanBind), is ignored: the page keeps waiting.
             InputBinding binding = InputBinding.Of((InputKey)key, ctrl);
             if (!binding.IsNone && KeyBindings.CanBind(action, binding))
             {
@@ -92,7 +92,7 @@ internal sealed class KeyCapture
             }
         }
 
-        return _modifier != Key.Unknown && !keyboard.IsKeyDown(_modifier) && this.Bind(action, InputBinding.Of((InputKey)_modifier), keys);
+        return _modifier != Key.Unknown && !keyboard.IsKeyDown(_modifier) && KeyBindings.CanBind(action, InputBinding.Of((InputKey)_modifier)) && this.Bind(action, InputBinding.Of((InputKey)_modifier), keys);
     }
 
     private bool Bind(GameAction action, InputBinding binding, KeyBindings keys)

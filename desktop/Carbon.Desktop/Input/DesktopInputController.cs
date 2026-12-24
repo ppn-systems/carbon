@@ -127,7 +127,8 @@ internal static class DesktopInputController
             AttackPressed: read.Pressed(GameAction.Attack),
             AttackDown: read.Down(GameAction.Attack),
             ChatPressed: read.Pressed(GameAction.Chat),
-            RightButtonBound: keys.Uses(InputButton.Right));
+            RightButtonBound: keys.Uses(InputButton.Right),
+            FullscreenPressed: read.Pressed(GameAction.Fullscreen));
     }
 
     // Reads one action's binding. A plain key gives way to a Ctrl binding of the

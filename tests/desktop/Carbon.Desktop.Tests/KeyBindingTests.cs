@@ -7,9 +7,13 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Input;
+using Carbon.Graphics.Windowing.Abstractions;
+using Carbon.Graphics.Windowing.Configuration;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
+using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
 
@@ -286,6 +290,62 @@ public sealed class KeyBindingTests : IDisposable
         keys[GameAction.LockTarget].Should().Be(InputBinding.Of(InputKey.Space));
         keys[GameAction.Jump].Should().Be(InputBinding.None);
     }
+
+    [Theory]
+    [InlineData(InputKey.F11)]
+    [InlineData(InputKey.F9)]
+    public void FullscreenShortcut_ItsKey_TogglesTheWindow(InputKey key)
+    {
+        KeyBindings keys = new();
+        _ = keys.Assign(GameAction.Fullscreen, InputBinding.Of(key));
+
+        Press((Key)key, keys, capturing: false).Received(1).SetDisplayMode(WindowDisplayMode.Borderless);
+    }
+
+    [Fact]
+    public void FullscreenShortcut_WhileARowWaitsOrOnItsOldKey_DoesNothing()
+    {
+        KeyBindings keys = new();
+
+        Press(Key.F11, keys, capturing: true).DidNotReceive().SetDisplayMode(Arg.Any<WindowDisplayMode>());
+        _ = keys.Assign(GameAction.Fullscreen, InputBinding.Of(InputKey.F9));
+        Press(Key.F11, keys, capturing: false).DidNotReceive().SetDisplayMode(Arg.Any<WindowDisplayMode>());
+    }
+
+    [Fact]
+    public void Fullscreen_TakesOnlyAKeyThatTypesNothing()
+    {
+        UiSettings settings = UiSettings.LoadOrDefault(_path);
+        SettingsModalWidget widget = OpenControls();
+        this.ClickRow(widget, settings, GameAction.Fullscreen);
+
+        _ = Poll(widget, settings, Key.P);
+        widget.CapturingAction.Should().Be(GameAction.Fullscreen, "a letter would switch the window while typing");
+        _ = Poll(widget, settings, Key.F12);
+
+        settings.Keys[GameAction.Fullscreen].Should().Be(InputBinding.Of(InputKey.F12));
+        settings.Keys[GameAction.Screenshot].Should().Be(InputBinding.Of(InputKey.F11), "a key in use swaps");
+
+        _ = settings.Keys.Assign(GameAction.Jump, InputBinding.Of(InputKey.F12));
+        settings.Keys[GameAction.Fullscreen].Should().Be(InputBinding.None, "a letter would switch the window while typing, so the swap clears it");
+    }
+
+    private static IGameWindow Press(Key key, KeyBindings keys, bool capturing)
+    {
+        bool[] down = new bool[512];
+        down[(int)key] = true;
+        IInputState input = Substitute.For<IInputState>();
+        input.Keyboard.Returns(new KeyboardSnapshot(down, new bool[512]));
+        input.Mouse.Returns(new MouseSnapshot(Vector2.Zero, Vector2.Zero, Vector2.Zero, new bool[16], new bool[16]));
+        IGameWindow window = Substitute.For<IGameWindow>();
+        window.Input.Returns(input);
+        window.DisplayMode.Returns(WindowDisplayMode.Windowed);
+        window.LastFullMode.Returns(WindowDisplayMode.Borderless);
+        FullscreenShortcut.Apply(window, new Scene(capturing), keys);
+        return window;
+    }
+
+    private sealed record Scene(bool IsCapturingKey) : IKeyCaptureHost;
 
     private static SettingsModalWidget OpenControls()
     {

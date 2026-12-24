@@ -92,6 +92,9 @@ public enum GameAction
     /// <summary>Saves a screenshot.</summary>
     Screenshot,
 
+    /// <summary>Switches between a window and the last full screen mode. Alt+Enter does so too, and stays fixed.</summary>
+    Fullscreen,
+
     /// <summary>Selects hotbar slot 1.</summary>
     Hotbar1,
 

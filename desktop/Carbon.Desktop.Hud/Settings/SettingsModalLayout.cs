@@ -25,7 +25,7 @@ internal static class SettingsModalLayout
     internal const float ModsPanelW = 880f;
     internal const float ModsPanelH = 510f;
     internal const float ControlsFirstRowY = 92f;
-    internal const float ControlsRowStep = 26f;
+    internal const float ControlsRowStep = 24f;
     internal const float ControlsCardHeight = 434f;
     internal const float CheatsConfirmW = 460f;
     internal const float CheatsConfirmH = 224f;

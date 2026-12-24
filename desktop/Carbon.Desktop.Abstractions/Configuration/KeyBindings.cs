@@ -18,7 +18,7 @@ public sealed class KeyBindings
     [
         "move_up", "move_down", "move_left", "move_right", "sprint", "jump", "attack", "lock_target", "interact",
         "harvest", "door", "drop", "rest", "chat", "inventory", "craft", "forge", "repair", "build", "rotate",
-        "demolish", "social", "map", "codex", "quests", "pets", "hide_hud", "screenshot",
+        "demolish", "social", "map", "codex", "quests", "pets", "hide_hud", "screenshot", "fullscreen",
         "hotbar_1", "hotbar_2", "hotbar_3", "hotbar_4", "hotbar_5", "hotbar_6", "hotbar_7", "hotbar_8", "hotbar_9",
         "skill_slot_1", "skill_slot_2", "skill_slot_3", "skill_slot_4", "skill_slot_5", "skill_slot_6", "skill_slot_7",
         "skill_slot_8", "skill_slot_9",
@@ -30,7 +30,7 @@ public sealed class KeyBindings
         Bind(InputKey.W), Bind(InputKey.S), Bind(InputKey.A), Bind(InputKey.D), Bind(InputKey.ShiftLeft), Bind(InputKey.Space), InputBinding.Of(InputButton.Left),
         Bind(InputKey.Tab), Bind(InputKey.F), Bind(InputKey.G), Bind(InputKey.V), Bind(InputKey.X), Bind(InputKey.T), Bind(InputKey.Slash), Bind(InputKey.E), Bind(InputKey.C),
         Bind(InputKey.U), Bind(InputKey.N), Bind(InputKey.B), Bind(InputKey.R), Bind(InputKey.Z), Bind(InputKey.O), Bind(InputKey.M), Bind(InputKey.J), Bind(InputKey.L), Bind(InputKey.K),
-        Bind(InputKey.F1), Bind(InputKey.F12),
+        Bind(InputKey.F1), Bind(InputKey.F12), Bind(InputKey.F11),
         Bind(InputKey.Number1), Bind(InputKey.Number2), Bind(InputKey.Number3), Bind(InputKey.Number4), Bind(InputKey.Number5), Bind(InputKey.Number6),
         Bind(InputKey.Number7), Bind(InputKey.Number8), Bind(InputKey.Number9),
 
@@ -62,8 +62,21 @@ public sealed class KeyBindings
     /// <summary>Returns the binding <paramref name="action"/> starts with.</summary>
     public static InputBinding Default(GameAction action) => s_defaults[(int)action];
 
-    /// <summary>Returns whether <paramref name="action"/> may take <paramref name="binding"/>: Tab also walks a window's controls, so only the target lock has it.</summary>
-    public static bool CanBind(GameAction action, InputBinding binding) => binding.Key != InputKey.Tab || action == GameAction.LockTarget;
+    /// <summary>
+    /// Returns whether <paramref name="action"/> may take <paramref name="binding"/>. Tab also walks a window's controls,
+    /// so only the target lock has it. Full screen works while the player types, so it takes only a key that types
+    /// nothing: a function key, a Ctrl binding or a side mouse button.
+    /// </summary>
+    public static bool CanBind(GameAction action, InputBinding binding)
+    {
+        if (action == GameAction.Fullscreen && !binding.IsNone)
+        {
+            return binding.Ctrl || binding.Key is >= InputKey.F1 and <= InputKey.F25 ||
+                binding.Button is InputButton.Button4 or InputButton.Button5;
+        }
+
+        return binding.Key != InputKey.Tab || action == GameAction.LockTarget;
+    }
 
     /// <summary>Returns whether some action is bound to Ctrl with <paramref name="key"/>.</summary>
     public bool HasCtrlBinding(InputKey key) => _modified.Contains(key);

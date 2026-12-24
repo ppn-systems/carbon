@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Hud.Settings;
@@ -23,7 +24,7 @@ namespace Carbon.Desktop.Scenes;
 /// (Zoom, Graphics, Display &amp; Interface, Music &amp; Sounds, Controls, Language, UI Scale, Pixel Art), delegating
 /// detailed pages to <see cref="SettingsModalWidget"/> and dedicated <see cref="LanguageScene"/>.
 /// </summary>
-internal sealed class MenuSettingsScene : MenuScene
+internal sealed class MenuSettingsScene : MenuScene, IKeyCaptureHost
 {
     private const float GridWidth = 660f;
 
@@ -47,6 +48,8 @@ internal sealed class MenuSettingsScene : MenuScene
     private int _draggedAudioSlider = -1;
     private bool _audioDragDirty;
     private Vector2? _hoverPos;
+
+    bool IKeyCaptureHost.IsCapturingKey => _widget.IsCapturingKey;
 
     public MenuSettingsScene(MenuFlow flow, UiSettings? settings = null)
         : base(nameof(MenuSettingsScene), flow, "options")

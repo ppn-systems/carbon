@@ -11,6 +11,7 @@ using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Diagnostics;
+using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.Singleplayer;
@@ -123,6 +124,7 @@ internal static class DesktopApplication
             window.Update += (_, dt) =>
             {
                 frameStats?.BeginFrame();
+                FullscreenShortcut.Apply(window, sceneDirector?.CurrentScene, GameText.Keys);
                 sceneDirector?.Update(dt);
                 audio?.Update((float)dt);
             };
