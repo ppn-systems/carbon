@@ -114,7 +114,9 @@ internal sealed class SettingsModalWidget
     internal RectangleF FocusRect(int index, int viewportWidth, int viewportHeight)
     {
         (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight);
-        return index >= this.FocusCount - 1 ? GetDoneButtonRect(ox, oy, w, _page) : GetOptionButtonRect(ox, oy, index / 2, index % 2);
+        return index >= this.FocusCount - 1 ? GetDoneButtonRect(ox, oy, w, _page)
+            : _page == SettingsPage.Options ? GetDisplayOptionRect(ox, oy, index)
+            : GetOptionButtonRect(ox, oy, index / 2, index % 2);
     }
 
     /// <summary>Gets whether keyboard stop <paramref name="index"/> is a volume slider.</summary>
@@ -473,14 +475,14 @@ internal sealed class SettingsModalWidget
     internal static RectangleF GetDoneButtonRectForTesting(int viewportWidth, int viewportHeight, bool controlsPage, bool isSingleplayer = false)
     {
         float w = controlsPage ? ControlsPanelW : OptionsPanelW;
-        float h = controlsPage ? ControlsPanelH : (isSingleplayer ? OptionsSingleplayerPanelH : OptionsPanelH);
+        float h = controlsPage ? ControlsPanelH : (isSingleplayer ? DisplaySingleplayerPanelH : DisplayPanelH);
         (float ox, float oy) = OriginFor(w, h, viewportWidth, viewportHeight);
         return GetDoneButtonRect(ox, oy, w, controlsPage ? SettingsPage.Controls : SettingsPage.Options, isSingleplayer);
     }
 
     internal static RectangleF GetLocalCheatsButtonRectForTesting(int viewportWidth, int viewportHeight)
     {
-        (float ox, float oy) = OriginFor(OptionsPanelW, OptionsSingleplayerPanelH, viewportWidth, viewportHeight);
+        (float ox, float oy) = OriginFor(OptionsPanelW, DisplaySingleplayerPanelH, viewportWidth, viewportHeight);
         return GetLocalCheatsButtonRect(ox, oy);
     }
 

@@ -166,7 +166,7 @@ public sealed class WorldGameplayScene : GameScene
             LocalCheatsEnabled = _flow.IsSingleplayer && _flow.ActiveLocalWorld?.AllowCheats == true,
             LocalCheatsUsed = _flow.IsSingleplayer && (_flow.ActiveLocalWorld?.CheatsUsed == true || _flow.ActiveLocalWorld?.AllowCheats == true),
         };
-        _hudRenderer = new HudOverlayRenderer(context.Device, _worldRenderer.VectorArt, _hudState, _flow.Ui) { PlayPlace = _flow.PlayPlace };
+        _hudRenderer = new HudOverlayRenderer(context.Device, _worldRenderer.VectorArt, _hudState, _flow.Ui) { PlayPlace = _flow.PlayPlace, Window = _flow.Window };
         if (_flow.Audio is not null)
         {
             _sound = new WorldSoundDirector(_flow.Audio);
