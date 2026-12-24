@@ -54,6 +54,8 @@ Selling what 64 plots grow, raw or cooked, earns at most 40 % of hunting at leve
 
 Table `farm_plots` (migration `0040_farm_plots`). Plots, the chunks that hold their structures and the characters' bags are saved in one transaction.
 
+A harvest is saved at once, and after that harvest saves start at most once a second, each carrying every harvest since the last one. A guild vault, auction or mail commit that writes the harvester's bag waits for that save first.
+
 A character who leaves the Overworld while plots are unsaved is saved with them. If that save fails, no other world saves the character until a later Overworld flush has committed both; meanwhile their bag is locked and they cannot change world again.
 
 ## Screens

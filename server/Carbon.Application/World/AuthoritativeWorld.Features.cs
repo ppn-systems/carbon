@@ -1270,6 +1270,8 @@ public sealed partial class AuthoritativeWorld :
     /// <summary>Gets whether a character that left this world still has to be saved here with the plots.</summary>
     internal bool OwesCharacterSaves => _farming.OwesCharacterSaves;
 
+    private Task SaveHarvestBeforeHoldLocked(Guid characterId) => _farming.SaveHarvestBeforeHoldLocked(characterId);
+
     /// <summary>Gets the save started by the latest harvest.</summary>
     internal Task HarvestSave => _farming.HarvestSave;
 

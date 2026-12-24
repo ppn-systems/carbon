@@ -78,38 +78,16 @@ internal sealed class WorldSaveService
     public async Task<List<Exception>?> SaveRowsGatedAsync(CancellationToken ct)
     {
         List<Exception>? failures = null;
-        try
-        {
-            List<TraderSalesRecord> sales;
-            lock (_gate)
-            {
-                sales = _trade.DrainDirtyLocked();
-            }
-
-            try
-            {
-                await _trade.SaveAsync(sales, ct).ConfigureAwait(false);
-            }
-            catch
-            {
-                lock (_gate)
-                {
-                    _trade.RequeueLocked(sales);
-                }
-
-                throw;
-            }
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            (failures ??= []).Add(ex);
-        }
-
+        List<TraderSalesRecord> sales;
         TreasureHuntLedger.Batch hunts;
         WorldPersistenceFlusher.FlushBatch batch;
         List<Guid> traded = [];
+
+        // One lock for everything: the flush runs beside the tick, so a second lock would let a bag hold a purchase whose
+        // trader sale was drained before it.
         lock (_gate)
         {
+            sales = _trade.DrainDirtyLocked();
             hunts = _treasureLedger.CollectLocked();
             foreach (PlayerState state in _players.Values)
             {
@@ -133,6 +111,30 @@ internal sealed class WorldSaveService
             batch = _flusher.CollectLocked(_persistence, _players.Values, _clock.CurrentTick, _time.GetUtcNow());
             _farming.PlotsSaving = batch.Farm is not null;
         }
+
+        try
+        {
+            try
+            {
+                await _trade.SaveAsync(sales, ct).ConfigureAwait(false);
+            }
+            catch
+            {
+                lock (_gate)
+                {
+                    _trade.RequeueLocked(sales);
+                }
+
+                throw;
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            (failures ??= []).Add(ex);
+        }
+
+        // After the collect and before the bags: a rift reward in a collected wallet has its day's count stored first.
+        await _rift.SaveRiftProgressAsync(ct).ConfigureAwait(false);
 
         bool huntsFailed = false;
         try
@@ -195,7 +197,6 @@ internal sealed class WorldSaveService
     {
         List<Exception>? failures = null;
         await _tower.SaveTowerBestAsync(ct).ConfigureAwait(false);
-        await _rift.SaveRiftProgressAsync(ct).ConfigureAwait(false); // Before the wallets below.
 
         // The gate is held over the whole save, so an older farm plot row never lands after a newer one (ADR-103).
         await _treasureLedger.EnterAsync(ct).ConfigureAwait(false);
@@ -227,7 +228,13 @@ internal sealed class WorldSaveService
         }
 
         // ADR-097: a war result being written is waited for; a failed write was logged and never faults the flush.
-        if (_warSaves() is { } warSaves)
+        Task? pendingWarSaves;
+        lock (_gate)
+        {
+            pendingWarSaves = _warSaves();
+        }
+
+        if (pendingWarSaves is { } warSaves)
         {
             await warSaves.ConfigureAwait(false);
         }

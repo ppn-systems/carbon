@@ -112,6 +112,15 @@ internal sealed class StaminaService
         return false;
     }
 
+    // The client predicts a steady drain, so the bar goes out at the regular rate, and at once only when it runs dry.
+    private void SyncIfDrainedEmpty(PlayerState state)
+    {
+        if (state.Stamina.IsExhausted)
+        {
+            state.IsStatsDirty = true;
+        }
+    }
+
     /// <summary>Drains one tick of sprinting; returns whether the player may sprint this tick.</summary>
     /// <param name="state">Player.</param>
     /// <param name="deltaSeconds">Tick length.</param>
@@ -134,7 +143,7 @@ internal sealed class StaminaService
             return false;
         }
 
-        state.IsStatsDirty = true;
+        this.SyncIfDrainedEmpty(state);
         return true;
     }
 
@@ -160,7 +169,7 @@ internal sealed class StaminaService
 
         if (state.Stamina.TryDrain(this.Config.BuildWorkPerSecond * deltaSeconds, this.Config) && this.Config.BuildWorkPerSecond > 0f)
         {
-            state.IsStatsDirty = true;
+            this.SyncIfDrainedEmpty(state);
         }
     }
 
@@ -192,7 +201,7 @@ internal sealed class StaminaService
         StaminaTickOutcome result = StaminaTick.Step(ref state.Stamina, this.Config, in input);
         if (result.IsDrained)
         {
-            state.IsStatsDirty = true;
+            this.SyncIfDrainedEmpty(state);
         }
 
         return result;

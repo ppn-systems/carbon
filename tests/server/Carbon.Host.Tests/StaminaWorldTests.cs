@@ -41,6 +41,18 @@ public sealed class StaminaWorldTests
     }
 
     [Fact]
+    public async Task StepFixedTick_SteadySprint_SendsTheStatsAtTheRegularRateOnly()
+    {
+        using StaminaWorld f = await StaminaWorld.CreateAsync(stamina: 100f).ConfigureAwait(true);
+        f.Step(1);
+        f.Sink.StatsSyncs.Clear();
+
+        f.Sprint(TicksPerSecond);
+
+        f.Sink.StatsSyncs.Should().HaveCount(TicksPerSecond / 10, "the client predicts the drain");
+    }
+
+    [Fact]
     public async Task StepFixedTick_SprintedEmpty_ExhaustedBlocksSprintUntilTheRecoverFraction()
     {
         using StaminaWorld f = await StaminaWorld.CreateAsync(stamina: 15f).ConfigureAwait(true);
