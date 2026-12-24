@@ -46,7 +46,8 @@ namespace Carbon.Application.World;
 public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
     INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
-    IPlayerFates, ISystemNotices
+    IPlayerFates, ISystemNotices,
+    IPlayerGrowth
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
@@ -61,6 +62,8 @@ public sealed partial class AuthoritativeWorld :
 
     // Set around a build job step, so the completion callback knows whose work finished.
     private PlayerState? _buildingPlayer;
+
+    private readonly QuestService _questService;
 
     /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
     private readonly TreasureHuntLedger _treasureLedger;
@@ -417,4 +420,59 @@ public sealed partial class AuthoritativeWorld :
 
     private void OnAchievementDeedLocked(PlayerState state, AchievementDeed deed, uint subject = 0U, uint amount = 1U) =>
         _achievementRecorder.OnAchievementDeedLocked(state, deed, subject, amount);
+
+    void IPlayerGrowth.GrantPowerAndPotential(PlayerState state, ulong amount) => this.GrantPowerAndPotentialLocked(state, amount);
+
+    void IPlayerGrowth.SyncStats(PlayerState state, bool leveledUp) => this.EnqueueStatsSyncLocked(state, leveledUp);
+
+    void IPlayerGrowth.StageLevelChange(PlayerState state) => this.StageLevelChangeLocked(state);
+
+    // Quests.
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitQuestAcceptAsync(ulong connectionId) =>
+        _commands.SubmitAsync(WorldCommandKind.QuestAccept, connectionId, arg0: 0);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitQuestTurnInAsync(ulong connectionId, ulong npcNetworkId) =>
+        _commands.SubmitEntityCommandAsync(WorldCommandKind.QuestTurnIn, connectionId, npcNetworkId, 0);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitQuestTrackAsync(ulong connectionId, bool tracked) =>
+        _commands.SubmitAsync(WorldCommandKind.QuestTrack, connectionId, arg0: tracked ? (ushort)1 : (ushort)0);
+
+    /// <inheritdoc cref="QuestService.TryAcceptQuest"/>
+    public OpStatus TryAcceptQuest(ulong connectionId) => _questService.TryAcceptQuest(connectionId);
+
+    /// <inheritdoc cref="QuestService.TryTurnInQuest"/>
+    public OpStatus TryTurnInQuest(ulong connectionId, ulong npcNetworkId) => _questService.TryTurnInQuest(connectionId, npcNetworkId);
+
+    /// <inheritdoc cref="QuestService.TryTrackQuest"/>
+    public OpStatus TryTrackQuest(ulong connectionId, bool tracked) => _questService.TryTrackQuest(connectionId, tracked);
+
+    private void EnterQuestLocked(PlayerState state) => _questService.EnterQuestLocked(state);
+
+    private void OnPlayerDeedLocked(PlayerState state, PlayerDeed deed, uint target, int count = 1) =>
+        _questService.OnPlayerDeedLocked(state, deed, target, count);
+
+    private void RefreshQuestLocked(PlayerState state) => _questService.RefreshQuestLocked(state);
+
+    // Construction reports no builder: the finished structure's owner is the player who did it.
+    private void OnStructureCompletedLocked(int tileX, int tileY, StructureKind kind)
+    {
+        _chests.OnStructureCompletedLocked(tileX, tileY, kind);
+        if (_buildingPlayer is { } builder)
+        {
+            this.OnAchievementDeedLocked(builder, AchievementDeed.StructureBuilt, (uint)kind);
+        }
+
+        foreach (KeyValuePair<ulong, PlayerState> player in _players)
+        {
+            if (_construction.IsOwnedBy(tileX, tileY, StructureOwners.OwnerIdOf(player.Value.SourceCharacter.Id)))
+            {
+                this.OnPlayerDeedLocked(player.Value, PlayerDeed.Build, (uint)kind);
+                return;
+            }
+        }
+    }
 }

@@ -476,7 +476,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             () => _currentTick,
             this.TileSize,
             MonsterLayer);
-        _quests = QuestRules.Compile(dependencies.Quests ?? Carbon.Progression.Quests.QuestCatalog.Embedded, _creatureCatalog, _itemRules.ItemCatalog, _npcs);
         _construction.SetStructureLifecycleCallbacks(_chests.OnStructureRemovedLocked, this.OnStructureCompletedLocked);
         _defence = new DefenceGrounds(_chunkWorld, _construction.Permissions, _flusher.MarkTileDirty)
         {
@@ -549,6 +548,12 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             this, _treasure);
 
         _achievementRecorder = new Deeds.AchievementRecorder(this.IsRiftWorld);
+
+        QuestRules quests = QuestRules.Compile(
+            dependencies.Quests ?? Carbon.Progression.Quests.QuestCatalog.Embedded, _creatureCatalog, _itemRules.ItemCatalog, _npcs);
+        _questService = new Quests.QuestService(
+            _gate, _players, _simulation, _chunkWorld, _construction, _actorsByNetworkId, _outbound, _progressionService, () => _itemRules,
+            _persistence, quests, this.IsRiftWorld, this, this, this, this, this);
 
         this.PrepareWorldBossSites();
     }
