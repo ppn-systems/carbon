@@ -175,7 +175,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     private readonly OutboundTickBuffer _outbound = new();
     private readonly List<ulong> _aoiRecipientsScratch = new(64);
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _mutationSlotScratch = new(8);
-    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _spoiledSlotsScratch = new(8);
     private readonly List<CooldownEntry> _immediateCooldownScratch = new(16);
     private readonly List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)> _respawnedPropsScratch = new(16);
     private readonly List<ulong> _killedByTrapScratch = new(4);
@@ -564,6 +563,11 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
 
         _mounts = new Mounts.MountService(
             _simulation, _chunkWorld, _statusEffects, _outbound, () => _itemRules, this.WorldKind, this.GeneratorKind, this, this);
+
+        _survival = new Needs.SurvivalService(
+            _gate, _players, _simulation, _chunkWorld, _needs, () => _itemRules, _statusEffects, _outbound, _codex, _actions,
+            new Needs.RoomComfort(_simulation, _chunkWorld, _construction, _needs, this.TileSize), this.TileSize, this.TickRate,
+            this.IsArenaWorld, this, this, this, this, this, this, this);
 
         this.PrepareWorldBossSites();
     }

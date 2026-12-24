@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Needs;
 using Carbon.Application.World.Mounts;
 using Carbon.Application.World.Boats;
 using Carbon.Application.World.Parties;
@@ -53,7 +54,7 @@ public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
     INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
     IPlayerFates, ISystemNotices,
-    IPlayerGrowth, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear
+    IPlayerGrowth, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IHeldItemWear, ICombatHits, IBoutDefeats, ICasts
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
@@ -79,6 +80,10 @@ public sealed partial class AuthoritativeWorld :
     private readonly BoatService _boats;
 
     private readonly MountService _mounts;
+
+    private const float SpoilageStepSeconds = 1f;
+
+    private readonly SurvivalService _survival;
 
     /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
     private readonly TreasureHuntLedger _treasureLedger;
@@ -567,4 +572,47 @@ public sealed partial class AuthoritativeWorld :
     private void UnsaddleForDuelLocked(PlayerState state) => _mounts.UnsaddleForDuelLocked(state);
 
     private void UnsaddleOnHitLocked(PlayerState victim) => _mounts.UnsaddleOnHitLocked(victim);
+
+    void ICombatHits.QueueHit(
+        Vector2 worldPos,
+        ulong attackerNetworkId,
+        ulong defenderNetworkId,
+        float damage,
+        float remainingHealth,
+        bool isCritical,
+        bool isKilled,
+        ushort statusEffectId,
+        byte statusEffectLevel) =>
+        this.QueueCombatHitLocked(
+            worldPos, attackerNetworkId, defenderNetworkId, damage, remainingHealth, isCritical, isKilled, statusEffectId, statusEffectLevel);
+
+    void IBoutDefeats.Defeat(PlayerState state, bool byEnemy) => this.DefeatFighterLocked(state, byEnemy);
+
+    void ICasts.CancelCast(PlayerState state) => this.EndFishingLocked(state, FishingPhase.Cancelled);
+
+    // Survival.
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitSetRestingAsync(ulong connectionId, bool rest) =>
+        _commands.SubmitAsync(WorldCommandKind.SetResting, connectionId, rest ? (ushort)1 : (ushort)0);
+
+    /// <inheritdoc cref="SurvivalService.TrySetResting"/>
+    public OpStatus TrySetResting(ulong connectionId, bool rest) => _survival.TrySetResting(connectionId, rest);
+
+    private bool IsPlayerMovingLocked(PlayerState state) => _survival.IsPlayerMovingLocked(state);
+
+    private void PrepareNeedsForTickLocked(PlayerState state, bool isSprinting) => _survival.PrepareNeedsForTickLocked(state, isSprinting);
+
+    private bool TryBeginEatingActiveSlotLocked(PlayerState state, in ItemSlot activeSlot) =>
+        _survival.TryBeginEatingActiveSlotLocked(state, in activeSlot);
+
+    private void AdvanceFoodSpoilageLocked(float elapsedSeconds) => _survival.AdvanceFoodSpoilageLocked(elapsedSeconds);
+
+    private void ProcessSurvivalEventsLocked() => _survival.ProcessSurvivalEventsLocked();
+
+    private void InterruptMealOnDamageLocked(PlayerState victim) => _survival.InterruptMealOnDamageLocked(victim);
+
+    private void WakeLocked(PlayerState state) => _survival.WakeLocked(state);
+
+    private void ResetNeedsAfterDeathLocked(PlayerState state) => _survival.ResetNeedsAfterDeathLocked(state);
 }
