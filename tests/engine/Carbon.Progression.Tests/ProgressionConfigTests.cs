@@ -2,6 +2,7 @@
 
 using System;
 using System.IO;
+using System.Text.Json;
 using Carbon.Contracts.Entities;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -41,6 +42,55 @@ public sealed class ProgressionConfigTests
         for (int lv = 1; lv <= s_config.MaxLevel; lv++)
         {
             fromDisk.GetStagePowerThreshold(lv).Should().Be(s_config.GetStagePowerThreshold(lv), "the embedded copy is built from resources/config");
+        }
+    }
+
+    [Fact]
+    public void ShippedFile_AttributeCostsRealmsAndKillRewards_AreWhatTheConfigEvaluates()
+    {
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(Path.Combine(FindConfigDirectory(), "progression.json")));
+        JsonElement root = document.RootElement;
+
+        foreach (PrimaryAttributeId attribute in s_attributes)
+        {
+            string key = JsonNamingPolicy.CamelCase.ConvertName(attribute.ToString());
+            JsonElement shipped = root.GetProperty("attributeCosts").GetProperty(key);
+            AttributeCostConfig cost = s_config.GetAttributeCost(attribute);
+            cost.BaseCost.Should().Be(shipped.GetProperty("baseCost").GetUInt64(), key);
+            cost.LinearCost.Should().Be(shipped.GetProperty("linearCost").GetUInt64(), key);
+            cost.QuadraticCost.Should().Be(shipped.GetProperty("quadraticCost").GetUInt64(), key);
+            cost.MaxSteps.Should().Be(shipped.GetProperty("maxSteps").GetUInt32(), key);
+        }
+
+        JsonElement tiers = root.GetProperty("powerRealms").GetProperty("tiers");
+        s_config.PowerRealms.Tiers.Should().HaveCount(tiers.GetArrayLength());
+        for (int i = 0; i < tiers.GetArrayLength(); i++)
+        {
+            PowerRealmTierConfig realm = s_config.PowerRealms.Tiers[i];
+            realm.Tier.Should().Be(tiers[i].GetProperty("tier").GetByte());
+            realm.Code.Should().Be(tiers[i].GetProperty("code").GetString());
+            realm.MinPower.Should().Be(tiers[i].GetProperty("minPower").GetUInt64());
+            realm.MaxCoreSteps.Should().Be(tiers[i].GetProperty("maxCoreSteps").GetUInt32());
+            realm.MaxSpecialSteps.Should().Be(tiers[i].GetProperty("maxSpecialSteps").GetUInt32());
+        }
+
+        JsonElement kill = root.GetProperty("experience").GetProperty("kill");
+        kill.GetProperty("maxXp").GetSingle().Should().Be(0f, "the expected value below applies no upper clamp");
+        foreach (int level in (int[])[1, 7, 30, 99, 250])
+        {
+            foreach (float health in (float[])[0f, 40f, 777f, 12_345f, 5_000_000f])
+            {
+                foreach (bool night in (bool[])[false, true])
+                {
+                    double raw = (health * (double)kill.GetProperty("maxHealthFactor").GetSingle()) +
+                        (level * (double)kill.GetProperty("levelFactor").GetSingle());
+                    double pool = Math.Max(kill.GetProperty("minXp").GetSingle(), raw);
+                    pool *= night ? kill.GetProperty("nightMultiplier").GetSingle() : 1.0;
+                    ulong expected = (ulong)Math.Round((ulong)Math.Round(pool) * (double)2.2f);
+
+                    s_config.ComputeRankedKillReward(health, level, 2.2f, night).Should().Be(expected, $"level {level}, health {health}, night {night}");
+                }
+            }
         }
     }
 

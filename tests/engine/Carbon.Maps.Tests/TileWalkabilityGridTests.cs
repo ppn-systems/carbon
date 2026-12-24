@@ -9,6 +9,7 @@ using Carbon.Maps.Navigation;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Topography;
+using System.Linq;
 using Xunit;
 
 namespace Carbon.Maps.Tests;
@@ -190,6 +191,32 @@ public sealed class TileWalkabilityGridTests
         // With ramp -> Can traverse smoothly across the height levels!
         Assert.True(world.NavGrid.CanTraverse(x, y, x, y - 1));
         Assert.True(world.NavGrid.CanTraverse(x, y - 1, x, y));
+    }
+
+    [Fact]
+    public void CanTraverse_EveryHeightPair_WalkerStaysLevelAndJumperCrossesOneLevel()
+    {
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), tileSize: 32f);
+        world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
+        Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+        (int x, int y) = Enumerable.Range(1, Chunk2D.Size - 2)
+            .SelectMany(ty => Enumerable.Range(0, Chunk2D.Size).Select(tx => (tx, ty)))
+            .First(tile => !world.HasSolidPropAt(tile.tx, tile.ty) && !world.HasSolidPropAt(tile.tx, tile.ty - 1));
+        uint jumper = uint.MaxValue & ~Carbon.Physics.Obstacles.TerrainMask.Grounded;
+
+        for (byte from = 0; from <= 2; from++)
+        {
+            for (byte to = 0; to <= 2; to++)
+            {
+                chunk.SetTile(x, y, new MapTile(BiomeKind.LushPlains, 0.4f, 0.5f, 0.5f, false, 0, HeightLevel: from));
+                chunk.SetTile(x, y - 1, new MapTile(BiomeKind.LushPlains, 0.4f, 0.5f, 0.5f, false, 0, HeightLevel: to));
+
+                Assert.Equal(from == to, world.NavGrid.CanTraverse(x, y, x, y - 1));
+                Assert.Equal(System.Math.Abs(from - to) <= 1, world.NavGrid.CanTraverse(x, y, x, y - 1, jumper));
+                Assert.Equal(TileWalkability.WalkableNormal, world.NavGrid.GetWalkability(x, y));
+                Assert.Equal(1f, world.NavGrid.GetMoveCost(x, y));
+            }
+        }
     }
 
     [Fact]
