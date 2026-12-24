@@ -1,27 +1,21 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Tooltips;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Ui.Skin;
-using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Hud.Mail;
 
 /// <summary>The item card of a letter's stack under the cursor, so the recipient sees its enchantments and gems.</summary>
 internal sealed class MailTooltip
 {
-    private readonly ItemTooltipBuilder _tooltip = new();
+    private readonly ItemCard _card = new();
 
     /// <summary>Draws the card of the hovered stack.</summary>
     public void Render(
@@ -36,38 +30,37 @@ internal sealed class MailTooltip
         int viewportHeight,
         Vector2? mouse)
     {
-        if (mouse is not Vector2 at || view.Tab != MailTab.Inbox || MailLabels.Opened(contents, view) is not { } opened)
+        if (mouse is not Vector2 at || !TryGetHovered(contents, view, viewportWidth, viewportHeight, at, out ItemSlot item, out RectangleF rect))
         {
             return;
         }
 
         (float ox, float oy) = MailLayout.Origin(viewportWidth, viewportHeight);
-        for (int i = 0; i < opened.Items.Count; i++)
+        _card.Render(
+            spriteBatch, geometryBatch, fonts, screenProj, world, in item, in rect, MailLayout.Window(ox, oy), viewportWidth, viewportHeight);
+    }
+
+    /// <summary>Finds the stack of the opened letter under <paramref name="mouse"/>.</summary>
+    internal static bool TryGetHovered(
+        MailContents contents, MailViewState view, int viewportWidth, int viewportHeight, Vector2 mouse,
+        out ItemSlot item, out RectangleF rect)
+    {
+        if (view.Tab == MailTab.Inbox && MailLabels.Opened(contents, view) is { } opened)
         {
-            RectangleF rect = MailLayout.DetailSlot(ox, oy, i);
-            if (!rect.Contains(at))
+            (float ox, float oy) = MailLayout.Origin(viewportWidth, viewportHeight);
+            for (int i = 0; i < opened.Items.Count; i++)
             {
-                continue;
+                rect = MailLayout.DetailSlot(ox, oy, i);
+                if (rect.Contains(mouse))
+                {
+                    item = opened.Items[i];
+                    return !item.IsEmpty;
+                }
             }
-
-            ItemSlot item = opened.Items[i];
-            Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-            world.CopyInventorySlots(bag);
-            _ = _tooltip.Update(world.Items, i, in item, ushort.MaxValue, world.Foods, bag);
-            if (_tooltip.Lines.Count == 0)
-            {
-                return;
-            }
-
-            RectangleF tip = TooltipRenderer.Place(_tooltip.Lines, fonts, rect, MailLayout.Window(ox, oy), viewportWidth, viewportHeight);
-            ItemRarity rarity = ItemRarityColors.GetRarity(world.Items.Rules, item.ItemId);
-            geometryBatch.Begin(screenProj);
-            TooltipRenderer.DrawPanel(geometryBatch, in tip, rarity == ItemRarity.Common ? UiPalette.BorderOuter : ItemRarityColors.GetBorder(rarity));
-            geometryBatch.End();
-            spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
-            TooltipRenderer.DrawLines(spriteBatch, fonts, _tooltip.Lines, in tip);
-            spriteBatch.End();
-            return;
         }
+
+        item = ItemSlot.Empty;
+        rect = default;
+        return false;
     }
 }

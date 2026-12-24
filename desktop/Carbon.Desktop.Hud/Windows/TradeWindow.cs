@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Tooltips;
 using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.Session;
 using System;
@@ -17,7 +18,7 @@ namespace Carbon.Desktop.Hud.Windows;
 public sealed class TradeWindow : HudWindow
 {
     private readonly HudSurface _surface;
-    private readonly ItemHoverCard _card = new(showValue: false);
+    private readonly ItemCard _card = new(showValue: false);
 
     internal TradeWindow(HudSurface surface) => _surface = surface;
 
@@ -30,11 +31,11 @@ public sealed class TradeWindow : HudWindow
         {
             TradeModalWidget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.Art, f.ScreenProj, f.World, f.World, trader, state.TradeBasket, state.TradeDragSlot, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.TradeStockScrollOffset, f.TransitionAlpha, state.PointerDown);
             if (state.TradeDragSlot < 0 && f.Mouse is { } mouse &&
-                TradeModalWidget.TryGetHovered(mouse, trader, f.World, f.ViewportWidth, f.ViewportHeight, state.TradeStockScrollOffset, out ItemSlot item, out RectangleF anchor))
+                TradeModalWidget.TryGetHovered(mouse, trader, f.World, f.ViewportWidth, f.ViewportHeight, state.TradeStockScrollOffset, out ItemSlot item, out RectangleF anchor, out int bagSlot))
             {
                 (float ox, float oy) = TradeModalLayout.Origin(f.ViewportWidth, f.ViewportHeight);
                 RectangleF window = new(ox, oy, TradeModalLayout.PanelW, TradeModalLayout.PanelH);
-                _card.Render(f.SpriteBatch, f.Geometry, f.Fonts, f.ScreenProj, f.World, in item, in anchor, in window, f.ViewportWidth, f.ViewportHeight);
+                _card.Render(f.SpriteBatch, f.Geometry, f.Fonts, f.ScreenProj, f.World, in item, in anchor, in window, f.ViewportWidth, f.ViewportHeight, bagSlot);
             }
         }
     }

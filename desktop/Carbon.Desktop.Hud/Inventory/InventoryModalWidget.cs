@@ -43,7 +43,7 @@ internal sealed class InventoryModalWidget(HudUiState state)
     private static readonly ColorRgba s_goldText = new(250, 204, 21, 255);
     private static readonly ColorRgba s_diamondText = new(103, 232, 249, 255);
 
-    private readonly ItemTooltipBuilder _tooltip = new();
+    private readonly ItemCard _card = new();
     private readonly CharacterStatsPreview _statsPreview = new();
     private readonly InventoryConfirmDialog _dialog = new();
     private readonly CreativeCatalogPanel _creativePanel = new(state);
@@ -581,11 +581,9 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         if (hoveredSlot >= 0 && hoveredSlot < slots.Length && !slots[hoveredSlot].IsEmpty && mouseScreenPos.HasValue)
         {
-            _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot], ushort.MaxValue, world.Foods, slots, world.SelectedHotbarSlot);
-            RectangleF tip = ComputeTooltipRect(_tooltip.Lines, fonts, in layout, InventoryModalLayout.GetSlotRect(in layout, hoveredSlot), viewportWidth, viewportHeight);
-            ItemRarity rarity = ItemRarityColors.GetRarity(world.Items.Rules, slots[hoveredSlot].ItemId);
-            ColorRgba frame = rarity == ItemRarity.Common ? UiPalette.BorderOuter : ItemRarityColors.GetBorder(rarity);
-            TooltipRenderer.DrawPanel(batch, in tip, frame, s);
+            _ = _card.Fill(world, in slots[hoveredSlot], hoveredSlot);
+            RectangleF tip = ComputeTooltipRect(_card.Lines, fonts, in layout, InventoryModalLayout.GetSlotRect(in layout, hoveredSlot), viewportWidth, viewportHeight);
+            ItemCard.DrawPanel(batch, world, slots[hoveredSlot].ItemId, in tip, s);
         }
         else if (world.IsLocalPlayerCreative)
         {
@@ -640,9 +638,9 @@ internal sealed class InventoryModalWidget(HudUiState state)
 
         if (hoveredSlot >= 0 && mouseScreenPos.HasValue && hoveredSlot < slots.Length && !slots[hoveredSlot].IsEmpty)
         {
-            _ = _tooltip.Update(world.Items, hoveredSlot, in slots[hoveredSlot], ushort.MaxValue, world.Foods, slots, world.SelectedHotbarSlot);
-            RectangleF tip = ComputeTooltipRect(_tooltip.Lines, fonts, in layout, InventoryModalLayout.GetSlotRect(in layout, hoveredSlot), viewportWidth, viewportHeight);
-            TooltipRenderer.DrawLines(spriteBatch, fonts, _tooltip.Lines, in tip, layout.Scale, layout.TextScale);
+            _ = _card.Fill(world, in slots[hoveredSlot], hoveredSlot);
+            RectangleF tip = ComputeTooltipRect(_card.Lines, fonts, in layout, InventoryModalLayout.GetSlotRect(in layout, hoveredSlot), viewportWidth, viewportHeight);
+            TooltipRenderer.DrawLines(spriteBatch, fonts, _card.Lines, in tip, layout.Scale, layout.TextScale);
         }
         else if (world.IsLocalPlayerCreative)
         {

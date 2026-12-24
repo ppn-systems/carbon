@@ -16,7 +16,8 @@ namespace Carbon.Desktop.Gameplay.Trade;
 /// anything. Kept apart from <see cref="TradeInteraction"/> so it can be driven without a window.
 /// </summary>
 /// <param name="basket">The staged basket and cart.</param>
-internal sealed class TradeWindowController(TradeBasket basket)
+/// <param name="time">The clock a double click is told by.</param>
+internal sealed class TradeWindowController(TradeBasket basket, TimeProvider? time = null)
 {
     /// <summary>UI: Shift+click on a stock row adds this many units.</summary>
     public const int BulkBuy = 5;
@@ -28,6 +29,7 @@ internal sealed class TradeWindowController(TradeBasket basket)
     private const float DragThreshold = 6f;
 
     private readonly TradeBasket _basket = basket ?? throw new ArgumentNullException(nameof(basket));
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
     private int _pressedSlot = -1;
     private Vector2 _pressedAt;
     private bool _dragging;
@@ -148,9 +150,9 @@ internal sealed class TradeWindowController(TradeBasket basket)
                 _basket.ScrollBuy(hit.Target == TradeWindowTarget.BuyScrollDown ? 1 : -1, TradeModalWidget.VisibleLines);
                 return null;
             case TradeWindowTarget.SellButton:
-                return Describe(_basket.PressSell(session, trader.TraderNetworkId));
+                return Describe(_basket.PressSell(session, trader.TraderNetworkId, _time.GetElapsedTime(0).TotalSeconds));
             case TradeWindowTarget.BuyButton:
-                return Describe(_basket.PressBuy(session, trader, gold));
+                return Describe(_basket.PressBuy(session, trader, gold, _time.GetElapsedTime(0).TotalSeconds));
             case TradeWindowTarget.None or TradeWindowTarget.SellArea or TradeWindowTarget.BuyArea or TradeWindowTarget.SellMinus or
                 TradeWindowTarget.SellPlus or TradeWindowTarget.Repair or TradeWindowTarget.Enhance or
                 TradeWindowTarget.StockScrollUp or TradeWindowTarget.StockScrollDown or TradeWindowTarget.SellMaterials:

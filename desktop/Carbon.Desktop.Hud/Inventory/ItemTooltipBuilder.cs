@@ -34,6 +34,7 @@ internal sealed class ItemTooltipBuilder
     private FoodCatalog? _foodCatalog;
     private (uint Head, uint Chest, uint Legs, uint Feet) _worn;
     private ItemSlot _compared;
+    private bool _showValue;
 
     /// <summary>Gets the lines of the last built tooltip.</summary>
     public IReadOnlyList<ItemTooltipLine> Lines => _lines;
@@ -50,7 +51,8 @@ internal sealed class ItemTooltipBuilder
         ushort playerLevel,
         SyncedFoodCatalog? foods = null,
         ReadOnlySpan<ItemSlot> inventory = default,
-        int heldSlot = -1)
+        int heldSlot = -1,
+        bool showValue = true)
     {
         ArgumentNullException.ThrowIfNull(items);
         ItemSlot compared = ItemComparison.FindWorn(items.Rules, in slot, slotIndex, inventory, heldSlot);
@@ -66,6 +68,7 @@ internal sealed class ItemTooltipBuilder
             ReferenceEquals(foodCatalog, _foodCatalog) &&
             worn == _worn &&
             compared == _compared &&
+            showValue == _showValue &&
             _lines.Count > 0)
         {
             return false;
@@ -75,10 +78,11 @@ internal sealed class ItemTooltipBuilder
         _foodCatalog = foodCatalog;
         _worn = worn;
         _compared = compared;
+        _showValue = showValue;
         _slotIndex = slotIndex;
         _slot = slot;
         _playerLevel = playerLevel;
-        Build(items, in slot, slotIndex, playerLevel, _lines, foods, inventory, heldSlot);
+        Build(items, in slot, slotIndex, playerLevel, _lines, foods, inventory, heldSlot, showValue);
         return true;
     }
 
@@ -91,7 +95,8 @@ internal sealed class ItemTooltipBuilder
         List<ItemTooltipLine> output,
         SyncedFoodCatalog? foods = null,
         ReadOnlySpan<ItemSlot> inventory = default,
-        int heldSlot = -1)
+        int heldSlot = -1,
+        bool showValue = true)
     {
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(output);
@@ -168,7 +173,7 @@ internal sealed class ItemTooltipBuilder
             output.Add(new ItemTooltipLine(SyncedFoodCatalog.FormatTooltip(food, slot.FreshnessSeconds), UiPalette.StaminaFill, GameFontRole.Numeric));
         }
 
-        if (entry is not null && entry.BasePrice > 0)
+        if (showValue && entry is not null && entry.BasePrice > 0)
         {
             string value = slot.Quantity > 1
                 ? GameText.Format(

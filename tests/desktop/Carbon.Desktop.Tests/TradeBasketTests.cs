@@ -29,6 +29,11 @@ namespace Carbon.Desktop.Tests;
 /// </summary>
 public sealed class TradeBasketTests
 {
+    private double _clock;
+
+    // Every press is its own, later than a double click.
+    private double Later() => _clock += 1.0;
+
     private const ulong Trader = 77UL;
     private const uint Crystal = 101U;
     private const uint Pelt = 102U;
@@ -62,14 +67,14 @@ public sealed class TradeBasketTests
         basket.AdjustSell(0, 6, bag[0]).Should().BeTrue();
         basket.AddFromBag(1, bag[1], View(), wholeStack: true);
 
-        basket.PressSell(session, Trader).Should().Be(TradeBasketStep.Sent);
+        basket.PressSell(session, Trader, this.Later()).Should().Be(TradeBasketStep.Sent);
 
         session.Sent.Should().ContainSingle();
         RecordingTraderSession.Batch sent = session.Sent[0];
         sent.Sell.Should().BeTrue();
         sent.Lines.Should().Equal(new TradeBasketLine(0, Crystal, 7, 5), new TradeBasketLine(1, Pelt, 20, 2));
         sent.ExpectedGold.Should().Be((7 * 5) + (20 * 2));
-        basket.PressSell(session, Trader).Should().Be(TradeBasketStep.Busy, "one basket at a time");
+        basket.PressSell(session, Trader, this.Later()).Should().Be(TradeBasketStep.Busy, "one basket at a time");
 
         basket.Apply(new TradeBatchReply(Trader, TradeBatchKind.Sell, OpStatus.Ok, TradeBatchError.None, TraderBatchResult.NoLine));
         basket.SellLines.Should().BeEmpty("a sold basket is done");
@@ -82,7 +87,7 @@ public sealed class TradeBasketTests
         TradeBasket basket = new();
         ItemSlot[] bag = Bag();
         basket.AddFromBag(1, bag[1], View(), wholeStack: true);
-        basket.PressSell(session, Trader);
+        basket.PressSell(session, Trader, this.Later());
 
         basket.Apply(new TradeBatchReply(Trader, TradeBatchKind.Sell, OpStatus.Conflict, TradeBatchError.BagChanged, 0));
 
@@ -104,9 +109,9 @@ public sealed class TradeBasketTests
 
         basket.SellPricesChanged.Should().BeTrue();
         basket.SellTotal.Should().Be(60, "the basket shows the new price");
-        basket.PressSell(session, Trader).Should().Be(TradeBasketStep.ConfirmPrices);
+        basket.PressSell(session, Trader, this.Later()).Should().Be(TradeBasketStep.ConfirmPrices);
         session.Sent.Should().BeEmpty("the first press only accepts the new total");
-        basket.PressSell(session, Trader).Should().Be(TradeBasketStep.Sent);
+        basket.PressSell(session, Trader, this.Later()).Should().Be(TradeBasketStep.Sent);
         session.Sent[0].ExpectedGold.Should().Be(60, "the confirmed total is the new one");
     }
 
@@ -117,11 +122,11 @@ public sealed class TradeBasketTests
         TradeBasket basket = new();
         ItemSlot[] bag = Bag();
         basket.AddFromBag(1, bag[1], View(), wholeStack: true);
-        basket.PressSell(session, Trader);
+        basket.PressSell(session, Trader, this.Later());
 
         basket.Apply(new TradeBatchReply(Trader, TradeBatchKind.Sell, OpStatus.Conflict, TradeBatchError.PricesChanged, TraderBatchResult.NoLine));
 
-        basket.PressSell(session, Trader).Should().Be(TradeBasketStep.ConfirmPrices);
+        basket.PressSell(session, Trader, this.Later()).Should().Be(TradeBasketStep.ConfirmPrices);
         session.Sent.Should().ContainSingle("the refused batch only");
     }
 
@@ -133,7 +138,7 @@ public sealed class TradeBasketTests
         ItemSlot[] bag = Bag();
         basket.AddFromBag(1, bag[1], View(), wholeStack: true);
         basket.Sync(View(), bag);
-        basket.PressSell(session, Trader);
+        basket.PressSell(session, Trader, this.Later());
 
         // The stock pushed by the sale itself no longer lists the pelts: that is the sale, not a price change.
         basket.Sync(View(peltPrice: 0), bag);
@@ -152,9 +157,9 @@ public sealed class TradeBasketTests
         basket.AddFromBag(2, bag[2], View(), wholeStack: false).Should().BeTrue();
 
         basket.SellNeedsEnhancedConfirm.Should().BeTrue();
-        basket.PressSell(session, Trader).Should().Be(TradeBasketStep.ConfirmEnhanced);
+        basket.PressSell(session, Trader, this.Later()).Should().Be(TradeBasketStep.ConfirmEnhanced);
         session.Sent.Should().BeEmpty("an enhanced item is never sold on the first press");
-        basket.PressSell(session, Trader).Should().Be(TradeBasketStep.Sent);
+        basket.PressSell(session, Trader, this.Later()).Should().Be(TradeBasketStep.Sent);
         session.Sent[0].Lines[0].UpgradeLevel.Should().Be(4);
     }
 
@@ -185,9 +190,9 @@ public sealed class TradeBasketTests
         session.Sent.Should().BeEmpty();
         basket.InCartAt(1).Should().Be(8, "only 8 are left");
 
-        basket.PressBuy(session, view, gold: 10).Should().Be(TradeBasketStep.NotEnoughGold);
+        basket.PressBuy(session, view, gold: 10, now: this.Later()).Should().Be(TradeBasketStep.NotEnoughGold);
         session.Sent.Should().BeEmpty("a cart the wallet cannot pay is not sent");
-        basket.PressBuy(session, view, gold: 1_000).Should().Be(TradeBasketStep.Sent);
+        basket.PressBuy(session, view, gold: 1_000, now: this.Later()).Should().Be(TradeBasketStep.Sent);
 
         RecordingTraderSession.Batch sent = session.Sent[0];
         sent.Sell.Should().BeFalse();
@@ -211,9 +216,10 @@ public sealed class TradeBasketTests
         basket.Sync(restocked, Bag());
 
         basket.BuyPricesChanged.Should().BeTrue("a restock may have changed what the cart buys");
-        basket.PressBuy(session, restocked, 1_000).Should().Be(TradeBasketStep.ConfirmPrices);
+        basket.PressBuy(session, restocked, 1_000, now: this.Later()).Should().Be(TradeBasketStep.ConfirmPrices);
+        basket.PressBuy(session, restocked, 1_000, now: _clock + 0.1).Should().Be(TradeBasketStep.Nothing, "a double click is one press");
         session.Sent.Should().BeEmpty();
-        basket.PressBuy(session, restocked, 1_000).Should().Be(TradeBasketStep.Sent);
+        basket.PressBuy(session, restocked, 1_000, now: this.Later()).Should().Be(TradeBasketStep.Sent);
         session.Sent[0].Epoch.Should().Be(restocked.Epoch, "the cart is confirmed against the new restock");
     }
 
@@ -297,7 +303,7 @@ public sealed class TradeBasketTests
         TradeWindowController window = new(new TradeBasket());
         ItemSlot[] bag = Bag();
         window.Basket.AddFromBag(1, bag[1], View(), wholeStack: true);
-        window.Basket.PressSell(session, Trader);
+        window.Basket.PressSell(session, Trader, this.Later());
         session.Replies.Enqueue(new TradeBatchReply(Trader, TradeBatchKind.Sell, OpStatus.Ok, TradeBatchError.None, TraderBatchResult.NoLine));
 
         window.Sync(View(), bag, session);
@@ -319,9 +325,9 @@ public sealed class TradeBasketTests
             : new ItemSlot(Sword, 1, Sockets: new ItemSockets(1));
         basket.AddFromBag(2, bag[2], View(), wholeStack: false).Should().BeTrue();
 
-        basket.PressSell(session, Trader).Should().Be(TradeBasketStep.ConfirmEnhanced);
+        basket.PressSell(session, Trader, this.Later()).Should().Be(TradeBasketStep.ConfirmEnhanced);
         session.Sent.Should().BeEmpty();
-        basket.PressSell(session, Trader).Should().Be(TradeBasketStep.Sent);
+        basket.PressSell(session, Trader, this.Later()).Should().Be(TradeBasketStep.Sent);
     }
 
     [Fact]
@@ -336,7 +342,7 @@ public sealed class TradeBasketTests
 
         basket.Sync(View(), bag);
 
-        basket.PressSell(session, Trader).Should().Be(TradeBasketStep.ConfirmEnhanced);
+        basket.PressSell(session, Trader, this.Later()).Should().Be(TradeBasketStep.ConfirmEnhanced);
     }
 
     [Fact]
@@ -458,7 +464,7 @@ public sealed class TradeBasketTests
         CanRepair: false);
 
     /// <summary>Records committed batches instead of sending them; queued replies stand in for the server.</summary>
-    private sealed class RecordingTraderSession : ITraderSession
+    internal sealed class RecordingTraderSession : ITraderSession
     {
         public sealed record Batch(bool Sell, ulong Trader, long Epoch, TradeBasketLine[] Lines, long ExpectedGold);
 

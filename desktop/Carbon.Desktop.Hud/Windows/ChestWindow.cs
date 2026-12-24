@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Tooltips;
 using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Storage;
-using Carbon.Desktop.Hud.Trade;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
 
@@ -16,7 +16,7 @@ namespace Carbon.Desktop.Hud.Windows;
 public sealed class ChestWindow : HudWindow
 {
     private readonly HudSurface _surface;
-    private readonly ItemHoverCard _card = new();
+    private readonly ItemCard _card = new();
 
     internal ChestWindow(HudSurface surface) => _surface = surface;
 
@@ -29,10 +29,10 @@ public sealed class ChestWindow : HudWindow
         {
             ChestModalWidget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.Art, f.ScreenProj, f.World, chest, state.ChestDragBagSlot, state.ChestDragChestSlot, f.ViewportWidth, f.ViewportHeight, f.Mouse, f.TransitionAlpha, state.PointerDown);
             if (state.ChestDragBagSlot < 0 && state.ChestDragChestSlot < 0 && f.Mouse is { } mouse &&
-                ChestModalWidget.TryGetHovered(mouse, chest, f.World, f.ViewportWidth, f.ViewportHeight, out ItemSlot item, out RectangleF anchor))
+                ChestModalWidget.TryGetHovered(mouse, chest, f.World, f.ViewportWidth, f.ViewportHeight, out ItemSlot item, out RectangleF anchor, out int bagSlot))
             {
                 RectangleF window = ChestModalWidget.Window(f.ViewportWidth, f.ViewportHeight, chest.Capacity);
-                _card.Render(f.SpriteBatch, f.Geometry, f.Fonts, f.ScreenProj, f.World, in item, in anchor, in window, f.ViewportWidth, f.ViewportHeight);
+                _card.Render(f.SpriteBatch, f.Geometry, f.Fonts, f.ScreenProj, f.World, in item, in anchor, in window, f.ViewportWidth, f.ViewportHeight, bagSlot);
             }
         }
     }
