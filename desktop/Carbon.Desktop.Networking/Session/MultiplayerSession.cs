@@ -127,6 +127,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly StatusEffectState _statusEffects = new();
     private readonly InventorySession _inventory;
     private readonly MovementSession _movement;
+    private readonly WorldEntrySession _entry;
     private readonly CancellationTokenSource _disposeCts = new();
     internal ChunkDeltaRequests ChunkRequests => _zone.ChunkRequests;
 
@@ -219,7 +220,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             () => Volatile.Read(ref _disposedFlag) != 0,
             _disposeCts.Token);
         _onConnectionLost = this.OnConnectionLost;
-        _fullReconnect = this.ReconnectFullSessionBackgroundAsync;
         _gameData = new GameConfigSession(options, _connection, this.ApplyFeatureConfig);
         _feedback = new SessionFeedback(_world.Gate);
         _avatar = new LocalAvatar(_world);
@@ -289,6 +289,14 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _anvil = new AnvilSession(_world, _avatar, _local, _gameData.Items, _connection, _inventory, _feedback);
         _tower = new TowerSession(() => _connection.Tcp, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
         _rift = new RiftSession(() => _connection.Tcp);
+        _entry = new WorldEntrySession(
+            _world, _avatar, _local, _clock, _connection, _signIn, _gameData, _zone, _movement, _correction, _inventory, _locomotion,
+            _remotes, _action, _statusEffects, _anvil, _feedback, _sky, _achievements, _bounties, _chest, _tower, options.CharacterName,
+            () => Volatile.Read(ref _disposedFlag) != 0,
+            () => Volatile.Write(ref _signedOutFlag, 1),
+            this.ResetZoneFeatures,
+            _disposeCts.Token);
+        _fullReconnect = _entry.ReconnectAsync;
     }
 
     /// <inheritdoc/>
@@ -669,8 +677,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
 
     /// <inheritdoc/>
     public void DrainHudNotifications(List<HudNotice> destination) => _feedback.DrainNotices(destination);
-
-    private void PostWorldMutation(in WorldInboxEvent evt) => _world.Post(in evt);
 
     /// <summary>Applies queued network world mutations on the calling (main) thread, under the world lock.</summary>
     private void DrainWorldInbox() => _world.Drain(this);

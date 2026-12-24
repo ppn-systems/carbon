@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Nalix.Abstractions.Primitives;
@@ -13,10 +12,7 @@ using Nalix.SDK.Transport.Extensions;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.C2S;
-using Carbon.Contracts.Identity.S2C;
 using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Identity;
 
 namespace Carbon.Desktop.Networking.Session;
@@ -56,120 +52,8 @@ public sealed partial class MultiplayerSession
         _signIn.CreateCharacterAsync(characterName, look, ct);
 
     /// <inheritdoc/>
-    public async Task<(bool Succeeded, string Message)> EnterWorldAsync(Guid characterId, CharacterLook? look = null, CancellationToken ct = default)
-    {
-        if (characterId == Guid.Empty)
-        {
-            return (false, GameText.Get("auth.no_character"));
-        }
-
-        TcpSession tcp = _signIn.RequireAuthenticatedTcpSession();
-
-        // Gameplay tables come only from the server (ADR-014): never enter the world on stale or missing config.
-        try
-        {
-            using CancellationTokenSource configTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            configTimeout.CancelAfter(SessionConfigSync.ConfigSyncTimeoutMs);
-            _ = await this.WaitForGameConfigAsync(configTimeout.Token).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-        {
-            return (false, GameText.Get("auth.config_timeout"));
-        }
-        catch (InvalidOperationException ex)
-        {
-            return (false, ex.Message);
-        }
-
-        RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
-
-        using PacketScope<CharacterSelect> selectLease = PacketFactory<CharacterSelect>.Acquire();
-        selectLease.Value.CharacterId = characterId;
-        if (look is CharacterLook desiredLook)
-        {
-            selectLease.Value.HasLook = true;
-            selectLease.Value.RaceId = desiredLook.RaceId;
-            selectLease.Value.BodyType = desiredLook.BodyType;
-            selectLease.Value.AppearanceOptions = desiredLook.ToOptionArray();
-        }
-        else
-        {
-            selectLease.Value.HasLook = false;
-            selectLease.Value.RaceId = 0;
-            selectLease.Value.BodyType = 0;
-            selectLease.Value.AppearanceOptions = [];
-        }
-
-        // Clear any stale entities before sending CharacterSelect so initial EntitySpawn packets arriving
-        // concurrently with CharacterEnterWorld are not wiped by the post-await continuation.
-        lock (_world.Gate)
-        {
-            _world.ClearEntities();
-            _remotes.InvalidateLocked();
-        }
-
-        // Titles and progress are pushed before the reply too.
-        _achievements.Reset();
-
-        CharacterEnterWorld entered;
-        try
-        {
-            entered = await tcp.RequestAsync<CharacterEnterWorld>(
-                selectLease.Value,
-                reqOpts,
-                predicate: null,
-                ct).ConfigureAwait(false);
-        }
-        catch (RequestRejectedException ex)
-        {
-            return (false, RequestRejections.IsTooFast(ex)
-                ? GameText.Get(RequestRejections.TooFastKey)
-                : GameText.Format("auth.enter_failed", new TextArg("status", ex.Reason.ToString())));
-        }
-
-        using CharacterEnterWorld enter = entered;
-        if (enter.Status != OpStatus.Ok)
-        {
-            return (false, GameText.Format("auth.enter_failed", new TextArg("status", enter.Status.ToString())));
-        }
-
-        lock (_world.Gate)
-        {
-            _feedback.ClearLocked();
-            this.ApplyLocalCharacterEntryLocked(enter, resetNeedsAndWallet: true);
-            _anvil.Forge.ResetLocked();
-            _anvil.LuckyWheel.ResetLocked();
-            _inventory.Loaded = false;
-            _action.Facing = new Vector2(0f, 1f);
-            _action.Reset();
-            _statusEffects.Effects = [];
-            _action.ResetCombo();
-
-            _avatar.CharacterName = _signIn.TryGetCharacterName(characterId, out string? cachedName)
-                ? cachedName
-                : _options.CharacterName;
-
-            Vector2 initialPos = new(enter.PositionX, enter.PositionY);
-            _zone.InitializeZoneWorldLocked(
-                enter.WorldId,
-                enter.WorldKind,
-                enter.GeneratorKind,
-                enter.WorldSeed,
-                enter.Frequency,
-                initialPos);
-        }
-
-        _avatar.CharacterId = characterId;
-        _connection.OnEnteredWorld();
-
-        await _inventory.FetchSnapshotAsync(tcp, reqOpts, ct).ConfigureAwait(false);
-        _zone.RequestMissingChunkDeltasAround(new Vector2(enter.PositionX, enter.PositionY));
-        _ = _bounties.TryQuery();
-        _connection.ScheduleUdpReconnect(1.5f);
-        await _connection.TryOpenAuthenticatedUdpAsync(tcp, ct).ConfigureAwait(false);
-
-        return (true, GameText.Get("auth.entered"));
-    }
+    public Task<(bool Succeeded, string Message)> EnterWorldAsync(Guid characterId, CharacterLook? look = null, CancellationToken ct = default) =>
+        _entry.EnterWorldAsync(characterId, look, ct);
 
     /// <inheritdoc/>
     public async Task LogoutAsync(CancellationToken ct = default)

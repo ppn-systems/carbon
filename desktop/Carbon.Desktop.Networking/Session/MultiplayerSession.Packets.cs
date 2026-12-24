@@ -3,31 +3,21 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Contracts.Common;
 using Carbon.Contracts.Config.S2C;
 using Carbon.Contracts.Entities.S2C;
-using Carbon.Contracts.Identity;
-using Carbon.Contracts.Identity.C2S;
-using Carbon.Contracts.Identity.S2C;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
-using Carbon.Desktop.Networking.Identity;
 using Carbon.Desktop.Networking.Replication;
-using Carbon.Maps.Generators;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Skills;
-using Carbon.Simulation.World;
 using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
-using Nalix.Codec.Pooling;
-using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
@@ -149,154 +139,6 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         }
     }
 
-    private async Task ReconnectFullSessionBackgroundAsync()
-    {
-        try
-        {
-            TcpSession? restoredTcp = null;
-            Vector2 rejoinPos = Vector2.Zero;
-
-            if (Volatile.Read(ref _disposedFlag) != 0)
-            {
-                return;
-            }
-
-            await _connection.AcquireConnectGateAsync(_disposeCts.Token).ConfigureAwait(false);
-            try
-            {
-                if (Volatile.Read(ref _disposedFlag) != 0 ||
-                    !_connection.IsAutoReconnectEnabled ||
-                    !this.IsReady ||
-                    _avatar.CharacterId == Guid.Empty ||
-                    string.IsNullOrWhiteSpace(_connection.ReconnectHost) ||
-                    _connection.ReconnectPort == 0 ||
-                    ((string.IsNullOrEmpty(_connection.LastUsername) || string.IsNullOrEmpty(_connection.LastPassword)) && _connection.LastToken.IsZero))
-                {
-                    return;
-                }
-
-                if (_connection.IsAuthenticated)
-                {
-                    return;
-                }
-
-                bool enteredWorld = false;
-                try
-                {
-                    using CancellationTokenSource opCts = new(TimeSpan.FromSeconds(6));
-                    TcpSession tcp = await _connection.OpenFreshTcpTransportLockedAsync(_connection.ReconnectHost, _connection.ReconnectPort, opCts.Token, allowResume: true).ConfigureAwait(false);
-                    RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
-
-                    // A remembered sign-in reconnects with its token; a typed one with the password kept in memory.
-                    using AuthResult authRes = string.IsNullOrEmpty(_connection.LastPassword)
-                        ? await SignInSession.RequestTokenSignInAsync(tcp, reqOpts, _connection.LastToken, opCts.Token).ConfigureAwait(false)
-                        : await SignInSession.RequestPasswordSignInAsync(tcp, reqOpts, _connection.LastUsername, _connection.LastPassword, opCts.Token).ConfigureAwait(false);
-
-                    if (authRes.Status is AuthStatus.InvalidCredentials or AuthStatus.Locked or AuthStatus.ProtocolMismatch)
-                    {
-                        _connection.DisableAutoReconnect();
-                        Volatile.Write(ref _signedOutFlag, 1);
-                        _feedback.Notify(HudNotice.Error(GameText.Get("net.reconnect_auth_rejected")));
-
-                        return;
-                    }
-
-                    if (authRes.Status != AuthStatus.Ok)
-                    {
-                        return;
-                    }
-
-                    using PacketScope<CharacterSelect> selectLease = PacketFactory<CharacterSelect>.Acquire();
-                    selectLease.Value.CharacterId = _avatar.CharacterId;
-
-                    lock (_world.Gate)
-                    {
-                        _world.ClearEntities();
-                        _remotes.InvalidateLocked();
-                    }
-
-                    using CharacterEnterWorld enter = await tcp.RequestAsync<CharacterEnterWorld>(
-                        selectLease.Value,
-                        reqOpts,
-                        predicate: null,
-                        opCts.Token).ConfigureAwait(false);
-
-                    if (enter.Status != OpStatus.Ok)
-                    {
-                        return;
-                    }
-
-                    _connection.IsSignedIn = true;
-                    enteredWorld = true;
-                    restoredTcp = tcp;
-                    rejoinPos = new Vector2(enter.PositionX, enter.PositionY);
-
-                    this.ApplyReconnectedWorldState(enter);
-                    try
-                    {
-                        await _inventory.FetchSnapshotAsync(tcp, reqOpts, opCts.Token).ConfigureAwait(false);
-                    }
-                    catch (Exception ex) when (ex is not OutOfMemoryException)
-                    {
-                        // Inventory snapshot sync will retry on next mutation if needed.
-                    }
-
-                    _zone.RequestMissingChunkDeltasAround(rejoinPos);
-                    _ = _bounties.TryQuery();
-                    _connection.ScheduleUdpReconnect(1.5f);
-                }
-                finally
-                {
-                    if (!enteredWorld)
-                    {
-                        _connection.IsSignedIn = false;
-                        await _connection.TearDownTransportsAsync(clearResumeState: false).ConfigureAwait(false);
-                    }
-                }
-            }
-            finally
-            {
-                _connection.ReleaseConnectGate();
-            }
-
-            if (restoredTcp is not null)
-            {
-                CancellationToken sessionToken = _connection.SessionToken;
-                await _connection.TryOpenAuthenticatedUdpAsync(restoredTcp, sessionToken).ConfigureAwait(false);
-                _connection.MarkTcpRestored();
-                _feedback.Notify(HudNotice.Success(GameText.Get("net.reconnected")));
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            // Session disposed or timed out during reconnect.
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // Next tick backoff will retry automatically.
-        }
-    }
-
-    private void ApplyLocalCharacterEntryLocked(CharacterEnterWorld enter, bool resetNeedsAndWallet)
-    {
-        _ = _world.RemoteEntities.TryRemove(enter.PlayerNetworkId, out _);
-        _world.MonsterDeaths.Clear();
-        _ = _world.AdvanceGeneration();
-        _zone.ResetRequests();
-        _world.DirtyChunks.Clear();
-        _movement.RestartLocked();
-        _clock.Time = enter.TickRate > 0 ? enter.ServerTick / (double)enter.TickRate : 0.0;
-        _correction.Consume();
-        _avatar.VisualOffset = Vector2.Zero;
-        _inventory.SelectedSlot = enter.SelectedHotbarSlot < 9 ? enter.SelectedHotbarSlot : (byte)0;
-        _locomotion.Stamina.Reset(enter.CurrentStamina);
-        _local.ApplyEnterWorld(enter, resetNeedsAndWallet);
-        _remotes.ResetLocked();
-        _avatar.TileSize = enter.TileSize > 0f ? enter.TileSize : 32f;
-        _clock.TickRate = enter.TickRate > 0 ? enter.TickRate : (ushort)30;
-        _avatar.NetworkId = enter.PlayerNetworkId;
-    }
-
     /// <inheritdoc />
     public int GetSkillUpgradeCost(byte currentRank, bool isPassive = false) => CharacterProgressionPolicy.GetUpgradeCost(currentRank, isPassive);
 
@@ -307,44 +149,15 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         return false;
     }
 
-    private void ApplyReconnectedWorldState(CharacterEnterWorld enter)
-    {
-        lock (_world.Gate)
-        {
-            this.ApplyLocalCharacterEntryLocked(enter, resetNeedsAndWallet: false);
+    internal void OnWorldZoneTransfer(WorldZoneTransfer transfer) => _entry.OnWorldZoneTransfer(transfer);
 
-            // The world swap runs on the main thread, before the chunk deltas requested next (same FIFO inbox), so the
-            // renderer never sees ChunkWorld2D/WorldSimulation replaced mid-frame (audit TS-2). Only plain values are
-            // captured: `enter` is a pooled packet disposed when the reconnect returns.
-            Vector2 rejoinPos = new(enter.PositionX, enter.PositionY);
-            ulong worldSeed = enter.WorldSeed;
-            float frequency = enter.Frequency;
-            this.PostWorldMutation(WorldInboxEvent.ForRejoin(rejoinPos, worldSeed, frequency));
-        }
-    }
+    void IWorldInboxSink.RebuildWorldForRejoin(Vector2 rejoinPos, ulong worldSeed, float frequency) =>
+        _entry.RebuildWorldForRejoin(rejoinPos, worldSeed, frequency);
 
-    void IWorldInboxSink.RebuildWorldForRejoin(Vector2 rejoinPos, ulong worldSeed, float frequency)
-    {
-        lock (_world.Gate)
-        {
-            if (_world.ChunkWorld is not null &&
-                _world.Simulation is not null &&
-                _world.Simulation.Entities.IsAlive(_avatar.Entity) &&
-                _world.Seed == worldSeed)
-            {
-                _world.Simulation.BindNetworkIdentity(_avatar.Entity, _avatar.NetworkId);
-                _world.Simulation.Entities.GetTransform(_avatar.Entity).Position = rejoinPos;
-                _world.Simulation.EnqueueCommand(SimulationCommand.Teleport(_avatar.Entity, rejoinPos));
-                _zone.RecentreLocked(rejoinPos);
-            }
-            else
-            {
-                _zone.InitializeZoneWorldLocked(_world.Id, _world.Kind, _world.GeneratorKind, worldSeed, frequency, rejoinPos);
-            }
-        }
-    }
+    void IWorldInboxSink.ApplyZoneTransfer(in WorldInboxEvent evt) => _entry.ApplyZoneTransfer(in evt);
 
-    internal void OnWorldZoneTransfer(WorldZoneTransfer transfer)
+    // What a feature shows of the world just left, dropped on a zone transfer.
+    private void ResetZoneFeatures()
     {
         _fishing.Reset();
         _farming.Reset();
@@ -353,71 +166,6 @@ public sealed partial class MultiplayerSession : IGameplayPacketTransport
         _season.Reset();
         _defence.Reset();
         _lightning.Reset();
-        if (!string.Equals(transfer.WorldId, WorldGeneratorFactory.TowerKind, StringComparison.Ordinal))
-        {
-            _tower.LeaveArena();
-        }
-
-        int generation;
-        lock (_world.Gate)
-        {
-            _avatar.NetworkId = transfer.PlayerNetworkId;
-            _world.ClearEntities();
-            _remotes.InvalidateLocked();
-            generation = _world.AdvanceGeneration();
-        }
-
-        Vector2 pos = new(transfer.PositionX, transfer.PositionY);
-        this.PostWorldMutation(WorldInboxEvent.ForZoneTransfer(
-            transfer.PlayerNetworkId,
-            transfer.WorldId,
-            transfer.WorldKind,
-            transfer.GeneratorKind,
-            transfer.WorldSeed,
-            transfer.Frequency,
-            pos,
-            transfer.ServerTick,
-            generation));
-    }
-
-    void IWorldInboxSink.ApplyZoneTransfer(in WorldInboxEvent evt)
-    {
-        lock (_world.Gate)
-        {
-            _avatar.NetworkId = evt.PlayerNetworkId;
-            if (evt.WorldGeneration == 0)
-            {
-                _world.ClearEntities();
-                _ = _world.AdvanceGeneration();
-            }
-            else
-            {
-                _ = _world.RemoteEntities.TryRemove(evt.PlayerNetworkId, out _);
-                _world.MonsterDeaths.Clear();
-            }
-
-            _remotes.InvalidateLocked();
-            _zone.ResetRequests();
-            _world.DirtyChunks.Clear();
-            _correction.Discard();
-            if (evt.ServerTick > 0UL && _clock.TickRate > 0)
-            {
-                _clock.Time = evt.ServerTick / (double)_clock.TickRate;
-            }
-
-            _sky.DropOlderThan(evt.ServerTick);
-
-            _zone.InitializeZoneWorldLocked(
-                evt.WorldId ?? "skyhaven",
-                evt.WorldKind,
-                evt.GeneratorKind ?? "skyhaven",
-                evt.WorldSeed,
-                evt.Frequency,
-                evt.RejoinPosition);
-        }
-
-        _chest.Close();
-        _zone.RequestMissingChunkDeltasAround(evt.RejoinPosition);
     }
 
     private ValueTask SendGameplayPacketAsync<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPacket>(
