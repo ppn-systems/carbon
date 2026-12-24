@@ -1,0 +1,511 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Contracts.Items.C2S;
+using Carbon.Contracts.Items.S2C;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Session;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Crafting;
+using Carbon.Items.Definitions;
+using Carbon.Items.Enchanting;
+using Carbon.Items.Enhancement;
+using Carbon.Items.Sockets;
+using Nalix.Codec.Pooling;
+using Nalix.SDK.Options;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
+
+namespace Carbon.Desktop.Networking.Player;
+
+/// <summary>
+/// The local player's bag and hotbar: the server's slots, the published copy the HUD reads, the selected slot, and the
+/// requests that move, drop, split, sort, destroy and craft items. The server decides every one of them.
+/// </summary>
+internal sealed class InventorySession
+{
+    private const float MinLocalFreshnessSeconds = 0.01f;
+
+    private readonly ReplicatedWorld _world;
+    private readonly LocalAvatar _avatar;
+    private readonly LocalPlayerState _local;
+    private readonly SyncedItemCatalog _items;
+    private readonly SessionTransport _connection;
+    private readonly GameplayCommandSender _commands;
+    private readonly SessionFeedback _feedback;
+    private volatile ItemSlot[] _published = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+    private ushort _itemSeqId;
+
+    /// <summary>Initializes an empty bag.</summary>
+    public InventorySession(
+        ReplicatedWorld world,
+        LocalAvatar avatar,
+        LocalPlayerState local,
+        SyncedItemCatalog items,
+        SessionTransport connection,
+        GameplayCommandSender commands,
+        SessionFeedback feedback)
+    {
+        _world = world ?? throw new ArgumentNullException(nameof(world));
+        _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
+        _local = local ?? throw new ArgumentNullException(nameof(local));
+        _items = items ?? throw new ArgumentNullException(nameof(items));
+        _connection = connection ?? throw new ArgumentNullException(nameof(connection));
+        _commands = commands ?? throw new ArgumentNullException(nameof(commands));
+        _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
+    }
+
+    /// <summary>Gets the slots, written under the world lock.</summary>
+    public InventoryContainer Container { get; } = new(PlayerInventoryLayout.TotalCapacity);
+
+    /// <summary>Gets or sets the selected hotbar slot.</summary>
+    public byte SelectedSlot { get; set; }
+
+    /// <summary>Gets or sets whether the server's snapshot has been read, so a later change is news.</summary>
+    public bool Loaded { get; set; }
+
+    private bool CanSend => _avatar.IsReady && _connection.Tcp is { IsConnected: true };
+
+    /// <summary>Gets the sequence id of the next item request.</summary>
+    public ushort NextSequence() => ++_itemSeqId;
+
+    /// <summary>Empties the bag.</summary>
+    public void ResetLocked()
+    {
+        this.Container.Clear();
+        this.PublishLocked();
+        this.Loaded = false;
+    }
+
+    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
+    public void SelectHotbarSlot(byte slotIndex)
+    {
+        if (slotIndex >= 9)
+        {
+            return;
+        }
+
+        this.SelectedSlot = slotIndex;
+        if (_connection.IsConnected)
+        {
+            _ = _commands.SendHotbarSlotAsync(slotIndex);
+        }
+    }
+
+    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
+    public bool TryMoveInventorySlot(ushort fromSlot, ushort toSlot)
+    {
+        if (!this.CanSend ||
+            fromSlot >= PlayerInventoryLayout.TotalCapacity ||
+            toSlot >= PlayerInventoryLayout.TotalCapacity ||
+            fromSlot == toSlot)
+        {
+            return false;
+        }
+
+        ushort expectedItemId;
+        lock (_world.Gate)
+        {
+            ItemSlot src = this.Container.GetSlot(fromSlot);
+            ItemSlot dst = this.Container.GetSlot(toSlot);
+            if (src.IsEmpty ||
+                !PlayerInventoryLayout.CanAcceptSlotItem(_items.Rules, toSlot, in src, ushort.MaxValue) ||
+                !PlayerInventoryLayout.CanAcceptSlotItem(_items.Rules, fromSlot, in dst, ushort.MaxValue))
+            {
+                return false;
+            }
+
+            expectedItemId = (ushort)src.ItemId;
+        }
+
+        ushort seq = this.NextSequence();
+        _ = _commands.SendMoveInventorySlotAsync(fromSlot, toSlot, expectedItemId, seq);
+        return true;
+    }
+
+    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
+    public bool TryQuickMoveInventorySlot(ushort slotIndex)
+    {
+        if (!this.CanSend ||
+            slotIndex >= PlayerInventoryLayout.TotalCapacity)
+        {
+            return false;
+        }
+
+        int dest;
+        lock (_world.Gate)
+        {
+            ItemSlot source = this.Container.GetSlot(slotIndex);
+            if (source.IsEmpty)
+            {
+                return false;
+            }
+
+            dest = this.ResolveQuickMoveTargetSlot(slotIndex, in source);
+        }
+
+        return dest >= 0 && this.TryMoveInventorySlot(slotIndex, (ushort)dest);
+    }
+
+    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
+    public bool TryDropInventoryItem(ushort slotIndex, int quantity)
+    {
+        if (!this.CanSend ||
+            slotIndex >= PlayerInventoryLayout.TotalCapacity)
+        {
+            return false;
+        }
+
+        ushort expectedItemId;
+        lock (_world.Gate)
+        {
+            ItemSlot slot = this.Container.GetSlot(slotIndex);
+            if (slot.IsEmpty)
+            {
+                return false;
+            }
+
+            expectedItemId = (ushort)slot.ItemId;
+        }
+
+        ushort seq = this.NextSequence();
+        _ = _commands.SendDropInventoryItemAsync(slotIndex, quantity, expectedItemId, seq);
+        return true;
+    }
+
+    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
+    public bool TrySplitInventorySlot(ushort fromSlot, int quantity)
+    {
+        if (!this.CanSend || fromSlot >= PlayerInventoryLayout.BagLimit)
+        {
+            return false;
+        }
+
+        ushort expectedItemId;
+        int target;
+        lock (_world.Gate)
+        {
+            ItemSlot source = this.Container.GetSlot(fromSlot);
+            if (source.IsEmpty || !source.IsStackable || quantity <= 0 || quantity >= source.Quantity)
+            {
+                return false;
+            }
+
+            Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+            this.Container.Slots.CopyTo(slots);
+            target = InventoryActionPolicy.FindSplitTargetSlot(slots, fromSlot);
+            expectedItemId = (ushort)source.ItemId;
+            if (target < 0)
+            {
+                _feedback.Notices.Add(HudNotice.Warning(GameText.Get("inventory.split.no_space")));
+                return false;
+            }
+        }
+
+        ushort seq = this.NextSequence();
+        _ = _commands.SendSplitInventorySlotAsync(fromSlot, (ushort)target, (ushort)quantity, expectedItemId, seq);
+        return true;
+    }
+
+    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
+    public bool TrySortInventory()
+    {
+        if (!this.CanSend)
+        {
+            return false;
+        }
+
+        ushort seq = this.NextSequence();
+        _ = _commands.SendSortInventoryAsync(seq);
+        return true;
+    }
+
+    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
+    public bool TryDestroyInventoryItem(ushort slotIndex, int quantity)
+    {
+        if (!this.CanSend || slotIndex >= PlayerInventoryLayout.TotalCapacity)
+        {
+            return false;
+        }
+
+        ushort expectedItemId;
+        lock (_world.Gate)
+        {
+            ItemSlot slot = this.Container.GetSlot(slotIndex);
+            if (slot.IsEmpty)
+            {
+                return false;
+            }
+
+            expectedItemId = (ushort)slot.ItemId;
+        }
+
+        ushort seq = this.NextSequence();
+        _ = _commands.SendDestroyInventoryItemAsync(slotIndex, quantity, expectedItemId, seq);
+        return true;
+    }
+
+    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
+    public bool TryCreativeSpawnItem(
+        ushort itemId,
+        ushort quantity,
+        ushort targetSlot,
+        Carbon.Contracts.Items.CreativeInventoryOp operation)
+    {
+        if (!this.CanSend)
+        {
+            return false;
+        }
+
+        if ((_local.Traits & Carbon.Contracts.Common.CharacterTraits.CreativeMode) == 0)
+        {
+            return false;
+        }
+
+        _ = _commands.SendCreativeSpawnItemAsync(itemId, quantity, targetSlot, operation);
+        return true;
+    }
+
+    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
+    public bool TryCraftRecipe(ushort recipeId, ushort quantity = 1)
+    {
+        if (!this.CanSend ||
+            quantity == 0 ||
+            quantity > 64 ||
+            !_items.Rules.Recipes.TryGet(recipeId, out CraftingRecipe? recipe))
+        {
+            return false;
+        }
+
+        lock (_world.Gate)
+        {
+            int bagCap = Math.Min(PlayerInventoryLayout.BagLimit, this.Container.Capacity);
+            for (int rIdx = 0; rIdx < recipe.Ingredients.Count; rIdx++)
+            {
+                RecipeIngredient ing = recipe.Ingredients[rIdx];
+                int needed = ing.Quantity * quantity;
+                int avail = 0;
+                for (int s = 0; s < bagCap; s++)
+                {
+                    ItemSlot cur = this.Container.GetSlot(s);
+                    if (cur.ItemId == ing.ItemId && cur.Quantity > 0 && cur.UpgradeLevel == 0)
+                    {
+                        avail += cur.Quantity;
+                    }
+                }
+
+                if (avail < needed)
+                {
+                    return false;
+                }
+            }
+        }
+
+        _ = _commands.SendCraftItemAsync(recipeId, quantity);
+        return true;
+    }
+
+    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
+    public ItemSlot GetSlot(int slotIndex)
+    {
+        ItemSlot[] slots = _published;
+        return (uint)slotIndex < (uint)slots.Length ? slots[slotIndex] : ItemSlot.Empty;
+    }
+
+    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
+    public void CopySlots(Span<ItemSlot> destination)
+    {
+        lock (_world.Gate)
+        {
+            ReadOnlySpan<ItemSlot> source = this.Container.Slots;
+            int count = Math.Min(destination.Length, source.Length);
+            source[..count].CopyTo(destination);
+        }
+    }
+
+    public void PublishLocked()
+    {
+        ItemSlot[] snapshot = new ItemSlot[this.Container.Capacity];
+        this.Container.Slots.CopyTo(snapshot);
+        _published = snapshot;
+    }
+
+    /// <summary>
+    /// Counts perishable stacks down locally between server updates (ADR-016). The server stays authoritative: it
+    /// sends the spoiled replacement, and the local countdown never reaches zero (zero means not perishable).
+    /// </summary>
+    public void AgePerishableSlotsLocked(float dt)
+    {
+        bool changed = false;
+        for (int i = 0; i < this.Container.Capacity; i++)
+        {
+            ItemSlot slot = this.Container.GetSlot(i);
+            if (slot.IsPerishable)
+            {
+                this.Container.SetSlot(i, slot with { FreshnessSeconds = MathF.Max(MinLocalFreshnessSeconds, slot.FreshnessSeconds - dt) });
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
+            this.PublishLocked();
+        }
+    }
+
+    public async Task FetchSnapshotAsync(TcpSession tcp, RequestOptions reqOpts, CancellationToken ct)
+    {
+        lock (_world.Gate)
+        {
+            this.Loaded = false;
+            this.Container.Clear();
+            this.PublishLocked();
+        }
+
+        try
+        {
+            using PacketScope<InventoryRequest> lease = PacketFactory<InventoryRequest>.Acquire();
+            await foreach (InventorySlotItem item in tcp.StreamAsync<InventorySlotItem>(
+                lease.Value,
+                reqOpts,
+                ct).ConfigureAwait(false))
+            {
+                if (item.IsTerminator || item.SlotIndex >= this.Container.Capacity)
+                {
+                    continue;
+                }
+
+                ItemSlot rawSlot = new(
+                    item.ItemId,
+                    item.Count,
+                    0UL,
+                    item.Durability,
+                    FreshnessSeconds: item.FreshnessSeconds,
+                    Enchantments: new ItemEnchantments(item.EnchantLines, item.EnchantCount),
+                    Sockets: new ItemSockets(item.Sockets));
+                ItemSlot hydrated = ItemEnhancementPolicy.WithUpgradeLevel(in rawSlot, item.UpgradeLevel);
+                lock (_world.Gate)
+                {
+                    this.Container.SetSlot(item.SlotIndex, in hydrated);
+                    this.PublishLocked();
+                }
+            }
+        }
+        finally
+        {
+            lock (_world.Gate)
+            {
+                this.Loaded = true;
+            }
+        }
+    }
+
+    public void OnSlotChanged(InventorySlotChanged pkt)
+    {
+        lock (_world.Gate)
+        {
+            Vector2 localPos = _avatar.PositionLocked;
+            InventorySlotApplier.Apply(pkt, this.Container, this.Loaded, _items, localPos, _feedback.Combat, _feedback.Notices);
+            this.PublishLocked();
+        }
+    }
+
+    // ADR-035: an item about to break, or broken and destroyed. The slot itself arrives in OnSlotChanged.
+    public void OnDurabilityAlert(ItemDurabilityAlert pkt)
+    {
+        lock (_world.Gate)
+        {
+            Vector2 localPos = _avatar.PositionLocked;
+            DurabilityAlertFeedback.Apply(
+                pkt.Kind,
+                pkt.ItemId,
+                pkt.UpgradeLevel,
+                _items.GetDisplayName(pkt.ItemId),
+                localPos,
+                _feedback.Notices,
+                _feedback.Combat,
+                _feedback.ItemBreaks);
+        }
+    }
+
+    private int ResolveQuickMoveTargetSlot(ushort slotIndex, in ItemSlot source)
+    {
+        if (slotIndex < PlayerInventoryLayout.BagLimit &&
+            _items.Rules.Items.TryGet(source.ItemId, out ItemArchetype? def))
+        {
+            int armorSlot = PlayerInventoryLayout.GetArmorSlotIndex(def.EquipSlot);
+            if (armorSlot >= 0 && armorSlot < this.Container.Capacity)
+            {
+                return armorSlot;
+            }
+        }
+
+        if (slotIndex >= PlayerInventoryLayout.BagLimit)
+        {
+            int bagSlot = this.FindOpenOrMergeSlot(in source, PlayerInventoryLayout.BackpackStart, Math.Min(PlayerInventoryLayout.BagLimit, this.Container.Capacity));
+            if (bagSlot < 0)
+            {
+                bagSlot = this.FindOpenOrMergeSlot(in source, 0, Math.Min(PlayerInventoryLayout.HotbarCount, this.Container.Capacity));
+            }
+
+            return bagSlot;
+        }
+
+        int start = slotIndex < PlayerInventoryLayout.HotbarCount ? PlayerInventoryLayout.BackpackStart : 0;
+        int end = slotIndex < PlayerInventoryLayout.HotbarCount
+            ? Math.Min(PlayerInventoryLayout.BagLimit, this.Container.Capacity)
+            : Math.Min(PlayerInventoryLayout.HotbarCount, this.Container.Capacity);
+        return this.FindOpenOrMergeSlot(in source, start, end);
+    }
+
+    private int FindOpenOrMergeSlot(in ItemSlot source, int startInclusive, int endExclusive)
+    {
+        if (source.IsStackable)
+        {
+            int maxStack = _items.GetMaxStackSize(source.ItemId);
+            for (int i = startInclusive; i < endExclusive; i++)
+            {
+                ItemSlot candidate = this.Container.GetSlot(i);
+                if (candidate.ItemId == source.ItemId && candidate.IsStackable && candidate.Quantity < maxStack)
+                {
+                    return i;
+                }
+            }
+        }
+
+        for (int i = startInclusive; i < endExclusive; i++)
+        {
+            if (this.Container.GetSlot(i).IsEmpty)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    public bool HasRespecElixirLocked()
+    {
+        int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, this.Container.Capacity);
+        for (int i = 0; i < bagLimit; i++)
+        {
+            ItemSlot slot = this.Container.GetSlot(i);
+            if (!slot.IsEmpty &&
+                slot.Quantity > 0 &&
+                _items.Rules.Items.TryGet(slot.ItemId, out ItemArchetype? def) &&
+                def is { ResetsAttributes: true })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

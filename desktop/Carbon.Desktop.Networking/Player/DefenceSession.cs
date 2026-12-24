@@ -4,6 +4,8 @@ using System;
 using System.Threading;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 
 namespace Carbon.Desktop.Networking.Player;
@@ -75,5 +77,14 @@ internal sealed class DefenceSession(Action<DefencePhase, int> notify, Func<long
         {
             _view = default;
         }
+    }
+
+    /// <summary>The notice that says a battle's phase.</summary>
+    public static HudNotice NoticeFor(DefencePhase phase, int seconds)
+    {
+        string text = phase == DefencePhase.Cooldown
+            ? GameText.Format("defence.notice.cooldown", new TextArg("minutes", (seconds + 59) / 60))
+            : GameText.Get(DefenceText.NoticeKey(phase));
+        return phase == DefencePhase.Won ? HudNotice.Info(text) : HudNotice.Warning(text);
     }
 }

@@ -16,7 +16,6 @@ namespace Carbon.Desktop.VectorArt;
 /// </summary>
 public sealed class VectorArtLibrary : IVectorArtLibrary
 {
-    internal const string DefaultCharacterSubtitle = "ADVENTURER";
     private const ushort DefaultMonsterFallbackId = 101;
     private const ushort DefaultNpcFallbackId = 201;
 

@@ -17,7 +17,6 @@ using Carbon.Survival.Components;
 using Carbon.Survival.Stamina;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Contracts.Entities.S2C;
 
@@ -269,7 +268,7 @@ public sealed class StaminaPredictionTests : IDisposable
 
         public float Flash => _session.LocalPlayerStaminaFlash;
 
-        public List<string> Notifications => [.. ((List<HudNotice>)Field("_hudNotifications").GetValue(_session)!).Select(static n => n.Text)];
+        public List<string> Notifications => [.. ((SessionFeedback)Field("_feedback").GetValue(_session)!).Notices.Select(static n => n.Text)];
 
         public void ApplyConfig()
         {
@@ -277,16 +276,21 @@ public sealed class StaminaPredictionTests : IDisposable
             _session.ApplyConfigCatalog(new ConfigCatalog(1, [new ConfigCatalogEntry(StaminaConfig.DocumentName, ConfigContentHash.Compute(json), 1, json)]));
         }
 
-        public void Reset(float current) => this.Call("ResetStaminaPrediction", current);
+        public void Reset(float current) => this.Locomotion.Stamina.Reset(current);
 
-        public bool Tick(float deltaSeconds, bool wantsSprint, bool isMoving) => (bool)this.Call("PredictStaminaTick", deltaSeconds, wantsSprint, isMoving)!;
+        public bool Tick(float deltaSeconds, bool wantsSprint, bool isMoving) => this.Locomotion.PredictStaminaTick(deltaSeconds, wantsSprint, isMoving);
 
-        public bool TrySpend(float cost) => (bool)this.Call("TryPredictStaminaSpend", cost)!;
+        public bool TrySpend(float cost) => this.Locomotion.TryPredictStaminaSpend(cost);
 
-        public bool RefuseSwing(ItemArchetype? held) => (bool)this.Call("RefuseSwingWhileExhausted", held)!;
+        public bool RefuseSwing(ItemArchetype? held) => this.Locomotion.RefuseSwingWhileExhausted(held);
 
-        public void StatusSync(bool exhausted, uint refusalCount) =>
-            this.Call("OnStaminaStatusSync", new StaminaStatusSync { Exhausted = exhausted, RefusalCount = refusalCount });
+        public void StatusSync(bool exhausted, uint refusalCount)
+        {
+            using StaminaStatusSync sync = new() { Exhausted = exhausted, RefusalCount = refusalCount };
+            this.Locomotion.OnStaminaStatusSync(sync);
+        }
+
+        private LocomotionSession Locomotion => (LocomotionSession)Field("_locomotion").GetValue(_session)!;
 
         public void SetRegenState(RestMode mode, RestState fatigue, HungerState hunger)
         {
@@ -296,6 +300,5 @@ public sealed class StaminaPredictionTests : IDisposable
 
         private static FieldInfo Field(string name) => typeof(MultiplayerSession).GetField(name, Private)!;
 
-        private object? Call(string name, params object?[] args) => typeof(MultiplayerSession).GetMethod(name, Private)!.Invoke(_session, args);
     }
 }

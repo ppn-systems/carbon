@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
@@ -15,7 +14,6 @@ using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
@@ -38,10 +36,12 @@ using Carbon.Desktop.Networking.Auction;
 using Carbon.Desktop.Networking.Mail;
 using Carbon.Desktop.Networking.Bounties;
 using Carbon.Desktop.Networking.Chat;
+using Carbon.Desktop.Networking.Identity;
 using Carbon.Desktop.Abstractions.World.Achievements;
 using Carbon.Desktop.Networking.Achievements;
 using Carbon.Progression.Achievements;
 using Carbon.Desktop.Networking.Codex;
+using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Crafting;
 using Carbon.Desktop.Networking.Duels;
@@ -55,20 +55,11 @@ using Carbon.Desktop.Networking.Smelting;
 using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Networking.Storage;
 using Carbon.Desktop.Networking.World;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Repair;
 using Carbon.Maps.Building;
-using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
-using Carbon.Prediction.Reconciliation;
-using Carbon.Prediction.Remote;
 using Carbon.Progression.Actors;
-using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS;
-using Carbon.Simulation.ECS.Components;
-using Carbon.Simulation.ECS.Systems;
 using Carbon.Simulation.World;
 using Nalix.SDK.Transport;
 
@@ -83,35 +74,22 @@ namespace Carbon.Desktop.Networking.Session;
 public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     IAchievementSession
 {
-    private const double InterpolationDelaySeconds = 0.065;
-    private const float IdleKeepAliveSeconds = 2.5f;
-    private const int MaxConcurrentChunkSyncs = 4;
-
     private readonly DesktopOptions _options;
-    private readonly SyncedItemCatalog _items = new();
-    private readonly SyncedFoodCatalog _foods = new();
-    private readonly SyncedProgressionConfig _progression = new();
-    private readonly SyncedRaceCatalog _races = new();
-    private readonly SyncedSkillCatalog _skills = new();
-    private readonly SyncedMonsterCatalog _monsters = new();
-    private readonly SyncedNpcCatalog _npcs = new();
-    private readonly EntityNameKeys _entityNames;
-    private readonly ChunkDeltaRequests _chunkRequests = new();
-    private readonly ConcurrentDictionary<Guid, string> _characterNames = new();
-    private readonly RemoteViewBuffer _remoteViewsA = new();
-    private readonly RemoteViewBuffer _remoteViewsB = new();
-    private readonly List<CombatFeedbackEvent> _combatEvents = new(32);
-    private readonly List<PropImpactEvent> _propImpactEvents = new(16);
-    private readonly List<StrikeImpactEvent> _strikeImpactEvents = new(16);
-    private readonly List<ItemBreakEvent> _itemBreakEvents = new(4);
-    private readonly List<WorldVfxEvent> _vfxEvents = new(32);
-    private readonly List<HudNotice> _hudNotifications = new(16);
+    private readonly GameConfigSession _gameData;
+    private readonly SessionFeedback _feedback;
+    private readonly LocalAvatar _avatar;
+    private readonly SignInSession _signIn;
+    private readonly ServerClock _clock = new();
     private int _signedOutFlag;
-    private readonly MapMutationApplier _mapMutations;
     private readonly TraderSession _trading;
     private readonly DeathSession _death;
     private readonly FishingSession _fishing;
     private readonly TreasureSession _treasure;
+    private readonly TreasureRequests _treasureRequests;
+    private readonly DefenceSession _defence;
+    private readonly FarmingSession _farming;
+    private readonly QuestSession _quests;
+    private readonly SeasonSession _season;
     private readonly LightningSession _lightning = new(TimeProvider.System);
     private readonly RepairSession _repair;
     private readonly FurnaceSession _furnace;
@@ -130,18 +108,28 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly ChatSession _chat;
     private readonly SocialSession _social;
     private readonly AchievementSession _achievements;
-    private readonly SyncedAchievementCatalog _achievementCatalog = new();
     private readonly GameplayCommandSender _commands;
-    private readonly ForgeSession _forge;
-    private readonly LuckyWheelSession _luckyWheel;
     private readonly TowerSession _tower;
     private readonly RiftSession _rift;
     private readonly LocalPlayerState _local = new();
-    private readonly InventoryContainer _inventory = new(PlayerInventoryLayout.TotalCapacity);
-    private readonly PredictionReconciler _reconciler = new(128);
-    private readonly SemaphoreSlim _chunkSyncGate = new(MaxConcurrentChunkSyncs, MaxConcurrentChunkSyncs);
+    private readonly ActionSession _actions;
+    private readonly GrowthSession _growth;
+    private readonly EnvironmentSession _sky;
+    private readonly LocalStatsSession _stats;
+    private readonly LocalActionState _action = new();
+    private readonly PendingCorrection _correction = new();
+    private readonly RemoteEntitySession _remotes;
+    private readonly ZoneWorldSession _zone;
+    private readonly BuildingSession _building;
+    private readonly LocomotionSession _locomotion;
+    private readonly StationSession _stations;
+    private readonly AnvilSession _anvil;
+    private readonly StatusEffectState _statusEffects = new();
+    private readonly InventorySession _inventory;
+    private readonly MovementSession _movement;
+    private readonly WorldEntrySession _entry;
     private readonly CancellationTokenSource _disposeCts = new();
-    internal ChunkDeltaRequests ChunkRequests => _chunkRequests;
+    internal ChunkDeltaRequests ChunkRequests => _zone.ChunkRequests;
 
     internal ReplicatedWorld ReplicatedWorld => _world;
 
@@ -150,64 +138,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     private readonly Func<Task> _fullReconnect;
     private readonly ReplicatedWorld _world = new();
     private int _disposedFlag;
-
-    private IReadOnlyList<RemoteEntityView> _cachedRemoteViews = [];
-    private bool _remoteViewsDirty = true;
-    private int _remoteViewsTextVersion;
-    private ChunkWorld2D? _lastStreamedChunkWorld;
-    private int _lastStreamedChunkX;
-    private int _lastStreamedChunkY;
-    private Carbon.Maps.Caverns.CavePortalStreamer? _cavePortals;
-    private readonly HashSet<long> _touchedCaveChunksScratch = new(4);
-
-    private Guid _activeCharacterId;
-    private string _activeCharacterName = string.Empty;
-
-    private Entity _localPlayer = Entity.Null;
-    private ulong _localNetworkId;
-    private float _tileSize = 32f;
-    private ushort _tickRate = 30;
-    private uint _clientTick;
-    private double _latestServerTime;
-    private Vector2 _pendingServerReconcile;
-    private Vector2 _pendingServerVelocity;
-    private uint _pendingServerAckTick;
-    private bool _hasServerReconcile;
-    private Vector2 _visualOffset;
-    private byte _selectedSlot;
-    private Vector2 _lastAttackDir = Vector2.UnitX;
-    private float _attackSwingTimer;
-
-    private const float MinLocalFreshnessSeconds = 0.01f;
-    private ushort _itemSeqId;
-    private bool _wasMovingLastTick;
-    private bool _pendingJumpThisTick;
-    private float _idleKeepAliveTimer;
-    private bool _inventoryLoaded;
-    private Vector2 _localFacingDir = new(0f, 1f);
-    private float _localHitFlashTimer;
-    private float _damageVignetteTimer;
-    private volatile LocalStatusEffect[] _localStatusEffects = [];
-    private volatile bool _isWorldReady;
-    private volatile ItemSlot[] _publishedSlots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
-    private volatile StatusEffectCatalog _statusEffectDefinitions = StatusEffectCatalog.Empty;
-    private volatile string[] _knownWorldIds = LoadEmbeddedWorldIds();
-    private ActionState _currentAction = ActionState.None;
-    private AttackComboCounter _combo;
-    private float _comboClock;
-    private ulong _lockedTargetNetworkId;
-    private volatile ReplicatedEnvironmentState? _environment;
-
-    private sealed record ReplicatedEnvironmentState(
-        long TimeOffsetTicks,
-        bool IsTimeFrozen,
-        float FrozenHour,
-        WeatherKind Weather,
-        float RainIntensity,
-        ulong ServerTick,
-        NightEventKind ActiveNightEvent,
-        NightEventPhase NightEventPhase,
-        byte MoonPhaseOverride);
 
     /// <inheritdoc/>
     public ITraderSession Trading => _trading;
@@ -258,7 +188,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public AchievementView Achievements => _achievements.View;
 
     /// <inheritdoc/>
-    public AchievementCatalog AchievementCatalog => _achievementCatalog.Current;
+    public AchievementCatalog AchievementCatalog => _gameData.Achievements.Current;
 
     /// <inheritdoc/>
     public string GetPlayerTitle(string playerName) => _achievements.GetTitle(playerName);
@@ -290,17 +220,24 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             () => Volatile.Read(ref _disposedFlag) != 0,
             _disposeCts.Token);
         _onConnectionLost = this.OnConnectionLost;
-        _fullReconnect = this.ReconnectFullSessionBackgroundAsync;
-        _config = this.CreateConfigSync();
-        _modAssets = this.CreateModAssetSync();
-        _entityNames = new EntityNameKeys(_items);
-        _mapMutations = new MapMutationApplier(_world.DirtyChunks, _propImpactEvents, _combatEvents, _hudNotifications);
-        _trading = new TraderSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_world.Gate) { _hudNotifications.Add(HudNotice.Info(text)); } });
-        _fishing = new FishingSession(this.SendFishingCastAsync, this.SendFishingReelAsync, this.ShowFishingRefusal);
-        _treasure = new TreasureSession(this.ShowTreasureAnswer);
-        _defence = new DefenceSession(this.ShowDefenceNotice);
-        _death = new DeathSession(this.SendRespawnRequestAsync, id => _entityNames.Resolve(EntityKind.Monster, id, LootCurrency.None, null));
-        _repair = new RepairSession(() => this.IsReady ? _connection.Tcp : null, text => { lock (_world.Gate) { _hudNotifications.Add(HudNotice.Info(text)); } });
+        _gameData = new GameConfigSession(options, _connection, this.ApplyFeatureConfig);
+        _feedback = new SessionFeedback(_world.Gate);
+        _avatar = new LocalAvatar(_world);
+        _signIn = new SignInSession(_connection, this.ClearWorldState, look => _local.Look = look);
+        _trading = new TraderSession(() => this.IsReady ? _connection.Tcp : null, text => { _feedback.Notify(HudNotice.Info(text)); });
+        TcpSession? Tcp() => _connection.Tcp;
+        TcpSession? ReadyTcp() => this.IsReady ? _connection.Tcp : null;
+        FishingRequests fishing = new(Tcp);
+        _fishing = new FishingSession(fishing.CastAsync, fishing.ReelAsync, key => _feedback.Notify(HudNotice.Warning(GameText.Get(key))));
+        void Answer(string key) => _feedback.Notify(HudNotice.Info(GameText.Get(key)));
+        _treasure = new TreasureSession(Answer);
+        _treasureRequests = new TreasureRequests(Tcp, _treasure, Answer);
+        _defence = new DefenceSession((phase, seconds) => _feedback.Notify(DefenceSession.NoticeFor(phase, seconds)));
+        _death = new DeathSession(new RespawnRequests(Tcp, _feedback).SendAsync, this.ResolveMonsterNameKey);
+        _farming = new FarmingSession(ReadyTcp, _feedback);
+        _quests = new QuestSession(ReadyTcp, _gameData.Quests, _gameData.Npcs, _feedback);
+        _season = new SeasonSession(Tcp, _gameData.Items);
+        _repair = new RepairSession(() => this.IsReady ? _connection.Tcp : null, text => { _feedback.Notify(HudNotice.Info(text)); });
         _playerTrade = new PlayerTradeSession(() => this.IsReady ? _connection.Tcp : null);
         _duels = new DuelSession(() => this.IsReady ? _connection.Tcp : null);
         _guildWars = new GuildWarSession(() => this.IsReady ? _connection.Tcp : null);
@@ -316,10 +253,50 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _achievements = new AchievementSession(() => this.IsReady ? _connection.Tcp : null);
         _social = new SocialSession(() => this.IsReady ? _connection.Tcp : null, _achievements.GetTitle);
         _commands = new GameplayCommandSender(this);
-        _forge = new ForgeSession(() => _connection.Tcp, _world.Gate, this.OnForgeResultLocked, this.OnEnchantResultLocked);
-        _luckyWheel = new LuckyWheelSession(() => _connection.Tcp, _world.Gate);
-        _tower = new TowerSession(() => _connection.Tcp, this.ShowTowerEnd);
+        _inventory = new InventorySession(_world, _avatar, _local, _gameData.Items, _connection, _commands, _feedback);
+        _locomotion = new LocomotionSession(
+            _world, _avatar, _local, _gameData.Items, _inventory, _statusEffects, _feedback,
+            () => this.LocalDeath is not null,
+            () => _duels.Current is { Phase: DuelPhase.Countdown or DuelPhase.Fighting });
+        _movement = new MovementSession(
+            _world, _avatar, _local, _action, _correction, _statusEffects, _locomotion, _inventory, _gameData, _commands,
+            () => _connection.IsConnected);
+        _remotes = new RemoteEntitySession(
+            _world, _avatar, _local, _clock, _gameData.Items, _gameData.Skills, _gameData.Npcs, _gameData.EntityNames, _statusEffects,
+            _action, _correction, _feedback,
+            (position, firework) => _season.AddFirework(position, firework),
+            () =>
+            {
+                if (_bounties.CurrentView.HasActiveContract)
+                {
+                    _ = _bounties.TryQuery();
+                }
+            });
+        ConstructionSession construction = new();
+        _zone = new ZoneWorldSession(
+            _world, _avatar, _clock, _gameData.Structures, _gameData.Items, _inventory, _locomotion, construction, _connection, _feedback,
+            _disposeCts.Token);
+        _building = new BuildingSession(
+            _world, _avatar, _gameData.Structures, _gameData.Items, _inventory, construction, _connection, _commands, _feedback,
+            () => _remotes.Views, () => _worldBoss.View);
+        _sky = new EnvironmentSession(_clock, _farming, () => this.IsReady && _connection.IsConnected);
+        _stats = new LocalStatsSession(_world, _avatar, _local, _gameData.Items, _inventory, _locomotion, _feedback);
+        _actions = new ActionSession(
+            _world, _avatar, _local, _gameData.Items, _gameData.Skills, _inventory, _locomotion, _remotes, _action, _fishing,
+            _connection, _commands, _feedback, () => this.BuildReachTiles);
+        _growth = new GrowthSession(_world, _avatar, _local, _gameData.Progression, _inventory, _connection, _commands, _feedback);
+        _stations = new StationSession(_world, _avatar, _gameData.Items, _gameData.Npcs);
+        _anvil = new AnvilSession(_world, _avatar, _local, _gameData.Items, _connection, _inventory, _feedback);
+        _tower = new TowerSession(() => _connection.Tcp, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
         _rift = new RiftSession(() => _connection.Tcp);
+        _entry = new WorldEntrySession(
+            _world, _avatar, _local, _clock, _connection, _signIn, _gameData, _zone, _movement, _correction, _inventory, _locomotion,
+            _remotes, _action, _statusEffects, _anvil, _feedback, _sky, _achievements, _bounties, _chest, _tower, options.CharacterName,
+            () => Volatile.Read(ref _disposedFlag) != 0,
+            () => Volatile.Write(ref _signedOutFlag, 1),
+            this.ResetZoneFeatures,
+            _disposeCts.Token);
+        _fullReconnect = _entry.ReconnectAsync;
     }
 
     /// <inheritdoc/>
@@ -331,35 +308,39 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         _world.Simulation ?? throw new InvalidOperationException("Multiplayer session has not completed EnterWorld.");
 
     /// <inheritdoc/>
-    public Entity LocalPlayer => _localPlayer;
+    public Entity LocalPlayer => _avatar.Entity;
 
     /// <inheritdoc/>
-    public Vector2 LocalPlayerInterpolatedPosition
-    {
-        get
-        {
-            lock (_world.Gate)
-            {
-                return _world.Simulation is not null && _world.Simulation.Entities.IsAlive(_localPlayer)
-                    ? _world.Simulation.GetInterpolatedPosition(_localPlayer) + _visualOffset
-                    : Vector2.Zero;
-            }
-        }
-    }
+    public Vector2 LocalPlayerInterpolatedPosition => _avatar.Position;
 
     /// <inheritdoc/>
-    public float LocalPlayerJumpHeight
-    {
-        get
-        {
-            lock (_world.Gate)
-            {
-                return _world.Simulation is not null && _world.Simulation.Entities.IsAlive(_localPlayer)
-                    ? _world.Simulation.GetInterpolatedJumpHeight(_localPlayer)
-                    : 0f;
-            }
-        }
-    }
+    public float LocalPlayerJumpHeight => _avatar.JumpHeight;
+
+    /// <inheritdoc/>
+    public bool IsReady => _avatar.IsReady;
+
+    /// <inheritdoc/>
+    public string ActiveCharacterName => _avatar.CharacterName;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<RemoteEntityView> RemoteEntities => _remotes.Views;
+
+    internal void AdvanceRemoteEntityPresentation(float fdt) => _remotes.Advance(fdt);
+
+    /// <inheritdoc/>
+    public int CopyDyingMonstersTo(Span<DyingMonsterView> destination) => _remotes.CopyDyingMonstersTo(destination);
+
+    /// <inheritdoc/>
+    public void SetLockedTarget(ulong networkId) => _remotes.SetLockedTarget(networkId);
+
+    /// <inheritdoc/>
+    public bool CycleNearestHostileTarget(float maxRange = 340f) => _remotes.CycleNearestHostileTarget(maxRange);
+
+    internal void OnEntitySpawn(Contracts.Entities.S2C.EntitySpawn pkt) => _remotes.OnEntitySpawn(pkt);
+
+    internal void OnEntityDespawn(Contracts.Entities.S2C.EntityDespawn pkt) => _remotes.OnEntityDespawn(pkt);
+
+    internal void OnCombatHit(Contracts.Entities.S2C.CombatHit pkt) => _remotes.OnCombatHit(pkt);
 
     /// <inheritdoc/>
     public float LocalPlayerHealth => _local.Health;
@@ -380,7 +361,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public float LocalPlayerMaxMana => _local.MaxMana;
 
     /// <inheritdoc/>
-    public float LocalPlayerStamina => _stamina.Current;
+    public float LocalPlayerStamina => _locomotion.Stamina.Current;
 
     /// <inheritdoc/>
     public float LocalPlayerMaxStamina => _local.MaxStamina;
@@ -500,7 +481,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     }
 
     /// <inheritdoc/>
-    public ushort LocalPlayerRaceId => _local.Look.RaceId == 0 ? (ushort)1 : _local.Look.RaceId;
+    public ushort LocalPlayerRaceId => _local.RaceId;
 
     /// <inheritdoc/>
     public void CopyEquippedSkillSlots(Span<ushort> destination)
@@ -512,58 +493,66 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     }
 
     /// <inheritdoc/>
-    public byte SelectedHotbarSlot => _selectedSlot;
+    public byte SelectedHotbarSlot => _inventory.SelectedSlot;
 
     /// <inheritdoc/>
-    public InventoryContainer Inventory => _inventory;
+    public InventoryContainer Inventory => _inventory.Container;
 
     /// <inheritdoc/>
-    public Vector2 LastAttackDirection => _lastAttackDir;
+    public ItemSlot GetInventorySlot(int slotIndex) => _inventory.GetSlot(slotIndex);
 
     /// <inheritdoc/>
-    public float AttackSwingTimer => _attackSwingTimer;
+    public void CopyInventorySlots(Span<ItemSlot> destination) => _inventory.CopySlots(destination);
 
     /// <inheritdoc/>
-    public Vector2 LocalFacingDirection => _localFacingDir;
+    public Vector2 LastAttackDirection => _action.AimDirection;
 
     /// <inheritdoc/>
-    public float LocalHitFlashTimer => _localHitFlashTimer;
+    public float AttackSwingTimer => _action.SwingTimer;
 
     /// <inheritdoc/>
-    public IReadOnlyList<LocalStatusEffect> LocalStatusEffects => _localStatusEffects;
+    public Vector2 LocalFacingDirection => _action.Facing;
 
     /// <inheritdoc/>
-    public float LocalDamageVignetteTimer => _damageVignetteTimer;
+    public float LocalHitFlashTimer => _action.HitFlashTimer;
 
     /// <inheritdoc/>
-    public StatusEffectCatalog StatusEffectDefinitions => _statusEffectDefinitions;
+    public IReadOnlyList<LocalStatusEffect> LocalStatusEffects => _statusEffects.Effects;
 
     /// <inheritdoc/>
-    public IReadOnlyList<string> MonsterIds => _entityNames.MonsterIds;
+    public float LocalDamageVignetteTimer => _action.VignetteTimer;
 
     /// <inheritdoc/>
-    public string? ResolveMonsterNameKey(ushort archetypeId) => _entityNames.Resolve(EntityKind.Monster, archetypeId, LootCurrency.None, null);
+    public StatusEffectCatalog StatusEffectDefinitions => _statusEffects.Definitions;
+
+    internal float GetLocalStatusMoveScale() => _statusEffects.MoveScale();
 
     /// <inheritdoc/>
-    public ActionState CurrentAction => _currentAction;
+    public IReadOnlyList<string> MonsterIds => _gameData.EntityNames.MonsterIds;
 
     /// <inheritdoc/>
-    public ulong LockedTargetNetworkId => _lockedTargetNetworkId;
+    public string? ResolveMonsterNameKey(ushort archetypeId) => _gameData.EntityNames.Resolve(EntityKind.Monster, archetypeId, LootCurrency.None, null);
 
     /// <inheritdoc/>
-    public float ForgeFeedbackTimer => _forge.FeedbackTimer;
+    public ActionState CurrentAction => _action.Action;
 
     /// <inheritdoc/>
-    public bool LastForgeSucceeded => _forge.LastSucceeded;
+    public ulong LockedTargetNetworkId => _remotes.LockedTargetNetworkId;
 
     /// <inheritdoc/>
-    public EnhancementOutcome LastForgeOutcome => _forge.LastOutcome;
+    public float ForgeFeedbackTimer => _anvil.Forge.FeedbackTimer;
 
     /// <inheritdoc/>
-    public byte LastForgeNewLevel => _forge.LastNewLevel;
+    public bool LastForgeSucceeded => _anvil.Forge.LastSucceeded;
 
     /// <inheritdoc/>
-    public uint ForgeResultSerial => _forge.ForgeResultSerial;
+    public EnhancementOutcome LastForgeOutcome => _anvil.Forge.LastOutcome;
+
+    /// <inheritdoc/>
+    public byte LastForgeNewLevel => _anvil.Forge.LastNewLevel;
+
+    /// <inheritdoc/>
+    public uint ForgeResultSerial => _anvil.Forge.ForgeResultSerial;
 
     /// <inheritdoc/>
     public EnchantOutcomeView LastEnchantResult
@@ -572,257 +561,19 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         {
             lock (_world.Gate)
             {
-                return _forge.LastEnchantResultLocked;
+                return _anvil.Forge.LastEnchantResultLocked;
             }
         }
     }
 
     /// <inheritdoc/>
-    public uint EnchantResultSerial => _forge.EnchantResultSerial;
+    public uint EnchantResultSerial => _anvil.Forge.EnchantResultSerial;
 
     /// <inheritdoc/>
-    public ItemSlot GetInventorySlot(int slotIndex)
-    {
-        ItemSlot[] slots = _publishedSlots;
-        return (uint)slotIndex < (uint)slots.Length ? slots[slotIndex] : ItemSlot.Empty;
-    }
-
-    private void PublishInventorySlotsLocked()
-    {
-        ItemSlot[] snapshot = new ItemSlot[_inventory.Capacity];
-        _inventory.Slots.CopyTo(snapshot);
-        _publishedSlots = snapshot;
-    }
-
-    private void RefreshWorldReadyLocked()
-    {
-        _isWorldReady = _world.ChunkWorld is not null &&
-                        _world.Simulation is not null &&
-                        _world.Simulation.Entities.IsAlive(_localPlayer);
-    }
+    public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx) => _stations.IsNearForgeStation(maxDistance);
 
     /// <inheritdoc/>
-    public void CopyInventorySlots(Span<ItemSlot> destination)
-    {
-        lock (_world.Gate)
-        {
-            ReadOnlySpan<ItemSlot> source = _inventory.Slots;
-            int count = Math.Min(destination.Length, source.Length);
-            source[..count].CopyTo(destination);
-        }
-    }
-
-    /// <inheritdoc/>
-    public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx)
-    {
-        if (!this.IsReady || _world.ChunkWorld is null)
-        {
-            return false;
-        }
-
-        Vector2 playerPos = this.LocalPlayerInterpolatedPosition;
-        float maxDistSq = maxDistance * maxDistance;
-        lock (_world.Gate)
-        {
-            foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
-            {
-                RemoteEntityState s = kvp.Value;
-                if (s.Kind == EntityKind.Npc &&
-                    (this.GetNpcCapabilities(s.ArchetypeId) & NpcCapabilities.ForgeArtisan) != 0 &&
-                    Vector2.DistanceSquared(playerPos, s.Position) <= maxDistSq)
-                {
-                    return true;
-                }
-            }
-
-            return IsAnvilInReach(_world.ChunkWorld.Buildings, playerPos, _tileSize);
-        }
-    }
-
-    /// <summary>Returns whether an intact forge anvil stands within the server's crafting reach (<see cref="StationReach"/>).</summary>
-    internal static bool IsAnvilInReach(IReadOnlyBuildingGrid buildings, Vector2 playerPos, float tileSize) =>
-        StationReach.IsNearStructure(buildings, playerPos, tileSize, StructureKind.ForgeAnvil, StructureKind.ForgeAnvil, StationReach.StructureTiles);
-
-    /// <inheritdoc/>
-    public int GetRepairStationTier(RepairVenue venue)
-    {
-        RepairTable table = _items.Rules.Repair;
-        if (!this.IsReady || _world.ChunkWorld is null || venue == RepairVenue.None)
-        {
-            return 0;
-        }
-
-        Vector2 playerPos = this.LocalPlayerInterpolatedPosition;
-        lock (_world.Gate)
-        {
-            if (venue == RepairVenue.Blacksmith)
-            {
-                foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
-                {
-                    RemoteEntityState s = kvp.Value;
-                    if (s.Kind == EntityKind.Npc &&
-                        (this.GetNpcCapabilities(s.ArchetypeId) & NpcCapabilities.ForgeArtisan) != 0 &&
-                        Vector2.DistanceSquared(playerPos, s.Position) <= table.BlacksmithReach * table.BlacksmithReach)
-                    {
-                        return table.BlacksmithTier;
-                    }
-                }
-
-                return 0;
-            }
-
-            int ptx = (int)MathF.Floor(playerPos.X / _tileSize);
-            int pty = (int)MathF.Floor(playerPos.Y / _tileSize);
-            int best = 0;
-            int reach = table.StationReachTiles;
-            for (int dy = -reach; dy <= reach; dy++)
-            {
-                for (int dx = -reach; dx <= reach; dx++)
-                {
-                    if (_world.ChunkWorld.Buildings.TryGetStructure(ptx + dx, pty + dy, out StructureTile st) && !st.IsDestroyed)
-                    {
-                        int tier = st.Type == StructureKind.ForgeAnvil ? table.ForgeAnvilTier
-                            : st.Type == StructureKind.Workbench ? table.WorkbenchTier
-                            : 0;
-                        best = Math.Max(best, tier);
-                    }
-                }
-            }
-
-            return best;
-        }
-    }
-
-    /// <inheritdoc/>
-    public IReadOnlyList<RemoteEntityView> RemoteEntities
-    {
-        get
-        {
-            lock (_world.Gate)
-            {
-                ILocalizer text = GameText.Current;
-                if (!_remoteViewsDirty && _remoteViewsTextVersion == text.Version)
-                {
-                    return _cachedRemoteViews;
-                }
-
-                // Alternate between two buffers so the list returned last time is not rewritten under its reader.
-                RemoteViewBuffer target = ReferenceEquals(_cachedRemoteViews, _remoteViewsA) ? _remoteViewsB : _remoteViewsA;
-                target.Clear();
-                double renderTime = Math.Max(0.0, _latestServerTime - InterpolationDelaySeconds);
-                foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
-                {
-                    target.Add(this.BuildRemoteView(kvp.Value, text, renderTime));
-                }
-
-                _cachedRemoteViews = target;
-                _remoteViewsDirty = false;
-                _remoteViewsTextVersion = text.Version;
-                return _cachedRemoteViews;
-            }
-        }
-    }
-
-    /// <summary>Advances remote entities by one frame: dying monsters, spawn age and hit-flash decay.</summary>
-    /// <param name="fdt">Frame delta in seconds.</param>
-    internal void AdvanceRemoteEntityPresentation(float fdt)
-    {
-        lock (_world.Gate)
-        {
-            this.AdvanceRemoteEntityPresentationLocked(fdt);
-        }
-    }
-
-    private void AdvanceRemoteEntityPresentationLocked(float fdt)
-    {
-        _world.MonsterDeaths.Advance(fdt);
-
-        foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
-        {
-            RemoteEntityState rs = kvp.Value;
-            rs.SpawnAgeSeconds += fdt;
-            if (rs.AttackAnimTimer > 0f)
-            {
-                rs.AttackAnimTimer = MathF.Max(0f, rs.AttackAnimTimer - fdt);
-                if (rs.AttackAnimTimer <= 0f)
-                {
-                    rs.ActiveActionKind = ActionAnimationKind.None;
-                }
-            }
-
-            if (rs.HitFlashTimer > 0f)
-            {
-                rs.HitFlashTimer = MathF.Max(0f, rs.HitFlashTimer - fdt);
-            }
-
-            if (rs.LootProtectionRemaining > 0f)
-            {
-                rs.LootProtectionRemaining = MathF.Max(0f, rs.LootProtectionRemaining - fdt);
-            }
-
-            if (rs.AttackPhase != AttackPhase.None)
-            {
-                // Advance the announced phase locally; hold the last pose until the next phase packet arrives.
-                rs.AttackPhaseElapsed = MathF.Min(rs.AttackPhaseDuration, rs.AttackPhaseElapsed + fdt);
-            }
-        }
-    }
-
-    /// <inheritdoc/>
-    public int CopyDyingMonstersTo(Span<DyingMonsterView> destination)
-    {
-        lock (_world.Gate)
-        {
-            return _world.MonsterDeaths.CopyDyingTo(destination);
-        }
-    }
-
-    private RemoteEntityView BuildRemoteView(RemoteEntityState s, ILocalizer text, double renderTime)
-    {
-        double sampleTime = s.Kind == EntityKind.Projectile ? _latestServerTime : renderTime;
-        TransformSnapshot sampled = s.Interpolation.Count > 0
-            ? s.Interpolation.Sample(sampleTime, maxExtrapolationSeconds: 0.1f)
-            : new TransformSnapshot(0.0, s.Position, s.Velocity);
-        Vector2 viewPos = s.Interpolation.Count > 0 ? sampled.Position : s.Position;
-        Vector2 viewVel = s.Interpolation.Count > 0 ? sampled.Velocity : s.Velocity;
-        float viewJumpHeight = s.Interpolation.Count > 0 ? sampled.JumpHeight : s.JumpHeight;
-
-        return new RemoteEntityView(
-            s.NetworkId,
-            s.Kind,
-            s.NameKey is not null && text.TryGet(s.NameKey, out string localizedName) ? localizedName : s.Name,
-            viewPos,
-            viewVel,
-            s.Radius,
-            s.CurrentHealth,
-            s.MaxHealth,
-            s.ArchetypeId,
-            s.FacingDir,
-            s.AttackAnimTimer,
-            s.AttackAnimDuration,
-            s.HitFlashTimer,
-            s.EquippedHeadId,
-            s.EquippedChestId,
-            s.EquippedLegsId,
-            s.EquippedFeetId,
-            s.EquippedWeaponId,
-            s.Level,
-            s.LootCount,
-            s.WeaponUpgradeLevel,
-            s.ActiveActionKind,
-            s.BuildAttackView(),
-            s.LootCurrency,
-            this.IsLootLockedForLocalPlayer(s),
-            s.ComboStep,
-            s.Look,
-            s.Rank,
-            viewJumpHeight,
-            s.SpawnAgeSeconds,
-            s.WeaponEnchantLines,
-            s.ArmorFx,
-            s.VisualEffects,
-            s.Power);
-    }
+    public int GetRepairStationTier(RepairVenue venue) => _stations.GetRepairStationTier(venue);
 
     /// <inheritdoc/>
     public bool IsConnected => _connection.IsConnected;
@@ -834,23 +585,15 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public bool IsUdpActive => _connection.IsUdpActive;
 
     /// <inheritdoc/>
-    public bool IsReady =>
-        _isWorldReady ||
-        (_world.ChunkWorld is not null && _world.Simulation is not null && _localPlayer.IsValid);
-
-    /// <inheritdoc/>
     public ChunkWorld2D? TryGetChunkWorld()
     {
         lock (_world.Gate)
         {
-            return _world.ChunkWorld is not null && _world.Simulation is not null && _world.Simulation.Entities.IsAlive(_localPlayer)
+            return _world.ChunkWorld is not null && _world.Simulation is not null && _world.Simulation.Entities.IsAlive(_avatar.Entity)
                 ? _world.ChunkWorld
                 : null;
         }
     }
-
-    /// <inheritdoc/>
-    public string ActiveCharacterName => _activeCharacterName;
 
     /// <inheritdoc/>
     public CharacterLook LocalPlayerLook => _local.Look;
@@ -875,7 +618,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public string WorldId => _world.Id;
 
     /// <inheritdoc/>
-    public IReadOnlyList<string> KnownWorldIds => _knownWorldIds;
+    public IReadOnlyList<string> KnownWorldIds => _gameData.KnownWorldIds;
 
     /// <inheritdoc/>
     public WorldKind WorldKind => _world.Kind;
@@ -884,143 +627,52 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public string GeneratorKind => _world.GeneratorKind;
 
     /// <inheritdoc/>
-    public float? AuthoritativeTimeHour
-    {
-        get
-        {
-            if (!this.IsReady || !_connection.IsConnected || _tickRate == 0)
-            {
-                return null;
-            }
-
-            ReplicatedEnvironmentState? env = _environment;
-            double serverTime = Volatile.Read(ref _latestServerTime);
-            ulong baseTicks = (ulong)Math.Max(0L, (long)Math.Round(serverTime * _tickRate));
-            return env is not null
-                ? Carbon.Maps.Generators.WorldProgression.ComputeTimeOfDayHours(
-                    baseTicks,
-                    env.TimeOffsetTicks,
-                    env.IsTimeFrozen,
-                    env.FrozenHour,
-                    _tickRate)
-                : Carbon.Maps.Generators.WorldProgression.ComputeTimeOfDayHours(baseTicks, _tickRate);
-        }
-    }
+    public float? AuthoritativeTimeHour => _sky.AuthoritativeTimeHour;
 
     /// <inheritdoc/>
-    public bool? AuthoritativeIsNight =>
-        this.AuthoritativeTimeHour is float hour ? Carbon.Maps.Generators.WorldProgression.IsNightHour(hour) : null;
+    public bool? AuthoritativeIsNight => _sky.AuthoritativeIsNight;
 
     /// <inheritdoc/>
-    public WeatherKind? AuthoritativeWeather
-    {
-        get
-        {
-            if (!this.IsReady || !_connection.IsConnected)
-            {
-                return null;
-            }
-
-            return _environment?.Weather;
-        }
-    }
+    public WeatherKind? AuthoritativeWeather => _sky.AuthoritativeWeather;
 
     /// <inheritdoc/>
-    public float? AuthoritativeRainIntensity
-    {
-        get
-        {
-            if (!this.IsReady || !_connection.IsConnected)
-            {
-                return null;
-            }
-
-            return _environment?.RainIntensity;
-        }
-    }
+    public float? AuthoritativeRainIntensity => _sky.AuthoritativeRainIntensity;
 
     /// <inheritdoc/>
-    public int? AuthoritativeDayNumber
-    {
-        get
-        {
-            if (!this.IsReady || !_connection.IsConnected || _tickRate == 0)
-            {
-                return null;
-            }
-
-            ReplicatedEnvironmentState? env = _environment;
-            double serverTime = Volatile.Read(ref _latestServerTime);
-            ulong baseTicks = (ulong)Math.Max(0L, (long)Math.Round(serverTime * _tickRate));
-            return Carbon.Maps.Generators.WorldProgression.ComputeDayNumber(baseTicks, env?.TimeOffsetTicks ?? 0L, _tickRate);
-        }
-    }
+    public int? AuthoritativeDayNumber => _sky.AuthoritativeDayNumber;
 
     /// <inheritdoc/>
-    public MoonPhase? AuthoritativeMoonPhase
-    {
-        get
-        {
-            if (!this.IsReady || !_connection.IsConnected || _tickRate == 0)
-            {
-                return null;
-            }
-
-            ReplicatedEnvironmentState? env = _environment;
-            if (env is not null && Carbon.Contracts.Maps.S2C.WorldEnvironmentSync.TryDecodeMoonPhaseOverride(env.MoonPhaseOverride, out MoonPhase manual))
-            {
-                return manual;
-            }
-
-            double serverTime = Volatile.Read(ref _latestServerTime);
-            ulong baseTicks = (ulong)Math.Max(0L, (long)Math.Round(serverTime * _tickRate));
-            int lunarDay = Carbon.Maps.Generators.WorldProgression.ComputeLunarDayIndex(baseTicks, env?.TimeOffsetTicks ?? 0L, _tickRate);
-            return Carbon.Maps.Generators.WorldProgression.ComputeMoonPhase(lunarDay);
-        }
-    }
+    public MoonPhase? AuthoritativeMoonPhase => _sky.AuthoritativeMoonPhase;
 
     /// <inheritdoc/>
-    public NightEventKind AuthoritativeNightEvent =>
-        this.IsReady && _connection.IsConnected && _environment is ReplicatedEnvironmentState env
-            ? env.ActiveNightEvent
-            : NightEventKind.None;
+    public NightEventKind AuthoritativeNightEvent => _sky.AuthoritativeNightEvent;
 
     /// <inheritdoc/>
-    public NightEventPhase AuthoritativeNightEventPhase =>
-        this.IsReady && _connection.IsConnected && _environment is ReplicatedEnvironmentState env
-            ? env.NightEventPhase
-            : NightEventPhase.None;
+    public NightEventPhase AuthoritativeNightEventPhase => _sky.AuthoritativeNightEventPhase;
 
     /// <inheritdoc/>
-    public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => _npcs.Current.GetSpec(archetypeId).Capabilities;
+    public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => _gameData.Npcs.Current.GetSpec(archetypeId).Capabilities;
 
     /// <inheritdoc/>
     public byte GetZoneTier(int tileX, int tileY) => Carbon.Maps.Generators.WorldProgression.GetZoneTier(this.WorldSeed, tileX, tileY);
 
-    /// <summary>
-    /// Counts perishable stacks down locally between server updates (ADR-016). The server stays authoritative: it
-    /// sends the spoiled replacement, and the local countdown never reaches zero (zero means not perishable).
-    /// </summary>
-    private void AgePerishableSlotsLocked(float dt)
-    {
-        bool changed = false;
-        for (int i = 0; i < _inventory.Capacity; i++)
-        {
-            ItemSlot slot = _inventory.GetSlot(i);
-            if (slot.IsPerishable)
-            {
-                _inventory.SetSlot(i, slot with { FreshnessSeconds = MathF.Max(MinLocalFreshnessSeconds, slot.FreshnessSeconds - dt) });
-                changed = true;
-            }
-        }
+    /// <inheritdoc/>
+    public void DrainCombatEvents(List<CombatFeedbackEvent> destination) => _feedback.DrainCombat(destination);
 
-        if (changed)
-        {
-            this.PublishInventorySlotsLocked();
-        }
-    }
+    /// <inheritdoc/>
+    public void DrainVfxEvents(List<WorldVfxEvent> destination) => _feedback.DrainVfx(destination);
 
-    private void PostWorldMutation(in WorldInboxEvent evt) => _world.Post(in evt);
+    /// <inheritdoc/>
+    public void DrainItemBreakEvents(List<ItemBreakEvent> destination) => _feedback.DrainItemBreaks(destination);
+
+    /// <inheritdoc/>
+    public void DrainStrikeImpactEvents(List<StrikeImpactEvent> destination) => _feedback.DrainStrikeImpacts(destination);
+
+    /// <inheritdoc/>
+    public void DrainPropImpactEvents(List<PropImpactEvent> destination) => _feedback.DrainPropImpacts(destination);
+
+    /// <inheritdoc/>
+    public void DrainHudNotifications(List<HudNotice> destination) => _feedback.DrainNotices(destination);
 
     /// <summary>Applies queued network world mutations on the calling (main) thread, under the world lock.</summary>
     private void DrainWorldInbox() => _world.Drain(this);
@@ -1033,279 +685,36 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             return;
         }
 
-        _pendingJumpThisTick |= jump;
+        _movement.QueueJump(jump);
         this.DrainWorldInbox();
 
         float fdt = (float)dt;
         this.MonitorConnectionHealth(fdt);
 
-        _comboClock += fdt;
-        if (_attackSwingTimer > 0f)
-        {
-            _attackSwingTimer = MathF.Max(0f, _attackSwingTimer - fdt);
-        }
+        _action.TickTimers(fdt);
 
-        if (_localHitFlashTimer > 0f)
-        {
-            _localHitFlashTimer = MathF.Max(0f, _localHitFlashTimer - fdt);
-        }
+        _statusEffects.Tick(fdt);
 
-        if (_damageVignetteTimer > 0f)
-        {
-            _damageVignetteTimer = MathF.Max(0f, _damageVignetteTimer - fdt);
-        }
+        _anvil.Forge.TickLocked(fdt);
 
-        // ADR-029 D9: the server sends status effects only when they change; the timers run down here.
-        LocalStatusEffect[] effects = _localStatusEffects;
-        for (int i = 0; i < effects.Length; i++)
-        {
-            if (effects[i].IsTimed && effects[i].RemainingSeconds > 0f)
-            {
-                effects[i] = effects[i] with { RemainingSeconds = MathF.Max(0f, effects[i].RemainingSeconds - fdt) };
-            }
-        }
-
-        _forge.TickLocked(fdt);
-
-        if (_currentAction.IsActive)
-        {
-            float rem = _currentAction.RemainingSeconds - fdt;
-            _currentAction = rem > 0f
-                ? _currentAction with { RemainingSeconds = rem }
-                : ActionState.None;
-        }
-
-        _idleKeepAliveTimer += fdt;
+        _action.TickAction(fdt);
 
         lock (_world.Gate)
         {
-            this.AgePerishableSlotsLocked(fdt);
+            _inventory.AgePerishableSlotsLocked(fdt);
             _local.TickCooldowns(fdt);
-            this.AdvanceRemoteEntityPresentationLocked(fdt);
+            _remotes.AdvanceLocked(fdt);
+            _remotes.DropLostTargetLocked();
 
-            if (!_world.RemoteEntities.IsEmpty || _cachedRemoteViews.Count > 0)
-            {
-                _remoteViewsDirty = true;
-            }
+            _movement.StepLocked(dt, moveDir, sprint);
 
-            if (_lockedTargetNetworkId != 0UL &&
-                (!_world.RemoteEntities.TryGetValue(_lockedTargetNetworkId, out RemoteEntityState? lockedState) ||
-                 lockedState.CurrentHealth <= 0f))
-            {
-                _lockedTargetNetworkId = 0UL;
-            }
-
-            _visualOffset = VisualErrorSmoother.Decay(_visualOffset, fdt);
-
-            if (_hasServerReconcile && _world.Simulation!.Entities.IsAlive(_localPlayer))
-            {
-                ReconciliationOutcome result = _reconciler.Reconcile(
-                    _pendingServerAckTick,
-                    _pendingServerReconcile,
-                    _pendingServerVelocity,
-                    _world.Simulation,
-                    _localPlayer,
-                    errorThreshold: 2.0f);
-
-                if (result.WasCorrected)
-                {
-                    _world.Simulation.Entities.GetTransform(_localPlayer).Position = result.CorrectedPosition;
-                    // Long-distance teleports (/tp) snap cleanly rather than visually gliding across chunks.
-                    if (result.VisualErrorOffset.LengthSquared() > (_tileSize * _tileSize * 4f))
-                    {
-                        _visualOffset = Vector2.Zero;
-                    }
-                    else
-                    {
-                        _visualOffset += result.VisualErrorOffset;
-                    }
-                }
-                else
-                {
-                    ref Transform2D tr = ref _world.Simulation.Entities.GetTransform(_localPlayer);
-                    float driftSq = Vector2.DistanceSquared(tr.Position, _pendingServerReconcile);
-                    if (driftSq > (_tileSize * _tileSize * 4f))
-                    {
-                        tr.Position = _pendingServerReconcile;
-                        _visualOffset = Vector2.Zero;
-                        _world.Simulation.EnqueueCommand(SimulationCommand.Teleport(_localPlayer, _pendingServerReconcile));
-                    }
-                }
-
-                _hasServerReconcile = false;
-                if (((_local.Traits & CharacterTraits.CreativeMode) != 0) &&
-                    ((_local.Traits & CharacterTraits.CreativeFlying) != 0))
-                {
-                    this.SyncLocalPlayerCreativePhysicsLocked();
-                }
-            }
-
-            float statusMoveScale = this.GetLocalStatusMoveScale();
-            bool movementLocked = statusMoveScale <= 0f;
-            bool isMoving = !movementLocked && moveDir.LengthSquared() > 0.001f;
-            float hullSpeed = this.LocalHullSpeed();
-            bool aboard = this.IsLocalAboard();
-            float mountSpeed = this.LocalMountSpeed();
-            bool unsaddled = this.IsLocalUnsaddled();
-            bool riding = mountSpeed > 0f && !unsaddled;
-            bool canSprint = this.PredictStaminaTick(fdt, sprint && isMoving && !aboard && !riding, isMoving);
-            this.ComputePredictedMovementAndMana(out float moveSpeedMultiplier, out float manaRegenPerSecond);
-            bool isCreativeFlying = ((_local.Traits & CharacterTraits.CreativeMode) != 0) &&
-                                    ((_local.Traits & CharacterTraits.CreativeFlying) != 0);
-            float baseMoveSpeed = isCreativeFlying
-                ? MovementSystem.SprintSpeed * (canSprint ? CreativeColliders.FlightSprintMultiplier : CreativeColliders.FlightSpeedMultiplier)
-                : (canSprint ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed);
-            float speed = movementLocked
-                ? 0f
-                : baseMoveSpeed
-                    * moveSpeedMultiplier
-                    * statusMoveScale;
-            float rideSpeed = movementLocked ? 0f : MovementSystem.BaseWalkSpeed * moveSpeedMultiplier * statusMoveScale * mountSpeed;
-            float commandSpeed = riding ? rideSpeed : speed;
-
-            _local.RegenerateMana(fdt, manaRegenPerSecond);
-
-            int plannedTicks = _world.Simulation!.Clock.PeekStepCount(dt);
-            if (plannedTicks > 0)
-            {
-                bool jumpThisTick = !movementLocked && !aboard && _pendingJumpThisTick;
-                _pendingJumpThisTick = false;
-
-                JumpComponent preJump = _world.Simulation.Entities.TryGetComponent(_localPlayer, out JumpComponent existingJump)
-                    ? existingJump
-                    : default;
-                uint preMask = _world.Simulation.Entities.HasCollider(_localPlayer)
-                    ? _world.Simulation.Entities.GetCollider(_localPlayer).Mask
-                    : uint.MaxValue;
-
-                if (isMoving && !_currentAction.IsActive)
-                {
-                    _localFacingDir = Vector2.Normalize(moveDir);
-                }
-
-                if (isMoving || jumpThisTick)
-                {
-                    _world.Simulation.EnqueueCommand(SimulationCommand.MoveInput(_localPlayer, moveDir, commandSpeed, _clientTick, jumpThisTick, hullSpeed));
-                }
-
-                int ticks = _world.Simulation.Update(dt);
-                if (ticks > 0)
-                {
-                    Vector2 postPos = _world.Simulation.Entities.GetTransform(_localPlayer).Position;
-                    Vector2 postVel = _world.Simulation.Entities.HasVelocity(_localPlayer)
-                        ? _world.Simulation.Entities.GetVelocity(_localPlayer).Linear
-                        : Vector2.Zero;
-
-                    for (int t = 0; t < ticks; t++)
-                    {
-                        _clientTick++;
-                        _reconciler.RecordPredictedTick(new PredictedTickRecord(
-                            _clientTick,
-                            moveDir,
-                            speed,
-                            postPos,
-                            postVel,
-                            Jump: t == 0 && jumpThisTick,
-                            HasPreJumpSnapshot: t == 0,
-                            PreJumpState: preJump,
-                            PreColliderMask: preMask,
-                            HullSpeed: hullSpeed,
-                            RideSpeed: rideSpeed,
-                            Unsaddled: unsaddled));
-                    }
-
-                    bool shouldTransmit = isMoving || jumpThisTick || _wasMovingLastTick || _idleKeepAliveTimer >= IdleKeepAliveSeconds;
-                    if (shouldTransmit && _connection.IsConnected)
-                    {
-                        _wasMovingLastTick = isMoving;
-                        _idleKeepAliveTimer = 0f;
-                        this.SendMoveInputAsync(moveDir, canSprint, jumpThisTick);
-                    }
-                }
-            }
-            else
-            {
-                if (isMoving && !_currentAction.IsActive)
-                {
-                    _localFacingDir = Vector2.Normalize(moveDir);
-                }
-
-                _ = _world.Simulation.Update(dt);
-            }
-
-            Vector2 pos = _world.Simulation.Entities.GetTransform(_localPlayer).Position;
-            ChunkWorld2D chunkWorld = _world.ChunkWorld!;
-            int chunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.X / _tileSize));
-            int chunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.Y / _tileSize));
-            if (!ReferenceEquals(_lastStreamedChunkWorld, chunkWorld) || _lastStreamedChunkX != chunkX || _lastStreamedChunkY != chunkY)
-            {
-                this.StreamAndMaterializeAroundLocked(chunkWorld, pos, chunkRadius: 4, evictionRadius: 7);
-            }
-
-            this.RequestMissingChunkDeltasAround(pos);
+            Vector2 pos = _world.Simulation!.Entities.GetTransform(_avatar.Entity).Position;
+            _zone.FollowLocked(pos);
         }
     }
 
-    internal void ComputePredictedMovementAndMana(out float moveSpeedMultiplier, out float manaRegenPerSecond)
-    {
-        if (_progression.Current is { } progression)
-        {
-            StatBlock? raceModifiers = _races.Current?.GetStatModifiers(_local.Look);
-            DerivedCharacterStats stats = CharacterStatCalculator.Compute(
-                _items.Rules,
-                progression,
-                ushort.MaxValue,
-                _inventory,
-                _selectedSlot,
-                _local.Progression,
-                raceModifiers);
-            moveSpeedMultiplier = stats.MoveSpeedMultiplier;
-            manaRegenPerSecond = stats.ManaRegenPerSecond;
-            return;
-        }
-
-        moveSpeedMultiplier = 1f;
-        manaRegenPerSecond = 6f;
-    }
-
-    internal float GetLocalStatusMoveScale()
-    {
-        LocalStatusEffect[] effects = _localStatusEffects;
-        StatusEffectCatalog definitions = _statusEffectDefinitions;
-        float scale = 1f;
-        for (int i = 0; i < effects.Length; i++)
-        {
-            if (!definitions.TryGet(effects[i].EffectId, out StatusEffectDefinition def))
-            {
-                continue;
-            }
-
-            if (def.Stun || def.Root)
-            {
-                return 0f;
-            }
-
-            scale *= def.MoveSpeedMultiplierAt(effects[i].Level);
-        }
-
-        return scale;
-    }
-
-    internal float GetLocalStatusStaminaRegenMultiplier()
-    {
-        LocalStatusEffect[] effects = _localStatusEffects;
-        StatusEffectCatalog definitions = _statusEffectDefinitions;
-        float scale = 1f;
-        for (int i = 0; i < effects.Length; i++)
-        {
-            if (definitions.TryGet(effects[i].EffectId, out StatusEffectDefinition def))
-            {
-                scale *= def.StaminaRegenMultiplierAt(effects[i].Level);
-            }
-        }
-
-        return scale;
-    }
+    internal void ComputePredictedMovementAndMana(out float moveSpeedMultiplier, out float manaRegenPerSecond) =>
+        _movement.ComputePredictedMovementAndMana(out moveSpeedMultiplier, out manaRegenPerSecond);
 
     /// <summary>Tears down only the UDP datagram transport cleanly so unit tests can verify automatic UDP recovery.</summary>
     internal async Task DropUdpTransportForTestingAsync()
@@ -1339,7 +748,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         }
 
         _connection.DisableAutoReconnect();
-        _activeCharacterId = Guid.Empty;
+        _avatar.CharacterId = Guid.Empty;
         _connection.ForgetCredentials();
         await _disposeCts.CancelAsync().ConfigureAwait(false);
 
@@ -1348,8 +757,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         {
             await _connection.TearDownTransportsAsync().ConfigureAwait(false);
             this.ClearWorldState();
-            _config.DiscardPendingManifest();
-            _modAssets.DiscardPendingManifest();
+            _gameData.Config.DiscardPendingManifest();
+            _gameData.ModAssets.DiscardPendingManifest();
         }
         finally
         {
@@ -1357,21 +766,21 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
         }
 
         await _connection.DisposeAsync().ConfigureAwait(false);
-        _chunkSyncGate.Dispose();
+        _zone.Dispose();
         _disposeCts.Dispose();
     }
 
     private void ClearWorldState()
     {
-        _modAssets.ClearSessionAssets();
+        _gameData.ModAssets.ClearSessionAssets();
         _death.Reset();
         _fishing.Reset();
-        _farmPlots.Reset();
+        _farming.Reset();
         _treasure.Reset();
         _worldBoss.Reset();
-        this.ResetSeason();
+        _season.Reset();
         _tower.Reset();
-        this.ResetQuest();
+        _quests.Reset();
         _rift.Reset();
         _defence.Reset();
         _lightning.Reset();
@@ -1381,42 +790,26 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
             _ = _world.AdvanceGeneration();
 
             _world.ClearEntities();
-            _chunkRequests.Reset();
-            _combatEvents.Clear();
-            _propImpactEvents.Clear();
-            _strikeImpactEvents.Clear();
-            _itemBreakEvents.Clear();
+            _zone.ResetLocked();
+            _feedback.ClearLocked();
             _world.DirtyChunks.Clear();
-            _cavePortals = null;
-            _lastStreamedChunkWorld = null;
-            _hudNotifications.Clear();
-            _inventory.Clear();
-            this.PublishInventorySlotsLocked();
-            _inventoryLoaded = false;
-            _reconciler.Clear();
+            _inventory.ResetLocked();
+            _movement.ResetLocked();
             _world.ChunkWorld = null;
-            _construction.ClearLocked();
+            _building.ClearLocked();
             _world.Simulation = null;
-            _localPlayer = Entity.Null;
-            _isWorldReady = false;
-            _localNetworkId = 0UL;
+            _avatar.LeaveWorldLocked();
             _world.Seed = 0UL;
-            _hasServerReconcile = false;
-            _pendingJumpThisTick = false;
-            _wasMovingLastTick = false;
-            _visualOffset = Vector2.Zero;
-            _localHitFlashTimer = 0f;
-            _damageVignetteTimer = 0f;
-            _localStatusEffects = [];
-            _currentAction = ActionState.None;
-            this.ResetStaminaPrediction(100f);
+            _correction.Consume();
+            _avatar.VisualOffset = Vector2.Zero;
+            _action.Reset();
+            _statusEffects.Effects = [];
+            _locomotion.Stamina.Reset(100f);
             _local.Reset();
-            _cachedRemoteViews = [];
-            _remoteViewsDirty = true;
-            _lockedTargetNetworkId = 0UL;
-            _environment = null;
-            _forge.ResetLocked();
-            _luckyWheel.ResetLocked();
+            _remotes.ResetLocked();
+            _sky.Reset();
+            _anvil.Forge.ResetLocked();
+            _anvil.LuckyWheel.ResetLocked();
         }
 
         _chest.Close();

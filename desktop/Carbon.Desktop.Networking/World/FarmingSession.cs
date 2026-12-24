@@ -1,0 +1,102 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Diagnostics;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Configuration.Catalog;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.C2S;
+using Carbon.Contracts.Maps.S2C;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Desktop.Networking.Session;
+using Nalix.Codec.Pooling;
+using Nalix.SDK.Options;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
+
+namespace Carbon.Desktop.Networking.World;
+
+/// <summary>Farm plots (ADR-103): what the server pushed, and the four requests.</summary>
+/// <param name="tcp">The reliable session once in a world, else <see langword="null"/>.</param>
+/// <param name="feedback">Where a refusal is told.</param>
+internal sealed class FarmingSession(Func<TcpSession?> tcp, SessionFeedback feedback)
+{
+    private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+    private readonly SessionFeedback _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
+    private readonly SyncedFarmingRules _rules = new();
+
+    /// <summary>Gets the plots the server pushed.</summary>
+    public FarmPlotStore Plots { get; } = new();
+
+    /// <summary>Takes the farming rules of a new catalog.</summary>
+    public void ApplyConfig(ConfigCatalog catalog)
+    {
+        if (_rules.Apply(catalog))
+        {
+            this.Plots.Rules = _rules.Current;
+        }
+    }
+
+    /// <summary>Follows one plot push.</summary>
+    public void OnPlotSync(FarmPlotSync packet) => this.Plots.Apply(packet, Stopwatch.GetElapsedTime(0).TotalSeconds);
+
+    /// <summary>Follows the weather, which waters the plots.</summary>
+    public void OnWeather(WeatherKind weather) => this.Plots.SetRaining(weather != WeatherKind.Clear, Stopwatch.GetElapsedTime(0).TotalSeconds);
+
+    /// <summary>Forgets every plot: the world is gone.</summary>
+    public void Reset() => this.Plots.Reset();
+
+    /// <summary>Sends a farm action; the plot push shows what happened.</summary>
+    public bool TryFarm(FarmActionKind action, int tileX, int tileY)
+    {
+        if (_tcp() is not TcpSession tcp)
+        {
+            return false;
+        }
+
+        _ = this.SendAsync(tcp, action, tileX, tileY);
+        return true;
+    }
+
+    private async Task SendAsync(TcpSession tcp, FarmActionKind action, int tileX, int tileY)
+    {
+        using PacketScope<FarmAction> lease = PacketFactory<FarmAction>.Acquire();
+        lease.Value.Action = action;
+        lease.Value.TileX = tileX;
+        lease.Value.TileY = tileY;
+        RequestOptions options = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
+        OpStatus status;
+        try
+        {
+            using MutationResult answer = await tcp.RequestAsync<MutationResult>(lease.Value, options, MutationReplies.FarmAction, CancellationToken.None).ConfigureAwait(false);
+            status = answer.Status;
+        }
+        catch (RequestRejectedException ex)
+        {
+            status = RequestRejections.StatusOf(ex, OpStatus.Invalid);
+        }
+        catch (TimeoutException)
+        {
+            return; // A lost reply says nothing; the plot push does.
+        }
+
+        string? key = status switch
+        {
+            OpStatus.Ok or OpStatus.Conflict or OpStatus.NotFound => null,
+            OpStatus.OutOfRange => "farm.out_of_reach",
+            OpStatus.InventoryFull => "farm.bag_full",
+            OpStatus.Forbidden => "farm.not_yours",
+            OpStatus.RateLimited => RequestRejections.TooFastKey,
+            OpStatus.Invalid or OpStatus.EnhancementFailed or _ => "farm.refused",
+        };
+        if (key is not null)
+        {
+            _feedback.Notify(HudNotice.Warning(GameText.Get(key)));
+        }
+    }
+}

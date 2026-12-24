@@ -1,0 +1,255 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Abstractions.Persistence;
+using Carbon.Contracts.Items;
+using System;
+using System.Collections;
+using System.Globalization;
+using System.Reflection;
+using System.Text;
+using Carbon.Abstractions.World;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Social;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Commerce;
+
+namespace Carbon.Host.Tests;
+
+/// <summary>An outbound sink that writes every message, with all of its values, to one ordered transcript.</summary>
+internal sealed class TranscriptSink : IWorldOutboundSink
+{
+    private readonly StringBuilder _text = new();
+
+    public string Text => _text.ToString();
+
+    /// <summary>Adds a line that is not a message: a reply, a store write or a step of the script.</summary>
+    public void Note(string label, params object?[] values) => this.Record(label, values);
+
+    public void SendEntitySpawn(ulong connectionId, in EntitySpawnSnapshot spawn) =>
+        this.Record(nameof(SendEntitySpawn), connectionId, spawn);
+
+    public void SendGuildWarStatus(ulong connectionId, in GuildWarStatusSnapshot status) =>
+        this.Record(nameof(SendGuildWarStatus), connectionId, status);
+
+    public void SendTreasureStatus(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles) =>
+        this.Record(nameof(SendTreasureStatus), connectionId, treasureEvent, tier, centreX, centreY, radiusTiles);
+
+    public void SendCombatHit(ReadOnlySpan<ulong> recipientConnectionIds, ulong attackerNetworkId, ulong defenderNetworkId, float damage, float remainingHealth, bool isCritical, bool isKilled, ushort statusEffectId, byte statusEffectLevel) =>
+        this.Record(nameof(SendCombatHit), recipientConnectionIds.ToArray(), attackerNetworkId, defenderNetworkId, damage, remainingHealth, isCritical, isKilled, statusEffectId, statusEffectLevel);
+
+    public void SendSkillCastBroadcast(ReadOnlySpan<ulong> recipientConnectionIds, ulong casterNetworkId, byte abilitySlot, float aimX, float aimY, byte skillRank) =>
+        this.Record(nameof(SendSkillCastBroadcast), recipientConnectionIds.ToArray(), casterNetworkId, abilitySlot, aimX, aimY, skillRank);
+
+    public void SendEntityDespawn(ulong connectionId, ulong networkId) =>
+        this.Record(nameof(SendEntityDespawn), connectionId, networkId);
+
+    public void SendEntityDeltaBatch(ulong connectionId, ulong serverTick, uint lastProcessedClientTick, float selfX, float selfY, ReadOnlySpan<EntityDeltaEntry> entries) =>
+        this.Record(nameof(SendEntityDeltaBatch), connectionId, serverTick, lastProcessedClientTick, selfX, selfY, entries.ToArray());
+
+    public void SendPropChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, float durability, bool isDestroyed, byte growthStage) =>
+        this.Record(nameof(SendPropChanged), recipientConnectionIds.ToArray(), tileX, tileY, durability, isDestroyed, growthStage);
+
+    public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged = false) =>
+        this.Record(nameof(SendStructureChanged), recipientConnectionIds.ToArray(), tileX, tileY, structureType, doorState, isDamaged);
+
+    public void SendConstructionChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte rotation, byte stage, byte size, float progress, bool isDeconstruction) =>
+        this.Record(nameof(SendConstructionChanged), recipientConnectionIds.ToArray(), tileX, tileY, structureType, rotation, stage, size, progress, isDeconstruction);
+
+    public void SendCombatHit(ReadOnlySpan<ulong> recipientConnectionIds, ulong attackerNetworkId, ulong defenderNetworkId, float damage, float remainingHealth, bool isCritical, bool isKilled) =>
+        this.Record(nameof(SendCombatHit), recipientConnectionIds.ToArray(), attackerNetworkId, defenderNetworkId, damage, remainingHealth, isCritical, isKilled);
+
+    public void SendInventorySlotChanged(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0, ushort sockets = 0) =>
+        this.Record(nameof(SendInventorySlotChanged), connectionId, slotIndex, itemId, quantity, durability, upgradeLevel, freshnessSeconds, enchantLines, enchantCount, sockets);
+
+    public void SendEntityEquipmentChanged(ReadOnlySpan<ulong> recipientConnectionIds, ulong entityNetworkId, ushort headId, ushort chestId, ushort legsId, ushort feetId, ushort weaponId, byte weaponUpgrade, ulong power, float maxHealth = 0f, byte weaponEnchantLines = 0, ArmorVfxSnapshot armorFx = default) =>
+        this.Record(nameof(SendEntityEquipmentChanged), recipientConnectionIds.ToArray(), entityNetworkId, headId, chestId, legsId, feetId, weaponId, weaponUpgrade, power, maxHealth, weaponEnchantLines, armorFx);
+
+    public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default) =>
+        this.Record(nameof(SendPlayerStatsSync), connectionId, snapshot, cooldowns.ToArray());
+
+    public void SendWalletSync(ulong connectionId, long gold, long diamonds, ulong sequence) =>
+        this.Record(nameof(SendWalletSync), connectionId, gold, diamonds, sequence);
+
+    public void SendSkillCastBroadcast(ReadOnlySpan<ulong> recipientConnectionIds, ulong casterNetworkId, byte abilitySlot, float aimX, float aimY) =>
+        this.Record(nameof(SendSkillCastBroadcast), recipientConnectionIds.ToArray(), casterNetworkId, abilitySlot, aimX, aimY);
+
+    public void SendEntityAttackPhase(ReadOnlySpan<ulong> recipientConnectionIds, in AttackPhaseSnapshot snapshot) =>
+        this.Record(nameof(SendEntityAttackPhase), recipientConnectionIds.ToArray(), snapshot);
+
+    public void SendStatusEffects(ulong connectionId, ReadOnlySpan<StatusEffectEntry> entries) =>
+        this.Record(nameof(SendStatusEffects), connectionId, entries.ToArray());
+
+    public void SendItemDurabilityAlert(ulong connectionId, DurabilityAlertKind kind, uint itemId, byte upgradeLevel) =>
+        this.Record(nameof(SendItemDurabilityAlert), connectionId, kind, itemId, upgradeLevel);
+
+    public void SendDefenceStatus(ulong connectionId, in DefenceSnapshot status) =>
+        this.Record(nameof(SendDefenceStatus), connectionId, status);
+
+    public void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, Carbon.Abstractions.World.Snapshots.FarmPlotSnapshot plot) =>
+        this.Record(nameof(SendFarmPlot), recipientConnectionIds.ToArray(), plot);
+
+    public void SendQuestStatus(ulong connectionId, CharacterQuest quest) =>
+        this.Record(nameof(SendQuestStatus), connectionId, quest);
+
+    public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) =>
+        this.Record(nameof(SendFishingStatus), connectionId, phase, tileX, tileY, itemId);
+
+    public void SendRiftStatus(ulong connectionId, in RiftStatusSnapshot status) =>
+        this.Record(nameof(SendRiftStatus), connectionId, status);
+
+    public void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status) =>
+        this.Record(nameof(SendTowerStatus), connectionId, status);
+
+    public void SendWorldBossStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.WorldBossStatusSnapshot status) =>
+        this.Record(nameof(SendWorldBossStatus), connectionId, status);
+
+    public void SendLightningWarning(ulong connectionId, float x, float y, ulong strikeTick) =>
+        this.Record(nameof(SendLightningWarning), connectionId, x, y, strikeTick);
+
+    public void SendStaminaStatus(ulong connectionId, bool exhausted, uint refusalCount) =>
+        this.Record(nameof(SendStaminaStatus), connectionId, exhausted, refusalCount);
+
+    public void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock) =>
+        this.Record(nameof(SendTraderStock), connectionId, stock);
+
+    public void SendFurnaceStatus(ulong connectionId, in FurnaceStatusSnapshot status) =>
+        this.Record(nameof(SendFurnaceStatus), connectionId, status);
+
+    public void SendChestStatus(ulong connectionId, in ChestStatusSnapshot status) =>
+        this.Record(nameof(SendChestStatus), connectionId, status);
+
+    public void SendPlayerTradeInvite(ulong connectionId, in PlayerTradeInviteSnapshot invite) =>
+        this.Record(nameof(SendPlayerTradeInvite), connectionId, invite);
+
+    public void SendPetStatus(ulong connectionId, in Carbon.Abstractions.World.Snapshots.PetStatusSnapshot status) =>
+        this.Record(nameof(SendPetStatus), connectionId, status);
+
+    public void SendDuelStatus(ulong connectionId, in DuelStatusSnapshot status) =>
+        this.Record(nameof(SendDuelStatus), connectionId, status);
+
+    public void SendPlayerTradeStatus(ulong connectionId, in PlayerTradeStatusSnapshot status) =>
+        this.Record(nameof(SendPlayerTradeStatus), connectionId, status);
+
+    public void SendChatMessage(ReadOnlySpan<ulong> recipientConnectionIds, ChatChannel channel, ulong senderId, string senderName, string text, ulong serverTick, bool isOutgoing) =>
+        this.Record(nameof(SendChatMessage), recipientConnectionIds.ToArray(), channel, senderId, senderName, text, serverTick, isOutgoing);
+
+    public void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick) =>
+        this.Record(nameof(SendSystemNotice), recipientConnectionIds.ToArray(), kind, args, noticeId, serverTick);
+
+    public void SendSeasonStatus(ulong connectionId, SeasonKind season, long endsAtUnixSeconds) =>
+        this.Record(nameof(SendSeasonStatus), connectionId, season, endsAtUnixSeconds);
+
+    public void SendChatSettings(ulong connectionId, ushort worldFeeDiamonds) =>
+        this.Record(nameof(SendChatSettings), connectionId, worldFeeDiamonds);
+
+    public void SendBlockedList(ulong connectionId, string[] names) =>
+        this.Record(nameof(SendBlockedList), connectionId, names);
+
+    public void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death) =>
+        this.Record(nameof(SendPlayerDeath), connectionId, death);
+
+    public void SendPlayerOxygen(ulong connectionId, in PlayerOxygenSnapshot oxygen) =>
+        this.Record(nameof(SendPlayerOxygen), connectionId, oxygen);
+
+    public void SendCodexStatus(ulong connectionId, in Carbon.Abstractions.World.Codex.WorldCodexOutcome snapshot) =>
+        this.Record(nameof(SendCodexStatus), connectionId, snapshot);
+
+    public void SendCodexProgress(ulong connectionId, Carbon.Contracts.Items.CodexProgressKind kind, ushort targetId, uint newCount, ushort[] unlockedDropItemIds) =>
+        this.Record(nameof(SendCodexProgress), connectionId, kind, targetId, newCount, unlockedDropItemIds);
+
+    public void SendEnhancementAnnouncement(ReadOnlySpan<ulong> recipientConnectionIds, string playerName, ushort itemId, EnhancementOutcome outcome, byte level) =>
+        this.Record(nameof(SendEnhancementAnnouncement), recipientConnectionIds.ToArray(), playerName, itemId, outcome, level);
+
+    public void SendCommandTree(ulong connectionId, string[] entries) =>
+        this.Record(nameof(SendCommandTree), connectionId, entries);
+
+    public void SendCommandFeedback(ulong connectionId, CommandFeedbackCode code, bool isError, string[] args, ulong serverTick) =>
+        this.Record(nameof(SendCommandFeedback), connectionId, code, isError, args, serverTick);
+
+    public void SendWorldEnvironment(ulong connectionId, in WorldEnvironmentSnapshot environment) =>
+        this.Record(nameof(SendWorldEnvironment), connectionId, environment);
+
+    public void SendWorldZoneTransfer(ulong connectionId, in WorldTransferOutcome transfer) =>
+        this.Record(nameof(SendWorldZoneTransfer), connectionId, transfer);
+
+    private void Record(string name, params object?[] values)
+    {
+        _ = _text.Append(name);
+        foreach (object? value in values)
+        {
+            _ = _text.Append(' ');
+            Write(_text, value, depth: 0);
+        }
+
+        _ = _text.Append('\n');
+    }
+
+    // Records and snapshot structs print no array contents on their own, so every property and field is walked.
+    private static void Write(StringBuilder text, object? value, int depth)
+    {
+        switch (value)
+        {
+            case null:
+                _ = text.Append("null");
+                return;
+            case string s:
+                _ = text.Append('"').Append(s).Append('"');
+                return;
+            case float f:
+                _ = text.Append(f.ToString("R", CultureInfo.InvariantCulture));
+                return;
+            case IFormattable formattable:
+                _ = text.Append(formattable.ToString(null, CultureInfo.InvariantCulture));
+                return;
+            case bool b:
+                _ = text.Append(b);
+                return;
+            case IEnumerable items:
+                _ = text.Append('[');
+                foreach (object? item in items)
+                {
+                    Write(text, item, depth + 1);
+                    _ = text.Append(',');
+                }
+
+                _ = text.Append(']');
+                return;
+            default:
+                break;
+        }
+
+        Type type = value.GetType();
+        if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ReadOnlyMemory<>))
+        {
+            Write(text, type.GetMethod("ToArray")!.Invoke(value, null), depth);
+            return;
+        }
+
+        if (depth > 6)
+        {
+            _ = text.Append("...");
+            return;
+        }
+
+        _ = text.Append(type.Name).Append('{');
+        foreach (FieldInfo field in type.GetFields(BindingFlags.Instance | BindingFlags.Public))
+        {
+            _ = text.Append(field.Name).Append('=');
+            Write(text, field.GetValue(value), depth + 1);
+            _ = text.Append(';');
+        }
+
+        foreach (PropertyInfo property in type.GetProperties(BindingFlags.Instance | BindingFlags.Public))
+        {
+            if (property.GetIndexParameters().Length == 0 && !property.PropertyType.IsByRefLike)
+            {
+                _ = text.Append(property.Name).Append('=');
+                Write(text, property.GetValue(value), depth + 1);
+                _ = text.Append(';');
+            }
+        }
+
+        _ = text.Append('}');
+    }
+}
