@@ -550,6 +550,8 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _gate, _players, _simulation, _chunkWorld, _environment, () => _economy, () => _itemRules, _entropy, _outbound, _groundLoot,
             _codex, _combat, this.TileSize, this.TickRate, _weatherRules?.RainFishingWaitMultiplier ?? 1f, _weather, this, this, this, this,
             this, _treasure);
+        _enchanting = new Enchanting.EnchantingService(
+            _gate, _players, _simulation, _inventory, _updates, _area, _outbound, _outboundSink, () => _itemRules, _progressionService, this, this);
 
         this.PrepareWorldBossSites();
     }

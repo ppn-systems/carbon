@@ -433,7 +433,7 @@ public sealed partial class AuthoritativeWorld
         }
 
         state.RegenerateMana(dt);
-        this.MendEnchantedGearLocked(state, dt);
+        _enchanting.MendEnchantedGearLocked(state, dt);
         if ((state.IsGodMode || state.IsCreative) && !state.IsDead)
         {
             if (_simulation.Entities.HasHealth(state.Entity))

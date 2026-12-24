@@ -22,6 +22,15 @@ namespace Carbon.Application.World.Replication;
 /// </summary>
 internal sealed class PlayerUpdateReplicator : ISlotSender
 {
+    /// <summary>Changed slots a caller holds on the stack while they cross the lock.</summary>
+    public const int StackSlotCap = 16;
+
+    /// <summary>Cooldowns a caller holds on the stack while they cross the lock.</summary>
+    public const int StackCooldownCap = 32;
+
+    /// <summary>Recipients a caller holds on the stack while they cross the lock.</summary>
+    public const int StackRecipientCap = 64;
+
     private readonly OutboundTickBuffer _outbound;
     private readonly AreaOfInterest _area;
     private readonly PlayerStatsSnapshotBuilder _statsSnapshots;
@@ -128,6 +137,9 @@ internal sealed class PlayerUpdateReplicator : ISlotSender
         int cooldownCount = _outbound.Pending.CooldownEntries.Count - cooldownOffset;
         _outbound.Pending.StatsSyncs.Add(new OutboundStatsSync(state.Session.ConnectionId, snap, cooldownOffset, cooldownCount));
     }
+
+    /// <summary>Builds the player's stats as they are now, to be sent after the lock.</summary>
+    public PlayerStatsSnapshot BuildStats(PlayerState state, bool clearLevelUpPending) => _statsSnapshots.Build(state, clearLevelUpPending);
 
     /// <summary>Copies the player's cooldowns into a buffer that outlives the lock.</summary>
     public void SnapshotCooldowns(PlayerState state, ref PostLockBuffer<CooldownEntry> buffer)

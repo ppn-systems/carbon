@@ -25,6 +25,7 @@ internal sealed class AoiReplicator
 {
     private readonly WorldSimulation _simulation;
     private readonly OutboundTickBuffer _outbound;
+    private readonly List<ulong> _refreshScratch = new(64);
     private readonly SpawnIdentityResolver _identities;
     private readonly float _defaultRadius;
     private readonly SpatialAoiTracker _tracker;
@@ -141,6 +142,26 @@ internal sealed class AoiReplicator
     {
         _dirtyDeltaCache.Clear();
         _simulation.ClearAllDirtyFlags();
+    }
+
+    /// <summary>
+    /// Stages a despawn and a fresh spawn of an entity whose looks changed, for those near <paramref name="pos"/>.
+    /// Call under the world lock.
+    /// </summary>
+    public void QueueVisualRefresh(ulong networkId, Vector2 pos, AreaOfInterest area)
+    {
+        if (!this.TryBuildSpawnSnapshot(networkId, out EntitySpawnSnapshot updatedSnap))
+        {
+            return;
+        }
+
+        area.CollectViewers(pos, _refreshScratch);
+        for (int i = 0; i < _refreshScratch.Count; i++)
+        {
+            ulong recipient = _refreshScratch[i];
+            _outbound.Pending.Despawns.Add(new OutboundDespawn(recipient, networkId));
+            _outbound.Pending.Spawns.Add(new OutboundSpawn(recipient, updatedSnap));
+        }
     }
 
     /// <summary>Builds the spawn snapshot of a replicated entity: its physical state plus its <see cref="SpawnIdentity"/>.</summary>

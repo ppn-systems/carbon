@@ -44,7 +44,7 @@ namespace Carbon.Application.World;
 public sealed partial class AuthoritativeWorld :
     IWaystoneWorldEndpoint, IWorldClock, ICharacterChanges, IBagLocks, ISlotSender,
     INearbyViewers, IPlayerHitReactions, IEventBoss, IPlayerDeeds, IToolWear, IMonsterBinding,
-    IPlayerFates, ISystemNotices
+    IPlayerFates, ISystemNotices, IPowerAwards
 {
     private readonly FastTravelService _fastTravel;
     private readonly LuckyWheelService _luckyWheel;
@@ -54,6 +54,7 @@ public sealed partial class AuthoritativeWorld :
     private readonly ArenaGrounds _arenas;
     private readonly TowerService _tower;
     private readonly RiftService _rift;
+    private readonly Enchanting.EnchantingService _enchanting;
 
     /// <summary>The queue of hunt writes. The world flushes it with its other saves.</summary>
     private readonly TreasureHuntLedger _treasureLedger;
@@ -66,6 +67,8 @@ public sealed partial class AuthoritativeWorld :
     ulong IWorldClock.CurrentTick => _currentTick;
 
     bool IWorldClock.IsDrainingCommands => _isTickDraining;
+
+    void IPowerAwards.AwardPower(PlayerState state, ulong amount) => this.GrantPowerAndPotentialLocked(state, amount);
 
     void ICharacterChanges.MarkDirty(PlayerState state, bool inventoryChanged) => this.MarkCharacterDirtyLocked(state, inventoryChanged);
 
@@ -431,4 +434,14 @@ public sealed partial class AuthoritativeWorld :
         in PlayerStatsSnapshot immediateSync,
         ReadOnlySpan<CooldownEntry> cooldowns) =>
         _updates.DispatchStats(connectionId, dispatchImmediate, in immediateSync, cooldowns);
+
+    // Enchanting (ADR-052).
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitEnchantItemAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex) =>
+        _commands.SubmitAsync(WorldCommandKind.EnchantItem, connectionId, slotIndex, expectedItemId, (byte)action | (lineIndex << 8), scrollItemId);
+
+    /// <inheritdoc cref="Enchanting.EnchantingService.TryEnchantItem"/>
+    public WorldMutationOutcome TryEnchantItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex) =>
+        _enchanting.TryEnchantItem(connectionId, slotIndex, expectedItemId, action, scrollItemId, lineIndex);
 }
