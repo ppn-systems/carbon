@@ -2,6 +2,8 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Microsoft.Extensions.Logging;
@@ -9,63 +11,133 @@ using Microsoft.Extensions.Logging;
 namespace Carbon.Application.Social;
 
 /// <summary>
-/// The friend and guild changes the store does not hold yet, written in the order they were made (ADR-060). A save leaves
-/// the queue only once it ran; one that fails stays at the head and is tried again by the next flush, and after
-/// <see cref="MaxAttempts"/> tries it is dropped with an error. Anyone may enqueue; only one caller drains at a time.
+/// The friend and guild changes the store does not hold yet (ADR-060). A save leaves the queue only once it ran. One
+/// that fails is tried again by the next flush and holds back the later saves about the same guild or character, in the
+/// order they were made; other saves go on. It is dropped with an error once it has failed for <see cref="GiveUpAfter"/>.
+/// Anyone may enqueue; only one caller drains at a time.
 /// </summary>
-internal sealed partial class SocialSaveQueue
+internal sealed partial class SocialSaveQueue(TimeProvider time)
 {
-    /// <summary>The tries a save gets before it is given up.</summary>
-    public const int MaxAttempts = 5;
+    /// <summary>How long a save may keep failing before it is given up.</summary>
+    public static readonly TimeSpan GiveUpAfter = TimeSpan.FromHours(1);
 
-    private readonly ConcurrentQueue<Entry> _entries = new();
+    private readonly ConcurrentQueue<Entry> _incoming = new();
 
-    public bool IsEmpty => _entries.IsEmpty;
+    // Owned by the drain: what was taken from _incoming and is not written yet, oldest first.
+    private readonly List<Entry> _pending = [];
+    private readonly HashSet<Guid> _held = [];
+    private int _count;
 
-    public void Enqueue(Func<ISocialStore, Task> save) => _entries.Enqueue(new Entry(save));
+    /// <summary>The saves not written and not given up.</summary>
+    public int Count => Volatile.Read(ref _count);
 
-    public void Clear() => _entries.Clear();
+    public bool IsEmpty => this.Count == 0;
 
-    /// <summary>Writes the queued saves until the queue is empty or one fails.</summary>
+    /// <summary>Queues a save about one guild or character.</summary>
+    public void Enqueue(Func<ISocialStore, Task> save, Guid key) => this.Add(new Entry(save, [key]));
+
+    /// <summary>Queues a save about two of them.</summary>
+    public void Enqueue(Func<ISocialStore, Task> save, Guid first, Guid second) => this.Add(new Entry(save, [first, second]));
+
+    /// <summary>Queues a guild and its member list, which is also about every member in it.</summary>
+    public void EnqueueGuild(GuildRecord guild)
+    {
+        Guid[] keys = new Guid[guild.Members.Count + 1];
+        keys[0] = guild.GuildId;
+        for (int i = 0; i < guild.Members.Count; i++)
+        {
+            keys[i + 1] = guild.Members[i].CharacterId;
+        }
+
+        this.Add(new Entry(store => store.SaveGuildAsync(guild), keys));
+    }
+
+    public void Clear()
+    {
+        _incoming.Clear();
+        _pending.Clear();
+        _ = Interlocked.Exchange(ref _count, 0);
+    }
+
+    /// <summary>Writes every queued save that nothing holds back.</summary>
     /// <param name="store">The store that takes them.</param>
     /// <param name="retry">
-    /// Whether a save that failed before is tried again. A flush retries; the drain after a command does not, so a short
-    /// outage does not use up the tries of a save.
+    /// Whether a save that failed before is tried again. A flush retries; the drain after a command does not, so a store
+    /// that is away is not tried again by every command.
     /// </param>
     /// <param name="logger">Where a failed and a dropped save are reported.</param>
     public async Task DrainAsync(ISocialStore store, bool retry, ILogger logger)
     {
-        while (_entries.TryPeek(out Entry? entry) && (retry || entry.Failures == 0))
+        _held.Clear();
+        int kept = 0;
+        for (int next = 0; ; next++)
         {
-            try
+            while (_incoming.TryDequeue(out Entry? added))
             {
-                await entry.Save(store).ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
-            {
-                if (++entry.Failures < MaxAttempts)
-                {
-                    LogRetrying(logger, entry.Failures, ex);
-                    return;
-                }
-
-                LogDropped(logger, MaxAttempts, ex);
+                _pending.Add(added);
             }
 
-            _ = _entries.TryDequeue(out _);
+            if (next >= _pending.Count)
+            {
+                break;
+            }
+
+            Entry entry = _pending[next];
+            bool waits = _held.Overlaps(entry.Keys) || (!retry && entry.FailedSince is not null);
+            if (!waits && await this.TryWriteAsync(entry, store, logger).ConfigureAwait(false))
+            {
+                _ = Interlocked.Decrement(ref _count);
+                continue;
+            }
+
+            _held.UnionWith(entry.Keys);
+            _pending[kept++] = entry;
+        }
+
+        _pending.RemoveRange(kept, _pending.Count - kept);
+    }
+
+    private void Add(Entry entry)
+    {
+        _ = Interlocked.Increment(ref _count);
+        _incoming.Enqueue(entry);
+    }
+
+    /// <returns>Whether the save is done with: written, or given up.</returns>
+    private async Task<bool> TryWriteAsync(Entry entry, ISocialStore store, ILogger logger)
+    {
+        try
+        {
+            await entry.Save(store).ConfigureAwait(false);
+            return true;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            DateTimeOffset now = time.GetUtcNow();
+            entry.FailedSince ??= now;
+            if (now - entry.FailedSince.Value < GiveUpAfter)
+            {
+                LogRetrying(logger, ex);
+                return false;
+            }
+
+            LogDropped(logger, ex);
+            return true;
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "A friend or guild save failed (try {Attempt}); it stays queued.")]
-    private static partial void LogRetrying(ILogger logger, int attempt, Exception ex);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A friend or guild save failed; it stays queued.")]
+    private static partial void LogRetrying(ILogger logger, Exception ex);
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "A friend or guild save failed {Attempts} times and is dropped; the store is behind the server.")]
-    private static partial void LogDropped(ILogger logger, int attempts, Exception ex);
+    [LoggerMessage(Level = LogLevel.Error, Message = "A friend or guild save has failed for an hour and is dropped; the store is behind the server.")]
+    private static partial void LogDropped(ILogger logger, Exception ex);
 
-    private sealed class Entry(Func<ISocialStore, Task> save)
+    private sealed class Entry(Func<ISocialStore, Task> save, Guid[] keys)
     {
         public Func<ISocialStore, Task> Save { get; } = save;
 
-        public int Failures { get; set; }
+        public Guid[] Keys { get; } = keys;
+
+        public DateTimeOffset? FailedSince { get; set; }
     }
 }

@@ -23,8 +23,9 @@ internal sealed class SocialState : IDisposable
     private readonly ILogger _logger;
     private readonly SemaphoreSlim _saveGate = new(1, 1);
 
-    public SocialState(ISystemNoticeService notices, ISocialStore? store, ILogger logger)
+    public SocialState(ISystemNoticeService notices, ISocialStore? store, ILogger logger, TimeProvider time)
     {
+        this.Saves = new SocialSaveQueue(time);
         this.Notices = notices;
         _store = store;
         _logger = logger;
@@ -63,7 +64,7 @@ internal sealed class SocialState : IDisposable
 
     public HashSet<Guid> Founding { get; } = [];
 
-    public SocialSaveQueue Saves { get; } = new();
+    public SocialSaveQueue Saves { get; }
 
     // One per guild: vault operations (ADR-085) and membership changes take turns. Taken before Gate, never under it.
     private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _guildLocks = new();
@@ -170,7 +171,7 @@ internal sealed class SocialState : IDisposable
             }
         }
 
-        this.Saves.Enqueue(store => store.DeleteGuildApplicationsForCharacterAsync(characterId));
+        this.Saves.Enqueue(store => store.DeleteGuildApplicationsForCharacterAsync(characterId), characterId);
     }
 
     public void ClearApplicationsForGuildLocked(Guid guildId)

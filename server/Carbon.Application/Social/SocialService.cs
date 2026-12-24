@@ -41,6 +41,9 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
     private readonly GuildVaultCommands? _vault;
     private readonly TimeProvider _time;
 
+    private static readonly TimeSpan s_shutdownLimit = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan s_shutdownPause = TimeSpan.FromSeconds(1);
+
     /// <summary>Initializes a new instance of the <see cref="SocialService"/> class.</summary>
     /// <param name="rules">Request limits and offer lifetime.</param>
     /// <param name="sink">Outbound friend and guild packets.</param>
@@ -76,7 +79,7 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
         GuildNameRules names = new(mask ?? throw new ArgumentNullException(nameof(mask)));
         ArgumentNullException.ThrowIfNull(createCostGold);
         _time = time ?? TimeProvider.System;
-        _state = new SocialState(notices, store, logger ?? NullLogger.Instance);
+        _state = new SocialState(notices, store, logger ?? NullLogger.Instance, _time);
         _directory = new GuildDirectoryQueries(_state);
         _friends = new FriendCommands(_state, rules, sink, blocks, _time);
         _guilds = new GuildCommands(_state, rules, sink, blocks, gold, createCostGold, names, _directory, _time, vault);
@@ -319,19 +322,42 @@ public sealed partial class SocialService : ISocialService, IGuildChannel, IPlay
     public void Dispose() => _state.Dispose();
 
     /// <summary>Writes the queued saves, trying a failed one again (the regular flush of the host).</summary>
-    /// <returns>A task that completes when the queue is empty or a save failed.</returns>
+    /// <returns>A task that completes when every save that could be tried was.</returns>
     public async Task FlushAsync() => await _state.DrainSavesAsync(retry: true).ConfigureAwait(false);
 
-    /// <summary>Flushes until every queued save is stored or given up (shutdown).</summary>
-    /// <returns>A task that completes when the queue is empty.</returns>
+    /// <summary>
+    /// Flushes until every queued save is stored, for at most <see cref="s_shutdownLimit"/> (shutdown); what is left
+    /// then is lost and logged.
+    /// </summary>
+    /// <returns>A task that completes when the queue is empty or the time is up.</returns>
     public async Task FlushAllAsync()
     {
-        do
+        DateTimeOffset end = _time.GetUtcNow() + s_shutdownLimit;
+        for (TimeSpan left = s_shutdownLimit; left > TimeSpan.Zero; left = end - _time.GetUtcNow())
         {
-            await this.FlushAsync().ConfigureAwait(false);
+            try
+            {
+                // A store call that hangs must not hold the shutdown.
+                await this.FlushAsync().WaitAsync(left, _time).ConfigureAwait(false);
+            }
+            catch (TimeoutException)
+            {
+                break;
+            }
+
+            if (_state.Saves.IsEmpty)
+            {
+                return;
+            }
+
+            await Task.Delay(s_shutdownPause, _time).ConfigureAwait(false);
         }
-        while (!_state.Saves.IsEmpty);
+
+        LogUnwritten(_state.Logger, _state.Saves.Count);
     }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "{Count} friend or guild saves were not written before shutdown.")]
+    private static partial void LogUnwritten(ILogger logger, int count);
 
     private async Task LoadAndAnnounceAsync(SocialMember member)
     {
