@@ -194,8 +194,6 @@ internal sealed class SkillMasterModalWidget
 
         ProgressionConfig? cfg = world.Progression?.Current;
         bool isTrainingAny = world.LocalTrainingSkillId != 0;
-        float s = layout.Scale;
-        float iconSize = MathF.Round(38f * s);
         for (int i = 0; i < _skills.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
         {
             SkillDefinition skill = _skills[i];
@@ -205,7 +203,7 @@ internal sealed class SkillMasterModalWidget
 
             UiSurface.DrawSlot(spriteBatch, skin, in cardRect, empty: false, hover: false, isThisTraining ? UiPalette.Ember : default);
 
-            RectangleF iconSocket = new(cardRect.X + MathF.Round(8f * s), cardRect.Y + MathF.Round(12f * s), iconSize, iconSize);
+            RectangleF iconSocket = ClassSkillsLayout.GetIconSocketRect(in layout, i);
             UiSurface.DrawSlot(spriteBatch, skin, in iconSocket, empty: rank == 0, hover: false);
 
             bool canTrain = !isTrainingAny && rank < skill.MaxRank && cfg is not null && !LacksRequirement(world, cfg, skill, rank) &&
@@ -259,14 +257,13 @@ internal sealed class SkillMasterModalWidget
         ProgressionConfig? cfg = world.Progression?.Current;
 
         float s = layout.Scale;
-        float iconSize = MathF.Round(38f * s);
         for (int i = 0; i < _skills.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
         {
             SkillDefinition skill = _skills[i];
             byte rank = world.GetSkillRank(skill.Id);
             byte tier = SkillDefinition.ResolveTier(Math.Max((byte)1, rank));
             RectangleF cardRect = ClassSkillsLayout.GetCardRect(in layout, i);
-            RectangleF iconSocket = new(cardRect.X + MathF.Round(8f * s), cardRect.Y + MathF.Round(12f * s), iconSize, iconSize);
+            RectangleF iconSocket = ClassSkillsLayout.GetIconSocketRect(in layout, i);
             Vector2 center = new(iconSocket.X + (iconSocket.Width * 0.5f), iconSocket.Y + (iconSocket.Height * 0.5f));
             SkillGlyphRenderer.Draw(batch, skill.AnimArchetype, center, SkillGlyphRenderer.ResolveAccentColor(skill), rank > 0, tier);
             if (cfg is not null && LacksRequirement(world, cfg, skill, rank))
