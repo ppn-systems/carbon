@@ -3,6 +3,7 @@
   "id": "abyss_eel",
   "designHeight": 22.0,
   "worldHeight": 26.0,
+  "impactMaterial": "flesh",
   "headTopOffset": 19.0,
   "accentColor": "#22D3EE",
   "bonePivots": {

@@ -208,6 +208,7 @@ internal sealed class BiomeParticleField
 
         // Slots depend only on the biome, so a fading biome's particles keep their positions and simply fade out.
         int slotBase = (int)biome * BiomeSlotStride;
+        count = (int)(count * BiomeParticles.ShareFor(biome));
         for (int i = 0; i < count; i++)
         {
             AmbientParticleKind kind = kinds[i % kinds.Length];
@@ -240,7 +241,7 @@ internal sealed class BiomeParticleField
         {
             DrawStreak(batch, p, size, color);
         }
-        else if (kind == AmbientParticleKind.Petals)
+        else if (kind is AmbientParticleKind.Petals or AmbientParticleKind.Leaves)
         {
             DrawPetal(batch, p, size, color, (time * 2.2f) + slot);
         }

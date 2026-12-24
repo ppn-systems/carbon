@@ -25,7 +25,9 @@ Every attack splits into **anticipation** (≤120 ms, shorter than monster teleg
   - **Hit-stop (`HitStop`)**: 50–90 ms client-only pose freeze on attacker (`50 + up to 40 ms` by damage share); target flash holds; simulation/cooldown keep running.
   - **Screen shake (`TraumaShake`)**: Trauma `[0,1]` decays at `2.5/s`; offset = `trauma² × 3` units on world view only. Disabled completely when `Screen Shake on Hits` is off.
   - **Hit flash**: 120 ms white tint on target only; `Reduce Hit Flashes` scales to 35%.
-  - **Particles**: Directional flesh/wood/stone bursts from a fixed 256-particle pool.
+  - **Particles**: Directional bursts from a fixed 256-particle pool, coloured by what was struck: flesh, wood, stone, bone, slime, spectral, ember or chitin (`impactMaterial` in each monster rig; `Reduce Flashes` leaves the bright glints out of all but flesh).
+  - **Others' hits**: a hit by anyone else on a monster throws a half-size burst only (no hit-stop, shake or flash), at most 8 a frame and only on screen.
+  - **Kills**: 1.6× the burst, and a stain for 6 s (at most 24, the oldest replaced). The `Low` preset shows no allies' bursts and no stains.
   - **Presentation timing**: Local hero hit feedback waits up to 120 ms until `HeroAttackPose.ImpactFraction`, then plays together; never obscures monster telegraphs.
 - **§3.5 Trail**: Analytically sampled along weapon tip across active window + 60 ms fade (zero history buffers); tinted by item accent and forge tier (white / gold +1..+5 / cyan +6+).
 - **§3.6 Performance**: Zero steady-state allocations (`stackalloc` poses/trails, fixed structs) inside existing `GeometryBatch` (12 draws/frame, ~3–5 ms CPU p50 on llvmpipe).

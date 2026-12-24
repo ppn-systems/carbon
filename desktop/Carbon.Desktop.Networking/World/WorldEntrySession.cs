@@ -227,7 +227,10 @@ internal sealed class WorldEntrySession
         using CharacterEnterWorld enter = entered;
         if (enter.Status != OpStatus.Ok)
         {
-            return (false, GameText.Format("auth.enter_failed", new TextArg("status", enter.Status.ToString())));
+            // ADR-124 D6: another character of the account is still in the world, or a save is on its way.
+            return (false, enter.Status == OpStatus.Conflict
+                ? GameText.Get("auth.enter_busy")
+                : GameText.Format("auth.enter_failed", new TextArg("status", enter.Status.ToString())));
         }
 
         lock (_world.Gate)
