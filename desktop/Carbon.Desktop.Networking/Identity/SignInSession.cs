@@ -89,7 +89,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             return await this.FailedConnectionAsync(
-                ex, "Profile check", message => new ProfileStatusOutcome(false, ProfileAvailability.Locked, message)).ConfigureAwait(false);
+                ex, message => new ProfileStatusOutcome(false, ProfileAvailability.Locked, message)).ConfigureAwait(false);
         }
     }
 
@@ -137,7 +137,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            return await this.FailedConnectionAsync(ex, "Connection", message => new AuthenticationOutcome(false, message)).ConfigureAwait(false);
+            return await this.FailedConnectionAsync(ex, message => new AuthenticationOutcome(false, message)).ConfigureAwait(false);
         }
     }
 
@@ -200,7 +200,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            return await this.FailedConnectionAsync(ex, "Connection", message => new AuthenticationOutcome(false, message)).ConfigureAwait(false);
+            return await this.FailedConnectionAsync(ex, message => new AuthenticationOutcome(false, message)).ConfigureAwait(false);
         }
     }
 
@@ -246,7 +246,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            return await this.FailedConnectionAsync(ex, "Connection", message => new AuthenticationOutcome(false, message)).ConfigureAwait(false);
+            return await this.FailedConnectionAsync(ex, message => new AuthenticationOutcome(false, message)).ConfigureAwait(false);
         }
     }
 
@@ -426,7 +426,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
     /// <summary>
     /// Drops the failed connection and gives the caller's outcome the text for it: the refusal's own, or plain words.
     /// </summary>
-    private async Task<TOutcome> FailedConnectionAsync<TOutcome>(Exception failure, string what, Func<string, TOutcome> outcome)
+    private async Task<TOutcome> FailedConnectionAsync<TOutcome>(Exception failure, Func<string, TOutcome> outcome)
     {
         await _connection.TearDownTransportsAsync().ConfigureAwait(false);
         if (failure is ServerBusyException)
@@ -435,7 +435,7 @@ internal sealed class SignInSession(SessionTransport connection, Action onNewCon
         }
 
         // The exception text names sockets and addresses: log it for developers, show the player plain words.
-        await Console.Error.WriteLineAsync($"[Auth] {what} failed: {failure.Message}").ConfigureAwait(false);
+        await Console.Error.WriteLineAsync($"[Auth] Connection failed: {failure.Message}").ConfigureAwait(false);
         return outcome(GameText.Get("auth.server_unreachable"));
     }
 
