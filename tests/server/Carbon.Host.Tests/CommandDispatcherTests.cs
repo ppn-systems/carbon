@@ -112,6 +112,7 @@ public sealed class CommandDispatcherTests
         (await h.RememberTokens.FindAsync(hash).ConfigureAwait(true)).Should().BeNull();
         // ADR-124 D7: kick and ban each take the account out of the world before the connection closes.
         h.World.Received(2).ExpelAccount(h.PlayerCaller.AccountId);
+        h.DisconnectedAccounts.Should().Equal((h.PlayerCaller.AccountId, 0UL));
 
         // Reload broadcasts updated trees.
         int beforeBroadcast = h.OutboundSink.SentTrees.Count;
@@ -173,6 +174,8 @@ public sealed class CommandDispatcherTests
         public CommandCaller OwnerCaller { get; }
         public CommandCaller ConsoleCaller { get; }
         public List<(ulong ConnectionId, string Reason)> Disconnected { get; } = [];
+
+        public List<(Guid AccountId, ulong Kept)> DisconnectedAccounts { get; } = [];
         public bool ShutdownRequested { get; set; }
 
         public static DispatcherHarness Create()
@@ -319,6 +322,9 @@ public sealed class CommandDispatcherTests
     private sealed class TestDisconnectPort(Func<DispatcherHarness> getHolder) : IConnectionDisconnectPort
     {
         public void DisconnectSession(ulong connectionId, string reason) => getHolder().Disconnected.Add((connectionId, reason));
+
+        public void DisconnectAccount(Guid accountId, ulong keptConnectionId, string reason) =>
+            getHolder().DisconnectedAccounts.Add((accountId, keptConnectionId));
     }
 
     private sealed class TestServerLifecyclePort(Func<DispatcherHarness> getHolder) : IServerLifecyclePort

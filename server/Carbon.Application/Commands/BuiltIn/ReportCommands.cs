@@ -24,23 +24,13 @@ public sealed class ReportCommands
     /// <summary>The longest reason a report takes.</summary>
     public const int MaxReasonLength = 200;
 
-    /// <summary>The reports one account may send within <see cref="Window"/>.</summary>
-    public const int MaxReports = 3;
-
     private const string Syntax = "/report <player> <reason>";
-    private const int PruneAbove = 1024;
-
-    /// <summary>The time <see cref="MaxReports"/> is counted over.</summary>
-    public static readonly TimeSpan Window = TimeSpan.FromMinutes(10);
-
     private readonly IChatEvidence _evidence;
     private readonly IOnlinePlayerRoster _roster;
     private readonly IConnectionRoleTracker _roles;
     private readonly ISystemNoticeService _notices;
-    private readonly TimeProvider _time;
+    private readonly ReportQuota _quota;
     private readonly ILogger? _logger;
-    private readonly Lock _gate = new();
-    private readonly Dictionary<Guid, Queue<DateTimeOffset>> _sent = [];
 
     /// <summary>Initializes a new instance of the <see cref="ReportCommands"/> class.</summary>
     public ReportCommands(
@@ -55,7 +45,7 @@ public sealed class ReportCommands
         _roster = roster ?? throw new ArgumentNullException(nameof(roster));
         _roles = roles ?? throw new ArgumentNullException(nameof(roles));
         _notices = notices ?? throw new ArgumentNullException(nameof(notices));
-        _time = time ?? throw new ArgumentNullException(nameof(time));
+        _quota = new ReportQuota(time);
         _logger = logger;
     }
 
@@ -89,31 +79,37 @@ public sealed class ReportCommands
         }
 
         CommandCaller caller = invocation.Caller;
-        _ = _roster.TryFindOnlinePlayer(caller.CharacterName, out OnlinePlayerEntry self);
+        // A caller with no character in the world has no lines of their own, and their account name may be another's character.
+        if (!_roster.TryGetCharacterName(caller.ConnectionId, out string reporter) || !_roster.TryFindOnlinePlayer(reporter, out OnlinePlayerEntry self))
+        {
+            return CommandOutcome.Fail(CommandFeedbackCode.TargetUnavailable, invocation.Args.Length > 0 ? invocation.Args[0] : string.Empty);
+        }
+
         if (!_evidence.TryGetReportSubject(invocation.Args[0], self.CharacterId, out ReportSubject target))
         {
             return CommandOutcome.Fail(CommandFeedbackCode.PlayerNotFound, invocation.Args[0]);
         }
 
-        if (string.Equals(target.Name, caller.CharacterName, StringComparison.OrdinalIgnoreCase) || target.AccountId == caller.AccountId)
+        if (string.Equals(target.Name, reporter, StringComparison.OrdinalIgnoreCase) || target.AccountId == caller.AccountId)
         {
             return CommandOutcome.Fail(CommandFeedbackCode.ReportSelf);
         }
 
-        if (!this.TryCount(caller.AccountId))
+        // Only a report that is written counts.
+        if (!_quota.TrySpend(caller.AccountId))
         {
             return CommandOutcome.Fail(
                 CommandFeedbackCode.ReportLimit,
-                MaxReports.ToString(CultureInfo.InvariantCulture),
-                ((int)Window.TotalMinutes).ToString(CultureInfo.InvariantCulture));
+                ReportQuota.MaxReports.ToString(CultureInfo.InvariantCulture),
+                ((int)ReportQuota.Window.TotalMinutes).ToString(CultureInfo.InvariantCulture));
         }
 
-        this.Write(caller, target, reason);
-        this.TellModerators(caller, target, reason);
+        this.Write(reporter, caller.AccountId, target, reason);
+        this.TellModerators(reporter, target, reason);
         return CommandOutcome.Ok(CommandFeedbackCode.ReportSent, target.Name);
     }
 
-    private void Write(CommandCaller caller, in ReportSubject target, string reason)
+    private void Write(string reporter, Guid reporterAccount, in ReportSubject target, string reason)
     {
         if (_logger is null || !_logger.IsEnabled(LogLevel.Warning))
         {
@@ -134,15 +130,15 @@ public sealed class ReportCommands
 
         _logger.LogWarning(
             "[Report] Reporter={Reporter} ReporterAccount={ReporterAccount} Target={Target} TargetAccount={TargetAccount} Reason={Reason} Lines={Lines}",
-            caller.CharacterName,
-            caller.AccountId,
+            reporter,
+            reporterAccount,
             target.Name,
             target.AccountId,
             LogText.Escape(reason),
             lines.ToString());
     }
 
-    private void TellModerators(CommandCaller caller, in ReportSubject target, string reason)
+    private void TellModerators(string reporter, in ReportSubject target, string reason)
     {
         List<OnlinePlayerEntry> online = [];
         _roster.CollectOnlinePlayers(online);
@@ -151,57 +147,8 @@ public sealed class ReportCommands
             ulong connectionId = online[i].ConnectionId;
             if (connectionId != target.ConnectionId && _roles.ResolveConnectionRole(connectionId).HasPermission(CommandPermissions.Mute))
             {
-                _notices.Notify(connectionId, SystemNoticeKind.PlayerReported, caller.CharacterName, target.Name, reason);
+                _notices.Notify(connectionId, SystemNoticeKind.PlayerReported, reporter, target.Name, reason);
             }
-        }
-    }
-
-    // Only a report that is written counts.
-    private bool TryCount(Guid accountId)
-    {
-        DateTimeOffset now = _time.GetUtcNow();
-        lock (_gate)
-        {
-            if (_sent.Count > PruneAbove)
-            {
-                this.Prune(now);
-            }
-
-            if (!_sent.TryGetValue(accountId, out Queue<DateTimeOffset>? sent))
-            {
-                sent = new Queue<DateTimeOffset>(MaxReports);
-                _sent[accountId] = sent;
-            }
-
-            while (sent.Count > 0 && now - sent.Peek() >= Window)
-            {
-                _ = sent.Dequeue();
-            }
-
-            if (sent.Count >= MaxReports)
-            {
-                return false;
-            }
-
-            sent.Enqueue(now);
-            return true;
-        }
-    }
-
-    private void Prune(DateTimeOffset now)
-    {
-        List<Guid> idle = [];
-        foreach (KeyValuePair<Guid, Queue<DateTimeOffset>> kvp in _sent)
-        {
-            if (kvp.Value.Count == 0 || now - kvp.Value.ToArray()[^1] >= Window)
-            {
-                idle.Add(kvp.Key);
-            }
-        }
-
-        foreach (Guid id in idle)
-        {
-            _ = _sent.Remove(id);
         }
     }
 }

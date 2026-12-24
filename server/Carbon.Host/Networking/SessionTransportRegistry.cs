@@ -5,6 +5,7 @@ using System.Collections.Concurrent;
 using System.Threading;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Session;
+using Carbon.Handlers.Session;
 using Nalix.Abstractions.Networking;
 using Nalix.Framework.Injection;
 using Nalix.Network.Connections;
@@ -104,6 +105,26 @@ internal sealed class SessionTransportRegistry : ISessionTransportRegistry, ICon
         }
 
         this.DisconnectPairedDatagram(streamConnectionId);
+    }
+
+    /// <inheritdoc/>
+    public void DisconnectAccount(Guid accountId, ulong keptConnectionId, string reason)
+    {
+        IConnectionHub? hub = this.ResolveHub();
+        if (hub is null)
+        {
+            return;
+        }
+
+        // The hub, not the role tracker: a session taken over from an open connection is signed in and was never registered.
+        foreach (IConnection candidate in hub.ListConnections())
+        {
+            if (candidate is not DatagramConnection && candidate.ConnectionId != keptConnectionId &&
+                candidate.TryGetAccountId(out Guid signedIn) && signedIn == accountId)
+            {
+                this.DisconnectSession(candidate.ConnectionId, reason);
+            }
+        }
     }
 
     /// <inheritdoc/>

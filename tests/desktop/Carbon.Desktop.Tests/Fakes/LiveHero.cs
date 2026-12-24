@@ -8,7 +8,6 @@ using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Creatures;
-using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.Identity;
 using Carbon.Application.World;
@@ -32,7 +31,6 @@ using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
-using NSubstitute;
 
 namespace Carbon.Desktop.Tests.Fakes;
 
@@ -108,7 +106,7 @@ internal sealed class LiveHero : IAsyncDisposable
         });
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         PasswordChangeService passwords = new(
-            accounts, new Pbkdf2PasswordHasher(), tokens, throttle, hashGate, auth.Kicked, Substitute.For<IConnectionRoleTracker>(), transports);
+            accounts, new Pbkdf2PasswordHasher(), tokens, throttle, hashGate, auth.Kicked, transports);
         NetworkApplication app = Startup.Build(options, auth, world, transports, NullLogger.Instance, gameConfig, passwords: passwords);
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 

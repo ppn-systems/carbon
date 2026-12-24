@@ -1,12 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Identity;
-using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Contracts.Identity;
@@ -27,7 +25,6 @@ public sealed class PasswordChangeService : IPasswordChangeService
     private readonly LoginRateLimiter _throttle;
     private readonly PasswordHashGate _hashGate;
     private readonly KickedAccounts _heldOut;
-    private readonly IConnectionRoleTracker _roles;
     private readonly IConnectionDisconnectPort _disconnect;
     private readonly TimeProvider _time;
     private readonly ILogger? _logger;
@@ -41,8 +38,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
     /// <param name="throttle">The throttle sign-in uses.</param>
     /// <param name="hashGate">The gate sign-in hashes behind.</param>
     /// <param name="heldOut">The accounts sign-in refuses for a moment.</param>
-    /// <param name="roles">Which connections are signed in to an account.</param>
-    /// <param name="disconnect">Closes a session.</param>
+    /// <param name="disconnect">Closes the other sessions.</param>
     /// <param name="time">Clock (tests pass a fake).</param>
     /// <param name="logger">Log of the security event.</param>
     /// <param name="singleplayer">A singleplayer host has no passwords (ADR-064).</param>
@@ -53,7 +49,6 @@ public sealed class PasswordChangeService : IPasswordChangeService
         LoginRateLimiter throttle,
         PasswordHashGate hashGate,
         KickedAccounts heldOut,
-        IConnectionRoleTracker roles,
         IConnectionDisconnectPort disconnect,
         TimeProvider? time = null,
         ILogger? logger = null,
@@ -65,7 +60,6 @@ public sealed class PasswordChangeService : IPasswordChangeService
         _throttle = throttle ?? throw new ArgumentNullException(nameof(throttle));
         _hashGate = hashGate ?? throw new ArgumentNullException(nameof(hashGate));
         _heldOut = heldOut ?? throw new ArgumentNullException(nameof(heldOut));
-        _roles = roles ?? throw new ArgumentNullException(nameof(roles));
         _disconnect = disconnect ?? throw new ArgumentNullException(nameof(disconnect));
         _time = time ?? TimeProvider.System;
         _logger = logger;
@@ -147,7 +141,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
 
         // Past this point the change stands, so nothing below is cancelled with the request.
         _ = await _rememberTokens.RevokeAccountAsync(accountId, CancellationToken.None).ConfigureAwait(false);
-        this.CloseOtherSessions(accountId, keptConnectionId);
+        _disconnect.DisconnectAccount(accountId, keptConnectionId, "signed_out_elsewhere");
 
         // A session being closed may have asked for a remember-me token meanwhile.
         _ = await _rememberTokens.RevokeAccountAsync(accountId, CancellationToken.None).ConfigureAwait(false);
@@ -160,18 +154,5 @@ public sealed class PasswordChangeService : IPasswordChangeService
         }
 
         return PasswordChangeCode.Ok;
-    }
-
-    private void CloseOtherSessions(Guid accountId, ulong keptConnectionId)
-    {
-        List<ulong> connections = [];
-        _roles.CollectConnectionsForAccount(accountId, connections);
-        for (int i = 0; i < connections.Count; i++)
-        {
-            if (connections[i] != keptConnectionId)
-            {
-                _disconnect.DisconnectSession(connections[i], "signed_out_elsewhere");
-            }
-        }
     }
 }

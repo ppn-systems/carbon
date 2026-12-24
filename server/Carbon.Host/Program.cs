@@ -370,7 +370,6 @@ public static class Program
             signInThrottle,
             hashGate,
             authService.Kicked,
-            roleTracker,
             transportRegistry,
             logger: logger,
             singleplayer: singleplayerAuth);

@@ -14,6 +14,9 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.C2S;
 using Carbon.Contracts.Identity.S2C;
+using Carbon.Contracts.Social;
+using Carbon.Contracts.Social.C2S;
+using Carbon.Contracts.Social.S2C;
 using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Exceptions;
@@ -30,6 +33,7 @@ namespace Carbon.Host.Tests;
 public sealed class PasswordChangeHostTests
 {
     private const string Name = "passwordowner";
+    private const string Owner = "serverowner";
     private const string Old = "old-password";
     private const string New = "new-password";
 
@@ -40,6 +44,62 @@ public sealed class PasswordChangeHostTests
 
     [Fact]
     public async Task PasswordChange_ClosesEveryOtherSessionAndLeavesNoWayBackIn()
+    {
+        string written = await OnRealHostAsync(PlayAsync).ConfigureAwait(true);
+
+        written.Should().Contain("password_changed").And.NotContain(Old).And.NotContain(New);
+    }
+
+    [Fact]
+    public async Task PasswordChange_ClosesAConnectionThatTookOverAnOpenOne() =>
+        _ = await OnRealHostAsync(async port =>
+        {
+            using TcpSession changer = await RegisterAsync(port, Name).ConfigureAwait(true);
+            using TcpSession first = await ConnectAsync(port).ConfigureAwait(true);
+            (await SignInAsync(first, Old).ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
+            using TcpSession second = await TakeOverAsync(port, first).ConfigureAwait(true);
+
+            (await ChangeAsync(changer, Old, New).ConfigureAwait(true)).Should().Be(PasswordChangeCode.Ok);
+
+            await UntilAsync(() => !second.IsConnected, "the connection that took over is closed").ConfigureAwait(true);
+            changer.IsConnected.Should().BeTrue();
+        }).ConfigureAwait(true);
+
+    [Fact]
+    public async Task Ban_ClosesAConnectionThatTookOverAnOpenOne() =>
+        _ = await OnRealHostAsync(async port =>
+        {
+            using TcpSession owner = await RegisterAsync(port, Owner).ConfigureAwait(true);
+            using TcpSession first = await RegisterAsync(port, Name).ConfigureAwait(true);
+            using TcpSession second = await TakeOverAsync(port, first).ConfigureAwait(true);
+
+            using CommandExecute command = new() { Text = $"/ban {Name}" };
+            using CommandFeedback feedback = await owner.RequestAsync<CommandFeedback>(command, s_request).ConfigureAwait(true);
+            feedback.Code.Should().Be(CommandFeedbackCode.PlayerBanned);
+
+            await UntilAsync(() => !second.IsConnected, "the connection that took over is closed").ConfigureAwait(true);
+        }).ConfigureAwait(true);
+
+    private static async Task<TcpSession> RegisterAsync(ushort port, string name)
+    {
+        TcpSession tcp = await ConnectAsync(port).ConfigureAwait(true);
+        using AuthRegister register = new() { Username = name, Password = Old, ClientProtocolVersion = WireProtocol.Version };
+        using AuthResult account = await tcp.RequestAsync<AuthResult>(register, s_request).ConfigureAwait(true);
+        account.Status.Should().Be(AuthStatus.Ok);
+        return tcp;
+    }
+
+    // Resumes the session of a connection that is still open: the server moves it over, signed in as it was.
+    private static async Task<TcpSession> TakeOverAsync(ushort port, TcpSession open)
+    {
+        TcpSession second = new(Options(port), open.State);
+        (await second.ConnectWithResumeAsync("127.0.0.1", port, CancellationToken.None).ConfigureAwait(true))
+            .Should().BeTrue("the check is about a resumed connection");
+        (await IsSignedInAsync(second).ConfigureAwait(true)).Should().BeTrue("the takeover keeps the live sign-in");
+        return second;
+    }
+
+    private static async Task<string> OnRealHostAsync(Func<ushort, Task> play)
     {
         using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
         string directory = Directory.CreateTempSubdirectory("carbon-password-").FullName;
@@ -58,10 +118,8 @@ public sealed class PasswordChangeHostTests
             await Task.WhenAny(ready.Task, host.WaitForExitAsync()).WaitAsync(s_timeout).ConfigureAwait(true);
             ready.Task.IsCompleted.Should().BeTrue("the host must start; its log:\n{0}", string.Join('\n', log));
 
-            await PlayAsync(port).ConfigureAwait(true);
-
-            string written = string.Join('\n', log);
-            written.Should().Contain("password_changed").And.NotContain(Old).And.NotContain(New);
+            await play(port).ConfigureAwait(true);
+            return string.Join('\n', log);
         }
         finally
         {
@@ -239,6 +297,7 @@ public sealed class PasswordChangeHostTests
         start.Environment["CARBON_TCP_PORT"] = tcpPort.ToString(CultureInfo.InvariantCulture);
         start.Environment["CARBON_UDP_PORT"] = FreeUdpPort().ToString(CultureInfo.InvariantCulture);
         start.Environment["CARBON_WS_PORT"] = "0";
+        start.Environment["CARBON_OWNER_ACCOUNTS"] = Owner;
     }
 
     private static ushort FreeTcpPort()

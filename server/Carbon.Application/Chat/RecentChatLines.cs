@@ -41,7 +41,7 @@ internal sealed class RecentChatLines
             for (int i = 0; i < _count; i++)
             {
                 (ReportedChatLine line, Guid whisperTo) = _ring[(_next - _count + i + Capacity) % Capacity];
-                if (line.Channel != ChatChannel.Whisper || whisperTo == reporterCharacterId)
+                if (line.Channel != ChatChannel.Whisper || (whisperTo != Guid.Empty && whisperTo == reporterCharacterId))
                 {
                     lines.Add(line);
                 }

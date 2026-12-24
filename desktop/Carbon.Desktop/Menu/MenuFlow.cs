@@ -237,18 +237,8 @@ internal sealed class MenuFlow : IDisposable
             return false;
         }
 
-        try
-        {
-            this.Accounts.Save(new RememberedAccount(username, server.Host, server.Port, grant.Token, grant.ExpiresAtUtc));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            await Console.Error.WriteLineAsync($"[Account] Could not remember the sign-in: {ex.Message}").ConfigureAwait(false);
-            this.Tell(GameText.Get("login.status.account_not_saved"));
-            return false;
-        }
-
-        return true;
+        return await this.SaveRememberedAsync(new RememberedAccount(username, server.Host, server.Port, grant.Token, grant.ExpiresAtUtc))
+            .ConfigureAwait(false);
     }
 
     /// <summary>
@@ -263,18 +253,26 @@ internal sealed class MenuFlow : IDisposable
         PasswordChangeOutcome outcome = await this.Session.ChangePasswordAsync(currentPassword, newPassword, remembered?.Username).ConfigureAwait(false);
         if (remembered is not null && outcome.Grant is { } grant)
         {
-            try
-            {
-                this.Accounts.Save(remembered with { Token = grant.Token, ExpiresAtUtc = grant.ExpiresAtUtc });
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                await Console.Error.WriteLineAsync($"[Account] Could not remember the sign-in: {ex.Message}").ConfigureAwait(false);
-                this.Tell(GameText.Get("login.status.account_not_saved"));
-            }
+            _ = await this.SaveRememberedAsync(remembered with { Token = grant.Token, ExpiresAtUtc = grant.ExpiresAtUtc }).ConfigureAwait(false);
         }
 
         return outcome.Code;
+    }
+
+    // A store that cannot be written costs the remembered sign-in, not the signed-in session.
+    private async Task<bool> SaveRememberedAsync(RememberedAccount account)
+    {
+        try
+        {
+            this.Accounts.Save(account);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            await Console.Error.WriteLineAsync($"[Account] Could not remember the sign-in: {ex.Message}").ConfigureAwait(false);
+            this.Tell(GameText.Get("login.status.account_not_saved"));
+            return false;
+        }
     }
 
     /// <summary>Forgets a remembered account for its server: deletes the local copy now, then revokes its token on the server.</summary>

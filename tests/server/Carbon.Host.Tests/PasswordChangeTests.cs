@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Commands;
-using System.Collections.Generic;
 using Nalix.Abstractions.Security;
 using Nalix.Abstractions.Networking.Packets;
 using Carbon.Handlers.Identity;
@@ -172,17 +170,12 @@ public sealed class PasswordChangeTests
     {
         using Server server = await Server.StartAsync(DatabaseProvider.Sqlite).ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
-        server.Roles.When(roles => roles.CollectConnectionsForAccount(account, Arg.Any<List<ulong>>()))
-            .Do(call => call.ArgAt<List<ulong>>(1).AddRange([KeptConnection, 2UL, 3UL]));
-
         _ = await server.ChangeAsync(account, "wrong-one", New).ConfigureAwait(true);
-        server.Disconnect.DidNotReceiveWithAnyArgs().DisconnectSession(default, default!);
+        server.Disconnect.DidNotReceiveWithAnyArgs().DisconnectAccount(default, default, default!);
 
         _ = await server.ChangeAsync(account, Old, New).ConfigureAwait(true);
 
-        server.Disconnect.Received(1).DisconnectSession(2UL, "signed_out_elsewhere");
-        server.Disconnect.Received(1).DisconnectSession(3UL, "signed_out_elsewhere");
-        server.Disconnect.DidNotReceive().DisconnectSession(KeptConnection, Arg.Any<string>());
+        server.Disconnect.Received(1).DisconnectAccount(account, KeptConnection, "signed_out_elsewhere");
     }
 
     [Theory]
@@ -244,7 +237,6 @@ public sealed class PasswordChangeTests
             new LoginRateLimiter(),
             gate,
             new KickedAccounts(TimeProvider.System),
-            Substitute.For<IConnectionRoleTracker>(),
             Substitute.For<IConnectionDisconnectPort>(),
             singleplayer: new SingleplayerAuthOptions(true, new string('s', 64)));
 
@@ -335,7 +327,6 @@ public sealed class PasswordChangeTests
                 _throttle,
                 _hashGate,
                 this.Auth.Kicked,
-                this.Roles,
                 this.Disconnect,
                 this.Time,
                 log);
@@ -348,8 +339,6 @@ public sealed class PasswordChangeTests
         public AuthService Auth { get; }
 
         public PasswordChangeService Passwords { get; }
-
-        public IConnectionRoleTracker Roles { get; } = Substitute.For<IConnectionRoleTracker>();
 
         public IConnectionDisconnectPort Disconnect { get; } = Substitute.For<IConnectionDisconnectPort>();
 

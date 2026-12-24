@@ -255,7 +255,7 @@ internal sealed class SettingsModalWidget
             SettingsPage.Options => SettingsOptionsPage.HandleClick(mousePos, settings, ox, oy, context, _cheatsConfirmDialog),
             SettingsPage.Audio => SettingsAudioPage.HandleClick(mousePos, settings, ox, oy, this.AudioDevices),
             SettingsPage.Mods => SettingsModsPage.HandleClick(mousePos, this.ModState, ox, oy),
-            SettingsPage.Account => this.AccountForm.HandleClick(mousePos, ox, oy) ? SettingsModalAction.AccountRequest : SettingsModalAction.None,
+            SettingsPage.Account => this.HandleAccountClick(mousePos, ox, oy),
             SettingsPage.Controls => this.HandleControlsClick(mousePos, settings, ox, oy),
             SettingsPage.Menu or _ => SettingsModalAction.None,
         };
@@ -479,6 +479,13 @@ internal sealed class SettingsModalWidget
         }
 
         NineSliceUiSkin.DrawCenteredText(spriteBatch, font, GameText.Get("settings.done"), GetDoneButtonRect(ox, oy, w, _page, context.IsSingleplayer), UiPalette.TextPrimary, black, 1f);
+    }
+
+    // The page keeps its request for the scene to take (SettingsAccountForm.TryTakeRequest), so no action comes of the click.
+    private SettingsModalAction HandleAccountClick(Vector2 mousePos, float ox, float oy)
+    {
+        _ = this.AccountForm.HandleClick(mousePos, ox, oy);
+        return SettingsModalAction.None;
     }
 
     private SettingsModalAction HandleControlsClick(Vector2 mousePos, UiSettings settings, float ox, float oy)

@@ -37,7 +37,4 @@ public enum SettingsModalAction : byte
 
     /// <summary>Leaves the tower or rift run, asked twice.</summary>
     LeaveRun = 10,
-
-    /// <summary>The Account page holds a filled request for the server (ADR-127).</summary>
-    AccountRequest = 11,
 }

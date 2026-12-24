@@ -109,7 +109,7 @@ public sealed class ReportCommandTests
     {
         Harness h = new();
         _ = await h.Report("Ann", "/report nobody spam").ConfigureAwait(true);
-        for (int i = 0; i < ReportCommands.MaxReports; i++)
+        for (int i = 0; i < ReportQuota.MaxReports; i++)
         {
             (await h.Report("Ann", "/report bob spam").ConfigureAwait(true)).Code.Should().Be(CommandFeedbackCode.ReportSent);
             h.Time.Advance(TimeSpan.FromMinutes(1));
@@ -180,6 +180,29 @@ public sealed class ReportCommandTests
 
         h.Logger.Warnings.Single().Should().Contain("Reason=fake[2Jlinetext here ");
         h.Notices.Should().ContainSingle().Which.Args.Should().Be("ann|bob|fake[2Jlinetext here");
+    }
+
+    [Fact]
+    public async Task Report_FromASignedInClientWithNoCharacterInTheWorld_IsRefused()
+    {
+        Harness h = new();
+        h.Chat.OnPlayerLeft(Ann);
+
+        CommandOutcome outcome = await h.Report("Ann", "/report bob spam").ConfigureAwait(true);
+
+        outcome.Code.Should().Be(CommandFeedbackCode.TargetUnavailable);
+        h.Logger.Warnings.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void CollectFor_AWhisperThatReachedNobody_IsNeverShown()
+    {
+        Harness h = new();
+        h.Evidence.LineSent(Bob, ChatChannel.Whisper, "to nobody", Guid.Empty);
+
+        h.Evidence.TryGetReportSubject("bob", Guid.Empty, out ReportSubject subject).Should().BeTrue();
+
+        subject.Lines.Should().BeEmpty();
     }
 
     [Fact]
@@ -275,7 +298,12 @@ public sealed class ReportCommandTests
         public Task<CommandOutcome> Report(string name, string raw)
         {
             ulong connection = string.Equals(name, "Ann", StringComparison.Ordinal) ? Ann : Bob;
-            this.Chat.TryGetCharacterName(connection, out string characterName).Should().BeTrue();
+            // With no character in the world the dispatcher names the caller by the account.
+            if (!this.Chat.TryGetCharacterName(connection, out string characterName))
+            {
+                characterName = name;
+            }
+
             CommandCaller caller = new(connection, this.Accounts[connection], characterName, _catalog.ResolveRoleOrDefault(null));
             string[] parts = raw.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             return _commands.CreateCommands()[0].ExecuteAsync(new CommandInvocation(caller, "report", parts[1..], raw), CancellationToken.None);
