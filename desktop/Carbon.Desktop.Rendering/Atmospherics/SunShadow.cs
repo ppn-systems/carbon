@@ -21,6 +21,9 @@ internal static class SunShadow
     /// <param name="Opacity">0 (no shadow) to 1 (full noon shadow).</param>
     public readonly record struct State(Vector2 Direction, float Length, float Opacity);
 
+    /// <summary>The one colour of a shadow on the ground, at <paramref name="alpha"/>.</summary>
+    public static ColorRgba Shade(byte alpha) => new(18, 22, 40, alpha);
+
     /// <summary>Gets the shadow for an hour of day and a rain intensity.</summary>
     /// <param name="hour">Hour of day (wrapped to 0..24).</param>
     /// <param name="rain">Rain intensity, 0..1.</param>
@@ -66,8 +69,8 @@ internal static class SunShadow
         float reach = height * state.Length;
         Vector2 centre = foot + (state.Direction * (reach * 0.5f));
         byte alpha = (byte)Math.Clamp(darkness * state.Opacity, 0f, 255f);
-        ColorRgba core = new(18, 22, 40, alpha);
-        ColorRgba rim = new(18, 22, 40, 0);
+        ColorRgba core = Shade(alpha);
+        ColorRgba rim = Shade(0);
 
         // Long shadows are wide ellipses along the sun's (mostly east-west) direction.
         float rx = radius + (reach * 0.5f * MathF.Abs(state.Direction.X));
