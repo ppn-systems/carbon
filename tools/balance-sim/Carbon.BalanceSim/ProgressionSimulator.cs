@@ -26,7 +26,6 @@ using Carbon.Items.Enhancement;
 using Carbon.Items.Repair;
 using Carbon.Primitives.Random;
 using Carbon.Progression.Config;
-using Carbon.Progression.Skills;
 
 namespace Carbon.BalanceSim;
 
@@ -44,13 +43,6 @@ internal sealed class ProgressionSimulator
     private const int MaxEnchantsPerHour = 2;
     private const int MaxSimulationSteps = 180_000;
     private const int ReachStages = 3;
-    private static readonly ushort[] s_trackedMasterySkills =
-    [
-        SkillCatalog.BladeMasteryId,
-        SkillCatalog.BowMasteryId,
-        SkillCatalog.ArcaneFocusId,
-    ];
-    private const double SkillPotentialReserveShare = 0.25d;
     private const long SurplusCraftFloor = 90;
     private const ulong OwnerId = 1UL;
     private const ushort MiningTarget = ushort.MaxValue;
@@ -95,6 +87,7 @@ internal sealed class ProgressionSimulator
     private readonly BandLedger _ledger;
     private readonly CharacterState _state;
     private readonly Purse _purse;
+    private readonly Training _training;
     private readonly int[] _slotTier = new int[GearLadder.Slots.Length];
     private readonly int[] _slotBest = new int[GearLadder.Slots.Length];
     private readonly int[] _accessoryTier = new int[2];
@@ -110,7 +103,6 @@ internal sealed class ProgressionSimulator
     private readonly int[] _realmReachKills;
     private readonly CharacterLoadout?[] _realmSnapshots;
     private readonly int[] _realmSkillRanks;
-    private readonly byte[] _skillRanks = new byte[s_trackedMasterySkills.Length];
     private readonly List<LevelRow> _levels = [];
     private readonly CharacterLoadout?[] _snapshots;
     private DeterministicRandom _random;
@@ -129,13 +121,6 @@ internal sealed class ProgressionSimulator
     private int _deaths;
     private int _forgeDestroys;
     private int _reachedRealmTier = 1;
-    private ulong _skillPotentialReserve;
-    private ulong _spentSkillPotential;
-    private int _trainingSkillSlot = -1;
-    private byte _trainingTargetRank;
-    private double _trainingFinishSeconds;
-    private int _skillsTrained;
-    private int _highestSkillRank;
     private double _consumableCarry;
     private uint _wantedBossDrop;
     private readonly List<(ushort Index, int Level)> _farm = [];
@@ -160,6 +145,7 @@ internal sealed class ProgressionSimulator
         _ledger = new BandLedger(_ladder);
         _state = new CharacterState(_combat, new Wallet(OwnerId, _economy.Config.Currencies.GoldCap, _economy.Config.Currencies.DiamondCap, _ledger));
         _purse = new Purse(profile, _economy, _state, _ledger);
+        _training = new Training(profile, _progression, _state);
         int tiers = _ladder.TierCount + 1;
         _affordable = new int[tiers];
         _firstPiece = new int[tiers];
@@ -216,8 +202,8 @@ internal sealed class ProgressionSimulator
             }
         }
 
-        this.UpdateSkillTraining();
-        this.SpendAvailablePotential();
+        _training.Advance();
+        _training.SpendPotential();
         this.CloseLevel();
         _ledger.Close(_state.Hero.Level, _state.Seconds / 3600d, _state.Wallet.Gold);
         PowerRealmTierConfig finalRealm = _progression.PowerRealms.Resolve(_state.Hero.Power);
@@ -236,12 +222,12 @@ internal sealed class ProgressionSimulator
             Stock = _state.Stock,
             TotalHours = _state.Seconds / 3600d,
             FinalPower = _state.Hero.Power,
-            FinalPotential = _state.Hero.Potential + _skillPotentialReserve,
-            FinalSpentPotential = _state.Hero.SpentPotential + _spentSkillPotential,
+            FinalPotential = _state.Hero.Potential + _training.ReservedPotential,
+            FinalSpentPotential = _state.Hero.SpentPotential + _training.SpentOnSkills,
             FinalRealmTier = finalRealm.Tier,
             FinalRealmCode = finalRealm.Code,
-            SkillsTrained = _skillsTrained,
-            HighestSkillRank = _highestSkillRank,
+            SkillsTrained = _training.SkillsTrained,
+            HighestSkillRank = _training.HighestRank,
             BossKills = _bossKills,
             BossAbandoned = _bossAbandoned,
             Deaths = _deaths,
@@ -430,9 +416,7 @@ internal sealed class ProgressionSimulator
         ulong reward = Math.Max(1UL, _progression.ScaleKillReward(ranked, monster.Level, attackerStage) / (ulong)Math.Max(1, partyDivisor));
         _state.Hero.Power = _state.Hero.Power <= ulong.MaxValue - reward ? _state.Hero.Power + reward : ulong.MaxValue;
 
-        ulong reserved = this.HasPendingSkillGoal() ? (ulong)Math.Floor(reward * SkillPotentialReserveShare) : 0UL;
-        _skillPotentialReserve += reserved;
-        _state.Hero.Potential += reward - reserved;
+        _training.Receive(reward);
 
         if (_economy.Loot.TryGet(def.LootTableId, out LootTable? table))
         {
@@ -456,14 +440,14 @@ internal sealed class ProgressionSimulator
         PowerRealmTierConfig realm = _progression.PowerRealms.Resolve(_state.Hero.Power);
         if (realm.Tier > _reachedRealmTier)
         {
-            this.UpdateSkillTraining();
-            this.SpendAvailablePotential();
+            _training.Advance();
+            _training.SpendPotential();
             for (int r = _reachedRealmTier + 1; r <= realm.Tier && r < _realmReachHours.Length; r++)
             {
                 _realmReachHours[r] = _state.Seconds / 3600d;
                 _realmReachKills[r] = _totalKills;
                 _realmSnapshots[r] = _state.Hero.Clone();
-                _realmSkillRanks[r] = _highestSkillRank;
+                _realmSkillRanks[r] = _training.HighestRank;
             }
 
             _reachedRealmTier = realm.Tier;
@@ -476,85 +460,6 @@ internal sealed class ProgressionSimulator
             _state.Hero.Level++;
             this.OnLevelReached();
         }
-    }
-
-    private bool HasPendingSkillGoal()
-    {
-        for (int s = 0; s < s_trackedMasterySkills.Length; s++)
-        {
-            byte nextRank = (byte)(_skillRanks[s] + 1);
-            byte trainingTier = (byte)(s == 0 ? 1 : 2);
-            if (nextRank <= 7 &&
-                _progression.SkillTraining.TryGetScaled(nextRank, trainingTier, out ulong reqPower, out _, out _, out _, out _) &&
-                _state.Hero.Power >= reqPower)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private void UpdateSkillTraining()
-    {
-        if (_trainingTargetRank > 0 && _state.Seconds >= _trainingFinishSeconds)
-        {
-            _skillRanks[_trainingSkillSlot] = _trainingTargetRank;
-            _state.Hero.Progression.SetSkillRank(s_trackedMasterySkills[_trainingSkillSlot], _trainingTargetRank);
-            _highestSkillRank = Math.Max(_highestSkillRank, _trainingTargetRank);
-            _skillsTrained++;
-            _trainingTargetRank = 0;
-            _trainingSkillSlot = -1;
-            _state.RefreshStats();
-        }
-
-        if (_trainingTargetRank > 0)
-        {
-            return;
-        }
-
-        for (int s = 0; s < s_trackedMasterySkills.Length; s++)
-        {
-            byte nextRank = (byte)(_skillRanks[s] + 1);
-            if (nextRank > 7)
-            {
-                continue;
-            }
-
-            byte trainingTier = (byte)(s == 0 ? 1 : 2);
-            if (!_progression.SkillTraining.TryGetScaled(nextRank, trainingTier, out ulong reqPower, out ulong tnCost, out int durationSec, out _, out _) ||
-                _state.Hero.Power < reqPower)
-            {
-                continue;
-            }
-
-            ulong availableTn = _skillPotentialReserve + _state.Hero.Potential;
-            if (availableTn < tnCost)
-            {
-                continue;
-            }
-
-            ulong fromReserve = Math.Min(_skillPotentialReserve, tnCost);
-            _skillPotentialReserve -= fromReserve;
-            _state.Hero.Potential -= tnCost - fromReserve;
-            _spentSkillPotential += tnCost;
-            _trainingSkillSlot = s;
-            _trainingTargetRank = nextRank;
-            _trainingFinishSeconds = _state.Seconds + durationSec;
-            break;
-        }
-    }
-
-    private void SpendAvailablePotential()
-    {
-        if (!this.HasPendingSkillGoal() && _skillPotentialReserve > 0UL)
-        {
-            _state.Hero.Potential += _skillPotentialReserve;
-            _skillPotentialReserve = 0UL;
-        }
-
-        _state.Hero.SpendPotential(_progression, _profile.AttributeSplit);
-        _state.RefreshStats();
     }
 
     private void WearWeapon(double fightSeconds)
@@ -712,8 +617,8 @@ internal sealed class ProgressionSimulator
         int level = _state.Hero.Level;
         _purse.EstimateIncome(hours);
 
-        this.UpdateSkillTraining();
-        this.SpendAvailablePotential();
+        _training.Advance();
+        _training.SpendPotential();
 
         // Surface foliage and zone veins gathered during the gathering share of the interval.
         int minTierStage = _ladder.RequiredLevel[Math.Clamp(_slotTier.Min(), 1, _ladder.TierCount)];
@@ -1476,7 +1381,7 @@ internal sealed class ProgressionSimulator
 
     private void OnLevelReached()
     {
-        this.SpendAvailablePotential();
+        _training.SpendPotential();
         _ledger.Close(_state.Hero.Level - 1, _state.Seconds / 3600d, _state.Wallet.Gold);
         if (_state.Hero.Level == 1 || _ladder.RequiredLevel.Contains(_state.Hero.Level))
         {
