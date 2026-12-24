@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Common;
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -375,6 +376,18 @@ public sealed class HudUiState
     /// so that it is never drawn under the chat.
     /// </summary>
     public bool IsBuildPaletteShown => this.BuildPalette.IsOpen && !this.HasActiveModal && !this.Chat.IsTyping;
+
+    /// <summary>Gets the answers of the hotbar and skill slots.</summary>
+    internal SlotReactions Reactions { get; } = new();
+
+    /// <summary>Lets a hotbar slot answer its key or a click.</summary>
+    public void PressHotbarSlot(int slot)
+    {
+        if (slot < SlotReactions.HotbarSlots)
+        {
+            this.Reactions.Press(slot);
+        }
+    }
 
     /// <summary>
     /// Gets or sets a death shown instead of the session's (screenshot preview only, <c>CARBON_UI_PREVIEW=death</c>).

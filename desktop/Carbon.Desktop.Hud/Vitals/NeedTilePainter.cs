@@ -9,108 +9,168 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Survival.Components;
 
 namespace Carbon.Desktop.Hud.Vitals;
 
-/// <summary>The food and rest tiles beside the bars, or the creative badge in their place (ADR-018).</summary>
+/// <summary>
+/// The food and rest tiles beside the bars (ADR-018) and the caption pill above them. A tile is a glyph over a fill that
+/// rises with the need; the words come only while the player is hungry, tired, sick, eating, resting or creative.
+/// </summary>
 internal sealed class NeedTilePainter
 {
+    private const float PillPad = 6f;
+    private const float GlyphTop = 7f;
+
+    private static readonly ColorRgba s_food = new(217, 138, 53);
+    private static readonly ColorRgba s_rest = new(125, 107, 214);
+    private static readonly ColorRgba s_track = new(6, 8, 12, 220);
+    private static readonly ColorRgba s_surface = new(255, 255, 255, 80);
+    private static readonly ColorRgba s_shade = new(0, 0, 0, 70);
+    private static readonly ColorRgba s_glyph = new(236, 240, 245);
+    private static readonly ColorRgba s_glyphIdle = new(152, 163, 180, 150);
+    private static readonly ColorRgba s_glyphShadow = new(6, 8, 12, 170);
+
     private readonly CachedText _restLabel = new();
     private readonly CachedText _hungerLabel = new();
 
     internal static void DrawGeometry(GeometryBatch batch, IWorldCombatView world, VitalsDisplayState? display, in VitalsRatios raw, in VitalsLayout r)
     {
+        RectangleF food = r.Food;
+        RectangleF rest = r.Rest;
         if (world.IsLocalPlayerCreative)
         {
-            RectangleF creativeBadge = new(r.Food.X, r.Food.Y, r.Rest.Right - r.Food.X, r.Food.Height);
-            batch.FillRectangle(new RectangleF(creativeBadge.X - 1f, creativeBadge.Y - 1f, creativeBadge.Width + 2f, creativeBadge.Height + 2f), UiPalette.BarRim);
-            batch.FillRectangle(in creativeBadge, new ColorRgba(44, 34, 14, 235));
-            batch.DrawRectangle(in creativeBadge, UiPalette.BorderActive, 1f);
+            DrawTile(batch, in food, 0f, s_food, NeedGlyphs.Drumstick, s_glyphIdle);
+            DrawTile(batch, in rest, 0f, s_rest, NeedGlyphs.Moon, s_glyphIdle);
+            return;
         }
-        else
-        {
-            // Hunger (food) gauge with a thin meal-progress strip while eating
-            float foodRatio = display?.Food ?? raw.Food;
-            HungerState hungerState = (HungerState)world.LocalPlayerHungerState;
-            ColorRgba foodFill = world.LocalPlayerFoodPoisoned ? UiPalette.PoisonFill
-                : hungerState >= HungerState.Starving ? UiPalette.HpFill
-                : hungerState >= HungerState.Hungry ? UiPalette.HungerWarnFill
-                : UiPalette.HungerFill;
-            MeterPainter.Draw(batch, in r.Food, foodRatio, foodRatio, foodFill);
-            float eatProgress = world.LocalPlayerEatProgress;
-            if (eatProgress >= 0f)
-            {
-                batch.FillRectangle(
-                    new RectangleF(r.Food.X, r.Food.Bottom - 3f, r.Food.Width * Math.Clamp(eatProgress, 0f, 1f), 3f),
-                    UiPalette.ProgressOverlay);
-            }
 
-            // Rest gauge (ADR-018); a soft top highlight while sleeping or sitting
-            float restRatio = display?.Rest ?? raw.Rest;
-            ColorRgba restFill = (RestState)world.LocalPlayerRestState >= RestState.VeryTired ? UiPalette.RestWarnFill : UiPalette.RestFill;
-            MeterPainter.Draw(batch, in r.Rest, restRatio, restRatio, restFill);
-            if (world.LocalPlayerRestMode != RestMode.None)
-            {
-                batch.FillRectangle(new RectangleF(r.Rest.X, r.Rest.Y, r.Rest.Width, 3f), UiPalette.RestModeGlow);
-            }
+        DrawTile(batch, in food, display?.Food ?? raw.Food, world.LocalPlayerFoodPoisoned ? UiPalette.PoisonFill : s_food, NeedGlyphs.Drumstick, s_glyph);
+        float eating = world.LocalPlayerEatProgress;
+        if (eating >= 0f)
+        {
+            batch.FillRectangle(new RectangleF(food.X, food.Bottom - 3f, MathF.Round(food.Width * Math.Clamp(eating, 0f, 1f)), 3f), UiPalette.ProgressOverlay);
+        }
+
+        DrawTile(batch, in rest, display?.Rest ?? raw.Rest, s_rest, NeedGlyphs.Moon, s_glyph);
+        if (world.LocalPlayerRestMode != RestMode.None)
+        {
+            batch.FillRectangle(new RectangleF(rest.X, rest.Y, rest.Width, 2f), UiPalette.RestModeGlow);
         }
     }
 
-    internal void DrawText(SpriteBatch spriteBatch, BitmapFont captionFont, IWorldCombatView world, in VitalsLayout r)
+    /// <summary>Draws the pill's plate, sized to its words. Nothing shows while there is nothing to say.</summary>
+    internal void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, IWorldCombatView world, in VitalsLayout r)
     {
-        ColorRgba black = UiPalette.TextOutline;
+        if (this.Caption(world) is { } caption)
+        {
+            RectangleF pill = PillFor(font, caption, in r);
+            HudPlate.Draw(spriteBatch, skin, in pill);
+        }
+    }
+
+    internal void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldCombatView world, in VitalsLayout r)
+    {
+        if (this.Caption(world) is { } caption)
+        {
+            RectangleF pill = PillFor(font, caption, in r);
+            ColorRgba color = world.IsLocalPlayerCreative ? UiPalette.TextWarm : UiPalette.TextPrimary;
+            NineSliceUiSkin.DrawCenteredTruncatedText(spriteBatch, font, caption, in pill, pill.Width - PillPad, color, UiPalette.TextOutline);
+        }
+    }
+
+    /// <summary>Gets what the pill says, the most pressing first, or <see langword="null"/> when all is well.</summary>
+    internal string? Caption(IWorldCombatView world)
+    {
         if (world.IsLocalPlayerCreative)
         {
-            RectangleF creativeBadge = new(r.Food.X, r.Food.Y, r.Rest.Right - r.Food.X, r.Food.Height);
-            string badgeText = GameText.Get(world.IsLocalPlayerCreativeFlying ? "hud.creative_flying_badge" : "hud.creative_badge");
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, badgeText, creativeBadge, UiPalette.TextWarm, black, 1f);
+            return GameText.Get(world.IsLocalPlayerCreativeFlying ? "hud.creative_flying_badge" : "hud.creative_badge");
         }
-        else
+
+        HungerState hunger = (HungerState)world.LocalPlayerHungerState;
+        RestState tiredness = (RestState)world.LocalPlayerRestState;
+        if (world.LocalPlayerFoodPoisoned)
         {
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, this.BuildHungerLabel(world), r.Food, UiPalette.TextPrimary, black, 1f);
-            NineSliceUiSkin.DrawCenteredText(spriteBatch, captionFont, this.BuildRestLabel(world), r.Rest, UiPalette.TextPrimary, black, 1f);
+            return this.Hunger("hud.food.sick", world);
         }
-    }
 
-    private string BuildRestLabel(IWorldCombatView world)
-    {
-        int pct = (int)MathF.Round(100f * Math.Clamp(world.LocalPlayerRest / MathF.Max(1f, world.LocalPlayerMaxRest), 0f, 1f));
-        string key = world.LocalPlayerRestMode switch
+        if (hunger >= HungerState.Starving)
         {
-            RestMode.Sitting => "hud.rest.sitting",
-            RestMode.Sleeping => "hud.rest.sleeping",
-            RestMode.SleepingComfortable => "hud.rest.sleeping_comfortable",
-            RestMode.None => (RestState)world.LocalPlayerRestState switch
-            {
-                RestState.Exhausted => "hud.rest.exhausted",
-                RestState.VeryTired => "hud.rest.very_tired",
-                RestState.Tired => "hud.rest.tired",
-                RestState.Rested => "hud.rest.normal",
-                _ => "hud.rest.normal",
-            },
-            _ => "hud.rest.normal",
-        };
-        return _restLabel.Format(key, new TextArg("pct", pct));
-    }
+            return this.Hunger("hud.food.starving", world);
+        }
 
-    private string BuildHungerLabel(IWorldCombatView world)
-    {
+        if (tiredness >= RestState.Exhausted)
+        {
+            return this.Rest("hud.rest.exhausted", world);
+        }
+
         if (world.LocalPlayerEatProgress >= 0f)
         {
             return GameText.Get("hud.food.eating");
         }
 
-        int pct = (int)MathF.Round(100f * Math.Clamp(world.LocalPlayerFood / MathF.Max(1f, world.LocalPlayerMaxFood), 0f, 1f));
-        string key = (HungerState)world.LocalPlayerHungerState switch
+        if (world.LocalPlayerRestMode != RestMode.None)
         {
-            HungerState.Hungry => "hud.food.hungry",
-            HungerState.UrgentlyHungry => "hud.food.ravenous",
-            HungerState.Starving => "hud.food.starving",
-            HungerState.Fed => world.LocalPlayerFoodPoisoned ? "hud.food.sick" : "hud.food.normal",
-            _ => world.LocalPlayerFoodPoisoned ? "hud.food.sick" : "hud.food.normal",
-        };
-        return _hungerLabel.Format(key, new TextArg("pct", pct));
+            return world.LocalPlayerCosinessLevel switch
+            {
+                0 => this.Rest(
+                    world.LocalPlayerRestMode switch
+                    {
+                        RestMode.Sitting => "hud.rest.sitting",
+                        RestMode.Sleeping => "hud.rest.sleeping",
+                        RestMode.SleepingComfortable => "hud.rest.sleeping_comfortable",
+                        RestMode.None or _ => "hud.rest.normal",
+                    },
+                    world),
+                1 => GameText.Get("hud.cosiness.warm"),
+                2 => GameText.Get("hud.cosiness.cosy"),
+                _ => GameText.Get("hud.cosiness.luxurious"),
+            };
+        }
+
+        if (hunger >= HungerState.UrgentlyHungry)
+        {
+            return this.Hunger("hud.food.ravenous", world);
+        }
+
+        if (tiredness >= RestState.VeryTired)
+        {
+            return this.Rest("hud.rest.very_tired", world);
+        }
+
+        return hunger >= HungerState.Hungry ? this.Hunger("hud.food.hungry", world)
+            : tiredness >= RestState.Tired ? this.Rest("hud.rest.tired", world)
+            : null;
     }
+
+    private static RectangleF PillFor(BitmapFont font, string caption, in VitalsLayout r) =>
+        r.Pill(MathF.Ceiling(font.MeasureString(caption, TextLayoutOptions.Default, 1f).Width) + (PillPad * 2f));
+
+    private static void DrawTile(GeometryBatch batch, in RectangleF rect, float ratio, ColorRgba fill, ReadOnlySpan<ushort> glyph, ColorRgba glyphColor)
+    {
+        batch.FillRectangle(new RectangleF(rect.X - 1f, rect.Y - 1f, rect.Width + 2f, rect.Height + 2f), MeterPainter.Rim);
+        batch.FillRectangle(in rect, s_track);
+        float height = MathF.Round(rect.Height * Math.Clamp(ratio, 0f, 1f));
+        if (height >= 1f)
+        {
+            batch.FillRectangle(new RectangleF(rect.X, rect.Bottom - height, rect.Width, height), fill);
+            batch.FillRectangle(new RectangleF(rect.X, rect.Bottom - height, rect.Width, 1f), s_surface);
+            batch.FillRectangle(new RectangleF(rect.Right - 3f, rect.Bottom - height, 3f, height), s_shade);
+        }
+
+        float x = rect.X + ((rect.Width - NeedGlyphs.Size) * 0.5f);
+        float y = rect.Y + GlyphTop;
+        NeedGlyphs.Draw(batch, glyph, x + 1f, y + 1f, s_glyphShadow);
+        NeedGlyphs.Draw(batch, glyph, x, y, glyphColor);
+    }
+
+    private string Hunger(string key, IWorldCombatView world) =>
+        _hungerLabel.Format(key, new TextArg("pct", Percent(world.LocalPlayerFood, world.LocalPlayerMaxFood)));
+
+    private string Rest(string key, IWorldCombatView world) =>
+        _restLabel.Format(key, new TextArg("pct", Percent(world.LocalPlayerRest, world.LocalPlayerMaxRest)));
+
+    private static int Percent(float value, float max) => (int)MathF.Round(100f * Math.Clamp(value / MathF.Max(1f, max), 0f, 1f));
 }

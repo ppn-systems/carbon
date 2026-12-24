@@ -1,53 +1,80 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Vitals;
 
-/// <summary>Rectangles of the vitals row; one computation shared by the geometry and text passes.</summary>
+/// <summary>
+/// Rectangles of the vitals cluster, one computation shared by every pass. Health and mana stand over the stamina bar, the
+/// food and rest tiles close the same rectangle on the right, and the caption pill and cosiness badge hang above them:
+/// <code>
+/// [ HP ......... ] [ MP ......... ] [food] [rest]
+/// [ stamina ...................... ]
+/// </code>
+/// </summary>
 internal readonly struct VitalsLayout
 {
-    public readonly RectangleF Hp;
-    public readonly RectangleF Mp;
-    public readonly RectangleF Stamina;
-    public readonly RectangleF Food;
-    public readonly RectangleF Rest;
+    /// <summary>Width of the health and of the mana bar.</summary>
+    internal const float BarWidth = 230f;
 
-    private VitalsLayout(RectangleF hp, RectangleF mp, RectangleF stamina, RectangleF food, RectangleF rest)
+    /// <summary>Height of the health and mana bars.</summary>
+    internal const float BarHeight = 18f;
+
+    /// <summary>Height of the stamina bar and the space over it.</summary>
+    internal const float ThinBarHeight = 6f;
+
+    internal const float ThinBarGap = 3f;
+
+    /// <summary>Width of a food or rest tile.</summary>
+    internal const float TileWidth = 24f;
+
+    /// <summary>Height of a tile and of the whole cluster.</summary>
+    internal const float ClusterHeight = BarHeight + ThinBarGap + ThinBarHeight;
+
+    /// <summary>Space between the columns.</summary>
+    internal const float Gap = 6f;
+
+    /// <summary>Width of the cluster.</summary>
+    internal const float Width = (BarWidth * 2f) + (TileWidth * 2f) + (Gap * 3f);
+
+    /// <summary>Height and widest width of the caption pill.</summary>
+    internal const float PillHeight = 14f;
+
+    internal const float PillMaxWidth = 128f;
+
+    private const float PillGap = 3f;
+    private const float BadgeSize = 10f;
+
+    private VitalsLayout(float x, float y)
     {
-        Hp = hp;
-        Mp = mp;
-        Stamina = stamina;
-        Food = food;
-        Rest = rest;
+        this.Hp = new RectangleF(x, y, BarWidth, BarHeight);
+        this.Mp = new RectangleF(this.Hp.Right + Gap, y, BarWidth, BarHeight);
+        this.Stamina = new RectangleF(x, this.Hp.Bottom + ThinBarGap, this.Mp.Right - x, ThinBarHeight);
+        this.Food = new RectangleF(this.Mp.Right + Gap, y, TileWidth, ClusterHeight);
+        this.Rest = new RectangleF(this.Food.Right + Gap, y, TileWidth, ClusterHeight);
     }
 
-    private const float MainBarHeight = 17f;
-    private const float ThinBarHeight = 7f;
-    private const float ThinBarGap = 3f;
-    private const float SideBarHeight = 17f;
+    internal RectangleF Hp { get; }
 
-    // [HP ........][MP ......] [food] [rest]
-    // [stamina ..............]
-    public static VitalsLayout Compute(float startX, float totalWidth, float barsY)
+    internal RectangleF Mp { get; }
+
+    internal RectangleF Stamina { get; }
+
+    internal RectangleF Food { get; }
+
+    internal RectangleF Rest { get; }
+
+    /// <summary>Gets the badge on the top-right corner of the rest tile.</summary>
+    internal RectangleF CosinessBadge => new(this.Rest.Right - BadgeSize + 2f, this.Rest.Y - 3f, BadgeSize, BadgeSize);
+
+    /// <summary>Gets the cluster whose left edge is <paramref name="x"/> and top is <paramref name="y"/>.</summary>
+    internal static VitalsLayout At(float x, float y) => new(x, y);
+
+    /// <summary>Gets the caption pill over the tiles, as wide as its text needs and no wider than <see cref="PillMaxWidth"/>.</summary>
+    internal RectangleF Pill(float width)
     {
-        const float gap = UiMetrics.Space2;
-        float barsX = startX;
-        float available = totalWidth - (gap * 3f);
-        float hpW = MathF.Floor(available * 0.36f);
-        float mpW = MathF.Floor(available * 0.30f);
-        float sideW = MathF.Floor((totalWidth - hpW - mpW - (gap * 3f)) * 0.5f);
-        float mpX = barsX + hpW + gap;
-        float foodX = mpX + mpW + gap;
-        float restX = startX + totalWidth - sideW;
-        float sideY = barsY + MathF.Floor((MainBarHeight + ThinBarGap + ThinBarHeight - SideBarHeight) * 0.5f);
-        return new VitalsLayout(
-            new RectangleF(barsX, barsY, hpW, MainBarHeight),
-            new RectangleF(mpX, barsY, mpW, MainBarHeight),
-            new RectangleF(barsX, barsY + MainBarHeight + ThinBarGap, hpW + gap + mpW, ThinBarHeight),
-            new RectangleF(foodX, sideY, sideW, SideBarHeight),
-            new RectangleF(restX, sideY, sideW, SideBarHeight));
+        float w = MathF.Min(PillMaxWidth, width);
+        return new RectangleF(this.Rest.Right - w, this.Rest.Y - PillGap - PillHeight, w, PillHeight);
     }
 }

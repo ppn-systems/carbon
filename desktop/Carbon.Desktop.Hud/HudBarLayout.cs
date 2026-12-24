@@ -22,10 +22,10 @@ internal static class HudBarLayout
     internal const int SkillBarSlotCount = 9;
 
     /// <summary>Width of the centered hotbar / vitals cluster (<c>9 * 54 + 8 * 5</c>).</summary>
-    internal const float VitalsClusterWidth = 526f;
+    internal const float VitalsClusterWidth = VitalsLayout.Width;
 
     /// <summary>Square size of one active skill slot above the Level/HP/MP vitals row.</summary>
-    internal const float SkillBarSlotSize = 34f;
+    internal const float SkillBarSlotSize = 40f;
 
     /// <summary>HudColumnLayout.Gap between active skill slots.</summary>
     internal const float SkillBarGap = 3f;

@@ -178,6 +178,9 @@ public static class UiPalette
     /// <summary>The cooldown veil that drains from the top of a skill slot.</summary>
     public static readonly ColorRgba CooldownVeil = new(12, 16, 26, 185);
 
+    /// <summary>The hand at the leading edge of a cooldown veil.</summary>
+    public static readonly ColorRgba CooldownHand = new(125, 211, 252, 255);
+
     /// <summary>The shared cast-lock (GCD) veil over the other skill slots.</summary>
     public static readonly ColorRgba CastLockVeil = new(56, 189, 248, 55);
 

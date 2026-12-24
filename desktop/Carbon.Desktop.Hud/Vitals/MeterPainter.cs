@@ -8,33 +8,69 @@ using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Hud.Vitals;
 
-/// <summary>Draws one vitals meter: rim, track, ghost trail, fill and, for stamina, its cues.</summary>
+/// <summary>Draws one meter: rim, track, ghost trail, a fill in three hard bands, notches and the leading edge.</summary>
 internal static class MeterPainter
 {
+    /// <summary>Points between two notches of a bar.</summary>
+    internal const float NotchPoints = 25f;
+
+    /// <summary>Above this maximum the notches stand every tenth of the bar, so they never crowd.</summary>
+    internal const float NotchByShareAbove = 250f;
+
+    private const float BandShare = 0.3f;
+    private const float EdgeWidth = 2f;
+
+    private static readonly ColorRgba s_rim = new(5, 7, 11);
+    private static readonly ColorRgba s_track = new(6, 8, 12, 220);
+    private static readonly ColorRgba s_notch = new(6, 8, 12, 120);
+
+    /// <summary>Gets the dark rim of a meter.</summary>
+    internal static ColorRgba Rim => s_rim;
+
+    /// <summary>Gets the distance between notches as a share of the bar, 0 for none.</summary>
+    internal static float NotchShare(float max) => max <= 0f ? 0f : max > NotchByShareAbove ? 0.1f : NotchPoints / max;
+
+    /// <summary>Draws a meter. The 1 px rim lies around <paramref name="rect"/>.</summary>
     internal static void Draw(
         GeometryBatch batch,
         in RectangleF rect,
         float ratio,
         float ghostRatio,
-        ColorRgba fillColor)
+        ColorRgba ghost,
+        in MeterColors colors,
+        float notchShare,
+        ColorRgba rim)
     {
-        batch.FillRectangle(new RectangleF(rect.X - 1f, rect.Y - 1f, rect.Width + 2f, rect.Height + 2f), UiPalette.BarRim);
-        batch.FillRectangle(rect, UiPalette.BarTrack);
-        if (ghostRatio > ratio + 0.004f)
+        batch.FillRectangle(new RectangleF(rect.X - 1f, rect.Y - 1f, rect.Width + 2f, 1f), rim);
+        batch.FillRectangle(new RectangleF(rect.X - 1f, rect.Bottom, rect.Width + 2f, 1f), rim);
+        batch.FillRectangle(new RectangleF(rect.X - 1f, rect.Y, 1f, rect.Height), rim);
+        batch.FillRectangle(new RectangleF(rect.Right, rect.Y, 1f, rect.Height), rim);
+        batch.FillRectangle(in rect, s_track);
+
+        float fill = MathF.Round(rect.Width * Math.Clamp(ratio, 0f, 1f));
+        float trail = MathF.Round(rect.Width * Math.Clamp(ghostRatio, 0f, 1f));
+        if (trail > fill)
         {
-            batch.FillRectangle(new RectangleF(rect.X, rect.Y, rect.Width * ghostRatio, rect.Height), UiPalette.BorderActive);
+            batch.FillRectangle(new RectangleF(rect.X + fill, rect.Y, trail - fill, rect.Height), ghost);
         }
 
-        float fillW = rect.Width * ratio;
-        if (fillW > 0.5f)
+        if (fill >= 1f)
         {
-            float shade = MathF.Max(1f, MathF.Floor(rect.Height * 0.3f));
-            batch.FillRectangle(new RectangleF(rect.X, rect.Y, fillW, rect.Height), fillColor);
-            batch.FillRectangle(new RectangleF(rect.X, rect.Y, fillW, shade), UiPalette.BarHighlight);
-            batch.FillRectangle(new RectangleF(rect.X, rect.Bottom - shade, fillW, shade), UiPalette.BarShade);
+            float band = MathF.Max(1f, MathF.Round(rect.Height * BandShare));
+            batch.FillRectangle(new RectangleF(rect.X, rect.Y, fill, band), colors.Light);
+            batch.FillRectangle(new RectangleF(rect.X, rect.Y + band, fill, rect.Height - (band * 2f)), colors.Mid);
+            batch.FillRectangle(new RectangleF(rect.X, rect.Bottom - band, fill, band), colors.Dark);
         }
 
-        batch.DrawRectangle(rect, UiPalette.BorderSubtle, 1f);
+        for (int i = 1; notchShare > 0f && i * notchShare < 0.999f; i++)
+        {
+            batch.FillRectangle(new RectangleF(rect.X + MathF.Floor(rect.Width * i * notchShare), rect.Y, 1f, rect.Height), s_notch);
+        }
+
+        if (fill >= EdgeWidth && fill < rect.Width)
+        {
+            batch.FillRectangle(new RectangleF(rect.X + fill - EdgeWidth, rect.Y, EdgeWidth, rect.Height), colors.Edge);
+        }
     }
 
     /// <summary>
