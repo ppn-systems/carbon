@@ -51,11 +51,13 @@ internal sealed class BootSplashScene : GameScene
     {
         ArgumentNullException.ThrowIfNull(context);
         base.Load(context);
+        System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
         _geometry = new GeometryBatch(context.Device);
         IGraphicsDevice device = context.Device;
         _flow.Ui.EnsureFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFontSet(device, locale: null, scale)));
         _flow.Ui.ReloadChoice();
         _flow.Ui.Resize(context.WindowWidth, context.WindowHeight);
+        Console.WriteLine($"[Probe] splash.fonts_ms {sw.ElapsedMilliseconds}");
     }
 
     /// <inheritdoc/>

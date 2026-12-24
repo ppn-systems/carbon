@@ -75,24 +75,32 @@ ticks (1 player, 50 together, 50 spread, 8 walking):
 
 ### Client start
 
-`master` at `6a1dc9d`, Release, not AOT-published, on a cloud container (4 vCPU Intel Xeon, software OpenGL under Xvfb,
-OpenAL on its null device), three runs, in milliseconds from process start. Timing lines were added for the run and are
-not in the tree. "World entry" signs in automatically against a local server.
+Before (`master` at `6a1dc9d`) and after the client stopped decoding sounds, compiling vector art and building its
+session in front of the window. Release, not AOT-published, on a cloud container (4 vCPU Intel Xeon, software OpenGL
+under Xvfb, OpenAL on its null device). Three interleaved runs of each side, range across the runs, in milliseconds from
+process start. Timing lines were added for the runs and are not in the tree. "Menu" starts normally; "world" signs in
+automatically against a local server.
 
-| Point | Time |
-| :--- | ---: |
-| First frame (boot splash) | 1,703–1,749 |
-| Title screen, usable | 1,791–1,836 |
-| Longest frame on the first world entry | 796–856 |
+| Point | Before | After |
+| :--- | ---: | ---: |
+| First frame, menu (boot splash) | 1,660–1,789 | 809–1,021 |
+| Title screen, menu (after the splash) | 1,800–1,836 | 1,392–1,438 |
+| First frame, world (title screen) | 1,727–2,116 | 1,067–1,205 |
+| Longest frame on the first world entry | 731–788 | 518–581 |
 
-| Part | Time | Thread |
-| :--- | ---: | :--- |
-| Runtime start to `Main` | 123–153 | main |
-| Window and OpenGL context | 520–610 | main |
-| Sound effects decoded and uploaded (130 clips) | 746–819 | main |
-| World entry: vector art compiled | 231–306 | main |
-| World entry: rest of the scene load | about 130 | main |
-| World entry: first rendered frame | 399–438 | main |
+What took the time before, on `master` (three runs):
+
+| Part | Time | Thread before | Now |
+| :--- | ---: | :--- | :--- |
+| Runtime start to `Main` | 123–153 | main | unchanged |
+| `Main` to the load event: session (about 340), window and OpenGL | 520–610 | main | session on a worker |
+| Sound effects decoded and uploaded (130 clips) | 746–819 | main | decoded on workers |
+| World entry: vector art compiled | 231–306 | main | on a worker from start |
+| World entry: rest of the scene load | about 130 | main | unchanged |
+| World entry: first rendered frame | 399–438 | main | unchanged |
+
+The first rendered world frame is now the largest part of world entry. It is in `desktop/Carbon.Desktop.Rendering`.
+All sounds are in about 1.1–1.4 s after process start; a sound asked for earlier is silent.
 
 ### Earlier measurements
 

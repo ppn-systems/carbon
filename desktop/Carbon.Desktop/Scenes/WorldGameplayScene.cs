@@ -153,7 +153,10 @@ public sealed class WorldGameplayScene : GameScene
         _ = _flow.PollModAssetRefresh();
         _cameraRig = new CameraRig2D(_camera, _options.MacroView);
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
-        _worldRenderer = new WorldSceneRenderer(context.Device, _options, _flow.GetOrLoadVectorArt(), _flow.ModAssets);
+        Carbon.Desktop.VectorArt.IVectorArtLibrary? probeArt = _flow.GetOrLoadVectorArt();
+        System.Diagnostics.Stopwatch probeSw = System.Diagnostics.Stopwatch.StartNew();
+        _worldRenderer = new WorldSceneRenderer(context.Device, _options, probeArt, _flow.ModAssets);
+        Console.WriteLine($"[Probe] world.renderer_ms {probeSw.ElapsedMilliseconds}"); probeSw.Restart();
         _appliedModAssetsVersion = _flow.ModAssetsVersion;
         _hudState = new HudUiState
         {
@@ -162,6 +165,7 @@ public sealed class WorldGameplayScene : GameScene
             LocalCheatsUsed = _flow.IsSingleplayer && (_flow.ActiveLocalWorld?.CheatsUsed == true || _flow.ActiveLocalWorld?.AllowCheats == true),
         };
         _hudRenderer = new HudOverlayRenderer(context.Device, _worldRenderer.VectorArt, _hudState, _flow.Ui);
+        Console.WriteLine($"[Probe] world.hud_ms {probeSw.ElapsedMilliseconds}");
         if (_flow.Audio is not null)
         {
             _sound = new WorldSoundDirector(_flow.Audio);
