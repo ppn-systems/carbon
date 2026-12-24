@@ -1,0 +1,193 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.Contracts.Social;
+using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Parties;
+using Carbon.Desktop.Gameplay.GuildWars;
+using Carbon.Desktop.Gameplay.Parties;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Party;
+using Carbon.Desktop.Hud.Social.Tabs;
+using Carbon.Desktop.Networking.GuildWars;
+using Carbon.Desktop.Input;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.OpenGL.Abstractions;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+using GuildWarStatus = Carbon.Contracts.Social.S2C.GuildWarStatus;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>Offers are listed, stay marked while open and close when they expire, are answered or are settled elsewhere.</summary>
+public sealed class OfferClosingTests
+{
+    [Theory]
+    [InlineData(SystemNoticeKind.FriendInvite)]
+    [InlineData(SystemNoticeKind.PartyInvite)]
+    [InlineData(SystemNoticeKind.GuildWarChallenge)]
+    [InlineData(SystemNoticeKind.DuelInvite)]
+    public void Offer_ClosesWhenItsLifetimeEnds(SystemNoticeKind kind)
+    {
+        Clock clock = new();
+        ChatPanelState chat = new(clock);
+        ChatLine offer = Offer(kind);
+        chat.Add(offer);
+
+        clock.Now = clock.Now.AddSeconds(OfferLifetimes.SecondsOf(kind) - 0.5);
+        chat.Step(0.016f, hovered: false);
+        chat.HasOpenOffer.Should().BeTrue();
+
+        int revision = chat.LayoutRevision;
+        clock.Now = clock.Now.AddSeconds(1);
+        chat.Step(0.016f, hovered: false);
+
+        offer.HasOpenOffer.Should().BeFalse();
+        chat.HasOpenOffer.Should().BeFalse();
+        chat.LayoutRevision.Should().BeGreaterThan(revision, "the buttons are rebuilt away");
+    }
+
+    [Fact]
+    public void Invitations_ListPartyAndWarOffersWithTheOthers_NewestFirst()
+    {
+        ChatPanelState chat = new();
+        foreach (SystemNoticeKind kind in new[] { SystemNoticeKind.FriendInvite, SystemNoticeKind.TradeInvite, SystemNoticeKind.PartyInvite, SystemNoticeKind.GuildWarChallenge, SystemNoticeKind.GuildWarSignUp })
+        {
+            chat.Add(Offer(kind));
+        }
+
+        List<ChatLine> listed = [];
+        _ = new SocialInvitesTab().CollectOpenOffers(chat.Log, listed);
+
+        listed.ConvertAll(static l => l.NoticeKind).Should().Equal(
+            SystemNoticeKind.GuildWarSignUp, SystemNoticeKind.GuildWarChallenge, SystemNoticeKind.PartyInvite, SystemNoticeKind.FriendInvite);
+    }
+
+    [Fact]
+    public void WarChallenge_AnsweredByAnyOfficer_ClosesTheChatLine()
+    {
+        using Rig rig = new();
+        rig.War(GuildWarPhase.Challenged, incoming: true);
+        ChatLine offer = Offer(SystemNoticeKind.GuildWarChallenge);
+        rig.State.Chat.Add(offer);
+        rig.Wars.Sync(1);
+        offer.HasOpenOffer.Should().BeTrue();
+
+        rig.War(GuildWarPhase.SignUp, incoming: true);
+        rig.Wars.Sync(2);
+
+        offer.HasOpenOffer.Should().BeFalse();
+    }
+
+    [Fact]
+    public void PartyInvitation_ClosesOnceThePlayerIsInAParty()
+    {
+        using Rig rig = new();
+        ChatLine offer = Offer(SystemNoticeKind.PartyInvite);
+        rig.State.Chat.Add(offer);
+        rig.Party.Sync(1);
+        offer.HasOpenOffer.Should().BeTrue();
+
+        rig.Session.Parties.Current.Returns(new PartyView([], 0, 0));
+        rig.Party.Sync(2);
+
+        offer.HasOpenOffer.Should().BeFalse();
+    }
+
+    [Fact]
+    public void PartyFrameButtons_AskOnce_AndActOnTheSecondClickInTime()
+    {
+        using Rig rig = new();
+        rig.State.Party = new PartyView([new PartyMemberView("An", true), new PartyMemberView("Binh", true)], 0, 0);
+        RectangleF kick = PartyFrameWidget.KickRect(1);
+        DesktopInputFrame click = Click(new Vector2(kick.X + 4f, kick.Y + 4f));
+
+        rig.Party.HandleHudClick(in click, 1280, 720).Should().BeTrue();
+        rig.Clock.Now += PartyInteraction.ConfirmWindow;
+        _ = rig.Party.HandleHudClick(in click, 1280, 720);
+        _ = rig.Session.Parties.DidNotReceive().TrySend(Arg.Any<PartyAction>(), Arg.Any<string>());
+
+        _ = rig.Party.HandleHudClick(in click, 1280, 720);
+
+        _ = rig.Session.Parties.Received(1).TrySend(PartyAction.Kick, "Binh");
+    }
+
+    private static DesktopInputFrame Click(Vector2 mouse) => new(
+        MoveDirection: Vector2.Zero,
+        Sprint: false,
+        ZoomMultiplier: null,
+        JumpPressed: false,
+        LeftClickPressed: true,
+        LeftMouseDown: true,
+        RightClickPressed: false,
+        RightMouseDown: false,
+        ShiftHeld: false,
+        ScrollSlotDelta: 0,
+        MouseScreenPosition: mouse,
+        NumberSlotPressed: null,
+        SkillSlotPressed: null,
+        ToggleInventoryPressed: false,
+        CycleTargetPressed: false,
+        InteractOrPickupPressed: false,
+        DropItemPressed: false,
+        ToggleCraftPressed: false,
+        ToggleForgePressed: false,
+        ToggleMinimapPressed: false,
+        ToggleRestPressed: false,
+        ToggleHudPressed: false,
+        HarvestPressed: false,
+        ToggleDoorPressed: false,
+        DemolishStructurePressed: false,
+        ToggleDebugPressed: false,
+        ScreenshotPressed: false,
+        EscapePressed: false);
+
+    private static ChatLine Offer(SystemNoticeKind kind) =>
+        new() { Channel = ChatChannel.System, NoticeKind = kind, Args = ["Ann", "Wolves"], NoticeId = (uint)kind };
+
+    private sealed class Clock : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = DateTimeOffset.UnixEpoch;
+
+        public override DateTimeOffset GetUtcNow() => this.Now;
+    }
+
+    private sealed class Rig : IDisposable
+    {
+        private readonly HudOverlayRenderer _hud;
+
+        public Rig()
+        {
+            _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), Substitute.For<IVectorArtLibrary>(), this.State, uiSettings: new UiSettings());
+            this.Wars = new GuildWarInteraction(this.Session, _hud, new DesktopOptions());
+            this.Party = new PartyInteraction(this.Session, _hud, new DesktopOptions(), this.Clock);
+        }
+
+        public Clock Clock { get; } = new();
+
+        public HudUiState State { get; } = new();
+
+        public IWorldSession Session { get; } = Substitute.For<IWorldSession>();
+
+        public GuildWarInteraction Wars { get; }
+
+        public PartyInteraction Party { get; }
+
+        public void War(GuildWarPhase phase, bool incoming)
+        {
+            GuildWarSession wars = new(static () => null);
+            using GuildWarStatus status = new() { Phase = phase, Incoming = incoming };
+            wars.OnStatus(status);
+            this.Session.GuildWars.Current.Returns(wars.Current);
+        }
+
+        public void Dispose() => _hud.Dispose();
+    }
+}

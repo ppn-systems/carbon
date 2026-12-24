@@ -130,7 +130,7 @@ internal static class ChatLineFormatter
             SystemNoticeKind.PartyLeaderChanged => GameText.Format("chat.notice.party_leader_changed", new TextArg("name", a0)),
             SystemNoticeKind.PartyDeclined => GameText.Format("chat.notice.party_declined", new TextArg("name", a0)),
             SystemNoticeKind.PartyDisbanded => GameText.Get("chat.notice.party_disbanded"),
-            SystemNoticeKind.PartyRefused => GameText.Get("chat.notice.party_refused"),
+            SystemNoticeKind.PartyRefused => GameText.Format(PartyRefusalKey(a1), new TextArg("name", a0)),
             SystemNoticeKind.RiftOffered => GameText.Format("chat.notice.rift_offered", new TextArg("name", a0)),
             SystemNoticeKind.RiftCancelled => GameText.Get("chat.notice.rift_cancelled"),
             SystemNoticeKind.RiftRewardSpent => GameText.Get("chat.notice.rift_reward_spent"),
@@ -197,6 +197,17 @@ internal static class ChatLineFormatter
             _ => ((byte)line.NoticeKind).ToString(CultureInfo.InvariantCulture),
         };
     }
+
+    // Written out so the unused-key guard sees every sentence. A notice without a reason comes from party chat with no party.
+    private static string PartyRefusalKey(string reason) => reason switch
+    {
+        PartyRefusal.Full => "chat.notice.party_refused.full",
+        PartyRefusal.NotLeader => "chat.notice.party_refused.not_leader",
+        PartyRefusal.NotMember => "chat.notice.party_refused.not_member",
+        PartyRefusal.Self => "chat.notice.party_refused.self",
+        PartyRefusal.NoParty or "" => "chat.notice.party_refused.no_party",
+        _ => "chat.notice.party_refused.unavailable",
+    };
 
     /// <summary>Localizes a guild rank sent as its number (ADR-060).</summary>
     /// <param name="rank">The <see cref="GuildRank"/> number.</param>
