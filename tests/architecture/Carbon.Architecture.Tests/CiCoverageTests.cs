@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -76,6 +77,94 @@ public sealed partial class CiCoverageTests
         script.Should().Contain(".github/workflows/ci.yml", "tools/ci/verify.sh must run exactly the CI steps, not a hand-kept copy");
         CiSolutions("build").Should().NotBeEmpty("verify.sh extracts 'run: dotnet ...' lines, so ci.yml must keep that shape");
     }
+
+    [Fact]
+    public void Cleanup_WaitsForEveryJobThatReadsTheBuildOutput()
+    {
+        Dictionary<string, string> jobs = CiJobs();
+        string needs = NeedsList().Match(jobs["cleanup-artifacts"]).Groups["jobs"].Value;
+        string[] waitedFor = needs.Split(',', StringSplitOptions.TrimEntries);
+
+        string[] readers = [.. jobs.Where(job => BuildOutputDownload().IsMatch(job.Value)).Select(job => job.Key)];
+
+        readers.Should().NotBeEmpty();
+        readers.Should().OnlyContain(job => waitedFor.Contains(job), "the build output is deleted once cleanup-artifacts starts");
+    }
+
+    [Fact]
+    public void CiOk_WaitsForEveryJobAndChecksItsResult()
+    {
+        Dictionary<string, string> jobs = CiJobs();
+        string gate = jobs["ci-ok"];
+
+        // cleanup-artifacts only deletes files after the others: it gates nothing.
+        jobs.Keys.Where(job => job != "ci-ok" && job != "cleanup-artifacts").Should().OnlyContain(
+            job => gate.Contains($"needs.{job}.result", StringComparison.Ordinal) && Regex.IsMatch(gate, $@"needs: \[[^\]]*(?<![\w-]){job}(?![\w-])"),
+            "a job that ci-ok does not need and check cannot block a merge");
+    }
+
+    [Fact]
+    public void CiWorkflow_PostgresServiceUsesTheDeployedImage()
+    {
+        string deployed = PostgresImage().Match(File.ReadAllText(Path.Combine(RepositoryLayout.Root, "deploy", "docker-compose.yml"))).Value;
+
+        deployed.Should().NotBeEmpty();
+        PostgresImage().Match(CiJobs()["test-postgres"]).Value.Should().Be(deployed, "the stores are tested on the server that is deployed");
+    }
+
+    [Theory]
+    [InlineData("contracts/*")]
+    [InlineData("graphics/*")]
+    [InlineData("server/*|library/*")]
+    [InlineData("desktop/*|tools/screenshots/*")]
+    public void CiScope_ClientAndServerPaths_RunTheDrawnFrameJob(string paths)
+    {
+        Match arm = Regex.Match(File.ReadAllText(WorkflowPath), $@"^\s*{Regex.Escape(paths)}\)(?<body>.*?);;", RegexOptions.Multiline | RegexOptions.Singleline);
+
+        arm.Success.Should().BeTrue();
+        arm.Groups["body"].Value.Should().Contain("smoke=true");
+    }
+
+    [Fact]
+    public void SmokeJob_StaysWithinItsTimeAndStorageLimits()
+    {
+        string smoke = CiJobs()["smoke"];
+
+        int.Parse(TimeoutMinutes().Match(smoke).Groups[1].Value, CultureInfo.InvariantCulture).Should().BeLessThanOrEqualTo(12);
+        int.Parse(RetentionDays().Match(smoke).Groups[1].Value, CultureInfo.InvariantCulture).Should().BeLessThanOrEqualTo(3);
+    }
+
+    /// <summary>The text of each job of the workflow, by its id.</summary>
+    private static Dictionary<string, string> CiJobs()
+    {
+        string workflow = File.ReadAllText(WorkflowPath).ReplaceLineEndings("\n");
+        string[] parts = JobHeader().Split(workflow[workflow.IndexOf("\njobs:\n", StringComparison.Ordinal)..]);
+        Dictionary<string, string> jobs = new(StringComparer.Ordinal);
+        for (int i = 1; i + 1 < parts.Length; i += 2)
+        {
+            jobs.Add(parts[i], parts[i + 1]);
+        }
+
+        return jobs;
+    }
+
+    [GeneratedRegex(@"needs: \[(?<jobs>[^\]]*)\]")]
+    private static partial Regex NeedsList();
+
+    [GeneratedRegex(@"download-artifact@\S+\s+with:\s+name: build-output")]
+    private static partial Regex BuildOutputDownload();
+
+    [GeneratedRegex(@"timeout-minutes: (\d+)")]
+    private static partial Regex TimeoutMinutes();
+
+    [GeneratedRegex(@"retention-days: (\d+)")]
+    private static partial Regex RetentionDays();
+
+    [GeneratedRegex(@"^  ([\w-]+):\n", RegexOptions.Multiline)]
+    private static partial Regex JobHeader();
+
+    [GeneratedRegex(@"postgres:[\w.-]+")]
+    private static partial Regex PostgresImage();
 
     private static HashSet<string> CiSolutions(string verb)
     {

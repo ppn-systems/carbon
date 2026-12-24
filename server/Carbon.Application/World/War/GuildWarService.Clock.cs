@@ -302,7 +302,8 @@ internal sealed partial class GuildWarService
         {
             (int x, int y) = WarfieldLayout.GetFlagTile(match.Arena, flag);
             Vector2 centre = new((x + 0.5f) * _tileSize, (y + 0.5f) * _tileSize);
-            if (match.Board.StepFlag(flag, this.Standing(match.Sides[0], centre, reach), this.Standing(match.Sides[1], centre, reach), _tickRate))
+            int owner = match.Board.Owner(flag);
+            if (match.Board.StepFlag(flag, this.Standing(match.Sides[0], centre, reach, owner != 0), this.Standing(match.Sides[1], centre, reach, owner != 1), _tickRate))
             {
                 this.Send(match);
             }
@@ -361,7 +362,8 @@ internal sealed partial class GuildWarService
         }
     }
 
-    private int Standing(GuildWarSide side, Vector2 centre, float reach)
+    // A fighter who steps up to take a flag gives up their protection (ADR-124 D3).
+    private int Standing(GuildWarSide side, Vector2 centre, float reach, bool taking)
     {
         int count = 0;
         for (int i = 0; i < side.Count; i++)
@@ -370,6 +372,10 @@ internal sealed partial class GuildWarService
             if (fighter.IsFighting && Vector2.DistanceSquared(_simulation.Entities.GetTransform(fighter.State.Entity).Position, centre) <= reach * reach)
             {
                 count++;
+                if (taking)
+                {
+                    _protection.EndLocked(fighter.State);
+                }
             }
         }
 

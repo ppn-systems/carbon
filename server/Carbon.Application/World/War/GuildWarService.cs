@@ -13,6 +13,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.StatusEffects;
+using Carbon.Combat;
 using Carbon.Combat.War;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
@@ -57,6 +58,7 @@ internal sealed partial class GuildWarService
     private readonly ushort _tickRate;
     private readonly Func<ulong> _tick;
     private readonly OutboundTickBuffer _outbound;
+    private readonly PlayerProtection _protection;
     private readonly IGuildWarRoster _roster;
     private readonly IGuildWarStore? _store;
     private readonly TimeProvider _time;
@@ -84,8 +86,10 @@ internal sealed partial class GuildWarService
         IGuildWarRoster roster,
         IGuildWarStore? store,
         TimeProvider time,
-        ILogger? logger)
+        ILogger? logger,
+        PlayerProtection protection)
     {
+        _protection = protection ?? throw new ArgumentNullException(nameof(protection));
         _players = players ?? throw new ArgumentNullException(nameof(players));
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
@@ -242,6 +246,7 @@ internal sealed partial class GuildWarService
         GuildWarMatch match = fighter.Match;
         match.Sides[fighter.Side].Remove(fighter);
         state.Bout = null;
+        _protection.EndLocked(state);
 
         // Gone without asking to: the connection dropped.
         if (match.Phase == GuildWarPhase.Fighting && !fighter.Leaving)
@@ -482,6 +487,7 @@ internal sealed partial class GuildWarService
         _simulation.Entities.SetTransform(state.Entity, transform with { Position = new Vector2((x + 0.5f) * _tileSize, (y + 0.5f) * _tileSize) });
         _simulation.MarkDirty(state.Entity, EntityDirtyMask.Transform);
         this.Stop(state);
+        _protection.GrantLocked(state, FairFightRules.WarProtectionSeconds); // After the effects were cleared (ADR-124 D1).
     }
 
     private GuildWarResult Refuse(ulong connectionId, GuildWarResult result)

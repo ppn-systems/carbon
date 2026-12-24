@@ -495,7 +495,7 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         f.Time.Now = f.Time.Now.AddSeconds(GuildWarRules.ChallengeCooldownSeconds);
 
         await f.StartWarAsync(a, b).ConfigureAwait(true);
-        f.StepSeconds(GuildWarRules.FightSeconds - 3);
+        f.StepSeconds(GuildWarRules.FightSeconds - Carbon.Combat.FairFightRules.WarProtectionSeconds - 3);
         f.Last(a[0]).Phase.Should().Be(GuildWarPhase.Fighting);
         f.StepSeconds(3);
 

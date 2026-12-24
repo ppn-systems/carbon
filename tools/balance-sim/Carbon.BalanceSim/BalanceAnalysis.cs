@@ -62,6 +62,8 @@ internal static class BalanceAnalysis
         WorldBossRewardModel.Check(worldBoss, violations);
         IReadOnlyList<RiftRow> rifts = RiftRewardModel.Measure(content, simulator.Combat, search, ladder, run);
         RiftRewardModel.Check(rifts, violations);
+        IReadOnlyList<SignatureRow> signatures = SignatureItemModel.Measure(content, simulator.Combat, search, ladder);
+        SignatureItemModel.Check(signatures, violations);
         CheckGearTiming(run, violations);
         CheckRealms(realms, violations);
         CheckInflation(content.Economy.Config, run, violations);
@@ -79,6 +81,7 @@ internal static class BalanceAnalysis
             WorldBoss = worldBoss,
             SeasonShops = seasons,
             Rifts = rifts,
+            Signatures = signatures,
         };
     }
 
@@ -516,6 +519,9 @@ internal sealed record BalanceReportData(
 
     /// <summary>Gets the party rift tiers (ADR-106).</summary>
     public IReadOnlyList<RiftRow> Rifts { get; init; } = [];
+
+    /// <summary>Gets the boss signature items.</summary>
+    public IReadOnlyList<SignatureRow> Signatures { get; init; } = [];
 
     /// <summary>Gets the critical violations.</summary>
     public IEnumerable<Violation> Critical => this.Violations.Where(v => v.Severity == Severity.Critical);

@@ -28,6 +28,8 @@ internal static class BiomeParticles
     private static readonly AmbientParticleKind[] s_spores = [AmbientParticleKind.Spores];
     private static readonly AmbientParticleKind[] s_petals = [AmbientParticleKind.Petals];
     private static readonly AmbientParticleKind[] s_sand = [AmbientParticleKind.Sand];
+    private static readonly AmbientParticleKind[] s_leaves = [AmbientParticleKind.Leaves];
+    private static readonly AmbientParticleKind[] s_pollen = [AmbientParticleKind.Pollen];
     private static readonly AmbientParticleKind[] s_none = [];
 
     /// <summary>Gets the particle kinds a biome sheds (empty for biomes without ambient particles).</summary>
@@ -60,8 +62,18 @@ internal static class BiomeParticles
             return s_sand;
         }
 
-        return s_none;
+        if (biome == BiomeKind.AncientForest)
+        {
+            return s_leaves;
+        }
+
+        return biome == BiomeKind.LushPlains ? s_pollen : s_none;
     }
+
+    /// <summary>Gets the share of the budget a biome uses: forest leaves and plains pollen are a light layer (a third).</summary>
+    /// <param name="biome">The biome.</param>
+    /// <returns>The share, 0..1.</returns>
+    public static float ShareFor(BiomeKind biome) => biome is BiomeKind.AncientForest or BiomeKind.LushPlains ? 1f / 3f : 1f;
 
     /// <summary>Gets how many particles a graphics preset draws per frame.</summary>
     /// <param name="quality">The preset.</param>
@@ -150,6 +162,18 @@ internal static class BiomeParticles
                 y = baseY;
                 size = 2.5f + (jitter * 2.5f);
                 color = new ColorRgba(214, 186, 120, 160);
+                break;
+            case AmbientParticleKind.Leaves:
+                x = baseX + (windPhase * 0.02f) + (MathF.Sin((time * 0.8f) + phase) * 0.025f);
+                y = baseY + (time * 0.025f);
+                size = 2.4f + (jitter * 1.4f);
+                color = new ColorRgba(132, 168, 74, 200);
+                break;
+            case AmbientParticleKind.Pollen:
+                x = baseX + (windPhase * 0.01f) + (MathF.Sin((time * 0.4f) + phase) * 0.03f);
+                y = baseY + (MathF.Cos((time * 0.3f) + phase) * 0.02f) - (time * 0.004f);
+                size = 0.9f + (jitter * 0.8f);
+                color = new ColorRgba(240, 228, 150, 160);
                 break;
             case AmbientParticleKind.None:
             default:
