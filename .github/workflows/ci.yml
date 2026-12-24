@@ -176,6 +176,9 @@ jobs:
                     tools/benchmarks/*)
                       benchmarks=true; architecture=true
                       ;;
+                    tools/ci/postgres_tests.py)
+                      server=true; architecture=true
+                      ;;
                     tools/ci/*)
                       architecture=true
                       ;;
