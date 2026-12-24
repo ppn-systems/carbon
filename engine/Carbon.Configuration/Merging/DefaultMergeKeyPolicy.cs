@@ -69,7 +69,7 @@ public sealed class DefaultMergeKeyPolicy : IMergeKeyPolicy
             ["tables"] = singleId,
             ["profiles"] = singleId,
             ["families"] = singleId,
-            ["fuels"] = ArrayKeySelector.Fallback("itemCode", "id"),
+            ["fuels"] = ArrayKeySelector.ByProperty("item"),
             ["effects"] = keyOrId,
             ["enchants"] = keyOrId,
             ["monsterProcs"] = ArrayKeySelector.Composite("monster", "effect"),
@@ -78,7 +78,7 @@ public sealed class DefaultMergeKeyPolicy : IMergeKeyPolicy
             ["npcs"] = ArrayKeySelector.Fallback("archetypeId", "code"),
             ["spawnTables"] = ArrayKeySelector.ByProperty("biome"),
             ["waterSpawnTables"] = ArrayKeySelector.ByProperty("tier"),
-            ["landBossLairs"] = ArrayKeySelector.Fallback("boss", "id"),
+            ["landBossLairs"] = ArrayKeySelector.ByProperty("monster"),
         };
 
         return map.ToFrozenDictionary(StringComparer.Ordinal);

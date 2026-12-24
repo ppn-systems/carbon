@@ -79,7 +79,13 @@ mods/
 Các tệp trong `config/` được trộn (merge) tự động lên dữ liệu gốc `resources/config/*.json`:
 
 - **Object**: hợp nhất đệ quy từng trường; đặt `null` để xóa trường, `"$replace": true` để thay thế toàn bộ object.
-- **Mảng có khóa** (`items`, `skills`, `recipes`, `monsters`, `tables`, `effects`, `npcs`, `worlds`, `spawnTables`, `waterSpawnTables`, `structures`, mảng gốc `food`): cập nhật đúng phần tử trùng khóa (`id`/`code`, `key`, `archetypeId`, `biome`, `monster`, `itemId`) hoặc thêm mới; đặt `"$remove": true` để xóa phần tử.
+- **Mảng có khóa**: phần tử trùng khóa được sửa tại chỗ, khóa mới được thêm vào cuối, và `{"<khóa>": ..., "$remove": true}` xóa phần tử. Các khóa:
+  - `id`: `items`, `skills`, `recipes`, `races`, `monsters`, `tables` của loot, `profiles` của thương nhân, `families`, `enchants`, `structures`, `wedges` của vòng quay (`code` trong `lucky_wheel_odds.json`);
+  - `itemId`: mảng `food`; `item`: `fuels` trong công thức; `monster`: `landBossLairs` và `entries` của bảng sinh quái;
+  - `key`: `effects` trạng thái; cặp `monster` và `effect`: `monsterProcs`;
+  - `archetypeId`: `npcs`; `worldId`: `worlds`; `biome`: `spawnTables`; `tier`: `waterSpawnTables`.
+- **Mọi mảng khác được nối thêm** vào mảng của game gốc, kể cả `ingredients` của công thức hay `entries` của thương nhân. Muốn thay cả mảng, đặt `"$replace": true` trong object chứa nó và viết lại toàn bộ object đó, ví dụ cả công thức.
+- **`npcs.json` chỉ sửa người đã có** (tên, cấp, bán kính, khả năng). Nó không đặt thêm người mới: `archetypeId` thêm vào không xuất hiện ở đâu trong thế giới.
 - **Nối mảng**: dùng `{"$append": [...]}` để thêm phần tử vào mảng có sẵn.
 - Client tự đồng bộ snapshot mới nhất từ server nên không bao giờ lệch dữ liệu.
 
