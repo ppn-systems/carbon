@@ -48,7 +48,6 @@ namespace Carbon.Application.World.Pets;
 /// </summary>
 internal sealed class PetService
 {
-    private const uint PetLayer = 32U;
     private const float PetBiteReachPx = 40f;
     private const float PetTeleportPx = 320f;
     private const float PetMaxSpeed = 260f;
@@ -486,7 +485,7 @@ internal sealed class PetService
         ulong networkId = _nextNetworkId();
         _petOwners[networkId] = state;
         Entity entity = _simulation.SpawnNetworkEntity(networkId, position, _entityRadius);
-        _simulation.Entities.SetCollider(entity, new Collider2D(ColliderKind.Circle, _entityRadius, default, false, PetLayer, 0U));
+        _simulation.Entities.SetCollider(entity, new Collider2D(ColliderKind.Circle, _entityRadius, default, false, WorldLayers.Pet, 0U));
         _simulation.Entities.SetVelocity(entity, new Velocity2D(Vector2.Zero));
         float max = rules.MaxHealth(pet.Level);
         _simulation.Entities.SetHealth(entity, new HealthComponent(max * pet.Health, max));

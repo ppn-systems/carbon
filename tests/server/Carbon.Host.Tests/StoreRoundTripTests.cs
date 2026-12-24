@@ -158,13 +158,10 @@ public sealed class StoreRoundTripTests
         Guid character = await CharacterAsync(stores).ConfigureAwait(true);
         BountyProgressRecord latest = new(character, 20, 2, BountySlotState.Accepted, ushort.MaxValue);
 
-        await stores.Bounties.UpsertAsync(new BountyProgressRecord(character, 19, 0, BountySlotState.Available, 1)).ConfigureAwait(true);
         await stores.Bounties.UpsertAsync(latest with { State = BountySlotState.Available, Progress = 1 }).ConfigureAwait(true);
         await stores.Bounties.UpsertAsync(latest).ConfigureAwait(true);
-        await stores.Bounties.DeleteBeforeDayAsync(20).ConfigureAwait(true);
 
         using PersistenceStores restarted = database.Open();
-        (await restarted.Bounties.LoadByCharacterDayAsync(character, 19).ConfigureAwait(true)).Should().BeEmpty();
         (await restarted.Bounties.LoadByCharacterDayAsync(character, 20).ConfigureAwait(true)).Should().Equal(latest);
     }
 

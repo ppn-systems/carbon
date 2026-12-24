@@ -102,11 +102,11 @@ public abstract class SqlMailStore : SqlCommitStore, IMailStore
     {
         DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = Command(conn, null, RecipientSql, ("@name", name));
+        DbCommand cmd = SqlStatements.Command(conn, null, RecipientSql, ("@name", name));
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-        return await reader.ReadAsync(ct).ConfigureAwait(false) ? new MailRecipient(ReadId(reader, 0), reader.GetString(1)) : null;
+        return await reader.ReadAsync(ct).ConfigureAwait(false) ? new MailRecipient(SqlStatements.ReadId(reader, 0), reader.GetString(1)) : null;
     }
 
     /// <inheritdoc/>
@@ -265,16 +265,10 @@ public abstract class SqlMailStore : SqlCommitStore, IMailStore
         return [.. items];
     }
 
-    private static Guid ReadId(DbDataReader reader, int ordinal)
-    {
-        object value = reader.GetValue(ordinal);
-        return value is Guid id ? id : Guid.Parse((string)value, CultureInfo.InvariantCulture);
-    }
-
     private static async Task<long> ScalarAsync(
         DbConnection conn, DbTransaction tx, string sql, CancellationToken ct, params (string Name, object Value)[] parameters)
     {
-        DbCommand cmd = Command(conn, tx, sql, parameters);
+        DbCommand cmd = SqlStatements.Command(conn, tx, sql, parameters);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         return Convert.ToInt64(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture);
     }
@@ -283,7 +277,7 @@ public abstract class SqlMailStore : SqlCommitStore, IMailStore
     {
         DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = Command(conn, null, sql, parameters);
+        DbCommand cmd = SqlStatements.Command(conn, null, sql, parameters);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
@@ -292,7 +286,7 @@ public abstract class SqlMailStore : SqlCommitStore, IMailStore
     {
         DbConnection conn = await this.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = Command(conn, null, sql, parameters);
+        DbCommand cmd = SqlStatements.Command(conn, null, sql, parameters);
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
@@ -302,9 +296,9 @@ public abstract class SqlMailStore : SqlCommitStore, IMailStore
             long id = Number(reader, 0);
             rows.Add(new MailRecord(
                 id,
-                ReadId(reader, 1),
+                SqlStatements.ReadId(reader, 1),
                 reader.GetString(2),
-                ReadId(reader, 3),
+                SqlStatements.ReadId(reader, 3),
                 reader.GetString(4),
                 reader.GetString(5),
                 Number(reader, 6),

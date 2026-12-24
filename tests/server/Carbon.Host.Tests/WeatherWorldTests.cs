@@ -434,9 +434,9 @@ public sealed class WeatherWorldTests
 
         public WeatherKind Weather => this.World.CurrentWeather;
 
-        public bool IsBurning => this.World.StatusService.HasActiveKey(this.Hero.Entity, "burning");
+        public bool IsBurning => this.World.StatusRules.HasActiveKey(this.Hero.Entity, "burning");
 
-        public void Ignite() => _ = this.World.StatusService.TryApply(this.Hero.Entity, "burning", Carbon.Combat.Statuses.StatusSource.Monster);
+        public void Ignite() => _ = this.World.StatusRules.TryApply(this.Hero.Entity, "burning", Carbon.Combat.Statuses.StatusSource.Monster);
 
         public void Step(int ticks)
         {

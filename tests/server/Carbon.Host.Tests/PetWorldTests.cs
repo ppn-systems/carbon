@@ -60,7 +60,7 @@ public sealed class PetWorldTests
         f.Hero.Pets[0].Species.Should().Be(101);
         f.Treats.Should().Be(9);
         f.World.Simulation.Entities.IsAlive(slime).Should().BeFalse();
-        f.World.GroundLootCount.Should().Be(0);
+        f.World.GroundLoot.Count.Should().Be(0);
         f.Hero.Power.Should().Be(power);
         f.Kills.Should().Be(0);
     }
@@ -231,7 +231,7 @@ public sealed class PetWorldTests
         f.Step(3 * TickRate);
 
         f.Treats.Should().Be(0);
-        f.World.GroundLootCount.Should().Be(1);
+        f.World.GroundLoot.Count.Should().Be(1);
     }
 
     [Fact]
@@ -315,13 +315,13 @@ public sealed class PetWorldTests
         hero.Pets.TryAdd(123).Should().BeTrue("the boar draws monsters away");
         hero.Pets.TryChoose(0).Should().BeTrue();
         f.Step(1);
-        hero.Companion.OwnerTarget = f.World.WorldBossEntity;
+        hero.Companion.OwnerTarget = f.World.WorldBoss.WorldBossEntity;
         hero.Companion.OwnerTargetUntil = ulong.MaxValue;
         float before = f.BossHealth;
 
         f.Step(5 * 30);
 
-        BossContribution share = f.World.WorldBossShareOf(hero.SourceCharacter.Id);
+        BossContribution share = f.World.WorldBoss.WorldBossShareOf(hero.SourceCharacter.Id);
         share.Damage.Should().BeGreaterThan(0f).And.BeApproximately(before - f.BossHealth, 0.5f);
         share.Hits.Should().Be(0, "a bite is not one of the owner's blows");
         hero.Pets[0].Health.Should().Be(1f);
@@ -538,23 +538,11 @@ public sealed class PetWorldTests
             return false;
         }
 
-        public bool TryGetPartyId(Guid characterId, out long partyId)
-        {
-            partyId = 1L;
-            return true;
-        }
-
         public int CopyMembers(Guid characterId, Span<PartyMemberRef> members)
         {
             members[0] = new PartyMemberRef(first, Conn);
             members[1] = new PartyMemberRef(second, Other);
             return 2;
-        }
-
-        public bool TryGetLeader(Guid characterId, out Guid leaderId)
-        {
-            leaderId = first;
-            return true;
         }
 
         public int TakeLootTurn(Guid characterId) => 0;
@@ -700,7 +688,7 @@ public sealed class PetWorldTests
 
         // What a blow records for taming, without the blow.
         public void Damage(ulong connection, Entity monster, float amount) =>
-            this.World.NoteTameDamage(this.Player(connection), this.NetworkId(monster), amount);
+            this.World.Pets.NoteTameDamage(this.Player(connection), this.NetworkId(monster), amount);
 
         public void Attack(byte hotbarSlot = 0)
         {

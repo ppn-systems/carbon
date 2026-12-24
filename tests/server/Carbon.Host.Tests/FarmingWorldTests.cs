@@ -288,7 +288,7 @@ public sealed class FarmingWorldTests
         (int x, int y) = f.RipeWheat();
 
         f.Act(FarmActionKind.Harvest, x, y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
-        await f.World.HarvestSave.ConfigureAwait(true);
+        await f.World.Farming.HarvestSave.ConfigureAwait(true);
 
         f.Store.Rows[(x, y)].Crop.Should().Be((byte)CropKind.None);
         f.Store.Commits[^1].Characters.Should().Contain(c => c.Id == f.State(Owner).SourceCharacter.Id);
@@ -306,7 +306,7 @@ public sealed class FarmingWorldTests
         int before = f.Store.Commits.Count;
 
         f.Act(FarmActionKind.Harvest, x, y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
-        await f.World.HarvestSave.ConfigureAwait(true);
+        await f.World.Farming.HarvestSave.ConfigureAwait(true);
 
         f.Store.Commits.Skip(before).SelectMany(c => c.Characters).Should().NotContain(c => c.Id == f.State(Owner).SourceCharacter.Id);
         f.Store.Rows[(x, y)].Crop.Should().Be((byte)CropKind.Wheat, "the plot waits for the bag");
@@ -507,7 +507,7 @@ public sealed class FarmingWorldTests
             uint map = s_economy.ItemRules.ItemCatalog.ResolveId("old_treasure_map");
             for (int i = 0; i < 4 && this.State(Owner).Inventory.CountItem(map) > 0; i++)
             {
-                await this.World.WaitForTreasureWorkAsync().ConfigureAwait(true);
+                await this.World.Treasure.WaitForTreasureWorkAsync().ConfigureAwait(true);
                 for (int tick = 0; tick < 70; tick++)
                 {
                     this.World.StepFixedTick();

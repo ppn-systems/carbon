@@ -85,36 +85,36 @@ public sealed partial class WorldMessageStreamTests
             {
                 _clock.Now = Appear().AddSeconds(-660);
                 step(TickRate);
-                for (int i = 0; i < 4000 && world.WorldBossSearching; i++)
+                for (int i = 0; i < 4000 && world.WorldBoss.WorldBossSearching; i++)
                 {
                     step(1);
                 }
 
                 _clock.Now = Appear().AddSeconds(-590);
                 step(2 * TickRate);
-                this.Sink.Note("boss", world.WorldBossPhase, world.WorldBossSpot, world.WorldBossArchetype);
+                this.Sink.Note("boss", world.WorldBoss.WorldBossPhase, world.WorldBoss.WorldBossSpot, world.WorldBoss.WorldBossArchetype);
             }
 
             void Raise()
             {
                 _clock.Now = Appear();
                 step(2 * TickRate);
-                this.Sink.Note("boss", world.WorldBossPhase, world.WorldBossLevel, world.WorldBossLairHealth, world.WorldBossSpot);
+                this.Sink.Note("boss", world.WorldBoss.WorldBossPhase, world.WorldBoss.WorldBossLevel, world.WorldBoss.WorldBossLairHealth, world.WorldBoss.WorldBossSpot);
             }
 
             void Stand(params ulong[] who)
             {
                 for (int i = 0; i < who.Length; i++)
                 {
-                    Move(world, State(world, who[i]).Entity, world.WorldBossSpot + new Vector2(40f + (8f * i), 0f));
+                    Move(world, State(world, who[i]).Entity, world.WorldBoss.WorldBossSpot + new Vector2(40f + (8f * i), 0f));
                 }
             }
 
             Announce();
 
             // Nothing is built around the announced spot.
-            int spotX = (int)MathF.Floor(world.WorldBossSpot.X / 32f);
-            int spotY = (int)MathF.Floor(world.WorldBossSpot.Y / 32f);
+            int spotX = (int)MathF.Floor(world.WorldBoss.WorldBossSpot.X / 32f);
+            int spotY = (int)MathF.Floor(world.WorldBoss.WorldBossSpot.Y / 32f);
             Move(world, State(world, 81UL).Entity, TileCentre(spotX + 3, spotY));
             this.Sink.Note("build", world.TryPlaceStructure(81UL, spotX + 2, spotY, StructureKind.WoodWall));
             step(2);
@@ -127,9 +127,9 @@ public sealed partial class WorldMessageStreamTests
             }
 
             step(TickRate);
-            this.Sink.Note("swing", world.EnqueueAttackInput(81UL, 0UL, Position(world, world.WorldBossEntity), 0));
+            this.Sink.Note("swing", world.EnqueueAttackInput(81UL, 0UL, Position(world, world.WorldBoss.WorldBossEntity), 0));
             step(TickRate);
-            world.AfflictWorldBoss(81UL, "burning");
+            world.WorldBoss.AfflictWorldBoss(81UL, "burning");
             step(3 * TickRate);
             for (int hit = 0; hit < 12; hit++)
             {
@@ -141,7 +141,7 @@ public sealed partial class WorldMessageStreamTests
             }
 
             // It is pulled past the leash and walks back to nothing.
-            Move(world, world.WorldBossEntity, world.WorldBossSpot + new Vector2(60f * 32f, 0f));
+            Move(world, world.WorldBoss.WorldBossEntity, world.WorldBoss.WorldBossSpot + new Vector2(60f * 32f, 0f));
             step(2);
             Stand(81UL, 82UL, 83UL);
             for (int i = 0; i < 70; i++)
@@ -154,7 +154,7 @@ public sealed partial class WorldMessageStreamTests
             this.Sink.Note("leave", world.LeaveWorld(82UL));
             world.LandBlowOnWorldBoss(81UL, 1_000_000_000f);
             step(3 * TickRate);
-            this.Sink.Note("boss", world.WorldBossPhase);
+            this.Sink.Note("boss", world.WorldBoss.WorldBossPhase);
             this.Sink.Note("return", world.TryEnterWorld(82UL, records[82UL]));
             step(40 * TickRate);
 
@@ -162,9 +162,9 @@ public sealed partial class WorldMessageStreamTests
             turn++;
             Announce();
             Raise();
-            world.Simulation.DespawnEntity(world.WorldBossEntity);
+            world.Simulation.DespawnEntity(world.WorldBoss.WorldBossEntity);
             step(3 * TickRate);
-            this.Sink.Note("boss", world.WorldBossPhase);
+            this.Sink.Note("boss", world.WorldBoss.WorldBossPhase);
             step(40 * TickRate);
 
             // A turn the clock jumped past is dropped.
@@ -172,7 +172,7 @@ public sealed partial class WorldMessageStreamTests
             Announce();
             _clock.Now = Appear().AddSeconds(4000);
             step(2 * TickRate);
-            this.Sink.Note("boss", world.WorldBossPhase);
+            this.Sink.Note("boss", world.WorldBoss.WorldBossPhase);
 
             foreach (ulong connection in players)
             {
@@ -310,7 +310,7 @@ public sealed partial class WorldMessageStreamTests
                 this.Sink.Note($"farm {action} {world.TryFarmAction(connection, action, x, y)}", x - sx, y - sy);
 
                 // A harvest saves at once on a pool thread; it must end before the next tick writes its messages.
-                await world.HarvestSave.ConfigureAwait(true);
+                await world.Farming.HarvestSave.ConfigureAwait(true);
                 step(TickRate);
             }
 
@@ -376,7 +376,7 @@ public sealed partial class WorldMessageStreamTests
             this.Sink.Note("select", world.TrySelectHotbarSlot(Owner, 7));
             plots.FailNext = true;
             this.Sink.Note($"farm harvest {world.TryFarmAction(Owner, FarmActionKind.Harvest, px + 2, py)}");
-            await world.HarvestSave.ConfigureAwait(true);
+            await world.Farming.HarvestSave.ConfigureAwait(true);
             this.Sink.Note("leaving", world.TrySnapshotAndLeaveForTransfer(Owner, out CharacterRecord? left, out _, out _));
             this.Sink.Note("owes", world.OwesCharacterSaves);
             plots.FailNext = true;
@@ -405,10 +405,10 @@ public sealed partial class WorldMessageStreamTests
                 this.Sink.Note("select", world.TrySelectHotbarSlot(connection, 0));
                 this.Sink.Note("horn", world.EnqueueAttackInput(connection, 0UL, spawn, 0));
                 step(2);
-                this.Sink.Note("battles", world.DefenceBattles.Count);
+                this.Sink.Note("battles", world.Defence.Battles.Count);
             }
 
-            void Break(int x, int y) => this.Sink.Note($"break {world.DamageStructureFromMonster(x, y, 1_000_000f)}", x - sx, y - sy);
+            void Break(int x, int y) => this.Sink.Note($"break {world.Building.DamageStructureFromMonster(x, y, 1_000_000f)}", x - sx, y - sy);
 
             // A post two tiles east of the owner, walls above it and a watered plot two tiles below.
             void Base(CharacterRecord record, int x)
@@ -426,7 +426,7 @@ public sealed partial class WorldMessageStreamTests
             await ActAsync(FarmActionKind.Plant, px, py, 1).ConfigureAwait(true);
             await ActAsync(FarmActionKind.Water, px, py, 2).ConfigureAwait(true);
             world.LoadBuildPermissions([(StructureOwners.OwnerIdOf(owner.Id), StructureOwners.OwnerIdOf(guest.Id))]);
-            this.Sink.Note("power", world.PowerOf(Owner), world.EquivalentStage(500UL));
+            this.Sink.Note("power", State(world, Owner).Power, world.Progression.GetEquivalentStage(500UL));
 
             Move(world, State(world, Owner).Entity, spawn);
             Blow(Owner);
@@ -438,13 +438,13 @@ public sealed partial class WorldMessageStreamTests
             Plots(px, py);
             await ActAsync(FarmActionKind.Harvest, px, py, 7).ConfigureAwait(true);
             step(20 * TickRate);
-            for (int second = 0; second < 90 && world.DefenceBattles.Count > 0; second++)
+            for (int second = 0; second < 90 && world.Defence.Battles.Count > 0; second++)
             {
                 world.SlayBattleMonsters(Owner);
                 step(TickRate);
             }
 
-            this.Sink.Note("battles", world.DefenceBattles.Count);
+            this.Sink.Note("battles", world.Defence.Battles.Count);
             step(2 * TickRate);
             Plots(px, py);
             Blow(Owner);

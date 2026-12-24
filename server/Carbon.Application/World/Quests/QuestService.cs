@@ -170,7 +170,7 @@ internal sealed class QuestService
             draft.CommitTo(state.Inventory);
             _mutationSlotScratch.Clear();
             InventorySlotRules.CollectModifiedSlots(before, state.Inventory.Slots, _mutationSlotScratch);
-            this.StageMutationSlotsLocked(connectionId);
+            _outbound.StageSlotChanges(connectionId, _mutationSlotScratch);
             if (quest.Gold > 0L && state.Wallet.TryCredit(CurrencyKind.Gold, quest.Gold, CurrencyReason.Quest, _clock.CurrentTick).IsOk)
             {
                 _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
@@ -349,13 +349,4 @@ internal sealed class QuestService
 
     private bool HasReachedLocked(PlayerState state, BiomeKind biome) =>
         (byte)biome < 32 && ((state.Codex.DiscoveredBiomeMask & (1u << (byte)biome)) != 0U);
-
-    private void StageMutationSlotsLocked(ulong connectionId)
-    {
-        for (int i = 0; i < _mutationSlotScratch.Count; i++)
-        {
-            (ushort idx, ItemSlot slot) = _mutationSlotScratch[i];
-            _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(connectionId, idx, slot));
-        }
-    }
 }

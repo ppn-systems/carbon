@@ -132,7 +132,7 @@ public sealed class CodexAndWardrobeServerTests
         world.Achievements = achievements.Ledger;
         const ulong connId = 88UL;
         world.TryEnterWorld(connId, starter).Status.Should().Be(OpStatus.Ok);
-        await world.WaitForCodexHydrationAsync();
+        await world.CodexCoordinator.WaitForPendingHydrationsAsync();
 
         // Server pushes CodexStatusSync automatically on entry with spawn biome + starter inventory items.
         sink.LastCodexStatus.Should().NotBeNull();
@@ -145,7 +145,7 @@ public sealed class CodexAndWardrobeServerTests
         persisted.Should().NotBeNull();
         persisted!.DiscoveredBiomeMask.Should().Be(snapshot.DiscoveredBiomeMask);
 
-        await world.WaitForCodexHydrationAsync();
+        await world.CodexCoordinator.WaitForPendingHydrationsAsync();
         (await achievements.CountAsync(charId, AchievementCounter.Biomes).ConfigureAwait(true)).Should().Be(1U);
         (await achievements.CountAsync(charId, AchievementCounter.ItemsSeen).ConfigureAwait(true)).Should().BeGreaterThan(0U);
     }

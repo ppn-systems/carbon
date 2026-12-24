@@ -25,5 +25,5 @@ Rest is `0..100`, draining at `0.8333 × multiplier` per minute (idle `0.8`, wal
 
 ## 4. Integration
 
-- **Server (`AuthoritativeWorld.Survival.cs`)**: Runs `EatActionSystem` + `NeedsSystem`. Syncs via `PlayerStatsSync` (serialize orders 18–24) on threshold/meal changes and every 10 ticks. Persists via `0006_character_needs` ([ADR-015](adr/ADR-015-survival-needs-persistence.md)) and `0007_character_rest`; pauses offline. Death resets malnutrition/poison and clamps food ≥50%.
+- **Server (`SurvivalService`)**: Runs `EatActionSystem` + `NeedsSystem`. Syncs via `PlayerStatsSync` (serialize orders 18–24) on threshold/meal changes and every 10 ticks. Persists via `0006_character_needs` ([ADR-015](adr/ADR-015-survival-needs-persistence.md)) and `0007_character_rest`; pauses offline. Death resets malnutrition/poison and clamps food ≥50%.
 - **Client**: `HotbarWidget` renders hunger (4th bar) and rest (5th bar) in `VitalsClusterWidget`.

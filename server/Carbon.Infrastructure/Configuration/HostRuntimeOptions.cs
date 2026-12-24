@@ -184,12 +184,6 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
         return options;
     }
 
-    /// <summary>
-    /// Loads options from environment variables with safe local SQLite defaults.
-    /// </summary>
-    /// <exception cref="InvalidOperationException">Postgres is selected without a connection string, or a variable is malformed.</exception>
-    public static HostRuntimeOptions FromEnvironment() => FromEnvironment(Environment.GetEnvironmentVariable);
-
     /// <summary>Loads options from <paramref name="readEnv"/> (environment variable reader) with safe local SQLite defaults.</summary>
     /// <param name="readEnv">Environment variable reader.</param>
     /// <returns>The options.</returns>

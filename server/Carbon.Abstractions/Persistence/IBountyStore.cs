@@ -23,9 +23,4 @@ public interface IBountyStore
     /// <param name="record">Progress record to persist.</param>
     /// <param name="ct">Cancellation token.</param>
     Task UpsertAsync(BountyProgressRecord record, CancellationToken ct = default);
-
-    /// <summary>Deletes stale bounty records from days strictly earlier than <paramref name="minDayNumber"/>.</summary>
-    /// <param name="minDayNumber">Exclusive upper bound on <c>day_number</c> to purge.</param>
-    /// <param name="ct">Cancellation token.</param>
-    Task DeleteBeforeDayAsync(int minDayNumber, CancellationToken ct = default);
 }
