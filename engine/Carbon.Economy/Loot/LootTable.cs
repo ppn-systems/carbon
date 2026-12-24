@@ -18,8 +18,10 @@ public sealed class LootTable
     private readonly long[] _goldMeanByLevel;
     private readonly int[] _diamondPpmByLevel;
 
-    internal LootTable(LootTableDefinition definition, LootEntry[] guaranteed, LootEntry[] weighted, EconomyConfig config)
+    internal LootTable(LootTableDefinition definition, LootEntry[] guaranteed, LootEntry[] weighted, uint signatureItemId, EconomyConfig config)
     {
+        this.SignatureItemId = signatureItemId;
+        this.SignatureChancePpm = definition.Signature?.ChancePpm ?? 0;
         this.Id = definition.Id;
         this.Theme = string.IsNullOrEmpty(definition.Theme) ? definition.Id : definition.Theme;
         this.Kind = definition.Kind;
@@ -86,6 +88,12 @@ public sealed class LootTable
 
     /// <summary>Gets the nothing weight.</summary>
     public int NothingWeight { get; }
+
+    /// <summary>Gets the boss's signature piece (0 = none).</summary>
+    public uint SignatureItemId { get; }
+
+    /// <summary>Gets the chance per kill of the signature piece, in parts-per-million.</summary>
+    public int SignatureChancePpm { get; }
 
     /// <summary>Gets the economy tunables this table was compiled with.</summary>
     public EconomyConfig Config { get; }
