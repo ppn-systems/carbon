@@ -27,7 +27,7 @@ A boat is art like a mount ([ADR-094](adr/ADR-094-boats.md)): `resources/art/boa
 - Oars stroke once every 46 units travelled, blades wet for the first 55 %. The sail has three pictures, chosen by speed and gust.
 - At rest the hull bobs and throws a broken ring; under way the bow lifts; starting dips the stern; a turn heels away from it. Boarding takes 0.22 s.
 - The wake stays on the water where the boat was, widens to twice the beam and is gone after 0.9 s.
-- Reduce Motion stops bob, heel, hop and stroke. Low draws the hull and one picture of sail and oars, without foam or wake.
+- Reduce Motion stops bob, heel, hop and stroke, and a wake fades where it lies. Of many boats, the eight nearest leave a wake. Low draws the hull and one picture of sail and oars, without foam or wake.
 
 The code is in `desktop/Carbon.Desktop.Rendering/World/Boats/`; other players' boats take the same path as one's own. `tools/screenshots/filmstrip.sh` draws `boats_wood.png` and `boats_sail.png`.
 

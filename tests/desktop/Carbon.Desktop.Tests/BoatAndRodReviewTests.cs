@@ -80,6 +80,20 @@ public sealed class BoatAndRodReviewTests
     }
 
     [Fact]
+    public void ThePlateOfASailorSideOn_StandsAftOfTheSail()
+    {
+        StillWorld world = Harbour(out Vector2 water);
+        world.StandHero(water);
+        world.Hold(Sailboat);
+
+        NameplatePlate plate = OwnPlateOf(world, out CameraRig2D camera);
+
+        float width = MathF.Max(plate.NameRowWidth, plate.Title!.RealmWidth) + (NameplatePlate.QuadPad * 2f);
+        Vector2 sail = water + new Vector2(-13f, 0f); // where the sail of a boat heading east begins
+        (plate.CentreX + (width * 0.5f)).Should().BeLessThanOrEqualTo(camera.Camera.WorldToScreen(in sail).X + 1f);
+    }
+
+    [Fact]
     public void TheLandingRing_IsCountedFromTheLanding()
     {
         Vector2 water = new(320f, 320f);
@@ -103,6 +117,24 @@ public sealed class BoatAndRodReviewTests
         }
 
         reach.Should().BeInRange(5f, 9f, "the ring of a float that just landed is small");
+    }
+
+    [Theory]
+    [InlineData(0f, 16f)]
+    [InlineData(4f, 32f)]
+    public void TheMarkOfABite_IsNeverOverTheFigure(float aside, float below)
+    {
+        Vector2 fisher = new(320f, 320f);
+        using HeadlessGeometry geometry = new(ArtPixel);
+
+        FishingBitePainter.Draw(geometry.Batch, fisher + new Vector2(aside, below), fisher, 0.1f, still: false);
+
+        geometry.VertexCount.Should().BeGreaterThan(0);
+        foreach (VertexColor vertex in geometry.Vertices)
+        {
+            bool over = MathF.Abs(vertex.Position.X - fisher.X) < 10f && vertex.Position.Y > fisher.Y - 28f && vertex.Position.Y < fisher.Y + 7f;
+            over.Should().BeFalse($"the mark at {vertex.Position} would cover the fisher");
+        }
     }
 
     [Theory]
@@ -155,10 +187,12 @@ public sealed class BoatAndRodReviewTests
 
     private static float Top(VertexColor[] vertices) => vertices.Min(static vertex => vertex.Position.Y);
 
-    private static float OwnPlate(StillWorld world)
+    private static float OwnPlate(StillWorld world) => OwnPlateOf(world, out _).Bottom;
+
+    private static NameplatePlate OwnPlateOf(StillWorld world, out CameraRig2D camera)
     {
         CombatFeedbackTracker feedback = new();
-        CameraRig2D camera = new(new Camera2D(1280, 720), false);
+        camera = new(new Camera2D(1280, 720), false);
         camera.SnapTo(world.LocalPlayerInterpolatedPosition);
         using Carbon.Graphics.Fonts.Rendering.BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(Carbon.Desktop.Abstractions.Localization.GameText.Current.Locales[0]), 1f);
         using GameFontSet fonts = new(font);
@@ -168,6 +202,6 @@ public sealed class BoatAndRodReviewTests
             layout.Layout(world, HeroArt.Library, feedback, camera, fonts.Ui, fonts, 1280, 720, frame * 0.1f, 0f, default, true, null, null, -1);
         }
 
-        return layout.Plates.ToArray().Single(static plate => plate.Id == ulong.MaxValue).Bottom;
+        return layout.Plates.ToArray().Single(static plate => plate.Id == ulong.MaxValue);
     }
 }

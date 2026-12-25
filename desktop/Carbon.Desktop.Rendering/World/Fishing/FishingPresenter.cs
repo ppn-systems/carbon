@@ -60,7 +60,7 @@ internal static class FishingPresenter
         FishingFloatPainter.Draw(batch, point, flying ? 0 : scene.Under, afloat: !flying);
         if (scene.Bite)
         {
-            FishingBitePainter.Draw(batch, scene.Water, scene.Age, scene.Still);
+            FishingBitePainter.Draw(batch, scene.Water, fisher, scene.Age, scene.Still);
         }
     }
 

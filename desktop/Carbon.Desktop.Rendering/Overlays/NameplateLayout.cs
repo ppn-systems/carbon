@@ -17,6 +17,7 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Rendering;
@@ -38,6 +39,7 @@ internal sealed class NameplateLayout
     private const float VillagerRadiusSq = 160f * 160f;
     private const float DarkNameplateMinRadius = 135f;
     private const ulong LocalPlateId = ulong.MaxValue;
+    private const float SailAheadOfSeat = 5f;
 
     private readonly NameplatePlacement _placement = new();
     private readonly NameplateFades _fades = new();
@@ -120,6 +122,11 @@ internal sealed class NameplateLayout
                 Accent = ResolveAccent(in r, art),
             };
             this.Describe(ref plate, in r, world, progression, font, fontSet, distSq, heroLevel, showRealmTitles);
+            if (BoatAboard.Is(world, in r))
+            {
+                BesideSail(ref plate, art, r.EquippedWeaponId, ActorClipResolver.Facing(in r), r.Position, cameraRig);
+            }
+
             if (plate.BarWidth > 0f)
             {
                 plate.Health = Math.Clamp(r.CurrentHealth / r.MaxHealth, 0f, 1f);
@@ -186,6 +193,21 @@ internal sealed class NameplateLayout
         BoatAboard.ArtOf(art, heldItemId) is { } boat
             ? BoatSeat.Of(boat, DirectionExtensions.FromVector(facing, Direction8.South))
             : Vector2.Zero;
+
+    // Seen from the side, a sail begins just ahead of the sailor: their plate hangs aft of it.
+    private static void BesideSail(ref NameplatePlate plate, IVectorArtLibrary? art, uint heldItemId, Vector2 facing, Vector2 position, CameraRig2D cameraRig)
+    {
+        Direction8 direction = DirectionExtensions.FromVector(facing, Direction8.South);
+        if (BoatAboard.ArtOf(art, heldItemId) is not { Drive: RideDrive.Sail } boat || RigPoser.ViewOf(direction) != RigView.Side)
+        {
+            return;
+        }
+
+        float ahead = VectorRigRenderer.IsMirrored(direction) ? -1f : 1f;
+        Vector2 sail = position + new Vector2(BoatSeat.Of(boat, direction).X + (ahead * SailAheadOfSeat), 0f);
+        plate.SailX = cameraRig.Camera.WorldToScreen(in sail).X;
+        plate.SailSide = (sbyte)ahead;
+    }
 
     // How far the saddle under a character raises their plate, 0 on foot.
     private static float SaddleLift(IVectorArtLibrary? art, IWorldReadModel world, uint heldItemId, ActorVisualEffectMask effects, Vector2 position) =>
@@ -355,6 +377,11 @@ internal sealed class NameplateLayout
             NameColor = NameplateStyle.Name,
             RealmColor = PowerRealmPalette.Accent(realm?.Tier ?? 1),
         };
+        if (BoatAboard.IsLocal(world))
+        {
+            BesideSail(ref plate, art, held.ItemId, world.LocalFacingDirection, playerPos, cameraRig);
+        }
+
         this.Place(in plate, PlatePriority.Player, 0f);
     }
 
@@ -374,11 +401,18 @@ internal sealed class NameplateLayout
             width = height = NameplatePlate.PipSize + 4f;
         }
 
-        RectangleF rect = new(MathF.Floor(plate.CentreX - (width * 0.5f)), plate.Bottom - height, width, height);
+        float centre = plate.SailSide switch
+        {
+            > 0 => MathF.Floor(MathF.Min(plate.CentreX, plate.SailX - (width * 0.5f))),
+            < 0 => MathF.Ceiling(MathF.Max(plate.CentreX, plate.SailX + (width * 0.5f))),
+            _ => plate.CentreX,
+        };
+        RectangleF rect = new(MathF.Floor(centre - (width * 0.5f)), plate.Bottom - height, width, height);
         int slot = _placement.Add(in rect, priority, distSq);
         if (slot >= 0)
         {
             _plates[slot] = plate;
+            _plates[slot].CentreX = centre;
         }
     }
 

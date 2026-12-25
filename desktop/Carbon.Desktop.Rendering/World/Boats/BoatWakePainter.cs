@@ -14,7 +14,7 @@ namespace Carbon.Desktop.Rendering.World.Boats;
 /// </summary>
 internal static class BoatWakePainter
 {
-    private static readonly ColorRgba s_foam = new(214, 236, 255, 205);
+    private static readonly ColorRgba s_foam = new(226, 244, 255, 245);
 
     // The ground is seen at a tilt: depth on screen is foreshortened.
     private const float Depth = 0.65f;
@@ -43,34 +43,38 @@ internal static class BoatWakePainter
         float age = (time - mark.Born) / BoatWake.Seconds;
         float spread = still ? 0.5f : 0.5f + (0.5f * age);
         Vector2 side = new(-mark.Heading.Y * mark.Beam * spread, mark.Heading.X * mark.Beam * spread * Depth);
-        ColorRgba colour = s_foam.WithAlpha((byte)(s_foam.A * (1f - age)));
+        // Bright for most of its life and gone quickly at the end; the young foam is two cells thick.
+        ColorRgba colour = s_foam.WithAlpha((byte)(s_foam.A * (1f - (age * age))));
+        int thick = age < 0.55f ? 2 : 1;
 
         // Chance by place, so a mark keeps its gaps for as long as it lives.
         int chance = Hash((int)(mark.Position.X / px), (int)(mark.Position.Y / px));
-        if ((chance & 3) != 0)
+        if ((chance & 7) != 0)
         {
-            Run(batch, px, mark.Position + side, mark.Heading, 2 + ((chance >> 2) & 1), colour);
+            Run(batch, px, mark.Position + side, mark.Heading, 4 + ((chance >> 2) & 3), thick, colour);
         }
 
-        if (((chance >> 3) & 3) != 0)
+        if (((chance >> 3) & 7) != 0)
         {
-            Run(batch, px, mark.Position - side, mark.Heading, 2 + ((chance >> 5) & 1), colour);
+            Run(batch, px, mark.Position - side, mark.Heading, 4 + ((chance >> 4) & 3), thick, colour);
         }
 
-        if (index < 4 && (chance & 16) != 0)
+        // The churned water right behind the stern.
+        if (index < 5)
         {
-            Run(batch, px, mark.Position, mark.Heading, 1, colour);
+            Vector2 aside = new Vector2(-mark.Heading.Y, mark.Heading.X * Depth) * (((chance & 3) - 1.5f) * 2f * px);
+            Run(batch, px, mark.Position + aside, mark.Heading, 2 + (chance & 1), thick, colour);
         }
     }
 
     // A few cells on the grid along the way the boat went.
-    private static void Run(GeometryBatch batch, float px, Vector2 from, Vector2 heading, int cells, ColorRgba colour)
+    private static void Run(GeometryBatch batch, float px, Vector2 from, Vector2 heading, int cells, int thick, ColorRgba colour)
     {
         Vector2 step = new(heading.X * px, heading.Y * px);
         for (int i = 0; i < cells; i++)
         {
             Vector2 at = from - (step * i);
-            PixelGround.Block(batch, px, (int)MathF.Round(at.X / px), (int)MathF.Round(at.Y / px), 1, 1, colour);
+            PixelGround.Block(batch, px, (int)MathF.Round(at.X / px), (int)MathF.Round(at.Y / px), thick, thick, colour);
         }
     }
 

@@ -17,6 +17,7 @@ A catch goes to the bag. With a full bag it drops at the fisher's feet, claimed 
 
 ## What one sees
 
+- Whatever can fish is a rod: its line shows however the art carries it. Nobody sits or sleeps with a line out.
 - A rod rests on the shoulder, tip up and behind (`heldRest` = `rod`). With a line out both hands hold it before the body, pointing at the float.
 - The line starts at the tip of the rod as it is drawn. It hangs in a curve while waiting and is straight when a fish pulls.
 - A cast whips the rod and throws the float in an arc of 0.3 s. A waiting float bobs; a bite takes it under, bends the tip and raises a mark; a catch sends the fish, drawn from its item art, into the angler's hands; a missed or cancelled cast is wound in.

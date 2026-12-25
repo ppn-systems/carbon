@@ -42,7 +42,7 @@ internal static class FishingFilmstrip
     private static readonly uint[] s_rods = [371U, IronRod, 373U];
 
     private static readonly (string Label, Direction8 Direction)[] s_rows =
-        [("east", Direction8.East), ("west", Direction8.West), ("south", Direction8.South), ("north", Direction8.North)];
+        [("east", Direction8.East), ("west", Direction8.West), ("north", Direction8.North), ("south", Direction8.South)];
 
     // Each column: the phase the server last said, the seconds since, and whether it is the Low path.
     private static readonly (string Label, FishingPhase Phase, float Age, bool Detailed)[] s_columns =
@@ -97,7 +97,7 @@ internal static class FishingFilmstrip
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
         ColorRgba ink = new(0, 0, 0, 255);
         ColorRgba white = new(241, 245, 249, 255);
-        sprites.DrawOutlinedString(font, "ROD AND FLOAT: EAST, WEST, SOUTH, NORTH; THEN WOOD, IRON, CRYSTAL", new Vector2(12f, 8f), white, ink, 1, 0.9f);
+        sprites.DrawOutlinedString(font, "ROD AND FLOAT: EAST, WEST, NORTH, SOUTH; THEN WOOD, IRON, CRYSTAL", new Vector2(12f, 8f), white, ink, 1, 0.9f);
         sprites.DrawOutlinedString(font, "rest", new Vector2(FirstX - 26f, 30f), white, ink, 1, 0.65f);
         for (int col = 0; col < s_columns.Length; col++)
         {
